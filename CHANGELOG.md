@@ -2,6 +2,18 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.14.1 - 2026-11-28
+
+> 📣 CodeWalk 2.14.1 starts new installs on phones and tablets without session tabs, while desktops keep them; existing installs keep their choice.
+
+### Settings and appearance
+
+- A new install on a phone or tablet (Android, iOS) starts without session tabs, so the toolbar shows the conversation's title led by its project's icon. Desktops (Linux, macOS, Windows) start with tabs, and an existing install keeps what it had. Settings > Appearance > Session tabs changes it at any time.
+
+### Build & release
+
+- The Linux preview check reads the theme from the window's title bar, so the "What's new" message of a published release no longer hides it and the main branch checks pass again.
+
 ## v2.14.0 - 2026-11-28
 
 > 📣 CodeWalk 2.14.0 gives every message a floating action bar (copy, share as image, read aloud, forward, undo, rewind, fork), a tidier sidebar around the active project, calmer timelines and composer, one top bar in Settings, and the GitHub theme on new installs.

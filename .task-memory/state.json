@@ -83,24 +83,24 @@
       "depends": [],
       "id": "CONT1",
       "label": "Write and push v2.14.1 release notes",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Smoke fix 74f40b35 (reviewed, 8 approve) and notes 436c6ca1 pushed; origin/main=436c6ca1",
+      "status": "done",
+      "validation": "smoke unit tests 34 OK; push ok"
     },
     {
       "depends": [],
       "id": "CONT2",
       "label": "Run the local gate on the release SHA",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Gate green on 436c6ca1",
+      "status": "done",
+      "validation": "make check exit 0"
     },
     {
       "depends": [],
       "id": "CONT3",
       "label": "Cut v2.14.1 patch and start the release watch",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     }
   ],
@@ -192,8 +192,8 @@
       "text": "u1 R1 judgment: accept Haiku F1 (comment narrowed to settings pages) and F2 (05-dark captured after the luminance loop); reject DeepSeek F3 (a content-area probe depends on page layout and overlays, the very failure fixed; body colors per theme are covered by goldens) and F4 (project rule: every commit carries .task-memory). No -F position rejected (Opus-F, Sol-F approved, no findings) -> no dissent exchange. Fixes are comment + screenshot order, local/low-risk -> re-review skipped; smoke unit tests 34 OK. Identity lookup failed for 5 wrapper helpers (binding mismatch), omitted per rule."
     }
   ],
-  "generation": 25,
-  "next_action": "Record u1 metrics, close sessions, squash 5fd7e255 + fix into one commit, commit release notes, push",
+  "generation": 28,
+  "next_action": "python3 tool/release/cut_stable.py --bump patch --dry-run, then real cut, then make watch-release",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -212,7 +212,7 @@
   "status": "in_progress",
   "task_id": "tm_20261128T140706Z_cfe10974",
   "title": "Session tabs default by platform on new installs",
-  "updated_at": "2026-11-28T19:26:14Z",
+  "updated_at": "2026-11-28T19:33:58Z",
   "validations": [
     {
       "at": "2026-11-28T14:25:17Z",
@@ -240,6 +240,13 @@
       "check": "Pushed",
       "criterion": "C3",
       "evidence": "f933dd2c == origin/main",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T19:33:58Z",
+      "check": "Local gate on release SHA 436c6ca1",
+      "criterion": null,
+      "evidence": "make check TEST_JOBS=$(nproc) exit 0 (log /tmp/opencode/patch/gate.log); tree clean except .task-memory; HEAD == origin/main",
       "outcome": "pass"
     }
   ]
