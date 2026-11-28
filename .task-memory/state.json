@@ -1,8 +1,8 @@
 {
-  "artifact_seq": 2,
+  "artifact_seq": 3,
   "artifacts": {
     "A0001": {
-      "active": false,
+      "active": true,
       "bytes": 407,
       "created_at": "2026-11-28T14:35:19Z",
       "evidence": "/tmp/opencode/g8/rev/u11/r1_*.out",
@@ -18,7 +18,7 @@
       "title": "u11 r1 review"
     },
     "A0002": {
-      "active": false,
+      "active": true,
       "bytes": 97,
       "created_at": "2026-11-28T14:39:01Z",
       "evidence": "/tmp/opencode/g8/rev/u11/r2_helperCodex-6.2-sol-xhigh-F.out",
@@ -32,6 +32,22 @@
       "stage": "S1",
       "supersedes": null,
       "title": "u11 r2 dissent Sol-F"
+    },
+    "A0003": {
+      "active": true,
+      "bytes": 521,
+      "created_at": "2026-11-28T19:25:42Z",
+      "evidence": "/tmp/opencode/patch/u1/r1_*.out",
+      "id": "A0003",
+      "impact": "No functional defect; only comment/evidence tweaks",
+      "origin": "8 helpers via opencode_helper key codewalk-smoke-caption-probe-20261128T162828Z-2f43",
+      "path": "artifacts/tm_20261128T140706Z_cfe10974/A0003.md",
+      "purpose": "Review the Linux preview smoke luminance probe move",
+      "rerun_when": "tool/ci/smoke_v2_linux_preview.py changes materially",
+      "sha256": "71ac5497c120d832d198257c2437f79075572f50ee3025dd5ae41f8061480824",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "u1 review round 1 (smoke caption probe 5fd7e255)"
     }
   },
   "checklist": [
@@ -62,15 +78,33 @@
       "outcome": "Reviewed (8 helpers, Sol-F dissent agreed), squashed f933dd2c, pushed, watch-ci started",
       "status": "done",
       "validation": "full suite 2755 pass; analyze budget 4; focused 177 pass after fix"
+    },
+    {
+      "depends": [],
+      "id": "CONT1",
+      "label": "Write and push v2.14.1 release notes",
+      "outcome": "",
+      "status": "current",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT2",
+      "label": "Run the local gate on the release SHA",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT3",
+      "label": "Cut v2.14.1 patch and start the release watch",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
     }
   ],
-  "completion": {
-    "at": "2026-11-28T14:39:27Z",
-    "by": "agent",
-    "delivered": "New installs: desktop with session tabs, Android/iOS without (saved at once); existing installs unchanged; pushed f933dd2c",
-    "residual_risk": "A failed first write followed by relaunch falls back to tabs on (accepted, same as #553). Not released: ships in the next release.",
-    "validation": "full suite green, analyzer within budget, review converged"
-  },
+  "completion": null,
   "contract": {
     "complete_when": [
       {
@@ -132,12 +166,41 @@
     {
       "at": "2026-11-28T14:39:13Z",
       "text": "u11 converged: r1 6 approve + fix 344f3f7c (mechanical: _save returns its future), verified by Sol-F r2 approve (agreed both residuals) and focused tests 177 pass; no wider re-review (simple fix). Metrics r1 recorded (Haiku/DeepSeek high-value, Ernie invalid: cited test passes). Sessions closed."
+    },
+    {
+      "at": "2026-11-28T16:25:11Z",
+      "text": "Completed milestone preserved at 2026-11-28T14:39:27Z by agent: delivered=New installs: desktop with session tabs, Android/iOS without (saved at once); existing installs unchanged; pushed f933dd2c | validation=full suite green, analyzer within budget, review converged | residual_risk=A failed first write followed by relaunch falls back to tabs on (accepted, same as #553). Not released: ships in the next release."
+    },
+    {
+      "at": "2026-11-28T16:25:11Z",
+      "text": "Continuation request: patch | reason: Owner orders the patch release I offered for the delivered tabs-by-platform change (f933dd2c)"
+    },
+    {
+      "at": "2026-11-28T16:28:17Z",
+      "text": "CI 46155770463 (f933dd2c) red: v2_native_builds(linux) preview smoke verify_dark_rendering. Cause (CI evidence /tmp/opencode/patch/art): published v2.14.0 What's new snackbar (action => SnackBar persist=true) sits in bottom-end corner where luminance probe (southeast 32x32+24+24) was; probe read 0.26 in light. Not the tabs change; release.yml uses smoke_v2_linux_release.py so release unaffected. Fix: probe app-drawn caption center (north 32x32+0+8): CI shots light 0.955, dark 0.140. Smoke unit tests 34 OK. Fix goes through review before the patch."
+    },
+    {
+      "at": "2026-11-28T16:28:33Z",
+      "text": "Review u1 (smoke caption probe): boundary 0cbcb40b..5fd7e255; key codewalk-smoke-caption-probe-20261128T162828Z-2f43; metrics rvw_20261128T162829Z_4b4d5f74; helpers (9): Claude-haiku-5-max, Claude-opus-5-xhigh-F, Codex-6-luna-max, Codex-6.2-sol-xhigh-F, DeepSeek-41-flash-high (Sat, allowed), Ernie-55-flash-high, Gemini-4-hydrogen-xhigh, Grok-47-high-F, Hungerg-free; runner /tmp/opencode/patch/rev.sh u1 dir /tmp/opencode/patch/u1"
+    },
+    {
+      "at": "2026-11-28T16:29:48Z",
+      "text": "u1 handshakes: READY from Claude-haiku-5-max, Claude-opus-5-xhigh-F, Codex-6-luna-max, Codex-6.2-sol-xhigh-F, DeepSeek-41-flash-high, Ernie-55-flash-high, Gemini-4-hydrogen-xhigh, Hungerg-free (key codewalk-smoke-caption-probe-20261128T162828Z-2f43, dir worktree). Grok-47-high-F failed twice: out of credits; no same-model native stand-in -> technical failure for this job."
+    },
+    {
+      "at": "2026-11-28T19:26:14Z",
+      "text": "u1 R1 judgment: accept Haiku F1 (comment narrowed to settings pages) and F2 (05-dark captured after the luminance loop); reject DeepSeek F3 (a content-area probe depends on page layout and overlays, the very failure fixed; body colors per theme are covered by goldens) and F4 (project rule: every commit carries .task-memory). No -F position rejected (Opus-F, Sol-F approved, no findings) -> no dissent exchange. Fixes are comment + screenshot order, local/low-risk -> re-review skipped; smoke unit tests 34 OK. Identity lookup failed for 5 wrapper helpers (binding mismatch), omitted per rule."
     }
   ],
-  "generation": 17,
-  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
+  "generation": 25,
+  "next_action": "Record u1 metrics, close sessions, squash 5fd7e255 + fix into one commit, commit release notes, push",
   "pending_operation": null,
-  "queued_followups": [],
+  "queued_followups": [
+    {
+      "at": "2026-11-28T16:33:16Z",
+      "request": "Em seguida vamos finalmente ativar a versao web e substituir a v1 e abandonar ela por completo, a dominio deve apontar para a v2, voce tem acesso ao cloudflare pages para testar e alterar detalhes da build"
+    }
+  ],
   "request": {
     "bytes": 76,
     "path": "requests/tm_20261128T140706Z_cfe10974.txt",
@@ -146,10 +209,10 @@
   "risks": [],
   "schema": 1,
   "started_at": "2026-11-28T14:07:06Z",
-  "status": "completed",
+  "status": "in_progress",
   "task_id": "tm_20261128T140706Z_cfe10974",
   "title": "Session tabs default by platform on new installs",
-  "updated_at": "2026-11-28T14:39:27Z",
+  "updated_at": "2026-11-28T19:26:14Z",
   "validations": [
     {
       "at": "2026-11-28T14:25:17Z",

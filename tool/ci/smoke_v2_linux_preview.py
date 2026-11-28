@@ -206,8 +206,13 @@ def smoke(archive_path, evidence):
                 time.sleep(0.3)
 
         def luminance(window):
+            # Samples the middle of the app-drawn caption, which follows the
+            # theme and, on the settings pages where it is called, holds no
+            # tabs. Once a release is published, its "What's new" message
+            # (with an action, so it persists) sits in the bottom end corner
+            # of a fresh profile, where this probe was.
             run(["import", "-silent", "-window", window, str(snapshot)])
-            return float(run(["convert", str(snapshot), "-gravity", "southeast", "-crop", "32x32+24+24",
+            return float(run(["convert", str(snapshot), "-gravity", "north", "-crop", "32x32+0+8",
                               "-colorspace", "Gray", "-format", "%[fx:mean]", "info:"]))
 
         try:
@@ -257,12 +262,13 @@ def smoke(archive_path, evidence):
                 time.sleep(0.2)
             if preference is None:
                 raise RuntimeError("Dark appearance did not persist through the real plugin.")
-            expect(window, ["Appearance", "Dark"], "05-dark")
             deadline = time.monotonic() + 10
             dark = luminance(window)
             while dark >= 0.45 and time.monotonic() < deadline:
                 time.sleep(0.2)
                 dark = luminance(window)
+            # Captured once the window has repainted, so the evidence shows dark.
+            expect(window, ["Appearance", "Dark"], "05-dark")
             preview.stop_owned(process, timeout=30)
             window = start()
             run(["xdotool", "key", "--clearmodifiers", "ctrl+comma"])
