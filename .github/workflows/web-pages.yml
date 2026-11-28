@@ -45,7 +45,7 @@ jobs:
       deployments: write
     env:
       SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-      CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'production' }}
+      WEB_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'production' }}
     steps:
       - name: Pick the main commit to deploy
         id: pick
@@ -55,7 +55,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          if [ "$CHANNEL" = production ]; then
+          if [ "$WEB_CHANNEL" = production ]; then
             # The newest main push whose CI passed, whatever run triggered this one.
             sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
           else
@@ -69,7 +69,7 @@ jobs:
             identical|ahead) ;;
             *) echo "$sha is not on main ($status)."; exit 1 ;;
           esac
-          if [ "$CHANNEL" = production ]; then
+          if [ "$WEB_CHANNEL" = production ]; then
             # Never move production back, say while a newer commit's CI is rerun.
             live=$(curl -fsS --max-time 30 -H @- \
               "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/codewalk" \
@@ -92,10 +92,10 @@ jobs:
         if: steps.pick.outputs.sha != ''
         id: target
         run: |
-          case "$CHANNEL" in
+          case "$WEB_CHANNEL" in
             production) echo "branch=production" >> "$GITHUB_OUTPUT" ;;
             preview) echo "branch=main" >> "$GITHUB_OUTPUT" ;;
-            *) echo "Unknown channel: $CHANNEL"; exit 1 ;;
+            *) echo "Unknown channel: $WEB_CHANNEL"; exit 1 ;;
           esac
 
       - name: Checkout

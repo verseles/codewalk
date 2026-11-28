@@ -87,7 +87,7 @@ WEB_CONCURRENCY = ("concurrency:\n"
                    "  queue: max\n")
 WEB_JOB_HEAD = ("    permissions:\n      actions: read\n      contents: read\n      deployments: write\n"
                 "    env:\n      SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}\n"
-                "      CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'production' }}\n")
+                "      WEB_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'production' }}\n")
 # The whole pick step, byte for byte: it fails closed and is the production gate.
 WEB_PICK = """      - name: Pick the main commit to deploy
         id: pick
@@ -97,7 +97,7 @@ WEB_PICK = """      - name: Pick the main commit to deploy
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          if [ "$CHANNEL" = production ]; then
+          if [ "$WEB_CHANNEL" = production ]; then
             # The newest main push whose CI passed, whatever run triggered this one.
             sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
           else
@@ -111,7 +111,7 @@ WEB_PICK = """      - name: Pick the main commit to deploy
             identical|ahead) ;;
             *) echo "$sha is not on main ($status)."; exit 1 ;;
           esac
-          if [ "$CHANNEL" = production ]; then
+          if [ "$WEB_CHANNEL" = production ]; then
             # Never move production back, say while a newer commit's CI is rerun.
             live=$(curl -fsS --max-time 30 -H @- \\
               "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/codewalk" \\

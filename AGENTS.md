@@ -161,6 +161,7 @@ CodeWalk 2 serves many harnesses. OpenCode is only the first adapter; Codex, Cla
 
 ## Known pitfalls
 
+- `subosito/flutter-action` reads a `CHANNEL` environment variable as the Flutter channel, so a job-level `CHANNEL` breaks its setup (the first Web deploy failed on "channel: production"). Prefix workflow env names (`WEB_CHANNEL`).
 - Translations: change only the needed keys, keep ARB and generated code in sync, and inspect the diff after any regeneration for unintended removals.
 - Localization keys live in three places that must agree: the hand-edited ARB files (`lib/shared/l10n/arb/app_*.arb`; some locales have no `@key` metadata block), the key lists in `tool/l10n/*_catalog.py` (plus any imported key set in `generate_v2_localizations.py`), and the generated code from `python3 tool/l10n/generate_v2_localizations.py`. The generator refuses any ARB key a catalog does not list; finish with `--check`.
 - If `/tmp` is full, export `TMPPREFIX`, `TMPDIR`, `TEMP` and `TMP` to a directory with space on the same filesystem instead of deleting other processes' files.
