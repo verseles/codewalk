@@ -2,7 +2,7 @@
   "artifact_seq": 5,
   "artifacts": {
     "A0001": {
-      "active": true,
+      "active": false,
       "bytes": 290,
       "created_at": "2026-11-28T19:53:51Z",
       "evidence": "/tmp/opencode/web/plan/r1_*.out",
@@ -18,7 +18,7 @@
       "title": "Planning round 1: codewalk-web-v2-cutover (8 plans)"
     },
     "A0002": {
-      "active": true,
+      "active": false,
       "bytes": 185,
       "created_at": "2026-11-28T20:22:26Z",
       "evidence": "/tmp/opencode/web/rev/r1_*.out",
@@ -34,7 +34,7 @@
       "title": "Review round 1: codewalk-web-v2-domain 5e74c696"
     },
     "A0003": {
-      "active": true,
+      "active": false,
       "bytes": 79,
       "created_at": "2026-11-28T20:36:50Z",
       "evidence": "/tmp/opencode/web/rev/r2_*.out",
@@ -50,7 +50,7 @@
       "title": "Re-review round 2: codewalk-web-v2-domain a3e709ac"
     },
     "A0004": {
-      "active": true,
+      "active": false,
       "bytes": 79,
       "created_at": "2026-11-28T20:48:53Z",
       "evidence": "/tmp/opencode/web/rev/r3_*.out",
@@ -66,7 +66,7 @@
       "title": "Re-review round 3: codewalk-web-v2-domain cc8c9f27"
     },
     "A0005": {
-      "active": true,
+      "active": false,
       "bytes": 79,
       "created_at": "2026-11-28T20:57:08Z",
       "evidence": "/tmp/opencode/web/rev/r4_*.out",
@@ -117,9 +117,9 @@
       ],
       "id": "S4",
       "label": "Preview deploy and verify v2 web",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Preview verified, production switched, main alias replaced",
+      "status": "done",
+      "validation": "C1-C3 evidence recorded"
     },
     {
       "depends": [
@@ -127,28 +127,34 @@
       ],
       "id": "S5",
       "label": "Review, docs, push and point domain to v2",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Web cutover done: domain on v2, v1 web retired, docs and issues updated",
+      "status": "done",
+      "validation": "C1-C3 pass; gate green on c9d65328; tool/release tests OK"
     }
   ],
-  "completion": null,
+  "completion": {
+    "at": "2026-11-28T21:48:21Z",
+    "by": "agent",
+    "delivered": "codewalk.verseles.com, codewalk.pages.dev and main.codewalk.pages.dev serve CodeWalk 2 (2.14.1). web-pages.yml deploys the newest passing main push to Pages label production (queued, fail-closed, never moves back); Pages production_branch v1->production, stale build_config cleared. check_web_bundle.py guard; browser notice for unsupported connection; ADR-064; #234 closed. Commits c9d65328, be7e93ab.",
+    "residual_risk": "Web cannot connect to servers until #247. v1 service-worker retirement verified by served bytes/headers only, not a warmed-v1 browser rehearsal (headless did not register the v1 worker). A manual dispatch of the frozen v1 workflow could put v1 back on the main preview alias. Auto deploy path proven by dispatches; first workflow_run deploy awaits CI of be7e93ab.",
+    "validation": "make check green; 4 review rounds (8 helpers) converged; preview then production verified by version.json, worker headers, SPA route, headless render"
+  },
   "contract": {
     "complete_when": [
       {
-        "evidence": null,
+        "evidence": "production.codewalk.pages.dev (label production, preview before switch): 2.14.1, worker JS max-age=0 unregisters without fetch handler, /settings SPA 200, font/otf 200, headless Chromium render with icons",
         "id": "C1",
         "text": "v2 web preview verified in a browser-equivalent check",
         "waived": false
       },
       {
-        "evidence": null,
+        "evidence": "codewalk.verseles.com and codewalk.pages.dev version.json 2.14.1; Pages canonical d28b3bb4 production/production ab852d71; production_branch=production",
         "id": "C2",
         "text": "domain serves v2 build",
         "waived": false
       },
       {
-        "evidence": null,
+        "evidence": "main.codewalk.pages.dev now 2.14.1 (preview run 46193227890); web-pages.yml builds only v2, guard_legacy_build removed; AGENTS/README/BEHAVIOR/ADR-064/v2-plan updated; #234 closed as superseded; #247 commented",
         "id": "C3",
         "text": "v1 web deploy path retired and docs updated",
         "waived": false
@@ -246,10 +252,18 @@
     {
       "at": "2026-11-28T21:16:25Z",
       "text": "Owner confirmed (AskUserQuestion): execute the full Cloudflare sequence - push c9d65328, verify preview under label production, PATCH production_branch v1->production + clear build_config, dispatch production then preview, verify; rollback to 89899c71 on failure."
+    },
+    {
+      "at": "2026-11-28T21:39:52Z",
+      "text": "First auto deploy run 46192639324 failed at Setup Flutter: job env CHANNEL=production was read by subosito/flutter-action as the Flutter channel. Pick step itself succeeded (repo CF token reads Pages). Fix: env renamed WEB_CHANNEL (+ test repin, AGENTS pitfall), committed and pushed. Re-review skipped: mechanical rename verified by tool/release tests and the failing log."
+    },
+    {
+      "at": "2026-11-28T21:43:11Z",
+      "text": "PATCH Pages project codewalk (global key): production_branch v1 -> production (source.config.production_branch follows), build_config command/dir cleared, web analytics kept, git deployments still disabled; canonical still 89899c71; domain still 1.265.0 right after."
     }
   ],
-  "generation": 33,
-  "next_action": "Push main, wait CI + web-pages run, verify production.codewalk.pages.dev preview",
+  "generation": 43,
+  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -260,10 +274,10 @@
   "risks": [],
   "schema": 1,
   "started_at": "2026-11-28T19:34:30Z",
-  "status": "in_progress",
+  "status": "completed",
   "task_id": "tm_20261128T193430Z_ce65e90e",
   "title": "Activate v2 web on the domain and retire v1",
-  "updated_at": "2026-11-28T21:17:32Z",
+  "updated_at": "2026-11-28T21:48:21Z",
   "validations": [
     {
       "at": "2026-11-28T20:19:30Z",
@@ -277,6 +291,41 @@
       "check": "Local gate on squashed web stage c9d65328",
       "criterion": null,
       "evidence": "make check TEST_JOBS=$(nproc) exit 0 (log /tmp/opencode/web/gate2.log)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T21:43:01Z",
+      "check": "Test deploy under label production (preview while production_branch=v1)",
+      "criterion": null,
+      "evidence": "run 46192732956 success; production.codewalk.pages.dev version 2.14.1; flutter_service_worker.js 200 application/javascript max-age=0, unregister present, no fetch handler; /settings 200 html (SPA); font 200 font/otf; headless render shows icons; codewalk.verseles.com still 1.265.0",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T21:45:46Z",
+      "check": "Production cutover",
+      "criterion": null,
+      "evidence": "dispatch run 46193011805 success; Pages canonical d28b3bb4 env production branch production commit ab852d71; codewalk.verseles.com and codewalk.pages.dev version.json 2.14.1 (was 1.265.0). Rollback target 89899c71 retained.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T21:48:15Z",
+      "check": "v2 web preview verified",
+      "criterion": "C1",
+      "evidence": "production.codewalk.pages.dev (label production, preview before switch): 2.14.1, worker JS max-age=0 unregisters without fetch handler, /settings SPA 200, font/otf 200, headless Chromium render with icons",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T21:48:15Z",
+      "check": "Domain serves v2",
+      "criterion": "C2",
+      "evidence": "codewalk.verseles.com and codewalk.pages.dev version.json 2.14.1; Pages canonical d28b3bb4 production/production ab852d71; production_branch=production",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T21:48:15Z",
+      "check": "v1 web retired and docs updated",
+      "criterion": "C3",
+      "evidence": "main.codewalk.pages.dev now 2.14.1 (preview run 46193227890); web-pages.yml builds only v2, guard_legacy_build removed; AGENTS/README/BEHAVIOR/ADR-064/v2-plan updated; #234 closed as superseded; #247 commented",
       "outcome": "pass"
     }
   ]
