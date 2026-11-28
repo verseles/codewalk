@@ -2,7 +2,7 @@
   "artifact_seq": 2,
   "artifacts": {
     "A0001": {
-      "active": true,
+      "active": false,
       "bytes": 407,
       "created_at": "2026-11-28T14:35:19Z",
       "evidence": "/tmp/opencode/g8/rev/u11/r1_*.out",
@@ -18,7 +18,7 @@
       "title": "u11 r1 review"
     },
     "A0002": {
-      "active": true,
+      "active": false,
       "bytes": 97,
       "created_at": "2026-11-28T14:39:01Z",
       "evidence": "/tmp/opencode/g8/rev/u11/r2_helperCodex-6.2-sol-xhigh-F.out",
@@ -39,9 +39,9 @@
       "depends": [],
       "id": "S1",
       "label": "Inspect tabs default and first-run path",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "found #553 first-run block",
+      "status": "done",
+      "validation": "read"
     },
     {
       "depends": [
@@ -49,9 +49,9 @@
       ],
       "id": "S2",
       "label": "Implement platform default on new installs with tests",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "touch-first new install saves tabs off; tests",
+      "status": "done",
+      "validation": "theme_default 12 pass"
     },
     {
       "depends": [
@@ -59,28 +59,34 @@
       ],
       "id": "S3",
       "label": "Gate, review, docs and push",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Reviewed (8 helpers, Sol-F dissent agreed), squashed f933dd2c, pushed, watch-ci started",
+      "status": "done",
+      "validation": "full suite 2755 pass; analyze budget 4; focused 177 pass after fix"
     }
   ],
-  "completion": null,
+  "completion": {
+    "at": "2026-11-28T14:39:27Z",
+    "by": "agent",
+    "delivered": "New installs: desktop with session tabs, Android/iOS without (saved at once); existing installs unchanged; pushed f933dd2c",
+    "residual_risk": "A failed first write followed by relaunch falls back to tabs on (accepted, same as #553). Not released: ships in the next release.",
+    "validation": "full suite green, analyzer within budget, review converged"
+  },
   "contract": {
     "complete_when": [
       {
-        "evidence": "flutter analyze 4 issues (budget 4, pre-existing); flutter test 2755 pass ~4 skip; focused 79 pass",
+        "evidence": "theme_default_test: android/iOS off kept, linux/macOS/windows on, existing install kept",
         "id": "C1",
         "text": "tests cover both platforms and existing installs",
         "waived": false
       },
       {
-        "evidence": null,
+        "evidence": "u11 r1 6/8 approve, fix 344f3f7c, Sol-F r2 approve",
         "id": "C2",
         "text": "reviewers converged",
         "waived": false
       },
       {
-        "evidence": null,
+        "evidence": "f933dd2c == origin/main",
         "id": "C3",
         "text": "pushed",
         "waived": false
@@ -128,8 +134,8 @@
       "text": "u11 converged: r1 6 approve + fix 344f3f7c (mechanical: _save returns its future), verified by Sol-F r2 approve (agreed both residuals) and focused tests 177 pass; no wider re-review (simple fix). Metrics r1 recorded (Haiku/DeepSeek high-value, Ernie invalid: cited test passes). Sessions closed."
     }
   ],
-  "generation": 10,
-  "next_action": "Squash b9fd36ad+344f3f7c onto bdbca96d, push, make watch-ci, hey",
+  "generation": 17,
+  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -140,16 +146,37 @@
   "risks": [],
   "schema": 1,
   "started_at": "2026-11-28T14:07:06Z",
-  "status": "in_progress",
+  "status": "completed",
   "task_id": "tm_20261128T140706Z_cfe10974",
   "title": "Session tabs default by platform on new installs",
-  "updated_at": "2026-11-28T14:39:13Z",
+  "updated_at": "2026-11-28T14:39:27Z",
   "validations": [
     {
       "at": "2026-11-28T14:25:17Z",
       "check": "Gate after tabs default",
       "criterion": "C1",
       "evidence": "flutter analyze 4 issues (budget 4, pre-existing); flutter test 2755 pass ~4 skip; focused 79 pass",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T14:39:27Z",
+      "check": "Tests cover platforms",
+      "criterion": "C1",
+      "evidence": "theme_default_test: android/iOS off kept, linux/macOS/windows on, existing install kept",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T14:39:27Z",
+      "check": "Review converged",
+      "criterion": "C2",
+      "evidence": "u11 r1 6/8 approve, fix 344f3f7c, Sol-F r2 approve",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T14:39:27Z",
+      "check": "Pushed",
+      "criterion": "C3",
+      "evidence": "f933dd2c == origin/main",
       "outcome": "pass"
     }
   ]
