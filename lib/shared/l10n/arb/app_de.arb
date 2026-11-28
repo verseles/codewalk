@@ -199,7 +199,7 @@
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "In diesem MVP ist die Erkennung auf nativem Android und Linux verfügbar.",
+  "hostsNativeOnly": "Die Verbindung zu einem Server ist im Browser noch nicht verfügbar. Verwenden Sie die CodeWalk-App für Android, Linux, Windows oder macOS.",
   "@hostsNativeOnly": {
     "description": "V2 endpoint profile and compatibility UI"
   },

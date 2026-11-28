@@ -199,7 +199,7 @@
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "この MVP の検出はネイティブ Android と Linux で利用できます。",
+  "hostsNativeOnly": "ブラウザーではまだサーバーに接続できません。Android、Linux、Windows、macOS 版の CodeWalk アプリをご利用ください。",
   "@hostsNativeOnly": {
     "description": "V2 endpoint profile and compatibility UI"
   },

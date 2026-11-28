@@ -942,7 +942,7 @@ description of this code.
 - **Then** nonsecret, explicitly scoped creation/removal intents allow catalog recovery without scanning credentials or touching importer-owned records
 - **Then** a committed save still succeeds when the subsequent list refresh fails; the error card retries only catalog loading
 - **Then** an uncertain create must be reconciled before another identity is allocated, and a failed save requires a fresh connection check before retrying
-- **Then** browser endpoint probing reports unsupported rather than attempting an unverified transport
+- **Then** browser endpoint probing reports unsupported rather than attempting an unverified transport, and says "Connecting to a server is not available in the browser yet. Use the CodeWalk app for Android, Linux, Windows or macOS." until the Web transport lands (#247)
 
 ### V2 pairing and credential recovery
 

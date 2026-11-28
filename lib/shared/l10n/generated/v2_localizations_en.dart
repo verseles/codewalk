@@ -524,7 +524,7 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get hostsNativeOnly =>
-      'Endpoint detection is available on native Android and Linux in this MVP.';
+      'Connecting to a server is not available in the browser yet. Use the CodeWalk app for Android, Linux, Windows or macOS.';
 
   @override
   String get hostsAuthRequired =>

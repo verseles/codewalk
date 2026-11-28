@@ -75,14 +75,90 @@ def check_release(text: str) -> None:
         assert forbidden not in text, f"release contains {forbidden!r}"
 
 
+WEB_TRIGGERS = ("  workflow_run:\n    workflows: [CI]\n    types: [completed]\n    branches: [main]\n"
+                "  workflow_dispatch:\n")
+WEB_IF = ("(github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'"
+          " && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'"
+          " && github.event.workflow_run.head_repository.full_name == github.repository)"
+          " || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')")
+WEB_DEPLOY = "pages deploy build/v2/web --project-name=codewalk --branch=${{ steps.target.outputs.branch }}"
+WEB_CONCURRENCY = ("concurrency:\n"
+                   "  group: web-pages-${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'production' }}\n"
+                   "  queue: max\n")
+WEB_JOB_HEAD = ("    permissions:\n      actions: read\n      contents: read\n      deployments: write\n"
+                "    env:\n      SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}\n"
+                "      CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'production' }}\n")
+# The whole pick step, byte for byte: it fails closed and is the production gate.
+WEB_PICK = """      - name: Pick the main commit to deploy
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ "$CHANNEL" = production ]; then
+            # The newest main push whose CI passed, whatever run triggered this one.
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+          else
+            sha=$SOURCE_SHA
+          fi
+          if [ -z "$sha" ]; then
+            echo "No main push has passed CI; production keeps its deploy."; exit 1
+          fi
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...main" --jq .status)
+          case "$status" in
+            identical|ahead) ;;
+            *) echo "$sha is not on main ($status)."; exit 1 ;;
+          esac
+          if [ "$CHANNEL" = production ]; then
+            # Never move production back, say while a newer commit's CI is rerun.
+            live=$(curl -fsS --max-time 30 -H @- \\
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/codewalk" \\
+              <<< "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \\
+              | jq -r '.result.canonical_deployment.deployment_trigger.metadata.commit_hash // empty')
+            if [ -z "$live" ]; then
+              echo "The production deployment names no commit; production keeps its deploy."; exit 1
+            fi
+            relation=$(gh api "repos/$GITHUB_REPOSITORY/compare/$live...$sha" --jq .status)
+            case "$relation" in
+              identical|ahead) ;;
+              behind)
+                echo "::notice::Production already runs $live, newer than $sha; nothing to deploy."; exit 0 ;;
+              *) echo "$sha and the live $live are not in line ($relation); production keeps its deploy."; exit 1 ;;
+            esac
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+"""
+
+
 def check_web(text: str) -> None:
+    on = triggers(text)
+    assert on.startswith(WEB_TRIGGERS) and re.fullmatch(r"(    .*\n)*", on[len(WEB_TRIGGERS):]), \
+        "web runs only after CI or on a dispatch"
+    assert "        default: preview\n" in on, "a dispatch defaults to the preview"
+    assert WEB_CONCURRENCY in text, "each target queues its runs in order and never replaces a pending one"
     deploy = jobs(text)["deploy-web"]
-    assert re.search(r"^    if: github\.ref == 'refs/heads/main' && github\.event_name == 'workflow_dispatch'$",
-                     deploy, re.M), "web deploys only on a main dispatch"
-    guard = deploy.find("tool/release/guard_legacy_build.py pubspec.yaml --web-ref \"$GITHUB_REF\"")
-    assert guard >= 0, "web runs the legacy build guard"
-    for later in ("make web", "pages deploy"):
-        assert deploy.find(later) > guard, f"web guard must precede {later}"
+    assert re.search(r"^    if: (.*)$", deploy, re.M).group(1) == WEB_IF, \
+        "web deploys only after a passing CI run of a main push, or from a main dispatch"
+    assert WEB_JOB_HEAD in deploy, "web job permissions and inputs"
+    assert deploy.find("    steps:\n" + WEB_PICK) >= 0, "web first picks the newest passing main push, failing closed"
+    order = [deploy.find(step) for step in (WEB_PICK, "make v2-web",
+                                            "python3 tool/release/check_web_bundle.py build/v2/web pubspec.yaml",
+                                            WEB_DEPLOY)]
+    assert min(order) >= 0 and order == sorted(order), "web picks a passing main commit, builds, checks, then deploys"
+    assert "ref: ${{ steps.pick.outputs.sha }}\n          persist-credentials: false\n" in deploy, \
+        "web builds the commit it picked without leaving a token in the checkout"
+    assert "--commit-hash=${{ steps.pick.outputs.sha }}" in deploy, "web labels the deploy with the commit it picked"
+    later = deploy.split(WEB_PICK, 1)[1].split("      - name: ")[1:]
+    assert later and all("        if: steps.pick.outputs.sha != ''\n" in step for step in later), \
+        "every step after the pick runs only when a commit was picked"
+    assert re.findall(r'echo "branch=([^"]+)"', deploy) == ["production", "main"], \
+        "web deploys only under the production label or the main preview label"
+    assert text.count("--branch=") == 1, "the Pages label comes only from the target step"
+    for forbidden in ("make web", "guard_legacy_build", "pull_request", "cancel-in-progress"):
+        assert forbidden not in text, f"web contains {forbidden!r}"
 
 
 def check_read_only(name: str, text: str) -> None:
@@ -129,15 +205,33 @@ class PublicationPathTests(unittest.TestCase):
             with self.subTest():
                 self.assert_rejected(check_release, mutated)
 
-    def test_the_web_preview_deploys_only_guarded_from_main(self):
+    def test_the_web_deploys_only_the_newest_passing_commit_of_main(self):
         text = read("web-pages.yml")
         check_web(text)
         for mutated in (
-            text.replace("github.ref == 'refs/heads/main' && ", "github.ref != 'refs/heads/main' || "),
-            text.replace("python3 tool/release/guard_legacy_build.py pubspec.yaml --web-ref \"$GITHUB_REF\"", "true"),
-            text.replace("      - name: Refuse a v2-labelled legacy build\n        run: python3 tool/release/"
-                         "guard_legacy_build.py pubspec.yaml --web-ref \"$GITHUB_REF\"\n", "")
-                + "\n      - run: python3 tool/release/guard_legacy_build.py pubspec.yaml --web-ref \"$GITHUB_REF\"\n",
+            text.replace("github.event.workflow_run.conclusion == 'success' && ", ""),
+            text.replace("github.event.workflow_run.event == 'push'", "github.event.workflow_run.event != ''"),
+            text.replace("    branches: [main]\n", "    branches: ['**']\n"),
+            text.replace("  workflow_dispatch:\n", "  push:\n    branches: [main]\n  workflow_dispatch:\n", 1),
+            text.replace("        default: preview\n", "        default: production\n"),
+            text.replace("  queue: max\n", "  cancel-in-progress: false\n"),
+            text.replace("      actions: read\n", ""),
+            text.replace("          set -euo pipefail\n", ""),
+            text.replace("branch=main&event=push&status=success", "event=push&status=success"),
+            text.replace("            echo \"No main push has passed CI; production keeps its deploy.\"; exit 1\n",
+                         "            sha=$SOURCE_SHA\n"),
+            text.replace("identical|ahead)", "*)"),
+            text.replace("python3 tool/release/check_web_bundle.py build/v2/web pubspec.yaml", "true"),
+            text.replace("--branch=${{ steps.target.outputs.branch }}", "--branch=main"),
+            text.replace('preview) echo "branch=main"', 'preview) echo "branch=production"'),
+            text.replace("ref: ${{ steps.pick.outputs.sha }}", "ref: ${{ env.SOURCE_SHA }}"),
+            text.replace("make v2-web", "make web"),
+            text.replace('relation=$(gh api "repos/$GITHUB_REPOSITORY/compare/$live...$sha" --jq .status)',
+                         'relation=$(gh api "repos/$GITHUB_REPOSITORY/compare/$live...$sha" --jq .status || true)'),
+            text.replace("              behind)\n", "              behind|diverged)\n"),
+            text.replace("          persist-credentials: false\n", ""),
+            text.replace("      - name: Deploy to Cloudflare Pages\n        if: steps.pick.outputs.sha != ''\n",
+                         "      - name: Deploy to Cloudflare Pages\n"),
         ):
             with self.subTest():
                 self.assert_rejected(check_web, mutated)

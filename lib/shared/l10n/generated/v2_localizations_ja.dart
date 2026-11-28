@@ -508,7 +508,8 @@ class V2LocalizationsJa extends V2Localizations {
   String get hostsTransportHelp => 'サーバーに接続できません。URL、TLS、VPN 接続を確認してください。';
 
   @override
-  String get hostsNativeOnly => 'この MVP の検出はネイティブ Android と Linux で利用できます。';
+  String get hostsNativeOnly =>
+      'ブラウザーではまだサーバーに接続できません。Android、Linux、Windows、macOS 版の CodeWalk アプリをご利用ください。';
 
   @override
   String get hostsAuthRequired => 'サーバーのパスワードまたはペアリング認証情報を確認してください。';

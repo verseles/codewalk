@@ -497,7 +497,8 @@ class V2LocalizationsZh extends V2Localizations {
   String get hostsTransportHelp => '无法连接服务器。请检查 URL、TLS 和 VPN 连接。';
 
   @override
-  String get hostsNativeOnly => '此 MVP 的端点检测仅适用于原生 Android 和 Linux。';
+  String get hostsNativeOnly =>
+      '浏览器暂不支持连接服务器。请使用适用于 Android、Linux、Windows 或 macOS 的 CodeWalk 应用。';
 
   @override
   String get hostsAuthRequired => '请检查服务器密码或配对凭据。';

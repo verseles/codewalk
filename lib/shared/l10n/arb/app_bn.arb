@@ -199,7 +199,7 @@
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "এই MVP-তে শনাক্তকরণ নেটিভ Android ও Linux-এ উপলব্ধ।",
+  "hostsNativeOnly": "ব্রাউজারে সার্ভারে সংযোগ এখনো উপলব্ধ নয়। Android, Linux, Windows বা macOS-এর জন্য CodeWalk অ্যাপ ব্যবহার করুন।",
   "@hostsNativeOnly": {
     "description": "V2 endpoint profile and compatibility UI"
   },

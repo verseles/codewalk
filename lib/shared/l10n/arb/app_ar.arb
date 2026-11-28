@@ -198,7 +198,7 @@
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "يتوفر الكشف في هذا MVP على Android وLinux الأصليين.",
+  "hostsNativeOnly": "الاتصال بالخادم غير متاح في المتصفح بعد. استخدم تطبيق CodeWalk على Android أو Linux أو Windows أو macOS.",
   "@hostsNativeOnly": {
     "description": "V2 endpoint profile and compatibility UI"
   },

@@ -199,7 +199,7 @@
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "이 MVP의 감지는 네이티브 Android와 Linux에서 사용할 수 있습니다.",
+  "hostsNativeOnly": "브라우저에서는 아직 서버에 연결할 수 없습니다. Android, Linux, Windows 또는 macOS용 CodeWalk 앱을 사용하세요.",
   "@hostsNativeOnly": {
     "description": "V2 endpoint profile and compatibility UI"
   },

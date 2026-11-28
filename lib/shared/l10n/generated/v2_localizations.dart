@@ -1052,7 +1052,7 @@ abstract class V2Localizations {
   /// V2 endpoint profile and compatibility UI
   ///
   /// In en, this message translates to:
-  /// **'Endpoint detection is available on native Android and Linux in this MVP.'**
+  /// **'Connecting to a server is not available in the browser yet. Use the CodeWalk app for Android, Linux, Windows or macOS.'**
   String get hostsNativeOnly;
 
   /// V2 endpoint profile and compatibility UI

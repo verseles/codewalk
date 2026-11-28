@@ -507,7 +507,8 @@ class V2LocalizationsKo extends V2Localizations {
   String get hostsTransportHelp => '서버에 연결할 수 없습니다. URL, TLS 및 VPN 연결을 확인하세요.';
 
   @override
-  String get hostsNativeOnly => '이 MVP의 감지는 네이티브 Android와 Linux에서 사용할 수 있습니다.';
+  String get hostsNativeOnly =>
+      '브라우저에서는 아직 서버에 연결할 수 없습니다. Android, Linux, Windows 또는 macOS용 CodeWalk 앱을 사용하세요.';
 
   @override
   String get hostsAuthRequired => '서버 비밀번호 또는 페어링 인증 정보를 확인하세요.';

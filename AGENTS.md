@@ -104,12 +104,13 @@ rm -rf "$dir"
 
 - `main` is CodeWalk 2 and holds only v2. The entry point is `lib/main_v2.dart` until the cutover (#319).
 - `v1` is 100% frozen. Check the branch before editing, and never merge whole trees between lines.
-- v2 releases ship Android arm64, Linux x64/arm64, Windows x64 and macOS arm64. Web and iOS come later in the queue. v2 does not import v1 data.
+- v2 releases ship Android arm64, Linux x64/arm64, Windows x64 and macOS arm64. The Web follows `main` (see Web origins) but cannot reach a server until the browser transport lands (#247); iOS comes later. v2 does not import v1 data.
 - #476 removed the v1-only dependencies; `window_manager` (#474), `speech_to_text` (native dictation slice of #307) and `share_plus` (message image, #540) have since returned; read aloud (#541) needs no new package. Remaining ones return only with the v2 feature that uses them: the device voice (`flutter_tts`, #307, deferred by ADR-063), notifications and tray #309 (`tray_manager`), terminal #291 (`xterm`), and Tailscale #317.
 
 ## Web origins
 
-- Stable v1 Web: `https://codewalk.pages.dev`. `main` preview: `https://main.codewalk.pages.dev`.
+- Production Web is CodeWalk 2 at `https://codewalk.verseles.com` (also `https://codewalk.pages.dev`), Pages project `codewalk`. `web-pages.yml` runs after each passing CI run of a push to `main` and deploys the newest `main` push whose CI passed, under the Pages label `production`; runs queue in order (`queue: max`), never replacing a pending one, and none deploys a commit older than the one the Pages production deployment runs. The Pages project's production branch must be `production`; under any other setting these deploys land as previews and the domain keeps its old build. A manual dispatch from `main` does the same for `production`, or deploys `main`'s tip to the preview alias `https://main.codewalk.pages.dev` (label `main`). The v1 Web is retired: the frozen `v1` branch's workflow can only reach that same preview alias, and the last v1 production deployment (`89899c71`, v1.265.0) stays only as a rollback target.
+- `tool/release/check_web_bundle.py` refuses a bundle missing a file it starts from or an asset or font its manifests list, with a version other than the pubspec's, or whose `flutter_service_worker.js` keeps serving: Flutter 3.50 emits a worker that unregisters itself, which retires the worker returning v1 visitors still have.
 - A local change reaches Pages only after a push and a successful deployment. Compare the deployment commit with `origin/main` before validating; an app version or an HTML 200 is not commit evidence.
 - Revalidate this section whenever origins, routing or deployment change.
 

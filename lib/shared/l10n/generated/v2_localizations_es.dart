@@ -529,7 +529,7 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get hostsNativeOnly =>
-      'En este MVP, la detección está disponible en Android y Linux nativos.';
+      'La conexión con servidores aún no está disponible en el navegador. Usa la app CodeWalk para Android, Linux, Windows o macOS.';
 
   @override
   String get hostsAuthRequired =>

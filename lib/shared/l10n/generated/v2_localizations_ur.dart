@@ -523,7 +523,7 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get hostsNativeOnly =>
-      'اس MVP میں شناخت نیٹو Android اور Linux پر دستیاب ہے۔';
+      'براؤزر میں سرور سے کنکشن ابھی دستیاب نہیں ہے۔ Android، Linux، Windows یا macOS کے لیے CodeWalk ایپ استعمال کریں۔';
 
   @override
   String get hostsAuthRequired => 'سرور کا پاس ورڈ یا پیئرنگ کی اسناد دیکھیں۔';

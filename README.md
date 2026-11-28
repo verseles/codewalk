@@ -7,7 +7,7 @@
 
 A fast, native cross-platform client for [OpenCode](https://github.com/anomalyco/opencode) servers — built for mobile and desktop.
 
-> **CodeWalk 2.0** connects directly to **OpenCode 2** servers on Android, Linux, Windows, and macOS (Apple Silicon). Using OpenCode 1? You can stay on CodeWalk 1 via `CODEWALK_CHANNEL=v1` or the web app at [codewalk.verseles.com](https://codewalk.verseles.com) *(v2 Web soon)*.
+> **CodeWalk 2.0** connects directly to **OpenCode 2** servers on Android, Linux, Windows, and macOS (Apple Silicon). Using OpenCode 1? You can stay on CodeWalk 1 via `CODEWALK_CHANNEL=v1`. The web app at [codewalk.verseles.com](https://codewalk.verseles.com) now runs CodeWalk 2, which cannot connect to a server from the browser yet.
 
 ---
 
@@ -40,7 +40,7 @@ A fast, native cross-platform client for [OpenCode](https://github.com/anomalyco
 - 🔔 **Notifications & sounds** *(v2 soon)* — alerts when prompts finish or need your approval.
 - 🔐 **Cloudflare Access & Tailscale** *(v2 soon)* — built-in support for private remote servers.
 - 📶 **Data saver** *(v2 soon)* — reduce background sync on cellular connections.
-- 🌐 **Web app (`codewalk.verseles.com`)** *(v2 soon)* — currently runs CodeWalk 1.
+- 🌐 **Web app (`codewalk.verseles.com`)** — runs CodeWalk 2 from `main`; connecting to a server from the browser is not available yet (#247).
 
 ---
 

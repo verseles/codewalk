@@ -1,106 +1,134 @@
 {
-  "artifact_seq": 3,
+  "artifact_seq": 5,
   "artifacts": {
     "A0001": {
       "active": true,
-      "bytes": 407,
-      "created_at": "2026-11-28T14:35:19Z",
-      "evidence": "/tmp/opencode/g8/rev/u11/r1_*.out",
+      "bytes": 290,
+      "created_at": "2026-11-28T19:53:51Z",
+      "evidence": "/tmp/opencode/web/plan/r1_*.out",
       "id": "A0001",
-      "impact": "Judge: likely accept _persist return, test fix; examine Ernie claim and Sol-F W",
-      "origin": "8 helpers",
-      "path": "artifacts/tm_20261128T140706Z_cfe10974/A0001.md",
-      "purpose": "Review b9fd36ad tabs platform default",
-      "rerun_when": "n/a",
-      "sha256": "2116a15f6fd37f31929a98b6b858318e90b7f91f37f64332260fa8f8d628e9e4",
-      "stage": "S1",
+      "impact": "Basis for the cutover plan and owner questions",
+      "origin": "8 helpers, key codewalk-web-v2-cutover-20261128T193844Z-233c",
+      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0001.md",
+      "purpose": "Independent plans for v2 web cutover on codewalk.verseles.com and v1 retirement",
+      "rerun_when": "Pages project state or web build facts change",
+      "sha256": "0fd09fbac725c686348d7acc27beef2d1f7fb2ab5ea2f77723b2a07daada33c2",
+      "stage": "S2",
       "supersedes": null,
-      "title": "u11 r1 review"
+      "title": "Planning round 1: codewalk-web-v2-cutover (8 plans)"
     },
     "A0002": {
       "active": true,
-      "bytes": 97,
-      "created_at": "2026-11-28T14:39:01Z",
-      "evidence": "/tmp/opencode/g8/rev/u11/r2_helperCodex-6.2-sol-xhigh-F.out",
+      "bytes": 185,
+      "created_at": "2026-11-28T20:22:26Z",
+      "evidence": "/tmp/opencode/web/rev/r1_*.out",
       "id": "A0002",
-      "impact": "u11 converged",
-      "origin": "Codex-6.2-sol-xhigh-F",
-      "path": "artifacts/tm_20261128T140706Z_cfe10974/A0002.md",
-      "purpose": "Dissent + verify 344f3f7c",
-      "rerun_when": "n/a",
-      "sha256": "c576ab05a52db5a65aacd4ffd19ce71e34a3da4c257abfffa0213713c3c469c6",
-      "stage": "S1",
+      "impact": "Determines fixes before push",
+      "origin": "8 helpers, key codewalk-web-v2-domain-20261128T200855Z-70d6",
+      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0002.md",
+      "purpose": "Review web cutover stage",
+      "rerun_when": "web-pages.yml or check_web_bundle.py change",
+      "sha256": "7a5d23834c756e6040c90edd773c6e840e7e08d8fe00d3888fa5b5a87a915f98",
+      "stage": "S3",
       "supersedes": null,
-      "title": "u11 r2 dissent Sol-F"
+      "title": "Review round 1: codewalk-web-v2-domain 5e74c696"
     },
     "A0003": {
       "active": true,
-      "bytes": 521,
-      "created_at": "2026-11-28T19:25:42Z",
-      "evidence": "/tmp/opencode/patch/u1/r1_*.out",
+      "bytes": 79,
+      "created_at": "2026-11-28T20:36:50Z",
+      "evidence": "/tmp/opencode/web/rev/r2_*.out",
       "id": "A0003",
-      "impact": "No functional defect; only comment/evidence tweaks",
-      "origin": "8 helpers via opencode_helper key codewalk-smoke-caption-probe-20261128T162828Z-2f43",
-      "path": "artifacts/tm_20261128T140706Z_cfe10974/A0003.md",
-      "purpose": "Review the Linux preview smoke luminance probe move",
-      "rerun_when": "tool/ci/smoke_v2_linux_preview.py changes materially",
-      "sha256": "71ac5497c120d832d198257c2437f79075572f50ee3025dd5ae41f8061480824",
-      "stage": "CONT1",
+      "impact": "Decides convergence before push",
+      "origin": "8 helpers, key codewalk-web-v2-domain-20261128T200855Z-70d6",
+      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0003.md",
+      "purpose": "Verify round-1 fixes",
+      "rerun_when": "web-pages.yml changes again",
+      "sha256": "6613e07a76950a3c4f2086791ad0d367c0df8698141138e6c7b3845c4008cb3b",
+      "stage": "S3",
       "supersedes": null,
-      "title": "u1 review round 1 (smoke caption probe 5fd7e255)"
+      "title": "Re-review round 2: codewalk-web-v2-domain a3e709ac"
+    },
+    "A0004": {
+      "active": true,
+      "bytes": 79,
+      "created_at": "2026-11-28T20:48:53Z",
+      "evidence": "/tmp/opencode/web/rev/r3_*.out",
+      "id": "A0004",
+      "impact": "Decides convergence before push",
+      "origin": "8 helpers, key codewalk-web-v2-domain-20261128T200855Z-70d6",
+      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0004.md",
+      "purpose": "Verify round-2 fixes",
+      "rerun_when": "web-pages.yml or check_web_bundle.py change again",
+      "sha256": "9de8284e491e2351970824a6e60dd6f06b891cb058760c3e2d6880112a6baf19",
+      "stage": "S3",
+      "supersedes": null,
+      "title": "Re-review round 3: codewalk-web-v2-domain cc8c9f27"
+    },
+    "A0005": {
+      "active": true,
+      "bytes": 79,
+      "created_at": "2026-11-28T20:57:08Z",
+      "evidence": "/tmp/opencode/web/rev/r4_*.out",
+      "id": "A0005",
+      "impact": "Decides convergence before push",
+      "origin": "8 helpers, key codewalk-web-v2-domain-20261128T200855Z-70d6",
+      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0005.md",
+      "purpose": "Verify round-3 fixes",
+      "rerun_when": "web-pages.yml or check_web_bundle.py change again",
+      "sha256": "e557a6b752dc76bc6d7ea6d9d4ae584ac0c8677a7cea5e9aa96887add8f3ab34",
+      "stage": "S3",
+      "supersedes": null,
+      "title": "Re-review round 4: codewalk-web-v2-domain 6994ef11"
     }
   },
   "checklist": [
     {
       "depends": [],
       "id": "S1",
-      "label": "Inspect tabs default and first-run path",
-      "outcome": "found #553 first-run block",
+      "label": "Inspect web build, Pages project, domain and issues",
+      "outcome": "Inspected: Pages project codewalk (prod branch v1, domain codewalk.verseles.com, live v1 1.265.0 with SW); v2 web builds (99 s) and boots in Chromium; icons rendered as tofu in headless shot; v2 build has no flutter_service_worker.js but bootstrap registers one",
       "status": "done",
-      "validation": "read"
+      "validation": "make v2-web exit 0; headless screenshot /tmp/opencode/web/v2-local.png"
     },
     {
       "depends": [
         "S1"
       ],
       "id": "S2",
-      "label": "Implement platform default on new installs with tests",
-      "outcome": "touch-first new install saves tabs off; tests",
+      "label": "Plan v2 web activation and v1 retirement",
+      "outcome": "Plan settled with owner: Q1=B (switch domain now, transport later), Q2=deploy on every green push to main; production label 'production'",
       "status": "done",
-      "validation": "theme_default 12 pass"
+      "validation": "8 helper plans judged; blocker verified (web stubs)"
     },
     {
       "depends": [
         "S2"
       ],
       "id": "S3",
-      "label": "Gate, review, docs and push",
-      "outcome": "Reviewed (8 helpers, Sol-F dissent agreed), squashed f933dd2c, pushed, watch-ci started",
-      "status": "done",
-      "validation": "full suite 2755 pass; analyze budget 4; focused 177 pass after fix"
-    },
-    {
-      "depends": [],
-      "id": "CONT1",
-      "label": "Write and push v2.14.1 release notes",
-      "outcome": "Smoke fix 74f40b35 (reviewed, 8 approve) and notes 436c6ca1 pushed; origin/main=436c6ca1",
-      "status": "done",
-      "validation": "smoke unit tests 34 OK; push ok"
-    },
-    {
-      "depends": [],
-      "id": "CONT2",
-      "label": "Run the local gate on the release SHA",
-      "outcome": "Gate green on 436c6ca1",
-      "status": "done",
-      "validation": "make check exit 0"
-    },
-    {
-      "depends": [],
-      "id": "CONT3",
-      "label": "Cut v2.14.1 patch and start the release watch",
+      "label": "Make v2 web build and deploy workflow ready",
       "outcome": "",
       "status": "current",
+      "validation": ""
+    },
+    {
+      "depends": [
+        "S3"
+      ],
+      "id": "S4",
+      "label": "Preview deploy and verify v2 web",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [
+        "S4"
+      ],
+      "id": "S5",
+      "label": "Review, docs, push and point domain to v2",
+      "outcome": "",
+      "status": "pending",
       "validation": ""
     }
   ],
@@ -108,145 +136,128 @@
   "contract": {
     "complete_when": [
       {
-        "evidence": "theme_default_test: android/iOS off kept, linux/macOS/windows on, existing install kept",
+        "evidence": null,
         "id": "C1",
-        "text": "tests cover both platforms and existing installs",
+        "text": "v2 web preview verified in a browser-equivalent check",
         "waived": false
       },
       {
-        "evidence": "u11 r1 6/8 approve, fix 344f3f7c, Sol-F r2 approve",
+        "evidence": null,
         "id": "C2",
-        "text": "reviewers converged",
+        "text": "domain serves v2 build",
         "waived": false
       },
       {
-        "evidence": "f933dd2c == origin/main",
+        "evidence": null,
         "id": "C3",
-        "text": "pushed",
+        "text": "v1 web deploy path retired and docs updated",
         "waived": false
       }
     ],
     "constraints": [
-      "project AGENTS.md rules",
-      "reviewed before push",
-      "no release unless ordered"
+      "Never print or commit Cloudflare tokens",
+      "Confirm before irreversible production DNS/domain changes unless already authorized",
+      "Reviewed code only on main",
+      "Transient files under /tmp/opencode"
     ],
-    "delivery_boundary": "pushed reviewed commit on main",
+    "delivery_boundary": "Pushed main, deployed Pages production on the domain, report",
     "expected_results": [
-      "desktop new install: tabs on",
-      "mobile new install: tabs off",
-      "existing install unchanged"
+      "v2 web deployed on a preview URL and verified",
+      "domain serves v2",
+      "v1 web deploy path removed"
     ],
-    "objective": "A new install starts with session tabs on desktop and without them on mobile; existing installs keep their choice",
+    "objective": "The CodeWalk domain serves the v2 web build from main via Cloudflare Pages; v1 web is no longer built or deployed",
     "scope_in": [
-      "first-run default for cw2.settings.showSessionTabs",
-      "tests",
-      "BEHAVIOR.md",
-      "review",
-      "push"
+      "v2 web build readiness",
+      "web-pages workflow and Cloudflare Pages project/build settings",
+      "preview deploy and test",
+      "domain pointing to v2",
+      "retiring v1 web deploy path",
+      "docs"
     ],
     "scope_out": [
-      "changing existing installs",
-      "other defaults"
+      "Coolify production",
+      "v1 code import",
+      "iOS",
+      "release without explicit owner order"
     ]
   },
   "decisions": [
     {
-      "at": "2026-11-28T14:18:15Z",
-      "text": "Impl: AppPreferencesController._load newInstall start() helper; touch-first (android/iOS/fuchsia via defaultTargetPlatform) new install writes showSessionTabs=false; desktop keeps default on. Tests: theme_default (+7), 4 test files adjusted (tests run as android). Review ledger: unit /tmp/opencode/g8/rev/u11, key codewalk-tabs-platform-default-20261128T141810Z-ba01, metrics rvw_20261128T141810Z_561e0c54, 9 helpers (Claude helpers: if quota fails, stand in with native same model only)."
+      "at": "2026-11-28T19:36:07Z",
+      "text": "S1 facts: CF API token lacks Pages perm (auth error); global key (X-Auth-Email/X-Auth-Key, docs make-api-calls) works. Pages project codewalk: domains codewalk.pages.dev + codewalk.verseles.com (proxied CF IPs, no DNS change needed), production_branch v1, Git integration with deployments disabled, build_config make web -> build/web (stale). Production (canonical) = 89899c71 from main 5b782e2a 2026-10-04, live version.json 1.265.0, v1 registers flutter_service_worker.js. Repo: web-pages.yml (dispatch-only, legacy guard tool/release/guard_legacy_build.py, make web missing on main), make v2-web -> build/v2/web, v2-deferred-web.yml. Issues #234 V1-04, #247 V2-008, #358 V2-008A open (CORS, mixed content, SSE, PTY on web). Chromium + playwright available locally."
     },
     {
-      "at": "2026-11-28T14:19:07Z",
-      "text": "u11 handshakes: 8 READY (Claude haiku/opus back from quota, Codex luna/sol-F, DeepSeek, Ernie, Gemini, Hungerg); Grok-47-high-F rc=1 (technical failure, credits) excluded"
+      "at": "2026-11-28T19:38:50Z",
+      "text": "Planning job codewalk-web-v2-cutover: key codewalk-web-v2-cutover-20261128T193844Z-233c, dir worktree, metrics rvw_20261128T193844Z_57081032, helpers (9 discovered): Claude-haiku-5-max, Claude-opus-5-xhigh-F, Codex-6-luna-max, Codex-6.2-sol-xhigh-F, DeepSeek-41-flash-high, Ernie-55-flash-high, Gemini-4-hydrogen-xhigh, Grok-47-high-F, Hungerg-free; runner /tmp/opencode/patch/rev.sh /tmp/opencode/web/plan"
     },
     {
-      "at": "2026-11-28T14:38:10Z",
-      "text": "u11 r1 judgment: ACCEPT Haiku+DeepSeek S (_save returns the started save; first run awaits exactly it). REJECT Ernie W (session_tab_strip_test passes 31/31; full suite green), DeepSeek S display_preferences (#534 test stores showRecentSessions so not a new install; write is caused by the setter), Sol-F S no-op enable during load (same accepted residual as #553 theme). Sol-F W (write failure after schema commit -> relaunch tabs on): intended REJECT as #553-accepted residual -> dissent to Sol-F."
+      "at": "2026-11-28T19:40:14Z",
+      "text": "Planning handshakes: READY from Claude-haiku-5-max, Claude-opus-5-xhigh-F, Codex-6-luna-max, Codex-6.2-sol-xhigh-F, DeepSeek-41-flash-high, Ernie-55-flash-high, Gemini-4-hydrogen-xhigh, Hungerg-free (key codewalk-web-v2-cutover-20261128T193844Z-233c). Grok-47-high-F failed twice (out of credits) -> technical failure for this job."
     },
     {
-      "at": "2026-11-28T14:39:13Z",
-      "text": "u11 converged: r1 6 approve + fix 344f3f7c (mechanical: _save returns its future), verified by Sol-F r2 approve (agreed both residuals) and focused tests 177 pass; no wider re-review (simple fix). Metrics r1 recorded (Haiku/DeepSeek high-value, Ernie invalid: cited test passes). Sessions closed."
+      "at": "2026-11-28T19:45:56Z",
+      "text": "Correction to planning facts: first make v2-web output was incomplete (28 files: no assets/FontManifest, icons, manifest.json, favicon, SW) -> tofu icons. Rebuild to /tmp (64 files) and to build/v2/web (67 files) are complete and include Flutter 3.50's generated cleanup flutter_service_worker.js (skipWaiting, unregister, navigate clients to reload). Headless Chromium on the complete build renders icons correctly (/tmp/opencode/web/v2-local2.png). Cause of the first incomplete output not reproduced; deploy should assert key files before upload."
     },
     {
-      "at": "2026-11-28T16:25:11Z",
-      "text": "Completed milestone preserved at 2026-11-28T14:39:27Z by agent: delivered=New installs: desktop with session tabs, Android/iOS without (saved at once); existing installs unchanged; pushed f933dd2c | validation=full suite green, analyzer within budget, review converged | residual_risk=A failed first write followed by relaunch falls back to tabs on (accepted, same as #553). Not released: ships in the next release."
+      "at": "2026-11-28T19:54:31Z",
+      "text": "Planning R1 judgment (verified): BLOCKER - v2 web cannot connect to any server: probe/pairing/catalog/history/live/actions select *_stub on web (probe_factory.dart:4 if dart.library.io; probe_factory_stub.dart:17 unsupportedPlatform; codewalk_net has only IO transport); web users would see hostsNativeOnly 'Endpoint detection is available on native Android and Linux in this MVP.' Credentials are memory-only on web. Flutter 3.50 cleanup SW handles v1 SW retirement. v1 branch web-pages.yml deploys --branch=main on dispatch: production label must not be 'main' (use 'production') or v1 dispatch would hit prod. Owner decisions pending, asked one at a time: Q1 sequencing (A transport first, recommended), then deploy trigger, credential persistence, browsers, v1 scope. High-value: Opus-F, Sol-F, Haiku, DeepSeek, Gemini; useful: Luna, Hungerg; Ernie missed the transport blocker (useful-common, low)."
     },
     {
-      "at": "2026-11-28T16:25:11Z",
-      "text": "Continuation request: patch | reason: Owner orders the patch release I offered for the delivered tabs-by-platform change (f933dd2c)"
+      "at": "2026-11-28T20:03:53Z",
+      "text": "Owner Q1 = B: switch the domain to v2 web now, even though web cannot connect to servers yet (browser transport deferred). Do not relitigate. Remaining questions: Q2 production deploy trigger; credential persistence and browser matrix are moot until transport exists."
     },
     {
-      "at": "2026-11-28T16:28:17Z",
-      "text": "CI 46155770463 (f933dd2c) red: v2_native_builds(linux) preview smoke verify_dark_rendering. Cause (CI evidence /tmp/opencode/patch/art): published v2.14.0 What's new snackbar (action => SnackBar persist=true) sits in bottom-end corner where luminance probe (southeast 32x32+24+24) was; probe read 0.26 in light. Not the tabs change; release.yml uses smoke_v2_linux_release.py so release unaffected. Fix: probe app-drawn caption center (north 32x32+0+8): CI shots light 0.955, dark 0.140. Smoke unit tests 34 OK. Fix goes through review before the patch."
+      "at": "2026-11-28T20:05:19Z",
+      "text": "Owner Q2 = deploy web production on every push to main with green CI (AskUserQuestion). Design: web-pages.yml on workflow_run(CI completed, success, event push, branch main), checkout head_sha, skip if head_sha != origin/main tip; deploy build/v2/web with --branch=production; Pages production_branch v1 -> 'production' label so the frozen v1 workflow (--branch=main) can only reach a preview; workflow_dispatch input channel preview|production. Cutover order: push -> first deploy lands as preview (prod branch still v1) -> verify -> owner-confirmed PATCH -> dispatch production -> verify -> rollback target 89899c71."
     },
     {
-      "at": "2026-11-28T16:28:33Z",
-      "text": "Review u1 (smoke caption probe): boundary 0cbcb40b..5fd7e255; key codewalk-smoke-caption-probe-20261128T162828Z-2f43; metrics rvw_20261128T162829Z_4b4d5f74; helpers (9): Claude-haiku-5-max, Claude-opus-5-xhigh-F, Codex-6-luna-max, Codex-6.2-sol-xhigh-F, DeepSeek-41-flash-high (Sat, allowed), Ernie-55-flash-high, Gemini-4-hydrogen-xhigh, Grok-47-high-F, Hungerg-free; runner /tmp/opencode/patch/rev.sh u1 dir /tmp/opencode/patch/u1"
+      "at": "2026-11-28T20:08:59Z",
+      "text": "Stage boundary 91001329..5e74c696 (web-pages.yml rewrite, check_web_bundle.py+test, publication path checks, guard_legacy_build removed, hostsNativeOnly copy 14 locales, AGENTS/BEHAVIOR/README, ADR-064). Planning sessions closed. Review job: key codewalk-web-v2-domain-20261128T200855Z-70d6, metrics rvw_20261128T200855Z_95352317, helpers 9 (Grok expected to fail on credits), runner /tmp/opencode/patch/rev.sh /tmp/opencode/web/rev."
     },
     {
-      "at": "2026-11-28T16:29:48Z",
-      "text": "u1 handshakes: READY from Claude-haiku-5-max, Claude-opus-5-xhigh-F, Codex-6-luna-max, Codex-6.2-sol-xhigh-F, DeepSeek-41-flash-high, Ernie-55-flash-high, Gemini-4-hydrogen-xhigh, Hungerg-free (key codewalk-smoke-caption-probe-20261128T162828Z-2f43, dir worktree). Grok-47-high-F failed twice: out of credits; no same-model native stand-in -> technical failure for this job."
+      "at": "2026-11-28T20:10:17Z",
+      "text": "Review handshakes: READY from Claude-haiku-5-max, Claude-opus-5-xhigh-F, Codex-6-luna-max, Codex-6.2-sol-xhigh-F, DeepSeek-41-flash-high, Ernie-55-flash-high, Gemini-4-hydrogen-xhigh, Hungerg-free (key codewalk-web-v2-domain-20261128T200855Z-70d6). Grok-47-high-F failed twice (credits)."
     },
     {
-      "at": "2026-11-28T19:26:14Z",
-      "text": "u1 R1 judgment: accept Haiku F1 (comment narrowed to settings pages) and F2 (05-dark captured after the luminance loop); reject DeepSeek F3 (a content-area probe depends on page layout and overlays, the very failure fixed; body colors per theme are covered by goldens) and F4 (project rule: every commit carries .task-memory). No -F position rejected (Opus-F, Sol-F approved, no findings) -> no dissent exchange. Fixes are comment + screenshot order, local/low-risk -> re-review skipped; smoke unit tests 34 OK. Identity lookup failed for 5 wrapper helpers (binding mismatch), omitted per rule."
+      "at": "2026-11-28T20:27:22Z",
+      "text": "Review R1 judgment (5e74c696): accepted - pending-run replacement/skip races (Opus-F, Sol-F, Haiku, DeepSeek, Luna): per-target concurrency groups + each production run deploys the newest main commit whose CI push run passed; production dispatch requires passing CI (Sol-F); FontManifest fonts must ship (Haiku, Sol-F); prerelease pubspec regex (Ernie); hostsNativeOnly as wrapping Text not one-line Chip + widget test (Gemini); preview label 'main' replaces v1 at main.codewalk.pages.dev (Haiku, Sol-F); docs: Pages production_branch prerequisite (DeepSeek), ADR index (Ernie), ADR-060 dec 8 note (Hungerg), v2-plan note (Haiku). Rejected - CI web build on PR (Haiku S5: cost; deploy run fails visibly, prod stays on last good). Sol-F dissent on frozen v1 workflow: agreed, no residual objection (documented residual in ADR-064)."
+    },
+    {
+      "at": "2026-11-28T20:28:44Z",
+      "text": "Fix round 1 committed a3e709ac (workflow pick-newest-passing + per-target queues + CI gate for prod dispatch, font check, prerelease regex, wrapping browser notice + test, docs). Re-review required: workflow logic changed materially."
+    },
+    {
+      "at": "2026-11-28T20:39:19Z",
+      "text": "Review R2 judgment (a3e709ac): all findings accepted, none rejected (no dissent needed). Fixes: pick step rewritten fail-closed (set -euo pipefail; production = newest successful CI run with branch=main&event=push via Actions API, then must be on main via compare; preview = dispatch SHA); concurrency per target with queue: max (no pending replacement; ineligible runs harmless); publication test pins the pick step verbatim + 16 mutations; check_web_bundle decodes AssetManifest.bin.json (StandardMessageCodec) and requires every listed asset; docs: AGENTS/ADR-064 wording, ADR-060 dec 8 note, v2-plan section 17 entry, docstring."
+    },
+    {
+      "at": "2026-11-28T20:50:12Z",
+      "text": "Review R3 judgment (cc8c9f27): approve from Opus-F, DeepSeek, Ernie, Gemini, Hungerg. Accepted: resolution variants must ship (Luna, Sol-F, Haiku); malformed manifest (strict base64, full consumption, type checks) reported by name (Sol-F, Ernie); never move production back: pick step reads the Pages canonical deployment commit and exits without deploying when the pick is behind it (Sol-F rerun regression; Haiku ordering); persist-credentials pinned in test (Haiku); ADR key files wording (Ernie). Rejected: queue: max may be invalid (Haiku W) - GitHub docs (control-workflow-concurrency) show workflow-level concurrency with queue: max. No -F position rejected."
     }
   ],
   "generation": 28,
-  "next_action": "python3 tool/release/cut_stable.py --bump patch --dry-run, then real cut, then make watch-release",
+  "next_action": "Focused checks, commit fix round 3; re-review round 4 (pick step changed materially, adds Cloudflare API read)",
   "pending_operation": null,
-  "queued_followups": [
-    {
-      "at": "2026-11-28T16:33:16Z",
-      "request": "Em seguida vamos finalmente ativar a versao web e substituir a v1 e abandonar ela por completo, a dominio deve apontar para a v2, voce tem acesso ao cloudflare pages para testar e alterar detalhes da build"
-    }
-  ],
+  "queued_followups": [],
   "request": {
-    "bytes": 76,
-    "path": "requests/tm_20261128T140706Z_cfe10974.txt",
-    "sha256": "2cca91369c1d7cc48c6564efb2e29aadfc60e4da200e637a993b9d56dd47aeaf"
+    "bytes": 205,
+    "path": "requests/tm_20261128T193430Z_ce65e90e.txt",
+    "sha256": "c5dbd22df51258c0719aec08172959d447d6b08344d4e64f971f6356ca0c260d"
   },
   "risks": [],
   "schema": 1,
-  "started_at": "2026-11-28T14:07:06Z",
+  "started_at": "2026-11-28T19:34:30Z",
   "status": "in_progress",
-  "task_id": "tm_20261128T140706Z_cfe10974",
-  "title": "Session tabs default by platform on new installs",
-  "updated_at": "2026-11-28T19:33:58Z",
+  "task_id": "tm_20261128T193430Z_ce65e90e",
+  "title": "Activate v2 web on the domain and retire v1",
+  "updated_at": "2026-11-28T20:57:08Z",
   "validations": [
     {
-      "at": "2026-11-28T14:25:17Z",
-      "check": "Gate after tabs default",
-      "criterion": "C1",
-      "evidence": "flutter analyze 4 issues (budget 4, pre-existing); flutter test 2755 pass ~4 skip; focused 79 pass",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-11-28T14:39:27Z",
-      "check": "Tests cover platforms",
-      "criterion": "C1",
-      "evidence": "theme_default_test: android/iOS off kept, linux/macOS/windows on, existing install kept",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-11-28T14:39:27Z",
-      "check": "Review converged",
-      "criterion": "C2",
-      "evidence": "u11 r1 6/8 approve, fix 344f3f7c, Sol-F r2 approve",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-11-28T14:39:27Z",
-      "check": "Pushed",
-      "criterion": "C3",
-      "evidence": "f933dd2c == origin/main",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-11-28T19:33:58Z",
-      "check": "Local gate on release SHA 436c6ca1",
+      "at": "2026-11-28T20:19:30Z",
+      "check": "Local gate on 5e74c696",
       "criterion": null,
-      "evidence": "make check TEST_JOBS=$(nproc) exit 0 (log /tmp/opencode/patch/gate.log); tree clean except .task-memory; HEAD == origin/main",
+      "evidence": "make check TEST_JOBS=$(nproc) exit 0 (log /tmp/opencode/web/gate.log)",
       "outcome": "pass"
     }
   ]

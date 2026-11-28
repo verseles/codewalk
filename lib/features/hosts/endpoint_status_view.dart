@@ -43,11 +43,15 @@ class EndpointStatusView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Chip(
-            label: Text(
-              '${endpointStatusText(l, assessment.status)}${!showVersion || assessment.version == null ? '' : ' · ${assessment.version}'}',
+          // A chip shows one line, so the browser's sentence wraps as text.
+          if (assessment.status == EndpointStatus.unsupportedPlatform)
+            Text(l.hostsNativeOnly)
+          else
+            Chip(
+              label: Text(
+                '${endpointStatusText(l, assessment.status)}${!showVersion || assessment.version == null ? '' : ' · ${assessment.version}'}',
+              ),
             ),
-          ),
           if (assessment.status == EndpointStatus.belowMinimum)
             Text(l.hostsUpgradeInstructions),
           if (assessment.retryDeferred || assessment.retryAt != null) ...[
