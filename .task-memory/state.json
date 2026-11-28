@@ -107,9 +107,9 @@
       ],
       "id": "S3",
       "label": "Make v2 web build and deploy workflow ready",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Web stage c9d65328 reviewed (4 rounds, converged), squashed, gate green",
+      "status": "done",
+      "validation": "make check exit 0 on c9d65328; tool/release tests OK; bundle check OK on real build"
     },
     {
       "depends": [
@@ -118,7 +118,7 @@
       "id": "S4",
       "label": "Preview deploy and verify v2 web",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -234,10 +234,22 @@
     {
       "at": "2026-11-28T20:50:12Z",
       "text": "Review R3 judgment (cc8c9f27): approve from Opus-F, DeepSeek, Ernie, Gemini, Hungerg. Accepted: resolution variants must ship (Luna, Sol-F, Haiku); malformed manifest (strict base64, full consumption, type checks) reported by name (Sol-F, Ernie); never move production back: pick step reads the Pages canonical deployment commit and exits without deploying when the pick is behind it (Sol-F rerun regression; Haiku ordering); persist-credentials pinned in test (Haiku); ADR key files wording (Ernie). Rejected: queue: max may be invalid (Haiku W) - GitHub docs (control-workflow-concurrency) show workflow-level concurrency with queue: max. No -F position rejected."
+    },
+    {
+      "at": "2026-11-28T20:58:30Z",
+      "text": "Review R4 judgment (6994ef11): approve Opus-F, DeepSeek, Ernie; all findings accepted: live-commit guard failed open (unanimous) -> assigned before use, empty live or non-linear relation exits 1, behind exits 0 with ::notice::; curl --max-time 30 and token via -H @- stdin (Haiku, Ernie); manifest: keys not required as files, only listed variant assets; dpr must be a float, unknown variant keys, empty manifest and RecursionError reported as unreadable (Sol-F, Haiku). Fix round 4f3 committed. Verified: tool/release tests OK; bundle check OK on real build; pick step dry-run against live GitHub API with faked Pages answer: live 5b782e2a -> sha=91001329 rc0, empty live -> rc1, identical -> rc0. Re-review skipped: local fail-closed fix of the same guard plus manifest tightening, executed and tested; no new surface."
+    },
+    {
+      "at": "2026-11-28T20:58:56Z",
+      "text": "Web stage squashed: c9d65328 (base 91001329, tree verified). Review converged after 4 rounds (8 helpers; Grok credits). Gate running on c9d65328 (bg b7phkrt9s)."
+    },
+    {
+      "at": "2026-11-28T21:16:25Z",
+      "text": "Owner confirmed (AskUserQuestion): execute the full Cloudflare sequence - push c9d65328, verify preview under label production, PATCH production_branch v1->production + clear build_config, dispatch production then preview, verify; rollback to 89899c71 on failure."
     }
   ],
-  "generation": 28,
-  "next_action": "Focused checks, commit fix round 3; re-review round 4 (pick step changed materially, adds Cloudflare API read)",
+  "generation": 33,
+  "next_action": "Push main, wait CI + web-pages run, verify production.codewalk.pages.dev preview",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -251,13 +263,20 @@
   "status": "in_progress",
   "task_id": "tm_20261128T193430Z_ce65e90e",
   "title": "Activate v2 web on the domain and retire v1",
-  "updated_at": "2026-11-28T20:57:08Z",
+  "updated_at": "2026-11-28T21:17:32Z",
   "validations": [
     {
       "at": "2026-11-28T20:19:30Z",
       "check": "Local gate on 5e74c696",
       "criterion": null,
       "evidence": "make check TEST_JOBS=$(nproc) exit 0 (log /tmp/opencode/web/gate.log)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T21:16:24Z",
+      "check": "Local gate on squashed web stage c9d65328",
+      "criterion": null,
+      "evidence": "make check TEST_JOBS=$(nproc) exit 0 (log /tmp/opencode/web/gate2.log)",
       "outcome": "pass"
     }
   ]
