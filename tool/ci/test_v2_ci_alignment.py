@@ -41,6 +41,13 @@ class V2CiAlignmentTests(unittest.TestCase):
         self.assertNotIn("--platform chrome test/v2", self.ci)
         self.assertNotIn("test/web", section(self.ci, "quality", "  "))
 
+    def test_browser_checks_run_on_every_push(self):
+        block = section(self.ci, "v2_web_checks", "  ")
+        self.assertIn("run: make v2-web-check", block)
+        self.assertIn("CHROME_EXECUTABLE=", block)
+        self.assertNotIn("continue-on-error", block)
+        self.assertNotRegex(block, r"(?m)^    if:", "browser gate must always run")
+
     def test_native_builds_do_not_depend_on_deferred_browser(self):
         builds = section(self.ci, "v2_native_builds", "  ")
         self.assertRegex(builds, r"(?m)^    needs: v2_native_checks$")

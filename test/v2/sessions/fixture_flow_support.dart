@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:codewalk/platform/sessions/permission_mode_store.dart';
-import 'package:codewalk/platform/sessions/session_live_factory_io.dart';
+import 'package:codewalk/platform/sessions/session_live_factory_connected.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';

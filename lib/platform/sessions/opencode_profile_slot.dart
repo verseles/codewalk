@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:codewalk_core/codewalk_core.dart';
-import 'package:codewalk_net/codewalk_net_io.dart';
+import 'package:codewalk_net/codewalk_net.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 import '../../shared/sessions/permission_mode.dart';
 import '../../shared/sessions/prompt_outbox.dart';
@@ -12,6 +12,7 @@ import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_stop.dart';
 import '../../shared/sessions/session_unrestricted.dart';
+import '../endpoints/endpoint_transport.dart';
 import '../storage/attachment_blob_store.dart';
 import '../storage/payload_store.dart';
 import '../storage/storage_support.dart';
@@ -44,7 +45,7 @@ final class OpenCodeProfileSlot {
     required this.unrestrictedOwnership,
     required this.commandIds,
     required this.isCurrentBinding,
-  }) : _transport = IoEndpointHttpTransport(
+  }) : _transport = createEndpointTransport(
          endpoint: profile.endpoint,
          headers: basicEndpointHeaders(
            endpoint: profile.endpoint,
@@ -100,12 +101,12 @@ final class OpenCodeProfileSlot {
   /// generations; only the automatic path consults it, so a manual retry
   /// stays possible.
   final Set<String> answered;
-  final IoEndpointHttpTransport _transport;
+  final EndpointHttpTransport _transport;
   late final OpenCodeSessionReader _reader;
   // One watch more than the eight warm tabs, so a lease of a moment, as a
   // forwarded message's (#542), always fits.
   final _store = SessionStore(maxSessions: 9);
-  IoSseRecovery? _connection;
+  RecoveringSseConnection? _connection;
   OpenCodeStreamOwner? _owner;
   StreamSubscription<OpenCodeStreamUpdate>? _subscription;
   StreamSubscription<String>? _catalogs;
@@ -233,7 +234,7 @@ final class OpenCodeProfileSlot {
         attachmentBlobs: blobRepo,
       );
     }
-    final connection = IoSseRecovery(
+    final connection = createRecoveringSse(
       _transport,
       'api/event',
       connectedWhen: openCodeServerConnected,

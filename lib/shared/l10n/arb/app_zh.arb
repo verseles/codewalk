@@ -199,8 +199,12 @@
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "浏览器暂不支持连接服务器。请使用适用于 Android、Linux、Windows 或 macOS 的 CodeWalk 应用。",
-  "@hostsNativeOnly": {
+  "hostsBrowserNeedsHttps": "此浏览器会阻止安全页面访问未加密的 HTTP。请为此服务器使用 https:// 地址，或使用适用于 Android、Linux、Windows 或 macOS 的 CodeWalk 应用。",
+  "@hostsBrowserNeedsHttps": {
+    "description": "V2 endpoint profile and compatibility UI"
+  },
+  "hostsWebUnreachable": "浏览器无法连接服务器。请检查地址、服务器是否正在运行，以及是否允许此网站：opencode service set cors {origin}",
+  "@hostsWebUnreachable": {
     "description": "V2 endpoint profile and compatibility UI"
   },
   "hostsAuthRequired": "请检查服务器密码或配对凭据。",

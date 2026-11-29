@@ -5,7 +5,7 @@ import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/sessions/session_actions_menu.dart';
 import 'package:codewalk/features/sessions/sessions_controller.dart';
-import 'package:codewalk/platform/sessions/session_action_source_io.dart';
+import 'package:codewalk/platform/sessions/session_action_source_connected.dart';
 import 'package:codewalk/platform/sessions/session_tabs_store.dart';
 import 'package:codewalk/platform/sessions/workspace_draft_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
@@ -278,6 +278,26 @@ void main() {
       prober,
     );
     expect((await source.support()).available, isTrue);
+    source.close();
+  });
+
+  test('a server the browser blocks has no session actions', () async {
+    final prober = FakeProber()
+      ..assessment = const EndpointAssessment(
+        EndpointStatus.unsupportedPlatform,
+      );
+    final source = createSessionActionSource(
+      profile('a'),
+      EndpointCredential(kind: EndpointAuthKind.password, secret: 'secret'),
+      prober,
+    );
+    expect(
+      (await source.support()).reason,
+      SessionActionReason.unsupportedPlatform,
+    );
+    // Settled: a second ask does not probe again.
+    await source.support();
+    expect(prober.tasks, hasLength(1));
     source.close();
   });
 

@@ -199,8 +199,12 @@
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "Подключение к серверу в браузере пока недоступно. Используйте приложение CodeWalk для Android, Linux, Windows или macOS.",
-  "@hostsNativeOnly": {
+  "hostsBrowserNeedsHttps": "Этот браузер блокирует незащищённый HTTP с защищённой страницы. Укажите для сервера адрес https:// или используйте приложение CodeWalk для Android, Linux, Windows или macOS.",
+  "@hostsBrowserNeedsHttps": {
+    "description": "V2 endpoint profile and compatibility UI"
+  },
+  "hostsWebUnreachable": "Браузеру не удалось связаться с сервером. Проверьте адрес, что сервер запущен и что он разрешает этот сайт: opencode service set cors {origin}",
+  "@hostsWebUnreachable": {
     "description": "V2 endpoint profile and compatibility UI"
   },
   "hostsAuthRequired": "Проверьте пароль сервера или данные сопряжения.",

@@ -21,16 +21,28 @@ String healthStatusText(V2Localizations l, EndpointHealthStatus status) =>
       EndpointHealthStatus.offline => l.statusOffline,
     };
 
-String? endpointHealthReason(V2Localizations l, EndpointHealthView view) =>
-    switch (view.credentialFailure) {
-      EndpointCredentialFailure.missing => l.healthCredentialMissing,
-      EndpointCredentialFailure.unreadable => l.healthCredentialUnreadable,
-      EndpointCredentialFailure.expired => l.healthCredentialExpired,
-      null =>
-        view.status == EndpointHealthStatus.offline
-            ? endpointStatusText(l, view.assessment!.status)
-            : null,
-    };
+/// In a browser, an unreachable server names the CORS command for this
+/// site; [pageOrigin] is replaceable so tests can stand in for a page.
+String? endpointHealthReason(
+  V2Localizations l,
+  EndpointHealthView view, {
+  String? Function() pageOrigin = browserPageOrigin,
+}) => switch (view.credentialFailure) {
+  EndpointCredentialFailure.missing => l.healthCredentialMissing,
+  EndpointCredentialFailure.unreadable => l.healthCredentialUnreadable,
+  EndpointCredentialFailure.expired => l.healthCredentialExpired,
+  null => switch (view.status) {
+    EndpointHealthStatus.offline => switch ((
+      view.assessment!.status,
+      pageOrigin(),
+    )) {
+      (EndpointStatus.unreachable, final String origin) =>
+        l.hostsWebUnreachable(origin),
+      (final status, _) => endpointStatusText(l, status),
+    },
+    _ => null,
+  },
+};
 
 Color healthStatusColor(BuildContext context, EndpointHealthStatus status) {
   final tokens = Theme.of(context).surfaceTokens;
@@ -106,7 +118,8 @@ class EndpointHealthRecovery extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(reason),
+          // Selectable: in a browser it carries a command to copy.
+          SelectableText(reason),
           Wrap(
             spacing: 8,
             children: [

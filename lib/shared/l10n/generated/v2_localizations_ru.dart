@@ -527,8 +527,13 @@ class V2LocalizationsRu extends V2Localizations {
       'Сервер недоступен. Проверьте URL, TLS и подключение VPN.';
 
   @override
-  String get hostsNativeOnly =>
-      'Подключение к серверу в браузере пока недоступно. Используйте приложение CodeWalk для Android, Linux, Windows или macOS.';
+  String get hostsBrowserNeedsHttps =>
+      'Этот браузер блокирует незащищённый HTTP с защищённой страницы. Укажите для сервера адрес https:// или используйте приложение CodeWalk для Android, Linux, Windows или macOS.';
+
+  @override
+  String hostsWebUnreachable(String origin) {
+    return 'Браузеру не удалось связаться с сервером. Проверьте адрес, что сервер запущен и что он разрешает этот сайт: opencode service set cors $origin';
+  }
 
   @override
   String get hostsAuthRequired =>

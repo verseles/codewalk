@@ -265,4 +265,41 @@ void main() {
     expect(find.byKey(const ValueKey('pairing-link')), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('a link the browser would block says why, not that it is used', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final adapter = FakePairing()
+      ..reply = const PairingResult(
+        PairingStatus.unsupportedPlatform,
+        assessment: EndpointAssessment(EndpointStatus.unsupportedPlatform),
+      );
+    final graph = createAppDependencies(
+      initialLink: Uri(path: '/pair'),
+      profileRepository: MemoryProfiles(),
+      endpointProber: FakeProber(),
+      endpointPairing: adapter,
+      qrInput: FakeQrInput(),
+    );
+    await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: graph));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('pairing-link')),
+      'fake-test-link',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-pairing')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('This browser blocks plain HTTP'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('already used'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

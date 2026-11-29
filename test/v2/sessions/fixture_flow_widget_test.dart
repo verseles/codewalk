@@ -8,7 +8,7 @@ import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/sessions/session_error_card.dart';
 import 'package:codewalk/features/sessions/session_form_card.dart';
 import 'package:codewalk/features/sessions/session_live_page.dart';
-import 'package:codewalk/platform/endpoints/pairing_factory_io.dart';
+import 'package:codewalk/platform/endpoints/pairing_factory_connected.dart';
 import 'package:codewalk/platform/sessions/session_draft_store.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';

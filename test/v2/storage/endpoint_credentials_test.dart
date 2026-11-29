@@ -128,6 +128,26 @@ void main() {
   );
 
   test(
+    'a profile backend gets each write with its profile and forgets it',
+    () async {
+      final backend = _ProfileBackend();
+      final vault = EndpointCredentialVault(
+        backend: backend,
+        beforeMutation: () async {},
+      );
+      await vault.write(scope('https://a'), password, 'secret');
+      expect(backend.writes, [('profile-a', scope('https://a').key(password))]);
+      await vault.removeProfile('profile-a');
+      expect(backend.forgotten, ['profile-a']);
+      // A backend without profiles keeps only its per-key removal.
+      await EndpointCredentialVault(
+        backend: MemoryEndpointCredentialBackend(),
+        beforeMutation: () async {},
+      ).removeProfile('profile-a');
+    },
+  );
+
+  test(
     'browser memory backend isolates instances and restricts namespace',
     () async {
       final first = MemoryEndpointCredentialBackend();
@@ -141,4 +161,32 @@ void main() {
       expect(await first.read(key), isNull);
     },
   );
+}
+
+final class _ProfileBackend
+    implements EndpointCredentialBackend, ProfileCredentialBackend {
+  final values = <String, String>{};
+  final writes = <(String, String)>[];
+  final forgotten = <String>[];
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) =>
+      throw StateError('writes go through writeFor');
+
+  @override
+  Future<void> remove(String key) async => values.remove(key);
+
+  @override
+  Future<void> writeFor(String profileId, String key, String value) async {
+    writes.add((profileId, key));
+    values[key] = value;
+  }
+
+  @override
+  Future<void> removeProfile(String profileId) async {
+    forgotten.add(profileId);
+  }
 }

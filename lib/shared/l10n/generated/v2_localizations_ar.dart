@@ -522,8 +522,13 @@ class V2LocalizationsAr extends V2Localizations {
       'تعذر الوصول إلى الخادم. تحقق من عنوان URL وTLS واتصال VPN.';
 
   @override
-  String get hostsNativeOnly =>
-      'الاتصال بالخادم غير متاح في المتصفح بعد. استخدم تطبيق CodeWalk على Android أو Linux أو Windows أو macOS.';
+  String get hostsBrowserNeedsHttps =>
+      'يحظر هذا المتصفح اتصال HTTP غير المشفّر من صفحة آمنة. استخدم عنوان https:// لهذا الخادم، أو تطبيق CodeWalk على Android أو Linux أو Windows أو macOS.';
+
+  @override
+  String hostsWebUnreachable(String origin) {
+    return 'تعذّر على المتصفح الوصول إلى الخادم. تحقّق من العنوان، ومن أن الخادم يعمل، ومن أنه يسمح بهذا الموقع: opencode service set cors $origin';
+  }
 
   @override
   String get hostsAuthRequired =>

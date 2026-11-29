@@ -60,26 +60,51 @@ Future<void> waitFor(bool Function() condition) async {
   }
 }
 
-IoSseRecovery connection(
+/// Whether [connection] builds the browser's inline-parsing recovery instead
+/// of the isolate one; every test runs against both.
+var inline = false;
+
+SseRecovery connection(
   ControlledTransport transport, {
   SseRecoveryPolicy policy = const SseRecoveryPolicy(),
   bool Function(SseFrame)? connectedWhen,
   DateTime Function()? now,
 }) {
-  final result = IoSseRecovery(
-    transport,
-    'events',
-    policy: policy,
-    connectedWhen: connectedWhen,
-    random: () => .5,
-    now: now,
-  );
+  final result = inline
+      ? SseRecovery(
+          transport,
+          'events',
+          parser: parseSseBatches,
+          policy: policy,
+          connectedWhen: connectedWhen,
+          random: () => .5,
+          now: now,
+        )
+      : IoSseRecovery(
+          transport,
+          'events',
+          policy: policy,
+          connectedWhen: connectedWhen,
+          random: () => .5,
+          now: now,
+        );
   addTearDown(result.close);
   addTearDown(transport.close);
   return result;
 }
 
 void main() {
+  group('isolate parser', () {
+    setUp(() => inline = false);
+    suite();
+  });
+  group('inline parser', () {
+    setUp(() => inline = true);
+    suite();
+  });
+}
+
+void suite() {
   test('pre-readiness frames are not applied after hydration', () async {
     final transport = ControlledTransport();
     final recovery = connection(

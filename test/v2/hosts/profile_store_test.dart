@@ -68,6 +68,26 @@ class Secrets implements EndpointCredentialBackend {
   }
 }
 
+/// Files credentials by profile, as the browser vault does.
+class ProfileSecrets extends Secrets implements ProfileCredentialBackend {
+  final owners = <String, String>{};
+  final forgotten = <String>[];
+
+  @override
+  Future<void> writeFor(String profileId, String key, String value) async {
+    owners[key] = profileId;
+    await write(key, value);
+  }
+
+  @override
+  Future<void> removeProfile(String profileId) async {
+    forgotten.add(profileId);
+    for (final key in owners.keys.where((k) => owners[k] == profileId)) {
+      values.remove(key);
+    }
+  }
+}
+
 void main() {
   late Metadata backend;
   late Secrets secrets;
@@ -93,6 +113,25 @@ void main() {
     secrets = Secrets();
     store = openStore(backend);
   });
+
+  test(
+    'removing a profile forgets the credentials it saved under every endpoint',
+    () async {
+      secrets = ProfileSecrets();
+      store = openStore(backend);
+      final original = profile('endpoint_moves');
+      await store.save(original, 'first-secret');
+      final moved = await store.updateProfile(
+        original,
+        label: 'Moved',
+        endpoint: Uri.parse('http://127.0.0.1:4097/proxy/'),
+      );
+      expect(secrets.values, isNotEmpty);
+      await store.remove(moved);
+      expect((secrets as ProfileSecrets).forgotten, ['endpoint_moves']);
+      expect(secrets.values, isEmpty);
+    },
+  );
 
   test('the harness kind is stored and kept on edit and removal', () async {
     final original = EndpointProfile(

@@ -1,4 +1,4 @@
-.PHONY: help deps icons icons-tray icons-app tray-prepare icons-check analyze test test-parallel test-fast test-coverage-tools test-v2-tools test-release-tools test-shard coverage check check-fast v2-architecture v2-foundations v2-native-check v2-linux-debug v2-android-debug v2-smoke v2-web clean release watch-ci watch-release
+.PHONY: help deps icons icons-tray icons-app tray-prepare icons-check analyze test test-parallel test-fast test-coverage-tools test-v2-tools test-release-tools test-shard coverage check check-fast v2-architecture v2-foundations v2-native-check v2-web-check v2-linux-debug v2-android-debug v2-smoke v2-web clean release watch-ci watch-release
 
 .PHONY: v2-linux-preview-package v2-linux-preview-smoke v2-android-preview
 ANALYZE_LOG = /tmp/flutter_analyze.log
@@ -262,6 +262,12 @@ v2-foundations:
 
 v2-native-check: test-v2-tools
 	python3 tool/ci/check_v2_foundations.py --profile native
+
+# Browser-only checks in Chrome: Fetch transport, reach rules, inline SSE and
+# encrypted credentials. CHROME_EXECUTABLE may point at a --no-sandbox wrapper.
+v2-web-check:
+	cd packages/codewalk_net && dart test -p chrome test/web_endpoint_transport_test.dart test/browser_reach_test.dart test/sse_batches_test.dart
+	flutter test --no-pub --platform chrome test/web
 
 v2-linux-debug:
 	python3 tool/ci/build_v2_native.py linux

@@ -198,8 +198,12 @@
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "الاتصال بالخادم غير متاح في المتصفح بعد. استخدم تطبيق CodeWalk على Android أو Linux أو Windows أو macOS.",
-  "@hostsNativeOnly": {
+  "hostsBrowserNeedsHttps": "يحظر هذا المتصفح اتصال HTTP غير المشفّر من صفحة آمنة. استخدم عنوان https:// لهذا الخادم، أو تطبيق CodeWalk على Android أو Linux أو Windows أو macOS.",
+  "@hostsBrowserNeedsHttps": {
+    "description": "V2 endpoint profile and compatibility UI"
+  },
+  "hostsWebUnreachable": "تعذّر على المتصفح الوصول إلى الخادم. تحقّق من العنوان، ومن أن الخادم يعمل، ومن أنه يسمح بهذا الموقع: opencode service set cors {origin}",
+  "@hostsWebUnreachable": {
     "description": "V2 endpoint profile and compatibility UI"
   },
   "hostsAuthRequired": "تحقق من كلمة مرور الخادم أو بيانات الاقتران.",

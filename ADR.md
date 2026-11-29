@@ -4131,7 +4131,7 @@ On 2026-11-28 the owner chose to retire the v1 Web now and serve CodeWalk 2 on t
 4. There is no legacy v1 Web alias: the first preview deploy replaces the v1 build that `main.codewalk.pages.dev` served. The last v1 production deployment (`89899c71`, v1.265.0) remains only as a rollback target.
 5. v1 browser data stays untouched and is not imported.
 6. Flutter 3.50's generated `flutter_service_worker.js` unregisters itself, which retires the service worker returning v1 visitors still have. `tool/release/check_web_bundle.py` refuses a bundle with missing assets, a version other than the pubspec's, or a worker that keeps serving.
-7. Until the transport lands, the browser says that connecting to a server is not available yet and points to the native apps.
+7. Until the transport lands, the browser says that connecting to a server is not available yet and points to the native apps. *(Superseded by ADR-065 on 2026-11-28: the browser now connects.)*
 
 ### Rationale
 
@@ -4144,7 +4144,7 @@ On 2026-11-28 the owner chose to retire the v1 Web now and serve CodeWalk 2 on t
 
 - ✅ One Web line. The v1 Web is no longer built or deployed, and deploys are automatic.
 - ✅ Returning v1 visitors move to CodeWalk 2 without clearing site data.
-- ⚠️ Web users cannot connect to a server until #247 lands.
+- ⚠️ Web users cannot connect to a server until #247 lands. *(Resolved by ADR-065.)*
 - ⚠️ OpenCode 1 users lose the v1 Web app. Native CodeWalk 1 remains via `CODEWALK_CHANNEL=v1`.
 - ⚠️ Production Web changes on every passing push to `main`, without a release.
 - ⚠️ A manual dispatch of the frozen `v1` workflow on ref `v1` would put v1 back on the `main` preview alias (never on production). Restricting the Pages credential to `main` would close it but needs the owner to store the token again in a `main`-only environment.
@@ -4155,3 +4155,49 @@ On 2026-11-28 the owner chose to retire the v1 Web now and serve CodeWalk 2 on t
 - `.github/workflows/web-pages.yml` — the deploy trigger, the pick of the commit to deploy, the bundle check and the Pages target.
 - `tool/release/check_web_bundle.py`, `tool/release/test_check_web_bundle.py` — the bundle guard.
 - `tool/release/test_publication_paths.py` — the workflow's publication guard and its planted mutations.
+
+## ADR-065: CodeWalk 2 Web Connects to OpenCode Servers from the Browser (2026-11-28)
+
+**Status**: Accepted (supersedes decision 7 of ADR-064)
+
+**Related**: ADR-060 (CodeWalk v1 to v2 Transition), ADR-064 (CodeWalk 2 Web takes the production domain). Issues #247 (V2-008 Web transport), #358 (V2-008A Chrome checkpoint).
+
+### Context
+
+ADR-064 put CodeWalk 2 on `codewalk.verseles.com` before it could connect: the probe, pairing, catalog, history, live and action factories selected stubs on the Web. The site is HTTPS, while most OpenCode servers listen on plain HTTP; browsers hide why a request failed (CORS, DNS, TLS, a refused connection); browser storage has no keychain; and the page has no isolates or `dart:io`.
+
+### Decision
+
+On 2026-11-28 the owner asked the Web to connect, keeping saved passwords encrypted in the browser.
+
+1. **One transport seam.** `lib/platform/endpoints/endpoint_transport.dart` picks `IoEndpointHttpTransport` natively and `WebEndpointHttpTransport` (Fetch) in a browser; every factory is the same connected code on every platform.
+2. **Fetch as the IO transport behaves.** CORS mode, no cookies (`credentials: omit`), no referrer, no cache, no redirect followed (an opaque redirect is an invalid response), host and cookie headers refused, credentials only as the headers bound to the endpoint. Every fetch rejection is a connection failure, whose browser detail is never kept. Uploads are gathered whole (plain `opencode serve` speaks HTTP/1.1) up to OpenCode's 100 MiB limit and may take 5 minutes to be sent and answered, since the browser reports no upload progress.
+3. **Mixed content is decided before sending.** From an HTTPS page, plain HTTP goes through only to loopback (`localhost`, 127/8, `::1`) or, where Chromium's Local Network Access is available, to a private address literal (10/8, 100.64/10, 172.16/12, 192.168/16, 169.254/16, fc00::/7, fe80::/10, by bytes). Anything else, `.local` names and odd spellings included, is refused as unsupported with "use an https:// address", and no pairing code is spent on it.
+4. **CORS is the user's step, surfaced.** A server the browser cannot reach shows `opencode service set cors <this site>` as copyable text. A pairing link is redeemed only after an authenticated check (which needs a CORS preflight) shows the server answers this site, because the redeem GET itself needs none and would spend the code while the browser hid the answer.
+5. **Events parse on the page.** `SseRecovery` takes its batch parser: the isolate parser natively, `parseSseBatches` (64 KiB slices, yielding between them) in a browser.
+6. **Credentials encrypted in the browser.** One AES-GCM-256 key, created by WebCrypto as non-extractable, lives in the site's IndexedDB (`cw2.credentials`); each record has a fresh IV, is bound to its key as additional data and carries its profile. Forgetting a profile removes all its records and refuses late writes from other tabs. It fails closed: no plaintext or memory fallback. Every tab changes the server list one at a time (Web Locks).
+7. **Checked in Chrome on every push.** `make v2-web-check` runs the package's browser tests and `test/web` in CI; `test/web/live` drives a disposable OpenCode server from Chrome on request.
+
+### Rationale
+
+- One code path for every platform keeps native behavior unchanged and makes the browser a transport choice, not a fork.
+- Refusing what the browser would block, before sending, turns an opaque failure into a clear message and protects one-time codes.
+- The owner chose encrypted persistence over asking for the password on every visit; a non-extractable key stops the data and the key from being copied out.
+
+### Consequences
+
+- ✅ The Web app connects, pairs, lists, reads, sends and follows live events, as the native apps do.
+- ✅ Saved passwords survive a reload without being readable as plaintext.
+- ⚠️ The server must allow the site (`opencode service set cors https://codewalk.verseles.com`, or `--cors`); OpenCode allows `localhost` origins by default.
+- ⚠️ Plain HTTP on a private address works only in Chromium-based browsers; other browsers need `https://`.
+- ⚠️ A script running on the site could still use the vault key; the protection is against copying the data out.
+- ⚠️ Headers the server does not expose to the site, such as `Retry-After`, are not seen in the browser.
+- ⚠️ Attachment and prompt blobs stay in memory in the browser: an uncertain prompt over 32 KiB loses its same-ID retry after a reload (follow-up).
+- ❌ Attachments cannot be opened in an external viewer from the browser.
+
+### Key Files
+
+- `packages/codewalk_net/lib/src/web_endpoint_transport.dart`, `browser_reach.dart`, `sse_batches.dart`, `streaming_sse_recovery.dart`.
+- `lib/platform/endpoints/endpoint_transport{,_io,_web}.dart`, `probe_factory_connected.dart`, `pairing_factory_connected.dart`.
+- `lib/platform/storage/web_credential_backend.dart`, `origin_lock{,_io,_web}.dart`, `lib/platform/media/attachment_picker_web.dart`.
+- `Makefile` (`v2-web-check`), `.github/workflows/ci.yml` (`v2_web_checks`), `test/web/`.

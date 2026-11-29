@@ -10,12 +10,12 @@ import 'package:codewalk/features/sessions/session_live_controller.dart';
 import 'package:codewalk/features/sessions/session_live_page.dart';
 import 'package:codewalk/features/sessions/session_permission_card.dart'
     show permissionKeyOf;
-import 'package:codewalk/platform/endpoints/pairing_factory_io.dart';
-import 'package:codewalk/platform/endpoints/probe_factory_io.dart';
+import 'package:codewalk/platform/endpoints/pairing_factory_connected.dart';
+import 'package:codewalk/platform/endpoints/probe_factory_connected.dart';
 import 'package:codewalk/platform/profiles/endpoint_profile_store.dart';
 import 'package:codewalk/platform/sessions/permission_mode_store.dart';
 import 'package:codewalk/platform/sessions/session_draft_store.dart';
-import 'package:codewalk/platform/sessions/session_live_factory_io.dart';
+import 'package:codewalk/platform/sessions/session_live_factory_connected.dart';
 import 'package:codewalk/platform/storage/endpoint_credentials.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';

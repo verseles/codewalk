@@ -1,9 +1,10 @@
 import 'package:codewalk_core/codewalk_core.dart';
-import 'package:codewalk_net/codewalk_net_io.dart';
+import 'package:codewalk_net/codewalk_net.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/sessions/command_ids.dart';
 import '../../shared/sessions/session_actions.dart';
+import '../endpoints/endpoint_transport.dart';
 
 SessionActionSource createSessionActionSource(
   EndpointProfile profile,
@@ -26,7 +27,7 @@ final class _NativeSource implements SessionActionSource {
   ) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
     _endpoint = profile.endpoint;
     _secret = credential.secret;
-    _transport = IoEndpointHttpTransport(
+    _transport = createEndpointTransport(
       endpoint: profile.endpoint,
       headers: basicEndpointHeaders(
         endpoint: profile.endpoint,
@@ -41,7 +42,7 @@ final class _NativeSource implements SessionActionSource {
   final HarnessRef harness;
   late final Uri _endpoint;
   late final String _secret;
-  late final IoEndpointHttpTransport _transport;
+  late final EndpointHttpTransport _transport;
   late final OpenCodeSessionReader _reader;
 
   /// The profile's own prober: the version is observed, never assumed.
@@ -87,6 +88,13 @@ final class _NativeSource implements SessionActionSource {
         _definitive = true;
         return const SessionActionSupport(
           SessionActionReason.authenticationRequired,
+        );
+      }
+      if (assessment.status == EndpointStatus.unsupportedPlatform) {
+        // This page can never reach the endpoint; retrying changes nothing.
+        _definitive = true;
+        return const SessionActionSupport(
+          SessionActionReason.unsupportedPlatform,
         );
       }
       final version = assessment.version;

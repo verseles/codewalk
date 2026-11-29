@@ -1052,8 +1052,14 @@ abstract class V2Localizations {
   /// V2 endpoint profile and compatibility UI
   ///
   /// In en, this message translates to:
-  /// **'Connecting to a server is not available in the browser yet. Use the CodeWalk app for Android, Linux, Windows or macOS.'**
-  String get hostsNativeOnly;
+  /// **'This browser blocks plain HTTP from a secure page. Use an https:// address for this server, or the CodeWalk app for Android, Linux, Windows or macOS.'**
+  String get hostsBrowserNeedsHttps;
+
+  /// V2 endpoint profile and compatibility UI
+  ///
+  /// In en, this message translates to:
+  /// **'The browser could not reach the server. Check the address, that the server is running, and that it allows this site: opencode service set cors {origin}'**
+  String hostsWebUnreachable(String origin);
 
   /// V2 endpoint profile and compatibility UI
   ///

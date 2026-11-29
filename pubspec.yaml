@@ -62,6 +62,8 @@ dependencies:
 
   # File picker
   file_picker: ^12.2.0
+  # Its browser options keep a picked file unread until it is staged.
+  file_picker_web: ^3.1.0
 
   # Message image sharing (#540). 13.3.0 shipped broken Android sources.
   share_plus: ">=13.2.1 <13.3.0"

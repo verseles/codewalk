@@ -7,7 +7,7 @@
 
 A fast, native cross-platform client for [OpenCode](https://github.com/anomalyco/opencode) servers — built for mobile and desktop.
 
-> **CodeWalk 2.0** connects directly to **OpenCode 2** servers on Android, Linux, Windows, and macOS (Apple Silicon). Using OpenCode 1? You can stay on CodeWalk 1 via `CODEWALK_CHANNEL=v1`. The web app at [codewalk.verseles.com](https://codewalk.verseles.com) now runs CodeWalk 2, which cannot connect to a server from the browser yet.
+> **CodeWalk 2.0** connects directly to **OpenCode 2** servers on Android, Linux, Windows, macOS (Apple Silicon), and in the browser at [codewalk.verseles.com](https://codewalk.verseles.com). Using OpenCode 1? You can stay on CodeWalk 1 via `CODEWALK_CHANNEL=v1`.
 
 ---
 
@@ -24,7 +24,8 @@ A fast, native cross-platform client for [OpenCode](https://github.com/anomalyco
 - ↩️ **Undo, redo & compact** — step back to earlier turns and compact long sessions *(visual diff & fork views: v2 soon)*.
 
 ### Platforms & Experience
-- 📱 **Mobile & desktop native** — Material 3 across **Android**, **Linux**, **Windows**, and **macOS (Apple Silicon)** with customizable themes, palettes, and desktop keyboard shortcuts *(Web & iOS: v2 soon)*.
+- 📱 **Mobile & desktop native** — Material 3 across **Android**, **Linux**, **Windows**, and **macOS (Apple Silicon)** with customizable themes, palettes, and desktop keyboard shortcuts *(iOS: v2 soon)*.
+- 🌍 **Web app** — [codewalk.verseles.com](https://codewalk.verseles.com) runs CodeWalk 2 and talks to your server straight from the browser, with saved passwords kept encrypted in that browser; the server must allow the site (see [Connect from the browser](#connect-from-the-browser)).
 - 🖧 **Multi-server profiles & QR pairing** — switch between multiple OpenCode 2 servers, check connection status, and pair in seconds via QR code or pairing link *(one-click local OpenCode install/launch: v2 soon)*.
 - 🌐 **14 languages** — English, Português (Brasil), Español, Deutsch, Français, Italiano, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, and اردو, with right-to-left layout support.
 - 🎙 **Voice dictation** — built-in speech-to-text on Android and macOS *(Linux/Windows voice input & read-aloud TTS: v2 soon)*.
@@ -40,7 +41,6 @@ A fast, native cross-platform client for [OpenCode](https://github.com/anomalyco
 - 🔔 **Notifications & sounds** *(v2 soon)* — alerts when prompts finish or need your approval.
 - 🔐 **Cloudflare Access & Tailscale** *(v2 soon)* — built-in support for private remote servers.
 - 📶 **Data saver** *(v2 soon)* — reduce background sync on cellular connections.
-- 🌐 **Web app (`codewalk.verseles.com`)** — runs CodeWalk 2 from `main`; connecting to a server from the browser is not available yet (#247).
 
 ---
 
@@ -108,6 +108,24 @@ On Linux, binaries install to `${XDG_DATA_HOME:-$HOME/.local/share}/codewalk-app
 2. Keep the harness on OpenCode, then scan your server's QR code or paste a pairing link, or switch to **Manual** and enter your server URL (default `http://127.0.0.1:4096`) and password.
 3. Save: CodeWalk checks the server first. If the check fails, it shows why and offers **Save anyway**, which keeps the server as Offline until it answers.
 
+### Connect from the browser
+
+The web app connects from your browser to your server, so the server has to allow the site and the browser has to be able to reach it:
+
+1. Allow the site on your server, then start the service again (setting it stops the service):
+
+   ```bash
+   opencode service set cors https://codewalk.verseles.com
+   opencode service start
+   ```
+
+   The value replaces the whole list; separate several origins with commas. With `opencode serve`, pass `--cors https://codewalk.verseles.com` instead.
+2. Use an address the browser accepts from a secure page:
+   - an `https://` address works anywhere (for example behind a TLS proxy or a tunnel);
+   - plain `http://` works on the same computer (`http://localhost:4096`, `http://127.0.0.1:4096`);
+   - plain `http://` on a private address (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`, Tailscale's `100.64–127.x.x`) works only in Chromium-based browsers, which ask for permission to access your local network; other browsers need `https://`.
+3. Add the server as above. If the browser cannot reach it, CodeWalk shows the CORS command to copy; the browser does not say whether the address, TLS, or CORS was the cause.
+
 ---
 
 ## Basic HTML in Assistant Replies
@@ -128,6 +146,40 @@ Assistant replies can mix these case-insensitive HTML tags with Markdown. Format
 | `<progress>` | Native progress bar | `<progress value="25" max="100">Loading</progress>` |
 
 Tags inside code blocks stay literal, and copying a message preserves its original markup. Support is limited to the tags above; arbitrary HTML and CSS are not rendered.
+
+</details>
+
+## Tell Your Agent What CodeWalk Shows
+
+<details>
+<summary>A block to paste into your <code>AGENTS.md</code></summary>
+
+CodeWalk renders more than plain Markdown. Paste this block into your `AGENTS.md` (project or global) so your agent uses it:
+
+````text
+## Output for CodeWalk
+
+I read your replies in CodeWalk. Besides Markdown, you may use:
+
+- Mermaid diagrams in ```mermaid fenced blocks.
+- LaTeX math: $inline$ and $$display$$ blocks.
+- These HTML tags, and no others: <b>, <i>, <u>, <br>, <sub>, <sup> and <progress>.
+  - <progress value="25" max="100"></progress> shows a bar (max defaults to 1);
+    leave out value for an indeterminate one. Show only real, measured progress.
+- Single backticks: I copy `inline code` with one tap, so wrap anything I may
+  want to copy quickly in them: commands, code, paths, hashes, IDs, single
+  words, even passwords.
+
+No other HTML, no inline CSS, no scripts.
+
+Track multi-step work with the to-do tool of the agent you run in, so CodeWalk
+shows it in its Tasks widget:
+- OpenCode: todowrite
+- Codex CLI: update_plan
+- Claude Code: TaskCreate / TaskUpdate (TaskList / TaskGet to read)
+- Antigravity: update_steps
+Never call another agent's tool, and never keep a to-do list in a file.
+````
 
 </details>
 
@@ -161,6 +213,7 @@ make check               # deps + analyze + coverage/v2/release tool tests + ful
 make check-fast          # fast subset of checks
 make test-release-tools  # release plan, artifact verifier & publication guards
 make v2-native-check     # workspace packages, architecture guard & contract tests
+make v2-web-check        # browser transport, reach rules & encrypted credentials in Chrome
 make coverage            # full tests with 85% coverage floor
 make release V=stable    # cut a stable v2 release on main (DRY_RUN=1 prints plan only)
 ```

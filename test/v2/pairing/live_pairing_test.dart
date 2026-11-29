@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:codewalk/features/hosts/hosts_controller.dart';
 import 'package:codewalk/features/pairing/pairing_controller.dart';
-import 'package:codewalk/platform/endpoints/pairing_factory_io.dart';
-import 'package:codewalk/platform/endpoints/probe_factory_io.dart';
+import 'package:codewalk/platform/endpoints/pairing_factory_connected.dart';
+import 'package:codewalk/platform/endpoints/probe_factory_connected.dart';
 import 'package:codewalk/platform/pairing/qr_image_decoder_io.dart';
 import 'package:codewalk/platform/profiles/endpoint_profile_store.dart';
 import 'package:codewalk/platform/storage/endpoint_credentials.dart';

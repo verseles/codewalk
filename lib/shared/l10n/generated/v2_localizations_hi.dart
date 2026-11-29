@@ -522,8 +522,13 @@ class V2LocalizationsHi extends V2Localizations {
       'सर्वर तक नहीं पहुँच सके। URL, TLS और VPN कनेक्शन जाँचें।';
 
   @override
-  String get hostsNativeOnly =>
-      'ब्राउज़र में सर्वर से कनेक्शन अभी उपलब्ध नहीं है। Android, Linux, Windows या macOS के लिए CodeWalk ऐप का उपयोग करें।';
+  String get hostsBrowserNeedsHttps =>
+      'यह ब्राउज़र सुरक्षित पेज से बिना एन्क्रिप्शन वाले HTTP को ब्लॉक करता है। इस सर्वर के लिए https:// पता इस्तेमाल करें, या Android, Linux, Windows या macOS के लिए CodeWalk ऐप का उपयोग करें।';
+
+  @override
+  String hostsWebUnreachable(String origin) {
+    return 'ब्राउज़र सर्वर तक नहीं पहुँच सका। पता जाँचें, देखें कि सर्वर चल रहा है और वह इस साइट को अनुमति देता है: opencode service set cors $origin';
+  }
 
   @override
   String get hostsAuthRequired =>

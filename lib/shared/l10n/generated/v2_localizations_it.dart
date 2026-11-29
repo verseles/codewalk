@@ -529,8 +529,13 @@ class V2LocalizationsIt extends V2Localizations {
       'Server non raggiungibile. Controlla URL, TLS e connessione VPN.';
 
   @override
-  String get hostsNativeOnly =>
-      'La connessione a un server non è ancora disponibile nel browser. Usa l’app CodeWalk per Android, Linux, Windows o macOS.';
+  String get hostsBrowserNeedsHttps =>
+      'Questo browser blocca l’HTTP non cifrato da una pagina sicura. Usa un indirizzo https:// per questo server oppure l’app CodeWalk per Android, Linux, Windows o macOS.';
+
+  @override
+  String hostsWebUnreachable(String origin) {
+    return 'Il browser non è riuscito a raggiungere il server. Controlla l’indirizzo, che il server sia in esecuzione e che consenta questo sito: opencode service set cors $origin';
+  }
 
   @override
   String get hostsAuthRequired =>

@@ -1,4 +1,5 @@
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -19,8 +20,12 @@ String endpointStatusText(V2Localizations l, EndpointStatus status) =>
       EndpointStatus.unrecognized => l.onboardingCouldNotVerify,
       EndpointStatus.unreachable => l.hostsTransportHelp,
       EndpointStatus.cancelled => l.commonCancel,
-      EndpointStatus.unsupportedPlatform => l.hostsNativeOnly,
+      EndpointStatus.unsupportedPlatform => l.hostsBrowserNeedsHttps,
     };
+
+/// The origin a server must allow (CORS) for this page to reach it; null
+/// outside a browser, where no such permission exists.
+String? browserPageOrigin() => kIsWeb ? Uri.base.origin : null;
 
 const legacyDownloadUrl =
     'https://github.com/verseles/codewalk/releases/tag/v1.265.1';
@@ -30,22 +35,37 @@ class EndpointStatusView extends StatelessWidget {
     super.key,
     required this.assessment,
     this.showVersion = true,
+    this.pageOrigin = browserPageOrigin,
   });
   final EndpointAssessment assessment;
+
+  /// Replaceable so tests can stand in for a browser page.
+  final String? Function() pageOrigin;
 
   /// The add flow never shows the server version (#504).
   final bool showVersion;
   @override
   Widget build(BuildContext context) {
     final l = context.v2L10n;
+    final origin = assessment.status == EndpointStatus.unreachable
+        ? pageOrigin()
+        : null;
+    // A chip shows one line, so the browser's sentences wrap as selectable
+    // text: the CORS command is meant to be copied.
+    final sentence = switch (assessment.status) {
+      EndpointStatus.unsupportedPlatform => l.hostsBrowserNeedsHttps,
+      EndpointStatus.unreachable when origin != null => l.hostsWebUnreachable(
+        origin,
+      ),
+      _ => null,
+    };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // A chip shows one line, so the browser's sentence wraps as text.
-          if (assessment.status == EndpointStatus.unsupportedPlatform)
-            Text(l.hostsNativeOnly)
+          if (sentence != null)
+            SelectableText(sentence)
           else
             Chip(
               label: Text(

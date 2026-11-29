@@ -1,9 +1,10 @@
 import 'package:codewalk_core/codewalk_core.dart';
-import 'package:codewalk_net/codewalk_net_io.dart';
+import 'package:codewalk_net/codewalk_net.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_history_source.dart';
 import '../../shared/sessions/session_live_source.dart';
+import '../endpoints/endpoint_transport.dart';
 import '../storage/attachment_blob_store.dart';
 import 'opencode_attachment_lane.dart';
 
@@ -28,7 +29,7 @@ final class _NativeHistory
         SessionHistoryFailure.incompatibleResponse,
       );
     }
-    _transport = IoEndpointHttpTransport(
+    _transport = createEndpointTransport(
       endpoint: profile.endpoint,
       headers: basicEndpointHeaders(
         endpoint: profile.endpoint,
@@ -56,7 +57,7 @@ final class _NativeHistory
   }
   @override
   final SessionRef session;
-  late final IoEndpointHttpTransport _transport;
+  late final EndpointHttpTransport _transport;
   late final OpenCodeAttachmentLane _attachments;
   late final OpenCodeSessionReader _reader;
   final _tasks = <_HistoryTask>{};

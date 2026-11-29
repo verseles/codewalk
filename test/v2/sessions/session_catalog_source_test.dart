@@ -2,9 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:codewalk/platform/sessions/session_catalog_factory_io.dart';
-import 'package:codewalk/platform/sessions/session_catalog_factory_stub.dart'
-    as stub;
+import 'package:codewalk/platform/sessions/session_catalog_factory_connected.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -410,38 +408,5 @@ void main() {
       '/api/fs/find',
       '/api/location',
     ]);
-  });
-
-  test('unsupported source opens no transport', () async {
-    final source = stub.createSessionCatalogSource(
-      EndpointProfile(
-        id: 'profile_a',
-        label: 'Unsupported',
-        endpoint: Uri.parse('https://example.invalid/'),
-      ),
-      EndpointCredential(
-        kind: EndpointAuthKind.password,
-        secret: 'fake-secret',
-      ),
-    );
-    for (final result in [
-      source.list(SessionQuery()).result,
-      source.projects().result,
-      source.location().result,
-      source.listDirectory('/work').result,
-      source.findDirectories('/work', 'x').result,
-    ]) {
-      await expectLater(
-        result,
-        throwsA(
-          isA<SessionCatalogException>().having(
-            (e) => e.failure,
-            'failure',
-            SessionCatalogFailure.unsupportedPlatform,
-          ),
-        ),
-      );
-    }
-    source.close();
   });
 }

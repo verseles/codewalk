@@ -104,7 +104,7 @@ rm -rf "$dir"
 
 - `main` is CodeWalk 2 and holds only v2. The entry point is `lib/main_v2.dart` until the cutover (#319).
 - `v1` is 100% frozen. Check the branch before editing, and never merge whole trees between lines.
-- v2 releases ship Android arm64, Linux x64/arm64, Windows x64 and macOS arm64. The Web follows `main` (see Web origins) but cannot reach a server until the browser transport lands (#247); iOS comes later. v2 does not import v1 data.
+- v2 releases ship Android arm64, Linux x64/arm64, Windows x64 and macOS arm64. The Web follows `main` (see Web origins) and connects from the browser over Fetch (ADR-065): the server must allow the site (CORS), and plain HTTP works only to loopback or, in Chromium, private addresses; iOS comes later. v2 does not import v1 data.
 - #476 removed the v1-only dependencies; `window_manager` (#474), `speech_to_text` (native dictation slice of #307) and `share_plus` (message image, #540) have since returned; read aloud (#541) needs no new package. Remaining ones return only with the v2 feature that uses them: the device voice (`flutter_tts`, #307, deferred by ADR-063), notifications and tray #309 (`tray_manager`), terminal #291 (`xterm`), and Tailscale #317.
 
 ## Web origins
@@ -136,7 +136,7 @@ CodeWalk 2 serves many harnesses. OpenCode is only the first adapter; Codex, Cla
 ## Validation
 
 - Prepend `export PATH="$HOME/flutter/bin:$PATH"` to Flutter commands in every shell.
-- The local gate is `make check TEST_JOBS=$(nproc)`, plus `make v2-native-check` when `packages/`, the architecture rules or the CHP changed. Run it once the code is stable.
+- The local gate is `make check TEST_JOBS=$(nproc)`, plus `make v2-native-check` when `packages/`, the architecture rules or the CHP changed. Run it once the code is stable. Add `make v2-web-check` (Chrome) when the browser transport, `browser_reach`, `sse_batches`, `test/web/` or browser storage changed; on this host point `CHROME_EXECUTABLE` at a `--no-sandbox` wrapper, as CI does.
 - Do not use `make precommit`. After reviewer micro-fixes, use focused checks; rerun the gate only when a fix touches shared infrastructure, dependencies, generated files, l10n or build configuration.
 - Static text and docs changes need no gate unless they affect build or release instructions.
 - Golden references are x86_64 renders, regenerated with the `Goldens` workflow (`gh workflow run goldens.yml`), never on ARM. `test/flutter_test_config.dart` accepts up to 0.01% differing pixels on x86_64 (CI) and 0.3% on other hosts, where antialiasing rounds differently (#465; owner decision 2026-11-13). APKs do not build reliably on ARM64.

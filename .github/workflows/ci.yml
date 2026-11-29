@@ -109,6 +109,30 @@ jobs:
       - name: Check all v2 packages and VM/CHP tests without browser prerequisites
         run: make v2-native-check
 
+  v2_web_checks:
+    needs: quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Run Chrome without its sandbox, which the runner cannot provide
+        run: |
+          printf '#!/bin/sh\nexec google-chrome --no-sandbox "$@"\n' > "$RUNNER_TEMP/chrome.sh"
+          chmod +x "$RUNNER_TEMP/chrome.sh"
+          echo "CHROME_EXECUTABLE=$RUNNER_TEMP/chrome.sh" >> "$GITHUB_ENV"
+      - name: Check the browser transport, reach rules, inline SSE and credentials in Chrome
+        run: make v2-web-check
+
   v2_native_builds:
     needs: v2_native_checks
     runs-on: ubuntu-24.04

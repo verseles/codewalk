@@ -1,0 +1,6 @@
+# Browser tests run headless on CI runners and ARM64 hosts whose kernels
+# refuse Chromium's user-namespace sandbox; the test page is our own code.
+override_platforms:
+  chrome:
+    settings:
+      arguments: --no-sandbox

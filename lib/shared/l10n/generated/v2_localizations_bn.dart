@@ -522,8 +522,13 @@ class V2LocalizationsBn extends V2Localizations {
       'সার্ভারে পৌঁছানো যায়নি। URL, TLS ও VPN সংযোগ পরীক্ষা করুন।';
 
   @override
-  String get hostsNativeOnly =>
-      'ব্রাউজারে সার্ভারে সংযোগ এখনো উপলব্ধ নয়। Android, Linux, Windows বা macOS-এর জন্য CodeWalk অ্যাপ ব্যবহার করুন।';
+  String get hostsBrowserNeedsHttps =>
+      'এই ব্রাউজার নিরাপদ পেজ থেকে এনক্রিপ্ট না করা HTTP ব্লক করে। এই সার্ভারের জন্য একটি https:// ঠিকানা ব্যবহার করুন, অথবা Android, Linux, Windows বা macOS-এর জন্য CodeWalk অ্যাপ ব্যবহার করুন।';
+
+  @override
+  String hostsWebUnreachable(String origin) {
+    return 'ব্রাউজার সার্ভারে পৌঁছাতে পারেনি। ঠিকানা, সার্ভার চালু আছে কি না এবং এটি এই সাইটকে অনুমতি দেয় কি না তা দেখুন: opencode service set cors $origin';
+  }
 
   @override
   String get hostsAuthRequired =>

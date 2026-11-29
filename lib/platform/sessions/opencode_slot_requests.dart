@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:codewalk_core/codewalk_core.dart';
-import 'package:codewalk_net/codewalk_net_io.dart';
+import 'package:codewalk_net/codewalk_net.dart';
 
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';

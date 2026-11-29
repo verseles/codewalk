@@ -199,8 +199,12 @@
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "ブラウザーではまだサーバーに接続できません。Android、Linux、Windows、macOS 版の CodeWalk アプリをご利用ください。",
-  "@hostsNativeOnly": {
+  "hostsBrowserNeedsHttps": "このブラウザーは、安全なページからの暗号化されていない HTTP をブロックします。このサーバーには https:// のアドレスを使うか、Android、Linux、Windows、macOS 版の CodeWalk アプリをご利用ください。",
+  "@hostsBrowserNeedsHttps": {
+    "description": "V2 endpoint profile and compatibility UI"
+  },
+  "hostsWebUnreachable": "ブラウザーからサーバーに接続できませんでした。アドレス、サーバーが起動していること、このサイトが許可されていることを確認してください: opencode service set cors {origin}",
+  "@hostsWebUnreachable": {
     "description": "V2 endpoint profile and compatibility UI"
   },
   "hostsAuthRequired": "サーバーのパスワードまたはペアリング認証情報を確認してください。",

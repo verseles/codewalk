@@ -4,7 +4,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:codewalk/platform/sessions/session_history_factory_io.dart';
+import 'package:codewalk/platform/sessions/session_history_factory_connected.dart';
 import 'package:codewalk/shared/sessions/session_history_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';

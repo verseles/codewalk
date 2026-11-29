@@ -1,8 +1,9 @@
 import 'package:codewalk_core/codewalk_core.dart';
-import 'package:codewalk_net/codewalk_net_io.dart';
+import 'package:codewalk_net/codewalk_net.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 import '../../shared/sessions/session_activity.dart';
 import '../../shared/sessions/session_catalog_source.dart';
+import '../endpoints/endpoint_transport.dart';
 
 SessionCatalogSource createSessionCatalogSource(
   EndpointProfile profile,
@@ -12,7 +13,7 @@ SessionCatalogSource createSessionCatalogSource(
 final class _NativeSource implements SessionCatalogSource {
   _NativeSource(EndpointProfile profile, EndpointCredential credential)
     : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
-    _transport = IoEndpointHttpTransport(
+    _transport = createEndpointTransport(
       endpoint: profile.endpoint,
       headers: basicEndpointHeaders(
         endpoint: profile.endpoint,
@@ -25,7 +26,7 @@ final class _NativeSource implements SessionCatalogSource {
   }
   @override
   final HarnessRef harness;
-  late final IoEndpointHttpTransport _transport;
+  late final EndpointHttpTransport _transport;
   late final OpenCodeSessionReader _reader;
   late final OpenCodeLocationReader _locations;
   bool _closed = false;

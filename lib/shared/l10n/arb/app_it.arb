@@ -199,8 +199,12 @@
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "La connessione a un server non è ancora disponibile nel browser. Usa l’app CodeWalk per Android, Linux, Windows o macOS.",
-  "@hostsNativeOnly": {
+  "hostsBrowserNeedsHttps": "Questo browser blocca l’HTTP non cifrato da una pagina sicura. Usa un indirizzo https:// per questo server oppure l’app CodeWalk per Android, Linux, Windows o macOS.",
+  "@hostsBrowserNeedsHttps": {
+    "description": "V2 endpoint profile and compatibility UI"
+  },
+  "hostsWebUnreachable": "Il browser non è riuscito a raggiungere il server. Controlla l’indirizzo, che il server sia in esecuzione e che consenta questo sito: opencode service set cors {origin}",
+  "@hostsWebUnreachable": {
     "description": "V2 endpoint profile and compatibility UI"
   },
   "hostsAuthRequired": "Controlla la password o le credenziali di abbinamento.",

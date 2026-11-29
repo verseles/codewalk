@@ -497,8 +497,13 @@ class V2LocalizationsZh extends V2Localizations {
   String get hostsTransportHelp => '无法连接服务器。请检查 URL、TLS 和 VPN 连接。';
 
   @override
-  String get hostsNativeOnly =>
-      '浏览器暂不支持连接服务器。请使用适用于 Android、Linux、Windows 或 macOS 的 CodeWalk 应用。';
+  String get hostsBrowserNeedsHttps =>
+      '此浏览器会阻止安全页面访问未加密的 HTTP。请为此服务器使用 https:// 地址，或使用适用于 Android、Linux、Windows 或 macOS 的 CodeWalk 应用。';
+
+  @override
+  String hostsWebUnreachable(String origin) {
+    return '浏览器无法连接服务器。请检查地址、服务器是否正在运行，以及是否允许此网站：opencode service set cors $origin';
+  }
 
   @override
   String get hostsAuthRequired => '请检查服务器密码或配对凭据。';

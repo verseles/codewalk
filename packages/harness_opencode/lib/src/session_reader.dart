@@ -126,7 +126,8 @@ final class OpenCodeSessionReader {
        _endpoint = transport.endpoint,
        _cursorScope = List.generate(
          4,
-         (_) => Random.secure().nextInt(1 << 32),
+         // 2^32 as a literal: a shift by 32 is 0 in a browser.
+         (_) => Random.secure().nextInt(0x100000000),
        ).join('-') {
     if (deadline <= Duration.zero ||
         maxBodyBytes <= 0 ||

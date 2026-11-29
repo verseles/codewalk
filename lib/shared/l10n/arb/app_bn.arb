@@ -199,8 +199,12 @@
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "ব্রাউজারে সার্ভারে সংযোগ এখনো উপলব্ধ নয়। Android, Linux, Windows বা macOS-এর জন্য CodeWalk অ্যাপ ব্যবহার করুন।",
-  "@hostsNativeOnly": {
+  "hostsBrowserNeedsHttps": "এই ব্রাউজার নিরাপদ পেজ থেকে এনক্রিপ্ট না করা HTTP ব্লক করে। এই সার্ভারের জন্য একটি https:// ঠিকানা ব্যবহার করুন, অথবা Android, Linux, Windows বা macOS-এর জন্য CodeWalk অ্যাপ ব্যবহার করুন।",
+  "@hostsBrowserNeedsHttps": {
+    "description": "V2 endpoint profile and compatibility UI"
+  },
+  "hostsWebUnreachable": "ব্রাউজার সার্ভারে পৌঁছাতে পারেনি। ঠিকানা, সার্ভার চালু আছে কি না এবং এটি এই সাইটকে অনুমতি দেয় কি না তা দেখুন: opencode service set cors {origin}",
+  "@hostsWebUnreachable": {
     "description": "V2 endpoint profile and compatibility UI"
   },
   "hostsAuthRequired": "সার্ভারের পাসওয়ার্ড বা পেয়ারিং শংসাপত্র পরীক্ষা করুন।",

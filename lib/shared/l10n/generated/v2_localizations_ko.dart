@@ -507,8 +507,13 @@ class V2LocalizationsKo extends V2Localizations {
   String get hostsTransportHelp => '서버에 연결할 수 없습니다. URL, TLS 및 VPN 연결을 확인하세요.';
 
   @override
-  String get hostsNativeOnly =>
-      '브라우저에서는 아직 서버에 연결할 수 없습니다. Android, Linux, Windows 또는 macOS용 CodeWalk 앱을 사용하세요.';
+  String get hostsBrowserNeedsHttps =>
+      '이 브라우저는 보안 페이지에서 암호화되지 않은 HTTP를 차단합니다. 이 서버에 https:// 주소를 사용하거나 Android, Linux, Windows 또는 macOS용 CodeWalk 앱을 사용하세요.';
+
+  @override
+  String hostsWebUnreachable(String origin) {
+    return '브라우저가 서버에 연결하지 못했습니다. 주소, 서버 실행 여부, 이 사이트 허용 여부를 확인하세요: opencode service set cors $origin';
+  }
 
   @override
   String get hostsAuthRequired => '서버 비밀번호 또는 페어링 인증 정보를 확인하세요.';

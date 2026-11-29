@@ -466,7 +466,15 @@ class _AddServerPanelState extends State<AddServerPanel> {
             EndpointStatusView(assessment: assessment, showVersion: false),
           if (receipt.credential?.expiresAt case final expiry?)
             Text('${l.pairingExpires}: ${expiry.toLocal()}'),
-          if (!receipt.canSave && receipt.credential == null)
+          // A browser refusal or a failed reach check already says why
+          // above, and the link is still good.
+          if (!receipt.canSave &&
+              receipt.credential == null &&
+              !(receipt.assessment != null &&
+                  {
+                    PairingStatus.unsupportedPlatform,
+                    PairingStatus.unreachable,
+                  }.contains(receipt.status)))
             Text(
               receipt.status == PairingStatus.uncertain
                   ? l.pairingUncertain
@@ -481,7 +489,9 @@ class _AddServerPanelState extends State<AddServerPanel> {
             FilledButton(
               key: const ValueKey('confirm-pairing'),
               onPressed:
-                  !pairing.busy && candidate != null && pairing.receipt == null
+                  !pairing.busy &&
+                      candidate != null &&
+                      (pairing.receipt == null || pairing.codeUnspent)
                   ? pairing.confirm
                   : null,
               child: Text(l.pairingConfirm),

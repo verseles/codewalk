@@ -199,8 +199,12 @@
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "La connexion à un serveur n’est pas encore disponible dans le navigateur. Utilisez l’app CodeWalk pour Android, Linux, Windows ou macOS.",
-  "@hostsNativeOnly": {
+  "hostsBrowserNeedsHttps": "Ce navigateur bloque le HTTP non chiffré depuis une page sécurisée. Utilisez une adresse https:// pour ce serveur, ou l’app CodeWalk pour Android, Linux, Windows ou macOS.",
+  "@hostsBrowserNeedsHttps": {
+    "description": "V2 endpoint profile and compatibility UI"
+  },
+  "hostsWebUnreachable": "Le navigateur n’a pas pu joindre le serveur. Vérifiez l’adresse, que le serveur est démarré et qu’il autorise ce site : opencode service set cors {origin}",
+  "@hostsWebUnreachable": {
     "description": "V2 endpoint profile and compatibility UI"
   },
   "hostsAuthRequired": "Vérifiez le mot de passe ou les identifiants d’appairage.",
