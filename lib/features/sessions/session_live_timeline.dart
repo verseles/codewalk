@@ -85,6 +85,7 @@ class SessionLiveTimeline extends StatefulWidget {
     this.topBuilder,
     this.errorRecovery,
     this.onOpenChild,
+    this.onTapFilePath,
     this.onOpenReportChild,
     this.onTapLink,
     this.bottomEndOverlay,
@@ -144,6 +145,9 @@ class SessionLiveTimeline extends StatefulWidget {
 
   /// Opens the sub-conversation of a subagent card; null for none.
   final ValueChanged<ToolCall>? onOpenChild;
+
+  /// Opens a file path an answer names (#289); paths stay text when null.
+  final void Function(String path, int? line, int? column)? onTapFilePath;
   final ValueChanged<SessionRef>? onOpenReportChild;
 
   /// Handles tapping a Markdown link inside timeline items; defaults to
@@ -1021,6 +1025,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
                         unawaited(openExternalMarkdownLink(context, href)),
                 errorRecovery: widget.errorRecovery,
                 onOpenChild: widget.onOpenChild,
+                onTapFilePath: widget.onTapFilePath,
                 messageHeader: messageHeader,
                 turnTokensPerSecond: turnTpsByItem[item.id],
                 showElapsed: !inlineStats.contains(item.meta.message?.message),

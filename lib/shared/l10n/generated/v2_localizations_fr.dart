@@ -3502,4 +3502,56 @@ class V2LocalizationsFr extends V2Localizations {
 
   @override
   String get mermaidExitFullscreen => 'Quitter le plein écran';
+
+  @override
+  String get filesTitle => 'Fichiers';
+
+  @override
+  String get filesSearchHint => 'Rechercher des fichiers par nom';
+
+  @override
+  String get filesEmptyFolder => 'Ce dossier est vide';
+
+  @override
+  String get filesNoResults => 'Aucun fichier ni dossier ne correspond';
+
+  @override
+  String get filesSearchFailed => 'La recherche n’a pas abouti';
+
+  @override
+  String get filesFolderFailed => 'Impossible de lire ce dossier';
+
+  @override
+  String get filesRetry => 'Réessayer';
+
+  @override
+  String get filesBinary => 'Ce fichier est binaire et n’est pas affiché';
+
+  @override
+  String get filesUnknownEncoding =>
+      'Ce fichier n’est pas du texte UTF-8 et n’est pas affiché';
+
+  @override
+  String get filesEmptyFile => 'Ce fichier est vide';
+
+  @override
+  String get filesTooLarge => 'Ce fichier dépasse 256 Ko et n’est pas affiché';
+
+  @override
+  String get filesNotFound => 'Ce fichier n’existe plus';
+
+  @override
+  String get filesReadFailed => 'Impossible de lire ce fichier';
+
+  @override
+  String get filesTruncated => 'Seul le début de ce fichier est affiché';
+
+  @override
+  String get filesBack => 'Retour aux fichiers';
+
+  @override
+  String get filesClose => 'Fermer les fichiers';
+
+  @override
+  String get filesStale => 'Cette conversation a changé ; rouvrez Fichiers';
 }

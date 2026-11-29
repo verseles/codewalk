@@ -2612,5 +2612,73 @@
   "mermaidExitFullscreen": "Vollbild beenden",
   "@mermaidExitFullscreen": {
     "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "filesTitle": "Dateien",
+  "@filesTitle": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchHint": "Dateien nach Namen suchen",
+  "@filesSearchHint": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFolder": "Dieser Ordner ist leer",
+  "@filesEmptyFolder": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNoResults": "Keine Datei und kein Ordner passt",
+  "@filesNoResults": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchFailed": "Die Suche hat nicht funktioniert",
+  "@filesSearchFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesFolderFailed": "Dieser Ordner konnte nicht gelesen werden",
+  "@filesFolderFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesRetry": "Erneut versuchen",
+  "@filesRetry": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBinary": "Diese Datei ist binär und wird nicht angezeigt",
+  "@filesBinary": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesUnknownEncoding": "Diese Datei ist kein UTF-8-Text und wird nicht angezeigt",
+  "@filesUnknownEncoding": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFile": "Diese Datei ist leer",
+  "@filesEmptyFile": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTooLarge": "Diese Datei ist größer als 256 KB und wird nicht angezeigt",
+  "@filesTooLarge": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNotFound": "Diese Datei existiert nicht mehr",
+  "@filesNotFound": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesReadFailed": "Diese Datei konnte nicht gelesen werden",
+  "@filesReadFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTruncated": "Nur der Anfang dieser Datei wird angezeigt",
+  "@filesTruncated": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBack": "Zurück zu den Dateien",
+  "@filesBack": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesClose": "Dateien schließen",
+  "@filesClose": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesStale": "Diese Unterhaltung hat sich geändert; öffne Dateien erneut",
+  "@filesStale": {
+    "description": "Read-only project files browser (#289)"
   }
 }

@@ -2612,5 +2612,73 @@
   "mermaidExitFullscreen": "全画面表示を終了",
   "@mermaidExitFullscreen": {
     "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "filesTitle": "ファイル",
+  "@filesTitle": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchHint": "名前でファイルを検索",
+  "@filesSearchHint": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFolder": "このフォルダーは空です",
+  "@filesEmptyFolder": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNoResults": "一致するファイルやフォルダーはありません",
+  "@filesNoResults": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchFailed": "検索できませんでした",
+  "@filesSearchFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesFolderFailed": "このフォルダーを読み込めませんでした",
+  "@filesFolderFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesRetry": "再試行",
+  "@filesRetry": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBinary": "このファイルはバイナリのため表示しません",
+  "@filesBinary": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesUnknownEncoding": "このファイルは UTF-8 テキストではないため表示しません",
+  "@filesUnknownEncoding": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFile": "このファイルは空です",
+  "@filesEmptyFile": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTooLarge": "このファイルは 256 KB を超えるため表示しません",
+  "@filesTooLarge": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNotFound": "このファイルはもう存在しません",
+  "@filesNotFound": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesReadFailed": "このファイルを読み込めませんでした",
+  "@filesReadFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTruncated": "このファイルの先頭部分だけを表示しています",
+  "@filesTruncated": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBack": "ファイル一覧に戻る",
+  "@filesBack": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesClose": "ファイルを閉じる",
+  "@filesClose": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesStale": "この会話は変更されました。ファイルを開き直してください",
+  "@filesStale": {
+    "description": "Read-only project files browser (#289)"
   }
 }

@@ -2611,5 +2611,73 @@
   "mermaidExitFullscreen": "الخروج من ملء الشاشة",
   "@mermaidExitFullscreen": {
     "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "filesTitle": "الملفات",
+  "@filesTitle": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchHint": "ابحث عن الملفات بالاسم",
+  "@filesSearchHint": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFolder": "هذا المجلد فارغ",
+  "@filesEmptyFolder": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNoResults": "لا يوجد ملف أو مجلد مطابق",
+  "@filesNoResults": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchFailed": "لم ينجح البحث",
+  "@filesSearchFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesFolderFailed": "تعذّرت قراءة هذا المجلد",
+  "@filesFolderFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesRetry": "أعد المحاولة",
+  "@filesRetry": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBinary": "هذا الملف ثنائي ولا يُعرض",
+  "@filesBinary": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesUnknownEncoding": "هذا الملف ليس نصًا بترميز UTF-8 ولا يُعرض",
+  "@filesUnknownEncoding": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFile": "هذا الملف فارغ",
+  "@filesEmptyFile": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTooLarge": "هذا الملف أكبر من 256 كيلوبايت ولا يُعرض",
+  "@filesTooLarge": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNotFound": "هذا الملف لم يعد موجودًا",
+  "@filesNotFound": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesReadFailed": "تعذّرت قراءة هذا الملف",
+  "@filesReadFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTruncated": "يُعرض بداية هذا الملف فقط",
+  "@filesTruncated": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBack": "العودة إلى الملفات",
+  "@filesBack": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesClose": "إغلاق الملفات",
+  "@filesClose": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesStale": "تغيّرت هذه المحادثة؛ افتح الملفات مرة أخرى",
+  "@filesStale": {
+    "description": "Read-only project files browser (#289)"
   }
 }

@@ -15,14 +15,17 @@ import '../../app/workspace_actions.dart';
 import '../../platform/sessions/session_draft_store.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/rendering/file_path_markdown.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_history_source.dart';
+import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_stop.dart';
 import '../../shared/shortcuts/shortcut_action.dart';
 import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/route_covered.dart';
+import '../files/project_files_page.dart';
 import '../voice/read_aloud_actions.dart';
 import '../voice/read_aloud_controller.dart';
 import 'message_action_bar.dart';
@@ -176,6 +179,27 @@ class _SessionLivePageState extends State<SessionLivePage>
     AppLifecycleState.detached => false,
     _ => true,
   };
+
+  /// Opens a file an answer names in the project's files, when it is inside
+  /// the project; anything else stays text (#289).
+  void _openFile(String path, int? line, int? column) {
+    final controller = widget.controller;
+    // While a reconnect holds the lease down, the kept files still open;
+    // their reads fail until it is back, and Retry reads them again.
+    final files = controller.keptProjectFiles;
+    if (files == null) return;
+    final relative = projectRelativePath(files.root, path);
+    if (relative == null) return;
+    unawaited(
+      showProjectFiles(
+        context,
+        files,
+        owner: controller,
+        current: () => controller.projectFiles,
+        file: relative,
+      ),
+    );
+  }
 
   void _show() {
     _catalog?.showing(widget.controller.session);
@@ -761,57 +785,63 @@ class _SessionLivePageState extends State<SessionLivePage>
                           child: SessionSwitchLabels(
                             models: c.selectionState.models,
                             agents: c.selectionState.agents,
-                            child: SessionLiveTimeline(
-                              bottomStartOverlay: ReadAloudPill(
-                                session: c.session,
-                              ),
-                              bottomEndOverlay: hasCapsule
-                                  ? SessionSubagentCapsule(
-                                      live: c,
-                                      onOpen: _openRosterChild,
-                                    )
-                                  : null,
-                              bottomEndOverlayShown: c.capsuleShown,
-                              highlight: search.open ? search.current : null,
-                              reveals: search.reveals,
-                              onOpenChild: _openChild,
-                              onOpenReportChild: canReadChild
-                                  ? _openRosterChild
-                                  : null,
-                              items: items,
-                              waiting: pinned,
-                              // A message's turn actions and fork live in
-                              // its action bar (#539).
-                              messageActions: (item, turn) =>
-                                  _messageActions(c, l10n, item, turn),
-                              emptyBuilder: _empty(c, l10n),
-                              scroll: widget.controller.scroll,
-                              settled: settled,
-                              olderLoading: c.olderHistory.loading,
-                              topBuilder: _top(c, l10n),
-                              onLoadOlder: c.canLoadOlderHistory
-                                  ? c.loadOlderHistory
-                                  : null,
-                              onFillOlder:
-                                  c.canLoadOlderHistory &&
-                                      c.olderHistory.failure == null &&
-                                      !c.olderHistory.loading
-                                  ? c.loadOlderHistory
-                                  : null,
-                              errorRecovery: (error) => sessionErrorRecovery(
-                                l10n,
-                                error,
-                                chooseModel: canShowSessionSelection(c)
-                                    ? () => showSessionSelection(context, c)
+                            child: FileLinkScope(
+                              root: c.keptProjectFiles?.root,
+                              child: SessionLiveTimeline(
+                                bottomStartOverlay: ReadAloudPill(
+                                  session: c.session,
+                                ),
+                                bottomEndOverlay: hasCapsule
+                                    ? SessionSubagentCapsule(
+                                        live: c,
+                                        onOpen: _openRosterChild,
+                                      )
                                     : null,
-                                openServers: () => context.push('/hosts'),
-                              ),
-                              headerBuilder: (context) => _header(
-                                context,
-                                c,
-                                l10n,
-                                textTheme,
-                                canAct: canAct,
+                                bottomEndOverlayShown: c.capsuleShown,
+                                highlight: search.open ? search.current : null,
+                                reveals: search.reveals,
+                                onOpenChild: _openChild,
+                                onTapFilePath: c.keptProjectFiles == null
+                                    ? null
+                                    : _openFile,
+                                onOpenReportChild: canReadChild
+                                    ? _openRosterChild
+                                    : null,
+                                items: items,
+                                waiting: pinned,
+                                // A message's turn actions and fork live in
+                                // its action bar (#539).
+                                messageActions: (item, turn) =>
+                                    _messageActions(c, l10n, item, turn),
+                                emptyBuilder: _empty(c, l10n),
+                                scroll: widget.controller.scroll,
+                                settled: settled,
+                                olderLoading: c.olderHistory.loading,
+                                topBuilder: _top(c, l10n),
+                                onLoadOlder: c.canLoadOlderHistory
+                                    ? c.loadOlderHistory
+                                    : null,
+                                onFillOlder:
+                                    c.canLoadOlderHistory &&
+                                        c.olderHistory.failure == null &&
+                                        !c.olderHistory.loading
+                                    ? c.loadOlderHistory
+                                    : null,
+                                errorRecovery: (error) => sessionErrorRecovery(
+                                  l10n,
+                                  error,
+                                  chooseModel: canShowSessionSelection(c)
+                                      ? () => showSessionSelection(context, c)
+                                      : null,
+                                  openServers: () => context.push('/hosts'),
+                                ),
+                                headerBuilder: (context) => _header(
+                                  context,
+                                  c,
+                                  l10n,
+                                  textTheme,
+                                  canAct: canAct,
+                                ),
                               ),
                             ),
                           ),

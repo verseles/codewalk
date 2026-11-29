@@ -3245,4 +3245,55 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get mermaidExitFullscreen => '退出全屏';
+
+  @override
+  String get filesTitle => '文件';
+
+  @override
+  String get filesSearchHint => '按名称搜索文件';
+
+  @override
+  String get filesEmptyFolder => '此文件夹为空';
+
+  @override
+  String get filesNoResults => '没有匹配的文件或文件夹';
+
+  @override
+  String get filesSearchFailed => '搜索失败';
+
+  @override
+  String get filesFolderFailed => '无法读取此文件夹';
+
+  @override
+  String get filesRetry => '重试';
+
+  @override
+  String get filesBinary => '此文件是二进制文件，不显示';
+
+  @override
+  String get filesUnknownEncoding => '此文件不是 UTF-8 文本，不显示';
+
+  @override
+  String get filesEmptyFile => '此文件为空';
+
+  @override
+  String get filesTooLarge => '此文件超过 256 KB，不显示';
+
+  @override
+  String get filesNotFound => '此文件已不存在';
+
+  @override
+  String get filesReadFailed => '无法读取此文件';
+
+  @override
+  String get filesTruncated => '仅显示此文件的开头部分';
+
+  @override
+  String get filesBack => '返回文件';
+
+  @override
+  String get filesClose => '关闭文件';
+
+  @override
+  String get filesStale => '此对话已变更；请重新打开“文件”';
 }

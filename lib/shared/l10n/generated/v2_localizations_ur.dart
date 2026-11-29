@@ -3441,4 +3441,56 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get mermaidExitFullscreen => 'پوری اسکرین سے باہر نکلیں';
+
+  @override
+  String get filesTitle => 'فائلیں';
+
+  @override
+  String get filesSearchHint => 'نام سے فائلیں تلاش کریں';
+
+  @override
+  String get filesEmptyFolder => 'یہ فولڈر خالی ہے';
+
+  @override
+  String get filesNoResults => 'کوئی فائل یا فولڈر مطابقت نہیں رکھتا';
+
+  @override
+  String get filesSearchFailed => 'تلاش نہیں ہو سکی';
+
+  @override
+  String get filesFolderFailed => 'یہ فولڈر پڑھا نہیں جا سکا';
+
+  @override
+  String get filesRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get filesBinary => 'یہ فائل بائنری ہے اور دکھائی نہیں جاتی';
+
+  @override
+  String get filesUnknownEncoding =>
+      'یہ فائل UTF-8 متن نہیں ہے اور دکھائی نہیں جاتی';
+
+  @override
+  String get filesEmptyFile => 'یہ فائل خالی ہے';
+
+  @override
+  String get filesTooLarge => 'یہ فائل 256 KB سے بڑی ہے اور دکھائی نہیں جاتی';
+
+  @override
+  String get filesNotFound => 'یہ فائل اب موجود نہیں ہے';
+
+  @override
+  String get filesReadFailed => 'یہ فائل پڑھی نہیں جا سکی';
+
+  @override
+  String get filesTruncated => 'اس فائل کا صرف ابتدائی حصہ دکھایا گیا ہے';
+
+  @override
+  String get filesBack => 'فائلوں پر واپس جائیں';
+
+  @override
+  String get filesClose => 'فائلیں بند کریں';
+
+  @override
+  String get filesStale => 'یہ گفتگو بدل گئی ہے؛ فائلیں دوبارہ کھولیں';
 }

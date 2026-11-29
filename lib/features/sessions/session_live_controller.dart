@@ -109,11 +109,34 @@ class SessionLiveController extends ChangeNotifier
   final ComposerAttachmentsController attachments;
 
   /// The session project's files, read-only (#289); null while the session
-  /// or its project is unknown, or when the harness offers none.
+  /// or its project is unknown, the lease is down, or the harness offers
+  /// none. The same instance for one project, across reconnects.
   ProjectFiles? get projectFiles {
-    final handle = _handle;
     final root = _project;
-    if (root == null || handle is! SessionProjectFilesSource) return null;
+    if (root == null || _leaseFiles(root) == null) return null;
+    final known = _files;
+    if (known != null && known.root == root) return known;
+    return _files = ProjectFilesRelay(
+      root,
+      () => _project == root ? _leaseFiles(root) : null,
+    );
+  }
+
+  ProjectFilesRelay? _files;
+
+  /// The files [projectFiles] reads, kept while a reconnect takes the lease
+  /// down so file links neither flicker nor go dead (their reads fail until
+  /// it is back); null until files were readable or once the session closed.
+  ProjectFiles? get keptProjectFiles {
+    projectFiles;
+    if (phase == SessionLivePhase.closed) return null;
+    final known = _files;
+    return known != null && known.root == _project ? known : null;
+  }
+
+  ProjectFiles? _leaseFiles(String root) {
+    final handle = _handle;
+    if (handle is! SessionProjectFilesSource) return null;
     return (handle as SessionProjectFilesSource).projectFiles(root);
   }
 

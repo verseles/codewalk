@@ -99,17 +99,23 @@ class _MarkdownContentState extends State<MarkdownContent> {
   bool _pruneScheduled = false;
 
   /// The link flags of the source last parsed for them, since the body
-  /// itself parses again only when its source or style changes.
-  (String, bool, bool)? _linkedFor;
+  /// itself parses again only when its source or style changes. The file
+  /// link scope is part of the key: it decides which inline code stays code.
+  Object? _linkedFor;
   List<bool> _linked = const [];
 
   /// Where the trailing text goes, for the source last parsed for it: the
   /// parse runs again only when the source or its syntax changes.
-  (String, bool, bool)? _inlineFor;
+  Object? _inlineFor;
   bool _inline = false;
 
-  bool _fitsInline(md.ExtensionSet extensionSet) {
-    final key = (widget.source, widget.allowBasicHtml, widget.enableMath);
+  bool _fitsInline(md.ExtensionSet extensionSet, Object? paths) {
+    final key = (
+      widget.source,
+      widget.allowBasicHtml,
+      widget.enableMath,
+      paths,
+    );
     if (_inlineFor != key) {
       _inlineFor = key;
       _inline = trailingFitsInline(widget.source, extensionSet);
@@ -117,8 +123,13 @@ class _MarkdownContentState extends State<MarkdownContent> {
     return _inline;
   }
 
-  List<bool> _linkFlags(md.ExtensionSet extensionSet) {
-    final key = (widget.source, widget.allowBasicHtml, widget.enableMath);
+  List<bool> _linkFlags(md.ExtensionSet extensionSet, Object? paths) {
+    final key = (
+      widget.source,
+      widget.allowBasicHtml,
+      widget.enableMath,
+      paths,
+    );
     if (_linkedFor != key) {
       _linkedFor = key;
       _linked = inlineCodeInLinks(widget.source, extensionSet);
@@ -217,9 +228,17 @@ class _MarkdownContentState extends State<MarkdownContent> {
       ),
     };
     final paddingBuilders = <String, MarkdownPaddingBuilder>{};
+    // In a file link scope only the paths its project opens are links; a
+    // body that cannot open files shows none (#289).
+    final links = FileLinkScope.maybeOf(context);
+    final opens = widget.onFile != null;
+    final canOpen = links == null
+        ? null
+        : (String path) => opens && links.canOpen(path);
+    final paths = links == null ? null : (links.root, opens);
     final inlineSyntaxes = <md.InlineSyntax>[
-      InlineFilePathSyntax(),
-      FilePathSyntax(),
+      InlineFilePathSyntax(canOpen: canOpen),
+      FilePathSyntax(canOpen: canOpen),
     ];
     final blockSyntaxes = <md.BlockSyntax>[];
 
@@ -269,7 +288,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
                 ? null
                 : () => _onTrailing?.call(),
           );
-    final inline = trailing != null && _fitsInline(extensionSet);
+    final inline = trailing != null && _fitsInline(extensionSet, paths);
     if (inline) {
       builders[_TrailingSyntax.tag] = _TrailingBuilder(
         trailingButton(semantics: false)!,
@@ -282,21 +301,22 @@ class _MarkdownContentState extends State<MarkdownContent> {
     if (widget.onCopyInlineCode != null) {
       builders['code'] = InlineCodeCopyBuilder(
         recognizerFor: _codeTap,
-        linked: _linkFlags(extensionSet),
+        linked: _linkFlags(extensionSet, paths),
       );
     }
 
     final markdown = MarkdownBody(
-      // A new trailing text parses again: the body keeps its spans until
-      // its data changes.
+      // A new trailing text or link scope parses again: the body keeps its
+      // spans until its data changes.
       key: trailing == null
-          ? null
+          ? (paths == null ? null : ValueKey(paths))
           : ValueKey((
               trailing,
               inline,
               widget.trailingSemanticsLabel,
               widget.trailingStyle,
               widget.onTapTrailing != null,
+              paths,
             )),
       data: inline
           ? '${widget.source.trimRight()} $_trailingMark'

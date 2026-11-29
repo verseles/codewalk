@@ -32,6 +32,7 @@ class FilePathMatch {
 /// - `path/to/file.dart:10:5`
 /// - `./relative/path.py:100`
 /// - `../parent/file.go:7`
+/// - `/home/me/app/lib/main.dart` (a POSIX absolute path, when asked for)
 ///
 /// Does NOT match:
 /// - URLs (`https://...`, `http://...`, `ftp://...`)
@@ -100,14 +101,15 @@ class FilePathDetector {
   /// Regex that matches a file path with optional :line and :line:col suffix.
   ///
   /// Breakdown:
-  /// - Group 1 (path): optional relative prefix (./ ../ ~/), then
+  /// - Group 1 (path): optional prefix (./ ../ ~/, and a POSIX root / when
+  ///   [detect] is asked for absolute paths), then
   ///   one or more path segments separated by /, ending in a known extension
   /// - Group 2 (line): optional :digits
   /// - Group 3 (column): optional :digits after line
-  static final RegExp _filePathRe = RegExp(
+  static RegExp _pathRe({required bool absolute}) => RegExp(
     '(?<![/\\w.:])' // negative lookbehind: not preceded by /, word char, dot, or colon
     '(' // group 1: path
-    '(?:\\.{1,2}/|~/)?' // optional relative/home prefix
+    '(?:\\.{1,2}/|~/${absolute ? '|/' : ''})?' // optional relative, home or root prefix
     '(?:[\\w.\\-]+/)+' // one or more directory segments
     '[\\w.\\-]+' // filename stem
     '\\.(?:$extensionPattern)' // known extension
@@ -116,6 +118,11 @@ class FilePathDetector {
     '(?::(\\d+))?' // group 3: optional :column
     '(?![/\\w])', // negative lookahead: not followed by / or word char
   );
+
+  static final RegExp _filePathRe = _pathRe(absolute: false);
+
+  /// Also POSIX absolute paths, for a view whose paths can open (#289).
+  static final RegExp _absoluteFilePathRe = _pathRe(absolute: true);
 
   /// Regex for Windows absolute paths (C:\...).
   static final RegExp _windowsPathRe = RegExp(
@@ -139,9 +146,12 @@ class FilePathDetector {
   List<FilePathMatch> detect(
     String text, {
     List<(int, int)> codeBlockRanges = const [],
+    bool absolute = false,
   }) {
     final results = <FilePathMatch>[];
-    final matches = _filePathRe.allMatches(text);
+    final matches = (absolute ? _absoluteFilePathRe : _filePathRe).allMatches(
+      text,
+    );
 
     for (final match in matches) {
       if (_isExcludedByCodeBlock(match.start, match.end, codeBlockRanges)) {

@@ -3414,4 +3414,56 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get mermaidExitFullscreen => 'الخروج من ملء الشاشة';
+
+  @override
+  String get filesTitle => 'الملفات';
+
+  @override
+  String get filesSearchHint => 'ابحث عن الملفات بالاسم';
+
+  @override
+  String get filesEmptyFolder => 'هذا المجلد فارغ';
+
+  @override
+  String get filesNoResults => 'لا يوجد ملف أو مجلد مطابق';
+
+  @override
+  String get filesSearchFailed => 'لم ينجح البحث';
+
+  @override
+  String get filesFolderFailed => 'تعذّرت قراءة هذا المجلد';
+
+  @override
+  String get filesRetry => 'أعد المحاولة';
+
+  @override
+  String get filesBinary => 'هذا الملف ثنائي ولا يُعرض';
+
+  @override
+  String get filesUnknownEncoding =>
+      'هذا الملف ليس نصًا بترميز UTF-8 ولا يُعرض';
+
+  @override
+  String get filesEmptyFile => 'هذا الملف فارغ';
+
+  @override
+  String get filesTooLarge => 'هذا الملف أكبر من 256 كيلوبايت ولا يُعرض';
+
+  @override
+  String get filesNotFound => 'هذا الملف لم يعد موجودًا';
+
+  @override
+  String get filesReadFailed => 'تعذّرت قراءة هذا الملف';
+
+  @override
+  String get filesTruncated => 'يُعرض بداية هذا الملف فقط';
+
+  @override
+  String get filesBack => 'العودة إلى الملفات';
+
+  @override
+  String get filesClose => 'إغلاق الملفات';
+
+  @override
+  String get filesStale => 'تغيّرت هذه المحادثة؛ افتح الملفات مرة أخرى';
 }

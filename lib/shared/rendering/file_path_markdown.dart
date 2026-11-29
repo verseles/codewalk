@@ -4,24 +4,39 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 
+import '../sessions/session_project_files.dart';
 import 'file_path_detector.dart';
 
 /// Detects paths in ordinary Markdown prose, outside fenced and inline code.
+/// With [canOpen] (#289), POSIX absolute paths count too, and only the paths
+/// it accepts become links; the others stay text.
 class FilePathSyntax extends md.InlineSyntax {
-  FilePathSyntax()
+  FilePathSyntax({this.canOpen})
     : super(
-        r'(?<![/\w.:])(?:(?:\.{1,2}/|~/)?(?:[\w.\-]+/)+[\w.\-]+\.(?:'
+        r'(?<![/\w.:])(?:(?:\.{1,2}/|~/'
+        '${canOpen != null ? '|/' : ''}'
+        r')?(?:[\w.\-]+/)+[\w.\-]+\.(?:'
         '${FilePathDetector.extensionPattern}'
         r'))(?::(\d+))?(?::(\d+))?(?![/\w])',
       );
 
+  final bool Function(String path)? canOpen;
+
   @override
   bool onMatch(md.InlineParser parser, Match match) {
-    final detected = FilePathDetector().detect(match[0]!);
-    if (detected.length != 1 || detected.single.fullText != match[0]) {
-      return false;
+    final detected = FilePathDetector().detect(
+      match[0]!,
+      absolute: canOpen != null,
+    );
+    final file = detected.length == 1 ? detected.single : null;
+    if (file == null ||
+        file.fullText != match[0] ||
+        !(canOpen?.call(file.path) ?? true)) {
+      // Kept as text: returning false here would leave the parser where it
+      // is, and it would try this match again forever.
+      parser.addNode(md.Text(match[0]!));
+      return true;
     }
-    final file = detected.single;
     parser.addNode(
       md.Element('filepath', <md.Node>[md.Text(file.fullText)])
         ..attributes['path'] = file.path
@@ -30,6 +45,28 @@ class FilePathSyntax extends md.InlineSyntax {
     );
     return true;
   }
+}
+
+/// The project whose files the paths below open (#289): only a path it can
+/// open is a link, POSIX absolute ones included, and a body with no file
+/// handler shows none. Without a scope every relative path is a link and
+/// absolute ones are text, as before.
+class FileLinkScope extends InheritedWidget {
+  const FileLinkScope({super.key, required this.root, required super.child});
+
+  /// The project root, or null when no file can open.
+  final String? root;
+
+  bool canOpen(String path) {
+    final root = this.root;
+    return root != null && projectRelativePath(root, path) != null;
+  }
+
+  static FileLinkScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<FileLinkScope>();
+
+  @override
+  bool updateShouldNotify(FileLinkScope oldWidget) => oldWidget.root != root;
 }
 
 /// Builds clickable file spans without retaining gesture resources itself.
@@ -51,6 +88,10 @@ class FilePathBuilder extends MarkdownElementBuilder {
   ) {
     final path = element.attributes['path'];
     if (path == null || path.isEmpty) return null;
+    final style = element.attributes['inlineCode'] == 'true'
+        ? inlineCodeStyle ??
+              MarkdownStyleSheet.fromTheme(Theme.of(context)).code
+        : parentStyle ?? preferredStyle;
     return FilePathLink(
       file: FilePathMatch(
         fullText: element.textContent,
@@ -59,24 +100,28 @@ class FilePathBuilder extends MarkdownElementBuilder {
         columnNumber: int.tryParse(element.attributes['col'] ?? ''),
       ),
       onFile: onFile,
-      style: element.attributes['inlineCode'] == 'true'
-          ? inlineCodeStyle ??
-                MarkdownStyleSheet.fromTheme(Theme.of(context)).code
-          : parentStyle ?? preferredStyle,
+      style: style,
     );
   }
 }
 
 /// Extends the parser's inline-code syntax so fenced code is never linkified.
 class InlineFilePathSyntax extends md.CodeSyntax {
+  InlineFilePathSyntax({this.canOpen});
+
+  /// As in [FilePathSyntax]; a path it refuses stays ordinary inline code.
+  final bool Function(String path)? canOpen;
+
   @override
   bool onMatch(md.InlineParser parser, Match match) {
     var text = match[2]!.replaceAll('\n', ' ');
     if (text.trim().isNotEmpty && text.startsWith(' ') && text.endsWith(' ')) {
       text = text.substring(1, text.length - 1);
     }
-    final files = FilePathDetector().detect(text);
-    if (files.length != 1 || files.single.fullText != text) {
+    final files = FilePathDetector().detect(text, absolute: canOpen != null);
+    if (files.length != 1 ||
+        files.single.fullText != text ||
+        !(canOpen?.call(files.single.path) ?? true)) {
       return super.onMatch(parser, match);
     }
     final file = files.single;

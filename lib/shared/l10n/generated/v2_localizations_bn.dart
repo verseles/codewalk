@@ -3437,4 +3437,56 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get mermaidExitFullscreen => 'পূর্ণ স্ক্রিন থেকে বেরোন';
+
+  @override
+  String get filesTitle => 'ফাইল';
+
+  @override
+  String get filesSearchHint => 'নাম দিয়ে ফাইল খুঁজুন';
+
+  @override
+  String get filesEmptyFolder => 'এই ফোল্ডারটি খালি';
+
+  @override
+  String get filesNoResults => 'কোনো ফাইল বা ফোল্ডার মেলেনি';
+
+  @override
+  String get filesSearchFailed => 'খোঁজা যায়নি';
+
+  @override
+  String get filesFolderFailed => 'এই ফোল্ডারটি পড়া যায়নি';
+
+  @override
+  String get filesRetry => 'আবার চেষ্টা করুন';
+
+  @override
+  String get filesBinary => 'এই ফাইলটি বাইনারি, তাই দেখানো হয় না';
+
+  @override
+  String get filesUnknownEncoding =>
+      'এই ফাইলটি UTF-8 টেক্সট নয়, তাই দেখানো হয় না';
+
+  @override
+  String get filesEmptyFile => 'এই ফাইলটি খালি';
+
+  @override
+  String get filesTooLarge => 'এই ফাইলটি 256 KB-এর বেশি, তাই দেখানো হয় না';
+
+  @override
+  String get filesNotFound => 'এই ফাইলটি আর নেই';
+
+  @override
+  String get filesReadFailed => 'এই ফাইলটি পড়া যায়নি';
+
+  @override
+  String get filesTruncated => 'এই ফাইলের শুধু শুরুর অংশ দেখানো হয়েছে';
+
+  @override
+  String get filesBack => 'ফাইলে ফিরে যান';
+
+  @override
+  String get filesClose => 'ফাইল বন্ধ করুন';
+
+  @override
+  String get filesStale => 'এই কথোপকথন বদলে গেছে; আবার ফাইল খুলুন';
 }

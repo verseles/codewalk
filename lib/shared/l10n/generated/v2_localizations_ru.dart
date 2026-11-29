@@ -3472,4 +3472,56 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get mermaidExitFullscreen => 'Выйти из полноэкранного режима';
+
+  @override
+  String get filesTitle => 'Файлы';
+
+  @override
+  String get filesSearchHint => 'Искать файлы по имени';
+
+  @override
+  String get filesEmptyFolder => 'Эта папка пуста';
+
+  @override
+  String get filesNoResults => 'Нет подходящих файлов или папок';
+
+  @override
+  String get filesSearchFailed => 'Поиск не сработал';
+
+  @override
+  String get filesFolderFailed => 'Не удалось прочитать эту папку';
+
+  @override
+  String get filesRetry => 'Повторить';
+
+  @override
+  String get filesBinary => 'Этот файл двоичный и не отображается';
+
+  @override
+  String get filesUnknownEncoding =>
+      'Этот файл не является текстом UTF-8 и не отображается';
+
+  @override
+  String get filesEmptyFile => 'Этот файл пуст';
+
+  @override
+  String get filesTooLarge => 'Этот файл больше 256 КБ и не отображается';
+
+  @override
+  String get filesNotFound => 'Этого файла больше нет';
+
+  @override
+  String get filesReadFailed => 'Не удалось прочитать этот файл';
+
+  @override
+  String get filesTruncated => 'Показано только начало этого файла';
+
+  @override
+  String get filesBack => 'Назад к файлам';
+
+  @override
+  String get filesClose => 'Закрыть файлы';
+
+  @override
+  String get filesStale => 'Этот разговор изменился; откройте «Файлы» снова';
 }

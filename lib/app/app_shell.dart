@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../features/files/project_files_page.dart';
 import '../features/hosts/endpoint_health_controller.dart';
 import '../features/hosts/endpoint_health_view.dart';
 import '../features/sessions/project_contexts_controller.dart';
@@ -111,6 +112,7 @@ class AppShell extends StatelessWidget {
       handlers: {
         ShortcutAction.newChat: () => _create(context),
         ShortcutAction.focusInput: () => _focusComposer(context),
+        ShortcutAction.quickOpen: () => _quickOpen(context),
         ShortcutAction.refresh: () => _refresh(context),
         ShortcutAction.closeApp: () {
           if (!(context.read<WorkspaceActions?>()?.closeTab() ?? false)) {
@@ -328,6 +330,22 @@ class AppShell extends StatelessWidget {
   static void _focusComposer(BuildContext context) {
     if (context.read<WorkspaceActions?>()?.focusComposer() ?? false) return;
     context.read<WorkspaceDraftController?>()?.focusComposer();
+  }
+
+  /// Opens the shown session's project files with Quick Open focused (#289).
+  static void _quickOpen(BuildContext context) {
+    final live = context.read<WorkspaceChromeController?>()?.activeLive;
+    final files = live?.projectFiles;
+    if (live == null || files == null) return;
+    unawaited(
+      showProjectFiles(
+        context,
+        files,
+        owner: live,
+        current: () => live.projectFiles,
+        search: true,
+      ),
+    );
   }
 
   /// Reads the list and wakes the live views again, keeping what is open.

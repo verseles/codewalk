@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 32,
+  "artifact_seq": 41,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -512,6 +512,150 @@
       "stage": "S7",
       "supersedes": null,
       "title": "#289 part 1 re-review r2"
+    },
+    "A0033": {
+      "active": true,
+      "bytes": 1090,
+      "created_at": "2026-11-29T18:52:02Z",
+      "evidence": "/tmp/opencode/rev289b/r1_*.out, r1_native-*.notes",
+      "id": "A0033",
+      "impact": "Fix round 1 before push",
+      "origin": "6 helpers + native opus/haiku stand-ins",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0033.md",
+      "purpose": "Review 2d009d12 #289 part 2 Files UI",
+      "rerun_when": "2d009d12 changes",
+      "sha256": "a3c9b65662753fc0494ef2695e8b86dfc2a8eae5a8a650f5c16badc8112a0e48",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "rev289b round 1 reports"
+    },
+    "A0034": {
+      "active": true,
+      "bytes": 802,
+      "created_at": "2026-11-29T19:13:17Z",
+      "evidence": "/tmp/opencode/rev289b/r2_*.out, r2_native-*.notes",
+      "id": "A0034",
+      "impact": "Fix round 2",
+      "origin": "Luna, Sol-F, DeepSeek, Ernie, Hungerg + native opus/haiku; Gemini SESSION_GEMINI_ERROR pending resume",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0034.md",
+      "purpose": "Re-review 9a430035",
+      "rerun_when": "9a430035 changes",
+      "sha256": "cb03f87a6bb10e59cab7ac55d2dd6c92ffe53e5284df81dfb5eaf1caeb9dea52",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "rev289b round 2 reports (7 of 8)"
+    },
+    "A0035": {
+      "active": true,
+      "bytes": 80,
+      "created_at": "2026-11-29T19:14:38Z",
+      "evidence": "/tmp/opencode/rev289b/r2g_helperGemini-4-hydrogen-xhigh.err",
+      "id": "A0035",
+      "impact": "Round 2 judged without Gemini",
+      "origin": "helperGemini-4-hydrogen-xhigh",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0035.md",
+      "purpose": "Round 2 resume",
+      "rerun_when": "next round",
+      "sha256": "cd354ffa63cf710b979e4396b6e5b48dbaaa5d06027808b06109e421964ffed7",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "rev289b r2 Gemini resume failed"
+    },
+    "A0036": {
+      "active": true,
+      "bytes": 542,
+      "created_at": "2026-11-29T19:24:08Z",
+      "evidence": "/tmp/opencode/rev289b/r3_*.out, r3_native-*.notes",
+      "id": "A0036",
+      "impact": "Fix round 3",
+      "origin": "Luna, Sol-F, DeepSeek, Ernie, Hungerg + native opus/haiku; Gemini SESSION error",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0036.md",
+      "purpose": "Re-review b8fc8ab1 + Sol dissent",
+      "rerun_when": "b8fc8ab1 changes",
+      "sha256": "a2e7c215d6d7bc07a3b192480226b0172f2770b579c662eeb0a7c6128e5e80e8",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "rev289b round 3 reports (7 of 8)"
+    },
+    "A0037": {
+      "active": true,
+      "bytes": 326,
+      "created_at": "2026-11-29T19:26:57Z",
+      "evidence": "/tmp/opencode/rev289b/r3g_helperGemini-4-hydrogen-xhigh.out",
+      "id": "A0037",
+      "impact": "Fix round 3",
+      "origin": "helperGemini-4-hydrogen-xhigh",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0037.md",
+      "purpose": "Round 3 re-review b8fc8ab1",
+      "rerun_when": "b8fc8ab1 changes",
+      "sha256": "f82ab363a6107444f73082ae1a65b8d512716ac4f4170dad360801fa4a4e8a52",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "rev289b r3 Gemini resume report"
+    },
+    "A0038": {
+      "active": true,
+      "bytes": 370,
+      "created_at": "2026-11-29T19:49:59Z",
+      "evidence": "/tmp/opencode/rev289b/r4_*.out, r4_native-opus.notes",
+      "id": "A0038",
+      "impact": "Fix round 4",
+      "origin": "Luna, Sol-F, DeepSeek, Ernie, Gemini, Hungerg + native opus; haiku pending",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0038.md",
+      "purpose": "Re-review 4ff68f3a",
+      "rerun_when": "4ff68f3a changes",
+      "sha256": "3d0714b72e921bce1d74dc532f5c48f2884a188fe4f110f1bce29dc87c546dfa",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "rev289b round 4 reports (7 of 8)"
+    },
+    "A0039": {
+      "active": true,
+      "bytes": 154,
+      "created_at": "2026-11-29T19:50:23Z",
+      "evidence": "/tmp/opencode/rev289b/r4_native-haiku.notes",
+      "id": "A0039",
+      "impact": "Fix round 4",
+      "origin": "native haiku stand-in",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0039.md",
+      "purpose": "Round 4 remainder",
+      "rerun_when": "4ff68f3a changes",
+      "sha256": "53cc58d7632e2f46beb2e2ac7e0ba4bd71f83431a680e479ed39d2d48d6f6458",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "rev289b r4 haiku stand-in"
+    },
+    "A0040": {
+      "active": true,
+      "bytes": 349,
+      "created_at": "2026-11-29T20:04:15Z",
+      "evidence": "/tmp/opencode/rev289b/r5_*.out, r5_native-*.notes",
+      "id": "A0040",
+      "impact": "Fix round 5",
+      "origin": "6 helpers + native opus/haiku",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0040.md",
+      "purpose": "Confirm fa22c303",
+      "rerun_when": "fa22c303 changes",
+      "sha256": "e2e53ebb8d7a37098d449ba9e9c438d87669ce0a7e9bce4779ea0f2bccd5cd32",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "rev289b round 5 reports"
+    },
+    "A0041": {
+      "active": true,
+      "bytes": 367,
+      "created_at": "2026-11-29T20:19:03Z",
+      "evidence": "/tmp/opencode/rev289b/r6_*.out, r6_native-*.notes",
+      "id": "A0041",
+      "impact": "Fix round 6",
+      "origin": "Luna, Sol-F, DeepSeek, Ernie, Hungerg + native opus/haiku; Gemini SESSION error",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0041.md",
+      "purpose": "Confirm 9364523b",
+      "rerun_when": "9364523b changes",
+      "sha256": "a0947318445f0a30463c62658e5ace1fb84bc142533fcfbf8885dc3bd28cbebf",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "rev289b round 6 reports (7 of 8)"
     }
   },
   "checklist": [
@@ -851,11 +995,66 @@
     {
       "at": "2026-11-29T17:58:11Z",
       "text": "#289 part 1 r2 judgment: accept all 5 (POSIX trailing backslash, UTF-8 round trip via openCodeWellFormed, stop wins a raced answer, evicted session stale/no port, one cached ProjectFiles per handle root). Tests pass. Converged: no further re-review (narrow fixes requested verbatim by reviewers)."
+    },
+    {
+      "at": "2026-11-29T18:00:44Z",
+      "text": "#289 part 1 converged; squashed candidate 22b0b9cf (tree == 077f7d21) under gate in wt558 (make check + v2-native-check). #289 part 2 UI in working tree: lib/features/files/{project_file_text,project_files_controller,project_files_page}.dart, Files item in workspace overflow (omitted without projectFiles), mod+P Quick Open in app_shell, HighlightedCode made public, l10n tool/l10n/project_files_catalog.py (17 keys x 14 locales) + ARBs regenerated, tests test/v2/files (8 pass)."
+    },
+    {
+      "at": "2026-11-29T18:30:23Z",
+      "text": "#289 part 1 squash 22b0b9cf gated green (check+native) and pushed to origin/main; CI watch running (watch-ci)."
+    },
+    {
+      "at": "2026-11-29T18:31:00Z",
+      "text": "#289 part 2 committed 2d009d12 (base 22b0b9cf = origin/main). Gate bbv2mgon0 in wt558 (check+native+web). Review job /tmp/opencode/rev289b key codewalk-files-ui-review-20261129T183055Z-d6d7, rid rvw_20261129T183055Z_1bf2b8fc, helpers: all 9 discovered (Claude haiku/opus, Codex luna, Sol-F, DeepSeek, Ernie, Gemini, Grok-F, Hungerg)."
+    },
+    {
+      "at": "2026-11-29T18:32:20Z",
+      "text": "rev289b handshakes: READY from Codex luna, Sol-F, DeepSeek, Ernie, Gemini, Hungerg. Claude haiku/opus SESSION_CLAUDE_ERROR twice (retry done) -> native same-model stand-ins (Agent haiku, opus). Grok-F out of credits -> technical failure, no stand-in."
+    },
+    {
+      "at": "2026-11-29T18:59:02Z",
+      "text": "rev289b r1 judged. ACCEPT: Quick Open folder reveals in tree; projectRelativePath rejects . .. ~ and empty names; NUL scan whole read; surrogate-safe cut; compact search closes viewer; viewer own ScrollController (test proves old assert); dialog marks stale when owner's projectFiles changes; stale folder/search failure without Retry; POSIX absolute paths detected as links; backslash separates only on Windows roots; PopScope compact Back; PageStorageKey lists; LTR code; transparent highlight bg; Semantics container; indent cap; viewer reuse vs re-highlight; links null when no projectFiles; AppIndeterminate widgets (native gate guard). REJECT: SafeArea (showDialog useSafeArea=true), Escape dead (route DismissIntent; test passes), version gate fs (no evidence; list API already relied on). DEFER: link styling for unopenable paths (pre-existing markdown styling, golden risk)."
+    },
+    {
+      "at": "2026-11-29T19:15:01Z",
+      "text": "rev289b r2 judged. ACCEPT (fixed in working tree): reconnect no longer marks moved (ProjectFilesRelay per root in SessionLiveController, dialog ignores null) [Haiku, DeepSeek]; prose FilePathSyntax root prefix [Opus, Haiku, Sol, Hungerg]; FileLinkScope(root) in live page so unopenable paths read as text [Haiku]; halt reads when moved [Sol partial]; results PageStorageKey per query [Sol, Hungerg]; Windows trailing dot/space aliases [Hungerg]; drive/UNC on POSIX root -> null [Luna]; language from file name [Luna]; reveal marked + ensureVisible [Opus]. Stale per-read failures show Retry again (relay makes them retriable). REJECT: Ernie viewer cache claim (identical widget short-circuits Element.updateChild); Sol tab-switch/closure (modal root dialog) and reveal burst (bounded by depth) -> dissent continuation to Sol in r3. DEFER: Windows either-separator link detection [Hungerg]. Gemini r2 technical failure twice."
+    },
+    {
+      "at": "2026-11-29T19:38:46Z",
+      "text": "rev289b r3 judged. ACCEPT (working tree): offscreen reveal -> estimate jump + ensureVisible, settles once [all]; Sol disagree (a) resolved by closing dialog when GoRouter location changes (deep links); Sol disagree (b) resolved by reading ancestors one at a time; links filtered at parse time by FileLinkScope canOpen (absolute detection only in scope with handler; history unchanged [Haiku W]; subagent reports no links [Sol, Gemini]; refused inline code stays code with copy [Gemini]); MarkdownBody key includes scope root so a known root upgrades [Gemini]. Found+fixed: InlineSyntax onMatch false without consume loops forever -> add text node. REJECT: terminal-session moved notice [Haiku S, Gemini S]: evicted/reconnecting recover via live_wake and Retry works through the relay."
+    },
+    {
+      "at": "2026-11-29T19:52:08Z",
+      "text": "rev289b r4 judged. ACCEPT (working tree): retry of failed ancestor stranded reveal -> generic _readOpenChild after each folder read (reveal loads first unread, waits on loading ancestor) [Opus, Luna, Sol]; link scope root survives reconnect via SessionLiveController.projectFilesRoot [Opus S]; MarkdownContent _linkedFor/_inlineFor keyed by scope [DeepSeek, Gemini]; reveal jumps up to 6 with mixed-height test [Sol]; opening URI captured before showDialog and checked on first build [Sol S]; reverted format-only render_math_syntax.dart hunks (directory-wide dart format, rule slip) [Haiku]. No rejections. Gate on 4ff68f3a stopped (superseded)."
+    },
+    {
+      "at": "2026-11-29T19:56:59Z",
+      "text": "Owner on quota follow-up (2026-11-29): option A with Claude WITHOUT warning: every detected service on automatically; any service can be turned off; plain-http remote keeps one confirmation (from A). Owner believes OpenCode Zen and Go have native endpoints: research official/OpenCode-native usage routes first. Runs after #289 per follow-up rule."
+    },
+    {
+      "at": "2026-11-29T20:07:02Z",
+      "text": "Owner bug added to group 9: issue #569 (context button disappears after returning from Settings until session switch), listed in #527 section 9.4 with verbatim. Queued after #289 and the quota follow-up."
+    },
+    {
+      "at": "2026-11-29T20:07:14Z",
+      "text": "rev289b r5 judged. ACCEPT (working tree): overlapping/sibling reveals -> _readOpenFolder reads any open unread folder whose parent was read, reveal path first [all fix_required + Opus/Haiku]; mixed heights -> tree rows uniform via ListView.prototypeItem (exact index jump) + middle-target test [Sol]; Retry on the reveal path re-arms scrolling [Sol S]; link taps during reconnect open the kept relay (SessionLiveController.keptProjectFiles) [Hungerg W, Haiku S]. No rejections."
+    },
+    {
+      "at": "2026-11-29T20:19:46Z",
+      "text": "rev289b r6 judged. ACCEPT (working tree): failure row one line + icon Retry [Luna, Hungerg, DeepSeek, Sol S, Opus, Haiku]; viewer Retry for transient failures [Sol W, Opus S, Haiku S]; queue advances after a failed folder read [Sol W]; keptProjectFiles null once the session closed [Haiku S]. No rejections. Re-review skipped for these: local, simple, each test-covered, no new design (6 rounds converged on narrowing edge cases); final gate on the fix commit decides."
     }
   ],
-  "generation": 138,
-  "next_action": "#289 part 1 re-review round 2 (optional) then build the Files UI (controller, tree, quick open, viewer, entry points, l10n, BEHAVIOR).",
-  "pending_operation": null,
+  "generation": 177,
+  "next_action": "Run handshakes for rev289b, then one tm prepare and dispatch round 1 payload on 22b0b9cf..2d009d12.",
+  "pending_operation": {
+    "expected_bytes": 9000,
+    "expected_seconds": 600,
+    "id": "op_271bbd80c431",
+    "kind": "subagent",
+    "prepared_at": "2026-11-29T20:19:25Z",
+    "purpose": "rev289b round 6 Gemini resume"
+  },
   "queued_followups": [
     {
       "at": "2026-11-29T03:04:12Z",
@@ -884,6 +1083,14 @@
     {
       "at": "2026-11-29T03:04:12Z",
       "request": "G9 · Grupo 9, complemento do item 8: Investigar por que algumas conversas novas não permitem o envio, como se a conexão estivesse ruim ou algo assim. Preciso trocar de sessao ou projeto, as vezes fechar o app e voltar. Obs: conversas existentes funcionam..."
+    },
+    {
+      "at": "2026-11-29T19:55:08Z",
+      "request": "Dono (2026-11-29, após testar v2.15.0): 'não entendi porque que não tem Opencode Zen e nem o OpenCode Go nas cotas. também não entendi porque que é necessário ativar se já está na conta era para mostrar automaticamente detectando'. Follow-up de #558: adicionar OpenCode Go (v1 usava GET https://opencode.ai/zen/go/v1/usage com a chave opencode-go) e Zen se houver endpoint (pesquisar); rever opt-in por serviço (ADR-066 itens 3 e 8) para detecção automática, conforme decisão do dono."
+    },
+    {
+      "at": "2026-11-29T20:06:30Z",
+      "request": "Dono (2026-11-29): 'Adiciona no grupo 9 que o botao de contexto fica eventualmente sumindo, noto ao voltar da tela de configuracoes. Ao trocar de sessao e voltar, o botao volta.' Criar issue e incluir na seção do grupo 9 da #527; investigar depois do #289 e das cotas."
     }
   ],
   "request": {
@@ -914,7 +1121,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-11-29T17:58:11Z",
+  "updated_at": "2026-11-29T20:19:46Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
@@ -935,6 +1142,48 @@
       "check": "CI main d4a27b1e (run 46284209977)",
       "criterion": null,
       "evidence": "all jobs green: quality, v2_native_checks, v2_web_checks, foundations, coverage, native builds android+linux (smoke)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-29T18:08:01Z",
+      "check": "#289 part 2 targeted tests",
+      "criterion": null,
+      "evidence": "test/v2/files 10 pass; chrome/live page/desktop/shell/navigation/pinned/smoke widget 163 pass ~3 skip; analyze lib clean; smoke unaffected (no workspace menu use)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-29T19:00:16Z",
+      "check": "#289 part 2 fix round 1 targeted",
+      "criterion": null,
+      "evidence": "files 22, indeterminate guard, detector, rendering, chrome, live page, navigation, live flow, desktop: 182 pass ~3 skip; scroll test fails on old code (Scrollbar assert) and passes now",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-29T19:16:53Z",
+      "check": "#289 part 2 fix round 2 targeted",
+      "criterion": null,
+      "evidence": "test/v2/files + test/v2/shared + chrome, live page, navigation, live flow, desktop, live execution: 303 pass ~3 skip; analyze clean",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-29T19:44:51Z",
+      "check": "#289 part 2 fix round 3 targeted",
+      "criterion": null,
+      "evidence": "test/v2/files + test/v2/shared + test/v2/sessions + navigation: 2075 pass ~3 skip; analyze clean; make check green on b8fc8ab1 (native stopped, superseded)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-29T19:58:03Z",
+      "check": "#289 part 2 fix round 4 targeted",
+      "criterion": null,
+      "evidence": "test/v2/files + shared + sessions + navigation: 2077 pass ~3 skip; analyze clean",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-29T20:14:32Z",
+      "check": "#289 part 2 fix round 5 targeted",
+      "criterion": null,
+      "evidence": "test/v2/files + shared + sessions + navigation: 2080 pass ~3 skip; analyze clean; make check green on fa22c303",
       "outcome": "pass"
     }
   ]

@@ -32,7 +32,7 @@ A fast, native cross-platform client for [OpenCode](https://github.com/anomalyco
 - 🔄 **Seamless updates** — automatic update checks and verified in-app installs on Android and managed Linux installs (Windows and macOS update via the one-command scripts below).
 
 ### Coming from v1 *(v2 soon)*
-- 📁 **File manager & code editor** *(v2 soon)* — browse, open, and edit project files inside the app.
+- 📁 **Project files** — browse a conversation's project files read-only, find them by name with Quick Open (`Ctrl/⌘+P`), read them with syntax highlighting, and tap a file an answer names to open it *(editing, create/rename/delete and content search: v2 soon)*.
 - 🖥 **Embedded terminal** *(v2 soon)* — run commands directly on your OpenCode host.
 - 🏷 **Skills & `@` mentions** *(v2 soon)* — reference project files, directories, agents, and skills directly in the composer.
 - 📤 **Share, export & forward** *(v2 soon)* — share messages as themed images, export sessions to Markdown/JSON, or forward messages to other sessions.

@@ -590,6 +590,17 @@ description of this code.
 - **Then** an admitted compaction leaves the pending list when its matching start is observed; HTTP admission alone never proves completion
 - **Then** native zero-cost fixtures cover idle and busy admission, successful and failed terminal events and busy revert refusals; projection and stream-owner regressions cover duplicate delivery and hydration races; in-app undo, redo and compact controls remain separate work
 
+### V2 project files
+
+- **Given** a live conversation whose harness reads its project's files (OpenCode: `api/fs/list`, `find` and `read`) and whose project directory is known
+- **When** the user picks Files in the conversation's overflow menu, or presses `mod+P` (Quick Open)
+- **Then** the project opens read-only, full screen on a compact window and in a large dialog otherwise: a tree read one folder at a time (folders first, then files), a name search that replaces the tree while it has text (names only; content search waits for a server route, #568), and one file shown at a time, beside the tree on a wide dialog or in its place with Back on a compact one; a folder picked in the search opens in the tree with every folder above it (read one at a time from the top), marked and scrolled into view; on a compact window typing a search leaves the file for the results, and Esc or the system Back leaves a shown file before the browser; Esc or the close button returns to the conversation, whose draft stays (#289)
+- **Then** a text file shows as UTF-8 with syntax highlighting when its name suggests a language and it fits the highlight budget, at most 2,000 lines of 8,000 characters with a notice when cut; an empty, binary or non-UTF-8 file, one over 256 KB, one that no longer exists, or a read that failed each says so instead of showing anything; a folder that failed to read shows Retry in place
+- **Then** every path stays relative to the project root in that server's own grammar (POSIX or Windows), and a listing or search row outside the folder or project is refused; a read is dropped when a newer one replaces it, and its answer is not shown once the conversation closes, moves to another project or server address, or its session is gone; Files is not offered when the harness reads no files or the project is unknown; when the conversation moves to another project while the browser is open, the browser stops reading and shows only that it moved, asking to open Files again; a reconnect to the same project keeps the browser, and a read that failed meanwhile can be retried; a link that takes the app elsewhere closes the browser
+- **Given** an answer in such a conversation that names a file path (relative, or absolute inside the project; POSIX or Windows)
+- **When** the user taps the path
+- **Then** Files opens on that file; a path outside the project, or one naming `.`, `..` or `~`, reads as plain text (inline code stays inline code), not a link, as does any path in a conversation without readable files or in a subagent report; outside the live conversation (history) paths keep their earlier look, relative ones linked and absolute ones as text
+
 ### V2 subagent replies
 
 - A harness-identified subagent reply appears as one collapsed line naming the agent when known. Consecutive replies share one line with the reply count. Any intervening conversation item ends the group.

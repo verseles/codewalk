@@ -3297,4 +3297,55 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get mermaidExitFullscreen => '全画面表示を終了';
+
+  @override
+  String get filesTitle => 'ファイル';
+
+  @override
+  String get filesSearchHint => '名前でファイルを検索';
+
+  @override
+  String get filesEmptyFolder => 'このフォルダーは空です';
+
+  @override
+  String get filesNoResults => '一致するファイルやフォルダーはありません';
+
+  @override
+  String get filesSearchFailed => '検索できませんでした';
+
+  @override
+  String get filesFolderFailed => 'このフォルダーを読み込めませんでした';
+
+  @override
+  String get filesRetry => '再試行';
+
+  @override
+  String get filesBinary => 'このファイルはバイナリのため表示しません';
+
+  @override
+  String get filesUnknownEncoding => 'このファイルは UTF-8 テキストではないため表示しません';
+
+  @override
+  String get filesEmptyFile => 'このファイルは空です';
+
+  @override
+  String get filesTooLarge => 'このファイルは 256 KB を超えるため表示しません';
+
+  @override
+  String get filesNotFound => 'このファイルはもう存在しません';
+
+  @override
+  String get filesReadFailed => 'このファイルを読み込めませんでした';
+
+  @override
+  String get filesTruncated => 'このファイルの先頭部分だけを表示しています';
+
+  @override
+  String get filesBack => 'ファイル一覧に戻る';
+
+  @override
+  String get filesClose => 'ファイルを閉じる';
+
+  @override
+  String get filesStale => 'この会話は変更されました。ファイルを開き直してください';
 }

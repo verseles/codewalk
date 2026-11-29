@@ -2612,5 +2612,73 @@
   "mermaidExitFullscreen": "पूर्ण स्क्रीन से बाहर निकलें",
   "@mermaidExitFullscreen": {
     "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "filesTitle": "फ़ाइलें",
+  "@filesTitle": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchHint": "नाम से फ़ाइलें खोजें",
+  "@filesSearchHint": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFolder": "यह फ़ोल्डर खाली है",
+  "@filesEmptyFolder": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNoResults": "कोई फ़ाइल या फ़ोल्डर मेल नहीं खाता",
+  "@filesNoResults": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchFailed": "खोज काम नहीं आई",
+  "@filesSearchFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesFolderFailed": "यह फ़ोल्डर पढ़ा नहीं जा सका",
+  "@filesFolderFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesRetry": "फिर से कोशिश करें",
+  "@filesRetry": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBinary": "यह फ़ाइल बाइनरी है और दिखाई नहीं जाती",
+  "@filesBinary": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesUnknownEncoding": "यह फ़ाइल UTF-8 टेक्स्ट नहीं है और दिखाई नहीं जाती",
+  "@filesUnknownEncoding": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFile": "यह फ़ाइल खाली है",
+  "@filesEmptyFile": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTooLarge": "यह फ़ाइल 256 KB से बड़ी है और दिखाई नहीं जाती",
+  "@filesTooLarge": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNotFound": "यह फ़ाइल अब मौजूद नहीं है",
+  "@filesNotFound": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesReadFailed": "यह फ़ाइल पढ़ी नहीं जा सकी",
+  "@filesReadFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTruncated": "इस फ़ाइल का सिर्फ़ शुरुआती हिस्सा दिखाया गया है",
+  "@filesTruncated": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBack": "फ़ाइलों पर वापस जाएँ",
+  "@filesBack": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesClose": "फ़ाइलें बंद करें",
+  "@filesClose": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesStale": "यह बातचीत बदल गई है; फ़ाइलें फिर से खोलें",
+  "@filesStale": {
+    "description": "Read-only project files browser (#289)"
   }
 }

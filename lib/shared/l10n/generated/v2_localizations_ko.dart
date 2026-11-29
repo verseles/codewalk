@@ -3297,4 +3297,55 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get mermaidExitFullscreen => '전체 화면 종료';
+
+  @override
+  String get filesTitle => '파일';
+
+  @override
+  String get filesSearchHint => '이름으로 파일 검색';
+
+  @override
+  String get filesEmptyFolder => '이 폴더는 비어 있습니다';
+
+  @override
+  String get filesNoResults => '일치하는 파일이나 폴더가 없습니다';
+
+  @override
+  String get filesSearchFailed => '검색하지 못했습니다';
+
+  @override
+  String get filesFolderFailed => '이 폴더를 읽을 수 없습니다';
+
+  @override
+  String get filesRetry => '다시 시도';
+
+  @override
+  String get filesBinary => '이 파일은 바이너리라서 표시하지 않습니다';
+
+  @override
+  String get filesUnknownEncoding => '이 파일은 UTF-8 텍스트가 아니라서 표시하지 않습니다';
+
+  @override
+  String get filesEmptyFile => '이 파일은 비어 있습니다';
+
+  @override
+  String get filesTooLarge => '이 파일은 256KB보다 커서 표시하지 않습니다';
+
+  @override
+  String get filesNotFound => '이 파일은 더 이상 존재하지 않습니다';
+
+  @override
+  String get filesReadFailed => '이 파일을 읽을 수 없습니다';
+
+  @override
+  String get filesTruncated => '이 파일의 앞부분만 표시합니다';
+
+  @override
+  String get filesBack => '파일로 돌아가기';
+
+  @override
+  String get filesClose => '파일 닫기';
+
+  @override
+  String get filesStale => '이 대화가 바뀌었습니다. 파일을 다시 여세요';
 }

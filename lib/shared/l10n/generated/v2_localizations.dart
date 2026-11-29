@@ -6015,6 +6015,108 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Exit full screen'**
   String get mermaidExitFullscreen;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get filesTitle;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'Search files by name'**
+  String get filesSearchHint;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is empty'**
+  String get filesEmptyFolder;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'No file or folder matches'**
+  String get filesNoResults;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'The search did not work'**
+  String get filesSearchFailed;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This folder could not be read'**
+  String get filesFolderFailed;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get filesRetry;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This file is binary and is not shown'**
+  String get filesBinary;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not UTF-8 text and is not shown'**
+  String get filesUnknownEncoding;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This file is empty'**
+  String get filesEmptyFile;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This file is larger than 256 KB and is not shown'**
+  String get filesTooLarge;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This file no longer exists'**
+  String get filesNotFound;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This file could not be read'**
+  String get filesReadFailed;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'Only the beginning of this file is shown'**
+  String get filesTruncated;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'Back to files'**
+  String get filesBack;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'Close files'**
+  String get filesClose;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation moved; open Files again'**
+  String get filesStale;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

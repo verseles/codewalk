@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../features/files/project_files_page.dart';
 import '../features/hosts/endpoint_health_view.dart';
 import '../features/sessions/session_context_usage.dart';
 import '../features/sessions/sessions_controller.dart';
@@ -322,6 +323,24 @@ class WorkspaceAppBarActions extends StatelessWidget {
                 const Divider(height: 1),
             ],
           const Divider(height: 1),
+          // The shown session's project files, when its harness reads them
+          // (#289).
+          if (live?.projectFiles case final files?) ...[
+            MenuItemButton(
+              key: const ValueKey('workspace-files'),
+              leadingIcon: const Icon(Symbols.folder_open),
+              onPressed: () => unawaited(
+                showProjectFiles(
+                  context,
+                  files,
+                  owner: live,
+                  current: () => live?.projectFiles,
+                ),
+              ),
+              child: Text(l.filesTitle),
+            ),
+            const Divider(height: 1),
+          ],
           MenuItemButton(
             key: const ValueKey('workspace-display-menu'),
             leadingIcon: const Icon(Symbols.tune),
