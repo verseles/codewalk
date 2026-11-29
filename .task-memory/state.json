@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 24,
+  "artifact_seq": 28,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -384,6 +384,70 @@
       "stage": "S7",
       "supersedes": null,
       "title": "#562 badge review r1"
+    },
+    "A0025": {
+      "active": true,
+      "bytes": 1014,
+      "created_at": "2026-11-29T15:53:59Z",
+      "evidence": "/tmp/opencode/plan562/p1_*.out",
+      "id": "A0025",
+      "impact": "Decision needed: early gate release vs concurrency-only",
+      "origin": "plan562 p1 (6 helpers)",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0025.md",
+      "purpose": "Plan sync speed-up",
+      "rerun_when": "stream_owner gate changes",
+      "sha256": "720bd206ffe0efd158c466aff73aa72d77dc563f415fc2f817b034d3c405c9e9",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "#562 part 2 plans"
+    },
+    "A0026": {
+      "active": true,
+      "bytes": 837,
+      "created_at": "2026-11-29T15:56:04Z",
+      "evidence": "/tmp/opencode/plan562/d1_helperCodex-6.2-sol-xhigh-F.out",
+      "id": "A0026",
+      "impact": "Step B deferred to follow-up",
+      "origin": "helperCodex-6.2-sol-xhigh-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0026.md",
+      "purpose": "Early gate release (Step B) verdict",
+      "rerun_when": "per-watch readiness exists",
+      "sha256": "cb6335cae155bbac0de43cb25ee776ba5d3b0380f90542db8e4f38c49117e9be",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "#562 Sol-F dissent verdict"
+    },
+    "A0027": {
+      "active": true,
+      "bytes": 578,
+      "created_at": "2026-11-29T16:16:02Z",
+      "evidence": "/tmp/opencode/rev562b/r1_*.out",
+      "id": "A0027",
+      "impact": "file split + priority clearing + guard",
+      "origin": "rev562b r1",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0027.md",
+      "purpose": "Review e819ed86",
+      "rerun_when": "stream_owner hydration drain changes",
+      "sha256": "8b3139170a242899e289487d92ef9e8da76f4a4ebbbfa5b74fbe9412f559621f",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "#562 Step A review r1"
+    },
+    "A0028": {
+      "active": true,
+      "bytes": 630,
+      "created_at": "2026-11-29T16:38:34Z",
+      "evidence": "/tmp/opencode/rev562b/r2_*.out",
+      "id": "A0028",
+      "impact": "2 small fixes",
+      "origin": "rev562b r2",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0028.md",
+      "purpose": "Re-review d4a27b1e,352c1045,d982204b",
+      "rerun_when": "worker catch or priority ownership changes",
+      "sha256": "375ed87a3a794b0c5b52febcfb48fa360c35791a23ea3cbbd41d449ddf0b33d4",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "#562 Step A re-review r2"
     }
   },
   "checklist": [
@@ -659,10 +723,34 @@
     {
       "at": "2026-11-29T15:28:02Z",
       "text": "#562 badge r1 judgment: accept sessions_page tests (movable sessionClock, notice absent then present after 30 s; second test asserts behind), readFailing getter so a failing streak (retry read in flight) counts as one sync, offline resets the sync count (Gemini), BEHAVIOR 104/318/323 wording (30 s from sync start while the server answers), color assertion onSurfaceVariant + 29s/30s boundary. 87 tests pass. Re-review skipped: test/doc fixes plus two one-line guards, each covered."
+    },
+    {
+      "at": "2026-11-29T15:35:28Z",
+      "text": "#562 part 1 pushed 4f622612 (squash of b7870614..508df5e4); rev562 closed. Next: #562 part 2 slowness (investigation /tmp/opencode/inv562.md): plan with helpers."
+    },
+    {
+      "at": "2026-11-29T15:35:53Z",
+      "text": "#562 part 2 planning job: dir /tmp/opencode/plan562, key codewalk-sync-speed-plan-20261129T153553Z-6f5b, metrics rvw_20261129T153553Z_b006810f, 6 helpers (Claude out: SESSION_CLAUDE_ERROR; Grok no credits)."
+    },
+    {
+      "at": "2026-11-29T15:56:04Z",
+      "text": "#562 part 2 handoff: implement Step A only = bounded 2-worker concurrent hydration during the generation gate, keeping the global gate/release semantics, plus visible-first claim order (harness-neutral best-effort prioritize from the shown session). Step B (early release) deferred to a follow-up issue with Sol-F guards (per-watch readiness after replay, child deletion through held replay, queued parents under worker limit); Sol-F objection persisted and is credible -> not outvoted. Startup single catch-up and read overlap deferred pending measurement."
+    },
+    {
+      "at": "2026-11-29T16:07:41Z",
+      "text": "#562 part 2 Step A committed e819ed86 (2-worker hydration, shown first, single release; prioritize plumbing). Review job rev562b key codewalk-sync-speed-review-20261129T160741Z-a338, metrics rvw_20261129T160741Z_d75bf31e. Gates running (make check + v2-native-check)."
+    },
+    {
+      "at": "2026-11-29T16:31:54Z",
+      "text": "CI was red since b3fcb698 (smoke 12-compact-back: Provider quotas pushed App Logs below fold) and f7fd2707 (opencode_profile_slot.dart 1504 lines > 1500). Fixed and pushed d4a27b1e (probe outcome moved to opencode_slot_requests.dart; smoke expects Appearance+Shortcuts); CI run 46284209977 watched. Step A rebased (352c1045). Step A r1 judgment: accept foreground clearing (deprioritize via handle/slot/owner on leave; owner clears on unwatch/_evict/close), worker guard sets aside a session whose hydration throws a non-read error, stream_owner.dart split: update types -> stream_owner_updates.dart (exported). Reject didUpdateWidget same-session new controller (ObjectKey(live) at call sites)."
+    },
+    {
+      "at": "2026-11-29T16:40:49Z",
+      "text": "#562 Step A r2 judgment: accept worker catch captures the claimed watch and sets it aside on any thrown error when _current (incl. errors during held replay after ready); slot tracks the lease that prioritized (_prioritizedBy), deprioritize/release clear only when it owns the hint; handle guards with !_closed. Slot kept under 1500 (1494) by moving _decided/_isLive to opencode_slot_requests.dart. 738 package + 126 app tests pass. Re-review skipped: narrow fixes as suggested by reviewers."
     }
   ],
-  "generation": 105,
-  "next_action": "Implement #564 suspect-1 fix in session_live_controller _hostsChanged with test; then commit #564 boundary and review.",
+  "generation": 119,
+  "next_action": "Read stream_owner reconnect reload loop; plan #562 part 2 with helpers.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -722,7 +810,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-11-29T15:28:02Z",
+  "updated_at": "2026-11-29T16:40:49Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",

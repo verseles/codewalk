@@ -422,6 +422,22 @@ void main() {
     expect(directory.credentials, hasLength(1));
   });
 
+  test('a shown session asks its lease to catch up first (#562)', () async {
+    controller.prioritize();
+    final opening = controller.start();
+    final handle = directory.grant(ref);
+    await opening;
+    expect(handle.prioritized, 1);
+    controller.prioritize();
+    expect(handle.prioritized, 2);
+    controller.leave();
+    expect(handle.deprioritized, 1);
+    final reopening = controller.start();
+    final next = directory.grant(ref);
+    await reopening;
+    expect(next.prioritized, 0);
+  });
+
   test('terminal failures can retry; a live view cannot', () async {
     final opening = controller.start();
     directory.fail(SessionLiveFailure.capacity);

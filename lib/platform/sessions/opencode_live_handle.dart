@@ -288,6 +288,16 @@ final class OpenCodeLiveHandle
   }
 
   @override
+  void prioritize() {
+    if (!_closed) _slot.prioritize(this);
+  }
+
+  @override
+  void deprioritize() {
+    if (!_closed) _slot.deprioritize(this);
+  }
+
+  @override
   void close() {
     if (_closed) return;
     _slot.release(this);

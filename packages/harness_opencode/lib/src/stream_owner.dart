@@ -10,92 +10,12 @@ import 'interaction_projection.dart';
 import 'plan_projection.dart';
 import 'session_projection.dart';
 import 'session_reader.dart';
-import 'session_rules.dart';
 import 'shell_client.dart';
 import 'shell_observation.dart';
+import 'stream_owner_updates.dart';
 import 'stream_owner_watch.dart';
 
-/// Readiness predicate for the event stream connection: the transport must be
-/// built with `connectedWhen: openCodeServerConnected`, so it holds every
-/// later frame until the owner releases the generation.
-bool openCodeServerConnected(SseFrame frame) {
-  try {
-    final value = jsonDecode(frame.data);
-    return value is Map && value['type'] == 'server.connected';
-  } on FormatException {
-    return false;
-  }
-}
-
-/// How long the event stream may have been silent and still be kept when
-/// the app returns from the background (#503): OpenCode writes a heartbeat
-/// comment every 15 s (2.0.22 `server/src/handlers/event.ts`), and its own
-/// client keeps a stream quiet for under 20 s on a return to the foreground.
-const openCodeResumeQuiet = Duration(seconds: 20);
-
-/// Finite stream-owner failure categories; never native content.
-enum OpenCodeStreamFailure { malformedControl, hydrationExhausted, terminal }
-
-/// A session lifecycle change the catalog observes.
-///
-/// The kind is the whole signal: no session id, title, location or payload
-/// travels with it, because the consumer re-reads the authoritative list
-/// instead of patching a row. A fork is a new session that starts elsewhere
-/// and emits `session.forked` rather than `session.created`; a move changes
-/// the location a session belongs to; a view updates the unread watermark; and
-/// a session that goes idle advances that watermark. A session that starts
-/// running, and a permission request or form that is asked or answered,
-/// change only the activity the endpoint reports, not the list.
-enum OpenCodeCatalogChange {
-  created,
-  forked,
-  renamed,
-  deleted,
-  moved,
-  archived,
-  viewed,
-  idled,
-  started,
-  waiting,
-  project,
-}
-
-sealed class OpenCodeStreamUpdate {
-  const OpenCodeStreamUpdate();
-}
-
-/// One reduction applied to a watched session's state.
-final class OpenCodeSessionUpdated extends OpenCodeStreamUpdate {
-  OpenCodeSessionUpdated(this.ref, this.state, Iterable<ReducerEffect> effects)
-    : effects = List.unmodifiable(effects);
-  final SessionRef ref;
-  final SessionState state;
-  final List<ReducerEffect> effects;
-}
-
-/// The server no longer has the session; it was closed in the store.
-final class OpenCodeSessionEvicted extends OpenCodeStreamUpdate {
-  const OpenCodeSessionEvicted(this.ref);
-  final SessionRef ref;
-}
-
-/// A session's permission rules were updated upstream (via `session.permissions`).
-final class OpenCodeSessionRulesUpdated extends OpenCodeStreamUpdate {
-  const OpenCodeSessionRulesUpdated(this.ref, this.rules);
-  final SessionRef ref;
-  final OpenCodeSessionRules rules;
-}
-
-/// Connection confidence for the whole stream, with a finite failure when one
-/// stopped progress.
-final class OpenCodeConnectionUpdated extends OpenCodeStreamUpdate {
-  const OpenCodeConnectionUpdated(this.kind, {this.failure, this.session});
-  final ConnectionKind kind;
-  final OpenCodeStreamFailure? failure;
-
-  /// Set when the failure concerns one session rather than the stream.
-  final SessionRef? session;
-}
+export 'stream_owner_updates.dart';
 
 const _maxHeldShellTerminals = 64;
 const _maxTrackedShellLocations = 512;
@@ -138,6 +58,7 @@ final class OpenCodeStreamOwner {
     this.observeChildren = false,
     this.observeShells = false,
     this.maxChildren = 64,
+    this.hydrationWorkers = 2,
   }) : _now = now ?? DateTime.now,
        _delay = delay ?? Future<void>.delayed,
        _customDelay = delay,
@@ -145,7 +66,8 @@ final class OpenCodeStreamOwner {
     if (maxHydrationAttempts <= 0 ||
         maxRepairs < 0 ||
         maxHeldFrames <= 0 ||
-        maxChildren <= 0) {
+        maxChildren <= 0 ||
+        hydrationWorkers <= 0) {
       throw ArgumentError('Stream owner limits must be positive.');
     }
   }
@@ -158,6 +80,24 @@ final class OpenCodeStreamOwner {
   final int maxHydrationAttempts;
   final int maxRepairs;
   final int maxHeldFrames;
+
+  /// How many watched sessions catch up at once while a (re)connected
+  /// stream holds its events, so one slow session no longer waits behind
+  /// all the others (#562). The stream is still released once, after all.
+  final int hydrationWorkers;
+
+  /// The session a screen shows: it catches up first.
+  SessionRef? _foreground;
+
+  /// Puts [ref] first among the sessions still to catch up; best effort.
+  void prioritize(SessionRef ref) {
+    if (ref.harnessRef == harness) _foreground = ref;
+  }
+
+  /// [ref] is no longer shown; a later screen's choice is kept.
+  void deprioritize(SessionRef ref) {
+    if (_foreground == ref) _foreground = null;
+  }
 
   /// Projects the permission requests of each watched session's direct
   /// children (sub-agents) into that session, owned by the child with the
@@ -617,6 +557,7 @@ final class OpenCodeStreamOwner {
 
   /// Forgets [ref] locally; it never interrupts remote execution.
   void unwatch(SessionRef ref) {
+    deprioritize(ref);
     final watch = _watched.remove(ref);
     if (watch == null) return;
     _children.remove(ref);
@@ -630,6 +571,7 @@ final class OpenCodeStreamOwner {
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
+    _foreground = null;
     for (final watch in _watched.values) {
       watch.cancellation?.cancel();
       watch.olderCancellation?.cancel();
@@ -743,17 +685,29 @@ final class OpenCodeStreamOwner {
       _watched[ref] = OpenCodeWatch();
     }
     _emit(const OpenCodeConnectionUpdated(ConnectionKind.hydrating));
-    // Sequential, including sessions watched while the gate is open.
-    while (true) {
-      if (_closed || _generation != generation) return;
-      final next = _watched.entries
-          .where((e) => !e.value.ready && !e.value.stalled)
-          .map((e) => e.key)
-          .firstOrNull;
-      if (next == null) break;
-      await _hydrate(next);
+    // A few at a time, the shown session first, including sessions watched
+    // while the gate is open; the gate opens once every one is ready or set
+    // aside, so a watch added as the last worker ends still gets its turn.
+    Future<void> worker() async {
+      while (!_closed && _generation == generation) {
+        final next = _nextToHydrate();
+        if (next == null) return;
+        final watch = _watched[next]!;
+        try {
+          await _hydrate(next);
+        } on Object {
+          // A failure no read reports (a reducer or store error, even while
+          // replaying held frames) sets that same watch aside instead of
+          // keeping the gate shut for all; a replaced watch is left alone.
+          if (_current(next, watch, generation)) _setAside(next, watch);
+        }
+      }
     }
-    if (_closed || _generation != generation) return;
+
+    do {
+      await Future.wait([for (var i = 0; i < hydrationWorkers; i++) worker()]);
+      if (_closed || _generation != generation) return;
+    } while (_nextToHydrate() != null);
     _released = true;
     connection.releaseGeneration(generation);
     _emit(const OpenCodeConnectionUpdated(ConnectionKind.live));
@@ -773,6 +727,20 @@ final class OpenCodeStreamOwner {
   }
 
   /// Hydrates one session with bounded retries; stale results are dropped.
+  /// The next watched session to catch up during the gate, the shown one
+  /// first; one another worker is reading is skipped.
+  SessionRef? _nextToHydrate() {
+    bool waiting(OpenCodeWatch watch) =>
+        !watch.ready && !watch.stalled && !watch.hydrating;
+    final shown = _foreground;
+    final shownWatch = shown == null ? null : _watched[shown];
+    if (shownWatch != null && waiting(shownWatch)) return shown;
+    return _watched.entries
+        .where((e) => waiting(e.value))
+        .map((e) => e.key)
+        .firstOrNull;
+  }
+
   Future<void> _hydrate(SessionRef ref) async {
     final watch = _watched[ref];
     final generation = _generation;
@@ -820,6 +788,7 @@ final class OpenCodeStreamOwner {
           final followed = observeChildren
               ? Set<SessionRef>.of(_children[ref] ?? const <SessionRef>{})
               : const <SessionRef>{};
+          final shellLocations = <String, String>{};
           final snapshot = await reader.hydrateSession(
             ref,
             hydrationGeneration: '$generation',
@@ -834,9 +803,12 @@ final class OpenCodeStreamOwner {
             observeShells: observeShells,
             residentShells: store.read(ref)?.shells ?? const [],
             knownShellLocations: Map.of(_shellLocations),
-            onShellLocations: _recordShellLocations,
+            // Kept for this attempt: a read another worker overtook, or an
+            // older generation, records nothing.
+            onShellLocations: shellLocations.addAll,
           );
           if (!_current(ref, watch, generation) || watch.stalled) return;
+          _recordShellLocations(shellLocations);
           final priorState = store.read(ref);
           final reconciled = openCodeReconcileTailSnapshot(
             priorState,
@@ -1006,6 +978,7 @@ final class OpenCodeStreamOwner {
   }
 
   void _evict(SessionRef ref) {
+    deprioritize(ref);
     _children.remove(ref);
     final watch = _watched.remove(ref);
     watch?.cancellation?.cancel();

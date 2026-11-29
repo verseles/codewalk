@@ -211,6 +211,63 @@ Map<String, Object?> capture(String path) =>
 List<Map<String, Object?>> events(Map<String, Object?> node, String key) =>
     ((node[key]! as Map)['events'] as List).cast<Map<String, Object?>>();
 
+/// Watched sessions whose record reads wait on their own gate.
+final class _GatedSessions {
+  _GatedSessions(List<String> ids, {int workers = 2})
+    : gates = {for (final id in ids) id: Completer<void>()} {
+    final transport = TestTransport((request, _) async {
+      final segments = Uri.parse(request.path).pathSegments;
+      final tail = segments.last;
+      if (segments.length == 3 && tail != 'active') {
+        started.add(tail);
+        reading++;
+        if (reading > peak) peak = reading;
+        await gates[tail]!.future;
+        reading--;
+        return response({
+          'data': {
+            'id': tail,
+            'title': 'Session',
+            'projectID': 'global',
+            'time': {'created': 1, 'updated': 1},
+          },
+        });
+      }
+      return response(switch (tail) {
+        'active' => {'data': <String, Object?>{}},
+        'message' => {
+          'data': <Object?>[],
+          'cursor': {'previous': null, 'next': null},
+        },
+        _ => {'data': <Object?>[]},
+      });
+    });
+    owner = OpenCodeStreamOwner(
+      connection: connection,
+      reader: OpenCodeSessionReader(transport, harness: historyHarness),
+      store: store,
+      harness: historyHarness,
+      sourceVersion: '2.0.22',
+      delay: (_) async {},
+      hydrationWorkers: workers,
+    )..start();
+  }
+
+  final Map<String, Completer<void>> gates;
+  final started = <String>[];
+  var reading = 0;
+  var peak = 0;
+  final connection = ScriptedConnection();
+  final store = SessionStore(maxSessions: 8);
+  late final OpenCodeStreamOwner owner;
+
+  Future<void> settle() async {
+    for (var i = 0; i < 40; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+  }
+}
+
 void main() {
   group('generation gate', () {
     test('hydrates before release, then applies frames in order', () async {
@@ -242,6 +299,73 @@ void main() {
         ConnectionKind.hydrating,
         ConnectionKind.live,
       ]);
+    });
+
+    test('catches up two sessions at once, the shown one first, and opens '
+        'the gate after all (#562)', () async {
+      final g = _GatedSessions(['ses_a', 'ses_b', 'ses_c']);
+      final gates = g.gates;
+      final started = g.started;
+      final connection = g.connection;
+      final store = g.store;
+      final owner = g.owner;
+      Future<void> settle() => g.settle();
+
+      for (final id in ['ses_a', 'ses_b', 'ses_c']) {
+        owner.watch(refOf(id));
+      }
+      owner.prioritize(refOf('ses_c'));
+      connection.connect(1);
+      await settle();
+      // Two at a time, the shown session first; the gate stays shut.
+      expect(started, ['ses_c', 'ses_a']);
+      expect(g.peak, 2);
+      expect(connection.released, isEmpty);
+      gates['ses_c']!.complete();
+      await settle();
+      // A free worker takes the next one while the other still reads.
+      expect(started, ['ses_c', 'ses_a', 'ses_b']);
+      expect(connection.released, isEmpty);
+      // A session watched during the gate still catches up before it opens.
+      owner.watch(refOf('ses_d'));
+      gates['ses_d'] = Completer<void>()..complete();
+      gates['ses_a']!.complete();
+      gates['ses_b']!.complete();
+      await settle();
+      expect(started, containsAllInOrder(['ses_c', 'ses_a', 'ses_b', 'ses_d']));
+      expect(g.peak, 2);
+      expect(connection.released, [1]);
+      for (final id in ['ses_a', 'ses_b', 'ses_c', 'ses_d']) {
+        expect(
+          store.read(refOf(id))!.connection.kind.known,
+          ConnectionKind.live,
+        );
+      }
+      await owner.close();
+    });
+
+    test('a session no longer shown loses its place (#562)', () async {
+      final g = _GatedSessions(['ses_a', 'ses_b', 'ses_c'], workers: 1);
+      for (final id in ['ses_a', 'ses_b', 'ses_c']) {
+        g.owner.watch(refOf(id));
+      }
+      g.owner
+        ..prioritize(refOf('ses_c'))
+        // Withdrawing another session keeps the shown one first.
+        ..deprioritize(refOf('ses_b'));
+      g.connection.connect(1);
+      await g.settle();
+      expect(g.started, ['ses_c']);
+      g.owner.deprioritize(refOf('ses_c'));
+      g.connection.connect(2);
+      await g.settle();
+      expect(g.started, ['ses_c', 'ses_a']);
+      for (final gate in g.gates.values) {
+        gate.complete();
+      }
+      await g.settle();
+      expect(g.connection.released, [2]);
+      await g.owner.close();
     });
 
     test('a connection frame other than server.connected is refused', () async {

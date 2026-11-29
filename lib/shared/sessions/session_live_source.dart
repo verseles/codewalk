@@ -87,6 +87,13 @@ abstract interface class SessionLiveHandle {
   /// Emits the current view on listen, then every change.
   Stream<SessionLiveView> get updates;
 
+  /// A screen shows this session: when the source catches up several
+  /// sessions, this one goes first. Best effort; it changes no result.
+  void prioritize();
+
+  /// No screen shows it any more; another session's priority is kept.
+  void deprioritize();
+
   /// The only way this lease sends: null when it cannot (no ledger storage,
   /// closed lease). The lease itself never sends on its own.
   PromptOutbox? get outbox;

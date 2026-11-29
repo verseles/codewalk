@@ -181,6 +181,11 @@ final class ScriptedLiveHandle implements SessionLiveHandle {
   String? nativeMessageOf(ItemId id) => openCodeMessageIdOf(id, session);
 
   @override
+  void prioritize() {}
+  @override
+  void deprioritize() {}
+
+  @override
   void close() {
     if (_closes++ > 0) return;
     unawaited(_eventSubscription.cancel());

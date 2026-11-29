@@ -122,6 +122,13 @@ class LiveHandle
   @override
   void close() => closes++;
 
+  int prioritized = 0;
+  @override
+  void prioritize() => prioritized++;
+  int deprioritized = 0;
+  @override
+  void deprioritize() => deprioritized++;
+
   bool replyAvailable = false;
   @override
   bool get supportsReplies => replyAvailable && closes == 0;

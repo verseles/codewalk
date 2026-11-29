@@ -177,7 +177,10 @@ class _SessionLivePageState extends State<SessionLivePage>
     _ => true,
   };
 
-  void _show() => _catalog?.showing(widget.controller.session);
+  void _show() {
+    _catalog?.showing(widget.controller.session);
+    widget.controller.prioritize();
+  }
 
   @override
   void didUpdateWidget(SessionLivePage old) {
@@ -185,6 +188,7 @@ class _SessionLivePageState extends State<SessionLivePage>
     final session = widget.controller.session;
     if (old.controller.session == session) return;
     _catalog?.leave(old.controller.session);
+    old.controller.leave();
     if (_foreground(WidgetsBinding.instance.lifecycleState)) _show();
   }
 
@@ -214,6 +218,7 @@ class _SessionLivePageState extends State<SessionLivePage>
       _show();
     } else {
       _catalog?.leave(widget.controller.session);
+      widget.controller.leave();
     }
   }
 
@@ -226,6 +231,7 @@ class _SessionLivePageState extends State<SessionLivePage>
     _shown?.releaseComposer(_focusComposer);
     _composerFocus.dispose();
     _catalog?.leave(widget.controller.session);
+    widget.controller.leave();
     if (widget.ownsController) widget.controller.dispose();
     super.dispose();
   }

@@ -1346,6 +1346,7 @@ class SessionLiveController extends ChangeNotifier
         );
       }
       _handle = handle;
+      if (_shown) handle.prioritize();
       if (credential.expiresAt case final deadline?) {
         _expiry = Timer(deadline.difference(_now().toUtc()), _hostsChanged);
       }
@@ -1386,6 +1387,20 @@ class SessionLiveController extends ChangeNotifier
         _notify();
       }
     }
+  }
+
+  bool _shown = false;
+
+  /// A screen shows this session: it catches up first when several do.
+  void prioritize() {
+    _shown = true;
+    _handle?.prioritize();
+  }
+
+  /// No screen shows it any more.
+  void leave() {
+    _shown = false;
+    _handle?.deprioritize();
   }
 
   /// Opens a fresh lease after a terminal state; reconnecting is the

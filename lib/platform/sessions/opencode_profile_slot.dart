@@ -312,7 +312,7 @@ final class OpenCodeProfileSlot {
         SessionLiveView(
           session: session,
           // A session added to a live stream hydrates on its own first.
-          phase: _phase == SessionLivePhase.live && !_isLive(state)
+          phase: _phase == SessionLivePhase.live && !openCodeStateLive(state)
               ? SessionLivePhase.hydrating
               : _phase,
           version: version,
@@ -335,9 +335,6 @@ final class OpenCodeProfileSlot {
     _selection?.consider(session, view(session));
     return handle;
   }
-
-  static bool _isLive(SessionState? state) =>
-      state?.connection.kind.known == ConnectionKind.live;
 
   SessionLiveView view(SessionRef session) =>
       _views[session] ??
@@ -610,6 +607,20 @@ final class OpenCodeProfileSlot {
   /// The binding's catalog became unknown: a read or write in flight never
   /// continues, even once the same binding is confirmed again.
   void suspendUnrestricted() => _unrestrictedEpoch++;
+
+  /// The shown session catches up first after a (re)connect (#562); only
+  /// the lease that asked can withdraw it.
+  OpenCodeLiveHandle? _prioritizedBy;
+  void prioritize(OpenCodeLiveHandle handle) {
+    _prioritizedBy = handle;
+    _owner?.prioritize(handle.session);
+  }
+
+  void deprioritize(OpenCodeLiveHandle handle) {
+    if (!identical(_prioritizedBy, handle)) return;
+    _prioritizedBy = null;
+    _owner?.deprioritize(handle.session);
+  }
 
   /// The binding is current again after a reload of the saved servers.
   void bindingRestored() {
@@ -1241,9 +1252,9 @@ final class OpenCodeProfileSlot {
       final own = owning == ref ? shown : unrestrictedState(owning);
       if (shown.phase == SessionUnrestrictedPhase.unknown) return false;
       if (own.busy || shown.busy) return false;
-      if (_decided(own)) {
+      if (openCodeUnrestrictedDecided(own)) {
         if (!own.inEffect) return false;
-      } else if (_decided(shown)) {
+      } else if (openCodeUnrestrictedDecided(shown)) {
         return false;
       } else if (!state.answering) {
         return false;
@@ -1256,10 +1267,6 @@ final class OpenCodeProfileSlot {
     if (answered.contains(_requestKey(request))) return false;
     return canReply(ref, request);
   }
-
-  static bool _decided(SessionUnrestrictedState state) =>
-      state.phase != SessionUnrestrictedPhase.unknown &&
-      state.phase != SessionUnrestrictedPhase.unavailable;
 
   /// Re-runs automatic eligibility for watched sessions after a policy change.
   void considerAutoApproval() {
@@ -1301,7 +1308,8 @@ final class OpenCodeProfileSlot {
         if (previous == null) return;
         _observe(ref, state);
         // A disconnect snapshot arrives before the reconnecting update.
-        final live = _phase == SessionLivePhase.live && _isLive(state);
+        final live =
+            _phase == SessionLivePhase.live && openCodeStateLive(state);
         _publish(
           ref,
           SessionLiveView(
@@ -1406,6 +1414,7 @@ final class OpenCodeProfileSlot {
 
   void release(OpenCodeLiveHandle handle) {
     if (!handles.remove(handle)) return;
+    deprioritize(handle);
     if (!handles.any((h) => h.session == handle.session)) {
       _owner?.unwatch(handle.session);
       _views.remove(handle.session);

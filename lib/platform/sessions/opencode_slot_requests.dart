@@ -101,3 +101,11 @@ String openCodeUsableVersion(EndpointAssessment assessment) {
   }
   return observed;
 }
+
+/// Whether a session's unrestricted state is known either way.
+bool openCodeUnrestrictedDecided(SessionUnrestrictedState state) =>
+    state.phase != SessionUnrestrictedPhase.unknown &&
+    state.phase != SessionUnrestrictedPhase.unavailable;
+
+bool openCodeStateLive(SessionState? state) =>
+    state?.connection.kind.known == ConnectionKind.live;
