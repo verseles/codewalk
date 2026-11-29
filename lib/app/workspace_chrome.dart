@@ -12,7 +12,6 @@ import '../features/sessions/sessions_controller.dart';
 import '../features/sessions/workspace_draft_page.dart';
 import '../shared/l10n/generated/v2_localizations.dart';
 import '../shared/l10n/l10n_context.dart';
-import '../shared/widgets/app_indeterminate_progress.dart';
 import '../shared/widgets/app_snack_bar.dart';
 import 'app_preferences_controller.dart';
 import 'workspace_chrome_controller.dart';
@@ -30,7 +29,6 @@ String workspaceBadgeText(V2Localizations l, WorkspaceBadge badge) =>
         badge.title,
       ),
       WorkspaceBadgeKind.unread => l.chatBadgeConversationNewReply(badge.title),
-      WorkspaceBadgeKind.syncing ||
       WorkspaceBadgeKind.syncAlert => l.chatBadgeSyncing,
     };
 
@@ -59,25 +57,26 @@ class WorkspaceMenuButton extends StatelessWidget {
               top: -5,
               child: Semantics(
                 label: workspaceBadgeText(context.v2L10n, badge),
-                child: badge.kind == WorkspaceBadgeKind.syncing
-                    ? const AppIndeterminateRing(size: 12, strokeWidth: 2)
-                    : Icon(
-                        isUpdateBadge ? Symbols.download : Symbols.circle,
-                        key: ValueKey('workspace-badge-${badge.kind.name}'),
-                        size: isUpdateBadge ? 12 : 10,
-                        fill: 1,
-                        color: switch (badge.kind) {
-                          WorkspaceBadgeKind.serverAlert ||
-                          WorkspaceBadgeKind.syncAlert ||
-                          WorkspaceBadgeKind.error => Theme.of(
-                            context,
-                          ).colorScheme.error,
-                          WorkspaceBadgeKind.needsInput => Theme.of(
-                            context,
-                          ).colorScheme.tertiary,
-                          _ => Theme.of(context).colorScheme.primary,
-                        },
-                      ),
+                child: Icon(
+                  isUpdateBadge ? Symbols.download : Symbols.circle,
+                  key: ValueKey('workspace-badge-${badge.kind.name}'),
+                  size: isUpdateBadge ? 12 : 10,
+                  fill: 1,
+                  color: switch (badge.kind) {
+                    // A slow sync is not an error: it stays neutral.
+                    WorkspaceBadgeKind.syncAlert => Theme.of(
+                      context,
+                    ).colorScheme.onSurfaceVariant,
+                    WorkspaceBadgeKind.serverAlert ||
+                    WorkspaceBadgeKind.error => Theme.of(
+                      context,
+                    ).colorScheme.error,
+                    WorkspaceBadgeKind.needsInput => Theme.of(
+                      context,
+                    ).colorScheme.tertiary,
+                    _ => Theme.of(context).colorScheme.primary,
+                  },
+                ),
               ),
             ),
         ],
@@ -119,7 +118,7 @@ class WorkspaceDrawerNotice extends StatelessWidget {
           dense: true,
           leading: Icon(
             switch (badge.kind) {
-              WorkspaceBadgeKind.syncing => Symbols.sync,
+              WorkspaceBadgeKind.syncAlert => Symbols.sync,
               WorkspaceBadgeKind.updateReady ||
               WorkspaceBadgeKind.updateAvailable => Symbols.download,
               _ => Symbols.info,

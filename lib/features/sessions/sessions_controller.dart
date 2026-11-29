@@ -497,6 +497,10 @@ class SessionsController extends ChangeNotifier {
   /// A failed head read waits to try again by itself (#467).
   bool get retrying => _readRetry != null;
 
+  /// A head read failed and none has succeeded since: the list is still
+  /// recovering, between retries or reading again (#562).
+  bool get readFailing => _readFailures > 0;
+
   /// The injected clock. The list never reads the wall clock on its own.
   DateTime get now => _now();
 

@@ -23,8 +23,11 @@ enum WorkspaceBadgeKind {
   updateReady,
   updateAvailable,
   unread,
-  syncing,
 }
+
+/// How long the list or the open conversation may take to catch up before
+/// the hamburger says so: a sync that ends sooner shows nothing (#562).
+const syncAlertAfter = Duration(seconds: 30);
 
 final class WorkspaceBadge {
   const WorkspaceBadge(this.kind, {this.session, this.title = ''});
@@ -62,9 +65,6 @@ final class WorkspaceChromeController extends ChangeNotifier {
   DateTime? _resume;
   DateTime? _offlineSince;
   DateTime? _syncSince;
-  bool _wasForeground = false;
-  bool _resuming = false;
-  bool _sawResumeRecovery = false;
   bool _warned = false;
   bool _pendingWarning = false;
   bool _disposed = false;
@@ -118,11 +118,14 @@ final class WorkspaceChromeController extends ChangeNotifier {
   }
 
   /// The open conversation or the session list catches up with the server.
-  /// The list recovers by itself (#467), so the hamburger is where it shows.
+  /// Both recover by themselves (#467): the hamburger shows it only once it
+  /// lasts [syncAlertAfter] (#562).
   bool get _syncing => _recovering || _catalogSyncing;
 
-  /// The list is behind its feed or waits to retry a failed head read.
-  bool get _catalogSyncing => catalog.behind || catalog.retrying;
+  /// The list is behind its feed or recovers from a failed head read,
+  /// between retries or reading again, so a failing streak counts as one.
+  bool get _catalogSyncing =>
+      catalog.behind || catalog.retrying || catalog.readFailing;
 
   DateTime get _graceEnd =>
       (health.resumedAt ?? health.now).add(liveResumeGrace);
@@ -137,8 +140,7 @@ final class WorkspaceChromeController extends ChangeNotifier {
     }
     final now = health.now;
     final syncEscalated =
-        _syncSince != null &&
-        !now.isBefore(_syncSince!.add(const Duration(seconds: 10)));
+        _syncSince != null && !now.isBefore(_syncSince!.add(syncAlertAfter));
     if (!now.isBefore(_graceEnd)) {
       if (_offline) {
         return const WorkspaceBadge(WorkspaceBadgeKind.serverAlert);
@@ -210,9 +212,6 @@ final class WorkspaceChromeController extends ChangeNotifier {
       );
     }
     if (unread != null) return unread;
-    if ((_resuming && _recovering) || _catalogSyncing) {
-      return const WorkspaceBadge(WorkspaceBadgeKind.syncing);
-    }
     return const WorkspaceBadge(WorkspaceBadgeKind.none);
   }
 
@@ -254,24 +253,14 @@ final class WorkspaceChromeController extends ChangeNotifier {
       _warned = false;
       _pendingWarning = false;
     }
-    if (health.foreground && !_wasForeground && _resume != null) {
-      _resuming = true;
-      _sawResumeRecovery = false;
-    }
-    _wasForeground = health.foreground;
     _resume = health.resumedAt;
     _profile = profile;
-    if (!_syncing || !health.foreground || !_workspace) {
+    // Time offline is the server's alert, not a slow sync: the count starts
+    // again once it answers.
+    if (!_syncing || _offline || !health.foreground || !_workspace) {
       _syncSince = null;
-      if (!health.foreground ||
-          !_workspace ||
-          _sawResumeRecovery ||
-          !now.isBefore(_graceEnd)) {
-        _resuming = false;
-      }
     } else {
       _syncSince ??= now;
-      if (_resuming) _sawResumeRecovery = true;
     }
     if (!_offline || !health.foreground || !_workspace) {
       _offlineSince = null;
@@ -283,11 +272,11 @@ final class WorkspaceChromeController extends ChangeNotifier {
     _timer?.cancel();
     final deadlines = <DateTime>[];
     if (health.foreground && _workspace) {
-      if ((_offline || _syncing || _resuming) && now.isBefore(_graceEnd)) {
+      if ((_offline || _syncing) && now.isBefore(_graceEnd)) {
         deadlines.add(_graceEnd);
       }
       if (_syncSince case final since?) {
-        final deadline = since.add(const Duration(seconds: 10));
+        final deadline = since.add(syncAlertAfter);
         if (deadline.isAfter(now)) deadlines.add(deadline);
       }
       if (!_warned && _offlineSince != null) {

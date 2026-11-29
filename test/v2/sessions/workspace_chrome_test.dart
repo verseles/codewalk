@@ -118,68 +118,67 @@ final class _Rig {
 }
 
 void main() {
-  testWidgets(
-    'a list catching up spins the hamburger and a server back retries it',
-    (tester) async {
-      final rig = _Rig(
-        tester,
-        feed: true,
-        liveMinInterval: const Duration(minutes: 1),
-      );
-      await rig.start(tester);
-      final recovery = LiveRecovery(
-        health: rig.health,
-        catalog: rig.catalog.sessions,
-        tabs: rig.tabs,
-      );
-      final source = rig.catalog.sources.single;
-      // A zero debounce still needs the fake clock to move.
-      Future<void> tick() => tester.pump(const Duration(milliseconds: 10));
-      // The catch-up read that follows the feed opening.
-      await tick();
-      expect(source.tasks, hasLength(2));
-      source.respond([rig.current]);
-      await tick();
-      expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+  testWidgets('a list catching up shows nothing and a server back retries it', (
+    tester,
+  ) async {
+    final rig = _Rig(
+      tester,
+      feed: true,
+      liveMinInterval: const Duration(minutes: 1),
+    );
+    await rig.start(tester);
+    final recovery = LiveRecovery(
+      health: rig.health,
+      catalog: rig.catalog.sessions,
+      tabs: rig.tabs,
+    );
+    final source = rig.catalog.sources.single;
+    // A zero debounce still needs the fake clock to move.
+    Future<void> tick() => tester.pump(const Duration(milliseconds: 10));
+    // The catch-up read that follows the feed opening.
+    await tick();
+    expect(source.tasks, hasLength(2));
+    source.respond([rig.current]);
+    await tick();
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
 
-      // The feed reconnects (a re-read waits out its minute) and drops.
-      rig.catalog.feed.emit(const SessionCatalogConnection(true));
-      await tick();
-      rig.catalog.feed.emit(const SessionCatalogConnection(false));
-      await tick();
-      expect(rig.catalog.sessions.behind, isTrue);
-      // The list recovers by itself, so the hamburger shows it (#467).
-      expect(rig.chrome.badge.kind, WorkspaceBadgeKind.syncing);
-      final reads = source.tasks.length;
+    // The feed reconnects (a re-read waits out its minute) and drops.
+    rig.catalog.feed.emit(const SessionCatalogConnection(true));
+    await tick();
+    rig.catalog.feed.emit(const SessionCatalogConnection(false));
+    await tick();
+    expect(rig.catalog.sessions.behind, isTrue);
+    // The list recovers by itself: a normal catch-up shows nothing (#562).
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+    final reads = source.tasks.length;
 
-      // The server stops answering, then answers again: the list retries
-      // now instead of waiting out its minute.
-      rig.observe(EndpointStatus.unreachable);
-      await tick();
-      expect(source.tasks, hasLength(reads));
-      rig.observe(EndpointStatus.compatible);
-      await tick();
-      expect(source.tasks, hasLength(reads + 1));
-      source.respond([rig.current]);
-      await tick();
-      // The list read, but its feed is still down: it keeps spinning.
-      expect(rig.catalog.sessions.behind, isTrue);
-      expect(rig.chrome.badge.kind, WorkspaceBadgeKind.syncing);
-      // The feed reconnects and a wake re-reads: the list is current again.
-      rig.catalog.feed.emit(const SessionCatalogConnection(true));
-      await tick();
-      recovery.retry();
-      await tick();
-      source.respond([rig.current]);
-      await tick();
-      expect(rig.catalog.sessions.behind, isFalse);
-      expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
-      recovery.dispose();
-      rig.dispose();
-    },
-  );
+    // The server stops answering, then answers again: the list retries
+    // now instead of waiting out its minute.
+    rig.observe(EndpointStatus.unreachable);
+    await tick();
+    expect(source.tasks, hasLength(reads));
+    rig.observe(EndpointStatus.compatible);
+    await tick();
+    expect(source.tasks, hasLength(reads + 1));
+    source.respond([rig.current]);
+    await tick();
+    // The list read, but its feed is still down: still nothing so soon.
+    expect(rig.catalog.sessions.behind, isTrue);
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+    // The feed reconnects and a wake re-reads: the list is current again.
+    rig.catalog.feed.emit(const SessionCatalogConnection(true));
+    await tick();
+    recovery.retry();
+    await tick();
+    source.respond([rig.current]);
+    await tick();
+    expect(rig.catalog.sessions.behind, isFalse);
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+    recovery.dispose();
+    rig.dispose();
+  });
 
-  testWidgets('a head read waiting to retry spins the hamburger', (
+  testWidgets('a head read waiting to retry shows only after 30 s', (
     tester,
   ) async {
     final rig = _Rig(tester, liveMinInterval: const Duration(minutes: 1));
@@ -194,7 +193,11 @@ void main() {
     await tester.pump();
     expect(rig.catalog.sessions.behind, isFalse);
     expect(rig.catalog.sessions.retrying, isTrue);
-    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.syncing);
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+    await tester.pump(syncAlertAfter);
+    // Still failing after 30 s: a neutral notice, never red (#562).
+    expect(rig.catalog.sessions.retrying, isTrue);
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.syncAlert);
     rig.dispose();
   });
 
@@ -365,9 +368,30 @@ void main() {
           rig.health.view(profile('a')).status,
           EndpointHealthStatus.online,
         );
-        expect(rig.chrome.badge.kind, WorkspaceBadgeKind.syncing);
-        await tester.pump(const Duration(seconds: 10));
+        // Catching up after a resume shows nothing at first (#562).
+        expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+        await tester.pump(const Duration(seconds: 29));
+        expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+        await tester.pump(const Duration(seconds: 1));
         expect(rig.chrome.badge.kind, WorkspaceBadgeKind.syncAlert);
+        await tester.pumpWidget(
+          ListenableProvider<WorkspaceChromeController?>.value(
+            value: rig.chrome,
+            child: MaterialApp(
+              home: Scaffold(body: WorkspaceMenuButton(openDrawer: () {})),
+            ),
+          ),
+        );
+        // A slow sync is a neutral dot, never the red alert.
+        final dot = tester.widget<Icon>(
+          find.byKey(const ValueKey('workspace-badge-syncAlert')),
+        );
+        expect(
+          dot.color,
+          Theme.of(
+            tester.element(find.byType(WorkspaceMenuButton)),
+          ).colorScheme.onSurfaceVariant,
+        );
         expect(
           workspaceBadgeText(V2LocalizationsEn(), rig.chrome.badge),
           V2LocalizationsEn().chatBadgeSyncing,

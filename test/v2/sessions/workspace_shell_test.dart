@@ -589,8 +589,8 @@ void main() {
     final l10n = dependencies.localizations.current;
     final source = rig.sources.single;
     source.fail(SessionCatalogFailure.connection);
-    // pump, not pumpAndSettle: the hamburger spins while the read waits to
-    // retry by itself (#467), and settling would run the clock into it.
+    // pump, not pumpAndSettle: the read waits to retry by itself (#467),
+    // and settling would run the clock into it.
     await tester.pump();
     expect(
       find.descendant(

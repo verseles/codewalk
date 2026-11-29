@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 23,
+  "artifact_seq": 24,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -368,6 +368,22 @@
       "stage": "S7",
       "supersedes": null,
       "title": "#564 re-review r4"
+    },
+    "A0024": {
+      "active": true,
+      "bytes": 418,
+      "created_at": "2026-11-29T15:26:47Z",
+      "evidence": "/tmp/opencode/rev562/r1_*.out",
+      "id": "A0024",
+      "impact": "tests + 1 logic fix + docs",
+      "origin": "rev562 r1",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0024.md",
+      "purpose": "Review b7870614",
+      "rerun_when": "chrome badge logic changes",
+      "sha256": "8afff86c14422beb7eca2e4a65ee7a64d17e16c67eca16ba358d19b925985e68",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "#562 badge review r1"
     }
   },
   "checklist": [
@@ -635,9 +651,17 @@
     {
       "at": "2026-11-29T15:10:34Z",
       "text": "#564 r4 judgment: accept both (Luna/Sol-F): terminal view phases excluded from storage recovery; start() keeps the awaited credential while servers stay unreadable. 2 new tests fail on b0531a1d; 27 pass. Review closed: round 4 had 4/6 approve, remaining items were narrow edge cases now fixed with tests; further rounds judged diminishing (owner-facing note)."
+    },
+    {
+      "at": "2026-11-29T15:18:30Z",
+      "text": "#564 pushed f7fd2707 (squash), commented on issue (kept open for owner confirmation); rev564 closed. #562 part 1 committed b7870614 (badge). Review job rev562 key codewalk-sync-badge-review-20261129T151830Z-ca58, metrics rvw_20261129T151830Z_2e61e321."
+    },
+    {
+      "at": "2026-11-29T15:28:02Z",
+      "text": "#562 badge r1 judgment: accept sessions_page tests (movable sessionClock, notice absent then present after 30 s; second test asserts behind), readFailing getter so a failing streak (retry read in flight) counts as one sync, offline resets the sync count (Gemini), BEHAVIOR 104/318/323 wording (30 s from sync start while the server answers), color assertion onSurfaceVariant + 29s/30s boundary. 87 tests pass. Re-review skipped: test/doc fixes plus two one-line guards, each covered."
     }
   ],
-  "generation": 101,
+  "generation": 105,
   "next_action": "Implement #564 suspect-1 fix in session_live_controller _hostsChanged with test; then commit #564 boundary and review.",
   "pending_operation": null,
   "queued_followups": [
@@ -698,7 +722,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-11-29T15:10:34Z",
+  "updated_at": "2026-11-29T15:28:02Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
