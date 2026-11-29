@@ -1127,9 +1127,13 @@
     {
       "at": "2026-11-29T21:11:19Z",
       "text": "Owner order (2026-11-29): minor release v2.16.0 with what is done on main (#289 Files browser 66080842 + smoke fix d8aedd4b), then pause. Order: notes commit -> local gate on its exact SHA (wt558, background) -> CI of d8aedd4b not failing -> push notes -> make release V=stable -> make watch-release. Quotas, #569 and group 9 items stay out."
+    },
+    {
+      "at": "2026-11-29T21:25:37Z",
+      "text": "Release v2.16.0 blocked by red CI: run 46309557034 on d8aedd4b failed at smoke step 10-compact-list (App Logs below the fold after Provider quotas). Fix commit a58fbab2 (step 10 expects Appearance+Shortcuts) on top of notes commit 59008843. Quick review job /tmp/opencode/revsmoke2 (rvw_20261129T212509Z_66a8514f) running. Gate 59008843 still running (superseded by final-SHA gate). Release only after review, final gate on the fix SHA, push, and CI green."
     }
   ],
-  "generation": 189,
+  "generation": 191,
   "next_action": "Gate the notes commit; cut only after gate green and CI of d8aedd4b not failing.",
   "pending_operation": null,
   "queued_followups": [
@@ -1191,6 +1195,14 @@
       "stage": "S5",
       "status": "resolved",
       "text": "Validation failed: make check (worktree, 0a60c319)"
+    },
+    {
+      "at": "2026-11-29T21:25:52Z",
+      "id": "R0003",
+      "mitigation": "Fix a58fbab2 (step 10 expects Appearance+Shortcuts) in quick review; final gate on its SHA; push; CI green before make release V=stable. Log: /tmp/opencode/ci_linux_d8aedd4b.txt",
+      "stage": "S7",
+      "status": "open",
+      "text": "Main CI red: run 46309557034 (d8aedd4b) failed at smoke step 10-compact-list; Provider quotas moved App Logs below the fold"
     }
   ],
   "schema": 1,
@@ -1198,7 +1210,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-11-29T21:11:19Z",
+  "updated_at": "2026-11-29T21:25:52Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",

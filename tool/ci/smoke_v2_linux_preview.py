@@ -318,7 +318,10 @@ def smoke(archive_path, evidence):
                 time.sleep(0.2)
             report["checks"].append("compact-window-480x800")
             run(["xdotool", "key", "--clearmodifiers", "Escape"])
-            expect(window, ["Appearance", "App Logs"], "10-compact-list", absent=["Visual style"])
+            # Back at the top of this list App Logs sits below the fold (Provider
+            # quotas, #558); 08-logs reached it by reveal and click. Provider quotas
+            # sits near the top, so the check does not depend on the fold.
+            expect(window, ["Appearance", "Provider quotas"], "10-compact-list", absent=["Visual style"])
             click(window, "Appearance")
             expect(window, ["Dark", "Light"], "11-compact-appearance", absent=["App Logs", "Shortcuts", "Visual style", "Refined"])
             run(["xdotool", "key", "--clearmodifiers", "Escape"])
