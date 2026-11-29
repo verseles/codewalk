@@ -4,8 +4,10 @@ import 'package:codewalk/shared/rendering/canonical_message_body.dart';
 import 'package:codewalk/shared/rendering/markdown_content.dart';
 import 'package:codewalk/shared/rendering/message_render_budget.dart';
 import 'package:codewalk/shared/rendering/render_basic_html.dart';
+import 'package:codewalk/shared/rendering/render_mermaid_block.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _surface(Widget content) => MaterialApp(
@@ -208,6 +210,153 @@ void main() {
         findsWidgets,
       );
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a diagram opens full screen and closes by button or Esc', (
+      tester,
+    ) async {
+      const source = '```mermaid\nflowchart LR\n  A[Start] --> B[End]\n```';
+      await tester.pumpWidget(
+        _surface(const MarkdownContent(source: source, enableMermaid: true)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('mermaid-fullscreen-open')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('mermaid-fullscreen')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('mermaid-fullscreen-exit')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('mermaid-fullscreen')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('mermaid-fullscreen-open')));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('mermaid-fullscreen')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a diagram that cannot be drawn shows its source', (
+      tester,
+    ) async {
+      const source = '```mermaid\nnot a diagram at all {{{\n```';
+      await tester.pumpWidget(
+        _surface(const MarkdownContent(source: source, enableMermaid: true)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(MermaidSourceView), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('full screen shows the source of a diagram that fails', (
+      tester,
+    ) async {
+      const source = '```mermaid\nnot a diagram at all {{{\n```';
+      await tester.pumpWidget(
+        _surface(const MarkdownContent(source: source, enableMermaid: true)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('mermaid-fullscreen-open')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('mermaid-fullscreen')), findsOneWidget);
+      expect(find.byType(MermaidSourceView), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the diagram header fits a narrow pane at 200% text', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(240, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const source = '```mermaid\nflowchart LR\n  A --> B\n```';
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(240, 800),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: _surface(
+            const MarkdownContent(source: source, enableMermaid: true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    test('compact flowchart links count toward the drawing budget', () {
+      final many = List.generate(60, (i) => 'A$i').join(' & ');
+      expect(mermaidDrawable('flowchart LR\n  $many --> $many'), isFalse);
+      expect(mermaidDrawable('flowchart LR\n  $many === $many'), isFalse);
+      expect(
+        mermaidDrawable('flowchart LR\n  $many -- text --- $many'),
+        isFalse,
+      );
+      expect(mermaidDrawable('flowchart LR\n  A & B --> C & D'), isTrue);
+      expect(mermaidDrawable('flowchart LR\n  A --> B'), isTrue);
+    });
+
+    testWidgets('diagram text keeps 4.5:1 and lines 3:1 on every preset', (
+      tester,
+    ) async {
+      for (final brightness in Brightness.values) {
+        for (final seed in [Colors.indigo, Colors.amber, Colors.teal]) {
+          late BuildContext captured;
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: ThemeData(
+                colorScheme: ColorScheme.fromSeed(
+                  seedColor: seed,
+                  brightness: brightness,
+                ),
+              ),
+              home: Builder(
+                builder: (context) {
+                  captured = context;
+                  return const SizedBox();
+                },
+              ),
+            ),
+          );
+          final scheme = Theme.of(captured).colorScheme;
+          final theme = mermaidThemeFor(captured);
+          double ratio(int a, Color b) {
+            final la = Color(a).computeLuminance();
+            final lb = b.computeLuminance();
+            final hi = la > lb ? la : lb;
+            final lo = la > lb ? lb : la;
+            return (hi + 0.05) / (lo + 0.05);
+          }
+
+          expect(
+            ratio(theme.lineColor.value, scheme.surfaceContainerLowest),
+            greaterThanOrEqualTo(3),
+          );
+          expect(
+            ratio(theme.textColor.value, scheme.surfaceContainerLowest),
+            greaterThanOrEqualTo(4.5),
+          );
+          expect(
+            ratio(theme.nodeBorder.value, scheme.surfaceContainerLowest),
+            greaterThanOrEqualTo(3),
+          );
+        }
+      }
+    });
+
+    testWidgets('an oversized diagram stays text with no full screen', (
+      tester,
+    ) async {
+      final nodes = List.generate(900, (i) => '  N$i --> N${i + 1}').join('\n');
+      final source = '```mermaid\nflowchart TD\n$nodes\n```';
+      await tester.pumpWidget(
+        _surface(MarkdownContent(source: source, enableMermaid: true)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(MermaidSourceView), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('mermaid-fullscreen-open')),
+        findsNothing,
+      );
     });
 
     testWidgets('unknown code language falls back to plain', (tester) async {

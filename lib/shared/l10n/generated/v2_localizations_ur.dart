@@ -3435,4 +3435,10 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get providerQuotaConsentUnavailable =>
       'اس سروس کے لیے آپ کا انتخاب جانچا نہیں جا سکا؛ اس سے پوچھا نہیں گیا';
+
+  @override
+  String get mermaidFullscreen => 'پوری اسکرین';
+
+  @override
+  String get mermaidExitFullscreen => 'پوری اسکرین سے باہر نکلیں';
 }

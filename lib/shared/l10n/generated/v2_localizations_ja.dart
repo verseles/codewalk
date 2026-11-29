@@ -3291,4 +3291,10 @@ class V2LocalizationsJa extends V2Localizations {
   @override
   String get providerQuotaConsentUnavailable =>
       'このサービスの選択を確認できなかったため、問い合わせませんでした';
+
+  @override
+  String get mermaidFullscreen => '全画面表示';
+
+  @override
+  String get mermaidExitFullscreen => '全画面表示を終了';
 }

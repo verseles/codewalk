@@ -3239,4 +3239,10 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get providerQuotaConsentUnavailable => '无法确认你对此服务的选择，因此未查询';
+
+  @override
+  String get mermaidFullscreen => '全屏';
+
+  @override
+  String get mermaidExitFullscreen => '退出全屏';
 }

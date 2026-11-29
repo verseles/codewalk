@@ -3466,4 +3466,10 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get providerQuotaConsentUnavailable =>
       'Не удалось проверить ваш выбор для этого сервиса; запрос не отправлен';
+
+  @override
+  String get mermaidFullscreen => 'Во весь экран';
+
+  @override
+  String get mermaidExitFullscreen => 'Выйти из полноэкранного режима';
 }

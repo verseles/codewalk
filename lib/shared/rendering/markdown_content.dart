@@ -242,7 +242,11 @@ class _MarkdownContentState extends State<MarkdownContent> {
       builders['pre'] = RenderCodeBlockBuilder(
         themeTokens: tokens,
         partId: partId,
-        onCopyCode: (code) => widget.onCopyCode?.call(code),
+        // A full-screen diagram may copy after this body is gone; the copy
+        // itself is done, only the notice is skipped then.
+        onCopyCode: (code) {
+          if (mounted) widget.onCopyCode?.call(code);
+        },
         enableMermaid: widget.enableMermaid,
         enableHighlight: widget.enableCodeHighlight,
       );

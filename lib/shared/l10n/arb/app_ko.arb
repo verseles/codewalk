@@ -2642,5 +2642,13 @@
   "providerQuotaConsentUnavailable": "이 서비스에 대한 선택을 확인할 수 없어 문의하지 않았습니다",
   "@providerQuotaConsentUnavailable": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "mermaidFullscreen": "전체 화면",
+  "@mermaidFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "mermaidExitFullscreen": "전체 화면 종료",
+  "@mermaidExitFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
   }
 }

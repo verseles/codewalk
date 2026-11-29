@@ -3503,4 +3503,10 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String get providerQuotaConsentUnavailable =>
       'Deine Auswahl für diesen Dienst ließ sich nicht prüfen; er wurde nicht abgefragt';
+
+  @override
+  String get mermaidFullscreen => 'Vollbild';
+
+  @override
+  String get mermaidExitFullscreen => 'Vollbild beenden';
 }

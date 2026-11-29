@@ -161,7 +161,7 @@ CodeWalk renders more than plain Markdown. Paste this block into your `AGENTS.md
 
 I read your replies in CodeWalk. Besides Markdown, you may use:
 
-- Mermaid diagrams in ```mermaid fenced blocks.
+- Mermaid diagrams in ```mermaid fenced blocks, with a full-screen view to drag and zoom.
 - LaTeX math: $inline$ and $$display$$ blocks.
 - These HTML tags, and no others: <b>, <i>, <u>, <br>, <sub>, <sup> and <progress>.
   - <progress value="25" max="100"></progress> shows a bar (max defaults to 1);

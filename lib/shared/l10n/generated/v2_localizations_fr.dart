@@ -3496,4 +3496,10 @@ class V2LocalizationsFr extends V2Localizations {
   @override
   String get providerQuotaConsentUnavailable =>
       'Impossible de vérifier votre choix pour ce service ; il n’a pas été interrogé';
+
+  @override
+  String get mermaidFullscreen => 'Plein écran';
+
+  @override
+  String get mermaidExitFullscreen => 'Quitter le plein écran';
 }

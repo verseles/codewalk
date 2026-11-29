@@ -3408,4 +3408,10 @@ class V2LocalizationsAr extends V2Localizations {
   @override
   String get providerQuotaConsentUnavailable =>
       'تعذّر التحقق من اختيارك لهذه الخدمة؛ لم يُستعلم منها';
+
+  @override
+  String get mermaidFullscreen => 'ملء الشاشة';
+
+  @override
+  String get mermaidExitFullscreen => 'الخروج من ملء الشاشة';
 }

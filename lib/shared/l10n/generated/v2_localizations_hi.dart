@@ -3440,4 +3440,10 @@ class V2LocalizationsHi extends V2Localizations {
   @override
   String get providerQuotaConsentUnavailable =>
       'इस सेवा के लिए आपकी पसंद जाँची नहीं जा सकी; इससे पूछा नहीं गया';
+
+  @override
+  String get mermaidFullscreen => 'पूर्ण स्क्रीन';
+
+  @override
+  String get mermaidExitFullscreen => 'पूर्ण स्क्रीन से बाहर निकलें';
 }

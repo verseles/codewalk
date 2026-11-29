@@ -3291,4 +3291,10 @@ class V2LocalizationsKo extends V2Localizations {
   @override
   String get providerQuotaConsentUnavailable =>
       '이 서비스에 대한 선택을 확인할 수 없어 문의하지 않았습니다';
+
+  @override
+  String get mermaidFullscreen => '전체 화면';
+
+  @override
+  String get mermaidExitFullscreen => '전체 화면 종료';
 }

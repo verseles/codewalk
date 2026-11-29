@@ -55,6 +55,7 @@ from session_task_list_catalog import NEW_KEYS as TASK_LIST_NEW_KEYS
 from session_compaction_catalog import NEW_KEYS as COMPACTION_NEW_KEYS
 from session_tps_catalog import NEW_KEYS as TPS_NEW_KEYS
 from provider_quota_catalog import NEW_KEYS as PROVIDER_QUOTA_NEW_KEYS
+from render_extras_catalog import NEW_KEYS as RENDER_EXTRAS_NEW_KEYS
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -196,6 +197,7 @@ KEYS |= set(TASK_LIST_NEW_KEYS)
 KEYS |= set(COMPACTION_NEW_KEYS)
 KEYS |= set(TPS_NEW_KEYS)
 KEYS |= set(PROVIDER_QUOTA_NEW_KEYS)
+KEYS |= set(RENDER_EXTRAS_NEW_KEYS)
 
 
 OUTPUT_NAMES = {"v2_localizations.dart"} | {

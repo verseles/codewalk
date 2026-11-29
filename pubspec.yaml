@@ -88,7 +88,8 @@ dependencies:
   material_symbols_icons: ^4.2928.1
   open_filex: ^4.6.0
   crypto: ^3.0.6
-  flutter_mermaid: ^0.1.0
+  mermaid_core: 0.5.0
+  mermaid_flutter: 0.5.0
   flutter_math_fork: ^0.7.4
   markdown: ^7.3.0
   highlight: ^0.7.0

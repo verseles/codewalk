@@ -3431,4 +3431,10 @@ class V2LocalizationsBn extends V2Localizations {
   @override
   String get providerQuotaConsentUnavailable =>
       'এই সেবার জন্য আপনার পছন্দ যাচাই করা যায়নি; একে জিজ্ঞাসা করা হয়নি';
+
+  @override
+  String get mermaidFullscreen => 'পূর্ণ স্ক্রিন';
+
+  @override
+  String get mermaidExitFullscreen => 'পূর্ণ স্ক্রিন থেকে বেরোন';
 }

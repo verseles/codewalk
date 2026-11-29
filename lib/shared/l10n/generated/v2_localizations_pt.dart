@@ -3476,4 +3476,10 @@ class V2LocalizationsPt extends V2Localizations {
   @override
   String get providerQuotaConsentUnavailable =>
       'Não foi possível conferir sua escolha para este serviço; ele não foi consultado';
+
+  @override
+  String get mermaidFullscreen => 'Tela cheia';
+
+  @override
+  String get mermaidExitFullscreen => 'Sair da tela cheia';
 }

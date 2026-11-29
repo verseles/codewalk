@@ -6003,6 +6003,18 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Could not check your choice for this service; it was not asked'**
   String get providerQuotaConsentUnavailable;
+
+  /// Mermaid diagram full-screen view (#563)
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get mermaidFullscreen;
+
+  /// Mermaid diagram full-screen view (#563)
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get mermaidExitFullscreen;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

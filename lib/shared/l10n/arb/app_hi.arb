@@ -2604,5 +2604,13 @@
   "providerQuotaConsentUnavailable": "इस सेवा के लिए आपकी पसंद जाँची नहीं जा सकी; इससे पूछा नहीं गया",
   "@providerQuotaConsentUnavailable": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "mermaidFullscreen": "पूर्ण स्क्रीन",
+  "@mermaidFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "mermaidExitFullscreen": "पूर्ण स्क्रीन से बाहर निकलें",
+  "@mermaidExitFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
   }
 }
