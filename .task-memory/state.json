@@ -2,7 +2,7 @@
   "artifact_seq": 13,
   "artifacts": {
     "A0001": {
-      "active": true,
+      "active": false,
       "bytes": 290,
       "created_at": "2026-11-28T19:53:51Z",
       "evidence": "/tmp/opencode/web/plan/r1_*.out",
@@ -18,7 +18,7 @@
       "title": "Planning round 1: codewalk-web-v2-cutover (8 plans)"
     },
     "A0002": {
-      "active": true,
+      "active": false,
       "bytes": 185,
       "created_at": "2026-11-28T20:22:26Z",
       "evidence": "/tmp/opencode/web/rev/r1_*.out",
@@ -34,7 +34,7 @@
       "title": "Review round 1: codewalk-web-v2-domain 5e74c696"
     },
     "A0003": {
-      "active": true,
+      "active": false,
       "bytes": 79,
       "created_at": "2026-11-28T20:36:50Z",
       "evidence": "/tmp/opencode/web/rev/r2_*.out",
@@ -50,7 +50,7 @@
       "title": "Re-review round 2: codewalk-web-v2-domain a3e709ac"
     },
     "A0004": {
-      "active": true,
+      "active": false,
       "bytes": 79,
       "created_at": "2026-11-28T20:48:53Z",
       "evidence": "/tmp/opencode/web/rev/r3_*.out",
@@ -66,7 +66,7 @@
       "title": "Re-review round 3: codewalk-web-v2-domain cc8c9f27"
     },
     "A0005": {
-      "active": true,
+      "active": false,
       "bytes": 79,
       "created_at": "2026-11-28T20:57:08Z",
       "evidence": "/tmp/opencode/web/rev/r4_*.out",
@@ -82,7 +82,7 @@
       "title": "Re-review round 4: codewalk-web-v2-domain 6994ef11"
     },
     "A0006": {
-      "active": true,
+      "active": false,
       "bytes": 95,
       "created_at": "2026-11-28T22:12:52Z",
       "evidence": "/tmp/opencode/web/plan2/r1_*.out",
@@ -98,7 +98,7 @@
       "title": "Planning round 1: codewalk-web-transport (8 plans)"
     },
     "A0007": {
-      "active": true,
+      "active": false,
       "bytes": 3067,
       "created_at": "2026-11-28T22:15:10Z",
       "evidence": "/tmp/opencode/web/plan2/r1_*.out; dissent_opus.out (agree), dissent_sol.out (items 1,2,4 agree; 3 disagree -> adopted profile index + retirement marker)",
@@ -114,7 +114,7 @@
       "title": "ART-EXECUTION-HANDOFF codewalk-web-transport"
     },
     "A0008": {
-      "active": true,
+      "active": false,
       "bytes": 841,
       "created_at": "2026-11-28T22:39:19Z",
       "evidence": "/tmp/opencode/web/rev2/r1_*.out",
@@ -130,7 +130,7 @@
       "title": "U1+U2 review r1 (8 helpers)"
     },
     "A0009": {
-      "active": true,
+      "active": false,
       "bytes": 845,
       "created_at": "2026-11-28T22:57:56Z",
       "evidence": "/tmp/opencode/web/rev2/r2_*.out",
@@ -146,7 +146,7 @@
       "title": "codewalk-web-net re-review r2 (8 helpers)"
     },
     "A0010": {
-      "active": true,
+      "active": false,
       "bytes": 1146,
       "created_at": "2026-11-28T23:35:44Z",
       "evidence": "/tmp/opencode/web/rev2/r3_*.out, /tmp/opencode/web/rev3/r1_*.out",
@@ -162,7 +162,7 @@
       "title": "net r3 + app r1 reviews"
     },
     "A0011": {
-      "active": true,
+      "active": false,
       "bytes": 1058,
       "created_at": "2026-11-29T00:02:21Z",
       "evidence": "/tmp/opencode/web/rev2/r4_*.out, /tmp/opencode/web/rev3/r2_*.out",
@@ -178,7 +178,7 @@
       "title": "net r4 + app r2 re-reviews"
     },
     "A0012": {
-      "active": true,
+      "active": false,
       "bytes": 265,
       "created_at": "2026-11-29T00:02:57Z",
       "evidence": "/tmp/opencode/web/rev2/rs_*.err, /tmp/opencode/web/rev3/rs_*.err",
@@ -194,7 +194,7 @@
       "title": "Claude helpers resume (net r4, app r2)"
     },
     "A0013": {
-      "active": true,
+      "active": false,
       "bytes": 712,
       "created_at": "2026-11-29T00:22:09Z",
       "evidence": "/tmp/opencode/web/rev2/r5_*.out, /tmp/opencode/web/rev3/r3_*.out",
@@ -279,28 +279,34 @@
       "depends": [],
       "id": "CONT3",
       "label": "Implement browser transport, wiring and credentials",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Transport, wiring, credentials, picker, origin lock implemented and reviewed (5 net rounds, 3 app rounds)",
+      "status": "done",
+      "validation": "make check, v2-web-check, live Chrome smoke incl. pairing"
     },
     {
       "depends": [],
       "id": "CONT4",
       "label": "Browser checks, CORS and https guidance, README",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "CI job v2_web_checks, CORS/https copy in 14 locales, README browser section + AGENTS snippet, BEHAVIOR, ADR-065",
+      "status": "done",
+      "validation": "squashed 1f56a8f5..HEAD into one commit, tree unchanged"
     },
     {
       "depends": [],
       "id": "CONT5",
       "label": "Review, gate, push and verify on the live web",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "c7bddba8 pushed and live; #247 closed; #559 opened",
+      "status": "done",
+      "validation": "make check, make v2-web-check, live Chrome test vs OpenCode 2.4.2, CI + Web Pages green"
     }
   ],
-  "completion": null,
+  "completion": {
+    "at": "2026-11-29T02:40:37Z",
+    "by": "agent",
+    "delivered": "Web v2 connects to OpenCode servers from the browser (c7bddba8): fetch transport, SSE, pairing with reach check, encrypted credentials (WebCrypto + IndexedDB), Web Locks, browser file picker, CORS/https guidance, README browser section and AGENTS.md snippet. #247 closed; follow-up #559 opened.",
+    "residual_risk": "#559 large uncertain prompts lost on reload; Retry-After hidden by CORS; private http only in Chromium; last fix round not re-reviewed (tests only); #358 open pending owner.",
+    "validation": "make check, make v2-web-check (Chrome), live Chrome test vs OpenCode 2.4.2, CI 46207118569 and Web Pages 46208713738 green; live bundle contains the new code."
+  },
   "contract": {
     "complete_when": [
       {
@@ -498,10 +504,18 @@
     {
       "at": "2026-11-29T00:25:02Z",
       "text": "net r5/app r3 judgment (Claude failed again, technical): accept all. SSE: drop queued input on fail/cancel, ignore chunks after end, yield+pause gate between queued chunks, defer an input error until queued frames are parsed (test, mutation-checked). Pairing: browser redeem sends X-CodeWalk-Pairing to force a CORS preflight (test both modes); live smoke now pairs from Chrome against OpenCode 2.4.2 (ready + credential). Rollback: browser uses best-effort removeProfile only (vault.removesByProfile), native exact remove unchanged. Picker: withReadStream + revoke blob URL. Re-review after this round skipped: fixes are narrow, each covered by tests; last rounds converged (4/6 approve both jobs) with edge cases on synthetic eager sources only."
+    },
+    {
+      "at": "2026-11-29T00:35:43Z",
+      "text": "Pushed c7bddba8 (squash of the stage, tree verified) to main; make watch-ci started (reports via hey only on failure). Production deploys after CI via web-pages.yml. #247 kept open (Refs) until production is verified."
+    },
+    {
+      "at": "2026-11-29T02:40:33Z",
+      "text": "Closed #247 with evidence (c7bddba8 live, CI 46207118569 + Pages 46208713738 green). Opened #559 for A8 (durable browser blobs for >32 KiB uncertain prompts and staged attachments). #358 left open pending owner answer; manual v2 full checkpoint folds into #358."
     }
   ],
-  "generation": 95,
-  "next_action": "After battery: record metrics r5/r3, commit fix round 4, commit docs, squash, push, verify deploy",
+  "generation": 102,
+  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -561,10 +575,10 @@
   "risks": [],
   "schema": 1,
   "started_at": "2026-11-28T19:34:30Z",
-  "status": "in_progress",
+  "status": "completed",
   "task_id": "tm_20261128T193430Z_ce65e90e",
   "title": "Activate v2 web on the domain and retire v1",
-  "updated_at": "2026-11-29T00:34:35Z",
+  "updated_at": "2026-11-29T02:40:37Z",
   "validations": [
     {
       "at": "2026-11-28T20:19:30Z",
@@ -641,6 +655,13 @@
       "check": "Fix round 4 battery + live pairing smoke",
       "criterion": null,
       "evidence": "analyze clean; net VM 124; v2-web-check (36 chrome + 11 app web); make check; live Chrome vs OpenCode 2.4.2 incl. pairing ready",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-29T02:39:32Z",
+      "check": "Live web serves c7bddba8",
+      "criterion": null,
+      "evidence": "CI run 46207118569 success, Web Pages run 46208713738 success for c7bddba8 (= origin/main); live main.dart.js contains cw2.credentials, X-CodeWalk-Pairing, codewalk-reach-check",
       "outcome": "pass"
     }
   ]
