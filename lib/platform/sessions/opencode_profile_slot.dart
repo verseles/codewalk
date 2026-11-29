@@ -630,6 +630,11 @@ final class OpenCodeProfileSlot {
   /// continues, even once the same binding is confirmed again.
   void suspendUnrestricted() => _unrestrictedEpoch++;
 
+  /// The binding is current again after a reload of the saved servers.
+  void bindingRestored() {
+    if (_activeBinding) _turns?.resumeLoads();
+  }
+
   bool _currentUnrestricted(SessionRef ref, OpenCodeUnrestrictedEntry entry) =>
       _activeBinding &&
       identical(_unrestricted[ref], entry) &&

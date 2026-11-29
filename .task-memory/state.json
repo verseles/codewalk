@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 19,
+  "artifact_seq": 23,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -304,6 +304,70 @@
       "stage": "S7",
       "supersedes": null,
       "title": "9.1a re-review r2"
+    },
+    "A0020": {
+      "active": true,
+      "bytes": 645,
+      "created_at": "2026-11-29T14:55:52Z",
+      "evidence": "/tmp/opencode/rev564/r1_*.out",
+      "id": "A0020",
+      "impact": "3 fixes",
+      "origin": "rev564 r1 (6 helpers + native Opus/Haiku)",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0020.md",
+      "purpose": "Review fcea09aa",
+      "rerun_when": "session_live_controller/_hostsChanged or turn lane load changes",
+      "sha256": "ddbc0af07223d7597f96118e9fd66f6f9d3eb8522eb083de6fce9390db914a7b",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "#564 review r1"
+    },
+    "A0021": {
+      "active": true,
+      "bytes": 511,
+      "created_at": "2026-11-29T15:02:08Z",
+      "evidence": "/tmp/opencode/rev564/r2_*.out",
+      "id": "A0021",
+      "impact": "3 small fixes + 2 tests",
+      "origin": "rev564 r2",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0021.md",
+      "purpose": "Re-review 5f0fa6d7",
+      "rerun_when": "_hostsChanged/start flags change",
+      "sha256": "8bc822a484cd91ce80b098a9f291f641739db80d16db041ca0008dd38e6b7026",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "#564 re-review r2"
+    },
+    "A0022": {
+      "active": true,
+      "bytes": 456,
+      "created_at": "2026-11-29T15:06:33Z",
+      "evidence": "/tmp/opencode/rev564/r3_*.out",
+      "id": "A0022",
+      "impact": "1 targeted fix",
+      "origin": "rev564 r3",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0022.md",
+      "purpose": "Re-review 865b08ef",
+      "rerun_when": "storageError branch changes",
+      "sha256": "76c5964d6afa8ed92fa4b9d19548b080bd958699e6704f160c53d58c0119b889",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "#564 re-review r3"
+    },
+    "A0023": {
+      "active": true,
+      "bytes": 377,
+      "created_at": "2026-11-29T15:09:43Z",
+      "evidence": "/tmp/opencode/rev564/r4_*.out",
+      "id": "A0023",
+      "impact": "2 narrow fixes",
+      "origin": "rev564 r4",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0023.md",
+      "purpose": "Final re-review b0531a1d",
+      "rerun_when": "storageError/start arming changes",
+      "sha256": "98383391db71b3f70380974bbf040a4edb5feee030b09d6226f514c6631bbc29",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "#564 re-review r4"
     }
   },
   "checklist": [
@@ -547,10 +611,34 @@
     {
       "at": "2026-11-29T14:43:02Z",
       "text": "9.1a pushed aae03bae (squash of 0c39bc01..8c73136b); goldens.yml run 46274338732 for 5 rich_rendering PNGs; rev91 sessions closed."
+    },
+    {
+      "at": "2026-11-29T14:46:35Z",
+      "text": "9.1a done: aae03bae + 47df6dbe (canvas 610) + 209c252a x86 goldens; #560 #563 closed. #564: test reproduces turn lane stuck 'pending' after a binding blink at open (never reloaded); fix in progress: _load retried from consider() on next live update (uncommitted, 40 lane tests pass). Suspect 1 (live start unavailable while hosts loading, _hostsChanged never restarts) next."
+    },
+    {
+      "at": "2026-11-29T14:47:20Z",
+      "text": "#564 review job: dir /tmp/opencode/rev564, key codewalk-send-unblock-review-20261129T144719Z-5faa, metrics rvw_20261129T144719Z_e173dd3e, boundary fcea09aa (base 209c252a). Helpers: 6 OpenCode helpers; Claude helpers excluded from dispatch (SESSION_CLAUDE_ERROR all day) with native same-model stand-ins; Grok out of credits."
+    },
+    {
+      "at": "2026-11-29T14:58:13Z",
+      "text": "#564 r1 judgment: accept all 3 consensus findings. (1) lane resumeLoads() called via slot.bindingRestored() from reconcileProfiles when a surviving slot is available again; (2) controller restart gated on explicit _awaitingHosts (set only when start found hosts loading/storageError, or a reload overlapped the open), cleared in _detach; server-down unavailable no longer re-probed per hosts notice; (3) reload overlapping an open sets _reloadWhileOpening; failure then restarts after reload (microtask check if reload already ended). Tests: 3 new, both controller ones fail on fcea09aa; 157 session tests pass."
+    },
+    {
+      "at": "2026-11-29T15:03:41Z",
+      "text": "#564 r2 judgment: accept all. storageError detach keeps the pending restart (and its credential); interrupted-open restart only reuses the attempt's credential (_awaitingCredential), a replaced one goes through the credential check; arm only for sourceChanged/cancelled (not authenticationRequired); test for reload-ended-before-failure microtask path. 4 new tests (3 fail on 5f0fa6d7); 22 controller tests pass."
+    },
+    {
+      "at": "2026-11-29T15:07:19Z",
+      "text": "#564 r3 judgment: accept. storageError branch arms only a pending wait or an open/live lease without failure, carrying _awaitingCredential ?? in-flight _credential. 3 new tests (2 fail on 865b08ef); 25 controller tests pass. Final round 4 to confirm."
+    },
+    {
+      "at": "2026-11-29T15:10:34Z",
+      "text": "#564 r4 judgment: accept both (Luna/Sol-F): terminal view phases excluded from storage recovery; start() keeps the awaited credential while servers stay unreadable. 2 new tests fail on b0531a1d; 27 pass. Review closed: round 4 had 4/6 approve, remaining items were narrow edge cases now fixed with tests; further rounds judged diminishing (owner-facing note)."
     }
   ],
-  "generation": 87,
-  "next_action": "Commit x86 rich_rendering goldens from run 46274338732, close #560/#563; then #564 (await owner A/B/C on status bar; meanwhile write failing tests for suspects 1-2).",
+  "generation": 101,
+  "next_action": "Implement #564 suspect-1 fix in session_live_controller _hostsChanged with test; then commit #564 boundary and review.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -610,7 +698,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-11-29T14:43:02Z",
+  "updated_at": "2026-11-29T15:10:34Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",

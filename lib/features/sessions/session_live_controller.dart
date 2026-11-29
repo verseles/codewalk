@@ -299,6 +299,17 @@ class SessionLiveController extends ChangeNotifier
   SessionLiveView? view;
   SessionLiveFailure? failure;
   bool opening = false;
+
+  /// The last start opened nothing because the saved servers were loading,
+  /// or a reload ran while it opened: it opens again once they are read
+  /// (#564). Only that, so a server that is down is never probed again on
+  /// each health check.
+  bool _awaitingHosts = false;
+  bool _reloadWhileOpening = false;
+
+  /// The credential an open that a reload interrupted used: only it opens
+  /// again by itself; a replaced one goes through the credential check.
+  EndpointCredential? _awaitingCredential;
   bool _savingPermissionMode = false;
   bool _observedExecution = false;
   ItemId? _observedOutcome;
@@ -1215,6 +1226,9 @@ class SessionLiveController extends ChangeNotifier
 
   void _detach() {
     _generation++;
+    _awaitingHosts = false;
+    _reloadWhileOpening = false;
+    _awaitingCredential = null;
     _observedExecution = false;
     _observedOutcome = null;
     _observedResult = null;
@@ -1253,12 +1267,41 @@ class SessionLiveController extends ChangeNotifier
       _notify();
       return;
     }
-    if (hosts.loading) return;
+    if (hosts.loading) {
+      if (opening) _reloadWhileOpening = true;
+      return;
+    }
     final credential = _currentCredential();
+    if (credential != null &&
+        _awaitingHosts &&
+        _handle == null &&
+        !opening &&
+        (_awaitingCredential?.matches(credential) ?? true)) {
+      unawaited(start());
+      return;
+    }
     if (credential == null || _credential?.matches(credential) != true) {
+      // Servers that could not be read open the session again once they are,
+      // but only one that was waiting, opening or open, and only with the
+      // credential it had: a session that already failed stays as it is.
+      final connected = opening || _handle != null;
+      // A stream that already reported a terminal state stays as it is.
+      final terminal = const {
+        SessionLivePhase.authRequired,
+        SessionLivePhase.incompatible,
+        SessionLivePhase.evicted,
+        SessionLivePhase.closed,
+      }.contains(view?.phase);
+      final recover =
+          _awaitingHosts || (connected && failure == null && !terminal);
+      final awaiting = _awaitingCredential ?? (connected ? _credential : null);
       _detach();
       view = null;
       failure = _missingCredential();
+      if (hosts.storageError && recover) {
+        _awaitingHosts = true;
+        _awaitingCredential = awaiting;
+      }
       _notify();
     } else if (_deferredPick != null) {
       // The credential checked again: a pick that waited may run now.
@@ -1268,11 +1311,16 @@ class SessionLiveController extends ChangeNotifier
 
   Future<void> start() async {
     if (_disposed) return;
+    // A wait for the servers keeps the credential it is bound to, whatever
+    // starts again while they still cannot be read.
+    final awaiting = _awaitingCredential;
     _detach();
     final credential = _currentCredential();
     if (credential == null) {
       view = null;
       failure = _missingCredential();
+      _awaitingHosts = hosts.loading || hosts.storageError;
+      if (_awaitingHosts) _awaitingCredential = awaiting;
       _notify();
       return;
     }
@@ -1322,6 +1370,16 @@ class SessionLiveController extends ChangeNotifier
       failure = error is SessionLiveException
           ? error.failure
           : SessionLiveFailure.connection;
+      // A reload that ran meanwhile may be why this open lost its binding;
+      // one that already ended sends no other notice, so the servers are
+      // checked now. Any other failure keeps its own handling.
+      final interrupted =
+          _reloadWhileOpening &&
+          (failure == SessionLiveFailure.sourceChanged ||
+              failure == SessionLiveFailure.cancelled);
+      _awaitingHosts = interrupted;
+      _awaitingCredential = interrupted ? credential : null;
+      if (interrupted && !hosts.loading) scheduleMicrotask(_hostsChanged);
     } finally {
       if (!_disposed && generation == _generation) {
         opening = false;

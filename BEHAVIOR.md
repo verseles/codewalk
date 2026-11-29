@@ -41,7 +41,7 @@ description of this code.
 - **Then** an unsaved server, a server that wants a login, a session the server no longer has and an unreadable session each have their own notice; the login and unreadable notices offer a retry, and a read answering another session is never opened in its place
 - **Then** from 600 logical pixels the session opens beside the list; below that it takes the window and the list moves to a drawer, opened from the session's app bar
 - **Then** the system back at the chat workspace opens the drawer when it is closed; with the drawer already open, or in a wide window without a drawer, it asks the platform to leave the app and keeps the workspace route
-- **Then** an open session, its draft and its live connection stay through refreshes and searches of the list, a reload of the saved servers and a resize between compact and wide; choosing another server in the list closes it and shows that server's sessions
+- **Then** an open session, its draft and its live connection stay through refreshes and searches of the list, a reload of the saved servers and a resize between compact and wide; choosing another server in the list closes it and shows that server's sessions; a session opened while the saved servers reload, or whose connection the reload interrupted, connects by itself once they are read (with the same credential; a replaced one asks again), and its Send is never left waiting for a session switch (#564)
 - **Then** the new-session shortcut opens the local draft of the selected server and project, and the settings shortcut opens settings over the current page
 
 - **Given** the user opens conversations in this v2 app

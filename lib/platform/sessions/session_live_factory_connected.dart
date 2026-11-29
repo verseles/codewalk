@@ -123,6 +123,8 @@ final class _NativeLiveDirectory implements SessionLiveDirectory {
       if (slot.profile.id == changingProfile ||
           (available && !_current(slot.profile, slot.credential))) {
         _retire(slot);
+      } else if (available) {
+        slot.bindingRestored();
       }
     }
   }

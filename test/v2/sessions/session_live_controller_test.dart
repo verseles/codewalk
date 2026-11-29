@@ -254,6 +254,174 @@ void main() {
     },
   );
 
+  test('a start made while the servers load opens once they are read '
+      '(#564)', () async {
+    final reload = rig.hosts.load();
+    await controller.start();
+    expect(controller.failure, SessionLiveFailure.unavailable);
+    expect(directory.credentials, isEmpty);
+    await reload;
+    await pumpEventQueue();
+    expect(directory.credentials.single.secret, 'fake-a');
+    directory.grant(ref);
+    await pumpEventQueue();
+    expect(controller.failure, isNull);
+  });
+
+  test('a server that is down is not probed again on each hosts notice '
+      '(#564)', () async {
+    final opening = controller.start();
+    directory.fail(SessionLiveFailure.unavailable);
+    await opening;
+    await rig.hosts.load();
+    await pumpEventQueue();
+    expect(directory.credentials, hasLength(1));
+    expect(controller.failure, SessionLiveFailure.unavailable);
+  });
+
+  test(
+    'an open that a reload interrupted opens again after it (#564)',
+    () async {
+      final opening = controller.start();
+      expect(directory.credentials, hasLength(1));
+      final reload = rig.hosts.load();
+      directory.fail(SessionLiveFailure.sourceChanged);
+      await opening;
+      expect(controller.failure, SessionLiveFailure.sourceChanged);
+      await reload;
+      await pumpEventQueue();
+      expect(directory.credentials, hasLength(2));
+      directory.grant(ref);
+      await pumpEventQueue();
+      expect(controller.failure, isNull);
+    },
+  );
+
+  test('a start during a failed reload opens once the servers read '
+      '(#564)', () async {
+    rig.repository.failLoad = true;
+    final reload = rig.hosts.load();
+    await controller.start();
+    await reload;
+    expect(rig.hosts.storageError, isTrue);
+    expect(directory.credentials, isEmpty);
+    rig.repository.failLoad = false;
+    await rig.hosts.load();
+    await pumpEventQueue();
+    expect(directory.credentials.single.secret, 'fake-a');
+  });
+
+  test('an open failing after a finished reload opens again (#564)', () async {
+    final opening = controller.start();
+    await rig.hosts.load();
+    directory.fail(SessionLiveFailure.sourceChanged);
+    await opening;
+    await pumpEventQueue();
+    expect(directory.credentials, hasLength(2));
+  });
+
+  test('a refused credential is not retried after a reload (#564)', () async {
+    final opening = controller.start();
+    await rig.hosts.load();
+    directory.fail(SessionLiveFailure.authenticationRequired);
+    await opening;
+    await pumpEventQueue();
+    expect(directory.credentials, hasLength(1));
+    expect(controller.failure, SessionLiveFailure.authenticationRequired);
+  });
+
+  test('an interrupted open never reopens with a replaced credential '
+      '(#564)', () async {
+    final opening = controller.start();
+    rig.repository.secrets[profile('a').id] = 'replaced';
+    final reload = rig.hosts.load();
+    directory.fail(SessionLiveFailure.sourceChanged);
+    await opening;
+    await reload;
+    await pumpEventQueue();
+    expect(directory.credentials, hasLength(1));
+  });
+
+  test('an open a failed reload cut keeps its credential (#564)', () async {
+    final opening = controller.start();
+    rig.repository.failLoad = true;
+    await rig.hosts.load();
+    expect(rig.hosts.storageError, isTrue);
+    directory.fail(SessionLiveFailure.sourceChanged);
+    await opening;
+    rig.repository
+      ..failLoad = false
+      ..secrets[profile('a').id] = 'replaced';
+    await rig.hosts.load();
+    await pumpEventQueue();
+    expect(directory.credentials, hasLength(1));
+  });
+
+  test(
+    'a refused session stays refused after a failed reload (#564)',
+    () async {
+      final opening = controller.start();
+      directory.fail(SessionLiveFailure.authenticationRequired);
+      await opening;
+      rig.repository.failLoad = true;
+      await rig.hosts.load();
+      rig.repository.failLoad = false;
+      await rig.hosts.load();
+      await pumpEventQueue();
+      expect(directory.credentials, hasLength(1));
+    },
+  );
+
+  test(
+    'a live session cut by a failed reload reconnects after it (#564)',
+    () async {
+      final opening = controller.start();
+      directory.grant(ref);
+      await opening;
+      rig.repository.failLoad = true;
+      await rig.hosts.load();
+      rig.repository.failLoad = false;
+      await rig.hosts.load();
+      await pumpEventQueue();
+      expect(directory.credentials, hasLength(2));
+    },
+  );
+
+  test(
+    'a stream that needs sign-in stays so after a failed reload (#564)',
+    () async {
+      final opening = controller.start();
+      final handle = directory.grant(ref);
+      await opening;
+      handle.emit(
+        SessionLiveView(session: ref, phase: SessionLivePhase.authRequired),
+      );
+      await pumpEventQueue();
+      rig.repository.failLoad = true;
+      await rig.hosts.load();
+      rig.repository.failLoad = false;
+      await rig.hosts.load();
+      await pumpEventQueue();
+      expect(directory.credentials, hasLength(1));
+    },
+  );
+
+  test('a retry during a storage outage keeps the awaited credential '
+      '(#564)', () async {
+    final opening = controller.start();
+    directory.grant(ref);
+    await opening;
+    rig.repository.failLoad = true;
+    await rig.hosts.load();
+    await controller.start();
+    rig.repository
+      ..failLoad = false
+      ..secrets[profile('a').id] = 'replaced';
+    await rig.hosts.load();
+    await pumpEventQueue();
+    expect(directory.credentials, hasLength(1));
+  });
+
   test('terminal failures can retry; a live view cannot', () async {
     final opening = controller.start();
     directory.fail(SessionLiveFailure.capacity);
