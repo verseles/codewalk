@@ -2,6 +2,20 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.16.0 - 2026-11-29
+
+> 📣 CodeWalk 2.16.0 adds read-only project files: browse a conversation's project, find files by name with Quick Open (Ctrl/⌘+P), read them with highlighting, and open the files that answers link to.
+
+### Project files
+
+- Files opens a conversation's project from the workspace menu, from Quick Open (Ctrl/⌘+P) or from a file link in an answer. It appears when the server exposes the project's files, as OpenCode does (`#289`).
+- The tree reads each folder when you open it. Quick Open searches file and folder names; searching inside files waits for a server route (`#568`).
+- Text files open with syntax highlighting for common languages. A file over 256 KB is refused, and a file over 2,000 lines is cut with a notice. Binary, empty, missing and unreadable files say why, and a failed read can be retried (`#289`).
+- A file link in an answer opens only a file inside the conversation's project; any other path stays plain text (`#289`).
+- On a compact window the file replaces the tree until you go back. System Back and Esc close the file first (`#289`).
+- The browser closes when the conversation moves to another project or a link takes you to another screen. A reconnect to the same project keeps it open (`#289`).
+- It is read-only: creating, renaming, deleting and editing files come later (`#353`, `#290`).
+
 ## v2.15.0 - 2026-11-29
 
 > 📣 CodeWalk 2.15.0 puts CodeWalk 2 on the web, connected straight from the browser, shows the quotas of the services your OpenCode servers use, draws Mermaid diagrams on every platform with a full-screen view, and makes new conversations and syncing more reliable.

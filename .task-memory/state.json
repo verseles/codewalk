@@ -1139,10 +1139,18 @@
     {
       "at": "2026-11-29T21:58:20Z",
       "text": "Pushed notes 59008843 and compact-check fix 2b81d92e to origin/main (d8aedd4b..2b81d92e). Local gate on 2b81d92e green (check rc=0, native rc=0; web-check not run: no Chrome here). Next: CI of 2b81d92e must be green, then make release V=stable (v2.16.0, minor), then make watch-release, then pause."
+    },
+    {
+      "at": "2026-11-29T22:24:50Z",
+      "text": "Main CI of 2b81d92e failed: smoke killed by timeout 420s (exit 124) during step 11 capture; not an assertion (OCR TSVs stop mid-pass, no traceback). Fix 569844dc: ci.yml step 8->22 min, inner timeout 420s->1200s, job 45->60; v2-owner-preview.yml same step/timeout. Quick review rvw_20261129T222404Z_7258aa22 and local gate on 569844dc running. Release v2.16.0 still pending. This is the 3rd fix attempt on the smoke: if CI is red again, stop and ask the owner."
+    },
+    {
+      "at": "2026-11-29T22:27:05Z",
+      "text": "budget review rvw_20261129T222404Z_7258aa22 r1: 5 live helpers + Opus approve with no accepted findings. DeepSeek suggestion (print per-step elapsed time in the smoke) deferred to follow-up: it would need another full gate; the timeout fix does not depend on it. Sessions closed."
     }
   ],
-  "generation": 193,
-  "next_action": "Watch CI of 2b81d92e in background; cut v2.16.0 only if green.",
+  "generation": 195,
+  "next_action": "When review converges and gate on 569844dc is green: push, watch CI in background, cut v2.16.0 only if green, make watch-release, then pause.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1218,7 +1226,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-11-29T21:58:20Z",
+  "updated_at": "2026-11-29T22:27:05Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
