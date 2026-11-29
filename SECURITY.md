@@ -65,6 +65,13 @@ CodeWalk connects to OpenCode-compatible servers over HTTP/SSE. Users should:
 - No Cloudflare OAuth credentials are written to plaintext files, logs, debug surfaces, or `SharedPreferences`
 - Session data and chat history remain on the server
 
+### Provider Quotas
+
+- Off by default, per server and per service. When enabled, CodeWalk reads the provider logins stored on your OpenCode server through its `/api/credential` route, only for the services you enabled
+- Each token is sent only to its own service's usage endpoint, from your device; tokens stay in memory for one read and are never saved, logged, shown or refreshed
+- On a server reached over plain `http://` beyond this device, turning any service on first asks to confirm, because OpenCode answers with every stored login over that connection; use HTTPS or a tunnel (Tailscale, SSH)
+- Claude usage relies on an unofficial endpoint and is contrary to Anthropic's published policy for subscription tokens; CodeWalk warns before enabling it
+
 ## Contact
 
 For security concerns: **security@verseles.com**

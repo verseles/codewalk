@@ -2404,5 +2404,205 @@
         "type": "String"
       }
     }
+  },
+  "providerQuotaTitle": "提供商配额",
+  "@providerQuotaTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsDescription": "你的 OpenCode 服务器所用服务的剩余配额",
+  "@providerQuotaSettingsDescription": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsIntro": "CodeWalk 读取 OpenCode 服务器上保存的登录信息，并从本设备查询各个服务。令牌从不保存或记录。每个服务都保持关闭，直到你为某台服务器开启它。",
+  "@providerQuotaSettingsIntro": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsNoServers": "添加服务器后即可选择其服务。",
+  "@providerQuotaSettingsNoServers": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOfficial": "官方 API",
+  "@providerQuotaOfficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnofficial": "非官方端点，可能失效",
+  "@providerQuotaUnofficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaBrowserUnavailable": "浏览器中不可用",
+  "@providerQuotaBrowserUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningTitle": "读取 Claude 用量？",
+  "@providerQuotaWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningBody": "CodeWalk 会将保存在你的 OpenCode 服务器上的 Claude 订阅令牌发送到 Anthropic 的非官方端点。在 Claude Code 之外使用该令牌违反 Anthropic 公布的政策，可能使你的账户面临风险。",
+  "@providerQuotaWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningConfirm": "仍然开启",
+  "@providerQuotaWarningConfirm": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRefresh": "刷新配额",
+  "@providerQuotaRefresh": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUpdatedAt": "更新于 {time}",
+  "@providerQuotaUpdatedAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLastRead": "上次读取于 {time}",
+  "@providerQuotaLastRead": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOff": "此服务器的提供商配额已关闭。",
+  "@providerQuotaOff": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOpenSettings": "选择服务",
+  "@providerQuotaOpenSettings": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoading": "正在读取配额…",
+  "@providerQuotaLoading": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotOffered": "此服务器不共享其登录信息。请更新 OpenCode。",
+  "@providerQuotaNotOffered": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnauthorized": "服务器拒绝了此应用的凭据。",
+  "@providerQuotaServerUnauthorized": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnreachable": "无法连接到服务器。",
+  "@providerQuotaServerUnreachable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerInvalid": "无法理解服务器的响应。请更新 OpenCode。",
+  "@providerQuotaServerInvalid": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotConnected": "此服务器上未连接",
+  "@providerQuotaNotConnected": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnsupportedLogin": "这种登录方式无法读取配额",
+  "@providerQuotaUnsupportedLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAmbiguousLogin": "此服务器上有多个有效登录",
+  "@providerQuotaAmbiguousLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoginExpired": "登录已过期；请在 OpenCode 中使用该服务以续期",
+  "@providerQuotaLoginExpired": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAccessDenied": "保存的登录无权读取此配额",
+  "@providerQuotaAccessDenied": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaEndpointChanged": "该服务更改了端点",
+  "@providerQuotaEndpointChanged": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnknownAnswer": "服务返回了意外的响应",
+  "@providerQuotaUnknownAnswer": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRateLimited": "请求过多；请稍后再试",
+  "@providerQuotaRateLimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaProviderError": "该服务出现故障",
+  "@providerQuotaProviderError": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNetwork": "无法连接到该服务",
+  "@providerQuotaNetwork": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaFailedInBrowser": "浏览器无法读取此服务",
+  "@providerQuotaFailedInBrowser": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUsedPercent": "已用 {percent}%",
+  "@providerQuotaUsedPercent": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaResetsAt": "{time} 重置",
+  "@providerQuotaResetsAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemaining": "剩余 {amount}",
+  "@providerQuotaRemaining": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingOf": "剩余 {remaining} / {limit}",
+  "@providerQuotaRemainingOf": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnlimited": "无限制",
+  "@providerQuotaUnlimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNoLimits": "未报告限制",
+  "@providerQuotaNoLimits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowHours": "{hours} 小时",
+  "@providerQuotaWindowHours": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowWeekly": "每周",
+  "@providerQuotaWindowWeekly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowMonthly": "每月",
+  "@providerQuotaWindowMonthly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowBalance": "余额",
+  "@providerQuotaWindowBalance": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowCredits": "额度",
+  "@providerQuotaWindowCredits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowKeyBudget": "密钥预算",
+  "@providerQuotaWindowKeyBudget": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopePremium": "高级请求",
+  "@providerQuotaScopePremium": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeChat": "聊天",
+  "@providerQuotaScopeChat": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeCompletions": "补全",
+  "@providerQuotaScopeCompletions": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSaveFailed": "无法保存所选项。",
+  "@providerQuotaSaveFailed": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningTitle": "未加密的 HTTP 服务器",
+  "@providerQuotaHttpWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningBody": "此服务器通过未加密的 HTTP 访问。为读取配额，OpenCode 会发送它保存的所有登录信息（包括已关闭的服务），除非使用 Tailscale 或 SSH 等隧道加密，否则网络路径上的任何人都可能读取它们。",
+  "@providerQuotaHttpWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaConsentUnavailable": "无法确认你对此服务的选择，因此未查询",
+  "@providerQuotaConsentUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   }
 }

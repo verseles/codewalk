@@ -5,11 +5,14 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:provider/provider.dart';
 
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/theme/app_surface_tokens.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
+import '../quotas/provider_quota_controller.dart';
+import '../quotas/provider_quota_widgets.dart';
 import 'session_live_controller.dart';
 
 const _unknownDash = '—';
@@ -149,6 +152,7 @@ class _ContextUsageButtonState extends State<ContextUsageButton> {
                 child: ContextUsagePanel(
                   key: const ValueKey('context-usage-popover'),
                   live: live,
+                  keepQuotasFresh: true,
                   actionContext: hostContext,
                   onDismiss: () {
                     if (_menuController.isOpen) _menuController.close();
@@ -243,6 +247,7 @@ Future<void> showContextUsageDialog(
             padding: const EdgeInsets.all(16),
             child: ContextUsagePanel(
               live: live,
+              keepQuotasFresh: true,
               actionContext: hostContext,
               onDismiss: () => Navigator.of(dialogContext).pop(),
               trailingHeader: IconButton(
@@ -268,12 +273,17 @@ class ContextUsagePanel extends StatelessWidget {
     required this.actionContext,
     required this.onDismiss,
     this.trailingHeader,
+    this.keepQuotasFresh = false,
   });
 
   final SessionLiveController live;
   final BuildContext actionContext;
   final VoidCallback onDismiss;
   final Widget? trailingHeader;
+
+  /// Provider quotas are read again periodically while this panel stays
+  /// open: true for the wide popover and dialog.
+  final bool keepQuotasFresh;
 
   @override
   Widget build(BuildContext context) {
@@ -286,6 +296,7 @@ class ContextUsagePanel extends StatelessWidget {
         final scheme = theme.colorScheme;
         final textTheme = theme.textTheme;
         final view = live.usageView;
+        final quotas = context.watch<ProviderQuotaController?>();
         final compacting = live.turn.compacting;
         final canCompact = !compacting && live.turn.canCompact;
 
@@ -438,7 +449,18 @@ class ContextUsagePanel extends StatelessWidget {
             const SizedBox(height: 6),
             Divider(color: scheme.outlineVariant, height: 1),
             const SizedBox(height: 8),
-            _QuotaFooter(view: view, locale: locale, l10n: l10n),
+            // Native quota windows stay; a server that hands out its
+            // provider logins (ADR-066) adds the services' own quotas.
+            if (view.supportsQuota || quotas?.supports(live.profile.id) != true)
+              _QuotaFooter(view: view, locale: locale, l10n: l10n),
+            if (quotas?.supports(live.profile.id) == true) ...[
+              if (view.supportsQuota) const SizedBox(height: 8),
+              ProviderQuotaSection(
+                profileId: live.profile.id,
+                keepFresh: keepQuotasFresh,
+                onLeave: onDismiss,
+              ),
+            ],
           ],
         );
       },

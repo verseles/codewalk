@@ -2,6 +2,7 @@ import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/app/workspace_chrome.dart';
 import 'package:codewalk/app/workspace_chrome_controller.dart';
 import 'package:codewalk/features/hosts/endpoint_health_controller.dart';
+import 'package:codewalk/features/quotas/provider_quota_controller.dart';
 import 'package:codewalk/features/sessions/session_context_usage.dart';
 import 'package:codewalk/features/sessions/session_live_controller.dart';
 import 'package:codewalk/features/sessions/session_tabs_controller.dart';
@@ -91,6 +92,9 @@ final class _UsageRig {
   late final SessionLiveController live;
   late final LiveHandle handle;
   late final SessionRef ref;
+
+  /// Provider quotas (#558), when the test gives the app a reader.
+  ProviderQuotaController? quotas;
 
   Future<void> start({bool attachSession = true}) async {
     catalog = CatalogRig();
@@ -208,30 +212,34 @@ final class _UsageRig {
   Widget buildApp({required double width, Locale locale = const Locale('en')}) {
     final compact = width < 600;
     final scheme = ColorScheme.fromSeed(seedColor: Colors.blue);
-    return MaterialApp(
-      locale: locale,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: scheme,
-        extensions: [AppSurfaceTokens.fromScheme(scheme, Brightness.light)],
-      ),
-      localizationsDelegates: V2Localizations.localizationsDelegates,
-      supportedLocales: V2Localizations.supportedLocales,
-      home: MultiProvider(
-        providers: [
-          ChangeNotifierProvider<AppPreferencesController?>.value(
-            value: preferences,
+    // Above the app, as the bootstrap provides it, so dialogs see it.
+    return ChangeNotifierProvider<ProviderQuotaController?>.value(
+      value: quotas,
+      child: MaterialApp(
+        locale: locale,
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: scheme,
+          extensions: [AppSurfaceTokens.fromScheme(scheme, Brightness.light)],
+        ),
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        supportedLocales: V2Localizations.supportedLocales,
+        home: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AppPreferencesController?>.value(
+              value: preferences,
+            ),
+            ChangeNotifierProvider<SessionsController?>.value(
+              value: catalog.sessions,
+            ),
+            ChangeNotifierProvider<WorkspaceChromeController?>.value(
+              value: chrome,
+            ),
+          ],
+          child: Scaffold(
+            appBar: AppBar(actions: [WorkspaceAppBarActions(compact: compact)]),
+            body: const SizedBox.expand(),
           ),
-          ChangeNotifierProvider<SessionsController?>.value(
-            value: catalog.sessions,
-          ),
-          ChangeNotifierProvider<WorkspaceChromeController?>.value(
-            value: chrome,
-          ),
-        ],
-        child: Scaffold(
-          appBar: AppBar(actions: [WorkspaceAppBarActions(compact: compact)]),
-          body: const SizedBox.expand(),
         ),
       ),
     );
@@ -548,6 +556,45 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('context-usage-dialog-close')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('context-usage-dialog')), findsNothing);
+  });
+
+  testWidgets('a server that hands out logins shows provider quotas', (
+    tester,
+  ) async {
+    final rig = _UsageRig(
+      tester,
+      usageCapabilities: openCodeUsageCapabilities('2.0.22'),
+    );
+    addTearDown(rig.dispose);
+    await rig.start();
+    final quotas = rig.quotas = ProviderQuotaController(
+      hosts: rig.catalog.hosts,
+      store: V2MetadataStore(backend: FakeMetadataBackend()),
+      factory: (_, _) => null,
+    );
+    addTearDown(quotas.dispose);
+    rig.preferences.setAppBarPinned(WorkspacePinnedAction.contextUsage, false);
+    rig.emitState();
+    tester.view.physicalSize = const Size(900, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(rig.buildApp(width: 900));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('workspace-actions')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('workspace-menu-contextUsage')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('provider-quota-section')),
+      findsOneWidget,
+    );
+    expect(find.text('Quota is not exposed by this harness.'), findsNothing);
+    expect(
+      find.text('Provider quotas are off for this server.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets(

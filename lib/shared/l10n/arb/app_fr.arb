@@ -2404,5 +2404,205 @@
         "type": "String"
       }
     }
+  },
+  "providerQuotaTitle": "Quotas des fournisseurs",
+  "@providerQuotaTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsDescription": "Quota restant des services utilisés par vos serveurs OpenCode",
+  "@providerQuotaSettingsDescription": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsIntro": "CodeWalk lit les identifiants enregistrés sur le serveur OpenCode et interroge chaque service depuis cet appareil. Les jetons ne sont jamais enregistrés ni journalisés. Chaque service reste désactivé jusqu’à ce que vous l’activiez pour un serveur.",
+  "@providerQuotaSettingsIntro": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsNoServers": "Ajoutez un serveur pour choisir ses services.",
+  "@providerQuotaSettingsNoServers": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOfficial": "API officielle",
+  "@providerQuotaOfficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnofficial": "Endpoint non officiel ; il peut cesser de fonctionner",
+  "@providerQuotaUnofficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaBrowserUnavailable": "Indisponible dans le navigateur",
+  "@providerQuotaBrowserUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningTitle": "Lire l’utilisation de Claude ?",
+  "@providerQuotaWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningBody": "CodeWalk enverrait le jeton de l’abonnement Claude enregistré sur votre serveur OpenCode à un endpoint non officiel d’Anthropic. Utiliser ce jeton en dehors de Claude Code va à l’encontre de la politique publiée d’Anthropic et peut mettre votre compte en danger.",
+  "@providerQuotaWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningConfirm": "Activer quand même",
+  "@providerQuotaWarningConfirm": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRefresh": "Actualiser les quotas",
+  "@providerQuotaRefresh": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUpdatedAt": "Mis à jour à {time}",
+  "@providerQuotaUpdatedAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLastRead": "Dernière lecture à {time}",
+  "@providerQuotaLastRead": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOff": "Les quotas des fournisseurs sont désactivés pour ce serveur.",
+  "@providerQuotaOff": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOpenSettings": "Choisir les services",
+  "@providerQuotaOpenSettings": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoading": "Lecture des quotas…",
+  "@providerQuotaLoading": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotOffered": "Ce serveur ne partage pas ses identifiants. Mettez OpenCode à jour.",
+  "@providerQuotaNotOffered": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnauthorized": "Le serveur a refusé les identifiants de cette app.",
+  "@providerQuotaServerUnauthorized": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnreachable": "Impossible de joindre le serveur.",
+  "@providerQuotaServerUnreachable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerInvalid": "La réponse du serveur n’a pas été comprise. Mettez OpenCode à jour.",
+  "@providerQuotaServerInvalid": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotConnected": "Non connecté sur ce serveur",
+  "@providerQuotaNotConnected": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnsupportedLogin": "Ce type d’identifiant ne permet pas de lire le quota",
+  "@providerQuotaUnsupportedLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAmbiguousLogin": "Plusieurs identifiants actifs sur ce serveur",
+  "@providerQuotaAmbiguousLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoginExpired": "Identifiant expiré ; utilisez le service dans OpenCode pour le renouveler",
+  "@providerQuotaLoginExpired": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAccessDenied": "L’identifiant enregistré ne peut pas lire ce quota",
+  "@providerQuotaAccessDenied": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaEndpointChanged": "Le service a changé d’endpoint",
+  "@providerQuotaEndpointChanged": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnknownAnswer": "Réponse inattendue du service",
+  "@providerQuotaUnknownAnswer": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRateLimited": "Trop de requêtes ; réessayez plus tard",
+  "@providerQuotaRateLimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaProviderError": "Le service est en panne",
+  "@providerQuotaProviderError": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNetwork": "Impossible de joindre le service",
+  "@providerQuotaNetwork": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaFailedInBrowser": "Le navigateur n’a pas pu lire ce service",
+  "@providerQuotaFailedInBrowser": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUsedPercent": "{percent} % utilisé",
+  "@providerQuotaUsedPercent": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaResetsAt": "Réinitialisation {time}",
+  "@providerQuotaResetsAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemaining": "{amount} restants",
+  "@providerQuotaRemaining": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingOf": "{remaining} sur {limit} restants",
+  "@providerQuotaRemainingOf": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnlimited": "Illimité",
+  "@providerQuotaUnlimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNoLimits": "Aucune limite indiquée",
+  "@providerQuotaNoLimits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowHours": "{hours} h",
+  "@providerQuotaWindowHours": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowWeekly": "Hebdomadaire",
+  "@providerQuotaWindowWeekly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowMonthly": "Mensuel",
+  "@providerQuotaWindowMonthly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowBalance": "Solde",
+  "@providerQuotaWindowBalance": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowCredits": "Crédits",
+  "@providerQuotaWindowCredits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowKeyBudget": "Budget de la clé",
+  "@providerQuotaWindowKeyBudget": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopePremium": "Requêtes premium",
+  "@providerQuotaScopePremium": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeChat": "Chat",
+  "@providerQuotaScopeChat": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeCompletions": "Complétions",
+  "@providerQuotaScopeCompletions": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSaveFailed": "Impossible d’enregistrer le choix.",
+  "@providerQuotaSaveFailed": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningTitle": "Serveur en HTTP simple",
+  "@providerQuotaHttpWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningBody": "Ce serveur est joint en HTTP non chiffré. Pour lire les quotas, OpenCode envoie tous les identifiants qu’il conserve, y compris ceux des services désactivés, et toute personne sur le chemin réseau pourrait les lire, sauf si un tunnel comme Tailscale ou SSH les chiffre.",
+  "@providerQuotaHttpWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaConsentUnavailable": "Impossible de vérifier votre choix pour ce service ; il n’a pas été interrogé",
+  "@providerQuotaConsentUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   }
 }

@@ -5703,6 +5703,306 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Tip: Pick the voice that reads messages aloud in {place}'**
   String composerTipVoice(String place);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Provider quotas'**
+  String get providerQuotaTitle;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining quota of the services your OpenCode servers use'**
+  String get providerQuotaSettingsDescription;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. Every service stays off until you turn it on for a server.'**
+  String get providerQuotaSettingsIntro;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Add a server to choose its services.'**
+  String get providerQuotaSettingsNoServers;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Official API'**
+  String get providerQuotaOfficial;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Unofficial endpoint; it may stop working'**
+  String get providerQuotaUnofficial;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable in the browser'**
+  String get providerQuotaBrowserUnavailable;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Read Claude usage?'**
+  String get providerQuotaWarningTitle;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'CodeWalk would send the Claude subscription token stored on your OpenCode server to an unofficial Anthropic endpoint. Using that token outside Claude Code goes against Anthropic’s published policy and may put your account at risk.'**
+  String get providerQuotaWarningBody;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on anyway'**
+  String get providerQuotaWarningConfirm;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh quotas'**
+  String get providerQuotaRefresh;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String providerQuotaUpdatedAt(String time);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Last read {time}'**
+  String providerQuotaLastRead(String time);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Provider quotas are off for this server.'**
+  String get providerQuotaOff;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Choose services'**
+  String get providerQuotaOpenSettings;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Reading quotas…'**
+  String get providerQuotaLoading;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not share its logins. Update OpenCode.'**
+  String get providerQuotaNotOffered;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused this app’s credentials.'**
+  String get providerQuotaServerUnauthorized;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server.'**
+  String get providerQuotaServerUnreachable;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'The server’s answer was not understood. Update OpenCode.'**
+  String get providerQuotaServerInvalid;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected on this server'**
+  String get providerQuotaNotConnected;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'This kind of login cannot read the quota'**
+  String get providerQuotaUnsupportedLogin;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'More than one active login on this server'**
+  String get providerQuotaAmbiguousLogin;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Login expired; use the service in OpenCode to renew it'**
+  String get providerQuotaLoginExpired;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'The stored login may not read this quota'**
+  String get providerQuotaAccessDenied;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'The service changed its endpoint'**
+  String get providerQuotaEndpointChanged;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected answer from the service'**
+  String get providerQuotaUnknownAnswer;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests; try again later'**
+  String get providerQuotaRateLimited;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'The service is failing'**
+  String get providerQuotaProviderError;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the service'**
+  String get providerQuotaNetwork;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'The browser could not read this service'**
+  String get providerQuotaFailedInBrowser;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% used'**
+  String providerQuotaUsedPercent(String percent);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Resets {time}'**
+  String providerQuotaResetsAt(String time);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left'**
+  String providerQuotaRemaining(String amount);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'{remaining} of {limit} left'**
+  String providerQuotaRemainingOf(String remaining, String limit);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get providerQuotaUnlimited;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'No limits reported'**
+  String get providerQuotaNoLimits;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String providerQuotaWindowHours(String hours);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get providerQuotaWindowWeekly;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get providerQuotaWindowMonthly;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get providerQuotaWindowBalance;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Credits'**
+  String get providerQuotaWindowCredits;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Key budget'**
+  String get providerQuotaWindowKeyBudget;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Premium requests'**
+  String get providerQuotaScopePremium;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get providerQuotaScopeChat;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Completions'**
+  String get providerQuotaScopeCompletions;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the choice.'**
+  String get providerQuotaSaveFailed;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Plain HTTP server'**
+  String get providerQuotaHttpWarningTitle;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'This server is reached over plain HTTP. To read quotas, OpenCode sends every login it stores, including services left off, and anyone on the network path could read them unless a tunnel such as Tailscale or SSH encrypts it.'**
+  String get providerQuotaHttpWarningBody;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check your choice for this service; it was not asked'**
+  String get providerQuotaConsentUnavailable;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

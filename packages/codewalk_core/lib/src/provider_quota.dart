@@ -1,0 +1,268 @@
+/// Remaining quota of the AI services a user connected to a harness, read by
+/// the app from a stored login (ADR-066). Harness-neutral: a harness adapter
+/// supplies the logins, the app asks each service, and these types carry the
+/// answer to the screens.
+library;
+
+/// A service whose remaining quota the app can read. Names are the services',
+/// never a harness's.
+enum QuotaProvider { chatGpt, githubCopilot, openRouter, deepSeek, anthropic }
+
+/// What the app knows about a service before asking it.
+final class ProviderQuotaDescriptor {
+  const ProviderQuotaDescriptor({
+    required this.provider,
+    required this.brandName,
+    required this.official,
+    required this.browserReadable,
+    this.policyWarning = 0,
+  });
+
+  final QuotaProvider provider;
+
+  /// The service's own name, shown untranslated.
+  final String brandName;
+
+  /// Whether the usage endpoint is documented by the service.
+  final bool official;
+
+  /// Whether the endpoint answers a page of another site (CORS preflight
+  /// checked from https://codewalk.verseles.com on 2026-11-29).
+  final bool browserReadable;
+
+  /// Above zero, enabling needs the user to accept a warning of this
+  /// revision; a later revision turns the service off until accepted again.
+  final int policyWarning;
+}
+
+const providerQuotaDescriptors = <QuotaProvider, ProviderQuotaDescriptor>{
+  QuotaProvider.chatGpt: ProviderQuotaDescriptor(
+    provider: QuotaProvider.chatGpt,
+    brandName: 'ChatGPT',
+    official: false,
+    browserReadable: false,
+  ),
+  QuotaProvider.githubCopilot: ProviderQuotaDescriptor(
+    provider: QuotaProvider.githubCopilot,
+    brandName: 'GitHub Copilot',
+    official: false,
+    browserReadable: true,
+  ),
+  QuotaProvider.openRouter: ProviderQuotaDescriptor(
+    provider: QuotaProvider.openRouter,
+    brandName: 'OpenRouter',
+    official: true,
+    browserReadable: true,
+  ),
+  QuotaProvider.deepSeek: ProviderQuotaDescriptor(
+    provider: QuotaProvider.deepSeek,
+    brandName: 'DeepSeek',
+    official: true,
+    browserReadable: true,
+  ),
+  QuotaProvider.anthropic: ProviderQuotaDescriptor(
+    provider: QuotaProvider.anthropic,
+    brandName: 'Anthropic',
+    official: false,
+    browserReadable: false,
+    policyWarning: 1,
+  ),
+};
+
+/// One service's answer; every state but [ok] carries no number.
+enum ProviderQuotaStatus {
+  ok,
+
+  /// The server holds no active login for the service.
+  notConnected,
+
+  /// The login is of a kind the service's usage endpoint does not take.
+  unsupportedLogin,
+
+  /// More than one active login; the app never picks one blindly.
+  ambiguousLogin,
+
+  /// The login expired or the service refused it.
+  loginExpired,
+  accessDenied,
+
+  /// The endpoint moved, redirected or is gone.
+  endpointChanged,
+
+  /// The answer did not have the expected shape.
+  unknownAnswer,
+  rateLimited,
+  providerError,
+  network,
+
+  /// The service does not answer pages of another site; nothing was sent.
+  unavailableInBrowser,
+
+  /// A browser request failed; the browser hides why.
+  failedInBrowser,
+
+  /// The user's stored choice for the service could not be read, so it was
+  /// not asked.
+  consentUnavailable,
+}
+
+enum QuotaWindowKind {
+  /// A rolling window of [ProviderQuotaWindow.length].
+  rolling,
+  weekly,
+
+  /// A monthly allowance, such as premium requests.
+  monthly,
+
+  /// Money or credits left, without a window.
+  balance,
+}
+
+/// One limit of a service. [usedPercent] may pass 100; amounts keep their
+/// unit and are never converted.
+final class ProviderQuotaWindow {
+  ProviderQuotaWindow({
+    required this.kind,
+    this.length,
+    this.scope,
+    this.usedPercent,
+    this.resetsAt,
+    this.remaining,
+    this.limit,
+    this.currency,
+    this.unlimited = false,
+  }) {
+    _nonNegative(usedPercent, 'usedPercent');
+    _nonNegative(remaining, 'remaining');
+    _nonNegative(limit, 'limit');
+    if (length != null && length! <= Duration.zero) {
+      throw ArgumentError.value(length, 'length', 'Must be positive');
+    }
+    if (scope != null && scope!.isEmpty) {
+      throw ArgumentError.value(scope, 'scope', 'Must not be empty');
+    }
+    if (currency != null && currency!.isEmpty) {
+      throw ArgumentError.value(currency, 'currency', 'Must not be empty');
+    }
+  }
+
+  final QuotaWindowKind kind;
+  final Duration? length;
+
+  /// What the limit covers beyond the service (a model family or a request
+  /// kind), as the service names it.
+  final String? scope;
+  final num? usedPercent;
+  final DateTime? resetsAt;
+  final num? remaining;
+  final num? limit;
+
+  /// ISO 4217 code of [remaining] and [limit]; null for credits or counts.
+  final String? currency;
+  final bool unlimited;
+}
+
+final class ProviderQuotaReport {
+  ProviderQuotaReport({
+    required this.provider,
+    required this.status,
+    required this.observedAt,
+    Iterable<ProviderQuotaWindow> windows = const [],
+    Iterable<String> modelProviderIds = const [],
+    this.retryAfter,
+  }) : windows = status == ProviderQuotaStatus.ok
+           ? List.unmodifiable(windows)
+           : const [],
+       modelProviderIds = Set.unmodifiable(modelProviderIds);
+
+  final QuotaProvider provider;
+  final ProviderQuotaStatus status;
+  final DateTime observedAt;
+  final List<ProviderQuotaWindow> windows;
+
+  /// The model providers of the harness's catalog this service backs, so a
+  /// model picker can place the service's quota by its provider group.
+  final Set<String> modelProviderIds;
+
+  /// When a rate-limited service may be asked again.
+  final DateTime? retryAfter;
+}
+
+/// A provider secret that never shows itself in text.
+final class ProviderSecret {
+  ProviderSecret(this._value) {
+    if (_value.isEmpty) throw ArgumentError('Empty provider secret.');
+  }
+  final String _value;
+
+  String reveal() => _value;
+
+  @override
+  String toString() => 'ProviderSecret(redacted)';
+}
+
+/// A stored login of one service, for one read.
+final class ProviderLogin {
+  ProviderLogin({
+    required this.provider,
+    required this.secret,
+    Iterable<String> modelProviderIds = const [],
+    this.accountId,
+    this.expiresAt,
+  }) : modelProviderIds = Set.unmodifiable(modelProviderIds);
+
+  final QuotaProvider provider;
+  final ProviderSecret secret;
+  final Set<String> modelProviderIds;
+  final String? accountId;
+  final DateTime? expiresAt;
+
+  @override
+  String toString() => 'ProviderLogin(${provider.name}, redacted)';
+}
+
+/// Whether the harness handed out its stored logins.
+enum ProviderLoginAvailability {
+  available,
+
+  /// The harness does not offer its logins (an older server, another harness).
+  notOffered,
+
+  /// The server refused this app's credentials.
+  unauthorized,
+  unreachable,
+  invalidAnswer,
+}
+
+/// The logins of the asked services, and why the others have none.
+final class ProviderLogins {
+  ProviderLogins({
+    required this.availability,
+    Iterable<ProviderLogin> logins = const [],
+    Map<QuotaProvider, ProviderQuotaStatus> skipped = const {},
+  }) : logins = List.unmodifiable(logins),
+       skipped = Map.unmodifiable(skipped);
+
+  final ProviderLoginAvailability availability;
+  final List<ProviderLogin> logins;
+  final Map<QuotaProvider, ProviderQuotaStatus> skipped;
+}
+
+/// One read of the enabled services of a server.
+final class ProviderQuotaFetch {
+  ProviderQuotaFetch({
+    required this.availability,
+    required this.fetchedAt,
+    Iterable<ProviderQuotaReport> reports = const [],
+  }) : reports = List.unmodifiable(reports);
+
+  final ProviderLoginAvailability availability;
+  final DateTime fetchedAt;
+  final List<ProviderQuotaReport> reports;
+}
+
+void _nonNegative(num? value, String field) {
+  if (value != null && (!value.isFinite || value < 0)) {
+    throw ArgumentError.value(value, field, 'Must be finite and nonnegative');
+  }
+}

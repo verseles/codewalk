@@ -4201,3 +4201,52 @@ On 2026-11-28 the owner asked the Web to connect, keeping saved passwords encryp
 - `lib/platform/endpoints/endpoint_transport{,_io,_web}.dart`, `probe_factory_connected.dart`, `pairing_factory_connected.dart`.
 - `lib/platform/storage/web_credential_backend.dart`, `origin_lock{,_io,_web}.dart`, `lib/platform/media/attachment_picker_web.dart`.
 - `Makefile` (`v2-web-check`), `.github/workflows/ci.yml` (`v2_web_checks`), `test/web/`.
+
+## ADR-066: Provider Quotas Read in the App from OpenCode's Credential API (2026-11-29)
+
+**Status**: Accepted (amends D06 of `v2-plan.md`)
+
+**Related**: ADR-058 (multi-harness core), ADR-065 (Web transport). Issues #558 (quotas without the host), #334 (host connectors, v2.1), #294 (usage and context). ROADMAP: v2.1 host connectors stay planned.
+
+### Context
+
+D06 kept vendor quota connectors on the v2.1 host and forbade hidden shell sessions, reading `auth.json`, and using Claude OAuth tokens, because v1 ran a script through a hidden shell session that read `auth.json` and refreshed tokens in host files. OpenCode has no remaining-quota API, so v2.0 shows no provider quota bars. The owner asked for quotas now, without the host (option A, Claude included).
+
+OpenCode 2.4.2 (checked on a disposable server) exposes `GET /api/credential`, documented as "List every stored integration credential, including its secret value"; entries imported from a legacy `auth.json` are listed too, with type `key` or `oauth` (`access`, `refresh`, `expires`, `metadata`). The route requires the server password, which already grants full control of the server.
+
+### Decision
+
+On 2026-11-29 the owner chose to read quotas in the app:
+
+1. **Credentials through the official route only.** The OpenCode adapter reads `GET /api/credential`. No shell, no PTY, no file reading, no token refresh and no write-back. Tokens stay in memory for one fetch; they are never persisted, logged, cached or shown.
+2. **The app asks each provider.** A per-provider reader calls that vendor's usage endpoint from the device. Official endpoints (for example OpenRouter credits, DeepSeek balance) and unofficial ones (for example ChatGPT/Codex usage, Copilot, Google, Anthropic OAuth usage) are labeled as such; the initial set is fixed in the #558 plan.
+3. **Opt-in per provider, off by default.** Claude is included by owner decision and shows a clear warning before it can be enabled: using a Claude subscription token outside Claude Code is contrary to Anthropic's published policy, and its usage endpoint is unofficial.
+4. **Visible failure, never a made-up number.** An expired login, a changed endpoint or an unknown answer shows that state per provider. Native usage signals (tokens, cost, context, limit errors with window and reset) stay first.
+5. **Where and when.** Quotas appear with the context usage screen (the place planned since v1) and as a short bar per provider in the model selector, from the same fetch. Following v1's lessons: fetch when those surfaces open, reuse a 60-second cache, offer a refresh button, read again every 20 minutes while a wide desktop popover or dialog stays open, and drop results after a server switch. There is no pinned quota pane (owner, 2026-11-29).
+6. **Browser limit.** On the Web, providers whose endpoints refuse cross-origin requests show "unavailable in the browser"; running the readers on the server (PTY) is a follow-up after the terminal work.
+7. **Harness-neutral model.** Quota windows, states and redacted logins live in the shared model; the per-service readers stay in the app's platform layer and the OpenCode credential source is one adapter. Other harnesses and the v2.1 host plug in without changing the screens.
+8. **Consent per server.** The services enabled are stored per server address (one record per binding revision) and void once its address changes, so a newly added or moved server never hands out its logins without the user's choice for it. A moved or removed server's old record is overwritten with a retired marker, retried until saved, so a stale tab can neither use nor restore it.
+
+### Rationale
+
+- The route is official and documented, so the app no longer scrapes files or hides shell sessions; the D06 risks of fragility and hidden side effects go away.
+- The password that unlocks the route already grants full server control, so reading credentials adds no new privilege; keeping them in memory limits exposure on the device.
+- Asking providers from the device needs no runtime on the server and leaves no trace in the user's sessions.
+
+### Consequences
+
+- ✅ Users see remaining quota for the services they connected to OpenCode, without the host.
+- ✅ No hidden sessions, no file scraping, no token refresh.
+- ⚠️ Provider tokens cross the user's connection to the device and live briefly in its memory; the route answers with every stored login, so on a plain `http://` server beyond the device, turning any service on first asks the user to confirm.
+- ⚠️ Unofficial endpoints can change or break; each provider has its own switch and visible failure.
+- ⚠️ Claude usage depends on an owner-accepted policy risk; it stays off until the user enables it after the warning.
+- ⚠️ In the browser, providers that refuse cross-origin requests show no quota until server-side readers exist.
+- ❌ Partially reverses D06's "only on the host, never in the app" for OpenCode quotas.
+
+### Key Files
+
+- `packages/codewalk_core/lib/src/provider_quota.dart` (services, descriptors, states, windows, reports, redacted logins).
+- `packages/harness_opencode/lib/src/credential_client.dart` (`GET /api/credential`, per-service mapping, bounds).
+- `lib/shared/quotas/provider_quota_source.dart` (port), `lib/platform/quotas/provider_quota_readers.dart` (per-service requests and parsing), `provider_quota_factory.dart` (transports, limits, browser gate).
+- `lib/features/quotas/provider_quota_controller.dart` (consent per server, cache, leases) and `provider_quota_widgets.dart` (context section, model-picker bar, settings page).
+- `tool/l10n/provider_quota_catalog.py`; tests in `packages/codewalk_core/test/provider_quota_test.dart`, `packages/harness_opencode/test/credential_client_test.dart`, `test/v2/quotas/`.

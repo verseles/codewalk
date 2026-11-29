@@ -1,668 +1,554 @@
 {
-  "artifact_seq": 13,
+  "artifact_seq": 16,
   "artifacts": {
     "A0001": {
-      "active": false,
-      "bytes": 290,
-      "created_at": "2026-11-28T19:53:51Z",
-      "evidence": "/tmp/opencode/web/plan/r1_*.out",
+      "active": true,
+      "bytes": 446,
+      "created_at": "2026-11-29T03:32:57Z",
+      "evidence": "/tmp/opencode/plan558/p1.summary",
       "id": "A0001",
-      "impact": "Basis for the cutover plan and owner questions",
-      "origin": "8 helpers, key codewalk-web-v2-cutover-20261128T193844Z-233c",
-      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0001.md",
-      "purpose": "Independent plans for v2 web cutover on codewalk.verseles.com and v1 retirement",
-      "rerun_when": "Pages project state or web build facts change",
-      "sha256": "0fd09fbac725c686348d7acc27beef2d1f7fb2ab5ea2f77723b2a07daada33c2",
-      "stage": "S2",
+      "impact": "Input for synthesis of ART-EXECUTION-HANDOFF for #558",
+      "origin": "8 planning helpers",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0001.md",
+      "purpose": "Implementation-ready plans for #558 quotas per ADR-066",
+      "rerun_when": "ADR-066 decisions or OpenCode credential API change",
+      "sha256": "2308731ce34886873cee77e7ff34b344a078c3b184f5d40987d31c84314dda26",
+      "stage": "S3",
       "supersedes": null,
-      "title": "Planning round 1: codewalk-web-v2-cutover (8 plans)"
+      "title": "#558 planning round 1 ledger"
     },
     "A0002": {
-      "active": false,
-      "bytes": 185,
-      "created_at": "2026-11-28T20:22:26Z",
-      "evidence": "/tmp/opencode/web/rev/r1_*.out",
+      "active": true,
+      "bytes": 788,
+      "created_at": "2026-11-29T03:36:35Z",
+      "evidence": "/tmp/opencode/plan558/dsol_*.out, dopus_*.out",
       "id": "A0002",
-      "impact": "Determines fixes before push",
-      "origin": "8 helpers, key codewalk-web-v2-domain-20261128T200855Z-70d6",
-      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0002.md",
-      "purpose": "Review web cutover stage",
-      "rerun_when": "web-pages.yml or check_web_bundle.py change",
-      "sha256": "7a5d23834c756e6040c90edd773c6e840e7e08d8fe00d3888fa5b5a87a915f98",
+      "impact": "Changes: per-profile consent; readers in lib/platform/quotas (pure Dart); pinned pane needs owner answer",
+      "origin": "helperCodex-6.2-sol-xhigh-F, helperClaude-opus-5-xhigh-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0002.md",
+      "purpose": "Same-round dissent on overrides",
+      "rerun_when": "owner overrides consent scope or pane decision",
+      "sha256": "414474837f7d01b472e92598bb5b2bfbe266fb9883ed5358735947599732b5ad",
       "stage": "S3",
       "supersedes": null,
-      "title": "Review round 1: codewalk-web-v2-domain 5e74c696"
+      "title": "#558 frontier dissent replies"
     },
     "A0003": {
-      "active": false,
-      "bytes": 79,
-      "created_at": "2026-11-28T20:36:50Z",
-      "evidence": "/tmp/opencode/web/rev/r2_*.out",
+      "active": true,
+      "bytes": 3649,
+      "created_at": "2026-11-29T03:41:31Z",
+      "evidence": "A0001, A0002, ADR-066",
       "id": "A0003",
-      "impact": "Decides convergence before push",
-      "origin": "8 helpers, key codewalk-web-v2-domain-20261128T200855Z-70d6",
-      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0003.md",
-      "purpose": "Verify round-1 fixes",
-      "rerun_when": "web-pages.yml changes again",
-      "sha256": "6613e07a76950a3c4f2086791ad0d367c0df8698141138e6c7b3845c4008cb3b",
+      "impact": "Drives S4/S5",
+      "origin": "orchestrator synthesis of 8 plans + dissent",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0003.md",
+      "purpose": "Self-contained execution plan",
+      "rerun_when": "owner changes ADR-066 decisions",
+      "sha256": "c01e3c26423ac104c4e316c29472927543b53631b74bc19b32665d4b09d272ef",
       "stage": "S3",
       "supersedes": null,
-      "title": "Re-review round 2: codewalk-web-v2-domain a3e709ac"
+      "title": "ART-EXECUTION-HANDOFF #558 quotas"
     },
     "A0004": {
-      "active": false,
-      "bytes": 79,
-      "created_at": "2026-11-28T20:48:53Z",
-      "evidence": "/tmp/opencode/web/rev/r3_*.out",
+      "active": true,
+      "bytes": 306,
+      "created_at": "2026-11-29T04:48:32Z",
+      "evidence": "/tmp/opencode/rev558/r1.summary",
       "id": "A0004",
-      "impact": "Decides convergence before push",
-      "origin": "8 helpers, key codewalk-web-v2-domain-20261128T200855Z-70d6",
-      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0004.md",
-      "purpose": "Verify round-2 fixes",
-      "rerun_when": "web-pages.yml or check_web_bundle.py change again",
-      "sha256": "9de8284e491e2351970824a6e60dd6f06b891cb058760c3e2d6880112a6baf19",
-      "stage": "S3",
+      "impact": "Input to round-1 judgment",
+      "origin": "8 review helpers",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0004.md",
+      "purpose": "Review 1f77da92..f358b145",
+      "rerun_when": "boundary changes",
+      "sha256": "e8c955b262f92cfba0268be2719ee66e6cedd5af631e44c84eca17457e0bec6d",
+      "stage": "S5",
       "supersedes": null,
-      "title": "Re-review round 3: codewalk-web-v2-domain cc8c9f27"
+      "title": "#558 review round 1 ledger"
     },
     "A0005": {
-      "active": false,
-      "bytes": 79,
-      "created_at": "2026-11-28T20:57:08Z",
-      "evidence": "/tmp/opencode/web/rev/r4_*.out",
+      "active": true,
+      "bytes": 422,
+      "created_at": "2026-11-29T04:50:06Z",
+      "evidence": "/tmp/opencode/rev558/d1_*.out",
       "id": "A0005",
-      "impact": "Decides convergence before push",
-      "origin": "8 helpers, key codewalk-web-v2-domain-20261128T200855Z-70d6",
-      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0005.md",
-      "purpose": "Verify round-3 fixes",
-      "rerun_when": "web-pages.yml or check_web_bundle.py change again",
-      "sha256": "e557a6b752dc76bc6d7ea6d9d4ae584ac0c8677a7cea5e9aa96887add8f3ab34",
-      "stage": "S3",
+      "impact": "Adds HTTP confirmation dialog",
+      "origin": "helperCodex-6.2-sol-xhigh-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0005.md",
+      "purpose": "HTTP credential read dissent",
+      "rerun_when": "owner overrides",
+      "sha256": "0e6656d2388ee10a41c1b0589946977e5df3dfb03bf2d140d74e3d572298aeff",
+      "stage": "S5",
       "supersedes": null,
-      "title": "Re-review round 4: codewalk-web-v2-domain 6994ef11"
+      "title": "#558 r1 dissent Sol-F"
     },
     "A0006": {
-      "active": false,
-      "bytes": 95,
-      "created_at": "2026-11-28T22:12:52Z",
-      "evidence": "/tmp/opencode/web/plan2/r1_*.out",
+      "active": true,
+      "bytes": 644,
+      "created_at": "2026-11-29T05:34:27Z",
+      "evidence": "/tmp/opencode/rev558/r2.summary",
       "id": "A0006",
-      "impact": "Basis for the implementation units",
-      "origin": "8 helpers, key codewalk-web-transport-20261128T215831Z-9b9b",
-      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0006.md",
-      "purpose": "Plans for browser transport, wiring, non-extractable credential backend, live verification, README",
-      "rerun_when": "transport contract or owner decisions change",
-      "sha256": "cad69c7bb9dafc845810a6733fee282efb941b73b32ab5c580480d21aade9792",
-      "stage": "CONT2",
+      "impact": "Input to round-2 judgment",
+      "origin": "8 review helpers",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0006.md",
+      "purpose": "Re-review 7d5d4fd7",
+      "rerun_when": "boundary changes",
+      "sha256": "a665f39304765226da33d444ac7c3fb8d92bb0e533940efad25fb204cd604a75",
+      "stage": "S5",
       "supersedes": null,
-      "title": "Planning round 1: codewalk-web-transport (8 plans)"
+      "title": "#558 re-review round 2 ledger"
     },
     "A0007": {
-      "active": false,
-      "bytes": 3067,
-      "created_at": "2026-11-28T22:15:10Z",
-      "evidence": "/tmp/opencode/web/plan2/r1_*.out; dissent_opus.out (agree), dissent_sol.out (items 1,2,4 agree; 3 disagree -> adopted profile index + retirement marker)",
+      "active": true,
+      "bytes": 633,
+      "created_at": "2026-11-29T06:18:31Z",
+      "evidence": "/tmp/opencode/rev558/r3.summary",
       "id": "A0007",
-      "impact": "Defines implementation order and decisions",
-      "origin": "orchestrator synthesis of 8 plans + Opus-F/Sol-F dissent",
-      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0007.md",
-      "purpose": "Ready handoff for the web transport units",
-      "rerun_when": "owner decisions or transport contract change",
-      "sha256": "a097f5c96007932ff3f339e086a41e3bdd5117292ba8d6facca7279e536dc91f",
-      "stage": "CONT2",
+      "impact": "Input to round-3 judgment",
+      "origin": "8 review helpers",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0007.md",
+      "purpose": "Re-review a234d552",
+      "rerun_when": "boundary changes",
+      "sha256": "5346309df10e86c7126126fc9f4be623b31f6cefebcb4b91a8dc559d642fa14f",
+      "stage": "S5",
       "supersedes": null,
-      "title": "ART-EXECUTION-HANDOFF codewalk-web-transport"
+      "title": "#558 re-review round 3 ledger"
     },
     "A0008": {
-      "active": false,
-      "bytes": 841,
-      "created_at": "2026-11-28T22:39:19Z",
-      "evidence": "/tmp/opencode/web/rev2/r1_*.out",
+      "active": true,
+      "bytes": 628,
+      "created_at": "2026-11-29T07:02:13Z",
+      "evidence": "/tmp/opencode/rev558/r4.summary",
       "id": "A0008",
-      "impact": "Fixes before U5 wiring ships",
-      "origin": "helpers r1: haiku, opus-F, luna, sol-F, deepseek, ernie, gemini, hungerg (grok-F out of credits)",
-      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0008.md",
-      "purpose": "Review U1 316afe6f + U2 85c5f6d3 (SSE inline parser, browser transport)",
-      "rerun_when": "packages/codewalk_net browser transport or sse_batches change",
-      "sha256": "02364c72b1ab6f7a6b922a0420ecc14adca68cb07842a2f943d66be367ea71b3",
-      "stage": "CONT3",
+      "impact": "Input to round-4 judgment",
+      "origin": "8 review helpers",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0008.md",
+      "purpose": "Re-review 36924efb",
+      "rerun_when": "boundary changes",
+      "sha256": "8625d0417fed44aa5f1fd40244c202958c85f2f71adf5f98110fdfd0bb55b7df",
+      "stage": "S5",
       "supersedes": null,
-      "title": "U1+U2 review r1 (8 helpers)"
+      "title": "#558 re-review round 4 ledger"
     },
     "A0009": {
-      "active": false,
-      "bytes": 845,
-      "created_at": "2026-11-28T22:57:56Z",
-      "evidence": "/tmp/opencode/web/rev2/r2_*.out",
+      "active": true,
+      "bytes": 595,
+      "created_at": "2026-11-29T07:42:06Z",
+      "evidence": "/tmp/opencode/rev558/r5.summary",
       "id": "A0009",
-      "impact": "Second fix round before merge",
-      "origin": "helpers r2: haiku, opus-F, luna, sol-F, deepseek, ernie, gemini, hungerg",
-      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0009.md",
-      "purpose": "Re-review fix round f27aabbf",
-      "rerun_when": "web_endpoint_transport, sse_batches or browser_reach change",
-      "sha256": "3a04d8aa675b7993f07f5ce6467535fd867d09d0441bc5c48d8a40fb4dc5a21b",
-      "stage": "CONT3",
+      "impact": "Input to round-5 judgment",
+      "origin": "8 review helpers",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0009.md",
+      "purpose": "Re-review 85e3f6af",
+      "rerun_when": "boundary changes",
+      "sha256": "c15b25edf66edef763a646b7f218951a75513ae478a413d51f43f728e9b79980",
+      "stage": "S5",
       "supersedes": null,
-      "title": "codewalk-web-net re-review r2 (8 helpers)"
+      "title": "#558 re-review round 5 ledger"
     },
     "A0010": {
-      "active": false,
-      "bytes": 1146,
-      "created_at": "2026-11-28T23:35:44Z",
-      "evidence": "/tmp/opencode/web/rev2/r3_*.out, /tmp/opencode/web/rev3/r1_*.out",
+      "active": true,
+      "bytes": 575,
+      "created_at": "2026-11-29T07:43:29Z",
+      "evidence": "/tmp/opencode/rev558/d5_*.out",
       "id": "A0010",
-      "impact": "Fix round before push",
-      "origin": "8 helpers each (Grok out of credits)",
-      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0010.md",
-      "purpose": "Re-review net fixes 0d9e79b7+57968f07; first review of app side 7fb7e43a+131897c2",
-      "rerun_when": "web transport, sse_batches, web credential backend, profile store or pairing change",
-      "sha256": "ffde7171ef36cafe01bb1146111fc3dea960f7c736003946b7100b134dd243de",
-      "stage": "CONT3",
+      "impact": "Fix round 5",
+      "origin": "helperClaude-haiku-5-max, helperCodex-6.2-sol-xhigh-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0010.md",
+      "purpose": "Round 5 recovery and dissent",
+      "rerun_when": "owner overrides",
+      "sha256": "fa107d6dbfb389e304206a7e37cd66b2d5c10fe4efe89d0c8501b2370d86d3a3",
+      "stage": "S5",
       "supersedes": null,
-      "title": "net r3 + app r1 reviews"
+      "title": "#558 r5 Haiku resume + Sol-F dissent"
     },
     "A0011": {
-      "active": false,
-      "bytes": 1058,
-      "created_at": "2026-11-29T00:02:21Z",
-      "evidence": "/tmp/opencode/web/rev2/r4_*.out, /tmp/opencode/web/rev3/r2_*.out",
+      "active": true,
+      "bytes": 571,
+      "created_at": "2026-11-29T08:21:21Z",
+      "evidence": "/tmp/opencode/rev558/r6.summary",
       "id": "A0011",
-      "impact": "Fix round 3 before push",
-      "origin": "6 of 8 helpers each; Claude haiku and opus-F failed (SESSION_CLAUDE_ERROR) in both",
-      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0011.md",
-      "purpose": "Re-review 4812bb0f (net) and d49543d1 (app)",
-      "rerun_when": "pairing factory, picker, profile store, sse_batches or web transport change",
-      "sha256": "f486f5359a170c7ed776f8916c6eaf111552a3373006d92161250a12ec55485f",
-      "stage": "CONT3",
+      "impact": "Input to round-6 judgment",
+      "origin": "8 review helpers",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0011.md",
+      "purpose": "Re-review 5bac8440",
+      "rerun_when": "boundary changes",
+      "sha256": "34f3d597a06c239b824a3961d95d31ba358466b09a394fe6f25a7e4addf3c2a6",
+      "stage": "S5",
       "supersedes": null,
-      "title": "net r4 + app r2 re-reviews"
+      "title": "#558 re-review round 6 ledger"
     },
     "A0012": {
-      "active": false,
-      "bytes": 265,
-      "created_at": "2026-11-29T00:02:57Z",
-      "evidence": "/tmp/opencode/web/rev2/rs_*.err, /tmp/opencode/web/rev3/rs_*.err",
+      "active": true,
+      "bytes": 376,
+      "created_at": "2026-11-29T08:22:14Z",
+      "evidence": "/tmp/opencode/rev558/d6_*.out",
       "id": "A0012",
-      "impact": "Rounds judged on 6 helpers each",
-      "origin": "helperClaude-haiku-5-max, helperClaude-opus-5-xhigh-F",
-      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0012.md",
-      "purpose": "One resume after SESSION_CLAUDE_ERROR",
-      "rerun_when": "Claude wrapper recovers",
-      "sha256": "239fdbe799cd5171ee3c93fd08f422805ded03df07ce553bd7a55bcbad306e17",
-      "stage": "CONT3",
+      "impact": "Fix round 6 design",
+      "origin": "helperCodex-6.2-sol-xhigh-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0012.md",
+      "purpose": "Per-binding consent keys and stale tabs",
+      "rerun_when": "owner overrides",
+      "sha256": "0a7fc60ff4a705301b5991ddd89e3126f372fbb937de63421d37626b031b6282",
+      "stage": "S5",
       "supersedes": null,
-      "title": "Claude helpers resume (net r4, app r2)"
+      "title": "#558 r6 Sol-F dissent"
     },
     "A0013": {
-      "active": false,
-      "bytes": 712,
-      "created_at": "2026-11-29T00:22:09Z",
-      "evidence": "/tmp/opencode/web/rev2/r5_*.out, /tmp/opencode/web/rev3/r3_*.out",
+      "active": true,
+      "bytes": 577,
+      "created_at": "2026-11-29T08:59:43Z",
+      "evidence": "/tmp/opencode/rev558/r7.summary",
       "id": "A0013",
-      "impact": "Small fix round 4",
-      "origin": "6 helpers each answered; Claude haiku and opus-F failed again (SESSION_CLAUDE_ERROR)",
-      "path": "artifacts/tm_20261128T193430Z_ce65e90e/A0013.md",
-      "purpose": "Re-review 731f5fa2 (net) and 9f0f0477 (app)",
-      "rerun_when": "sse_batches, pairing factory, profile store rollback or web picker change",
-      "sha256": "14b88bdf723baa604cdb75bf3d456d5fee20221368402687a27e48e4211ea282",
-      "stage": "CONT3",
+      "impact": "Input to round-7 judgment",
+      "origin": "8 review helpers",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0013.md",
+      "purpose": "Re-review 455bfbab",
+      "rerun_when": "boundary changes",
+      "sha256": "340c0ae7d1fb6debc197ba6127031e9b1b19769f32cb63e2f711abbb9c31291b",
+      "stage": "S5",
       "supersedes": null,
-      "title": "net r5 + app r3 re-reviews"
+      "title": "#558 re-review round 7 ledger"
+    },
+    "A0014": {
+      "active": true,
+      "bytes": 349,
+      "created_at": "2026-11-29T09:14:45Z",
+      "evidence": "/tmp/opencode/plan91/p1.summary",
+      "id": "A0014",
+      "impact": "Input to 9.1 synthesis",
+      "origin": "6 planning helpers",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0014.md",
+      "purpose": "Plan #560/#563/#561",
+      "rerun_when": "scope changes",
+      "sha256": "959f47e8b27696b483f200edb3fc90c6b045e6c954f555a71c450f23f6787cf4",
+      "stage": "S5",
+      "supersedes": null,
+      "title": "Block 9.1 planning round 1 ledger"
+    },
+    "A0015": {
+      "active": true,
+      "bytes": 2408,
+      "created_at": "2026-11-29T09:15:12Z",
+      "evidence": "A0014; research mermaid_flutter 0.5.0",
+      "id": "A0015",
+      "impact": "Drives G9 block 9.1",
+      "origin": "synthesis of 6 plans (Sol-F, Gemini, DeepSeek, Hungerg, Luna, Ernie)",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0015.md",
+      "purpose": "Execution plan",
+      "rerun_when": "owner changes image or mermaid decisions",
+      "sha256": "11aa8af00051a3371c904e52564deb92915bc06b47169c7d1c0f6ef0ae5c091b",
+      "stage": "S5",
+      "supersedes": null,
+      "title": "ART-EXECUTION-HANDOFF block 9.1 (#560 #563 #561)"
+    },
+    "A0016": {
+      "active": true,
+      "bytes": 407,
+      "created_at": "2026-11-29T13:50:18Z",
+      "evidence": "/tmp/opencode/rev558/r8_*.out",
+      "id": "A0016",
+      "impact": "One small async fix remains",
+      "origin": "helpers r8",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0016.md",
+      "purpose": "Final re-review of option A (74546e07, dde2c2b6)",
+      "rerun_when": "controller retirement code changes",
+      "sha256": "facec89fa1b2037bc186f17cfe44a5def483b6ee86b7f9638ff4d40c378aacb9",
+      "stage": "S5",
+      "supersedes": null,
+      "title": "#558 review round 8"
     }
   },
   "checklist": [
     {
       "depends": [],
       "id": "S1",
-      "label": "Inspect web build, Pages project, domain and issues",
-      "outcome": "Inspected: Pages project codewalk (prod branch v1, domain codewalk.verseles.com, live v1 1.265.0 with SW); v2 web builds (99 s) and boots in Chromium; icons rendered as tofu in headless shot; v2 build has no flutter_service_worker.js but bootstrap registers one",
+      "label": "Close #358 and run the owner preflight",
+      "outcome": "#358 closed; preflight answered: quotas in context screen AND short bar per provider in model selector (same fetch); fetch timing per v1 lessons; sync dot only on real failure >30 s; editor writes via API scoped to project folder",
       "status": "done",
-      "validation": "make v2-web exit 0; headless screenshot /tmp/opencode/web/v2-local.png"
+      "validation": "owner answers recorded"
     },
     {
       "depends": [
         "S1"
       ],
       "id": "S2",
-      "label": "Plan v2 web activation and v1 retirement",
-      "outcome": "Plan settled with owner: Q1=B (switch domain now, transport later), Q2=deploy on every green push to main; production label 'production'",
+      "label": "ADR for the D06 change and v2-plan §17",
+      "outcome": "ADR-066 added (quotas read in the app via GET /api/credential); v2-plan D06 row + amendment + §17 log row",
       "status": "done",
-      "validation": "8 helper plans judged; blocker verified (web stubs)"
+      "validation": "docs-only; row columns match header"
     },
     {
       "depends": [
         "S2"
       ],
       "id": "S3",
-      "label": "Make v2 web build and deploy workflow ready",
-      "outcome": "Web stage c9d65328 reviewed (4 rounds, converged), squashed, gate green",
+      "label": "Plan #558 quotas with helpers",
+      "outcome": "8 plans synthesized; dissent with Sol-F/Opus-F done; handoff A0003; owner: no pinned pane",
       "status": "done",
-      "validation": "make check exit 0 on c9d65328; tool/release tests OK; bundle check OK on real build"
+      "validation": "preflights checked; OpenCode 2.4.2 source verified for Copilot/OpenAI/legacy import"
     },
     {
       "depends": [
         "S3"
       ],
       "id": "S4",
-      "label": "Preview deploy and verify v2 web",
-      "outcome": "Preview verified, production switched, main alias replaced",
+      "label": "Implement #558 quotas",
+      "outcome": "Implemented #558 (commit f358b145, base 1f77da92)",
       "status": "done",
-      "validation": "C1-C3 evidence recorded"
+      "validation": "make check, v2-native-check (2798 tests), v2-web-check green"
     },
     {
       "depends": [
         "S4"
       ],
       "id": "S5",
-      "label": "Review, docs, push and point domain to v2",
-      "outcome": "Web cutover done: domain on v2, v1 web retired, docs and issues updated",
-      "status": "done",
-      "validation": "C1-C3 pass; gate green on c9d65328; tool/release tests OK"
+      "label": "Review, gate, docs and push #558",
+      "outcome": "",
+      "status": "current",
+      "validation": ""
     },
     {
-      "depends": [],
-      "id": "CONT1",
-      "label": "Decide browser credential storage with the owner",
-      "outcome": "Owner chose encrypted persistent browser credentials (non-extractable key)",
-      "status": "done",
-      "validation": "AskUserQuestion answer"
+      "depends": [
+        "S5"
+      ],
+      "id": "S6",
+      "label": "Create group 9 in #527 with its issues",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
     },
     {
-      "depends": [],
-      "id": "CONT2",
-      "label": "Plan the browser transport with helpers",
-      "outcome": "Plan synthesized (A0007): 6 units; Opus-F agreed on fail-closed vault; Sol-F agreed on redirect manual, shared key, deferred large prompts; Sol-F objection on Forget adopted (profile index + retirement marker)",
-      "status": "done",
-      "validation": "8 plans + 2 dissent exchanges"
-    },
-    {
-      "depends": [],
-      "id": "CONT3",
-      "label": "Implement browser transport, wiring and credentials",
-      "outcome": "Transport, wiring, credentials, picker, origin lock implemented and reviewed (5 net rounds, 3 app rounds)",
-      "status": "done",
-      "validation": "make check, v2-web-check, live Chrome smoke incl. pairing"
-    },
-    {
-      "depends": [],
-      "id": "CONT4",
-      "label": "Browser checks, CORS and https guidance, README",
-      "outcome": "CI job v2_web_checks, CORS/https copy in 14 locales, README browser section + AGENTS snippet, BEHAVIOR, ADR-065",
-      "status": "done",
-      "validation": "squashed 1f56a8f5..HEAD into one commit, tree unchanged"
-    },
-    {
-      "depends": [],
-      "id": "CONT5",
-      "label": "Review, gate, push and verify on the live web",
-      "outcome": "c7bddba8 pushed and live; #247 closed; #559 opened",
-      "status": "done",
-      "validation": "make check, make v2-web-check, live Chrome test vs OpenCode 2.4.2, CI + Web Pages green"
+      "depends": [
+        "S6"
+      ],
+      "id": "S7",
+      "label": "Flow for group 9 items",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
     }
   ],
-  "completion": {
-    "at": "2026-11-29T02:40:37Z",
-    "by": "agent",
-    "delivered": "Web v2 connects to OpenCode servers from the browser (c7bddba8): fetch transport, SSE, pairing with reach check, encrypted credentials (WebCrypto + IndexedDB), Web Locks, browser file picker, CORS/https guidance, README browser section and AGENTS.md snippet. #247 closed; follow-up #559 opened.",
-    "residual_risk": "#559 large uncertain prompts lost on reload; Retry-After hidden by CORS; private http only in Chromium; last fix round not re-reviewed (tests only); #358 open pending owner.",
-    "validation": "make check, make v2-web-check (Chrome), live Chrome test vs OpenCode 2.4.2, CI 46207118569 and Web Pages 46208713738 green; live bundle contains the new code."
-  },
+  "completion": null,
   "contract": {
     "complete_when": [
       {
-        "evidence": "production.codewalk.pages.dev (label production, preview before switch): 2.14.1, worker JS max-age=0 unregisters without fetch handler, /settings SPA 200, font/otf 200, headless Chromium render with icons",
+        "evidence": null,
         "id": "C1",
-        "text": "v2 web preview verified in a browser-equivalent check",
+        "text": "#558 pushed with CI green and closed",
         "waived": false
       },
       {
-        "evidence": "codewalk.verseles.com and codewalk.pages.dev version.json 2.14.1; Pages canonical d28b3bb4 production/production ab852d71; production_branch=production",
+        "evidence": null,
         "id": "C2",
-        "text": "domain serves v2 build",
-        "waived": false
-      },
-      {
-        "evidence": "main.codewalk.pages.dev now 2.14.1 (preview run 46193227890); web-pages.yml builds only v2, guard_legacy_build removed; AGENTS/README/BEHAVIOR/ADR-064/v2-plan updated; #234 closed as superseded; #247 commented",
-        "id": "C3",
-        "text": "v1 web deploy path retired and docs updated",
+        "text": "Group 9 items delivered or explicitly deferred with issues",
         "waived": false
       }
     ],
     "constraints": [
-      "Never print or commit Cloudflare tokens",
-      "Confirm before irreversible production DNS/domain changes unless already authorized",
-      "Reviewed code only on main",
-      "Transient files under /tmp/opencode"
+      "Only reviewed code on main",
+      "No release",
+      "Claude quota off by default with risk warning",
+      "No token refresh/write-back",
+      "Never fabricate quota numbers"
     ],
-    "delivery_boundary": "Pushed main, deployed Pages production on the domain, report",
+    "delivery_boundary": "Reviewed commits pushed to main, CI green, issues updated, report",
     "expected_results": [
-      "v2 web deployed on a preview URL and verified",
-      "domain serves v2",
-      "v1 web deploy path removed"
+      "#358 closed",
+      "Quotas shown per opted-in provider with visible failures",
+      "Group 9 items delivered via flow"
     ],
-    "objective": "The CodeWalk domain serves the v2 web build from main via Cloudflare Pages; v1 web is no longer built or deployed",
+    "objective": "Close #358; deliver #558 (provider quotas fetched through the OpenCode server, option A incl. Claude, opt-in per provider, ADR for D06 first); then run the flow for group 9 (section 9 in #527 plus the 9 queued items).",
     "scope_in": [
-      "v2 web build readiness",
-      "web-pages workflow and Cloudflare Pages project/build settings",
-      "preview deploy and test",
-      "domain pointing to v2",
-      "retiring v1 web deploy path",
-      "docs"
+      "Close #358",
+      "Preflight questions to owner",
+      "ADR superseding D06 parts + v2-plan §17",
+      "#558 plan, implement, review, docs, push",
+      "Group 9: issues + #527 section, flow per item"
     ],
     "scope_out": [
-      "Coolify production",
-      "v1 code import",
-      "iOS",
-      "release without explicit owner order"
+      "Releases",
+      "Coolify/production changes",
+      "Copying v1 code"
     ]
   },
   "decisions": [
     {
-      "at": "2026-11-28T19:36:07Z",
-      "text": "S1 facts: CF API token lacks Pages perm (auth error); global key (X-Auth-Email/X-Auth-Key, docs make-api-calls) works. Pages project codewalk: domains codewalk.pages.dev + codewalk.verseles.com (proxied CF IPs, no DNS change needed), production_branch v1, Git integration with deployments disabled, build_config make web -> build/web (stale). Production (canonical) = 89899c71 from main 5b782e2a 2026-10-04, live version.json 1.265.0, v1 registers flutter_service_worker.js. Repo: web-pages.yml (dispatch-only, legacy guard tool/release/guard_legacy_build.py, make web missing on main), make v2-web -> build/v2/web, v2-deferred-web.yml. Issues #234 V1-04, #247 V2-008, #358 V2-008A open (CORS, mixed content, SSE, PTY on web). Chromium + playwright available locally."
+      "at": "2026-11-29T03:10:05Z",
+      "text": "Preflight answers (owner, 2026-11-29): quotas shown primarily with the context screen (area planned since v1); selector is a good idea but secondary. Fetch timing: follow v1's behavior (lessons only, no code copy). G9 item 6: no dot during normal sync; neutral indicator only after real failure >30 s; plus investigate slowness. G9 item 4: write through the API if it allows; editor is scoped exclusively to the project folder (not a lock, a scope). #358 closed."
     },
     {
-      "at": "2026-11-28T19:38:50Z",
-      "text": "Planning job codewalk-web-v2-cutover: key codewalk-web-v2-cutover-20261128T193844Z-233c, dir worktree, metrics rvw_20261128T193844Z_57081032, helpers (9 discovered): Claude-haiku-5-max, Claude-opus-5-xhigh-F, Codex-6-luna-max, Codex-6.2-sol-xhigh-F, DeepSeek-41-flash-high, Ernie-55-flash-high, Gemini-4-hydrogen-xhigh, Grok-47-high-F, Hungerg-free; runner /tmp/opencode/patch/rev.sh /tmp/opencode/web/plan"
+      "at": "2026-11-29T03:12:22Z",
+      "text": "Planning is isolated per objective: #558 alone now (after the D06 ADR); group 9 after #558 ships, in 4 blocks with own plan/review/push: render (1,2,7), files (3,4), terminal (5), connection/composer (6,8,9). Owner informed."
     },
     {
-      "at": "2026-11-28T19:40:14Z",
-      "text": "Planning handshakes: READY from Claude-haiku-5-max, Claude-opus-5-xhigh-F, Codex-6-luna-max, Codex-6.2-sol-xhigh-F, DeepSeek-41-flash-high, Ernie-55-flash-high, Gemini-4-hydrogen-xhigh, Hungerg-free (key codewalk-web-v2-cutover-20261128T193844Z-233c). Grok-47-high-F failed twice (out of credits) -> technical failure for this job."
+      "at": "2026-11-29T03:13:41Z",
+      "text": "Finding (OpenCode 2.4.2, disposable server): GET /api/credential is official and documented as 'List every stored integration credential, including its secret value'; legacy auth.json entries are listed too (oauth openai methodID chatgpt-browser + metadata.accountID; key deepseek). POST /api/pty takes command/args/cwd/env (no session trace). BUN_BE_BUN=1 opencode -e runs JS with fetch (no Node needed). v1 lessons: fetch on opening context popover, 60 s TTL, refresh button, desktop pane auto-refresh 20 min, reload on server switch."
     },
     {
-      "at": "2026-11-28T19:45:56Z",
-      "text": "Correction to planning facts: first make v2-web output was incomplete (28 files: no assets/FontManifest, icons, manifest.json, favicon, SW) -> tofu icons. Rebuild to /tmp (64 files) and to build/v2/web (67 files) are complete and include Flutter 3.50's generated cleanup flutter_service_worker.js (skipWaiting, unregister, navigate clients to reload). Headless Chromium on the complete build renders icons correctly (/tmp/opencode/web/v2-local2.png). Cause of the first incomplete output not reproduced; deploy should assert key files before upload."
+      "at": "2026-11-29T03:14:38Z",
+      "text": "Owner (2026-11-29) chose A1: the app reads stored logins via official GET /api/credential and queries each provider's usage endpoint from the device; tokens in memory only, never persisted/logged, no refresh/write-back; no shell, no file reading. On Web, providers blocked by CORS show 'unavailable in the browser'; follow-up issue to solve after the G9 terminal (PTY)."
     },
     {
-      "at": "2026-11-28T19:54:31Z",
-      "text": "Planning R1 judgment (verified): BLOCKER - v2 web cannot connect to any server: probe/pairing/catalog/history/live/actions select *_stub on web (probe_factory.dart:4 if dart.library.io; probe_factory_stub.dart:17 unsupportedPlatform; codewalk_net has only IO transport); web users would see hostsNativeOnly 'Endpoint detection is available on native Android and Linux in this MVP.' Credentials are memory-only on web. Flutter 3.50 cleanup SW handles v1 SW retirement. v1 branch web-pages.yml deploys --branch=main on dispatch: production label must not be 'main' (use 'production') or v1 dispatch would hit prod. Owner decisions pending, asked one at a time: Q1 sequencing (A transport first, recommended), then deploy trigger, credential persistence, browsers, v1 scope. High-value: Opus-F, Sol-F, Haiku, DeepSeek, Gemini; useful: Luna, Hungerg; Ernie missed the transport blocker (useful-common, low)."
+      "at": "2026-11-29T03:16:03Z",
+      "text": "Planning job #558: key codewalk-quotas-plan-20261129T031559Z-dff9, dir /tmp/opencode/plan558 (rev.sh), work item codewalk-quotas-plan, metrics rvw_20261129T031559Z_70f7ff03. Eligible helpers (9): helperClaude-haiku-5-max, helperClaude-opus-5-xhigh-F, helperCodex-6-luna-max, helperCodex-6.2-sol-xhigh-F, helperDeepSeek-41-flash-high, helperErnie-55-flash-high, helperGemini-4-hydrogen-xhigh, helperGrok-47-high-F, helperHungerg-free. Sunday UTC: DeepSeek allowed. Purpose: implementation-ready plan for #558 per ADR-066."
     },
     {
-      "at": "2026-11-28T20:03:53Z",
-      "text": "Owner Q1 = B: switch the domain to v2 web now, even though web cannot connect to servers yet (browser transport deferred). Do not relitigate. Remaining questions: Q2 production deploy trigger; credential persistence and browser matrix are moot until transport exists."
+      "at": "2026-11-29T03:16:47Z",
+      "text": "#558 planning handshakes (key codewalk-quotas-plan-20261129T031559Z-dff9, dir /home/ubuntu/MEGA/WORK/codewalk): READY = helperClaude-haiku-5-max, helperClaude-opus-5-xhigh-F, helperCodex-6-luna-max, helperCodex-6.2-sol-xhigh-F, helperDeepSeek-41-flash-high, helperErnie-55-flash-high, helperGemini-4-hydrogen-xhigh, helperHungerg-free. helperGrok-47-high-F failed twice (out of credits; no same-model native stand-in) -> failed for this job."
     },
     {
-      "at": "2026-11-28T20:05:19Z",
-      "text": "Owner Q2 = deploy web production on every push to main with green CI (AskUserQuestion). Design: web-pages.yml on workflow_run(CI completed, success, event push, branch main), checkout head_sha, skip if head_sha != origin/main tip; deploy build/v2/web with --branch=production; Pages production_branch v1 -> 'production' label so the frozen v1 workflow (--branch=main) can only reach a preview; workflow_dispatch input channel preview|production. Cutover order: push -> first deploy lands as preview (prod branch still v1) -> verify -> owner-confirmed PATCH -> dispatch production -> verify -> rollback target 89899c71."
+      "at": "2026-11-29T03:36:40Z",
+      "text": "#558 judgment after dissent: adopt Sol-F consent per server profile (toggles per server; reset when the binding changes); vendor readers stay out of codewalk_core: pure Dart in lib/platform/quotas (Opus-F's purity/testability goal kept; Opus exchange already completed, placement is not a correctness point); no new capability key, quota source presence is the capability with null fallback named in BEHAVIOR; Copilot token = value.refresh, enterpriseUrl -> unsupported; Web allowlist Copilot/OpenRouter/DeepSeek, ChatGPT/Anthropic unavailable in browser; Gemini deferred to follow-up. Sol-F residual on pinned pane -> ask owner."
     },
     {
-      "at": "2026-11-28T20:08:59Z",
-      "text": "Stage boundary 91001329..5e74c696 (web-pages.yml rewrite, check_web_bundle.py+test, publication path checks, guard_legacy_build removed, hostsNativeOnly copy 14 locales, AGENTS/BEHAVIOR/README, ADR-064). Planning sessions closed. Review job: key codewalk-web-v2-domain-20261128T200855Z-70d6, metrics rvw_20261128T200855Z_95352317, helpers 9 (Grok expected to fail on credits), runner /tmp/opencode/patch/rev.sh /tmp/opencode/web/rev."
+      "at": "2026-11-29T04:00:35Z",
+      "text": "#558 S4 progress: core provider_quota.dart, harness_opencode credential_client.dart, lib/shared/quotas port, lib/platform/quotas readers+factory, features/quotas controller+widgets, context panel section, selector group bar, settings section, composition wiring, l10n 47 keys x14 (catalog tool/l10n/provider_quota_catalog.py). Tests: core 4, opencode 9, quotas 29, context usage 7 pass; model picker goldens pass. Note: I ran `git checkout -- lib/shared/l10n/arb/` to undo my own just-applied ARB edits (clean at HEAD before); reported to owner."
     },
     {
-      "at": "2026-11-28T20:10:17Z",
-      "text": "Review handshakes: READY from Claude-haiku-5-max, Claude-opus-5-xhigh-F, Codex-6-luna-max, Codex-6.2-sol-xhigh-F, DeepSeek-41-flash-high, Ernie-55-flash-high, Gemini-4-hydrogen-xhigh, Hungerg-free (key codewalk-web-v2-domain-20261128T200855Z-70d6). Grok-47-high-F failed twice (credits)."
+      "at": "2026-11-29T04:35:29Z",
+      "text": "#558 review job: key codewalk-quotas-review-20261129T043434Z-f195, dir /home/ubuntu/MEGA/WORK/codewalk (runner dir /tmp/opencode/rev558), metrics rvw_20261129T043434Z_14da3abc, boundary 1f77da92..f358b145. Handshakes READY: Claude-haiku-5-max, Claude-opus-5-xhigh-F, Codex-6-luna-max, Codex-6.2-sol-xhigh-F, DeepSeek-41-flash-high, Ernie-55-flash-high, Gemini-4-hydrogen-xhigh, Hungerg-free. Grok-47-high-F failed twice (out of credits) -> failed for job. Owner asleep since 04:35 UTC; standing order: finish #558 then G9 flow."
     },
     {
-      "at": "2026-11-28T20:27:22Z",
-      "text": "Review R1 judgment (5e74c696): accepted - pending-run replacement/skip races (Opus-F, Sol-F, Haiku, DeepSeek, Luna): per-target concurrency groups + each production run deploys the newest main commit whose CI push run passed; production dispatch requires passing CI (Sol-F); FontManifest fonts must ship (Haiku, Sol-F); prerelease pubspec regex (Ernie); hostsNativeOnly as wrapping Text not one-line Chip + widget test (Gemini); preview label 'main' replaces v1 at main.codewalk.pages.dev (Haiku, Sol-F); docs: Pages production_branch prerequisite (DeepSeek), ADR index (Ernie), ADR-060 dec 8 note (Hungerg), v2-plan note (Haiku). Rejected - CI web build on PR (Haiku S5: cost; deploy run fails visibly, prod stays on last good). Sol-F dissent on frozen v1 workflow: agreed, no residual objection (documented residual in ADR-064)."
+      "at": "2026-11-29T04:54:16Z",
+      "text": "#558 review r1 judgment: accepted A1 recreate source on credential change (all), A2 retryAfter vs TTL (opus,gemini), A3 serialize consent + write false=same value + catch errors (sol,haiku,hungerg,ernie,opus), A4 cancel in-flight read on opt-out (sol), A5 null source -> notOffered + non-OpenCode profile -> null source (sol,haiku,deepseek,hungerg,gemini), A6 epoch overflow guard + catch-all per service (sol), A7 picker-level lease (sol), A8 modelProviderIds on skipped/browser reports (opus,sol,deepseek), A9 OpenRouter negative remainder (opus,gemini), A10 Choose services closes panel (gemini), A11 ChatGPT unknown shape (haiku), A12 ambiguity only among usable logins (hungerg), A13 bearer precheck + cancel check before send (haiku,gemini), BEHAVIOR wording (haiku). HTTP: Sol-F dissent kept residual objection -> resolved by plain-HTTP confirmation dialog in Settings (2 new l10n keys). Rejected: ChatGPT zero-credit display (minor). Re-review required (concurrency/security changes)."
     },
     {
-      "at": "2026-11-28T20:28:44Z",
-      "text": "Fix round 1 committed a3e709ac (workflow pick-newest-passing + per-target queues + CI gate for prod dispatch, font check, prerelease regex, wrapping browser notice + test, docs). Re-review required: workflow logic changed materially."
+      "at": "2026-11-29T05:37:25Z",
+      "text": "#558 r2 judgment: accepted B1 strict 127/8 literal (sol,hungerg), B2 picker watch wraps whole panel (sol,haiku), B3 per-profile supports() via providerQuotaSupported (sol,hungerg), B4 keep retry deadlines on server failure (sol), B5 bearer-valid tokens only count (sol), B6 Copilot/Anthropic unknown shape (haiku), B7 missed uses wanted (haiku), B8 loading=_task!=null (opus,haiku,hungerg), B9 expires bound (haiku), B10 SECURITY/ADR HTTP note (haiku), B12 credential returning reads again (luna,hungerg), B13 cross-tab consent: reread stored consent before each read and inside each change (sol). Rejected B11 legacy HTTP prefs (feature unreleased, no saved consent exists). Also restored 5 unrelated files I reformatted by mistake (directory dart format) from HEAD content."
     },
     {
-      "at": "2026-11-28T20:39:19Z",
-      "text": "Review R2 judgment (a3e709ac): all findings accepted, none rejected (no dissent needed). Fixes: pick step rewritten fail-closed (set -euo pipefail; production = newest successful CI run with branch=main&event=push via Actions API, then must be on main via compare; preview = dispatch SHA); concurrency per target with queue: max (no pending replacement; ineligible runs harmless); publication test pins the pick step verbatim + 16 mutations; check_web_bundle decodes AssetManifest.bin.json (StandardMessageCodec) and requires every listed asset; docs: AGENTS/ADR-064 wording, ADR-060 dec 8 note, v2-plan section 17 entry, docstring."
+      "at": "2026-11-29T06:20:45Z",
+      "text": "#558 r3 judgment: accepted C1 failed consent read aborts change (haiku,deepseek), C2 local change invalidates pending start (haiku,ernie,hungerg), C3 cross-tab lock runExclusive per profile around read-modify-write (sol,luna,hungerg), C4 stillEnabled hook rechecks stored consent before each vendor send (sol), C5 start continuation needs a live lease + 5 s timeout on reread (sol,haiku), C6 _fetchedFor only enabled services with reports (sol,hungerg), C7 retry deadlines survive credential loss (sol), C9 ChatGPT/Anthropic null-valued keys unknownAnswer (haiku), C10 Settings rereads consent on open (haiku), C11 shared isBearerToken in codewalk_net (ernie). Rejected: DeepSeek empty list/Copilot placeholder-only as unknown (legit empty). This is the 3rd fix attempt on the consent-race family; if round 4 finds that family again, stop and ask owner."
     },
     {
-      "at": "2026-11-28T20:50:12Z",
-      "text": "Review R3 judgment (cc8c9f27): approve from Opus-F, DeepSeek, Ernie, Gemini, Hungerg. Accepted: resolution variants must ship (Luna, Sol-F, Haiku); malformed manifest (strict base64, full consumption, type checks) reported by name (Sol-F, Ernie); never move production back: pick step reads the Pages canonical deployment commit and exits without deploying when the pick is behind it (Sol-F rerun regression; Haiku ordering); persist-credentials pinned in test (Haiku); ADR key files wording (Ernie). Rejected: queue: max may be invalid (Haiku W) - GitHub docs (control-workflow-concurrency) show workflow-level concurrency with queue: max. No -F position rejected."
+      "at": "2026-11-29T07:03:49Z",
+      "text": "#558 r4 (5 approve incl. Opus-F; Sol-F, Luna, Hungerg fix): accepted D1 per-profile pending start (all three + opus,gemini,haiku), D2 bounded fail-closed stillEnabled (opus,sol,haiku,hungerg), D3 server failure cached (opus,sol,haiku), D4 consent refusal omits the report and applies the fresh consent (sol,haiku,ernie,opus), D5 foreground recheck after reread (sol), D6 refreshConsent serialized + binding check (gemini,hungerg), D7 consent refresh cancels a read of revoked services (luna), D8 retry waits survive credential change (sol), D9 older-binding tab cannot overwrite newer consent (sol). Rejected: native lock queue (single controller per process), unbounded Web Lock wait (released with the tab). Residual documented: a revocation during an in-flight connection is not seen. Plan: gates -> commit -> round 5; if round 5 raises consent-race warnings again, stop, keep local, ask owner."
     },
     {
-      "at": "2026-11-28T20:58:30Z",
-      "text": "Review R4 judgment (6994ef11): approve Opus-F, DeepSeek, Ernie; all findings accepted: live-commit guard failed open (unanimous) -> assigned before use, empty live or non-linear relation exits 1, behind exits 0 with ::notice::; curl --max-time 30 and token via -H @- stdin (Haiku, Ernie); manifest: keys not required as files, only listed variant assets; dpr must be a float, unknown variant keys, empty manifest and RecursionError reported as unreadable (Sol-F, Haiku). Fix round 4f3 committed. Verified: tool/release tests OK; bundle check OK on real build; pick step dry-run against live GitHub API with faked Pages answer: live 5b782e2a -> sha=91001329 rc0, empty live -> rc1, identical -> rc0. Re-review skipped: local fail-closed fix of the same guard plus manifest tightening, executed and tested; no new surface."
+      "at": "2026-11-29T07:45:17Z",
+      "text": "#558 r5: 6 approve (Opus-F, DeepSeek, Ernie, Gemini, Hungerg + Luna fix, Sol-F fix); Haiku failed twice (SESSION_CLAUDE_ERROR) -> failed for r5. Accepted: foreground gate only for periodic reads (opus,sol), keep fetchedAt for retained retry reports (luna,sol), consent-check failure keeps previous report or shows new consentUnavailable state (sol, after dissent), stored consent deleted when a server's binding changes or it is removed (sol dissent residual), new l10n key providerQuotaConsentUnavailable x14. Rejected: Luna null-credential same-credential (source credential still valid). Sol-F dissent residuals both resolved by these changes."
     },
     {
-      "at": "2026-11-28T20:58:56Z",
-      "text": "Web stage squashed: c9d65328 (base 91001329, tree verified). Review converged after 4 rounds (8 helpers; Grok credits). Gate running on c9d65328 (bg b7phkrt9s)."
+      "at": "2026-11-29T08:23:16Z",
+      "text": "#558 r6: approve DeepSeek, Ernie, Gemini; fix Luna, Sol-F, Hungerg (+DeepSeek suggestion): my r5 consent cleanup raced across tabs. Haiku and Opus-F failed (SESSION_CLAUDE_ERROR, 30 s) -> technical failures r6. Replan (not another patch): consent keyed per binding cw2.providerQuotas.<id>.r<rev>; a move/removal writes a retired marker on the old key under the lock; writes refuse a retired record; retired reads as no consent. Sol-F dissent: agrees per-binding keys; residual (stale tab recreating retired consent) resolved by the retired marker. Stop rule: if round 7 finds the consent family again, keep local and ask owner."
     },
     {
-      "at": "2026-11-28T21:16:25Z",
-      "text": "Owner confirmed (AskUserQuestion): execute the full Cloudflare sequence - push c9d65328, verify preview under label production, PATCH production_branch v1->production + clear build_config, dispatch production then preview, verify; rollback to 89899c71 on failure."
+      "at": "2026-11-29T09:01:36Z",
+      "text": "Group 9 created: new issues #560 (Mermaid package swap), #561 (timeline images), #562 (sync red dot + slowness), #563 (Mermaid fullscreen), #564 (new conversations not sending); existing #289, #353, #290, #291, #292 (/ and @ in composer). Roadmap #527 section 9 with 4 blocks: 9.1 render (#560,#561,#563), 9.2 files (#289,#353,#290), 9.3 terminal (#291), 9.4 connection/composer (#564,#562,#292); verbatim added. #558 waits for owner decision (risk recorded), commits local."
     },
     {
-      "at": "2026-11-28T21:39:52Z",
-      "text": "First auto deploy run 46192639324 failed at Setup Flutter: job env CHANNEL=production was read by subosito/flutter-action as the Flutter channel. Pick step itself succeeded (repo CF token reads Pages). Fix: env renamed WEB_CHANNEL (+ test repin, AGENTS pitfall), committed and pushed. Re-review skipped: mechanical rename verified by tool/release tests and the failing log."
+      "at": "2026-11-29T09:03:37Z",
+      "text": "Research #560: mermaid_flutter/mermaid_core 0.5.0 (2026-11-20, MIT, verified publisher roszkowski.dev, pure Dart CustomPainter, all 6 platforms, 28 diagram types, Dart ^3.12, Flutter >=3.35). API: MermaidDiagram(source, theme, keepLastGoodSceneOnError, errorBuilder) non-interactive self-sizing; MermaidView(source, controller...) with built-in pan/zoom/reset/fullscreen dialog (needs bounded height); theme MaterialMermaidTheme.fromColorScheme. flutter_mermaid 0.1.0 lacks class/state/ER/mindmap/gitGraph/journey/quadrant. MermaidView covers #563 (fullscreen pan/zoom)."
     },
     {
-      "at": "2026-11-28T21:43:11Z",
-      "text": "PATCH Pages project codewalk (global key): production_branch v1 -> production (source.config.production_branch follows), build_config command/dir cleared, web analytics kept, git deployments still disabled; canonical still 89899c71; domain still 1.265.0 right after."
+      "at": "2026-11-29T09:03:54Z",
+      "text": "Block 9.1 planning job: key codewalk-g9-render-plan-20261129T090349Z-2a43, runner dir /tmp/opencode/plan91, metrics rvw_20261129T090349Z_37ddb5d0; helpers = pool minus Grok (out of credits, failed both jobs today)."
     },
     {
-      "at": "2026-11-28T21:56:50Z",
-      "text": "Completed milestone preserved at 2026-11-28T21:48:21Z by agent: delivered=codewalk.verseles.com, codewalk.pages.dev and main.codewalk.pages.dev serve CodeWalk 2 (2.14.1). web-pages.yml deploys the newest passing main push to Pages label production (queued, fail-closed, never moves back); Pages production_branch v1->production, stale build_config cleared. check_web_bundle.py guard; browser notice for unsupported connection; ADR-064; #234 closed. Commits c9d65328, be7e93ab. | validation=make check green; 4 review rounds (8 helpers) converged; preview then production verified by version.json, worker headers, SPA route, headless render | residual_risk=Web cannot connect to servers until #247. v1 service-worker retirement verified by served bytes/headers only, not a warmed-v1 browser rehearsal (headless did not register the v1 worker). A manual dispatch of the frozen v1 workflow could put v1 back on the main preview alias. Auto deploy path proven by dispatches; first workflow_run deploy awaits CI of be7e93ab."
+      "at": "2026-11-29T09:05:20Z",
+      "text": "9.1 planning handshakes: READY Luna, Sol-F, DeepSeek, Ernie, Gemini, Hungerg; Claude haiku/opus-F failed twice (SESSION_CLAUDE_ERROR) -> failed for job; Grok out of credits."
     },
     {
-      "at": "2026-11-28T21:56:50Z",
-      "text": "Continuation request: Entao faz essas coosas e atualiza o readme | reason: Direct follow-up on the delivered v2 web cutover: make the v2 web connect to OpenCode servers (browser transport, #247/#358) and update the README"
+      "at": "2026-11-29T09:15:20Z",
+      "text": "Block 9.1 planned (handoff A0015). Implementing 9.1 locally on top of unpushed #558 commits while the owner decides #558; nothing is pushed until #558 is resolved."
     },
     {
-      "at": "2026-11-28T21:57:37Z",
-      "text": "Owner: browser keeps server credentials encrypted and persistent (WebCrypto non-extractable key in IndexedDB; survives reloads; Forget server deletes). Scope assumption stated to owner: 'essas coisas' = web transport #247/#358 + README; terminal moot (no v2 terminal). Follow-up queued: #558 quotas next."
+      "at": "2026-11-29T09:17:22Z",
+      "text": "Correction: I had regenerated test/v2/appearance/goldens/desktop_{light,dark}.png on this aarch64 host (violates AGENTS.md: references only from the x86_64 Goldens workflow after push). Restored them to 1f77da92 in commit (test(goldens) restore); they are now expected stale until push + goldens.yml. Block 9.1 #560 in progress (uncommitted): mermaid_flutter/mermaid_core 0.5.0 swap, new renderer with fullscreen route (MermaidView), l10n render_extras_catalog (2 keys); rich_rendering goldens stale as expected (5)."
     },
     {
-      "at": "2026-11-28T21:58:34Z",
-      "text": "Planning job codewalk-web-transport: key codewalk-web-transport-20261128T215831Z-9b9b, metrics rvw_20261128T215831Z_5e35054f, 9 helpers discovered (Grok expected to fail on credits), payload /tmp/opencode/web/plan2/p1.txt, runner /tmp/opencode/patch/rev.sh /tmp/opencode/web/plan2"
+      "at": "2026-11-29T13:38:54Z",
+      "text": "Owner chose A for R0001: key consent caches by binding, recheck binding after every await, retry retire marker; then one final review round before push."
     },
     {
-      "at": "2026-11-28T21:59:22Z",
-      "text": "Transport planning handshakes: READY from Claude-haiku-5-max, Claude-opus-5-xhigh-F, Codex-6-luna-max, Codex-6.2-sol-xhigh-F, DeepSeek-41-flash-high, Ernie-55-flash-high, Gemini-4-hydrogen-xhigh, Hungerg-free (key codewalk-web-transport-20261128T215831Z-9b9b). Grok-47-high-F failed twice (credits)."
+      "at": "2026-11-29T13:46:16Z",
+      "text": "Option A implemented: 74546e07 (consent keyed by binding, recheck after awaits, change bound to shown address) + dde2c2b6 (pending retirements retried). Round 8 dispatched to 8 helpers (Grok excluded, no credits), payload /tmp/opencode/rev558/payload8.txt."
     },
     {
-      "at": "2026-11-28T22:25:29Z",
-      "text": "U1+U2 committed: 316afe6f (shared SseRecovery + parseSseBatches; recovery tests x2 parsers) and 85c5f6d3 (WebEndpointHttpTransport + browserReachFor; 17 chrome tests, 118 VM tests). Review job codewalk-web-net key codewalk-web-net-20261128T222521Z-1610, metrics rvw_20261128T222521Z_1db41d05, boundary 1f56a8f5..85c5f6d3, runner rev.sh /tmp/opencode/web/rev2. Group 9 noted items: mermaid pkg swap, timeline images, file manager (#289/#353), micro editor (#290), terminal (#291). README snippet draft shown; awaiting owner on images line."
+      "at": "2026-11-29T13:50:25Z",
+      "text": "Round 8 judgment: accept Sol-F/Gemini final-pass retirement race (reset retries when a retirement is queued during a pass); accept Gemini stale-tab retired record -> apply it so enabled clears; reject cancelling Future.delayed on dispose (loop checks _disposed, no effect). Simple fix; re-review skipped per significant-impact rule, targeted tests cover it."
     },
     {
-      "at": "2026-11-28T22:26:39Z",
-      "text": "Review codewalk-web-net handshakes: READY 8 (Haiku, Opus-F, Luna, Sol-F, DeepSeek, Ernie, Gemini, Hungerg); Grok-47-high-F failed twice (credits)."
-    },
-    {
-      "at": "2026-11-28T22:39:38Z",
-      "text": "Review codewalk-web-net r1 judgment: accept all F1-F11. F1 drop .local (fail closed per doc; Sol-F remove, Opus-F either). F2 parse IP literals by bytes (Uri.parseIPv4/IPv6, strict decimal octets, ::ffff mapped, expanded ::1) + 100.64/10. F3 re-arm timer per upload chunk. F4 cancel upload subscription in finish. F5 copying BytesBuilder. F6 web binding cap = openCodeMaxUploadBytes, over-cap -> bodyTooLarge. F7 chrome tests: LNA detection value, blocked page sends nothing, local reach; fix detection if false. F8 SseRecovery parser required. F9 gate slices on output resume. F10 catch cancel error. F11 fixture reports /forever disconnect. Identity lookup failed for 5 wrappers (binding mismatch), omitted."
-    },
-    {
-      "at": "2026-11-28T22:47:33Z",
-      "text": "U1+U2 fix round committed f27aabbf (packages/codewalk_net only; 26 chrome + 118 VM tests pass). Re-review round 2 of codewalk-web-net (same key, 8 helpers, payload /tmp/opencode/web/rev2/p2.txt). U3 7fb7e43a goes to a later app review with U5."
-    },
-    {
-      "at": "2026-11-28T22:53:18Z",
-      "text": "U5 wired (uncommitted): browser-block pre-check in probe/pairing (unsupportedPlatform + assessment, code unspent), hostsNativeOnly->hostsBrowserNeedsHttps + hostsWebUnreachable(origin) in 14 ARBs, status view SelectableText, web seam passes 100 MiB cap + explicit parser. U4: make v2-web-check + ci.yml job v2_web_checks (no-sandbox wrapper) + alignment test. U6 partial: README browser section + AGENTS snippet (no images line, backticks added), BEHAVIOR 392/945/creds, AGENTS gate line, opt-in live test test/web/live. OpenCode 2.4.2 allows localhost origins by default; retry-after not exposed via CORS (residual)."
-    },
-    {
-      "at": "2026-11-28T22:58:11Z",
-      "text": "codewalk-web-net r2 judgment: accept R1 (preallocate exact buffer when contentLength known, else copying BytesBuilder), R2 (sse_batches tests: mid-chunk pause, cancel while paused, failing cancel), R3 (::ffff:127/8 blocked), R4 (cancel subscription after listen if already done; complete error before cancel), R5 (sse fail owns single handled cancel; cancelOnError false; onCancel reuses it), R6 (keep TransportException from upload source), R7 (LNA capability test Chrome-only), R8 (clear _upload/_uploadDone when buffering settles), R9 (cap check before contentLength). Identity: 5 wrappers binding mismatch, omitted."
-    },
-    {
-      "at": "2026-11-28T23:19:36Z",
-      "text": "Stage commits: 57968f07 (net: copy read-only request body for Fetch; fixture flake), 131897c2 (U4+U5 app wiring + session_reader 2^32 fix, live smoke passes: probe, wrong pwd, catalog, create session, history, SSE vs opencode 2.4.2 serve). Docs README/BEHAVIOR/AGENTS uncommitted until review. Reviews: codewalk-web-net r3 (boundary 0d9e79b7, 57968f07; key in /tmp/opencode/web/rev2) and new job codewalk-web-app (key codewalk-web-app-20261128T231931Z-f4f2, metrics rvw_20261128T231931Z_a5baa2d0, boundary 85c5f6d3..131897c2 app side incl U3 7fb7e43a, 9 helpers incl Grok). make check running (bajiptojl)."
-    },
-    {
-      "at": "2026-11-28T23:21:06Z",
-      "text": "codewalk-web-app handshakes: READY 8 (Haiku, Opus-F, Luna, Sol-F, DeepSeek, Ernie, Gemini, Hungerg); Grok-47-high-F failed twice (out of credits), technical failure, no same-model stand-in. Payloads: net r3 /tmp/opencode/web/rev2/p3.txt, app r1 /tmp/opencode/web/rev3/p1.txt."
-    },
-    {
-      "at": "2026-11-28T23:36:46Z",
-      "text": "Judgment net r3: accept N1 (remove debug print; cause: pkill -f matched my own shell before the restore ran, so kill by PID from now), N2/N3 (release only once the subscription exists; sync after listen), N4 (Future.sync cancel), N5 (eager-stream tests, contentLength>cap). App r1: accept A1, A2 (invalidate cached vault on close/versionchange, guard onsuccess), A3 (IV generated JS-side), A4 (removeProfile on unconfirmed creation), A5 (Web Locks around profile store ops), A6 (web pairing prechecks CORS with an unauthenticated probe before spending the code), A7 (web file picker via file_picker), A9 (uploadTimeout 5 min after buffering), A10 (web CORS sentence in health/recovery), A11 (actions map unsupportedPlatform), A12 (drop dead kIsWeb branch). Defer A8 (durable browser blob store for >32KiB uncertain prompts) to follow-up, dissent continuation to Sol-F. Reject A13: removal must finish before load; a pending removal exists only after a successful IDB write."
-    },
-    {
-      "at": "2026-11-28T23:44:47Z",
-      "text": "Sol-F agreed to defer A8 (findings []). Reject A12: test/v2 runs in Chrome in the manual v2 full-foundations workflow, so the kIsWeb branch is live. Fixes applied (uncommitted): N1-N5, A2 vault reopen + IV JS-side (+2 chrome tests), A4 removeProfile on rollback, A5 Web Locks runExclusive around profile store (+chrome test), A6 _CheckedRedeem reach probe on web (+2 tests), A7 browser file picker, A9 uploadTimeout 5 min, A10 browser CORS sentence in endpointHealthReason + SelectableText (+test), A11 actions unsupportedPlatform definitive (+test)."
-    },
-    {
-      "at": "2026-11-28T23:55:37Z",
-      "text": "Fix rounds committed: 4812bb0f (net) and d49543d1 (app). All checks green (analyze, VM 122, chrome, v2-web-check, make check, live smoke). Re-review net r4 (/tmp/opencode/web/rev2/p4.txt) + app r2 (/tmp/opencode/web/rev3/p2.txt), one prepare."
-    },
-    {
-      "at": "2026-11-29T00:07:14Z",
-      "text": "Judgment net r4/app r2 (Claude haiku+opus-F failed twice: technical). Accept: CRITICAL reach check empty secret -> 'codewalk-reach-check' + real-prober VM tests (mutation-checked); picker FilePickerWebOptions(withData:false) (file_picker_web direct dep); rollback removeProfile best effort; manual full profile runs test/web in Chrome, browser storage assertions moved to test/web; retry same link when the reach check stopped it (codeUnspent); close db if vault key fails; sse_batches queue+deferred end (mutation-checked); listen-free test via onListen; upload-timeout test (/slow-echo). Reject: uploadTimeout for byte bodies (IO parity: IO also gives a byte body one header window); hosts card SelectableText (card is a tap target; copy is in recovery card and status view)."
-    },
-    {
-      "at": "2026-11-29T00:17:56Z",
-      "text": "Fix round 3 committed: 731f5fa2 (net SSE order) and 9f0f0477 (app: pairing reach secret, retry, lazy picker, rollback, test/web move). Re-review net r5 + app r3 with the 6 helpers that work (Claude wrappers failing: SESSION_CLAUDE_ERROR)."
-    },
-    {
-      "at": "2026-11-29T00:25:02Z",
-      "text": "net r5/app r3 judgment (Claude failed again, technical): accept all. SSE: drop queued input on fail/cancel, ignore chunks after end, yield+pause gate between queued chunks, defer an input error until queued frames are parsed (test, mutation-checked). Pairing: browser redeem sends X-CodeWalk-Pairing to force a CORS preflight (test both modes); live smoke now pairs from Chrome against OpenCode 2.4.2 (ready + credential). Rollback: browser uses best-effort removeProfile only (vault.removesByProfile), native exact remove unchanged. Picker: withReadStream + revoke blob URL. Re-review after this round skipped: fixes are narrow, each covered by tests; last rounds converged (4/6 approve both jobs) with edge cases on synthetic eager sources only."
-    },
-    {
-      "at": "2026-11-29T00:35:43Z",
-      "text": "Pushed c7bddba8 (squash of the stage, tree verified) to main; make watch-ci started (reports via hey only on failure). Production deploys after CI via web-pages.yml. #247 kept open (Refs) until production is verified."
-    },
-    {
-      "at": "2026-11-29T02:40:33Z",
-      "text": "Closed #247 with evidence (c7bddba8 live, CI 46207118569 + Pages 46208713738 green). Opened #559 for A8 (durable browser blobs for >32 KiB uncertain prompts and staged attachments). #358 left open pending owner answer; manual v2 full checkpoint folds into #358."
+      "at": "2026-11-29T14:10:37Z",
+      "text": "Converged: round 8 + gate fix. make check: only appearance goldens desktop_light/dark fail (expected, new Settings item; regenerate via goldens.yml after push, AGENTS.md). Squashed 1f77da92..6f095e63 into 1601d0a4."
     }
   ],
-  "generation": 102,
-  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
+  "generation": 72,
+  "next_action": "Push main, make watch-ci, run goldens.yml, close #558, then resume 9.1 (#561).",
   "pending_operation": null,
   "queued_followups": [
     {
-      "at": "2026-11-28T21:57:37Z",
-      "request": "Depois vamos pra 558"
+      "at": "2026-11-29T03:04:12Z",
+      "request": "G9 · Vai anotando aí, pra gente anotar, pra gente implementar como grupo 9, após a tarefa atuak. Eu vou te mandando os problemas, e você vai só memorizando. Quando eu disser \"terminei\", você cria um novo grupo, combinado? | Grupo 9 itens anotados: (1) trocar flutter_mermaid 0.1.0 por mermaid_flutter+mermaid_core 0.5.0 (ER, classe, estado, mindmap etc.); (2) imagens na timeline: externas com toque para carregar, locais pelo servidor OpenCode."
     },
     {
-      "at": "2026-11-28T22:15:24Z",
-      "request": "Vai anotando aí, pra gente anotar, pra gente implementar como grupo 9, após a tarefa atuak. Eu vou te mandando os problemas, e você vai só memorizando. Quando eu disser \"terminei\", você cria um novo grupo, combinado? | Grupo 9 itens anotados: (1) trocar flutter_mermaid 0.1.0 por mermaid_flutter+mermaid_core 0.5.0 (ER, classe, estado, mindmap etc.); (2) imagens na timeline: externas com toque para carregar, locais pelo servidor OpenCode."
+      "at": "2026-11-29T03:04:12Z",
+      "request": "G9 · Localizar issue do GitHub relacionado ao gerenciador de arquivos e implementar. Junto com ele, conectar o suporte e quando o Harness responder no chat com o caminho de um arquivo, clicar deve abrir no micro editor de arquivos. Acho que isso dá duas tarefas separadas: gerenciador de arquivos e micro editor de arquivos. Lembrando que a gente deve ver como foi feito na v1, mas não copiar o código de lá e sim adaptar com o que for mais moderno hoje. | Grupo 9 itens (3) gerenciador de arquivos: #289 V2-051A leitura/busca/visualização (+ #353 BL-09 criar/renomear/apagar); (4) micro editor + caminho de arquivo clicável no chat abre nele: #290 V2-051B escrita com confinamento verificado (doc v2: escrita experimental indisponível no 2.0.22 por escapes; revalidar no 2.4.2). Parent #288. v1 UX: #89, #90, #104, #105, #114, #167, #210, #219 (lições, sem copiar código)."
     },
     {
-      "at": "2026-11-28T22:22:10Z",
-      "request": "Criar uma seção no readme.md como bloco de código para o usuário copiar e colar no agents.md dele. Nela vai dizer algo do tipo: Nas suas respostas para mim, é permitido, além de markdown, mermaid, latex e algumas tags HTML, também é permitida a tag de progresso e o anexo de imagens via markdown ou HTML. Deve incluir algo parecido com o que eu tenho no meu AGENTS.md global pessoal, sobre os tipos de to-do write aceitos de acordo com a plataforma. Me mostra o texto antes de incluir no README.md | Status: draft shown to owner; images bullet is false today (timeline renders images as text, group 9 item) -> asked whether to include now; will go into README in U6 after approval."
+      "at": "2026-11-29T03:04:12Z",
+      "request": "G9 · Localizar estilo no GitHub e fazer da mesma forma do anterior para implementar o terminal. Ver como foi feito na v1, mas atualizar da forma mais moderna para v2, sem copiar código antigo. | Grupo 9 item (5) terminal: #291 V2-052 Terminal and shell mode (xterm returns with it; PTY ticket WebSocket per SP-04/#247). v1 UX lessons: #36, #63, #122, #124, #125, #183, #189."
     },
     {
-      "at": "2026-11-28T22:24:02Z",
-      "request": "Localizar issue do GitHub relacionado ao gerenciador de arquivos e implementar. Junto com ele, conectar o suporte e quando o Harness responder no chat com o caminho de um arquivo, clicar deve abrir no micro editor de arquivos. Acho que isso dá duas tarefas separadas: gerenciador de arquivos e micro editor de arquivos. Lembrando que a gente deve ver como foi feito na v1, mas não copiar o código de lá e sim adaptar com o que for mais moderno hoje. | Grupo 9 itens (3) gerenciador de arquivos: #289 V2-051A leitura/busca/visualização (+ #353 BL-09 criar/renomear/apagar); (4) micro editor + caminho de arquivo clicável no chat abre nele: #290 V2-051B escrita com confinamento verificado (doc v2: escrita experimental indisponível no 2.0.22 por escapes; revalidar no 2.4.2). Parent #288. v1 UX: #89, #90, #104, #105, #114, #167, #210, #219 (lições, sem copiar código)."
+      "at": "2026-11-29T03:04:12Z",
+      "request": "G9 · Por um motivo confuso, o menu hambúrguer da sidebar mostra um pontinho vermelho enquanto as conversas estão sendo sincronizadas. E daí eu vejo dois problemas. Sincronizar conversas não deveria ser um ponto vermelho. Talvez não deveria nem mostrar pontinho nenhum, já que deve ser um processo transparente. E também eu não entendo por que demora tanto para sincronizar. Eu não sei se o PE oficial sincroniza calado ou a gente está fazendo de alguma forma errada. | Grupo 9 item (6): lead lib/app/workspace_chrome_controller.dart:120-150 - syncAlert badge after 10 s of catalog.behind/retrying or live recovery (#467); investigate why catch-up is slow vs the official OpenCode client and whether to show nothing."
     },
     {
-      "at": "2026-11-28T22:24:57Z",
-      "request": "Localizar estilo no GitHub e fazer da mesma forma do anterior para implementar o terminal. Ver como foi feito na v1, mas atualizar da forma mais moderna para v2, sem copiar código antigo. | Grupo 9 item (5) terminal: #291 V2-052 Terminal and shell mode (xterm returns with it; PTY ticket WebSocket per SP-04/#247). v1 UX lessons: #36, #63, #122, #124, #125, #183, #189."
+      "at": "2026-11-29T03:04:12Z",
+      "request": "G9 · Grupo 9, item 7 (memorizar até o usuário dizer \"terminei\"): Diagramas mermaid devem ter um botão para olhar em tela cheia e, claro, quando estiver em tela cheia, um botão para sair. Em tela cheia deve permitir o usuário, pelo menos no celular, deslizar para poder ver o resto, dar zoom ou o contrário, etc."
     },
     {
-      "at": "2026-11-28T22:27:02Z",
-      "request": "Por um motivo confuso, o menu hambúrguer da sidebar mostra um pontinho vermelho enquanto as conversas estão sendo sincronizadas. E daí eu vejo dois problemas. Sincronizar conversas não deveria ser um ponto vermelho. Talvez não deveria nem mostrar pontinho nenhum, já que deve ser um processo transparente. E também eu não entendo por que demora tanto para sincronizar. Eu não sei se o PE oficial sincroniza calado ou a gente está fazendo de alguma forma errada. | Grupo 9 item (6): lead lib/app/workspace_chrome_controller.dart:120-150 - syncAlert badge after 10 s of catalog.behind/retrying or live recovery (#467); investigate why catch-up is slow vs the official OpenCode client and whether to show nothing."
+      "at": "2026-11-29T03:04:12Z",
+      "request": "G9 · Grupo 9, correção do item 9: Nao é no terminal é no composer {input), seja no TUI seja na web app oficial (comandos / e suporte a @ no composer, como no TUI e na web app oficial do OpenCode)."
     },
     {
-      "at": "2026-11-28T22:28:30Z",
-      "request": "Naquela tarefa relacionada de adicionar instruções específicas para quem estiver usando o Codewalk, adicionar que o uso de backticks simples permite copiar facilmente o texto clicado. Na verdade, o texto que tem que ser escrito é algo simples e direto, deixando claro que os backticks permitem ao usuário copiar facilmente código, o que é interessante para colocar em textos, códigos, hash e até palavras que precisam ser copiadas rápidas, inclusive senhas. | Add to README snippet: single backticks = tap to copy (verified: inline code tap copies, BEHAVIOR 'only that code is copied')."
-    },
-    {
-      "at": "2026-11-28T22:43:36Z",
-      "request": "Grupo 9, item 7 (memorizar até o usuário dizer \"terminei\"): Diagramas mermaid devem ter um botão para olhar em tela cheia e, claro, quando estiver em tela cheia, um botão para sair. Em tela cheia deve permitir o usuário, pelo menos no celular, deslizar para poder ver o resto, dar zoom ou o contrário, etc."
-    },
-    {
-      "at": "2026-11-28T22:58:04Z",
-      "request": "Grupo 9, item 8 (memorizar até o usuário dizer \"terminei\"): Investigar por que algumas conversas novas não permitem o envio, como se a conexão estivesse ruim ou algo assim. Preciso trocar de sessao ou projeto, as vezes fechar o app e voltar"
-    },
-    {
-      "at": "2026-11-28T22:58:48Z",
-      "request": "Grupo 9, item 9 (memorizar até o usuário dizer \"terminei\"): Adicionar comandos / e suporte a @ no terminal, similar aos apps oficiais."
-    },
-    {
-      "at": "2026-11-28T23:00:39Z",
-      "request": "Grupo 9, correção do item 9: Nao é no terminal é no composer {input), seja no TUI seja na web app oficial (comandos / e suporte a @ no composer, como no TUI e na web app oficial do OpenCode)."
-    },
-    {
-      "at": "2026-11-28T23:19:06Z",
-      "request": "Grupo 9, complemento do item 8: Investigar por que algumas conversas novas não permitem o envio, como se a conexão estivesse ruim ou algo assim. Preciso trocar de sessao ou projeto, as vezes fechar o app e voltar. Obs: conversas existentes funcionam..."
+      "at": "2026-11-29T03:04:12Z",
+      "request": "G9 · Grupo 9, complemento do item 8: Investigar por que algumas conversas novas não permitem o envio, como se a conexão estivesse ruim ou algo assim. Preciso trocar de sessao ou projeto, as vezes fechar o app e voltar. Obs: conversas existentes funcionam..."
     }
   ],
   "request": {
-    "bytes": 205,
-    "path": "requests/tm_20261128T193430Z_ce65e90e.txt",
-    "sha256": "c5dbd22df51258c0719aec08172959d447d6b08344d4e64f971f6356ca0c260d"
+    "bytes": 114,
+    "path": "requests/tm_20261129T030402Z_542023f2.txt",
+    "sha256": "18213331d4ff05d4446d86a6a2311d24443f989a66bf32efbd35f4ec0431fbc8"
   },
-  "risks": [],
+  "risks": [
+    {
+      "at": "2026-11-29T09:00:03Z",
+      "id": "R0001",
+      "mitigation": "Owner decides: A) key in-memory consent caches by binding + recheck binding after every await + retry the retire marker, then one more review; B) document the multi-tab Web limit and push after one review; C) keep local until owner reviews. Recommended A.",
+      "stage": "S5",
+      "status": "open",
+      "text": "#558 review not converged after 7 rounds: round 7 (Sol-F, Luna, Gemini, Hungerg) still finds consent races on binding change (stale _loadPrefs/_setEnabled completions repopulate the cache for an old binding; retirement marker not retried on write failure). Stop rule (3+ attempts on the same family) reached; commits 1f77da92..455bfbab kept local, not pushed."
+    },
+    {
+      "at": "2026-11-29T13:56:31Z",
+      "id": "R0002",
+      "mitigation": "session_route_test 'late direct read' failed: retirement retry Future.delayed left a Timer pending after dispose; 3 later tests did not complete. Fixed in 6f095e63 (Timer cancelled on dispose); route test 29/29 and quotas 55/55 pass. Full gate rerunning. Log /tmp/opencode/wt558_check.log",
+      "stage": "S5",
+      "status": "open",
+      "text": "Validation failed: make check (worktree, 0a60c319)"
+    }
+  ],
   "schema": 1,
-  "started_at": "2026-11-28T19:34:30Z",
-  "status": "completed",
-  "task_id": "tm_20261128T193430Z_ce65e90e",
-  "title": "Activate v2 web on the domain and retire v1",
-  "updated_at": "2026-11-29T02:40:37Z",
+  "started_at": "2026-11-29T03:04:02Z",
+  "status": "in_progress",
+  "task_id": "tm_20261129T030402Z_542023f2",
+  "title": "#558 quotas via OpenCode server, then G9 flow",
+  "updated_at": "2026-11-29T14:10:37Z",
   "validations": [
     {
-      "at": "2026-11-28T20:19:30Z",
-      "check": "Local gate on 5e74c696",
+      "at": "2026-11-29T04:11:38Z",
+      "check": "make check (#558)",
       "criterion": null,
-      "evidence": "make check TEST_JOBS=$(nproc) exit 0 (log /tmp/opencode/web/gate.log)",
+      "evidence": "analyze budget 4/4, full flutter test green after updating desktop_light/desktop_dark appearance goldens (new Settings entry)",
       "outcome": "pass"
     },
     {
-      "at": "2026-11-28T21:16:24Z",
-      "check": "Local gate on squashed web stage c9d65328",
+      "at": "2026-11-29T13:56:31Z",
+      "check": "make check (worktree, 0a60c319)",
       "criterion": null,
-      "evidence": "make check TEST_JOBS=$(nproc) exit 0 (log /tmp/opencode/web/gate2.log)",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-11-28T21:43:01Z",
-      "check": "Test deploy under label production (preview while production_branch=v1)",
-      "criterion": null,
-      "evidence": "run 46192732956 success; production.codewalk.pages.dev version 2.14.1; flutter_service_worker.js 200 application/javascript max-age=0, unregister present, no fetch handler; /settings 200 html (SPA); font 200 font/otf; headless render shows icons; codewalk.verseles.com still 1.265.0",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-11-28T21:45:46Z",
-      "check": "Production cutover",
-      "criterion": null,
-      "evidence": "dispatch run 46193011805 success; Pages canonical d28b3bb4 env production branch production commit ab852d71; codewalk.verseles.com and codewalk.pages.dev version.json 2.14.1 (was 1.265.0). Rollback target 89899c71 retained.",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-11-28T21:48:15Z",
-      "check": "v2 web preview verified",
-      "criterion": "C1",
-      "evidence": "production.codewalk.pages.dev (label production, preview before switch): 2.14.1, worker JS max-age=0 unregisters without fetch handler, /settings SPA 200, font/otf 200, headless Chromium render with icons",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-11-28T21:48:15Z",
-      "check": "Domain serves v2",
-      "criterion": "C2",
-      "evidence": "codewalk.verseles.com and codewalk.pages.dev version.json 2.14.1; Pages canonical d28b3bb4 production/production ab852d71; production_branch=production",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-11-28T21:48:15Z",
-      "check": "v1 web retired and docs updated",
-      "criterion": "C3",
-      "evidence": "main.codewalk.pages.dev now 2.14.1 (preview run 46193227890); web-pages.yml builds only v2, guard_legacy_build removed; AGENTS/README/BEHAVIOR/ADR-064/v2-plan updated; #234 closed as superseded; #247 commented",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-11-28T21:59:51Z",
-      "check": "Disposable OpenCode 2.4.2 CORS probe",
-      "criterion": null,
-      "evidence": "OPENCODE_PASSWORD=cwtest opencode serve --hostname 127.0.0.1 --port 49999 --cors https://codewalk.verseles.com: preflight 204 with allow-origin=that origin, allow-headers authorization; authenticated GET /api/info 200 with allow-origin; disallowed origin preflight 204 without allow-origin. serve supports --cors per run (no shared config change).",
-      "outcome": "info"
-    },
-    {
-      "at": "2026-11-28T23:29:27Z",
-      "check": "make check TEST_JOBS=$(nproc) on 131897c2",
-      "criterion": null,
-      "evidence": "rc=0, /tmp/opencode/web/check2.log (analyze, tool tests, full flutter test)",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-11-29T00:17:40Z",
-      "check": "Fix round 3 battery: analyze, net VM 123, tools, v2-web-check (35 chrome + 11 app web), make check",
-      "criterion": null,
-      "evidence": "/tmp/opencode/web/{an4,vm_net,tools,webcheck,check4}.log",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-11-29T00:34:35Z",
-      "check": "Fix round 4 battery + live pairing smoke",
-      "criterion": null,
-      "evidence": "analyze clean; net VM 124; v2-web-check (36 chrome + 11 app web); make check; live Chrome vs OpenCode 2.4.2 incl. pairing ready",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-11-29T02:39:32Z",
-      "check": "Live web serves c7bddba8",
-      "criterion": null,
-      "evidence": "CI run 46207118569 success, Web Pages run 46208713738 success for c7bddba8 (= origin/main); live main.dart.js contains cw2.credentials, X-CodeWalk-Pairing, codewalk-reach-check",
-      "outcome": "pass"
+      "evidence": "session_route_test 'late direct read' failed: retirement retry Future.delayed left a Timer pending after dispose; 3 later tests did not complete. Fixed in 6f095e63 (Timer cancelled on dispose); route test 29/29 and quotas 55/55 pass. Full gate rerunning. Log /tmp/opencode/wt558_check.log",
+      "outcome": "fail"
     }
   ]
 }

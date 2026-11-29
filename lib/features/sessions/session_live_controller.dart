@@ -590,6 +590,9 @@ class SessionLiveController extends ChangeNotifier
     return true;
   }
 
+  @override
+  String? get quotaProfileId => profile.id;
+
   /// The session's model and agent. A pending or unconfirmed change holds
   /// this session's sends; the prompt itself never carries a selection.
   @override

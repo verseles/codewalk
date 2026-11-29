@@ -10,6 +10,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../features/hosts/endpoint_health_controller.dart';
 import '../features/hosts/hosts_controller.dart';
 import '../features/pairing/pairing_controller.dart';
+import '../features/quotas/provider_quota_controller.dart';
 import '../features/sessions/project_contexts_controller.dart';
 import '../features/sessions/session_tabs_controller.dart';
 import '../features/sessions/sessions_controller.dart';
@@ -32,6 +33,7 @@ import '../platform/media/message_image_sink_factory.dart';
 import '../platform/pairing/native_pairing_links.dart';
 import '../platform/pairing/qr_input.dart';
 import '../platform/profiles/endpoint_profile_store.dart';
+import '../platform/quotas/provider_quota_factory.dart';
 import '../platform/releases/apk_platform_factory.dart';
 import '../platform/releases/linux_installer_factory.dart';
 import '../platform/releases/release_source_factory.dart';
@@ -62,6 +64,7 @@ import '../shared/media/attachment_picker.dart';
 import '../shared/media/audio_playback.dart';
 import '../shared/media/location_fix_source.dart';
 import '../shared/media/message_image.dart';
+import '../shared/quotas/provider_quota_source.dart';
 import '../shared/releases/release_source.dart';
 import '../shared/releases/update_selector.dart';
 import '../shared/sessions/session_actions.dart';
@@ -94,6 +97,7 @@ AppDependencies createAppDependencies({
   Future<String> Function()? installedVersion,
   DateTime Function()? releaseClock,
   SessionCatalogFactory? sessionCatalogFactory,
+  ProviderQuotaSourceFactory? providerQuotaFactory,
   SessionHistoryFactory? sessionHistoryFactory,
   DateTime Function()? sessionClock,
   SessionLiveDirectory? Function()? sessionLiveDirectory,
@@ -398,6 +402,12 @@ AppDependencies createAppDependencies({
           (preferences.locale ??
                   WidgetsBinding.instance.platformDispatcher.locale)
               .toLanguageTag(),
+    ),
+    providerQuotas: ProviderQuotaController(
+      hosts: locator<HostsController>(),
+      store: metadata,
+      factory: providerQuotaFactory ?? createProviderQuotaSource,
+      supportsProfile: providerQuotaSupported,
     ),
     locationFixSource: locationFixSource ?? createLocationFixSource(),
     messageImages: messageImages ?? createMessageImageSink(),

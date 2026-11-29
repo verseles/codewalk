@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../features/hosts/endpoint_health_controller.dart';
+import '../features/quotas/provider_quota_controller.dart';
 import '../features/sessions/project_contexts_controller.dart';
 import '../features/sessions/session_tabs_controller.dart';
 import '../features/sessions/sessions_controller.dart';
@@ -154,6 +155,9 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         Provider<MessageImageSink?>.value(value: dependencies.messageImages),
         ChangeNotifierProvider<ReadAloudController?>.value(
           value: dependencies.readAloud,
+        ),
+        ChangeNotifierProvider<ProviderQuotaController?>.value(
+          value: dependencies.providerQuotas,
         ),
         Provider<LocationFixSource?>.value(
           value: dependencies.locationFixSource,

@@ -13,6 +13,7 @@ import '../../shared/sessions/session_selection.dart';
 import '../../shared/sessions/session_unrestricted.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
+import '../quotas/provider_quota_widgets.dart';
 import 'session_agent_color.dart';
 import 'session_live_controller.dart';
 import 'session_model_options.dart';
@@ -803,6 +804,12 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                 style: theme.textTheme.labelMedium,
               ),
             ),
+            if (live.quotaProfileId case final profileId?)
+              ProviderQuotaGroupBar(
+                profileId: profileId,
+                modelProviderId: provider,
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 2, 16, 0),
+              ),
             for (final entry in models) model(entry),
           ],
         ],
@@ -822,7 +829,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
       ];
       // The title is gone (beta.21); the panel still names its route for a
       // screen reader.
-      final panel = Semantics(
+      final semantics = Semantics(
         namesRoute: true,
         explicitChildNodes: true,
         label: l10n.liveSelection,
@@ -859,6 +866,15 @@ class _SelectionPanelState extends State<_SelectionPanel> {
           ),
         ),
       );
+      // One read of the server's quotas for as long as the picker is open,
+      // whatever rows it shows.
+      final panel = switch (live.quotaProfileId) {
+        final profileId? => ProviderQuotaWatch(
+          profileId: profileId,
+          child: semantics,
+        ),
+        null => semantics,
+      };
       if (!widget.fill) return panel;
       // The route already keeps the sheet above the keyboard; the sheet's
       // own insets pass through, so the Scaffold adds no bottom padding.

@@ -3120,4 +3120,175 @@ class V2LocalizationsKo extends V2Localizations {
   String composerTipVoice(String place) {
     return '팁: 메시지를 읽어 줄 음성은 $place에서 고르세요';
   }
+
+  @override
+  String get providerQuotaTitle => '제공자 할당량';
+
+  @override
+  String get providerQuotaSettingsDescription =>
+      'OpenCode 서버가 사용하는 서비스의 남은 할당량';
+
+  @override
+  String get providerQuotaSettingsIntro =>
+      'CodeWalk는 OpenCode 서버에 저장된 로그인을 읽고 이 기기에서 각 서비스에 문의합니다. 토큰은 저장되거나 기록되지 않습니다. 각 서비스는 서버별로 켜기 전까지 꺼져 있습니다.';
+
+  @override
+  String get providerQuotaSettingsNoServers => '서비스를 선택하려면 서버를 추가하세요.';
+
+  @override
+  String get providerQuotaOfficial => '공식 API';
+
+  @override
+  String get providerQuotaUnofficial => '비공식 엔드포인트이며 작동이 멈출 수 있습니다';
+
+  @override
+  String get providerQuotaBrowserUnavailable => '브라우저에서는 사용할 수 없음';
+
+  @override
+  String get providerQuotaWarningTitle => 'Claude 사용량을 읽을까요?';
+
+  @override
+  String get providerQuotaWarningBody =>
+      'CodeWalk가 OpenCode 서버에 저장된 Claude 구독 토큰을 Anthropic의 비공식 엔드포인트로 보냅니다. Claude Code 밖에서 이 토큰을 쓰는 것은 Anthropic이 공개한 정책에 어긋나며 계정이 위험해질 수 있습니다.';
+
+  @override
+  String get providerQuotaWarningConfirm => '그래도 켜기';
+
+  @override
+  String get providerQuotaRefresh => '할당량 새로고침';
+
+  @override
+  String providerQuotaUpdatedAt(String time) {
+    return '$time에 업데이트됨';
+  }
+
+  @override
+  String providerQuotaLastRead(String time) {
+    return '$time에 마지막으로 읽음';
+  }
+
+  @override
+  String get providerQuotaOff => '이 서버의 제공자 할당량이 꺼져 있습니다.';
+
+  @override
+  String get providerQuotaOpenSettings => '서비스 선택';
+
+  @override
+  String get providerQuotaLoading => '할당량 읽는 중…';
+
+  @override
+  String get providerQuotaNotOffered =>
+      '이 서버는 로그인을 공유하지 않습니다. OpenCode를 업데이트하세요.';
+
+  @override
+  String get providerQuotaServerUnauthorized => '서버가 이 앱의 자격 증명을 거부했습니다.';
+
+  @override
+  String get providerQuotaServerUnreachable => '서버에 연결할 수 없습니다.';
+
+  @override
+  String get providerQuotaServerInvalid =>
+      '서버 응답을 이해할 수 없습니다. OpenCode를 업데이트하세요.';
+
+  @override
+  String get providerQuotaNotConnected => '이 서버에 연결되지 않음';
+
+  @override
+  String get providerQuotaUnsupportedLogin => '이 종류의 로그인으로는 할당량을 읽을 수 없습니다';
+
+  @override
+  String get providerQuotaAmbiguousLogin => '이 서버에 활성 로그인이 둘 이상 있습니다';
+
+  @override
+  String get providerQuotaLoginExpired => '로그인이 만료됨. OpenCode에서 서비스를 사용해 갱신하세요';
+
+  @override
+  String get providerQuotaAccessDenied => '저장된 로그인으로는 이 할당량을 읽을 수 없습니다';
+
+  @override
+  String get providerQuotaEndpointChanged => '서비스의 엔드포인트가 바뀌었습니다';
+
+  @override
+  String get providerQuotaUnknownAnswer => '서비스의 예상치 못한 응답';
+
+  @override
+  String get providerQuotaRateLimited => '요청이 너무 많습니다. 나중에 다시 시도하세요';
+
+  @override
+  String get providerQuotaProviderError => '서비스에 장애가 있습니다';
+
+  @override
+  String get providerQuotaNetwork => '서비스에 연결할 수 없습니다';
+
+  @override
+  String get providerQuotaFailedInBrowser => '브라우저가 이 서비스를 읽지 못했습니다';
+
+  @override
+  String providerQuotaUsedPercent(String percent) {
+    return '$percent% 사용';
+  }
+
+  @override
+  String providerQuotaResetsAt(String time) {
+    return '$time에 초기화';
+  }
+
+  @override
+  String providerQuotaRemaining(String amount) {
+    return '$amount 남음';
+  }
+
+  @override
+  String providerQuotaRemainingOf(String remaining, String limit) {
+    return '$limit 중 $remaining 남음';
+  }
+
+  @override
+  String get providerQuotaUnlimited => '무제한';
+
+  @override
+  String get providerQuotaNoLimits => '보고된 한도 없음';
+
+  @override
+  String providerQuotaWindowHours(String hours) {
+    return '$hours시간';
+  }
+
+  @override
+  String get providerQuotaWindowWeekly => '주간';
+
+  @override
+  String get providerQuotaWindowMonthly => '월간';
+
+  @override
+  String get providerQuotaWindowBalance => '잔액';
+
+  @override
+  String get providerQuotaWindowCredits => '크레딧';
+
+  @override
+  String get providerQuotaWindowKeyBudget => '키 예산';
+
+  @override
+  String get providerQuotaScopePremium => '프리미엄 요청';
+
+  @override
+  String get providerQuotaScopeChat => '채팅';
+
+  @override
+  String get providerQuotaScopeCompletions => '자동 완성';
+
+  @override
+  String get providerQuotaSaveFailed => '선택을 저장할 수 없습니다.';
+
+  @override
+  String get providerQuotaHttpWarningTitle => '암호화되지 않은 HTTP 서버';
+
+  @override
+  String get providerQuotaHttpWarningBody =>
+      '이 서버는 암호화되지 않은 HTTP로 연결됩니다. 할당량을 읽기 위해 OpenCode는 꺼 둔 서비스를 포함해 저장된 모든 로그인을 보내며, Tailscale이나 SSH 같은 터널로 암호화하지 않으면 네트워크 경로의 누구나 이를 읽을 수 있습니다.';
+
+  @override
+  String get providerQuotaConsentUnavailable =>
+      '이 서비스에 대한 선택을 확인할 수 없어 문의하지 않았습니다';
 }

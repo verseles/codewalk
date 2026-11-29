@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../features/hosts/endpoint_health_controller.dart';
 import '../features/hosts/hosts_controller.dart';
 import '../features/pairing/pairing_controller.dart';
+import '../features/quotas/provider_quota_controller.dart';
 import '../features/sessions/project_contexts_controller.dart';
 import '../features/sessions/session_tabs_controller.dart';
 import '../features/sessions/sessions_controller.dart';
@@ -79,6 +80,7 @@ class AppDependencies {
     this.locationFixSource,
     this.messageImages,
     this.readAloud,
+    this.providerQuotas,
     this.workspaceDrafts,
     this.projectContexts,
     this.desktopWindow,
@@ -160,6 +162,9 @@ class AppDependencies {
 
   /// Reads messages aloud (#541).
   final ReadAloudController? readAloud;
+
+  /// Reads the quotas of the services a server connected (#558).
+  final ProviderQuotaController? providerQuotas;
   final PairingController? pairing;
   final DiagnosticsController? diagnostics;
   final ReleaseHistoryController? releaseHistory;
@@ -200,6 +205,8 @@ class AppDependencies {
     // What was typed and not yet written is written now.
     unawaited(sessionDrafts?.flush());
     readAloud?.dispose();
+    // It listens to the server list, so it leaves before it.
+    providerQuotas?.dispose();
     unawaited(audioPlayback?.dispose());
     sessions?.dispose();
     unawaited(liveDirectory?.close());

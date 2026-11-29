@@ -17,6 +17,10 @@ abstract interface class SessionSelectionHost implements Listenable {
   /// A sub-conversation shows its parent's choice and changes nothing.
   bool get isChild;
 
+  /// The server whose provider quotas the picker shows beside its model
+  /// groups (#558), or null for none.
+  String? get quotaProfileId;
+
   Future<void> refreshSelection();
   Future<void> selectModel(ModelEntry model, {String? variant});
   Future<void> selectAgent(CatalogEntry agent);

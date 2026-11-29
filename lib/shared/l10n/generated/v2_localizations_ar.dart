@@ -3230,4 +3230,182 @@ class V2LocalizationsAr extends V2Localizations {
   String composerTipVoice(String place) {
     return 'نصيحة: اختر الصوت الذي يقرأ الرسائل في $place';
   }
+
+  @override
+  String get providerQuotaTitle => 'حصص مقدمي الخدمة';
+
+  @override
+  String get providerQuotaSettingsDescription =>
+      'الحصة المتبقية للخدمات التي تستخدمها خوادم OpenCode لديك';
+
+  @override
+  String get providerQuotaSettingsIntro =>
+      'يقرأ CodeWalk بيانات تسجيل الدخول المحفوظة على خادم OpenCode ويستعلم من كل خدمة من هذا الجهاز. لا تُحفظ الرموز ولا تُسجَّل أبدًا. تبقى كل خدمة متوقفة حتى تفعّلها لخادم.';
+
+  @override
+  String get providerQuotaSettingsNoServers => 'أضف خادمًا لاختيار خدماته.';
+
+  @override
+  String get providerQuotaOfficial => 'واجهة برمجة رسمية';
+
+  @override
+  String get providerQuotaUnofficial =>
+      'نقطة نهاية غير رسمية؛ قد تتوقف عن العمل';
+
+  @override
+  String get providerQuotaBrowserUnavailable => 'غير متاح في المتصفح';
+
+  @override
+  String get providerQuotaWarningTitle => 'قراءة استخدام Claude؟';
+
+  @override
+  String get providerQuotaWarningBody =>
+      'سيرسل CodeWalk رمز اشتراك Claude المحفوظ على خادم OpenCode لديك إلى نقطة نهاية غير رسمية لدى Anthropic. استخدام هذا الرمز خارج Claude Code يخالف السياسة المنشورة لـ Anthropic وقد يعرّض حسابك للخطر.';
+
+  @override
+  String get providerQuotaWarningConfirm => 'التفعيل على أي حال';
+
+  @override
+  String get providerQuotaRefresh => 'تحديث الحصص';
+
+  @override
+  String providerQuotaUpdatedAt(String time) {
+    return 'حُدّث في $time';
+  }
+
+  @override
+  String providerQuotaLastRead(String time) {
+    return 'آخر قراءة في $time';
+  }
+
+  @override
+  String get providerQuotaOff => 'حصص مقدمي الخدمة متوقفة لهذا الخادم.';
+
+  @override
+  String get providerQuotaOpenSettings => 'اختيار الخدمات';
+
+  @override
+  String get providerQuotaLoading => 'جارٍ قراءة الحصص…';
+
+  @override
+  String get providerQuotaNotOffered =>
+      'لا يشارك هذا الخادم بيانات تسجيل الدخول. حدّث OpenCode.';
+
+  @override
+  String get providerQuotaServerUnauthorized =>
+      'رفض الخادم بيانات اعتماد هذا التطبيق.';
+
+  @override
+  String get providerQuotaServerUnreachable => 'تعذّر الوصول إلى الخادم.';
+
+  @override
+  String get providerQuotaServerInvalid =>
+      'تعذّر فهم رد الخادم. حدّث OpenCode.';
+
+  @override
+  String get providerQuotaNotConnected => 'غير متصل على هذا الخادم';
+
+  @override
+  String get providerQuotaUnsupportedLogin =>
+      'لا يتيح هذا النوع من تسجيل الدخول قراءة الحصة';
+
+  @override
+  String get providerQuotaAmbiguousLogin =>
+      'أكثر من تسجيل دخول نشط على هذا الخادم';
+
+  @override
+  String get providerQuotaLoginExpired =>
+      'انتهت صلاحية تسجيل الدخول؛ استخدم الخدمة في OpenCode لتجديده';
+
+  @override
+  String get providerQuotaAccessDenied =>
+      'لا يُسمح لتسجيل الدخول المحفوظ بقراءة هذه الحصة';
+
+  @override
+  String get providerQuotaEndpointChanged => 'غيّرت الخدمة نقطة النهاية';
+
+  @override
+  String get providerQuotaUnknownAnswer => 'رد غير متوقع من الخدمة';
+
+  @override
+  String get providerQuotaRateLimited => 'طلبات كثيرة جدًا؛ حاول لاحقًا';
+
+  @override
+  String get providerQuotaProviderError => 'الخدمة متعطلة';
+
+  @override
+  String get providerQuotaNetwork => 'تعذّر الوصول إلى الخدمة';
+
+  @override
+  String get providerQuotaFailedInBrowser =>
+      'تعذّر على المتصفح قراءة هذه الخدمة';
+
+  @override
+  String providerQuotaUsedPercent(String percent) {
+    return 'مستخدم $percent%';
+  }
+
+  @override
+  String providerQuotaResetsAt(String time) {
+    return 'يُعاد الضبط $time';
+  }
+
+  @override
+  String providerQuotaRemaining(String amount) {
+    return 'متبقٍ $amount';
+  }
+
+  @override
+  String providerQuotaRemainingOf(String remaining, String limit) {
+    return 'متبقٍ $remaining من $limit';
+  }
+
+  @override
+  String get providerQuotaUnlimited => 'غير محدود';
+
+  @override
+  String get providerQuotaNoLimits => 'لم يُبلَّغ عن حدود';
+
+  @override
+  String providerQuotaWindowHours(String hours) {
+    return '$hours س';
+  }
+
+  @override
+  String get providerQuotaWindowWeekly => 'أسبوعي';
+
+  @override
+  String get providerQuotaWindowMonthly => 'شهري';
+
+  @override
+  String get providerQuotaWindowBalance => 'الرصيد';
+
+  @override
+  String get providerQuotaWindowCredits => 'الأرصدة';
+
+  @override
+  String get providerQuotaWindowKeyBudget => 'ميزانية المفتاح';
+
+  @override
+  String get providerQuotaScopePremium => 'طلبات مميزة';
+
+  @override
+  String get providerQuotaScopeChat => 'الدردشة';
+
+  @override
+  String get providerQuotaScopeCompletions => 'الإكمالات';
+
+  @override
+  String get providerQuotaSaveFailed => 'تعذّر حفظ الاختيار.';
+
+  @override
+  String get providerQuotaHttpWarningTitle => 'خادم عبر HTTP غير مشفّر';
+
+  @override
+  String get providerQuotaHttpWarningBody =>
+      'يُوصَل إلى هذا الخادم عبر HTTP غير مشفّر. لقراءة الحصص، يرسل OpenCode كل بيانات تسجيل الدخول التي يحفظها، بما فيها الخدمات المتوقفة، ويمكن لأي أحد على مسار الشبكة قراءتها ما لم يشفّرها نفق مثل Tailscale أو SSH.';
+
+  @override
+  String get providerQuotaConsentUnavailable =>
+      'تعذّر التحقق من اختيارك لهذه الخدمة؛ لم يُستعلم منها';
 }

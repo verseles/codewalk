@@ -3072,4 +3072,171 @@ class V2LocalizationsZh extends V2Localizations {
   String composerTipVoice(String place) {
     return '提示：可在“$place”中选择朗读消息的声音';
   }
+
+  @override
+  String get providerQuotaTitle => '提供商配额';
+
+  @override
+  String get providerQuotaSettingsDescription => '你的 OpenCode 服务器所用服务的剩余配额';
+
+  @override
+  String get providerQuotaSettingsIntro =>
+      'CodeWalk 读取 OpenCode 服务器上保存的登录信息，并从本设备查询各个服务。令牌从不保存或记录。每个服务都保持关闭，直到你为某台服务器开启它。';
+
+  @override
+  String get providerQuotaSettingsNoServers => '添加服务器后即可选择其服务。';
+
+  @override
+  String get providerQuotaOfficial => '官方 API';
+
+  @override
+  String get providerQuotaUnofficial => '非官方端点，可能失效';
+
+  @override
+  String get providerQuotaBrowserUnavailable => '浏览器中不可用';
+
+  @override
+  String get providerQuotaWarningTitle => '读取 Claude 用量？';
+
+  @override
+  String get providerQuotaWarningBody =>
+      'CodeWalk 会将保存在你的 OpenCode 服务器上的 Claude 订阅令牌发送到 Anthropic 的非官方端点。在 Claude Code 之外使用该令牌违反 Anthropic 公布的政策，可能使你的账户面临风险。';
+
+  @override
+  String get providerQuotaWarningConfirm => '仍然开启';
+
+  @override
+  String get providerQuotaRefresh => '刷新配额';
+
+  @override
+  String providerQuotaUpdatedAt(String time) {
+    return '更新于 $time';
+  }
+
+  @override
+  String providerQuotaLastRead(String time) {
+    return '上次读取于 $time';
+  }
+
+  @override
+  String get providerQuotaOff => '此服务器的提供商配额已关闭。';
+
+  @override
+  String get providerQuotaOpenSettings => '选择服务';
+
+  @override
+  String get providerQuotaLoading => '正在读取配额…';
+
+  @override
+  String get providerQuotaNotOffered => '此服务器不共享其登录信息。请更新 OpenCode。';
+
+  @override
+  String get providerQuotaServerUnauthorized => '服务器拒绝了此应用的凭据。';
+
+  @override
+  String get providerQuotaServerUnreachable => '无法连接到服务器。';
+
+  @override
+  String get providerQuotaServerInvalid => '无法理解服务器的响应。请更新 OpenCode。';
+
+  @override
+  String get providerQuotaNotConnected => '此服务器上未连接';
+
+  @override
+  String get providerQuotaUnsupportedLogin => '这种登录方式无法读取配额';
+
+  @override
+  String get providerQuotaAmbiguousLogin => '此服务器上有多个有效登录';
+
+  @override
+  String get providerQuotaLoginExpired => '登录已过期；请在 OpenCode 中使用该服务以续期';
+
+  @override
+  String get providerQuotaAccessDenied => '保存的登录无权读取此配额';
+
+  @override
+  String get providerQuotaEndpointChanged => '该服务更改了端点';
+
+  @override
+  String get providerQuotaUnknownAnswer => '服务返回了意外的响应';
+
+  @override
+  String get providerQuotaRateLimited => '请求过多；请稍后再试';
+
+  @override
+  String get providerQuotaProviderError => '该服务出现故障';
+
+  @override
+  String get providerQuotaNetwork => '无法连接到该服务';
+
+  @override
+  String get providerQuotaFailedInBrowser => '浏览器无法读取此服务';
+
+  @override
+  String providerQuotaUsedPercent(String percent) {
+    return '已用 $percent%';
+  }
+
+  @override
+  String providerQuotaResetsAt(String time) {
+    return '$time 重置';
+  }
+
+  @override
+  String providerQuotaRemaining(String amount) {
+    return '剩余 $amount';
+  }
+
+  @override
+  String providerQuotaRemainingOf(String remaining, String limit) {
+    return '剩余 $remaining / $limit';
+  }
+
+  @override
+  String get providerQuotaUnlimited => '无限制';
+
+  @override
+  String get providerQuotaNoLimits => '未报告限制';
+
+  @override
+  String providerQuotaWindowHours(String hours) {
+    return '$hours 小时';
+  }
+
+  @override
+  String get providerQuotaWindowWeekly => '每周';
+
+  @override
+  String get providerQuotaWindowMonthly => '每月';
+
+  @override
+  String get providerQuotaWindowBalance => '余额';
+
+  @override
+  String get providerQuotaWindowCredits => '额度';
+
+  @override
+  String get providerQuotaWindowKeyBudget => '密钥预算';
+
+  @override
+  String get providerQuotaScopePremium => '高级请求';
+
+  @override
+  String get providerQuotaScopeChat => '聊天';
+
+  @override
+  String get providerQuotaScopeCompletions => '补全';
+
+  @override
+  String get providerQuotaSaveFailed => '无法保存所选项。';
+
+  @override
+  String get providerQuotaHttpWarningTitle => '未加密的 HTTP 服务器';
+
+  @override
+  String get providerQuotaHttpWarningBody =>
+      '此服务器通过未加密的 HTTP 访问。为读取配额，OpenCode 会发送它保存的所有登录信息（包括已关闭的服务），除非使用 Tailscale 或 SSH 等隧道加密，否则网络路径上的任何人都可能读取它们。';
+
+  @override
+  String get providerQuotaConsentUnavailable => '无法确认你对此服务的选择，因此未查询';
 }

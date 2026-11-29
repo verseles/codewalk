@@ -17,6 +17,8 @@ import '../../shared/releases/apk_update.dart';
 import '../../shared/shortcuts/shortcut_action.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../hosts/hosts_filter_target.dart';
+import '../quotas/provider_quota_controller.dart';
+import '../quotas/provider_quota_widgets.dart';
 import '../voice/read_aloud_controller.dart';
 import 'about_settings_page.dart';
 import 'apk_update_controller.dart';
@@ -38,6 +40,7 @@ enum SettingsSection {
   logs,
   updates,
   about,
+  providerQuotas,
 }
 
 class SettingsShellPage extends StatefulWidget {
@@ -172,6 +175,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
     final detail = KeyedSubtree(
       key: _detailKey,
       child: switch (section) {
+        SettingsSection.providerQuotas => const ProviderQuotaSettingsPage(),
         SettingsSection.behavior => const BehaviorSettingsPage(),
         SettingsSection.readAloud => const ReadAloudSettingsPage(),
         SettingsSection.shortcuts => const ShortcutsSettingsPage(),
@@ -259,6 +263,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
   /// The name of [section], as the list gives it.
   static String _sectionTitle(V2Localizations l, SettingsSection section) =>
       switch (section) {
+        SettingsSection.providerQuotas => l.providerQuotaTitle,
         SettingsSection.appearance => l.settingsAppearanceTitle,
         SettingsSection.behavior => l.settingsBehaviorTitle,
         SettingsSection.readAloud => l.readAloudTitle,
@@ -284,6 +289,15 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       '${l.chatAddServerToStart} ${l.serversSearchActiveHint}',
       l.settingsNavigationGroupSetup,
     );
+    // Only where servers can hand out their provider logins (ADR-066).
+    final quotas =
+        (context.watch<ProviderQuotaController?>()?.available ?? false) &&
+        matches(
+          l.providerQuotaTitle,
+          '${l.providerQuotaSettingsDescription} '
+          '${l.providerQuotaSettingsIntro}',
+          l.settingsNavigationGroupSetup,
+        );
     final appearance = matches(
       l.settingsAppearanceTitle,
       '$appearanceDescription ${l.settingsAppearanceFontSize} '
@@ -375,6 +389,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
           ),
         ),
         if (!servers &&
+            !quotas &&
             !appearance &&
             !behavior &&
             !readAloud &&
@@ -397,6 +412,15 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
               '/hosts',
               extra: query.isEmpty ? null : hostsSelectionFilterTarget,
             ),
+          ),
+        ],
+        if (quotas) ...[
+          if (!servers) _group(context, l.settingsNavigationGroupSetup),
+          _destination(
+            SettingsSection.providerQuotas,
+            l.providerQuotaTitle,
+            l.providerQuotaSettingsDescription,
+            Symbols.data_usage,
           ),
         ],
         if (appearance || behavior || readAloud)

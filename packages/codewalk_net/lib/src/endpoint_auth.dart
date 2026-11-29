@@ -28,6 +28,11 @@ EndpointHeaders basicEndpointHeaders({
   };
 }
 
+final _bearerToken = RegExp(r'^[A-Za-z0-9._~+/\-]+=*$');
+
+/// Whether [value] can travel as a bearer token (RFC 6750 `b64token`).
+bool isBearerToken(String value) => _bearerToken.hasMatch(value);
+
 EndpointHeaders bearerEndpointHeaders({
   required Uri endpoint,
   required FutureOr<String> Function() token,
@@ -36,7 +41,7 @@ EndpointHeaders bearerEndpointHeaders({
   return (uri) async {
     target.requireContains(uri);
     final value = await token();
-    if (!RegExp(r'^[A-Za-z0-9._~+/\-]+=*$').hasMatch(value)) {
+    if (!isBearerToken(value)) {
       throw const TransportException(TransportFailure.invalidRequest);
     }
     return {'authorization': 'Bearer $value'};

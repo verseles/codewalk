@@ -102,9 +102,11 @@ fixtures do not replace SP-01 revalidation on the pinned 2.3.2 server.
 
 [E fixtures](../test/contract/fixtures/opencode/2.0.22/e/README.md) use the supported
 `opencode service get password` CLI path only in memory to authenticate the local
-service; credential values are never retained. This is distinct from the
-provider-secret endpoint `/api/credential`, which remains outside CodeWalk's
-supported surface even though it appears in the generated OpenAPI.
+service; credential values are never retained. The provider-secret endpoint
+`GET /api/credential` (documented upstream as listing every stored credential,
+secret values included) is read only for provider quotas (ADR-066, #558): on
+demand, for the services the user enabled for that server, with values kept in
+memory for one read and never refreshed, written or logged.
 
 The official [2.0.21 attachment projection](https://github.com/anomalyco/opencode/blob/8a8bd622a3d7dc29ccf30ec17f84e363ed95ed72/packages/core/src/session/runner/to-llm-message.ts#L75)
 and [2.3.2 projection](https://github.com/anomalyco/opencode/blob/c0ad18b402eb2827fc1ee71c171b1177b3fc02d1/packages/core/src/session/runner/to-llm-message.ts#L66)

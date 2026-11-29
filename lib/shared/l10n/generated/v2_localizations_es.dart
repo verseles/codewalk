@@ -3302,4 +3302,186 @@ class V2LocalizationsEs extends V2Localizations {
   String composerTipVoice(String place) {
     return 'Consejo: Elige la voz que lee los mensajes en $place';
   }
+
+  @override
+  String get providerQuotaTitle => 'Cuotas de proveedores';
+
+  @override
+  String get providerQuotaSettingsDescription =>
+      'Cuota restante de los servicios que usan tus servidores OpenCode';
+
+  @override
+  String get providerQuotaSettingsIntro =>
+      'CodeWalk lee los inicios de sesión guardados en el servidor OpenCode y consulta cada servicio desde este dispositivo. Los tokens nunca se guardan ni se registran. Cada servicio queda desactivado hasta que lo actives para un servidor.';
+
+  @override
+  String get providerQuotaSettingsNoServers =>
+      'Añade un servidor para elegir sus servicios.';
+
+  @override
+  String get providerQuotaOfficial => 'API oficial';
+
+  @override
+  String get providerQuotaUnofficial =>
+      'Endpoint no oficial; puede dejar de funcionar';
+
+  @override
+  String get providerQuotaBrowserUnavailable => 'No disponible en el navegador';
+
+  @override
+  String get providerQuotaWarningTitle => '¿Leer el uso de Claude?';
+
+  @override
+  String get providerQuotaWarningBody =>
+      'CodeWalk enviaría el token de la suscripción de Claude guardado en tu servidor OpenCode a un endpoint no oficial de Anthropic. Usar ese token fuera de Claude Code va en contra de la política publicada de Anthropic y puede poner tu cuenta en riesgo.';
+
+  @override
+  String get providerQuotaWarningConfirm => 'Activar de todos modos';
+
+  @override
+  String get providerQuotaRefresh => 'Actualizar cuotas';
+
+  @override
+  String providerQuotaUpdatedAt(String time) {
+    return 'Actualizado a las $time';
+  }
+
+  @override
+  String providerQuotaLastRead(String time) {
+    return 'Última lectura a las $time';
+  }
+
+  @override
+  String get providerQuotaOff =>
+      'Las cuotas de proveedores están desactivadas para este servidor.';
+
+  @override
+  String get providerQuotaOpenSettings => 'Elegir servicios';
+
+  @override
+  String get providerQuotaLoading => 'Leyendo cuotas…';
+
+  @override
+  String get providerQuotaNotOffered =>
+      'Este servidor no comparte sus inicios de sesión. Actualiza OpenCode.';
+
+  @override
+  String get providerQuotaServerUnauthorized =>
+      'El servidor rechazó las credenciales de esta app.';
+
+  @override
+  String get providerQuotaServerUnreachable =>
+      'No se pudo alcanzar el servidor.';
+
+  @override
+  String get providerQuotaServerInvalid =>
+      'No se entendió la respuesta del servidor. Actualiza OpenCode.';
+
+  @override
+  String get providerQuotaNotConnected => 'No conectado en este servidor';
+
+  @override
+  String get providerQuotaUnsupportedLogin =>
+      'Este tipo de inicio de sesión no permite leer la cuota';
+
+  @override
+  String get providerQuotaAmbiguousLogin =>
+      'Más de un inicio de sesión activo en este servidor';
+
+  @override
+  String get providerQuotaLoginExpired =>
+      'Sesión caducada; usa el servicio en OpenCode para renovarla';
+
+  @override
+  String get providerQuotaAccessDenied =>
+      'El inicio de sesión guardado no puede leer esta cuota';
+
+  @override
+  String get providerQuotaEndpointChanged => 'El servicio cambió su endpoint';
+
+  @override
+  String get providerQuotaUnknownAnswer => 'Respuesta inesperada del servicio';
+
+  @override
+  String get providerQuotaRateLimited =>
+      'Demasiadas consultas; inténtalo más tarde';
+
+  @override
+  String get providerQuotaProviderError => 'El servicio está fallando';
+
+  @override
+  String get providerQuotaNetwork => 'No se pudo alcanzar el servicio';
+
+  @override
+  String get providerQuotaFailedInBrowser =>
+      'El navegador no pudo leer este servicio';
+
+  @override
+  String providerQuotaUsedPercent(String percent) {
+    return '$percent% usado';
+  }
+
+  @override
+  String providerQuotaResetsAt(String time) {
+    return 'Se reinicia $time';
+  }
+
+  @override
+  String providerQuotaRemaining(String amount) {
+    return 'Quedan $amount';
+  }
+
+  @override
+  String providerQuotaRemainingOf(String remaining, String limit) {
+    return 'Quedan $remaining de $limit';
+  }
+
+  @override
+  String get providerQuotaUnlimited => 'Ilimitado';
+
+  @override
+  String get providerQuotaNoLimits => 'No se informaron límites';
+
+  @override
+  String providerQuotaWindowHours(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String get providerQuotaWindowWeekly => 'Semanal';
+
+  @override
+  String get providerQuotaWindowMonthly => 'Mensual';
+
+  @override
+  String get providerQuotaWindowBalance => 'Saldo';
+
+  @override
+  String get providerQuotaWindowCredits => 'Créditos';
+
+  @override
+  String get providerQuotaWindowKeyBudget => 'Presupuesto de la clave';
+
+  @override
+  String get providerQuotaScopePremium => 'Solicitudes premium';
+
+  @override
+  String get providerQuotaScopeChat => 'Chat';
+
+  @override
+  String get providerQuotaScopeCompletions => 'Completados';
+
+  @override
+  String get providerQuotaSaveFailed => 'No se pudo guardar la elección.';
+
+  @override
+  String get providerQuotaHttpWarningTitle => 'Servidor en HTTP simple';
+
+  @override
+  String get providerQuotaHttpWarningBody =>
+      'Este servidor se alcanza por HTTP sin cifrar. Para leer las cuotas, OpenCode envía todos los inicios de sesión que guarda, incluidos los de servicios desactivados, y cualquiera en la ruta de red podría leerlos, salvo que un túnel como Tailscale o SSH los cifre.';
+
+  @override
+  String get providerQuotaConsentUnavailable =>
+      'No se pudo comprobar tu elección para este servicio; no se consultó';
 }

@@ -1,0 +1,599 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:codewalk/platform/quotas/provider_quota_factory.dart';
+import 'package:codewalk/shared/quotas/provider_quota_source.dart';
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_net/codewalk_net.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const sentinel = 'SENTINELsecretDoNotPrint';
+
+TransportResponse json(
+  Object? body, {
+  int status = 200,
+  Map<String, List<String>> headers = const {},
+}) => TransportResponse(
+  statusCode: status,
+  headers: {
+    'content-type': ['application/json'],
+    ...headers,
+  },
+  body: Stream.value(utf8.encode(body is String ? body : jsonEncode(body))),
+  cancel: () {},
+);
+
+final class FakeTransport implements EndpointHttpTransport {
+  FakeTransport(this.endpoint, this.handle, {this.headers});
+  @override
+  final Uri endpoint;
+  final EndpointHeaders? headers;
+  final FutureOr<TransportResponse> Function(
+    TransportRequest request,
+    Map<String, String> sent,
+  )
+  handle;
+  @override
+  bool isClosed = false;
+  @override
+  Future<TransportResponse> send(
+    TransportRequest request, {
+    RequestCancellation? cancellation,
+  }) async {
+    final target = endpoint.resolve(request.path);
+    final sent = {...?await headers?.call(target), ...request.headers};
+    return handle(request, sent);
+  }
+
+  @override
+  void close() => isClosed = true;
+}
+
+/// One server with [credentials] and services answering through [services],
+/// keyed by host; every provider request is recorded.
+final class Harness {
+  Harness(
+    this.credentials, {
+    Map<
+          String,
+          TransportResponse Function(TransportRequest, Map<String, String>)
+        >
+        services =
+        const {},
+    bool browser = false,
+    DateTime? now,
+  }) {
+    server = FakeTransport(Uri.parse('http://127.0.0.1:4096/'), (request, _) {
+      credentialReads++;
+      expect(request.path, 'api/credential');
+      return credentials is TransportResponse
+          ? credentials as TransportResponse
+          : json({'data': credentials});
+    });
+    source = OpenCodeProviderQuotaSource(
+      server,
+      browser: browser,
+      now: () => now ?? DateTime.utc(2026, 11, 29, 12),
+      providerTransport: (origin, headers) =>
+          FakeTransport(origin, (request, sent) {
+            calls.add((origin.resolve(request.path), sent));
+            final answer = services[origin.host];
+            if (answer == null) fail('unexpected ${origin.host}');
+            return answer(request, sent);
+          }, headers: headers),
+    );
+  }
+
+  final Object credentials;
+  late final FakeTransport server;
+  late final OpenCodeProviderQuotaSource source;
+  final calls = <(Uri, Map<String, String>)>[];
+  var credentialReads = 0;
+
+  Future<ProviderQuotaFetch> read(Set<QuotaProvider> enabled) =>
+      source.read(enabled).result;
+}
+
+Map<String, Object?> key(String integration, String value) => {
+  'id': 'c_$integration',
+  'integrationID': integration,
+  'label': 'l',
+  'active': true,
+  'value': {'type': 'key', 'key': value},
+};
+
+Map<String, Object?> oauth(
+  String integration,
+  String method, {
+  String access = 'access',
+  String refresh = 'refresh',
+  int expires = 0,
+  Map<String, Object?>? metadata,
+}) => {
+  'id': 'c_$integration',
+  'integrationID': integration,
+  'label': 'l',
+  'active': true,
+  'value': {
+    'type': 'oauth',
+    'methodID': method,
+    'access': access,
+    'refresh': refresh,
+    'expires': expires,
+    'metadata': ?metadata,
+  },
+};
+
+ProviderQuotaReport only(ProviderQuotaFetch fetch) => fetch.reports.single;
+
+void main() {
+  final future = DateTime.utc(2030).millisecondsSinceEpoch;
+
+  test(
+    'ChatGPT: bearer and account header, short and weekly windows',
+    () async {
+      final h = Harness(
+        [
+          oauth(
+            'openai',
+            'chatgpt-browser',
+            access: 'chat$sentinel',
+            expires: future,
+            metadata: {'accountID': 'acc_1'},
+          ),
+        ],
+        services: {
+          'chatgpt.com': (request, sent) {
+            expect(request.path, 'backend-api/wham/usage');
+            expect(sent['authorization'], 'Bearer chat$sentinel');
+            expect(sent['ChatGPT-Account-Id'], 'acc_1');
+            return json({
+              'rate_limit': {
+                'primary_window': {
+                  'used_percent': 42,
+                  'limit_window_seconds': 18000,
+                  'reset_at': 1900000000,
+                },
+                'secondary_window': {
+                  'used_percent': 7.5,
+                  'limit_window_seconds': 604800,
+                  'reset_at': 1900500000,
+                },
+              },
+              'credits': {
+                'has_credits': false,
+                'unlimited': false,
+                'balance': '0',
+              },
+            });
+          },
+        },
+      );
+      final report = only(await h.read({QuotaProvider.chatGpt}));
+      expect(report.status, ProviderQuotaStatus.ok);
+      expect(report.modelProviderIds, {'openai'});
+      final [short, week] = report.windows;
+      expect(short.kind, QuotaWindowKind.rolling);
+      expect(short.length, const Duration(hours: 5));
+      expect(short.usedPercent, 42);
+      expect(
+        short.resetsAt,
+        DateTime.fromMillisecondsSinceEpoch(1900000000000, isUtc: true),
+      );
+      expect(week.kind, QuotaWindowKind.weekly);
+      expect(week.usedPercent, 7.5);
+      expect('$report ${report.windows}', isNot(contains(sentinel)));
+    },
+  );
+
+  test(
+    'Copilot: GitHub token, monthly allowances, unlimited kept apart',
+    () async {
+      final h = Harness(
+        [oauth('github-copilot', 'device', access: 'gho_x', refresh: 'gho_x')],
+        services: {
+          'api.github.com': (request, sent) {
+            expect(request.path, 'copilot_internal/user');
+            expect(sent['authorization'], 'Bearer gho_x');
+            expect(sent['X-GitHub-Api-Version'], '2025-04-01');
+            return json({
+              'quota_reset_date': '2026-12-01',
+              'quota_snapshots': {
+                'premium_interactions': {
+                  'entitlement': 300,
+                  'remaining': 75,
+                  'percent_remaining': 25.0,
+                  'unlimited': false,
+                },
+                'chat': {'entitlement': 0, 'remaining': 0, 'unlimited': true},
+                'completions': {'entitlement': 0, 'remaining': 0},
+              },
+            });
+          },
+        },
+      );
+      final report = only(await h.read({QuotaProvider.githubCopilot}));
+      final [premium, chat] = report.windows;
+      expect(premium.scope, 'premium');
+      expect(premium.usedPercent, 75);
+      expect(premium.remaining, 75);
+      expect(premium.limit, 300);
+      expect(premium.resetsAt, DateTime.utc(2026, 12));
+      expect(chat.unlimited, isTrue);
+    },
+  );
+
+  test(
+    'OpenRouter: account credits, else the key budget, else denied',
+    () async {
+      var credits = 200;
+      var keyData = <String, Object?>{'limit': 10, 'limit_remaining': 4};
+      final h = Harness(
+        [key('openrouter', 'sk-or')],
+        services: {
+          'openrouter.ai': (request, _) => request.path == 'api/v1/credits'
+              ? credits == 200
+                    ? json({
+                        'data': {'total_credits': 20, 'total_usage': 5},
+                      })
+                    : json({'error': 'no'}, status: credits)
+              : json({'data': keyData}),
+        },
+      );
+      var report = only(await h.read({QuotaProvider.openRouter}));
+      expect(report.windows.single.remaining, 15);
+      expect(report.windows.single.limit, 20);
+      expect(report.windows.single.currency, 'USD');
+      expect(report.windows.single.usedPercent, 25);
+
+      credits = 403;
+      report = only(await h.read({QuotaProvider.openRouter}));
+      expect(report.windows.single.scope, 'key');
+      expect(report.windows.single.remaining, 4);
+      expect(report.windows.single.usedPercent, 60);
+
+      keyData = {'limit': null, 'limit_remaining': null};
+      report = only(await h.read({QuotaProvider.openRouter}));
+      expect(report.status, ProviderQuotaStatus.accessDenied);
+      expect(report.windows, isEmpty);
+    },
+  );
+
+  test('DeepSeek: one balance per currency, dollars first', () async {
+    final h = Harness(
+      [key('deepseek', 'sk-ds')],
+      services: {
+        'api.deepseek.com': (request, _) {
+          expect(request.path, 'user/balance');
+          return json({
+            'is_available': true,
+            'balance_infos': [
+              {'currency': 'CNY', 'total_balance': '110.00'},
+              {'currency': 'USD', 'total_balance': '0.00'},
+            ],
+          });
+        },
+      },
+    );
+    final report = only(await h.read({QuotaProvider.deepSeek}));
+    expect(report.windows.map((w) => (w.currency, w.remaining)), [
+      ('USD', 0),
+      ('CNY', 110),
+    ]);
+  });
+
+  test('Anthropic: beta header, five-hour and weekly windows', () async {
+    final h = Harness(
+      [oauth('anthropic', 'oauth', access: 'sk-ant', expires: future)],
+      services: {
+        'api.anthropic.com': (request, sent) {
+          expect(request.path, 'api/oauth/usage');
+          expect(sent['anthropic-beta'], 'oauth-2025-04-20');
+          return json({
+            'five_hour': {
+              'utilization': 12.0,
+              'resets_at': '2026-11-29T15:00:00Z',
+            },
+            'seven_day': {'utilization': 40, 'resets_at': null},
+            'seven_day_opus': null,
+            'seven_day_sonnet': {'utilization': 3},
+          });
+        },
+      },
+    );
+    final report = only(await h.read({QuotaProvider.anthropic}));
+    expect(report.windows.map((w) => (w.kind, w.scope, w.usedPercent)), [
+      (QuotaWindowKind.rolling, null, 12.0),
+      (QuotaWindowKind.weekly, null, 40),
+      (QuotaWindowKind.weekly, 'Sonnet', 3),
+    ]);
+    expect(report.windows.first.resetsAt, DateTime.utc(2026, 11, 29, 15));
+  });
+
+  test('each refusal becomes a state without numbers', () async {
+    Future<ProviderQuotaReport> answer(TransportResponse response) async {
+      final h = Harness(
+        [key('deepseek', 'sk-ds')],
+        services: {'api.deepseek.com': (_, _) => response},
+      );
+      return only(await h.read({QuotaProvider.deepSeek}));
+    }
+
+    expect(
+      (await answer(json('', status: 401))).status,
+      ProviderQuotaStatus.loginExpired,
+    );
+    expect(
+      (await answer(json('', status: 403))).status,
+      ProviderQuotaStatus.accessDenied,
+    );
+    expect(
+      (await answer(json('', status: 302))).status,
+      ProviderQuotaStatus.endpointChanged,
+    );
+    expect(
+      (await answer(json('', status: 404))).status,
+      ProviderQuotaStatus.endpointChanged,
+    );
+    expect(
+      (await answer(json('', status: 502))).status,
+      ProviderQuotaStatus.providerError,
+    );
+    expect(
+      (await answer(json('not json'))).status,
+      ProviderQuotaStatus.unknownAnswer,
+    );
+    expect(
+      (await answer(json({'balance_infos': 'x'}))).status,
+      ProviderQuotaStatus.unknownAnswer,
+    );
+    final limited = await answer(
+      json(
+        '',
+        status: 429,
+        headers: {
+          'retry-after': ['120'],
+        },
+      ),
+    );
+    expect(limited.status, ProviderQuotaStatus.rateLimited);
+    expect(limited.retryAfter, DateTime.utc(2026, 11, 29, 12, 2));
+  });
+
+  test(
+    'a network failure is named; in a browser it stays unexplained',
+    () async {
+      for (final browser in [false, true]) {
+        final h = Harness(
+          [key('deepseek', 'sk-ds')],
+          browser: browser,
+          services: {
+            'api.deepseek.com': (_, _) =>
+                throw const TransportException(TransportFailure.connection),
+          },
+        );
+        expect(
+          only(await h.read({QuotaProvider.deepSeek})).status,
+          browser
+              ? ProviderQuotaStatus.failedInBrowser
+              : ProviderQuotaStatus.network,
+        );
+      }
+    },
+  );
+
+  test(
+    'a browser never sends a token a service would refuse to answer',
+    () async {
+      final h = Harness(
+        [oauth('openai', 'chatgpt-browser'), key('deepseek', 'sk-ds')],
+        browser: true,
+        services: {
+          'api.deepseek.com': (_, _) => json({'balance_infos': <Object>[]}),
+        },
+      );
+      var fetch = await h.read({
+        QuotaProvider.chatGpt,
+        QuotaProvider.anthropic,
+      });
+      expect(h.credentialReads, 0, reason: 'no readable service, no secrets');
+      expect(fetch.reports.map((r) => r.status).toSet(), {
+        ProviderQuotaStatus.unavailableInBrowser,
+      });
+      fetch = await h.read({QuotaProvider.chatGpt, QuotaProvider.deepSeek});
+      expect(h.credentialReads, 1);
+      expect(h.calls.map((c) => c.$1.host), ['api.deepseek.com']);
+      expect(
+        {for (final r in fetch.reports) r.provider: r.status},
+        {
+          QuotaProvider.chatGpt: ProviderQuotaStatus.unavailableInBrowser,
+          QuotaProvider.deepSeek: ProviderQuotaStatus.ok,
+        },
+      );
+    },
+  );
+
+  test('an expired login is not sent', () async {
+    final h = Harness([
+      oauth(
+        'anthropic',
+        'oauth',
+        expires: DateTime.utc(2026, 11, 29, 12, 0, 10).millisecondsSinceEpoch,
+      ),
+    ]);
+    final report = only(await h.read({QuotaProvider.anthropic}));
+    expect(report.status, ProviderQuotaStatus.loginExpired);
+    expect(h.calls, isEmpty);
+  });
+
+  test('a server that refuses or lacks the route asks no service', () async {
+    for (final (status, availability) in [
+      (401, ProviderLoginAvailability.unauthorized),
+      (404, ProviderLoginAvailability.notOffered),
+    ]) {
+      final h = Harness(json('', status: status));
+      final fetch = await h.read({QuotaProvider.deepSeek});
+      expect(fetch.availability, availability);
+      expect(fetch.reports, isEmpty);
+      expect(h.calls, isEmpty);
+    }
+  });
+
+  test('logins the server does not hold are reported per service', () async {
+    final h = Harness([
+      {
+        ...oauth('anthropic', 'claude-agent'),
+        'value': {'type': 'external', 'methodID': 'claude-agent'},
+      },
+    ]);
+    final fetch = await h.read({
+      QuotaProvider.anthropic,
+      QuotaProvider.openRouter,
+    });
+    expect(
+      {for (final r in fetch.reports) r.provider: r.status},
+      {
+        QuotaProvider.anthropic: ProviderQuotaStatus.unsupportedLogin,
+        QuotaProvider.openRouter: ProviderQuotaStatus.notConnected,
+      },
+    );
+  });
+
+  test('cancelling ends the read without a result', () async {
+    final gate = Completer<TransportResponse>();
+    final h = Harness(
+      [key('deepseek', 'sk-ds')],
+      services: {'api.deepseek.com': (_, _) => throw UnimplementedError()},
+    );
+    final server = FakeTransport(
+      Uri.parse('http://127.0.0.1:4096/'),
+      (_, _) => gate.future,
+    );
+    final source = OpenCodeProviderQuotaSource(server);
+    final task = source.read({QuotaProvider.deepSeek});
+    task.cancel();
+    gate.complete(json({'data': <Object>[]}));
+    await expectLater(task.result, throwsA(isA<ProviderQuotaCancelled>()));
+    expect(h.calls, isEmpty);
+  });
+
+  test('review fixes: odd answers stay with their service', () async {
+    final h = Harness(
+      [
+        oauth('openai', 'chatgpt-browser', access: 'chat', expires: future),
+        key('openrouter', 'sk-or'),
+        oauth('anthropic', 'oauth', access: 'bad token', expires: future),
+      ],
+      services: {
+        'chatgpt.com': (_, _) => json({
+          'rate_limit': {
+            'primary_window': {
+              'used_percent': 1,
+              'limit_window_seconds': 18000,
+              'reset_at': 1e308,
+            },
+          },
+        }),
+        'openrouter.ai': (request, _) => request.path == 'api/v1/credits'
+            ? json('', status: 403)
+            : json({
+                'data': {'limit': 10, 'limit_remaining': -2},
+              }),
+      },
+    );
+    final fetch = await h.read({
+      QuotaProvider.chatGpt,
+      QuotaProvider.openRouter,
+      QuotaProvider.anthropic,
+    });
+    final byProvider = {for (final r in fetch.reports) r.provider: r};
+    final chat = byProvider[QuotaProvider.chatGpt]!;
+    expect(chat.status, ProviderQuotaStatus.ok);
+    expect(chat.windows.single.resetsAt, isNull);
+    final router = byProvider[QuotaProvider.openRouter]!;
+    expect(router.windows.single.remaining, 0);
+    expect(router.windows.single.usedPercent, 120);
+    expect(
+      byProvider[QuotaProvider.anthropic]!.status,
+      ProviderQuotaStatus.unsupportedLogin,
+    );
+    expect(h.calls.map((c) => c.$1.host), isNot(contains('api.anthropic.com')));
+  });
+
+  test('a ChatGPT answer without its known parts is unexpected', () async {
+    final h = Harness(
+      [oauth('openai', 'chatgpt-browser', expires: future)],
+      services: {
+        'chatgpt.com': (_, _) => json({'plan': 'pro'}),
+      },
+    );
+    expect(
+      only(await h.read({QuotaProvider.chatGpt})).status,
+      ProviderQuotaStatus.unknownAnswer,
+    );
+  });
+
+  test('states without a login still name their model provider', () async {
+    final h = Harness([oauth('openai', 'chatgpt-browser')], browser: true);
+    final fetch = await h.read({QuotaProvider.chatGpt, QuotaProvider.deepSeek});
+    expect(
+      {for (final r in fetch.reports) r.provider: r.modelProviderIds},
+      {
+        QuotaProvider.chatGpt: {'openai'},
+        QuotaProvider.deepSeek: {'deepseek'},
+      },
+    );
+  });
+
+  test(
+    'Copilot and Anthropic answers without their parts are unexpected',
+    () async {
+      final h = Harness(
+        [
+          oauth('github-copilot', 'device', access: 'gho', refresh: 'gho'),
+          oauth('anthropic', 'oauth', access: 'sk-ant', expires: future),
+        ],
+        services: {
+          'api.github.com': (_, _) => json({'login': 'me'}),
+          'api.anthropic.com': (_, _) => json({'other': 1}),
+        },
+      );
+      final fetch = await h.read({
+        QuotaProvider.githubCopilot,
+        QuotaProvider.anthropic,
+      });
+      expect(fetch.reports.map((r) => r.status).toSet(), {
+        ProviderQuotaStatus.unknownAnswer,
+      });
+    },
+  );
+
+  test(
+    'a service the user no longer wants is neither asked nor reported',
+    () async {
+      final h = Harness(
+        [key('deepseek', 'sk-ds'), key('openrouter', 'sk-or')],
+        services: {
+          'openrouter.ai': (_, _) => json({
+            'data': {'total_credits': 1, 'total_usage': 0},
+          }),
+        },
+      );
+      final fetch = await h.source.read({
+        QuotaProvider.deepSeek,
+        QuotaProvider.openRouter,
+      }, stillEnabled: (p) async => p != QuotaProvider.deepSeek).result;
+      expect(fetch.reports.map((r) => r.provider), [QuotaProvider.openRouter]);
+      expect(h.calls.map((c) => c.$1.host), ['openrouter.ai']);
+    },
+  );
+
+  test('a choice that cannot be checked sends nothing and says so', () async {
+    final h = Harness([key('deepseek', 'sk-ds')]);
+    final fetch = await h.source.read({
+      QuotaProvider.deepSeek,
+    }, stillEnabled: (_) async => null).result;
+    expect(only(fetch).status, ProviderQuotaStatus.consentUnavailable);
+    expect(h.calls, isEmpty);
+  });
+}

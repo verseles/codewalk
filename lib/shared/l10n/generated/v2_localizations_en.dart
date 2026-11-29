@@ -3263,4 +3263,183 @@ class V2LocalizationsEn extends V2Localizations {
   String composerTipVoice(String place) {
     return 'Tip: Pick the voice that reads messages aloud in $place';
   }
+
+  @override
+  String get providerQuotaTitle => 'Provider quotas';
+
+  @override
+  String get providerQuotaSettingsDescription =>
+      'Remaining quota of the services your OpenCode servers use';
+
+  @override
+  String get providerQuotaSettingsIntro =>
+      'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. Every service stays off until you turn it on for a server.';
+
+  @override
+  String get providerQuotaSettingsNoServers =>
+      'Add a server to choose its services.';
+
+  @override
+  String get providerQuotaOfficial => 'Official API';
+
+  @override
+  String get providerQuotaUnofficial =>
+      'Unofficial endpoint; it may stop working';
+
+  @override
+  String get providerQuotaBrowserUnavailable => 'Unavailable in the browser';
+
+  @override
+  String get providerQuotaWarningTitle => 'Read Claude usage?';
+
+  @override
+  String get providerQuotaWarningBody =>
+      'CodeWalk would send the Claude subscription token stored on your OpenCode server to an unofficial Anthropic endpoint. Using that token outside Claude Code goes against Anthropic’s published policy and may put your account at risk.';
+
+  @override
+  String get providerQuotaWarningConfirm => 'Turn on anyway';
+
+  @override
+  String get providerQuotaRefresh => 'Refresh quotas';
+
+  @override
+  String providerQuotaUpdatedAt(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String providerQuotaLastRead(String time) {
+    return 'Last read $time';
+  }
+
+  @override
+  String get providerQuotaOff => 'Provider quotas are off for this server.';
+
+  @override
+  String get providerQuotaOpenSettings => 'Choose services';
+
+  @override
+  String get providerQuotaLoading => 'Reading quotas…';
+
+  @override
+  String get providerQuotaNotOffered =>
+      'This server does not share its logins. Update OpenCode.';
+
+  @override
+  String get providerQuotaServerUnauthorized =>
+      'The server refused this app’s credentials.';
+
+  @override
+  String get providerQuotaServerUnreachable => 'Could not reach the server.';
+
+  @override
+  String get providerQuotaServerInvalid =>
+      'The server’s answer was not understood. Update OpenCode.';
+
+  @override
+  String get providerQuotaNotConnected => 'Not connected on this server';
+
+  @override
+  String get providerQuotaUnsupportedLogin =>
+      'This kind of login cannot read the quota';
+
+  @override
+  String get providerQuotaAmbiguousLogin =>
+      'More than one active login on this server';
+
+  @override
+  String get providerQuotaLoginExpired =>
+      'Login expired; use the service in OpenCode to renew it';
+
+  @override
+  String get providerQuotaAccessDenied =>
+      'The stored login may not read this quota';
+
+  @override
+  String get providerQuotaEndpointChanged => 'The service changed its endpoint';
+
+  @override
+  String get providerQuotaUnknownAnswer => 'Unexpected answer from the service';
+
+  @override
+  String get providerQuotaRateLimited => 'Too many requests; try again later';
+
+  @override
+  String get providerQuotaProviderError => 'The service is failing';
+
+  @override
+  String get providerQuotaNetwork => 'Could not reach the service';
+
+  @override
+  String get providerQuotaFailedInBrowser =>
+      'The browser could not read this service';
+
+  @override
+  String providerQuotaUsedPercent(String percent) {
+    return '$percent% used';
+  }
+
+  @override
+  String providerQuotaResetsAt(String time) {
+    return 'Resets $time';
+  }
+
+  @override
+  String providerQuotaRemaining(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String providerQuotaRemainingOf(String remaining, String limit) {
+    return '$remaining of $limit left';
+  }
+
+  @override
+  String get providerQuotaUnlimited => 'Unlimited';
+
+  @override
+  String get providerQuotaNoLimits => 'No limits reported';
+
+  @override
+  String providerQuotaWindowHours(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String get providerQuotaWindowWeekly => 'Weekly';
+
+  @override
+  String get providerQuotaWindowMonthly => 'Monthly';
+
+  @override
+  String get providerQuotaWindowBalance => 'Balance';
+
+  @override
+  String get providerQuotaWindowCredits => 'Credits';
+
+  @override
+  String get providerQuotaWindowKeyBudget => 'Key budget';
+
+  @override
+  String get providerQuotaScopePremium => 'Premium requests';
+
+  @override
+  String get providerQuotaScopeChat => 'Chat';
+
+  @override
+  String get providerQuotaScopeCompletions => 'Completions';
+
+  @override
+  String get providerQuotaSaveFailed => 'Could not save the choice.';
+
+  @override
+  String get providerQuotaHttpWarningTitle => 'Plain HTTP server';
+
+  @override
+  String get providerQuotaHttpWarningBody =>
+      'This server is reached over plain HTTP. To read quotas, OpenCode sends every login it stores, including services left off, and anyone on the network path could read them unless a tunnel such as Tailscale or SSH encrypts it.';
+
+  @override
+  String get providerQuotaConsentUnavailable =>
+      'Could not check your choice for this service; it was not asked';
 }

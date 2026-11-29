@@ -76,6 +76,8 @@ final class WorkspaceDraftSelection extends ChangeNotifier
 
   @override
   bool get supportsSelection => true;
+  @override
+  String? get quotaProfileId => _profileId();
 
   @override
   bool get canChangeSelection =>

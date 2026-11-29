@@ -37,7 +37,7 @@ A fast, native cross-platform client for [OpenCode](https://github.com/anomalyco
 - 🏷 **Skills & `@` mentions** *(v2 soon)* — reference project files, directories, agents, and skills directly in the composer.
 - 📤 **Share, export & forward** *(v2 soon)* — share messages as themed images, export sessions to Markdown/JSON, or forward messages to other sessions.
 - 💬 **Canned answers** *(v2 soon)* — reusable global or per-project quick replies.
-- 📊 **Context usage & provider quotas** *(v2 soon)* — monitor context window usage and host quotas.
+- 📊 **Context usage & provider quotas** — monitor context window usage and, opt-in per server, the remaining quota of the ChatGPT, GitHub Copilot, OpenRouter, DeepSeek and Claude logins stored on your OpenCode server, read from your device (ChatGPT and Claude are unavailable in the browser).
 - 🔔 **Notifications & sounds** *(v2 soon)* — alerts when prompts finish or need your approval.
 - 🔐 **Cloudflare Access & Tailscale** *(v2 soon)* — built-in support for private remote servers.
 - 📶 **Data saver** *(v2 soon)* — reduce background sync on cellular connections.

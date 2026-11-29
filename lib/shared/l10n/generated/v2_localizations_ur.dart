@@ -3257,4 +3257,182 @@ class V2LocalizationsUr extends V2Localizations {
   String composerTipVoice(String place) {
     return 'مشورہ: پیغامات پڑھنے والی آواز $place میں منتخب کریں';
   }
+
+  @override
+  String get providerQuotaTitle => 'فراہم کنندگان کا کوٹا';
+
+  @override
+  String get providerQuotaSettingsDescription =>
+      'ان سروسز کا باقی کوٹا جو آپ کے OpenCode سرور استعمال کرتے ہیں';
+
+  @override
+  String get providerQuotaSettingsIntro =>
+      'CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ ہر سروس تب تک بند رہتی ہے جب تک آپ اسے کسی سرور کے لیے آن نہ کریں۔';
+
+  @override
+  String get providerQuotaSettingsNoServers =>
+      'سروسز چننے کے لیے سرور شامل کریں۔';
+
+  @override
+  String get providerQuotaOfficial => 'سرکاری API';
+
+  @override
+  String get providerQuotaUnofficial =>
+      'غیر سرکاری اینڈ پوائنٹ؛ کام کرنا بند کر سکتا ہے';
+
+  @override
+  String get providerQuotaBrowserUnavailable => 'براؤزر میں دستیاب نہیں';
+
+  @override
+  String get providerQuotaWarningTitle => 'Claude کا استعمال پڑھیں؟';
+
+  @override
+  String get providerQuotaWarningBody =>
+      'CodeWalk آپ کے OpenCode سرور پر محفوظ Claude سبسکرپشن کا ٹوکن Anthropic کے غیر سرکاری اینڈ پوائنٹ کو بھیجے گا۔ Claude Code کے باہر یہ ٹوکن استعمال کرنا Anthropic کی شائع شدہ پالیسی کے خلاف ہے اور آپ کے اکاؤنٹ کو خطرے میں ڈال سکتا ہے۔';
+
+  @override
+  String get providerQuotaWarningConfirm => 'پھر بھی آن کریں';
+
+  @override
+  String get providerQuotaRefresh => 'کوٹا تازہ کریں';
+
+  @override
+  String providerQuotaUpdatedAt(String time) {
+    return '$time پر تازہ کیا گیا';
+  }
+
+  @override
+  String providerQuotaLastRead(String time) {
+    return 'آخری بار $time پر پڑھا گیا';
+  }
+
+  @override
+  String get providerQuotaOff => 'اس سرور کے لیے فراہم کنندگان کا کوٹا بند ہے۔';
+
+  @override
+  String get providerQuotaOpenSettings => 'سروسز چنیں';
+
+  @override
+  String get providerQuotaLoading => 'کوٹا پڑھا جا رہا ہے…';
+
+  @override
+  String get providerQuotaNotOffered =>
+      'یہ سرور اپنے لاگ ان شیئر نہیں کرتا۔ OpenCode اپ ڈیٹ کریں۔';
+
+  @override
+  String get providerQuotaServerUnauthorized =>
+      'سرور نے اس ایپ کی اسناد مسترد کر دیں۔';
+
+  @override
+  String get providerQuotaServerUnreachable => 'سرور تک نہیں پہنچا جا سکا۔';
+
+  @override
+  String get providerQuotaServerInvalid =>
+      'سرور کا جواب سمجھ نہیں آیا۔ OpenCode اپ ڈیٹ کریں۔';
+
+  @override
+  String get providerQuotaNotConnected => 'اس سرور پر منسلک نہیں';
+
+  @override
+  String get providerQuotaUnsupportedLogin =>
+      'اس قسم کے لاگ ان سے کوٹا نہیں پڑھا جا سکتا';
+
+  @override
+  String get providerQuotaAmbiguousLogin =>
+      'اس سرور پر ایک سے زیادہ فعال لاگ ان';
+
+  @override
+  String get providerQuotaLoginExpired =>
+      'لاگ ان کی میعاد ختم؛ اسے تجدید کرنے کے لیے OpenCode میں سروس استعمال کریں';
+
+  @override
+  String get providerQuotaAccessDenied => 'محفوظ لاگ ان یہ کوٹا نہیں پڑھ سکتا';
+
+  @override
+  String get providerQuotaEndpointChanged => 'سروس نے اپنا اینڈ پوائنٹ بدل دیا';
+
+  @override
+  String get providerQuotaUnknownAnswer => 'سروس کا غیر متوقع جواب';
+
+  @override
+  String get providerQuotaRateLimited =>
+      'بہت زیادہ درخواستیں؛ بعد میں کوشش کریں';
+
+  @override
+  String get providerQuotaProviderError => 'سروس میں خرابی ہے';
+
+  @override
+  String get providerQuotaNetwork => 'سروس تک نہیں پہنچا جا سکا';
+
+  @override
+  String get providerQuotaFailedInBrowser => 'براؤزر یہ سروس نہیں پڑھ سکا';
+
+  @override
+  String providerQuotaUsedPercent(String percent) {
+    return '$percent% استعمال شدہ';
+  }
+
+  @override
+  String providerQuotaResetsAt(String time) {
+    return '$time پر دوبارہ شروع';
+  }
+
+  @override
+  String providerQuotaRemaining(String amount) {
+    return '$amount باقی';
+  }
+
+  @override
+  String providerQuotaRemainingOf(String remaining, String limit) {
+    return '$limit میں سے $remaining باقی';
+  }
+
+  @override
+  String get providerQuotaUnlimited => 'لامحدود';
+
+  @override
+  String get providerQuotaNoLimits => 'کوئی حد رپورٹ نہیں ہوئی';
+
+  @override
+  String providerQuotaWindowHours(String hours) {
+    return '$hours گھنٹے';
+  }
+
+  @override
+  String get providerQuotaWindowWeekly => 'ہفتہ وار';
+
+  @override
+  String get providerQuotaWindowMonthly => 'ماہانہ';
+
+  @override
+  String get providerQuotaWindowBalance => 'بیلنس';
+
+  @override
+  String get providerQuotaWindowCredits => 'کریڈٹس';
+
+  @override
+  String get providerQuotaWindowKeyBudget => 'کلید کا بجٹ';
+
+  @override
+  String get providerQuotaScopePremium => 'پریمیم درخواستیں';
+
+  @override
+  String get providerQuotaScopeChat => 'چیٹ';
+
+  @override
+  String get providerQuotaScopeCompletions => 'تکمیلات';
+
+  @override
+  String get providerQuotaSaveFailed => 'انتخاب محفوظ نہیں ہو سکا۔';
+
+  @override
+  String get providerQuotaHttpWarningTitle => 'سادہ HTTP سرور';
+
+  @override
+  String get providerQuotaHttpWarningBody =>
+      'اس سرور تک غیر خفیہ کردہ HTTP کے ذریعے رسائی ہوتی ہے۔ کوٹا پڑھنے کے لیے OpenCode اپنے تمام محفوظ لاگ ان بھیجتا ہے، بند سروسز سمیت، اور نیٹ ورک کے راستے پر کوئی بھی انہیں پڑھ سکتا ہے جب تک Tailscale یا SSH جیسی سرنگ انہیں خفیہ نہ کرے۔';
+
+  @override
+  String get providerQuotaConsentUnavailable =>
+      'اس سروس کے لیے آپ کا انتخاب جانچا نہیں جا سکا؛ اس سے پوچھا نہیں گیا';
 }
