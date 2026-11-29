@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 44,
+  "artifact_seq": 45,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -704,6 +704,22 @@
       "stage": "S7",
       "supersedes": null,
       "title": "revsmoke r1 opus stand-in"
+    },
+    "A0045": {
+      "active": true,
+      "bytes": 635,
+      "created_at": "2026-11-29T21:03:16Z",
+      "evidence": "/tmp/opencode/research_go.md, /tmp/opencode/research_zen.md",
+      "id": "A0045",
+      "impact": "Go reader feasible and official; Zen balance only unofficial console route (owner/admin) or OpenCode experimental budgets",
+      "origin": "2 researcher agents",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0045.md",
+      "purpose": "Quota follow-up (owner: Zen/Go native endpoints)",
+      "rerun_when": "OpenCode adds /zen/v1/balance or stabilizes usage/limits",
+      "sha256": "6bfae01763e07e8f8a746aee19946382c4796259c2766ae95b0527dd99620bbc",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "Research: OpenCode Go usage and Zen balance APIs"
     }
   },
   "checklist": [
@@ -1103,10 +1119,18 @@
     {
       "at": "2026-11-29T20:59:11Z",
       "text": "revsmoke r1 judged: ACCEPT final check after the 4th batch with failure screenshot + clear error [DeepSeek, Haiku, Opus]; unsynced pointer move [Luna, DeepSeek]. No rejections. Re-review skipped: three local lines in the smoke script, unit tests 34 pass, the CI run is the real check."
+    },
+    {
+      "at": "2026-11-29T20:59:53Z",
+      "text": "Quota follow-up (#558 refinement, owner order A + Claude without warning) handled inside this task's S7 as the next unit after #289: research first. Smoke fix d8aedd4b pushed; CI check scheduled (bzhxwppez, 25 min)."
+    },
+    {
+      "at": "2026-11-29T21:11:19Z",
+      "text": "Owner order (2026-11-29): minor release v2.16.0 with what is done on main (#289 Files browser 66080842 + smoke fix d8aedd4b), then pause. Order: notes commit -> local gate on its exact SHA (wt558, background) -> CI of d8aedd4b not failing -> push notes -> make release V=stable -> make watch-release. Quotas, #569 and group 9 items stay out."
     }
   ],
-  "generation": 185,
-  "next_action": "Run handshakes for rev289b, then one tm prepare and dispatch round 1 payload on 22b0b9cf..2d009d12.",
+  "generation": 189,
+  "next_action": "Gate the notes commit; cut only after gate green and CI of d8aedd4b not failing.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1174,7 +1198,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-11-29T20:59:11Z",
+  "updated_at": "2026-11-29T21:11:19Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
