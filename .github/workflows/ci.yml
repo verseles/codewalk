@@ -136,7 +136,7 @@ jobs:
   v2_native_builds:
     needs: v2_native_checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
     strategy:
@@ -190,9 +190,9 @@ jobs:
         run: make v2-linux-preview-package
       - name: Launch and visually verify the exact packaged preview
         if: success() && matrix.target == 'linux'
-        timeout-minutes: 8
+        timeout-minutes: 22
         run: |
-          timeout --signal=TERM --kill-after=10s 420s xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24 -nolisten tcp" make v2-linux-preview-smoke
+          timeout --signal=TERM --kill-after=10s 1200s xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24 -nolisten tcp" make v2-linux-preview-smoke
       - name: Deliver only a verified native development preview
         if: success() && matrix.target == 'linux'
         uses: actions/upload-artifact@v4

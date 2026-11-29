@@ -1131,10 +1131,18 @@
     {
       "at": "2026-11-29T21:25:37Z",
       "text": "Release v2.16.0 blocked by red CI: run 46309557034 on d8aedd4b failed at smoke step 10-compact-list (App Logs below the fold after Provider quotas). Fix commit a58fbab2 (step 10 expects Appearance+Shortcuts) on top of notes commit 59008843. Quick review job /tmp/opencode/revsmoke2 (rvw_20261129T212509Z_66a8514f) running. Gate 59008843 still running (superseded by final-SHA gate). Release only after review, final gate on the fix SHA, push, and CI green."
+    },
+    {
+      "at": "2026-11-29T21:29:10Z",
+      "text": "compact-check review r1 (rvw_20261129T212509Z_66a8514f): 5 live helpers approve; DeepSeek+Ernie suggestions adopted (comment names 08-logs, step 10 anchored on Provider quotas instead of fold-sensitive Shortcuts), commit amended unpushed; re-review skipped: comment and one label only. Stand-ins opus/haiku still running."
+    },
+    {
+      "at": "2026-11-29T21:58:20Z",
+      "text": "Pushed notes 59008843 and compact-check fix 2b81d92e to origin/main (d8aedd4b..2b81d92e). Local gate on 2b81d92e green (check rc=0, native rc=0; web-check not run: no Chrome here). Next: CI of 2b81d92e must be green, then make release V=stable (v2.16.0, minor), then make watch-release, then pause."
     }
   ],
-  "generation": 191,
-  "next_action": "Gate the notes commit; cut only after gate green and CI of d8aedd4b not failing.",
+  "generation": 193,
+  "next_action": "Watch CI of 2b81d92e in background; cut v2.16.0 only if green.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1210,7 +1218,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-11-29T21:25:52Z",
+  "updated_at": "2026-11-29T21:58:20Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
