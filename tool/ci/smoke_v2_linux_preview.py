@@ -305,7 +305,9 @@ def smoke(archive_path, evidence):
             click(window, "Appearance")
             expect(window, ["Dark", "Light"], "11-compact-appearance", absent=["App Logs", "Shortcuts", "Visual style", "Refined"])
             run(["xdotool", "key", "--clearmodifiers", "Escape"])
-            expect(window, ["Appearance", "App Logs"], "12-compact-back", absent=["Visual style"])
+            # Back at the top of the list: Provider quotas (Setup) moved App
+            # Logs below the fold of the 800 px compact window.
+            expect(window, ["Appearance", "Shortcuts"], "12-compact-back", absent=["Visual style"])
             preview.stop_owned(process, timeout=30)
             if preview.digest(sentinel) != before:
                 raise RuntimeError("Synthetic v1 preferences changed.")

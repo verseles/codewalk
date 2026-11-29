@@ -128,26 +128,7 @@ final class OpenCodeProfileSlot {
     if (_closing != null || !isCurrentBinding()) {
       throw const SessionLiveException(SessionLiveFailure.cancelled);
     }
-    switch (assessment.status) {
-      case EndpointStatus.authenticationRequired:
-        throw const SessionLiveException(
-          SessionLiveFailure.authenticationRequired,
-        );
-      case EndpointStatus.unreachable:
-        throw const SessionLiveException(SessionLiveFailure.timeout);
-      case EndpointStatus.cancelled:
-        throw const SessionLiveException(SessionLiveFailure.cancelled);
-      default:
-        break;
-    }
-    final observed = assessment.version;
-    // Other major versions and prereleases do not use this v2 runtime.
-    if (observed != null && !OpenCodeCompatibility.supportsV2(observed)) {
-      throw const SessionLiveException(SessionLiveFailure.incompatibleResponse);
-    }
-    if (!assessment.canUse || observed == null) {
-      throw const SessionLiveException(SessionLiveFailure.unavailable);
-    }
+    final observed = openCodeUsableVersion(assessment);
     version = observed;
     _interrupt = OpenCodeInterruptClient(
       _transport,
