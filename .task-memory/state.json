@@ -543,10 +543,14 @@
     {
       "at": "2026-11-29T14:35:18Z",
       "text": "9.1a r2 judgment: accept grammar-free & bound ((m+2)^2/4 per line, covers ===, open and labeled links; Luna/Sol-F/Hungerg), onCopyCode read only while mounted (Sol-F), nodeBorder/primaryBorderColor contrast pick (Sol-F), primary:false + height cap also for inline errorBuilder source (DeepSeek/Gemini). Reject theme caching (MermaidTheme value equality, negligible). Re-review skipped: small targeted fixes, each covered by tests (34 pass); converged."
+    },
+    {
+      "at": "2026-11-29T14:43:02Z",
+      "text": "9.1a pushed aae03bae (squash of 0c39bc01..8c73136b); goldens.yml run 46274338732 for 5 rich_rendering PNGs; rev91 sessions closed."
     }
   ],
-  "generation": 86,
-  "next_action": "Handshake rev91 helpers, send review payload, await results.",
+  "generation": 87,
+  "next_action": "Commit x86 rich_rendering goldens from run 46274338732, close #560/#563; then #564 (await owner A/B/C on status bar; meanwhile write failing tests for suspects 1-2).",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -606,7 +610,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-11-29T14:35:18Z",
+  "updated_at": "2026-11-29T14:43:02Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
