@@ -186,8 +186,10 @@ def smoke(archive_path, evidence):
 
         def reveal(window, label):
             # The settings rail grows with its destinations; one below the
-            # window is scrolled into view before it is clicked.
-            if locate(capture(window, snapshot), label) is None:
+            # window, or cut by its bottom edge where a click can miss it, is
+            # scrolled into view before it is clicked.
+            position = locate(capture(window, snapshot), label)
+            if position is None or position[1] > 640:
                 run(["xdotool", "mousemove", "--sync", "--window", window, "160", "500"])
                 for _ in range(5):
                     run(["xdotool", "click", "--clearmodifiers", "5"])
