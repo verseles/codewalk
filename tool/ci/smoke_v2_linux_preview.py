@@ -188,12 +188,27 @@ def smoke(archive_path, evidence):
             # The settings rail grows with its destinations; one below the
             # window, or cut by its bottom edge where a click can miss it, is
             # scrolled into view before it is clicked.
-            position = locate(capture(window, snapshot), label)
-            if position is None or position[1] > 640:
-                run(["xdotool", "mousemove", "--sync", "--window", window, "160", "500"])
+            # It scrolls a few notches at a time until the label shows, as the
+            # rail can outgrow one batch (Provider quotas, #558). The move is
+            # not synced: a synced move to where the pointer already is never
+            # returns.
+            moved = False
+            for _ in range(4):
+                position = locate(capture(window, snapshot), label)
+                if position is not None and position[1] <= 640:
+                    return
+                if not moved:
+                    run(["xdotool", "mousemove", "--window", window, "160", "500"])
+                    time.sleep(0.1)
+                    moved = True
                 for _ in range(5):
                     run(["xdotool", "click", "--clearmodifiers", "5"])
                 time.sleep(0.3)
+            position = locate(capture(window, snapshot), label)
+            if position is None or position[1] > 640:
+                name = label.lower().replace(" ", "-")
+                shutil.copyfile(snapshot, evidence / f"reveal-{name}-failure.png")
+                raise RuntimeError(f"Settings rail did not reveal {label!r} after scrolling.")
 
         def scroll_detail(window, labels):
             # The release history sits below the updates controls in the

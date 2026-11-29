@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 41,
+  "artifact_seq": 44,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -656,6 +656,54 @@
       "stage": "S7",
       "supersedes": null,
       "title": "rev289b round 6 reports (7 of 8)"
+    },
+    "A0042": {
+      "active": true,
+      "bytes": 64,
+      "created_at": "2026-11-29T20:19:55Z",
+      "evidence": "/tmp/opencode/rev289b/r6g_helperGemini-4-hydrogen-xhigh.err",
+      "id": "A0042",
+      "impact": "Round 6 judged without Gemini",
+      "origin": "helperGemini-4-hydrogen-xhigh",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0042.md",
+      "purpose": "Round 6 resume",
+      "rerun_when": "none",
+      "sha256": "0454c6b7e5410319406643e5af068e1869f4d850da4525fd38c834e609e1d861",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "rev289b r6 Gemini resume failed"
+    },
+    "A0043": {
+      "active": true,
+      "bytes": 348,
+      "created_at": "2026-11-29T20:57:17Z",
+      "evidence": "/tmp/opencode/revsmoke/r1_*.out",
+      "id": "A0043",
+      "impact": "Fix before push",
+      "origin": "Luna, Sol-F, DeepSeek, Ernie, Hungerg + native haiku; opus pending",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0043.md",
+      "purpose": "Review 89f29323 smoke reveal fix",
+      "rerun_when": "89f29323 changes",
+      "sha256": "e318607d8a5f17ea78f2c95fe6e4e2d30f1e245107cb3eee8325df143c239060",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "revsmoke round 1 (6 of 7)"
+    },
+    "A0044": {
+      "active": true,
+      "bytes": 138,
+      "created_at": "2026-11-29T20:59:01Z",
+      "evidence": "/tmp/opencode/revsmoke/r1_native-opus.notes",
+      "id": "A0044",
+      "impact": "applied",
+      "origin": "native opus stand-in",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0044.md",
+      "purpose": "Review 89f29323",
+      "rerun_when": "none",
+      "sha256": "0c840eea6dfcea77ea595ab58895d011ece6ec92c77dbd811917b2ca8f659402",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "revsmoke r1 opus stand-in"
     }
   },
   "checklist": [
@@ -1043,18 +1091,23 @@
     {
       "at": "2026-11-29T20:19:46Z",
       "text": "rev289b r6 judged. ACCEPT (working tree): failure row one line + icon Retry [Luna, Hungerg, DeepSeek, Sol S, Opus, Haiku]; viewer Retry for transient failures [Sol W, Opus S, Haiku S]; queue advances after a failed folder read [Sol W]; keptProjectFiles null once the session closed [Haiku S]. No rejections. Re-review skipped for these: local, simple, each test-covered, no new design (6 rounds converged on narrowing edge cases); final gate on the fix commit decides."
+    },
+    {
+      "at": "2026-11-29T20:53:05Z",
+      "text": "CI on main failed since f1903dd0 (and on release commit 89f29196, 22b0b9cf) at Linux smoke 04-settings-wide: settings rail longer after #558 Provider quotas row. Fix 89f29323 (reveal scrolls up to 4 batches). Review job /tmp/opencode/revsmoke rid rvw_20261129T205257Z_3afb935c with live helpers + native stand-ins."
+    },
+    {
+      "at": "2026-11-29T20:53:49Z",
+      "text": "revsmoke handshakes: READY Luna, Sol-F, DeepSeek, Ernie, Hungerg; Gemini failed (SESSION error all evening); Claude haiku/opus -> native stand-ins; Grok out of credits."
+    },
+    {
+      "at": "2026-11-29T20:59:11Z",
+      "text": "revsmoke r1 judged: ACCEPT final check after the 4th batch with failure screenshot + clear error [DeepSeek, Haiku, Opus]; unsynced pointer move [Luna, DeepSeek]. No rejections. Re-review skipped: three local lines in the smoke script, unit tests 34 pass, the CI run is the real check."
     }
   ],
-  "generation": 177,
+  "generation": 185,
   "next_action": "Run handshakes for rev289b, then one tm prepare and dispatch round 1 payload on 22b0b9cf..2d009d12.",
-  "pending_operation": {
-    "expected_bytes": 9000,
-    "expected_seconds": 600,
-    "id": "op_271bbd80c431",
-    "kind": "subagent",
-    "prepared_at": "2026-11-29T20:19:25Z",
-    "purpose": "rev289b round 6 Gemini resume"
-  },
+  "pending_operation": null,
   "queued_followups": [
     {
       "at": "2026-11-29T03:04:12Z",
@@ -1121,7 +1174,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-11-29T20:19:46Z",
+  "updated_at": "2026-11-29T20:59:11Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
