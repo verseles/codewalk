@@ -19,6 +19,7 @@ import '../storage/storage_support.dart';
 import 'opencode_attachment_lane.dart';
 import 'opencode_catalog_lease.dart';
 import 'opencode_live_handle.dart';
+import 'opencode_project_files.dart';
 import 'opencode_selection_lane.dart';
 import 'opencode_shell_lane.dart';
 import 'opencode_slot_requests.dart';
@@ -88,6 +89,11 @@ final class OpenCodeProfileSlot {
   OpenCodeShellLane? _shells;
   OpenCodeAttachmentLane? _attachments;
   OpenCodeAttachmentLane? get attachments => _attachments;
+  late final files = OpenCodeProjectFilesLane(
+    _transport,
+    harness: harness,
+    currentBinding: () => _activeBinding,
+  );
   final _stops = <SessionRef, OpenCodeStopRequest>{};
   final _older = <SessionRef, SessionOlderHistoryState>{};
   final _unrestricted = <SessionRef, OpenCodeUnrestrictedEntry>{};
@@ -608,19 +614,7 @@ final class OpenCodeProfileSlot {
   /// continues, even once the same binding is confirmed again.
   void suspendUnrestricted() => _unrestrictedEpoch++;
 
-  /// The shown session catches up first after a (re)connect (#562); only
-  /// the lease that asked can withdraw it.
-  OpenCodeLiveHandle? _prioritizedBy;
-  void prioritize(OpenCodeLiveHandle handle) {
-    _prioritizedBy = handle;
-    _owner?.prioritize(handle.session);
-  }
-
-  void deprioritize(OpenCodeLiveHandle handle) {
-    if (!identical(_prioritizedBy, handle)) return;
-    _prioritizedBy = null;
-    _owner?.deprioritize(handle.session);
-  }
+  late final priority = OpenCodeLeasePriority(() => _owner);
 
   /// The binding is current again after a reload of the saved servers.
   void bindingRestored() {
@@ -1414,7 +1408,7 @@ final class OpenCodeProfileSlot {
 
   void release(OpenCodeLiveHandle handle) {
     if (!handles.remove(handle)) return;
-    deprioritize(handle);
+    priority.withdraw(handle, handle.session);
     if (!handles.any((h) => h.session == handle.session)) {
       _owner?.unwatch(handle.session);
       _views.remove(handle.session);
@@ -1475,6 +1469,7 @@ final class OpenCodeProfileSlot {
     _turns?.close();
     _shells?.close();
     _attachments?.dispose();
+    files.dispose();
     for (final reply in _replyStates.values) {
       reply.dispose();
     }

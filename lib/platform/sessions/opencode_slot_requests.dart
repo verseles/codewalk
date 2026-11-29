@@ -109,3 +109,22 @@ bool openCodeUnrestrictedDecided(SessionUnrestrictedState state) =>
 
 bool openCodeStateLive(SessionState? state) =>
     state?.connection.kind.known == ConnectionKind.live;
+
+/// The shown session catches up first after a (re)connect (#562); only the
+/// lease that asked can withdraw it.
+final class OpenCodeLeasePriority {
+  OpenCodeLeasePriority(this._owner);
+  final OpenCodeStreamOwner? Function() _owner;
+  Object? _by;
+
+  void ask(Object lease, SessionRef session) {
+    _by = lease;
+    _owner()?.prioritize(session);
+  }
+
+  void withdraw(Object lease, SessionRef session) {
+    if (!identical(_by, lease)) return;
+    _by = null;
+    _owner()?.deprioritize(session);
+  }
+}

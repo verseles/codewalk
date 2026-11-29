@@ -1,0 +1,182 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:codewalk/platform/sessions/opencode_project_files.dart';
+import 'package:codewalk/shared/sessions/session_project_files.dart';
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_net/codewalk_net.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const harness = HarnessRef(HostId('host-a'), HarnessInstanceId('native-a'));
+
+final class FakeTransport implements EndpointHttpTransport {
+  FakeTransport(this.handle);
+  final FutureOr<TransportResponse> Function(Uri) handle;
+  final asked = <Uri>[];
+  @override
+  Uri endpoint = Uri.parse('http://127.0.0.1/');
+  @override
+  bool isClosed = false;
+  @override
+  Future<TransportResponse> send(
+    TransportRequest request, {
+    RequestCancellation? cancellation,
+  }) async {
+    final uri = Uri.parse(request.path);
+    asked.add(uri);
+    return handle(uri);
+  }
+
+  @override
+  void close() => isClosed = true;
+}
+
+TransportResponse json(Object? body, {int status = 200}) => TransportResponse(
+  statusCode: status,
+  headers: {
+    'content-type': ['application/json'],
+  },
+  body: Stream.value(utf8.encode(jsonEncode(body))),
+  cancel: () {},
+);
+
+Matcher fails(ProjectFileFailure kind) =>
+    isA<ProjectFileException>().having((e) => e.failure, 'failure', kind);
+
+void main() {
+  test(
+    'a folder lists only its own children, under the session root',
+    () async {
+      var rows = <Map<String, Object?>>[
+        {'path': 'lib/main.dart', 'type': 'file'},
+        {'path': 'lib/src/', 'type': 'directory'},
+      ];
+      final transport = FakeTransport(
+        (uri) => json({
+          'location': {'directory': '/app'},
+          'data': rows,
+        }),
+      );
+      final lane = OpenCodeProjectFilesLane(
+        transport,
+        harness: harness,
+        currentBinding: () => true,
+      );
+      final files = lane.forRoot('/app', usable: () => true)!;
+      final entries = await files.list(path: 'lib/').result;
+      expect(entries.map((e) => e.ref.path), ['lib/main.dart', 'lib/src/']);
+      expect(transport.asked.single.queryParameters, {
+        'location[directory]': '/app',
+        'path': 'lib',
+      });
+      rows = [
+        {'path': 'other/x.dart', 'type': 'file'},
+      ];
+      await expectLater(
+        files.list(path: 'lib').result,
+        throwsA(fails(ProjectFileFailure.incompatible)),
+      );
+      await expectLater(
+        files.list(path: '../etc').result,
+        throwsA(fails(ProjectFileFailure.invalid)),
+      );
+      lane.dispose();
+    },
+  );
+
+  test('a moved binding answers nothing', () async {
+    var current = true;
+    final gate = Completer<TransportResponse>();
+    final lane = OpenCodeProjectFilesLane(
+      FakeTransport((_) => gate.future),
+      harness: harness,
+      currentBinding: () => current,
+    );
+    final read = lane
+        .forRoot('/app', usable: () => true)!
+        .read('a.txt', maxBytes: 16);
+    current = false;
+    gate.complete(
+      TransportResponse(
+        statusCode: 200,
+        headers: const {},
+        body: Stream.value(utf8.encode('x')),
+        cancel: () {},
+      ),
+    );
+    await expectLater(read.result, throwsA(fails(ProjectFileFailure.stale)));
+    lane.dispose();
+  });
+
+  test('server failures arrive as finite failures', () async {
+    final lane = OpenCodeProjectFilesLane(
+      FakeTransport((_) => json({'error': 'x'}, status: 404)),
+      harness: harness,
+      currentBinding: () => true,
+    );
+    await expectLater(
+      lane
+          .forRoot('/app', usable: () => true)!
+          .read('gone.txt', maxBytes: 16)
+          .result,
+      throwsA(fails(ProjectFileFailure.notFound)),
+    );
+    expect(lane.forRoot('', usable: () => true), isNull);
+    lane.dispose();
+  });
+
+  test('children of a folder, either separator', () {
+    expect(openCodeChildOf(null, 'a.txt'), isTrue);
+    expect(openCodeChildOf(null, 'dir/'), isTrue);
+    expect(openCodeChildOf(null, 'a/b'), isFalse);
+    expect(openCodeChildOf('lib', 'lib/a.dart'), isTrue);
+    expect(openCodeChildOf('lib', r'lib\a.dart'), isFalse);
+    expect(openCodeChildOf('lib', r'lib\a.dart', windows: true), isTrue);
+    expect(openCodeChildOf(null, r'odd\name'), isTrue);
+    expect(openCodeChildOf(null, '.. /', windows: true), isFalse);
+    // On POSIX a trailing backslash is part of the folder's name.
+    expect(openCodeChildOf(r'dir\', r'dir\/child'), isTrue);
+    expect(openCodeChildOf(r'dir\', 'dir/child'), isFalse);
+    expect(openCodeChildOf('lib', 'lib/src/a.dart'), isFalse);
+    expect(openCodeChildOf('lib', '../lib/a'), isFalse);
+    expect(openCodeChildOf('lib', 'other/a'), isFalse);
+  });
+
+  test('a lease that closed or a session that moved answers nothing', () async {
+    var usable = true;
+    final gate = Completer<TransportResponse>();
+    final lane = OpenCodeProjectFilesLane(
+      FakeTransport((_) => gate.future),
+      harness: harness,
+      currentBinding: () => true,
+    );
+    final read = lane
+        .forRoot('/app', usable: () => usable)!
+        .read('a.txt', maxBytes: 16);
+    usable = false;
+    gate.complete(json({'error': 'x'}, status: 404));
+    // Stale wins over the failure the old project's read met.
+    await expectLater(read.result, throwsA(fails(ProjectFileFailure.stale)));
+    lane.dispose();
+  });
+
+  test('a name search refuses results outside the project', () async {
+    final lane = OpenCodeProjectFilesLane(
+      FakeTransport(
+        (_) => json({
+          'location': {'directory': '/app'},
+          'data': [
+            {'path': '../secret', 'type': 'file'},
+          ],
+        }),
+      ),
+      harness: harness,
+      currentBinding: () => true,
+    );
+    await expectLater(
+      lane.forRoot('/app', usable: () => true)!.find('secret').result,
+      throwsA(fails(ProjectFileFailure.incompatible)),
+    );
+    lane.dispose();
+  });
+}

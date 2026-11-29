@@ -12,6 +12,7 @@ import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
+import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_selection.dart';
 import '../../shared/sessions/session_shells.dart';
 import '../../shared/sessions/session_stop.dart';
@@ -106,6 +107,15 @@ class SessionLiveController extends ChangeNotifier
   final SessionDraftStore? drafts;
   final AttachmentStagingStore? attachmentStaging;
   final ComposerAttachmentsController attachments;
+
+  /// The session project's files, read-only (#289); null while the session
+  /// or its project is unknown, or when the harness offers none.
+  ProjectFiles? get projectFiles {
+    final handle = _handle;
+    final root = _project;
+    if (root == null || handle is! SessionProjectFilesSource) return null;
+    return (handle as SessionProjectFilesSource).projectFiles(root);
+  }
 
   AttachmentFacet? get attachmentFacet {
     final handle = _handle;

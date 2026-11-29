@@ -388,12 +388,38 @@ final class OpenCodeLocationReader {
     int limit = 50,
     RequestCancellation? cancellation,
   }) async {
+    final entries = await findEntries(
+      directory: directory,
+      query: query,
+      kind: FileKind.directory,
+      limit: limit,
+      cancellation: cancellation,
+    );
+    if (entries.any((entry) => entry.kind.known != FileKind.directory)) {
+      throw const OpenCodeSessionReadException(
+        OpenCodeSessionReadFailure.incompatibleResponse,
+      );
+    }
+    return entries;
+  }
+
+  /// The files and directories in [directory]'s location whose names match
+  /// [query], ranked by the endpoint; only one [kind] when given. The search
+  /// matches names, never contents (#289).
+  Future<List<FileEntry>> findEntries({
+    required String directory,
+    required String query,
+    FileKind? kind,
+    int limit = 50,
+    RequestCancellation? cancellation,
+  }) async {
     _checkOpen();
     _requireDirectory(directory);
     if (limit <= 0 ||
         limit > maxFindResults ||
         query.isEmpty ||
-        utf8.encode(query).length > 4096) {
+        utf8.encode(query).length > 4096 ||
+        (kind != null && kind != FileKind.file && kind != FileKind.directory)) {
       throw const OpenCodeSessionReadException(
         OpenCodeSessionReadFailure.invalidRequest,
       );
@@ -403,17 +429,15 @@ final class OpenCodeLocationReader {
       queryParameters: {
         'location[directory]': directory,
         'query': query,
-        'type': 'directory',
+        if (kind != null) 'type': kind.name,
         'limit': '$limit',
       },
     ).toString();
-    return _reads.read(request, (value) {
-      final entries = _entries(value, directory, limit);
-      if (entries.any((entry) => entry.kind.known != FileKind.directory)) {
-        throw const FormatException('Directory search returned a file.');
-      }
-      return entries;
-    }, cancellation);
+    return _reads.read(
+      request,
+      (value) => _entries(value, directory, limit),
+      cancellation,
+    );
   }
 
   /// Disposes owned reads, never the borrowed transport or caller signal.

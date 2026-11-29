@@ -7,6 +7,7 @@ import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_plan.dart';
+import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_selection.dart';
 import '../../shared/sessions/session_shells.dart';
 import '../../shared/sessions/session_stop.dart';
@@ -24,6 +25,7 @@ final class OpenCodeLiveHandle
         SessionTurnActionSource,
         SessionShellSource,
         SessionAttachmentSource,
+        SessionProjectFilesSource,
         SessionPlanSource,
         SessionUsageSource {
   OpenCodeLiveHandle(this._slot, this.session, {this.watching = true});
@@ -95,6 +97,29 @@ final class OpenCodeLiveHandle
 
   @override
   AttachmentFacet? get attachments => _closed ? null : _slot.attachments;
+
+  /// One port per project root, so its readers keep the same object.
+  (String, ProjectFiles?)? _files;
+
+  @override
+  ProjectFiles? projectFiles(String root) {
+    if (_closed || !_inProject(root)) return null;
+    final known = _files;
+    if (known != null && known.$1 == root) return known.$2;
+    final files = _slot.files.forRoot(root, usable: () => _inProject(root));
+    _files = (root, files);
+    return files;
+  }
+
+  /// This lease, still open, on a session the server still has and that is
+  /// still in [root] once known.
+  bool _inProject(String root) {
+    if (_closed) return false;
+    final view = _slot.view(session);
+    if (view.phase == SessionLivePhase.evicted) return false;
+    final project = view.state?.info?.project?.canonicalDirectory;
+    return project == null || project == root;
+  }
 
   @override
   bool get supportsStageUpload =>
@@ -289,12 +314,12 @@ final class OpenCodeLiveHandle
 
   @override
   void prioritize() {
-    if (!_closed) _slot.prioritize(this);
+    if (!_closed) _slot.priority.ask(this, session);
   }
 
   @override
   void deprioritize() {
-    if (!_closed) _slot.deprioritize(this);
+    if (!_closed) _slot.priority.withdraw(this, session);
   }
 
   @override

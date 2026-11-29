@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 28,
+  "artifact_seq": 32,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -448,6 +448,70 @@
       "stage": "S7",
       "supersedes": null,
       "title": "#562 Step A re-review r2"
+    },
+    "A0029": {
+      "active": true,
+      "bytes": 130,
+      "created_at": "2026-11-29T17:20:37Z",
+      "evidence": "/tmp/opencode/plan289/p1_*.out",
+      "id": "A0029",
+      "impact": "Execution handoff for #289",
+      "origin": "plan289 p1 (6 helpers)",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0029.md",
+      "purpose": "Plan read-only files browse/search/view",
+      "rerun_when": "fs API assumptions fail",
+      "sha256": "de137a6f0be9fa055d3b50c1038470c6a8aed8cac34a730e38e17c4bfb358ba5",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "#289 plans"
+    },
+    "A0030": {
+      "active": true,
+      "bytes": 2223,
+      "created_at": "2026-11-29T17:21:04Z",
+      "evidence": "/tmp/opencode/plan289/p1_*.out; Sol-F plan sections 2-5",
+      "id": "A0030",
+      "impact": "Drives #289 implementation",
+      "origin": "orchestrator synthesis of plan289 (6 helpers, Sol-F base)",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0030.md",
+      "purpose": "Implement read-only Files (tree, quick open, viewer) + shared project read for #561",
+      "rerun_when": "OpenCode fs API changes or owner decides content search",
+      "sha256": "914a0aaa25c23b1d54a1e69d648d3ec31ea7b2789b62774e15c0cb6826f50ca2",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "#289 execution handoff"
+    },
+    "A0031": {
+      "active": true,
+      "bytes": 818,
+      "created_at": "2026-11-29T17:44:51Z",
+      "evidence": "/tmp/opencode/rev289a/r1_*.out",
+      "id": "A0031",
+      "impact": "part 1 fixes",
+      "origin": "rev289a r1 (6 helpers)",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0031.md",
+      "purpose": "Review 3745e77e",
+      "rerun_when": "project file read layer changes",
+      "sha256": "04bc3a11edb52ec49186f6a339d2256bfb8a8644fd04d2493eeca406bae1f10d",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "#289 part 1 review r1"
+    },
+    "A0032": {
+      "active": true,
+      "bytes": 489,
+      "created_at": "2026-11-29T17:57:35Z",
+      "evidence": "/tmp/opencode/rev289a/r2_*.out",
+      "id": "A0032",
+      "impact": "5 small fixes",
+      "origin": "rev289a r2",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0032.md",
+      "purpose": "Re-review 7fa53f68",
+      "rerun_when": "path validation or port binding changes",
+      "sha256": "7f54aaef285d51e67188158cdf1f6edc3d0e5c40131f0511d39f026196b1381d",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "#289 part 1 re-review r2"
     }
   },
   "checklist": [
@@ -747,10 +811,50 @@
     {
       "at": "2026-11-29T16:40:49Z",
       "text": "#562 Step A r2 judgment: accept worker catch captures the claimed watch and sets it aside on any thrown error when _current (incl. errors during held replay after ready); slot tracks the lease that prioritized (_prioritizedBy), deprioritize/release clear only when it owns the hint; handle guards with !_closed. Slot kept under 1500 (1494) by moving _decided/_isLive to opencode_slot_requests.dart. 738 package + 126 app tests pass. Re-review skipped: narrow fixes as suggested by reviewers."
+    },
+    {
+      "at": "2026-11-29T17:10:20Z",
+      "text": "#562 Step A pushed f1903dd0 (squash 352c1045..9db4b8c1); follow-up #567 (early per-session release, startup catch-up, read overlap, measurement); #562 and #564 kept open for owner confirmation. CI run 46288044575 watched."
+    },
+    {
+      "at": "2026-11-29T17:10:54Z",
+      "text": "#289 planning job: dir /tmp/opencode/plan289, key codewalk-files-plan-20261129T171054Z-6a73, metrics rvw_20261129T171054Z_4d15b735, 6 helpers."
+    },
+    {
+      "at": "2026-11-29T17:23:19Z",
+      "text": "#289 step 1 (harness) done in working tree: OpenCodeProjectFileReader (lib/src/project_file_reader.dart, exported; per-call byte cap, declared-length precheck, relative-path validation openCodeRelativeSegments, finite failures), json_reads openCodeStatusError/openCodeTransportError made shareable, OpenCodeLocationReader.findEntries (findDirectories delegates). Tests: project_file_reader_test (7), location_reader_test (+1)."
+    },
+    {
+      "at": "2026-11-29T17:36:43Z",
+      "text": "CI linux smoke failed on f1903dd0 at 08b-updates (Version and updates cut by window edge after Provider quotas lengthened the rail); fix pushed 50711f1b (reveal scrolls a row below y=640), CI 46290533039 watched. Note: ran git checkout -- on my own just-copied smoke edit in the main tree (saved first). #289 part 1 (harness reader + findEntries, shared ProjectFiles port, OpenCode lane, handle/controller wiring, OpenCodeLeasePriority moved to opencode_slot_requests.dart) ready to commit."
+    },
+    {
+      "at": "2026-11-29T17:37:03Z",
+      "text": "#289 part 1 committed 3745e77e (rebased on 50711f1b). Review job rev289a key codewalk-files-read-review-20261129T173702Z-d677, metrics rvw_20261129T173703Z_123285b6; gates running."
+    },
+    {
+      "at": "2026-11-29T17:38:14Z",
+      "text": "Owner chose A (2026-11-29): Quick Open searches names only now; content search (v1 BEHAVIOR section 50) becomes a follow-up issue until OpenCode exposes a content-search route. Record a v2-plan §17 row and note on #289."
+    },
+    {
+      "at": "2026-11-29T17:39:55Z",
+      "text": "Owner ordered a release after the quotas, no observation: v2.15.0 minor from origin/main. Notes release-notes/v2.15.0.md pushed 7bd1c914 (worktree /tmp/opencode/wtrel on main). #289 work parked on local branch wip-289 (3745e77e + d3bbb30f docs §17/#568); main ref moved to origin/main (no history lost). Release gate make check running on 7bd1c914; then make release V=stable in wtrel (skip watch-release per owner), then rebase wip-289 onto main, ff main, delete wip-289, remove wtrel."
+    },
+    {
+      "at": "2026-11-29T17:49:48Z",
+      "text": "#289 part 1 r1 judgment: accept all. Reader: stop lifecycle (cancellation/dispose/deadline halt the read at once; late responses released; timeout not reported as cancelled). Path grammar by root (POSIX: '/' only, backslash literal; Windows: either separator, no ':' or drive, names without trailing dots/spaces cannot be '.'/'..'); malformed UTF-16 -> invalid. Lane: forRoot(root, usable) bound to the lease (open, same project) checked before/after; stale wins over failures; find rows validated like list rows. Fixed a python-mangled r'\\' literal found by a quick check. 745 package + lane tests pass."
+    },
+    {
+      "at": "2026-11-29T17:54:01Z",
+      "text": "Released v2.15.0 (89f29196, tag v2.15.0) via make release V=stable from worktree after green make check on 7bd1c914; watch-release skipped per owner. Main tree back on main: local commits 6881baca (#289 part 1), 1405e151 (docs §17/#568), 7fa53f68 (#289 r1 fixes) on top of 89f29196; wip-289 deleted, wtrel removed."
+    },
+    {
+      "at": "2026-11-29T17:58:11Z",
+      "text": "#289 part 1 r2 judgment: accept all 5 (POSIX trailing backslash, UTF-8 round trip via openCodeWellFormed, stop wins a raced answer, evicted session stale/no port, one cached ProjectFiles per handle root). Tests pass. Converged: no further re-review (narrow fixes requested verbatim by reviewers)."
     }
   ],
-  "generation": 119,
-  "next_action": "Read stream_owner reconnect reload loop; plan #562 part 2 with helpers.",
+  "generation": 138,
+  "next_action": "#289 part 1 re-review round 2 (optional) then build the Files UI (controller, tree, quick open, viewer, entry points, l10n, BEHAVIOR).",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -810,7 +914,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-11-29T16:40:49Z",
+  "updated_at": "2026-11-29T17:58:11Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
@@ -825,6 +929,13 @@
       "criterion": null,
       "evidence": "session_route_test 'late direct read' failed: retirement retry Future.delayed left a Timer pending after dispose; 3 later tests did not complete. Fixed in 6f095e63 (Timer cancelled on dispose); route test 29/29 and quotas 55/55 pass. Full gate rerunning. Log /tmp/opencode/wt558_check.log",
       "outcome": "fail"
+    },
+    {
+      "at": "2026-11-29T16:50:04Z",
+      "check": "CI main d4a27b1e (run 46284209977)",
+      "criterion": null,
+      "evidence": "all jobs green: quality, v2_native_checks, v2_web_checks, foundations, coverage, native builds android+linux (smoke)",
+      "outcome": "pass"
     }
   ]
 }

@@ -23,6 +23,7 @@ export 'src/permission_reply_client.dart';
 export 'src/form_reply_client.dart';
 export 'src/session_reader.dart';
 export 'src/location_reader.dart';
+export 'src/project_file_reader.dart';
 export 'src/credential_client.dart';
 export 'src/session_rules.dart';
 export 'src/shell_client.dart';

@@ -59,7 +59,7 @@ final class OpenCodeJsonReads {
     } on OpenCodeSessionReadException {
       rethrow;
     } on TransportException catch (error) {
-      throw _transportError(error);
+      throw openCodeTransportError(error);
     } on FormatException {
       throw const OpenCodeSessionReadException(
         OpenCodeSessionReadFailure.incompatibleResponse,
@@ -114,7 +114,9 @@ final class OpenCodeJsonReads {
       );
     }
     operation.response = response;
-    if (response.statusCode != 200) throw _statusError(response.statusCode);
+    if (response.statusCode != 200) {
+      throw openCodeStatusError(response.statusCode);
+    }
     final media = response
         .header('content-type')
         ?.split(';')
@@ -182,7 +184,8 @@ final class _ReadOperation {
   }
 }
 
-OpenCodeSessionReadException _statusError(int status) =>
+/// The finite failure of an HTTP status; shared by readers of this package.
+OpenCodeSessionReadException openCodeStatusError(int status) =>
     OpenCodeSessionReadException(switch (status) {
       400 => OpenCodeSessionReadFailure.invalidRequest,
       401 || 403 => OpenCodeSessionReadFailure.authenticationRequired,
@@ -193,7 +196,8 @@ OpenCodeSessionReadException _statusError(int status) =>
       _ => OpenCodeSessionReadFailure.incompatibleResponse,
     }, statusCode: status);
 
-OpenCodeSessionReadException _transportError(TransportException error) =>
+/// The finite failure of a transport error.
+OpenCodeSessionReadException openCodeTransportError(TransportException error) =>
     OpenCodeSessionReadException(switch (error.failure) {
       TransportFailure.closed => OpenCodeSessionReadFailure.closed,
       TransportFailure.cancelled => OpenCodeSessionReadFailure.cancelled,
