@@ -2,6 +2,366 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.16.0 - 2026-11-29
+
+> 📣 CodeWalk 2.16.0 adds read-only project files: browse a conversation's project, find files by name with Quick Open (Ctrl/⌘+P), read them with highlighting, and open the files that answers link to.
+
+### Project files
+
+- Files opens a conversation's project from the workspace menu, from Quick Open (Ctrl/⌘+P) or from a file link in an answer. It appears when the server exposes the project's files, as OpenCode does (`#289`).
+- The tree reads each folder when you open it. Quick Open searches file and folder names; searching inside files waits for a server route (`#568`).
+- Text files open with syntax highlighting for common languages. A file over 256 KB is refused, and a file over 2,000 lines is cut with a notice. Binary, empty, missing and unreadable files say why, and a failed read can be retried (`#289`).
+- A file link in an answer opens only a file inside the conversation's project; any other path stays plain text (`#289`).
+- On a compact window the file replaces the tree until you go back. System Back and Esc close the file first (`#289`).
+- The browser closes when the conversation moves to another project or a link takes you to another screen. A reconnect to the same project keeps it open (`#289`).
+- It is read-only: creating, renaming, deleting and editing files come later (`#353`, `#290`).
+
+## v2.15.0 - 2026-11-29
+
+> 📣 CodeWalk 2.15.0 puts CodeWalk 2 on the web, connected straight from the browser, shows the quotas of the services your OpenCode servers use, draws Mermaid diagrams on every platform with a full-screen view, and makes new conversations and syncing more reliable.
+
+### Web
+
+- The web app at codewalk.verseles.com is now CodeWalk 2 and connects to your OpenCode servers straight from the browser. The server must allow the site (CORS); plain HTTP works only to the same machine or, in Chromium, private addresses. The v1 web app is retired (`#247`, `#358`).
+
+### Provider quotas
+
+- The context screen shows how much quota is left on the services an OpenCode server is connected to: ChatGPT, GitHub Copilot, OpenRouter, DeepSeek and Anthropic. The model picker shows a short bar per provider group (`#558`).
+- Every service is off until you enable it for that server in Settings > Provider quotas. The app reads the login the server already stores and asks each service from your device; nothing is saved or sent anywhere else. In the browser, ChatGPT and Anthropic are not available (`#558`).
+
+### Diagrams
+
+- Mermaid diagrams are drawn natively on every platform, the web included, with 28 diagram types and colors that follow your theme. A diagram that cannot be drawn shows its source (`#560`).
+- A full-screen button opens the diagram over the whole app to drag and zoom; Esc, back or the close button returns (`#563`).
+
+### Reliability
+
+- A conversation opened while the server list was reloading no longer stays unable to send until you switch sessions (`#564`).
+- The menu no longer shows a red dot while conversations sync. Nothing shows during a normal sync; a neutral dot appears only if syncing lasts more than 30 seconds (`#562`).
+- After a reconnect, two conversations catch up at a time, the one on screen first, so one slow conversation no longer holds the others in line (`#562`).
+
+## v2.14.1 - 2026-11-28
+
+> 📣 CodeWalk 2.14.1 starts new installs on phones and tablets without session tabs, while desktops keep them; existing installs keep their choice.
+
+### Settings and appearance
+
+- A new install on a phone or tablet (Android, iOS) starts without session tabs, so the toolbar shows the conversation's title led by its project's icon. Desktops (Linux, macOS, Windows) start with tabs, and an existing install keeps what it had. Settings > Appearance > Session tabs changes it at any time.
+
+### Build & release
+
+- The Linux preview check reads the theme from the window's title bar, so the "What's new" message of a published release no longer hides it and the main branch checks pass again.
+
+## v2.14.0 - 2026-11-28
+
+> 📣 CodeWalk 2.14.0 gives every message a floating action bar (copy, share as image, read aloud, forward, undo, rewind, fork), a tidier sidebar around the active project, calmer timelines and composer, one top bar in Settings, and the GitHub theme on new installs.
+
+### Messages
+
+- Message text is always selectable: a long press, double tap or double click selects words natively, and no message copies itself on a double tap any more (`#539`).
+- Tapping a message (or long pressing a clean area, the Menu key, Shift+F10 or a right click beside it) opens a floating bar on its own side with Copy all, Forward, Read aloud, Share as image, Undo this turn and a menu with Rewind and edit from here and Fork from here. On desktop, resting the mouse on a message shows it. Actions that cannot run are left out (`#539`).
+- Share as image turns the message alone into a PNG on the theme's surface and opens the share sheet (Android, macOS, Windows) or a Save dialog (Linux) (`#540`).
+- Read aloud speaks a message with Microsoft Edge's voices by default, no key needed, or with OpenAI-compatible, ElevenLabs or NVIDIA NIM voices using your own key. A pill pauses, resumes or stops it, and Settings > Read aloud picks the service, voice, speed and a test phrase. Keys stay in secure storage (`#541`).
+- Forward sends a message to one or more other conversations, each marked "Forwarded from: project / title", and reports Queued, Sent, Not sent with the reason, Stopped or Not confirmed for each; an unconfirmed send is never repeated blindly (`#542`).
+
+### Timeline
+
+- Tool calls and reasoning start as one-line summaries, also while they run; Display > Expanded tools brings back the step-by-step rows (`#537`).
+- Tokens per second is on by default and shows as `138tps 28s` right after the answer's last word, without icons (`#538`).
+- On phones the timeline keeps a 12 dp side margin, up from 8 dp (`#536`).
+
+### Sidebar
+
+- The sidebar starts with the active project: its first five conversations (the one on screen always among them), then the other open projects by recency with up to three previews. The Recent sessions section is gone (`#534`).
+- The server and Settings row sits 8 dp from the top, with sync notices below it, and the confusing stale-list notices are gone (`#532`, `#533`).
+- Without session tabs, the toolbar shows the conversation's title led by its project's icon, which opens the project picker (`#535`).
+
+### Composer
+
+- The composer no longer shows "Subagents running": the robot capsule counts them (`#543`).
+- A shell command joins the capsule's count only after running for 5 seconds, so quick commands no longer make it flicker (`#544`).
+- After a send, the mic waits 1.5 seconds before taking Send's place, so it no longer jumps back and forth (`#545`).
+- Dictating opens the composer expanded without the keyboard and lets the text grow to three lines (`#546`).
+- Switching to a model picks the effort variant you last used with it on this server, in any project (`#547`).
+- Composer tips are now real tips about what the app does, with a tappable link to the menu or setting they mention (`#548`).
+
+### Tasks
+
+- The task widget is titled "Tasks" without repeating the count, and its list opens by default with five rows centered on the task in progress (`#549`, `#550`).
+
+### Settings and appearance
+
+- Settings has one top bar with the only back button and title: an open section shows its name there, and no section repeats it below (`#551`).
+- The release news card has an X to dismiss it, is titled "What's new", and once seen in Settings it is gone on the next visit (`#552`).
+- New installs start on the GitHub theme; existing installs keep theirs (`#553`).
+
+## v2.13.0 - 2026-11-27
+
+> 📣 CodeWalk 2.13.0 puts Version and updates and the release history on one Settings screen: your version and update controls first, the history right below, and the Changelog shortcuts land straight on it.
+
+### Settings
+
+- Settings > Help has one Version and updates entry instead of two: the installed version and update controls come first, and the release history follows below them in the same scroll. Searching Settings for "history" or "changelog" finds it (`#519`).
+- What's new Changelog and About's Release history open this screen at the history, which stays in view while it loads or an update appears above it, until you scroll. Choosing Version and updates itself always opens at the top (`#519`).
+
+## v2.12.1 - 2026-11-27
+
+> 📣 CodeWalk 2.12.1 publishes everything from 2.12.0, which never shipped because GitHub had no macOS runner for its release build: servers are added from one screen, healthy servers read Online on every OpenCode 2 version, and the server list is tidier.
+
+### Build & release
+
+- The 2.12.0 release build stopped when GitHub could not assign a macOS (Apple Silicon) runner, so 2.12.0 was never published. No app code changed for this release.
+- The Linux preview check now opens the new Add Server screen instead of the removed "Pair a server" button, so the main branch checks pass again.
+
+### Included from 2.12.0
+
+- One Add server screen replaces the separate Add and Pair buttons: a full page on phones and a dialog over the server list from 600 dp. Pair again and Renew open it too (`#506`).
+- The screen starts with a harness picker (OpenCode; Codex is listed as Coming soon) and the choice is kept with the server. Below it, a Pairing link | Manual switch opens on the link, with QR scanning and image import inside (`#504`).
+- In Manual mode, Save checks the server and saves it at once when it answers. When the check fails, the reason is shown and "Save anyway" keeps the server as Offline; OpenCode 1 servers are still refused (`#504`).
+- Server cards show the name with an Active badge, one status line with harness and version (for example "Online · OpenCode 2.0.23"), the URL on one line, and a quiet line with Default, sign-in and pairing expiry (with the year). A reason in red appears only when something is wrong (`#505`).
+- Every stable OpenCode 2 version from 2.0.20 on reads as Online, and a first check shows a neutral "Checking…" that turns Delayed only after 5 seconds without an answer (`#507`, `#514`).
+
+## v2.12.0 - 2026-11-27
+
+> 📣 CodeWalk 2.12.0 adds servers from one screen with a harness picker, pairing link or manual URL, saves a server even when it is down, shows healthy servers as Online on every OpenCode 2 version, and tidies the server list with one status line and the version.
+
+### Servers
+
+- One Add server screen replaces the separate Add and Pair buttons: a full page on phones and a dialog over the server list from 600 dp. Pair again and Renew open it too (`#506`).
+- The screen starts with a harness picker (OpenCode; Codex is listed as Coming soon) and the choice is kept with the server. Below it, a Pairing link | Manual switch opens on the link, with QR scanning and image import inside (`#504`).
+- In Manual mode, Save checks the server and saves it at once when it answers. When the check fails, the reason is shown and "Save anyway" keeps the server as Offline; OpenCode 1 servers are still refused (`#504`).
+- A pairing link that arrives while the screen is open, or leaving the screen, cancels a manual check in progress; a late answer never saves or closes anything. Names and passwords are validated before the check (`#506`).
+- Server cards show the name with an Active badge, one status line with harness and version (for example "Online · OpenCode 2.0.23"), the URL on one line, and a quiet line with Default, sign-in and pairing expiry (with the year). A reason in red appears only when something is wrong, with upgrade steps or until when the server asked to wait (`#505`).
+
+### Health
+
+- Every stable OpenCode 2 version from 2.0.20 on reads as Online; the "untested version" warning is gone (`#507`, `#514`).
+- A first check shows a neutral "Checking…" and turns Delayed only after 5 seconds without an answer; later rechecks keep the last status (`#514`).
+
+## v2.11.1 - 2026-11-27
+
+> 📣 CodeWalk 2.11.1 fixes the Android release build that kept 2.11.0 from being published, so it is the first published 2.11 release and ships everything from 2.11.0: Flutter 3.50.1, crisp Linux high-DPI circles, smooth desktop animations and the sub-agent capsule glow.
+
+### Build & release
+
+- Updates the Android Gradle Plugin from 9.3.1 to 9.3.3, whose bundled lint no longer crashes on JDK 17 (`NoSuchMethodError: java.util.List.removeLast()`, Google issue 522845800). That crash failed the 2.11.0 Android release build, so 2.11.0 was never published (`#460`).
+
+### Included from 2.11.0
+
+- Adds a luminous sweeping border glow around the floating sub-agent and shell activity capsule whenever active sub-agents or running shells are present (`#525`).
+- Replaces the indeterminate ring on in-progress task list items with a static RTL-aware double-arrow icon (`#511`).
+- Restores smooth native continuous indeterminate animations across all platforms and sizes, including compact desktop rings and updater progress bars (`#510`, ADR-062).
+- Upgrades the Flutter SDK from 3.47.9 to 3.50.1 (Dart 3.14.0) for crisp circles and arcs on high-DPI Linux displays, and updates the Android Gradle toolchain to Gradle 9.5.0 and KGP 2.4.20 (`#509`).
+
+## v2.11.0 - 2026-11-27
+
+> 📣 CodeWalk 2.11.0 upgrades to Flutter 3.50.1 to fix jagged circles on Linux high-DPI screens, restores smooth indeterminate animations on desktop, adds a sweeping glow to the active sub-agent/shell capsule, and updates the in-progress task icon.
+
+### Sessions & activity indicators
+
+- Adds a luminous sweeping border glow around the floating sub-agent and shell activity capsule whenever active sub-agents or running shells are present (`#525`). The animation pauses automatically with `TickerMode`, disappears when the count drops to zero or the connection becomes stale, and falls back to a static primary outline under reduced motion.
+- Replaces the indeterminate ring on in-progress task list items (both the collapsed header and expanded rows) with a static RTL-aware double-arrow icon (`#511`).
+- Restores smooth native continuous indeterminate animations across all platforms and sizes, including compact desktop rings and updater progress bars (`#510`, ADR-062). Reduced motion continues to show static indicators with zero scheduled frames.
+
+### Platform & rendering
+
+- Upgrades the Flutter SDK from 3.47.9 to 3.50.1 (Dart 3.14.0) to bring in Linux Impeller MSAA rendering fixes for crisp circles and arcs on high-DPI Linux displays (`#509`).
+- Updates the Android Gradle toolchain (Gradle 9.5.0, AGP 9.3.1, KGP 2.4.20) to meet Flutter 3.50.1 requirements (`#509`).
+
+## v2.10.0 - 2026-11-27
+
+> 📣 CodeWalk 2.10.0 reworks the model picker: models ordered and searched like the official OpenCode clients, older releases out of the way, effort-level icons, favorites by long press on phones, a shorter auto-approve switch and short model names in the composer chip.
+
+### Model picker
+
+- Lists Favorites, then Recent, then each provider's models, every model once (`#515`). Providers follow the official Web client's order (OpenCode Go, OpenCode, Anthropic, GitHub Copilot, OpenAI, Google, OpenRouter, Vercel), then the rest by name; inside a provider free models come first, then the newest release.
+- Keeps only the newest release of each model family in the list; older releases and the same model in other regions at the same date stay one search away, and favorites, recents and the current model always show (`#515`). Retired models leave the picker and `mod+m` unless the session runs them.
+- Ranks search results in one list, best match first, with each row naming its provider; case, punctuation and spacing no longer matter, so "gpt 6" finds "GPT-6.2" and "githubcopilot" finds GitHub Copilot (`#515`).
+- Writes the variant choice that leaves the effort to the server as "Auto" in every language, like the variant names beside it (`#517`), and shows an effort-level icon before each known level in the open variant menu (`#526`).
+- On phones and narrow windows the favorite star leaves the row: a long press adds or removes a favorite, a yellow bar marks favorites, and a short toast confirms (`#516`). A screen reader gets the same action; wider windows keep the star.
+- Titles the permission switch simply "Auto-approve" in each language, without the server explanation below it (`#518`); errors and the count of waiting requests still show.
+
+### Composer
+
+- Shortens long model names in the composer's chip only, such as "Claude Opus 5.5" to "Opus 5.5", "GPT-6.2 Sol" to "6.2 Sol" and "DeepSeek V4 Pro" to "DS V4 Pro", and shows a no-cost icon in place of "Free" (`#524`). The tooltip, the screen reader, search and the picker keep the full name.
+
+## v2.9.0 - 2026-11-26
+
+> 📣 CodeWalk 2.9.0 smooths the composer and the return to the app: waiting messages sit at the end of the conversation, the mic takes the idle Send's place on phones, shell commands leave the status bar, and coming back no longer flashes a reconnect.
+
+### Composer and waiting messages
+
+- Shows each message the server holds but has not delivered yet, queued, steering or from another client, as a bubble pinned at the end of the conversation instead of a bar stuck above the composer (`#502`). Its fill is fainter and slowly breathes until delivery (held still with reduced motion), then it becomes an ordinary message in the place history gives it, after everything that arrived while it waited. By design, a waiting message offers no Cancel; sends that failed or are not confirmed keep their Check again line.
+- On phones and small windows that can dictate, the mic stands in the idle Send's place and slides back beside Send as soon as there is something to send or work resumes, without ending a dictation (`#501`). Desktop windows keep the idle check, its double-tap Continue and the delivery choice.
+- Keeps shell commands out of the composer status bar (`#521`); the timeline and the sub-agents and shells capsule already show them, and the bar reports what came before.
+
+### Returning to the app
+
+- Keeps the event stream when the app comes back after a short trip away, as the official OpenCode client does: a stream that heard from the server, its 15-second heartbeat included, within the last 20 seconds is not reconnected, and a network change still reconnects at once (`#503`).
+- For up to 7 seconds after a return, a conversation that was live hides a reconnect that is still settling: no reconnecting label, no hourglass, and the field, attachments, mic, Send and the model picker keep working. A message sent meanwhile is kept and goes out as soon as the conversation is current again, then waits pinned at the end until the conversation shows it; if the refreshed conversation has a staged revert, the draft stays in the field until you tap Send again. A model or agent pick is applied as soon as the connection is back. A server confirmed offline ends the grace at once, and the menu's server alert now waits the same 7 seconds.
+
+## v2.8.0 - 2026-11-25
+
+> 📣 CodeWalk 2.8.0 refines the conversation timeline: user bubbles shrink to fit their text, context compaction becomes a quiet centered divider, and an optional tokens-per-second chip shows each finished turn's speed.
+
+### Timeline and messages
+
+- Shrinks user message bubbles horizontally to fit their content (`#500`), capped at `min(640, 85% of the lane)` with no wide minimum width, while keeping a 48 dp tap target and right alignment on phone and desktop.
+- Renders automatic and manual context compaction as one centered hairline divider (`#520`): a spinner while it runs, **Context compacted** collapsed until tapped to reveal the summary and optional token counts, an interrupted state, and an error state with bounded, redacted details instead of a bulky "Details" card.
+- Adds an optional **Tokens per second** switch to the chat's **Display** menu (`#499`, off by default). When on, each completed turn's final answer shows a discreet `tok/s` chip beside its elapsed time, in live and history views, using the official OpenCode turn formula over every step; the message details gain a Speed row. Turns still running, failed, interrupted, partially loaded, or without streaming timestamps show no rate rather than an estimate.
+
+## v2.7.0 - 2026-11-25
+
+> 📣 CodeWalk 2.7.0 polishes the sidebar and tab strip: removes the Filter menu and local hide, omits unknown ownership labels, caps Recent sessions to 2 per open project, highlights selected sessions with a subtle fill, and keeps clicked tabs in place.
+
+### Cleaner sidebar & project drawer
+
+- Removes the sidebar **Filter** button along with legacy filter, sort, and local Hide/Unhide controls and storage (`#513`), keeping session search, project pins, and tolerant parsing of legacy workspace preferences intact.
+- Omits the `"Unknown ownership"` subtitle from sidebar session rows whenever session ownership is unproven, stale, or expired (`#508`), while preserving ownership labels for future harnesses that prove ownership.
+- Replaces the fixed 5-session global cap in **Recent sessions** with a per-open-project limit of up to 2 root sessions per open project (`#512`), keeping attention-first ordering and deduplication before slot counting.
+- Reserves the start-edge accent bar exclusively for selected project headers and highlights the active session row (in both the project list and **Recent sessions**) with a subtle theme-consistent surface fill in light and dark modes (`#523`), fixing live same-project selection updates on desktop without remounting row controls or dropping keyboard focus.
+
+### Stable session tab strip
+
+- Stops clicking a tab from promoting it to the front of its project group (`#498`), keeping displayed tab order and close-neighbour handover consistent across selection changes.
+- Leaves the horizontal tab strip scroll offset untouched when clicking an already-visible tab, while still scrolling clipped or off-screen tabs minimally into view across both LTR and RTL layouts.
+
+## v2.6.0 - 2026-11-24
+
+> 📣 CodeWalk 2.6.0 hardens large and long-lived OpenCode v2 sessions with adaptive history paging, bounded tool results and error messages, automatic repair budget recovery, and smooth viewport backfill.
+
+### Large & long-lived session resilience
+
+- Lowers live hydration and older-history paging to 20 native messages per page and automatically halves the requested page size down to 1 whenever a response exceeds the HTTP body limit or projection budget, preventing large conversations from degrading with a false "could not keep session up to date" banner.
+- Adds a bounded post-layout timeline backfill probe (up to 9 additional older pages while following a short viewport) so conversations with compact or folded rows fill the screen smoothly without losing follow mode or marking jump-to-latest.
+- Preserves resident older history, pagination cursors, and untrimmed window state across overlapping tail re-hydrations, and replaces stale disjoint windows cleanly when reconnecting after many new messages.
+- Isolates routine child-session and manual refreshes from the per-generation error-repair strike counter, resets the repair budget after a 30-second healthy cooldown or a clean settled turn, skips validated pre-hydration no-op streaming tool-input frames, and clears any sticky degraded status once a live snapshot arrives.
+
+### Bounded tool inputs, outputs, and error messages
+
+- Replaces atomic rejection of oversized tool inputs, outputs (>64 KiB JSON-escaped, 4,096 nodes, or 128 output parts), and tool/compaction error messages (>8 KiB) with bounded, redacted prefixes that keep primary target keys (`command`, `path`, `filePath`, `pattern`, `url`, `query`, `name`, `header`) first and redact credentials against the full source text before cutting.
+- Labels client-shortened tool outputs and error messages clearly inside the tool details dialog across all 14 locales while keeping single-message budget overflow and malformed payloads fail-closed.
+
+## v2.5.0 - 2026-11-23
+
+> 📣 CodeWalk 2.5.0 brings back the top-pinned visual session task list with distinct collapsed and expanded views, an animated progress bar, a Display menu toggle, and clean OpenCode v2 structured plan integration.
+
+### Top-pinned visual session task list
+
+- Adds a read-only task list panel pinned at the top of live conversations with distinct collapsed and expanded views over a shared full-width animated progress bar: collapsed shows the active task and count-first summary (`2/5 Title` on phones, `Task 2/5 · Title` on wide screens) plus a `+N` badge for parallel tasks; expanded shows `Tasks (N)`, `completed/total`, optional cancelled and parallel badges, and a bounded scrollable task list that auto-scrolls to the active item.
+- Keeps the current turn's task list visible during execution and after the turn ends (including at 100% completed or cancelled) until you send a new message, while keeping it visible across permission approvals and question forms within the same turn.
+- Restores the surviving earlier turn's task list during staged Undo and brings back the newer list on Redo, and recovers older current-turn plans when loading older conversation history.
+- Adds a persisted **Task list** toggle in the workspace **Display** menu (enabled by default), persists collapsed state across restarts, automatically collapses on compact viewports while the software keyboard is open without altering your preference, and supports all 14 locales, RTL layouts, 2x text scaling, reduced motion, and screen-reader announcements.
+
+### Clean timeline & harness-neutral OpenCode v2 plan projection
+
+- Derives OpenCode v2 plans directly from completed `todowrite` tool calls (supporting both `experimental.todo` config and `OPENCODE_FLAGS=todo`) with strict input size bounds, UTF-16 surrogate checks, and credential redaction.
+- Hides structured plan tool calls (`todowrite` / `todoread`) from the live and history timelines, activity stretches, composer status, and conversation search.
+- Exposes structured plans and the `plan.observe` capability through canonical `codewalk_core` types so future harnesses (Codex, Claude Code, Muse, Grok) share the same panel seamlessly.
+
+## v2.4.0 - 2026-11-22
+
+> 📣 CodeWalk 2.4.0 makes Markdown links clickable across chats, notices, and subagent reports, renders background shell completion results cleanly instead of raw XML, and aligns OpenCode event handling with the official v2.3+ Web client.
+
+### Clickable Markdown links
+
+- Tapping Markdown links and bare URLs (`http`, `https`, `//`, `www.`, `mailto:`) inside live and read-only history timelines — including assistant and user messages, expanded reasoning, light notices, and subagent replies — now opens them externally in the browser or default handler.
+- Validates link schemes before launch so unsafe or relative links (`javascript:`, `file:`, `data:`, local paths) never execute and show a localized **Unable to open link** message.
+- Moves the collapse tap target of expanded rich light notices onto the leading icon so tapping links or selecting text inside an expanded note works without collapsing it.
+
+### Background shell results & shell status handling
+
+- Parses background shell completion messages (`<shell ...>` and OpenCode 2.3+ `<background-result kind="shell" ...>`) into compact single-line shell rows with command text, exit/timeout/killed/interrupted badges, and full credential-redacted output in the details dialog.
+- Folds background shell reports into activity stretches as commands, enriches matching background shell entries in the robot capsule with their terminal outcome and output, and suppresses duplicate echoes of user `!` shell runs.
+- Strips host `PID:` and capture-file lines from background/interrupted shell output, projects `Command cancelled` / interrupted shell failures as interrupted, and supports `killed` / `signal` facts plus legacy `bash`, `apply_patch`, and `task` tool names.
+
+### Official OpenCode Web client event parity
+
+- Handles OpenCode 2.3+ stream and history events cleanly: `session.step.first-token`, `session.skill.activated` (quiet skill note), `session.moved` (live directory update, move notice, and automatic model/agent catalog refresh), `session.archived` / `session.unarchived`, `worktree.updated` / `worktree.resolved`, and `idle` direct error cards.
+- Refreshes location model/agent catalogs on `integration.updated`, `config.updated`, `credential.updated`, and `credential.switched` events, and triggers a bounded state repair if execution finishes while a tool call is still open in streaming/pending state.
+- Unwraps `<background-result>` (subagent and other background jobs), `<system-update>`, and `<fork-notice>` envelopes cleanly and maps OpenCode 2.3+ provider limit errors (`free-limit`, `go-limit`, `budget-limit`, `model-budget-limit`) to quota error cards.
+
+## v2.3.0 - 2026-11-22
+
+> 📣 CodeWalk 2.3.0 upgrades the Android updater to a native PackageInstaller session for unattended self-updates on Android 12+, keeps downloaded APKs cached across restarts with a drawer quick-install tile, and cleans up the workspace hamburger badge.
+
+### Unattended Android self-updates & post-update notification
+
+- Replaces the external file-opener handoff in the Android updater with a native `PackageInstaller` session (`MODE_FULL_INSTALL`) that uses `USER_ACTION_NOT_REQUIRED` and `UPDATE_PACKAGES_WITHOUT_USER_ACTION` on Android 12+ (API 31+) to install verified updates without a confirmation prompt whenever the OS permits.
+- Automatically launches the native confirmation screen when Android returns `STATUS_PENDING_USER_ACTION`, and returns cleanly to **Install** (`ready`) without an error banner if the confirmation dialog is cancelled (`STATUS_FAILURE_ABORTED`).
+- On Android 8+ (API 26+), checks `canRequestPackageInstalls()` before creating a session and opens the system **Install unknown apps** settings screen for CodeWalk if needed, continuing directly into the installation when granted on return.
+- Posts a local notification after a CodeWalk-initiated self-update replaces the app (`ACTION_MY_PACKAGE_REPLACED` gated by a private 24-hour update marker, never firing on external or ADB installs) so CodeWalk can be reopened in one tap.
+
+### Persistent cached APK & workspace update reminder
+
+- Stores downloaded verified Android APKs in persistent non-backed-up storage (`noBackupFilesDir/updates`) with a metadata sidecar so a postponed or interrupted installation survives the 24-hour partial cleanup and app restarts without re-downloading.
+- Displays a download/update icon on the workspace hamburger button and a one-tap quick-install notice at the top of the navigation drawer whenever a verified update is cached on disk (or a new release is available).
+- Excludes child/sub-agent sessions, hidden sessions, and unread replies older than 1 hour from the workspace hamburger badge, and renders active alert dots filled instead of hollow.
+
+## v2.2.0 - 2026-11-21
+
+> 📣 CodeWalk 2.2.0 brings the circular context-usage knob and session usage details back to the workspace toolbar — pinned by default beside New Chat, with token breakdown, cumulative session cost, and a one-tap Compact now action.
+
+### Context usage knob & toolbar pinning
+
+- Adds a circular context-usage ring button to the workspace AppBar, pinned by default immediately to the left of **New Chat** (with the AppBar pin cap raised from 3 to 4).
+- Existing installations migrate once to include the context-usage knob beside **New Chat**, and unpinning or re-pinning it from the `⋮` overflow menu persists cleanly across restarts.
+- Stays hidden from the toolbar when no live session is active or the connected harness exposes no usage capabilities, while remaining listed in the overflow menu so pinning stays accessible.
+
+### Session usage details & compaction
+
+- Opens a popover on wide layouts and a modal sheet or dialog on compact layouts showing live context occupancy (`used / limit` and percentage), input/output/reasoning/cache token breakdown, and cumulative session cost.
+- Follows the OpenCode 2 usage contract: context occupancy tracks the latest assistant step after the last completed compaction and before any staged revert boundary, never showing unknown or untouched values as zero.
+- Includes a full-width **Compact now** action inside the details panel whenever the active session supports compaction, alongside an honest notice when a harness does not expose remaining external quota windows.
+
+## v2.1.1 - 2026-11-20
+
+> 📣 CodeWalk 2.1.1 fixes image attachments on sessions using the default or agent model: images now go inline to the model, and images sent as files preview from your device instead of showing "Preview unavailable".
+
+### Fixes
+
+- Sessions without a model of their own now read the input capabilities of the model the server actually runs (the agent's model or the location default), instead of failing to match its display name.
+- Images are sent inline unless the active model declares it cannot read images, matching OpenCode's default text and image input. PDFs still require declared PDF support, and the composer now marks undeclared PDFs as uploaded files.
+- Attachments sent as server files record their size and SHA-256, so the device that sent them previews its own local copy in the timeline. Messages sent by earlier versions keep showing the unavailable card.
+
+## v2.1.0 - 2026-11-20
+
+> 📣 CodeWalk 2.1.0 adds composer and timeline attachments — attach images, files, PDFs, audio, and GPS or manual coordinates from the `+` button, and view image lightboxes, documents, an inline audio player with scrubber, and clickable map cards right in the conversation.
+
+### Composer attachments (`+` button)
+
+- Tap the dedicated `+` button in the live session composer or new-chat workspace draft to attach **Image**, **File** (including PDF and UTF-8 text), **Audio**, or **Location** (current GPS coordinates or manual latitude/longitude with an optional label), with a staged attachment strip showing thumbnails, file sizes, model modality hints, and removal controls before sending.
+- Follows the official OpenCode 2 attachment contract: PNG, JPEG, GIF, WebP (when the active model advertises image input), PDF (when the active model advertises PDF input), and UTF-8 text files (`<= 256 KiB`) send inline via `files[]` (`<= 20 MiB`), while larger or non-native files and audio stream via `POST /api/experimental/fs/write` to a strictly confined server temporary upload directory (`<= 100 MiB`).
+- Pending and uncertain sends spill large sealed attachment payloads out-of-band into a content-addressed store verified by SHA-256 and byte length, replay without re-uploading, and preserve both clean prompt text and staged attachment chips on Take Back.
+
+### Timeline attachments
+
+- User messages render a unified attachment strip in both live sessions and older history, negotiating `X-OpenCode-Capabilities: experimental-media-uri` (`GET /api/experimental/media/:hash`) with automatic headerless fallback and a 256 MiB local content-addressed LRU cache.
+- **Images:** Bounded thumbnail previews with a `> 25 MP` pixel-area guard on fetched bytes and a tap-to-zoom `InteractiveViewer` fullscreen lightbox.
+- **Files & PDFs:** Metadata cards opening app-owned cached bytes in the platform viewer.
+- **Audio:** Inline audio player cards with play/pause, interactive `Slider` scrubber, and `m:ss` duration clock.
+- **Locations:** Clickable geographic cards opening the user's maps app via allowlisted numeric `geo:` or OpenStreetMap HTTPS links, with coordinate copy fallback.
+
+## v2.0.0 - 2026-11-19
+
+> 📣 CodeWalk 2.0.0 is now stable for Android, Linux (x64 & ARM64), Windows (x64), and macOS (Apple Silicon) — built fresh for OpenCode 2 with compact timelines, subagent + shell capsule, workspace tabs, QR pairing, and verified in-app updates.
+
+### Built fresh for OpenCode 2
+
+- New CodeWalk 2 native architecture connecting directly to OpenCode 2 servers with multi-server profiles, QR code and deep-link pairing, live SSE event streaming, older-history paging, offline draft persistence, and automatic network reconnect.
+- Responsive Material 3 workspace across mobile and desktop with dynamic color, customizable palettes, browser-style session tabs with per-project icons, integrated desktop title bar on Linux, keyboard navigation, and model/agent/variant selection.
+
+### Compact timeline & unified activity capsule
+
+- Tool calls, shell runs, and reasoning render as clean single-line rows that auto-compact into one expandable summary once the assistant replies, while intermediate assistant text remains permanently visible in both live chat and history.
+- The floating robot capsule tracks both active and completed subagents and live shell commands together, with bounded, credential-redacted paged output and direct Stop support when the server allows it.
+
+### Installers, platforms & migration
+
+- Ships signed Android arm64 APK, Linux x64 and ARM64 bundles, Windows x64 zip (ARM64 runs x64 under emulation), and macOS Apple Silicon (ARM64) app bundle.
+- One-command desktop installers (`install.sh` and `install.ps1`) default to CodeWalk 2 stable, protect existing CodeWalk 1 installations until `CODEWALK_MIGRATION=accept-v2` is passed, keep `CODEWALK_CHANNEL=v1` to stay on CodeWalk 1, and graduate existing Linux beta installations to stable automatically.
+- In-app verified updates run on Android and managed Linux installations; Windows and macOS update through the desktop installer scripts. Unsigned Windows and ad-hoc signed macOS builds may prompt SmartScreen or Gatekeeper on first run.
+
 ## v1.265.0 - 2026-10-01
 
 > 📣 Fixed desktop code editor right-click crashes. Clipboard menus now open reliably while preserving mobile selection, read-only behavior, and light and dark themes.

@@ -200,9 +200,6 @@ class V2LocalizationsEs extends V2Localizations {
   String get settingsAppearanceSearchPreset => 'Buscar paleta predefinida';
 
   @override
-  String get settingsAppearanceSectionTitle => 'Apariencia';
-
-  @override
   String get settingsAppearanceSystem => 'Sistema';
 
   @override
@@ -405,9 +402,6 @@ class V2LocalizationsEs extends V2Localizations {
   String get shortcutsErrorUnsupportedKey => 'Tecla de atajo no compatible';
 
   @override
-  String get shortcutsKeyboardShortcuts => 'Atajos de teclado';
-
-  @override
   String get shortcutsPressKeyCombination =>
       'Presione la combinación de teclas ahora';
 
@@ -488,6 +482,31 @@ class V2LocalizationsEs extends V2Localizations {
   String get serversAddServer => 'Añadir Servidor';
 
   @override
+  String get serversHarness => 'Harness';
+
+  @override
+  String get serversComingSoon => 'Próximamente';
+
+  @override
+  String get serversMethodManual => 'Manual';
+
+  @override
+  String get hostsSaveAnyway => 'Guardar de todos modos';
+
+  @override
+  String get hostsSaveAnywayHint =>
+      'El servidor se guarda como Offline y se vuelve a comprobar automáticamente.';
+
+  @override
+  String serversWaitUntil(String time) {
+    return 'El servidor pidió esperar hasta $time.';
+  }
+
+  @override
+  String get serversWaitNoEnd =>
+      'El servidor pidió esperar más de un día. Se volverá a comprobar cuando CodeWalk se reinicie.';
+
+  @override
   String get serversNoServersFound => 'No se encontraron servidores';
 
   @override
@@ -496,7 +515,7 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get hostsUpgradeInstructions =>
-      'Ejecuta opencode upgrade en el servidor. Mínimo: 2.0.20; probado: 2.0.21–2.0.22. CodeWalk no instala ni modifica el servidor.';
+      'Ejecuta opencode upgrade en el servidor. Mínimo: 2.0.20. CodeWalk no instala ni modifica el servidor.';
 
   @override
   String get hostsLegacyDownload => 'Descargar CodeWalk 1';
@@ -505,15 +524,17 @@ class V2LocalizationsEs extends V2Localizations {
   String get hostsUpgradeRequired => 'Se requiere actualizar el servidor';
 
   @override
-  String get hostsUntested => 'Versión no probada';
-
-  @override
   String get hostsTransportHelp =>
       'No se pudo alcanzar el servidor. Comprueba la URL, TLS y la conexión VPN.';
 
   @override
-  String get hostsNativeOnly =>
-      'En este MVP, la detección está disponible en Android y Linux nativos.';
+  String get hostsBrowserNeedsHttps =>
+      'Este navegador bloquea HTTP sin cifrar desde una página segura. Usa una dirección https:// para este servidor o la app CodeWalk para Android, Linux, Windows o macOS.';
+
+  @override
+  String hostsWebUnreachable(String origin) {
+    return 'El navegador no pudo alcanzar el servidor. Comprueba la dirección, que el servidor esté en marcha y que permita este sitio: opencode service set cors $origin';
+  }
 
   @override
   String get hostsAuthRequired =>
@@ -891,11 +912,272 @@ class V2LocalizationsEs extends V2Localizations {
   String get messageCopyAll => 'Copiar todo el texto';
 
   @override
-  String get messageSelectText => 'Seleccionar texto';
+  String get messageActions => 'Acciones del mensaje';
 
   @override
-  String get livePermissionServerRule =>
-      'Guardado en el servidor para todos los clientes. El agente no pregunta nada, ni en el modo Plan.';
+  String get messageMoreActions => 'Más acciones';
+
+  @override
+  String get messageForkUncertain =>
+      'Es posible que la bifurcación se haya creado. Revisa tus conversaciones.';
+
+  @override
+  String get messageShareImage => 'Compartir como imagen';
+
+  @override
+  String get messageSaveImage => 'Guardar como imagen';
+
+  @override
+  String get messageImageTooLong =>
+      'Demasiado larga para compartir como imagen';
+
+  @override
+  String get messageImageFailed => 'No se pudo crear la imagen';
+
+  @override
+  String get messageImageSaved => 'Imagen guardada';
+
+  @override
+  String get readAloudTitle => 'Leer en voz alta';
+
+  @override
+  String get readAloudEnable => 'Leer en voz alta';
+
+  @override
+  String get readAloudEnableDescription =>
+      'Mostrar Leer en voz alta en la barra del mensaje';
+
+  @override
+  String get readAloudProvider => 'Servicio de voz';
+
+  @override
+  String get readAloudProviderEdge => 'Microsoft Edge (experimental)';
+
+  @override
+  String get readAloudProviderSystem => 'Voz del dispositivo';
+
+  @override
+  String get readAloudProviderOpenAi => 'Compatible con OpenAI';
+
+  @override
+  String get readAloudProviderElevenLabs => 'ElevenLabs';
+
+  @override
+  String get readAloudProviderNim => 'NVIDIA NIM';
+
+  @override
+  String get readAloudEdgeNotice =>
+      'Experimental: usa el servicio no oficial de lectura de Microsoft Edge. El texto del mensaje va a Microsoft.';
+
+  @override
+  String readAloudCloudNotice(String service) {
+    return 'El texto del mensaje va a $service.';
+  }
+
+  @override
+  String get readAloudVoice => 'Voz';
+
+  @override
+  String get readAloudVoiceDefault => 'Predeterminada de tu idioma';
+
+  @override
+  String get readAloudVoicesFailed => 'No se pudieron cargar las voces';
+
+  @override
+  String get readAloudModel => 'Modelo';
+
+  @override
+  String get readAloudBaseUrl => 'Dirección del servidor';
+
+  @override
+  String get readAloudBaseUrlRequired => 'Obligatoria para NVIDIA NIM';
+
+  @override
+  String get readAloudBaseUrlInsecure =>
+      'Usa https para direcciones fuera de este dispositivo o red';
+
+  @override
+  String get messageForward => 'Reenviar';
+
+  @override
+  String get messageForwardTitle => 'Reenviar a…';
+
+  @override
+  String messageForwardFrom(String origin) {
+    return 'Reenviado desde: $origin';
+  }
+
+  @override
+  String get messageForwardSearch => 'Buscar conversaciones';
+
+  @override
+  String messageForwardSelected(int count) {
+    return '$count seleccionadas';
+  }
+
+  @override
+  String get messageForwardNoProjects => 'No hay proyectos abiertos';
+
+  @override
+  String get messageForwardNoSessions =>
+      'No hay otras conversaciones en tus proyectos abiertos';
+
+  @override
+  String get messageForwardNoMatch => 'Ninguna conversación coincide';
+
+  @override
+  String get messageForwardLoadFailed =>
+      'No se pudieron cargar las conversaciones';
+
+  @override
+  String get messageForwardOffline => 'El servidor está sin conexión';
+
+  @override
+  String get messageForwardStop => 'Detener';
+
+  @override
+  String get messageForwardSending => 'Enviando…';
+
+  @override
+  String get messageForwardQueued => 'En cola';
+
+  @override
+  String get messageForwardSent => 'Enviado';
+
+  @override
+  String get messageForwardUnconfirmed =>
+      'Sin confirmar: ábrela para comprobarlo. Nunca se vuelve a enviar sola.';
+
+  @override
+  String get messageForwardStopped => 'Detenido antes de enviar';
+
+  @override
+  String get messageForwardMissGone =>
+      'No enviado: la conversación ya no existe o está archivada';
+
+  @override
+  String get messageForwardMissBusy =>
+      'No enviado: la conversación siguió ocupada';
+
+  @override
+  String get messageForwardMissCapacity =>
+      'No enviado: hay demasiadas conversaciones abiertas';
+
+  @override
+  String get messageForwardMissUnavailable =>
+      'No enviado: esta conversación no puede recibirlo';
+
+  @override
+  String get messageForwardMissRefused => 'No enviado: el servidor lo rechazó';
+
+  @override
+  String get messageForwardMissOffline =>
+      'No enviado: el servidor está sin conexión';
+
+  @override
+  String messageForwardDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Reenviado a $count conversaciones',
+      one: 'Reenviado a 1 conversación',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageForwardPartial(int done, int total) {
+    return 'Enviado a $done de $total';
+  }
+
+  @override
+  String get messageForwardNow => 'ahora';
+
+  @override
+  String messageForwardMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String messageForwardHours(int count) {
+    return '$count h';
+  }
+
+  @override
+  String messageForwardDays(int count) {
+    return '$count d';
+  }
+
+  @override
+  String get readAloudApiKey => 'Clave de API';
+
+  @override
+  String get readAloudApiKeySaved =>
+      'Hay una clave guardada en este dispositivo';
+
+  @override
+  String get readAloudSave => 'Guardar';
+
+  @override
+  String get readAloudClear => 'Borrar';
+
+  @override
+  String get readAloudSpeed => 'Velocidad';
+
+  @override
+  String get readAloudTestPhrase => 'Frase de prueba';
+
+  @override
+  String get readAloudTestPhraseDefault => '¡Hola! Así sonarán los mensajes.';
+
+  @override
+  String get readAloudTest => 'Probar voz';
+
+  @override
+  String get readAloudAction => 'Leer en voz alta';
+
+  @override
+  String get readAloudStop => 'Detener lectura';
+
+  @override
+  String get readAloudPause => 'Pausar';
+
+  @override
+  String get readAloudResume => 'Reanudar';
+
+  @override
+  String get readAloudPreparing => 'Preparando el audio…';
+
+  @override
+  String get readAloudSettings => 'Ajustes';
+
+  @override
+  String get readAloudFailOffline =>
+      'No se pudo contactar con el servicio de voz';
+
+  @override
+  String get readAloudFailUnauthorized => 'El servicio de voz rechazó la clave';
+
+  @override
+  String get readAloudFailRateLimited =>
+      'El servicio de voz está ocupado; inténtalo más tarde';
+
+  @override
+  String get readAloudFailTooLong => 'Demasiado largo para leerlo en voz alta';
+
+  @override
+  String get readAloudFailNoAudio => 'Nada que leer en voz alta';
+
+  @override
+  String get readAloudFailRejected => 'El servicio de voz rechazó la solicitud';
+
+  @override
+  String get readAloudFailNotConfigured =>
+      'Configura primero la lectura en voz alta';
+
+  @override
+  String get readAloudFailUnavailable =>
+      'Leer en voz alta no está disponible aquí';
 
   @override
   String get composerSendNow => 'Enviar ahora';
@@ -1294,7 +1576,7 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get sessionsActionUnavailableList =>
-      'La lista no es la respuesta actual del endpoint.';
+      'Sincronizando conversaciones; inténtalo de nuevo en un momento.';
 
   @override
   String get sessionsActionUnavailableBusy =>
@@ -1401,6 +1683,9 @@ class V2LocalizationsEs extends V2Localizations {
   String get liveToolInterrupted => 'Interrumpido';
 
   @override
+  String get liveToolValueShortened => 'La salida se acortó.';
+
+  @override
   String get liveShellExitCode => 'Código de salida';
 
   @override
@@ -1459,11 +1744,6 @@ class V2LocalizationsEs extends V2Localizations {
   @override
   String liveRetryingIn(Object time) {
     return 'Reintento en $time';
-  }
-
-  @override
-  String liveChildrenRunning(Object count) {
-    return 'Subagentes en ejecución: $count';
   }
 
   @override
@@ -1728,6 +2008,9 @@ class V2LocalizationsEs extends V2Localizations {
   String get statusDelayed => 'Retrasado';
 
   @override
+  String get statusChecking => 'Verificando…';
+
+  @override
   String get statusOffline => 'Desconectado';
 
   @override
@@ -1800,7 +2083,10 @@ class V2LocalizationsEs extends V2Localizations {
       'Abra un proyecto para cargar conversaciones.';
 
   @override
-  String get chatRecentSessions => 'Sesiones recientes';
+  String get chatProjectShowMoreSessions => 'Mostrar más';
+
+  @override
+  String get chatProjectShowFewerSessions => 'Mostrar menos';
 
   @override
   String get chatSearchConversations => 'Buscar conversaciones';
@@ -2168,6 +2454,9 @@ class V2LocalizationsEs extends V2Localizations {
       'Burbujas de llamada de herramienta';
 
   @override
+  String get settingsAppearanceExpandedTools => 'Herramientas expandidas';
+
+  @override
   String get settingsAppearanceToolCallBubblesDescription =>
       'Mostrar u ocultar tarjetas de ejecución de herramientas.';
 
@@ -2230,61 +2519,6 @@ class V2LocalizationsEs extends V2Localizations {
   String get chatStatusThinking => 'Pensando...';
 
   @override
-  String get chatTipAcceptanceCriteria =>
-      'Consejo: Añade criterios de aceptación en cambios grandes';
-
-  @override
-  String get chatTipAskForPlan =>
-      'Consejo: Pide un plan primero en tareas grandes';
-
-  @override
-  String get chatTipBeSpecific =>
-      'Consejo: Sé específico — los mensajes cortos reciben respuestas más rápidas';
-
-  @override
-  String get chatTipBreakTasks =>
-      'Consejo: Divide tareas grandes en mensajes más pequeños';
-
-  @override
-  String get chatTipCompareOptions =>
-      'Consejo: Pide alternativas cuando los tradeoffs no estén claros';
-
-  @override
-  String get chatTipDefineVerification =>
-      'Consejo: Di qué pruebas o comprobaciones deben pasar';
-
-  @override
-  String get chatTipNameRelevantFiles =>
-      'Consejo: Nombra archivos, pantallas o comandos relevantes';
-
-  @override
-  String get chatTipProvideContext =>
-      'Consejo: Proporciona contexto — pega mensajes de error y registros';
-
-  @override
-  String get chatTipRequestDocs =>
-      'Consejo: Pide actualizar docs cuando cambie el comportamiento';
-
-  @override
-  String get chatTipShareAttempts =>
-      'Consejo: Comparte lo que intentaste y el error exacto';
-
-  @override
-  String get chatTipStartWithGoal => 'Consejo: Empieza por el objetivo final';
-
-  @override
-  String get chatTipStateConstraints =>
-      'Consejo: Indica restricciones que el agente debe preservar';
-
-  @override
-  String get chatTipStepByStep =>
-      'Consejo: Pide paso a paso al depurar problemas complejos';
-
-  @override
-  String get chatTipUseFocusedAgents =>
-      'Consejo: Elige un agente enfocado para plan, revisión o build';
-
-  @override
   String get settingsAppearanceComposerTips => 'Consejos del compositor';
 
   @override
@@ -2297,13 +2531,6 @@ class V2LocalizationsEs extends V2Localizations {
   @override
   String get settingsAppearanceSessionTabsDescription =>
       'Mostrar la barra de pestañas sobre el chat. Cada pestaña tiene su menú.';
-
-  @override
-  String get settingsAppearanceRecentSessions => 'Sesiones recientes';
-
-  @override
-  String get settingsAppearanceRecentSessionsDescription =>
-      'Mostrar las sesiones recientes sobre la lista de proyectos.';
 
   @override
   String get chatDisplayMenu => 'Visualización';
@@ -2322,18 +2549,7 @@ class V2LocalizationsEs extends V2Localizations {
   String get chatChooseModel => 'Elegir modelo';
 
   @override
-  String get chatPermissionAutoApproveOff =>
-      'Aprobación automática de permisos desactivada';
-
-  @override
-  String get chatPermissionAutoApproveOn =>
-      'Aprobación automática de permisos activada';
-
-  @override
   String get modelChooseAgent => 'Elegir agente';
-
-  @override
-  String get liveSelectionAuto => 'Automático';
 
   @override
   String get liveModelSearch => 'Buscar modelo o proveedor';
@@ -2357,8 +2573,17 @@ class V2LocalizationsEs extends V2Localizations {
   String get liveModelFavoriteRemove => 'Quitar de favoritos';
 
   @override
+  String get liveModelFavoriteAdded => 'Añadido a favoritos';
+
+  @override
+  String get liveModelFavoriteRemoved => 'Quitado de favoritos';
+
+  @override
   String get liveModelPreferencesUnsaved =>
       'Ahora no se pueden guardar los favoritos ni los modelos recientes en este dispositivo.';
+
+  @override
+  String get livePermissionAutoApprove => 'Aprobación automática';
 
   @override
   String get chatSlashCommandAgent => 'Abrir selector de agente';
@@ -2492,7 +2717,7 @@ class V2LocalizationsEs extends V2Localizations {
   String get releaseAnnouncementsTitle => 'Novedades';
 
   @override
-  String get settingsAboutChangelog => 'Changelog';
+  String get settingsAboutNews => 'Novedades';
 
   @override
   String settingsAboutWhatsNew(String version) {
@@ -2593,4 +2818,728 @@ class V2LocalizationsEs extends V2Localizations {
   @override
   String get settingsBehaviorWindowCloseDescription =>
       'Cerrar sale de CodeWalk. Minimizar lo mantiene en ejecución en la barra de tareas.';
+
+  @override
+  String get toolKindShell => 'Shell';
+
+  @override
+  String get toolKindRead => 'Leer';
+
+  @override
+  String get toolKindEdit => 'Editar';
+
+  @override
+  String get toolKindWrite => 'Escribir';
+
+  @override
+  String get toolKindSearch => 'Buscar';
+
+  @override
+  String get toolKindFetch => 'Obtener';
+
+  @override
+  String get toolKindWebSearch => 'Búsqueda web';
+
+  @override
+  String get toolKindSkill => 'Skill';
+
+  @override
+  String get toolKindQuestion => 'Pregunta';
+
+  @override
+  String get toolKindTool => 'Herramienta';
+
+  @override
+  String chatThinkingHeading(String heading) {
+    return 'Pensando: $heading';
+  }
+
+  @override
+  String get chatThought => 'Pensó';
+
+  @override
+  String chatThoughtDuration(String duration) {
+    return 'Pensó · $duration';
+  }
+
+  @override
+  String activityEdited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Editó $count archivos',
+      one: 'Editó 1 archivo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityExplored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Exploró $count archivos',
+      one: 'Exploró 1 archivo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activitySearched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count búsquedas',
+      one: '1 búsqueda',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityFetched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Obtuvo $count páginas',
+      one: 'Obtuvo 1 página',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityCommands(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ejecutó $count comandos',
+      one: 'Ejecutó 1 comando',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activitySkills(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count skills',
+      one: '1 skill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityThought(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Pensó $count veces',
+      one: 'Pensó',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activitySteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pasos',
+      one: '1 paso',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityRunning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count en ejecución',
+      one: '1 en ejecución',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fallaron',
+      one: '1 falló',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveActivityCapsuleCount(int count) {
+    return '$count subagentes y shells activos';
+  }
+
+  @override
+  String get liveActivityEmpty => 'Nada aquí.';
+
+  @override
+  String get liveShellOutputEmpty => 'Sin salida todavía.';
+
+  @override
+  String get liveShellOutputUnavailable =>
+      'La salida del shell ya no está disponible.';
+
+  @override
+  String get liveShellLoadMore => 'Cargar más salida';
+
+  @override
+  String get composerAttach => 'Adjuntar';
+
+  @override
+  String get composerAttachImage => 'Imagen';
+
+  @override
+  String get composerAttachFile => 'Archivo';
+
+  @override
+  String get composerAttachAudio => 'Audio';
+
+  @override
+  String get composerAttachLocation => 'Ubicación';
+
+  @override
+  String get composerAttachRemove => 'Quitar adjunto';
+
+  @override
+  String composerAttachTooMany(int max) {
+    return 'Hasta $max adjuntos por mensaje';
+  }
+
+  @override
+  String get composerAttachTooLarge => 'El archivo supera el límite de 100 MB';
+
+  @override
+  String get composerAttachEmpty => 'No se pueden adjuntar archivos vacíos';
+
+  @override
+  String get composerAttachReadFailed =>
+      'No se pudo leer el archivo seleccionado';
+
+  @override
+  String get composerAttachUploadFailed => 'No se pudo subir el adjunto';
+
+  @override
+  String get composerAttachUploadUnavailable =>
+      'Este servidor no admite la carga de archivos';
+
+  @override
+  String get composerAttachUploadedAsFile => 'Subido como archivo';
+
+  @override
+  String get composerLocationTitle => 'Adjuntar ubicación';
+
+  @override
+  String get composerLocationUseCurrent => 'Usar ubicación actual';
+
+  @override
+  String get composerLocationLatitude => 'Latitud';
+
+  @override
+  String get composerLocationLongitude => 'Longitud';
+
+  @override
+  String get composerLocationLabel => 'Etiqueta (opcional)';
+
+  @override
+  String get composerLocationInvalid =>
+      'Ingresa una latitud (-90 a 90) y longitud (-180 a 180) válidas';
+
+  @override
+  String get composerLocationDenied =>
+      'Permite el acceso a la ubicación o ingresa coordenadas manualmente';
+
+  @override
+  String get composerLocationUnavailable =>
+      'La ubicación actual no está disponible en este dispositivo';
+
+  @override
+  String get composerLocationAdd => 'Adjuntar';
+
+  @override
+  String get attachmentImagePreview => 'Ver imagen';
+
+  @override
+  String get attachmentOpenFile => 'Abrir archivo';
+
+  @override
+  String get attachmentOpenMap => 'Abrir en mapas';
+
+  @override
+  String get attachmentPlayAudio => 'Reproducir audio';
+
+  @override
+  String get attachmentPauseAudio => 'Pausar audio';
+
+  @override
+  String get attachmentAudioUnavailable =>
+      'Reproducción de audio no disponible';
+
+  @override
+  String get attachmentPreviewUnavailable =>
+      'Vista previa no disponible en este dispositivo';
+
+  @override
+  String get attachmentLoadFailed => 'No se pudo cargar el adjunto';
+
+  @override
+  String get attachmentRetry => 'Reintentar';
+
+  @override
+  String get attachmentOpenFailed => 'No se pudo abrir el adjunto';
+
+  @override
+  String get attachmentMapFailed =>
+      'No se pudo abrir la app de mapas; coordenadas copiadas';
+
+  @override
+  String attachmentCountLabel(int count) {
+    return 'Adjuntos: $count';
+  }
+
+  @override
+  String get contextUsageTitle => 'Uso de contexto';
+
+  @override
+  String get contextUsageUnavailable => 'Uso de contexto no disponible';
+
+  @override
+  String get contextUsageUsage => 'Uso';
+
+  @override
+  String get contextUsageTokens => 'Tokens';
+
+  @override
+  String get contextUsageCost => 'Costo';
+
+  @override
+  String get contextUsageLimit => 'Límite';
+
+  @override
+  String get contextUsageInput => 'Entrada';
+
+  @override
+  String get contextUsageOutput => 'Salida';
+
+  @override
+  String get contextUsageReasoning => 'Razonamiento';
+
+  @override
+  String get contextUsageCacheRead => 'Lectura de caché';
+
+  @override
+  String get contextUsageCacheWrite => 'Escritura de caché';
+
+  @override
+  String get contextUsageEstimated => 'Estimado';
+
+  @override
+  String get contextUsageAutoCompactionNote =>
+      'La compactación resume el contexto anterior para mantenerse dentro del límite del modelo sin borrar la conversación.';
+
+  @override
+  String get contextUsageCompactNow => 'Compactar ahora';
+
+  @override
+  String get contextUsageCompacting => 'Compactando...';
+
+  @override
+  String get contextUsageQuotaNotExposed => 'Este harness no expone la cuota.';
+
+  @override
+  String get contextUsageQuotaNone => 'No se informaron ventanas de cuota.';
+
+  @override
+  String get contextUsageUnknownCurrency => 'Moneda desconocida';
+
+  @override
+  String get updatesCachedInstall =>
+      'Actualización descargada. Toca para instalar.';
+
+  @override
+  String get updatesNotificationTitle => 'CodeWalk actualizado';
+
+  @override
+  String get updatesNotificationBody => 'Toca para volver a abrir CodeWalk.';
+
+  @override
+  String get settingsAppearanceTaskList => 'Lista de tareas';
+
+  @override
+  String get sessionTodoTasks => 'Tareas';
+
+  @override
+  String sessionTodoTaskProgress(int index, int total, String content) {
+    return 'Tarea $index/$total · $content';
+  }
+
+  @override
+  String sessionTodoInProgressCompact(int current, int total, String content) {
+    return '$current/$total $content';
+  }
+
+  @override
+  String sessionTodoDoneCompact(int count, int total) {
+    return '$count/$total hechas';
+  }
+
+  @override
+  String sessionTodoCompletedCount(int count, int total) {
+    return 'Tareas $count/$total completadas';
+  }
+
+  @override
+  String sessionTodoCancelledCount(int count) {
+    return '$count canceladas';
+  }
+
+  @override
+  String sessionTodoMoreInProgress(int count) {
+    return '+$count';
+  }
+
+  @override
+  String sessionTodoMoreInProgressSemantic(int count) {
+    return '$count más en curso';
+  }
+
+  @override
+  String get sessionTodoStatusPending => 'Pendiente';
+
+  @override
+  String sessionTodoProgressSemantic(int completed, int total) {
+    return '$completed de $total tareas completadas';
+  }
+
+  @override
+  String get liveCompactionRunning => 'Compactando contexto…';
+
+  @override
+  String get liveCompactionCompleted => 'Contexto compactado';
+
+  @override
+  String get liveCompactionFailed => 'Error al compactar el contexto';
+
+  @override
+  String get liveCompactionInterrupted =>
+      'Compactación de contexto interrumpida';
+
+  @override
+  String liveCompactionUsage(String input, String output) {
+    return '$input entrada · $output salida';
+  }
+
+  @override
+  String get liveCompactionTriggerAuto => 'Automática';
+
+  @override
+  String get liveCompactionTriggerManual => 'Manual';
+
+  @override
+  String get settingsAppearanceTokensPerSecond => 'Tokens por segundo';
+
+  @override
+  String msgInfoTokensPerSecondValue(String value) {
+    return '$value tok/s';
+  }
+
+  @override
+  String msgInfoTokensPerSecond(String tps) {
+    return 'Velocidad: $tps';
+  }
+
+  @override
+  String composerTipTabs(String menu) {
+    return 'Consejo: Muestra las conversaciones en pestañas desde el menú $menu';
+  }
+
+  @override
+  String composerTipTipsOff(String menu) {
+    return 'Consejo: Desactiva estos consejos en el menú $menu';
+  }
+
+  @override
+  String get composerTipContinue =>
+      'Consejo: Toca dos veces Enviar vacío para que el agente continúe';
+
+  @override
+  String get composerTipEscape =>
+      'Consejo: Pulsa Esc dos veces para detener la respuesta';
+
+  @override
+  String get composerTipMessageBar =>
+      'Consejo: Toca un mensaje para copiarlo, reenviarlo y más';
+
+  @override
+  String get composerTipSelectWord =>
+      'Consejo: Toca dos veces una palabra de un mensaje para seleccionarla';
+
+  @override
+  String get composerTipFavorite =>
+      'Consejo: Marca un modelo con la estrella en la lista de modelos, o mantenlo pulsado, para tenerlo arriba';
+
+  @override
+  String composerTipShortcuts(String place) {
+    return 'Consejo: Cambia de modelo, variante y agente con el teclado; consulta $place';
+  }
+
+  @override
+  String get composerTipSlash =>
+      'Consejo: Escribe / para comandos como /compact o /undo';
+
+  @override
+  String get composerTipPin =>
+      'Consejo: Fija acciones en la barra superior desde su menú';
+
+  @override
+  String composerTipVoice(String place) {
+    return 'Consejo: Elige la voz que lee los mensajes en $place';
+  }
+
+  @override
+  String get providerQuotaTitle => 'Cuotas de proveedores';
+
+  @override
+  String get providerQuotaSettingsDescription =>
+      'Cuota restante de los servicios que usan tus servidores OpenCode';
+
+  @override
+  String get providerQuotaSettingsIntro =>
+      'CodeWalk lee los inicios de sesión guardados en el servidor OpenCode y consulta cada servicio desde este dispositivo. Los tokens nunca se guardan ni se registran. Cada servicio queda desactivado hasta que lo actives para un servidor.';
+
+  @override
+  String get providerQuotaSettingsNoServers =>
+      'Añade un servidor para elegir sus servicios.';
+
+  @override
+  String get providerQuotaOfficial => 'API oficial';
+
+  @override
+  String get providerQuotaUnofficial =>
+      'Endpoint no oficial; puede dejar de funcionar';
+
+  @override
+  String get providerQuotaBrowserUnavailable => 'No disponible en el navegador';
+
+  @override
+  String get providerQuotaWarningTitle => '¿Leer el uso de Claude?';
+
+  @override
+  String get providerQuotaWarningBody =>
+      'CodeWalk enviaría el token de la suscripción de Claude guardado en tu servidor OpenCode a un endpoint no oficial de Anthropic. Usar ese token fuera de Claude Code va en contra de la política publicada de Anthropic y puede poner tu cuenta en riesgo.';
+
+  @override
+  String get providerQuotaWarningConfirm => 'Activar de todos modos';
+
+  @override
+  String get providerQuotaRefresh => 'Actualizar cuotas';
+
+  @override
+  String providerQuotaUpdatedAt(String time) {
+    return 'Actualizado a las $time';
+  }
+
+  @override
+  String providerQuotaLastRead(String time) {
+    return 'Última lectura a las $time';
+  }
+
+  @override
+  String get providerQuotaOff =>
+      'Las cuotas de proveedores están desactivadas para este servidor.';
+
+  @override
+  String get providerQuotaOpenSettings => 'Elegir servicios';
+
+  @override
+  String get providerQuotaLoading => 'Leyendo cuotas…';
+
+  @override
+  String get providerQuotaNotOffered =>
+      'Este servidor no comparte sus inicios de sesión. Actualiza OpenCode.';
+
+  @override
+  String get providerQuotaServerUnauthorized =>
+      'El servidor rechazó las credenciales de esta app.';
+
+  @override
+  String get providerQuotaServerUnreachable =>
+      'No se pudo alcanzar el servidor.';
+
+  @override
+  String get providerQuotaServerInvalid =>
+      'No se entendió la respuesta del servidor. Actualiza OpenCode.';
+
+  @override
+  String get providerQuotaNotConnected => 'No conectado en este servidor';
+
+  @override
+  String get providerQuotaUnsupportedLogin =>
+      'Este tipo de inicio de sesión no permite leer la cuota';
+
+  @override
+  String get providerQuotaAmbiguousLogin =>
+      'Más de un inicio de sesión activo en este servidor';
+
+  @override
+  String get providerQuotaLoginExpired =>
+      'Sesión caducada; usa el servicio en OpenCode para renovarla';
+
+  @override
+  String get providerQuotaAccessDenied =>
+      'El inicio de sesión guardado no puede leer esta cuota';
+
+  @override
+  String get providerQuotaEndpointChanged => 'El servicio cambió su endpoint';
+
+  @override
+  String get providerQuotaUnknownAnswer => 'Respuesta inesperada del servicio';
+
+  @override
+  String get providerQuotaRateLimited =>
+      'Demasiadas consultas; inténtalo más tarde';
+
+  @override
+  String get providerQuotaProviderError => 'El servicio está fallando';
+
+  @override
+  String get providerQuotaNetwork => 'No se pudo alcanzar el servicio';
+
+  @override
+  String get providerQuotaFailedInBrowser =>
+      'El navegador no pudo leer este servicio';
+
+  @override
+  String providerQuotaUsedPercent(String percent) {
+    return '$percent% usado';
+  }
+
+  @override
+  String providerQuotaResetsAt(String time) {
+    return 'Se reinicia $time';
+  }
+
+  @override
+  String providerQuotaRemaining(String amount) {
+    return 'Quedan $amount';
+  }
+
+  @override
+  String providerQuotaRemainingOf(String remaining, String limit) {
+    return 'Quedan $remaining de $limit';
+  }
+
+  @override
+  String get providerQuotaUnlimited => 'Ilimitado';
+
+  @override
+  String get providerQuotaNoLimits => 'No se informaron límites';
+
+  @override
+  String providerQuotaWindowHours(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String get providerQuotaWindowWeekly => 'Semanal';
+
+  @override
+  String get providerQuotaWindowMonthly => 'Mensual';
+
+  @override
+  String get providerQuotaWindowBalance => 'Saldo';
+
+  @override
+  String get providerQuotaWindowCredits => 'Créditos';
+
+  @override
+  String get providerQuotaWindowKeyBudget => 'Presupuesto de la clave';
+
+  @override
+  String get providerQuotaScopePremium => 'Solicitudes premium';
+
+  @override
+  String get providerQuotaScopeChat => 'Chat';
+
+  @override
+  String get providerQuotaScopeCompletions => 'Completados';
+
+  @override
+  String get providerQuotaSaveFailed => 'No se pudo guardar la elección.';
+
+  @override
+  String get providerQuotaHttpWarningTitle => 'Servidor en HTTP simple';
+
+  @override
+  String get providerQuotaHttpWarningBody =>
+      'Este servidor se alcanza por HTTP sin cifrar. Para leer las cuotas, OpenCode envía todos los inicios de sesión que guarda, incluidos los de servicios desactivados, y cualquiera en la ruta de red podría leerlos, salvo que un túnel como Tailscale o SSH los cifre.';
+
+  @override
+  String get providerQuotaConsentUnavailable =>
+      'No se pudo comprobar tu elección para este servicio; no se consultó';
+
+  @override
+  String get mermaidFullscreen => 'Pantalla completa';
+
+  @override
+  String get mermaidExitFullscreen => 'Salir de pantalla completa';
+
+  @override
+  String get filesTitle => 'Archivos';
+
+  @override
+  String get filesSearchHint => 'Buscar archivos por nombre';
+
+  @override
+  String get filesEmptyFolder => 'Esta carpeta está vacía';
+
+  @override
+  String get filesNoResults => 'Ningún archivo ni carpeta coincide';
+
+  @override
+  String get filesSearchFailed => 'La búsqueda no funcionó';
+
+  @override
+  String get filesFolderFailed => 'No se pudo leer esta carpeta';
+
+  @override
+  String get filesRetry => 'Reintentar';
+
+  @override
+  String get filesBinary => 'Este archivo es binario y no se muestra';
+
+  @override
+  String get filesUnknownEncoding =>
+      'Este archivo no es texto UTF-8 y no se muestra';
+
+  @override
+  String get filesEmptyFile => 'Este archivo está vacío';
+
+  @override
+  String get filesTooLarge => 'Este archivo supera los 256 KB y no se muestra';
+
+  @override
+  String get filesNotFound => 'Este archivo ya no existe';
+
+  @override
+  String get filesReadFailed => 'No se pudo leer este archivo';
+
+  @override
+  String get filesTruncated => 'Solo se muestra el principio de este archivo';
+
+  @override
+  String get filesBack => 'Volver a los archivos';
+
+  @override
+  String get filesClose => 'Cerrar archivos';
+
+  @override
+  String get filesStale => 'Esta conversación cambió; vuelve a abrir Archivos';
 }

@@ -42,6 +42,8 @@ final class SessionSelectionState {
     this.models = const [],
     this.agents = const [],
     this.defaultModel,
+    this.defaultModelInputModalities = const {},
+    this.defaultModelContextLimit,
     this.providers = const {},
     this.loading = false,
     this.modelUnavailable,
@@ -63,6 +65,14 @@ final class SessionSelectionState {
   /// while it is not known.
   final String? defaultModel;
 
+  /// The declared input modalities of the model named by [defaultModel];
+  /// empty while they are not known.
+  final Map<String, bool?> defaultModelInputModalities;
+
+  /// The declared context window limit of the model named by [defaultModel];
+  /// null while unknown.
+  final int? defaultModelContextLimit;
+
   /// Provider display names by provider id; a provider not named here shows
   /// its id.
   final Map<String, String> providers;
@@ -81,4 +91,43 @@ final class SessionSelectionState {
 
   /// A change of this session is in flight or unconfirmed.
   bool get holdsSend => phase != SessionSelectionPhase.idle;
+
+  /// Active model's declared input modalities (e.g. `image`, `pdf`, `text`);
+  /// empty while they are not known.
+  Map<String, bool?> get activeModelInputModalities {
+    final modelId = selection?.modelId;
+    if (modelId == null) return defaultModelInputModalities;
+    final providerId = selection?.modelProviderId;
+    for (final m in models) {
+      if (m.id == modelId &&
+          (providerId == null || m.providerId == providerId)) {
+        return m.inputModalities;
+      }
+    }
+    return const {};
+  }
+
+  /// Positive context window limit for ([modelId], [providerId]) in [models],
+  /// or null when unknown or non-positive.
+  int? contextLimitForModel(String modelId, String? providerId) {
+    for (final m in models) {
+      if (m.id == modelId &&
+          (providerId == null || m.providerId == providerId)) {
+        final limit = m.contextLimit;
+        return limit != null && limit > 0 ? limit : null;
+      }
+    }
+    return null;
+  }
+
+  /// Active selected (or server default) model's positive context limit, or
+  /// null when unknown.
+  int? get activeModelContextLimit {
+    final modelId = selection?.modelId;
+    if (modelId == null) {
+      final limit = defaultModelContextLimit;
+      return limit != null && limit > 0 ? limit : null;
+    }
+    return contextLimitForModel(modelId, selection?.modelProviderId);
+  }
 }

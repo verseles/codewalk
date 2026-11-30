@@ -199,9 +199,6 @@ class V2LocalizationsUr extends V2Localizations {
   String get settingsAppearanceSearchPreset => 'پیش سیٹ پیلیٹ تلاش کریں۔';
 
   @override
-  String get settingsAppearanceSectionTitle => 'ظاہری شکل';
-
-  @override
   String get settingsAppearanceSystem => 'سسٹم';
 
   @override
@@ -402,9 +399,6 @@ class V2LocalizationsUr extends V2Localizations {
   String get shortcutsErrorUnsupportedKey => 'غیر تعاون یافتہ شارٹ کٹ کلید';
 
   @override
-  String get shortcutsKeyboardShortcuts => 'کی بورڈ شارٹ کٹس';
-
-  @override
   String get shortcutsPressKeyCombination => 'اب کلیدوں کا مجموعہ دبائیں';
 
   @override
@@ -482,6 +476,31 @@ class V2LocalizationsUr extends V2Localizations {
   String get serversAddServer => 'سرور شامل کریں۔';
 
   @override
+  String get serversHarness => 'Harness';
+
+  @override
+  String get serversComingSoon => 'جلد آرہا ہے';
+
+  @override
+  String get serversMethodManual => 'دستی';
+
+  @override
+  String get hostsSaveAnyway => 'پھر بھی محفوظ کریں';
+
+  @override
+  String get hostsSaveAnywayHint =>
+      'سرور آف لائن کے طور پر محفوظ ہوتا ہے اور خودبخود دوبارہ جانچا جاتا ہے۔';
+
+  @override
+  String serversWaitUntil(String time) {
+    return 'سرور نے $time تک انتظار کرنے کو کہا ہے۔';
+  }
+
+  @override
+  String get serversWaitNoEnd =>
+      'سرور نے ایک دن سے زیادہ انتظار کرنے کو کہا ہے۔ CodeWalk دوبارہ شروع ہونے پر اسے دوبارہ جانچا جائے گا۔';
+
+  @override
   String get serversNoServersFound => 'کوئی سرور نہیں ملا';
 
   @override
@@ -490,7 +509,7 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get hostsUpgradeInstructions =>
-      'سرور پر opencode upgrade چلائیں۔ کم از کم: 2.0.20؛ آزمودہ: 2.0.21–2.0.22۔ CodeWalk سرور نصب یا تبدیل نہیں کرتا۔';
+      'سرور پر opencode upgrade چلائیں۔ کم از کم: 2.0.20۔ CodeWalk سرور نصب یا تبدیل نہیں کرتا۔';
 
   @override
   String get hostsLegacyDownload => 'CodeWalk 1 ڈاؤن لوڈ کریں';
@@ -499,15 +518,17 @@ class V2LocalizationsUr extends V2Localizations {
   String get hostsUpgradeRequired => 'سرور اپ گریڈ درکار ہے';
 
   @override
-  String get hostsUntested => 'غیر آزمودہ ورژن';
-
-  @override
   String get hostsTransportHelp =>
       'سرور تک رسائی نہیں ہو سکی۔ URL، TLS اور VPN کنکشن دیکھیں۔';
 
   @override
-  String get hostsNativeOnly =>
-      'اس MVP میں شناخت نیٹو Android اور Linux پر دستیاب ہے۔';
+  String get hostsBrowserNeedsHttps =>
+      'یہ براؤزر محفوظ صفحے سے غیر خفیہ HTTP کو روکتا ہے۔ اس سرور کے لیے https:// پتہ استعمال کریں، یا Android، Linux، Windows یا macOS کے لیے CodeWalk ایپ استعمال کریں۔';
+
+  @override
+  String hostsWebUnreachable(String origin) {
+    return 'براؤزر سرور تک نہیں پہنچ سکا۔ پتہ چیک کریں، یہ کہ سرور چل رہا ہے، اور یہ کہ وہ اس سائٹ کی اجازت دیتا ہے: opencode service set cors $origin';
+  }
 
   @override
   String get hostsAuthRequired => 'سرور کا پاس ورڈ یا پیئرنگ کی اسناد دیکھیں۔';
@@ -878,11 +899,265 @@ class V2LocalizationsUr extends V2Localizations {
   String get messageCopyAll => 'پورا متن کاپی کریں';
 
   @override
-  String get messageSelectText => 'متن منتخب کریں';
+  String get messageActions => 'پیغام کے اقدامات';
 
   @override
-  String get livePermissionServerRule =>
-      'تمام کلائنٹس کے لیے سرور پر محفوظ۔ ایجنٹ کچھ نہیں پوچھتا، Plan موڈ میں بھی نہیں۔';
+  String get messageMoreActions => 'مزید اقدامات';
+
+  @override
+  String get messageForkUncertain =>
+      'ہو سکتا ہے فورک بن گیا ہو۔ اپنی گفتگو دیکھیں۔';
+
+  @override
+  String get messageShareImage => 'تصویر کے طور پر شیئر کریں';
+
+  @override
+  String get messageSaveImage => 'تصویر کے طور پر محفوظ کریں';
+
+  @override
+  String get messageImageTooLong => 'تصویر بنانے کے لیے بہت لمبا ہے';
+
+  @override
+  String get messageImageFailed => 'تصویر نہیں بن سکی';
+
+  @override
+  String get messageImageSaved => 'تصویر محفوظ ہو گئی';
+
+  @override
+  String get readAloudTitle => 'بلند آواز سے پڑھیں';
+
+  @override
+  String get readAloudEnable => 'بلند آواز سے پڑھیں';
+
+  @override
+  String get readAloudEnableDescription =>
+      'پیغام کی بار میں بلند آواز سے پڑھیں دکھائیں';
+
+  @override
+  String get readAloudProvider => 'آواز کی سروس';
+
+  @override
+  String get readAloudProviderEdge => 'Microsoft Edge (تجرباتی)';
+
+  @override
+  String get readAloudProviderSystem => 'آلے کی آواز';
+
+  @override
+  String get readAloudProviderOpenAi => 'OpenAI کے موافق';
+
+  @override
+  String get readAloudProviderElevenLabs => 'ElevenLabs';
+
+  @override
+  String get readAloudProviderNim => 'NVIDIA NIM';
+
+  @override
+  String get readAloudEdgeNotice =>
+      'تجرباتی: Microsoft Edge کی غیر سرکاری پڑھنے کی سروس استعمال کرتا ہے۔ پیغام کا متن Microsoft کو جاتا ہے۔';
+
+  @override
+  String readAloudCloudNotice(String service) {
+    return 'پیغام کا متن $service کو جاتا ہے۔';
+  }
+
+  @override
+  String get readAloudVoice => 'آواز';
+
+  @override
+  String get readAloudVoiceDefault => 'آپ کی زبان کی ڈیفالٹ';
+
+  @override
+  String get readAloudVoicesFailed => 'آوازیں لوڈ نہیں ہو سکیں';
+
+  @override
+  String get readAloudModel => 'ماڈل';
+
+  @override
+  String get readAloudBaseUrl => 'سرور کا پتہ';
+
+  @override
+  String get readAloudBaseUrlRequired => 'NVIDIA NIM کے لیے لازمی';
+
+  @override
+  String get readAloudBaseUrlInsecure =>
+      'اس ڈیوائس یا نیٹ ورک سے باہر کے پتوں کے لیے https استعمال کریں';
+
+  @override
+  String get messageForward => 'آگے بھیجیں';
+
+  @override
+  String get messageForwardTitle => 'اس میں آگے بھیجیں…';
+
+  @override
+  String messageForwardFrom(String origin) {
+    return 'یہاں سے آگے بھیجا گیا: $origin';
+  }
+
+  @override
+  String get messageForwardSearch => 'گفتگو تلاش کریں';
+
+  @override
+  String messageForwardSelected(int count) {
+    return '$count منتخب';
+  }
+
+  @override
+  String get messageForwardNoProjects => 'کوئی کھلا پروجیکٹ نہیں';
+
+  @override
+  String get messageForwardNoSessions =>
+      'آپ کے کھلے پروجیکٹس میں کوئی اور گفتگو نہیں';
+
+  @override
+  String get messageForwardNoMatch => 'کوئی گفتگو میل نہیں کھاتی';
+
+  @override
+  String get messageForwardLoadFailed => 'گفتگو لوڈ نہیں ہو سکیں';
+
+  @override
+  String get messageForwardOffline => 'سرور آف لائن ہے';
+
+  @override
+  String get messageForwardStop => 'روکیں';
+
+  @override
+  String get messageForwardSending => 'بھیجا جا رہا ہے…';
+
+  @override
+  String get messageForwardQueued => 'قطار میں';
+
+  @override
+  String get messageForwardSent => 'بھیج دیا گیا';
+
+  @override
+  String get messageForwardUnconfirmed =>
+      'تصدیق نہیں ہوئی: جانچنے کے لیے کھولیں۔ یہ خود سے دوبارہ کبھی نہیں بھیجا جاتا۔';
+
+  @override
+  String get messageForwardStopped => 'بھیجنے سے پہلے روک دیا گیا';
+
+  @override
+  String get messageForwardMissGone =>
+      'نہیں بھیجا گیا: گفتگو ختم یا محفوظ شدہ ہے';
+
+  @override
+  String get messageForwardMissBusy => 'نہیں بھیجا گیا: گفتگو مصروف رہی';
+
+  @override
+  String get messageForwardMissCapacity =>
+      'نہیں بھیجا گیا: بہت زیادہ گفتگو کھلی ہیں';
+
+  @override
+  String get messageForwardMissUnavailable =>
+      'نہیں بھیجا گیا: یہ گفتگو اسے وصول نہیں کر سکتی';
+
+  @override
+  String get messageForwardMissRefused =>
+      'نہیں بھیجا گیا: سرور نے مسترد کر دیا';
+
+  @override
+  String get messageForwardMissOffline => 'نہیں بھیجا گیا: سرور آف لائن ہے';
+
+  @override
+  String messageForwardDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count گفتگو میں آگے بھیجا گیا',
+      one: '1 گفتگو میں آگے بھیجا گیا',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageForwardPartial(int done, int total) {
+    return '$total میں سے $done کو بھیجا گیا';
+  }
+
+  @override
+  String get messageForwardNow => 'ابھی';
+
+  @override
+  String messageForwardMinutes(int count) {
+    return '$count منٹ';
+  }
+
+  @override
+  String messageForwardHours(int count) {
+    return '$count گھنٹے';
+  }
+
+  @override
+  String messageForwardDays(int count) {
+    return '$count دن';
+  }
+
+  @override
+  String get readAloudApiKey => 'API کلید';
+
+  @override
+  String get readAloudApiKeySaved => 'اس آلے پر ایک کلید محفوظ ہے';
+
+  @override
+  String get readAloudSave => 'محفوظ کریں';
+
+  @override
+  String get readAloudClear => 'صاف کریں';
+
+  @override
+  String get readAloudSpeed => 'رفتار';
+
+  @override
+  String get readAloudTestPhrase => 'آزمائشی جملہ';
+
+  @override
+  String get readAloudTestPhraseDefault => 'ہیلو! پیغامات ایسے سنائی دیں گے۔';
+
+  @override
+  String get readAloudTest => 'آواز آزمائیں';
+
+  @override
+  String get readAloudAction => 'بلند آواز سے پڑھیں';
+
+  @override
+  String get readAloudStop => 'پڑھنا روکیں';
+
+  @override
+  String get readAloudPause => 'روکیں';
+
+  @override
+  String get readAloudResume => 'جاری رکھیں';
+
+  @override
+  String get readAloudPreparing => 'آڈیو تیار ہو رہا ہے…';
+
+  @override
+  String get readAloudSettings => 'ترتیبات';
+
+  @override
+  String get readAloudFailOffline => 'آواز کی سروس تک رسائی نہیں ہو سکی';
+
+  @override
+  String get readAloudFailUnauthorized => 'آواز کی سروس نے کلید مسترد کر دی';
+
+  @override
+  String get readAloudFailRateLimited =>
+      'آواز کی سروس مصروف ہے؛ بعد میں کوشش کریں';
+
+  @override
+  String get readAloudFailTooLong => 'بلند آواز سے پڑھنے کے لیے بہت لمبا';
+
+  @override
+  String get readAloudFailNoAudio => 'بلند آواز سے پڑھنے کو کچھ نہیں';
+
+  @override
+  String get readAloudFailRejected => 'آواز کی سروس نے درخواست مسترد کر دی';
+
+  @override
+  String get readAloudFailNotConfigured => 'پہلے بلند آواز سے پڑھنا ترتیب دیں';
+
+  @override
+  String get readAloudFailUnavailable => 'یہاں بلند آواز سے پڑھنا دستیاب نہیں';
 
   @override
   String get composerSendNow => 'ابھی بھیجیں';
@@ -1277,7 +1552,7 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get sessionsActionUnavailableList =>
-      'فہریہ اینڈ پوائنٹ کا موجودہ جواب نہیں۔';
+      'گفتگو کی مطابقت پذیری ہو رہی ہے؛ تھوڑی دیر بعد دوبارہ کوشش کریں۔';
 
   @override
   String get sessionsActionUnavailableBusy =>
@@ -1384,6 +1659,9 @@ class V2LocalizationsUr extends V2Localizations {
   String get liveToolInterrupted => 'روک دیا گیا';
 
   @override
+  String get liveToolValueShortened => 'آؤٹ پٹ مختصر کر دیا گیا۔';
+
+  @override
   String get liveShellExitCode => 'ایگزٹ کوڈ';
 
   @override
@@ -1441,11 +1719,6 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String liveRetryingIn(Object time) {
     return '$time میں دوبارہ کوشش';
-  }
-
-  @override
-  String liveChildrenRunning(Object count) {
-    return 'چل رہے ذیلی ایجنٹ: $count';
   }
 
   @override
@@ -1706,6 +1979,9 @@ class V2LocalizationsUr extends V2Localizations {
   String get statusDelayed => 'تاخیر شدہ';
 
   @override
+  String get statusChecking => 'جانچ ہو رہی ہے…';
+
+  @override
   String get statusOffline => 'آف لائن';
 
   @override
@@ -1777,7 +2053,10 @@ class V2LocalizationsUr extends V2Localizations {
   String get chatOpenProjectToLoad => 'گفتگو لوڈ کرنے کے لیے پروجیکٹ کھولیں۔';
 
   @override
-  String get chatRecentSessions => 'حالیہ سیشنز';
+  String get chatProjectShowMoreSessions => 'مزید دکھائیں';
+
+  @override
+  String get chatProjectShowFewerSessions => 'کم دکھائیں';
 
   @override
   String get chatSearchConversations => 'مکالمات تلاش کریں۔';
@@ -2138,6 +2417,9 @@ class V2LocalizationsUr extends V2Localizations {
   String get settingsAppearanceToolCallBubbles => 'ٹول کال بلبلے۔';
 
   @override
+  String get settingsAppearanceExpandedTools => 'پھیلے ہوئے ٹولز';
+
+  @override
   String get settingsAppearanceToolCallBubblesDescription =>
       'معاون پیغامات میں ٹول ایگزیکیوشن کارڈز دکھائیں یا چھپائیں۔';
 
@@ -2200,59 +2482,6 @@ class V2LocalizationsUr extends V2Localizations {
   String get chatStatusThinking => 'سوچ رہا ہے...';
 
   @override
-  String get chatTipAcceptanceCriteria =>
-      'مشورہ: بڑی تبدیلیوں کے لیے قبولیت کے معیار شامل کریں';
-
-  @override
-  String get chatTipAskForPlan => 'مشورہ: بڑے کاموں میں پہلے منصوبہ مانگیں';
-
-  @override
-  String get chatTipBeSpecific =>
-      'مشورہ: مخصوص بنیں — چھوٹے پرامپٹ کا جواب تیزی سے ملتا ہے';
-
-  @override
-  String get chatTipBreakTasks =>
-      'مشورہ: بڑے کاموں کو چھوٹے پرامپٹ میں تقسیم کریں';
-
-  @override
-  String get chatTipCompareOptions =>
-      'مشورہ: ٹریڈ آف واضح نہ ہوں تو متبادل مانگیں';
-
-  @override
-  String get chatTipDefineVerification =>
-      'مشورہ: بتائیں کون سے ٹیسٹ یا چیکس پاس ہونے چاہئیں';
-
-  @override
-  String get chatTipNameRelevantFiles =>
-      'مشورہ: متعلقہ فائلیں، اسکرینیں یا کمانڈز بتائیں';
-
-  @override
-  String get chatTipProvideContext =>
-      'مشورہ: سیاق و سباق فراہم کریں — غلطی کے پیغامات اور لاگز پیسٹ کریں';
-
-  @override
-  String get chatTipRequestDocs => 'مشورہ: رویہ بدلے تو docs اپ ڈیٹ مانگیں';
-
-  @override
-  String get chatTipShareAttempts =>
-      'مشورہ: جو آزمایا اور درست خرابی شیئر کریں';
-
-  @override
-  String get chatTipStartWithGoal => 'مشورہ: آخری مقصد سے شروع کریں';
-
-  @override
-  String get chatTipStateConstraints =>
-      'مشورہ: وہ پابندیاں بتائیں جو ایجنٹ کو برقرار رکھنی ہیں';
-
-  @override
-  String get chatTipStepByStep =>
-      'مشورہ: پیچیدہ مسائل کو ڈیبگ کرتے وقت مرحلہ وار پوچھیں';
-
-  @override
-  String get chatTipUseFocusedAgents =>
-      'مشورہ: پلان، ریویو یا بلڈ کے لیے مرکوز ایجنٹ چنیں';
-
-  @override
   String get settingsAppearanceComposerTips => 'کمپوزر ٹپس';
 
   @override
@@ -2265,13 +2494,6 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get settingsAppearanceSessionTabsDescription =>
       'چیٹ کے اوپر ٹیب پٹی دکھائیں۔ ہر ٹیب کا اپنا مینو ہے۔';
-
-  @override
-  String get settingsAppearanceRecentSessions => 'حالیہ سیشنز';
-
-  @override
-  String get settingsAppearanceRecentSessionsDescription =>
-      'پروجیکٹ فہرست کے اوپر حالیہ سیشنز دکھائیں۔';
 
   @override
   String get chatDisplayMenu => 'ظاہری شکل';
@@ -2290,16 +2512,7 @@ class V2LocalizationsUr extends V2Localizations {
   String get chatChooseModel => 'ماڈل منتخب کریں';
 
   @override
-  String get chatPermissionAutoApproveOff => 'اجازت خودکار منظوری آف ہے';
-
-  @override
-  String get chatPermissionAutoApproveOn => 'اجازت خودکار منظوری آن ہے';
-
-  @override
   String get modelChooseAgent => 'ایجنٹ کا انتخاب کریں۔';
-
-  @override
-  String get liveSelectionAuto => 'آٹو';
 
   @override
   String get liveModelSearch => 'ماڈل یا فراہم کنندہ تلاش کریں';
@@ -2323,8 +2536,17 @@ class V2LocalizationsUr extends V2Localizations {
   String get liveModelFavoriteRemove => 'پسندیدہ سے ہٹائیں';
 
   @override
+  String get liveModelFavoriteAdded => 'پسندیدہ میں شامل کر دیا گیا';
+
+  @override
+  String get liveModelFavoriteRemoved => 'پسندیدہ سے ہٹا دیا گیا';
+
+  @override
   String get liveModelPreferencesUnsaved =>
       'ابھی اس آلے پر پسندیدہ اور حالیہ ماڈلز محفوظ نہیں کیے جا سکتے۔';
+
+  @override
+  String get livePermissionAutoApprove => 'خودکار منظوری';
 
   @override
   String get chatSlashCommandAgent => 'ایجنٹ سلیکٹر کھولیں';
@@ -2455,7 +2677,7 @@ class V2LocalizationsUr extends V2Localizations {
   String get releaseAnnouncementsTitle => 'نیا کیا ہے';
 
   @override
-  String get settingsAboutChangelog => 'Changelog';
+  String get settingsAboutNews => 'نیا کیا ہے';
 
   @override
   String settingsAboutWhatsNew(String version) {
@@ -2555,4 +2777,720 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get settingsBehaviorWindowCloseDescription =>
       'بند کریں CodeWalk سے باہر نکل جاتا ہے۔ چھوٹا کریں اسے ٹاسک بار میں چلتا رکھتا ہے۔';
+
+  @override
+  String get toolKindShell => 'شیل';
+
+  @override
+  String get toolKindRead => 'پڑھیں';
+
+  @override
+  String get toolKindEdit => 'ترمیم';
+
+  @override
+  String get toolKindWrite => 'لکھیں';
+
+  @override
+  String get toolKindSearch => 'تلاش';
+
+  @override
+  String get toolKindFetch => 'حاصل کریں';
+
+  @override
+  String get toolKindWebSearch => 'ویب تلاش';
+
+  @override
+  String get toolKindSkill => 'مہارت';
+
+  @override
+  String get toolKindQuestion => 'سوال';
+
+  @override
+  String get toolKindTool => 'ٹول';
+
+  @override
+  String chatThinkingHeading(String heading) {
+    return 'سوچ رہا ہے: $heading';
+  }
+
+  @override
+  String get chatThought => 'سوچا';
+
+  @override
+  String chatThoughtDuration(String duration) {
+    return 'سوچا · $duration';
+  }
+
+  @override
+  String activityEdited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فائلوں میں ترمیم کی',
+      one: '1 فائل میں ترمیم کی',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityExplored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فائلیں دیکھیں',
+      one: '1 فائل دیکھی',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activitySearched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تلاشیں',
+      one: '1 تلاش',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityFetched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صفحات حاصل کیے',
+      one: '1 صفحہ حاصل کیا',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityCommands(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count کمانڈز چلائیں',
+      one: '1 کمانڈ چلائی',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activitySkills(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مہارتیں',
+      one: '1 مہارت',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityThought(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count بار سوچا',
+      one: 'سوچا',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activitySteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مراحل',
+      one: '1 مرحلہ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityRunning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count جاری ہیں',
+      one: '1 جاری ہے',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ناکام',
+      one: '1 ناکام',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveActivityCapsuleCount(int count) {
+    return '$count فعال ذیلی ایجنٹس اور شیلز';
+  }
+
+  @override
+  String get liveActivityEmpty => 'یہاں کچھ نہیں ہے۔';
+
+  @override
+  String get liveShellOutputEmpty => 'ابھی تک کوئی آؤٹ پٹ نہیں ہے۔';
+
+  @override
+  String get liveShellOutputUnavailable => 'شیل آؤٹ پٹ اب دستیاب نہیں ہے۔';
+
+  @override
+  String get liveShellLoadMore => 'مزید آؤٹ پٹ لوڈ کریں';
+
+  @override
+  String get composerAttach => 'منسلک کریں';
+
+  @override
+  String get composerAttachImage => 'تصویر';
+
+  @override
+  String get composerAttachFile => 'فائل';
+
+  @override
+  String get composerAttachAudio => 'آڈیو';
+
+  @override
+  String get composerAttachLocation => 'مقام';
+
+  @override
+  String get composerAttachRemove => 'منسلک فائل ہٹائیں';
+
+  @override
+  String composerAttachTooMany(int max) {
+    return 'فی پیغام زیادہ سے زیادہ $max منسلکات';
+  }
+
+  @override
+  String get composerAttachTooLarge => 'فائل 100 MB کی حد سے زیادہ ہے';
+
+  @override
+  String get composerAttachEmpty => 'خالی فائل منسلک نہیں کی جا سکتی';
+
+  @override
+  String get composerAttachReadFailed => 'منتخب فائل نہیں پڑھی جا سکی';
+
+  @override
+  String get composerAttachUploadFailed => 'منسلک فائل اپ لوڈ نہیں ہو سکی';
+
+  @override
+  String get composerAttachUploadUnavailable =>
+      'یہ سرور فائل اپ لوڈ قبول نہیں کرتا';
+
+  @override
+  String get composerAttachUploadedAsFile => 'فائل کے طور پر اپ لوڈ';
+
+  @override
+  String get composerLocationTitle => 'مقام منسلک کریں';
+
+  @override
+  String get composerLocationUseCurrent => 'موجودہ مقام استعمال کریں';
+
+  @override
+  String get composerLocationLatitude => 'عرض بلد';
+
+  @override
+  String get composerLocationLongitude => 'طول بلد';
+
+  @override
+  String get composerLocationLabel => 'لیبل (اختیاری)';
+
+  @override
+  String get composerLocationInvalid =>
+      'درست عرض بلد (-90 سے 90) اور طول بلد (-180 سے 180) درج کریں';
+
+  @override
+  String get composerLocationDenied =>
+      'مقام کی اجازت دیں یا نقاط دستی طور پر درج کریں';
+
+  @override
+  String get composerLocationUnavailable =>
+      'اس ڈیوائس پر موجودہ مقام دستیاب نہیں';
+
+  @override
+  String get composerLocationAdd => 'منسلک کریں';
+
+  @override
+  String get attachmentImagePreview => 'تصویر دیکھیں';
+
+  @override
+  String get attachmentOpenFile => 'فائل کھولیں';
+
+  @override
+  String get attachmentOpenMap => 'نقشے میں کھولیں';
+
+  @override
+  String get attachmentPlayAudio => 'آڈیو چلائیں';
+
+  @override
+  String get attachmentPauseAudio => 'آڈیو روکیں';
+
+  @override
+  String get attachmentAudioUnavailable => 'آڈیو پلے بیک دستیاب نہیں';
+
+  @override
+  String get attachmentPreviewUnavailable =>
+      'اس ڈیوائس پر پیش منظر دستیاب نہیں';
+
+  @override
+  String get attachmentLoadFailed => 'منسلک فائل لوڈ نہیں ہو سکی';
+
+  @override
+  String get attachmentRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get attachmentOpenFailed => 'منسلک فائل نہیں کھل سکی';
+
+  @override
+  String get attachmentMapFailed =>
+      'نقشہ ایپ نہیں کھل سکی؛ نقاط کاپی کر لیے گئے';
+
+  @override
+  String attachmentCountLabel(int count) {
+    return 'منسلکات: $count';
+  }
+
+  @override
+  String get contextUsageTitle => 'سیاق و سباق کا استعمال';
+
+  @override
+  String get contextUsageUnavailable => 'سیاق و سباق کا استعمال دستیاب نہیں';
+
+  @override
+  String get contextUsageUsage => 'استعمال';
+
+  @override
+  String get contextUsageTokens => 'ٹوکنز';
+
+  @override
+  String get contextUsageCost => 'لاگت';
+
+  @override
+  String get contextUsageLimit => 'حد';
+
+  @override
+  String get contextUsageInput => 'ان پٹ';
+
+  @override
+  String get contextUsageOutput => 'آؤٹ پٹ';
+
+  @override
+  String get contextUsageReasoning => 'استدلال';
+
+  @override
+  String get contextUsageCacheRead => 'کیش ریڈ';
+
+  @override
+  String get contextUsageCacheWrite => 'کیش رائٹ';
+
+  @override
+  String get contextUsageEstimated => 'اندازاً';
+
+  @override
+  String get contextUsageAutoCompactionNote =>
+      'کمپیکشن آپ کی گفتگو کو حذف کیے بغیر ماڈل کی حد کے اندر رہنے کے لیے پرانے سیاق کا خلاصہ کرتا ہے۔';
+
+  @override
+  String get contextUsageCompactNow => 'ابھی کمپیکٹ کریں';
+
+  @override
+  String get contextUsageCompacting => 'کمپیکٹ ہو رہا ہے...';
+
+  @override
+  String get contextUsageQuotaNotExposed => 'یہ ہارنس کوٹہ فراہم نہیں کرتا۔';
+
+  @override
+  String get contextUsageQuotaNone => 'کوئی کوٹہ ونڈو رپورٹ نہیں ہوئی۔';
+
+  @override
+  String get contextUsageUnknownCurrency => 'نامعلوم کرنسی';
+
+  @override
+  String get updatesCachedInstall =>
+      'اپڈیٹ ڈاؤن لوڈ ہو گئی ہے۔ انسٹال کرنے کے لیے ٹیپ کریں۔';
+
+  @override
+  String get updatesNotificationTitle => 'CodeWalk اپڈیٹ ہو گیا';
+
+  @override
+  String get updatesNotificationBody =>
+      'CodeWalk دوبارہ کھولنے کے لیے ٹیپ کریں۔';
+
+  @override
+  String get settingsAppearanceTaskList => 'کاموں کی فہرست';
+
+  @override
+  String get sessionTodoTasks => 'کام';
+
+  @override
+  String sessionTodoTaskProgress(int index, int total, String content) {
+    return 'کام $index/$total · $content';
+  }
+
+  @override
+  String sessionTodoInProgressCompact(int current, int total, String content) {
+    return '$current/$total $content';
+  }
+
+  @override
+  String sessionTodoDoneCompact(int count, int total) {
+    return '$count/$total مکمل';
+  }
+
+  @override
+  String sessionTodoCompletedCount(int count, int total) {
+    return '$count/$total کام مکمل';
+  }
+
+  @override
+  String sessionTodoCancelledCount(int count) {
+    return '$count منسوخ';
+  }
+
+  @override
+  String sessionTodoMoreInProgress(int count) {
+    return '+$count';
+  }
+
+  @override
+  String sessionTodoMoreInProgressSemantic(int count) {
+    return 'مزید $count جاری ہیں';
+  }
+
+  @override
+  String get sessionTodoStatusPending => 'زیر التوا';
+
+  @override
+  String sessionTodoProgressSemantic(int completed, int total) {
+    return '$total میں سے $completed کام مکمل';
+  }
+
+  @override
+  String get liveCompactionRunning => 'سیاق و سباق کمپیکٹ ہو رہا ہے…';
+
+  @override
+  String get liveCompactionCompleted => 'سیاق و سباق کمپیکٹ ہو گیا';
+
+  @override
+  String get liveCompactionFailed => 'سیاق و سباق کمپیکٹ ناکام ہوا';
+
+  @override
+  String get liveCompactionInterrupted => 'سیاق و سباق کمپیکٹ منقطع ہوا';
+
+  @override
+  String liveCompactionUsage(String input, String output) {
+    return '$input ان پٹ · $output آؤٹ پٹ';
+  }
+
+  @override
+  String get liveCompactionTriggerAuto => 'خودکار';
+
+  @override
+  String get liveCompactionTriggerManual => 'دستی';
+
+  @override
+  String get settingsAppearanceTokensPerSecond => 'فی سیکنڈ ٹوکنز';
+
+  @override
+  String msgInfoTokensPerSecondValue(String value) {
+    return '$value tok/s';
+  }
+
+  @override
+  String msgInfoTokensPerSecond(String tps) {
+    return 'رفتار: $tps';
+  }
+
+  @override
+  String composerTipTabs(String menu) {
+    return 'مشورہ: $menu مینو سے گفتگوؤں کو ٹیبز کی صورت میں دکھائیں';
+  }
+
+  @override
+  String composerTipTipsOff(String menu) {
+    return 'مشورہ: $menu مینو میں یہ مشورے بند کریں';
+  }
+
+  @override
+  String get composerTipContinue =>
+      'مشورہ: ایجنٹ کو جاری رکھنے کے لیے خالی بھیجیں پر دو بار ٹیپ کریں';
+
+  @override
+  String get composerTipEscape => 'مشورہ: جواب روکنے کے لیے Esc دو بار دبائیں';
+
+  @override
+  String get composerTipMessageBar =>
+      'مشورہ: کسی پیغام کو کاپی، آگے بھیجنے اور مزید کے لیے اس پر ٹیپ کریں';
+
+  @override
+  String get composerTipSelectWord =>
+      'مشورہ: پیغام کا کوئی لفظ منتخب کرنے کے لیے اس پر دو بار ٹیپ کریں';
+
+  @override
+  String get composerTipFavorite =>
+      'مشورہ: ماڈل فہرست میں کسی ماڈل کو ستارہ دیں یا دبائے رکھیں تاکہ وہ سب سے اوپر رہے';
+
+  @override
+  String composerTipShortcuts(String place) {
+    return 'مشورہ: کی بورڈ سے ماڈل، ویریئنٹ اور ایجنٹ بدلیں؛ $place دیکھیں';
+  }
+
+  @override
+  String get composerTipSlash =>
+      'مشورہ: /compact یا /undo جیسے کمانڈز کے لیے / لکھیں';
+
+  @override
+  String get composerTipPin =>
+      'مشورہ: اوپر والی بار کے مینو سے کارروائیاں وہاں پن کریں';
+
+  @override
+  String composerTipVoice(String place) {
+    return 'مشورہ: پیغامات پڑھنے والی آواز $place میں منتخب کریں';
+  }
+
+  @override
+  String get providerQuotaTitle => 'فراہم کنندگان کا کوٹا';
+
+  @override
+  String get providerQuotaSettingsDescription =>
+      'ان سروسز کا باقی کوٹا جو آپ کے OpenCode سرور استعمال کرتے ہیں';
+
+  @override
+  String get providerQuotaSettingsIntro =>
+      'CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ ہر سروس تب تک بند رہتی ہے جب تک آپ اسے کسی سرور کے لیے آن نہ کریں۔';
+
+  @override
+  String get providerQuotaSettingsNoServers =>
+      'سروسز چننے کے لیے سرور شامل کریں۔';
+
+  @override
+  String get providerQuotaOfficial => 'سرکاری API';
+
+  @override
+  String get providerQuotaUnofficial =>
+      'غیر سرکاری اینڈ پوائنٹ؛ کام کرنا بند کر سکتا ہے';
+
+  @override
+  String get providerQuotaBrowserUnavailable => 'براؤزر میں دستیاب نہیں';
+
+  @override
+  String get providerQuotaWarningTitle => 'Claude کا استعمال پڑھیں؟';
+
+  @override
+  String get providerQuotaWarningBody =>
+      'CodeWalk آپ کے OpenCode سرور پر محفوظ Claude سبسکرپشن کا ٹوکن Anthropic کے غیر سرکاری اینڈ پوائنٹ کو بھیجے گا۔ Claude Code کے باہر یہ ٹوکن استعمال کرنا Anthropic کی شائع شدہ پالیسی کے خلاف ہے اور آپ کے اکاؤنٹ کو خطرے میں ڈال سکتا ہے۔';
+
+  @override
+  String get providerQuotaWarningConfirm => 'پھر بھی آن کریں';
+
+  @override
+  String get providerQuotaRefresh => 'کوٹا تازہ کریں';
+
+  @override
+  String providerQuotaUpdatedAt(String time) {
+    return '$time پر تازہ کیا گیا';
+  }
+
+  @override
+  String providerQuotaLastRead(String time) {
+    return 'آخری بار $time پر پڑھا گیا';
+  }
+
+  @override
+  String get providerQuotaOff => 'اس سرور کے لیے فراہم کنندگان کا کوٹا بند ہے۔';
+
+  @override
+  String get providerQuotaOpenSettings => 'سروسز چنیں';
+
+  @override
+  String get providerQuotaLoading => 'کوٹا پڑھا جا رہا ہے…';
+
+  @override
+  String get providerQuotaNotOffered =>
+      'یہ سرور اپنے لاگ ان شیئر نہیں کرتا۔ OpenCode اپ ڈیٹ کریں۔';
+
+  @override
+  String get providerQuotaServerUnauthorized =>
+      'سرور نے اس ایپ کی اسناد مسترد کر دیں۔';
+
+  @override
+  String get providerQuotaServerUnreachable => 'سرور تک نہیں پہنچا جا سکا۔';
+
+  @override
+  String get providerQuotaServerInvalid =>
+      'سرور کا جواب سمجھ نہیں آیا۔ OpenCode اپ ڈیٹ کریں۔';
+
+  @override
+  String get providerQuotaNotConnected => 'اس سرور پر منسلک نہیں';
+
+  @override
+  String get providerQuotaUnsupportedLogin =>
+      'اس قسم کے لاگ ان سے کوٹا نہیں پڑھا جا سکتا';
+
+  @override
+  String get providerQuotaAmbiguousLogin =>
+      'اس سرور پر ایک سے زیادہ فعال لاگ ان';
+
+  @override
+  String get providerQuotaLoginExpired =>
+      'لاگ ان کی میعاد ختم؛ اسے تجدید کرنے کے لیے OpenCode میں سروس استعمال کریں';
+
+  @override
+  String get providerQuotaAccessDenied => 'محفوظ لاگ ان یہ کوٹا نہیں پڑھ سکتا';
+
+  @override
+  String get providerQuotaEndpointChanged => 'سروس نے اپنا اینڈ پوائنٹ بدل دیا';
+
+  @override
+  String get providerQuotaUnknownAnswer => 'سروس کا غیر متوقع جواب';
+
+  @override
+  String get providerQuotaRateLimited =>
+      'بہت زیادہ درخواستیں؛ بعد میں کوشش کریں';
+
+  @override
+  String get providerQuotaProviderError => 'سروس میں خرابی ہے';
+
+  @override
+  String get providerQuotaNetwork => 'سروس تک نہیں پہنچا جا سکا';
+
+  @override
+  String get providerQuotaFailedInBrowser => 'براؤزر یہ سروس نہیں پڑھ سکا';
+
+  @override
+  String providerQuotaUsedPercent(String percent) {
+    return '$percent% استعمال شدہ';
+  }
+
+  @override
+  String providerQuotaResetsAt(String time) {
+    return '$time پر دوبارہ شروع';
+  }
+
+  @override
+  String providerQuotaRemaining(String amount) {
+    return '$amount باقی';
+  }
+
+  @override
+  String providerQuotaRemainingOf(String remaining, String limit) {
+    return '$limit میں سے $remaining باقی';
+  }
+
+  @override
+  String get providerQuotaUnlimited => 'لامحدود';
+
+  @override
+  String get providerQuotaNoLimits => 'کوئی حد رپورٹ نہیں ہوئی';
+
+  @override
+  String providerQuotaWindowHours(String hours) {
+    return '$hours گھنٹے';
+  }
+
+  @override
+  String get providerQuotaWindowWeekly => 'ہفتہ وار';
+
+  @override
+  String get providerQuotaWindowMonthly => 'ماہانہ';
+
+  @override
+  String get providerQuotaWindowBalance => 'بیلنس';
+
+  @override
+  String get providerQuotaWindowCredits => 'کریڈٹس';
+
+  @override
+  String get providerQuotaWindowKeyBudget => 'کلید کا بجٹ';
+
+  @override
+  String get providerQuotaScopePremium => 'پریمیم درخواستیں';
+
+  @override
+  String get providerQuotaScopeChat => 'چیٹ';
+
+  @override
+  String get providerQuotaScopeCompletions => 'تکمیلات';
+
+  @override
+  String get providerQuotaSaveFailed => 'انتخاب محفوظ نہیں ہو سکا۔';
+
+  @override
+  String get providerQuotaHttpWarningTitle => 'سادہ HTTP سرور';
+
+  @override
+  String get providerQuotaHttpWarningBody =>
+      'اس سرور تک غیر خفیہ کردہ HTTP کے ذریعے رسائی ہوتی ہے۔ کوٹا پڑھنے کے لیے OpenCode اپنے تمام محفوظ لاگ ان بھیجتا ہے، بند سروسز سمیت، اور نیٹ ورک کے راستے پر کوئی بھی انہیں پڑھ سکتا ہے جب تک Tailscale یا SSH جیسی سرنگ انہیں خفیہ نہ کرے۔';
+
+  @override
+  String get providerQuotaConsentUnavailable =>
+      'اس سروس کے لیے آپ کا انتخاب جانچا نہیں جا سکا؛ اس سے پوچھا نہیں گیا';
+
+  @override
+  String get mermaidFullscreen => 'پوری اسکرین';
+
+  @override
+  String get mermaidExitFullscreen => 'پوری اسکرین سے باہر نکلیں';
+
+  @override
+  String get filesTitle => 'فائلیں';
+
+  @override
+  String get filesSearchHint => 'نام سے فائلیں تلاش کریں';
+
+  @override
+  String get filesEmptyFolder => 'یہ فولڈر خالی ہے';
+
+  @override
+  String get filesNoResults => 'کوئی فائل یا فولڈر مطابقت نہیں رکھتا';
+
+  @override
+  String get filesSearchFailed => 'تلاش نہیں ہو سکی';
+
+  @override
+  String get filesFolderFailed => 'یہ فولڈر پڑھا نہیں جا سکا';
+
+  @override
+  String get filesRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get filesBinary => 'یہ فائل بائنری ہے اور دکھائی نہیں جاتی';
+
+  @override
+  String get filesUnknownEncoding =>
+      'یہ فائل UTF-8 متن نہیں ہے اور دکھائی نہیں جاتی';
+
+  @override
+  String get filesEmptyFile => 'یہ فائل خالی ہے';
+
+  @override
+  String get filesTooLarge => 'یہ فائل 256 KB سے بڑی ہے اور دکھائی نہیں جاتی';
+
+  @override
+  String get filesNotFound => 'یہ فائل اب موجود نہیں ہے';
+
+  @override
+  String get filesReadFailed => 'یہ فائل پڑھی نہیں جا سکی';
+
+  @override
+  String get filesTruncated => 'اس فائل کا صرف ابتدائی حصہ دکھایا گیا ہے';
+
+  @override
+  String get filesBack => 'فائلوں پر واپس جائیں';
+
+  @override
+  String get filesClose => 'فائلیں بند کریں';
+
+  @override
+  String get filesStale => 'یہ گفتگو بدل گئی ہے؛ فائلیں دوبارہ کھولیں';
 }

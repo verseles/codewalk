@@ -1,43 +1,112 @@
 name: Web Pages
 
+# Publishes the CodeWalk 2 Web build to the Cloudflare Pages project codewalk.
+# Every push to main whose CI run passes goes to production
+# (codewalk.verseles.com, codewalk.pages.dev) under the Pages production
+# branch label "production", which the Pages project must name as its
+# production branch. Each production run, automatic or dispatched, deploys
+# the newest main push whose CI passed, runs queue in order, and none deploys
+# a commit older than the one production already runs. A dispatch can instead deploy main's tip to the
+# preview alias main.codewalk.pages.dev. The frozen v1 branch's own workflow
+# also deploys under the label "main", which Pages keeps as a preview, so it
+# can never reach the production domain.
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      channel:
+        description: Pages target for this main revision
+        type: choice
+        options: [preview, production]
+        default: preview
 
 permissions:
   contents: read
 
+# One queue per target, and every run waits its turn instead of replacing a pending one.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  group: web-pages-${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'production' }}
+  queue: max
 
 env:
-  FLUTTER_VERSION: "3.47.9"
+  FLUTTER_VERSION: "3.50.1"
 
 jobs:
   deploy-web:
-    # Pushes to main skip the preview deploy; run the workflow manually from
-    # main to publish a main revision to main.codewalk.pages.dev. The deploy
-    # builds the legacy lib/main.dart, so the guard below refuses any other
-    # ref and any CodeWalk 2 version (V1-04 precedes a v2 Web deploy).
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
+      actions: read
       contents: read
       deployments: write
+    env:
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      WEB_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'production' }}
     steps:
+      - name: Pick the main commit to deploy
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ "$WEB_CHANNEL" = production ]; then
+            # The newest main push whose CI passed, whatever run triggered this one.
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+          else
+            sha=$SOURCE_SHA
+          fi
+          if [ -z "$sha" ]; then
+            echo "No main push has passed CI; production keeps its deploy."; exit 1
+          fi
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...main" --jq .status)
+          case "$status" in
+            identical|ahead) ;;
+            *) echo "$sha is not on main ($status)."; exit 1 ;;
+          esac
+          if [ "$WEB_CHANNEL" = production ]; then
+            # Never move production back, say while a newer commit's CI is rerun.
+            live=$(curl -fsS --max-time 30 -H @- \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/codewalk" \
+              <<< "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              | jq -r '.result.canonical_deployment.deployment_trigger.metadata.commit_hash // empty')
+            if [ -z "$live" ]; then
+              echo "The production deployment names no commit; production keeps its deploy."; exit 1
+            fi
+            relation=$(gh api "repos/$GITHUB_REPOSITORY/compare/$live...$sha" --jq .status)
+            case "$relation" in
+              identical|ahead) ;;
+              behind)
+                echo "::notice::Production already runs $live, newer than $sha; nothing to deploy."; exit 0 ;;
+              *) echo "$sha and the live $live are not in line ($relation); production keeps its deploy."; exit 1 ;;
+            esac
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Choose the Pages branch
+        if: steps.pick.outputs.sha != ''
+        id: target
+        run: |
+          case "$WEB_CHANNEL" in
+            production) echo "branch=production" >> "$GITHUB_OUTPUT" ;;
+            preview) echo "branch=main" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Unknown channel: $WEB_CHANNEL"; exit 1 ;;
+          esac
+
       - name: Checkout
+        if: steps.pick.outputs.sha != ''
         uses: actions/checkout@v4
         with:
+          ref: ${{ steps.pick.outputs.sha }}
           persist-credentials: false
 
-      - name: Refuse a v2-labelled legacy build
-        run: python3 tool/release/guard_legacy_build.py pubspec.yaml --web-ref "$GITHUB_REF"
-
       - name: Setup Flutter
+        if: steps.pick.outputs.sha != ''
         uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -45,15 +114,22 @@ jobs:
           cache: true
 
       - name: Install dependencies
+        if: steps.pick.outputs.sha != ''
         run: flutter pub get
 
       - name: Build web
-        run: make web
+        if: steps.pick.outputs.sha != ''
+        run: make v2-web
+
+      - name: Check the bundle
+        if: steps.pick.outputs.sha != ''
+        run: python3 tool/release/check_web_bundle.py build/v2/web pubspec.yaml
 
       - name: Deploy to Cloudflare Pages
+        if: steps.pick.outputs.sha != ''
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy build/web --project-name=codewalk --branch=main
+          command: pages deploy build/v2/web --project-name=codewalk --branch=${{ steps.target.outputs.branch }} --commit-hash=${{ steps.pick.outputs.sha }}
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}

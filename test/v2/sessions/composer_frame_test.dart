@@ -1,4 +1,5 @@
 import 'package:codewalk/features/sessions/composer_input.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,6 +9,11 @@ Widget _frame({
   FocusNode? chip,
   String chipLabel = 'Model',
   bool autofocus = false,
+  bool voiceTakesAction = false,
+  bool listening = false,
+  Widget? voice,
+  TextDirection direction = TextDirection.ltr,
+  bool reducedMotion = false,
 }) => MaterialApp(
   home: Scaffold(
     body: Align(
@@ -17,6 +23,9 @@ Widget _frame({
         child: ComposerFrame(
           attachTooltip: 'Attach',
           voiceTooltip: 'Voice',
+          voice: voice,
+          voiceTakesAction: voiceTakesAction,
+          listening: listening,
           chip: TextButton(
             key: const ValueKey('chip'),
             focusNode: chip,
@@ -39,7 +48,28 @@ Widget _frame({
       ),
     ),
   ),
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),
+    child: Directionality(textDirection: direction, child: child!),
+  ),
 );
+
+/// A mic that counts its builds' State, to prove a move keeps it.
+class _Mic extends StatefulWidget {
+  const _Mic({super.key});
+
+  @override
+  State<_Mic> createState() => _MicState();
+}
+
+class _MicState extends State<_Mic> {
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    key: const ValueKey('mic'),
+    dimension: composerActionSize,
+    child: IconButton(onPressed: () {}, icon: const Icon(Icons.mic)),
+  );
+}
 
 void main() {
   late FocusNode field;
@@ -78,6 +108,20 @@ void main() {
     expect(find.byKey(const ValueKey('chip')), findsOneWidget);
     final open = tester.getRect(find.byKey(const ValueKey('composer-bubble')));
     expect(open.height, greaterThan(closed.height));
+  });
+
+  testWidgets('a dictation opens a phone composer, keyboard closed (#546)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_frame(field: field, chip: chip));
+    expect(maxLines(tester), 1);
+    await tester.pumpWidget(_frame(field: field, chip: chip, listening: true));
+    expect(maxLines(tester), 4);
+    expect(find.byKey(const ValueKey('chip')), findsOneWidget);
+    // No focus, so no keyboard.
+    expect(field.hasFocus, isFalse);
+    await tester.pumpWidget(_frame(field: field, chip: chip));
+    expect(maxLines(tester), 1);
   });
 
   testWidgets('a desktop composer is always open', (tester) async {
@@ -140,5 +184,168 @@ void main() {
       tester.getRect(find.byKey(const ValueKey('send'))).right,
       closeTo(bubble.right - 4, 0.5),
     );
+  });
+
+  group('the mic takes an idle Send\'s place (#501)', () {
+    const micKey = GlobalObjectKey('test mic');
+    Rect rect(WidgetTester tester, String key) =>
+        tester.getRect(find.byKey(ValueKey(key)));
+
+    testWidgets('it slides into the end slot and back, keeping its state', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _frame(
+          field: field,
+          voice: const _Mic(key: micKey),
+        ),
+      );
+      final send = rect(tester, 'send');
+      final beside = rect(tester, 'mic');
+      expect(beside.right, closeTo(send.left - 4, 0.5));
+      final state = micKey.currentState;
+      final fieldWidth = tester.getSize(find.byKey(const ValueKey('field')));
+
+      await tester.pumpWidget(
+        _frame(
+          field: field,
+          voice: const _Mic(key: micKey),
+          voiceTakesAction: true,
+        ),
+      );
+      // It waits a moment first, in case work starts (#545).
+      await tester.pump(ComposerFrame.voiceTakeDelay ~/ 2);
+      expect(rect(tester, 'mic'), beside);
+      await tester.pump(ComposerFrame.voiceTakeDelay ~/ 2);
+      // Halfway through, the mic is between its place and Send's.
+      await tester.pump(ComposerFrame.voiceSlide ~/ 2);
+      final moving = rect(tester, 'mic');
+      expect(moving.left, greaterThan(beside.left));
+      expect(moving.left, lessThan(send.left));
+      await tester.pumpAndSettle();
+      expect(rect(tester, 'mic'), send);
+      expect(micKey.currentState, same(state));
+      // The field takes the room the pair left.
+      expect(
+        tester.getSize(find.byKey(const ValueKey('field'))).width,
+        greaterThan(fieldWidth.width),
+      );
+      // Send is neither tapped, read nor focused while the mic stands there.
+      expect(find.byKey(const ValueKey('send')).hitTestable(), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(ExcludeSemantics),
+          matching: find.byKey(const ValueKey('send')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<ExcludeSemantics>(
+              find
+                  .ancestor(
+                    of: find.byKey(const ValueKey('send')),
+                    matching: find.byType(ExcludeSemantics),
+                  )
+                  .first,
+            )
+            .excluding,
+        isTrue,
+      );
+
+      await tester.pumpWidget(
+        _frame(
+          field: field,
+          voice: const _Mic(key: micKey),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(rect(tester, 'mic'), beside);
+      expect(rect(tester, 'send'), send);
+      expect(micKey.currentState, same(state));
+      expect(find.byKey(const ValueKey('send')).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('it moves at once with reduced motion', (tester) async {
+      await tester.pumpWidget(
+        _frame(
+          field: field,
+          voice: const _Mic(key: micKey),
+        ),
+      );
+      final send = rect(tester, 'send');
+      await tester.pumpWidget(
+        _frame(
+          field: field,
+          voice: const _Mic(key: micKey),
+          voiceTakesAction: true,
+          reducedMotion: true,
+        ),
+      );
+      await tester.pump(ComposerFrame.voiceTakeDelay);
+      await tester.pump();
+      expect(rect(tester, 'mic'), send);
+    });
+
+    testWidgets('a send whose work starts at once never moves it (#545)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _frame(
+          field: field,
+          voice: const _Mic(key: micKey),
+        ),
+      );
+      final beside = rect(tester, 'mic');
+      await tester.pumpWidget(
+        _frame(
+          field: field,
+          voice: const _Mic(key: micKey),
+          voiceTakesAction: true,
+        ),
+      );
+      await tester.pump(ComposerFrame.voiceTakeDelay ~/ 2);
+      // Stop appears: the mic stays where it was.
+      await tester.pumpWidget(
+        _frame(
+          field: field,
+          voice: const _Mic(key: micKey),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(rect(tester, 'mic'), beside);
+    });
+
+    testWidgets('it keeps to the end edge right to left', (tester) async {
+      await tester.pumpWidget(
+        _frame(
+          field: field,
+          voice: const _Mic(key: micKey),
+          voiceTakesAction: true,
+          direction: TextDirection.rtl,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final bubble = rect(tester, 'composer-bubble');
+      expect(rect(tester, 'mic').left, closeTo(bubble.left + 4, 0.5));
+    });
+
+    testWidgets('it moves with the open row and back', (tester) async {
+      await tester.pumpWidget(
+        _frame(
+          field: field,
+          chip: chip,
+          voice: const _Mic(key: micKey),
+          voiceTakesAction: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final state = micKey.currentState;
+      field.requestFocus();
+      await tester.pump();
+      final bubble = rect(tester, 'composer-bubble');
+      expect(rect(tester, 'mic').right, closeTo(bubble.right - 4, 0.5));
+      expect(micKey.currentState, same(state));
+    });
   });
 }

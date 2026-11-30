@@ -26,7 +26,8 @@ from session_live_catalog import (
     NEW_KEYS as LIVE_NEW_KEYS,
 )
 from session_composer_catalog import NEW_KEYS as COMPOSER_NEW_KEYS
-from session_search_catalog import NEW_KEYS as SEARCH_NEW_KEYS, SWITCH_KEYS, VOICE_KEYS, BUBBLE_KEYS, SERVER_RULE_KEYS
+from session_attachments_catalog import NEW_KEYS as ATTACHMENTS_NEW_KEYS
+from session_search_catalog import NEW_KEYS as SEARCH_NEW_KEYS, SWITCH_KEYS, VOICE_KEYS, BUBBLE_KEYS, IMAGE_KEYS, READ_ALOUD_KEYS, FORWARD_KEYS, TIP_KEYS
 from session_command_catalog import (
     PORT_KEYS as COMMAND_PORT_KEYS,
     NEW_KEYS as COMMAND_NEW_KEYS,
@@ -49,6 +50,13 @@ from session_turn_catalog import (
     PORT_KEYS as TURN_PORT_KEYS,
     NEW_KEYS as TURN_NEW_KEYS,
 )
+from context_usage_catalog import NEW_KEYS as CONTEXT_USAGE_NEW_KEYS
+from session_task_list_catalog import NEW_KEYS as TASK_LIST_NEW_KEYS
+from session_compaction_catalog import NEW_KEYS as COMPACTION_NEW_KEYS
+from session_tps_catalog import NEW_KEYS as TPS_NEW_KEYS
+from provider_quota_catalog import NEW_KEYS as PROVIDER_QUOTA_NEW_KEYS
+from render_extras_catalog import NEW_KEYS as RENDER_EXTRAS_NEW_KEYS
+from project_files_catalog import NEW_KEYS as PROJECT_FILES_NEW_KEYS
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -67,7 +75,7 @@ KEYS = {
     "unsupportedLink",
 }
 APPEARANCE_KEYS = {
-    "settingsAppearanceSectionTitle", "settingsAppearanceTheme",
+    "settingsAppearanceTheme",
     "settingsAppearanceThemeDescription", "settingsAppearanceSystem",
     "settingsAppearanceLight", "settingsAppearanceDark",
     "settingsAppearanceCodeWalkClassic", "settingsAppearanceOpenCodePresets",
@@ -94,13 +102,12 @@ APPEARANCE_KEYS = {
     "settingsAppearanceThinkingBubbles",
     "settingsAppearanceThinkingBubblesDescription",
     "settingsAppearanceToolCallBubbles",
+    "settingsAppearanceExpandedTools",
     "settingsAppearanceToolCallBubblesDescription",
     "settingsAppearanceComposerTips",
     "settingsAppearanceComposerTipsDescription",
     "settingsAppearanceSessionTabs",
     "settingsAppearanceSessionTabsDescription",
-    "settingsAppearanceRecentSessions",
-    "settingsAppearanceRecentSessionsDescription",
     "chatDisplayMenu",
     "sessionTabsGestureHint",
     "sessionTabsGestureHintDismiss",
@@ -113,7 +120,7 @@ SETTINGS_KEYS = {
     "settingsNavigationSearchHint", "settingsShortcutsTitle",
     "settingsShortcutsDescription", "settingsShortcutsSearch",
     "settingsShortcutsEdit", "settingsShortcutsReset",
-    "settingsProvenanceCodeWalkLocal", "shortcutsKeyboardShortcuts",
+    "settingsProvenanceCodeWalkLocal",
     "shortcutsSearchEditBindings", "shortcutsTheseBindingsStored",
     "shortcutsReset", "shortcutsApply", "shortcutsSetShortcutWidget",
     "shortcutsPressKeyCombination", "shortcutsErrorInvalid",
@@ -163,9 +170,19 @@ KEYS |= {
     "liveSubagentsTitle", "liveSubagentsActive", "liveSubagentsCompleted",
     "liveSubagentsCount", "liveSubagentsEmpty", "liveSubagentsUnknown",
     "liveSubagentsCancelled", "liveSubagentsRecent",
+    "liveActivityCapsuleCount", "liveActivityEmpty",
+    "liveShellOutputEmpty", "liveShellOutputUnavailable", "liveShellLoadMore",
+    "toolKindShell", "toolKindRead", "toolKindEdit", "toolKindWrite",
+    "toolKindSearch", "toolKindFetch", "toolKindWebSearch", "toolKindSkill",
+    "toolKindQuestion", "toolKindTool",
+    "chatThinkingHeading", "chatThought", "chatThoughtDuration",
+    "activityEdited", "activityExplored", "activitySearched", "activityFetched",
+    "activityCommands", "activitySkills", "activityThought", "activitySteps",
+    "activityRunning", "activityFailed",
 }
 KEYS |= set(COMPOSER_NEW_KEYS)
-KEYS |= set(SEARCH_NEW_KEYS) | set(SWITCH_KEYS) | set(VOICE_KEYS) | set(BUBBLE_KEYS) | set(SERVER_RULE_KEYS)
+KEYS |= set(ATTACHMENTS_NEW_KEYS)
+KEYS |= set(SEARCH_NEW_KEYS) | set(SWITCH_KEYS) | set(VOICE_KEYS) | set(BUBBLE_KEYS) | set(IMAGE_KEYS) | set(READ_ALOUD_KEYS) | set(FORWARD_KEYS) | set(TIP_KEYS)
 KEYS |= COMMAND_PORT_KEYS | set(COMMAND_NEW_KEYS)
 KEYS |= set(PERMISSION_NEW_KEYS)
 KEYS |= set(STOP_NEW_KEYS)
@@ -176,6 +193,13 @@ KEYS |= UPDATES_KEYS | set(UPDATES_NEW_KEYS)
 KEYS |= RENDERING_KEYS | set(RENDERING_NEW_KEYS)
 KEYS |= WORKSPACE_KEYS | set(WORKSPACE_NEW_KEYS)
 KEYS |= TURN_PORT_KEYS | set(TURN_NEW_KEYS)
+KEYS |= set(CONTEXT_USAGE_NEW_KEYS)
+KEYS |= set(TASK_LIST_NEW_KEYS)
+KEYS |= set(COMPACTION_NEW_KEYS)
+KEYS |= set(TPS_NEW_KEYS)
+KEYS |= set(PROVIDER_QUOTA_NEW_KEYS)
+KEYS |= set(RENDER_EXTRAS_NEW_KEYS)
+KEYS |= set(PROJECT_FILES_NEW_KEYS)
 
 
 OUTPUT_NAMES = {"v2_localizations.dart"} | {
@@ -217,6 +241,22 @@ def generate(check: bool) -> int:
         shutil.copytree(SOURCE / "arb", project / "lib/l10n/arb")
         subprocess.run([flutter, "gen-l10n"], cwd=project, check=True)
         generated = project / "lib/l10n/generated"
+        # Flutter 3.50 deprecated GlobalMaterialLocalizations and
+        # GlobalCupertinoLocalizations in favor of material_ui/cupertino_ui,
+        # which cannot replace flutter/material.dart until third-party widget
+        # dependencies migrate. Scope the ignore to those two generated lines.
+        main_generated = generated / "v2_localizations.dart"
+        if main_generated.is_file():
+            text = main_generated.read_text(encoding="utf-8")
+            for delegate in (
+                "GlobalMaterialLocalizations.delegate,",
+                "GlobalCupertinoLocalizations.delegate,",
+            ):
+                target = f"        {delegate}\n"
+                replacement = f"        // ignore: deprecated_member_use\n{target}"
+                if target in text and replacement not in text:
+                    text = text.replace(target, replacement, 1)
+            main_generated.write_text(text, encoding="utf-8")
         actual = {path.name for path in generated.iterdir() if path.is_file()}
         if actual != OUTPUT_NAMES:
             raise ValueError(f"Unexpected generated files: {sorted(actual ^ OUTPUT_NAMES)}")

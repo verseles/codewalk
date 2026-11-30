@@ -4,6 +4,7 @@ library;
 import 'package:codewalk/features/sessions/session_timeline_tile.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,14 +19,14 @@ ItemMeta _meta(String id) => ItemMeta(
   ),
 );
 
-/// The fixture lays out 550 logical px tall, but the shrink-wrapped height can
-/// be reported as 550.00000095 on some architectures. The golden capture
-/// rounds with `ceil`, so that float sliver becomes a 551px image on one host
-/// and a 550px image on another, and `matchesGoldenFile` rejects any size
+/// The fixture lays out 610 logical px tall, but the shrink-wrapped height can
+/// be reported a float sliver above it on some architectures. The golden capture
+/// rounds with `ceil`, so that sliver becomes a 1px taller image on one host
+/// and an exact one on another, and `matchesGoldenFile` rejects any size
 /// mismatch before comparing pixels. Pinning the golden canvas to an integral height
 /// keeps the captured image size identical everywhere; the sub-pixel sliver is
 /// clipped, not lost.
-const double _goldenCanvasHeight = 550;
+const double _goldenCanvasHeight = 610;
 
 Widget _goldenBody() => SessionTimelineTile(
   item: AssistantText(

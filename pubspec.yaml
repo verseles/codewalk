@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.0.0-beta.30+1794969921
+version: 2.16.0+1795996179
 
 environment:
   sdk: ^3.8.1
@@ -62,6 +62,11 @@ dependencies:
 
   # File picker
   file_picker: ^12.2.0
+  # Its browser options keep a picked file unread until it is staged.
+  file_picker_web: ^3.1.0
+
+  # Message image sharing (#540). 13.3.0 shipped broken Android sources.
+  share_plus: ">=13.2.1 <13.3.0"
   # ColorScheme type reported by dynamic_color 2.x (converted at the
   # DynamicColorBuilder boundary in main.dart).
   material_ui: ^1.1.1
@@ -83,7 +88,8 @@ dependencies:
   material_symbols_icons: ^4.2928.1
   open_filex: ^4.6.0
   crypto: ^3.0.6
-  flutter_mermaid: ^0.1.0
+  mermaid_core: 0.5.0
+  mermaid_flutter: 0.5.0
   flutter_math_fork: ^0.7.4
   markdown: ^7.3.0
   highlight: ^0.7.0
@@ -94,11 +100,14 @@ dependencies:
   window_manager: ^0.5.2
   speech_to_text: 7.3.0
   flutter_svg: ^2.4.0
+  # Inline audio playback & optional GPS pin for attachments (#473).
+  audioplayers: ^6.8.1
+  geolocator: ^14.1.2
 
 dev_dependencies:
-  # Flutter 3.44 pins test_api 0.7.11: test 1.31 requires analyzer <13.
+  # Flutter 3.50 pins test_api 0.7.14: matching test requires analyzer >=13 <15.
   # These supported versions let pure-Dart package tests share the workspace.
-  analyzer: ^12.0.0
+  analyzer: '>=13.0.0 <15.0.0'
   path: ^1.9.1
   test: ^1.31.0
   yaml: ^3.1.3

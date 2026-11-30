@@ -56,7 +56,6 @@
   "settingsAppearancePresetHelper": "অফিসিয়াল ওপেনকোড ওয়েব বিল্ট-ইন থিম তালিকাকে মিরর করে।",
   "settingsAppearancePresetPalette": "প্রিসেট প্যালেট",
   "settingsAppearanceSearchPreset": "প্রিসেট প্যালেট অনুসন্ধান করুন",
-  "settingsAppearanceSectionTitle": "চেহারা",
   "settingsAppearanceSystem": "সিস্টেম",
   "settingsAppearanceTheme": "থিম",
   "settingsAppearanceThemeDescription": "হালকা, অন্ধকার বা সিস্টেম মোড চয়ন করুন, তারপর CodeWalk ক্লাসিক প্যালেট রাখুন বা একটি OpenCode প্রিসেট এ স্যুইচ করুন।",
@@ -133,7 +132,6 @@
   "shortcutsErrorConflict": "\"{conflict}\"-এর সাথে সংঘর্ষ",
   "shortcutsErrorInvalid": "অবৈধ শর্টকাট",
   "shortcutsErrorUnsupportedKey": "অসমর্থিত শর্টকাট কী",
-  "shortcutsKeyboardShortcuts": "কীবোর্ড শর্টকাট",
   "shortcutsPressKeyCombination": "এখন কী কম্বিনেশন টিপুন",
   "shortcutsReset": "সব রিসেট করুন",
   "shortcutsSearchEditBindings": "সংরক্ষণ করার আগে অনুসন্ধান করুন, বাইন্ডিং সম্পাদনা করুন এবং দ্বন্দ্ব সমাধান করুন।",
@@ -173,12 +171,19 @@
   "onboardingStarting": "শুরু হচ্ছে",
   "onboardingStopping": "বন্ধ হচ্ছে",
   "serversAddServer": "সার্ভার যোগ করুন",
+  "serversHarness": "Harness",
+  "serversComingSoon": "শীঘ্রই আসছে",
+  "serversMethodManual": "ম্যানুয়াল",
+  "hostsSaveAnyway": "তবুও সংরক্ষণ করুন",
+  "hostsSaveAnywayHint": "সার্ভারটি অফলাইন হিসেবে সংরক্ষিত হয় এবং স্বয়ংক্রিয়ভাবে আবার যাচাই হয়।",
+  "serversWaitUntil": "সার্ভার {time} পর্যন্ত অপেক্ষা করতে বলেছে।",
+  "serversWaitNoEnd": "সার্ভার এক দিনের বেশি অপেক্ষা করতে বলেছে। CodeWalk আবার চালু হলে এটি আবার যাচাই করা হবে।",
   "serversNoServersFound": "কোনো সার্ভার পাওয়া যায়নি",
   "hostsLegacyExplanation": "এই সার্ভার OpenCode 1 চালায়। CodeWalk 2-এর জন্য OpenCode 2 দরকার।",
   "@hostsLegacyExplanation": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsUpgradeInstructions": "সার্ভারে opencode upgrade চালান। সর্বনিম্ন: 2.0.20; পরীক্ষিত: 2.0.21–2.0.22। CodeWalk সার্ভার ইনস্টল বা পরিবর্তন করে না।",
+  "hostsUpgradeInstructions": "সার্ভারে opencode upgrade চালান। সর্বনিম্ন: 2.0.20। CodeWalk সার্ভার ইনস্টল বা পরিবর্তন করে না।",
   "@hostsUpgradeInstructions": {
     "description": "V2 endpoint profile and compatibility UI"
   },
@@ -190,16 +195,16 @@
   "@hostsUpgradeRequired": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsUntested": "অপরীক্ষিত সংস্করণ",
-  "@hostsUntested": {
-    "description": "V2 endpoint profile and compatibility UI"
-  },
   "hostsTransportHelp": "সার্ভারে পৌঁছানো যায়নি। URL, TLS ও VPN সংযোগ পরীক্ষা করুন।",
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "এই MVP-তে শনাক্তকরণ নেটিভ Android ও Linux-এ উপলব্ধ।",
-  "@hostsNativeOnly": {
+  "hostsBrowserNeedsHttps": "এই ব্রাউজার নিরাপদ পেজ থেকে এনক্রিপ্ট না করা HTTP ব্লক করে। এই সার্ভারের জন্য একটি https:// ঠিকানা ব্যবহার করুন, অথবা Android, Linux, Windows বা macOS-এর জন্য CodeWalk অ্যাপ ব্যবহার করুন।",
+  "@hostsBrowserNeedsHttps": {
+    "description": "V2 endpoint profile and compatibility UI"
+  },
+  "hostsWebUnreachable": "ব্রাউজার সার্ভারে পৌঁছাতে পারেনি। ঠিকানা, সার্ভার চালু আছে কি না এবং এটি এই সাইটকে অনুমতি দেয় কি না তা দেখুন: opencode service set cors {origin}",
+  "@hostsWebUnreachable": {
     "description": "V2 endpoint profile and compatibility UI"
   },
   "hostsAuthRequired": "সার্ভারের পাসওয়ার্ড বা পেয়ারিং শংসাপত্র পরীক্ষা করুন।",
@@ -563,13 +568,352 @@
   "@messageCopyAll": {
     "description": "V2 message bubble options (#492)"
   },
-  "messageSelectText": "লেখা নির্বাচন করুন",
-  "@messageSelectText": {
-    "description": "V2 message bubble options (#492)"
+  "messageActions": "বার্তার কাজ",
+  "@messageActions": {
+    "description": "V2 message action bar (#539)"
   },
-  "livePermissionServerRule": "সব ক্লায়েন্টের জন্য সার্ভারে সংরক্ষিত। এজেন্ট কিছুই জিজ্ঞেস করে না, Plan মোডেও না।",
-  "@livePermissionServerRule": {
-    "description": "V2 permission switch synced with the server rule (#494)"
+  "messageMoreActions": "আরও কাজ",
+  "@messageMoreActions": {
+    "description": "V2 message action bar (#539)"
+  },
+  "messageForkUncertain": "ফর্কটি হয়তো তৈরি হয়েছে। আপনার কথোপকথনগুলো দেখুন।",
+  "@messageForkUncertain": {
+    "description": "V2 message action bar (#539)"
+  },
+  "messageShareImage": "ছবি হিসেবে শেয়ার করুন",
+  "@messageShareImage": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageSaveImage": "ছবি হিসেবে সংরক্ষণ করুন",
+  "@messageSaveImage": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageTooLong": "ছবি বানানোর জন্য খুব লম্বা",
+  "@messageImageTooLong": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageFailed": "ছবি তৈরি করা যায়নি",
+  "@messageImageFailed": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageSaved": "ছবি সংরক্ষিত হয়েছে",
+  "@messageImageSaved": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "readAloudTitle": "জোরে পড়ুন",
+  "@readAloudTitle": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEnable": "জোরে পড়ুন",
+  "@readAloudEnable": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEnableDescription": "বার্তার বারে জোরে পড়ুন দেখান",
+  "@readAloudEnableDescription": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProvider": "ভয়েস পরিষেবা",
+  "@readAloudProvider": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderEdge": "Microsoft Edge (পরীক্ষামূলক)",
+  "@readAloudProviderEdge": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderSystem": "ডিভাইসের কণ্ঠ",
+  "@readAloudProviderSystem": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderOpenAi": "OpenAI-সামঞ্জস্যপূর্ণ",
+  "@readAloudProviderOpenAi": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderElevenLabs": "ElevenLabs",
+  "@readAloudProviderElevenLabs": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderNim": "NVIDIA NIM",
+  "@readAloudProviderNim": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEdgeNotice": "পরীক্ষামূলক: Microsoft Edge-এর অনানুষ্ঠানিক পড়ার পরিষেবা ব্যবহার করে। বার্তার লেখা Microsoft-এ যায়।",
+  "@readAloudEdgeNotice": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudCloudNotice": "বার্তার লেখা {service}-এ যায়।",
+  "@readAloudCloudNotice": {
+    "description": "V2 read aloud (#541)",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "readAloudVoice": "কণ্ঠ",
+  "@readAloudVoice": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudVoiceDefault": "আপনার ভাষার ডিফল্ট",
+  "@readAloudVoiceDefault": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudVoicesFailed": "কণ্ঠগুলো লোড করা যায়নি",
+  "@readAloudVoicesFailed": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudModel": "মডেল",
+  "@readAloudModel": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrl": "সার্ভারের ঠিকানা",
+  "@readAloudBaseUrl": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrlRequired": "NVIDIA NIM-এর জন্য আবশ্যক",
+  "@readAloudBaseUrlRequired": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrlInsecure": "এই ডিভাইস বা নেটওয়ার্কের বাইরের ঠিকানার জন্য https ব্যবহার করুন",
+  "@readAloudBaseUrlInsecure": {
+    "description": "V2 read aloud (#541)"
+  },
+  "messageForward": "ফরওয়ার্ড",
+  "@messageForward": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardTitle": "এতে ফরওয়ার্ড…",
+  "@messageForwardTitle": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardFrom": "যেখান থেকে ফরওয়ার্ড: {origin}",
+  "@messageForwardFrom": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "messageForwardSearch": "কথোপকথন খুঁজুন",
+  "@messageForwardSearch": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSelected": "{count}টি নির্বাচিত",
+  "@messageForwardSelected": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardNoProjects": "কোনো খোলা প্রজেক্ট নেই",
+  "@messageForwardNoProjects": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardNoSessions": "আপনার খোলা প্রজেক্টে অন্য কোনো কথোপকথন নেই",
+  "@messageForwardNoSessions": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardNoMatch": "কোনো কথোপকথন মেলেনি",
+  "@messageForwardNoMatch": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardLoadFailed": "কথোপকথন লোড করা যায়নি",
+  "@messageForwardLoadFailed": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardOffline": "সার্ভার অফলাইন",
+  "@messageForwardOffline": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardStop": "থামান",
+  "@messageForwardStop": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSending": "পাঠানো হচ্ছে…",
+  "@messageForwardSending": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardQueued": "সারিতে",
+  "@messageForwardQueued": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSent": "পাঠানো হয়েছে",
+  "@messageForwardSent": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardUnconfirmed": "নিশ্চিত নয়: যাচাই করতে খুলুন। এটি নিজে থেকে আর কখনো পাঠানো হয় না।",
+  "@messageForwardUnconfirmed": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardStopped": "পাঠানোর আগে থামানো হয়েছে",
+  "@messageForwardStopped": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissGone": "পাঠানো হয়নি: কথোপকথনটি নেই বা আর্কাইভ করা",
+  "@messageForwardMissGone": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissBusy": "পাঠানো হয়নি: কথোপকথনটি ব্যস্ত ছিল",
+  "@messageForwardMissBusy": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissCapacity": "পাঠানো হয়নি: অনেক বেশি কথোপকথন খোলা",
+  "@messageForwardMissCapacity": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissUnavailable": "পাঠানো হয়নি: এই কথোপকথন এটি গ্রহণ করতে পারে না",
+  "@messageForwardMissUnavailable": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissRefused": "পাঠানো হয়নি: সার্ভার প্রত্যাখ্যান করেছে",
+  "@messageForwardMissRefused": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissOffline": "পাঠানো হয়নি: সার্ভার অফলাইন",
+  "@messageForwardMissOffline": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardDone": "{count, plural, =1{১টি কথোপকথনে ফরওয়ার্ড করা হয়েছে} other{{count}টি কথোপকথনে ফরওয়ার্ড করা হয়েছে}}",
+  "@messageForwardDone": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardPartial": "{total}টির মধ্যে {done}টিতে পাঠানো হয়েছে",
+  "@messageForwardPartial": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardNow": "এখন",
+  "@messageForwardNow": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMinutes": "{count} মিনিট",
+  "@messageForwardMinutes": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardHours": "{count} ঘণ্টা",
+  "@messageForwardHours": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardDays": "{count} দিন",
+  "@messageForwardDays": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readAloudApiKey": "API কী",
+  "@readAloudApiKey": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudApiKeySaved": "এই ডিভাইসে একটি কী সংরক্ষিত আছে",
+  "@readAloudApiKeySaved": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSave": "সংরক্ষণ",
+  "@readAloudSave": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudClear": "মুছুন",
+  "@readAloudClear": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSpeed": "গতি",
+  "@readAloudSpeed": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTestPhrase": "পরীক্ষার বাক্য",
+  "@readAloudTestPhrase": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTestPhraseDefault": "নমস্কার! বার্তাগুলো এমন শোনাবে।",
+  "@readAloudTestPhraseDefault": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTest": "কণ্ঠ পরীক্ষা",
+  "@readAloudTest": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudAction": "জোরে পড়ুন",
+  "@readAloudAction": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudStop": "পড়া থামান",
+  "@readAloudStop": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudPause": "বিরতি",
+  "@readAloudPause": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudResume": "চালিয়ে যান",
+  "@readAloudResume": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudPreparing": "অডিও প্রস্তুত হচ্ছে…",
+  "@readAloudPreparing": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSettings": "সেটিংস",
+  "@readAloudSettings": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailOffline": "ভয়েস পরিষেবায় পৌঁছানো যায়নি",
+  "@readAloudFailOffline": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailUnauthorized": "ভয়েস পরিষেবা কী প্রত্যাখ্যান করেছে",
+  "@readAloudFailUnauthorized": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailRateLimited": "ভয়েস পরিষেবা ব্যস্ত; পরে চেষ্টা করুন",
+  "@readAloudFailRateLimited": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailTooLong": "জোরে পড়ার জন্য খুব লম্বা",
+  "@readAloudFailTooLong": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailNoAudio": "জোরে পড়ার কিছু নেই",
+  "@readAloudFailNoAudio": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailRejected": "ভয়েস পরিষেবা অনুরোধ প্রত্যাখ্যান করেছে",
+  "@readAloudFailRejected": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailNotConfigured": "আগে জোরে পড়া সেট আপ করুন",
+  "@readAloudFailNotConfigured": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailUnavailable": "এখানে জোরে পড়া উপলব্ধ নয়",
+  "@readAloudFailUnavailable": {
+    "description": "V2 read aloud (#541)"
   },
   "composerSendNow": "এখনই পাঠান",
   "@composerSendNow": {
@@ -1039,7 +1383,7 @@
   "@sessionsActionUnavailableAuth": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsActionUnavailableList": "তালিকাটি এন্ডপয়েন্টের বর্তমান উত্তর নয়।",
+  "sessionsActionUnavailableList": "কথোপকথন সিঙ্ক হচ্ছে; একটু পরে আবার চেষ্টা করুন।",
   "@sessionsActionUnavailableList": {
     "description": "V2 bounded read-only session catalog"
   },
@@ -1145,6 +1489,10 @@
   "@liveToolInterrupted": {
     "description": "V2 live read-only session view"
   },
+  "liveToolValueShortened": "আউটপুট ছোট করা হয়েছে।",
+  "@liveToolValueShortened": {
+    "description": "Notice shown in tool details when a tool output was shortened locally."
+  },
   "liveShellExitCode": "এক্সিট কোড",
   "@liveShellExitCode": {
     "description": "V2 live read-only session view"
@@ -1199,10 +1547,6 @@
   },
   "liveRetryingIn": "{time} পরে আবার চেষ্টা",
   "@liveRetryingIn": {
-    "description": "V2 live read-only session view"
-  },
-  "liveChildrenRunning": "চলমান সাব-এজেন্ট: {count}",
-  "@liveChildrenRunning": {
     "description": "V2 live read-only session view"
   },
   "liveSelection": "মডেল ও এজেন্ট",
@@ -1460,6 +1804,7 @@
   "serversSearchActiveHint": "সক্রিয় সার্ভার অনুসন্ধান করুন",
   "serversSetActive": "সক্রিয় সেট করুন",
   "statusDelayed": "বিলম্বিত",
+  "statusChecking": "যাচাই করা হচ্ছে…",
   "statusOffline": "অফলাইন",
   "statusOnline": "অনলাইন",
   "healthCredentialMissing": "এই সার্ভারের কোনো সংরক্ষিত পরিচয়পত্র নেই। আবার পেয়ার করুন বা পাসওয়ার্ড দিন।",
@@ -1507,7 +1852,8 @@
   "chatFilterSessions": "ফিল্টার সেশন",
   "chatNoConversationsInProject": "এই প্রজেক্টে কোনো কথোপকথন নেই।",
   "chatOpenProjectToLoad": "কথোপকথন লোড করতে প্রজেক্ট খুলুন।",
-  "chatRecentSessions": "সাম্প্রতিক সেশন",
+  "chatProjectShowMoreSessions": "আরও দেখান",
+  "chatProjectShowFewerSessions": "কম দেখান",
   "chatSearchConversations": "কথোপকথন অনুসন্ধান করুন",
   "chatSortOldest": "প্রাচীনতম",
   "chatSortRecent": "সাম্প্রতিক",
@@ -1634,6 +1980,7 @@
   "settingsAppearanceThinkingBubbles": "বুদবুদ চিন্তা",
   "settingsAppearanceThinkingBubblesDescription": "সহকারী বার্তাগুলিতে যুক্তি ব্লকগুলি দেখান বা লুকান৷",
   "settingsAppearanceToolCallBubbles": "টুল কল বুদবুদ",
+  "settingsAppearanceExpandedTools": "প্রসারিত টুল",
   "settingsAppearanceToolCallBubblesDescription": "সহকারী বার্তাগুলিতে টুল এক্সিকিউশন কার্ড দেখান বা লুকান।",
   "settingsBehaviorChatRenderMode": "চ্যাট রেন্ডার মোড",
   "settingsBehaviorChatRenderModeBlock": "ব্লক",
@@ -1661,20 +2008,6 @@
   "chatReasoning": "যুক্তি করছে...",
   "chatRetryingModelRequest": "মডেল অনুরোধ পুনরায় চেষ্টা করা হচ্ছে...",
   "chatStatusThinking": "চিন্তা করছে...",
-  "chatTipAcceptanceCriteria": "পরামর্শ: বড় পরিবর্তনে গ্রহণযোগ্যতার শর্ত যোগ করুন",
-  "chatTipAskForPlan": "পরামর্শ: বড় কাজের আগে একটি পরিকল্পনা চাইুন",
-  "chatTipBeSpecific": "পরামর্শ: সুনির্দিষ্ট হোন — ছোট প্রম্পট দ্রুত উত্তর পায়",
-  "chatTipBreakTasks": "পরামর্শ: বড় কাজগুলিকে ছোট প্রম্পটে ভাগ করুন",
-  "chatTipCompareOptions": "পরামর্শ: ট্রেডঅফ অস্পষ্ট হলে বিকল্প চান",
-  "chatTipDefineVerification": "পরামর্শ: কোন পরীক্ষা বা চেক পাস করতে হবে বলুন",
-  "chatTipNameRelevantFiles": "পরামর্শ: প্রাসঙ্গিক ফাইল, স্ক্রিন বা কমান্ডের নাম দিন",
-  "chatTipProvideContext": "পরামর্শ: প্রসঙ্গ প্রদান করুন — ত্রুটি বার্তা এবং লগ পেস্ট করুন",
-  "chatTipRequestDocs": "পরামর্শ: আচরণ বদলালে ডকস আপডেট চাইুন",
-  "chatTipShareAttempts": "পরামর্শ: কী চেষ্টা করেছেন এবং সঠিক ত্রুটি জানান",
-  "chatTipStartWithGoal": "পরামর্শ: শেষ লক্ষ্য দিয়ে শুরু করুন",
-  "chatTipStateConstraints": "পরামর্শ: এজেন্টকে যে সীমা মানতে হবে তা বলুন",
-  "chatTipStepByStep": "পরামর্শ: জটিল সমস্যা ডিবাগ করার সময় ধাপে ধাপে জিজ্ঞাসা করুন",
-  "chatTipUseFocusedAgents": "পরামর্শ: পরিকল্পনা, রিভিউ বা বিল্ডের জন্য ফোকাসড এজেন্ট বেছে নিন",
   "settingsAppearanceComposerTips": "সুরকার টিপস",
   "settingsAppearanceComposerTipsDescription": "সহকারী যখন যুক্তি দিচ্ছে তখন ঘোরানো টিপস দেখান বা লুকান৷",
   "settingsAppearanceSessionTabs": "সেশন ট্যাব",
@@ -1684,14 +2017,6 @@
   "settingsAppearanceSessionTabsDescription": "চ্যাটের উপরে ট্যাব স্ট্রিপ দেখান। প্রতিটি ট্যাবের নিজের মেনু আছে।",
   "@settingsAppearanceSessionTabsDescription": {
     "description": "Explains the session tab strip toggle"
-  },
-  "settingsAppearanceRecentSessions": "সাম্প্রতিক সেশন",
-  "@settingsAppearanceRecentSessions": {
-    "description": "Appearance toggle that shows the Recent sessions section"
-  },
-  "settingsAppearanceRecentSessionsDescription": "প্রকল্প তালিকার উপরে সাম্প্রতিক সেশন দেখান।",
-  "@settingsAppearanceRecentSessionsDescription": {
-    "description": "Explains the Recent sessions toggle"
   },
   "chatDisplayMenu": "প্রদর্শন",
   "@chatDisplayMenu": {
@@ -1707,13 +2032,7 @@
   },
   "chatChooseAgent": "এজেন্ট নির্বাচন করুন",
   "chatChooseModel": "মডেল নির্বাচন করুন",
-  "chatPermissionAutoApproveOff": "অনুমতি স্বয়ংক্রিয়-অনুমোদন বন্ধ আছে",
-  "chatPermissionAutoApproveOn": "অনুমতি স্বয়ংক্রিয়-অনুমোদন চালু আছে",
   "modelChooseAgent": "এজেন্ট নির্বাচন করুন",
-  "liveSelectionAuto": "অটো",
-  "@liveSelectionAuto": {
-    "description": "V2 live session model and agent selection"
-  },
   "liveModelSearch": "মডেল বা প্রদানকারী খুঁজুন",
   "@liveModelSearch": {
     "description": "V2 live session model and agent selection"
@@ -1742,8 +2061,20 @@
   "@liveModelFavoriteRemove": {
     "description": "V2 live session model and agent selection"
   },
+  "liveModelFavoriteAdded": "প্রিয়তে যোগ করা হয়েছে",
+  "@liveModelFavoriteAdded": {
+    "description": "V2 live session model and agent selection"
+  },
+  "liveModelFavoriteRemoved": "প্রিয় থেকে সরানো হয়েছে",
+  "@liveModelFavoriteRemoved": {
+    "description": "V2 live session model and agent selection"
+  },
   "liveModelPreferencesUnsaved": "এই মুহূর্তে এই ডিভাইসে প্রিয় ও সাম্প্রতিক মডেল সংরক্ষণ করা যাচ্ছে না।",
   "@liveModelPreferencesUnsaved": {
+    "description": "V2 live session model and agent selection"
+  },
+  "livePermissionAutoApprove": "স্বয়ংক্রিয় অনুমোদন",
+  "@livePermissionAutoApprove": {
     "description": "V2 live session model and agent selection"
   },
   "chatSlashCommandAgent": "এজেন্ট নির্বাচক খুলুন",
@@ -1843,9 +2174,9 @@
   "settingsAboutDismiss": "খারিজ",
   "releaseAnnouncementsDoNotShowAgain": "পরবর্তী আপডেট পর্যন্ত আর দেখাবেন না",
   "releaseAnnouncementsTitle": "নতুন কী আছে",
-  "settingsAboutChangelog": "Changelog",
-  "@settingsAboutChangelog": {
-    "description": "CodeWalk UI string - settingsAboutChangelog"
+  "settingsAboutNews": "নতুন কী আছে",
+  "@settingsAboutNews": {
+    "description": "The news card button that opens the release history (#552)"
   },
   "settingsAboutWhatsNew": "v{version}-এ নতুন কী আছে",
   "@settingsAboutWhatsNew": {
@@ -1926,5 +2257,428 @@
   "settingsBehaviorWindowChrome": "সমন্বিত শিরোনাম বার",
   "settingsBehaviorWindowChromeDescription": "সিস্টেমের শিরোনাম বারের বদলে সেশন ট্যাব ও উইন্ডো নিয়ন্ত্রণ উইন্ডোর উপরে থাকে।",
   "settingsBehaviorWindowClose": "উইন্ডো বন্ধ করলে",
-  "settingsBehaviorWindowCloseDescription": "বন্ধ করুন CodeWalk থেকে বেরিয়ে যায়। ছোট করুন এটিকে টাস্কবারে চালু রাখে।"
+  "settingsBehaviorWindowCloseDescription": "বন্ধ করুন CodeWalk থেকে বেরিয়ে যায়। ছোট করুন এটিকে টাস্কবারে চালু রাখে।",
+  "toolKindShell": "শেল",
+  "toolKindRead": "পড়ুন",
+  "toolKindEdit": "সম্পাদনা",
+  "toolKindWrite": "লিখুন",
+  "toolKindSearch": "অনুসন্ধান",
+  "toolKindFetch": "আনুন",
+  "toolKindWebSearch": "ওয়েব অনুসন্ধান",
+  "toolKindSkill": "স্কিল",
+  "toolKindQuestion": "প্রশ্ন",
+  "toolKindTool": "টুল",
+  "chatThinkingHeading": "ভাবছে: {heading}",
+  "chatThought": "ভেবেছে",
+  "chatThoughtDuration": "ভেবেছে · {duration}",
+  "activityEdited": "{count, plural, =1{১টি ফাইল সম্পাদনা করেছে} other{{count}টি ফাইল সম্পাদনা করেছে}}",
+  "activityExplored": "{count, plural, =1{১টি ফাইল দেখেছে} other{{count}টি ফাইল দেখেছে}}",
+  "activitySearched": "{count, plural, =1{১টি অনুসন্ধান} other{{count}টি অনুসন্ধান}}",
+  "activityFetched": "{count, plural, =1{১টি পৃষ্ঠা এনেছে} other{{count}টি পৃষ্ঠা এনেছে}}",
+  "activityCommands": "{count, plural, =1{১টি কমান্ড চালিয়েছে} other{{count}টি কমান্ড চালিয়েছে}}",
+  "activitySkills": "{count, plural, =1{১টি স্কিল} other{{count}টি স্কিল}}",
+  "activityThought": "{count, plural, =1{ভেবেছে} other{{count} বার ভেবেছে}}",
+  "activitySteps": "{count, plural, =1{১টি ধাপ} other{{count}টি ধাপ}}",
+  "activityRunning": "{count, plural, =1{১টি চলছে} other{{count}টি চলছে}}",
+  "activityFailed": "{count, plural, =1{১টি ব্যর্থ} other{{count}টি ব্যর্থ}}",
+  "liveActivityCapsuleCount": "{count}টি সক্রিয় সাব-এজেন্ট ও শেল",
+  "liveActivityEmpty": "এখানে কিছু নেই।",
+  "liveShellOutputEmpty": "এখনো কোনো আউটপুট নেই।",
+  "liveShellOutputUnavailable": "শেল আউটপুট আর উপলব্ধ নয়।",
+  "liveShellLoadMore": "আরও আউটপুট লোড করুন",
+  "composerAttach": "সংযুক্ত করুন",
+  "composerAttachImage": "ছবি",
+  "composerAttachFile": "ফাইল",
+  "composerAttachAudio": "অডিও",
+  "composerAttachLocation": "অবস্থান",
+  "composerAttachRemove": "সংযুক্তি সরান",
+  "composerAttachTooMany": "প্রতি বার্তায় সর্বোচ্চ {max}টি সংযুক্তি",
+  "composerAttachTooLarge": "ফাইলটি 100 MB সীমা ছাড়িয়ে গেছে",
+  "composerAttachEmpty": "খালি ফাইল সংযুক্ত করা যাবে না",
+  "composerAttachReadFailed": "নির্বাচিত ফাইল পড়া যায়নি",
+  "composerAttachUploadFailed": "সংযুক্তি আপলোড করা যায়নি",
+  "composerAttachUploadUnavailable": "এই সার্ভার ফাইল আপলোড সমর্থন করে না",
+  "composerAttachUploadedAsFile": "ফাইল হিসেবে আপলোড",
+  "composerLocationTitle": "অবস্থান সংযুক্ত করুন",
+  "composerLocationUseCurrent": "বর্তমান অবস্থান ব্যবহার করুন",
+  "composerLocationLatitude": "অক্ষাংশ",
+  "composerLocationLongitude": "দ্রাঘিমাংশ",
+  "composerLocationLabel": "লেবেল (ঐচ্ছিক)",
+  "composerLocationInvalid": "সঠিক অক্ষাংশ (-90 থেকে 90) ও দ্রাঘিমাংশ (-180 থেকে 180) লিখুন",
+  "composerLocationDenied": "অবস্থানের অনুমতি দিন বা স্থানাঙ্ক নিজে লিখুন",
+  "composerLocationUnavailable": "এই ডিভাইসে বর্তমান অবস্থান উপলব্ধ নয়",
+  "composerLocationAdd": "সংযুক্ত করুন",
+  "attachmentImagePreview": "ছবি দেখুন",
+  "attachmentOpenFile": "ফাইল খুলুন",
+  "attachmentOpenMap": "ম্যাপে খুলুন",
+  "attachmentPlayAudio": "অডিও চালান",
+  "attachmentPauseAudio": "অডিও থামান",
+  "attachmentAudioUnavailable": "অডিও প্লেব্যাক উপলব্ধ নয়",
+  "attachmentPreviewUnavailable": "এই ডিভাইসে প্রিভিউ উপলব্ধ নয়",
+  "attachmentLoadFailed": "সংযুক্তি লোড করা যায়নি",
+  "attachmentRetry": "আবার চেষ্টা করুন",
+  "attachmentOpenFailed": "সংযুক্তি খোলা যায়নি",
+  "attachmentMapFailed": "ম্যাপ অ্যাপ খোলা যায়নি; স্থানাঙ্ক কপি করা হয়েছে",
+  "attachmentCountLabel": "সংযুক্তি: {count}",
+  "contextUsageTitle": "প্রসঙ্গ ব্যবহার",
+  "contextUsageUnavailable": "প্রসঙ্গ ব্যবহার উপলব্ধ নয়",
+  "contextUsageUsage": "ব্যবহার",
+  "contextUsageTokens": "টোকেন",
+  "contextUsageCost": "খরচ",
+  "contextUsageLimit": "সীমা",
+  "contextUsageInput": "ইনপুট",
+  "contextUsageOutput": "আউটপুট",
+  "contextUsageReasoning": "যুক্তি",
+  "contextUsageCacheRead": "ক্যাশ পঠন",
+  "contextUsageCacheWrite": "ক্যাশ লিখন",
+  "contextUsageEstimated": "আনুমানিক",
+  "contextUsageAutoCompactionNote": "কম্প্যাকশন আপনার কথোপকথন না মুছেই মডেলের সীমার মধ্যে থাকতে পুরনো প্রসঙ্গ সংক্ষিপ্ত করে।",
+  "contextUsageCompactNow": "এখনই কম্প্যাক্ট করুন",
+  "contextUsageCompacting": "কম্প্যাক্ট হচ্ছে...",
+  "contextUsageQuotaNotExposed": "এই হারনেস কোটা প্রদান করে না।",
+  "contextUsageQuotaNone": "কোনো কোটা উইন্ডো রিপোর্ট করা হয়নি।",
+  "contextUsageUnknownCurrency": "অজানা মুদ্রা",
+  "updatesCachedInstall": "আপডেট ডাউনলোড হয়েছে। ইনস্টল করতে ট্যাপ করুন।",
+  "updatesNotificationTitle": "CodeWalk আপডেট হয়েছে",
+  "updatesNotificationBody": "CodeWalk পুনরায় খুলতে ট্যাপ করুন।",
+  "settingsAppearanceTaskList": "কাজের তালিকা",
+  "sessionTodoTasks": "কাজ",
+  "sessionTodoTaskProgress": "কাজ {index}/{total} · {content}",
+  "sessionTodoInProgressCompact": "{current}/{total} {content}",
+  "sessionTodoDoneCompact": "{count}/{total} সম্পন্ন",
+  "sessionTodoCompletedCount": "{count}/{total} কাজ সম্পন্ন",
+  "sessionTodoCancelledCount": "{count} বাতিল",
+  "sessionTodoMoreInProgress": "+{count}",
+  "sessionTodoMoreInProgressSemantic": "আরও {count}টি চলছে",
+  "sessionTodoStatusPending": "অপেক্ষমাণ",
+  "sessionTodoProgressSemantic": "{total}টি কাজের মধ্যে {completed}টি সম্পন্ন",
+  "liveCompactionRunning": "প্রসঙ্গ সংকুচিত হচ্ছে…",
+  "liveCompactionCompleted": "প্রসঙ্গ সংকুচিত হয়েছে",
+  "liveCompactionFailed": "প্রসঙ্গ সংকোচন ব্যর্থ হয়েছে",
+  "liveCompactionInterrupted": "প্রসঙ্গ সংকোচন ব্যাহত হয়েছে",
+  "liveCompactionUsage": "{input} ইনপুট · {output} আউটপুট",
+  "liveCompactionTriggerAuto": "স্বয়ংক্রিয়",
+  "liveCompactionTriggerManual": "ম্যানুয়াল",
+  "settingsAppearanceTokensPerSecond": "প্রতি সেকেন্ডে টোকেন",
+  "msgInfoTokensPerSecondValue": "{value} tok/s",
+  "msgInfoTokensPerSecond": "গতি: {tps}",
+  "composerTipTabs": "পরামর্শ: {menu} মেনু থেকে কথোপকথনগুলো ট্যাব হিসেবে দেখান",
+  "@composerTipTabs": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipTipsOff": "পরামর্শ: {menu} মেনুতে এই পরামর্শগুলো বন্ধ করুন",
+  "@composerTipTipsOff": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipContinue": "পরামর্শ: এজেন্টকে চালিয়ে যেতে খালি পাঠান-এ দুবার ট্যাপ করুন",
+  "composerTipEscape": "পরামর্শ: উত্তর থামাতে Esc দুবার চাপুন",
+  "composerTipMessageBar": "পরামর্শ: কপি, ফরওয়ার্ড ও আরও কিছুর জন্য একটি বার্তায় ট্যাপ করুন",
+  "composerTipSelectWord": "পরামর্শ: বার্তার কোনো শব্দ নির্বাচন করতে তাতে দুবার ট্যাপ করুন",
+  "composerTipFavorite": "পরামর্শ: মডেল তালিকায় কোনো মডেলে তারা দিন বা চেপে ধরে রাখুন, যাতে সেটি উপরে থাকে",
+  "composerTipShortcuts": "পরামর্শ: কীবোর্ড দিয়ে মডেল, ভ্যারিয়েন্ট ও এজেন্ট বদলান; {place} দেখুন",
+  "@composerTipShortcuts": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipSlash": "পরামর্শ: /compact বা /undo-এর মতো কমান্ডের জন্য / লিখুন",
+  "composerTipPin": "পরামর্শ: উপরের বারের মেনু থেকে অ্যাকশনগুলো সেখানে পিন করুন",
+  "composerTipVoice": "পরামর্শ: বার্তা পড়ে শোনানোর কণ্ঠ {place}-এ বেছে নিন",
+  "@composerTipVoice": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "providerQuotaTitle": "প্রদানকারীর কোটা",
+  "@providerQuotaTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsDescription": "আপনার OpenCode সার্ভার যেসব সেবা ব্যবহার করে তাদের অবশিষ্ট কোটা",
+  "@providerQuotaSettingsDescription": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsIntro": "CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। কোনো সার্ভারের জন্য চালু না করা পর্যন্ত প্রতিটি সেবা বন্ধ থাকে।",
+  "@providerQuotaSettingsIntro": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsNoServers": "সেবা বেছে নিতে একটি সার্ভার যোগ করুন।",
+  "@providerQuotaSettingsNoServers": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOfficial": "অফিসিয়াল API",
+  "@providerQuotaOfficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnofficial": "অনানুষ্ঠানিক এন্ডপয়েন্ট; কাজ করা বন্ধ করতে পারে",
+  "@providerQuotaUnofficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaBrowserUnavailable": "ব্রাউজারে উপলভ্য নয়",
+  "@providerQuotaBrowserUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningTitle": "Claude-এর ব্যবহার পড়বেন?",
+  "@providerQuotaWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningBody": "CodeWalk আপনার OpenCode সার্ভারে সংরক্ষিত Claude সাবস্ক্রিপশনের টোকেন Anthropic-এর একটি অনানুষ্ঠানিক এন্ডপয়েন্টে পাঠাবে। Claude Code-এর বাইরে এই টোকেন ব্যবহার করা Anthropic-এর প্রকাশিত নীতির পরিপন্থী এবং আপনার অ্যাকাউন্টকে ঝুঁকিতে ফেলতে পারে।",
+  "@providerQuotaWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningConfirm": "তবুও চালু করুন",
+  "@providerQuotaWarningConfirm": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRefresh": "কোটা রিফ্রেশ করুন",
+  "@providerQuotaRefresh": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUpdatedAt": "{time}-এ হালনাগাদ",
+  "@providerQuotaUpdatedAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLastRead": "শেষ পড়া {time}-এ",
+  "@providerQuotaLastRead": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOff": "এই সার্ভারের জন্য প্রদানকারীর কোটা বন্ধ।",
+  "@providerQuotaOff": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOpenSettings": "সেবা বেছে নিন",
+  "@providerQuotaOpenSettings": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoading": "কোটা পড়া হচ্ছে…",
+  "@providerQuotaLoading": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotOffered": "এই সার্ভার তার লগইন শেয়ার করে না। OpenCode হালনাগাদ করুন।",
+  "@providerQuotaNotOffered": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnauthorized": "সার্ভার এই অ্যাপের পরিচয়পত্র প্রত্যাখ্যান করেছে।",
+  "@providerQuotaServerUnauthorized": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnreachable": "সার্ভারে পৌঁছানো যায়নি।",
+  "@providerQuotaServerUnreachable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerInvalid": "সার্ভারের উত্তর বোঝা যায়নি। OpenCode হালনাগাদ করুন।",
+  "@providerQuotaServerInvalid": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotConnected": "এই সার্ভারে সংযুক্ত নয়",
+  "@providerQuotaNotConnected": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnsupportedLogin": "এই ধরনের লগইন দিয়ে কোটা পড়া যায় না",
+  "@providerQuotaUnsupportedLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAmbiguousLogin": "এই সার্ভারে একাধিক সক্রিয় লগইন",
+  "@providerQuotaAmbiguousLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoginExpired": "লগইনের মেয়াদ শেষ; নবায়নের জন্য OpenCode-এ সেবাটি ব্যবহার করুন",
+  "@providerQuotaLoginExpired": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAccessDenied": "সংরক্ষিত লগইন এই কোটা পড়তে পারে না",
+  "@providerQuotaAccessDenied": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaEndpointChanged": "সেবাটি তার এন্ডপয়েন্ট বদলেছে",
+  "@providerQuotaEndpointChanged": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnknownAnswer": "সেবার কাছ থেকে অপ্রত্যাশিত উত্তর",
+  "@providerQuotaUnknownAnswer": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRateLimited": "অনেক বেশি অনুরোধ; পরে আবার চেষ্টা করুন",
+  "@providerQuotaRateLimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaProviderError": "সেবাটিতে ত্রুটি হচ্ছে",
+  "@providerQuotaProviderError": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNetwork": "সেবায় পৌঁছানো যায়নি",
+  "@providerQuotaNetwork": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaFailedInBrowser": "ব্রাউজার এই সেবা পড়তে পারেনি",
+  "@providerQuotaFailedInBrowser": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUsedPercent": "{percent}% ব্যবহৃত",
+  "@providerQuotaUsedPercent": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaResetsAt": "{time}-এ রিসেট",
+  "@providerQuotaResetsAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemaining": "{amount} বাকি",
+  "@providerQuotaRemaining": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingOf": "{limit}-এর মধ্যে {remaining} বাকি",
+  "@providerQuotaRemainingOf": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnlimited": "সীমাহীন",
+  "@providerQuotaUnlimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNoLimits": "কোনো সীমা জানানো হয়নি",
+  "@providerQuotaNoLimits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowHours": "{hours} ঘ",
+  "@providerQuotaWindowHours": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowWeekly": "সাপ্তাহিক",
+  "@providerQuotaWindowWeekly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowMonthly": "মাসিক",
+  "@providerQuotaWindowMonthly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowBalance": "ব্যালেন্স",
+  "@providerQuotaWindowBalance": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowCredits": "ক্রেডিট",
+  "@providerQuotaWindowCredits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowKeyBudget": "কী-এর বাজেট",
+  "@providerQuotaWindowKeyBudget": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopePremium": "প্রিমিয়াম অনুরোধ",
+  "@providerQuotaScopePremium": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeChat": "চ্যাট",
+  "@providerQuotaScopeChat": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeCompletions": "কমপ্লিশন",
+  "@providerQuotaScopeCompletions": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSaveFailed": "পছন্দটি সংরক্ষণ করা যায়নি।",
+  "@providerQuotaSaveFailed": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningTitle": "সাধারণ HTTP সার্ভার",
+  "@providerQuotaHttpWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningBody": "এই সার্ভারে এনক্রিপশনহীন HTTP দিয়ে পৌঁছানো হয়। কোটা পড়তে OpenCode তার সংরক্ষিত সব লগইন পাঠায়, বন্ধ সেবাগুলোরও, এবং Tailscale বা SSH-এর মতো টানেল এনক্রিপ্ট না করলে নেটওয়ার্ক পথের যে কেউ সেগুলো পড়তে পারে।",
+  "@providerQuotaHttpWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaConsentUnavailable": "এই সেবার জন্য আপনার পছন্দ যাচাই করা যায়নি; একে জিজ্ঞাসা করা হয়নি",
+  "@providerQuotaConsentUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "mermaidFullscreen": "পূর্ণ স্ক্রিন",
+  "@mermaidFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "mermaidExitFullscreen": "পূর্ণ স্ক্রিন থেকে বেরোন",
+  "@mermaidExitFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "filesTitle": "ফাইল",
+  "@filesTitle": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchHint": "নাম দিয়ে ফাইল খুঁজুন",
+  "@filesSearchHint": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFolder": "এই ফোল্ডারটি খালি",
+  "@filesEmptyFolder": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNoResults": "কোনো ফাইল বা ফোল্ডার মেলেনি",
+  "@filesNoResults": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchFailed": "খোঁজা যায়নি",
+  "@filesSearchFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesFolderFailed": "এই ফোল্ডারটি পড়া যায়নি",
+  "@filesFolderFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesRetry": "আবার চেষ্টা করুন",
+  "@filesRetry": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBinary": "এই ফাইলটি বাইনারি, তাই দেখানো হয় না",
+  "@filesBinary": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesUnknownEncoding": "এই ফাইলটি UTF-8 টেক্সট নয়, তাই দেখানো হয় না",
+  "@filesUnknownEncoding": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFile": "এই ফাইলটি খালি",
+  "@filesEmptyFile": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTooLarge": "এই ফাইলটি 256 KB-এর বেশি, তাই দেখানো হয় না",
+  "@filesTooLarge": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNotFound": "এই ফাইলটি আর নেই",
+  "@filesNotFound": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesReadFailed": "এই ফাইলটি পড়া যায়নি",
+  "@filesReadFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTruncated": "এই ফাইলের শুধু শুরুর অংশ দেখানো হয়েছে",
+  "@filesTruncated": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBack": "ফাইলে ফিরে যান",
+  "@filesBack": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesClose": "ফাইল বন্ধ করুন",
+  "@filesClose": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesStale": "এই কথোপকথন বদলে গেছে; আবার ফাইল খুলুন",
+  "@filesStale": {
+    "description": "Read-only project files browser (#289)"
+  }
 }

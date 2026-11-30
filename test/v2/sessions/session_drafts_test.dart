@@ -10,6 +10,7 @@ import 'package:codewalk/platform/storage/preferences_backend.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/gestures.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,6 +93,9 @@ Future<_App> _launch(
     sessionCatalogFactory: rig.create,
     sessionLiveDirectory: () => directory,
     draftStore: drafts ?? _device(),
+    // The idle Send keeps its check, and its double tap, without a mic to
+    // stand in for it (#501).
+    speechDictation: FakeDictation(supported: false),
   );
   await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: dependencies));
   await _settle(tester);

@@ -61,7 +61,7 @@ class FoundationsTests(unittest.TestCase):
         commands = [command for command, _ in self.calls]
         self.assertIn(["dart", "test", "tool/ci/test/import_rules_test.dart",
                        "tool/ci/test/dependency_graph_test.dart"], commands)
-        self.assertIn(["flutter", "test", "--no-pub", "--platform", "chrome", "test/v2"], commands)
+        self.assertIn(["flutter", "test", "--no-pub", "--platform", "chrome", "test/web"], commands)
         self.assertIn(["flutter", "build", "web", "--no-pub", "--target", "lib/main_v2.dart",
                        "--output", "build/v2/web"], commands)
 

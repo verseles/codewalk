@@ -2,28 +2,34 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:codewalk_core/codewalk_core.dart';
-import 'package:codewalk_net/codewalk_net_io.dart';
+import 'package:codewalk_net/codewalk_net.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 import '../../shared/sessions/permission_mode.dart';
 import '../../shared/sessions/prompt_outbox.dart';
+import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_catalog_changes.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_stop.dart';
 import '../../shared/sessions/session_unrestricted.dart';
+import '../endpoints/endpoint_transport.dart';
+import '../storage/attachment_blob_store.dart';
 import '../storage/payload_store.dart';
 import '../storage/storage_support.dart';
+import 'opencode_attachment_lane.dart';
 import 'opencode_catalog_lease.dart';
 import 'opencode_live_handle.dart';
+import 'opencode_project_files.dart';
 import 'opencode_selection_lane.dart';
+import 'opencode_shell_lane.dart';
+import 'opencode_slot_requests.dart';
 import 'opencode_turn_action_lane.dart';
 import 'prompt_outbox_store.dart';
+import 'prompt_payload_store.dart';
 import 'turn_action_journal.dart';
 import 'unrestricted_ownership_store.dart';
 
-/// The per-profile runtime of one OpenCode v2 endpoint: the
-/// authenticated transport, the session reader, the single global event
-/// stream and everything a live session or the session catalog needs from it.
+/// Per-profile runtime of one OpenCode v2 endpoint.
 final class OpenCodeProfileSlot {
   OpenCodeProfileSlot(
     this.profile,
@@ -32,6 +38,7 @@ final class OpenCodeProfileSlot {
     this._now,
     this._release, {
     required this.payloads,
+    this.blobs,
     required this.queue,
     required this.ids,
     required this.answered,
@@ -39,7 +46,7 @@ final class OpenCodeProfileSlot {
     required this.unrestrictedOwnership,
     required this.commandIds,
     required this.isCurrentBinding,
-  }) : _transport = IoEndpointHttpTransport(
+  }) : _transport = createEndpointTransport(
          endpoint: profile.endpoint,
          headers: basicEndpointHeaders(
            endpoint: profile.endpoint,
@@ -51,6 +58,8 @@ final class OpenCodeProfileSlot {
       _transport,
       harness: harness,
       maxHistoryItems: 500,
+      onInlineMedia: (id, bytes, mime) =>
+          _attachments?.cacheInlineMedia(id, bytes, mime),
     );
   }
 
@@ -62,11 +71,10 @@ final class OpenCodeProfileSlot {
   final DateTime Function() _now;
   final void Function() _release;
   final PayloadStore? payloads;
+  final AttachmentBlobRepository? blobs;
   final KeySerialExecutor queue;
   final OpenCodeMessageIds ids;
   final PermissionModePolicy? permissionModes;
-
-  /// CodeWalk's own Unrestricted insertions; without it the action is absent.
   final UnrestrictedOwnershipLedger? unrestrictedOwnership;
   late final _unrestrictedBinding = unrestrictedBindingFor(profile);
   int _unrestrictedEpoch = 0;
@@ -78,12 +86,20 @@ final class OpenCodeProfileSlot {
   OpenCodeSessionRulesClient? _rules;
   OpenCodeSelectionLane? _selection;
   OpenCodeTurnActionLane? _turns;
-  final _stops = <SessionRef, _StopRequest>{};
+  OpenCodeShellLane? _shells;
+  OpenCodeAttachmentLane? _attachments;
+  OpenCodeAttachmentLane? get attachments => _attachments;
+  late final files = OpenCodeProjectFilesLane(
+    _transport,
+    harness: harness,
+    currentBinding: () => _activeBinding,
+  );
+  final _stops = <SessionRef, OpenCodeStopRequest>{};
   final _older = <SessionRef, SessionOlderHistoryState>{};
-  final _unrestricted = <SessionRef, _UnrestrictedEntry>{};
+  final _unrestricted = <SessionRef, OpenCodeUnrestrictedEntry>{};
   // Keyed by session and native id: one slot multiplexes several sessions, and
   // ids are only unique inside their own session.
-  final _replyStates = <String, _ReplyRequest>{};
+  final _replyStates = <String, OpenCodeReplyRequest>{};
 
   /// One canonical fence for every reply, manual or automatic: a deliberate
   /// human decision wins and a repeated frame never answers the same
@@ -91,10 +107,12 @@ final class OpenCodeProfileSlot {
   /// generations; only the automatic path consults it, so a manual retry
   /// stays possible.
   final Set<String> answered;
-  final IoEndpointHttpTransport _transport;
+  final EndpointHttpTransport _transport;
   late final OpenCodeSessionReader _reader;
-  final _store = SessionStore(maxSessions: 8);
-  IoSseRecovery? _connection;
+  // One watch more than the eight warm tabs, so a lease of a moment, as a
+  // forwarded message's (#542), always fits.
+  final _store = SessionStore(maxSessions: 9);
+  RecoveringSseConnection? _connection;
   OpenCodeStreamOwner? _owner;
   StreamSubscription<OpenCodeStreamUpdate>? _subscription;
   StreamSubscription<String>? _catalogs;
@@ -111,30 +129,12 @@ final class OpenCodeProfileSlot {
   Future<void> ready() => _ready ??= _probe();
 
   Future<void> _probe() async {
-    final assessment = await OpenCodeEndpointProbe(_transport).detect();
+    final probe = OpenCodeEndpointProbe(_transport);
+    final assessment = await probe.detect();
     if (_closing != null || !isCurrentBinding()) {
       throw const SessionLiveException(SessionLiveFailure.cancelled);
     }
-    switch (assessment.status) {
-      case EndpointStatus.authenticationRequired:
-        throw const SessionLiveException(
-          SessionLiveFailure.authenticationRequired,
-        );
-      case EndpointStatus.unreachable:
-        throw const SessionLiveException(SessionLiveFailure.timeout);
-      case EndpointStatus.cancelled:
-        throw const SessionLiveException(SessionLiveFailure.cancelled);
-      default:
-        break;
-    }
-    final observed = assessment.version;
-    // Other major versions and prereleases do not use this v2 runtime.
-    if (observed != null && !OpenCodeCompatibility.supportsV2(observed)) {
-      throw const SessionLiveException(SessionLiveFailure.incompatibleResponse);
-    }
-    if (!assessment.canUse || observed == null) {
-      throw const SessionLiveException(SessionLiveFailure.unavailable);
-    }
+    final observed = openCodeUsableVersion(assessment);
     version = observed;
     _interrupt = OpenCodeInterruptClient(
       _transport,
@@ -167,6 +167,18 @@ final class OpenCodeProfileSlot {
       view: view,
       publish: (ref) => _publish(ref, view(ref)),
     );
+    final blobRepo = blobs ?? MemoryAttachmentBlobStore();
+    _attachments = OpenCodeAttachmentLane(
+      transport: _transport,
+      harness: harness,
+      connectedVersion: observed,
+      blobs: blobRepo,
+      temporaryPath: probe.lastServerInfo?.temporaryPath,
+      view: view,
+      modelInputModalities: (ref) =>
+          _selection?.modelInputModalities(ref) ?? const {},
+      currentBinding: () => _activeBinding,
+    );
     if (payloads case final store?) {
       _turns = OpenCodeTurnActionLane(
         queue: queue,
@@ -193,6 +205,7 @@ final class OpenCodeProfileSlot {
           _transport,
           harness: harness,
           connectedVersion: observed,
+          onInlineMedia: _attachments!.cacheInlineMedia,
         ),
         reader: _reader,
         ids: ids,
@@ -203,12 +216,16 @@ final class OpenCodeProfileSlot {
         cancellation: lifetimeCancellation,
         beforeSubmit: _turns!.beforeSubmit,
         beforeReplay: _turns!.beforeReplay,
+        prepareAttachments: _attachments!.prepareForSubmit,
+        payloadBlobs: PromptPayloadStore(blobRepo),
+        attachmentBlobs: blobRepo,
       );
     }
-    final connection = IoSseRecovery(
+    final connection = createRecoveringSse(
       _transport,
       'api/event',
       connectedWhen: openCodeServerConnected,
+      policy: const SseRecoveryPolicy(resumeQuiet: openCodeResumeQuiet),
     );
     final owner = OpenCodeStreamOwner(
       connection: connection,
@@ -217,6 +234,23 @@ final class OpenCodeProfileSlot {
       harness: harness,
       sourceVersion: observed,
       observeChildren: true,
+      observeShells: true,
+    );
+    _shells = OpenCodeShellLane(
+      client: OpenCodeShellClient(
+        _transport,
+        harness: harness,
+        connectedVersion: observed,
+      ),
+      connectedVersion: observed,
+      commandIds: commandIds,
+      view: view,
+      publish: (ref) => _publish(ref, view(ref)),
+      refreshShells: (ref) =>
+          _owner?.refreshShells(ref) ?? Future<void>.value(),
+      dropLocalShell: (ref, shellId) => _owner?.dropShell(ref, shellId),
+      shellDirectory: (shellId) => _owner?.shellDirectoryOf(shellId),
+      currentBinding: () => _activeBinding,
     );
     _connection = connection;
     _owner = owner;
@@ -230,13 +264,13 @@ final class OpenCodeProfileSlot {
 
   /// Reconnects the stream now; one still probing has nothing to wake, and a
   /// terminal stream stays stopped until the user retries.
-  void wake() {
+  void wake({bool resumed = false}) {
     if (!_activeBinding ||
         _phase == SessionLivePhase.authRequired ||
         _phase == SessionLivePhase.incompatible) {
       return;
     }
-    _connection?.wake();
+    _connection?.wake(resumed: resumed);
   }
 
   /// A feed of the session lifecycle of every session of this profile.
@@ -266,7 +300,7 @@ final class OpenCodeProfileSlot {
     }
   }
 
-  OpenCodeLiveHandle lease(SessionRef session) {
+  OpenCodeLiveHandle lease(SessionRef session, {bool watching = true}) {
     final owner = _owner;
     if (owner == null || _closing != null) {
       throw const SessionLiveException(SessionLiveFailure.cancelled);
@@ -284,7 +318,7 @@ final class OpenCodeProfileSlot {
         SessionLiveView(
           session: session,
           // A session added to a live stream hydrates on its own first.
-          phase: _phase == SessionLivePhase.live && !_isLive(state)
+          phase: _phase == SessionLivePhase.live && !openCodeStateLive(state)
               ? SessionLivePhase.hydrating
               : _phase,
           version: version,
@@ -296,20 +330,17 @@ final class OpenCodeProfileSlot {
       );
     }
     if (supportsUnrestricted) {
-      _unrestricted.putIfAbsent(session, _UnrestrictedEntry.new);
+      _unrestricted.putIfAbsent(session, OpenCodeUnrestrictedEntry.new);
     }
     _selection?.open(session);
     _turns?.open(session);
-    final handle = OpenCodeLiveHandle(this, session);
+    final handle = OpenCodeLiveHandle(this, session, watching: watching);
     handles.add(handle);
     // A session that is already live reads its rules and catalog now.
     _considerUnrestrictedRead(session, view(session));
     _selection?.consider(session, view(session));
     return handle;
   }
-
-  static bool _isLive(SessionState? state) =>
-      state?.connection.kind.known == ConnectionKind.live;
 
   SessionLiveView view(SessionRef session) =>
       _views[session] ??
@@ -353,6 +384,7 @@ final class OpenCodeProfileSlot {
   OpenCodeSelectionLane? get selection => _activeBinding ? _selection : null;
 
   OpenCodeTurnActionLane? get turns => _activeBinding ? _turns : null;
+  OpenCodeShellLane? get shells => _activeBinding ? _shells : null;
 
   SessionStopState stopState(SessionRef ref) =>
       _stops[ref]?.state ?? const SessionStopState();
@@ -375,7 +407,7 @@ final class OpenCodeProfileSlot {
     final client = _interrupt;
     if (client == null || !canStop(ref)) return;
     _stops[ref]?.dispose();
-    final request = _StopRequest();
+    final request = OpenCodeStopRequest();
     _stops[ref] = request;
     _publish(ref, view(ref));
     final attempt = await client.interrupt(
@@ -536,7 +568,10 @@ final class OpenCodeProfileSlot {
 
   /// The read a live period starts with; a failure is retried once in the
   /// same period, then waits for a reconnect or an explicit refresh.
-  Future<void> _automaticRead(SessionRef ref, _UnrestrictedEntry entry) async {
+  Future<void> _automaticRead(
+    SessionRef ref,
+    OpenCodeUnrestrictedEntry entry,
+  ) async {
     await refreshUnrestricted(ref);
     if (!_currentUnrestricted(ref, entry) || entry.retried) return;
     if (entry.state.phase != SessionUnrestrictedPhase.unavailable) return;
@@ -551,7 +586,7 @@ final class OpenCodeProfileSlot {
 
   Future<OpenCodeSessionRules?> _readRules(
     SessionRef ref,
-    _UnrestrictedEntry entry,
+    OpenCodeUnrestrictedEntry entry,
   ) async {
     try {
       return await _reader.readSessionRules(
@@ -565,7 +600,7 @@ final class OpenCodeProfileSlot {
 
   void _setUnrestricted(
     SessionRef ref,
-    _UnrestrictedEntry entry,
+    OpenCodeUnrestrictedEntry entry,
     SessionUnrestrictedState state,
   ) {
     entry.state = state;
@@ -579,7 +614,14 @@ final class OpenCodeProfileSlot {
   /// continues, even once the same binding is confirmed again.
   void suspendUnrestricted() => _unrestrictedEpoch++;
 
-  bool _currentUnrestricted(SessionRef ref, _UnrestrictedEntry entry) =>
+  late final priority = OpenCodeLeasePriority(() => _owner);
+
+  /// The binding is current again after a reload of the saved servers.
+  void bindingRestored() {
+    if (_activeBinding) _turns?.resumeLoads();
+  }
+
+  bool _currentUnrestricted(SessionRef ref, OpenCodeUnrestrictedEntry entry) =>
       _activeBinding &&
       identical(_unrestricted[ref], entry) &&
       entry.epoch == _unrestrictedEpoch;
@@ -590,7 +632,7 @@ final class OpenCodeProfileSlot {
   /// receipt, unconfirmed unless it was refused.
   void _stopUnrestricted(
     SessionRef ref,
-    _UnrestrictedEntry entry, {
+    OpenCodeUnrestrictedEntry entry, {
     bool write = false,
     CommandReceipt? receipt,
   }) {
@@ -621,7 +663,7 @@ final class OpenCodeProfileSlot {
   /// known "in effect" so an active rule is never hidden by a failed read.
   Future<void> _settleUnrestricted(
     SessionRef ref,
-    _UnrestrictedEntry entry,
+    OpenCodeUnrestrictedEntry entry,
     OpenCodeSessionRules? rules, {
     SessionUnrestrictedNotice notice = SessionUnrestrictedNotice.none,
     CommandReceipt? receipt,
@@ -692,7 +734,7 @@ final class OpenCodeProfileSlot {
             a.base == b.base &&
             a.owned == b.owned;
 
-  void _markUnrestrictedBusy(SessionRef ref, _UnrestrictedEntry entry) {
+  void _markUnrestrictedBusy(SessionRef ref, OpenCodeUnrestrictedEntry entry) {
     entry.epoch = _unrestrictedEpoch;
     final state = entry.state;
     _setUnrestricted(
@@ -1107,7 +1149,7 @@ final class OpenCodeProfileSlot {
   }) async {
     final key = _requestKey(request);
     _replyStates[key]?.dispose();
-    final reply = _ReplyRequest(ref);
+    final reply = OpenCodeReplyRequest(ref);
     _replyStates[key] = reply;
     answered.add(key);
     _publish(ref, view(ref));
@@ -1204,9 +1246,9 @@ final class OpenCodeProfileSlot {
       final own = owning == ref ? shown : unrestrictedState(owning);
       if (shown.phase == SessionUnrestrictedPhase.unknown) return false;
       if (own.busy || shown.busy) return false;
-      if (_decided(own)) {
+      if (openCodeUnrestrictedDecided(own)) {
         if (!own.inEffect) return false;
-      } else if (_decided(shown)) {
+      } else if (openCodeUnrestrictedDecided(shown)) {
         return false;
       } else if (!state.answering) {
         return false;
@@ -1220,10 +1262,6 @@ final class OpenCodeProfileSlot {
     return canReply(ref, request);
   }
 
-  static bool _decided(SessionUnrestrictedState state) =>
-      state.phase != SessionUnrestrictedPhase.unknown &&
-      state.phase != SessionUnrestrictedPhase.unavailable;
-
   /// Re-runs automatic eligibility for watched sessions after a policy change.
   void considerAutoApproval() {
     if (isClosed) return;
@@ -1233,10 +1271,13 @@ final class OpenCodeProfileSlot {
   }
 
   /// Answers every eligible resident request of a watched session once. Only
-  /// called for a session with a lease and a current live state, so a session
-  /// nobody is looking at is never answered on the user's behalf.
+  /// for a session with a watching lease and a current live state, so a
+  /// session nobody is looking at is never answered on the user's behalf.
   void _autoApprove(SessionRef ref) {
     if (isClosed) return;
+    if (!handles.any((handle) => handle.session == ref && handle.watching)) {
+      return;
+    }
     final requests = view(ref).state?.interactions;
     if (requests == null || requests.isEmpty) return;
     for (final request in requests.toList()) {
@@ -1261,17 +1302,18 @@ final class OpenCodeProfileSlot {
         if (previous == null) return;
         _observe(ref, state);
         // A disconnect snapshot arrives before the reconnecting update.
-        final live = _phase == SessionLivePhase.live && _isLive(state);
+        final live =
+            _phase == SessionLivePhase.live && openCodeStateLive(state);
         _publish(
           ref,
           SessionLiveView(
             session: ref,
-            phase: previous.phase == SessionLivePhase.degraded
+            phase: previous.phase == SessionLivePhase.degraded && !live
                 ? SessionLivePhase.degraded
                 : _phase == SessionLivePhase.live && !live
                 ? SessionLivePhase.hydrating
                 : _phase,
-            failure: previous.failure,
+            failure: live ? null : previous.failure,
             version: version,
             lastSyncedAt: live ? _now() : previous.lastSyncedAt,
             // Stale means it was current once; a first hydration is not.
@@ -1302,23 +1344,8 @@ final class OpenCodeProfileSlot {
         _markUnrestrictedBusy(ref, entry);
         unawaited(_settleUnrestricted(ref, entry, rules));
       case OpenCodeConnectionUpdated(:final kind, :final session):
-        final phase = switch (kind) {
-          ConnectionKind.hydrating => SessionLivePhase.hydrating,
-          ConnectionKind.live => SessionLivePhase.live,
-          ConnectionKind.reconnecting => SessionLivePhase.reconnecting,
-          ConnectionKind.degraded => SessionLivePhase.degraded,
-          ConnectionKind.authRequired => SessionLivePhase.authRequired,
-          ConnectionKind.incompatible => SessionLivePhase.incompatible,
-          _ => SessionLivePhase.connecting,
-        };
-        final failure = switch (phase) {
-          SessionLivePhase.degraded => SessionLiveFailure.unavailable,
-          SessionLivePhase.authRequired =>
-            SessionLiveFailure.authenticationRequired,
-          SessionLivePhase.incompatible =>
-            SessionLiveFailure.incompatibleResponse,
-          _ => null,
-        };
+        final phase = openCodeConnectionPhase(kind);
+        final failure = openCodePhaseFailure(phase);
         if (session == null) {
           _phase = phase;
           // A terminal stream never recovers; new leases get a fresh slot
@@ -1381,6 +1408,7 @@ final class OpenCodeProfileSlot {
 
   void release(OpenCodeLiveHandle handle) {
     if (!handles.remove(handle)) return;
+    priority.withdraw(handle, handle.session);
     if (!handles.any((h) => h.session == handle.session)) {
       _owner?.unwatch(handle.session);
       _views.remove(handle.session);
@@ -1389,6 +1417,7 @@ final class OpenCodeProfileSlot {
       _unrestricted.remove(handle.session)?.dispose();
       _selection?.release(handle.session);
       _turns?.release(handle.session);
+      _shells?.release(handle.session);
       _replyStates.removeWhere((_, reply) {
         if (reply.session != handle.session) return false;
         reply.dispose();
@@ -1438,6 +1467,9 @@ final class OpenCodeProfileSlot {
     _unrestricted.clear();
     _selection?.close();
     _turns?.close();
+    _shells?.close();
+    _attachments?.dispose();
+    files.dispose();
     for (final reply in _replyStates.values) {
       reply.dispose();
     }
@@ -1453,47 +1485,5 @@ final class OpenCodeProfileSlot {
     _reader.dispose();
     _transport.close();
     _store.clear();
-  }
-}
-
-final class _StopRequest {
-  final cancellation = RequestCancellation();
-  bool inFlight = true;
-  bool settled = false;
-  Timer? timer;
-  SessionStopState state = const SessionStopState(
-    phase: SessionStopPhase.requesting,
-  );
-  void dispose() {
-    timer?.cancel();
-    cancellation.cancel();
-  }
-}
-
-final class _UnrestrictedEntry {
-  final cancellation = RequestCancellation();
-  bool needsRead = true;
-
-  /// The slot's epoch when the operation in flight started.
-  int epoch = 0;
-
-  /// The current live period already retried a failed automatic read.
-  bool retried = false;
-  SessionUnrestrictedState state = const SessionUnrestrictedState();
-  void dispose() => cancellation.cancel();
-}
-
-final class _ReplyRequest {
-  _ReplyRequest(this.session);
-  final SessionRef session;
-  final cancellation = RequestCancellation();
-  bool inFlight = true;
-  Timer? timer;
-  SessionPermissionReplyState state = const SessionPermissionReplyState(
-    phase: SessionPermissionReplyPhase.requesting,
-  );
-  void dispose() {
-    timer?.cancel();
-    cancellation.cancel();
   }
 }

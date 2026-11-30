@@ -1,3 +1,4 @@
+import 'attachments.dart';
 import 'errors.dart';
 import 'identity.dart';
 import 'session.dart';
@@ -21,6 +22,55 @@ enum DeliveryState {
   cancelled,
 }
 
+/// Whether [item] represents an active user prompt that starts a new turn.
+///
+/// Draft, cancelled, and rejected prompts never clear a prior turn's plan.
+bool isActivePlanUserInput(UserInput item) {
+  if (item.confirmed) return true;
+  final known = item.delivery.known;
+  if (known == null) return false;
+  return switch (known) {
+    DeliveryState.draft ||
+    DeliveryState.cancelled ||
+    DeliveryState.rejected => false,
+    DeliveryState.submitting ||
+    DeliveryState.accepted ||
+    DeliveryState.queued ||
+    DeliveryState.delivered ||
+    DeliveryState.uncertain ||
+    DeliveryState.cancelRequested ||
+    DeliveryState.cancelSubmitting ||
+    DeliveryState.cancelUncertain => true,
+  };
+}
+
+/// Returns the first active [UserInput] in [items] (ignoring items at or after
+/// [stagedCut]) that supersedes a plan anchored at [planAnchor], either by
+/// appearing after a non-user item carrying [planAnchor] in delivery order
+/// (such as a promoted queued prompt) or by having an anchor ordered strictly
+/// after [planAnchor].
+UserInput? planSupersedingUserInput(
+  Iterable<TimelineItem> items,
+  MessageAnchor planAnchor, {
+  MessageAnchor? stagedCut,
+}) {
+  var seenPlanMessage = false;
+  for (final item in items) {
+    final itemAnchor = item.meta.anchor;
+    if (itemAnchor == null) continue;
+    if (stagedCut != null && itemAnchor.compareTo(stagedCut) >= 0) continue;
+    if (item is UserInput) {
+      if (isActivePlanUserInput(item) &&
+          (seenPlanMessage || itemAnchor.compareTo(planAnchor) > 0)) {
+        return item;
+      }
+    } else if (itemAnchor == planAnchor) {
+      seenPlanMessage = true;
+    }
+  }
+  return null;
+}
+
 enum ToolKind {
   shell,
   read,
@@ -34,6 +84,9 @@ enum ToolKind {
   question,
   skill,
   other,
+
+  /// Structured task/plan read or write tool (hidden from ordinary timeline rows).
+  plan,
 }
 
 enum NoticeKind {
@@ -45,6 +98,9 @@ enum NoticeKind {
 
   /// An observed step interruption, not a terminal execution outcome.
   interruption,
+
+  /// A harness skill activated in this session.
+  skillActivated,
 }
 
 enum OutcomeKind { succeeded, failed, interrupted }
@@ -73,6 +129,17 @@ final class OutputRef {
   final String? mimeType;
   final int? sizeBytes;
   final bool truncated;
+
+  @override
+  bool operator ==(Object other) =>
+      other is OutputRef &&
+      other.id == id &&
+      other.mimeType == mimeType &&
+      other.sizeBytes == sizeBytes &&
+      other.truncated == truncated;
+
+  @override
+  int get hashCode => Object.hash(id, mimeType, sizeBytes, truncated);
 }
 
 final class AttachmentRef {
@@ -81,13 +148,57 @@ final class AttachmentRef {
     required String mimeType,
     required this.content,
     this.name,
+    this.kind = const OpenValue.known(AttachmentKind.unknown),
+    this.width,
+    this.height,
+    this.location,
+    this.availability = const OpenValue.known(AttachmentAvailability.ready),
   }) : id = requireText(id, 'id'),
-       mimeType = requireText(mimeType, 'mimeType');
+       mimeType = requireText(mimeType, 'mimeType') {
+    requireAttachmentContentId(content.id);
+    if (width != null && width! < 0) {
+      throw ArgumentError.value(width, 'width', 'Must be nonnegative');
+    }
+    if (height != null && height! < 0) {
+      throw ArgumentError.value(height, 'height', 'Must be nonnegative');
+    }
+  }
 
   final String id;
   final String mimeType;
   final OutputRef content;
   final String? name;
+  final OpenValue<AttachmentKind> kind;
+  final int? width;
+  final int? height;
+  final GeoPoint? location;
+  final OpenValue<AttachmentAvailability> availability;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AttachmentRef &&
+      other.id == id &&
+      other.mimeType == mimeType &&
+      other.content == content &&
+      other.name == name &&
+      other.kind == kind &&
+      other.width == width &&
+      other.height == height &&
+      other.location == location &&
+      other.availability == availability;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    mimeType,
+    content,
+    name,
+    kind,
+    width,
+    height,
+    location,
+    availability,
+  );
 }
 
 /// The adapter resolves an opaque target; core does not rewrite it as a path.
@@ -150,6 +261,8 @@ final class MessageContext {
   const MessageContext({
     required this.message,
     this.created,
+    this.firstToken,
+    this.streamed,
     this.completed,
     this.modelId,
     this.modelProviderId,
@@ -162,6 +275,12 @@ final class MessageContext {
 
   final MessageRef message;
   final DateTime? created;
+
+  /// When the model produced the first streamed token of this step, when reported.
+  final DateTime? firstToken;
+
+  /// When the model finished streaming its response body for this step, when reported.
+  final DateTime? streamed;
   final DateTime? completed;
   final String? modelId;
   final String? modelProviderId;
@@ -177,6 +296,8 @@ final class MessageContext {
   MessageContext merge(MessageContext other) => MessageContext(
     message: message,
     created: other.created ?? created,
+    firstToken: other.firstToken ?? firstToken,
+    streamed: other.streamed ?? streamed,
     completed: other.completed ?? completed,
     modelId: other.modelId ?? modelId,
     modelProviderId: other.modelProviderId ?? modelProviderId,
@@ -275,6 +396,8 @@ sealed class TimelineItem {
       text: item.text,
       complete: item.complete,
       prefixMissing: item.prefixMissing,
+      started: item.started,
+      completed: item.completed,
     ),
     final ToolCall item => ToolCall(
       meta: meta,
@@ -286,6 +409,7 @@ sealed class TimelineItem {
       child: item.child,
       childEvidence: item.childEvidence,
       error: item.error,
+      runFacts: item.runFacts,
     ),
     final ShellRun item => ShellRun(
       meta: meta,
@@ -295,6 +419,7 @@ sealed class TimelineItem {
       output: item.output,
       shellStatus: item.shellStatus,
       outputText: item.outputText,
+      shellId: item.shellId,
     ),
     final Notice item => Notice(
       meta: meta,
@@ -303,6 +428,8 @@ sealed class TimelineItem {
       relatedSession: item.relatedSession,
       selection: item.selection,
       report: item.report,
+      shellReport: item.shellReport,
+      compaction: item.compaction,
     ),
     final TurnOutcome item => TurnOutcome(
       meta: meta,
@@ -364,11 +491,82 @@ final class Reasoning extends TimelineItem {
     required this.text,
     required this.complete,
     this.prefixMissing = false,
+    this.started,
+    this.completed,
   });
 
   final String text;
   final bool complete;
   final bool prefixMissing;
+
+  /// Part-scoped start and completion instants reported by the harness.
+  /// Never derived from message-wide timings.
+  final DateTime? started;
+  final DateTime? completed;
+
+  /// Elapsed thinking time when both part timestamps exist and are non-inverted.
+  Duration? get duration {
+    final s = started;
+    final c = completed;
+    if (s == null || c == null || c.isBefore(s)) return null;
+    return c.difference(s);
+  }
+}
+
+/// Harness-neutral runtime facts reported for a tool call, such as a shell
+/// tool's exit outcome, timeout, interruption, background state, or opaque
+/// shell identifier. Never carries host paths, working directories, or PIDs.
+final class ToolRunFacts {
+  ToolRunFacts({
+    this.exitCode,
+    this.exitToken,
+    this.shellStatus,
+    this.timedOut = false,
+    this.interrupted = false,
+    this.background = false,
+    String? shellId,
+  }) : shellId = shellId == null ? null : requireText(shellId, 'shellId');
+
+  final int? exitCode;
+  final String? exitToken;
+  final OpenValue<ShellStatus>? shellStatus;
+  final bool timedOut;
+  final bool interrupted;
+  final bool background;
+
+  /// Opaque harness identifier linking this tool call to a live shell run.
+  final String? shellId;
+
+  bool get isEmpty =>
+      exitCode == null &&
+      exitToken == null &&
+      shellStatus == null &&
+      !timedOut &&
+      !interrupted &&
+      !background &&
+      shellId == null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ToolRunFacts &&
+      other.exitCode == exitCode &&
+      other.exitToken == exitToken &&
+      other.shellStatus == shellStatus &&
+      other.timedOut == timedOut &&
+      other.interrupted == interrupted &&
+      other.background == background &&
+      other.shellId == shellId;
+
+  @override
+  int get hashCode => Object.hash(
+    exitCode,
+    exitToken,
+    shellStatus,
+    timedOut,
+    interrupted,
+    background,
+    shellId,
+  );
 }
 
 /// Whether a tool call's child session was observed or refused.
@@ -401,6 +599,7 @@ final class ToolCall extends TimelineItem {
     this.child,
     this.childEvidence,
     this.error,
+    this.runFacts,
   });
 
   final OpenValue<ToolKind> kind;
@@ -418,6 +617,9 @@ final class ToolCall extends TimelineItem {
   /// Where [child] came from, or that an explicit child was refused.
   final ToolChildEvidence? childEvidence;
   final ErrorInfo? error;
+
+  /// Optional harness-neutral execution facts (e.g., for shell tools).
+  final ToolRunFacts? runFacts;
 
   /// Whether [childEvidence] fits this call: an observation names a child of
   /// this call's harness and generation, and a refusal names none.
@@ -445,6 +647,7 @@ final class ShellRun extends TimelineItem {
     this.output,
     this.shellStatus,
     this.outputText,
+    this.shellId,
   });
 
   final String command;
@@ -461,6 +664,10 @@ final class ShellRun extends TimelineItem {
 
   final OpenValue<ShellStatus>? shellStatus;
 
+  /// Optional harness-neutral opaque shell process identifier for correlation
+  /// with [ShellWork] observations.
+  final String? shellId;
+
   /// A bounded, redacted prefix of the captured output; the adapter never
   /// stores more than its own bound here.
   final String? outputText;
@@ -474,6 +681,69 @@ final class SubagentReport {
   final OutcomeKind? outcome;
 }
 
+/// What the harness identified as a completion report from a background shell.
+final class ShellReport {
+  ShellReport({
+    this.command,
+    this.outcome,
+    this.exitCode,
+    this.exitToken,
+    this.timedOut = false,
+    this.killed = false,
+    this.truncated = false,
+    String? shellId,
+  }) : shellId = shellId == null ? null : requireText(shellId, 'shellId');
+
+  final String? command;
+  final OutcomeKind? outcome;
+  final int? exitCode;
+  final String? exitToken;
+  final bool timedOut;
+  final bool killed;
+  final bool truncated;
+
+  /// Opaque harness identifier linking this report to its shell run or tool.
+  final String? shellId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShellReport &&
+      other.command == command &&
+      other.outcome == outcome &&
+      other.exitCode == exitCode &&
+      other.exitToken == exitToken &&
+      other.timedOut == timedOut &&
+      other.killed == killed &&
+      other.truncated == truncated &&
+      other.shellId == shellId;
+
+  @override
+  int get hashCode => Object.hash(
+    command,
+    outcome,
+    exitCode,
+    exitToken,
+    timedOut,
+    killed,
+    truncated,
+    shellId,
+  );
+}
+
+/// Why a context compaction ran, when reported by the harness.
+enum CompactionTrigger { automatic, requested }
+
+/// Optional harness-neutral details for a [NoticeKind.compaction] notice.
+final class CompactionInfo {
+  const CompactionInfo({this.trigger, this.usage});
+
+  /// Whether compaction was triggered automatically or requested by the user.
+  final OpenValue<CompactionTrigger>? trigger;
+
+  /// Token breakdown consumed by the compaction request itself, when reported.
+  final TokenBreakdown? usage;
+}
+
 /// A related child's notice belongs to this item's owner, not that child.
 /// It does not establish the child's own execution outcome.
 final class Notice extends TimelineItem {
@@ -483,19 +753,26 @@ final class Notice extends TimelineItem {
     required this.text,
     this.relatedSession,
     this.report,
+    this.shellReport,
     this.selection,
+    this.compaction,
   });
 
   final OpenValue<NoticeKind> kind;
   final String text;
   final SessionRef? relatedSession;
   final SubagentReport? report;
+  final ShellReport? shellReport;
 
   /// For a [NoticeKind.selectionChanged] notice, what the session switched
   /// to at this point of the conversation (#426): the agent, or the model
   /// with its variant. Only the switched half is set; a harness that does
   /// not report switches never makes one.
   final Selection? selection;
+
+  /// Optional trigger and token usage for a [NoticeKind.compaction] notice
+  /// (#520). Null when omitted or unsupported by the harness.
+  final CompactionInfo? compaction;
 }
 
 final class TurnOutcome extends TimelineItem {

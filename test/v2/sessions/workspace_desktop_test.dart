@@ -5,6 +5,7 @@ import 'package:codewalk/app/app_shell.dart';
 import 'package:codewalk/app/resizable_session_pane.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -158,7 +159,7 @@ void main() {
       expect(_paneWidth(tester), 160);
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('sessions-search')), findsOneWidget);
-      expect(find.byKey(const ValueKey('sessions-filter')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sessions-filter')), findsNothing);
       expect(find.byKey(const ValueKey('sessions-create')), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -243,6 +244,10 @@ void main() {
     tester,
   ) async {
     final app = await launchWorkspace(tester);
+    // With tabs the bar names the project (#535); tests run as a phone,
+    // whose new install starts without them.
+    app.dependencies.preferences.setShowSessionTabs(true);
+    await settleWorkspace(tester);
     final toggle = find.byKey(const ValueKey('workspace-pane-toggle'));
     expect(find.byKey(const ValueKey('workspace-sidebar')), findsOneWidget);
     expect(find.byKey(const ValueKey('workspace-settings')), findsNothing);

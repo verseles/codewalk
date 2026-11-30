@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -7,18 +10,22 @@ import 'package:provider/provider.dart';
 import '../../app/app_keyboard_shortcuts.dart';
 import '../../app/app_preferences_controller.dart';
 import '../../app/desktop_window_controller.dart';
+import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/layout/window_size_class.dart';
 import '../../shared/releases/apk_update.dart';
 import '../../shared/shortcuts/shortcut_action.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../hosts/hosts_filter_target.dart';
+import '../quotas/provider_quota_controller.dart';
+import '../quotas/provider_quota_widgets.dart';
+import '../voice/read_aloud_controller.dart';
 import 'about_settings_page.dart';
 import 'apk_update_controller.dart';
 import 'appearance_settings_page.dart';
 import 'behavior_settings_page.dart';
 import 'diagnostics_settings_page.dart';
-import 'release_history_settings_page.dart';
+import 'read_aloud_settings_page.dart';
 import 'release_news_card.dart';
 import 'shortcuts_settings_page.dart';
 import 'update_check_controller.dart';
@@ -28,15 +35,19 @@ import 'updates_settings_page.dart';
 enum SettingsSection {
   appearance,
   behavior,
+  readAloud,
   shortcuts,
   logs,
   updates,
-  releaseHistory,
   about,
+  providerQuotas,
 }
 
 class SettingsShellPage extends StatefulWidget {
-  const SettingsShellPage({super.key});
+  const SettingsShellPage({super.key, this.initial});
+
+  /// The section a link opens, as `/settings?section=readAloud`.
+  final SettingsSection? initial;
 
   @override
   State<SettingsShellPage> createState() => _SettingsShellPageState();
@@ -51,12 +62,18 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
     for (final section in SettingsSection.values) section: FocusNode(),
   };
   SettingsSection? _selected;
+  // Each selection is a new request; Version and updates opens at its
+  // history only when a history shortcut made it.
+  int _request = 0;
+  bool _history = false;
   bool _wasWide = false;
   bool _opened = false;
+  bool _initialShown = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _checks = context.read<UpdateCheckController?>();
     if (!_opened) {
       _opened = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -64,6 +81,15 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       });
     }
     final wide = context.windowSizeClass.isAtLeastExpanded;
+    if (!_initialShown) {
+      _initialShown = true;
+      // A link to Read aloud where no voice service can run opens nothing.
+      final readAloud =
+          context.read<ReadAloudController?>()?.providers.isNotEmpty ?? false;
+      _selected ??= widget.initial == SettingsSection.readAloud && !readAloud
+          ? null
+          : widget.initial;
+    }
     if (wide) {
       _selected ??= SettingsSection.appearance;
     }
@@ -73,8 +99,14 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
     _wasWide = wide;
   }
 
+  UpdateCheckController? _checks;
+
   @override
   void dispose() {
+    // News seen here is gone from the next visit (#552); told once the
+    // tree is free.
+    final checks = _checks;
+    if (checks != null) scheduleMicrotask(checks.leaveNews);
     _search.dispose();
     _searchFocus.dispose();
     _backFocus.dispose();
@@ -84,11 +116,18 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
     super.dispose();
   }
 
-  void _select(SettingsSection section) {
+  void _select(SettingsSection section, {bool history = false}) {
     _searchFocus.unfocus();
-    setState(() => _selected = section);
+    setState(() {
+      _selected = section;
+      _request++;
+      _history = history;
+    });
     _focusDetail(section);
   }
+
+  /// The release history lives under Version and updates (#519).
+  void _showHistory() => _select(SettingsSection.updates, history: true);
 
   void _focusDetail(SettingsSection section) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -136,62 +175,103 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
     final detail = KeyedSubtree(
       key: _detailKey,
       child: switch (section) {
+        SettingsSection.providerQuotas => const ProviderQuotaSettingsPage(),
         SettingsSection.behavior => const BehaviorSettingsPage(),
+        SettingsSection.readAloud => const ReadAloudSettingsPage(),
         SettingsSection.shortcuts => const ShortcutsSettingsPage(),
         SettingsSection.logs => const DiagnosticsSettingsPage(),
-        SettingsSection.updates => const UpdatesSettingsPage(),
-        SettingsSection.releaseHistory => const ReleaseHistorySettingsPage(),
-        SettingsSection.about => AboutSettingsPage(
-          onHistory: () => _select(SettingsSection.releaseHistory),
+        SettingsSection.updates => UpdatesSettingsPage(
+          request: _request,
+          history: _history,
         ),
+        SettingsSection.about => AboutSettingsPage(onHistory: _showHistory),
         _ => const AppearanceSettingsPage(),
       },
     );
+    // One bar on top, the only place with a back button and a title
+    // (#551): a section open on a narrow window names it and goes back to
+    // the list; otherwise it says Settings and leaves them. A wide window
+    // titles its open section above it.
+    final inSection = !wide && section != null;
     return KeyboardActionScope(
-      handlers: {if (!wide && section != null) ShortcutAction.escape: _back},
+      handlers: {if (inSection) ShortcutAction.escape: _back},
       child: PopScope(
-        canPop: wide || section == null,
+        canPop: !inSection,
         onPopInvokedWithResult: (didPop, result) {
-          if (!didPop && !wide && section != null) _back();
+          if (!didPop && inSection) _back();
         },
-        child: wide
-            ? Row(
-                children: [
-                  SizedBox(
-                    width: 320,
-                    child: _master(context, supportsShortcuts),
+        child: Scaffold(
+          appBar: AppBar(
+            leading: inSection
+                ? IconButton(
+                    key: const ValueKey('settings_detail_back'),
+                    focusNode: _backFocus,
+                    tooltip: l.settingsBack,
+                    onPressed: _back,
+                    icon: const Icon(Symbols.arrow_back),
+                  )
+                // A page opened from the list returns to it; one opened by a
+                // link has nothing under it and goes to the list.
+                : BackButton(
+                    key: const ValueKey('workspace-back'),
+                    onPressed: () => context.canPop()
+                        ? context.pop()
+                        : context.go('/sessions'),
                   ),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: detail),
-                ],
-              )
-            : section == null
-            ? _master(context, supportsShortcuts)
-            : Column(
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        key: const ValueKey('settings_detail_back'),
-                        focusNode: _backFocus,
-                        tooltip: l.settingsBack,
-                        onPressed: _back,
-                        icon: const Icon(Symbols.arrow_back),
+            title: Text(
+              inSection ? _sectionTitle(l, section) : l.settingsTitle,
+              key: const ValueKey('settings_title'),
+            ),
+          ),
+          body: wide
+              ? Row(
+                  children: [
+                    SizedBox(
+                      width: 320,
+                      child: _master(context, supportsShortcuts),
+                    ),
+                    const VerticalDivider(width: 1),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (section != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                              child: Text(
+                                _sectionTitle(l, section),
+                                key: const ValueKey('settings_section_title'),
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.headlineSmall,
+                              ),
+                            ),
+                          Expanded(child: detail),
+                        ],
                       ),
-                      Expanded(
-                        child: Text(
-                          l.settingsTitle,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Expanded(child: detail),
-                ],
-              ),
+                    ),
+                  ],
+                )
+              : section == null
+              ? _master(context, supportsShortcuts)
+              : detail,
+        ),
       ),
     );
   }
+
+  /// The name of [section], as the list gives it.
+  static String _sectionTitle(V2Localizations l, SettingsSection section) =>
+      switch (section) {
+        SettingsSection.providerQuotas => l.providerQuotaTitle,
+        SettingsSection.appearance => l.settingsAppearanceTitle,
+        SettingsSection.behavior => l.settingsBehaviorTitle,
+        SettingsSection.readAloud => l.readAloudTitle,
+        SettingsSection.shortcuts => l.settingsShortcutsTitle,
+        SettingsSection.logs => l.logsAppLogs,
+        SettingsSection.updates => l.settingsGroupVersionUpdates,
+        SettingsSection.about => l.settingsAboutTitle,
+      };
 
   Widget _master(BuildContext context, bool supportsShortcuts) {
     final l = context.v2L10n;
@@ -209,6 +289,15 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       '${l.chatAddServerToStart} ${l.serversSearchActiveHint}',
       l.settingsNavigationGroupSetup,
     );
+    // Only where servers can hand out their provider logins (ADR-066).
+    final quotas =
+        (context.watch<ProviderQuotaController?>()?.available ?? false) &&
+        matches(
+          l.providerQuotaTitle,
+          '${l.providerQuotaSettingsDescription} '
+          '${l.providerQuotaSettingsIntro}',
+          l.settingsNavigationGroupSetup,
+        );
     final appearance = matches(
       l.settingsAppearanceTitle,
       '$appearanceDescription ${l.settingsAppearanceFontSize} '
@@ -229,6 +318,17 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       '${window ? ' ${l.settingsBehaviorWindowChrome} ${l.settingsBehaviorWindowChromeDescription} ${l.settingsBehaviorWindowClose} ${l.settingsBehaviorWindowCloseDescription}' : ''}',
       l.settingsNavigationGroupExperience,
     );
+    // Only where some voice service can run: never on the Web for now.
+    final readAloud =
+        (context.read<ReadAloudController?>()?.providers.isNotEmpty ?? false) &&
+        matches(
+          l.readAloudTitle,
+          '${l.readAloudEnableDescription} ${l.readAloudProvider} '
+          '${l.readAloudVoice} ${l.readAloudProviderEdge} '
+          '${l.readAloudProviderOpenAi} ${l.readAloudProviderElevenLabs} '
+          '${l.readAloudProviderNim}',
+          l.settingsNavigationGroupExperience,
+        );
     final shortcuts =
         supportsShortcuts &&
         matches(
@@ -242,13 +342,8 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       l.settingsGroupHelp,
     );
     final updates = matches(
-      l.settingsGroupVersionUpdates,
-      l.updatesDescription,
-      l.settingsGroupHelp,
-    );
-    final history = matches(
-      l.releaseHistoryTitle,
-      l.releaseHistoryDescription,
+      '${l.settingsGroupVersionUpdates} ${l.releaseHistoryTitle}',
+      '${l.updatesDescription} ${l.releaseHistoryDescription}',
       l.settingsGroupHelp,
     );
     final about = matches(
@@ -260,8 +355,6 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       key: const ValueKey('settings_destinations'),
       padding: const EdgeInsets.all(16),
       children: [
-        Text(l.settingsTitle, style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 12),
         if (update != null && checks?.target != null)
           UpdateCandidateCard(
             target: checks!.target!,
@@ -277,10 +370,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
               }
             },
           ),
-        if (update == null)
-          ReleaseNewsCard(
-            onHistory: () => _select(SettingsSection.releaseHistory),
-          ),
+        if (update == null) ReleaseNewsCard(onHistory: _showHistory),
         TextField(
           key: const ValueKey('settings_navigation_search'),
           controller: _search,
@@ -299,12 +389,13 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
           ),
         ),
         if (!servers &&
+            !quotas &&
             !appearance &&
             !behavior &&
+            !readAloud &&
             !shortcuts &&
             !logs &&
             !updates &&
-            !history &&
             !about)
           Padding(
             padding: const EdgeInsets.all(16),
@@ -323,7 +414,16 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             ),
           ),
         ],
-        if (appearance || behavior)
+        if (quotas) ...[
+          if (!servers) _group(context, l.settingsNavigationGroupSetup),
+          _destination(
+            SettingsSection.providerQuotas,
+            l.providerQuotaTitle,
+            l.providerQuotaSettingsDescription,
+            Symbols.data_usage,
+          ),
+        ],
+        if (appearance || behavior || readAloud)
           _group(context, l.settingsNavigationGroupExperience),
         if (appearance)
           _destination(
@@ -339,6 +439,13 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             l.settingsBehaviorChatRenderModeDescription,
             Symbols.tune,
           ),
+        if (readAloud)
+          _destination(
+            SettingsSection.readAloud,
+            l.readAloudTitle,
+            l.readAloudEnableDescription,
+            Symbols.record_voice_over,
+          ),
         if (shortcuts) ...[
           _group(context, l.settingsNavigationGroupInput),
           _destination(
@@ -348,8 +455,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             Symbols.keyboard,
           ),
         ],
-        if (logs || updates || history || about)
-          _group(context, l.settingsGroupHelp),
+        if (logs || updates || about) _group(context, l.settingsGroupHelp),
         if (logs)
           _destination(
             SettingsSection.logs,
@@ -363,13 +469,6 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             l.settingsGroupVersionUpdates,
             l.updatesDescription,
             Symbols.system_update_alt,
-          ),
-        if (history)
-          _destination(
-            SettingsSection.releaseHistory,
-            l.releaseHistoryTitle,
-            l.releaseHistoryDescription,
-            Symbols.history,
           ),
         if (about)
           _destination(

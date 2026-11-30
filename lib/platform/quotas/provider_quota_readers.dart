@@ -1,0 +1,419 @@
+import 'package:codewalk_core/codewalk_core.dart';
+
+/// One request to a service's usage endpoint. The login travels only as the
+/// bearer token of [origin]; [headers] hold no secret.
+final class QuotaRequestPlan {
+  const QuotaRequestPlan({
+    required this.origin,
+    required this.path,
+    this.headers = const {},
+  });
+
+  final Uri origin;
+  final String path;
+  final Map<String, String> headers;
+}
+
+/// How one service is asked and how its answer becomes windows. Pure: the
+/// executor owns transports, limits and status codes.
+abstract interface class ProviderQuotaReader {
+  QuotaProvider get provider;
+
+  QuotaRequestPlan plan(ProviderLogin login);
+
+  /// A second request after [status], or null. OpenRouter answers 403 to a
+  /// key that may not read the account and still tells that key's budget.
+  QuotaRequestPlan? fallback(int status, ProviderLogin login);
+
+  /// The windows of a 200 answer; throws [FormatException] for any other
+  /// shape. [fromFallback] tells which request answered.
+  List<ProviderQuotaWindow> parse(Object? json, {bool fromFallback = false});
+
+  /// The state of a 200 answer that holds no usable number, or null.
+  ProviderQuotaStatus? emptyStatus(Object? json, {bool fromFallback = false});
+}
+
+final providerQuotaReaders = <QuotaProvider, ProviderQuotaReader>{
+  QuotaProvider.chatGpt: const _ChatGptReader(),
+  QuotaProvider.githubCopilot: const _CopilotReader(),
+  QuotaProvider.openRouter: const _OpenRouterReader(),
+  QuotaProvider.deepSeek: const _DeepSeekReader(),
+  QuotaProvider.anthropic: const _AnthropicReader(),
+};
+
+const _week = Duration(days: 7);
+
+/// ChatGPT's Codex usage (unofficial): a short and a weekly window, and an
+/// optional credit balance.
+final class _ChatGptReader implements ProviderQuotaReader {
+  const _ChatGptReader();
+  @override
+  QuotaProvider get provider => QuotaProvider.chatGpt;
+  @override
+  QuotaRequestPlan plan(ProviderLogin login) => QuotaRequestPlan(
+    origin: Uri.parse('https://chatgpt.com/'),
+    path: 'backend-api/wham/usage',
+    headers: {
+      'Accept': 'application/json',
+      'ChatGPT-Account-Id': ?login.accountId,
+    },
+  );
+  @override
+  QuotaRequestPlan? fallback(int status, ProviderLogin login) => null;
+  @override
+  List<ProviderQuotaWindow> parse(Object? json, {bool fromFallback = false}) {
+    final body = _map(json);
+    if (body['rate_limit'] == null && body['credits'] == null) {
+      throw const FormatException('usage');
+    }
+    final limits = body['rate_limit'];
+    final windows = <ProviderQuotaWindow>[];
+    if (limits is Map) {
+      for (final key in const ['primary_window', 'secondary_window']) {
+        final window = limits[key];
+        if (window == null) continue;
+        if (window is! Map) throw const FormatException('window');
+        final used = _percent(window['used_percent']);
+        final seconds = _count(window['limit_window_seconds']);
+        if (used == null || seconds == null || seconds <= 0) {
+          throw const FormatException('window fields');
+        }
+        final length = Duration(seconds: seconds.toInt());
+        windows.add(
+          ProviderQuotaWindow(
+            kind: length == _week
+                ? QuotaWindowKind.weekly
+                : QuotaWindowKind.rolling,
+            length: length == _week ? null : length,
+            usedPercent: used,
+            resetsAt: _epochSeconds(window['reset_at']),
+          ),
+        );
+      }
+    } else if (limits != null) {
+      throw const FormatException('rate_limit');
+    }
+    final credits = body['credits'];
+    if (credits is Map) {
+      if (credits['unlimited'] == true) {
+        windows.add(
+          ProviderQuotaWindow(
+            kind: QuotaWindowKind.balance,
+            scope: 'credits',
+            unlimited: true,
+          ),
+        );
+      } else if (_decimal(credits['balance']) case final balance?
+          when balance > 0) {
+        windows.add(
+          ProviderQuotaWindow(
+            kind: QuotaWindowKind.balance,
+            scope: 'credits',
+            remaining: balance,
+          ),
+        );
+      }
+    }
+    return windows;
+  }
+
+  @override
+  ProviderQuotaStatus? emptyStatus(Object? json, {bool fromFallback = false}) =>
+      null;
+}
+
+/// GitHub Copilot's own account endpoint (unofficial): monthly allowances
+/// per kind of request.
+final class _CopilotReader implements ProviderQuotaReader {
+  const _CopilotReader();
+  @override
+  QuotaProvider get provider => QuotaProvider.githubCopilot;
+  @override
+  QuotaRequestPlan plan(ProviderLogin login) => QuotaRequestPlan(
+    origin: Uri.parse('https://api.github.com/'),
+    path: 'copilot_internal/user',
+    headers: const {
+      'Accept': 'application/json',
+      'X-GitHub-Api-Version': '2025-04-01',
+    },
+  );
+  @override
+  QuotaRequestPlan? fallback(int status, ProviderLogin login) => null;
+  @override
+  List<ProviderQuotaWindow> parse(Object? json, {bool fromFallback = false}) {
+    final body = _map(json);
+    final snapshots = body['quota_snapshots'];
+    if (snapshots is! Map) throw const FormatException('quota_snapshots');
+    final reset =
+        _instant(body['quota_reset_date_utc']) ??
+        _date(body['quota_reset_date']);
+    final windows = <ProviderQuotaWindow>[];
+    for (final scope in const ['premium_interactions', 'chat', 'completions']) {
+      final snapshot = snapshots[scope];
+      if (snapshot == null) continue;
+      if (snapshot is! Map) throw const FormatException('snapshot');
+      final label = scope == 'premium_interactions' ? 'premium' : scope;
+      final resetsAt = _instant(snapshot['quota_reset_at']) ?? reset;
+      if (snapshot['unlimited'] == true) {
+        windows.add(
+          ProviderQuotaWindow(
+            kind: QuotaWindowKind.monthly,
+            scope: label,
+            unlimited: true,
+            resetsAt: resetsAt,
+          ),
+        );
+        continue;
+      }
+      final entitlement = _count(snapshot['entitlement']);
+      // A placeholder without an allowance tells nothing.
+      if (entitlement == null || entitlement <= 0) continue;
+      final remaining = _count(snapshot['remaining']);
+      final percentLeft = _percent(snapshot['percent_remaining']);
+      final used = percentLeft != null
+          ? (100 - percentLeft).clamp(0, double.infinity)
+          : remaining != null
+          ? ((1 - remaining / entitlement) * 100).clamp(0, double.infinity)
+          : null;
+      windows.add(
+        ProviderQuotaWindow(
+          kind: QuotaWindowKind.monthly,
+          scope: label,
+          usedPercent: used,
+          remaining: remaining == null || remaining < 0 ? null : remaining,
+          limit: entitlement,
+          resetsAt: resetsAt,
+        ),
+      );
+    }
+    return windows;
+  }
+
+  @override
+  ProviderQuotaStatus? emptyStatus(Object? json, {bool fromFallback = false}) =>
+      null;
+}
+
+/// OpenRouter (official): the account's credits, or the stored key's own
+/// budget when the key may not read the account.
+final class _OpenRouterReader implements ProviderQuotaReader {
+  const _OpenRouterReader();
+  static final _origin = Uri.parse('https://openrouter.ai/');
+  @override
+  QuotaProvider get provider => QuotaProvider.openRouter;
+  @override
+  QuotaRequestPlan plan(ProviderLogin login) => QuotaRequestPlan(
+    origin: _origin,
+    path: 'api/v1/credits',
+    headers: const {'Accept': 'application/json'},
+  );
+  @override
+  QuotaRequestPlan? fallback(int status, ProviderLogin login) => status == 403
+      ? QuotaRequestPlan(
+          origin: _origin,
+          path: 'api/v1/key',
+          headers: const {'Accept': 'application/json'},
+        )
+      : null;
+  @override
+  List<ProviderQuotaWindow> parse(Object? json, {bool fromFallback = false}) {
+    final data = _map(_map(json)['data']);
+    if (fromFallback) {
+      if (data['limit'] == null) return const [];
+      final limit = _count(data['limit']);
+      // A key past its budget reports a negative remainder.
+      final remainder = data['limit_remaining'];
+      final left = remainder is num && remainder.isFinite ? remainder : null;
+      if (limit == null || left == null) throw const FormatException('limit');
+      return [
+        ProviderQuotaWindow(
+          kind: QuotaWindowKind.balance,
+          scope: 'key',
+          remaining: left < 0 ? 0 : left,
+          limit: limit,
+          currency: 'USD',
+          usedPercent: limit > 0
+              ? ((limit - left) / limit * 100).clamp(0, double.infinity)
+              : null,
+        ),
+      ];
+    }
+    final credits = _count(data['total_credits']);
+    final usage = _count(data['total_usage']);
+    if (credits == null || usage == null) {
+      throw const FormatException('credits');
+    }
+    final left = credits - usage;
+    return [
+      ProviderQuotaWindow(
+        kind: QuotaWindowKind.balance,
+        remaining: left < 0 ? 0 : left,
+        limit: credits,
+        currency: 'USD',
+        usedPercent: credits > 0 ? usage / credits * 100 : null,
+      ),
+    ];
+  }
+
+  /// A key without a budget of its own cannot tell the account's credits.
+  @override
+  ProviderQuotaStatus? emptyStatus(Object? json, {bool fromFallback = false}) =>
+      fromFallback && _map(_map(json)['data'])['limit'] == null
+      ? ProviderQuotaStatus.accessDenied
+      : null;
+}
+
+/// DeepSeek (official): the balance in each currency the account holds.
+final class _DeepSeekReader implements ProviderQuotaReader {
+  const _DeepSeekReader();
+  @override
+  QuotaProvider get provider => QuotaProvider.deepSeek;
+  @override
+  QuotaRequestPlan plan(ProviderLogin login) => QuotaRequestPlan(
+    origin: Uri.parse('https://api.deepseek.com/'),
+    path: 'user/balance',
+    headers: const {'Accept': 'application/json'},
+  );
+  @override
+  QuotaRequestPlan? fallback(int status, ProviderLogin login) => null;
+  @override
+  List<ProviderQuotaWindow> parse(Object? json, {bool fromFallback = false}) {
+    final infos = _map(json)['balance_infos'];
+    if (infos is! List) throw const FormatException('balance_infos');
+    final windows = <ProviderQuotaWindow>[];
+    for (final info in infos) {
+      if (info is! Map) throw const FormatException('balance');
+      final currency = info['currency'];
+      final total = _decimal(info['total_balance']);
+      if (currency is! String ||
+          !RegExp(r'^[A-Z]{3}$').hasMatch(currency) ||
+          total == null) {
+        throw const FormatException('balance fields');
+      }
+      windows.add(
+        ProviderQuotaWindow(
+          kind: QuotaWindowKind.balance,
+          remaining: total,
+          currency: currency,
+        ),
+      );
+    }
+    windows.sort(
+      (a, b) => (a.currency == 'USD' ? 0 : 1) - (b.currency == 'USD' ? 0 : 1),
+    );
+    return windows;
+  }
+
+  @override
+  ProviderQuotaStatus? emptyStatus(Object? json, {bool fromFallback = false}) =>
+      null;
+}
+
+/// Anthropic's subscription usage (unofficial, policy warning): a five-hour
+/// window and weekly windows, overall and per model family.
+final class _AnthropicReader implements ProviderQuotaReader {
+  const _AnthropicReader();
+  @override
+  QuotaProvider get provider => QuotaProvider.anthropic;
+  @override
+  QuotaRequestPlan plan(ProviderLogin login) => QuotaRequestPlan(
+    origin: Uri.parse('https://api.anthropic.com/'),
+    path: 'api/oauth/usage',
+    headers: const {
+      'Accept': 'application/json',
+      'anthropic-beta': 'oauth-2025-04-20',
+    },
+  );
+  @override
+  QuotaRequestPlan? fallback(int status, ProviderLogin login) => null;
+  @override
+  List<ProviderQuotaWindow> parse(Object? json, {bool fromFallback = false}) {
+    final body = _map(json);
+    if (!const [
+      'five_hour',
+      'seven_day',
+      'seven_day_opus',
+      'seven_day_sonnet',
+    ].any((key) => body[key] != null)) {
+      throw const FormatException('usage');
+    }
+    final windows = <ProviderQuotaWindow>[];
+    for (final (key, kind, length, scope) in const [
+      ('five_hour', QuotaWindowKind.rolling, Duration(hours: 5), null),
+      ('seven_day', QuotaWindowKind.weekly, null, null),
+      ('seven_day_opus', QuotaWindowKind.weekly, null, 'Opus'),
+      ('seven_day_sonnet', QuotaWindowKind.weekly, null, 'Sonnet'),
+    ]) {
+      final window = body[key];
+      if (window == null) continue;
+      if (window is! Map) throw const FormatException('window');
+      final used = _percent(window['utilization']);
+      if (used == null) throw const FormatException('utilization');
+      windows.add(
+        ProviderQuotaWindow(
+          kind: kind,
+          length: length,
+          scope: scope,
+          usedPercent: used,
+          resetsAt: _instant(window['resets_at']),
+        ),
+      );
+    }
+    return windows;
+  }
+
+  @override
+  ProviderQuotaStatus? emptyStatus(Object? json, {bool fromFallback = false}) =>
+      null;
+}
+
+Map<Object?, Object?> _map(Object? value) {
+  if (value is! Map) throw const FormatException('object');
+  return value;
+}
+
+num? _count(Object? value) =>
+    value is num && value.isFinite && value >= 0 ? value : null;
+
+num? _percent(Object? value) => _count(value);
+
+/// Balances come as decimal strings or numbers.
+num? _decimal(Object? value) {
+  final number = switch (value) {
+    num() => value,
+    String() => num.tryParse(value.trim()),
+    _ => null,
+  };
+  return number != null && number.isFinite && number >= 0 ? number : null;
+}
+
+/// Year 10000 in epoch seconds; later values are not instants.
+const _maxEpochSeconds = 253402300800;
+
+DateTime? _epochSeconds(Object? value) {
+  if (value is! num ||
+      !value.isFinite ||
+      value <= 0 ||
+      value > _maxEpochSeconds) {
+    return null;
+  }
+  return DateTime.fromMillisecondsSinceEpoch(
+    (value * 1000).round(),
+    isUtc: true,
+  );
+}
+
+DateTime? _instant(Object? value) =>
+    value is String ? DateTime.tryParse(value)?.toUtc() : null;
+
+/// A day without a time resets at its start, in UTC.
+DateTime? _date(Object? value) {
+  if (value is! String) return null;
+  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value);
+  if (match == null) return _instant(value);
+  return DateTime.utc(
+    int.parse(match.group(1)!),
+    int.parse(match.group(2)!),
+    int.parse(match.group(3)!),
+  );
+}

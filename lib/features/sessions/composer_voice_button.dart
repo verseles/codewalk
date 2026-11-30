@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -9,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/voice/speech_dictation.dart';
 import '../../shared/widgets/app_snack_bar.dart';
+import '../../shared/widgets/route_covered.dart';
 import 'composer_input.dart';
 
 /// The composer's mic (#307, native slice): a tap dictates into [text]
@@ -21,6 +23,7 @@ class ComposerVoiceButton extends StatefulWidget {
     super.key,
     required this.text,
     this.enabled = true,
+    this.onListening,
   });
 
   /// The field the words go into, at its cursor.
@@ -28,6 +31,9 @@ class ComposerVoiceButton extends StatefulWidget {
 
   /// False while the field takes no edits (a send in flight).
   final bool enabled;
+
+  /// Told when a dictation starts and ends, so the composer opens for it.
+  final ValueChanged<bool>? onListening;
 
   /// One slow breath while listening, in and out.
   static const breath = Duration(milliseconds: 1800);
@@ -131,6 +137,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     _floor = null;
     _peak = null;
     setState(() => _listening = true);
+    widget.onListening?.call(true);
     widget.text.addListener(_edited);
     if (!MediaQuery.disableAnimationsOf(context)) {
       unawaited(_breath.repeat(reverse: true));
@@ -145,7 +152,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     if (!mounted || _written == null) return;
     // A page, sheet or dialog over the composer ends the dictation: nothing
     // is written into a field the user cannot see.
-    if (_covered()) {
+    if (routeCovered(context)) {
       cancel();
       return;
     }
@@ -160,19 +167,6 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
       text: text,
       selection: TextSelection.collapsed(offset: head.length),
     );
-  }
-
-  /// Whether something sits over the composer: a route above its own, or,
-  /// since every app route lives in one shell, anything the root navigator
-  /// can pop (the model picker, a dialog, a page pushed over the shell).
-  bool _covered() {
-    if (ModalRoute.isCurrentOf(context) == false) return true;
-    final own = Navigator.maybeOf(context);
-    final root = Navigator.maybeOf(context, rootNavigator: true);
-    return own != null &&
-        root != null &&
-        !identical(own, root) &&
-        root.canPop();
   }
 
   /// Levels arrive in decibels on a scale each platform sets, so the button
@@ -224,6 +218,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
       _stopping = false;
       if (end == SpeechDictationEnd.unavailable) _unavailable = true;
     });
+    widget.onListening?.call(false);
     final l10n = context.v2L10n;
     final message = switch (end) {
       SpeechDictationEnd.finished => null,

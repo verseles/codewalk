@@ -87,6 +87,13 @@ abstract interface class SessionLiveHandle {
   /// Emits the current view on listen, then every change.
   Stream<SessionLiveView> get updates;
 
+  /// A screen shows this session: when the source catches up several
+  /// sessions, this one goes first. Best effort; it changes no result.
+  void prioritize();
+
+  /// No screen shows it any more; another session's priority is kept.
+  void deprioritize();
+
   /// The only way this lease sends: null when it cannot (no ledger storage,
   /// closed lease). The lease itself never sends on its own.
   PromptOutbox? get outbox;
@@ -186,10 +193,14 @@ abstract interface class SessionLiveDirectory {
     String? changingProfile,
   });
 
+  /// A lease of [session]. One not [watching] (a forward's, #542) is held
+  /// with no screen on the session: it never lets the session's requests be
+  /// answered on the user's behalf.
   Future<SessionLiveHandle> open({
     required EndpointProfile profile,
     required EndpointCredential credential,
     required SessionRef session,
+    bool watching = true,
   });
 
   /// The session lifecycle feed of one selected profile, sharing the
@@ -204,8 +215,10 @@ abstract interface class SessionLiveDirectory {
   /// retry delay or stall watchdog: the app came back from the background or
   /// the network changed. The new stream hydrates from authoritative reads;
   /// the wake itself sends, replays or creates nothing, and the reconnected
-  /// stream keeps the policies of any other reconnect.
-  void wake();
+  /// stream keeps the policies of any other reconnect. A [resumed] wake (only
+  /// the app back from the background) keeps a stream the harness heard from
+  /// lately (#503).
+  void wake({bool resumed = false});
 
   Future<void> close();
 }

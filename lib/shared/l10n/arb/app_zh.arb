@@ -56,7 +56,6 @@
   "settingsAppearancePresetHelper": "镜像官方 OpenCode Web 内置主题列表。",
   "settingsAppearancePresetPalette": "预设调色板",
   "settingsAppearanceSearchPreset": "搜索预设调色板",
-  "settingsAppearanceSectionTitle": "外观",
   "settingsAppearanceSystem": "系统",
   "settingsAppearanceTheme": "主题",
   "settingsAppearanceThemeDescription": "选择浅色、深色或系统模式，然后保留 CodeWalk 经典调色板或切换到 OpenCode 预设。",
@@ -133,7 +132,6 @@
   "shortcutsErrorConflict": "与“{conflict}”冲突",
   "shortcutsErrorInvalid": "无效的快捷键",
   "shortcutsErrorUnsupportedKey": "不支持的快捷键",
-  "shortcutsKeyboardShortcuts": "键盘快捷键",
   "shortcutsPressKeyCombination": "现在请按下组合键",
   "shortcutsReset": "全部重置",
   "shortcutsSearchEditBindings": "在保存前进行搜索、编辑绑定并解决冲突。",
@@ -173,12 +171,19 @@
   "onboardingStarting": "正在启动",
   "onboardingStopping": "正在停止",
   "serversAddServer": "添加服务器",
+  "serversHarness": "Harness",
+  "serversComingSoon": "即将推出",
+  "serversMethodManual": "手动",
+  "hostsSaveAnyway": "仍然保存",
+  "hostsSaveAnywayHint": "服务器将以离线状态保存，并会自动重新检查。",
+  "serversWaitUntil": "服务器要求等待至 {time}。",
+  "serversWaitNoEnd": "服务器要求等待超过一天。CodeWalk 重新启动时会再次检查。",
   "serversNoServersFound": "未找到服务器",
   "hostsLegacyExplanation": "此服务器运行 OpenCode 1。CodeWalk 2 需要 OpenCode 2。",
   "@hostsLegacyExplanation": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsUpgradeInstructions": "请在服务器上运行 opencode upgrade。最低版本：2.0.20；已测试：2.0.21–2.0.22。CodeWalk 不会安装或更改服务器。",
+  "hostsUpgradeInstructions": "请在服务器上运行 opencode upgrade。最低版本：2.0.20。CodeWalk 不会安装或更改服务器。",
   "@hostsUpgradeInstructions": {
     "description": "V2 endpoint profile and compatibility UI"
   },
@@ -190,16 +195,16 @@
   "@hostsUpgradeRequired": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsUntested": "未经测试的版本",
-  "@hostsUntested": {
-    "description": "V2 endpoint profile and compatibility UI"
-  },
   "hostsTransportHelp": "无法连接服务器。请检查 URL、TLS 和 VPN 连接。",
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "此 MVP 的端点检测仅适用于原生 Android 和 Linux。",
-  "@hostsNativeOnly": {
+  "hostsBrowserNeedsHttps": "此浏览器会阻止安全页面访问未加密的 HTTP。请为此服务器使用 https:// 地址，或使用适用于 Android、Linux、Windows 或 macOS 的 CodeWalk 应用。",
+  "@hostsBrowserNeedsHttps": {
+    "description": "V2 endpoint profile and compatibility UI"
+  },
+  "hostsWebUnreachable": "浏览器无法连接服务器。请检查地址、服务器是否正在运行，以及是否允许此网站：opencode service set cors {origin}",
+  "@hostsWebUnreachable": {
     "description": "V2 endpoint profile and compatibility UI"
   },
   "hostsAuthRequired": "请检查服务器密码或配对凭据。",
@@ -563,13 +568,352 @@
   "@messageCopyAll": {
     "description": "V2 message bubble options (#492)"
   },
-  "messageSelectText": "选择文本",
-  "@messageSelectText": {
-    "description": "V2 message bubble options (#492)"
+  "messageActions": "消息操作",
+  "@messageActions": {
+    "description": "V2 message action bar (#539)"
   },
-  "livePermissionServerRule": "已保存在服务器上，对所有客户端生效。即使在 Plan 模式下，代理也不会询问任何事。",
-  "@livePermissionServerRule": {
-    "description": "V2 permission switch synced with the server rule (#494)"
+  "messageMoreActions": "更多操作",
+  "@messageMoreActions": {
+    "description": "V2 message action bar (#539)"
+  },
+  "messageForkUncertain": "分支可能已创建。请检查你的对话。",
+  "@messageForkUncertain": {
+    "description": "V2 message action bar (#539)"
+  },
+  "messageShareImage": "以图片分享",
+  "@messageShareImage": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageSaveImage": "保存为图片",
+  "@messageSaveImage": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageTooLong": "内容太长，无法生成图片",
+  "@messageImageTooLong": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageFailed": "无法生成图片",
+  "@messageImageFailed": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageSaved": "图片已保存",
+  "@messageImageSaved": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "readAloudTitle": "朗读",
+  "@readAloudTitle": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEnable": "朗读",
+  "@readAloudEnable": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEnableDescription": "在消息栏中提供朗读",
+  "@readAloudEnableDescription": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProvider": "语音服务",
+  "@readAloudProvider": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderEdge": "Microsoft Edge（实验性）",
+  "@readAloudProviderEdge": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderSystem": "设备语音",
+  "@readAloudProviderSystem": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderOpenAi": "兼容 OpenAI",
+  "@readAloudProviderOpenAi": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderElevenLabs": "ElevenLabs",
+  "@readAloudProviderElevenLabs": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderNim": "NVIDIA NIM",
+  "@readAloudProviderNim": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEdgeNotice": "实验性：使用 Microsoft Edge 的非官方朗读服务。消息文本会发送给 Microsoft。",
+  "@readAloudEdgeNotice": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudCloudNotice": "消息文本会发送给 {service}。",
+  "@readAloudCloudNotice": {
+    "description": "V2 read aloud (#541)",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "readAloudVoice": "语音",
+  "@readAloudVoice": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudVoiceDefault": "你的语言的默认语音",
+  "@readAloudVoiceDefault": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudVoicesFailed": "无法加载语音",
+  "@readAloudVoicesFailed": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudModel": "模型",
+  "@readAloudModel": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrl": "服务器地址",
+  "@readAloudBaseUrl": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrlRequired": "NVIDIA NIM 必填",
+  "@readAloudBaseUrlRequired": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrlInsecure": "此设备或网络之外的地址请使用 https",
+  "@readAloudBaseUrlInsecure": {
+    "description": "V2 read aloud (#541)"
+  },
+  "messageForward": "转发",
+  "@messageForward": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardTitle": "转发到…",
+  "@messageForwardTitle": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardFrom": "转发自：{origin}",
+  "@messageForwardFrom": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "messageForwardSearch": "搜索对话",
+  "@messageForwardSearch": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSelected": "已选 {count} 个",
+  "@messageForwardSelected": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardNoProjects": "没有打开的项目",
+  "@messageForwardNoProjects": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardNoSessions": "打开的项目中没有其他对话",
+  "@messageForwardNoSessions": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardNoMatch": "没有匹配的对话",
+  "@messageForwardNoMatch": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardLoadFailed": "无法加载对话",
+  "@messageForwardLoadFailed": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardOffline": "服务器离线",
+  "@messageForwardOffline": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardStop": "停止",
+  "@messageForwardStop": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSending": "正在发送…",
+  "@messageForwardSending": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardQueued": "已排队",
+  "@messageForwardQueued": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSent": "已发送",
+  "@messageForwardSent": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardUnconfirmed": "未确认：打开它查看。它永远不会自动重新发送。",
+  "@messageForwardUnconfirmed": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardStopped": "发送前已停止",
+  "@messageForwardStopped": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissGone": "未发送：对话已不存在或已归档",
+  "@messageForwardMissGone": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissBusy": "未发送：对话一直忙碌",
+  "@messageForwardMissBusy": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissCapacity": "未发送：打开的对话太多",
+  "@messageForwardMissCapacity": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissUnavailable": "未发送：此对话无法接收",
+  "@messageForwardMissUnavailable": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissRefused": "未发送：服务器拒绝了",
+  "@messageForwardMissRefused": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissOffline": "未发送：服务器离线",
+  "@messageForwardMissOffline": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardDone": "{count, plural, other{已转发到 {count} 个对话}}",
+  "@messageForwardDone": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardPartial": "已发送到 {done}/{total} 个",
+  "@messageForwardPartial": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardNow": "刚刚",
+  "@messageForwardNow": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMinutes": "{count} 分钟",
+  "@messageForwardMinutes": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardHours": "{count} 小时",
+  "@messageForwardHours": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardDays": "{count} 天",
+  "@messageForwardDays": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readAloudApiKey": "API 密钥",
+  "@readAloudApiKey": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudApiKeySaved": "此设备上已保存密钥",
+  "@readAloudApiKeySaved": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSave": "保存",
+  "@readAloudSave": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudClear": "清除",
+  "@readAloudClear": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSpeed": "语速",
+  "@readAloudSpeed": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTestPhrase": "测试短语",
+  "@readAloudTestPhrase": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTestPhraseDefault": "你好！消息听起来会是这样。",
+  "@readAloudTestPhraseDefault": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTest": "试听语音",
+  "@readAloudTest": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudAction": "朗读",
+  "@readAloudAction": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudStop": "停止朗读",
+  "@readAloudStop": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudPause": "暂停",
+  "@readAloudPause": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudResume": "继续",
+  "@readAloudResume": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudPreparing": "正在准备音频…",
+  "@readAloudPreparing": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSettings": "设置",
+  "@readAloudSettings": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailOffline": "无法连接语音服务",
+  "@readAloudFailOffline": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailUnauthorized": "语音服务拒绝了密钥",
+  "@readAloudFailUnauthorized": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailRateLimited": "语音服务繁忙，请稍后再试",
+  "@readAloudFailRateLimited": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailTooLong": "内容太长，无法朗读",
+  "@readAloudFailTooLong": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailNoAudio": "没有可朗读的内容",
+  "@readAloudFailNoAudio": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailRejected": "语音服务拒绝了请求",
+  "@readAloudFailRejected": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailNotConfigured": "请先设置朗读",
+  "@readAloudFailNotConfigured": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailUnavailable": "此处无法使用朗读",
+  "@readAloudFailUnavailable": {
+    "description": "V2 read aloud (#541)"
   },
   "composerSendNow": "立即发送",
   "@composerSendNow": {
@@ -1039,7 +1383,7 @@
   "@sessionsActionUnavailableAuth": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsActionUnavailableList": "列表不是端点的当前回答。",
+  "sessionsActionUnavailableList": "正在同步会话，请稍后再试。",
   "@sessionsActionUnavailableList": {
     "description": "V2 bounded read-only session catalog"
   },
@@ -1145,6 +1489,10 @@
   "@liveToolInterrupted": {
     "description": "V2 live read-only session view"
   },
+  "liveToolValueShortened": "输出已被截短。",
+  "@liveToolValueShortened": {
+    "description": "Notice shown in tool details when a tool output was shortened locally."
+  },
   "liveShellExitCode": "退出代码",
   "@liveShellExitCode": {
     "description": "V2 live read-only session view"
@@ -1199,10 +1547,6 @@
   },
   "liveRetryingIn": "{time} 后重试",
   "@liveRetryingIn": {
-    "description": "V2 live read-only session view"
-  },
-  "liveChildrenRunning": "运行中的子代理：{count}",
-  "@liveChildrenRunning": {
     "description": "V2 live read-only session view"
   },
   "liveSelection": "模型和代理",
@@ -1460,6 +1804,7 @@
   "serversSearchActiveHint": "搜索活动服务器",
   "serversSetActive": "设为活动",
   "statusDelayed": "延迟",
+  "statusChecking": "检查中…",
   "statusOffline": "离线",
   "statusOnline": "在线",
   "healthCredentialMissing": "此服务器没有已保存的凭据。请重新配对或输入密码。",
@@ -1507,7 +1852,8 @@
   "chatFilterSessions": "筛选会话",
   "chatNoConversationsInProject": "此项目中没有会话。",
   "chatOpenProjectToLoad": "打开项目以加载会话。",
-  "chatRecentSessions": "最近会话",
+  "chatProjectShowMoreSessions": "显示更多",
+  "chatProjectShowFewerSessions": "显示更少",
   "chatSearchConversations": "搜索会话",
   "chatSortOldest": "最早",
   "chatSortRecent": "最近",
@@ -1634,6 +1980,7 @@
   "settingsAppearanceThinkingBubbles": "思考气泡",
   "settingsAppearanceThinkingBubblesDescription": "在助手消息中显示或隐藏推理块。",
   "settingsAppearanceToolCallBubbles": "工具调用气泡",
+  "settingsAppearanceExpandedTools": "展开工具",
   "settingsAppearanceToolCallBubblesDescription": "在助手消息中显示或隐藏工具执行卡片。",
   "settingsBehaviorChatRenderMode": "聊天渲染模式",
   "settingsBehaviorChatRenderModeBlock": "块模式",
@@ -1661,20 +2008,6 @@
   "chatReasoning": "推理中...",
   "chatRetryingModelRequest": "正在重试模型请求...",
   "chatStatusThinking": "正在思考...",
-  "chatTipAcceptanceCriteria": "提示：大型变更加入验收标准",
-  "chatTipAskForPlan": "提示：大任务先请求计划",
-  "chatTipBeSpecific": "提示：请具体一些 — 简短的提示词能获得更快的回答",
-  "chatTipBreakTasks": "提示：将大任务分解为更小的提示词",
-  "chatTipCompareOptions": "提示：权衡不清时请求替代方案",
-  "chatTipDefineVerification": "提示：说明哪些测试或检查必须通过",
-  "chatTipNameRelevantFiles": "提示：说明相关文件、界面或命令",
-  "chatTipProvideContext": "提示：提供上下文 — 粘贴错误消息和日志",
-  "chatTipRequestDocs": "提示：行为变化时请求更新文档",
-  "chatTipShareAttempts": "提示：分享已尝试的内容和准确错误",
-  "chatTipStartWithGoal": "提示：先说明最终目标",
-  "chatTipStateConstraints": "提示：说明代理必须保留的约束",
-  "chatTipStepByStep": "提示：在调试复杂问题时要求逐步进行",
-  "chatTipUseFocusedAgents": "提示：为计划、评审或构建选择专注代理",
   "settingsAppearanceComposerTips": "Composer 提示",
   "settingsAppearanceComposerTipsDescription": "在助手进行推理时显示或隐藏循环提示。",
   "settingsAppearanceSessionTabs": "会话标签页",
@@ -1684,14 +2017,6 @@
   "settingsAppearanceSessionTabsDescription": "在聊天上方显示标签栏。每个标签页都有自己的菜单。",
   "@settingsAppearanceSessionTabsDescription": {
     "description": "Explains the session tab strip toggle"
-  },
-  "settingsAppearanceRecentSessions": "最近会话",
-  "@settingsAppearanceRecentSessions": {
-    "description": "Appearance toggle that shows the Recent sessions section"
-  },
-  "settingsAppearanceRecentSessionsDescription": "在项目列表上方显示最近会话。",
-  "@settingsAppearanceRecentSessionsDescription": {
-    "description": "Explains the Recent sessions toggle"
   },
   "chatDisplayMenu": "显示",
   "@chatDisplayMenu": {
@@ -1707,13 +2032,7 @@
   },
   "chatChooseAgent": "选择代理",
   "chatChooseModel": "选择模型",
-  "chatPermissionAutoApproveOff": "权限自动批准已关闭",
-  "chatPermissionAutoApproveOn": "权限自动批准已开启",
   "modelChooseAgent": "选择智能体",
-  "liveSelectionAuto": "自动",
-  "@liveSelectionAuto": {
-    "description": "V2 live session model and agent selection"
-  },
   "liveModelSearch": "搜索模型或提供商",
   "@liveModelSearch": {
     "description": "V2 live session model and agent selection"
@@ -1742,8 +2061,20 @@
   "@liveModelFavoriteRemove": {
     "description": "V2 live session model and agent selection"
   },
+  "liveModelFavoriteAdded": "已添加到收藏夹",
+  "@liveModelFavoriteAdded": {
+    "description": "V2 live session model and agent selection"
+  },
+  "liveModelFavoriteRemoved": "已从收藏夹移除",
+  "@liveModelFavoriteRemoved": {
+    "description": "V2 live session model and agent selection"
+  },
   "liveModelPreferencesUnsaved": "目前无法在此设备上保存收藏和最近使用的模型。",
   "@liveModelPreferencesUnsaved": {
+    "description": "V2 live session model and agent selection"
+  },
+  "livePermissionAutoApprove": "自动批准",
+  "@livePermissionAutoApprove": {
     "description": "V2 live session model and agent selection"
   },
   "chatSlashCommandAgent": "打开智能体选择器",
@@ -1843,9 +2174,9 @@
   "settingsAboutDismiss": "忽略",
   "releaseAnnouncementsDoNotShowAgain": "下次更新前不再显示",
   "releaseAnnouncementsTitle": "新功能",
-  "settingsAboutChangelog": "Changelog",
-  "@settingsAboutChangelog": {
-    "description": "CodeWalk UI string - settingsAboutChangelog"
+  "settingsAboutNews": "新内容",
+  "@settingsAboutNews": {
+    "description": "The news card button that opens the release history (#552)"
   },
   "settingsAboutWhatsNew": "v{version} 的新内容",
   "@settingsAboutWhatsNew": {
@@ -1926,5 +2257,428 @@
   "settingsBehaviorWindowChrome": "集成标题栏",
   "settingsBehaviorWindowChromeDescription": "会话标签页和窗口控制按钮代替系统标题栏，位于窗口顶部。",
   "settingsBehaviorWindowClose": "关闭窗口时",
-  "settingsBehaviorWindowCloseDescription": "“关闭”会退出 CodeWalk。“最小化”会让它在任务栏中继续运行。"
+  "settingsBehaviorWindowCloseDescription": "“关闭”会退出 CodeWalk。“最小化”会让它在任务栏中继续运行。",
+  "toolKindShell": "Shell",
+  "toolKindRead": "读取",
+  "toolKindEdit": "编辑",
+  "toolKindWrite": "写入",
+  "toolKindSearch": "搜索",
+  "toolKindFetch": "获取",
+  "toolKindWebSearch": "网页搜索",
+  "toolKindSkill": "技能",
+  "toolKindQuestion": "问题",
+  "toolKindTool": "工具",
+  "chatThinkingHeading": "正在思考：{heading}",
+  "chatThought": "已思考",
+  "chatThoughtDuration": "已思考 · {duration}",
+  "activityEdited": "{count, plural, other{编辑了 {count} 个文件}}",
+  "activityExplored": "{count, plural, other{查看了 {count} 个文件}}",
+  "activitySearched": "{count, plural, other{{count} 次搜索}}",
+  "activityFetched": "{count, plural, other{获取了 {count} 个页面}}",
+  "activityCommands": "{count, plural, other{运行了 {count} 条命令}}",
+  "activitySkills": "{count, plural, other{{count} 个技能}}",
+  "activityThought": "{count, plural, =1{已思考} other{思考了 {count} 次}}",
+  "activitySteps": "{count, plural, other{{count} 个步骤}}",
+  "activityRunning": "{count, plural, other{{count} 项运行中}}",
+  "activityFailed": "{count, plural, other{{count} 项失败}}",
+  "liveActivityCapsuleCount": "{count} 个运行中的子代理与终端命令",
+  "liveActivityEmpty": "此处暂无内容。",
+  "liveShellOutputEmpty": "暂无输出。",
+  "liveShellOutputUnavailable": "该命令输出已不可用。",
+  "liveShellLoadMore": "加载更多输出",
+  "composerAttach": "添加附件",
+  "composerAttachImage": "图片",
+  "composerAttachFile": "文件",
+  "composerAttachAudio": "音频",
+  "composerAttachLocation": "位置",
+  "composerAttachRemove": "移除附件",
+  "composerAttachTooMany": "每条消息最多添加 {max} 个附件",
+  "composerAttachTooLarge": "文件超过 100 MB 限制",
+  "composerAttachEmpty": "无法附加空文件",
+  "composerAttachReadFailed": "无法读取所选文件",
+  "composerAttachUploadFailed": "附件上传失败",
+  "composerAttachUploadUnavailable": "此服务器不支持文件上传",
+  "composerAttachUploadedAsFile": "作为文件上传",
+  "composerLocationTitle": "附加位置",
+  "composerLocationUseCurrent": "使用当前位置",
+  "composerLocationLatitude": "纬度",
+  "composerLocationLongitude": "经度",
+  "composerLocationLabel": "标签（可选）",
+  "composerLocationInvalid": "请输入有效的纬度（-90 至 90）和经度（-180 至 180）",
+  "composerLocationDenied": "请允许位置权限或手动输入坐标",
+  "composerLocationUnavailable": "此设备无法获取当前位置",
+  "composerLocationAdd": "附加",
+  "attachmentImagePreview": "查看图片",
+  "attachmentOpenFile": "打开文件",
+  "attachmentOpenMap": "在地图中打开",
+  "attachmentPlayAudio": "播放音频",
+  "attachmentPauseAudio": "暂停音频",
+  "attachmentAudioUnavailable": "无法播放音频",
+  "attachmentPreviewUnavailable": "此设备无法预览",
+  "attachmentLoadFailed": "无法加载附件",
+  "attachmentRetry": "重试",
+  "attachmentOpenFailed": "无法打开附件",
+  "attachmentMapFailed": "无法打开地图应用；已复制坐标",
+  "attachmentCountLabel": "附件：{count}",
+  "contextUsageTitle": "上下文使用量",
+  "contextUsageUnavailable": "上下文使用量不可用",
+  "contextUsageUsage": "使用率",
+  "contextUsageTokens": "令牌",
+  "contextUsageCost": "费用",
+  "contextUsageLimit": "上限",
+  "contextUsageInput": "输入",
+  "contextUsageOutput": "输出",
+  "contextUsageReasoning": "推理",
+  "contextUsageCacheRead": "缓存读取",
+  "contextUsageCacheWrite": "缓存写入",
+  "contextUsageEstimated": "估算",
+  "contextUsageAutoCompactionNote": "压缩会总结较早的上下文以保持在模型限制内，而不会删除你的对话。",
+  "contextUsageCompactNow": "立即压缩",
+  "contextUsageCompacting": "正在压缩...",
+  "contextUsageQuotaNotExposed": "此运行环境未提供配额信息。",
+  "contextUsageQuotaNone": "未报告配额窗口。",
+  "contextUsageUnknownCurrency": "未知货币",
+  "updatesCachedInstall": "更新已下载。点按即可安装。",
+  "updatesNotificationTitle": "CodeWalk 已更新",
+  "updatesNotificationBody": "点按即可重新打开 CodeWalk。",
+  "settingsAppearanceTaskList": "任务列表",
+  "sessionTodoTasks": "任务",
+  "sessionTodoTaskProgress": "任务 {index}/{total} · {content}",
+  "sessionTodoInProgressCompact": "{current}/{total} {content}",
+  "sessionTodoDoneCompact": "已完成 {count}/{total}",
+  "sessionTodoCompletedCount": "已完成 {count}/{total} 项任务",
+  "sessionTodoCancelledCount": "已取消 {count} 项",
+  "sessionTodoMoreInProgress": "+{count}",
+  "sessionTodoMoreInProgressSemantic": "另有 {count} 项进行中",
+  "sessionTodoStatusPending": "待处理",
+  "sessionTodoProgressSemantic": "已完成 {completed}/{total} 项任务",
+  "liveCompactionRunning": "正在压缩上下文…",
+  "liveCompactionCompleted": "上下文已压缩",
+  "liveCompactionFailed": "上下文压缩失败",
+  "liveCompactionInterrupted": "上下文压缩已中断",
+  "liveCompactionUsage": "{input} 输入 · {output} 输出",
+  "liveCompactionTriggerAuto": "自动",
+  "liveCompactionTriggerManual": "手动",
+  "settingsAppearanceTokensPerSecond": "每秒 Token 数",
+  "msgInfoTokensPerSecondValue": "{value} tok/s",
+  "msgInfoTokensPerSecond": "速度：{tps}",
+  "composerTipTabs": "提示：可在“{menu}”菜单中将对话显示为标签页",
+  "@composerTipTabs": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipTipsOff": "提示：可在“{menu}”菜单中关闭这些提示",
+  "@composerTipTipsOff": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipContinue": "提示：双击空的发送按钮可让智能体继续",
+  "composerTipEscape": "提示：按两次 Esc 可停止回复",
+  "composerTipMessageBar": "提示：点按消息即可复制、转发等",
+  "composerTipSelectWord": "提示：双击消息中的词语即可选中",
+  "composerTipFavorite": "提示：在模型列表中为模型加星标或长按它，即可将其置顶",
+  "composerTipShortcuts": "提示：可用键盘切换模型、变体和智能体；参见“{place}”",
+  "@composerTipShortcuts": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipSlash": "提示：输入 / 可使用 /compact 或 /undo 等命令",
+  "composerTipPin": "提示：可从顶栏菜单将操作固定到顶栏",
+  "composerTipVoice": "提示：可在“{place}”中选择朗读消息的声音",
+  "@composerTipVoice": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "providerQuotaTitle": "提供商配额",
+  "@providerQuotaTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsDescription": "你的 OpenCode 服务器所用服务的剩余配额",
+  "@providerQuotaSettingsDescription": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsIntro": "CodeWalk 读取 OpenCode 服务器上保存的登录信息，并从本设备查询各个服务。令牌从不保存或记录。每个服务都保持关闭，直到你为某台服务器开启它。",
+  "@providerQuotaSettingsIntro": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsNoServers": "添加服务器后即可选择其服务。",
+  "@providerQuotaSettingsNoServers": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOfficial": "官方 API",
+  "@providerQuotaOfficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnofficial": "非官方端点，可能失效",
+  "@providerQuotaUnofficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaBrowserUnavailable": "浏览器中不可用",
+  "@providerQuotaBrowserUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningTitle": "读取 Claude 用量？",
+  "@providerQuotaWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningBody": "CodeWalk 会将保存在你的 OpenCode 服务器上的 Claude 订阅令牌发送到 Anthropic 的非官方端点。在 Claude Code 之外使用该令牌违反 Anthropic 公布的政策，可能使你的账户面临风险。",
+  "@providerQuotaWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningConfirm": "仍然开启",
+  "@providerQuotaWarningConfirm": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRefresh": "刷新配额",
+  "@providerQuotaRefresh": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUpdatedAt": "更新于 {time}",
+  "@providerQuotaUpdatedAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLastRead": "上次读取于 {time}",
+  "@providerQuotaLastRead": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOff": "此服务器的提供商配额已关闭。",
+  "@providerQuotaOff": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOpenSettings": "选择服务",
+  "@providerQuotaOpenSettings": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoading": "正在读取配额…",
+  "@providerQuotaLoading": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotOffered": "此服务器不共享其登录信息。请更新 OpenCode。",
+  "@providerQuotaNotOffered": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnauthorized": "服务器拒绝了此应用的凭据。",
+  "@providerQuotaServerUnauthorized": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnreachable": "无法连接到服务器。",
+  "@providerQuotaServerUnreachable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerInvalid": "无法理解服务器的响应。请更新 OpenCode。",
+  "@providerQuotaServerInvalid": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotConnected": "此服务器上未连接",
+  "@providerQuotaNotConnected": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnsupportedLogin": "这种登录方式无法读取配额",
+  "@providerQuotaUnsupportedLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAmbiguousLogin": "此服务器上有多个有效登录",
+  "@providerQuotaAmbiguousLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoginExpired": "登录已过期；请在 OpenCode 中使用该服务以续期",
+  "@providerQuotaLoginExpired": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAccessDenied": "保存的登录无权读取此配额",
+  "@providerQuotaAccessDenied": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaEndpointChanged": "该服务更改了端点",
+  "@providerQuotaEndpointChanged": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnknownAnswer": "服务返回了意外的响应",
+  "@providerQuotaUnknownAnswer": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRateLimited": "请求过多；请稍后再试",
+  "@providerQuotaRateLimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaProviderError": "该服务出现故障",
+  "@providerQuotaProviderError": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNetwork": "无法连接到该服务",
+  "@providerQuotaNetwork": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaFailedInBrowser": "浏览器无法读取此服务",
+  "@providerQuotaFailedInBrowser": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUsedPercent": "已用 {percent}%",
+  "@providerQuotaUsedPercent": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaResetsAt": "{time} 重置",
+  "@providerQuotaResetsAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemaining": "剩余 {amount}",
+  "@providerQuotaRemaining": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingOf": "剩余 {remaining} / {limit}",
+  "@providerQuotaRemainingOf": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnlimited": "无限制",
+  "@providerQuotaUnlimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNoLimits": "未报告限制",
+  "@providerQuotaNoLimits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowHours": "{hours} 小时",
+  "@providerQuotaWindowHours": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowWeekly": "每周",
+  "@providerQuotaWindowWeekly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowMonthly": "每月",
+  "@providerQuotaWindowMonthly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowBalance": "余额",
+  "@providerQuotaWindowBalance": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowCredits": "额度",
+  "@providerQuotaWindowCredits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowKeyBudget": "密钥预算",
+  "@providerQuotaWindowKeyBudget": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopePremium": "高级请求",
+  "@providerQuotaScopePremium": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeChat": "聊天",
+  "@providerQuotaScopeChat": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeCompletions": "补全",
+  "@providerQuotaScopeCompletions": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSaveFailed": "无法保存所选项。",
+  "@providerQuotaSaveFailed": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningTitle": "未加密的 HTTP 服务器",
+  "@providerQuotaHttpWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningBody": "此服务器通过未加密的 HTTP 访问。为读取配额，OpenCode 会发送它保存的所有登录信息（包括已关闭的服务），除非使用 Tailscale 或 SSH 等隧道加密，否则网络路径上的任何人都可能读取它们。",
+  "@providerQuotaHttpWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaConsentUnavailable": "无法确认你对此服务的选择，因此未查询",
+  "@providerQuotaConsentUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "mermaidFullscreen": "全屏",
+  "@mermaidFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "mermaidExitFullscreen": "退出全屏",
+  "@mermaidExitFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "filesTitle": "文件",
+  "@filesTitle": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchHint": "按名称搜索文件",
+  "@filesSearchHint": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFolder": "此文件夹为空",
+  "@filesEmptyFolder": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNoResults": "没有匹配的文件或文件夹",
+  "@filesNoResults": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchFailed": "搜索失败",
+  "@filesSearchFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesFolderFailed": "无法读取此文件夹",
+  "@filesFolderFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesRetry": "重试",
+  "@filesRetry": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBinary": "此文件是二进制文件，不显示",
+  "@filesBinary": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesUnknownEncoding": "此文件不是 UTF-8 文本，不显示",
+  "@filesUnknownEncoding": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFile": "此文件为空",
+  "@filesEmptyFile": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTooLarge": "此文件超过 256 KB，不显示",
+  "@filesTooLarge": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNotFound": "此文件已不存在",
+  "@filesNotFound": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesReadFailed": "无法读取此文件",
+  "@filesReadFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTruncated": "仅显示此文件的开头部分",
+  "@filesTruncated": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBack": "返回文件",
+  "@filesBack": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesClose": "关闭文件",
+  "@filesClose": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesStale": "此对话已变更；请重新打开“文件”",
+  "@filesStale": {
+    "description": "Read-only project files browser (#289)"
+  }
 }

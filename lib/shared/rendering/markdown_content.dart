@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/gestures.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
@@ -41,6 +44,10 @@ class MarkdownContent extends StatefulWidget {
     this.maxRichCharsForRender = MessageRenderBudget.richRenderMaxChars,
     this.bodyStyle,
     this.onCopyInlineCode,
+    this.trailingText,
+    this.trailingStyle,
+    this.onTapTrailing,
+    this.trailingSemanticsLabel,
   });
 
   final String source;
@@ -62,6 +69,19 @@ class MarkdownContent extends StatefulWidget {
   /// Copies an inline code span on a tap; inline code is plain when null.
   final ValueChanged<String>? onCopyInlineCode;
 
+  /// A short text right after the last word, in [trailingStyle], that runs
+  /// [onTapTrailing] when tapped or activated from the keyboard: the turn's
+  /// speed and time (#538). It joins the last paragraph only when the parsed
+  /// source ends in running text; after anything else (code, a table, a
+  /// rule, a setext heading, math, HTML) it takes a line of its own below,
+  /// and the source is never changed.
+  final String? trailingText;
+  final TextStyle? trailingStyle;
+  final VoidCallback? onTapTrailing;
+
+  /// What a screen reader announces for [trailingText].
+  final String? trailingSemanticsLabel;
+
   @override
   State<MarkdownContent> createState() => _MarkdownContentState();
 }
@@ -79,12 +99,37 @@ class _MarkdownContentState extends State<MarkdownContent> {
   bool _pruneScheduled = false;
 
   /// The link flags of the source last parsed for them, since the body
-  /// itself parses again only when its source or style changes.
-  (String, bool, bool)? _linkedFor;
+  /// itself parses again only when its source or style changes. The file
+  /// link scope is part of the key: it decides which inline code stays code.
+  Object? _linkedFor;
   List<bool> _linked = const [];
 
-  List<bool> _linkFlags(md.ExtensionSet extensionSet) {
-    final key = (widget.source, widget.allowBasicHtml, widget.enableMath);
+  /// Where the trailing text goes, for the source last parsed for it: the
+  /// parse runs again only when the source or its syntax changes.
+  Object? _inlineFor;
+  bool _inline = false;
+
+  bool _fitsInline(md.ExtensionSet extensionSet, Object? paths) {
+    final key = (
+      widget.source,
+      widget.allowBasicHtml,
+      widget.enableMath,
+      paths,
+    );
+    if (_inlineFor != key) {
+      _inlineFor = key;
+      _inline = trailingFitsInline(widget.source, extensionSet);
+    }
+    return _inline;
+  }
+
+  List<bool> _linkFlags(md.ExtensionSet extensionSet, Object? paths) {
+    final key = (
+      widget.source,
+      widget.allowBasicHtml,
+      widget.enableMath,
+      paths,
+    );
     if (_linkedFor != key) {
       _linkedFor = key;
       _linked = inlineCodeInLinks(widget.source, extensionSet);
@@ -116,6 +161,10 @@ class _MarkdownContentState extends State<MarkdownContent> {
     });
     _codesInUse.clear();
   }
+
+  /// The latest [MarkdownContent.onTapTrailing]: the trailing button built
+  /// with an earlier parse still runs it.
+  VoidCallback? _onTrailing;
 
   @override
   void dispose() {
@@ -179,9 +228,17 @@ class _MarkdownContentState extends State<MarkdownContent> {
       ),
     };
     final paddingBuilders = <String, MarkdownPaddingBuilder>{};
+    // In a file link scope only the paths its project opens are links; a
+    // body that cannot open files shows none (#289).
+    final links = FileLinkScope.maybeOf(context);
+    final opens = widget.onFile != null;
+    final canOpen = links == null
+        ? null
+        : (String path) => opens && links.canOpen(path);
+    final paths = links == null ? null : (links.root, opens);
     final inlineSyntaxes = <md.InlineSyntax>[
-      InlineFilePathSyntax(),
-      FilePathSyntax(),
+      InlineFilePathSyntax(canOpen: canOpen),
+      FilePathSyntax(canOpen: canOpen),
     ];
     final blockSyntaxes = <md.BlockSyntax>[];
 
@@ -204,25 +261,66 @@ class _MarkdownContentState extends State<MarkdownContent> {
       builders['pre'] = RenderCodeBlockBuilder(
         themeTokens: tokens,
         partId: partId,
-        onCopyCode: (code) => widget.onCopyCode?.call(code),
+        // A full-screen diagram may copy after this body is gone; the copy
+        // itself is done, only the notice is skipped then.
+        onCopyCode: (code) {
+          if (mounted) widget.onCopyCode?.call(code);
+        },
         enableMermaid: widget.enableMermaid,
         enableHighlight: widget.enableCodeHighlight,
       );
     }
 
-    final extensionSet = md.ExtensionSet(
+    var extensionSet = md.ExtensionSet(
       [...blockSyntaxes, ...md.ExtensionSet.gitHubFlavored.blockSyntaxes],
       [...inlineSyntaxes, ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes],
     );
+    final trailing = widget.trailingText;
+    _onTrailing = widget.onTapTrailing;
+    Widget? trailingButton({bool semantics = true}) => trailing == null
+        ? null
+        : _TrailingButton(
+            text: trailing,
+            style: widget.trailingStyle,
+            semanticsLabel: widget.trailingSemanticsLabel,
+            semantics: semantics,
+            onTap: widget.onTapTrailing == null
+                ? null
+                : () => _onTrailing?.call(),
+          );
+    final inline = trailing != null && _fitsInline(extensionSet, paths);
+    if (inline) {
+      builders[_TrailingSyntax.tag] = _TrailingBuilder(
+        trailingButton(semantics: false)!,
+      );
+      extensionSet = md.ExtensionSet(extensionSet.blockSyntaxes, [
+        _TrailingSyntax(),
+        ...extensionSet.inlineSyntaxes,
+      ]);
+    }
     if (widget.onCopyInlineCode != null) {
       builders['code'] = InlineCodeCopyBuilder(
         recognizerFor: _codeTap,
-        linked: _linkFlags(extensionSet),
+        linked: _linkFlags(extensionSet, paths),
       );
     }
 
-    return MarkdownBody(
-      data: widget.source,
+    final markdown = MarkdownBody(
+      // A new trailing text or link scope parses again: the body keeps its
+      // spans until its data changes.
+      key: trailing == null
+          ? (paths == null ? null : ValueKey(paths))
+          : ValueKey((
+              trailing,
+              inline,
+              widget.trailingSemanticsLabel,
+              widget.trailingStyle,
+              widget.onTapTrailing != null,
+              paths,
+            )),
+      data: inline
+          ? '${widget.source.trimRight()} $_trailingMark'
+          : widget.source,
       extensionSet: extensionSet,
       styleSheet: styleSheet,
       builders: builders,
@@ -234,6 +332,185 @@ class _MarkdownContentState extends State<MarkdownContent> {
             },
       imageBuilder: (uri, title, alt) =>
           Text('![${alt ?? ''}]($uri${title == null ? '' : ' "$title"'})'),
+    );
+    if (trailing == null || inline) return markdown;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        markdown,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: trailingButton(),
+        ),
+      ],
+    );
+  }
+}
+
+/// The private-use character that marks where [MarkdownContent.trailingText]
+/// goes; a model's answer has no business using it.
+const _trailingMark = '\uE000';
+
+/// Where a trailing text may never sit, even when the marker reaches it.
+const _closedTags = {
+  'pre',
+  'code',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+};
+
+/// Whether [source] ends in running text that a trailing text can follow
+/// on the same line (#538). The source is parsed twice, as it is and with
+/// the marker after its last word: the marker must land as an inline element
+/// of the last block (a paragraph, a heading, a list item or quote ending in
+/// one) outside code and tables, while every block, and the text of the last
+/// one, stays as it was. A rule, a setext underline, closing heading hashes,
+/// a link reference definition (on one line or more), a fence (closed or
+/// not), raw HTML and a table all fail that test; so does a source that
+/// already uses the private marker.
+@visibleForTesting
+bool trailingFitsInline(String source, md.ExtensionSet extensionSet) {
+  final trimmed = source.trimRight();
+  if (trimmed.isEmpty || trimmed.contains(_trailingMark)) return false;
+  List<md.Node> parse(String text, md.ExtensionSet set) => md.Document(
+    extensionSet: set,
+    encodeHtml: false,
+  ).parseLines(const LineSplitter().convert(text));
+  final plain = parse(trimmed, extensionSet);
+  final marked = parse(
+    '$trimmed $_trailingMark',
+    md.ExtensionSet(extensionSet.blockSyntaxes, [
+      _TrailingSyntax(),
+      ...extensionSet.inlineSyntaxes,
+    ]),
+  );
+  if (plain.isEmpty || plain.length != marked.length) return false;
+  String shape(md.Node node) => node is md.Element
+      ? '<${node.tag}>${node.textContent}'
+      : node.textContent;
+  for (var i = 0; i < plain.length - 1; i++) {
+    if (shape(plain[i]) != shape(marked[i])) return false;
+  }
+  final last = marked.last;
+  if (last is! md.Element || plain.last is! md.Element) return false;
+  if ((plain.last as md.Element).tag != last.tag ||
+      plain.last.textContent.trimRight() != last.textContent.trimRight()) {
+    return false;
+  }
+  // The element holding the marker, reached through block and inline
+  // elements only; it must hold words too, or the stats would sit alone in
+  // an empty list item.
+  md.Element? holder(md.Element element) {
+    if (_closedTags.contains(element.tag)) return null;
+    for (final child in element.children ?? const <md.Node>[]) {
+      if (child is! md.Element) continue;
+      if (child.tag == _TrailingSyntax.tag) return element;
+      if (holder(child) case final found?) return found;
+    }
+    return null;
+  }
+
+  return holder(last)?.textContent.trim().isNotEmpty ?? false;
+}
+
+class _TrailingSyntax extends md.InlineSyntax {
+  _TrailingSyntax() : super(_trailingMark);
+
+  static const tag = 'cwTrailing';
+
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    parser.addNode(md.Element.empty(tag));
+    return true;
+  }
+}
+
+/// The trailing button as a span of the paragraph it ends, so it flows right
+/// after the last word, on the text's baseline.
+class _TrailingBuilder extends MarkdownElementBuilder {
+  _TrailingBuilder(this.button);
+
+  final Widget button;
+
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) => Text.rich(
+    TextSpan(
+      children: [
+        WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          child: button,
+        ),
+      ],
+    ),
+  );
+}
+
+/// The trailing text as a quiet button: a tap, Enter or Space runs it, and a
+/// screen reader names it. It stays out of a text selection.
+class _TrailingButton extends StatelessWidget {
+  const _TrailingButton({
+    required this.text,
+    this.style,
+    this.semanticsLabel,
+    this.onTap,
+    this.semantics = true,
+  });
+
+  final String text;
+  final TextStyle? style;
+  final String? semanticsLabel;
+  final VoidCallback? onTap;
+
+  /// Off inside a paragraph, where it becomes a container node of its own,
+  /// so the answer is not read as a button and touch exploration finds it.
+  final bool semantics;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Text(text, style: style, semanticsLabel: semanticsLabel);
+    if (onTap == null) return SelectionContainer.disabled(child: label);
+    if (!semantics) {
+      return SelectionContainer.disabled(
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          button: true,
+          label: semanticsLabel ?? text,
+          excludeSemantics: true,
+          onTap: onTap,
+          child: InkWell(
+            key: const ValueKey('message-trailing-stats'),
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(4),
+            child: label,
+          ),
+        ),
+      );
+    }
+    return SelectionContainer.disabled(
+      child: Semantics(
+        button: true,
+        label: semanticsLabel ?? text,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: InkWell(
+          key: const ValueKey('message-trailing-stats'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(4),
+          child: label,
+        ),
+      ),
     );
   }
 }

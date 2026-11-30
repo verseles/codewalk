@@ -14,6 +14,7 @@ import 'package:codewalk/shared/theme/app_theme.dart'
     show AppDensitySpacing;
 import 'package:codewalk/shared/theme/theme_preferences.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -147,9 +148,9 @@ void sidePanelGroup() {
   testWidgets('side panel header uses the v1 Symbols glyphs', (tester) async {
     await ParitySurface.pump(tester, size: parityPhoneSize);
     // v1: chat_page_scaffold.dart:242 (search), :293 (add_comment), :272
-    // (folder_open for the project picker), :602 (filter_list).
+    // (folder_open for the project picker); filter_list was removed in #513.
     expect(find.byIcon(Symbols.search), findsOneWidget);
-    expect(find.byIcon(Symbols.filter_list), findsOneWidget);
+    expect(find.byIcon(Symbols.filter_list), findsNothing);
     expect(find.byIcon(Symbols.settings), findsOneWidget);
     expect(find.byIcon(Symbols.folder_open), findsWidgets);
     expect(
@@ -273,14 +274,14 @@ void tabsGroup() {
       for (final id in ['one', 'two', 'three']) {
         expect(tester.getSize(_tabOf(surface, id)).height, closeTo(38.4, 0.01));
       }
-      // The shown tab, `three`, leads its project group.
+      // Selecting `three` keeps the group's stable order (`one`, `two`, `three`).
       expect(
-        tester.getTopLeft(_tabOf(surface, 'three')).dx,
-        lessThan(tester.getTopLeft(_tabOf(surface, 'one')).dx),
+        tester.getTopLeft(_tabOf(surface, 'one')).dx,
+        lessThan(tester.getTopLeft(_tabOf(surface, 'two')).dx),
       );
       expect(
-        tester.getTopLeft(_tabOf(surface, 'three')).dx,
-        lessThan(tester.getTopLeft(_tabOf(surface, 'two')).dx),
+        tester.getTopLeft(_tabOf(surface, 'two')).dx,
+        lessThan(tester.getTopLeft(_tabOf(surface, 'three')).dx),
       );
       expect(_closeOf(surface, 'three'), findsOneWidget);
       for (final id in ['one', 'two']) {
@@ -604,15 +605,24 @@ void toolbarGroup() {
     // v1: chat_page_mobile_overflow.dart:230-276 (MenuAnchor / MenuItemButton).
     final items = find.byType(MenuItemButton);
     // The v1 actions without Refresh, which v2 no longer needs (#467), plus
-    // the v2 Display sheet entry and v1's Search timeline (#462).
-    expect(items, findsNWidgets(5));
+    // the v2 Display sheet entry, v1's Search timeline (#462) and Context usage (#294).
+    expect(items, findsNWidgets(6));
     expect(tester.getTopLeft(items.first).dy, greaterThanOrEqualTo(bottom));
     // v1: chat_page_mobile_overflow.dart:245-250 (18dp pins), :261 (dividers).
     final pin = tester.widget<IconButton>(
       find.byKey(const ValueKey('workspace-pin-newChat')),
     );
     expect(pin.iconSize, 18);
-    expect(find.byType(Divider), findsNWidgets(5));
+    expect(find.byType(Divider), findsNWidgets(6));
+    // No conversation is open on home: context usage details stay disabled.
+    expect(
+      tester
+          .widget<MenuItemButton>(
+            find.byKey(const ValueKey('workspace-menu-contextUsage')),
+          )
+          .onPressed,
+      isNull,
+    );
     // No conversation is open on home: nothing to search.
     expect(
       tester

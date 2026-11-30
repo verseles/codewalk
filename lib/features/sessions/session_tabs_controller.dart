@@ -99,13 +99,8 @@ class SessionTabsController extends ChangeNotifier {
   Future<bool> forgetIcon(SessionRef ref) async =>
       await _icons?.removeWhere((iconRef, _) => iconRef == ref) ?? true;
 
-  SessionTabProjection projection(HostId host, {SessionRef? active}) =>
-      SessionTabProjection(
-        tabs: tabs,
-        host: host,
-        isPinned: isPinned,
-        active: active,
-      );
+  SessionTabProjection projection(HostId host) =>
+      SessionTabProjection(tabs: tabs, host: host, isPinned: isPinned);
 
   bool get loaded => _store.loaded;
 
@@ -467,7 +462,6 @@ class SessionTabsController extends ChangeNotifier {
       tabs: state.tabs.where((tab) => parentOf(tab.ref) == null),
       host: ref.host,
       isPinned: pinned ?? isPinned,
-      active: ref,
     );
     return parentOf(ref) == null
         ? projection.neighbour(ref)
@@ -611,6 +605,14 @@ class SessionTabsController extends ChangeNotifier {
   /// Observing these views never opens a lease or changes their warm order.
   List<SessionLiveController> get warmViews => List.unmodifiable(_warm.values);
 
+  /// A prompt was recorded for [ref] from elsewhere, as by a forward
+  /// (#542): its warm conversation reads its outbox again, so the prompt
+  /// shows there with what can be done about it.
+  void outboxChanged(SessionRef ref) {
+    final live = _warm[ref];
+    if (live != null && !live.disposed) unawaited(live.composer.reload());
+  }
+
   /// Disposes a view after the frame, once the page that showed it is gone.
   void _release(SessionLiveController? live) {
     if (live == null) return;
@@ -625,8 +627,8 @@ class SessionTabsController extends ChangeNotifier {
 
   /// Checks the tabs of the server the list shows. A tab whose session is not
   /// in the loaded rows is read once; only a server that answers that the
-  /// session does not exist drops it. Rows the list did not load, hid or
-  /// could not read prove nothing.
+  /// session does not exist drops it. Rows the list did not load or could not
+  /// read prove nothing.
   void _validate() {
     final catalog = _catalog;
     if (_disposed || catalog == null || !_store.loaded || _store.unreadable) {
@@ -902,7 +904,6 @@ class SessionTabsController extends ChangeNotifier {
       final rows = catalog.contextRows(directory);
       if (rows == null) continue;
       known.add(directory);
-      final hidden = catalog.hiddenIn(rows);
       for (final row in rows) {
         final ref = row.info.ref;
         if (ref.host != host) continue;
@@ -910,7 +911,6 @@ class SessionTabsController extends ChangeNotifier {
           ref,
           () => SessionTabCandidate(
             row: row,
-            hidden: hidden.contains(ref),
             pinned: contexts.isPinned(directory, ref.storageKey),
             busy: catalog.busy(row),
           ),

@@ -7,10 +7,10 @@ import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../hosts/fakes.dart';
 import 'fakes.dart';
@@ -387,8 +387,9 @@ void main() {
       await showSessionList(tester);
       await _toolbarItem(tester, 'Servers');
       expect(path(), '/hosts');
-      // A page opened from a secondary page returns to it.
-      await tester.tap(find.byIcon(Symbols.qr_code).first);
+      // Adding a server opens the /pair page on every width; Back returns to
+      // the server list.
+      await tester.tap(find.byKey(const ValueKey('add-endpoint')));
       await tester.pumpAndSettle();
       expect(path(), '/pair');
       expect(await tester.binding.handlePopRoute(), isTrue);
@@ -588,8 +589,8 @@ void main() {
     final l10n = dependencies.localizations.current;
     final source = rig.sources.single;
     source.fail(SessionCatalogFailure.connection);
-    // pump, not pumpAndSettle: the hamburger spins while the read waits to
-    // retry by itself (#467), and settling would run the clock into it.
+    // pump, not pumpAndSettle: the read waits to retry by itself (#467),
+    // and settling would run the clock into it.
     await tester.pump();
     expect(
       find.descendant(

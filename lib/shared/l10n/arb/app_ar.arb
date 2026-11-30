@@ -55,7 +55,6 @@
   "settingsAppearancePresetHelper": "يعكس قائمة السمات المدمجة الرسمية لـ OpenCode Web.",
   "settingsAppearancePresetPalette": "لوحة الألوان الجاهزة",
   "settingsAppearanceSearchPreset": "البحث عن لوحة ألوان جاهزة",
-  "settingsAppearanceSectionTitle": "المظهر",
   "settingsAppearanceSystem": "النظام",
   "settingsAppearanceTheme": "السمة",
   "settingsAppearanceThemeDescription": "اختر الوضع الفاتح، أو الداكن، أو وضع النظام، ثم احتفظ بلوحة ألوان CodeWalk الكلاسيكية أو انتقل إلى إعداد مسبق لـ OpenCode.",
@@ -132,7 +131,6 @@
   "shortcutsErrorConflict": "يتعارض مع \"{conflict}\"",
   "shortcutsErrorInvalid": "اختصار غير صالح",
   "shortcutsErrorUnsupportedKey": "مفتاح اختصار غير مدعوم",
-  "shortcutsKeyboardShortcuts": "اختصارات لوحة المفاتيح",
   "shortcutsPressKeyCombination": "اضغط مجموعة المفاتيح الآن",
   "shortcutsReset": "إعادة تعيين الكل",
   "shortcutsSearchEditBindings": "البحث، وتعديل الروابط، وحل التعارضات قبل الحفظ.",
@@ -172,12 +170,19 @@
   "onboardingStarting": "بدء التشغيل",
   "onboardingStopping": "إيقاف",
   "serversAddServer": "إضافة خادم",
+  "serversHarness": "Harness",
+  "serversComingSoon": "قريبًا",
+  "serversMethodManual": "يدوي",
+  "hostsSaveAnyway": "احفظ على أي حال",
+  "hostsSaveAnywayHint": "يُحفظ الخادم غير متصل ويُفحص مجددًا تلقائيًا.",
+  "serversWaitUntil": "طلب الخادم الانتظار حتى {time}.",
+  "serversWaitNoEnd": "طلب الخادم الانتظار أكثر من يوم. سيُفحص مجددًا عند إعادة تشغيل CodeWalk.",
   "serversNoServersFound": "لم يتم العثور على خوادم",
   "hostsLegacyExplanation": "يعمل هذا الخادم باستخدام OpenCode 1. يحتاج CodeWalk 2 إلى OpenCode 2.",
   "@hostsLegacyExplanation": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsUpgradeInstructions": "شغّل opencode upgrade على الخادم. الحد الأدنى: 2.0.20؛ المختبر: 2.0.21–2.0.22. لا يثبت CodeWalk خادمك أو يغيره.",
+  "hostsUpgradeInstructions": "شغّل opencode upgrade على الخادم. الحد الأدنى: 2.0.20. لا يثبت CodeWalk خادمك أو يغيره.",
   "@hostsUpgradeInstructions": {
     "description": "V2 endpoint profile and compatibility UI"
   },
@@ -189,16 +194,16 @@
   "@hostsUpgradeRequired": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsUntested": "إصدار غير مختبر",
-  "@hostsUntested": {
-    "description": "V2 endpoint profile and compatibility UI"
-  },
   "hostsTransportHelp": "تعذر الوصول إلى الخادم. تحقق من عنوان URL وTLS واتصال VPN.",
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "يتوفر الكشف في هذا MVP على Android وLinux الأصليين.",
-  "@hostsNativeOnly": {
+  "hostsBrowserNeedsHttps": "يحظر هذا المتصفح اتصال HTTP غير المشفّر من صفحة آمنة. استخدم عنوان https:// لهذا الخادم، أو تطبيق CodeWalk على Android أو Linux أو Windows أو macOS.",
+  "@hostsBrowserNeedsHttps": {
+    "description": "V2 endpoint profile and compatibility UI"
+  },
+  "hostsWebUnreachable": "تعذّر على المتصفح الوصول إلى الخادم. تحقّق من العنوان، ومن أن الخادم يعمل، ومن أنه يسمح بهذا الموقع: opencode service set cors {origin}",
+  "@hostsWebUnreachable": {
     "description": "V2 endpoint profile and compatibility UI"
   },
   "hostsAuthRequired": "تحقق من كلمة مرور الخادم أو بيانات الاقتران.",
@@ -562,13 +567,352 @@
   "@messageCopyAll": {
     "description": "V2 message bubble options (#492)"
   },
-  "messageSelectText": "تحديد النص",
-  "@messageSelectText": {
-    "description": "V2 message bubble options (#492)"
+  "messageActions": "إجراءات الرسالة",
+  "@messageActions": {
+    "description": "V2 message action bar (#539)"
   },
-  "livePermissionServerRule": "محفوظ على الخادم لجميع العملاء. لا يسأل الوكيل عن أي شيء، حتى في وضع Plan.",
-  "@livePermissionServerRule": {
-    "description": "V2 permission switch synced with the server rule (#494)"
+  "messageMoreActions": "إجراءات أخرى",
+  "@messageMoreActions": {
+    "description": "V2 message action bar (#539)"
+  },
+  "messageForkUncertain": "ربما تم إنشاء التفرع. تحقق من محادثاتك.",
+  "@messageForkUncertain": {
+    "description": "V2 message action bar (#539)"
+  },
+  "messageShareImage": "مشاركة كصورة",
+  "@messageShareImage": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageSaveImage": "حفظ كصورة",
+  "@messageSaveImage": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageTooLong": "طويلة جدًا لمشاركتها كصورة",
+  "@messageImageTooLong": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageFailed": "تعذر إنشاء الصورة",
+  "@messageImageFailed": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageSaved": "تم حفظ الصورة",
+  "@messageImageSaved": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "readAloudTitle": "القراءة بصوت عالٍ",
+  "@readAloudTitle": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEnable": "القراءة بصوت عالٍ",
+  "@readAloudEnable": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEnableDescription": "إظهار القراءة بصوت عالٍ في شريط الرسالة",
+  "@readAloudEnableDescription": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProvider": "خدمة الصوت",
+  "@readAloudProvider": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderEdge": "Microsoft Edge (تجريبي)",
+  "@readAloudProviderEdge": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderSystem": "صوت الجهاز",
+  "@readAloudProviderSystem": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderOpenAi": "متوافق مع OpenAI",
+  "@readAloudProviderOpenAi": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderElevenLabs": "ElevenLabs",
+  "@readAloudProviderElevenLabs": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderNim": "NVIDIA NIM",
+  "@readAloudProviderNim": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEdgeNotice": "تجريبي: يستخدم خدمة القراءة غير الرسمية في Microsoft Edge. يُرسل نص الرسالة إلى Microsoft.",
+  "@readAloudEdgeNotice": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudCloudNotice": "يُرسل نص الرسالة إلى {service}.",
+  "@readAloudCloudNotice": {
+    "description": "V2 read aloud (#541)",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "readAloudVoice": "الصوت",
+  "@readAloudVoice": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudVoiceDefault": "الافتراضي للغتك",
+  "@readAloudVoiceDefault": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudVoicesFailed": "تعذر تحميل الأصوات",
+  "@readAloudVoicesFailed": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudModel": "النموذج",
+  "@readAloudModel": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrl": "عنوان الخادم",
+  "@readAloudBaseUrl": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrlRequired": "مطلوب لـ NVIDIA NIM",
+  "@readAloudBaseUrlRequired": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrlInsecure": "استخدم https للعناوين خارج هذا الجهاز أو الشبكة",
+  "@readAloudBaseUrlInsecure": {
+    "description": "V2 read aloud (#541)"
+  },
+  "messageForward": "إعادة توجيه",
+  "@messageForward": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardTitle": "إعادة توجيه إلى…",
+  "@messageForwardTitle": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardFrom": "أُعيد توجيهها من: {origin}",
+  "@messageForwardFrom": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "messageForwardSearch": "البحث في المحادثات",
+  "@messageForwardSearch": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSelected": "تم تحديد {count}",
+  "@messageForwardSelected": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardNoProjects": "لا توجد مشاريع مفتوحة",
+  "@messageForwardNoProjects": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardNoSessions": "لا توجد محادثات أخرى في مشاريعك المفتوحة",
+  "@messageForwardNoSessions": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardNoMatch": "لا توجد محادثات مطابقة",
+  "@messageForwardNoMatch": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardLoadFailed": "تعذر تحميل المحادثات",
+  "@messageForwardLoadFailed": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardOffline": "الخادم غير متصل",
+  "@messageForwardOffline": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardStop": "إيقاف",
+  "@messageForwardStop": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSending": "جارٍ الإرسال…",
+  "@messageForwardSending": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardQueued": "في قائمة الانتظار",
+  "@messageForwardQueued": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSent": "أُرسلت",
+  "@messageForwardSent": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardUnconfirmed": "غير مؤكدة: افتحها للتحقق. لا تُرسل مرة أخرى تلقائيًا.",
+  "@messageForwardUnconfirmed": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardStopped": "أُوقفت قبل الإرسال",
+  "@messageForwardStopped": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissGone": "لم تُرسل: المحادثة لم تعد موجودة أو أُرشفت",
+  "@messageForwardMissGone": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissBusy": "لم تُرسل: ظلت المحادثة مشغولة",
+  "@messageForwardMissBusy": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissCapacity": "لم تُرسل: هناك محادثات مفتوحة كثيرة جدًا",
+  "@messageForwardMissCapacity": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissUnavailable": "لم تُرسل: لا يمكن لهذه المحادثة استلامها",
+  "@messageForwardMissUnavailable": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissRefused": "لم تُرسل: رفضها الخادم",
+  "@messageForwardMissRefused": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissOffline": "لم تُرسل: الخادم غير متصل",
+  "@messageForwardMissOffline": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardDone": "{count, plural, =1{أُعيد توجيهها إلى محادثة واحدة} other{أُعيد توجيهها إلى {count} محادثات}}",
+  "@messageForwardDone": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardPartial": "أُرسلت إلى {done} من {total}",
+  "@messageForwardPartial": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardNow": "الآن",
+  "@messageForwardNow": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMinutes": "{count} د",
+  "@messageForwardMinutes": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardHours": "{count} س",
+  "@messageForwardHours": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardDays": "{count} ي",
+  "@messageForwardDays": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readAloudApiKey": "مفتاح API",
+  "@readAloudApiKey": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudApiKeySaved": "يوجد مفتاح محفوظ على هذا الجهاز",
+  "@readAloudApiKeySaved": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSave": "حفظ",
+  "@readAloudSave": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudClear": "مسح",
+  "@readAloudClear": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSpeed": "السرعة",
+  "@readAloudSpeed": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTestPhrase": "عبارة الاختبار",
+  "@readAloudTestPhrase": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTestPhraseDefault": "مرحبًا! هكذا ستبدو الرسائل.",
+  "@readAloudTestPhraseDefault": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTest": "اختبار الصوت",
+  "@readAloudTest": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudAction": "القراءة بصوت عالٍ",
+  "@readAloudAction": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudStop": "إيقاف القراءة",
+  "@readAloudStop": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudPause": "إيقاف مؤقت",
+  "@readAloudPause": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudResume": "استئناف",
+  "@readAloudResume": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudPreparing": "جارٍ تجهيز الصوت…",
+  "@readAloudPreparing": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSettings": "الإعدادات",
+  "@readAloudSettings": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailOffline": "تعذر الوصول إلى خدمة الصوت",
+  "@readAloudFailOffline": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailUnauthorized": "رفضت خدمة الصوت المفتاح",
+  "@readAloudFailUnauthorized": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailRateLimited": "خدمة الصوت مشغولة؛ حاول لاحقًا",
+  "@readAloudFailRateLimited": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailTooLong": "أطول من أن تُقرأ بصوت عالٍ",
+  "@readAloudFailTooLong": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailNoAudio": "لا يوجد ما يُقرأ بصوت عالٍ",
+  "@readAloudFailNoAudio": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailRejected": "رفضت خدمة الصوت الطلب",
+  "@readAloudFailRejected": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailNotConfigured": "اضبط القراءة بصوت عالٍ أولًا",
+  "@readAloudFailNotConfigured": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailUnavailable": "القراءة بصوت عالٍ غير متاحة هنا",
+  "@readAloudFailUnavailable": {
+    "description": "V2 read aloud (#541)"
   },
   "composerSendNow": "أرسل الآن",
   "@composerSendNow": {
@@ -1038,7 +1382,7 @@
   "@sessionsActionUnavailableAuth": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsActionUnavailableList": "القائمة ليست الإجابة الحالية لنقطة النهاية.",
+  "sessionsActionUnavailableList": "جاري مزامنة المحادثات؛ حاول مرة أخرى بعد قليل.",
   "@sessionsActionUnavailableList": {
     "description": "V2 bounded read-only session catalog"
   },
@@ -1144,6 +1488,10 @@
   "@liveToolInterrupted": {
     "description": "V2 live read-only session view"
   },
+  "liveToolValueShortened": "تم اختصار المخرجات.",
+  "@liveToolValueShortened": {
+    "description": "Notice shown in tool details when a tool output was shortened locally."
+  },
   "liveShellExitCode": "رمز الخروج",
   "@liveShellExitCode": {
     "description": "V2 live read-only session view"
@@ -1198,10 +1546,6 @@
   },
   "liveRetryingIn": "إعادة المحاولة خلال {time}",
   "@liveRetryingIn": {
-    "description": "V2 live read-only session view"
-  },
-  "liveChildrenRunning": "الوكلاء الفرعيون قيد التشغيل: {count}",
-  "@liveChildrenRunning": {
     "description": "V2 live read-only session view"
   },
   "liveSelection": "النموذج والوكيل",
@@ -1459,6 +1803,7 @@
   "serversSearchActiveHint": "ابحث في الخادم النشط",
   "serversSetActive": "تعيين كنشط",
   "statusDelayed": "متأخر",
+  "statusChecking": "جارٍ التحقق…",
   "statusOffline": "غير متصل",
   "statusOnline": "متصل",
   "healthCredentialMissing": "لا توجد بيانات اعتماد محفوظة لهذا الخادم. أعد الإقران أو أدخل كلمة مروره.",
@@ -1506,7 +1851,8 @@
   "chatFilterSessions": "تصفية الجلسات",
   "chatNoConversationsInProject": "لا توجد محادثات في هذا المشروع.",
   "chatOpenProjectToLoad": "افتح المشروع لتحميل المحادثات.",
-  "chatRecentSessions": "الجلسات الأخيرة",
+  "chatProjectShowMoreSessions": "عرض المزيد",
+  "chatProjectShowFewerSessions": "عرض أقل",
   "chatSearchConversations": "البحث في المحادثات",
   "chatSortOldest": "الأقدم",
   "chatSortRecent": "الأخيرة",
@@ -1633,6 +1979,7 @@
   "settingsAppearanceThinkingBubbles": "فقاعات التفكير",
   "settingsAppearanceThinkingBubblesDescription": "إظهار أو إخفاء كتل الاستدلال في رسائل المساعد.",
   "settingsAppearanceToolCallBubbles": "فقاعات استدعاء الأدوات",
+  "settingsAppearanceExpandedTools": "الأدوات موسّعة",
   "settingsAppearanceToolCallBubblesDescription": "إظهار أو إخفاء بطاقات تنفيذ الأدوات في رسائل المساعد.",
   "settingsBehaviorChatRenderMode": "وضع عرض الدردشة",
   "settingsBehaviorChatRenderModeBlock": "كتلة",
@@ -1660,20 +2007,6 @@
   "chatReasoning": "تفكير...",
   "chatRetryingModelRequest": "إعادة محاولة طلب النموذج...",
   "chatStatusThinking": "جاري التفكير...",
-  "chatTipAcceptanceCriteria": "نصيحة: أضف معايير قبول للتغييرات الكبيرة",
-  "chatTipAskForPlan": "نصيحة: اطلب خطة أولا للمهام الكبيرة",
-  "chatTipBeSpecific": "نصيحة: كن محددًا - المطالبات الأقصر تحصل على إجابات أسرع",
-  "chatTipBreakTasks": "نصيحة: قسم المهام الكبيرة إلى مطالبات أصغر",
-  "chatTipCompareOptions": "نصيحة: اطلب بدائل عندما تكون المفاضلات غير واضحة",
-  "chatTipDefineVerification": "نصيحة: قل أي اختبارات أو فحوصات يجب أن تنجح",
-  "chatTipNameRelevantFiles": "نصيحة: اذكر الملفات أو الشاشات أو الأوامر ذات الصلة",
-  "chatTipProvideContext": "نصيحة: قدم سياقًا - الصق رسائل الخطأ والسجلات",
-  "chatTipRequestDocs": "نصيحة: اطلب تحديث الوثائق عند تغير السلوك",
-  "chatTipShareAttempts": "نصيحة: شارك ما جربته والخطأ الدقيق",
-  "chatTipStartWithGoal": "نصيحة: ابدأ بالهدف النهائي",
-  "chatTipStateConstraints": "نصيحة: اذكر القيود التي يجب على الوكيل الحفاظ عليها",
-  "chatTipStepByStep": "نصيحة: اطلب خطوة بخطوة عند تصحيح المشكلات المعقدة",
-  "chatTipUseFocusedAgents": "نصيحة: اختر وكيلا مركزا للتخطيط أو المراجعة أو البناء",
   "settingsAppearanceComposerTips": "نصائح الملحِّن",
   "settingsAppearanceComposerTipsDescription": "إظهار أو إخفاء النصائح الدوارة أثناء استدلال المساعد.",
   "settingsAppearanceSessionTabs": "تبويبات الجلسات",
@@ -1683,14 +2016,6 @@
   "settingsAppearanceSessionTabsDescription": "أظهر شريط التبويبات فوق الدردشة. لكل تبويب قائمته الخاصة.",
   "@settingsAppearanceSessionTabsDescription": {
     "description": "Explains the session tab strip toggle"
-  },
-  "settingsAppearanceRecentSessions": "الجلسات الأخيرة",
-  "@settingsAppearanceRecentSessions": {
-    "description": "Appearance toggle that shows the Recent sessions section"
-  },
-  "settingsAppearanceRecentSessionsDescription": "أظهر الجلسات الأخيرة فوق قائمة المشاريع.",
-  "@settingsAppearanceRecentSessionsDescription": {
-    "description": "Explains the Recent sessions toggle"
   },
   "chatDisplayMenu": "العرض",
   "@chatDisplayMenu": {
@@ -1706,13 +2031,7 @@
   },
   "chatChooseAgent": "اختيار الوكيل",
   "chatChooseModel": "اختيار النموذج",
-  "chatPermissionAutoApproveOff": "الموافقة التلقائية على الأذونات غير مفعلة",
-  "chatPermissionAutoApproveOn": "الموافقة التلقائية على الأذونات مفعلة",
   "modelChooseAgent": "اختر الوكيل",
-  "liveSelectionAuto": "تلقائي",
-  "@liveSelectionAuto": {
-    "description": "V2 live session model and agent selection"
-  },
   "liveModelSearch": "البحث عن نموذج أو مزوّد",
   "@liveModelSearch": {
     "description": "V2 live session model and agent selection"
@@ -1741,8 +2060,20 @@
   "@liveModelFavoriteRemove": {
     "description": "V2 live session model and agent selection"
   },
+  "liveModelFavoriteAdded": "أُضيف إلى المفضلة",
+  "@liveModelFavoriteAdded": {
+    "description": "V2 live session model and agent selection"
+  },
+  "liveModelFavoriteRemoved": "أُزيل من المفضلة",
+  "@liveModelFavoriteRemoved": {
+    "description": "V2 live session model and agent selection"
+  },
   "liveModelPreferencesUnsaved": "يتعذّر حفظ المفضلة والنماذج الأخيرة على هذا الجهاز الآن.",
   "@liveModelPreferencesUnsaved": {
+    "description": "V2 live session model and agent selection"
+  },
+  "livePermissionAutoApprove": "موافقة تلقائية",
+  "@livePermissionAutoApprove": {
     "description": "V2 live session model and agent selection"
   },
   "chatSlashCommandAgent": "فتح محدد الوكلاء",
@@ -1842,9 +2173,9 @@
   "settingsAboutDismiss": "تجاهل",
   "releaseAnnouncementsDoNotShowAgain": "عدم العرض مجددًا حتى التحديث القادم",
   "releaseAnnouncementsTitle": "ما الجديد",
-  "settingsAboutChangelog": "Changelog",
-  "@settingsAboutChangelog": {
-    "description": "CodeWalk UI string - settingsAboutChangelog"
+  "settingsAboutNews": "الجديد",
+  "@settingsAboutNews": {
+    "description": "The news card button that opens the release history (#552)"
   },
   "settingsAboutWhatsNew": "الجديد في v{version}",
   "@settingsAboutWhatsNew": {
@@ -1925,5 +2256,428 @@
   "settingsBehaviorWindowChrome": "شريط عنوان مدمج",
   "settingsBehaviorWindowChromeDescription": "تشغل تبويبات الجلسات وأزرار النافذة أعلى النافذة بدلًا من شريط عنوان النظام.",
   "settingsBehaviorWindowClose": "عند إغلاق النافذة",
-  "settingsBehaviorWindowCloseDescription": "«إغلاق» ينهي CodeWalk. «تصغير» يبقيه قيد التشغيل في شريط المهام."
+  "settingsBehaviorWindowCloseDescription": "«إغلاق» ينهي CodeWalk. «تصغير» يبقيه قيد التشغيل في شريط المهام.",
+  "toolKindShell": "طرفية",
+  "toolKindRead": "قراءة",
+  "toolKindEdit": "تعديل",
+  "toolKindWrite": "كتابة",
+  "toolKindSearch": "بحث",
+  "toolKindFetch": "جلب",
+  "toolKindWebSearch": "بحث ويب",
+  "toolKindSkill": "مهارة",
+  "toolKindQuestion": "سؤال",
+  "toolKindTool": "أداة",
+  "chatThinkingHeading": "يفكّر: {heading}",
+  "chatThought": "فكّر",
+  "chatThoughtDuration": "فكّر · {duration}",
+  "activityEdited": "{count, plural, =1{عدّل ملفًا واحدًا} other{عدّل {count} ملفات}}",
+  "activityExplored": "{count, plural, =1{استعرض ملفًا واحدًا} other{استعرض {count} ملفات}}",
+  "activitySearched": "{count, plural, =1{عملية بحث واحدة} other{{count} عمليات بحث}}",
+  "activityFetched": "{count, plural, =1{جلب صفحة واحدة} other{جلب {count} صفحات}}",
+  "activityCommands": "{count, plural, =1{نفّذ أمرًا واحدًا} other{نفّذ {count} أوامر}}",
+  "activitySkills": "{count, plural, =1{مهارة واحدة} other{{count} مهارات}}",
+  "activityThought": "{count, plural, =1{فكّر} other{فكّر {count} مرات}}",
+  "activitySteps": "{count, plural, =1{خطوة واحدة} other{{count} خطوات}}",
+  "activityRunning": "{count, plural, =1{1 قيد التشغيل} other{{count} قيد التشغيل}}",
+  "activityFailed": "{count, plural, =1{فشل 1} other{فشل {count}}}",
+  "liveActivityCapsuleCount": "{count} وكلاء فرعيون وأوامر نشطة",
+  "liveActivityEmpty": "لا يوجد شيء هنا.",
+  "liveShellOutputEmpty": "لا يوجد مخرجات بعد.",
+  "liveShellOutputUnavailable": "لم تعد مخرجات الطرفية متاحة.",
+  "liveShellLoadMore": "تحميل المزيد من المخرجات",
+  "composerAttach": "إرفاق",
+  "composerAttachImage": "صورة",
+  "composerAttachFile": "ملف",
+  "composerAttachAudio": "صوت",
+  "composerAttachLocation": "موقع",
+  "composerAttachRemove": "إزالة المرفق",
+  "composerAttachTooMany": "حتى {max} مرفقات لكل رسالة",
+  "composerAttachTooLarge": "يتجاوز الملف حد 100 ميغابايت",
+  "composerAttachEmpty": "لا يمكن إرفاق ملف فارغ",
+  "composerAttachReadFailed": "تعذر قراءة الملف المحدد",
+  "composerAttachUploadFailed": "تعذر رفع المرفق",
+  "composerAttachUploadUnavailable": "لا يقبل هذا الخادم رفع الملفات",
+  "composerAttachUploadedAsFile": "تم الرفع كملف",
+  "composerLocationTitle": "إرفاق موقع",
+  "composerLocationUseCurrent": "استخدام الموقع الحالي",
+  "composerLocationLatitude": "خط العرض",
+  "composerLocationLongitude": "خط الطول",
+  "composerLocationLabel": "تسمية (اختياري)",
+  "composerLocationInvalid": "أدخل خط عرض (-90 إلى 90) وخط طول (-180 إلى 180) صالحين",
+  "composerLocationDenied": "اسمح بالوصول إلى الموقع أو أدخل الإحداثيات يدويًا",
+  "composerLocationUnavailable": "الموقع الحالي غير متاح على هذا الجهاز",
+  "composerLocationAdd": "إرفاق",
+  "attachmentImagePreview": "عرض الصورة",
+  "attachmentOpenFile": "فتح الملف",
+  "attachmentOpenMap": "فتح في الخرائط",
+  "attachmentPlayAudio": "تشغيل الصوت",
+  "attachmentPauseAudio": "إيقاف مؤقت",
+  "attachmentAudioUnavailable": "تشغيل الصوت غير متاح",
+  "attachmentPreviewUnavailable": "المعاينة غير متاحة على هذا الجهاز",
+  "attachmentLoadFailed": "تعذر تحميل المرفق",
+  "attachmentRetry": "إعادة المحاولة",
+  "attachmentOpenFailed": "تعذر فتح المرفق",
+  "attachmentMapFailed": "تعذر فتح تطبيق الخرائط؛ تم نسخ الإحداثيات",
+  "attachmentCountLabel": "المرفقات: {count}",
+  "contextUsageTitle": "استخدام السياق",
+  "contextUsageUnavailable": "استخدام السياق غير متاح",
+  "contextUsageUsage": "الاستخدام",
+  "contextUsageTokens": "الرموز",
+  "contextUsageCost": "التكلفة",
+  "contextUsageLimit": "الحد",
+  "contextUsageInput": "الإدخال",
+  "contextUsageOutput": "الإخراج",
+  "contextUsageReasoning": "الاستدلال",
+  "contextUsageCacheRead": "قراءة الذاكرة المؤقتة",
+  "contextUsageCacheWrite": "كتابة الذاكرة المؤقتة",
+  "contextUsageEstimated": "تقديري",
+  "contextUsageAutoCompactionNote": "يقوم الضغط بتلخيص السياق الأقدم للبقاء ضمن حد النموذج دون حذف محادثتك.",
+  "contextUsageCompactNow": "ضغط الآن",
+  "contextUsageCompacting": "جارٍ الضغط...",
+  "contextUsageQuotaNotExposed": "لا يوفر هذا الـ harness بيانات الحصة.",
+  "contextUsageQuotaNone": "لم يتم الإبلاغ عن نوافذ حصة.",
+  "contextUsageUnknownCurrency": "عملة غير معروفة",
+  "updatesCachedInstall": "تم تنزيل التحديث. انقر للتثبيت.",
+  "updatesNotificationTitle": "تم تحديث CodeWalk",
+  "updatesNotificationBody": "انقر لإعادة فتح CodeWalk.",
+  "settingsAppearanceTaskList": "قائمة المهام",
+  "sessionTodoTasks": "المهام",
+  "sessionTodoTaskProgress": "المهمة {index}/{total} · {content}",
+  "sessionTodoInProgressCompact": "{current}/{total} {content}",
+  "sessionTodoDoneCompact": "أُنجز {count}/{total}",
+  "sessionTodoCompletedCount": "أُنجز {count}/{total} من المهام",
+  "sessionTodoCancelledCount": "{count} ملغاة",
+  "sessionTodoMoreInProgress": "+{count}",
+  "sessionTodoMoreInProgressSemantic": "{count} أخرى قيد التنفيذ",
+  "sessionTodoStatusPending": "قيد الانتظار",
+  "sessionTodoProgressSemantic": "تم إنجاز {completed} من {total} مهام",
+  "liveCompactionRunning": "جارٍ ضغط السياق…",
+  "liveCompactionCompleted": "تم ضغط السياق",
+  "liveCompactionFailed": "فشل ضغط السياق",
+  "liveCompactionInterrupted": "توقّف ضغط السياق",
+  "liveCompactionUsage": "{input} إدخال · {output} إخراج",
+  "liveCompactionTriggerAuto": "تلقائي",
+  "liveCompactionTriggerManual": "يدوي",
+  "settingsAppearanceTokensPerSecond": "الرموز في الثانية",
+  "msgInfoTokensPerSecondValue": "{value} tok/s",
+  "msgInfoTokensPerSecond": "السرعة: {tps}",
+  "composerTipTabs": "نصيحة: اعرض المحادثات كعلامات تبويب من قائمة {menu}",
+  "@composerTipTabs": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipTipsOff": "نصيحة: أوقف هذه النصائح من قائمة {menu}",
+  "@composerTipTipsOff": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipContinue": "نصيحة: انقر مرتين على إرسال الفارغ ليتابع الوكيل",
+  "composerTipEscape": "نصيحة: اضغط Esc مرتين لإيقاف الرد",
+  "composerTipMessageBar": "نصيحة: انقر على رسالة لنسخها أو إعادة توجيهها والمزيد",
+  "composerTipSelectWord": "نصيحة: انقر مرتين على كلمة في رسالة لتحديدها",
+  "composerTipFavorite": "نصيحة: ضع نجمة على نموذج في قائمة النماذج أو اضغط عليه مطولًا ليبقى في الأعلى",
+  "composerTipShortcuts": "نصيحة: بدّل النموذج والمتغير والوكيل من لوحة المفاتيح؛ راجع {place}",
+  "@composerTipShortcuts": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipSlash": "نصيحة: اكتب / لأوامر مثل /compact أو /undo",
+  "composerTipPin": "نصيحة: ثبّت الإجراءات في الشريط العلوي من قائمته",
+  "composerTipVoice": "نصيحة: اختر الصوت الذي يقرأ الرسائل في {place}",
+  "@composerTipVoice": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "providerQuotaTitle": "حصص مقدمي الخدمة",
+  "@providerQuotaTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsDescription": "الحصة المتبقية للخدمات التي تستخدمها خوادم OpenCode لديك",
+  "@providerQuotaSettingsDescription": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsIntro": "يقرأ CodeWalk بيانات تسجيل الدخول المحفوظة على خادم OpenCode ويستعلم من كل خدمة من هذا الجهاز. لا تُحفظ الرموز ولا تُسجَّل أبدًا. تبقى كل خدمة متوقفة حتى تفعّلها لخادم.",
+  "@providerQuotaSettingsIntro": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsNoServers": "أضف خادمًا لاختيار خدماته.",
+  "@providerQuotaSettingsNoServers": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOfficial": "واجهة برمجة رسمية",
+  "@providerQuotaOfficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnofficial": "نقطة نهاية غير رسمية؛ قد تتوقف عن العمل",
+  "@providerQuotaUnofficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaBrowserUnavailable": "غير متاح في المتصفح",
+  "@providerQuotaBrowserUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningTitle": "قراءة استخدام Claude؟",
+  "@providerQuotaWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningBody": "سيرسل CodeWalk رمز اشتراك Claude المحفوظ على خادم OpenCode لديك إلى نقطة نهاية غير رسمية لدى Anthropic. استخدام هذا الرمز خارج Claude Code يخالف السياسة المنشورة لـ Anthropic وقد يعرّض حسابك للخطر.",
+  "@providerQuotaWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningConfirm": "التفعيل على أي حال",
+  "@providerQuotaWarningConfirm": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRefresh": "تحديث الحصص",
+  "@providerQuotaRefresh": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUpdatedAt": "حُدّث في {time}",
+  "@providerQuotaUpdatedAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLastRead": "آخر قراءة في {time}",
+  "@providerQuotaLastRead": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOff": "حصص مقدمي الخدمة متوقفة لهذا الخادم.",
+  "@providerQuotaOff": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOpenSettings": "اختيار الخدمات",
+  "@providerQuotaOpenSettings": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoading": "جارٍ قراءة الحصص…",
+  "@providerQuotaLoading": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotOffered": "لا يشارك هذا الخادم بيانات تسجيل الدخول. حدّث OpenCode.",
+  "@providerQuotaNotOffered": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnauthorized": "رفض الخادم بيانات اعتماد هذا التطبيق.",
+  "@providerQuotaServerUnauthorized": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnreachable": "تعذّر الوصول إلى الخادم.",
+  "@providerQuotaServerUnreachable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerInvalid": "تعذّر فهم رد الخادم. حدّث OpenCode.",
+  "@providerQuotaServerInvalid": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotConnected": "غير متصل على هذا الخادم",
+  "@providerQuotaNotConnected": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnsupportedLogin": "لا يتيح هذا النوع من تسجيل الدخول قراءة الحصة",
+  "@providerQuotaUnsupportedLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAmbiguousLogin": "أكثر من تسجيل دخول نشط على هذا الخادم",
+  "@providerQuotaAmbiguousLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoginExpired": "انتهت صلاحية تسجيل الدخول؛ استخدم الخدمة في OpenCode لتجديده",
+  "@providerQuotaLoginExpired": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAccessDenied": "لا يُسمح لتسجيل الدخول المحفوظ بقراءة هذه الحصة",
+  "@providerQuotaAccessDenied": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaEndpointChanged": "غيّرت الخدمة نقطة النهاية",
+  "@providerQuotaEndpointChanged": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnknownAnswer": "رد غير متوقع من الخدمة",
+  "@providerQuotaUnknownAnswer": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRateLimited": "طلبات كثيرة جدًا؛ حاول لاحقًا",
+  "@providerQuotaRateLimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaProviderError": "الخدمة متعطلة",
+  "@providerQuotaProviderError": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNetwork": "تعذّر الوصول إلى الخدمة",
+  "@providerQuotaNetwork": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaFailedInBrowser": "تعذّر على المتصفح قراءة هذه الخدمة",
+  "@providerQuotaFailedInBrowser": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUsedPercent": "مستخدم {percent}%",
+  "@providerQuotaUsedPercent": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaResetsAt": "يُعاد الضبط {time}",
+  "@providerQuotaResetsAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemaining": "متبقٍ {amount}",
+  "@providerQuotaRemaining": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingOf": "متبقٍ {remaining} من {limit}",
+  "@providerQuotaRemainingOf": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnlimited": "غير محدود",
+  "@providerQuotaUnlimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNoLimits": "لم يُبلَّغ عن حدود",
+  "@providerQuotaNoLimits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowHours": "{hours} س",
+  "@providerQuotaWindowHours": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowWeekly": "أسبوعي",
+  "@providerQuotaWindowWeekly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowMonthly": "شهري",
+  "@providerQuotaWindowMonthly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowBalance": "الرصيد",
+  "@providerQuotaWindowBalance": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowCredits": "الأرصدة",
+  "@providerQuotaWindowCredits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowKeyBudget": "ميزانية المفتاح",
+  "@providerQuotaWindowKeyBudget": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopePremium": "طلبات مميزة",
+  "@providerQuotaScopePremium": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeChat": "الدردشة",
+  "@providerQuotaScopeChat": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeCompletions": "الإكمالات",
+  "@providerQuotaScopeCompletions": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSaveFailed": "تعذّر حفظ الاختيار.",
+  "@providerQuotaSaveFailed": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningTitle": "خادم عبر HTTP غير مشفّر",
+  "@providerQuotaHttpWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningBody": "يُوصَل إلى هذا الخادم عبر HTTP غير مشفّر. لقراءة الحصص، يرسل OpenCode كل بيانات تسجيل الدخول التي يحفظها، بما فيها الخدمات المتوقفة، ويمكن لأي أحد على مسار الشبكة قراءتها ما لم يشفّرها نفق مثل Tailscale أو SSH.",
+  "@providerQuotaHttpWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaConsentUnavailable": "تعذّر التحقق من اختيارك لهذه الخدمة؛ لم يُستعلم منها",
+  "@providerQuotaConsentUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "mermaidFullscreen": "ملء الشاشة",
+  "@mermaidFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "mermaidExitFullscreen": "الخروج من ملء الشاشة",
+  "@mermaidExitFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "filesTitle": "الملفات",
+  "@filesTitle": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchHint": "ابحث عن الملفات بالاسم",
+  "@filesSearchHint": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFolder": "هذا المجلد فارغ",
+  "@filesEmptyFolder": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNoResults": "لا يوجد ملف أو مجلد مطابق",
+  "@filesNoResults": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchFailed": "لم ينجح البحث",
+  "@filesSearchFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesFolderFailed": "تعذّرت قراءة هذا المجلد",
+  "@filesFolderFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesRetry": "أعد المحاولة",
+  "@filesRetry": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBinary": "هذا الملف ثنائي ولا يُعرض",
+  "@filesBinary": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesUnknownEncoding": "هذا الملف ليس نصًا بترميز UTF-8 ولا يُعرض",
+  "@filesUnknownEncoding": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFile": "هذا الملف فارغ",
+  "@filesEmptyFile": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTooLarge": "هذا الملف أكبر من 256 كيلوبايت ولا يُعرض",
+  "@filesTooLarge": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNotFound": "هذا الملف لم يعد موجودًا",
+  "@filesNotFound": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesReadFailed": "تعذّرت قراءة هذا الملف",
+  "@filesReadFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTruncated": "يُعرض بداية هذا الملف فقط",
+  "@filesTruncated": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBack": "العودة إلى الملفات",
+  "@filesBack": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesClose": "إغلاق الملفات",
+  "@filesClose": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesStale": "تغيّرت هذه المحادثة؛ افتح الملفات مرة أخرى",
+  "@filesStale": {
+    "description": "Read-only project files browser (#289)"
+  }
 }

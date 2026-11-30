@@ -68,6 +68,26 @@ class Secrets implements EndpointCredentialBackend {
   }
 }
 
+/// Files credentials by profile, as the browser vault does.
+class ProfileSecrets extends Secrets implements ProfileCredentialBackend {
+  final owners = <String, String>{};
+  final forgotten = <String>[];
+
+  @override
+  Future<void> writeFor(String profileId, String key, String value) async {
+    owners[key] = profileId;
+    await write(key, value);
+  }
+
+  @override
+  Future<void> removeProfile(String profileId) async {
+    forgotten.add(profileId);
+    for (final key in owners.keys.where((k) => owners[k] == profileId)) {
+      values.remove(key);
+    }
+  }
+}
+
 void main() {
   late Metadata backend;
   late Secrets secrets;
@@ -92,6 +112,85 @@ void main() {
     backend = Metadata();
     secrets = Secrets();
     store = openStore(backend);
+  });
+
+  test(
+    'removing a profile forgets the credentials it saved under every endpoint',
+    () async {
+      secrets = ProfileSecrets();
+      store = openStore(backend);
+      final original = profile('endpoint_moves');
+      await store.save(original, 'first-secret');
+      final moved = await store.updateProfile(
+        original,
+        label: 'Moved',
+        endpoint: Uri.parse('http://127.0.0.1:4097/proxy/'),
+      );
+      expect(secrets.values, isNotEmpty);
+      await store.remove(moved);
+      expect((secrets as ProfileSecrets).forgotten, ['endpoint_moves']);
+      expect(secrets.values, isEmpty);
+    },
+  );
+
+  test('the harness kind is stored and kept on edit and removal', () async {
+    final original = EndpointProfile(
+      id: 'endpoint_kind',
+      label: 'Server',
+      endpoint: Uri.parse('http://127.0.0.1:4096/'),
+      harnessKind: 'opencode',
+    );
+    await store.save(original, 'fake-secret');
+    final key = EndpointProfileStore.itemKey(original.id);
+    expect(jsonDecode(backend.values[key]! as String)['harness'], 'opencode');
+    expect((await store.load()).single.harnessKind, 'opencode');
+    final moved = await store.updateProfile(
+      original,
+      label: 'Renamed',
+      endpoint: Uri.parse('http://127.0.0.1:4097/'),
+    );
+    expect(moved.harnessKind, 'opencode');
+    expect(jsonDecode(backend.values[key]! as String)['harness'], 'opencode');
+    expect((await store.load()).single.sameBinding(moved), isTrue);
+    await store.remove(moved);
+    expect(await store.load(), isEmpty);
+    expect(backend.values[EndpointProfileStore.removalKey], isNull);
+  });
+
+  test(
+    'a profile saved before the harness choice reads without a kind',
+    () async {
+      final legacy = profile('endpoint_legacy');
+      await store.save(legacy, 'fake-secret');
+      final key = EndpointProfileStore.itemKey(legacy.id);
+      expect(
+        (jsonDecode(backend.values[key]! as String) as Map).containsKey(
+          'harness',
+        ),
+        isFalse,
+      );
+      final loaded = (await store.load()).single;
+      expect(loaded.harnessKind, isNull);
+      expect(loaded.sameBinding(legacy), isTrue);
+      await store.remove(loaded);
+      expect(await store.load(), isEmpty);
+    },
+  );
+
+  test('a malformed harness kind keeps the record unreadable', () async {
+    final original = profile('endpoint_bad_kind');
+    await store.save(original, 'fake-secret');
+    final key = EndpointProfileStore.itemKey(original.id);
+    final raw =
+        jsonDecode(backend.values[key]! as String) as Map<String, dynamic>;
+    for (final bad in <Object>[42, 'Open Code', '']) {
+      raw['harness'] = bad;
+      backend.values[key] = jsonEncode(raw);
+      await expectLater(store.load(), throwsFormatException);
+    }
+    raw['harness'] = 'future-harness';
+    backend.values[key] = jsonEncode(raw);
+    expect((await store.load()).single.harnessKind, 'future-harness');
   });
 
   test(

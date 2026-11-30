@@ -80,6 +80,7 @@ final class ScriptedLiveBridge implements SessionLiveDirectory {
     required EndpointProfile profile,
     required EndpointCredential credential,
     required SessionRef session,
+    bool watching = true,
   }) async {
     if (session != ref) {
       throw const SessionLiveException(SessionLiveFailure.incompatibleResponse);
@@ -92,7 +93,7 @@ final class ScriptedLiveBridge implements SessionLiveDirectory {
 
   /// The scripted scenarios drive reconnects through their own generations.
   @override
-  void wake() {}
+  void wake({bool resumed = false}) {}
 
   @override
   Future<void> close() async => closes++;
@@ -178,6 +179,11 @@ final class ScriptedLiveHandle implements SessionLiveHandle {
 
   @override
   String? nativeMessageOf(ItemId id) => openCodeMessageIdOf(id, session);
+
+  @override
+  void prioritize() {}
+  @override
+  void deprioritize() {}
 
   @override
   void close() {

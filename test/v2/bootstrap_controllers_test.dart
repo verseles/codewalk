@@ -4,6 +4,7 @@ import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/features/hosts/hosts_controller.dart';
 import 'package:codewalk/shared/l10n/l10n_bridge.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -85,6 +86,10 @@ void main() {
     'codewalk://s/host/session?token=secret',
     'codewalk://s/host/%00',
     '/settings?token=secret',
+    '/settings?section=readAloud&token=secret',
+    '/settings?section=read%20aloud',
+    '/settings?section=readAloud#secret',
+    '/settings?section=%E2%82',
     'codewalk://s/host/%FF',
     'codewalk://s/%E2%82/session',
     '/s/host/%FF',
@@ -99,6 +104,16 @@ void main() {
       expect(navigation.consumePairingLink(), isNull);
     });
   }
+
+  test('a Settings section opens by its name alone (#541)', () {
+    final navigation = AppNavigationController();
+    addTearDown(navigation.dispose);
+    expect(
+      navigation.prepareLink(Uri.parse('/settings?section=readAloud')),
+      '/settings?section=readAloud',
+    );
+    expect(navigation.pendingIntent, isNull);
+  });
 
   test('leaving pairing and disposing clears its transient link', () {
     final navigation = AppNavigationController();

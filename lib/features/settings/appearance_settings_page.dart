@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -39,10 +40,6 @@ class AppearanceSettingsPage extends StatelessWidget {
           key: const ValueKey('appearance_settings_list'),
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              l.settingsAppearanceSectionTitle,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
             if (p.hasPersistenceError)
               Card(
                 child: Padding(
@@ -258,15 +255,6 @@ class AppearanceSettingsPage extends StatelessWidget {
                 title: Text(l.settingsAppearanceSessionTabsDescription),
                 value: p.showSessionTabs,
                 onChanged: p.setShowSessionTabs,
-              ),
-            ]),
-            _card(context, l.settingsAppearanceRecentSessions, [
-              SwitchListTile.adaptive(
-                key: const ValueKey('settings_toggle_recent_sessions'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(l.settingsAppearanceRecentSessionsDescription),
-                value: p.showRecentSessions,
-                onChanged: p.setShowRecentSessions,
               ),
             ]),
           ],

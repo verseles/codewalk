@@ -1,9 +1,12 @@
+import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/features/sessions/session_composer_status.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/theme/chat_appearance.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 import 'live_fakes.dart';
 
@@ -119,9 +122,9 @@ void main() {
       of(ExecutionKind.running, [
         _prompt('u1'),
         _think('r1', 'm1', 'hmm'),
-        _tool('t1', 'm1', name: 'grep'),
+        _tool('t1', 'm1', name: 'grep', kind: ToolKind.search),
       ]),
-      (kind: ComposerStatusKind.progress, label: 'grep'),
+      (kind: ComposerStatusKind.progress, label: l10n.toolKindSearch),
     );
     expect(
       of(ExecutionKind.running, [
@@ -143,7 +146,73 @@ void main() {
         _prompt('u1'),
         _tool('t1', 'm1', ended: true),
         _tool('t2', 'm2', name: 'task', kind: ToolKind.subagent),
-        _tool('t3', 'm2', name: 'todowrite', kind: ToolKind.other),
+        _tool('t3', 'm2', name: 'todowrite', kind: ToolKind.plan),
+      ]),
+      (kind: ComposerStatusKind.working, label: l10n.chatReasoning),
+    );
+  });
+
+  testWidgets('a prompt still waiting is not where the turn starts (#502)', (
+    tester,
+  ) async {
+    final l10n = await _l10n(tester);
+    final waiting = UserInput(
+      meta: _meta('u2', status: ItemStatus.pending),
+      text: 'also do this',
+      delivery: const OpenValue.known(DeliveryState.accepted),
+    );
+    expect(
+      composerActivity(
+        _state(ExecutionKind.running, [
+          _prompt('u1'),
+          _think('r1', 'm1', '**Reading the code**'),
+          waiting,
+        ]),
+        l10n,
+      ),
+      (kind: ComposerStatusKind.reasoning, label: 'Reading the code'),
+    );
+  });
+
+  testWidgets('shell commands never fill the slot (#521)', (tester) async {
+    final l10n = await _l10n(tester);
+    ShellRun shell(String id, ShellStatus status) => ShellRun(
+      meta: _meta(id),
+      command: 'make check',
+      shellStatus: OpenValue.known(status),
+    );
+    ComposerActivity? of(List<TimelineItem> items) =>
+        composerActivity(_state(ExecutionKind.running, items), l10n);
+    // A running shell outside any message gives way to what came before.
+    expect(of([_prompt('u1'), shell('s1', ShellStatus.running)]), (
+      kind: ComposerStatusKind.working,
+      label: l10n.chatReasoning,
+    ));
+    for (final status in ShellStatus.values) {
+      expect(
+        of([
+          _prompt('u1'),
+          _think('r1', 'm1', '**Writing the reply**'),
+          shell('s1', status),
+        ]),
+        (kind: ComposerStatusKind.reasoning, label: 'Writing the reply'),
+        reason: '$status',
+      );
+    }
+    // A shell tool call in the message in flight is skipped too, for the
+    // call before it.
+    expect(
+      of([
+        _prompt('u1'),
+        _tool('t1', 'm1', name: 'grep', kind: ToolKind.search),
+        _tool('t2', 'm1', name: 'bash', kind: ToolKind.shell),
+      ]),
+      (kind: ComposerStatusKind.progress, label: l10n.toolKindSearch),
+    );
+    expect(
+      of([
+        _prompt('u1'),
+        _tool('t1', 'm1', name: 'bash', kind: ToolKind.shell),
       ]),
       (kind: ComposerStatusKind.working, label: l10n.chatReasoning),
     );
@@ -153,46 +222,39 @@ void main() {
     tester,
   ) async {
     final l10n = await _l10n(tester);
-    ShellRun shell(String id, ShellStatus status) => ShellRun(
-      meta: _meta(id),
-      command: 'make check',
-      shellStatus: OpenValue.known(status),
+    ToolCall loose(ItemStatus status) => ToolCall(
+      meta: _meta('t9', status: status),
+      kind: const OpenValue.known(ToolKind.search),
+      rawName: 'grep',
     );
     expect(
       composerActivity(
         _state(ExecutionKind.running, [
           _prompt('u1'),
-          shell('s1', ShellStatus.running),
+          loose(ItemStatus.streaming),
+        ]),
+        l10n,
+      )?.label,
+      l10n.toolKindSearch,
+    );
+    expect(
+      composerActivity(
+        _state(ExecutionKind.running, [
+          _prompt('u1'),
+          _think('r1', 'm1', '**Writing the reply**'),
+          loose(ItemStatus.completed),
         ]),
         l10n,
       ),
-      (kind: ComposerStatusKind.progress, label: r'$ make check'),
+      (kind: ComposerStatusKind.reasoning, label: 'Writing the reply'),
     );
-    for (final status in [
-      ShellStatus.exited,
-      ShellStatus.timeout,
-      ShellStatus.killed,
-    ]) {
-      expect(
-        composerActivity(
-          _state(ExecutionKind.running, [
-            _prompt('u1'),
-            _think('r1', 'm1', '**Writing the reply**'),
-            shell('s1', status),
-          ]),
-          l10n,
-        ),
-        (kind: ComposerStatusKind.reasoning, label: 'Writing the reply'),
-        reason: '$status',
-      );
-    }
     // A finished call still names its message while the message runs.
     expect(
       composerActivity(
         _state(ExecutionKind.running, [_prompt('u1'), _tool('t1', 'm1')]),
         l10n,
       )?.label,
-      'read',
+      l10n.toolKindRead,
     );
   });
 
@@ -214,12 +276,12 @@ void main() {
     final tips = composerTips(l10n);
     const working = (kind: ComposerStatusKind.working, label: 'Reasoning...');
     await _pump(tester, working);
-    expect(find.text(tips[0]), findsNothing);
+    expect(find.text(tips[0].text), findsNothing);
     await tester.pump(SessionComposerStatus.showDelay);
-    expect(find.text(tips[0]), findsOneWidget);
+    expect(find.text(tips[0].text), findsOneWidget);
     await tester.pump(SessionComposerStatus.tipInterval);
     await tester.pumpAndSettle();
-    expect(find.text(tips[1]), findsOneWidget);
+    expect(find.text(tips[1].text), findsOneWidget);
     // Real activity shows at once and stops the tips.
     await _pump(tester, (kind: ComposerStatusKind.progress, label: 'grep'));
     await tester.pumpAndSettle();
@@ -248,8 +310,138 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(l10n.chatReasoning), findsOneWidget);
     for (final tip in composerTips(l10n)) {
-      expect(find.text(tip), findsNothing);
+      expect(find.text(tip.text), findsNothing);
     }
+  });
+
+  test('tips are offered only where they apply, in every language (#548)', () {
+    for (final locale in V2Localizations.supportedLocales) {
+      final l10n = lookupV2Localizations(locale);
+      final plain = composerTips(l10n);
+      expect(plain.where((tip) => tip.link != null), isEmpty);
+      final all = composerTips(
+        l10n,
+        display: true,
+        keyboard: true,
+        readAloud: true,
+      );
+      expect(all.length, plain.length + 7, reason: '$locale');
+      // The link sits where the language puts its label.
+      final linked = all.where((tip) => tip.link != null).toList();
+      expect(linked.map((tip) => tip.link), [
+        ComposerTipLink.display,
+        ComposerTipLink.shortcuts,
+        ComposerTipLink.readAloud,
+        ComposerTipLink.display,
+      ], reason: '$locale');
+      for (final tip in linked) {
+        expect(tip.label, isNotEmpty);
+        expect(tip.text, contains(tip.label));
+      }
+      // Tabs already shown need no tip.
+      expect(
+        composerTips(l10n, display: true, tabsShown: true).length,
+        composerTips(l10n, display: true).length - 1,
+      );
+    }
+  });
+
+  testWidgets('a cut linked tip keeps its link in the whole text (#548)', (
+    tester,
+  ) async {
+    final l10n = await _l10n(tester);
+    tester.view.physicalSize = const Size(240, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final preferences = AppPreferencesController();
+    addTearDown(preferences.dispose);
+    preferences.setShowSessionTabs(false);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppPreferencesController?>.value(
+        value: preferences,
+        child: MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          home: Scaffold(
+            body: ChatAppearance(
+              mathRendering: true,
+              conversationTextScale: 1,
+              composerTips: true,
+              child: SessionComposerStatus(
+                activity: (
+                  kind: ComposerStatusKind.working,
+                  label: 'Reasoning...',
+                ),
+                pick: (_) => 0,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(SessionComposerStatus.showDelay);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('composer-status-more')));
+    await tester.pumpAndSettle();
+    final link = find.byKey(const ValueKey('composer-status-whole-link'));
+    expect(
+      find.descendant(of: link, matching: find.text(l10n.chatDisplayMenu)),
+      findsOneWidget,
+    );
+    // The line turns to another tip meanwhile: the dialog's link still
+    // leads where it says.
+    await tester.pump(SessionComposerStatus.tipInterval);
+    await tester.pumpAndSettle();
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('composer-status-whole')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('workspace-display-sheet')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a tip about a menu opens it from its link (#548)', (
+    tester,
+  ) async {
+    final l10n = await _l10n(tester);
+    final preferences = AppPreferencesController();
+    addTearDown(preferences.dispose);
+    preferences.setShowSessionTabs(false);
+    final tips = composerTips(l10n, display: true);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppPreferencesController?>.value(
+        value: preferences,
+        child: MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          home: Scaffold(
+            body: ChatAppearance(
+              mathRendering: true,
+              conversationTextScale: 1,
+              composerTips: true,
+              child: SessionComposerStatus(
+                activity: (
+                  kind: ComposerStatusKind.working,
+                  label: 'Reasoning...',
+                ),
+                pick: (_) => 0,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(SessionComposerStatus.showDelay);
+    await tester.pumpAndSettle();
+    expect(tips.first.link, ComposerTipLink.display);
+    expect(find.text(tips.first.text), findsOneWidget);
+    await tester.tapOnText(find.textRange.ofSubstring(l10n.chatDisplayMenu));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('workspace-display-sheet')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a label longer than the bar offers its whole text', (

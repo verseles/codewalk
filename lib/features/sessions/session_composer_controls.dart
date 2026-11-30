@@ -1,5 +1,6 @@
 import 'dart:async';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -7,6 +8,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_selection.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'session_agent_color.dart';
+import 'session_model_chip_label.dart';
 import 'session_selection_chip.dart';
 import 'session_selection_host.dart';
 
@@ -44,12 +46,20 @@ class SessionModelChip extends StatelessWidget {
         if (live.isChild) l10n.chatModelLockedSubConversation,
         ?sessionSelectionStatus(state, l10n),
       ].join(': ');
-      final modelText = switch (selection?.modelId) {
+      // The chip shortens long model names; its tooltip and the screen
+      // reader keep the full one (#524).
+      final full = switch (selection?.modelId) {
         final modelId? => catalogLabel(model?.label, modelId),
         null =>
           selection == null
               ? l10n.chatChooseModel
               : state.defaultModel ?? l10n.liveSelectionDefault,
+      };
+      final shown = switch (selection?.modelId) {
+        _? => modelChipLabel(full),
+        null when selection != null && state.defaultModel != null =>
+          defaultModelChipLabel(full),
+        null => ModelChipLabel(full),
       };
       final background = sessionAgentWash(
         sessionAgentColor(state.agents, selection?.agentId),
@@ -82,8 +92,23 @@ class SessionModelChip extends StatelessWidget {
             label: Text.rich(
               TextSpan(
                 children: [
+                  // Before the name, so an ellipsis never cuts the only sign
+                  // that the model is free (#524).
+                  if (shown.free)
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 4),
+                        child: Icon(
+                          Symbols.money_off,
+                          key: const ValueKey('live-model-chip-free'),
+                          size: 16,
+                          color: foreground,
+                        ),
+                      ),
+                    ),
                   TextSpan(
-                    text: modelText,
+                    text: shown.text,
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   if (variant != null)
@@ -92,6 +117,8 @@ class SessionModelChip extends StatelessWidget {
                     TextSpan(text: ' $variant'),
                 ],
               ),
+              // The button itself is announced by the full name.
+              semanticsLabel: [full, ?variant].join(' '),
               style: style,
               maxLines: 1,
               softWrap: false,

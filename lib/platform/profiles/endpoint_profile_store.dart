@@ -5,6 +5,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 
 import '../storage/endpoint_credentials.dart';
 import '../storage/metadata_store.dart';
+import '../storage/origin_lock.dart';
 
 /// One serialized catalog, published only after metadata and secure credentials
 /// succeed. Importer-owned cw2.profiles.* records remain untouched.
@@ -23,7 +24,11 @@ final class EndpointProfileStore implements EndpointProfileRepository {
   static const _retiredMarker = 'retired-v1';
 
   Future<T> _run<T>(Future<T> Function() operation) {
-    final next = _tail.then((_) => operation());
+    // In a browser, every tab shares this catalog: a tab must not read a
+    // journal another tab is still completing as abandoned.
+    final next = _tail.then(
+      (_) => runExclusive('cw2.endpointProfiles', operation),
+    );
     _tail = next.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return next;
   }
@@ -61,7 +66,11 @@ final class EndpointProfileStore implements EndpointProfileRepository {
             (json['bindingRevision'] is! int ||
                 (json['bindingRevision'] as int) < 0 ||
                 (json['bindingRevision'] as int) >
-                    EndpointProfile.maxBindingRevision))) {
+                    EndpointProfile.maxBindingRevision)) ||
+        // Absent means a profile saved before the harness choice (#504).
+        (json.containsKey('harness') &&
+            (json['harness'] is! String ||
+                !EndpointProfile.isHarnessKind(json['harness'] as String)))) {
       throw const FormatException('Unreadable profile.');
     }
     return EndpointProfile(
@@ -69,6 +78,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
       label: json['label'] as String,
       endpoint: Uri.parse(json['url'] as String),
       bindingRevision: json['bindingRevision'] as int? ?? 0,
+      harnessKind: json['harness'] as String?,
     );
   }
 
@@ -107,6 +117,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
       endpoint: validated,
       bindingRevision:
           stored.bindingRevision + (stored.endpoint == validated ? 0 : 1),
+      harnessKind: stored.harnessKind,
     );
     final patch = jsonDecode(raw! as String) as Map<String, Object?>;
     patch['label'] = next.label;
@@ -260,6 +271,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
           'id': profile.id,
           'label': profile.label,
           'url': profile.endpoint.toString(),
+          'harness': ?profile.harnessKind,
           'compatibility': 'needsOpenCode2Check',
         }),
       );
@@ -388,7 +400,18 @@ final class EndpointProfileStore implements EndpointProfileRepository {
         await _readCredential(pending);
       }
     } else {
-      await credentials.remove(_scope(pending), kind);
+      if (credentials.removesByProfile) {
+        // In a browser every record of the never-published profile goes at
+        // once. Best effort: when the browser's storage fails the id is
+        // never reused, so a failure must not keep the catalog from loading.
+        try {
+          await credentials.removeProfile(pending.id);
+        } on Object {
+          // Left for the browser's own storage cleanup.
+        }
+      } else {
+        await credentials.remove(_scope(pending), kind);
+      }
       await metadata.remove(itemKey(pending.id));
     }
     await metadata.remove(creationKey);
@@ -429,6 +452,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     for (final kind in EndpointCredentialKind.values) {
       await credentials.remove(_scope(pending), kind);
     }
+    await credentials.removeProfile(pending.id);
     await metadata.remove(itemKey(pending.id));
     await metadata.remove(removalKey);
   }

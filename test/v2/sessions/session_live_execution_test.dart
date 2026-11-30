@@ -4,6 +4,7 @@ import 'package:codewalk/features/sessions/session_live_page.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' hide ConnectionState;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -315,11 +316,10 @@ void main() {
     expect(chip(tester), l10n.liveRetryingIn('0:24'));
   });
 
-  testWidgets('an idle parent shows how many of its sub-agents run', (
+  testWidgets('an idle parent never counts its sub-agents in the composer', (
     tester,
   ) async {
     final handle = await mount(tester);
-    final l10n = await V2Localizations.delegate.load(const Locale('en'));
     WorkItem child(String id, WorkStatus status) {
       final session = SessionRef(ref.host, ref.harness, id);
       return WorkItem(
@@ -351,8 +351,9 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    // Running sub-agents outrank the parent's idle state in the one bar.
-    expect(chip(tester), l10n.liveChildrenRunning(2));
+    // Their chip counts them (#543): the composer says nothing, not even
+    // that the parent is idle.
+    expect(chip(tester), isNull);
     await show(
       tester,
       handle,

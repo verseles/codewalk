@@ -5,11 +5,12 @@ import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/shared/theme/opencode_theme_preferences.dart';
 import 'package:codewalk/shared/theme/theme_preferences.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  // Linux Flutter 3.47.9 (the current golden reference); the test's Ahem font, DPR and inputs are deterministic.
+  // Linux Flutter 3.50.1 (the current golden reference); the test's Ahem font, DPR and inputs are deterministic.
   for (final desktop in [false, true]) {
     for (final dark in [false, true]) {
       final name =

@@ -20,16 +20,14 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 - [ ] #448 Data saver no celular
 - [ ] #449 Diagnósticos com tags e performance
 - [ ] #444 Aviso quando o navegador não abre o link de atualização
+- [ ] #497 Nota "enviado como arquivo" do composer diverge da decisão de envio do OpenCode
 
 ## 4. Robustez da sessão
 
 - [ ] #413 Re-hidratação ao vivo mescla página disjunta atrás das linhas residentes
 - [ ] #414 Bloco do topo da timeline desloca as linhas
 - [ ] #415 Teste do caminho de erro na leitura de histórico antigo
-- [ ] #416 Limitar resultado de ferramenta acima de 64 KiB
-- [ ] #432 Limitar mensagens de erro enormes de ferramenta
 - [ ] #421 Reler atividade da sessão ao mudar o filtro
-- [ ] #424 Restaurar o orçamento de reparo após hidratação
 - [ ] #429 Segurar replays durante troca de modelo ou agente
 - [ ] #428 Política única para IDs de seleção
 - [ ] #434 Acordar streams em toda troca de rede
@@ -55,14 +53,12 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 
 ## 6. Funcionalidades que mexem no modelo
 
-- [ ] #292 Comandos, skills, menções e anexos
-- [ ] #473 Mostrar anexos na timeline
+- [ ] #292 Comandos, skills e menções (anexos entregues em #473)
 - [ ] #288 Arquivos (#289 leitura, #290 edição)
 - [ ] #291 Terminal
 - [ ] #286 Subagentes e bandeja de trabalho em segundo plano
 - [ ] #287 Revert, fork e diff
 - [ ] #483 Repensar a triagem de sessões: arquivar, lido/não lido, ocultar e inbox (OpenCode 2.2.7)
-- [ ] #294 Uso, contexto e erros
 - [ ] #307 Voz: STT e leitura em voz alta
 - [ ] #308 Exportar sessão e mensagem, encaminhar
 - [ ] #309 Notificações e atenção, com sons
@@ -123,8 +119,6 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 - Paridade visual por pixel com a v1 (2026-11-05).
 - Editor dos padrões do OpenCode, rótulos de origem e card de permissões: o OpenCode 2 não grava config (#450).
 - Busca de símbolos no `@`: o OpenCode 2 removeu `GET /find/symbol`.
-- Anexo de PDF para o OpenCode: desligado no escopo aprovado; converta a página em imagem.
-- Task list e progresso de tarefas: o OpenCode 2 não tem todo.
 - Share/copy link e "view tasks": sem rota no 2.0.22.
 - Três linhas do painel lateral: Atualizar + Configurações e "Conectar a um servidor em execução" (as três funções seguem na toolbar) e o rótulo "Projetos abertos".
 - Rótulos relativos de data nas mensagens ("há 5 min", "ontem"), trocados pela hora.

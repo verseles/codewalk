@@ -3,25 +3,32 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart'
     show TextEditingController, TextEditingValue, TextSelection;
+import '../../platform/sessions/attachment_staging_store.dart';
 import '../../platform/sessions/model_preference_store.dart';
 import '../../platform/sessions/session_draft_store.dart';
 import '../../shared/sessions/command_ids.dart';
 import '../../shared/sessions/permission_mode.dart';
 import '../../shared/sessions/prompt_outbox.dart';
+import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
+import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_selection.dart';
+import '../../shared/sessions/session_shells.dart';
 import '../../shared/sessions/session_stop.dart';
 import '../../shared/sessions/session_turn_actions.dart';
 import '../../shared/sessions/session_unrestricted.dart';
+import '../../shared/sessions/session_usage.dart';
 import '../hosts/endpoint_health_controller.dart';
 import '../hosts/hosts_controller.dart';
+import 'composer_attachments_controller.dart';
 import 'session_composer_controller.dart';
 import 'session_input_history.dart';
 import 'session_live_scroll.dart';
 import 'session_selection_cycle.dart';
 import 'session_selection_host.dart';
 import 'session_selection_memory.dart';
+import 'session_subagent_capsule.dart';
 import 'session_timeline_search.dart';
 import 'session_turn_controller.dart';
 
@@ -39,19 +46,23 @@ class SessionLiveController extends ChangeNotifier
     this.health,
     this.permissionModes,
     this.drafts,
+    this.attachmentStaging,
     this.modelPreferences,
     DateTime Function()? now,
     CommandId Function()? commandIds,
   }) : _summary = summary,
        _now = now ?? DateTime.now,
-       _commandIds = commandIds ?? mintCommandId {
+       _commandIds = commandIds ?? mintCommandId,
+       attachments = ComposerAttachmentsController(store: attachmentStaging) {
     hosts.addListener(_hostsChanged);
-    health?.addListener(_notify);
+    _foreground = health?.foreground ?? true;
+    health?.addListener(_healthChanged);
     permissionModes?.addListener(_policyChanged);
     modelPreferences?.addListener(_notify);
     draft.addListener(_draftChanged);
     drafts?.attach(session, _draftForgotten);
     unawaited(_restoreDraft());
+    unawaited(attachments.bindScope(session.storageKey));
   }
   final HostsController hosts;
   final EndpointHealthController? health;
@@ -94,6 +105,89 @@ class SessionLiveController extends ChangeNotifier
 
   /// Where the session's draft is saved, when the app graph provides it.
   final SessionDraftStore? drafts;
+  final AttachmentStagingStore? attachmentStaging;
+  final ComposerAttachmentsController attachments;
+
+  /// The session project's files, read-only (#289); null while the session
+  /// or its project is unknown, the lease is down, or the harness offers
+  /// none. The same instance for one project, across reconnects.
+  ProjectFiles? get projectFiles {
+    final root = _project;
+    if (root == null || _leaseFiles(root) == null) return null;
+    final known = _files;
+    if (known != null && known.root == root) return known;
+    return _files = ProjectFilesRelay(
+      root,
+      () => _project == root ? _leaseFiles(root) : null,
+    );
+  }
+
+  ProjectFilesRelay? _files;
+
+  /// The files [projectFiles] reads, kept while a reconnect takes the lease
+  /// down so file links neither flicker nor go dead (their reads fail until
+  /// it is back); null until files were readable or once the session closed.
+  ProjectFiles? get keptProjectFiles {
+    projectFiles;
+    if (phase == SessionLivePhase.closed) return null;
+    final known = _files;
+    return known != null && known.root == _project ? known : null;
+  }
+
+  ProjectFiles? _leaseFiles(String root) {
+    final handle = _handle;
+    if (handle is! SessionProjectFilesSource) return null;
+    return (handle as SessionProjectFilesSource).projectFiles(root);
+  }
+
+  AttachmentFacet? get attachmentFacet {
+    final handle = _handle;
+    return handle is SessionAttachmentSource
+        ? (handle as SessionAttachmentSource).attachments
+        : null;
+  }
+
+  bool get supportsStageUpload {
+    final handle = _handle;
+    return handle is SessionAttachmentSource &&
+        (handle as SessionAttachmentSource).supportsStageUpload;
+  }
+
+  Map<String, bool?> get activeModelInputModalities =>
+      selectionState.activeModelInputModalities;
+
+  /// Canonical usage capabilities declared by the active live handle; empty
+  /// when unavailable or before a handle is bound.
+  Map<String, Capability> get usageCapabilities =>
+      _handle?.usageCapabilities ?? const {};
+
+  SessionState? _cachedUsageState;
+  SessionSelectionState? _cachedUsageSelection;
+  Map<String, Capability>? _cachedUsageCapabilities;
+  SessionUsageView? _cachedUsageView;
+
+  /// Canonical, harness-neutral view of context occupancy, tokens, cost and quota.
+  SessionUsageView get usageView {
+    final currentState = state;
+    final currentSelection = selectionState;
+    final currentCapabilities = usageCapabilities;
+    final cached = _cachedUsageView;
+    if (cached != null &&
+        identical(_cachedUsageState, currentState) &&
+        identical(_cachedUsageSelection, currentSelection) &&
+        identical(_cachedUsageCapabilities, currentCapabilities)) {
+      return cached;
+    }
+    _cachedUsageState = currentState;
+    _cachedUsageSelection = currentSelection;
+    _cachedUsageCapabilities = currentCapabilities;
+    return _cachedUsageView = resolveLiveSessionUsage(
+      state: currentState,
+      selection: currentSelection,
+      capabilities: currentCapabilities,
+    );
+  }
+
   String _draftText = '';
   bool _draftEdited = false;
   bool _draftRead = false;
@@ -111,6 +205,13 @@ class SessionLiveController extends ChangeNotifier
 
   /// The turn actions and draft provenance controller.
   late final turn = SessionTurnController(live: this, commandIds: _commandIds);
+
+  /// When this session's shells were seen to start and end (#544).
+  final shellSightings = ShellSightings();
+
+  /// Whether the sub-agents and shells chip shows, so the timeline keeps
+  /// room for it only then (#544).
+  final capsuleShown = ValueNotifier<bool>(false);
 
   /// The stored draft is shown once it is read, unless the user has typed
   /// meanwhile: what they typed is theirs, and is saved from the first key.
@@ -154,19 +255,44 @@ class SessionLiveController extends ChangeNotifier
   /// come back as its draft.
   void forgetDraft(String text) => drafts?.forget(session, text);
 
-  /// Writes the draft to this device now (#486), as safely as anything
-  /// typed: a draft the store cannot keep stays on screen only.
-  Future<void> saveDraft() async => drafts?.flush();
+  Future<bool>? _pendingAttachmentRestore;
 
-  /// Puts the text of a waiting message the user took back to edit (#486)
-  /// into the draft, after anything already there.
-  void takeBackDraft(String text) {
-    final current = draft.text;
-    final next = current.isEmpty ? text : '$current\n$text';
-    draft.value = TextEditingValue(
-      text: next,
-      selection: TextSelection.collapsed(offset: next.length),
-    );
+  /// Writes the draft (and any in-flight taken-back attachment restore) to
+  /// this device now (#486), returning `false` only if attachment pinning
+  /// failed so the caller can keep the outbox record and its blob pin.
+  Future<bool> saveDraft() async {
+    await drafts?.flush();
+    final pending = _pendingAttachmentRestore;
+    if (pending == null) return true;
+    final ok = await pending;
+    if (identical(_pendingAttachmentRestore, pending)) {
+      _pendingAttachmentRestore = null;
+    }
+    return ok;
+  }
+
+  /// Puts the text (and any staged attachments) of a waiting message the user
+  /// took back to edit (#486) into the draft, after anything already there.
+  void takeBackDraft(
+    String text, {
+    List<AttachmentRef> restoredAttachments = const [],
+  }) {
+    if (text.isNotEmpty) {
+      final current = draft.text;
+      final next = current.isEmpty ? text : '$current\n$text';
+      draft.value = TextEditingValue(
+        text: next,
+        selection: TextSelection.collapsed(offset: next.length),
+      );
+    }
+    if (restoredAttachments.isNotEmpty) {
+      final prior = _pendingAttachmentRestore;
+      _pendingAttachmentRestore = () async {
+        final priorOk = prior == null ? true : await prior;
+        final nextOk = await attachments.restoreFromRefs(restoredAttachments);
+        return priorOk && nextOk;
+      }();
+    }
   }
 
   /// Up and Down through the session's sent prompts, kept with the session
@@ -206,6 +332,17 @@ class SessionLiveController extends ChangeNotifier
   SessionLiveView? view;
   SessionLiveFailure? failure;
   bool opening = false;
+
+  /// The last start opened nothing because the saved servers were loading,
+  /// or a reload ran while it opened: it opens again once they are read
+  /// (#564). Only that, so a server that is down is never probed again on
+  /// each health check.
+  bool _awaitingHosts = false;
+  bool _reloadWhileOpening = false;
+
+  /// The credential an open that a reload interrupted used: only it opens
+  /// again by itself; a replaced one goes through the credential check.
+  EndpointCredential? _awaitingCredential;
   bool _savingPermissionMode = false;
   bool _observedExecution = false;
   ItemId? _observedOutcome;
@@ -362,6 +499,7 @@ class SessionLiveController extends ChangeNotifier
   SessionState? get state => view?.state;
   PromptOutbox? get outbox => _handle?.outbox;
   SessionTurnActionPort? get turnActions => _handle?.turnActions;
+  SessionShellPort? get shells => _handle?.shells;
   SessionStopState get stopState =>
       _handle?.stopState ?? const SessionStopState();
   bool get stopping => stopState.busy;
@@ -496,6 +634,9 @@ class SessionLiveController extends ChangeNotifier
     return true;
   }
 
+  @override
+  String? get quotaProfileId => profile.id;
+
   /// The session's model and agent. A pending or unconfirmed change holds
   /// this session's sends; the prompt itself never carries a selection.
   @override
@@ -513,24 +654,120 @@ class SessionLiveController extends ChangeNotifier
 
   @override
   bool get canChangeSelection =>
-      _liveCurrent && !isChild && (_handle?.canChangeSelection ?? false);
+      (_liveCurrent && !isChild && (_handle?.canChangeSelection ?? false)) ||
+      // Back from the background, the pick is taken now and switched on the
+      // server once the stream is live again (#503).
+      // One pick at a time, as with a switch waiting for its report.
+      (resumeGrace && !isChild && _pickedLive && _deferredPick == null);
+
+  /// Whether a pick taken during the resume grace still waits for the
+  /// stream: the next prompt waits for it, as for any switch (#503).
+  bool get selectionDeferred => _deferredPick != null;
+
+  /// Whether this lease could change the selection when it was last live.
+  bool _pickedLive = false;
+
+  /// The pick made while the resume grace masked a reconnect: the latest one
+  /// is switched once the stream is live again, also after the grace ran
+  /// out, so a pick the user saw taken is never lost (#503).
+  Future<void> Function()? _deferredPick;
+
+  DateTime? _pickDeadline;
+  Timer? _pickTimer;
+
+  /// Takes [pick] now when the lease is live, else keeps it for when it is.
+  Future<void> _pick(Future<void> Function() pick) {
+    if (_liveCurrent || !resumeGrace) return pick();
+    _deferredPick = pick;
+    final deadline = _graceEnd!.add(liveResumeGrace);
+    _pickDeadline = deadline;
+    _pickTimer?.cancel();
+    _pickTimer = Timer(deadline.difference(_now().toUtc()), _notify);
+    _notify();
+    return Future.value();
+  }
+
+  void _runDeferredPick() {
+    final pick = _deferredPick;
+    if (pick == null || !_foreground || !_liveCurrent) return;
+    if (!(_handle?.canChangeSelection ?? false)) {
+      // Kept a while for the lease to read its selection; one that still
+      // cannot switch a grace after the grace drops the pick, so it never
+      // holds Send for good.
+      if (!_now().toUtc().isBefore(_pickDeadline!)) _deferredPick = null;
+      return;
+    }
+    _deferredPick = null;
+    _pickTimer?.cancel();
+    unawaited(pick());
+  }
+
+  /// Whether health last said the app was in the foreground.
+  late bool _foreground;
+
+  /// Whether this view was live when the app last left the foreground.
+  bool _liveAtPause = false;
+  DateTime? _graceEnd;
+  Timer? _graceTimer;
+
+  void _healthChanged() {
+    final foreground = health?.foreground ?? true;
+    if (foreground != _foreground) {
+      _foreground = foreground;
+      _graceTimer?.cancel();
+      _graceEnd = null;
+      if (!foreground) {
+        _liveAtPause = _liveCurrent;
+      } else if (_liveAtPause) {
+        final now = _now().toUtc();
+        final end = (health?.resumedAt ?? now).add(liveResumeGrace);
+        _graceEnd = end;
+        _graceTimer = Timer(end.difference(now), _notify);
+      }
+    }
+    _notify();
+  }
+
+  /// Whether a return from the background still masks this view's reconnect
+  /// (#503): for up to [liveResumeGrace] after the app comes back, a view
+  /// that was live when it left looks live while its stream returns, so the
+  /// composer and the pickers stay usable; a server confirmed Offline, a
+  /// failure or a terminal phase ends it at once, and a cold open has none.
+  bool get resumeGrace {
+    final end = _graceEnd;
+    if (end == null || _disposed || _liveCurrent) return false;
+    if (!_now().toUtc().isBefore(end)) return false;
+    if (endpointOffline || failure != null) return false;
+    return switch (phase) {
+      // A view reopened by the wake starts over from probing.
+      SessionLivePhase.probing ||
+      SessionLivePhase.connecting ||
+      SessionLivePhase.hydrating ||
+      SessionLivePhase.reconnecting ||
+      SessionLivePhase.degraded ||
+      SessionLivePhase.live => true,
+      _ => false,
+    };
+  }
 
   /// The command id is taken with the gesture, for this lease's session.
   /// A switch the server took is remembered (recents, each agent's model),
   /// also when an unconfirmed switch is settled later.
   @override
-  Future<void> selectModel(ModelEntry model, {String? variant}) => _switch(
-    (project, before) => PendingSelectionSwitch.model(
-      model,
-      variant,
-      project: project,
-      before: before,
-    ),
-    (handle) => handle.selectModel(
-      modelId: model.id,
-      providerId: model.providerId,
-      variant: variant,
-      id: _commandIds(),
+  Future<void> selectModel(ModelEntry model, {String? variant}) => _pick(
+    () => _switch(
+      (project, before) => PendingSelectionSwitch.model(
+        model,
+        variant,
+        project: project,
+        before: before,
+      ),
+      (handle) => handle.selectModel(
+        modelId: model.id,
+        providerId: model.providerId,
+        variant: variant,
+        id: _commandIds(),
+      ),
     ),
   );
 
@@ -540,7 +777,10 @@ class SessionLiveController extends ChangeNotifier
   /// the switch began (by the server with the agent, or by another client),
   /// a refusal, another lease or a newer pick cancels it.
   @override
-  Future<void> selectAgent(CatalogEntry agent) async {
+  Future<void> selectAgent(CatalogEntry agent) =>
+      _pick(() => _selectAgent(agent));
+
+  Future<void> _selectAgent(CatalogEntry agent) async {
     final before = selectionState.selection;
     final revision = _modelRevision;
     final generation = _generation;
@@ -687,16 +927,27 @@ class SessionLiveController extends ChangeNotifier
     final next = _cycle.next(
       SelectionCycleDomain.model,
       current: current,
+      // A retired model is not offered, as in the pick (#515), unless the
+      // session runs it.
       candidates: [
-        ...favoriteModels,
-        ...recentModels,
-        for (final m in own) modelPreferenceKey(m.providerId, m.id),
-      ].where(offered.containsKey).toList(),
+        for (final key in [
+          ...favoriteModels,
+          ...recentModels,
+          for (final m in own) modelPreferenceKey(m.providerId, m.id),
+        ])
+          if (offered[key] case final m? when !m.deprecated || key == current)
+            key,
+      ],
       history: recentModels,
     );
     final model = offered[next];
     if (model == null || next == current) return;
-    await selectModel(model);
+    // With the variant last used with it, as a pick does (#547).
+    final remembered = lastVariant(next!);
+    await selectModel(
+      model,
+      variant: model.variants.contains(remembered) ? remembered : null,
+    );
   }
 
   /// The next variant of the current model, Auto among them (`mod+t`).
@@ -762,6 +1013,10 @@ class SessionLiveController extends ChangeNotifier
   @override
   List<String> get favoriteModels =>
       modelPreferences?.favorites(profile.id) ?? const [];
+
+  @override
+  String? lastVariant(String modelKey) =>
+      modelPreferences?.lastVariant(profile.id, modelKey);
 
   /// This project's recent models, newest first.
   @override
@@ -997,11 +1252,16 @@ class SessionLiveController extends ChangeNotifier
   }
 
   void _notify() {
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    _runDeferredPick();
+    notifyListeners();
   }
 
   void _detach() {
     _generation++;
+    _awaitingHosts = false;
+    _reloadWhileOpening = false;
+    _awaitingCredential = null;
     _observedExecution = false;
     _observedOutcome = null;
     _observedResult = null;
@@ -1040,23 +1300,60 @@ class SessionLiveController extends ChangeNotifier
       _notify();
       return;
     }
-    if (hosts.loading) return;
+    if (hosts.loading) {
+      if (opening) _reloadWhileOpening = true;
+      return;
+    }
     final credential = _currentCredential();
+    if (credential != null &&
+        _awaitingHosts &&
+        _handle == null &&
+        !opening &&
+        (_awaitingCredential?.matches(credential) ?? true)) {
+      unawaited(start());
+      return;
+    }
     if (credential == null || _credential?.matches(credential) != true) {
+      // Servers that could not be read open the session again once they are,
+      // but only one that was waiting, opening or open, and only with the
+      // credential it had: a session that already failed stays as it is.
+      final connected = opening || _handle != null;
+      // A stream that already reported a terminal state stays as it is.
+      final terminal = const {
+        SessionLivePhase.authRequired,
+        SessionLivePhase.incompatible,
+        SessionLivePhase.evicted,
+        SessionLivePhase.closed,
+      }.contains(view?.phase);
+      final recover =
+          _awaitingHosts || (connected && failure == null && !terminal);
+      final awaiting = _awaitingCredential ?? (connected ? _credential : null);
       _detach();
       view = null;
       failure = _missingCredential();
+      if (hosts.storageError && recover) {
+        _awaitingHosts = true;
+        _awaitingCredential = awaiting;
+      }
+      _notify();
+    } else if (_deferredPick != null) {
+      // The credential checked again: a pick that waited may run now.
       _notify();
     }
   }
 
   Future<void> start() async {
     if (_disposed) return;
+    // A wait for the servers keeps the credential it is bound to, whatever
+    // starts again while they still cannot be read.
+    final awaiting = _awaitingCredential;
     _detach();
     final credential = _currentCredential();
     if (credential == null) {
       view = null;
       failure = _missingCredential();
+      _awaitingHosts = hosts.loading || hosts.storageError;
+      if (_awaitingHosts) _awaitingCredential = awaiting;
       _notify();
       return;
     }
@@ -1082,6 +1379,7 @@ class SessionLiveController extends ChangeNotifier
         );
       }
       _handle = handle;
+      if (_shown) handle.prioritize();
       if (credential.expiresAt case final deadline?) {
         _expiry = Timer(deadline.difference(_now().toUtc()), _hostsChanged);
       }
@@ -1092,6 +1390,10 @@ class SessionLiveController extends ChangeNotifier
         _observeExecution(next);
         view = next;
         if (next.phase == SessionLivePhase.evicted) failure = next.failure;
+        if (_liveCurrent) {
+          _pickedLive = handle.canChangeSelection;
+          _runDeferredPick();
+        }
         _observeModel(next.state?.selection);
         unawaited(_settleSwitch());
         unawaited(_restoreAgentModel());
@@ -1102,12 +1404,36 @@ class SessionLiveController extends ChangeNotifier
       failure = error is SessionLiveException
           ? error.failure
           : SessionLiveFailure.connection;
+      // A reload that ran meanwhile may be why this open lost its binding;
+      // one that already ended sends no other notice, so the servers are
+      // checked now. Any other failure keeps its own handling.
+      final interrupted =
+          _reloadWhileOpening &&
+          (failure == SessionLiveFailure.sourceChanged ||
+              failure == SessionLiveFailure.cancelled);
+      _awaitingHosts = interrupted;
+      _awaitingCredential = interrupted ? credential : null;
+      if (interrupted && !hosts.loading) scheduleMicrotask(_hostsChanged);
     } finally {
       if (!_disposed && generation == _generation) {
         opening = false;
         _notify();
       }
     }
+  }
+
+  bool _shown = false;
+
+  /// A screen shows this session: it catches up first when several do.
+  void prioritize() {
+    _shown = true;
+    _handle?.prioritize();
+  }
+
+  /// No screen shows it any more.
+  void leave() {
+    _shown = false;
+    _handle?.deprioritize();
   }
 
   /// Opens a fresh lease after a terminal state; reconnecting is the
@@ -1140,18 +1466,23 @@ class SessionLiveController extends ChangeNotifier
     if (_disposed) return;
     _disposed = true;
     hosts.removeListener(_hostsChanged);
-    health?.removeListener(_notify);
+    health?.removeListener(_healthChanged);
+    _pickTimer?.cancel();
+    _graceTimer?.cancel();
     permissionModes?.removeListener(_policyChanged);
     modelPreferences?.removeListener(_notify);
     _detach();
     scroll.dispose();
     search.dispose();
+    capsuleShown.dispose();
+    shellSightings.dispose();
     _composer?.dispose();
     turn.dispose();
     draft.removeListener(_draftChanged);
     drafts?.detach(session, _draftForgotten);
     unawaited(drafts?.flush());
     draft.dispose();
+    attachments.dispose();
     super.dispose();
   }
 }

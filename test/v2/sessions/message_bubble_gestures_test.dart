@@ -1,13 +1,16 @@
+import 'package:codewalk/features/sessions/message_action_bar.dart';
+import 'package:codewalk/features/sessions/session_live_timeline.dart';
 import 'package:codewalk/features/sessions/session_timeline_tile.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/gestures.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// #492: a message's own gestures and menu.
+// #539: a message's always selectable text and its action bar.
 
 ItemMeta _meta(String id) => ItemMeta(
   id: ItemId('test/$id'),
@@ -52,7 +55,10 @@ Future<List<String>> _pump(WidgetTester tester, List<Widget> tiles) async {
       localizationsDelegates: V2Localizations.localizationsDelegates,
       supportedLocales: V2Localizations.supportedLocales,
       home: Scaffold(
-        body: SingleChildScrollView(child: Column(children: tiles)),
+        // The list fills the screen, as the timeline does.
+        body: SingleChildScrollView(
+          child: Column(children: [...tiles, const SizedBox(height: 600)]),
+        ),
       ),
     ),
   );
@@ -60,197 +66,665 @@ Future<List<String>> _pump(WidgetTester tester, List<Widget> tiles) async {
   return copied;
 }
 
-Future<void> _doubleTap(WidgetTester tester, Finder finder) async {
-  await tester.tap(finder);
-  await tester.pump(const Duration(milliseconds: 80));
-  await tester.tap(finder);
-  await tester.pump();
-}
+Finder get _bar => find.byKey(const ValueKey('message-action-bar'));
+
+/// The list's bounds the bar is clipped to.
+Rect _clip(WidgetTester tester) => tester.getRect(
+  find.ancestor(of: _bar, matching: find.byType(ClipRect)).first,
+);
+
+Finder _action(MessageActionId id) =>
+    find.byKey(ValueKey('message-action-${id.name}'));
+
+MessageAction _undo(void Function() run) => MessageAction(
+  id: MessageActionId.undo,
+  label: 'Undo this turn',
+  icon: Icons.undo,
+  onSelected: (_) => run(),
+);
 
 void main() {
-  testWidgets('a double tap copies the whole message, Markdown kept', (
+  testWidgets('a tap on the text opens the bar, whose copy copies all', (
     tester,
   ) async {
     final copied = await _pump(tester, [
       SessionTimelineTile(item: _user('please **fix** it')),
       SessionTimelineTile(item: _agent('# Done\n\nAll **good**.')),
     ]);
-    await _doubleTap(tester, find.textContaining('please'));
-    expect(copied, ['please **fix** it']);
+    expect(_bar, findsNothing);
+    await tester.tap(find.textContaining('All'));
+    await tester.pumpAndSettle();
+    expect(_bar, findsOneWidget);
+    await tester.pump(kDoubleTapTimeout);
+    await tester.tap(_action(MessageActionId.copy));
+    await tester.pumpAndSettle();
+    expect(copied, ['# Done\n\nAll **good**.']);
     expect(find.text('Copied to clipboard'), findsOneWidget);
-    await _doubleTap(tester, find.textContaining('All'));
-    expect(copied.last, '# Done\n\nAll **good**.');
+    expect(_bar, findsNothing);
   });
 
-  testWidgets('two taps far apart in time copy nothing', (tester) async {
-    final copied = await _pump(tester, [
-      SessionTimelineTile(item: _user('hello')),
+  testWidgets('a tap beside the bubble opens its bar; a tap outside closes', (
+    tester,
+  ) async {
+    await _pump(tester, [
+      SessionTimelineTile(item: _user('hi')),
+      const SizedBox(height: 200),
     ]);
-    await tester.tap(find.text('hello'));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('hello'));
-    await tester.pump();
+    final bubble = tester.getRect(find.textContaining('hi'));
+    // Left of the user's bubble, in its row.
+    await tester.tapAt(Offset(20, bubble.center.dy));
+    await tester.pumpAndSettle();
+    expect(_bar, findsOneWidget);
+    await tester.tapAt(const Offset(20, 400));
+    await tester.pumpAndSettle();
+    expect(_bar, findsNothing);
+  });
+
+  testWidgets('one bar at a time', (tester) async {
+    await _pump(tester, [
+      SessionTimelineTile(item: _user('first one')),
+      const SizedBox(height: 80),
+      SessionTimelineTile(item: _agent('second one')),
+    ]);
+    await tester.tap(find.text('first one'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('second one'));
+    await tester.pumpAndSettle();
+    expect(_bar, findsOneWidget);
+  });
+
+  testWidgets('a long press on words selects them, not the bar', (
+    tester,
+  ) async {
+    await _pump(tester, [
+      SessionTimelineTile(item: _agent('select these words please')),
+    ]);
+    expect(
+      find.ancestor(
+        of: find.text('select these words please'),
+        matching: find.byType(SelectionArea),
+      ),
+      findsOneWidget,
+    );
+    await tester.longPress(find.text('select these words please'));
+    await tester.pumpAndSettle();
+    expect(_bar, findsNothing);
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsOneWidget);
+  });
+
+  testWidgets('a long press on a clean area opens the bar', (tester) async {
+    await _pump(tester, [SessionTimelineTile(item: _user('my prompt'))]);
+    final card = tester.getRect(find.byType(Card));
+    // The bubble's padding, below the text.
+    await tester.longPressAt(Offset(card.right - 6, card.bottom - 4));
+    await tester.pumpAndSettle();
+    expect(_bar, findsOneWidget);
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
+  });
+
+  testWidgets('a double tap selects a word and copies nothing', (tester) async {
+    final copied = await _pump(tester, [
+      SessionTimelineTile(item: _agent('two words')),
+    ]);
+    await tester.tap(find.text('two words'));
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tap(find.text('two words'));
+    await tester.pumpAndSettle();
     expect(copied, isEmpty);
+    expect(_bar, findsNothing);
   });
 
-  testWidgets('a long press offers copy and select, and copy copies all', (
+  testWidgets('a secondary click beside the message opens the bar', (
     tester,
   ) async {
-    final copied = await _pump(tester, [
-      SessionTimelineTile(item: _agent('the answer')),
-    ]);
-    await tester.longPress(find.text('the answer'));
+    await _pump(tester, [SessionTimelineTile(item: _user('hi'))]);
+    final bubble = tester.getRect(find.textContaining('hi'));
+    await tester.tapAt(Offset(20, bubble.center.dy), buttons: kSecondaryButton);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('message-menu-revert')), findsNothing);
-    expect(find.text('Copy all text'), findsOneWidget);
-    expect(find.text('Select text'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('message-menu-copy')));
-    await tester.pumpAndSettle();
-    expect(copied, ['the answer']);
+    expect(_bar, findsOneWidget);
   });
 
-  testWidgets('a secondary click opens the same menu', (tester) async {
-    await _pump(tester, [SessionTimelineTile(item: _agent('the answer'))]);
-    await tester.tap(find.text('the answer'), buttons: kSecondaryButton);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('message-menu-copy')), findsOneWidget);
-  });
-
-  testWidgets('the Menu key opens the menu of the focused message', (
-    tester,
-  ) async {
+  testWidgets('the Menu key opens the bar on its first button; Escape '
+      'closes it', (tester) async {
     await _pump(tester, [SessionTimelineTile(item: _agent('the answer'))]);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('message-menu-copy')), findsOneWidget);
-    await tester.tapAt(Offset.zero);
+    expect(_bar, findsOneWidget);
+    final copy = tester.widget<IconButton>(
+      find.descendant(
+        of: _action(MessageActionId.copy),
+        matching: find.byType(IconButton),
+      ),
+    );
+    expect(copy.focusNode?.hasFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
+    expect(_bar, findsNothing);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.f10);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('message-menu-copy')), findsOneWidget);
+    expect(_bar, findsOneWidget);
   });
 
-  testWidgets('revert shows only where offered and runs on the message', (
-    tester,
-  ) async {
-    BuildContext? reverted;
-    await _pump(tester, [
-      SessionTimelineTile(
-        item: _user('my prompt'),
-        revert: SessionBubbleAction(
-          label: 'Undo this turn',
-          icon: Icons.undo,
-          onSelected: (context) => reverted = context,
-        ),
-      ),
-    ]);
-    await tester.longPress(find.text('my prompt'));
-    await tester.pumpAndSettle();
-    expect(find.text('Undo this turn'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('message-menu-revert')));
-    await tester.pumpAndSettle();
-    expect(reverted, isNotNull);
-  });
-
-  testWidgets('select text is a mode of one message until Escape', (
+  testWidgets('the mouse shows the bar on rest and hides it after leaving', (
     tester,
   ) async {
     await _pump(tester, [
-      SessionTimelineTile(item: _user('first one')),
-      SessionTimelineTile(item: _agent('second one')),
+      SessionTimelineTile(item: _agent('the answer')),
+      const SizedBox(height: 300),
     ]);
-    // No message selects by default: the long press is the menu's.
-    expect(find.byType(SelectionArea), findsNothing);
-    await tester.longPress(find.text('second one'));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(700, 500));
+    await tester.pump();
+    await mouse.moveTo(tester.getCenter(find.text('the answer')));
+    await tester.pump(messageBarHoverDelay ~/ 2);
+    expect(_bar, findsNothing);
+    await tester.pump(messageBarHoverDelay);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('message-menu-select')));
+    expect(_bar, findsOneWidget);
+    // Crossing to the bar keeps it.
+    await mouse.moveTo(tester.getCenter(_bar));
+    await tester.pump(messageBarHideDelay * 2);
+    expect(_bar, findsOneWidget);
+    await mouse.moveTo(const Offset(700, 500));
+    await tester.pump(messageBarHideDelay ~/ 2);
+    expect(_bar, findsOneWidget);
+    await tester.pump(messageBarHideDelay);
     await tester.pumpAndSettle();
-    final area = find.byType(SelectionArea);
-    expect(area, findsOneWidget);
-    expect(
-      find.descendant(of: area, matching: find.text('second one')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: area, matching: find.text('first one')),
-      findsNothing,
-    );
-    // One Escape leaves, even with the selection's toolbar up.
-    expect(find.byType(AdaptiveTextSelectionToolbar), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(find.byType(SelectionArea), findsNothing);
+    expect(_bar, findsNothing);
   });
 
-  testWidgets('the selection toolbar copies, then the mode ends', (
+  testWidgets('the bar sits on the edge away from the finger, inside the '
+      'list', (tester) async {
+    await _pump(tester, [
+      SessionTimelineTile(item: _agent('at the very top')),
+      const SizedBox(height: 120),
+      SessionTimelineTile(item: _user('lower down')),
+    ]);
+    final card = tester.getRect(find.byType(Card));
+    // A tap low on the bubble puts the bar on its top edge, at its end.
+    await tester.tapAt(Offset(card.right - 6, card.bottom - 3));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(_bar).dy, moreOrLessEquals(card.top, epsilon: 1));
+    expect(tester.getRect(_bar).right, lessThanOrEqualTo(card.right));
+    await tester.tapAt(const Offset(400, 500));
+    await tester.pumpAndSettle();
+    // A tap high on it puts the bar on its bottom edge.
+    await tester.tapAt(Offset(card.right - 6, card.top + 3));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(_bar).dy,
+      moreOrLessEquals(card.bottom, epsilon: 1),
+    );
+    await tester.tapAt(const Offset(400, 500));
+    await tester.pumpAndSettle();
+    // At the top of the list, the top edge has no room.
+    await tester.tap(find.text('at the very top'));
+    await tester.pumpAndSettle();
+    final top = tester.getRect(
+      find.byKey(const ValueKey('message-bubble-test/a')),
+    );
+    expect(tester.getRect(_bar).top, greaterThanOrEqualTo(0));
+    expect(tester.getCenter(_bar).dy, greaterThan(top.top));
+  });
+
+  testWidgets("a double tap's second tap on the bar runs nothing", (
     tester,
   ) async {
     final copied = await _pump(tester, [
-      SessionTimelineTile(item: _agent('second one')),
+      SessionTimelineTile(item: _user('hi')),
     ]);
-    await tester.longPress(find.text('second one'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('message-menu-select')));
-    await tester.pumpAndSettle();
-    // Pressing the toolbar, which lives in the overlay, keeps the mode
-    // until the copy runs.
-    final copy = find.descendant(
-      of: find.byType(AdaptiveTextSelectionToolbar),
-      matching: find.text('Copy'),
-    );
-    final gesture = await tester.startGesture(tester.getCenter(copy));
+    final card = tester.getRect(find.byType(Card));
+    await tester.tapAt(Offset(card.right - 6, card.bottom - 3));
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tap(_action(MessageActionId.copy), warnIfMissed: false);
     await tester.pump();
-    expect(find.byType(SelectionArea), findsOneWidget);
-    await gesture.up();
-    await tester.pumpAndSettle();
-    expect(copied, ['second one']);
-    expect(find.byType(SelectionArea), findsNothing);
+    expect(copied, isEmpty);
   });
 
-  testWidgets('a long press in the padding of agent text opens the menu', (
+  testWidgets('Escape on the message closes its bar; elsewhere it keeps '
+      'its own use', (tester) async {
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    var elsewhere = 0;
+    await _pump(tester, [
+      SessionTimelineTile(item: _agent('the answer')),
+      CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): () => elsewhere++,
+        },
+        child: Focus(focusNode: focus, child: const SizedBox(height: 10)),
+      ),
+    ]);
+    await tester.tap(find.text('the answer'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(_bar, findsNothing);
+    await tester.tap(find.text('the answer'));
+    await tester.pumpAndSettle();
+    focus.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(elsewhere, 1);
+  });
+
+  testWidgets('a fresh bar lets a double tap through, then takes presses', (
+    tester,
+  ) async {
+    await _pump(tester, [
+      SessionTimelineTile(item: _user('the question')),
+      SessionTimelineTile(item: _agent('the answer')),
+    ]);
+    final answer = find.byKey(const ValueKey('message-row-test/a'));
+    final question = find.byKey(const ValueKey('message-row-test/u'));
+    bool reaches(Offset at, Finder target) {
+      final hit = tester.renderObject(target);
+      return tester.hitTestOnBinding(at).path.any((e) => e.target == hit);
+    }
+
+    // In the lower part of the answer, so the bar sits on its top edge.
+    final rect = tester.getRect(answer);
+    await tester.tapAt(Offset(rect.left + 40, rect.bottom - 4));
+    await tester.pump();
+    final bar = tester.getRect(_bar);
+    expect(bar.center.dy, moreOrLessEquals(rect.top, epsilon: 1));
+    // The half over the answer lets its second tap through to the words.
+    final inner = Offset(bar.left + 20, bar.bottom - 6);
+    expect(reaches(inner, answer), isTrue);
+    expect(reaches(inner, _bar), isFalse);
+    // The half past its edge takes the tap, which reaches no other message.
+    final outer = Offset(bar.left + 20, bar.top + 6);
+    expect(tester.getRect(question).contains(outer), isTrue);
+    expect(reaches(outer, question), isFalse);
+    await tester.pump(kDoubleTapTimeout);
+    expect(reaches(inner, _bar), isTrue);
+    expect(reaches(outer, _bar), isTrue);
+  });
+
+  testWidgets('the bar goes when the list moves its edge out of view', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        supportedLocales: V2Localizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            controller: controller,
+            child: Column(
+              children: [
+                const SizedBox(height: 200),
+                SessionTimelineTile(item: _agent('the answer')),
+                const SizedBox(height: 1200),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('the answer'));
+    await tester.pumpAndSettle();
+    expect(_bar, findsOneWidget);
+    // As the list follows a growing answer: no scroll gesture.
+    controller.jumpTo(150);
+    await tester.pumpAndSettle();
+    expect(_bar, findsOneWidget);
+    controller.jumpTo(400);
+    await tester.pumpAndSettle();
+    expect(_bar, findsNothing);
+  });
+
+  testWidgets('a choice in the menu runs after the list let the message go', (
+    tester,
+  ) async {
+    var forked = 0;
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        supportedLocales: V2Localizations.supportedLocales,
+        home: Scaffold(
+          body: ListView.builder(
+            controller: controller,
+            itemCount: 40,
+            itemBuilder: (context, index) => index == 0
+                ? SessionTimelineTile(
+                    item: _user('my prompt'),
+                    actions: [
+                      MessageAction(
+                        id: MessageActionId.fork,
+                        label: 'Fork from here',
+                        icon: Icons.call_split,
+                        overflow: true,
+                        onSelected: (_) => forked++,
+                      ),
+                    ],
+                  )
+                : const SizedBox(height: 300),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('my prompt'));
+    await tester.pumpAndSettle();
+    await tester.pump(kDoubleTapTimeout);
+    await tester.tap(find.byKey(const ValueKey('message-action-more')));
+    await tester.pumpAndSettle();
+    // As a growing answer carries the list far away: the bar goes, and the
+    // list would drop the message.
+    controller.jumpTo(5000);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('message-action-bar'), skipOffstage: false),
+      findsNothing,
+    );
+    await tester.tap(find.text('Fork from here'));
+    await tester.pumpAndSettle();
+    expect(forked, 1);
+    // Once the choice is made, the list lets the message go.
+    expect(find.text('my prompt', skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('a menu closed by a tap outside leaves the bar ready for the '
+      'mouse', (tester) async {
+    await _pump(tester, [
+      SessionTimelineTile(
+        item: _agent('the answer'),
+        actions: [
+          MessageAction(
+            id: MessageActionId.fork,
+            label: 'Fork from here',
+            icon: Icons.call_split,
+            overflow: true,
+            onSelected: (_) {},
+          ),
+        ],
+      ),
+    ]);
+    await tester.tap(find.text('the answer'));
+    await tester.pumpAndSettle();
+    await tester.pump(kDoubleTapTimeout);
+    await tester.tap(find.byKey(const ValueKey('message-action-more')));
+    await tester.pumpAndSettle();
+    // A tap outside closes the menu, a second one the bar.
+    await tester.tapAt(const Offset(700, 500));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(700, 500));
+    await tester.pumpAndSettle();
+    expect(_bar, findsNothing);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(700, 500));
+    await mouse.moveTo(tester.getCenter(find.text('the answer')));
+    await tester.pump(messageBarHoverDelay * 2);
+    await tester.pumpAndSettle();
+    expect(_bar, findsOneWidget);
+  });
+
+  testWidgets('a drag that comes back opens nothing', (tester) async {
+    await _pump(tester, [SessionTimelineTile(item: _agent('the answer'))]);
+    final start = tester.getCenter(find.text('the answer'));
+    final gesture = await tester.startGesture(start);
+    await gesture.moveBy(const Offset(0, 40));
+    await gesture.moveTo(start + const Offset(1, 0));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(_bar, findsNothing);
+  });
+
+  testWidgets('the mouse beside the bubble shows nothing', (tester) async {
+    await _pump(tester, [SessionTimelineTile(item: _user('hi'))]);
+    final bubble = tester.getRect(find.textContaining('hi'));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(700, 500));
+    await mouse.moveTo(Offset(20, bubble.center.dy));
+    await tester.pump(messageBarHoverDelay * 2);
+    await tester.pumpAndSettle();
+    expect(_bar, findsNothing);
+  });
+
+  testWidgets('a dismissed menu lets a mouse bar hide again', (tester) async {
+    await _pump(tester, [
+      SessionTimelineTile(
+        item: _agent('the answer'),
+        actions: [
+          MessageAction(
+            id: MessageActionId.fork,
+            label: 'Fork from here',
+            icon: Icons.call_split,
+            overflow: true,
+            onSelected: (_) {},
+          ),
+        ],
+      ),
+    ]);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(700, 500));
+    await mouse.moveTo(tester.getCenter(find.text('the answer')));
+    await tester.pump(messageBarHoverDelay * 2);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('message-action-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Fork from here'), findsOneWidget);
+    // Escape is the menu's first.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Fork from here'), findsNothing);
+    expect(_bar, findsOneWidget);
+    await mouse.moveTo(const Offset(700, 500));
+    await tester.pump(messageBarHideDelay * 2);
+    await tester.pumpAndSettle();
+    expect(_bar, findsNothing);
+  });
+
+  testWidgets('turn actions show where offered; overflow ones in the menu', (
+    tester,
+  ) async {
+    var undone = 0;
+    var forked = 0;
+    await _pump(tester, [
+      SessionTimelineTile(
+        item: _user('my prompt'),
+        actions: [
+          _undo(() => undone++),
+          MessageAction(
+            id: MessageActionId.fork,
+            label: 'Fork from here',
+            icon: Icons.call_split,
+            overflow: true,
+            onSelected: (_) => forked++,
+          ),
+        ],
+      ),
+    ]);
+    await tester.tap(find.text('my prompt'));
+    await tester.pumpAndSettle();
+    await tester.pump(kDoubleTapTimeout);
+    final buttons = tester
+        .widgetList(
+          find.descendant(
+            of: _bar,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget.key is ValueKey<String> &&
+                  (widget.key! as ValueKey<String>).value.startsWith(
+                    'message-action-',
+                  ),
+            ),
+          ),
+        )
+        .map((button) => (button.key! as ValueKey<String>).value)
+        .toList();
+    // Copy first, then the turn, then the menu.
+    expect(buttons, [
+      'message-action-copy',
+      'message-action-undo',
+      'message-action-more',
+    ]);
+    await tester.tap(_action(MessageActionId.undo));
+    await tester.pumpAndSettle();
+    expect(undone, 1);
+    expect(_bar, findsNothing);
+    await tester.tap(find.text('my prompt'));
+    await tester.pumpAndSettle();
+    await tester.pump(kDoubleTapTimeout);
+    await tester.tap(find.byKey(const ValueKey('message-action-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fork from here'));
+    await tester.pumpAndSettle();
+    expect(forked, 1);
+  });
+
+  testWidgets('a long press on a bar button shows what it does', (
     tester,
   ) async {
     await _pump(tester, [SessionTimelineTile(item: _agent('the answer'))]);
-    final bubble = tester.getRect(
-      find.byKey(const ValueKey('message-bubble-test/a')),
-    );
-    await tester.longPressAt(bubble.topLeft + const Offset(2, 2));
+    await tester.tap(find.text('the answer'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('message-menu-copy')), findsOneWidget);
+    await tester.pump(kDoubleTapTimeout);
+    await tester.longPress(_action(MessageActionId.copy));
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('message-action-hint')),
+        matching: find.text('Copy all text'),
+      ),
+      findsOneWidget,
+    );
+    // It runs nothing, and the name goes away by itself.
+    expect(_bar, findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byKey(const ValueKey('message-action-hint')), findsNothing);
+  });
+
+  testWidgets('near the top of the list, a button is named below the bar', (
+    tester,
+  ) async {
+    await _pump(tester, [
+      const SizedBox(height: 30),
+      SessionTimelineTile(item: _agent('first line\n\nlast line')),
+    ]);
+    // Below the middle of the message, so the bar takes its top edge.
+    await tester.tap(find.textContaining('last line'));
+    await tester.pumpAndSettle();
+    await tester.pump(kDoubleTapTimeout);
+    await tester.longPress(_action(MessageActionId.copy));
+    await tester.pump();
+    final hint = tester.getRect(
+      find.byKey(const ValueKey('message-action-hint')),
+    );
+    final bar = tester.getRect(_bar);
+    expect(bar.top, lessThan(40));
+    expect(hint.top, greaterThan(bar.bottom));
+    expect(_clip(tester).expandToInclude(hint), _clip(tester));
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  for (final (scale, below) in [(1.0, false), (2.0, true)]) {
+    testWidgets('at text size $scale, a button\'s name stays in the list', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  const SizedBox(height: 60),
+                  SessionTimelineTile(item: _agent('first line\n\nlast line')),
+                  const SizedBox(height: 1200),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('last line'));
+      await tester.pumpAndSettle();
+      await tester.pump(kDoubleTapTimeout);
+      await tester.longPress(_action(MessageActionId.copy));
+      await tester.pump();
+      final hint = tester.getRect(
+        find.byKey(const ValueKey('message-action-hint')),
+      );
+      final bar = tester.getRect(_bar);
+      expect(bar.center.dy, lessThan(80));
+      expect(hint.top > bar.bottom, below);
+      expect(_clip(tester).expandToInclude(hint), _clip(tester));
+      await tester.pump(const Duration(seconds: 2));
+    });
+  }
+
+  testWidgets('a waiting prompt is selectable but has no bar (#502)', (
+    tester,
+  ) async {
+    // Its fill breathes, so the frames are pumped by hand.
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        supportedLocales: V2Localizations.supportedLocales,
+        home: Scaffold(
+          body: SessionTimelineTile(
+            item: UserInput(
+              meta: _meta('w'),
+              text: 'on its way',
+              delivery: const OpenValue.known(DeliveryState.queued),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('on its way'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_bar, findsNothing);
+    expect(
+      find.ancestor(
+        of: find.text('on its way'),
+        matching: find.byType(SelectionArea),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('screen readers get the message actions', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await _pump(tester, [SessionTimelineTile(item: _agent('the answer'))]);
+    final handle = tester.ensureSemantics();
+    await _pump(tester, [
+      SessionTimelineTile(item: _user('my prompt'), actions: [_undo(() {})]),
+    ]);
     expect(
-      tester.getSemantics(find.byKey(const ValueKey('message-bubble-test/a'))),
-      isSemantics(
+      tester.getSemantics(find.byKey(const ValueKey('message-row-test/u'))),
+      matchesSemantics(
         customActions: const [
           CustomSemanticsAction(label: 'Copy all text'),
-          CustomSemanticsAction(label: 'Select text'),
+          CustomSemanticsAction(label: 'Undo this turn'),
         ],
+        isFocusable: true,
+        hasFocusAction: true,
       ),
     );
-    semantics.dispose();
-  });
-
-  testWidgets('a tap outside ends the selection', (tester) async {
-    await _pump(tester, [
-      SessionTimelineTile(item: _user('first one')),
-      SessionTimelineTile(item: _agent('second one')),
-    ]);
-    await tester.longPress(find.text('second one'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('message-menu-select')));
-    await tester.pumpAndSettle();
-    expect(find.byType(SelectionArea), findsOneWidget);
-    await tester.tap(find.text('first one'));
-    await tester.pumpAndSettle();
-    expect(find.byType(SelectionArea), findsNothing);
+    handle.dispose();
   });
 
   testWidgets('a tap on inline code copies only that code', (tester) async {
@@ -266,20 +740,6 @@ void main() {
     await tester.pump();
     expect(copied, ['make check']);
     expect(find.text('Copied to clipboard'), findsOneWidget);
-  });
-
-  testWidgets('a double tap on inline code still copies the whole message', (
-    tester,
-  ) async {
-    final copied = await _pump(tester, [
-      SessionTimelineTile(item: _agent('Run `make check` now.')),
-    ]);
-    final code = find.textRange.ofSubstring('make check');
-    await tester.tapOnText(code);
-    await tester.pump(const Duration(milliseconds: 80));
-    await tester.tapOnText(code);
-    await tester.pump();
-    expect(copied.last, 'Run `make check` now.');
   });
 
   testWidgets('the same code in and out of a link: each keeps its tap', (
@@ -340,43 +800,6 @@ void main() {
     expect(copied, isEmpty);
   });
 
-  testWidgets('selecting in another item ends the message selection', (
-    tester,
-  ) async {
-    // The notice sits below, clear of the toolbar shown above the message.
-    await _pump(tester, [
-      SessionTimelineTile(item: _agent('second one')),
-      const SizedBox(height: 120),
-      SessionTimelineTile(
-        item: Notice(
-          meta: _meta('n'),
-          kind: const OpenValue.known(NoticeKind.system),
-          text: 'a thought',
-        ),
-      ),
-    ]);
-    await tester.longPress(find.text('second one'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('message-menu-select')));
-    await tester.pumpAndSettle();
-    expect(
-      find.ancestor(
-        of: find.text('second one'),
-        matching: find.byType(SelectionArea),
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.textContaining('a thought'));
-    await tester.pumpAndSettle();
-    expect(
-      find.ancestor(
-        of: find.text('second one'),
-        matching: find.byType(SelectionArea),
-      ),
-      findsNothing,
-    );
-  });
-
   testWidgets('inline code inside a link opens the link', (tester) async {
     final opened = <String>[];
     final copied = await _pump(tester, [
@@ -402,5 +825,228 @@ void main() {
     await tester.tapOnText(find.textRange.ofSubstring('docs'));
     await tester.pump();
     expect(opened, ['https://example.com']);
+  });
+
+  test('each message belongs to the confirmed turn before it', () {
+    UserInput turn(String id, {bool confirmed = true}) => UserInput(
+      meta: _meta(id),
+      text: id,
+      delivery: const OpenValue.known(DeliveryState.delivered),
+      confirmed: confirmed,
+    );
+    AssistantText answer(String id) =>
+        AssistantText(meta: _meta(id), text: id, complete: true);
+    final early = answer('early');
+    final u1 = turn('u1');
+    final a1 = answer('a1');
+    final echo = turn('echo', confirmed: false);
+    final u2 = turn('u2');
+    final a2 = answer('a2');
+    final turns = messageTurns([early, u1, a1, echo, u2, a2]);
+    expect(turns[early.id], isNull);
+    expect(turns[a1.id]?.owner, u1);
+    expect(turns[a1.id]?.latest, isFalse);
+    expect(turns[a1.id]?.next, u2);
+    // A prompt not confirmed yet starts no turn.
+    expect(turns[echo.id]?.owner, u1);
+    expect(turns[u2.id]?.owner, u2);
+    expect(turns[a2.id]?.latest, isTrue);
+    expect(turns[a2.id]?.next, isNull);
+  });
+
+  testWidgets('highlighted code is selectable too', (tester) async {
+    final copied = await _pump(tester, [
+      SessionTimelineTile(
+        item: _agent('Run this:\n\n```dart\nfinal answer = 42;\n```'),
+      ),
+    ]);
+    await tester.longPressAt(
+      tester.getTopLeft(find.textContaining('answer', findRichText: true)) +
+          const Offset(10, 6),
+    );
+    await tester.pumpAndSettle();
+    expect(_bar, findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AdaptiveTextSelectionToolbar),
+        matching: find.text('Copy'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // The code's own word, not the paragraph's above it.
+    expect(copied.single, contains('final'));
+  });
+
+  testWidgets('the bar never reaches past the list', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        supportedLocales: V2Localizations.supportedLocales,
+        home: Scaffold(
+          body: Column(
+            children: [
+              const SizedBox(height: 100, child: Placeholder()),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: controller,
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 40),
+                      SessionTimelineTile(item: _agent('the answer')),
+                      const SizedBox(height: 1200),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('the answer'));
+    await tester.pumpAndSettle();
+    expect(_bar, findsOneWidget);
+    // The list moves the message under the header, its anchor still in it.
+    controller.jumpTo(30);
+    await tester.pump();
+    final clip = tester.getRect(
+      find.ancestor(of: _bar, matching: find.byType(ClipRect)).first,
+    );
+    expect(clip.top, 100);
+  });
+
+  testWidgets('with compact density, a fresh bar takes taps past the edge', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        // As on desktop: compact, with no padded tap targets.
+        theme: ThemeData(
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        supportedLocales: V2Localizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                const SizedBox(height: 100),
+                SessionTimelineTile(item: _agent('first line\n\nlast line')),
+                SessionTimelineTile(item: _user('the next one')),
+                const SizedBox(height: 1200),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final next = find.byKey(const ValueKey('message-row-test/u'));
+    // Above the middle of the answer, so the bar takes its bottom edge.
+    await tester.tap(find.textContaining('first line'));
+    await tester.pump();
+    final bar = tester.getRect(_bar);
+    expect(bar.height, lessThan(48));
+    // Just past the answer's edge, in the next message's row.
+    final outer = Offset(bar.left + 20, bar.center.dy + 2);
+    expect(tester.getRect(next).contains(outer), isTrue);
+    final hit = tester.renderObject(next);
+    expect(
+      tester.hitTestOnBinding(outer).path.any((e) => e.target == hit),
+      isFalse,
+    );
+    await tester.pump(kDoubleTapTimeout);
+  });
+
+  testWidgets('the bar keeps to the list as a side panel opens', (
+    tester,
+  ) async {
+    final panel = ValueNotifier<double>(0);
+    addTearDown(panel.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        supportedLocales: V2Localizations.supportedLocales,
+        home: Scaffold(
+          body: Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 40),
+                      SessionTimelineTile(item: _agent('the answer')),
+                      const SizedBox(height: 1200),
+                    ],
+                  ),
+                ),
+              ),
+              ValueListenableBuilder(
+                valueListenable: panel,
+                builder: (context, width, _) => SizedBox(width: width),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('the answer'));
+    await tester.pumpAndSettle();
+    expect(_clip(tester).right, 800);
+    panel.value = 300;
+    await tester.pumpAndSettle();
+    expect(_bar, findsOneWidget);
+    expect(_clip(tester).right, 500);
+  });
+
+  testWidgets('the bar keeps to the list as the list changes size', (
+    tester,
+  ) async {
+    final composer = ValueNotifier<double>(100);
+    addTearDown(composer.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        supportedLocales: V2Localizations.supportedLocales,
+        home: Scaffold(
+          body: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 40),
+                      SessionTimelineTile(item: _agent('the answer')),
+                      const SizedBox(height: 1200),
+                    ],
+                  ),
+                ),
+              ),
+              ValueListenableBuilder(
+                valueListenable: composer,
+                builder: (context, height, _) => SizedBox(height: height),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('the answer'));
+    await tester.pumpAndSettle();
+    Rect clip() => tester.getRect(
+      find.ancestor(of: _bar, matching: find.byType(ClipRect)).first,
+    );
+    expect(clip().bottom, 500);
+    // The composer grows, as with a longer prompt.
+    composer.value = 250;
+    await tester.pumpAndSettle();
+    expect(_bar, findsOneWidget);
+    expect(clip().bottom, 350);
   });
 }

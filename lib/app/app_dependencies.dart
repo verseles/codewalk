@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../features/hosts/endpoint_health_controller.dart';
 import '../features/hosts/hosts_controller.dart';
 import '../features/pairing/pairing_controller.dart';
+import '../features/quotas/provider_quota_controller.dart';
 import '../features/sessions/project_contexts_controller.dart';
 import '../features/sessions/session_tabs_controller.dart';
 import '../features/sessions/sessions_controller.dart';
@@ -15,14 +16,20 @@ import '../features/settings/release_announcements_controller.dart';
 import '../features/settings/release_history_controller.dart';
 import '../features/settings/update_check_controller.dart';
 import '../features/settings/update_scheduler.dart';
+import '../features/voice/read_aloud_controller.dart';
 import '../platform/pairing/native_pairing_links.dart';
-import '../platform/sessions/hidden_session_store.dart';
+import '../platform/sessions/attachment_staging_store.dart';
 import '../platform/sessions/model_preference_store.dart';
 import '../platform/sessions/permission_mode_store.dart';
 import '../platform/sessions/session_draft_store.dart';
 import '../platform/sessions/unrestricted_ownership_store.dart';
 import '../shared/diagnostics/diagnostics_controller.dart';
 import '../shared/l10n/l10n_bridge.dart';
+import '../shared/media/attachment_picker.dart';
+import '../shared/media/audio_playback.dart';
+import '../shared/media/location_fix_source.dart';
+import '../shared/media/message_image.dart';
+import '../shared/sessions/session_attachments.dart';
 import '../shared/sessions/session_history_source.dart';
 import '../shared/sessions/session_live_source.dart';
 import '../shared/voice/speech_dictation.dart';
@@ -59,12 +66,21 @@ class AppDependencies {
     this.liveRecovery,
     this.permissionModes,
     this.unrestrictedOwnership,
-    this.hiddenSessions,
     this.sessionTabs,
     this.workspace,
     this.sessionDrafts,
     this.modelPreferences,
     this.speechDictation,
+    this.attachmentBlobs,
+    this.attachmentStaging,
+    this.attachmentPicker,
+    this.attachmentFileOpener,
+    this.mapUriLauncher,
+    this.audioPlayback,
+    this.locationFixSource,
+    this.messageImages,
+    this.readAloud,
+    this.providerQuotas,
     this.workspaceDrafts,
     this.projectContexts,
     this.desktopWindow,
@@ -119,9 +135,6 @@ class AppDependencies {
   /// CodeWalk's own Unrestricted insertions, loaded with the policy.
   final UnrestrictedOwnershipStore? unrestrictedOwnership;
 
-  /// The sessions hidden in CodeWalk, a local state the endpoint never sees.
-  final HiddenSessionStore? hiddenSessions;
-
   /// The open session tabs and the live views they keep open.
   final SessionTabsController? sessionTabs;
 
@@ -136,6 +149,22 @@ class AppDependencies {
 
   /// Dictation through the platform's own speech recognizer (#307).
   final SpeechDictation? speechDictation;
+  final AttachmentBlobRepository? attachmentBlobs;
+  final AttachmentStagingStore? attachmentStaging;
+  final AttachmentPickerPort? attachmentPicker;
+  final AttachmentFileOpener? attachmentFileOpener;
+  final MapUriLauncher? mapUriLauncher;
+  final AudioPlaybackPort? audioPlayback;
+  final LocationFixSource? locationFixSource;
+
+  /// Shares or saves a message's image (#540).
+  final MessageImageSink? messageImages;
+
+  /// Reads messages aloud (#541).
+  final ReadAloudController? readAloud;
+
+  /// Reads the quotas of the services a server connected (#558).
+  final ProviderQuotaController? providerQuotas;
   final PairingController? pairing;
   final DiagnosticsController? diagnostics;
   final ReleaseHistoryController? releaseHistory;
@@ -175,13 +204,16 @@ class AppDependencies {
     sessionTabs?.dispose();
     // What was typed and not yet written is written now.
     unawaited(sessionDrafts?.flush());
+    readAloud?.dispose();
+    // It listens to the server list, so it leaves before it.
+    providerQuotas?.dispose();
+    unawaited(audioPlayback?.dispose());
     sessions?.dispose();
     unawaited(liveDirectory?.close());
     endpointHealth?.dispose();
     hosts.dispose();
     preferences.dispose();
     permissionModes?.dispose();
-    hiddenSessions?.dispose();
     modelPreferences?.dispose();
     releaseHistory?.dispose();
     releaseAnnouncements?.dispose();

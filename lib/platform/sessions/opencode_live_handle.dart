@@ -3,21 +3,37 @@ import 'dart:async';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 import '../../shared/sessions/prompt_outbox.dart';
+import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
+import '../../shared/sessions/session_plan.dart';
+import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_selection.dart';
+import '../../shared/sessions/session_shells.dart';
 import '../../shared/sessions/session_stop.dart';
 import '../../shared/sessions/session_turn_actions.dart';
 import '../../shared/sessions/session_unrestricted.dart';
+import '../../shared/sessions/session_usage.dart';
 import 'opencode_profile_slot.dart';
 
 /// One live session's lease on an [OpenCodeProfileSlot]. It only delegates to
 /// the slot, and lives in its own file so the slot stays below the
 /// architecture guard's file-size limit.
 final class OpenCodeLiveHandle
-    implements SessionLiveHandle, SessionTurnActionSource {
-  OpenCodeLiveHandle(this._slot, this.session);
+    implements
+        SessionLiveHandle,
+        SessionTurnActionSource,
+        SessionShellSource,
+        SessionAttachmentSource,
+        SessionProjectFilesSource,
+        SessionPlanSource,
+        SessionUsageSource {
+  OpenCodeLiveHandle(this._slot, this.session, {this.watching = true});
   final OpenCodeProfileSlot _slot;
+
+  /// Whether a screen holds this lease; one that does not never lets the
+  /// session's requests be answered on the user's behalf (#542).
+  final bool watching;
   @override
   final SessionRef session;
   final _controller = StreamController<SessionLiveView>.broadcast();
@@ -44,6 +60,74 @@ final class OpenCodeLiveHandle
   @override
   SessionTurnActionPort? get turnActions =>
       _closed ? null : _slot.turns?.port(session, () => !_closed);
+
+  @override
+  SessionShellPort? get shells =>
+      _closed ? null : _slot.shells?.port(session, () => !_closed);
+
+  String? _cachedUsageCapabilitiesVersion;
+  Map<String, Capability>? _cachedUsageCapabilities;
+
+  @override
+  Map<String, Capability> get usageCapabilities {
+    if (_closed) return const {};
+    final version = _slot.version;
+    if (_cachedUsageCapabilities != null &&
+        _cachedUsageCapabilitiesVersion == version) {
+      return _cachedUsageCapabilities!;
+    }
+    _cachedUsageCapabilitiesVersion = version;
+    return _cachedUsageCapabilities = openCodeUsageCapabilities(version);
+  }
+
+  String? _cachedPlanCapabilitiesVersion;
+  Map<String, Capability>? _cachedPlanCapabilities;
+
+  @override
+  Map<String, Capability> get planCapabilities {
+    if (_closed) return const {};
+    final version = _slot.version;
+    if (_cachedPlanCapabilities != null &&
+        _cachedPlanCapabilitiesVersion == version) {
+      return _cachedPlanCapabilities!;
+    }
+    _cachedPlanCapabilitiesVersion = version;
+    return _cachedPlanCapabilities = openCodePlanCapabilities(version);
+  }
+
+  @override
+  AttachmentFacet? get attachments => _closed ? null : _slot.attachments;
+
+  /// One port per project root, so its readers keep the same object.
+  (String, ProjectFiles?)? _files;
+
+  @override
+  ProjectFiles? projectFiles(String root) {
+    if (_closed || !_inProject(root)) return null;
+    final known = _files;
+    if (known != null && known.$1 == root) return known.$2;
+    final files = _slot.files.forRoot(root, usable: () => _inProject(root));
+    _files = (root, files);
+    return files;
+  }
+
+  /// This lease, still open, on a session the server still has and that is
+  /// still in [root] once known.
+  bool _inProject(String root) {
+    if (_closed) return false;
+    final view = _slot.view(session);
+    if (view.phase == SessionLivePhase.evicted) return false;
+    final project = view.state?.info?.project?.canonicalDirectory;
+    return project == null || project == root;
+  }
+
+  @override
+  bool get supportsStageUpload =>
+      !_closed && (_slot.attachments?.supportsStageUpload ?? false);
+
+  @override
+  bool get supportsMediaRead =>
+      !_closed && (_slot.attachments?.supportsMediaRead ?? false);
 
   @override
   SessionStopState get stopState =>
@@ -226,6 +310,16 @@ final class OpenCodeLiveHandle
     );
     _closed = true;
     unawaited(_controller.close());
+  }
+
+  @override
+  void prioritize() {
+    if (!_closed) _slot.priority.ask(this, session);
+  }
+
+  @override
+  void deprioritize() {
+    if (!_closed) _slot.priority.withdraw(this, session);
   }
 
   @override

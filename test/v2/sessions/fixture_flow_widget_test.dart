@@ -8,11 +8,12 @@ import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/sessions/session_error_card.dart';
 import 'package:codewalk/features/sessions/session_form_card.dart';
 import 'package:codewalk/features/sessions/session_live_page.dart';
-import 'package:codewalk/platform/endpoints/pairing_factory_io.dart';
+import 'package:codewalk/platform/endpoints/pairing_factory_connected.dart';
 import 'package:codewalk/platform/sessions/session_draft_store.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -158,6 +159,9 @@ void main() {
       sessionLiveDirectory: liveDirectory ?? rig.openDirectory,
     );
     dependencies.preferences.setLocale(locale);
+    // The texts compared are the captured ones; the speed and time that end
+    // a final answer (#538) are not part of a capture.
+    dependencies.preferences.setShowTokensPerSecond(false);
     await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: dependencies));
     await pumpSpin(
       tester,
@@ -419,6 +423,7 @@ void main() {
       sessionLiveDirectory: () => live,
     );
     scripted.preferences.setLocale(const Locale('en'));
+    scripted.preferences.setShowTokensPerSecond(false);
     await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: scripted));
     await showSessionList(tester);
     final read = scripted.sessions!.selectProfile('profile_a');
@@ -986,14 +991,22 @@ void main() {
       });
       // The composer's chip shows the new model and variant (#484).
       await emitFrames(tester, rig.server, 0, count: 1);
-      bool chipShows(String key, String text) => find
-          .descendant(of: find.byKey(ValueKey(key)), matching: find.text(text))
+      // The chip shortens the name: "Free" becomes its icon (#524).
+      bool chipShows(String key, Pattern text) => find
+          .descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.textContaining(text),
+          )
           .evaluate()
           .isNotEmpty;
       await pumpSpin(
         tester,
-        () => chipShows('live-model-chip', 'Fledge Alpha Free high'),
-        reason: 'selection chips updated to Fledge Alpha Free, high',
+        () => chipShows('live-model-chip', RegExp(r'^\W*Fledge Alpha high$')),
+        reason: 'selection chips updated to Fledge Alpha (free), high',
+      );
+      expect(
+        find.byKey(const ValueKey('live-model-chip-free')),
+        findsOneWidget,
       );
       final liveScroll = tester
           .widget<SessionLivePage>(find.byType(SessionLivePage))

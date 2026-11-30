@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -30,8 +31,6 @@ class BehaviorSettingsPage extends StatelessWidget {
           key: const ValueKey('behavior_settings_list'),
           padding: const EdgeInsets.all(16),
           children: [
-            Text(l.settingsBehaviorTitle, style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 12),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),

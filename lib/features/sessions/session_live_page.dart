@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -9,14 +10,27 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/app_keyboard_shortcuts.dart';
+import '../../app/app_preferences_controller.dart';
 import '../../app/workspace_actions.dart';
+import '../../platform/sessions/session_draft_store.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/rendering/file_path_markdown.dart';
+import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_history_source.dart';
+import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_stop.dart';
 import '../../shared/shortcuts/shortcut_action.dart';
 import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
+import '../../shared/widgets/app_snack_bar.dart';
+import '../../shared/widgets/route_covered.dart';
+import '../files/project_files_page.dart';
+import '../voice/read_aloud_actions.dart';
+import '../voice/read_aloud_controller.dart';
+import 'message_action_bar.dart';
+import 'message_forward_dialog.dart';
+import 'session_attachment_scope.dart';
 import 'session_composer.dart';
 import 'session_composer_status.dart';
 import 'session_error_card.dart';
@@ -31,8 +45,9 @@ import 'session_selection_chip.dart';
 import 'session_stop_button.dart';
 import 'session_subagent_capsule.dart';
 import 'session_switch_note.dart';
+import 'session_tab_strip.dart';
+import 'session_task_list.dart';
 import 'session_timeline_projection.dart';
-import 'session_timeline_tile.dart';
 import 'sessions_controller.dart';
 import 'subconversation_navigation.dart';
 import 'subconversation_resolver.dart';
@@ -72,6 +87,7 @@ class _SessionLivePageState extends State<SessionLivePage>
   /// The list told which session this page shows, so the endpoint's unread
   /// mark of that session is cleared while the user sees it.
   SessionsController? _catalog;
+  ReadAloudController? _readAloud;
 
   /// The composer field, which mod+L and a single Escape focus from anywhere
   /// in the workspace while this page is shown.
@@ -164,7 +180,31 @@ class _SessionLivePageState extends State<SessionLivePage>
     _ => true,
   };
 
-  void _show() => _catalog?.showing(widget.controller.session);
+  /// Opens a file an answer names in the project's files, when it is inside
+  /// the project; anything else stays text (#289).
+  void _openFile(String path, int? line, int? column) {
+    final controller = widget.controller;
+    // While a reconnect holds the lease down, the kept files still open;
+    // their reads fail until it is back, and Retry reads them again.
+    final files = controller.keptProjectFiles;
+    if (files == null) return;
+    final relative = projectRelativePath(files.root, path);
+    if (relative == null) return;
+    unawaited(
+      showProjectFiles(
+        context,
+        files,
+        owner: controller,
+        current: () => controller.projectFiles,
+        file: relative,
+      ),
+    );
+  }
+
+  void _show() {
+    _catalog?.showing(widget.controller.session);
+    widget.controller.prioritize();
+  }
 
   @override
   void didUpdateWidget(SessionLivePage old) {
@@ -172,7 +212,28 @@ class _SessionLivePageState extends State<SessionLivePage>
     final session = widget.controller.session;
     if (old.controller.session == session) return;
     _catalog?.leave(old.controller.session);
+    old.controller.leave();
     if (_foreground(WidgetsBinding.instance.lifecycleState)) _show();
+  }
+
+  /// Whether the platform reports an on-screen software keyboard inset.
+  bool _softwareKeyboardOpen = false;
+  bool _localTaskListCollapsed = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _softwareKeyboardOpen = (View.maybeOf(context)?.viewInsets.bottom ?? 0) > 0;
+    _readAloud = context.read<ReadAloudController?>();
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final open = (View.maybeOf(context)?.viewInsets.bottom ?? 0) > 0;
+    if (open != _softwareKeyboardOpen) {
+      setState(() => _softwareKeyboardOpen = open);
+    }
   }
 
   @override
@@ -181,16 +242,20 @@ class _SessionLivePageState extends State<SessionLivePage>
       _show();
     } else {
       _catalog?.leave(widget.controller.session);
+      widget.controller.leave();
     }
   }
 
   @override
   void dispose() {
+    // Leaving the conversation ends its reading (#541).
+    stopReadingAfter(_readAloud, widget.controller.session);
     WidgetsBinding.instance.removeObserver(this);
     _childLookup?.cancel();
     _shown?.releaseComposer(_focusComposer);
     _composerFocus.dispose();
     _catalog?.leave(widget.controller.session);
+    widget.controller.leave();
     if (widget.ownsController) widget.controller.dispose();
     super.dispose();
   }
@@ -331,6 +396,120 @@ class _SessionLivePageState extends State<SessionLivePage>
   Widget _frameBody(BuildContext context, Widget body) =>
       widget.bodyFrame?.call(context, body) ?? body;
 
+  /// The actions [item] offers beyond Copy all (#539): its turn's undo (the
+  /// latest turn) or rewind and edit (an older one), where the session can
+  /// revert, and a fork from it where the server can fork.
+  List<MessageAction> _messageActions(
+    SessionLiveController c,
+    V2Localizations l10n,
+    TimelineItem item,
+    MessageTurn turn,
+  ) {
+    final settled = switch (item) {
+      UserInput(:final confirmed) => confirmed,
+      AssistantText(:final complete) => complete,
+      _ => false,
+    };
+    final owner = turn.owner;
+    final read = readAloudAction(context, c.session, item);
+    final forward = forwardMessageAction(
+      context,
+      source: c.summary,
+      profile: c.profile,
+      item: item,
+    );
+    if (!settled || owner == null) return [?read, ?forward];
+    final catalog = context.read<SessionsController?>();
+    final row = catalog?.findSession(c.session);
+    // Only a session the list shows can fork, as the command checks; and
+    // not while an undo is staged, whose hidden turns a fork would copy.
+    final canFork =
+        row != null &&
+        catalog!.actionSupport.available &&
+        catalog.lists(c.session) &&
+        c.turn.port?.state.staged != true;
+    return [
+      ?read,
+      ?forward,
+      if (c.turn.canUndo)
+        turn.latest
+            ? MessageAction(
+                id: MessageActionId.undo,
+                label: l10n.msgInfoUndoThisTurn,
+                icon: Symbols.undo_rounded,
+                onSelected: (context) => unawaited(
+                  c.turn.stageUndo(target: owner, context: context),
+                ),
+              )
+            : MessageAction(
+                id: MessageActionId.rewind,
+                label: l10n.chatMessageRewindEdit,
+                icon: Symbols.settings_backup_restore,
+                overflow: true,
+                onSelected: (context) => unawaited(
+                  c.turn.stageUndo(target: owner, context: context),
+                ),
+              ),
+      if (canFork)
+        MessageAction(
+          id: MessageActionId.fork,
+          label: l10n.sessionsActionFork,
+          icon: Symbols.call_split,
+          overflow: true,
+          // A prompt forks before itself and lands in the new session's
+          // message box; an answer keeps its whole turn.
+          onSelected: (_) => unawaited(
+            item is UserInput
+                ? _forkFrom(catalog, row, item.id, draft: item.text)
+                : _forkFrom(catalog, row, turn.next?.id),
+          ),
+        ),
+    ];
+  }
+
+  /// Forks the session before [before], or all of it, then shows the new
+  /// session with [draft] in its message box.
+  Future<void> _forkFrom(
+    SessionsController catalog,
+    SessionSummary row,
+    ItemId? before, {
+    String? draft,
+  }) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final l10n = context.v2L10n;
+    final router = GoRouter.maybeOf(context);
+    // Where the user was when asking; elsewhere by the end, they stay.
+    final from = router?.routerDelegate.currentConfiguration.uri;
+    final drafts = context.read<SessionDraftStore?>();
+    final result = await catalog.forkFrom(row, before: before);
+    final ref = result.session;
+    switch (result.outcome) {
+      case SessionActionOutcome.uncertain:
+        showAppSnackBar(messenger, l10n.messageForkUncertain);
+        return;
+      case SessionActionOutcome.rejected || SessionActionOutcome.unavailable:
+        showAppSnackBar(messenger, l10n.sessionsActionFailed);
+        return;
+      case SessionActionOutcome.accepted:
+        break;
+    }
+    // Without the new session's name, the list shows it once it reads it.
+    if (ref == null) return;
+    if (drafts != null && draft != null && draft.isNotEmpty) {
+      drafts.save(ref, draft);
+      await drafts.flush();
+    }
+    // The workspace shows a session through its route, as a list row does;
+    // the route opens its tab.
+    // Still on this page, with nothing opened over it, a dialog included.
+    if (mounted &&
+        router != null &&
+        !routeCovered(context) &&
+        router.routerDelegate.currentConfiguration.uri == from) {
+      router.go(sessionTabLocation(ref));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,
@@ -367,6 +546,8 @@ class _SessionLivePageState extends State<SessionLivePage>
       widget.controller,
       widget.controller.turn,
       widget.controller.search,
+      // Waiting prompts read this device's sends from the ledger (#502).
+      widget.controller.composer,
     ]),
     builder: (context, child) {
       final c = widget.controller;
@@ -375,15 +556,33 @@ class _SessionLivePageState extends State<SessionLivePage>
       final cut = c.turnActions?.state.staged == true
           ? c.turnActions?.state.revert?.anchor
           : null;
-      final rawItems = state?.timeline ?? const <TimelineItem>[];
-      final items = cut == null
-          ? rawItems
-          : [
-              for (final item in rawItems)
-                if (item.meta.anchor == null ||
-                    item.meta.anchor!.compareTo(cut) < 0)
-                  item,
-            ];
+      bool beforeCut(MessageAnchor? anchor) =>
+          cut == null || anchor == null || anchor.compareTo(cut) < 0;
+      // Prompts the harness still holds are pinned after the conversation
+      // until it takes them (#502).
+      final timeline = state?.timeline ?? const <TimelineItem>[];
+      final pending = state?.pending ?? const <PendingInput>[];
+      final (:items, :waiting) = sessionWaitingPrompts(
+        // Without a staged revert, the state's own list keeps its identity.
+        cut == null
+            ? timeline
+            : [
+                for (final item in timeline)
+                  if (beforeCut(item.meta.anchor)) item,
+              ],
+        cut == null
+            ? pending
+            : [
+                for (final entry in pending)
+                  if (beforeCut(entry.anchor)) entry,
+              ],
+        harness: c.session.harnessRef,
+        sentHere: c.composer.sentHere,
+      );
+      // With what this device sent while the stream was coming back, not
+      // reported yet (#503).
+      final unseen = c.composer.unseenPrompts(state);
+      final pinned = unseen.isEmpty ? waiting : [...waiting, ...unseen];
       // A settled session has no turn in flight, so a finished answer can be
       // offered to the reader from its start.
       final settled = switch (state?.execution?.kind.known) {
@@ -398,15 +597,28 @@ class _SessionLivePageState extends State<SessionLivePage>
         ExecutionKind.unknown => false,
       };
       final textTheme = Theme.of(context).textTheme;
+      final preferences = context.watch<AppPreferencesController?>();
+      final showTaskList = preferences?.showTaskList ?? true;
+      final activePlan = showTaskList
+          ? visiblePlan(
+              state,
+              stagedCut: cut,
+              useStateRevert: c.turnActions == null,
+            )
+          : null;
       final search = c.search;
       final appearance = ChatAppearance.maybeOf(context);
       final reasoning = appearance?.showReasoning ?? true;
+      final timelineItems = sessionTimelineItems(items);
       final held = SessionTimelinePresentation.heldText(
         items,
         settled: settled,
         renderMode: appearance?.renderMode ?? ChatRenderMode.live,
       );
-      _searchItems = items;
+      // A waiting prompt is on screen, so search finds it too (#502).
+      _searchItems = pinned.isEmpty
+          ? timelineItems
+          : [...timelineItems, ...pinned];
       _searchReasoning = reasoning;
       _searchHeld = held;
       return Scaffold(
@@ -456,7 +668,52 @@ class _SessionLivePageState extends State<SessionLivePage>
               final canReadChild =
                   context.watch<SessionsController?>()?.sourceFor(c.session) !=
                   null;
-              final hasSubagents = subagentWork(state).isNotEmpty;
+              final observesShells = c.shells?.canObserve ?? false;
+              final shellEntries = sessionShellEntries(
+                state,
+                canObserveShells: observesShells,
+              );
+              // With no shell left the chip may go: the sightings still hear
+              // that the last one left, so it ended then (#544). While any
+              // is listed, the chip tells them.
+              if (shellEntries.isEmpty) {
+                c.shellSightings.shown(
+                  const [],
+                  c.clock().toUtc(),
+                  settled: ShellSightings.settledFor(
+                    state,
+                    observed: observesShells,
+                  ),
+                );
+              }
+              final hasCapsule =
+                  subagentWork(state).isNotEmpty || shellEntries.isNotEmpty;
+              final compactViewport = MediaQuery.sizeOf(context).width < 600;
+              final taskListPreferredCollapsed =
+                  preferences?.taskListCollapsed ?? _localTaskListCollapsed;
+              final forceCollapseTaskList =
+                  tight ||
+                  body.maxHeight < 260 ||
+                  (_softwareKeyboardOpen && compactViewport) ||
+                  (_softwareKeyboardOpen && hasCards);
+              final taskListCollapsed =
+                  forceCollapseTaskList || taskListPreferredCollapsed;
+              // On an extreme tiny body (e.g. tiny split-screen with open
+              // keyboard or large text scale), drop the pinned panel so the
+              // composer never overflows.
+              final collapsedPlanHeight =
+                  SessionTaskListPanel.collapsedHeightOf(context);
+              final showPlanPanel =
+                  activePlan != null &&
+                  body.maxHeight >= max(140.0, collapsedPlanHeight + 64.0);
+              final taskListHeight = !showPlanPanel
+                  ? 0.0
+                  : taskListCollapsed
+                  ? collapsedPlanHeight
+                  : SessionTaskListPanel.expandedHeightOf(
+                      context,
+                      body.maxHeight,
+                    );
               final chrome =
                   (c.summary.info.lineage.parent != null
                       ? returnToParentHeight(context)
@@ -465,6 +722,7 @@ class _SessionLivePageState extends State<SessionLivePage>
                   (c.canRetry ? 48.0 : 0.0) +
                   (c.outbox == null ? SessionComposerStatus.height : 0.0) +
                   (c.search.open ? SessionSearchBar.heightOf(context) : 0.0) +
+                  taskListHeight +
                   (stopButton ? 56.0 : 0.0) +
                   (stopNotice ? 24.0 : 0.0);
               final space = max(0.0, body.maxHeight - pad - chrome);
@@ -494,70 +752,97 @@ class _SessionLivePageState extends State<SessionLivePage>
                       if (search.open)
                         SessionSearchBar(
                           search: search,
-                          items: items,
+                          items: timelineItems,
                           reasoning: reasoning,
                           held: held,
                           onClose: _focusComposer,
                         ),
+                      if (showPlanPanel)
+                        SessionTaskListPanel(
+                          plan: activePlan,
+                          collapsed: taskListPreferredCollapsed,
+                          forceCollapsed: forceCollapseTaskList,
+                          maxListHeight: SessionTaskListPanel.listMaxHeightFor(
+                            body.maxHeight,
+                          ),
+                          onToggleCollapsed: () {
+                            if (forceCollapseTaskList) return;
+                            if (preferences != null) {
+                              preferences.setTaskListCollapsed(
+                                !taskListPreferredCollapsed,
+                              );
+                            } else {
+                              setState(
+                                () => _localTaskListCollapsed =
+                                    !_localTaskListCollapsed,
+                              );
+                            }
+                          },
+                        ),
                       Expanded(
-                        child: SessionSwitchLabels(
-                          models: c.selectionState.models,
-                          agents: c.selectionState.agents,
-                          child: SessionLiveTimeline(
-                            bottomEndOverlay: hasSubagents
-                                ? SessionSubagentCapsule(
-                                    live: c,
-                                    onOpen: _openRosterChild,
-                                  )
-                                : null,
-                            highlight: search.open ? search.current : null,
-                            reveals: search.reveals,
-                            onOpenChild: _openChild,
-                            onOpenReportChild: canReadChild
-                                ? _openRosterChild
-                                : null,
-                            items: items,
-                            // A turn reverts from its message menu, where
-                            // the session can (#492).
-                            userTurnRevert: (turnItem, isLatest) =>
-                                c.turn.canUndo
-                                ? SessionBubbleAction(
-                                    label: isLatest
-                                        ? l10n.msgInfoUndoThisTurn
-                                        : l10n.chatMessageRewindEdit,
-                                    icon: isLatest
-                                        ? Symbols.undo_rounded
-                                        : Symbols.settings_backup_restore,
-                                    onSelected: (context) => unawaited(
-                                      c.turn.stageUndo(
-                                        target: turnItem,
-                                        context: context,
-                                      ),
-                                    ),
-                                  )
-                                : null,
-                            emptyBuilder: _empty(c, l10n),
-                            scroll: widget.controller.scroll,
-                            settled: settled,
-                            olderLoading: c.olderHistory.loading,
-                            topBuilder: _top(c, l10n),
-                            onLoadOlder: c.canLoadOlderHistory
-                                ? c.loadOlderHistory
-                                : null,
-                            errorRecovery: (error) => sessionErrorRecovery(
-                              l10n,
-                              error,
-                              chooseModel: canShowSessionSelection(c)
-                                  ? () => showSessionSelection(context, c)
-                                  : null,
-                              openServers: () => context.push('/hosts'),
-                            ),
-                            headerBuilder: (context) => _header(
-                              context,
-                              c,
-                              l10n,
-                              textTheme,
-                              canAct: canAct,
+                        child: SessionAttachmentScope(
+                          facet: c.attachmentFacet,
+                          child: SessionSwitchLabels(
+                            models: c.selectionState.models,
+                            agents: c.selectionState.agents,
+                            child: FileLinkScope(
+                              root: c.keptProjectFiles?.root,
+                              child: SessionLiveTimeline(
+                                bottomStartOverlay: ReadAloudPill(
+                                  session: c.session,
+                                ),
+                                bottomEndOverlay: hasCapsule
+                                    ? SessionSubagentCapsule(
+                                        live: c,
+                                        onOpen: _openRosterChild,
+                                      )
+                                    : null,
+                                bottomEndOverlayShown: c.capsuleShown,
+                                highlight: search.open ? search.current : null,
+                                reveals: search.reveals,
+                                onOpenChild: _openChild,
+                                onTapFilePath: c.keptProjectFiles == null
+                                    ? null
+                                    : _openFile,
+                                onOpenReportChild: canReadChild
+                                    ? _openRosterChild
+                                    : null,
+                                items: items,
+                                waiting: pinned,
+                                // A message's turn actions and fork live in
+                                // its action bar (#539).
+                                messageActions: (item, turn) =>
+                                    _messageActions(c, l10n, item, turn),
+                                emptyBuilder: _empty(c, l10n),
+                                scroll: widget.controller.scroll,
+                                settled: settled,
+                                olderLoading: c.olderHistory.loading,
+                                topBuilder: _top(c, l10n),
+                                onLoadOlder: c.canLoadOlderHistory
+                                    ? c.loadOlderHistory
+                                    : null,
+                                onFillOlder:
+                                    c.canLoadOlderHistory &&
+                                        c.olderHistory.failure == null &&
+                                        !c.olderHistory.loading
+                                    ? c.loadOlderHistory
+                                    : null,
+                                errorRecovery: (error) => sessionErrorRecovery(
+                                  l10n,
+                                  error,
+                                  chooseModel: canShowSessionSelection(c)
+                                      ? () => showSessionSelection(context, c)
+                                      : null,
+                                  openServers: () => context.push('/hosts'),
+                                ),
+                                headerBuilder: (context) => _header(
+                                  context,
+                                  c,
+                                  l10n,
+                                  textTheme,
+                                  canAct: canAct,
+                                ),
+                              ),
                             ),
                           ),
                         ),

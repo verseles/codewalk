@@ -1,9 +1,11 @@
+import 'dart:async';
+
 import 'package:codewalk/app/app_dependencies.dart';
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/sessions/session_actions_menu.dart';
 import 'package:codewalk/features/sessions/sessions_controller.dart';
-import 'package:codewalk/platform/sessions/session_action_source_io.dart';
+import 'package:codewalk/platform/sessions/session_action_source_connected.dart';
 import 'package:codewalk/platform/sessions/session_tabs_store.dart';
 import 'package:codewalk/platform/sessions/workspace_draft_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
@@ -13,6 +15,7 @@ import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -71,9 +74,11 @@ void main() {
     return (source, dependencies.localizations.current, dependencies.sessions!);
   }
 
-  testWidgets('the row offers the filter and the actions', (tester) async {
+  testWidgets('the row offers the actions without filter or hide', (
+    tester,
+  ) async {
     final (source, l10n, _) = await open(tester);
-    expect(find.byKey(const ValueKey('sessions-filter')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sessions-filter')), findsNothing);
     expect(find.text('First'), findsOneWidget);
     await tester.tap(
       find.byKey(
@@ -84,7 +89,8 @@ void main() {
     expect(find.text(l10n.sessionsActionRename), findsOneWidget);
     expect(find.text(l10n.sessionsActionFork), findsOneWidget);
     expect(find.text(l10n.sessionsActionDelete), findsOneWidget);
-    expect(find.text(l10n.sessionsActionHide), findsOneWidget);
+    expect(find.text(l10n.sessionsActionHide), findsNothing);
+    expect(find.text(l10n.sessionsActionUnhide), findsNothing);
   });
 
   testWidgets('the mark as viewed entry needs an unread row', (tester) async {
@@ -138,6 +144,37 @@ void main() {
     expect(item.enabled, isFalse);
     // Every unavailable native entry carries the reason.
     expect(find.text(l10n.sessionsActionUnavailableVersion), findsWidgets);
+  });
+
+  testWidgets('a list whose read failed says so instead of a sync', (
+    tester,
+  ) async {
+    final (source, l10n, sessions) = await open(tester);
+    final key = source.row('first').info.ref.storageKey;
+    unawaited(sessions.refresh());
+    await tester.pump();
+    // A failure that is not retried by itself: promising a sync would leave
+    // the user waiting for one that never comes (#532).
+    source.fail(SessionCatalogFailure.incompatibleResponse);
+    await tester.pumpAndSettle();
+    expect(sessions.failure, SessionCatalogFailure.incompatibleResponse);
+    await tester.tap(find.byKey(ValueKey('session-actions-$key')));
+    await tester.pumpAndSettle();
+    final item = tester.widget<PopupMenuItem<SessionRowAction>>(
+      find.ancestor(
+        of: find.text(l10n.sessionsActionRename),
+        matching: find.byType(PopupMenuItem<SessionRowAction>),
+      ),
+    );
+    expect(item.enabled, isFalse);
+    expect(find.text(l10n.sessionsActionUnavailableList), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(PopupMenuItem<SessionRowAction>),
+        matching: find.text(l10n.sessionsReadFailed),
+      ),
+      findsWidgets,
+    );
   });
 
   testWidgets('a rename sends the new title', (tester) async {
@@ -232,7 +269,7 @@ void main() {
   test('a newer v2 server allows session actions', () async {
     final prober = FakeProber()
       ..assessment = const EndpointAssessment(
-        EndpointStatus.untested,
+        EndpointStatus.compatible,
         version: '2.2.2',
       );
     final source = createSessionActionSource(
@@ -241,6 +278,26 @@ void main() {
       prober,
     );
     expect((await source.support()).available, isTrue);
+    source.close();
+  });
+
+  test('a server the browser blocks has no session actions', () async {
+    final prober = FakeProber()
+      ..assessment = const EndpointAssessment(
+        EndpointStatus.unsupportedPlatform,
+      );
+    final source = createSessionActionSource(
+      profile('a'),
+      EndpointCredential(kind: EndpointAuthKind.password, secret: 'secret'),
+      prober,
+    );
+    expect(
+      (await source.support()).reason,
+      SessionActionReason.unsupportedPlatform,
+    );
+    // Settled: a second ask does not probe again.
+    await source.support();
+    expect(prober.tasks, hasLength(1));
     source.close();
   });
 
@@ -560,17 +617,5 @@ void main() {
       isNull,
     );
     expect(actions.calls, isNot(contains('create')));
-  });
-
-  testWidgets('the local hide hides the row', (tester) async {
-    final (source, l10n, _) = await open(tester);
-    final row = source.row('first', title: 'First');
-    await tester.tap(
-      find.byKey(ValueKey('session-actions-${row.info.ref.storageKey}')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.sessionsActionHide));
-    await tester.pumpAndSettle();
-    expect(actions.calls, contains('hide'));
   });
 }

@@ -1,27 +1,28 @@
 import 'dart:async';
 
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/workspace_controller.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/theme/app_surface_tokens.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/modal_primary_action_shortcuts.dart';
-import '../pairing/pairing_controller.dart';
 import '../sessions/sessions_controller.dart';
+import 'add_server_panel.dart';
 import 'endpoint_health_controller.dart';
 import 'endpoint_health_view.dart';
+import 'endpoint_status_view.dart';
 import 'hosts_controller.dart';
 import 'profile_edit_dialog.dart';
 import 'server_switcher.dart';
 
-const legacyDownloadUrl =
-    'https://github.com/verseles/codewalk/releases/tag/v1.265.1';
+export 'endpoint_status_view.dart'
+    show EndpointStatusView, LegacyEndpointPage, legacyDownloadUrl;
 
 enum _ServerAction {
   check,
@@ -115,12 +116,19 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
           case _ServerAction.remove:
             unawaited(hosts.remove(profile));
           case _ServerAction.pair:
-            context.read<PairingController>().empty(profile: profile);
-            unawaited(context.push('/pair'));
+            unawaited(
+              showAddServer(
+                context,
+                prepare: (pairing) => pairing.empty(profile: profile),
+              ),
+            );
           case _ServerAction.renew:
-            final pairing = context.read<PairingController>();
-            unawaited(context.push('/pair'));
-            unawaited(pairing.renew(profile));
+            unawaited(
+              showAddServer(
+                context,
+                prepare: (pairing) => unawaited(pairing.renew(profile)),
+              ),
+            );
           case _ServerAction.password:
             unawaited(
               showDialog<void>(
@@ -205,6 +213,219 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
     );
   }
 
+  /// A local date with its year and the time in the user's clock format.
+  /// [roundUp] moves an instant within a minute to the next whole minute,
+  /// rounded in UTC so a daylight-saving change cannot shift it.
+  String _dateTime(DateTime value, {bool roundUp = false}) {
+    var instant = value.toUtc();
+    if (roundUp &&
+        (instant.second > 0 ||
+            instant.millisecond > 0 ||
+            instant.microsecond > 0)) {
+      instant = DateTime.utc(
+        instant.year,
+        instant.month,
+        instant.day,
+        instant.hour,
+        instant.minute + 1,
+      );
+    }
+    final local = instant.toLocal();
+    final material = MaterialLocalizations.of(context);
+    final time = material.formatTimeOfDay(
+      TimeOfDay.fromDateTime(local),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return '${material.formatCompactDate(local)} $time';
+  }
+
+  /// One saved server (#505): the name with Active and the menu, the health
+  /// with harness and version, the URL, then default, credential and expiry
+  /// in one quiet line; a failure reason only when there is one.
+  Widget _serverCard(
+    HostsController hosts,
+    EndpointHealthController? health,
+    SessionsController? catalog,
+    WorkspaceController? workspace,
+    EndpointProfile profile,
+  ) {
+    final l = context.v2L10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final text = theme.textTheme;
+    final active = catalog?.selectedProfile?.id == profile.id;
+    final credential = hosts.credentialFor(profile);
+    final unreadable = hosts.credentialUnreadable(profile);
+    final now = DateTime.now().toUtc();
+    // The saved check: it gates Check connection and backs the lane's view.
+    final saved = hosts.assessments[profile.id];
+    // Without the health lane the card reads the saved check and applies the
+    // lane's shared credential rule; while the list loads it shows no
+    // credential failure, as the lane holds them until it is ready.
+    final view =
+        health?.view(profile) ??
+        EndpointHealthView(
+          assessment: saved,
+          credentialFailure: hosts.loading
+              ? null
+              : endpointCredentialFailure(
+                  unreadable: unreadable,
+                  credential: credential,
+                  now: now,
+                ),
+        );
+    final version = view.assessment?.version ?? saved?.version;
+    final harness = hosts.harnesses?.resolve(profile.harnessKind)?.displayName;
+    final detail = [?harness, ?version].join(' ');
+    final reason = endpointHealthReason(l, view);
+    final quiet = text.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    final expiry = credential?.kind == EndpointAuthKind.paired
+        ? credential?.expiresAt
+        : null;
+    final retryAt = saved?.retryAt;
+    // Why Check connection is held, and what an upgrade needs, stay visible
+    // beside the reason they explain.
+    final notes = [
+      if ((view.assessment ?? saved)?.status == EndpointStatus.belowMinimum)
+        l.hostsUpgradeInstructions,
+      if (saved?.retryDeferred == true)
+        l.serversWaitNoEnd
+      else if (retryAt != null && retryAt.isAfter(now))
+        // Rounded up, so the time shown is never one Check is still held at.
+        l.serversWaitUntil(_dateTime(retryAt, roundUp: true)),
+    ];
+    final metadata = <Widget?>[
+      if (workspace?.defaultProfile == profile.id)
+        Text(
+          l.serversDefault,
+          key: ValueKey('server-default-${profile.id}'),
+          style: quiet,
+        ),
+      if (!hosts.loading && !unreadable)
+        switch (credential?.kind) {
+          EndpointAuthKind.password => Text(l.onboardingPassword, style: quiet),
+          EndpointAuthKind.paired => Text(l.pairingPaired, style: quiet),
+          null => null,
+        },
+      if (expiry != null)
+        Text('${l.pairingExpires}: ${_dateTime(expiry)}', style: quiet),
+    ].nonNulls.toList();
+    return Card(
+      key: ValueKey('saved-server-${profile.id}'),
+      color: active ? theme.surfaceTokens.selectedSurface : null,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: catalog == null || workspace?.switchingServer == true
+            ? null
+            : () => selectWorkspaceServer(context, profile),
+        child: Semantics(
+          selected: active,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      // The name takes all the room the menu leaves; the
+                      // badge stays right after it.
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              profile.label,
+                              style: text.titleMedium,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (active) ...[
+                            const SizedBox(width: 8),
+                            DecoratedBox(
+                              key: ValueKey('server-active-${profile.id}'),
+                              decoration: BoxDecoration(
+                                color: scheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                child: Text(
+                                  l.serversActive,
+                                  style: text.labelSmall?.copyWith(
+                                    color: scheme.onPrimaryContainer,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    _actions(hosts, profile),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      EndpointHealthIndicator(
+                        key: ValueKey('server-health-${profile.id}'),
+                        view: view,
+                        detail: detail.isEmpty ? null : detail,
+                        // Large text wraps rather than hiding the version.
+                        maxLines: null,
+                      ),
+                      const SizedBox(height: 4),
+                      SelectableText(
+                        profile.endpoint.toString(),
+                        maxLines: 1,
+                        textDirection: TextDirection.ltr,
+                        style: quiet,
+                      ),
+                      if (metadata.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Wrap(
+                          key: ValueKey('server-metadata-${profile.id}'),
+                          children: [
+                            for (final (index, item) in metadata.indexed) ...[
+                              if (index > 0) Text(' · ', style: quiet),
+                              item,
+                            ],
+                          ],
+                        ),
+                      ],
+                      if (reason != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          reason,
+                          key: ValueKey('server-reason-${profile.id}'),
+                          style: text.bodySmall?.copyWith(color: scheme.error),
+                        ),
+                      ],
+                      for (final note in notes) Text(note, style: quiet),
+                      if (hosts.isChecking(profile)) ...[
+                        const SizedBox(height: 8),
+                        AppIndeterminateBar(
+                          key: ValueKey('endpoint-check-${profile.id}'),
+                          semanticsLabel: l.hostsCheckConnection,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.v2L10n;
@@ -231,20 +452,9 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
                 ),
                 FilledButton.icon(
                   key: const ValueKey('add-endpoint'),
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => _ProfileDialog(hosts: hosts),
-                  ),
+                  onPressed: () => showAddServer(context),
                   icon: const Icon(Symbols.add),
                   label: Text(l.serversAddServer),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    context.read<PairingController>().empty();
-                    context.push('/pair');
-                  },
-                  icon: const Icon(Symbols.qr_code),
-                  label: Text(l.pairingTitle),
                 ),
               ],
             ),
@@ -330,101 +540,7 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
             if (profiles.isEmpty && hosts.profiles.isNotEmpty)
               Text(l.settingsNavigationNoResults),
             for (final profile in profiles)
-              Card(
-                key: ValueKey('saved-server-${profile.id}'),
-                child: InkWell(
-                  onTap: catalog == null || workspace?.switchingServer == true
-                      ? null
-                      : () => selectWorkspaceServer(context, profile),
-                  child: Semantics(
-                    selected: catalog?.selectedProfile?.id == profile.id,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  profile.label,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium,
-                                ),
-                              ),
-                              _actions(hosts, profile),
-                            ],
-                          ),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 4,
-                            children: [
-                              if (catalog?.selectedProfile?.id == profile.id)
-                                Chip(
-                                  key: ValueKey('server-active-${profile.id}'),
-                                  label: Text(l.serversActive),
-                                ),
-                              if (workspace?.defaultProfile == profile.id)
-                                Chip(
-                                  key: ValueKey('server-default-${profile.id}'),
-                                  label: Text(l.serversDefault),
-                                ),
-                              if (!hosts.loading)
-                                Chip(
-                                  label: Text(
-                                    hosts.credentialUnreadable(profile)
-                                        ? l.healthCredentialUnreadable
-                                        : switch (hosts
-                                              .credentialFor(profile)
-                                              ?.kind) {
-                                            EndpointAuthKind.password =>
-                                              l.onboardingPassword,
-                                            EndpointAuthKind.paired =>
-                                              l.pairingPaired,
-                                            null => l.healthCredentialMissing,
-                                          },
-                                  ),
-                                ),
-                            ],
-                          ),
-                          EndpointHealthIndicator(
-                            view:
-                                health?.view(profile) ??
-                                const EndpointHealthView(),
-                          ),
-                          SelectableText(profile.endpoint.toString()),
-                          if (hosts.credentialUnreadable(profile))
-                            Text(l.hostsProfileStorageError),
-                          if (hosts.credentialFor(profile)?.kind ==
-                              EndpointAuthKind.paired) ...[
-                            if (hosts.credentialFor(profile)?.expiresAt
-                                case final expiry?)
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${l.pairingExpires}: ${expiry.toLocal()}',
-                                  ),
-                                  if (!expiry.isAfter(DateTime.now().toUtc()))
-                                    Text(l.hostsAuthRequired),
-                                ],
-                              ),
-                          ],
-                          if (hosts.assessments[profile.id]
-                              case final assessment?)
-                            EndpointStatusView(assessment: assessment),
-                          if (hosts.isChecking(profile))
-                            AppIndeterminateBar(
-                              key: ValueKey('endpoint-check-${profile.id}'),
-                              semanticsLabel: l.hostsCheckConnection,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              _serverCard(hosts, health, catalog, workspace, profile),
           ],
         ),
       ),
@@ -432,10 +548,11 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
   }
 }
 
+/// Password repair of a saved server; adding one uses [AddServerPanel].
 class _ProfileDialog extends StatefulWidget {
-  const _ProfileDialog({required this.hosts, this.repair});
+  const _ProfileDialog({required this.hosts, required this.repair});
   final HostsController hosts;
-  final EndpointProfile? repair;
+  final EndpointProfile repair;
   @override
   State<_ProfileDialog> createState() => _ProfileDialogState();
 }
@@ -455,11 +572,8 @@ class _ProfileDialogState extends State<_ProfileDialog> {
   @override
   void initState() {
     super.initState();
-    final profile = widget.repair;
-    if (profile != null) {
-      _url.text = profile.endpoint.toString();
-      _label.text = profile.label;
-    }
+    _url.text = widget.repair.endpoint.toString();
+    _label.text = widget.repair.label;
   }
 
   void _invalidate() {
@@ -475,7 +589,7 @@ class _ProfileDialogState extends State<_ProfileDialog> {
 
   Future<void> _check() async {
     if (!_form.currentState!.validate()) return;
-    final url = widget.repair?.endpoint.toString() ?? _url.text.trim();
+    final url = widget.repair.endpoint.toString();
     final secret = _secret.text;
     setState(() {
       _checking = true;
@@ -513,8 +627,7 @@ class _ProfileDialogState extends State<_ProfileDialog> {
         !result.canUse ||
         _testedUrl != _url.text.trim() ||
         _testedSecret != _secret.text ||
-        (widget.repair != null &&
-            _testedUrl != widget.repair!.endpoint.toString()) ||
+        _testedUrl != widget.repair.endpoint.toString() ||
         _saving) {
       return;
     }
@@ -522,20 +635,10 @@ class _ProfileDialogState extends State<_ProfileDialog> {
       _saving = true;
       _saveFailed = false;
     });
-    final saved = widget.repair != null
-        ? await widget.hosts.repair(
-            widget.repair!,
-            EndpointCredential(
-              kind: EndpointAuthKind.password,
-              secret: _secret.text,
-            ),
-          )
-        : await widget.hosts.add(
-            Uri.parse(_testedUrl!),
-            _label.text,
-            _secret.text,
-            result,
-          );
+    final saved = await widget.hosts.repair(
+      widget.repair,
+      EndpointCredential(kind: EndpointAuthKind.password, secret: _secret.text),
+    );
     if (!mounted) return;
     if (saved) {
       Navigator.of(context).pop();
@@ -569,7 +672,7 @@ class _ProfileDialogState extends State<_ProfileDialog> {
       enabled: !_saving && _assessment?.canUse == true,
       onPrimaryAction: _save,
       child: AlertDialog(
-        title: Text(l.serversAddServer),
+        title: Text(l.onboardingPassword),
         scrollable: true,
         content: SizedBox(
           width: 480,
@@ -584,7 +687,7 @@ class _ProfileDialogState extends State<_ProfileDialog> {
                   controller: _url,
                   keyboardType: TextInputType.url,
                   autocorrect: false,
-                  enabled: !_saving && widget.repair == null,
+                  enabled: false,
                   decoration: InputDecoration(labelText: l.onboardingServerUrl),
                   onChanged: (_) => _invalidate(),
                   validator: (text) {
@@ -600,7 +703,7 @@ class _ProfileDialogState extends State<_ProfileDialog> {
                 TextFormField(
                   key: const ValueKey('endpoint-label'),
                   controller: _label,
-                  enabled: !_saving && widget.repair == null,
+                  enabled: false,
                   maxLength: 160,
                   decoration: InputDecoration(labelText: l.onboardingLabel),
                 ),
@@ -652,97 +755,6 @@ class _ProfileDialogState extends State<_ProfileDialog> {
             child: Text(l.commonSave),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class EndpointStatusView extends StatelessWidget {
-  const EndpointStatusView({super.key, required this.assessment});
-  final EndpointAssessment assessment;
-  @override
-  Widget build(BuildContext context) {
-    final l = context.v2L10n;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Chip(
-            label: Text(
-              '${endpointStatusText(l, assessment.status)}${assessment.version == null ? '' : ' · ${assessment.version}'}',
-            ),
-          ),
-          if (assessment.status == EndpointStatus.belowMinimum)
-            Text(l.hostsUpgradeInstructions),
-          if (assessment.retryDeferred || assessment.retryAt != null) ...[
-            Text(l.hostsRetryLater),
-            if (assessment.retryAt != null)
-              Text(assessment.retryAt!.toLocal().toString()),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class LegacyEndpointPage extends StatefulWidget {
-  const LegacyEndpointPage({super.key});
-  @override
-  State<LegacyEndpointPage> createState() => _LegacyEndpointPageState();
-}
-
-class _LegacyEndpointPageState extends State<LegacyEndpointPage> {
-  bool _instructions = false;
-  Future<void> _download() async {
-    try {
-      await launchUrl(
-        Uri.parse(legacyDownloadUrl),
-        mode: LaunchMode.externalApplication,
-      );
-    } on Object {
-      // The selectable URL remains available when no external app opens it.
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.v2L10n;
-    return Scaffold(
-      appBar: AppBar(title: const Text('OpenCode 1')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.all(24),
-            children: [
-              Text(
-                l.hostsLegacyExplanation,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: () => setState(() {
-                  _instructions = !_instructions;
-                }),
-                child: Text(l.hostsUpgradeRequired),
-              ),
-              if (_instructions)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: SelectableText(l.hostsUpgradeInstructions),
-                ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                key: const ValueKey('legacy-download'),
-                onPressed: _download,
-                child: Text(l.hostsLegacyDownload),
-              ),
-              const SelectableText(legacyDownloadUrl),
-            ],
-          ),
-        ),
       ),
     );
   }

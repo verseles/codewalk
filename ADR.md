@@ -57,11 +57,15 @@ This document contains active architectural decisions for the current implementa
 - ADR-053: Client-Owned Configurable API Speech-to-Text (OpenAI / Groq / Custom OpenAI-Compatible)
 - ADR-054: Experimental Test-Only Android Auto Notification Messaging ⚠️ SUPERSEDED by ADR-055
 - ADR-055: Production Android Auto Notification Messaging for Sideloaded APK Distribution
-- ADR-056: Bounded Desktop Indeterminate Motion Policy
+- ADR-056: Bounded Desktop Indeterminate Motion Policy ⚠️ SUPERSEDED by ADR-062
 - ADR-057: Interaction-Frame Budget for Session Switching
 - ADR-058: CodeWalk v2 Harness-Neutral Architecture
 - ADR-059: Permission Modes in CodeWalk v2
 - ADR-060: CodeWalk v1 to v2 Transition
+- ADR-061: (Reserved for CodeWalk Host and CHP — V21-012 / #335)
+- ADR-062: Native Continuous Indeterminate Motion on All Platforms
+- ADR-063: CodeWalk v2 Read Aloud with Microsoft Edge as the Keyless Default
+- ADR-064: CodeWalk 2 Web Takes the Production Domain; v1 Web Retired
 
 ---
 
@@ -3136,6 +3140,8 @@ Edge/Bing Read Aloud is a client-owned read-aloud feature. CodeWalk extracts san
 
 **Related**: ADR-007 (Modular Settings Architecture for `ExperienceSettings`), ADR-023 (Official OpenCode Contract-First Compatibility Policy), ADR-047 (Experimental Direct Microsoft Edge/Bing Read Aloud TTS via Client WebSocket).
 
+**v2 note**: CodeWalk v2 does not use this first-run resolver; ADR-063 sets its read-aloud defaults. v1 keeps this ADR.
+
 ### Context
 
 CodeWalk now supports multiple read-aloud providers, including native platform TTS and the experimental direct Microsoft Edge/Bing Read Aloud backend. The previous ADR-047 wording treated native TTS as the universal default and stated that Edge is never enabled automatically, but the current implementation needs first-run defaults that avoid a broken read-aloud experience on platforms where native TTS is unavailable.
@@ -3715,7 +3721,9 @@ This ADR is fully compliant with ADR-023 and is **not** an ADR-023 exception —
 - `test/unit/` — updated tests: descriptor/manifest presence in main source set, release activation without flag/toggle, encrypted store (process-death restore), notification/action shape, auth gating, dispatch worker, obsolete-preference ignored-on-load/dropped-on-persist, and `codewalk_agent` notification-channel reuse — same default importance/priority as standard completions, standard fallback retained unless a new car message is actually published.
 - Ref: issue #99
 
-## ADR-056: Bounded Desktop Indeterminate Motion Policy (2026-09-17)
+## ADR-056: Bounded Desktop Indeterminate Motion Policy (2026-09-17) ⚠️ SUPERSEDED by ADR-062
+
+**Status**: Superseded by ADR-062 (2026-11-27)
 
 ### Decision
 
@@ -3854,7 +3862,7 @@ Related: V2-002; `v2-plan.md` §§2, 4, 6.1–6.12, 8.3, 10, 11.2, 11.6. Officia
 
 **Amendment (2026-11-13, owner decision, #494)**: the session's permission control is one switch, synchronized with the server, and it replaces the separate Ask / Allow all / Unrestricted menu. This amends decisions 1, 3 and 7 below; the others stand.
 
-- **ON is the server's allow-everything rule.** Where the harness exposes readable session rules (OpenCode 2.0.22 `Session.Info.permissions`), turning the switch ON appends `{action: "*", resource: "*", effect: "allow"}` to the session's rules, and OFF removes the trailing allow-everything rule whoever added it (another device or client included), keeping every other rule. The switch shows what the server says: the rule present is ON, absent is OFF. There is no separate confirmation: the switch is the decision, and its subtitle says the agent's own limits (Plan mode included) are bypassed in every client. This replaces decision 7's separate, confirmed, ownership-only Unrestricted mutation and the "never a session wildcard automatically" clause of decision 3.
+- **ON is the server's allow-everything rule.** Where the harness exposes readable session rules (OpenCode 2.0.22 `Session.Info.permissions`), turning the switch ON appends `{action: "*", resource: "*", effect: "allow"}` to the session's rules, and OFF removes the trailing allow-everything rule whoever added it (another device or client included), keeping every other rule. The switch shows what the server says: the rule present is ON, absent is OFF. There is no separate confirmation: the switch is the decision. Its subtitle first said the agent's own limits (Plan mode included) are bypassed in every client; **owner decision 2026-11-27 (#518)** removed that subtitle and titled the switch with the short "Auto-approve" equivalent in every language, the switch alone showing on or off. Refused, unconfirmed and changed-elsewhere notices, failed writes and the count of waiting requests stay under it. This replaces decision 7's separate, confirmed, ownership-only Unrestricted mutation and the "never a session wildcard automatically" clause of decision 3.
 - **No server information means ON.** While the rules are unreadable or not exposed by the harness, the switch shows the local mode, ON by default, and CodeWalk's one-time `once` replies (decision 3) keep that promise; a local OFF then means Ask on this device only. Until a session's first read lands, and while its rules are read again, replies wait. Once the server has said, its word alone decides, whatever the local mode: the rule in effect is answered `once`, and its absence (OFF, or the rule no longer last) answers nothing. A request is decided by the rules of the session that asked: a child's request is answered only while the child's own rules are read and in effect, since the server asking at all shows they do not allow it.
 - **New sessions start ON.** A session CodeWalk creates gets the rule before its first prompt when the global default is ON. A session from another client (a terminal, an IDE) keeps the server's word: without the rule it shows OFF, and CodeWalk never writes to a session the user did not create or switch here. This narrows decision 1's "every observed session" default, since writing the rule everywhere would make OFF indistinguishable from "never set".
 - **Consequences.** ✅ One control, the same state on every client and device. ⚠️ ON overrides agent deny rules, Plan mode included, and is inherited by children created afterwards; turning it OFF does not roll back existing children or completed work. ⚠️ There is no upstream compare-and-set: removal reads right before writing and refreshes on a change instead of overwriting. ❌ Sessions from other clients are no longer auto-approved by default.
@@ -3950,9 +3958,9 @@ CodeWalk 2 replaces CodeWalk 1 under the same application ID, `com.verseles.code
 
 6. **Rollback boundaries.** The importer never deletes/mutates its v1 source, enabling a legacy client to read preserved data. Preserve existing downloads and source data. Android install-over rollback also needs a compatible signature and a higher legacy build code; a frozen artifact may fail that requirement. Do not promise binary rollback from data preservation alone. OpenCode owns its server database: back it up before a managed v1→v2 server upgrade and never run both binaries against the same database concurrently. Keep CodeWalk app import and OpenCode server migration separate.
 
-7. **Production and preview Web.** `V1-04` remains mandatory and post-MVP before **any** rewritten v2 Web preview/deploy, cutover or GA: the target split is production from `v1` and `main` to a preview alias, verified in both workflow destinations and hosting production-branch settings, with observed preview-only behavior on a main push and production still serving v1. Branch creation alone is insufficient. No production-hosting configuration change is made or claimed by this ADR amendment. Local, unpublished implementation may proceed under existing permissions. Before `V1-04`, every relevant `main` push and any native publication of rewritten v2 code require independently verified, fail-closed `V2-077A` guards covering all relevant push/tag/workflow side effects and suppressing unsafe Web publication, latest promotion and legacy artifact overwrite. This does not authorize a v2 Web deploy, and no current runtime guard acceptance is implied. A temporary `lib/main_v2.dart` is allowed; beta build jobs explicitly select and prove the v2 bootstrap. At `V2-084`, remove superseded v1 code and that temporary entry point so `main.dart` boots v2. At GA, move production to `main` and retain legacy Web at a stable alias; the alias choice requires hosting verification.
+7. **Production and preview Web.** *(Superseded by ADR-064 on 2026-11-28: production Web serves CodeWalk 2 from `main` and there is no legacy v1 Web alias.)* `V1-04` remains mandatory and post-MVP before **any** rewritten v2 Web preview/deploy, cutover or GA: the target split is production from `v1` and `main` to a preview alias, verified in both workflow destinations and hosting production-branch settings, with observed preview-only behavior on a main push and production still serving v1. Branch creation alone is insufficient. No production-hosting configuration change is made or claimed by this ADR amendment. Local, unpublished implementation may proceed under existing permissions. Before `V1-04`, every relevant `main` push and any native publication of rewritten v2 code require independently verified, fail-closed `V2-077A` guards covering all relevant push/tag/workflow side effects and suppressing unsafe Web publication, latest promotion and legacy artifact overwrite. This does not authorize a v2 Web deploy, and no current runtime guard acceptance is implied. A temporary `lib/main_v2.dart` is allowed; beta build jobs explicitly select and prove the v2 bootstrap. At `V2-084`, remove superseded v1 code and that temporary entry point so `main.dart` boots v2. At GA, move production to `main` and retain legacy Web at a stable alias; the alias choice requires hosting verification.
 
-8. **Accepted MVP freezes routine maintenance; GA promotes stable.** The 2026-10-06 decision to keep Web/Chrome in MVP and defer only Safari validation/native iOS is superseded prospectively by the 2026-10-08 owner amendment above. The MVP platform boundary is Android/Linux only; Web/Chrome (`V2-008A`), Safari, iOS, Windows and macOS are post-MVP. `V2-020CA` (#356, dependent on `V2-020B` #254) is now the Android/Linux-only checkpoint. `V2-078A` (#357) is the bounded MVP platform/flow checkpoint, dependent on `V2-020CA`, `V2-028D` and `V2-076A` without requiring closure of their full GA parent issues. `V2-086` (#321) requires the real source cohort `V1-02A` (#359), `V2-076A` (#361), `V2-077A` (#362) and `V2-078A` (#357), plus native feature acceptance of the `v2-plan.md` §11.6 roadmap rows, G3, G4 and the provisional G5 revision; G1, G2 and the final G5 follow as the first post-MVP phase (owner amendment, 2026-10-21). Its owner checklist and installable opt-in beta cover Android/Linux connection/pairing, sessions/history, sending/streamed tools, permissions, stop/reconnect and v1 preservation/import; package and evidence must be real, not build-only. The complete GA matrix still covers six platform families with approved tiers: Android, Linux, Web (including Chrome and Safari), iOS, Windows and macOS. Deferred platform checks remain pending—not passed or waived—and are required for their approved full-GA tiers. This sequencing does not waive G1–G5, reviewer/platform gates, other product-owner acceptance, full SP04 acceptance or any existing quality/data/security/announcement permission gates, and authorizes no runtime/capability fallback. Public MVP beta still requires G3, G4, the provisional G5 revision, reviewer/platform gates, actual v2 packaging and beta-publication authority; G1, G2 and the final G5 remain mandatory before any other post-MVP feature, any v2.1 Host work and GA. A private smoke, missing runner or unaccepted checklist is not acceptance. On explicit owner acceptance, record the final v1 tag/commit and freeze routine v1 development/releases; the sole finite exception is the already-planned stable transition release `v1.266.0` after post-MVP Windows/macOS acceptance. Retain downloads and v1 production Web until GA. Later critical legacy exceptions require a new explicit decision; this freeze does not permit routine v1 revival. GA release `V2-085` (#320) retains its existing prerequisites `V2-084`, `V2-077`, `V2-086` and `V1-02`; passing MVP does not promote stable/latest or satisfy remaining full-platform/GA obligations. Only separately authorized GA promotion switches stable/latest and production Web to v2.
+8. **Accepted MVP freezes routine maintenance; GA promotes stable.** The 2026-10-06 decision to keep Web/Chrome in MVP and defer only Safari validation/native iOS is superseded prospectively by the 2026-10-08 owner amendment above. The MVP platform boundary is Android/Linux only; Web/Chrome (`V2-008A`), Safari, iOS, Windows and macOS are post-MVP. `V2-020CA` (#356, dependent on `V2-020B` #254) is now the Android/Linux-only checkpoint. `V2-078A` (#357) is the bounded MVP platform/flow checkpoint, dependent on `V2-020CA`, `V2-028D` and `V2-076A` without requiring closure of their full GA parent issues. `V2-086` (#321) requires the real source cohort `V1-02A` (#359), `V2-076A` (#361), `V2-077A` (#362) and `V2-078A` (#357), plus native feature acceptance of the `v2-plan.md` §11.6 roadmap rows, G3, G4 and the provisional G5 revision; G1, G2 and the final G5 follow as the first post-MVP phase (owner amendment, 2026-10-21). Its owner checklist and installable opt-in beta cover Android/Linux connection/pairing, sessions/history, sending/streamed tools, permissions, stop/reconnect and v1 preservation/import; package and evidence must be real, not build-only. The complete GA matrix still covers six platform families with approved tiers: Android, Linux, Web (including Chrome and Safari), iOS, Windows and macOS. Deferred platform checks remain pending—not passed or waived—and are required for their approved full-GA tiers. This sequencing does not waive G1–G5, reviewer/platform gates, other product-owner acceptance, full SP04 acceptance or any existing quality/data/security/announcement permission gates, and authorizes no runtime/capability fallback. Public MVP beta still requires G3, G4, the provisional G5 revision, reviewer/platform gates, actual v2 packaging and beta-publication authority; G1, G2 and the final G5 remain mandatory before any other post-MVP feature, any v2.1 Host work and GA. A private smoke, missing runner or unaccepted checklist is not acceptance. On explicit owner acceptance, record the final v1 tag/commit and freeze routine v1 development/releases; the sole finite exception is the already-planned stable transition release `v1.266.0` after post-MVP Windows/macOS acceptance. Retain downloads and v1 production Web until GA *(production Web superseded by ADR-064 on 2026-11-28)*. Later critical legacy exceptions require a new explicit decision; this freeze does not permit routine v1 revival. GA release `V2-085` (#320) retains its existing prerequisites `V2-084`, `V2-077`, `V2-086` and `V1-02`; passing MVP does not promote stable/latest or satisfy remaining full-platform/GA obligations. Only separately authorized GA promotion switches stable/latest and production Web to v2 *(production Web: superseded by ADR-064)*.
 
     - `V2-028D` (#360), under `V2-028` (#268), bounds native IO HTTP/SSE/WebSocket transport, authentication, redirects, endpoint isolation and bounded reconnect for MVP; its prerequisites are `V2-028A` (#269), `V2-005A` (#240) and `V2-005B` (#241). Reuse the shared supervisor. Full transport work in `V2-028B`, `V2-028C` and `V2-028` remains GA scope; `V2-040` and `V2-042` depend on `V2-028D` instead of the full `V2-028` parent.
     - `V2-008A` (#358) remains the post-MVP Chrome checkpoint. `V2-078A` does not close the full `V2-078` parent; full parent/platform-tier evidence remains required for GA.
@@ -3983,3 +3991,262 @@ CodeWalk 2 replaces CodeWalk 1 under the same application ID, `com.verseles.code
 This ADR is a documentary producer for `V2-020A`, `V2-027` and the bounded transition checkpoints above, not proof that their consumers or any release gate already pass. The new issues remain open/pending; no acceptance or release is conferred by this documentation change. GitHub Issues remain the evergreen acceptance and resume record; update this ADR at the accepted-MVP checkpoint if a transition decision changes.
 
 Related: V2-004 ([#238](https://github.com/verseles/codewalk/issues/238)); V1-02A (#359), V2-020CA (#356), V2-078A (#357), V2-008A (#358), V2-028D (#360), V2-076A (#361), V2-077A (#362); ADR-023; ADR-058; ADR-059 (imported permission preference); `v2-plan.md` D03/D04, §§9, 11.6, 12.1, V2-076–078 and V2-084–086; `AGENTS.md` version-line/publication rules. Applicable server/database contracts are routed through the [v2 server](ai-docs-for-opencode-v2/opencode_v2_server.md), [Web](ai-docs-for-opencode-v2/opencode_v2_web.md) and [model/agent](ai-docs-for-opencode-v2/opencode_v2_models.md) anchors; retained v1 paths continue using their legacy anchors under ADR-023.
+
+---
+
+## ADR-062: Native Continuous Indeterminate Motion on All Platforms (2026-11-27)
+
+**Status**: Accepted (supersedes ADR-056)
+
+### Context
+
+ADR-056 was adopted on 2026-09-17 for CodeWalk v1 after measuring high CPU/iGPU usage (~34% UI thread, ~9% raster, ~700 MHz iGPU) for a single 16px indeterminate ring on Linux under Skia/Mesa. To work around that cost, ADR-056 froze compact rings (`<= 20dp`) as static glyphs on desktop and stepped larger rings and bars at ~8 Hz via a shared timer (`AppIndeterminateClock`).
+
+In CodeWalk v2, that policy produced visibly jerky 8 Hz stepped spinners on high-refresh desktop displays (e.g., 240 Hz Linux) while mobile ran smooth native vsync animations (#510). Meanwhile, the underlying assumptions changed:
+
+1. Flutter 3.47+ switched desktop rendering on Linux, macOS, and Windows to Impeller by default (replacing the v1 Skia/Mesa path measured in ADR-056).
+2. CodeWalk v2 already runs smooth vsync-driven desktop animations (such as `_WaitingFill` in #502 and microphone pulse animations) without reported idle CPU/GPU regressions.
+3. The task list's long-running `inProgress` indicator moved to a static `Symbols.double_arrow` glyph (#511), removing the most persistent small spinner in active chats.
+
+### Decision
+
+Supersede ADR-056 and render native continuous indeterminate animations on every platform (Linux, macOS, Windows, Android, iOS, and Web):
+
+- All indeterminate progress indicators in v2 still route through `AppIndeterminateRing` and `AppIndeterminateBar` so reduced-motion handling and loading-spinner semantics remain uniform and enforceable.
+- When `AppIndeterminate.motion(context)` is `true` (`MediaQuery.maybeDisableAnimationsOf(context) != true`), `AppIndeterminateRing` renders a native indeterminate `CircularProgressIndicator` at all sizes (including `<= 20dp`) and `AppIndeterminateBar` renders a native indeterminate `LinearProgressIndicator`.
+- Remove `AppIndeterminateClock`, the `_Stepped` mixin, `AppIndeterminate.bounded`, `AppIndeterminate.step`, `AppIndeterminate.steps`, and `AppIndeterminate.compactSize`.
+- When reduced motion is enabled (`AppIndeterminate.motion(context) == false`), every platform keeps the static fallback (`Symbols.progress_activity` icon for rings, `0.35` determinate bar for bars) with zero animation frames.
+- Offscreen or hidden routes continue to pause native tickers automatically through Flutter's `TickerMode`.
+
+### Rationale
+
+- Native vsync animations deliver smooth motion on high-refresh desktop displays matching mobile quality and existing v2 animations (#502, #525).
+- Removing the custom timer and platform branching simplifies `app_indeterminate_progress.dart` to stateless widgets while keeping the central reduced-motion and accessibility seam intact.
+- Keeping the source guard test ensures raw indeterminate Material indicators cannot bypass reduced-motion or semantics rules.
+
+### Consequences
+
+- ✅ Smooth, display-refresh-rate indeterminate spinners and bars across Linux, macOS, Windows, Android, iOS, and Web, including compact indicators.
+- ✅ Less widget state and no global `Timer.periodic` clock to manage.
+- ✅ Reduced-motion users still receive static indicators with zero scheduled frames, and hidden indicators still pause under `TickerMode`.
+- ⚠️ Visible spinners on desktop now tick at display vsync; if future Linux/desktop telemetry shows unacceptable idle GPU/CPU cost, introduce a bounded frame-rate option rather than restoring the stepped 8 Hz timer.
+- ❌ Tests that mount an `AppIndeterminateRing` or `AppIndeterminateBar` on desktop without `disableAnimations: true` must use bounded `pump(...)` calls instead of `pumpAndSettle()`.
+
+### ADR-023 Compatibility
+
+Fully compliant, not an exception. Presentation-only change with no endpoint, schema, event, or lifecycle semantic impact.
+
+### Key Files
+
+- `lib/shared/widgets/app_indeterminate_progress.dart` — stateless `AppIndeterminateRing`, `AppIndeterminateBar`, and `AppIndeterminate.motion`.
+- `test/v2/shared/app_indeterminate_progress_test.dart` — cross-platform native animation, reduced-motion, `TickerMode`, semantics, and source guard tests.
+
+Related: #510, #511, #509, #525; supersedes ADR-056.
+
+---
+
+## ADR-063: CodeWalk v2 Read Aloud with Microsoft Edge as the Keyless Default (2026-11-28)
+
+**Status**: Accepted (replaces ADR-048 for CodeWalk v2 only; v1 keeps ADR-047 and ADR-048)
+
+**Related**: ADR-023 (Official OpenCode Contract-First Compatibility Policy), ADR-047 (Experimental Direct Microsoft Edge/Bing Read Aloud TTS via Client WebSocket), ADR-048 (Adaptive First-Run Read-Aloud TTS Defaults), ADR-058 (CodeWalk v2 Harness-Neutral Architecture), ADR-060 (CodeWalk v1 to v2 Transition). Issue #541; follow-up for the device voice.
+
+### Context
+
+CodeWalk v2 adds Read aloud to the message action bar (#539, #541). v1 code is a UX reference only, so v2 needs its own read-aloud stack and default. Constraints:
+
+1. Read aloud must work out of the box on every native platform without a paid key or account.
+2. The only keyless service with good multilingual voices is Microsoft Edge's read-aloud websocket (`speech.platform.bing.com`). It is unofficial and requires a `Sec-MS-GEC` token whose v2 algorithm is published by the `edge-tts` project (LGPLv3).
+3. The device voice (`flutter_tts`) cannot ship now: on Windows it crashed before `main` (#640), it requires NuGet during the build, and it breaks the Android build under AGP 9's built-in Kotlin.
+4. Message text is user data. Sending it to a third party must be visible, and API keys must never reach settings JSON or logs.
+5. Read aloud is client-owned. It must not change the OpenCode server contract (ADR-023) and must stay harness-neutral (ADR-058).
+
+### Decision
+
+1. **Edge by default.** v2 read aloud defaults to Microsoft Edge, marked experimental. It needs no key and is on by default (`cw2.settings.readAloud`).
+2. **Edge protocol.**
+   - Synthesis runs over a client websocket.
+   - The Sec-MS-GEC v2 token is ported to Dart in `lib/platform/voice/edge_token.dart` with an LGPLv3 attribution header (LGPLv3 is compatible with the app's AGPL-3.0). It is verified against reference vectors.
+   - A 403 is retried once with the server's `Date` header to correct clock skew.
+   - Text is split into chunks of at most 4096 UTF-8 bytes (64 KiB in total).
+3. **Opt-in cloud providers.** OpenAI-compatible (`/v1/audio/speech`), ElevenLabs and NVIDIA NIM are opt-in.
+   - Their keys live only in the device's secure storage (`cw2.voice.<provider>.apiKey`).
+   - Requests have timeouts, no redirects, and audio and text limits.
+4. **No silent provider fallback.** A failure is reported with a link to Settings and is never retried with another provider. The only fallback is Edge retrying once with its default voice for the language when a chosen voice returns no audio.
+5. **Privacy notice.** Settings state, for every cloud choice, that the message text goes to that service. For Edge, it also states that the service is unofficial.
+6. **Device voice deferred.** The device voice is modeled (`SpeechProvider.system`, `NativeSpeechEngine`) but not offered until a follow-up can ship it safely on every platform.
+7. **Playback.** Audio plays through the app's shared `AudioPlaybackPort`.
+   - One reading plays at a time.
+   - Readings are cached in memory: 16 entries, 32 MiB.
+   - A reading stops when the user sends a prompt in its session or leaves the session.
+
+### Rationale
+
+- A keyless default makes the feature useful at once on every native platform, which ADR-048's native-first resolver could not do while the device voice is not shippable.
+- Porting the token algorithm keeps the app dependency-free for Edge and auditable. Keeping the attribution header satisfies LGPLv3.
+- Never swapping providers on failure means message text only ever goes to the service the user chose.
+- Keeping keys only in secure storage follows the existing v2 secrets boundary.
+
+### Consequences
+
+- ✅ Read aloud works on Android, iOS, macOS, Windows and Linux with no setup. Users who prefer a paid voice can pick one.
+- ✅ No OpenCode contract change. The feature is harness-neutral and client-owned.
+- ⚠️ Edge's protocol is unofficial. Microsoft may change the token, version string or endpoint, or apply rate limits, and the Edge path would then fail until it is updated. Failures are reported, never hidden.
+- ⚠️ With Edge as the default, message text goes to Microsoft unless the user switches provider or turns Read aloud off. The settings page states this.
+- ❌ No offline or device voice for now. The Web offers no read aloud.
+
+### ADR-023 Compatibility
+
+Fully compliant, not an exception. Read aloud is a client-side feature with no endpoint, schema, event, or lifecycle change on the harness server.
+
+### Key Files
+
+- `lib/shared/voice/read_aloud.dart`, `lib/shared/voice/speakable_text.dart` — settings, provider model, failures and spoken text.
+- `lib/platform/voice/edge_token.dart`, `lib/platform/voice/edge_speech_io.dart` — the Edge token and websocket synthesis.
+- `lib/platform/voice/cloud_speech_io.dart`, `lib/platform/voice/speech_key_store_io.dart` — cloud providers and secure keys.
+- `lib/features/voice/read_aloud_controller.dart`, `lib/features/voice/read_aloud_actions.dart`, `lib/features/settings/read_aloud_settings_page.dart` — playback, bar action, pill and settings.
+- `test/v2/voice/` — token vectors, protocol helpers, controller and UI tests.
+
+## ADR-064: CodeWalk 2 Web Takes the Production Domain; v1 Web Retired (2026-11-28)
+
+**Status**: Accepted (supersedes decision 7 of ADR-060; the rest of ADR-060 stands)
+
+**Related**: ADR-060 (CodeWalk v1 to v2 Transition). Issues #234 (V1-04, superseded), #247 (V2-008 Web transport), #358 (V2-008A Chrome checkpoint).
+
+### Context
+
+ADR-060 decision 7 kept production Web on v1 until GA, behind a production/preview split (V1-04), and planned to keep the legacy Web at a stable alias. The Cloudflare Pages project `codewalk` serves `codewalk.verseles.com` and `codewalk.pages.dev`; its production deployment was the v1 app (v1.265.0), and its production branch was `v1`.
+
+The CodeWalk 2 Web build compiles and boots, but its browser transport is not implemented: endpoint probing, pairing, the session catalog, history, live updates and actions select their stubs on the Web (#247, #358). It cannot connect to a server.
+
+The frozen `v1` branch still holds a `web-pages.yml` that deploys with `--branch=main` when dispatched.
+
+### Decision
+
+On 2026-11-28 the owner chose to retire the v1 Web now and serve CodeWalk 2 on the production domain before the browser transport lands.
+
+1. The Pages project `codewalk` serves the CodeWalk 2 Web build (`make v2-web`, `build/v2/web`) from `main`.
+2. `.github/workflows/web-pages.yml` runs after every passing CI run of a push to `main` and deploys the newest `main` push whose CI passed; runs queue in order instead of replacing a pending one, and none deploys a commit older than the one production already runs. It deploys under the label `production`, which is the Pages project's production branch. A manual dispatch from `main` does the same for `production`, or deploys `main`'s tip to the preview alias `main.codewalk.pages.dev` (label `main`).
+3. The frozen `v1` branch's workflow also deploys under the label `main`, which Pages keeps as a preview, so it can only reach that preview alias.
+4. There is no legacy v1 Web alias: the first preview deploy replaces the v1 build that `main.codewalk.pages.dev` served. The last v1 production deployment (`89899c71`, v1.265.0) remains only as a rollback target.
+5. v1 browser data stays untouched and is not imported.
+6. Flutter 3.50's generated `flutter_service_worker.js` unregisters itself, which retires the service worker returning v1 visitors still have. `tool/release/check_web_bundle.py` refuses a bundle with missing assets, a version other than the pubspec's, or a worker that keeps serving.
+7. Until the transport lands, the browser says that connecting to a server is not available yet and points to the native apps. *(Superseded by ADR-065 on 2026-11-28: the browser now connects.)*
+
+### Rationale
+
+- The owner asked to replace and fully abandon the v1 Web; a legacy alias would keep a v1 deploy alive.
+- A production label other than `main` keeps an accidental dispatch of the frozen v1 workflow on the preview.
+- Deploying the newest passing `main` push, rather than the commit that triggered the run, means a run that finishes late never leaves an older build live, and a newer commit that fails CI leaves the last passing one deployed. Ordered queues per target mean no run replaces a pending one. Every lookup fails closed: on an API error production keeps its deploy.
+- Deploying from a passing CI run keeps production on reviewed, checked code without a manual step.
+
+### Consequences
+
+- ✅ One Web line. The v1 Web is no longer built or deployed, and deploys are automatic.
+- ✅ Returning v1 visitors move to CodeWalk 2 without clearing site data.
+- ⚠️ Web users cannot connect to a server until #247 lands. *(Resolved by ADR-065.)*
+- ⚠️ OpenCode 1 users lose the v1 Web app. Native CodeWalk 1 remains via `CODEWALK_CHANNEL=v1`.
+- ⚠️ Production Web changes on every passing push to `main`, without a release.
+- ⚠️ A manual dispatch of the frozen `v1` workflow on ref `v1` would put v1 back on the `main` preview alias (never on production). Restricting the Pages credential to `main` would close it but needs the owner to store the token again in a `main`-only environment.
+- ❌ Visitors lose a working v1 Web app until the CodeWalk 2 transport is ready.
+
+### Key Files
+
+- `.github/workflows/web-pages.yml` — the deploy trigger, the pick of the commit to deploy, the bundle check and the Pages target.
+- `tool/release/check_web_bundle.py`, `tool/release/test_check_web_bundle.py` — the bundle guard.
+- `tool/release/test_publication_paths.py` — the workflow's publication guard and its planted mutations.
+
+## ADR-065: CodeWalk 2 Web Connects to OpenCode Servers from the Browser (2026-11-28)
+
+**Status**: Accepted (supersedes decision 7 of ADR-064)
+
+**Related**: ADR-060 (CodeWalk v1 to v2 Transition), ADR-064 (CodeWalk 2 Web takes the production domain). Issues #247 (V2-008 Web transport), #358 (V2-008A Chrome checkpoint).
+
+### Context
+
+ADR-064 put CodeWalk 2 on `codewalk.verseles.com` before it could connect: the probe, pairing, catalog, history, live and action factories selected stubs on the Web. The site is HTTPS, while most OpenCode servers listen on plain HTTP; browsers hide why a request failed (CORS, DNS, TLS, a refused connection); browser storage has no keychain; and the page has no isolates or `dart:io`.
+
+### Decision
+
+On 2026-11-28 the owner asked the Web to connect, keeping saved passwords encrypted in the browser.
+
+1. **One transport seam.** `lib/platform/endpoints/endpoint_transport.dart` picks `IoEndpointHttpTransport` natively and `WebEndpointHttpTransport` (Fetch) in a browser; every factory is the same connected code on every platform.
+2. **Fetch as the IO transport behaves.** CORS mode, no cookies (`credentials: omit`), no referrer, no cache, no redirect followed (an opaque redirect is an invalid response), host and cookie headers refused, credentials only as the headers bound to the endpoint. Every fetch rejection is a connection failure, whose browser detail is never kept. Uploads are gathered whole (plain `opencode serve` speaks HTTP/1.1) up to OpenCode's 100 MiB limit and may take 5 minutes to be sent and answered, since the browser reports no upload progress.
+3. **Mixed content is decided before sending.** From an HTTPS page, plain HTTP goes through only to loopback (`localhost`, 127/8, `::1`) or, where Chromium's Local Network Access is available, to a private address literal (10/8, 100.64/10, 172.16/12, 192.168/16, 169.254/16, fc00::/7, fe80::/10, by bytes). Anything else, `.local` names and odd spellings included, is refused as unsupported with "use an https:// address", and no pairing code is spent on it.
+4. **CORS is the user's step, surfaced.** A server the browser cannot reach shows `opencode service set cors <this site>` as copyable text. A pairing link is redeemed only after an authenticated check (which needs a CORS preflight) shows the server answers this site, because the redeem GET itself needs none and would spend the code while the browser hid the answer.
+5. **Events parse on the page.** `SseRecovery` takes its batch parser: the isolate parser natively, `parseSseBatches` (64 KiB slices, yielding between them) in a browser.
+6. **Credentials encrypted in the browser.** One AES-GCM-256 key, created by WebCrypto as non-extractable, lives in the site's IndexedDB (`cw2.credentials`); each record has a fresh IV, is bound to its key as additional data and carries its profile. Forgetting a profile removes all its records and refuses late writes from other tabs. It fails closed: no plaintext or memory fallback. Every tab changes the server list one at a time (Web Locks).
+7. **Checked in Chrome on every push.** `make v2-web-check` runs the package's browser tests and `test/web` in CI; `test/web/live` drives a disposable OpenCode server from Chrome on request.
+
+### Rationale
+
+- One code path for every platform keeps native behavior unchanged and makes the browser a transport choice, not a fork.
+- Refusing what the browser would block, before sending, turns an opaque failure into a clear message and protects one-time codes.
+- The owner chose encrypted persistence over asking for the password on every visit; a non-extractable key stops the data and the key from being copied out.
+
+### Consequences
+
+- ✅ The Web app connects, pairs, lists, reads, sends and follows live events, as the native apps do.
+- ✅ Saved passwords survive a reload without being readable as plaintext.
+- ⚠️ The server must allow the site (`opencode service set cors https://codewalk.verseles.com`, or `--cors`); OpenCode allows `localhost` origins by default.
+- ⚠️ Plain HTTP on a private address works only in Chromium-based browsers; other browsers need `https://`.
+- ⚠️ A script running on the site could still use the vault key; the protection is against copying the data out.
+- ⚠️ Headers the server does not expose to the site, such as `Retry-After`, are not seen in the browser.
+- ⚠️ Attachment and prompt blobs stay in memory in the browser: an uncertain prompt over 32 KiB loses its same-ID retry after a reload (follow-up).
+- ❌ Attachments cannot be opened in an external viewer from the browser.
+
+### Key Files
+
+- `packages/codewalk_net/lib/src/web_endpoint_transport.dart`, `browser_reach.dart`, `sse_batches.dart`, `streaming_sse_recovery.dart`.
+- `lib/platform/endpoints/endpoint_transport{,_io,_web}.dart`, `probe_factory_connected.dart`, `pairing_factory_connected.dart`.
+- `lib/platform/storage/web_credential_backend.dart`, `origin_lock{,_io,_web}.dart`, `lib/platform/media/attachment_picker_web.dart`.
+- `Makefile` (`v2-web-check`), `.github/workflows/ci.yml` (`v2_web_checks`), `test/web/`.
+
+## ADR-066: Provider Quotas Read in the App from OpenCode's Credential API (2026-11-29)
+
+**Status**: Accepted (amends D06 of `v2-plan.md`)
+
+**Related**: ADR-058 (multi-harness core), ADR-065 (Web transport). Issues #558 (quotas without the host), #334 (host connectors, v2.1), #294 (usage and context). ROADMAP: v2.1 host connectors stay planned.
+
+### Context
+
+D06 kept vendor quota connectors on the v2.1 host and forbade hidden shell sessions, reading `auth.json`, and using Claude OAuth tokens, because v1 ran a script through a hidden shell session that read `auth.json` and refreshed tokens in host files. OpenCode has no remaining-quota API, so v2.0 shows no provider quota bars. The owner asked for quotas now, without the host (option A, Claude included).
+
+OpenCode 2.4.2 (checked on a disposable server) exposes `GET /api/credential`, documented as "List every stored integration credential, including its secret value"; entries imported from a legacy `auth.json` are listed too, with type `key` or `oauth` (`access`, `refresh`, `expires`, `metadata`). The route requires the server password, which already grants full control of the server.
+
+### Decision
+
+On 2026-11-29 the owner chose to read quotas in the app:
+
+1. **Credentials through the official route only.** The OpenCode adapter reads `GET /api/credential`. No shell, no PTY, no file reading, no token refresh and no write-back. Tokens stay in memory for one fetch; they are never persisted, logged, cached or shown.
+2. **The app asks each provider.** A per-provider reader calls that vendor's usage endpoint from the device. Official endpoints (for example OpenRouter credits, DeepSeek balance) and unofficial ones (for example ChatGPT/Codex usage, Copilot, Google, Anthropic OAuth usage) are labeled as such; the initial set is fixed in the #558 plan.
+3. **Opt-in per provider, off by default.** Claude is included by owner decision and shows a clear warning before it can be enabled: using a Claude subscription token outside Claude Code is contrary to Anthropic's published policy, and its usage endpoint is unofficial.
+4. **Visible failure, never a made-up number.** An expired login, a changed endpoint or an unknown answer shows that state per provider. Native usage signals (tokens, cost, context, limit errors with window and reset) stay first.
+5. **Where and when.** Quotas appear with the context usage screen (the place planned since v1) and as a short bar per provider in the model selector, from the same fetch. Following v1's lessons: fetch when those surfaces open, reuse a 60-second cache, offer a refresh button, read again every 20 minutes while a wide desktop popover or dialog stays open, and drop results after a server switch. There is no pinned quota pane (owner, 2026-11-29).
+6. **Browser limit.** On the Web, providers whose endpoints refuse cross-origin requests show "unavailable in the browser"; running the readers on the server (PTY) is a follow-up after the terminal work.
+7. **Harness-neutral model.** Quota windows, states and redacted logins live in the shared model; the per-service readers stay in the app's platform layer and the OpenCode credential source is one adapter. Other harnesses and the v2.1 host plug in without changing the screens.
+8. **Consent per server.** The services enabled are stored per server address (one record per binding revision) and void once its address changes, so a newly added or moved server never hands out its logins without the user's choice for it. A moved or removed server's old record is overwritten with a retired marker, retried until saved, so a stale tab can neither use nor restore it.
+
+### Rationale
+
+- The route is official and documented, so the app no longer scrapes files or hides shell sessions; the D06 risks of fragility and hidden side effects go away.
+- The password that unlocks the route already grants full server control, so reading credentials adds no new privilege; keeping them in memory limits exposure on the device.
+- Asking providers from the device needs no runtime on the server and leaves no trace in the user's sessions.
+
+### Consequences
+
+- ✅ Users see remaining quota for the services they connected to OpenCode, without the host.
+- ✅ No hidden sessions, no file scraping, no token refresh.
+- ⚠️ Provider tokens cross the user's connection to the device and live briefly in its memory; the route answers with every stored login, so on a plain `http://` server beyond the device, turning any service on first asks the user to confirm.
+- ⚠️ Unofficial endpoints can change or break; each provider has its own switch and visible failure.
+- ⚠️ Claude usage depends on an owner-accepted policy risk; it stays off until the user enables it after the warning.
+- ⚠️ In the browser, providers that refuse cross-origin requests show no quota until server-side readers exist.
+- ❌ Partially reverses D06's "only on the host, never in the app" for OpenCode quotas.
+
+### Key Files
+
+- `packages/codewalk_core/lib/src/provider_quota.dart` (services, descriptors, states, windows, reports, redacted logins).
+- `packages/harness_opencode/lib/src/credential_client.dart` (`GET /api/credential`, per-service mapping, bounds).
+- `lib/shared/quotas/provider_quota_source.dart` (port), `lib/platform/quotas/provider_quota_readers.dart` (per-service requests and parsing), `provider_quota_factory.dart` (transports, limits, browser gate).
+- `lib/features/quotas/provider_quota_controller.dart` (consent per server, cache, leases) and `provider_quota_widgets.dart` (context section, model-picker bar, settings page).
+- `tool/l10n/provider_quota_catalog.py`; tests in `packages/codewalk_core/test/provider_quota_test.dart`, `packages/harness_opencode/test/credential_client_test.dart`, `test/v2/quotas/`.

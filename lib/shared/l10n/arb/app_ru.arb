@@ -56,7 +56,6 @@
   "settingsAppearancePresetHelper": "Дублирует список встроенных тем официального веб-интерфейса OpenCode.",
   "settingsAppearancePresetPalette": "Предустановленная палитра",
   "settingsAppearanceSearchPreset": "Поиск предустановленной палитры",
-  "settingsAppearanceSectionTitle": "Внешний вид",
   "settingsAppearanceSystem": "Системная",
   "settingsAppearanceTheme": "Тема",
   "settingsAppearanceThemeDescription": "Выберите светлый, темный или системный режим, а затем сохраните классическую палитру CodeWalk или переключитесь на предустановку OpenCode.",
@@ -133,7 +132,6 @@
   "shortcutsErrorConflict": "Конфликт с \"{conflict}\"",
   "shortcutsErrorInvalid": "Недопустимое сочетание клавиш",
   "shortcutsErrorUnsupportedKey": "Неподдерживаемая клавиша",
-  "shortcutsKeyboardShortcuts": "Горячие клавиши",
   "shortcutsPressKeyCombination": "Нажмите комбинацию клавиш сейчас",
   "shortcutsReset": "Сбросить все",
   "shortcutsSearchEditBindings": "Ищите, редактируйте привязки клавиш и устраняйте конфликты перед сохранением.",
@@ -173,12 +171,19 @@
   "onboardingStarting": "Запуск",
   "onboardingStopping": "Остановка",
   "serversAddServer": "Добавить сервер",
+  "serversHarness": "Harness",
+  "serversComingSoon": "Скоро",
+  "serversMethodManual": "Вручную",
+  "hostsSaveAnyway": "Всё равно сохранить",
+  "hostsSaveAnywayHint": "Сервер сохраняется как офлайн и автоматически проверяется снова.",
+  "serversWaitUntil": "Сервер попросил подождать до {time}.",
+  "serversWaitNoEnd": "Сервер попросил подождать больше суток. Он будет проверен снова после перезапуска CodeWalk.",
   "serversNoServersFound": "Серверы не найдены",
   "hostsLegacyExplanation": "Этот сервер использует OpenCode 1. CodeWalk 2 нужен OpenCode 2.",
   "@hostsLegacyExplanation": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsUpgradeInstructions": "Запустите opencode upgrade на сервере. Минимум: 2.0.20; проверено: 2.0.21–2.0.22. CodeWalk не устанавливает и не изменяет сервер.",
+  "hostsUpgradeInstructions": "Запустите opencode upgrade на сервере. Минимум: 2.0.20. CodeWalk не устанавливает и не изменяет сервер.",
   "@hostsUpgradeInstructions": {
     "description": "V2 endpoint profile and compatibility UI"
   },
@@ -190,16 +195,16 @@
   "@hostsUpgradeRequired": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsUntested": "Непроверенная версия",
-  "@hostsUntested": {
-    "description": "V2 endpoint profile and compatibility UI"
-  },
   "hostsTransportHelp": "Сервер недоступен. Проверьте URL, TLS и подключение VPN.",
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "В этом MVP обнаружение доступно на нативных Android и Linux.",
-  "@hostsNativeOnly": {
+  "hostsBrowserNeedsHttps": "Этот браузер блокирует незащищённый HTTP с защищённой страницы. Укажите для сервера адрес https:// или используйте приложение CodeWalk для Android, Linux, Windows или macOS.",
+  "@hostsBrowserNeedsHttps": {
+    "description": "V2 endpoint profile and compatibility UI"
+  },
+  "hostsWebUnreachable": "Браузеру не удалось связаться с сервером. Проверьте адрес, что сервер запущен и что он разрешает этот сайт: opencode service set cors {origin}",
+  "@hostsWebUnreachable": {
     "description": "V2 endpoint profile and compatibility UI"
   },
   "hostsAuthRequired": "Проверьте пароль сервера или данные сопряжения.",
@@ -563,13 +568,352 @@
   "@messageCopyAll": {
     "description": "V2 message bubble options (#492)"
   },
-  "messageSelectText": "Выделить текст",
-  "@messageSelectText": {
-    "description": "V2 message bubble options (#492)"
+  "messageActions": "Действия с сообщением",
+  "@messageActions": {
+    "description": "V2 message action bar (#539)"
   },
-  "livePermissionServerRule": "Сохранено на сервере для всех клиентов. Агент ничего не спрашивает, даже в режиме Plan.",
-  "@livePermissionServerRule": {
-    "description": "V2 permission switch synced with the server rule (#494)"
+  "messageMoreActions": "Другие действия",
+  "@messageMoreActions": {
+    "description": "V2 message action bar (#539)"
+  },
+  "messageForkUncertain": "Ответвление могло быть создано. Проверьте список бесед.",
+  "@messageForkUncertain": {
+    "description": "V2 message action bar (#539)"
+  },
+  "messageShareImage": "Поделиться как изображением",
+  "@messageShareImage": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageSaveImage": "Сохранить как изображение",
+  "@messageSaveImage": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageTooLong": "Слишком длинное для изображения",
+  "@messageImageTooLong": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageFailed": "Не удалось создать изображение",
+  "@messageImageFailed": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageSaved": "Изображение сохранено",
+  "@messageImageSaved": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "readAloudTitle": "Прочитать вслух",
+  "@readAloudTitle": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEnable": "Прочитать вслух",
+  "@readAloudEnable": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEnableDescription": "Показывать «Прочитать вслух» на панели сообщения",
+  "@readAloudEnableDescription": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProvider": "Голосовой сервис",
+  "@readAloudProvider": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderEdge": "Microsoft Edge (экспериментально)",
+  "@readAloudProviderEdge": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderSystem": "Голос устройства",
+  "@readAloudProviderSystem": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderOpenAi": "Совместимый с OpenAI",
+  "@readAloudProviderOpenAi": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderElevenLabs": "ElevenLabs",
+  "@readAloudProviderElevenLabs": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderNim": "NVIDIA NIM",
+  "@readAloudProviderNim": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEdgeNotice": "Экспериментально: использует неофициальный сервис чтения Microsoft Edge. Текст сообщения отправляется в Microsoft.",
+  "@readAloudEdgeNotice": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudCloudNotice": "Текст сообщения отправляется в {service}.",
+  "@readAloudCloudNotice": {
+    "description": "V2 read aloud (#541)",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "readAloudVoice": "Голос",
+  "@readAloudVoice": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudVoiceDefault": "По умолчанию для вашего языка",
+  "@readAloudVoiceDefault": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudVoicesFailed": "Не удалось загрузить голоса",
+  "@readAloudVoicesFailed": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudModel": "Модель",
+  "@readAloudModel": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrl": "Адрес сервера",
+  "@readAloudBaseUrl": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrlRequired": "Обязателен для NVIDIA NIM",
+  "@readAloudBaseUrlRequired": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrlInsecure": "Используйте https для адресов вне этого устройства или сети",
+  "@readAloudBaseUrlInsecure": {
+    "description": "V2 read aloud (#541)"
+  },
+  "messageForward": "Переслать",
+  "@messageForward": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardTitle": "Переслать в…",
+  "@messageForwardTitle": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardFrom": "Переслано из: {origin}",
+  "@messageForwardFrom": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "messageForwardSearch": "Поиск бесед",
+  "@messageForwardSearch": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSelected": "Выбрано: {count}",
+  "@messageForwardSelected": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardNoProjects": "Нет открытых проектов",
+  "@messageForwardNoProjects": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardNoSessions": "В открытых проектах нет других бесед",
+  "@messageForwardNoSessions": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardNoMatch": "Нет подходящих бесед",
+  "@messageForwardNoMatch": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardLoadFailed": "Не удалось загрузить беседы",
+  "@messageForwardLoadFailed": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardOffline": "Сервер недоступен",
+  "@messageForwardOffline": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardStop": "Остановить",
+  "@messageForwardStop": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSending": "Отправка…",
+  "@messageForwardSending": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardQueued": "В очереди",
+  "@messageForwardQueued": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSent": "Отправлено",
+  "@messageForwardSent": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardUnconfirmed": "Не подтверждено: откройте, чтобы проверить. Повторно само не отправляется.",
+  "@messageForwardUnconfirmed": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardStopped": "Остановлено до отправки",
+  "@messageForwardStopped": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissGone": "Не отправлено: беседа удалена или в архиве",
+  "@messageForwardMissGone": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissBusy": "Не отправлено: беседа оставалась занятой",
+  "@messageForwardMissBusy": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissCapacity": "Не отправлено: открыто слишком много бесед",
+  "@messageForwardMissCapacity": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissUnavailable": "Не отправлено: эта беседа не может принять сообщение",
+  "@messageForwardMissUnavailable": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissRefused": "Не отправлено: сервер отклонил",
+  "@messageForwardMissRefused": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissOffline": "Не отправлено: сервер недоступен",
+  "@messageForwardMissOffline": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardDone": "{count, plural, =1{Переслано в 1 беседу} few{Переслано в {count} беседы} many{Переслано в {count} бесед} other{Переслано в {count} бесед}}",
+  "@messageForwardDone": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardPartial": "Отправлено в {done} из {total}",
+  "@messageForwardPartial": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardNow": "сейчас",
+  "@messageForwardNow": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMinutes": "{count} мин",
+  "@messageForwardMinutes": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardHours": "{count} ч",
+  "@messageForwardHours": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardDays": "{count} д",
+  "@messageForwardDays": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readAloudApiKey": "API-ключ",
+  "@readAloudApiKey": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudApiKeySaved": "На этом устройстве сохранён ключ",
+  "@readAloudApiKeySaved": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSave": "Сохранить",
+  "@readAloudSave": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudClear": "Очистить",
+  "@readAloudClear": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSpeed": "Скорость",
+  "@readAloudSpeed": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTestPhrase": "Тестовая фраза",
+  "@readAloudTestPhrase": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTestPhraseDefault": "Привет! Так будут звучать сообщения.",
+  "@readAloudTestPhraseDefault": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTest": "Проверить голос",
+  "@readAloudTest": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudAction": "Прочитать вслух",
+  "@readAloudAction": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudStop": "Остановить чтение",
+  "@readAloudStop": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudPause": "Пауза",
+  "@readAloudPause": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudResume": "Продолжить",
+  "@readAloudResume": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudPreparing": "Подготовка аудио…",
+  "@readAloudPreparing": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSettings": "Настройки",
+  "@readAloudSettings": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailOffline": "Не удалось связаться с голосовым сервисом",
+  "@readAloudFailOffline": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailUnauthorized": "Голосовой сервис отклонил ключ",
+  "@readAloudFailUnauthorized": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailRateLimited": "Голосовой сервис занят; попробуйте позже",
+  "@readAloudFailRateLimited": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailTooLong": "Слишком длинное для чтения вслух",
+  "@readAloudFailTooLong": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailNoAudio": "Нечего читать вслух",
+  "@readAloudFailNoAudio": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailRejected": "Голосовой сервис отклонил запрос",
+  "@readAloudFailRejected": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailNotConfigured": "Сначала настройте чтение вслух",
+  "@readAloudFailNotConfigured": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailUnavailable": "Чтение вслух здесь недоступно",
+  "@readAloudFailUnavailable": {
+    "description": "V2 read aloud (#541)"
   },
   "composerSendNow": "Отправить сейчас",
   "@composerSendNow": {
@@ -1039,7 +1383,7 @@
   "@sessionsActionUnavailableAuth": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsActionUnavailableList": "Список — не текущий ответ endpoint.",
+  "sessionsActionUnavailableList": "Синхронизация бесед; повторите попытку через минуту.",
   "@sessionsActionUnavailableList": {
     "description": "V2 bounded read-only session catalog"
   },
@@ -1145,6 +1489,10 @@
   "@liveToolInterrupted": {
     "description": "V2 live read-only session view"
   },
+  "liveToolValueShortened": "Вывод был сокращён.",
+  "@liveToolValueShortened": {
+    "description": "Notice shown in tool details when a tool output was shortened locally."
+  },
   "liveShellExitCode": "Код выхода",
   "@liveShellExitCode": {
     "description": "V2 live read-only session view"
@@ -1199,10 +1547,6 @@
   },
   "liveRetryingIn": "Повторная попытка через {time}",
   "@liveRetryingIn": {
-    "description": "V2 live read-only session view"
-  },
-  "liveChildrenRunning": "Выполняется субагентов: {count}",
-  "@liveChildrenRunning": {
     "description": "V2 live read-only session view"
   },
   "liveSelection": "Модель и агент",
@@ -1460,6 +1804,7 @@
   "serversSearchActiveHint": "Поиск активного сервера",
   "serversSetActive": "Сделать активным",
   "statusDelayed": "Задержка",
+  "statusChecking": "Проверка…",
   "statusOffline": "Офлайн",
   "statusOnline": "Онлайн",
   "healthCredentialMissing": "Для этого сервера нет сохранённых учётных данных. Выполните сопряжение заново или введите пароль.",
@@ -1507,7 +1852,8 @@
   "chatFilterSessions": "Фильтровать сессии",
   "chatNoConversationsInProject": "В этом проекте нет бесед.",
   "chatOpenProjectToLoad": "Открыть проект для загрузки бесед.",
-  "chatRecentSessions": "Недавние сессии",
+  "chatProjectShowMoreSessions": "Показать ещё",
+  "chatProjectShowFewerSessions": "Показать меньше",
   "chatSearchConversations": "Поиск бесед",
   "chatSortOldest": "Сначала старые",
   "chatSortRecent": "Недавние",
@@ -1634,6 +1980,7 @@
   "settingsAppearanceThinkingBubbles": "Размышления",
   "settingsAppearanceThinkingBubblesDescription": "Показывать или скрывать блоки рассуждений в сообщениях ассистента.",
   "settingsAppearanceToolCallBubbles": "Вызовы инструментов",
+  "settingsAppearanceExpandedTools": "Развёрнутые инструменты",
   "settingsAppearanceToolCallBubblesDescription": "Показывать или скрывать карточки выполнения инструментов в сообщениях ассистента.",
   "settingsBehaviorChatRenderMode": "Режим отображения чата",
   "settingsBehaviorChatRenderModeBlock": "Блок",
@@ -1661,20 +2008,6 @@
   "chatReasoning": "Рассуждение...",
   "chatRetryingModelRequest": "Повторная попытка запроса к модели...",
   "chatStatusThinking": "Размышление...",
-  "chatTipAcceptanceCriteria": "Совет: Добавьте критерии приемки для крупных изменений",
-  "chatTipAskForPlan": "Совет: Для больших задач сначала запросите план",
-  "chatTipBeSpecific": "Совет: Будьте конкретны — более короткие запросы обрабатываются быстрее",
-  "chatTipBreakTasks": "Совет: Разбивайте большие задачи на более мелкие запросы",
-  "chatTipCompareOptions": "Совет: Запросите варианты, если компромиссы неясны",
-  "chatTipDefineVerification": "Совет: Укажите, какие тесты или проверки должны пройти",
-  "chatTipNameRelevantFiles": "Совет: Укажите важные файлы, экраны или команды",
-  "chatTipProvideContext": "Совет: Предоставляйте контекст — вставляйте сообщения об ошибках и логи",
-  "chatTipRequestDocs": "Совет: Просите обновить docs, когда поведение меняется",
-  "chatTipShareAttempts": "Совет: Расскажите, что пробовали, и точную ошибку",
-  "chatTipStartWithGoal": "Совет: Начните с конечной цели",
-  "chatTipStateConstraints": "Совет: Укажите ограничения, которые агент должен сохранить",
-  "chatTipStepByStep": "Совет: Запрашивайте пошаговые инструкции при отладке сложных проблем",
-  "chatTipUseFocusedAgents": "Совет: Выберите фокусного агента для плана, ревью или сборки",
   "settingsAppearanceComposerTips": "Подсказки в редакторе",
   "settingsAppearanceComposerTipsDescription": "Показывать или скрывать сменяющиеся подсказки, пока ассистент рассуждает.",
   "settingsAppearanceSessionTabs": "Вкладки сессий",
@@ -1684,14 +2017,6 @@
   "settingsAppearanceSessionTabsDescription": "Показывать полосу вкладок над чатом. У каждой вкладки есть своё меню.",
   "@settingsAppearanceSessionTabsDescription": {
     "description": "Explains the session tab strip toggle"
-  },
-  "settingsAppearanceRecentSessions": "Недавние сессии",
-  "@settingsAppearanceRecentSessions": {
-    "description": "Appearance toggle that shows the Recent sessions section"
-  },
-  "settingsAppearanceRecentSessionsDescription": "Показывать недавние сессии над списком проектов.",
-  "@settingsAppearanceRecentSessionsDescription": {
-    "description": "Explains the Recent sessions toggle"
   },
   "chatDisplayMenu": "Отображение",
   "@chatDisplayMenu": {
@@ -1707,13 +2032,7 @@
   },
   "chatChooseAgent": "Выбрать агента",
   "chatChooseModel": "Выбрать модель",
-  "chatPermissionAutoApproveOff": "Автоматическое одобрение разрешений выключено",
-  "chatPermissionAutoApproveOn": "Автоматическое одобрение разрешений включено",
   "modelChooseAgent": "Выбрать агента",
-  "liveSelectionAuto": "Авто",
-  "@liveSelectionAuto": {
-    "description": "V2 live session model and agent selection"
-  },
   "liveModelSearch": "Поиск модели или провайдера",
   "@liveModelSearch": {
     "description": "V2 live session model and agent selection"
@@ -1742,8 +2061,20 @@
   "@liveModelFavoriteRemove": {
     "description": "V2 live session model and agent selection"
   },
+  "liveModelFavoriteAdded": "Добавлено в избранное",
+  "@liveModelFavoriteAdded": {
+    "description": "V2 live session model and agent selection"
+  },
+  "liveModelFavoriteRemoved": "Удалено из избранного",
+  "@liveModelFavoriteRemoved": {
+    "description": "V2 live session model and agent selection"
+  },
   "liveModelPreferencesUnsaved": "Сейчас не удаётся сохранить избранные и недавние модели на этом устройстве.",
   "@liveModelPreferencesUnsaved": {
+    "description": "V2 live session model and agent selection"
+  },
+  "livePermissionAutoApprove": "Автоодобрение",
+  "@livePermissionAutoApprove": {
     "description": "V2 live session model and agent selection"
   },
   "chatSlashCommandAgent": "Открыть выбор агента",
@@ -1843,9 +2174,9 @@
   "settingsAboutDismiss": "Закрыть",
   "releaseAnnouncementsDoNotShowAgain": "Не показывать до следующего обновления",
   "releaseAnnouncementsTitle": "Что нового",
-  "settingsAboutChangelog": "Changelog",
-  "@settingsAboutChangelog": {
-    "description": "CodeWalk UI string - settingsAboutChangelog"
+  "settingsAboutNews": "Что нового",
+  "@settingsAboutNews": {
+    "description": "The news card button that opens the release history (#552)"
   },
   "settingsAboutWhatsNew": "Что нового в v{version}",
   "@settingsAboutWhatsNew": {
@@ -1926,5 +2257,428 @@
   "settingsBehaviorWindowChrome": "Встроенная строка заголовка",
   "settingsBehaviorWindowChromeDescription": "Вкладки сеансов и кнопки окна занимают верх окна вместо системной строки заголовка.",
   "settingsBehaviorWindowClose": "При закрытии окна",
-  "settingsBehaviorWindowCloseDescription": "«Закрыть» завершает CodeWalk. «Свернуть» оставляет его работать на панели задач."
+  "settingsBehaviorWindowCloseDescription": "«Закрыть» завершает CodeWalk. «Свернуть» оставляет его работать на панели задач.",
+  "toolKindShell": "Shell",
+  "toolKindRead": "Чтение",
+  "toolKindEdit": "Правка",
+  "toolKindWrite": "Запись",
+  "toolKindSearch": "Поиск",
+  "toolKindFetch": "Загрузка",
+  "toolKindWebSearch": "Поиск в сети",
+  "toolKindSkill": "Навык",
+  "toolKindQuestion": "Вопрос",
+  "toolKindTool": "Инструмент",
+  "chatThinkingHeading": "Размышление: {heading}",
+  "chatThought": "Размышлял",
+  "chatThoughtDuration": "Размышлял · {duration}",
+  "activityEdited": "{count, plural, =1{Изменён 1 файл} other{Изменено файлов: {count}}}",
+  "activityExplored": "{count, plural, =1{Прочитан 1 файл} other{Прочитано файлов: {count}}}",
+  "activitySearched": "{count, plural, =1{1 поиск} other{Поисков: {count}}}",
+  "activityFetched": "{count, plural, =1{Загружена 1 страница} other{Загружено страниц: {count}}}",
+  "activityCommands": "{count, plural, =1{Выполнена 1 команда} other{Выполнено команд: {count}}}",
+  "activitySkills": "{count, plural, =1{1 навык} other{Навыков: {count}}}",
+  "activityThought": "{count, plural, =1{Размышление} other{Размышлений: {count}}}",
+  "activitySteps": "{count, plural, =1{1 шаг} other{Шагов: {count}}}",
+  "activityRunning": "{count, plural, =1{Выполняется: 1} other{Выполняется: {count}}}",
+  "activityFailed": "{count, plural, =1{Ошибка: 1} other{Ошибок: {count}}}",
+  "liveActivityCapsuleCount": "Активных субагентов и оболочек: {count}",
+  "liveActivityEmpty": "Здесь пусто.",
+  "liveShellOutputEmpty": "Вывода пока нет.",
+  "liveShellOutputUnavailable": "Вывод оболочки больше недоступен.",
+  "liveShellLoadMore": "Загрузить ещё",
+  "composerAttach": "Прикрепить",
+  "composerAttachImage": "Изображение",
+  "composerAttachFile": "Файл",
+  "composerAttachAudio": "Аудио",
+  "composerAttachLocation": "Геопозиция",
+  "composerAttachRemove": "Удалить вложение",
+  "composerAttachTooMany": "До {max} вложений в одном сообщении",
+  "composerAttachTooLarge": "Файл превышает лимит 100 МБ",
+  "composerAttachEmpty": "Пустые файлы нельзя прикрепить",
+  "composerAttachReadFailed": "Не удалось прочитать выбранный файл",
+  "composerAttachUploadFailed": "Не удалось загрузить вложение",
+  "composerAttachUploadUnavailable": "Этот сервер не принимает загрузку файлов",
+  "composerAttachUploadedAsFile": "Загружено как файл",
+  "composerLocationTitle": "Прикрепить геопозицию",
+  "composerLocationUseCurrent": "Использовать текущее местоположение",
+  "composerLocationLatitude": "Широта",
+  "composerLocationLongitude": "Долгота",
+  "composerLocationLabel": "Подпись (необязательно)",
+  "composerLocationInvalid": "Введите корректные широту (-90..90) и долготу (-180..180)",
+  "composerLocationDenied": "Разрешите доступ к геолокации или введите координаты вручную",
+  "composerLocationUnavailable": "Текущее местоположение недоступно на этом устройстве",
+  "composerLocationAdd": "Прикрепить",
+  "attachmentImagePreview": "Просмотреть изображение",
+  "attachmentOpenFile": "Открыть файл",
+  "attachmentOpenMap": "Открыть на карте",
+  "attachmentPlayAudio": "Воспроизвести аудио",
+  "attachmentPauseAudio": "Пауза",
+  "attachmentAudioUnavailable": "Воспроизведение аудио недоступно",
+  "attachmentPreviewUnavailable": "Предпросмотр недоступен на этом устройстве",
+  "attachmentLoadFailed": "Не удалось загрузить вложение",
+  "attachmentRetry": "Повторить",
+  "attachmentOpenFailed": "Не удалось открыть вложение",
+  "attachmentMapFailed": "Не удалось открыть карты; координаты скопированы",
+  "attachmentCountLabel": "Вложения: {count}",
+  "contextUsageTitle": "Использование контекста",
+  "contextUsageUnavailable": "Использование контекста недоступно",
+  "contextUsageUsage": "Использование",
+  "contextUsageTokens": "Токены",
+  "contextUsageCost": "Стоимость",
+  "contextUsageLimit": "Лимит",
+  "contextUsageInput": "Ввод",
+  "contextUsageOutput": "Вывод",
+  "contextUsageReasoning": "Рассуждения",
+  "contextUsageCacheRead": "Чтение кэша",
+  "contextUsageCacheWrite": "Запись кэша",
+  "contextUsageEstimated": "Оценка",
+  "contextUsageAutoCompactionNote": "Сжатие суммирует старый контекст, чтобы оставаться в пределах лимита модели без удаления беседы.",
+  "contextUsageCompactNow": "Сжать сейчас",
+  "contextUsageCompacting": "Сжатие...",
+  "contextUsageQuotaNotExposed": "Квота не предоставляется этим harness.",
+  "contextUsageQuotaNone": "Окна квот не переданы.",
+  "contextUsageUnknownCurrency": "Неизвестная валюта",
+  "updatesCachedInstall": "Обновление загружено. Нажмите, чтобы установить.",
+  "updatesNotificationTitle": "CodeWalk обновлён",
+  "updatesNotificationBody": "Нажмите, чтобы снова открыть CodeWalk.",
+  "settingsAppearanceTaskList": "Список задач",
+  "sessionTodoTasks": "Задачи",
+  "sessionTodoTaskProgress": "Задача {index}/{total} · {content}",
+  "sessionTodoInProgressCompact": "{current}/{total} {content}",
+  "sessionTodoDoneCompact": "{count}/{total} готово",
+  "sessionTodoCompletedCount": "Задачи: выполнено {count}/{total}",
+  "sessionTodoCancelledCount": "{count} отменено",
+  "sessionTodoMoreInProgress": "+{count}",
+  "sessionTodoMoreInProgressSemantic": "ещё {count} в работе",
+  "sessionTodoStatusPending": "Ожидает",
+  "sessionTodoProgressSemantic": "Выполнено {completed} из {total} задач",
+  "liveCompactionRunning": "Сжатие контекста…",
+  "liveCompactionCompleted": "Контекст сжат",
+  "liveCompactionFailed": "Не удалось сжать контекст",
+  "liveCompactionInterrupted": "Сжатие контекста прервано",
+  "liveCompactionUsage": "{input} вход · {output} выход",
+  "liveCompactionTriggerAuto": "Автоматически",
+  "liveCompactionTriggerManual": "Вручную",
+  "settingsAppearanceTokensPerSecond": "Токенов в секунду",
+  "msgInfoTokensPerSecondValue": "{value} tok/s",
+  "msgInfoTokensPerSecond": "Скорость: {tps}",
+  "composerTipTabs": "Совет: Показывайте беседы вкладками через меню «{menu}»",
+  "@composerTipTabs": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipTipsOff": "Совет: Отключите эти советы в меню «{menu}»",
+  "@composerTipTipsOff": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipContinue": "Совет: Дважды нажмите пустую кнопку «Отправить», чтобы агент продолжил",
+  "composerTipEscape": "Совет: Дважды нажмите Esc, чтобы остановить ответ",
+  "composerTipMessageBar": "Совет: Нажмите на сообщение, чтобы скопировать, переслать его и не только",
+  "composerTipSelectWord": "Совет: Дважды нажмите на слово в сообщении, чтобы выделить его",
+  "composerTipFavorite": "Совет: Отметьте модель звездой в списке моделей или удерживайте её, чтобы она была вверху",
+  "composerTipShortcuts": "Совет: Переключайте модель, вариант и агента с клавиатуры; см. «{place}»",
+  "@composerTipShortcuts": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipSlash": "Совет: Введите / для команд вроде /compact или /undo",
+  "composerTipPin": "Совет: Закрепляйте действия на верхней панели через её меню",
+  "composerTipVoice": "Совет: Выберите голос для чтения сообщений в разделе «{place}»",
+  "@composerTipVoice": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "providerQuotaTitle": "Квоты провайдеров",
+  "@providerQuotaTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsDescription": "Оставшаяся квота сервисов, которые используют ваши серверы OpenCode",
+  "@providerQuotaSettingsDescription": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsIntro": "CodeWalk читает входы, сохранённые на сервере OpenCode, и запрашивает каждый сервис с этого устройства. Токены никогда не сохраняются и не записываются в журнал. Каждый сервис выключен, пока вы не включите его для сервера.",
+  "@providerQuotaSettingsIntro": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsNoServers": "Добавьте сервер, чтобы выбрать его сервисы.",
+  "@providerQuotaSettingsNoServers": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOfficial": "Официальный API",
+  "@providerQuotaOfficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnofficial": "Неофициальный эндпоинт; может перестать работать",
+  "@providerQuotaUnofficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaBrowserUnavailable": "Недоступно в браузере",
+  "@providerQuotaBrowserUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningTitle": "Читать использование Claude?",
+  "@providerQuotaWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningBody": "CodeWalk отправит токен подписки Claude, сохранённый на вашем сервере OpenCode, на неофициальный эндпоинт Anthropic. Использование этого токена вне Claude Code противоречит опубликованной политике Anthropic и может поставить ваш аккаунт под угрозу.",
+  "@providerQuotaWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningConfirm": "Всё равно включить",
+  "@providerQuotaWarningConfirm": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRefresh": "Обновить квоты",
+  "@providerQuotaRefresh": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUpdatedAt": "Обновлено в {time}",
+  "@providerQuotaUpdatedAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLastRead": "Последнее чтение в {time}",
+  "@providerQuotaLastRead": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOff": "Квоты провайдеров выключены для этого сервера.",
+  "@providerQuotaOff": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOpenSettings": "Выбрать сервисы",
+  "@providerQuotaOpenSettings": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoading": "Чтение квот…",
+  "@providerQuotaLoading": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotOffered": "Этот сервер не передаёт свои входы. Обновите OpenCode.",
+  "@providerQuotaNotOffered": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnauthorized": "Сервер отклонил учётные данные этого приложения.",
+  "@providerQuotaServerUnauthorized": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnreachable": "Не удалось связаться с сервером.",
+  "@providerQuotaServerUnreachable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerInvalid": "Ответ сервера не распознан. Обновите OpenCode.",
+  "@providerQuotaServerInvalid": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotConnected": "Не подключено на этом сервере",
+  "@providerQuotaNotConnected": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnsupportedLogin": "С этим типом входа квоту прочитать нельзя",
+  "@providerQuotaUnsupportedLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAmbiguousLogin": "На этом сервере больше одного активного входа",
+  "@providerQuotaAmbiguousLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoginExpired": "Вход истёк; воспользуйтесь сервисом в OpenCode, чтобы обновить его",
+  "@providerQuotaLoginExpired": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAccessDenied": "Сохранённый вход не может читать эту квоту",
+  "@providerQuotaAccessDenied": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaEndpointChanged": "Сервис сменил эндпоинт",
+  "@providerQuotaEndpointChanged": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnknownAnswer": "Неожиданный ответ сервиса",
+  "@providerQuotaUnknownAnswer": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRateLimited": "Слишком много запросов; попробуйте позже",
+  "@providerQuotaRateLimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaProviderError": "В сервисе сбой",
+  "@providerQuotaProviderError": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNetwork": "Не удалось связаться с сервисом",
+  "@providerQuotaNetwork": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaFailedInBrowser": "Браузер не смог прочитать этот сервис",
+  "@providerQuotaFailedInBrowser": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUsedPercent": "Использовано {percent}%",
+  "@providerQuotaUsedPercent": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaResetsAt": "Сброс {time}",
+  "@providerQuotaResetsAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemaining": "Осталось {amount}",
+  "@providerQuotaRemaining": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingOf": "Осталось {remaining} из {limit}",
+  "@providerQuotaRemainingOf": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnlimited": "Без ограничений",
+  "@providerQuotaUnlimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNoLimits": "Лимиты не сообщены",
+  "@providerQuotaNoLimits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowHours": "{hours} ч",
+  "@providerQuotaWindowHours": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowWeekly": "Еженедельно",
+  "@providerQuotaWindowWeekly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowMonthly": "Ежемесячно",
+  "@providerQuotaWindowMonthly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowBalance": "Баланс",
+  "@providerQuotaWindowBalance": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowCredits": "Кредиты",
+  "@providerQuotaWindowCredits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowKeyBudget": "Бюджет ключа",
+  "@providerQuotaWindowKeyBudget": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopePremium": "Премиум-запросы",
+  "@providerQuotaScopePremium": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeChat": "Чат",
+  "@providerQuotaScopeChat": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeCompletions": "Дополнения",
+  "@providerQuotaScopeCompletions": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSaveFailed": "Не удалось сохранить выбор.",
+  "@providerQuotaSaveFailed": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningTitle": "Сервер по обычному HTTP",
+  "@providerQuotaHttpWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningBody": "Этот сервер доступен по незашифрованному HTTP. Чтобы прочитать квоты, OpenCode отправляет все сохранённые входы, включая выключенные сервисы, и любой на сетевом пути сможет их прочитать, если их не шифрует туннель вроде Tailscale или SSH.",
+  "@providerQuotaHttpWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaConsentUnavailable": "Не удалось проверить ваш выбор для этого сервиса; запрос не отправлен",
+  "@providerQuotaConsentUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "mermaidFullscreen": "Во весь экран",
+  "@mermaidFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "mermaidExitFullscreen": "Выйти из полноэкранного режима",
+  "@mermaidExitFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "filesTitle": "Файлы",
+  "@filesTitle": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchHint": "Искать файлы по имени",
+  "@filesSearchHint": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFolder": "Эта папка пуста",
+  "@filesEmptyFolder": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNoResults": "Нет подходящих файлов или папок",
+  "@filesNoResults": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchFailed": "Поиск не сработал",
+  "@filesSearchFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesFolderFailed": "Не удалось прочитать эту папку",
+  "@filesFolderFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesRetry": "Повторить",
+  "@filesRetry": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBinary": "Этот файл двоичный и не отображается",
+  "@filesBinary": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesUnknownEncoding": "Этот файл не является текстом UTF-8 и не отображается",
+  "@filesUnknownEncoding": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFile": "Этот файл пуст",
+  "@filesEmptyFile": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTooLarge": "Этот файл больше 256 КБ и не отображается",
+  "@filesTooLarge": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNotFound": "Этого файла больше нет",
+  "@filesNotFound": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesReadFailed": "Не удалось прочитать этот файл",
+  "@filesReadFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTruncated": "Показано только начало этого файла",
+  "@filesTruncated": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBack": "Назад к файлам",
+  "@filesBack": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesClose": "Закрыть файлы",
+  "@filesClose": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesStale": "Этот разговор изменился; откройте «Файлы» снова",
+  "@filesStale": {
+    "description": "Read-only project files browser (#289)"
+  }
 }

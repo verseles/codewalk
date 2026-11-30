@@ -4,13 +4,19 @@
 /// that sends (#174).
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:provider/provider.dart';
 
+import '../../shared/layout/window_size_class.dart';
 import '../../shared/theme/app_surface_tokens.dart';
 import '../../shared/theme/chat_appearance.dart';
+import '../../shared/voice/speech_dictation.dart';
 
 /// The size of the round Send and Stop buttons beside the bubble.
 const composerActionSize = 42.0;
@@ -68,6 +74,15 @@ bool get composerAlwaysOpen => !const {
   TargetPlatform.fuchsia,
 }.contains(defaultTargetPlatform);
 
+/// The room between the composer's controls.
+const _gap = 4.0;
+
+/// Whether the mic may stand in for an idle Send here (#501): on a
+/// touch-first platform or a compact window (< 600 dp) that can dictate.
+bool composerVoiceMayTakeAction(BuildContext context) =>
+    (!composerAlwaysOpen || context.windowSizeClass.isCompact) &&
+    (context.read<SpeechDictation?>()?.supported ?? false);
+
 /// The rounded bubble the field and its controls sit in, without an outline.
 class ComposerBubble extends StatelessWidget {
   const ComposerBubble({super.key, required this.child});
@@ -104,6 +119,8 @@ class ComposerBubble extends StatelessWidget {
 /// the chip, and stays open elsewhere.
 /// Attach names what is coming and stays disabled until it does; [voice] is
 /// the mic, or a disabled one with [voiceTooltip] when none is given.
+/// While [voiceTakesAction] is set, the mic slides into the action's place
+/// and the action steps aside (#501).
 class ComposerFrame extends StatefulWidget {
   const ComposerFrame({
     super.key,
@@ -111,8 +128,12 @@ class ComposerFrame extends StatefulWidget {
     required this.action,
     required this.attachTooltip,
     required this.voiceTooltip,
+    this.attach,
+    this.attachmentsStrip,
     this.voice,
     this.chip,
+    this.voiceTakesAction = false,
+    this.listening = false,
   });
 
   /// The field, given whether the composer is open.
@@ -120,14 +141,35 @@ class ComposerFrame extends StatefulWidget {
   final Widget action;
   final String attachTooltip;
   final String voiceTooltip;
+  final Widget? attach;
+  final Widget? attachmentsStrip;
   final Widget? voice;
   final Widget? chip;
+
+  /// Whether the mic stands where [action] is: on a phone or a small window
+  /// while Send would only show the idle check (#501). The action is then
+  /// neither shown, tapped nor focused.
+  final bool voiceTakesAction;
+
+  /// A dictation is under way: the composer opens, with its second row and
+  /// a field that grows with the words, without the keyboard (#546).
+  final bool listening;
+
+  /// How long the mic takes to slide between its place and the action's.
+  static const voiceSlide = Duration(milliseconds: 220);
+
+  /// How long the mic waits before taking the action's place, so a send
+  /// whose work starts at once never moves it there and back (#545). It
+  /// leaves that place at once.
+  static const voiceTakeDelay = Duration(milliseconds: 1500);
 
   @override
   State<ComposerFrame> createState() => _ComposerFrameState();
 }
 
 class _ComposerFrameState extends State<ComposerFrame> {
+  final _attach = GlobalKey(debugLabel: 'composer attach');
+
   /// Moves the mic between the closed and the open row without losing it:
   /// a dictation in flight, or the keyboard focus that opened the composer,
   /// stays with it (#307).
@@ -139,6 +181,26 @@ class _ComposerFrameState extends State<ComposerFrame> {
     canRequestFocus: false,
     skipTraversal: true,
   );
+
+  // Whether the mic stands in the action's place now: it follows
+  // [ComposerFrame.voiceTakesAction] after [ComposerFrame.voiceTakeDelay].
+  late bool _takes = widget.voiceTakesAction;
+  Timer? _takeAfter;
+
+  @override
+  void didUpdateWidget(ComposerFrame oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.voiceTakesAction) {
+      _takeAfter?.cancel();
+      _takeAfter = null;
+      _takes = false;
+    } else if (!_takes && _takeAfter == null) {
+      _takeAfter = Timer(ComposerFrame.voiceTakeDelay, () {
+        _takeAfter = null;
+        if (mounted && widget.voiceTakesAction) setState(() => _takes = true);
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -153,6 +215,7 @@ class _ComposerFrameState extends State<ComposerFrame> {
 
   @override
   void dispose() {
+    _takeAfter?.cancel();
     _frame
       ..removeListener(_changed)
       ..dispose();
@@ -176,8 +239,13 @@ class _ComposerFrameState extends State<ComposerFrame> {
 
   @override
   Widget build(BuildContext context) {
-    final open = composerAlwaysOpen || _frame.hasFocus;
-    final attach = _soon('composer-attach', Symbols.add, widget.attachTooltip);
+    final open = composerAlwaysOpen || _frame.hasFocus || widget.listening;
+    final attach = KeyedSubtree(
+      key: _attach,
+      child:
+          widget.attach ??
+          _soon('composer-attach', Symbols.add, widget.attachTooltip),
+    );
     final voice = KeyedSubtree(
       key: _voice,
       child:
@@ -194,7 +262,60 @@ class _ComposerFrameState extends State<ComposerFrame> {
       ),
     );
     final chip = widget.chip;
-    const gap = SizedBox(width: 4);
+    const gap = SizedBox(width: _gap);
+    final takes = _takes;
+    Widget actionSlot(double t) => PositionedDirectional(
+      key: const ValueKey('composer-action-slot'),
+      end: 0,
+      child: ExcludeFocus(
+        excluding: takes,
+        child: ExcludeSemantics(
+          excluding: takes,
+          child: IgnorePointer(
+            ignoring: takes,
+            child: Opacity(
+              opacity: 1 - t,
+              child: SizedBox.square(
+                dimension: composerActionSize,
+                child: widget.action,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    Widget voiceSlot(double t) => PositionedDirectional(
+      key: const ValueKey('composer-voice-slot'),
+      end: (composerActionSize + _gap) * (1 - t),
+      child: voice,
+    );
+    // The mic and the action share one end slot, so the mic slides between
+    // its place and the action's without leaving its parent: a dictation in
+    // flight keeps going while it moves (#501).
+    final trailing = TweenAnimationBuilder<double>(
+      key: const ValueKey('composer-trailing'),
+      tween: Tween(end: takes ? 1 : 0),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : ComposerFrame.voiceSlide,
+      curve: Curves.easeOutCubic,
+      builder: (context, t, _) => SizedBox(
+        width: composerActionSize * (2 - t) + _gap * (1 - t),
+        height: composerActionSize,
+        child: Stack(
+          clipBehavior: Clip.none,
+          // The end slot belongs to whichever control is arriving there: it
+          // is on top and takes a tap at once, even while the mic still
+          // slides, so a Send the user just made available never waits on
+          // the animation (#501).
+          children: [
+            if (takes) actionSlot(t),
+            voiceSlot(t),
+            if (!takes) actionSlot(t),
+          ],
+        ),
+      ),
+    );
     // The controls are part of the field's region, so pressing one keeps a
     // desktop field's focus (#174).
     return Focus(
@@ -205,13 +326,8 @@ class _ComposerFrameState extends State<ComposerFrame> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  if (!open) attach,
-                  field,
-                  if (!open) ...[voice, gap, widget.action],
-                ],
-              ),
+              ?widget.attachmentsStrip,
+              Row(children: [if (!open) attach, field, if (!open) trailing]),
               // The second row stays in the tree, hidden, while the composer
               // is closed: a pick opened from the chip moves the focus away,
               // and the chip must outlive that to apply the pick.
@@ -232,7 +348,7 @@ class _ComposerFrameState extends State<ComposerFrame> {
                           child: chip ?? const SizedBox.shrink(),
                         ),
                       ),
-                      if (open) ...[voice, gap, widget.action],
+                      if (open) trailing,
                     ],
                   ),
                 ),

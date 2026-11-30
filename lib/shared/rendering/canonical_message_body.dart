@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n_context.dart';
@@ -28,6 +29,10 @@ class CanonicalMessageBody extends StatelessWidget {
     this.onCopyCode,
     this.bodyStyle,
     this.onCopyInlineCode,
+    this.trailingText,
+    this.trailingStyle,
+    this.onTapTrailing,
+    this.trailingSemanticsLabel,
   });
 
   final String source;
@@ -43,6 +48,13 @@ class CanonicalMessageBody extends StatelessWidget {
 
   /// See [MarkdownContent.onCopyInlineCode].
   final ValueChanged<String>? onCopyInlineCode;
+
+  /// See [MarkdownContent.trailingText]; a source over the rich budget does
+  /// not show it.
+  final String? trailingText;
+  final TextStyle? trailingStyle;
+  final VoidCallback? onTapTrailing;
+  final String? trailingSemanticsLabel;
 
   Widget _rich(BuildContext context, String verbatimSource) {
     return MarkdownContent(
@@ -61,6 +73,10 @@ class CanonicalMessageBody extends StatelessWidget {
       onCopyCode: onCopyCode,
       bodyStyle: bodyStyle,
       onCopyInlineCode: onCopyInlineCode,
+      trailingText: trailingText,
+      trailingStyle: trailingStyle,
+      onTapTrailing: onTapTrailing,
+      trailingSemanticsLabel: trailingSemanticsLabel,
     );
   }
 
@@ -76,7 +92,8 @@ class CanonicalMessageBody extends StatelessWidget {
           source.runes.take(MessageRenderBudget.richRenderMaxChars),
         );
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               '${prefixMissing ? '…' : ''}$truncated',
@@ -115,7 +132,8 @@ class CanonicalMessageBody extends StatelessWidget {
         // Ellipsis outside the parser so line-leading block constructs
         // (#, -, >, |, ```, $$) still parse.
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               '…',

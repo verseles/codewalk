@@ -38,6 +38,7 @@ final class OpenCodeJsonReads {
     T Function(Object?) project,
     RequestCancellation? parent, {
     int? maxBytes,
+    Map<String, String> headers = const {},
   }) async {
     if (parent?.isCancelled ?? false) {
       throw const OpenCodeSessionReadException(
@@ -52,13 +53,13 @@ final class OpenCodeJsonReads {
     T result;
     try {
       result = await Future.any([
-        _collect(path, project, operation, maxBytes ?? maxBodyBytes),
+        _collect(path, project, operation, maxBytes ?? maxBodyBytes, headers),
         operation.stopped.future.then<T>((_) => throw operation.failure!),
       ]);
     } on OpenCodeSessionReadException {
       rethrow;
     } on TransportException catch (error) {
-      throw _transportError(error);
+      throw openCodeTransportError(error);
     } on FormatException {
       throw const OpenCodeSessionReadException(
         OpenCodeSessionReadFailure.incompatibleResponse,
@@ -96,12 +97,13 @@ final class OpenCodeJsonReads {
     T Function(Object?) project,
     _ReadOperation operation,
     int maxBytes,
+    Map<String, String> extraHeaders,
   ) async {
     final response = await transport.send(
       TransportRequest(
         method: 'GET',
         path: path,
-        headers: const {'Accept': 'application/json'},
+        headers: {'Accept': 'application/json', ...extraHeaders},
       ),
       cancellation: operation.cancellation,
     );
@@ -112,7 +114,9 @@ final class OpenCodeJsonReads {
       );
     }
     operation.response = response;
-    if (response.statusCode != 200) throw _statusError(response.statusCode);
+    if (response.statusCode != 200) {
+      throw openCodeStatusError(response.statusCode);
+    }
     final media = response
         .header('content-type')
         ?.split(';')
@@ -180,7 +184,8 @@ final class _ReadOperation {
   }
 }
 
-OpenCodeSessionReadException _statusError(int status) =>
+/// The finite failure of an HTTP status; shared by readers of this package.
+OpenCodeSessionReadException openCodeStatusError(int status) =>
     OpenCodeSessionReadException(switch (status) {
       400 => OpenCodeSessionReadFailure.invalidRequest,
       401 || 403 => OpenCodeSessionReadFailure.authenticationRequired,
@@ -191,7 +196,8 @@ OpenCodeSessionReadException _statusError(int status) =>
       _ => OpenCodeSessionReadFailure.incompatibleResponse,
     }, statusCode: status);
 
-OpenCodeSessionReadException _transportError(TransportException error) =>
+/// The finite failure of a transport error.
+OpenCodeSessionReadException openCodeTransportError(TransportException error) =>
     OpenCodeSessionReadException(switch (error.failure) {
       TransportFailure.closed => OpenCodeSessionReadFailure.closed,
       TransportFailure.cancelled => OpenCodeSessionReadFailure.cancelled,

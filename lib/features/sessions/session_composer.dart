@@ -3,12 +3,14 @@ import 'dart:math';
 
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/app_preferences_controller.dart';
+import '../../platform/sessions/attachment_staging_store.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/prompt_outbox.dart';
@@ -16,6 +18,9 @@ import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../hosts/endpoint_health_view.dart';
+import '../voice/read_aloud_actions.dart';
+import 'composer_attach_button.dart';
+import 'composer_attachment_strip.dart';
 import 'composer_input.dart';
 import 'composer_voice_button.dart';
 import 'session_builtin_commands.dart';
@@ -26,9 +31,10 @@ import 'session_composer_status.dart';
 import 'session_input_history.dart';
 import 'session_stop_button.dart';
 
-/// The live screen's composer: pending inbox chips, entries that still need
-/// the user and the text field, whose Send button, held, chooses steer or
-/// queue (#470). It edits the
+/// The live screen's composer: this device's sends that still need the user
+/// (prompts the harness holds wait in the timeline, #502) and the text
+/// field, whose Send button, held, chooses steer or queue (#470). It edits
+/// the
 /// session's draft, so typing never rebuilds the timeline, and a reopened
 /// lease or a tab shown again keeps the text.
 class SessionComposer extends StatefulWidget {
@@ -190,11 +196,25 @@ class _SessionComposerState extends State<SessionComposer> {
   void initState() {
     super.initState();
     _text.addListener(_textChanged);
+    widget.controller.live.attachments.addListener(_textChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant SessionComposer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(
+      oldWidget.controller.live.attachments,
+      widget.controller.live.attachments,
+    )) {
+      oldWidget.controller.live.attachments.removeListener(_textChanged);
+      widget.controller.live.attachments.addListener(_textChanged);
+    }
   }
 
   @override
   void dispose() {
     _text.removeListener(_textChanged);
+    widget.controller.live.attachments.removeListener(_textChanged);
     _commands.dispose();
     _ownFocus?.dispose();
     super.dispose();
@@ -208,19 +228,15 @@ class _SessionComposerState extends State<SessionComposer> {
     if (text != null && draft.text.isEmpty) draft.text = text;
   }
 
-  /// Takes a waiting message back into the field (#486); the session puts
-  /// its text in the draft once the cancel settles.
-  Future<void> _edit(CommandId id) async {
-    if (await widget.controller.takeBack(id) && mounted) _focus.requestFocus();
-  }
-
   void _textChanged() => setState(() {});
 
-  /// A local command runs whenever no send is pending; text needs a
-  /// session that can take it.
+  /// A local command runs whenever no send is pending; text or staged
+  /// attachments need a session that can take them.
   bool get _canSend => parseSessionBuiltinCommand(_text.text) != null
       ? !widget.controller.sending
-      : widget.controller.canSend && _text.text.trim().isNotEmpty;
+      : widget.controller.canSend &&
+            (_text.text.trim().isNotEmpty ||
+                widget.controller.live.attachments.isNotEmpty);
 
   void _pick(SessionBuiltinCommand command) => unawaited(_run(command));
 
@@ -241,14 +257,20 @@ class _SessionComposerState extends State<SessionComposer> {
   bool get _canContinue =>
       widget.controller.canSend &&
       _text.text.trim().isEmpty &&
+      widget.controller.live.attachments.isEmpty &&
       widget.controller.live.state?.execution?.kind.known == ExecutionKind.idle;
 
   /// Whether a continue is being sent: the field stays editable meanwhile,
   /// since the send does not take its text.
   bool _continuing = false;
 
+  /// A dictation is under way: the composer opens for it (#546).
+  bool _dictating = false;
+
   Future<void> _continue() async {
     if (!_canContinue) return;
+    // A new prompt ends the conversation's reading (#541).
+    stopReadingIn(context, widget.controller.live.session);
     setState(() => _continuing = true);
     try {
       // Text typed meanwhile is the next message, and keeps the keyboard.
@@ -265,20 +287,33 @@ class _SessionComposerState extends State<SessionComposer> {
     // A dictation in flight ends first, so nothing it hears lands after the
     // text is read.
     _voice.currentState?.cancel();
+    // A new prompt ends the conversation's reading (#541).
+    stopReadingIn(context, widget.controller.live.session);
     final draft = _text;
     final sent = draft.text;
+    final attachments = widget.controller.live.attachments;
     final command = parseSessionBuiltinCommand(sent);
-    if (command != null) return _run(command);
+    if (command != null && attachments.isEmpty) return _run(command);
+    final sentItems = List.of(attachments.items);
+    final sentRefs = attachments.toAttachmentRefs();
     final queue = context.read<AppPreferencesController?>()?.composerQueue;
+    final staging = context.read<AttachmentStagingStore?>();
     final clear = await widget.controller.send(
       sent,
+      attachments: sentRefs,
       delivery: queue == true ? Delivery.queue : Delivery.steer,
     );
-    // Text typed while the send was pending is the user's, never cleared,
-    // and keeps the keyboard.
-    if (clear && draft.text == sent) {
-      draft.clear();
-      _letGo();
+    // Text or attachments added while the send was pending stay untouched.
+    if (clear) {
+      if (draft.text == sent) {
+        draft.clear();
+      }
+      if (sentItems.isNotEmpty) {
+        await attachments.clearSent(sentItems, storeOverride: staging);
+      }
+      if (draft.text.isEmpty && attachments.isEmpty) {
+        _letGo();
+      }
     }
   }
 
@@ -368,6 +403,11 @@ class _SessionComposerState extends State<SessionComposer> {
         ComposerNotice.versionChanged => l10n.composerNoticeVersionChanged,
         ComposerNotice.sourceChanged => l10n.composerSourceChanged,
         ComposerNotice.sourceUnknown => l10n.composerSourceUnknown,
+        ComposerNotice.attachmentTooLarge => l10n.composerAttachTooLarge,
+        ComposerNotice.attachmentMissing => l10n.composerAttachReadFailed,
+        ComposerNotice.uploadFailed => l10n.composerAttachUploadFailed,
+        ComposerNotice.uploadUnavailable =>
+          l10n.composerAttachUploadUnavailable,
       };
 
   static String _preview(String text) {
@@ -375,118 +415,6 @@ class _SessionComposerState extends State<SessionComposer> {
     return head.length > 200
         ? '${String.fromCharCodes(head.take(200))}…'
         : String.fromCharCodes(head);
-  }
-
-  Widget _action(
-    String key,
-    IconData icon,
-    String tooltip,
-    VoidCallback? onPressed,
-  ) => IconButton(
-    key: ValueKey(key),
-    icon: Icon(icon),
-    tooltip: tooltip,
-    visualDensity: VisualDensity.compact,
-    onPressed: onPressed,
-  );
-
-  /// One message the harness holds but has not taken yet (#486): one line,
-  /// pinned above the status bar until it enters the conversation. Tapping it
-  /// takes it back to edit, ✕ cancels it and ↑ delivers it now; each only
-  /// when the harness can, and only for this device's own messages.
-  Widget _waiting(BuildContext context, ComposerChip chip) {
-    final l10n = context.v2L10n;
-    final c = widget.controller;
-    final entry = chip.entry;
-    final queued =
-        (entry?.delivery ?? chip.pending.delivery.known) == Delivery.queue;
-    final fenced = entry != null && openFence(entry.fence);
-    final uncertain = entry?.state == SubmissionKind.uncertain;
-    final idle =
-        !c.live.stopping &&
-        (entry == null || !c.busy.contains(entry.commandId));
-    final status = fenced
-        ? l10n.composerCancelling
-        : uncertain
-        ? l10n.composerNotConfirmed
-        : queued
-        ? l10n.composerQueued
-        : l10n.composerSteering;
-    final label = entry == null
-        ? '$status · ${l10n.composerOtherClient}'
-        : status;
-    final cancellable =
-        entry != null && idle && c.cancelsPending && canCancel(entry);
-    final steerable =
-        entry != null && idle && queued && c.steersPending && canSwitch(entry);
-    final checkable = entry != null && idle && (fenced || uncertain);
-    final icon = fenced
-        ? Symbols.hourglass_top
-        : uncertain
-        ? Symbols.help
-        : entry == null
-        ? Symbols.devices
-        : queued
-        ? Symbols.schedule
-        : Symbols.bolt;
-    return Material(
-      key: ValueKey('live-waiting-${chip.pending.id.value}'),
-      color: Theme.of(context).colorScheme.secondaryContainer,
-      borderRadius: BorderRadius.circular(12),
-      clipBehavior: Clip.antiAlias,
-      child: Semantics(
-        onTapHint: cancellable && !c.sending ? l10n.composerWaitingEdit : null,
-        child: InkWell(
-          // The field is the send's while it runs.
-          onTap: cancellable && !c.sending
-              ? () => unawaited(_edit(entry.commandId))
-              : null,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 4, 0),
-              child: Row(
-                children: [
-                  Tooltip(
-                    message: label,
-                    child: Icon(icon, size: 18, semanticLabel: label),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _preview(chip.pending.text).replaceAll('\n', ' '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (checkable)
-                    _action(
-                      'live-waiting-check-${entry.commandId.value}',
-                      Symbols.refresh,
-                      l10n.composerCheckAgain,
-                      () => c.checkAgain(entry.commandId),
-                    ),
-                  if (cancellable)
-                    _action(
-                      'live-waiting-cancel-${entry.commandId.value}',
-                      Symbols.close,
-                      l10n.composerCancel,
-                      () => c.cancel(entry.commandId),
-                    ),
-                  if (steerable)
-                    _action(
-                      'live-waiting-send-${entry.commandId.value}',
-                      Symbols.arrow_upward,
-                      l10n.composerSendNow,
-                      () => c.switchDelivery(entry.commandId, Delivery.steer),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _row(BuildContext context, OutboxEntry entry) {
@@ -516,7 +444,15 @@ class _SessionComposerState extends State<SessionComposer> {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 360),
             child: Text(
-              '${_preview(entry.text)} · $status',
+              () {
+                final text = _preview(entry.shownText);
+                final summary = entry.attachments.isEmpty
+                    ? text
+                    : text.isEmpty
+                    ? l10n.attachmentCountLabel(entry.attachments.length)
+                    : '$text · ${l10n.attachmentCountLabel(entry.attachments.length)}';
+                return '$summary · $status';
+              }(),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -527,7 +463,9 @@ class _SessionComposerState extends State<SessionComposer> {
               onPressed: () => c.checkAgain(entry.commandId),
               child: Text(l10n.composerCheckAgain),
             ),
-          if (idle && uncertain && !fenced)
+          // A prompt the harness lists as waiting went: sending it again
+          // would only duplicate it.
+          if (idle && uncertain && !fenced && !c.waiting(c.live.state, entry))
             TextButton(
               key: ValueKey('live-row-again-$id'),
               // Enabled only with an empty field, which gets the text back
@@ -547,7 +485,7 @@ class _SessionComposerState extends State<SessionComposer> {
                 builder: (context) => AlertDialog(
                   title: Text(l10n.composerHint),
                   content: SingleChildScrollView(
-                    child: SelectableText(entry.text),
+                    child: SelectableText(entry.shownText),
                   ),
                   actions: [
                     TextButton(
@@ -558,7 +496,11 @@ class _SessionComposerState extends State<SessionComposer> {
                 ),
               ),
             ),
-          if (localIdle && entry.state != SubmissionKind.sending)
+          // Forgetting an entry the harness lists as waiting would not
+          // cancel it, only look like it.
+          if (localIdle &&
+              entry.state != SubmissionKind.sending &&
+              !c.waiting(c.live.state, entry))
             TextButton(
               key: ValueKey('live-row-discard-$id'),
               onPressed: () => c.discard(entry.commandId),
@@ -594,7 +536,23 @@ class _SessionComposerState extends State<SessionComposer> {
       // beta.21). The button keeps its look otherwise.
       // Spaces alone are no text, as for Continue.
       final done =
-          status?.kind == ComposerStatusKind.idle && _text.text.trim().isEmpty;
+          status?.kind == ComposerStatusKind.idle &&
+          _text.text.trim().isEmpty &&
+          c.live.attachments.isEmpty;
+      final voiceEnabled =
+          !(c.sending && !_continuing) && !c.live.endpointOffline;
+      // On a phone or a small window the mic stands where the idle check
+      // would be, and slides back beside Send once there is something to
+      // send or work resumes (#501). Continue and the delivery choice return
+      // with the check.
+      final voiceTakesAction =
+          done &&
+          !waitingForLive &&
+          !c.sending &&
+          !c.live.stopping &&
+          !c.live.canStop &&
+          voiceEnabled &&
+          composerVoiceMayTakeAction(context);
       final choose = preferences == null
           ? null
           : () => _chooseSend(preferences);
@@ -615,27 +573,7 @@ class _SessionComposerState extends State<SessionComposer> {
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (chips.isNotEmpty)
-                        // Oldest on top, one line each; past three the
-                        // lines scroll.
-                        ConstrainedBox(
-                          key: const ValueKey('live-waiting'),
-                          constraints: const BoxConstraints(maxHeight: 132),
-                          child: ListView(
-                            shrinkWrap: true,
-                            padding: const EdgeInsets.only(bottom: 4),
-                            children: [
-                              for (final chip in chips)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 4),
-                                  child: _waiting(context, chip),
-                                ),
-                            ],
-                          ),
-                        ),
-                      for (final entry in rows) _row(context, entry),
-                    ],
+                    children: [for (final entry in rows) _row(context, entry)],
                   ),
                 ),
               ),
@@ -689,15 +627,35 @@ class _SessionComposerState extends State<SessionComposer> {
                     },
                   },
                   child: ComposerFrame(
-                    attachTooltip: l10n.composerAttachSoon,
+                    attachTooltip: l10n.composerAttach,
+                    attach: ComposerAttachButton(
+                      attachments: c.live.attachments,
+                      enabled:
+                          !(c.sending && !_continuing) &&
+                          !c.live.endpointOffline,
+                      supportsAudio: c.live.supportsStageUpload,
+                    ),
+                    attachmentsStrip: ComposerAttachmentStrip(
+                      attachments: c.live.attachments,
+                      enabled: !(c.sending && !_continuing),
+                      modelInputModalities: c.live.activeModelInputModalities,
+                      supportsStageUpload: c.live.supportsStageUpload,
+                    ),
                     voiceTooltip: l10n.composerVoiceUnavailable,
                     voice: ComposerVoiceButton(
                       key: _voice,
                       text: _text,
-                      enabled:
-                          !(c.sending && !_continuing) &&
-                          !c.live.endpointOffline,
+                      enabled: voiceEnabled,
+                      // Told once the tree is free: a dictation can end
+                      // while it builds, as when the server goes offline.
+                      onListening: (listening) => scheduleMicrotask(() {
+                        if (mounted && _dictating != listening) {
+                          setState(() => _dictating = listening);
+                        }
+                      }),
                     ),
+                    voiceTakesAction: voiceTakesAction,
+                    listening: _dictating,
                     chip: SessionModelChip(live: c.live),
                     field: (context, open) => Focus(
                       onKeyEvent: _key,
@@ -714,7 +672,14 @@ class _SessionComposerState extends State<SessionComposer> {
                               c.live.endpointOffline,
                           minLines: 1,
                           // A closed phone composer stays one line.
-                          maxLines: open ? 4 : 1,
+                          // Dictated words show up to three lines, as
+                          // they come; a field with the focus keeps its
+                          // own limit (#546).
+                          maxLines: !open
+                              ? 1
+                              : _dictating && !_focus.hasFocus
+                              ? 3
+                              : 4,
                           keyboardType: TextInputType.multiline,
                           autocorrect: composerSuggests(context),
                           enableSuggestions: composerSuggests(context),
@@ -741,7 +706,9 @@ class _SessionComposerState extends State<SessionComposer> {
                             ),
                           )
                         : c.live.stopping ||
-                              (c.live.canStop && _text.text.trim().isEmpty)
+                              (c.live.canStop &&
+                                  _text.text.trim().isEmpty &&
+                                  c.live.attachments.isEmpty)
                         ? SessionStopButton(live: c.live)
                         // Holding Send, or a right click there, chooses how a
                         // prompt sent while the assistant works goes; the keys

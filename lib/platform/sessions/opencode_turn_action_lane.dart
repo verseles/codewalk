@@ -48,6 +48,26 @@ final class OpenCodeTurnActionLane {
     if (_entries.containsKey(ref) || _closed) return;
     final entry = _TurnEntry();
     _entries[ref] = entry;
+    _load(ref, entry);
+  }
+
+  /// Loads again the entries whose first read a binding check interrupted,
+  /// once the binding is current again: a quiet session gets no live update
+  /// that would (#564).
+  void resumeLoads() {
+    if (_closed || !currentBinding()) return;
+    for (final MapEntry(key: ref, value: entry) in _entries.entries.toList()) {
+      if (!entry.loaded) _load(ref, entry);
+    }
+  }
+
+  /// Reads the entry's journal and admission once. A read the binding check
+  /// interrupted leaves the entry pending, so the next live update, or
+  /// [resumeLoads], loads it again instead of holding send until the lease
+  /// is reopened (#564).
+  void _load(SessionRef ref, _TurnEntry entry) {
+    if (entry.loading) return;
+    entry.loading = true;
     unawaited(
       queue.run(OpenCodePromptOutbox.keyFor(ref), () async {
         try {
@@ -68,7 +88,10 @@ final class OpenCodeTurnActionLane {
           entry
             ..phase = SessionTurnPhase.unconfirmed
             ..failure = SessionTurnUnavailable.storage;
+        } finally {
+          entry.loading = false;
         }
+        entry.loaded = true;
         publish(ref);
         if (entry.record != null) await _verifyWithinQueue(ref, entry);
       }),
@@ -675,6 +698,10 @@ final class OpenCodeTurnActionLane {
   /// Reconciliation may settle an admission by reading, but cannot commit a
   /// revert or repost into a staged, pending or uncertain turn operation.
   Future<String?> beforeReplay(SessionRef ref) async {
+    final current = view(ref);
+    if (current.phase != SessionLivePhase.live || current.stale) {
+      return 'turnOffline';
+    }
     final entry = _entries[ref];
     if (entry == null || !_current(ref, entry)) return 'turnOffline';
     final revert = _revert(ref);
@@ -719,6 +746,10 @@ final class OpenCodeTurnActionLane {
     }
     final canonical = current.state;
     if (canonical == null) return;
+    if (!entry.loaded) {
+      _load(ref, entry);
+      return;
+    }
     if (entry.admission != null &&
         !identical(entry.admissionView, canonical) &&
         !entry.checkingAdmission) {
@@ -1025,6 +1056,10 @@ final class OpenCodeTurnActionLane {
 final class _TurnEntry {
   final cancellation = RequestCancellation();
   SessionTurnPhase phase = SessionTurnPhase.pending;
+
+  /// Whether the first journal read finished for a current binding.
+  bool loaded = false;
+  bool loading = false;
   SessionTurnUnavailable? failure;
   TurnActionRecord? record;
   CommandReceipt? receipt;

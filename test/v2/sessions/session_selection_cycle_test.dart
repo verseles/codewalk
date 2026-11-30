@@ -12,6 +12,7 @@ import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -283,6 +284,35 @@ void main() {
       now = now.add(const Duration(seconds: 4));
       await live.cycleModel();
       expect(switches(handle).last, 'model:other/gamma');
+    });
+
+    test('mod+m takes a model with the variant last used with it', () async {
+      final (live, handle) = await open();
+      await preferences.recordVariant(
+        _server,
+        '/work/other',
+        'prov/beta',
+        'high',
+      );
+      await live.cycleModel();
+      expect(switches(handle).single, 'model:prov/beta:high');
+    });
+
+    test('mod+m skips a retired model the pick no longer offers', () async {
+      final retired = ModelEntry(
+        id: 'old',
+        providerId: 'prov',
+        label: 'Old',
+        deprecated: true,
+      );
+      final (live, handle) = await open(models: [_alpha, retired, _beta]);
+      await preferences.setFavorite(_server, 'prov/old', favorite: true);
+      for (var i = 0; i < 3; i++) {
+        await live.cycleModel();
+        now = now.add(const Duration(seconds: 1));
+      }
+      expect(switches(handle), isNot(contains('model:prov/old')));
+      expect(switches(handle), contains('model:prov/beta'));
     });
 
     test('mod+t cycles the variants, Auto among them', () async {

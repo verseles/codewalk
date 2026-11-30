@@ -1,14 +1,20 @@
+import 'dart:async';
+
 import 'package:codewalk/app/app_dependencies.dart';
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
+import 'package:codewalk/features/sessions/project_context_list.dart';
 import 'package:codewalk/features/sessions/project_contexts_controller.dart';
 import 'package:codewalk/features/sessions/project_picker_dialog.dart';
+import 'package:codewalk/features/sessions/session_list_projection.dart';
 import 'package:codewalk/features/sessions/sessions_page.dart';
 import 'package:codewalk/platform/sessions/project_workspace_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
+import 'package:codewalk/shared/theme/app_surface_tokens.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +35,7 @@ Future<(AppDependencies, CatalogRig, V2Localizations)> _open(
   Locale? locale,
   double scale = 1,
   List<SessionSummary> Function(CatalogSource source)? rows,
+  String? next,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -67,6 +74,7 @@ Future<(AppDependencies, CatalogRig, V2Localizations)> _open(
           source.row('two', directory: '/work/beta', title: 'Two'),
           source.row('three', directory: '/work/alpha', title: 'Three'),
         ],
+    next: next,
   );
   await tester.pumpAndSettle();
   await showSessionList(tester);
@@ -347,7 +355,7 @@ void main() {
     await _closeApp(tester);
   });
 
-  testWidgets('search, the filter and sort menu and pins shape the list', (
+  testWidgets('search and pins shape the list without a filter menu', (
     tester,
   ) async {
     final (dependencies, rig, l10n) = await _open(
@@ -360,6 +368,8 @@ void main() {
     );
     double top(String text) => tester.getTopLeft(find.text(text).last).dy;
     expect(top('Bravo task'), lessThan(top('Charlie task')));
+    expect(find.byKey(const ValueKey('sessions-filter')), findsNothing);
+    expect(find.byKey(const ValueKey('sessions-filter-badge')), findsNothing);
 
     // The search is an icon until used; typing filters at once.
     expect(find.byKey(const ValueKey('sessions-search-field')), findsNothing);
@@ -370,7 +380,7 @@ void main() {
       'TASK',
     );
     await tester.pumpAndSettle();
-    // Recent stays as it is; the project's rows follow the query.
+    // The project's rows follow the query.
     expect(_row(rig, 'b'), findsNothing);
     expect(_row(rig, 'a'), findsOneWidget);
     // Escape clears the query and collapses the field.
@@ -379,27 +389,7 @@ void main() {
     expect(find.byKey(const ValueKey('sessions-search-field')), findsNothing);
     expect(_row(rig, 'b'), findsOneWidget);
 
-    // One menu holds the filter and the sort; its badge names both.
-    expect(
-      tester
-          .widget<Text>(find.byKey(const ValueKey('sessions-filter-badge')))
-          .data,
-      'A/R',
-    );
-    await tester.tap(find.byKey(const ValueKey('sessions-filter')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('sessions-sort-title')));
-    await tester.pumpAndSettle();
-    expect(top('alpha notes'), lessThan(top('Bravo task')));
-    expect(top('Bravo task'), lessThan(top('Charlie task')));
-    expect(
-      tester
-          .widget<Text>(find.byKey(const ValueKey('sessions-filter-badge')))
-          .data,
-      'A/T',
-    );
-
-    // A pinned session leads its project whatever the sort.
+    // A pinned session leads its project.
     final charlie = rig.sources.single.row('c').info.ref.storageKey;
     await tester.tap(
       find.descendant(
@@ -410,7 +400,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('session-pin-$charlie')));
     await tester.pumpAndSettle();
-    expect(top('Charlie task'), lessThan(top('alpha notes')));
+    expect(top('Charlie task'), lessThan(top('Bravo task')));
     expect(find.byKey(ValueKey('session-pinned-$charlie')), findsOneWidget);
     expect(
       tester
@@ -436,7 +426,7 @@ void main() {
     await _closeApp(tester);
   });
 
-  testWidgets('recent roots, the current accent and unread emphasis', (
+  testWidgets('an unread reply emphasizes its root, never a child', (
     tester,
   ) async {
     final idle = DateTime.now().toUtc().subtract(const Duration(minutes: 5));
@@ -459,17 +449,323 @@ void main() {
         ),
       ],
     );
-    expect(find.text(l10n.chatRecentSessions), findsOneWidget);
     final done = rig.sources.single.row('done').info.ref.storageKey;
     final kid = rig.sources.single.row('kid').info.ref.storageKey;
-    expect(find.byKey(ValueKey('recent-$done')), findsOneWidget);
-    // Only roots are recent.
-    expect(find.byKey(ValueKey('recent-$kid')), findsNothing);
-    expect(find.byKey(ValueKey('session-emphasis-$done')), findsOneWidget);
-    expect(find.byKey(ValueKey('session-emphasis-$kid')), findsNothing);
+    // Recent sessions is gone (#534).
+    expect(find.byKey(ValueKey('recent-$done')), findsNothing);
+    expect(find.text(l10n.chatProjectShowMoreSessions), findsNothing);
+    final scheme = Theme.of(
+      tester.element(find.byType(SessionsPage)),
+    ).colorScheme;
+    final doneSurface = find.byKey(ValueKey('session-surface-$done'));
+    expect(doneSurface, findsOneWidget);
+    expect(
+      tester.widget<Material>(doneSurface).color,
+      scheme.primary.withValues(alpha: 0.08),
+    );
+    expect(find.byKey(ValueKey('session-surface-$kid')), findsNothing);
     expect(tester.takeException(), isNull);
     await _closeApp(tester);
   });
+
+  testWidgets('the other projects follow the shown one by recency (#534)', (
+    tester,
+  ) async {
+    final reply = DateTime.now().toUtc().add(const Duration(days: 1));
+    final (_, _, _) = await _open(
+      tester,
+      rows: (source) => [
+        source.row('a', directory: '/work/alpha', title: 'A'),
+        source.row('b', directory: '/work/beta', title: 'B'),
+        source.row('c', directory: '/work/gamma', title: 'C'),
+      ],
+    );
+    final contexts = _contexts(tester);
+    expect(await contexts.openContext('/work/beta'), isTrue);
+    expect(await contexts.openContext('/work/gamma'), isTrue);
+    expect(await contexts.activate('/work/alpha'), isTrue);
+    await tester.pumpAndSettle();
+    double top(String directory) =>
+        tester.getTopLeft(find.byKey(ValueKey('project-row-$directory'))).dy;
+    // The shown project leads; the one left last comes next; the opening
+    // order is kept.
+    expect(contexts.open, ['/work/alpha', '/work/beta', '/work/gamma']);
+    expect(contexts.ordered, ['/work/alpha', '/work/gamma', '/work/beta']);
+    expect(top('/work/alpha'), lessThan(top('/work/gamma')));
+    expect(top('/work/gamma'), lessThan(top('/work/beta')));
+
+    // A project that moves keeps its row: focus and state go with it.
+    final gamma = find.byKey(const ValueKey('project-row-/work/gamma'));
+    final before = tester.element(gamma);
+    expect(await contexts.activate('/work/beta'), isTrue);
+    await tester.pumpAndSettle();
+    expect(contexts.ordered, ['/work/beta', '/work/alpha', '/work/gamma']);
+    expect(identical(tester.element(gamma), before), isTrue);
+
+    // A reply read for a project moves it up.
+    final source = contexts.catalog.contextRows('/work/beta');
+    expect(source, isNotNull);
+    expect(
+      contexts.workspace.shown.keys,
+      containsAll(['/work/alpha', '/work/beta', '/work/gamma']),
+    );
+    expect(
+      projectDrawerOrder(
+        contexts.open,
+        active: '/work/alpha',
+        activity: (directory) => directory == '/work/beta' ? reply : null,
+      ),
+      ['/work/alpha', '/work/beta', '/work/gamma'],
+    );
+    expect(tester.takeException(), isNull);
+    await _closeApp(tester);
+  });
+
+  testWidgets('the shown project lists five, then Show more (#534)', (
+    tester,
+  ) async {
+    final (dependencies, rig, l10n) = await _open(
+      tester,
+      rows: (source) => [
+        for (var i = 0; i < 8; i++)
+          SessionSummary(
+            info: source
+                .row('s$i', directory: '/work/alpha', title: 'S$i')
+                .info,
+            updatedAt: DateTime.utc(2026, 10, 12, 20 - i),
+          ),
+      ],
+    );
+    Finder rows() => find.byWidgetPredicate(
+      (widget) =>
+          widget.key is ValueKey<String> &&
+          (widget.key! as ValueKey<String>).value.startsWith('live-open-'),
+    );
+    final reveal = find.byKey(const ValueKey('sessions-reveal'));
+    expect(rows(), findsNWidgets(5));
+    expect(_row(rig, 's5'), findsNothing);
+    expect(find.text(l10n.chatProjectShowMoreSessions), findsOneWidget);
+    // Load more waits behind Show more, so two "more" never stack.
+    expect(find.byKey(const ValueKey('sessions-more')), findsNothing);
+
+    await tester.tap(reveal);
+    await tester.pumpAndSettle();
+    expect(rows(), findsNWidgets(8));
+    expect(find.text(l10n.chatProjectShowFewerSessions), findsOneWidget);
+    expect(find.byKey(const ValueKey('sessions-more')), findsOneWidget);
+    await tester.tap(reveal);
+    await tester.pumpAndSettle();
+    expect(rows(), findsNWidgets(5));
+
+    // Showing another project and coming back starts at five again.
+    await tester.tap(reveal);
+    await tester.pumpAndSettle();
+    expect(rows(), findsNWidgets(8));
+    final contexts = _contexts(tester);
+    expect(await contexts.openContext('/work/beta'), isTrue);
+    await tester.pumpAndSettle();
+    expect(await contexts.activate('/work/alpha'), isTrue);
+    await tester.pumpAndSettle();
+    expect(rows(), findsNWidgets(5));
+    expect(find.text(l10n.chatProjectShowMoreSessions), findsOneWidget);
+
+    // The conversation on screen takes the fifth place instead of hiding.
+    final far = rig.sources.single.row('s7').info.ref;
+    dependencies.router.go('/s/profile_a/${far.nativeId}');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await showSessionList(tester);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(rows(), findsNWidgets(5));
+    expect(_row(rig, 's7'), findsOneWidget);
+    expect(_row(rig, 's4'), findsNothing);
+
+    // A search lists every match, with no Show more.
+    await tester.tap(find.byKey(const ValueKey('sessions-search')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.enterText(
+      find.byKey(const ValueKey('sessions-search-field')),
+      's',
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(rows(), findsNWidgets(8));
+    expect(reveal, findsNothing);
+    expect(tester.takeException(), isNull);
+    await _closeApp(tester);
+  });
+
+  testWidgets('a reply read for a project ranks it above one shown later', (
+    tester,
+  ) async {
+    final reply = DateTime.now().toUtc().add(const Duration(days: 1));
+    await _open(
+      tester,
+      rows: (source) => [
+        source.row('a', directory: '/work/alpha', title: 'A'),
+        SessionSummary(
+          info: source.row('b', directory: '/work/beta', title: 'B').info,
+          updatedAt: reply,
+        ),
+        source.row('c', directory: '/work/gamma', title: 'C'),
+      ],
+    );
+    final contexts = _contexts(tester);
+    expect(await contexts.openContext('/work/beta'), isTrue);
+    expect(await contexts.openContext('/work/gamma'), isTrue);
+    expect(await contexts.activate('/work/alpha'), isTrue);
+    await tester.pumpAndSettle();
+    // Gamma was left last, but beta's reply is later still.
+    expect(contexts.ordered, ['/work/alpha', '/work/beta', '/work/gamma']);
+    double top(String directory) =>
+        tester.getTopLeft(find.byKey(ValueKey('project-row-$directory'))).dy;
+    expect(top('/work/beta'), lessThan(top('/work/gamma')));
+    expect(tester.takeException(), isNull);
+    await _closeApp(tester);
+  });
+
+  testWidgets('Load more opens the list so its page shows (#534)', (
+    tester,
+  ) async {
+    final (dependencies, rig, l10n) = await _open(
+      tester,
+      rows: (source) => [
+        for (var i = 0; i < 3; i++)
+          source.row('p$i', directory: '/work/alpha', title: 'P$i'),
+      ],
+    );
+    // The shown project's list is read by hand, with a next page.
+    final source = rig.sources.single..autoContexts = false;
+    unawaited(dependencies.sessions!.refresh());
+    await tester.pump();
+    source.respond([
+      for (var i = 0; i < 3; i++)
+        source.row('p$i', directory: '/work/alpha', title: 'P$i'),
+    ], next: 'page-2');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('sessions-reveal')), findsNothing);
+    // Asked for during a search, the page stays in sight once it is cleared.
+    await tester.tap(find.byKey(const ValueKey('sessions-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('sessions-search-field')),
+      'p',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sessions-more')));
+    await tester.pump();
+    source.respond([
+      for (var i = 3; i < 8; i++)
+        source.row('p$i', directory: '/work/alpha', title: 'P$i'),
+    ]);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sessions-search-clear')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('sessions-search-field')), findsNothing);
+    // The page shows at once: the list opened when it was asked for.
+    expect(_row(rig, 'p7'), findsOneWidget);
+    expect(find.text(l10n.chatProjectShowFewerSessions), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _closeApp(tester);
+  });
+
+  for (final width in [390.0, 1280.0]) {
+    testWidgets('a one-line row is denser than before at $width (#534)', (
+      tester,
+    ) async {
+      final (_, rig, _) = await _open(tester, size: Size(width, 844));
+      final height = tester.getSize(_row(rig, 'one')).height;
+      // Today's rows were 72 dp on a phone and 60 beside the chat: the menu
+      // button set the height. A one-line title now fits 56 and 40.
+      expect(height, lessThanOrEqualTo(width < 600 ? 56 : 40));
+      expect(height, greaterThanOrEqualTo(width < 600 ? 48 : 32));
+      expect(tester.takeException(), isNull);
+      await _closeApp(tester);
+    });
+  }
+
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets(
+      'only the selected project keeps the left accent bar; selected session uses subtle background (${mode.name}) (#523)',
+      (tester) async {
+        final (dependencies, rig, _) = await _open(
+          tester,
+          size: const Size(1280, 800),
+        );
+        dependencies.preferences.setThemeMode(mode);
+        await tester.pump();
+        final one = rig.sources.single.row('one').info.ref;
+        final three = rig.sources.single.row('three').info.ref;
+        final oneInkBefore = tester.element(
+          find.byKey(ValueKey('live-open-${one.storageKey}')),
+        );
+        dependencies.router.go('/s/profile_a/${one.nativeId}');
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+
+        final theme = Theme.of(tester.element(find.byType(SessionsPage)));
+        final expectedBg = theme.surfaceTokens.selectedSurface;
+        expect(expectedBg, isNot(Colors.transparent));
+        expect(expectedBg, isNot(theme.colorScheme.surface));
+
+        // Selected project header keeps the AccentedRow left bar.
+        final projectAccent = find.descendant(
+          of: find.byKey(const ValueKey('project-row-/work/alpha')),
+          matching: find.byType(AccentedRow),
+        );
+        expect(projectAccent, findsOneWidget);
+        expect(tester.widget<AccentedRow>(projectAccent).selected, isTrue);
+
+        // Selected session row in project list has no AccentedRow, keeps its
+        // InkWell mounted across selection transitions, and uses the subtle
+        // contrasted background fill.
+        final selectedRow = find.byKey(ValueKey<SessionRef>(one));
+        expect(selectedRow, findsOneWidget);
+        expect(
+          find.descendant(of: selectedRow, matching: find.byType(AccentedRow)),
+          findsNothing,
+        );
+        expect(
+          find.ancestor(of: selectedRow, matching: find.byType(AccentedRow)),
+          findsNothing,
+        );
+        expect(
+          identical(
+            tester.element(find.byKey(ValueKey('live-open-${one.storageKey}'))),
+            oneInkBefore,
+          ),
+          isTrue,
+        );
+        final oneSurface = find.byKey(
+          ValueKey('session-surface-${one.storageKey}'),
+        );
+        final threeSurface = find.byKey(
+          ValueKey('session-surface-${three.storageKey}'),
+        );
+        expect(oneSurface, findsOneWidget);
+        expect(tester.widget<Material>(oneSurface).color, expectedBg);
+        expect(tester.widget<Material>(threeSurface).color, Colors.transparent);
+
+        // Switching sessions inside the same project updates the highlight,
+        // and returning to /sessions clears it.
+        dependencies.router.go('/s/profile_a/${three.nativeId}');
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        expect(tester.widget<Material>(oneSurface).color, Colors.transparent);
+        expect(tester.widget<Material>(threeSurface).color, expectedBg);
+        dependencies.router.go('/sessions');
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.widget<Material>(threeSurface).color, Colors.transparent);
+        expect(tester.takeException(), isNull);
+        await _closeApp(tester);
+      },
+    );
+  }
 
   testWidgets('diff-stat pseudo summaries are never rendered', (tester) async {
     await _open(

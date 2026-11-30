@@ -1,4 +1,5 @@
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -6,47 +7,67 @@ import 'package:provider/provider.dart';
 
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/theme/app_surface_tokens.dart';
 import '../pairing/pairing_controller.dart';
+import 'add_server_panel.dart';
 import 'endpoint_health_controller.dart';
-
-String endpointStatusText(V2Localizations l, EndpointStatus status) =>
-    switch (status) {
-      EndpointStatus.compatible => l.onboardingReady,
-      EndpointStatus.untested => l.hostsUntested,
-      EndpointStatus.belowMinimum => l.hostsUpgradeRequired,
-      EndpointStatus.legacyServer => l.hostsLegacyExplanation,
-      EndpointStatus.authenticationRequired => l.hostsAuthRequired,
-      EndpointStatus.serviceStarting => l.onboardingStarting,
-      EndpointStatus.serviceStopping => l.onboardingStopping,
-      EndpointStatus.serviceFailed => l.onboardingFailed,
-      EndpointStatus.serviceUnavailable => l.onboardingNotAvailable,
-      EndpointStatus.unrecognized => l.onboardingCouldNotVerify,
-      EndpointStatus.unreachable => l.hostsTransportHelp,
-      EndpointStatus.cancelled => l.commonCancel,
-      EndpointStatus.unsupportedPlatform => l.hostsNativeOnly,
-    };
+import 'endpoint_status_view.dart';
 
 String healthStatusText(V2Localizations l, EndpointHealthStatus status) =>
     switch (status) {
+      EndpointHealthStatus.checking => l.statusChecking,
       EndpointHealthStatus.online => l.statusOnline,
       EndpointHealthStatus.delayed => l.statusDelayed,
       EndpointHealthStatus.offline => l.statusOffline,
     };
 
-String? endpointHealthReason(V2Localizations l, EndpointHealthView view) =>
-    switch (view.credentialFailure) {
-      EndpointCredentialFailure.missing => l.healthCredentialMissing,
-      EndpointCredentialFailure.unreadable => l.healthCredentialUnreadable,
-      EndpointCredentialFailure.expired => l.healthCredentialExpired,
-      null =>
-        view.status == EndpointHealthStatus.offline
-            ? endpointStatusText(l, view.assessment!.status)
-            : null,
-    };
+/// In a browser, an unreachable server names the CORS command for this
+/// site; [pageOrigin] is replaceable so tests can stand in for a page.
+String? endpointHealthReason(
+  V2Localizations l,
+  EndpointHealthView view, {
+  String? Function() pageOrigin = browserPageOrigin,
+}) => switch (view.credentialFailure) {
+  EndpointCredentialFailure.missing => l.healthCredentialMissing,
+  EndpointCredentialFailure.unreadable => l.healthCredentialUnreadable,
+  EndpointCredentialFailure.expired => l.healthCredentialExpired,
+  null => switch (view.status) {
+    EndpointHealthStatus.offline => switch ((
+      view.assessment!.status,
+      pageOrigin(),
+    )) {
+      (EndpointStatus.unreachable, final String origin) =>
+        l.hostsWebUnreachable(origin),
+      (final status, _) => endpointStatusText(l, status),
+    },
+    _ => null,
+  },
+};
+
+Color healthStatusColor(BuildContext context, EndpointHealthStatus status) {
+  final tokens = Theme.of(context).surfaceTokens;
+  return switch (status) {
+    EndpointHealthStatus.checking => tokens.statusChecking,
+    EndpointHealthStatus.online => tokens.statusOnline,
+    EndpointHealthStatus.delayed => tokens.statusDelayed,
+    EndpointHealthStatus.offline => tokens.statusOffline,
+  };
+}
 
 class EndpointHealthIndicator extends StatelessWidget {
-  const EndpointHealthIndicator({required this.view, super.key});
+  const EndpointHealthIndicator({
+    required this.view,
+    this.detail,
+    this.maxLines = 1,
+    super.key,
+  });
   final EndpointHealthView view;
+
+  /// Shown after the status, such as the harness and its version.
+  final String? detail;
+
+  /// Null lets the line wrap as far as it needs.
+  final int? maxLines;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -55,18 +76,17 @@ class EndpointHealthIndicator extends StatelessWidget {
       Icon(
         Symbols.circle,
         size: 10,
-        color: switch (view.status) {
-          EndpointHealthStatus.online => Colors.green,
-          EndpointHealthStatus.delayed => Colors.orange,
-          EndpointHealthStatus.offline => Theme.of(context).colorScheme.error,
-        },
+        color: healthStatusColor(context, view.status),
       ),
       const SizedBox(width: 4),
       Flexible(
         child: Text(
-          healthStatusText(context.v2L10n, view.status),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          [healthStatusText(context.v2L10n, view.status), ?detail].join(' · '),
+          maxLines: maxLines,
+          // An ellipsis without a line limit would cut the text to one line.
+          overflow: maxLines == null
+              ? TextOverflow.visible
+              : TextOverflow.ellipsis,
         ),
       ),
     ],
@@ -91,13 +111,15 @@ class EndpointHealthRecovery extends StatelessWidget {
     if (reason == null) return const SizedBox.shrink();
     final pairing = context.read<PairingController?>();
     return Semantics(
+      container: true,
       liveRegion: true,
       child: Column(
         key: const ValueKey('endpoint-health-recovery'),
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(reason),
+          // Selectable: in a browser it carries a command to copy.
+          SelectableText(reason),
           Wrap(
             spacing: 8,
             children: [
@@ -119,10 +141,10 @@ class EndpointHealthRecovery extends StatelessWidget {
                           EndpointStatus.authenticationRequired))
                 TextButton(
                   key: const ValueKey('endpoint-health-pair'),
-                  onPressed: () {
-                    pairing.empty(profile: profile);
-                    context.push('/pair');
-                  },
+                  onPressed: () => showAddServer(
+                    context,
+                    prepare: (pairing) => pairing.empty(profile: profile),
+                  ),
                   child: Text(l.pairingAgain),
                 ),
             ],

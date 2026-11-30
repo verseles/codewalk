@@ -12,7 +12,9 @@ import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -71,6 +73,7 @@ void main() {
     WidgetTester tester, {
     List<String> favorites = const [],
     List<String> recents = const [],
+    Map<String, String> variants = const {},
     Size size = const Size(800, 900),
     Locale locale = const Locale('en'),
     ThemeData? theme,
@@ -83,6 +86,10 @@ void main() {
     }
     for (final model in recents.reversed) {
       await seed.recordRecent(_server, _project, model);
+    }
+    // Used in another project of the server.
+    for (final MapEntry(key: model, value: variant) in variants.entries) {
+      await seed.recordVariant(_server, '/work/other', model, variant);
     }
     seed.dispose();
     preferences = ModelPreferenceStore(
@@ -177,6 +184,10 @@ void main() {
     // A favorite is not repeated among the recents.
     expect(row('recent-opencode/zen'), findsNothing);
     expect(row('recent-other/gamma'), findsOneWidget);
+    // Nor are favorites and recents repeated in their provider's group
+    // (#515).
+    expect(row('model-opencode/zen'), findsNothing);
+    expect(row('model-other/gamma'), findsNothing);
     double top(Finder finder) => tester.getTopLeft(finder).dy;
     expect(
       top(find.text(l10n.liveModelFavorites)),
@@ -192,6 +203,72 @@ void main() {
         of: row('favorite-opencode/zen'),
         matching: find.text('opencode'),
       ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the composer chip shortens the name; its tooltip keeps it', (
+    tester,
+  ) async {
+    final long = ModelEntry(
+      id: 'opus',
+      providerId: 'prov',
+      label: 'Claude Opus 5.5 Free',
+      variants: ['high'],
+    );
+    await open(
+      tester,
+      state: SessionSelectionState(
+        selection: _selection(long, 'high'),
+        models: [long, _beta],
+      ),
+    );
+    final chip = find.byKey(const ValueKey('live-model-chip'));
+    final text = tester.widget<Text>(
+      find.descendant(of: chip, matching: find.byType(Text)).first,
+    );
+    expect(text.textSpan!.toPlainText(), contains('Opus 5.5 high'));
+    expect(text.textSpan!.toPlainText(), endsWith(' high'));
+    expect(text.textSpan!.toPlainText(), isNot(contains('Claude')));
+    // The name said Free: the chip draws the icon instead (#524).
+    expect(
+      find.descendant(
+        of: chip,
+        matching: find.byKey(const ValueKey('live-model-chip-free')),
+      ),
+      findsOneWidget,
+    );
+    final tooltip = tester.widget<Tooltip>(
+      find.ancestor(of: chip, matching: find.byType(Tooltip)).first,
+    );
+    expect(tooltip.message, contains('Claude Opus 5.5 Free'));
+    // The button itself is announced by the full name.
+    expect(text.semanticsLabel, 'Claude Opus 5.5 Free high');
+    // The pick keeps the full name.
+    await openPicker(tester);
+    expect(
+      find.descendant(
+        of: row('model-prov/opus'),
+        matching: find.text('Claude Opus 5.5 Free'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a default model is shortened before its variant', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      state: SessionSelectionState(
+        selection: const Selection(agentId: 'build'),
+        models: [_alpha],
+        defaultModel: 'Kimi K3.1 Pro Highspeed#max',
+      ),
+    );
+    final chip = find.byKey(const ValueKey('live-model-chip'));
+    expect(
+      find.descendant(of: chip, matching: find.text('K3.1 Pro HS#max')),
       findsOneWidget,
     );
   });
@@ -221,12 +298,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(switches(handle), isEmpty);
     expect(preferences.favorites(_server), ['prov/beta']);
-    expect(tester.widget<IconButton>(star).isSelected, isTrue);
+    // A favorite leaves its provider's group: each model shows once (#515).
+    expect(star, findsNothing);
+    expect(row('model-prov/beta'), findsNothing);
+    final starred = find.byKey(
+      const ValueKey('live-selection-star-favorite-prov/beta'),
+    );
+    expect(tester.widget<IconButton>(starred).isSelected, isTrue);
     // The star shows filled: a Material Symbols glyph is outlined unless it
     // is filled (#485).
     expect(
       find.descendant(
-        of: star,
+        of: starred,
         matching: find.byWidgetPredicate(
           (widget) =>
               widget is Icon && widget.icon == Symbols.star && widget.fill == 1,
@@ -235,14 +318,118 @@ void main() {
       findsOneWidget,
     );
     expect(row('favorite-prov/beta'), findsOneWidget);
-    // Unstarring from the favorites removes it again.
-    await tester.tap(
-      find.byKey(const ValueKey('live-selection-star-favorite-prov/beta')),
-    );
+    // Unstarring from the favorites returns it to its provider.
+    await tester.tap(starred);
     await tester.pumpAndSettle();
     expect(preferences.favorites(_server), isEmpty);
     expect(row('favorite-prov/beta'), findsNothing);
+    expect(row('model-prov/beta'), findsOneWidget);
     expect(switches(handle), isEmpty);
+  });
+
+  group('on a compact screen (#516)', () {
+    const phone = Size(390, 844);
+
+    testWidgets('a long press toggles a favorite and the sheet says so', (
+      tester,
+    ) async {
+      final (_, handle) = await open(tester, size: phone);
+      await openPicker(tester);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      // No star takes the row's room.
+      expect(
+        find.byKey(const ValueKey('live-selection-star-model-prov/beta')),
+        findsNothing,
+      );
+      await tester.longPress(row('model-prov/beta'));
+      await tester.pumpAndSettle();
+      expect(preferences.favorites(_server), ['prov/beta']);
+      expect(switches(handle), isEmpty);
+      // The toast shows inside the sheet, which stays open.
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text(l10n.liveModelFavoriteAdded),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(
+          const ValueKey('live-selection-favorite-favorite-prov/beta'),
+        ),
+        findsOneWidget,
+      );
+      final bar = tester.widget<DecoratedBox>(
+        find.byKey(
+          const ValueKey('live-selection-favorite-favorite-prov/beta'),
+        ),
+      );
+      final border =
+          (bar.decoration as BoxDecoration).border! as BorderDirectional;
+      expect(border.start.width, 4);
+      expect(border.end, BorderSide.none);
+      // A plain row carries no bar.
+      expect(
+        find.byKey(const ValueKey('live-selection-favorite-model-prov/alpha')),
+        findsNothing,
+      );
+      await tester.longPress(row('favorite-prov/beta'));
+      await tester.pumpAndSettle();
+      expect(preferences.favorites(_server), isEmpty);
+      expect(find.text(l10n.liveModelFavoriteRemoved), findsOneWidget);
+      expect(row('model-prov/beta'), findsOneWidget);
+      // A tap still picks the model.
+      await tester.tap(row('model-prov/beta'));
+      await tester.pumpAndSettle();
+      expect(switches(handle), ['model:prov/beta']);
+    });
+
+    testWidgets('a long press still favorites while the switch is locked', (
+      tester,
+    ) async {
+      final (live, handle) = await open(tester, size: phone);
+      await openPicker(tester);
+      // The stream drops with the pick open: rows can no longer switch.
+      handle.emit(
+        SessionLiveView(
+          session: live.summary.info.ref,
+          phase: SessionLivePhase.reconnecting,
+          state: liveState(live.summary.info.ref),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(live.canChangeSelection, isFalse);
+      expect(tester.widget<ListTile>(row('model-prov/beta')).enabled, isFalse);
+      await tester.longPress(row('model-prov/beta'));
+      await tester.pumpAndSettle();
+      expect(preferences.favorites(_server), ['prov/beta']);
+      expect(switches(handle), isEmpty);
+    });
+
+    testWidgets('a favorite that cannot be saved says nothing new', (
+      tester,
+    ) async {
+      backend.values[ModelPreferenceStore.key] = 'not json';
+      await open(tester, size: phone);
+      await openPicker(tester);
+      await tester.longPress(row('model-prov/beta'));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.liveModelFavoriteAdded), findsNothing);
+      expect(backend.values[ModelPreferenceStore.key], 'not json');
+    });
+
+    testWidgets('a screen reader can toggle the favorite', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, size: phone);
+      await openPicker(tester);
+      tester.semantics.customAction(
+        find.semantics.byLabel(RegExp('Beta')),
+        CustomSemanticsAction(label: l10n.liveModelFavoriteAdd),
+      );
+      await tester.pumpAndSettle();
+      expect(preferences.favorites(_server), ['prov/beta']);
+      semantics.dispose();
+    });
   });
 
   testWidgets('providers by name, and the model a default session runs', (
@@ -534,6 +721,39 @@ void main() {
     expect(switches(handle), ['model:prov/alpha']);
   });
 
+  testWidgets('Auto reads the same in every language (#517)', (tester) async {
+    for (final locale in const [Locale('pt'), Locale('es'), Locale('ja')]) {
+      await open(
+        tester,
+        locale: locale,
+        state: SessionSelectionState(
+          selection: _selection(_alpha),
+          models: [_alpha, _beta],
+        ),
+      );
+      await openPicker(tester);
+      final menu = find.byKey(
+        const ValueKey('live-selection-variant-menu-model-prov/alpha'),
+      );
+      expect(
+        find.descendant(of: menu, matching: find.text('Auto')),
+        findsOneWidget,
+        reason: '$locale',
+      );
+      expect(find.text('Automático'), findsNothing);
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('live-selection-auto-prov/alpha')),
+          matching: find.text('Auto'),
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
   testWidgets('the current model keeps its variant; only Auto clears it', (
     tester,
   ) async {
@@ -557,6 +777,28 @@ void main() {
     await tester.tap(row('auto-prov/alpha'));
     await tester.pumpAndSettle();
     expect(switches(handle), ['model:prov/alpha']);
+  });
+
+  testWidgets('another model takes the variant last used with it (#547)', (
+    tester,
+  ) async {
+    final (_, handle) = await open(
+      tester,
+      variants: {'prov/alpha': 'low', 'prov/beta': 'max'},
+      state: SessionSelectionState(
+        selection: _selection(_gamma, null),
+        models: [_alpha, _beta, _zen, _gamma],
+      ),
+    );
+    await openPicker(tester);
+    await tester.tap(row('model-prov/alpha'));
+    await tester.pumpAndSettle();
+    expect(switches(handle), ['model:prov/alpha:low']);
+    // A variant the model does not list falls back to Auto.
+    await openPicker(tester);
+    await tester.tap(row('model-prov/beta'));
+    await tester.pumpAndSettle();
+    expect(switches(handle).last, 'model:prov/beta');
   });
 
   testWidgets('an unreadable record shows no stars to save and says so', (

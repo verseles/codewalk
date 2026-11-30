@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../platform/storage/metadata_store.dart';
@@ -11,7 +13,7 @@ import '../shared/theme/chat_appearance.dart';
 import '../shared/theme/opencode_theme_preferences.dart';
 import '../shared/theme/theme_preferences.dart';
 
-enum WorkspacePinnedAction { servers, settings, newChat }
+enum WorkspacePinnedAction { contextUsage, servers, settings, newChat }
 
 /// What closing the desktop window does: quit, or keep running minimized.
 enum WindowCloseAction { close, minimize }
@@ -50,10 +52,15 @@ class AppPreferencesController extends ChangeNotifier {
   bool _disposed = false;
   bool _loadFailed = false;
   bool _shortcutLoadFailed = false;
+  static const appBarPinCap = 4;
+  static const defaultAppBarPins = <WorkspacePinnedAction>[
+    WorkspacePinnedAction.contextUsage,
+    WorkspacePinnedAction.newChat,
+  ];
   bool _pinsLoaded = false;
   bool _pinsLoading = false;
   bool _pinsUnreadable = false;
-  List<WorkspacePinnedAction> _appBarPins = [WorkspacePinnedAction.newChat];
+  List<WorkspacePinnedAction> _appBarPins = List.of(defaultAppBarPins);
   bool _hasPhysicalKeyboard = false;
   Map<String, dynamic> _shortcutOverrides = {};
   final Map<String, String?> _shortcutEdits = {};
@@ -88,9 +95,25 @@ class AppPreferencesController extends ChangeNotifier {
       return;
     }
     final next = [..._appBarPins]..remove(action);
-    if (pinned) next.add(action);
-    _appBarPins = next.length > 3 ? next.sublist(next.length - 3) : next;
+    if (pinned) {
+      if (action == WorkspacePinnedAction.contextUsage) {
+        _insertContextUsagePin(next);
+      } else {
+        next.add(action);
+      }
+    }
+    _appBarPins = next.length > appBarPinCap
+        ? next.sublist(next.length - appBarPinCap)
+        : next;
     _changed('appBarPins');
+  }
+
+  static void _insertContextUsagePin(List<WorkspacePinnedAction> pins) {
+    final newChatIndex = pins.indexOf(WorkspacePinnedAction.newChat);
+    pins.insert(
+      newChatIndex >= 0 ? newChatIndex : 0,
+      WorkspacePinnedAction.contextUsage,
+    );
   }
 
   /// The conversations pane beside the chat: its width stays within
@@ -153,14 +176,25 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('mathRendering');
   }
 
-  /// How assistant responses reach the timeline, and whether reasoning and
-  /// tool calls show there; live and both shown by default.
+  /// How assistant responses reach the timeline, and whether reasoning,
+  /// tool calls, and the session task list show; live and all shown by default.
   ChatRenderMode _chatRenderMode = ChatRenderMode.live;
   bool _showReasoning = true;
   bool _showToolCalls = true;
+  // Each step of a stretch of work while it runs, instead of its summary;
+  // off by default (#537).
+  bool _expandedTools = false;
+  bool _showTaskList = true;
+  bool _taskListCollapsed = false;
+  // On by default since #538: the final answer ends with its speed and time.
+  bool _showTokensPerSecond = true;
   ChatRenderMode get chatRenderMode => _chatRenderMode;
   bool get showReasoning => _showReasoning;
   bool get showToolCalls => _showToolCalls;
+  bool get expandedTools => _expandedTools;
+  bool get showTaskList => _showTaskList;
+  bool get taskListCollapsed => _taskListCollapsed;
+  bool get showTokensPerSecond => _showTokensPerSecond;
 
   void setChatRenderMode(ChatRenderMode value) {
     if (_disposed || _chatRenderMode == value) return;
@@ -180,6 +214,30 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('showToolCalls');
   }
 
+  void setExpandedTools(bool value) {
+    if (_disposed || _expandedTools == value) return;
+    _expandedTools = value;
+    _changed('expandedTools');
+  }
+
+  void setShowTaskList(bool value) {
+    if (_disposed || _showTaskList == value) return;
+    _showTaskList = value;
+    _changed('showTaskList');
+  }
+
+  void setTaskListCollapsed(bool value) {
+    if (_disposed || _taskListCollapsed == value) return;
+    _taskListCollapsed = value;
+    _changed('taskListCollapsed');
+  }
+
+  void setShowTokensPerSecond(bool value) {
+    if (_disposed || _showTokensPerSecond == value) return;
+    _showTokensPerSecond = value;
+    _changed('showTokensPerSecond');
+  }
+
   /// Whether the composer uses the platform's native spell check,
   /// suggestions and autocorrection; on by default.
   bool _composerSpellCheck = true;
@@ -191,25 +249,18 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('composerSpellCheck');
   }
 
-  /// Whether the session tab strip and the Recent sessions section show;
-  /// both are on by default.
+  /// Whether the session tab strip shows; on by default. The Recent
+  /// sessions choice is gone (#534): its stored value is no longer read or
+  /// written.
   bool _showSessionTabs = true;
-  bool _showRecentSessions = true;
   bool _tabsGestureHintDismissed = false;
   bool get showSessionTabs => _showSessionTabs;
-  bool get showRecentSessions => _showRecentSessions;
   bool get tabsGestureHintDismissed => _tabsGestureHintDismissed;
 
   void setShowSessionTabs(bool value) {
     if (_disposed || _showSessionTabs == value) return;
     _showSessionTabs = value;
     _changed('showSessionTabs');
-  }
-
-  void setShowRecentSessions(bool value) {
-    if (_disposed || _showRecentSessions == value) return;
-    _showRecentSessions = value;
-    _changed('showRecentSessions');
   }
 
   /// The first-use hint explains the tab gestures once; dismissing it is kept.
@@ -346,7 +397,10 @@ class AppPreferencesController extends ChangeNotifier {
     'useAmoledDark': _useAmoledDark,
     'useDynamicColor': _useDynamicColor,
     'loggingEnabled': _loggingEnabled,
-    'appBarPins': jsonEncode(_appBarPins.map((action) => action.name).toList()),
+    'appBarPins': jsonEncode({
+      'v': 1,
+      'pins': _appBarPins.map((action) => action.name).toList(),
+    }),
     'sessionPaneWidth': _sessionPaneWidth,
     'sessionPaneHidden': _sessionPaneHidden ? true : null,
     'systemTextScale': _systemTextScale == 1 ? null : _systemTextScale,
@@ -359,11 +413,14 @@ class AppPreferencesController extends ChangeNotifier {
         : _chatRenderMode.name,
     'showReasoning': _showReasoning ? null : false,
     'showToolCalls': _showToolCalls ? null : false,
+    'expandedTools': _expandedTools ? true : null,
+    'showTaskList': _showTaskList ? null : false,
+    'taskListCollapsed': _taskListCollapsed ? true : null,
+    'showTokensPerSecond': _showTokensPerSecond ? null : false,
     'composerSpellCheck': _composerSpellCheck ? null : false,
     'composerTips': _composerTips ? null : false,
     'composerQueue': _composerQueue ? true : null,
     'showSessionTabs': _showSessionTabs ? null : false,
-    'showRecentSessions': _showRecentSessions ? null : false,
     'tabsGestureHintDismissed': _tabsGestureHintDismissed ? true : null,
     'integratedWindowChrome': _integratedWindowChrome ? null : false,
     'windowCloseAction': _windowCloseAction == WindowCloseAction.close
@@ -374,6 +431,13 @@ class AppPreferencesController extends ChangeNotifier {
   };
 
   Future<void> initialize() => _initialization ??= _load();
+
+  /// Phones and tablets, where a new install starts without session tabs.
+  static bool get _touchFirst => const {
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+    TargetPlatform.fuchsia,
+  }.contains(defaultTargetPlatform);
 
   Future<void> _load() async {
     final store = _store;
@@ -389,9 +453,13 @@ class AppPreferencesController extends ChangeNotifier {
       }
       // Accepted shortcut writes must still merge their snapshot after disposal.
       _hydrateShortcuts(values['shortcuts']);
-      _hydratePins(values['appBarPins']);
+      final migratedPins = _hydratePins(values['appBarPins']);
       _pinsLoading = false;
       if (_disposed) return;
+      if (migratedPins && _revisions['appBarPins'] == null) {
+        _revisions['appBarPins'] = 0;
+        _persist('appBarPins', _values['appBarPins'], 0);
+      }
       // A choice made while storage was loading always wins over the snapshot.
       Object? value(String key) =>
           revisions[key] == null && _revisions[key] == null
@@ -404,8 +472,41 @@ class AppPreferencesController extends ChangeNotifier {
           orElse: () => ThemeMode.system,
         );
       }
+      // Nothing saved yet either: storage that only lost its marker is no
+      // new install.
+      final newInstall =
+          store.createdThisRun && values.values.every((value) => value == null);
+      // A new install starts on the GitHub theme (#553) and, on a phone or
+      // tablet, without session tabs, each saved so a later run keeps it;
+      // an existing one keeps what it had.
+      final firstRun = <Future<void>>[];
+      void start(String key, void Function() apply) {
+        if (!newInstall || revisions[key] != null || _revisions[key] != null) {
+          return;
+        }
+        apply();
+        _revisions[key] = 0;
+        // Written before the load ends, to narrow the moment a stop could
+        // leave a marked storage without it; a write that fails is told
+        // and retried like any other save.
+        firstRun.add(_save(key, _values[key], 0));
+      }
+
       final preset = value('themePreset');
-      if (preset is String) _themePreset = openCodeThemePresetFromKey(preset);
+      if (preset is String) {
+        _themePreset = openCodeThemePresetFromKey(preset);
+      } else {
+        start('themePreset', () => _themePreset = OpenCodeThemePreset.github);
+      }
+      if (_touchFirst) {
+        start('showSessionTabs', () => _showSessionTabs = false);
+      }
+      // Only these writes: any other could be a shortcut save, which waits
+      // for this load.
+      if (firstRun.isNotEmpty) {
+        await Future.wait(firstRun);
+        if (_disposed) return;
+      }
       final language = value('locale');
       if (language is String) _locale = localeForLanguageCode(language);
       final density = value('appDensity');
@@ -465,6 +566,14 @@ class AppPreferencesController extends ChangeNotifier {
       if (reasoning is bool) _showReasoning = reasoning;
       final tools = value('showToolCalls');
       if (tools is bool) _showToolCalls = tools;
+      final expanded = value('expandedTools');
+      if (expanded is bool) _expandedTools = expanded;
+      final taskList = value('showTaskList');
+      if (taskList is bool) _showTaskList = taskList;
+      final taskListCollapsed = value('taskListCollapsed');
+      if (taskListCollapsed is bool) _taskListCollapsed = taskListCollapsed;
+      final tps = value('showTokensPerSecond');
+      if (tps is bool) _showTokensPerSecond = tps;
       final spellCheck = value('composerSpellCheck');
       if (spellCheck is bool) _composerSpellCheck = spellCheck;
       final tips = value('composerTips');
@@ -473,8 +582,6 @@ class AppPreferencesController extends ChangeNotifier {
       if (queue is bool) _composerQueue = queue;
       final tabs = value('showSessionTabs');
       if (tabs is bool) _showSessionTabs = tabs;
-      final recent = value('showRecentSessions');
-      if (recent is bool) _showRecentSessions = recent;
       final hint = value('tabsGestureHintDismissed');
       if (hint is bool) _tabsGestureHintDismissed = hint;
       final chrome = value('integratedWindowChrome');
@@ -540,18 +647,32 @@ class AppPreferencesController extends ChangeNotifier {
     }
   }
 
-  void _hydratePins(Object? raw) {
+  bool _hydratePins(Object? raw) {
     try {
+      var migrated = false;
       if (raw != null) {
         if (raw is! String || raw.length > V2MetadataStore.maxPreferenceChars) {
           throw const FormatException('Invalid pinned actions');
         }
         final decoded = jsonDecode(raw);
-        if (decoded is! List || decoded.length > 64) {
+        final List<dynamic> rawList;
+        final bool isLegacyList;
+        if (decoded is List) {
+          rawList = decoded;
+          isLegacyList = true;
+        } else if (decoded is Map<String, dynamic> &&
+            decoded['v'] == 1 &&
+            decoded['pins'] is List) {
+          rawList = decoded['pins'] as List<dynamic>;
+          isLegacyList = false;
+        } else {
+          throw const FormatException('Invalid pinned actions');
+        }
+        if (rawList.length > 64) {
           throw const FormatException('Invalid pinned actions');
         }
         final next = <WorkspacePinnedAction>[];
-        for (final name in decoded) {
+        for (final name in rawList) {
           // Refresh left the toolbar (#467): a pin saved before is dropped.
           if (name == 'refresh') continue;
           final action = WorkspacePinnedAction.values
@@ -563,13 +684,23 @@ class AppPreferencesController extends ChangeNotifier {
           next.remove(action);
           next.add(action);
         }
-        _appBarPins = next.length > 3 ? next.sublist(next.length - 3) : next;
+        if (isLegacyList) {
+          if (!next.contains(WorkspacePinnedAction.contextUsage)) {
+            _insertContextUsagePin(next);
+          }
+          migrated = true;
+        }
+        _appBarPins = next.length > appBarPinCap
+            ? next.sublist(next.length - appBarPinCap)
+            : next;
       }
       _pinsLoaded = true;
       _pinsUnreadable = false;
+      return migrated;
     } on FormatException {
       _pinsLoaded = true;
       _pinsUnreadable = true;
+      return false;
     }
   }
 
@@ -591,9 +722,13 @@ class AppPreferencesController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _persist(String key, Object? value, int revision) {
+  void _persist(String key, Object? value, int revision) =>
+      _save(key, value, revision);
+
+  /// Starts one save and returns it, so a caller can await that save alone.
+  Future<void> _save(String key, Object? value, int revision) {
     final store = _store;
-    if (store == null) return;
+    if (store == null) return Future<void>.value();
     final operation = key == 'shortcuts'
         ? _persistShortcuts()
         : value == null
@@ -622,6 +757,7 @@ class AppPreferencesController extends ChangeNotifier {
         )
         .whenComplete(() => _pending.remove(pending));
     _pending.add(pending);
+    return pending;
   }
 
   Future<void> flush() async {

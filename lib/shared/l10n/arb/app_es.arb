@@ -56,7 +56,6 @@
   "settingsAppearancePresetHelper": "Refleja la lista oficial de temas integrados de OpenCode Web.",
   "settingsAppearancePresetPalette": "Paleta predefinida",
   "settingsAppearanceSearchPreset": "Buscar paleta predefinida",
-  "settingsAppearanceSectionTitle": "Apariencia",
   "settingsAppearanceSystem": "Sistema",
   "settingsAppearanceTheme": "Tema",
   "settingsAppearanceThemeDescription": "Elija entre modo claro, oscuro o sistema.",
@@ -133,7 +132,6 @@
   "shortcutsErrorConflict": "Entra en conflicto con \"{conflict}\"",
   "shortcutsErrorInvalid": "Atajo inválido",
   "shortcutsErrorUnsupportedKey": "Tecla de atajo no compatible",
-  "shortcutsKeyboardShortcuts": "Atajos de teclado",
   "shortcutsPressKeyCombination": "Presione la combinación de teclas ahora",
   "shortcutsReset": "Restaurar todo",
   "shortcutsSearchEditBindings": "Busque, edite combinaciones de teclas y resuelva conflictos antes de guardar.",
@@ -173,12 +171,19 @@
   "onboardingStarting": "Iniciando",
   "onboardingStopping": "Deteniendo",
   "serversAddServer": "Añadir Servidor",
+  "serversHarness": "Harness",
+  "serversComingSoon": "Próximamente",
+  "serversMethodManual": "Manual",
+  "hostsSaveAnyway": "Guardar de todos modos",
+  "hostsSaveAnywayHint": "El servidor se guarda como Offline y se vuelve a comprobar automáticamente.",
+  "serversWaitUntil": "El servidor pidió esperar hasta {time}.",
+  "serversWaitNoEnd": "El servidor pidió esperar más de un día. Se volverá a comprobar cuando CodeWalk se reinicie.",
   "serversNoServersFound": "No se encontraron servidores",
   "hostsLegacyExplanation": "Este servidor ejecuta OpenCode 1. CodeWalk 2 necesita OpenCode 2.",
   "@hostsLegacyExplanation": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsUpgradeInstructions": "Ejecuta opencode upgrade en el servidor. Mínimo: 2.0.20; probado: 2.0.21–2.0.22. CodeWalk no instala ni modifica el servidor.",
+  "hostsUpgradeInstructions": "Ejecuta opencode upgrade en el servidor. Mínimo: 2.0.20. CodeWalk no instala ni modifica el servidor.",
   "@hostsUpgradeInstructions": {
     "description": "V2 endpoint profile and compatibility UI"
   },
@@ -190,16 +195,16 @@
   "@hostsUpgradeRequired": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsUntested": "Versión no probada",
-  "@hostsUntested": {
-    "description": "V2 endpoint profile and compatibility UI"
-  },
   "hostsTransportHelp": "No se pudo alcanzar el servidor. Comprueba la URL, TLS y la conexión VPN.",
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "En este MVP, la detección está disponible en Android y Linux nativos.",
-  "@hostsNativeOnly": {
+  "hostsBrowserNeedsHttps": "Este navegador bloquea HTTP sin cifrar desde una página segura. Usa una dirección https:// para este servidor o la app CodeWalk para Android, Linux, Windows o macOS.",
+  "@hostsBrowserNeedsHttps": {
+    "description": "V2 endpoint profile and compatibility UI"
+  },
+  "hostsWebUnreachable": "El navegador no pudo alcanzar el servidor. Comprueba la dirección, que el servidor esté en marcha y que permita este sitio: opencode service set cors {origin}",
+  "@hostsWebUnreachable": {
     "description": "V2 endpoint profile and compatibility UI"
   },
   "hostsAuthRequired": "Comprueba la contraseña o las credenciales de emparejamiento.",
@@ -563,13 +568,352 @@
   "@messageCopyAll": {
     "description": "V2 message bubble options (#492)"
   },
-  "messageSelectText": "Seleccionar texto",
-  "@messageSelectText": {
-    "description": "V2 message bubble options (#492)"
+  "messageActions": "Acciones del mensaje",
+  "@messageActions": {
+    "description": "V2 message action bar (#539)"
   },
-  "livePermissionServerRule": "Guardado en el servidor para todos los clientes. El agente no pregunta nada, ni en el modo Plan.",
-  "@livePermissionServerRule": {
-    "description": "V2 permission switch synced with the server rule (#494)"
+  "messageMoreActions": "Más acciones",
+  "@messageMoreActions": {
+    "description": "V2 message action bar (#539)"
+  },
+  "messageForkUncertain": "Es posible que la bifurcación se haya creado. Revisa tus conversaciones.",
+  "@messageForkUncertain": {
+    "description": "V2 message action bar (#539)"
+  },
+  "messageShareImage": "Compartir como imagen",
+  "@messageShareImage": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageSaveImage": "Guardar como imagen",
+  "@messageSaveImage": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageTooLong": "Demasiado larga para compartir como imagen",
+  "@messageImageTooLong": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageFailed": "No se pudo crear la imagen",
+  "@messageImageFailed": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageSaved": "Imagen guardada",
+  "@messageImageSaved": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "readAloudTitle": "Leer en voz alta",
+  "@readAloudTitle": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEnable": "Leer en voz alta",
+  "@readAloudEnable": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEnableDescription": "Mostrar Leer en voz alta en la barra del mensaje",
+  "@readAloudEnableDescription": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProvider": "Servicio de voz",
+  "@readAloudProvider": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderEdge": "Microsoft Edge (experimental)",
+  "@readAloudProviderEdge": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderSystem": "Voz del dispositivo",
+  "@readAloudProviderSystem": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderOpenAi": "Compatible con OpenAI",
+  "@readAloudProviderOpenAi": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderElevenLabs": "ElevenLabs",
+  "@readAloudProviderElevenLabs": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderNim": "NVIDIA NIM",
+  "@readAloudProviderNim": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEdgeNotice": "Experimental: usa el servicio no oficial de lectura de Microsoft Edge. El texto del mensaje va a Microsoft.",
+  "@readAloudEdgeNotice": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudCloudNotice": "El texto del mensaje va a {service}.",
+  "@readAloudCloudNotice": {
+    "description": "V2 read aloud (#541)",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "readAloudVoice": "Voz",
+  "@readAloudVoice": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudVoiceDefault": "Predeterminada de tu idioma",
+  "@readAloudVoiceDefault": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudVoicesFailed": "No se pudieron cargar las voces",
+  "@readAloudVoicesFailed": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudModel": "Modelo",
+  "@readAloudModel": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrl": "Dirección del servidor",
+  "@readAloudBaseUrl": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrlRequired": "Obligatoria para NVIDIA NIM",
+  "@readAloudBaseUrlRequired": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrlInsecure": "Usa https para direcciones fuera de este dispositivo o red",
+  "@readAloudBaseUrlInsecure": {
+    "description": "V2 read aloud (#541)"
+  },
+  "messageForward": "Reenviar",
+  "@messageForward": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardTitle": "Reenviar a…",
+  "@messageForwardTitle": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardFrom": "Reenviado desde: {origin}",
+  "@messageForwardFrom": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "messageForwardSearch": "Buscar conversaciones",
+  "@messageForwardSearch": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSelected": "{count} seleccionadas",
+  "@messageForwardSelected": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardNoProjects": "No hay proyectos abiertos",
+  "@messageForwardNoProjects": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardNoSessions": "No hay otras conversaciones en tus proyectos abiertos",
+  "@messageForwardNoSessions": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardNoMatch": "Ninguna conversación coincide",
+  "@messageForwardNoMatch": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardLoadFailed": "No se pudieron cargar las conversaciones",
+  "@messageForwardLoadFailed": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardOffline": "El servidor está sin conexión",
+  "@messageForwardOffline": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardStop": "Detener",
+  "@messageForwardStop": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSending": "Enviando…",
+  "@messageForwardSending": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardQueued": "En cola",
+  "@messageForwardQueued": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSent": "Enviado",
+  "@messageForwardSent": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardUnconfirmed": "Sin confirmar: ábrela para comprobarlo. Nunca se vuelve a enviar sola.",
+  "@messageForwardUnconfirmed": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardStopped": "Detenido antes de enviar",
+  "@messageForwardStopped": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissGone": "No enviado: la conversación ya no existe o está archivada",
+  "@messageForwardMissGone": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissBusy": "No enviado: la conversación siguió ocupada",
+  "@messageForwardMissBusy": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissCapacity": "No enviado: hay demasiadas conversaciones abiertas",
+  "@messageForwardMissCapacity": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissUnavailable": "No enviado: esta conversación no puede recibirlo",
+  "@messageForwardMissUnavailable": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissRefused": "No enviado: el servidor lo rechazó",
+  "@messageForwardMissRefused": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissOffline": "No enviado: el servidor está sin conexión",
+  "@messageForwardMissOffline": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardDone": "{count, plural, =1{Reenviado a 1 conversación} other{Reenviado a {count} conversaciones}}",
+  "@messageForwardDone": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardPartial": "Enviado a {done} de {total}",
+  "@messageForwardPartial": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardNow": "ahora",
+  "@messageForwardNow": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMinutes": "{count} min",
+  "@messageForwardMinutes": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardHours": "{count} h",
+  "@messageForwardHours": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardDays": "{count} d",
+  "@messageForwardDays": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readAloudApiKey": "Clave de API",
+  "@readAloudApiKey": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudApiKeySaved": "Hay una clave guardada en este dispositivo",
+  "@readAloudApiKeySaved": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSave": "Guardar",
+  "@readAloudSave": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudClear": "Borrar",
+  "@readAloudClear": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSpeed": "Velocidad",
+  "@readAloudSpeed": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTestPhrase": "Frase de prueba",
+  "@readAloudTestPhrase": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTestPhraseDefault": "¡Hola! Así sonarán los mensajes.",
+  "@readAloudTestPhraseDefault": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTest": "Probar voz",
+  "@readAloudTest": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudAction": "Leer en voz alta",
+  "@readAloudAction": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudStop": "Detener lectura",
+  "@readAloudStop": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudPause": "Pausar",
+  "@readAloudPause": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudResume": "Reanudar",
+  "@readAloudResume": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudPreparing": "Preparando el audio…",
+  "@readAloudPreparing": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSettings": "Ajustes",
+  "@readAloudSettings": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailOffline": "No se pudo contactar con el servicio de voz",
+  "@readAloudFailOffline": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailUnauthorized": "El servicio de voz rechazó la clave",
+  "@readAloudFailUnauthorized": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailRateLimited": "El servicio de voz está ocupado; inténtalo más tarde",
+  "@readAloudFailRateLimited": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailTooLong": "Demasiado largo para leerlo en voz alta",
+  "@readAloudFailTooLong": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailNoAudio": "Nada que leer en voz alta",
+  "@readAloudFailNoAudio": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailRejected": "El servicio de voz rechazó la solicitud",
+  "@readAloudFailRejected": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailNotConfigured": "Configura primero la lectura en voz alta",
+  "@readAloudFailNotConfigured": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailUnavailable": "Leer en voz alta no está disponible aquí",
+  "@readAloudFailUnavailable": {
+    "description": "V2 read aloud (#541)"
   },
   "composerSendNow": "Enviar ahora",
   "@composerSendNow": {
@@ -1039,7 +1383,7 @@
   "@sessionsActionUnavailableAuth": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsActionUnavailableList": "La lista no es la respuesta actual del endpoint.",
+  "sessionsActionUnavailableList": "Sincronizando conversaciones; inténtalo de nuevo en un momento.",
   "@sessionsActionUnavailableList": {
     "description": "V2 bounded read-only session catalog"
   },
@@ -1145,6 +1489,10 @@
   "@liveToolInterrupted": {
     "description": "V2 live read-only session view"
   },
+  "liveToolValueShortened": "La salida se acortó.",
+  "@liveToolValueShortened": {
+    "description": "Notice shown in tool details when a tool output was shortened locally."
+  },
   "liveShellExitCode": "Código de salida",
   "@liveShellExitCode": {
     "description": "V2 live read-only session view"
@@ -1199,10 +1547,6 @@
   },
   "liveRetryingIn": "Reintento en {time}",
   "@liveRetryingIn": {
-    "description": "V2 live read-only session view"
-  },
-  "liveChildrenRunning": "Subagentes en ejecución: {count}",
-  "@liveChildrenRunning": {
     "description": "V2 live read-only session view"
   },
   "liveSelection": "Modelo y agente",
@@ -1460,6 +1804,7 @@
   "serversSearchActiveHint": "Buscar servidor activo",
   "serversSetActive": "Establecer como activo",
   "statusDelayed": "Retrasado",
+  "statusChecking": "Verificando…",
   "statusOffline": "Desconectado",
   "statusOnline": "Conectado",
   "healthCredentialMissing": "Este servidor no tiene credencial guardada. Vuelve a vincularlo o introduce su contraseña.",
@@ -1507,7 +1852,8 @@
   "chatFilterSessions": "Filtrar sesiones",
   "chatNoConversationsInProject": "No hay conversaciones en este proyecto.",
   "chatOpenProjectToLoad": "Abra un proyecto para cargar conversaciones.",
-  "chatRecentSessions": "Sesiones recientes",
+  "chatProjectShowMoreSessions": "Mostrar más",
+  "chatProjectShowFewerSessions": "Mostrar menos",
   "chatSearchConversations": "Buscar conversaciones",
   "chatSortOldest": "Más Antiguas",
   "chatSortRecent": "Recientes",
@@ -1634,6 +1980,7 @@
   "settingsAppearanceThinkingBubbles": "Burbujas de pensamiento",
   "settingsAppearanceThinkingBubblesDescription": "Mostrar u ocultar bloques de razonamiento en los mensajes del asistente.",
   "settingsAppearanceToolCallBubbles": "Burbujas de llamada de herramienta",
+  "settingsAppearanceExpandedTools": "Herramientas expandidas",
   "settingsAppearanceToolCallBubblesDescription": "Mostrar u ocultar tarjetas de ejecución de herramientas.",
   "settingsBehaviorChatRenderMode": "Modo de renderizado del chat",
   "settingsBehaviorChatRenderModeBlock": "Bloque",
@@ -1661,20 +2008,6 @@
   "chatReasoning": "Razonando...",
   "chatRetryingModelRequest": "Reintentando solicitud de modelo...",
   "chatStatusThinking": "Pensando...",
-  "chatTipAcceptanceCriteria": "Consejo: Añade criterios de aceptación en cambios grandes",
-  "chatTipAskForPlan": "Consejo: Pide un plan primero en tareas grandes",
-  "chatTipBeSpecific": "Consejo: Sé específico — los mensajes cortos reciben respuestas más rápidas",
-  "chatTipBreakTasks": "Consejo: Divide tareas grandes en mensajes más pequeños",
-  "chatTipCompareOptions": "Consejo: Pide alternativas cuando los tradeoffs no estén claros",
-  "chatTipDefineVerification": "Consejo: Di qué pruebas o comprobaciones deben pasar",
-  "chatTipNameRelevantFiles": "Consejo: Nombra archivos, pantallas o comandos relevantes",
-  "chatTipProvideContext": "Consejo: Proporciona contexto — pega mensajes de error y registros",
-  "chatTipRequestDocs": "Consejo: Pide actualizar docs cuando cambie el comportamiento",
-  "chatTipShareAttempts": "Consejo: Comparte lo que intentaste y el error exacto",
-  "chatTipStartWithGoal": "Consejo: Empieza por el objetivo final",
-  "chatTipStateConstraints": "Consejo: Indica restricciones que el agente debe preservar",
-  "chatTipStepByStep": "Consejo: Pide paso a paso al depurar problemas complejos",
-  "chatTipUseFocusedAgents": "Consejo: Elige un agente enfocado para plan, revisión o build",
   "settingsAppearanceComposerTips": "Consejos del compositor",
   "settingsAppearanceComposerTipsDescription": "Mostrar u ocultar consejos rotativos mientras el asistente razona.",
   "settingsAppearanceSessionTabs": "Pestañas de sesión",
@@ -1684,14 +2017,6 @@
   "settingsAppearanceSessionTabsDescription": "Mostrar la barra de pestañas sobre el chat. Cada pestaña tiene su menú.",
   "@settingsAppearanceSessionTabsDescription": {
     "description": "Explains the session tab strip toggle"
-  },
-  "settingsAppearanceRecentSessions": "Sesiones recientes",
-  "@settingsAppearanceRecentSessions": {
-    "description": "Appearance toggle that shows the Recent sessions section"
-  },
-  "settingsAppearanceRecentSessionsDescription": "Mostrar las sesiones recientes sobre la lista de proyectos.",
-  "@settingsAppearanceRecentSessionsDescription": {
-    "description": "Explains the Recent sessions toggle"
   },
   "chatDisplayMenu": "Visualización",
   "@chatDisplayMenu": {
@@ -1707,13 +2032,7 @@
   },
   "chatChooseAgent": "Seleccionar agente",
   "chatChooseModel": "Elegir modelo",
-  "chatPermissionAutoApproveOff": "Aprobación automática de permisos desactivada",
-  "chatPermissionAutoApproveOn": "Aprobación automática de permisos activada",
   "modelChooseAgent": "Elegir agente",
-  "liveSelectionAuto": "Automático",
-  "@liveSelectionAuto": {
-    "description": "V2 live session model and agent selection"
-  },
   "liveModelSearch": "Buscar modelo o proveedor",
   "@liveModelSearch": {
     "description": "V2 live session model and agent selection"
@@ -1742,8 +2061,20 @@
   "@liveModelFavoriteRemove": {
     "description": "V2 live session model and agent selection"
   },
+  "liveModelFavoriteAdded": "Añadido a favoritos",
+  "@liveModelFavoriteAdded": {
+    "description": "V2 live session model and agent selection"
+  },
+  "liveModelFavoriteRemoved": "Quitado de favoritos",
+  "@liveModelFavoriteRemoved": {
+    "description": "V2 live session model and agent selection"
+  },
   "liveModelPreferencesUnsaved": "Ahora no se pueden guardar los favoritos ni los modelos recientes en este dispositivo.",
   "@liveModelPreferencesUnsaved": {
+    "description": "V2 live session model and agent selection"
+  },
+  "livePermissionAutoApprove": "Aprobación automática",
+  "@livePermissionAutoApprove": {
     "description": "V2 live session model and agent selection"
   },
   "chatSlashCommandAgent": "Abrir selector de agente",
@@ -1843,9 +2174,9 @@
   "settingsAboutDismiss": "Descartar",
   "releaseAnnouncementsDoNotShowAgain": "No volver a mostrar hasta la próxima actualización",
   "releaseAnnouncementsTitle": "Novedades",
-  "settingsAboutChangelog": "Changelog",
-  "@settingsAboutChangelog": {
-    "description": "CodeWalk UI string - settingsAboutChangelog"
+  "settingsAboutNews": "Novedades",
+  "@settingsAboutNews": {
+    "description": "The news card button that opens the release history (#552)"
   },
   "settingsAboutWhatsNew": "Novedades de la v{version}",
   "@settingsAboutWhatsNew": {
@@ -1926,5 +2257,428 @@
   "settingsBehaviorWindowChrome": "Barra de título integrada",
   "settingsBehaviorWindowChromeDescription": "Las pestañas de sesión y los controles de la ventana ocupan la parte superior de la ventana en lugar de la barra de título del sistema.",
   "settingsBehaviorWindowClose": "Al cerrar la ventana",
-  "settingsBehaviorWindowCloseDescription": "Cerrar sale de CodeWalk. Minimizar lo mantiene en ejecución en la barra de tareas."
+  "settingsBehaviorWindowCloseDescription": "Cerrar sale de CodeWalk. Minimizar lo mantiene en ejecución en la barra de tareas.",
+  "toolKindShell": "Shell",
+  "toolKindRead": "Leer",
+  "toolKindEdit": "Editar",
+  "toolKindWrite": "Escribir",
+  "toolKindSearch": "Buscar",
+  "toolKindFetch": "Obtener",
+  "toolKindWebSearch": "Búsqueda web",
+  "toolKindSkill": "Skill",
+  "toolKindQuestion": "Pregunta",
+  "toolKindTool": "Herramienta",
+  "chatThinkingHeading": "Pensando: {heading}",
+  "chatThought": "Pensó",
+  "chatThoughtDuration": "Pensó · {duration}",
+  "activityEdited": "{count, plural, =1{Editó 1 archivo} other{Editó {count} archivos}}",
+  "activityExplored": "{count, plural, =1{Exploró 1 archivo} other{Exploró {count} archivos}}",
+  "activitySearched": "{count, plural, =1{1 búsqueda} other{{count} búsquedas}}",
+  "activityFetched": "{count, plural, =1{Obtuvo 1 página} other{Obtuvo {count} páginas}}",
+  "activityCommands": "{count, plural, =1{Ejecutó 1 comando} other{Ejecutó {count} comandos}}",
+  "activitySkills": "{count, plural, =1{1 skill} other{{count} skills}}",
+  "activityThought": "{count, plural, =1{Pensó} other{Pensó {count} veces}}",
+  "activitySteps": "{count, plural, =1{1 paso} other{{count} pasos}}",
+  "activityRunning": "{count, plural, =1{1 en ejecución} other{{count} en ejecución}}",
+  "activityFailed": "{count, plural, =1{1 falló} other{{count} fallaron}}",
+  "liveActivityCapsuleCount": "{count} subagentes y shells activos",
+  "liveActivityEmpty": "Nada aquí.",
+  "liveShellOutputEmpty": "Sin salida todavía.",
+  "liveShellOutputUnavailable": "La salida del shell ya no está disponible.",
+  "liveShellLoadMore": "Cargar más salida",
+  "composerAttach": "Adjuntar",
+  "composerAttachImage": "Imagen",
+  "composerAttachFile": "Archivo",
+  "composerAttachAudio": "Audio",
+  "composerAttachLocation": "Ubicación",
+  "composerAttachRemove": "Quitar adjunto",
+  "composerAttachTooMany": "Hasta {max} adjuntos por mensaje",
+  "composerAttachTooLarge": "El archivo supera el límite de 100 MB",
+  "composerAttachEmpty": "No se pueden adjuntar archivos vacíos",
+  "composerAttachReadFailed": "No se pudo leer el archivo seleccionado",
+  "composerAttachUploadFailed": "No se pudo subir el adjunto",
+  "composerAttachUploadUnavailable": "Este servidor no admite la carga de archivos",
+  "composerAttachUploadedAsFile": "Subido como archivo",
+  "composerLocationTitle": "Adjuntar ubicación",
+  "composerLocationUseCurrent": "Usar ubicación actual",
+  "composerLocationLatitude": "Latitud",
+  "composerLocationLongitude": "Longitud",
+  "composerLocationLabel": "Etiqueta (opcional)",
+  "composerLocationInvalid": "Ingresa una latitud (-90 a 90) y longitud (-180 a 180) válidas",
+  "composerLocationDenied": "Permite el acceso a la ubicación o ingresa coordenadas manualmente",
+  "composerLocationUnavailable": "La ubicación actual no está disponible en este dispositivo",
+  "composerLocationAdd": "Adjuntar",
+  "attachmentImagePreview": "Ver imagen",
+  "attachmentOpenFile": "Abrir archivo",
+  "attachmentOpenMap": "Abrir en mapas",
+  "attachmentPlayAudio": "Reproducir audio",
+  "attachmentPauseAudio": "Pausar audio",
+  "attachmentAudioUnavailable": "Reproducción de audio no disponible",
+  "attachmentPreviewUnavailable": "Vista previa no disponible en este dispositivo",
+  "attachmentLoadFailed": "No se pudo cargar el adjunto",
+  "attachmentRetry": "Reintentar",
+  "attachmentOpenFailed": "No se pudo abrir el adjunto",
+  "attachmentMapFailed": "No se pudo abrir la app de mapas; coordenadas copiadas",
+  "attachmentCountLabel": "Adjuntos: {count}",
+  "contextUsageTitle": "Uso de contexto",
+  "contextUsageUnavailable": "Uso de contexto no disponible",
+  "contextUsageUsage": "Uso",
+  "contextUsageTokens": "Tokens",
+  "contextUsageCost": "Costo",
+  "contextUsageLimit": "Límite",
+  "contextUsageInput": "Entrada",
+  "contextUsageOutput": "Salida",
+  "contextUsageReasoning": "Razonamiento",
+  "contextUsageCacheRead": "Lectura de caché",
+  "contextUsageCacheWrite": "Escritura de caché",
+  "contextUsageEstimated": "Estimado",
+  "contextUsageAutoCompactionNote": "La compactación resume el contexto anterior para mantenerse dentro del límite del modelo sin borrar la conversación.",
+  "contextUsageCompactNow": "Compactar ahora",
+  "contextUsageCompacting": "Compactando...",
+  "contextUsageQuotaNotExposed": "Este harness no expone la cuota.",
+  "contextUsageQuotaNone": "No se informaron ventanas de cuota.",
+  "contextUsageUnknownCurrency": "Moneda desconocida",
+  "updatesCachedInstall": "Actualización descargada. Toca para instalar.",
+  "updatesNotificationTitle": "CodeWalk actualizado",
+  "updatesNotificationBody": "Toca para volver a abrir CodeWalk.",
+  "settingsAppearanceTaskList": "Lista de tareas",
+  "sessionTodoTasks": "Tareas",
+  "sessionTodoTaskProgress": "Tarea {index}/{total} · {content}",
+  "sessionTodoInProgressCompact": "{current}/{total} {content}",
+  "sessionTodoDoneCompact": "{count}/{total} hechas",
+  "sessionTodoCompletedCount": "Tareas {count}/{total} completadas",
+  "sessionTodoCancelledCount": "{count} canceladas",
+  "sessionTodoMoreInProgress": "+{count}",
+  "sessionTodoMoreInProgressSemantic": "{count} más en curso",
+  "sessionTodoStatusPending": "Pendiente",
+  "sessionTodoProgressSemantic": "{completed} de {total} tareas completadas",
+  "liveCompactionRunning": "Compactando contexto…",
+  "liveCompactionCompleted": "Contexto compactado",
+  "liveCompactionFailed": "Error al compactar el contexto",
+  "liveCompactionInterrupted": "Compactación de contexto interrumpida",
+  "liveCompactionUsage": "{input} entrada · {output} salida",
+  "liveCompactionTriggerAuto": "Automática",
+  "liveCompactionTriggerManual": "Manual",
+  "settingsAppearanceTokensPerSecond": "Tokens por segundo",
+  "msgInfoTokensPerSecondValue": "{value} tok/s",
+  "msgInfoTokensPerSecond": "Velocidad: {tps}",
+  "composerTipTabs": "Consejo: Muestra las conversaciones en pestañas desde el menú {menu}",
+  "@composerTipTabs": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipTipsOff": "Consejo: Desactiva estos consejos en el menú {menu}",
+  "@composerTipTipsOff": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipContinue": "Consejo: Toca dos veces Enviar vacío para que el agente continúe",
+  "composerTipEscape": "Consejo: Pulsa Esc dos veces para detener la respuesta",
+  "composerTipMessageBar": "Consejo: Toca un mensaje para copiarlo, reenviarlo y más",
+  "composerTipSelectWord": "Consejo: Toca dos veces una palabra de un mensaje para seleccionarla",
+  "composerTipFavorite": "Consejo: Marca un modelo con la estrella en la lista de modelos, o mantenlo pulsado, para tenerlo arriba",
+  "composerTipShortcuts": "Consejo: Cambia de modelo, variante y agente con el teclado; consulta {place}",
+  "@composerTipShortcuts": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipSlash": "Consejo: Escribe / para comandos como /compact o /undo",
+  "composerTipPin": "Consejo: Fija acciones en la barra superior desde su menú",
+  "composerTipVoice": "Consejo: Elige la voz que lee los mensajes en {place}",
+  "@composerTipVoice": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "providerQuotaTitle": "Cuotas de proveedores",
+  "@providerQuotaTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsDescription": "Cuota restante de los servicios que usan tus servidores OpenCode",
+  "@providerQuotaSettingsDescription": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsIntro": "CodeWalk lee los inicios de sesión guardados en el servidor OpenCode y consulta cada servicio desde este dispositivo. Los tokens nunca se guardan ni se registran. Cada servicio queda desactivado hasta que lo actives para un servidor.",
+  "@providerQuotaSettingsIntro": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsNoServers": "Añade un servidor para elegir sus servicios.",
+  "@providerQuotaSettingsNoServers": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOfficial": "API oficial",
+  "@providerQuotaOfficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnofficial": "Endpoint no oficial; puede dejar de funcionar",
+  "@providerQuotaUnofficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaBrowserUnavailable": "No disponible en el navegador",
+  "@providerQuotaBrowserUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningTitle": "¿Leer el uso de Claude?",
+  "@providerQuotaWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningBody": "CodeWalk enviaría el token de la suscripción de Claude guardado en tu servidor OpenCode a un endpoint no oficial de Anthropic. Usar ese token fuera de Claude Code va en contra de la política publicada de Anthropic y puede poner tu cuenta en riesgo.",
+  "@providerQuotaWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningConfirm": "Activar de todos modos",
+  "@providerQuotaWarningConfirm": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRefresh": "Actualizar cuotas",
+  "@providerQuotaRefresh": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUpdatedAt": "Actualizado a las {time}",
+  "@providerQuotaUpdatedAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLastRead": "Última lectura a las {time}",
+  "@providerQuotaLastRead": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOff": "Las cuotas de proveedores están desactivadas para este servidor.",
+  "@providerQuotaOff": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOpenSettings": "Elegir servicios",
+  "@providerQuotaOpenSettings": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoading": "Leyendo cuotas…",
+  "@providerQuotaLoading": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotOffered": "Este servidor no comparte sus inicios de sesión. Actualiza OpenCode.",
+  "@providerQuotaNotOffered": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnauthorized": "El servidor rechazó las credenciales de esta app.",
+  "@providerQuotaServerUnauthorized": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnreachable": "No se pudo alcanzar el servidor.",
+  "@providerQuotaServerUnreachable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerInvalid": "No se entendió la respuesta del servidor. Actualiza OpenCode.",
+  "@providerQuotaServerInvalid": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotConnected": "No conectado en este servidor",
+  "@providerQuotaNotConnected": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnsupportedLogin": "Este tipo de inicio de sesión no permite leer la cuota",
+  "@providerQuotaUnsupportedLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAmbiguousLogin": "Más de un inicio de sesión activo en este servidor",
+  "@providerQuotaAmbiguousLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoginExpired": "Sesión caducada; usa el servicio en OpenCode para renovarla",
+  "@providerQuotaLoginExpired": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAccessDenied": "El inicio de sesión guardado no puede leer esta cuota",
+  "@providerQuotaAccessDenied": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaEndpointChanged": "El servicio cambió su endpoint",
+  "@providerQuotaEndpointChanged": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnknownAnswer": "Respuesta inesperada del servicio",
+  "@providerQuotaUnknownAnswer": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRateLimited": "Demasiadas consultas; inténtalo más tarde",
+  "@providerQuotaRateLimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaProviderError": "El servicio está fallando",
+  "@providerQuotaProviderError": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNetwork": "No se pudo alcanzar el servicio",
+  "@providerQuotaNetwork": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaFailedInBrowser": "El navegador no pudo leer este servicio",
+  "@providerQuotaFailedInBrowser": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUsedPercent": "{percent}% usado",
+  "@providerQuotaUsedPercent": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaResetsAt": "Se reinicia {time}",
+  "@providerQuotaResetsAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemaining": "Quedan {amount}",
+  "@providerQuotaRemaining": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingOf": "Quedan {remaining} de {limit}",
+  "@providerQuotaRemainingOf": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnlimited": "Ilimitado",
+  "@providerQuotaUnlimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNoLimits": "No se informaron límites",
+  "@providerQuotaNoLimits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowHours": "{hours} h",
+  "@providerQuotaWindowHours": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowWeekly": "Semanal",
+  "@providerQuotaWindowWeekly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowMonthly": "Mensual",
+  "@providerQuotaWindowMonthly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowBalance": "Saldo",
+  "@providerQuotaWindowBalance": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowCredits": "Créditos",
+  "@providerQuotaWindowCredits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowKeyBudget": "Presupuesto de la clave",
+  "@providerQuotaWindowKeyBudget": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopePremium": "Solicitudes premium",
+  "@providerQuotaScopePremium": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeChat": "Chat",
+  "@providerQuotaScopeChat": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeCompletions": "Completados",
+  "@providerQuotaScopeCompletions": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSaveFailed": "No se pudo guardar la elección.",
+  "@providerQuotaSaveFailed": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningTitle": "Servidor en HTTP simple",
+  "@providerQuotaHttpWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningBody": "Este servidor se alcanza por HTTP sin cifrar. Para leer las cuotas, OpenCode envía todos los inicios de sesión que guarda, incluidos los de servicios desactivados, y cualquiera en la ruta de red podría leerlos, salvo que un túnel como Tailscale o SSH los cifre.",
+  "@providerQuotaHttpWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaConsentUnavailable": "No se pudo comprobar tu elección para este servicio; no se consultó",
+  "@providerQuotaConsentUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "mermaidFullscreen": "Pantalla completa",
+  "@mermaidFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "mermaidExitFullscreen": "Salir de pantalla completa",
+  "@mermaidExitFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "filesTitle": "Archivos",
+  "@filesTitle": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchHint": "Buscar archivos por nombre",
+  "@filesSearchHint": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFolder": "Esta carpeta está vacía",
+  "@filesEmptyFolder": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNoResults": "Ningún archivo ni carpeta coincide",
+  "@filesNoResults": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchFailed": "La búsqueda no funcionó",
+  "@filesSearchFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesFolderFailed": "No se pudo leer esta carpeta",
+  "@filesFolderFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesRetry": "Reintentar",
+  "@filesRetry": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBinary": "Este archivo es binario y no se muestra",
+  "@filesBinary": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesUnknownEncoding": "Este archivo no es texto UTF-8 y no se muestra",
+  "@filesUnknownEncoding": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFile": "Este archivo está vacío",
+  "@filesEmptyFile": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTooLarge": "Este archivo supera los 256 KB y no se muestra",
+  "@filesTooLarge": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNotFound": "Este archivo ya no existe",
+  "@filesNotFound": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesReadFailed": "No se pudo leer este archivo",
+  "@filesReadFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTruncated": "Solo se muestra el principio de este archivo",
+  "@filesTruncated": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBack": "Volver a los archivos",
+  "@filesBack": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesClose": "Cerrar archivos",
+  "@filesClose": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesStale": "Esta conversación cambió; vuelve a abrir Archivos",
+  "@filesStale": {
+    "description": "Read-only project files browser (#289)"
+  }
 }

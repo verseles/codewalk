@@ -3,23 +3,45 @@ import 'package:codewalk/shared/sessions/prompt_outbox.dart';
 import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_permission_reply.dart';
+import 'package:codewalk/shared/sessions/session_plan.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
+import 'package:codewalk/shared/sessions/session_shells.dart';
 import 'package:codewalk/shared/sessions/session_stop.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
 import 'package:codewalk/shared/sessions/session_unrestricted.dart';
+import 'package:codewalk/shared/sessions/session_usage.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 
 import 'fakes.dart';
 
-class LiveHandle implements SessionLiveHandle, SessionTurnActionSource {
-  LiveHandle(this.session, {this.outbox, this.turnActions});
+class LiveHandle
+    implements
+        SessionLiveHandle,
+        SessionTurnActionSource,
+        SessionShellSource,
+        SessionPlanSource,
+        SessionUsageSource {
+  LiveHandle(
+    this.session, {
+    this.outbox,
+    this.turnActions,
+    this.shells,
+    this.planCapabilities = const {},
+    this.usageCapabilities = const {},
+  });
   @override
   final SessionRef session;
   @override
   PromptOutbox? outbox;
   @override
   SessionTurnActionPort? turnActions;
+  @override
+  SessionShellPort? shells;
+  @override
+  Map<String, Capability> planCapabilities;
+  @override
+  Map<String, Capability> usageCapabilities;
   bool stopAvailable = false;
   Future<SessionStopState> Function(CommandId)? stopAction;
   final stops = <CommandId>[];
@@ -99,6 +121,13 @@ class LiveHandle implements SessionLiveHandle, SessionTurnActionSource {
 
   @override
   void close() => closes++;
+
+  int prioritized = 0;
+  @override
+  void prioritize() => prioritized++;
+  int deprioritized = 0;
+  @override
+  void deprioritize() => deprioritized++;
 
   bool replyAvailable = false;
   @override
@@ -379,11 +408,13 @@ class LiveDirectory implements SessionLiveDirectory {
   final feeds = <LiveCatalogChanges>[];
   int closes = 0;
   int wakes = 0;
+  int resumedWakes = 0;
   @override
   Future<SessionLiveHandle> open({
     required EndpointProfile profile,
     required EndpointCredential credential,
     required SessionRef session,
+    bool watching = true,
   }) {
     credentials.add(credential);
     final completer = Completer<SessionLiveHandle>();
@@ -395,11 +426,13 @@ class LiveDirectory implements SessionLiveDirectory {
     SessionRef session, {
     PromptOutbox? outbox,
     SessionTurnActionPort? turnActions,
+    Map<String, Capability> usageCapabilities = const {},
   }) {
     final handle = LiveHandle(
       session,
       outbox: outbox,
       turnActions: turnActions,
+      usageCapabilities: usageCapabilities,
     );
     handles.add(handle);
     opens.last.complete(handle);
@@ -420,7 +453,10 @@ class LiveDirectory implements SessionLiveDirectory {
   }
 
   @override
-  void wake() => wakes++;
+  void wake({bool resumed = false}) {
+    wakes++;
+    if (resumed) resumedWakes++;
+  }
 
   @override
   Future<void> close() async => closes++;
@@ -456,6 +492,8 @@ SessionState liveState(
   List<InteractionRequest> interactions = const [],
   List<PendingInput> pending = const [],
   List<WorkItem> work = const [],
+  List<ShellWork> shells = const [],
+  bool shellsObserved = true,
   bool hasMore = false,
   String? cursor,
   Selection? selection,
@@ -488,6 +526,9 @@ SessionState liveState(
         boundary: _boundary(ref),
       ),
       work: SnapshotCollection(values: work, boundary: _boundary(ref)),
+      shells: shellsObserved
+          ? SnapshotCollection(values: shells, boundary: _boundary(ref))
+          : null,
       selection: selection == null
           ? null
           : SnapshotValue(value: selection, boundary: _boundary(ref)),

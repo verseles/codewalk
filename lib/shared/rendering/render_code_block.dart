@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -19,7 +20,7 @@ import 'render_mermaid_block.dart';
 ///
 /// V2 port without legacy imports. Routes `language == 'mermaid'` (or
 /// mermaid-looking source) to [RenderMermaidBlock]; renders blocks <=
-/// [MessageRenderBudget.codeHighlightMaxChars] with [_HighlightedCode] and
+/// [MessageRenderBudget.codeHighlightMaxChars] with [HighlightedCode] and
 /// larger blocks as plain monospace to protect frame times.
 class RenderCodeBlockBuilder extends MarkdownElementBuilder {
   RenderCodeBlockBuilder({
@@ -94,7 +95,7 @@ class RenderCodeBlockBuilder extends MarkdownElementBuilder {
       code: code,
       onCopy: () => onCopyCode(code),
       child: useHighlight
-          ? _HighlightedCode(
+          ? HighlightedCode(
               code,
               language: language,
               theme: highlightTheme!,
@@ -394,9 +395,11 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
 ///
 /// Mirrors flutter_highlight's HighlightView, whose RichText ignores both the
 /// platform and the app text sizes.
-class _HighlightedCode extends StatelessWidget {
-  _HighlightedCode(
+/// Code painted with a highlight theme, selectable inside a selection area.
+class HighlightedCode extends StatelessWidget {
+  HighlightedCode(
     String code, {
+    super.key,
     required this.language,
     required this.theme,
     required this.style,
@@ -421,8 +424,14 @@ class _HighlightedCode extends StatelessWidget {
     final root = theme['root'];
     return Container(
       color: root?.backgroundColor ?? const Color(0xffffffff),
+      // Registers with an enclosing selection area, as a Text does, so the
+      // highlighted code stays selectable (#539).
       child: RichText(
         textScaler: MediaQuery.textScalerOf(context),
+        selectionRegistrar: SelectionContainer.maybeOf(context),
+        selectionColor:
+            DefaultSelectionStyle.of(context).selectionColor ??
+            DefaultSelectionStyle.defaultColor,
         text: TextSpan(
           style: TextStyle(
             fontFamily: 'monospace',

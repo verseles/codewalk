@@ -7,14 +7,19 @@ import 'package:codewalk/features/sessions/session_live_controller.dart';
 import 'package:codewalk/features/sessions/session_live_page.dart';
 import 'package:codewalk/features/sessions/session_tabs_controller.dart';
 import 'package:codewalk/features/sessions/sessions_controller.dart';
+import 'package:codewalk/platform/sessions/session_draft_store.dart';
 import 'package:codewalk/platform/sessions/session_tabs_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
+import 'package:codewalk/platform/storage/payload_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/gestures.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../storage/storage_fakes.dart';
@@ -117,7 +122,7 @@ AssistantText _answer(
 
 void main() {
   testWidgets(
-    'a user message menu offers undo on the latest turn and rewind on older ones (#492)',
+    'a message bar offers undo on the latest turn and rewind on older ones (#539)',
     (tester) async {
       final rig = CatalogRig();
       await rig.save('a');
@@ -165,42 +170,283 @@ void main() {
         find.byKey(ValueKey('user-turn-action-${user1.id.value}')),
         findsNothing,
       );
-      final revert = find.byKey(const ValueKey('message-menu-revert'));
+      final undo = find.byKey(const ValueKey('message-action-undo'));
+      final rewind = find.byKey(const ValueKey('message-action-rewind'));
+      final more = find.byKey(const ValueKey('message-action-more'));
 
-      // An older confirmed turn offers "Rewind and edit from here".
-      await tester.longPress(find.text('First user prompt'));
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: revert,
-          matching: find.text('Rewind and edit from here'),
-        ),
-        findsOneWidget,
-      );
-      await tester.tapAt(Offset.zero);
-      await tester.pumpAndSettle();
-
-      // The agent's message offers no revert.
-      await tester.longPress(find.text('First response'));
-      await tester.pumpAndSettle();
-      expect(revert, findsNothing);
-      expect(find.byKey(const ValueKey('message-menu-copy')), findsOneWidget);
-      await tester.tapAt(Offset.zero);
-      await tester.pumpAndSettle();
+      // An older confirmed turn offers "Rewind and edit from here" in its
+      // bar's menu (#539), on its prompt and on its answer.
+      for (final text in ['First user prompt', 'First response']) {
+        await tester.tap(find.text(text));
+        await tester.pumpAndSettle();
+        await tester.pump(kDoubleTapTimeout);
+        expect(undo, findsNothing);
+        await tester.tap(more);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: rewind,
+            matching: find.text('Rewind and edit from here'),
+          ),
+          findsOneWidget,
+        );
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+      }
 
       // The latest confirmed turn offers "Undo this turn", which stages it.
-      await tester.longPress(find.text('Second user prompt'));
+      await tester.tap(find.text('Second response'));
       await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: revert, matching: find.text('Undo this turn')),
-        findsOneWidget,
-      );
+      expect(undo, findsOneWidget);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Second user prompt'));
+      await tester.pumpAndSettle();
+      await tester.pump(kDoubleTapTimeout);
       port.nextAnchor = user2.meta.anchor;
-      await tester.tap(revert);
+      await tester.tap(undo);
       await tester.pumpAndSettle();
 
       expect(port.staged, [user2.id]);
       expect(live.draft.text, 'Second user prompt');
+    },
+  );
+
+  testWidgets(
+    'Fork from here cuts before a prompt, after an answer\'s turn (#539)',
+    (tester) async {
+      final actions = FakeActionSource();
+      final rig = CatalogRig(actions: actions);
+      await rig.save('a');
+      await rig.sessions.initialize();
+      final loading = rig.sessions.selectProfile('profile_a');
+      final source = rig.sources.single;
+      final summary = source.row('one');
+      source.respond([summary]);
+      await loading;
+      final directory = LiveDirectory();
+      final ref = summary.info.ref;
+      final live = SessionLiveController(
+        hosts: rig.hosts,
+        profile: profile('a'),
+        summary: summary,
+        directory: directory,
+      );
+      addTearDown(live.dispose);
+      final start = live.start();
+      final handle = directory.grant(ref, turnActions: _FakePort());
+      await start;
+      final user1 = _turn('msg_1', ref: ref, text: 'First user prompt');
+      final ans1 = _answer('ans_1', ref: ref, text: 'First response');
+      final user2 = _turn('msg_2', ref: ref, text: 'Second user prompt');
+      final ans2 = _answer('ans_2', ref: ref, text: 'Second response');
+      handle.emit(
+        SessionLiveView(
+          session: ref,
+          phase: SessionLivePhase.live,
+          state: liveState(ref, items: [user1, ans1, user2, ans2]),
+        ),
+      );
+      await tester.pumpWidget(
+        ChangeNotifierProvider<SessionsController?>.value(
+          value: rig.sessions,
+          child: MaterialApp(
+            localizationsDelegates: V2Localizations.localizationsDelegates,
+            supportedLocales: V2Localizations.supportedLocales,
+            home: Scaffold(body: SessionLivePage(controller: live)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Future<void> fork(String text) async {
+        await tester.tap(find.text(text));
+        await tester.pumpAndSettle();
+        await tester.pump(kDoubleTapTimeout);
+        await tester.tap(find.byKey(const ValueKey('message-action-more')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('message-action-fork')));
+        await tester.pumpAndSettle();
+        // The list reads again after a fork; it answers before the next one.
+        if (!source.tasks.last.completion.isCompleted) {
+          source.respond([summary]);
+          await tester.pumpAndSettle();
+        }
+      }
+
+      await fork('First user prompt');
+      await fork('First response');
+      await fork('Second response');
+      expect(actions.calls, [
+        'fork:${user1.id.value}',
+        'fork:${user2.id.value}',
+        'fork',
+      ]);
+    },
+  );
+
+  testWidgets('no Fork from here while an undo is staged (#539)', (
+    tester,
+  ) async {
+    final actions = FakeActionSource();
+    final rig = CatalogRig(actions: actions);
+    await rig.save('a');
+    await rig.sessions.initialize();
+    final loading = rig.sessions.selectProfile('profile_a');
+    final source = rig.sources.single;
+    final summary = source.row('one');
+    source.respond([summary]);
+    await loading;
+    final directory = LiveDirectory();
+    final ref = summary.info.ref;
+    final live = SessionLiveController(
+      hosts: rig.hosts,
+      profile: profile('a'),
+      summary: summary,
+      directory: directory,
+    );
+    addTearDown(live.dispose);
+    final port = _FakePort();
+    final start = live.start();
+    final handle = directory.grant(ref, turnActions: port);
+    await start;
+    final user1 = _turn('msg_1', ref: ref, text: 'First user prompt');
+    final user2 = _turn('msg_2', ref: ref, text: 'Second user prompt');
+    port.state = SessionTurnState(
+      phase: SessionTurnPhase.idle,
+      revert: RevertState(
+        kind: const OpenValue.known(RevertKind.staged),
+        boundary: user2.id,
+        anchor: user2.meta.anchor!,
+      ),
+    );
+    handle.emit(
+      SessionLiveView(
+        session: ref,
+        phase: SessionLivePhase.live,
+        state: liveState(
+          ref,
+          items: [
+            user1,
+            _answer('ans_1', ref: ref, text: 'First response'),
+            user2,
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<SessionsController?>.value(
+        value: rig.sessions,
+        child: MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          home: Scaffold(body: SessionLivePage(controller: live)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(rig.sessions.findSession(ref), isNotNull);
+    await tester.tap(find.text('First response'));
+    await tester.pumpAndSettle();
+    await tester.pump(kDoubleTapTimeout);
+    expect(find.byKey(const ValueKey('message-action-bar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('message-action-copy')), findsOneWidget);
+    final more = find.byKey(const ValueKey('message-action-more'));
+    if (more.evaluate().isNotEmpty) {
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+    }
+    expect(find.byKey(const ValueKey('message-action-fork')), findsNothing);
+  });
+
+  testWidgets(
+    'a prompt\'s fork opens the new session with the prompt in its box',
+    (tester) async {
+      final actions = FakeActionSource();
+      final rig = CatalogRig(actions: actions);
+      await rig.save('a');
+      await rig.sessions.initialize();
+      final loading = rig.sessions.selectProfile('profile_a');
+      final source = rig.sources.single;
+      final summary = source.row('one');
+      source.respond([summary]);
+      await loading;
+      final copy = source.row('copy').info.ref;
+      actions.forked = copy;
+      final metadata = V2MetadataStore(backend: FakeMetadataBackend());
+      final drafts = SessionDraftStore(
+        payloads: PreferencesPayloadStore(metadata),
+        index: metadata,
+      );
+      final directory = LiveDirectory();
+      final ref = summary.info.ref;
+      final live = SessionLiveController(
+        hosts: rig.hosts,
+        profile: profile('a'),
+        summary: summary,
+        directory: directory,
+      );
+      addTearDown(live.dispose);
+      final start = live.start();
+      final handle = directory.grant(ref, turnActions: _FakePort());
+      await start;
+      final user1 = _turn('msg_1', ref: ref, text: 'First user prompt');
+      handle.emit(
+        SessionLiveView(
+          session: ref,
+          phase: SessionLivePhase.live,
+          state: liveState(
+            ref,
+            items: [
+              user1,
+              _answer('ans_1', ref: ref, text: 'First response'),
+            ],
+          ),
+        ),
+      );
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) =>
+                Scaffold(body: SessionLivePage(controller: live)),
+          ),
+          GoRoute(
+            path: '/s/:host/:id',
+            builder: (context, state) =>
+                Text('opened ${state.pathParameters['id']}'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<SessionsController?>.value(
+              value: rig.sessions,
+            ),
+            Provider<SessionDraftStore?>.value(value: drafts),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: V2Localizations.localizationsDelegates,
+            supportedLocales: V2Localizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('First user prompt'));
+      await tester.pumpAndSettle();
+      await tester.pump(kDoubleTapTimeout);
+      await tester.tap(find.byKey(const ValueKey('message-action-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('message-action-fork')));
+      await tester.pumpAndSettle();
+      expect(actions.calls, ['fork:${user1.id.value}']);
+      expect(find.text('opened ses_copy'), findsOneWidget);
+      expect(await drafts.read(copy), 'First user prompt');
     },
   );
 

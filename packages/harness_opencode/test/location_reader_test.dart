@@ -276,6 +276,50 @@ void main() {
     reader.dispose();
   });
 
+  test('a name search for quick open asks for any kind (#289)', () async {
+    final transport = TestTransport((request) {
+      expect(query(request), {
+        'location[directory]': '/work',
+        'query': 'main',
+        'limit': '50',
+      });
+      return response({
+        'location': {'directory': '/work'},
+        'data': [
+          {'path': 'lib/main.dart', 'type': 'file'},
+          {'path': 'main/', 'type': 'directory'},
+        ],
+      });
+    });
+    final reader = OpenCodeLocationReader(transport, harness: harness);
+    final found = await reader.findEntries(directory: '/work', query: 'main');
+    expect(found.map((e) => e.kind.known), [FileKind.file, FileKind.directory]);
+    await expectLater(
+      reader.findEntries(directory: '/work', query: 'x', kind: FileKind.link),
+      throwsA(failure(OpenCodeSessionReadFailure.invalidRequest)),
+    );
+    final files = OpenCodeLocationReader(
+      TestTransport((request) {
+        expect(query(request)['type'], 'file');
+        return response({
+          'location': {'directory': '/work'},
+          'data': <Object?>[],
+        });
+      }),
+      harness: harness,
+    );
+    expect(
+      await files.findEntries(
+        directory: '/work',
+        query: 'x',
+        kind: FileKind.file,
+      ),
+      isEmpty,
+    );
+    reader.dispose();
+    files.dispose();
+  });
+
   test('a search that returns a file is refused', () async {
     final reader = OpenCodeLocationReader(
       TestTransport(

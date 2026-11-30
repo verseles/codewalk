@@ -1,5 +1,6 @@
 import 'dart:async';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
@@ -57,7 +58,11 @@ class AboutSettingsPage extends StatelessWidget {
             install.status != ApkUpdateStatus.idle &&
             (install.status != ApkUpdateStatus.failed ||
                 install.hasVerifiedPackage));
-    final candidate = checks?.visibleCandidate;
+    final candidate =
+        checks?.visibleCandidate ??
+        (install != null && install.hasPendingCachedUpdate
+            ? install.candidate
+            : null);
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -66,10 +71,6 @@ class AboutSettingsPage extends StatelessWidget {
           key: const ValueKey('about_settings_list'),
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              l.settingsAboutTitle,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
             if (checks != null && checks.supported) ...[
               ListTile(
                 title: Text(
@@ -88,12 +89,16 @@ class AboutSettingsPage extends StatelessWidget {
                   candidate: candidate,
                   install: install,
                   showInstalled: true,
-                  onDismiss: () async {
-                    final messenger = ScaffoldMessenger.maybeOf(context);
-                    if (!await checks.dismissCandidate()) {
-                      showAppSnackBar(messenger, l.settingsStorageError);
-                    }
-                  },
+                  onDismiss:
+                      checks.visibleCandidate != null &&
+                          !(install?.hasPendingCachedUpdate ?? false)
+                      ? () async {
+                          final messenger = ScaffoldMessenger.maybeOf(context);
+                          if (!await checks.dismissCandidate()) {
+                            showAppSnackBar(messenger, l.settingsStorageError);
+                          }
+                        }
+                      : null,
                 ),
               if (candidate == null && onHistory != null)
                 ReleaseNewsCard(onHistory: onHistory!),

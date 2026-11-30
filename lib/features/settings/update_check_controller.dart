@@ -51,6 +51,10 @@ final class UpdateCheckController extends ChangeNotifier {
   String? _installed;
   String? _dismissedTag;
   String? _dismissedNewsTag;
+
+  /// The news seen in Settings this visit: already dismissed for the next
+  /// one, still shown until Settings close (#552).
+  String? _showingNews;
   final Set<String> _presentedNotices = {};
   String? _automaticUpdate;
   String? _automaticNews;
@@ -73,7 +77,9 @@ final class UpdateCheckController extends ChangeNotifier {
   UpdateCandidate? get automaticUpdateNotice =>
       visibleCandidate?.tag == _automaticUpdate ? visibleCandidate : null;
   ReleaseCatalogEntry? get automaticNewsNotice =>
-      visibleNews?.tag == _automaticNews ? visibleNews : null;
+      visibleNews?.tag == _automaticNews && visibleNews?.tag != _showingNews
+      ? visibleNews
+      : null;
   void markNoticePresented(String tag, {required bool news}) {
     _presentedNotices.add('${news ? 'news' : 'update'}:$tag');
     if (news) {
@@ -96,7 +102,8 @@ final class UpdateCheckController extends ChangeNotifier {
               entry.version != installed)) {
         continue;
       }
-      return entry.announcement == null || entry.tag == _dismissedNewsTag
+      return entry.announcement == null ||
+              (entry.tag == _dismissedNewsTag && entry.tag != _showingNews)
           ? null
           : entry;
     }
@@ -204,8 +211,38 @@ final class UpdateCheckController extends ChangeNotifier {
     }
     if (_disposed) return false;
     _dismissedNewsTag = tag;
+    _showingNews = null;
     notifyListeners();
     return true;
+  }
+
+  /// The news card was seen in Settings: it stays until they close and is
+  /// gone from the next visit, as if dismissed (#552). A write that fails
+  /// leaves it for the next visit too.
+  Future<void> newsSeen() async {
+    final tag = visibleNews?.tag;
+    if (_disposed || tag == null || tag == _showingNews) return;
+    _showingNews = tag;
+    // Seen here, it is not announced elsewhere either.
+    if (_automaticNews == tag) _automaticNews = null;
+    try {
+      await _store.write(dismissedNewsKey, tag);
+    } on Object {
+      return;
+    }
+    // Dismissed whether or not Settings closed while it was written.
+    if (_disposed) return;
+    _dismissedNewsTag = tag;
+  }
+
+  /// Settings closed: news seen there no longer shows this run, even if
+  /// its dismissal is still being written.
+  void leaveNews() {
+    final seen = _showingNews;
+    if (_disposed || seen == null) return;
+    _dismissedNewsTag = seen;
+    _showingNews = null;
+    notifyListeners();
   }
 
   Future<void> setChannel(UpdateChannel value) async {

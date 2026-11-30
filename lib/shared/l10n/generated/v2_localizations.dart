@@ -100,7 +100,9 @@ abstract class V2Localizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
+        // ignore: deprecated_member_use
         GlobalMaterialLocalizations.delegate,
+        // ignore: deprecated_member_use
         GlobalCupertinoLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ];
@@ -458,12 +460,6 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Search preset palette'**
   String get settingsAppearanceSearchPreset;
-
-  /// CodeWalk UI string — settingsAppearanceSectionTitle
-  ///
-  /// In en, this message translates to:
-  /// **'Appearance'**
-  String get settingsAppearanceSectionTitle;
 
   /// CodeWalk UI string — settingsAppearanceSystem
   ///
@@ -831,12 +827,6 @@ abstract class V2Localizations {
   /// **'Unsupported shortcut key'**
   String get shortcutsErrorUnsupportedKey;
 
-  /// CodeWalk UI string — shortcutsKeyboardShortcuts
-  ///
-  /// In en, this message translates to:
-  /// **'Keyboard shortcuts'**
-  String get shortcutsKeyboardShortcuts;
-
   /// CodeWalk UI string — shortcutsPressKeyCombination
   ///
   /// In en, this message translates to:
@@ -981,6 +971,48 @@ abstract class V2Localizations {
   /// **'Add Server'**
   String get serversAddServer;
 
+  /// V2 add-server flow
+  ///
+  /// In en, this message translates to:
+  /// **'Harness'**
+  String get serversHarness;
+
+  /// V2 add-server flow
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get serversComingSoon;
+
+  /// V2 add-server flow
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get serversMethodManual;
+
+  /// V2 add-server flow
+  ///
+  /// In en, this message translates to:
+  /// **'Save anyway'**
+  String get hostsSaveAnyway;
+
+  /// V2 add-server flow
+  ///
+  /// In en, this message translates to:
+  /// **'The server is saved as Offline and checked again automatically.'**
+  String get hostsSaveAnywayHint;
+
+  /// V2 server list: a saved server asked to wait until a time
+  ///
+  /// In en, this message translates to:
+  /// **'The server asked to wait until {time}.'**
+  String serversWaitUntil(String time);
+
+  /// V2 server list: a saved server asked to wait more than a day
+  ///
+  /// In en, this message translates to:
+  /// **'The server asked to wait more than a day. It is checked again when CodeWalk restarts.'**
+  String get serversWaitNoEnd;
+
   /// CodeWalk UI string — serversNoServersFound
   ///
   /// In en, this message translates to:
@@ -996,7 +1028,7 @@ abstract class V2Localizations {
   /// V2 endpoint profile and compatibility UI
   ///
   /// In en, this message translates to:
-  /// **'Run opencode upgrade on your server. Minimum: 2.0.20; tested: 2.0.21–2.0.22. CodeWalk does not install or change your server.'**
+  /// **'Run opencode upgrade on your server. Minimum: 2.0.20. CodeWalk does not install or change your server.'**
   String get hostsUpgradeInstructions;
 
   /// V2 endpoint profile and compatibility UI
@@ -1014,20 +1046,20 @@ abstract class V2Localizations {
   /// V2 endpoint profile and compatibility UI
   ///
   /// In en, this message translates to:
-  /// **'Untested version'**
-  String get hostsUntested;
-
-  /// V2 endpoint profile and compatibility UI
-  ///
-  /// In en, this message translates to:
   /// **'Could not reach the server. Check the URL, TLS and VPN connection.'**
   String get hostsTransportHelp;
 
   /// V2 endpoint profile and compatibility UI
   ///
   /// In en, this message translates to:
-  /// **'Endpoint detection is available on native Android and Linux in this MVP.'**
-  String get hostsNativeOnly;
+  /// **'This browser blocks plain HTTP from a secure page. Use an https:// address for this server, or the CodeWalk app for Android, Linux, Windows or macOS.'**
+  String get hostsBrowserNeedsHttps;
+
+  /// V2 endpoint profile and compatibility UI
+  ///
+  /// In en, this message translates to:
+  /// **'The browser could not reach the server. Check the address, that the server is running, and that it allows this site: opencode service set cors {origin}'**
+  String hostsWebUnreachable(String origin);
 
   /// V2 endpoint profile and compatibility UI
   ///
@@ -1701,17 +1733,461 @@ abstract class V2Localizations {
   /// **'Copy all text'**
   String get messageCopyAll;
 
-  /// V2 message bubble options (#492)
+  /// V2 message action bar (#539)
   ///
   /// In en, this message translates to:
-  /// **'Select text'**
-  String get messageSelectText;
+  /// **'Message actions'**
+  String get messageActions;
 
-  /// V2 permission switch synced with the server rule (#494)
+  /// V2 message action bar (#539)
   ///
   /// In en, this message translates to:
-  /// **'Saved on the server for every client. The agent asks nothing, even in Plan mode.'**
-  String get livePermissionServerRule;
+  /// **'More actions'**
+  String get messageMoreActions;
+
+  /// V2 message action bar (#539)
+  ///
+  /// In en, this message translates to:
+  /// **'The fork may have been created. Check your conversations.'**
+  String get messageForkUncertain;
+
+  /// V2 message image sharing (#540)
+  ///
+  /// In en, this message translates to:
+  /// **'Share as image'**
+  String get messageShareImage;
+
+  /// V2 message image sharing (#540)
+  ///
+  /// In en, this message translates to:
+  /// **'Save as image'**
+  String get messageSaveImage;
+
+  /// V2 message image sharing (#540)
+  ///
+  /// In en, this message translates to:
+  /// **'Too long to share as an image'**
+  String get messageImageTooLong;
+
+  /// V2 message image sharing (#540)
+  ///
+  /// In en, this message translates to:
+  /// **'The image could not be made'**
+  String get messageImageFailed;
+
+  /// V2 message image sharing (#540)
+  ///
+  /// In en, this message translates to:
+  /// **'Image saved'**
+  String get messageImageSaved;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud'**
+  String get readAloudTitle;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud'**
+  String get readAloudEnable;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Offer Read aloud in the message bar'**
+  String get readAloudEnableDescription;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Voice service'**
+  String get readAloudProvider;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft Edge (experimental)'**
+  String get readAloudProviderEdge;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Device voice'**
+  String get readAloudProviderSystem;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAI-compatible'**
+  String get readAloudProviderOpenAi;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'ElevenLabs'**
+  String get readAloudProviderElevenLabs;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'NVIDIA NIM'**
+  String get readAloudProviderNim;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental: uses Microsoft Edge\'\'s unofficial read-aloud service. The message text goes to Microsoft.'**
+  String get readAloudEdgeNotice;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'The message text goes to {service}.'**
+  String readAloudCloudNotice(String service);
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get readAloudVoice;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Default for your language'**
+  String get readAloudVoiceDefault;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the voices'**
+  String get readAloudVoicesFailed;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get readAloudModel;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get readAloudBaseUrl;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Required for NVIDIA NIM'**
+  String get readAloudBaseUrlRequired;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Use https for addresses outside this device or network'**
+  String get readAloudBaseUrlInsecure;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get messageForward;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Forward to…'**
+  String get messageForwardTitle;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Forwarded from: {origin}'**
+  String messageForwardFrom(String origin);
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Search conversations'**
+  String get messageForwardSearch;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String messageForwardSelected(int count);
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'No open projects'**
+  String get messageForwardNoProjects;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'No other conversations in your open projects'**
+  String get messageForwardNoSessions;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations match'**
+  String get messageForwardNoMatch;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'The conversations could not be loaded'**
+  String get messageForwardLoadFailed;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'The server is offline'**
+  String get messageForwardOffline;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get messageForwardStop;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get messageForwardSending;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get messageForwardQueued;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get messageForwardSent;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed: open it to check. It is never sent again on its own.'**
+  String get messageForwardUnconfirmed;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped before sending'**
+  String get messageForwardStopped;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: the conversation is gone or archived'**
+  String get messageForwardMissGone;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: the conversation stayed busy'**
+  String get messageForwardMissBusy;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: too many conversations are open'**
+  String get messageForwardMissCapacity;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: this conversation cannot receive it'**
+  String get messageForwardMissUnavailable;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: the server refused it'**
+  String get messageForwardMissRefused;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: the server is offline'**
+  String get messageForwardMissOffline;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Forwarded to 1 conversation} other{Forwarded to {count} conversations}}'**
+  String messageForwardDone(int count);
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {done} of {total}'**
+  String messageForwardPartial(int done, int total);
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get messageForwardNow;
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String messageForwardMinutes(int count);
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'{count} h'**
+  String messageForwardHours(int count);
+
+  /// V2 forward a message (#542)
+  ///
+  /// In en, this message translates to:
+  /// **'{count} d'**
+  String messageForwardDays(int count);
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get readAloudApiKey;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'A key is saved on this device'**
+  String get readAloudApiKeySaved;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get readAloudSave;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get readAloudClear;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get readAloudSpeed;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Test phrase'**
+  String get readAloudTestPhrase;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Hello! This is how messages will sound.'**
+  String get readAloudTestPhraseDefault;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Test voice'**
+  String get readAloudTest;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud'**
+  String get readAloudAction;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading'**
+  String get readAloudStop;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get readAloudPause;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get readAloudResume;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing audio…'**
+  String get readAloudPreparing;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get readAloudSettings;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the voice service'**
+  String get readAloudFailOffline;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'The voice service refused the key'**
+  String get readAloudFailUnauthorized;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'The voice service is busy; try again later'**
+  String get readAloudFailRateLimited;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Too long to read aloud'**
+  String get readAloudFailTooLong;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to read aloud'**
+  String get readAloudFailNoAudio;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'The voice service refused the request'**
+  String get readAloudFailRejected;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Set up read aloud first'**
+  String get readAloudFailNotConfigured;
+
+  /// V2 read aloud (#541)
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud is unavailable here'**
+  String get readAloudFailUnavailable;
 
   /// V2 waiting messages (#486)
   ///
@@ -2418,7 +2894,7 @@ abstract class V2Localizations {
   /// V2 bounded read-only session catalog
   ///
   /// In en, this message translates to:
-  /// **'The list is not the endpoint\'\'s current answer.'**
+  /// **'Syncing conversations; try again in a moment.'**
   String get sessionsActionUnavailableList;
 
   /// V2 bounded read-only session catalog
@@ -2619,6 +3095,12 @@ abstract class V2Localizations {
   /// **'Interrupted'**
   String get liveToolInterrupted;
 
+  /// Notice shown in tool details when a tool output was shortened locally.
+  ///
+  /// In en, this message translates to:
+  /// **'The output was shortened.'**
+  String get liveToolValueShortened;
+
   /// V2 live read-only session view
   ///
   /// In en, this message translates to:
@@ -2720,12 +3202,6 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Retrying in {time}'**
   String liveRetryingIn(Object time);
-
-  /// V2 live read-only session view
-  ///
-  /// In en, this message translates to:
-  /// **'Sub-agents running: {count}'**
-  String liveChildrenRunning(Object count);
 
   /// V2 live session model and agent selection
   ///
@@ -3183,6 +3659,12 @@ abstract class V2Localizations {
   /// **'Delayed'**
   String get statusDelayed;
 
+  /// CodeWalk UI string — statusChecking
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get statusChecking;
+
   /// CodeWalk UI string — statusOffline
   ///
   /// In en, this message translates to:
@@ -3303,11 +3785,17 @@ abstract class V2Localizations {
   /// **'Open project to load conversations.'**
   String get chatOpenProjectToLoad;
 
-  /// CodeWalk UI string — chatRecentSessions
+  /// Project drawer: lists every conversation of the shown project (#534)
   ///
   /// In en, this message translates to:
-  /// **'Recent sessions'**
-  String get chatRecentSessions;
+  /// **'Show more'**
+  String get chatProjectShowMoreSessions;
+
+  /// Project drawer: back to the shown project's first five conversations (#534)
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get chatProjectShowFewerSessions;
 
   /// CodeWalk UI string — chatSearchConversations
   ///
@@ -3878,6 +4366,12 @@ abstract class V2Localizations {
   /// **'Tool call bubbles'**
   String get settingsAppearanceToolCallBubbles;
 
+  /// Display menu: show each tool step while a stretch runs, instead of its summary (#537)
+  ///
+  /// In en, this message translates to:
+  /// **'Expanded tools'**
+  String get settingsAppearanceExpandedTools;
+
   /// CodeWalk UI string — settingsAppearanceToolCallBubblesDescription
   ///
   /// In en, this message translates to:
@@ -3986,90 +4480,6 @@ abstract class V2Localizations {
   /// **'Thinking...'**
   String get chatStatusThinking;
 
-  /// CodeWalk UI string — chatTipAcceptanceCriteria
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: Add acceptance criteria for larger changes'**
-  String get chatTipAcceptanceCriteria;
-
-  /// CodeWalk UI string — chatTipAskForPlan
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: Ask for a plan first on large tasks'**
-  String get chatTipAskForPlan;
-
-  /// CodeWalk UI string — chatTipBeSpecific
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: Be specific — shorter prompts get faster answers'**
-  String get chatTipBeSpecific;
-
-  /// CodeWalk UI string — chatTipBreakTasks
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: Break large tasks into smaller prompts'**
-  String get chatTipBreakTasks;
-
-  /// CodeWalk UI string — chatTipCompareOptions
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: Ask for alternatives when tradeoffs are unclear'**
-  String get chatTipCompareOptions;
-
-  /// CodeWalk UI string — chatTipDefineVerification
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: Say which tests or checks should pass'**
-  String get chatTipDefineVerification;
-
-  /// CodeWalk UI string — chatTipNameRelevantFiles
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: Name relevant files, screens, or commands'**
-  String get chatTipNameRelevantFiles;
-
-  /// CodeWalk UI string — chatTipProvideContext
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: Provide context — paste error messages and logs'**
-  String get chatTipProvideContext;
-
-  /// CodeWalk UI string — chatTipRequestDocs
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: Ask for docs updates when behavior changes'**
-  String get chatTipRequestDocs;
-
-  /// CodeWalk UI string — chatTipShareAttempts
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: Share what you tried and the exact error'**
-  String get chatTipShareAttempts;
-
-  /// CodeWalk UI string — chatTipStartWithGoal
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: Start with the end goal'**
-  String get chatTipStartWithGoal;
-
-  /// CodeWalk UI string — chatTipStateConstraints
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: State constraints the agent must preserve'**
-  String get chatTipStateConstraints;
-
-  /// CodeWalk UI string — chatTipStepByStep
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: Ask for step-by-step when debugging complex issues'**
-  String get chatTipStepByStep;
-
-  /// CodeWalk UI string — chatTipUseFocusedAgents
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: Pick a focused agent for plan, review, or build'**
-  String get chatTipUseFocusedAgents;
-
   /// CodeWalk UI string — settingsAppearanceComposerTips
   ///
   /// In en, this message translates to:
@@ -4093,18 +4503,6 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Show the tab strip above the chat. Each tab has its own menu.'**
   String get settingsAppearanceSessionTabsDescription;
-
-  /// Appearance toggle that shows the Recent sessions section
-  ///
-  /// In en, this message translates to:
-  /// **'Recent sessions'**
-  String get settingsAppearanceRecentSessions;
-
-  /// Explains the Recent sessions toggle
-  ///
-  /// In en, this message translates to:
-  /// **'Show Recent sessions above the project list.'**
-  String get settingsAppearanceRecentSessionsDescription;
 
   /// Chat overflow entry that opens the display choices
   ///
@@ -4136,29 +4534,11 @@ abstract class V2Localizations {
   /// **'Choose model'**
   String get chatChooseModel;
 
-  /// CodeWalk UI string — chatPermissionAutoApproveOff
-  ///
-  /// In en, this message translates to:
-  /// **'Permission auto-approve is off'**
-  String get chatPermissionAutoApproveOff;
-
-  /// CodeWalk UI string — chatPermissionAutoApproveOn
-  ///
-  /// In en, this message translates to:
-  /// **'Permission auto-approve is on'**
-  String get chatPermissionAutoApproveOn;
-
   /// CodeWalk UI string — modelChooseAgent
   ///
   /// In en, this message translates to:
   /// **'Choose agent'**
   String get modelChooseAgent;
-
-  /// V2 live session model and agent selection
-  ///
-  /// In en, this message translates to:
-  /// **'Auto'**
-  String get liveSelectionAuto;
 
   /// V2 live session model and agent selection
   ///
@@ -4205,8 +4585,26 @@ abstract class V2Localizations {
   /// V2 live session model and agent selection
   ///
   /// In en, this message translates to:
+  /// **'Added to favorites'**
+  String get liveModelFavoriteAdded;
+
+  /// V2 live session model and agent selection
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from favorites'**
+  String get liveModelFavoriteRemoved;
+
+  /// V2 live session model and agent selection
+  ///
+  /// In en, this message translates to:
   /// **'Favorites and recent models cannot be saved on this device right now.'**
   String get liveModelPreferencesUnsaved;
+
+  /// V2 live session model and agent selection
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-approve'**
+  String get livePermissionAutoApprove;
 
   /// CodeWalk UI string — chatSlashCommandAgent
   ///
@@ -4448,11 +4846,11 @@ abstract class V2Localizations {
   /// **'What’s new'**
   String get releaseAnnouncementsTitle;
 
-  /// CodeWalk UI string — settingsAboutChangelog
+  /// The news card button that opens the release history (#552)
   ///
   /// In en, this message translates to:
-  /// **'Changelog'**
-  String get settingsAboutChangelog;
+  /// **'What’s new'**
+  String get settingsAboutNews;
 
   /// CodeWalk UI string — settingsAboutWhatsNew
   ///
@@ -4615,6 +5013,1110 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Close quits CodeWalk. Minimize keeps it running in the taskbar.'**
   String get settingsBehaviorWindowCloseDescription;
+
+  /// Compact row label for a shell command tool
+  ///
+  /// In en, this message translates to:
+  /// **'Shell'**
+  String get toolKindShell;
+
+  /// Compact row label for a file read tool
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get toolKindRead;
+
+  /// Compact row label for a file edit or patch tool
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get toolKindEdit;
+
+  /// Compact row label for a file write tool
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get toolKindWrite;
+
+  /// Compact row label for a grep or glob search tool
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get toolKindSearch;
+
+  /// Compact row label for a web fetch tool
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch'**
+  String get toolKindFetch;
+
+  /// Compact row label for a web search tool
+  ///
+  /// In en, this message translates to:
+  /// **'Web search'**
+  String get toolKindWebSearch;
+
+  /// Compact row label for a skill loading tool
+  ///
+  /// In en, this message translates to:
+  /// **'Skill'**
+  String get toolKindSkill;
+
+  /// Compact row label for a question tool
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get toolKindQuestion;
+
+  /// Fallback compact row label for an unclassified tool
+  ///
+  /// In en, this message translates to:
+  /// **'Tool'**
+  String get toolKindTool;
+
+  /// Compact streaming reasoning line with extracted heading
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking: {heading}'**
+  String chatThinkingHeading(String heading);
+
+  /// Compact completed reasoning line without duration
+  ///
+  /// In en, this message translates to:
+  /// **'Thought'**
+  String get chatThought;
+
+  /// Compact completed reasoning line with elapsed thinking duration
+  ///
+  /// In en, this message translates to:
+  /// **'Thought · {duration}'**
+  String chatThoughtDuration(String duration);
+
+  /// Compact activity summary fragment for edited or written files
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Edited 1 file} other{Edited {count} files}}'**
+  String activityEdited(int count);
+
+  /// Compact activity summary fragment for read files
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Explored 1 file} other{Explored {count} files}}'**
+  String activityExplored(int count);
+
+  /// Compact activity summary fragment for searches
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 search} other{{count} searches}}'**
+  String activitySearched(int count);
+
+  /// Compact activity summary fragment for fetched web pages
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Fetched 1 page} other{Fetched {count} pages}}'**
+  String activityFetched(int count);
+
+  /// Compact activity summary fragment for shell commands
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Ran 1 command} other{Ran {count} commands}}'**
+  String activityCommands(int count);
+
+  /// Compact activity summary fragment for loaded skills
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 skill} other{{count} skills}}'**
+  String activitySkills(int count);
+
+  /// Compact activity summary fragment for reasoning steps
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Thought} other{Thought {count} times}}'**
+  String activityThought(int count);
+
+  /// Compact activity summary fragment for other tool steps
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 step} other{{count} steps}}'**
+  String activitySteps(int count);
+
+  /// Compact activity summary fragment for still-running items
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 running} other{{count} running}}'**
+  String activityRunning(int count);
+
+  /// Compact activity summary fragment for failed or interrupted items
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 failed} other{{count} failed}}'**
+  String activityFailed(int count);
+
+  /// Tooltip for the unified sub-agent and shell capsule when shells are present
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active sub-agents and shells'**
+  String liveActivityCapsuleCount(int count);
+
+  /// Empty tab state in the unified sub-agent and shell capsule
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here.'**
+  String get liveActivityEmpty;
+
+  /// Empty state when a running shell has produced no output yet
+  ///
+  /// In en, this message translates to:
+  /// **'No output yet.'**
+  String get liveShellOutputEmpty;
+
+  /// Notice when a shell's captured output is no longer available (e.g. 404)
+  ///
+  /// In en, this message translates to:
+  /// **'Shell output is no longer available.'**
+  String get liveShellOutputUnavailable;
+
+  /// Button to load the next page of captured shell output
+  ///
+  /// In en, this message translates to:
+  /// **'Load more output'**
+  String get liveShellLoadMore;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Attach'**
+  String get composerAttach;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get composerAttachImage;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get composerAttachFile;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get composerAttachAudio;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get composerAttachLocation;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Remove attachment'**
+  String get composerAttachRemove;
+
+  /// Notice when the composer attachment cap is reached
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {max} attachments per message'**
+  String composerAttachTooMany(int max);
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'File exceeds the 100 MB limit'**
+  String get composerAttachTooLarge;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Empty files can’t be attached'**
+  String get composerAttachEmpty;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read the selected file'**
+  String get composerAttachReadFailed;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t upload attachment'**
+  String get composerAttachUploadFailed;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'This server doesn’t accept uploaded files'**
+  String get composerAttachUploadUnavailable;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded as file'**
+  String get composerAttachUploadedAsFile;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Attach location'**
+  String get composerLocationTitle;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Use current location'**
+  String get composerLocationUseCurrent;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Latitude'**
+  String get composerLocationLatitude;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Longitude'**
+  String get composerLocationLongitude;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Label (optional)'**
+  String get composerLocationLabel;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Enter valid latitude (-90 to 90) and longitude (-180 to 180)'**
+  String get composerLocationInvalid;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location access or enter coordinates manually'**
+  String get composerLocationDenied;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Current location isn’t available on this device'**
+  String get composerLocationUnavailable;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Attach'**
+  String get composerLocationAdd;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'View image'**
+  String get attachmentImagePreview;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Open file'**
+  String get attachmentOpenFile;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Open in maps'**
+  String get attachmentOpenMap;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Play audio'**
+  String get attachmentPlayAudio;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Pause audio'**
+  String get attachmentPauseAudio;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Audio playback unavailable'**
+  String get attachmentAudioUnavailable;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Preview unavailable on this device'**
+  String get attachmentPreviewUnavailable;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load attachment'**
+  String get attachmentLoadFailed;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get attachmentRetry;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open attachment'**
+  String get attachmentOpenFailed;
+
+  /// V2 attachments (#473)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open maps app; coordinates copied'**
+  String get attachmentMapFailed;
+
+  /// Compact attachment summary for pending or outbox rows
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments: {count}'**
+  String attachmentCountLabel(int count);
+
+  /// No description provided for @contextUsageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Context usage'**
+  String get contextUsageTitle;
+
+  /// No description provided for @contextUsageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Context usage unavailable'**
+  String get contextUsageUnavailable;
+
+  /// No description provided for @contextUsageUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage'**
+  String get contextUsageUsage;
+
+  /// No description provided for @contextUsageTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Tokens'**
+  String get contextUsageTokens;
+
+  /// No description provided for @contextUsageCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get contextUsageCost;
+
+  /// No description provided for @contextUsageLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit'**
+  String get contextUsageLimit;
+
+  /// No description provided for @contextUsageInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Input'**
+  String get contextUsageInput;
+
+  /// No description provided for @contextUsageOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get contextUsageOutput;
+
+  /// No description provided for @contextUsageReasoning.
+  ///
+  /// In en, this message translates to:
+  /// **'Reasoning'**
+  String get contextUsageReasoning;
+
+  /// No description provided for @contextUsageCacheRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache read'**
+  String get contextUsageCacheRead;
+
+  /// No description provided for @contextUsageCacheWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache write'**
+  String get contextUsageCacheWrite;
+
+  /// No description provided for @contextUsageEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get contextUsageEstimated;
+
+  /// No description provided for @contextUsageAutoCompactionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Compaction summarizes older context to stay within the model limit without deleting your conversation.'**
+  String get contextUsageAutoCompactionNote;
+
+  /// No description provided for @contextUsageCompactNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact now'**
+  String get contextUsageCompactNow;
+
+  /// No description provided for @contextUsageCompacting.
+  ///
+  /// In en, this message translates to:
+  /// **'Compacting...'**
+  String get contextUsageCompacting;
+
+  /// No description provided for @contextUsageQuotaNotExposed.
+  ///
+  /// In en, this message translates to:
+  /// **'Quota is not exposed by this harness.'**
+  String get contextUsageQuotaNotExposed;
+
+  /// No description provided for @contextUsageQuotaNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No quota windows reported.'**
+  String get contextUsageQuotaNone;
+
+  /// No description provided for @contextUsageUnknownCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown currency'**
+  String get contextUsageUnknownCurrency;
+
+  /// No description provided for @updatesCachedInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Update downloaded. Tap to install.'**
+  String get updatesCachedInstall;
+
+  /// No description provided for @updatesNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'CodeWalk updated'**
+  String get updatesNotificationTitle;
+
+  /// No description provided for @updatesNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to reopen CodeWalk.'**
+  String get updatesNotificationBody;
+
+  /// Display menu toggle label for showing or hiding the session task list panel
+  ///
+  /// In en, this message translates to:
+  /// **'Task list'**
+  String get settingsAppearanceTaskList;
+
+  /// Expanded task list header; the progress chip beside it carries the counts (#549)
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get sessionTodoTasks;
+
+  /// Wide collapsed task list summary showing the active task index, total, and content
+  ///
+  /// In en, this message translates to:
+  /// **'Task {index}/{total} · {content}'**
+  String sessionTodoTaskProgress(int index, int total, String content);
+
+  /// Compact mobile collapsed task list summary showing count-first active task
+  ///
+  /// In en, this message translates to:
+  /// **'{current}/{total} {content}'**
+  String sessionTodoInProgressCompact(int current, int total, String content);
+
+  /// Compact mobile collapsed task list completion summary when no task is in progress
+  ///
+  /// In en, this message translates to:
+  /// **'{count}/{total} done'**
+  String sessionTodoDoneCompact(int count, int total);
+
+  /// Wide collapsed task list completion summary when no task is in progress
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks {count}/{total} completed'**
+  String sessionTodoCompletedCount(int count, int total);
+
+  /// Count of cancelled tasks in the session task list
+  ///
+  /// In en, this message translates to:
+  /// **'{count} cancelled'**
+  String sessionTodoCancelledCount(int count);
+
+  /// Compact badge for additional tasks running in parallel
+  ///
+  /// In en, this message translates to:
+  /// **'+{count}'**
+  String sessionTodoMoreInProgress(int count);
+
+  /// Accessible label for additional tasks running in parallel
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more in progress'**
+  String sessionTodoMoreInProgressSemantic(int count);
+
+  /// Accessible status label for a pending task
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get sessionTodoStatusPending;
+
+  /// Accessible label for the task list progress indicator
+  ///
+  /// In en, this message translates to:
+  /// **'{completed} of {total} tasks completed'**
+  String sessionTodoProgressSemantic(int completed, int total);
+
+  /// Centered timeline divider label while context compaction is in progress
+  ///
+  /// In en, this message translates to:
+  /// **'Compacting context…'**
+  String get liveCompactionRunning;
+
+  /// Centered timeline divider label after context compaction completes
+  ///
+  /// In en, this message translates to:
+  /// **'Context compacted'**
+  String get liveCompactionCompleted;
+
+  /// Centered timeline divider label when context compaction fails
+  ///
+  /// In en, this message translates to:
+  /// **'Context compaction failed'**
+  String get liveCompactionFailed;
+
+  /// Centered timeline divider label when context compaction is interrupted
+  ///
+  /// In en, this message translates to:
+  /// **'Context compaction interrupted'**
+  String get liveCompactionInterrupted;
+
+  /// Compact token usage summary inside an expanded compaction notice
+  ///
+  /// In en, this message translates to:
+  /// **'{input} in · {output} out'**
+  String liveCompactionUsage(String input, String output);
+
+  /// Label for an automatic context compaction trigger
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get liveCompactionTriggerAuto;
+
+  /// Label for a manually requested context compaction trigger
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get liveCompactionTriggerManual;
+
+  /// Display menu toggle label for showing tokens per second on final turn responses
+  ///
+  /// In en, this message translates to:
+  /// **'Tokens per second'**
+  String get settingsAppearanceTokensPerSecond;
+
+  /// Compact tokens per second chip value
+  ///
+  /// In en, this message translates to:
+  /// **'{value} tok/s'**
+  String msgInfoTokensPerSecondValue(String value);
+
+  /// Message info dialog row label showing token generation speed
+  ///
+  /// In en, this message translates to:
+  /// **'Speed: {tps}'**
+  String msgInfoTokensPerSecond(String tps);
+
+  /// V2 composer tips about real features (#548)
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: Show conversations as tabs from the {menu} menu'**
+  String composerTipTabs(String menu);
+
+  /// V2 composer tips about real features (#548)
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: Turn these tips off in the {menu} menu'**
+  String composerTipTipsOff(String menu);
+
+  /// V2 composer tips about real features (#548)
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: Double-tap the empty Send to tell the agent to continue'**
+  String get composerTipContinue;
+
+  /// V2 composer tips about real features (#548)
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: Press Escape twice to stop the reply'**
+  String get composerTipEscape;
+
+  /// V2 composer tips about real features (#548)
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: Tap a message to copy it, forward it and more'**
+  String get composerTipMessageBar;
+
+  /// V2 composer tips about real features (#548)
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: Double-tap a word in a message to select it'**
+  String get composerTipSelectWord;
+
+  /// V2 composer tips about real features (#548)
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: Star a model in the model list, or long-press it, to keep it on top'**
+  String get composerTipFavorite;
+
+  /// V2 composer tips about real features (#548)
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: Switch models, variants and agents from the keyboard; see {place}'**
+  String composerTipShortcuts(String place);
+
+  /// V2 composer tips about real features (#548)
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: Type / for commands such as /compact or /undo'**
+  String get composerTipSlash;
+
+  /// V2 composer tips about real features (#548)
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: Pin actions to the top bar from its menu'**
+  String get composerTipPin;
+
+  /// V2 composer tips about real features (#548)
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: Pick the voice that reads messages aloud in {place}'**
+  String composerTipVoice(String place);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Provider quotas'**
+  String get providerQuotaTitle;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining quota of the services your OpenCode servers use'**
+  String get providerQuotaSettingsDescription;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. Every service stays off until you turn it on for a server.'**
+  String get providerQuotaSettingsIntro;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Add a server to choose its services.'**
+  String get providerQuotaSettingsNoServers;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Official API'**
+  String get providerQuotaOfficial;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Unofficial endpoint; it may stop working'**
+  String get providerQuotaUnofficial;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable in the browser'**
+  String get providerQuotaBrowserUnavailable;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Read Claude usage?'**
+  String get providerQuotaWarningTitle;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'CodeWalk would send the Claude subscription token stored on your OpenCode server to an unofficial Anthropic endpoint. Using that token outside Claude Code goes against Anthropic’s published policy and may put your account at risk.'**
+  String get providerQuotaWarningBody;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on anyway'**
+  String get providerQuotaWarningConfirm;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh quotas'**
+  String get providerQuotaRefresh;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String providerQuotaUpdatedAt(String time);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Last read {time}'**
+  String providerQuotaLastRead(String time);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Provider quotas are off for this server.'**
+  String get providerQuotaOff;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Choose services'**
+  String get providerQuotaOpenSettings;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Reading quotas…'**
+  String get providerQuotaLoading;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not share its logins. Update OpenCode.'**
+  String get providerQuotaNotOffered;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused this app’s credentials.'**
+  String get providerQuotaServerUnauthorized;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server.'**
+  String get providerQuotaServerUnreachable;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'The server’s answer was not understood. Update OpenCode.'**
+  String get providerQuotaServerInvalid;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected on this server'**
+  String get providerQuotaNotConnected;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'This kind of login cannot read the quota'**
+  String get providerQuotaUnsupportedLogin;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'More than one active login on this server'**
+  String get providerQuotaAmbiguousLogin;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Login expired; use the service in OpenCode to renew it'**
+  String get providerQuotaLoginExpired;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'The stored login may not read this quota'**
+  String get providerQuotaAccessDenied;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'The service changed its endpoint'**
+  String get providerQuotaEndpointChanged;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected answer from the service'**
+  String get providerQuotaUnknownAnswer;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests; try again later'**
+  String get providerQuotaRateLimited;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'The service is failing'**
+  String get providerQuotaProviderError;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the service'**
+  String get providerQuotaNetwork;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'The browser could not read this service'**
+  String get providerQuotaFailedInBrowser;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% used'**
+  String providerQuotaUsedPercent(String percent);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Resets {time}'**
+  String providerQuotaResetsAt(String time);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left'**
+  String providerQuotaRemaining(String amount);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'{remaining} of {limit} left'**
+  String providerQuotaRemainingOf(String remaining, String limit);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get providerQuotaUnlimited;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'No limits reported'**
+  String get providerQuotaNoLimits;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String providerQuotaWindowHours(String hours);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get providerQuotaWindowWeekly;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get providerQuotaWindowMonthly;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get providerQuotaWindowBalance;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Credits'**
+  String get providerQuotaWindowCredits;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Key budget'**
+  String get providerQuotaWindowKeyBudget;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Premium requests'**
+  String get providerQuotaScopePremium;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get providerQuotaScopeChat;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Completions'**
+  String get providerQuotaScopeCompletions;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the choice.'**
+  String get providerQuotaSaveFailed;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Plain HTTP server'**
+  String get providerQuotaHttpWarningTitle;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'This server is reached over plain HTTP. To read quotas, OpenCode sends every login it stores, including services left off, and anyone on the network path could read them unless a tunnel such as Tailscale or SSH encrypts it.'**
+  String get providerQuotaHttpWarningBody;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check your choice for this service; it was not asked'**
+  String get providerQuotaConsentUnavailable;
+
+  /// Mermaid diagram full-screen view (#563)
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get mermaidFullscreen;
+
+  /// Mermaid diagram full-screen view (#563)
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get mermaidExitFullscreen;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get filesTitle;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'Search files by name'**
+  String get filesSearchHint;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is empty'**
+  String get filesEmptyFolder;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'No file or folder matches'**
+  String get filesNoResults;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'The search did not work'**
+  String get filesSearchFailed;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This folder could not be read'**
+  String get filesFolderFailed;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get filesRetry;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This file is binary and is not shown'**
+  String get filesBinary;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not UTF-8 text and is not shown'**
+  String get filesUnknownEncoding;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This file is empty'**
+  String get filesEmptyFile;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This file is larger than 256 KB and is not shown'**
+  String get filesTooLarge;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This file no longer exists'**
+  String get filesNotFound;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This file could not be read'**
+  String get filesReadFailed;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'Only the beginning of this file is shown'**
+  String get filesTruncated;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'Back to files'**
+  String get filesBack;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'Close files'**
+  String get filesClose;
+
+  /// Read-only project files browser (#289)
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation moved; open Files again'**
+  String get filesStale;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

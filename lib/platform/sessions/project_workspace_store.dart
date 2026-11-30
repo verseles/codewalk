@@ -2,40 +2,26 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../../shared/sessions/session_actions.dart';
 import '../storage/metadata_store.dart';
 import '../storage/storage_support.dart';
 
-/// How the session list is ordered.
-enum SessionListSort { recent, oldest, title }
-
-/// What the session list shows, across servers and projects: the search
-/// query, the hidden-session filter and the order.
+/// What the session list shows, across servers and projects: the search query.
 @immutable
 final class SessionListPreferences {
-  const SessionListPreferences({
-    this.query = '',
-    this.filter = SessionActionFilter.active,
-    this.sort = SessionListSort.recent,
-  });
+  const SessionListPreferences({this.query = ''});
   final String query;
-  final SessionActionFilter filter;
-  final SessionListSort sort;
 
   @override
   bool operator ==(Object other) =>
-      other is SessionListPreferences &&
-      other.query == query &&
-      other.filter == filter &&
-      other.sort == sort;
+      other is SessionListPreferences && other.query == query;
 
   @override
-  int get hashCode => Object.hash(query, filter, sort);
+  int get hashCode => query.hashCode;
 }
 
 /// The project contexts of one server: the open ones in their order, the
-/// active one, the closed history (most recent first) and the pinned
-/// sessions of each open context.
+/// active one, the closed history (most recent first), the pinned sessions
+/// of each open context and when each open context was last in use.
 @immutable
 final class ProjectWorkspace {
   const ProjectWorkspace({
@@ -43,6 +29,7 @@ final class ProjectWorkspace {
     this.active,
     this.closed = const [],
     this.pins = const {},
+    this.shown = const {},
   });
   static const empty = ProjectWorkspace();
 
@@ -53,6 +40,12 @@ final class ProjectWorkspace {
 
   /// The pinned session storage keys of each open directory.
   final Map<String, Set<String>> pins;
+
+  /// When each open directory was last shown, in milliseconds since the
+  /// epoch on the device clock: stamped when the active context changes,
+  /// the one left and the one shown. Only the drawer's order reads it
+  /// (#534); a directory never stamped has no entry.
+  final Map<String, int> shown;
 
   bool isPinned(String directory, String storageKey) =>
       pins[directory]?.contains(storageKey) ?? false;
@@ -101,6 +94,10 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
   static const maxQueryChars = 256;
   static const _maxPathBytes = 4096;
 
+  /// The latest stamp a [DateTime] can hold, in milliseconds (#534).
+  static const maxShownMs = 8640000000000000;
+  static const _clockSlackMs = Duration.millisecondsPerDay;
+
   final V2MetadataStore _store;
   final _executor = KeySerialExecutor();
   Map<String, Object?> _raw = {};
@@ -135,36 +132,87 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
   }
 
   /// Opens [directory] for [profile], or reopens it from the history, and
-  /// makes it active unless [activate] is false.
+  /// makes it active unless [activate] is false. With [nowMs], a change of
+  /// the active context stamps when the contexts were shown.
   Future<ProjectStoreResult> open(
     String profile,
     String directory, {
     bool activate = true,
+    int? nowMs,
   }) => _change(profile, (state) {
     if (!_validPath(directory)) return ProjectStoreResult.unavailable;
     final opened = state.open.contains(directory);
     if (!opened && state.open.length >= maxOpen) {
       return ProjectStoreResult.capacity;
     }
+    final open = opened ? state.open : [...state.open, directory];
+    final active = activate || state.active == null ? directory : state.active;
     return ProjectWorkspace(
-      open: opened ? state.open : [...state.open, directory],
-      active: activate || state.active == null ? directory : state.active,
+      open: open,
+      active: active,
       closed: [...state.closed.where((d) => d != directory)],
       pins: state.pins,
+      shown: _stamped(state, open, active, nowMs),
     );
   });
 
-  /// Makes the open [directory] the active context of [profile].
-  Future<ProjectStoreResult> activate(String profile, String directory) =>
-      _change(profile, (state) {
-        if (!state.open.contains(directory)) return ProjectStoreResult.notOpen;
-        return ProjectWorkspace(
-          open: state.open,
-          active: directory,
-          closed: state.closed,
-          pins: state.pins,
-        );
-      });
+  /// Makes the open [directory] the active context of [profile]. With
+  /// [nowMs], a change of the active context stamps when the contexts were
+  /// shown.
+  Future<ProjectStoreResult> activate(
+    String profile,
+    String directory, {
+    int? nowMs,
+  }) => _change(profile, (state) {
+    if (!state.open.contains(directory)) return ProjectStoreResult.notOpen;
+    return ProjectWorkspace(
+      open: state.open,
+      active: directory,
+      closed: state.closed,
+      pins: state.pins,
+      shown: _stamped(state, state.open, directory, nowMs),
+    );
+  });
+
+  /// The stamps after [active] replaces the state's active context: the
+  /// context left keeps the moment it stopped being shown and [active]
+  /// comes right after, both later than every stamp already kept, so a
+  /// coarse or rewound clock never ties or inverts them. Without a usable
+  /// clock, or when the active context does not change, the stamps stay as
+  /// they are (only the open contexts keep theirs).
+  ///
+  /// When stamping, a stamp more than a day ahead of the clock is dropped
+  /// rather than carried into every later stamp: it came from a clock that
+  /// jumped ahead. A clock set back by more than a day drops the stamps the
+  /// same way; they only order the drawer, which then follows replies until
+  /// the projects are shown again (#534).
+  static Map<String, int> _stamped(
+    ProjectWorkspace state,
+    List<String> open,
+    String? active,
+    int? nowMs,
+  ) {
+    final kept = {
+      for (final MapEntry(:key, :value) in state.shown.entries)
+        if (open.contains(key)) key: value,
+    };
+    if (nowMs == null ||
+        nowMs < 0 ||
+        active == null ||
+        active == state.active) {
+      return kept;
+    }
+    kept.removeWhere((_, value) => value > nowMs + _clockSlackMs);
+    final latest = kept.values.fold<int>(-1, (a, b) => a > b ? a : b);
+    final at = nowMs > latest ? nowMs : latest + 1;
+    if (at + 1 > maxShownMs) return kept;
+    final left = state.active;
+    return {
+      ...kept,
+      if (left != null && open.contains(left)) left: at,
+      active: at + 1,
+    };
+  }
 
   /// Closes [directory] and drops its pins in the same write. A closed
   /// active context hands over to the first remaining open one.
@@ -181,6 +229,7 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
             ...state.closed.where((d) => d != directory),
           ].take(maxClosed).toList(),
           pins: Map.of(state.pins)..remove(directory),
+          shown: Map.of(state.shown)..remove(directory),
         );
       });
 
@@ -195,6 +244,7 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
           active: state.active,
           closed: [...state.closed.where((d) => d != directory)],
           pins: state.pins,
+          shown: state.shown,
         );
       });
 
@@ -227,6 +277,7 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
       active: state.active,
       closed: state.closed,
       pins: pins,
+      shown: state.shown,
     );
   });
 
@@ -334,8 +385,6 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
       'list': {
         ...?(_raw['list'] as Map<String, Object?>?),
         'query': list.query,
-        'filter': list.filter.name,
-        'sort': list.sort.name,
       },
       'servers': {
         for (final MapEntry(key: profile, value: state) in servers.entries)
@@ -348,6 +397,7 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
               for (final MapEntry(:key, :value) in state.pins.entries)
                 key: value.toList(),
             },
+            'shown': state.shown,
           },
       },
     });
@@ -392,21 +442,8 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
     if (query is! String || query.length > maxQueryChars) {
       throw const FormatException();
     }
-    // An unknown filter or order falls back to the default: it chooses only
-    // what is shown, never what is kept.
-    return SessionListPreferences(
-      query: query,
-      filter:
-          SessionActionFilter.values
-              .where((f) => f.name == value['filter'])
-              .firstOrNull ??
-          SessionActionFilter.active,
-      sort:
-          SessionListSort.values
-              .where((s) => s.name == value['sort'])
-              .firstOrNull ??
-          SessionListSort.recent,
-    );
+    // Legacy filter/sort keys and unknown future keys are ignored.
+    return SessionListPreferences(query: query);
   }
 
   static ProjectWorkspace _workspace(Object? value) {
@@ -442,7 +479,25 @@ final class ProjectWorkspaceStore extends ChangeNotifier {
       active: active as String?,
       closed: List.unmodifiable(closed),
       pins: Map.unmodifiable(pins),
+      shown: Map.unmodifiable(_shown(value['shown'], open)),
     );
+  }
+
+  /// The shown stamps of the open directories. Unlike the pins, a bad entry
+  /// (not an int, negative, past what a [DateTime] holds, or of a project
+  /// not open) is dropped rather than making the record unreadable: they
+  /// only order the drawer, and an older build that closes a project leaves
+  /// its stamp behind.
+  static Map<String, int> _shown(Object? value, List<String> open) {
+    if (value is! Map<String, Object?>) return const {};
+    return {
+      for (final MapEntry(:key, :value) in value.entries)
+        if (open.contains(key) &&
+            value is int &&
+            value >= 0 &&
+            value <= maxShownMs)
+          key: value,
+    };
   }
 
   static List<String> _paths(Object? value, int limit) {

@@ -293,7 +293,7 @@ void main() {
         6,
         (i) => message('large_$i', 'user', {'text': 'x' * (200 * 1024)}),
       );
-      expect(() => project(rows), throwsFormatException);
+      expect(() => project(rows), throwsA(isA<OpenCodeHistoryBudgetException>()));
     },
   );
 
@@ -397,17 +397,23 @@ void main() {
         isTrue,
       );
       final attached = project(lastHistory('e/attachment-png.json'));
-      expect(attached.whereType<UserInput>().single.attachments, isEmpty);
-      final manifest = attached.whereType<UnknownItem>().firstWhere(
-        (i) => i.rawType == 'user-context-manifest',
+      final userWithPng = attached.whereType<UserInput>().single;
+      expect(userWithPng.attachments, hasLength(1));
+      expect(userWithPng.attachments.single.mimeType, 'image/png');
+      expect(userWithPng.attachments.single.kind.known, AttachmentKind.image);
+      expect(userWithPng.attachments.single.name, 'capture.png');
+      expect(
+        userWithPng.attachments.single.content.id,
+        startsWith('inline:'),
       );
-      expect(((manifest.raw.value as Map)['files'] as List).single, {
-        'mime': 'image/png',
-        'sourceKind': 'inline',
-      });
+      expect(
+        attached.whereType<UnknownItem>().where(
+          (i) => i.rawType == 'user-context-manifest',
+        ),
+        isEmpty,
+      );
       final encoded = jsonEncode(attached.map(semanticItem).toList());
       expect(encoded, isNot(contains('iVBORw0')));
-      expect(encoded, isNot(contains('capture.png')));
     },
   );
 
@@ -607,6 +613,7 @@ void main() {
         message('c', 'compaction', {
           'status': 'future-status',
           'summary': 'private context',
+          'tokens': {'input': 'future-shape'},
         }),
         message('d', 'synthetic', {
           'text': 'native notice',
@@ -633,6 +640,47 @@ void main() {
         project([assistant('a', [])]).whereType<UnknownItem>().single.raw.value,
         containsPair('reason', 'emptyAssistantContent'),
       );
+    },
+  );
+
+  test(
+    'compaction history messages preserve optional reason, tokens, and unknown reason',
+    () {
+      final items = project([
+        message('c1', 'compaction', {
+          'status': 'completed',
+          'summary': 'Kept architecture decisions',
+          'reason': 'manual',
+          'tokens': {
+            'input': 4200,
+            'output': 600,
+            'reasoning': 100,
+            'cache': {'read': 300, 'write': 0},
+          },
+        }),
+        message('c2', 'compaction', {
+          'status': 'completed',
+          'summary': 'Future trigger',
+          'reason': 'scheduled',
+        }),
+        message('c3', 'compaction', {
+          'status': 'completed',
+          'summary': 'No metadata',
+        }),
+      ]);
+      final notices = items.whereType<Notice>().toList();
+      expect(notices, hasLength(3));
+      expect(
+        notices[0].compaction?.trigger?.known,
+        CompactionTrigger.requested,
+      );
+      expect(notices[0].compaction?.usage?.input, 4200);
+      expect(notices[0].compaction?.usage?.output, 600);
+      expect(notices[0].compaction?.usage?.reasoning, 100);
+      expect(notices[0].compaction?.usage?.cacheRead, 300);
+      expect(notices[1].compaction?.trigger?.known, isNull);
+      expect(notices[1].compaction?.trigger?.value, 'scheduled');
+      expect(notices[2].compaction, isNull);
     },
   );
 
@@ -835,7 +883,7 @@ void main() {
   }
 
   test(
-    'depth/node/structured byte/fanout budgets reject before publishing a partial result',
+    'depth/page-budget limits reject cleanly while oversized tool inputs, outputs, and errors project bounded redacted prefixes',
     () {
       Object nested = 'leaf';
       for (var i = 0; i < 18; i++) {
@@ -849,14 +897,148 @@ void main() {
         ]),
         throwsFormatException,
       );
+      // Oversized tool input (#416): keeps priority keys first and a redacted
+      // prefix within 64 KiB JSON-escaped bytes instead of failing the page,
+      // including credentials completing more than 4 KiB past the cut boundary.
+      final longSecret = 's' * 10000;
+      final oversizedInputTool =
+          project([
+                assistant('a', [
+                  toolBlock(
+                    'id',
+                    'running',
+                    input: {
+                      'content':
+                          '${'x' * 65450} https://user:$longSecret@example.com/api',
+                      'filePath': 'lib/app.dart',
+                    },
+                  ),
+                ]),
+              ]).single
+              as ToolCall;
+      final inputMap = oversizedInputTool.input!.value as Map<String, Object?>;
+      expect(inputMap['filePath'], 'lib/app.dart');
+      expect(
+        utf8.encode(jsonEncode(inputMap)).length,
+        lessThanOrEqualTo(65536),
+      );
+      expect(jsonEncode(inputMap), isNot(contains('user:ssss')));
+      expect(
+        (oversizedInputTool.source.extra!.value as Map)['inputTruncated'],
+        isTrue,
+      );
+      expect(
+        (oversizedInputTool.source.extra!.value as Map)['inputRedacted'],
+        isTrue,
+      );
+
+      // Oversized tool output (#416) sets OutputRef(truncated: true) and redacts
+      // credentials completing past the 4 KiB lookahead.
+      final oversizedOutputTool =
+          project([
+                assistant('b', [
+                  toolBlock(
+                    'out_1',
+                    'completed',
+                    content: [
+                      {
+                        'type': 'text',
+                        'text':
+                            '${'y' * 65450} https://user:$longSecret@example.com/out',
+                      },
+                    ],
+                  ),
+                ]),
+              ]).single
+              as ToolCall;
+      expect(
+        utf8.encode(jsonEncode(oversizedOutputTool.output!.value)).length,
+        lessThanOrEqualTo(65536),
+      );
+      expect(
+        jsonEncode(oversizedOutputTool.output!.value),
+        isNot(contains('user:ssss')),
+      );
+      expect(
+        oversizedOutputTool.outputRef,
+        OutputRef(id: 'out_1', truncated: true),
+      );
+      expect(
+        (oversizedOutputTool.source.extra!.value as Map)['outputTruncated'],
+        isTrue,
+      );
+      expect(
+        (oversizedOutputTool.source.extra!.value as Map)['outputRedacted'],
+        isTrue,
+      );
+
+      // Oversized tool error (#432): >256 KiB error message with a credential
+      // completing >4 KiB past the 8 KiB cut projects cleanly redacted.
+      final oversizedErrorTool =
+          project([
+                assistant('c', [
+                  toolBlock(
+                    'err_1',
+                    'error',
+                    error: {
+                      'type': 'tool.execution',
+                      'message':
+                          '${'e' * 8160} https://user:$longSecret@example.com ${'q' * 300000}',
+                    },
+                  ),
+                ]),
+              ]).single
+              as ToolCall;
+      expect(
+        utf8.encode(oversizedErrorTool.error!.rawMessage).length,
+        lessThanOrEqualTo(8 * 1024),
+      );
+      expect(
+        oversizedErrorTool.error!.rawMessage,
+        isNot(contains('user:ssss')),
+      );
+      expect(
+        (oversizedErrorTool.error!.details!.value as Map)['messageTruncated'],
+        isTrue,
+      );
+      expect(
+        (oversizedErrorTool.error!.details!.value as Map)['messageRedacted'],
+        isTrue,
+      );
+      expect(
+        (oversizedErrorTool.source.extra!.value as Map)['errorTruncated'],
+        isTrue,
+      );
+
+      // Discarded streaming tool input above 256 KiB succeeds (up to 32 MiB),
+      // while a lone surrogate still fails closed.
+      final streamingBig =
+          project([
+                assistant('d', [
+                  toolBlock('stream_1', 'streaming', input: 'a' * (300 * 1024)),
+                ]),
+              ]).single
+              as ToolCall;
+      expect(streamingBig.input, isNull);
+      expect(
+        (streamingBig.source.extra!.value as Map)['inputNotProjected'],
+        isTrue,
+      );
       expect(
         () => project([
-          assistant('a', [
-            toolBlock('id', 'running', input: {'value': 'x' * 65536}),
+          assistant('d2', [
+            toolBlock(
+              'stream_bad',
+              'streaming',
+              input: 'ok${String.fromCharCode(0xd800)}',
+            ),
           ]),
         ]),
         throwsFormatException,
       );
+
+      // Page-level item/node/byte budgets throw OpenCodeHistoryBudgetException
+      // (distinct from FormatException so the reader can adaptively halve).
       expect(
         () => project(
           List.generate(
@@ -864,14 +1046,21 @@ void main() {
             (i) => assistant('$i', List.generate(128, (_) => textBlock(''))),
           ),
         ),
-        throwsFormatException,
+        throwsA(isA<OpenCodeHistoryBudgetException>()),
       );
       expect(
         () => project([
           message('a', 'user', {'text': ''}),
           message('b', 'user', {'text': ''}),
         ], maxItems: 1),
-        throwsFormatException,
+        throwsA(isA<OpenCodeHistoryBudgetException>()),
+      );
+      expect(
+        () => project([
+          for (var i = 0; i < 6; i++)
+            message('big_$i', 'user', {'text': 'z' * (200 * 1024)}),
+        ]),
+        throwsA(isA<OpenCodeHistoryBudgetException>()),
       );
       expect(
         () => project([
@@ -880,6 +1069,205 @@ void main() {
         ]),
         throwsFormatException,
       );
+    },
+  );
+
+  test(
+    'history classifies built-in tools, projects shell ToolRunFacts, and copies reasoning part times',
+    () {
+      final items = project([
+        assistant('a', [
+          {
+            'type': 'reasoning',
+            'text': 'Checking files',
+            'time': {'created': 1000, 'completed': 3500},
+          },
+          {'type': 'reasoning', 'text': 'No time block'},
+          {
+            ...toolBlock(
+              's1',
+              'completed',
+              name: 'shell',
+              input: {'command': 'ls'},
+            ),
+            'state': {
+              'status': 'completed',
+              'input': {'command': 'ls'},
+              'content': [
+                {'type': 'text', 'text': 'a.dart'},
+              ],
+              'metadata': PrivateToolFields(
+                {
+                  'shellID': 'sh_hist1',
+                  'exit': 124,
+                  'status': 'timeout',
+                  'timeout': true,
+                  'interrupted': false,
+                  'background': false,
+                  'truncated': false,
+                  'file': '/tmp/nope',
+                  'cwd': '/home/nope',
+                  'pid': 99,
+                },
+                {'file', 'cwd', 'pid'},
+              ),
+            },
+          },
+          toolBlock('e1', 'completed', name: 'patch'),
+          toolBlock('g1', 'completed', name: 'grep'),
+          toolBlock('w1', 'completed', name: 'webfetch'),
+          toolBlock('ws1', 'completed', name: 'websearch'),
+          toolBlock('sk1', 'completed', name: 'skill'),
+          toolBlock('q1', 'completed', name: 'question'),
+          toolBlock('ex1', 'completed', name: 'execute'),
+        ], completed: true),
+      ]);
+      final r1 = items[0] as Reasoning;
+      expect(
+        r1.started,
+        DateTime.fromMillisecondsSinceEpoch(1000, isUtc: true),
+      );
+      expect(
+        r1.completed,
+        DateTime.fromMillisecondsSinceEpoch(3500, isUtc: true),
+      );
+      expect(r1.duration, const Duration(milliseconds: 2500));
+      final r2 = items[1] as Reasoning;
+      expect(r2.started, isNull);
+      expect(r2.completed, isNull);
+      expect(r2.duration, isNull);
+
+      final shell = items[2] as ToolCall;
+      expect(shell.kind.known, ToolKind.shell);
+      expect(shell.runFacts?.shellId, 'sh_hist1');
+      expect(shell.runFacts?.exitCode, 124);
+      expect(shell.runFacts?.shellStatus?.known, ShellStatus.timeout);
+      expect(shell.runFacts?.timedOut, isTrue);
+
+      expect((items[3] as ToolCall).kind.known, ToolKind.edit);
+      expect((items[4] as ToolCall).kind.known, ToolKind.search);
+      expect((items[5] as ToolCall).kind.known, ToolKind.fetch);
+      expect((items[6] as ToolCall).kind.known, ToolKind.webSearch);
+      expect((items[7] as ToolCall).kind.known, ToolKind.skill);
+      expect((items[8] as ToolCall).kind.known, ToolKind.question);
+      expect((items[9] as ToolCall).kind.known, ToolKind.other);
+    },
+  );
+
+  test(
+    'history supports v2.3+ firstToken, skill, location-switched, idle direct error, and interrupted shell tool',
+    () {
+      final items = project([
+        {
+          'id': 'msg_asst',
+          'type': 'assistant',
+          'time': {'created': 1000, 'firstToken': 1100, 'completed': 2000},
+          'content': [
+            {
+              'type': 'tool',
+              'id': 'call_sh',
+              'name': 'shell',
+              'time': {'created': 1000},
+              'state': {
+                'status': 'error',
+                'input': {'command': 'sleep 99'},
+                'error': {
+                  'type': 'tool.execution',
+                  'message': 'Command cancelled',
+                },
+                'metadata': {'interrupted': true},
+              },
+            },
+          ],
+        },
+        message('sk_h', 'skill', {'name': 'dart-lint'}),
+        message('mv_same', 'location-switched', {
+          'location': {'directory': '/a'},
+          'previous': {
+            'location': {'directory': '/a'},
+          },
+        }),
+        message('mv_diff', 'location-switched', {
+          'location': {'directory': '/b'},
+          'previous': {
+            'location': {'directory': '/a'},
+          },
+        }),
+        message('idle_err', 'idle', {
+          'outcome': 'failed',
+          'error': {
+            'type': 'provider.budget-limit',
+            'message': 'Budget exhausted',
+          },
+        }),
+      ]);
+      expect(items, hasLength(4)); // mv_same omitted
+      expect((items[0] as ToolCall).status.known, ItemStatus.interrupted);
+      final skill = items[1] as Notice;
+      expect(skill.kind.known, NoticeKind.skillActivated);
+      expect(skill.text, 'dart-lint');
+      final moved = items[2] as Notice;
+      expect(moved.kind.known, NoticeKind.system);
+      expect(moved.text, '/b');
+      final outcome = items[3] as TurnOutcome;
+      expect(outcome.kind.known, OutcomeKind.failed);
+      expect(outcome.error?.kind.known, ErrorKind.quota);
+      expect(outcome.error?.rawMessage, 'Budget exhausted');
+    },
+  );
+
+  test(
+    'history forwards firstToken and streamed timestamps onto MessageContext (#499)',
+    () {
+      final items = project([
+        {
+          'id': 'msg_tps',
+          'type': 'assistant',
+          'time': {
+            'created': 1000,
+            'firstToken': 1500,
+            'streamed': 3500,
+            'completed': 4000,
+          },
+          'tokens': {
+            'input': 50,
+            'output': 80,
+            'reasoning': 20,
+            'cache': {'read': 0, 'write': 0},
+          },
+          'finish': 'stop',
+          'content': [textBlock('Answer with timing')],
+        },
+        {
+          'id': 'msg_no_stream',
+          'type': 'assistant',
+          'time': {'created': 5000, 'completed': 7000},
+          'tokens': {
+            'input': 10,
+            'output': 20,
+            'reasoning': 0,
+            'cache': {'read': 0, 'write': 0},
+          },
+          'finish': 'stop',
+          'content': [textBlock('Answer without streamed')],
+        },
+      ]);
+      final timed = items[0].meta.message!;
+      expect(
+        timed.firstToken,
+        DateTime.fromMillisecondsSinceEpoch(1500, isUtc: true),
+      );
+      expect(
+        timed.streamed,
+        DateTime.fromMillisecondsSinceEpoch(3500, isUtc: true),
+      );
+      // (80 + 20) / ((3500 - 1500) / 1000) = 50.0 tok/s.
+      expect(computeTurnTokensPerSecond([timed]), closeTo(50.0, 1e-9));
+
+      final untimed = items[1].meta.message!;
+      expect(untimed.firstToken, isNull);
+      expect(untimed.streamed, isNull);
+      expect(computeTurnTokensPerSecond([untimed]), isNull);
     },
   );
 }

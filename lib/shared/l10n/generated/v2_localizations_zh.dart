@@ -190,9 +190,6 @@ class V2LocalizationsZh extends V2Localizations {
   String get settingsAppearanceSearchPreset => '搜索预设调色板';
 
   @override
-  String get settingsAppearanceSectionTitle => '外观';
-
-  @override
   String get settingsAppearanceSystem => '系统';
 
   @override
@@ -382,9 +379,6 @@ class V2LocalizationsZh extends V2Localizations {
   String get shortcutsErrorUnsupportedKey => '不支持的快捷键';
 
   @override
-  String get shortcutsKeyboardShortcuts => '键盘快捷键';
-
-  @override
   String get shortcutsPressKeyCombination => '现在请按下组合键';
 
   @override
@@ -460,6 +454,29 @@ class V2LocalizationsZh extends V2Localizations {
   String get serversAddServer => '添加服务器';
 
   @override
+  String get serversHarness => 'Harness';
+
+  @override
+  String get serversComingSoon => '即将推出';
+
+  @override
+  String get serversMethodManual => '手动';
+
+  @override
+  String get hostsSaveAnyway => '仍然保存';
+
+  @override
+  String get hostsSaveAnywayHint => '服务器将以离线状态保存，并会自动重新检查。';
+
+  @override
+  String serversWaitUntil(String time) {
+    return '服务器要求等待至 $time。';
+  }
+
+  @override
+  String get serversWaitNoEnd => '服务器要求等待超过一天。CodeWalk 重新启动时会再次检查。';
+
+  @override
   String get serversNoServersFound => '未找到服务器';
 
   @override
@@ -468,7 +485,7 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get hostsUpgradeInstructions =>
-      '请在服务器上运行 opencode upgrade。最低版本：2.0.20；已测试：2.0.21–2.0.22。CodeWalk 不会安装或更改服务器。';
+      '请在服务器上运行 opencode upgrade。最低版本：2.0.20。CodeWalk 不会安装或更改服务器。';
 
   @override
   String get hostsLegacyDownload => '下载 CodeWalk 1';
@@ -477,13 +494,16 @@ class V2LocalizationsZh extends V2Localizations {
   String get hostsUpgradeRequired => '需要升级服务器';
 
   @override
-  String get hostsUntested => '未经测试的版本';
-
-  @override
   String get hostsTransportHelp => '无法连接服务器。请检查 URL、TLS 和 VPN 连接。';
 
   @override
-  String get hostsNativeOnly => '此 MVP 的端点检测仅适用于原生 Android 和 Linux。';
+  String get hostsBrowserNeedsHttps =>
+      '此浏览器会阻止安全页面访问未加密的 HTTP。请为此服务器使用 https:// 地址，或使用适用于 Android、Linux、Windows 或 macOS 的 CodeWalk 应用。';
+
+  @override
+  String hostsWebUnreachable(String origin) {
+    return '浏览器无法连接服务器。请检查地址、服务器是否正在运行，以及是否允许此网站：opencode service set cors $origin';
+  }
 
   @override
   String get hostsAuthRequired => '请检查服务器密码或配对凭据。';
@@ -825,11 +845,254 @@ class V2LocalizationsZh extends V2Localizations {
   String get messageCopyAll => '复制全部文本';
 
   @override
-  String get messageSelectText => '选择文本';
+  String get messageActions => '消息操作';
 
   @override
-  String get livePermissionServerRule =>
-      '已保存在服务器上，对所有客户端生效。即使在 Plan 模式下，代理也不会询问任何事。';
+  String get messageMoreActions => '更多操作';
+
+  @override
+  String get messageForkUncertain => '分支可能已创建。请检查你的对话。';
+
+  @override
+  String get messageShareImage => '以图片分享';
+
+  @override
+  String get messageSaveImage => '保存为图片';
+
+  @override
+  String get messageImageTooLong => '内容太长，无法生成图片';
+
+  @override
+  String get messageImageFailed => '无法生成图片';
+
+  @override
+  String get messageImageSaved => '图片已保存';
+
+  @override
+  String get readAloudTitle => '朗读';
+
+  @override
+  String get readAloudEnable => '朗读';
+
+  @override
+  String get readAloudEnableDescription => '在消息栏中提供朗读';
+
+  @override
+  String get readAloudProvider => '语音服务';
+
+  @override
+  String get readAloudProviderEdge => 'Microsoft Edge（实验性）';
+
+  @override
+  String get readAloudProviderSystem => '设备语音';
+
+  @override
+  String get readAloudProviderOpenAi => '兼容 OpenAI';
+
+  @override
+  String get readAloudProviderElevenLabs => 'ElevenLabs';
+
+  @override
+  String get readAloudProviderNim => 'NVIDIA NIM';
+
+  @override
+  String get readAloudEdgeNotice =>
+      '实验性：使用 Microsoft Edge 的非官方朗读服务。消息文本会发送给 Microsoft。';
+
+  @override
+  String readAloudCloudNotice(String service) {
+    return '消息文本会发送给 $service。';
+  }
+
+  @override
+  String get readAloudVoice => '语音';
+
+  @override
+  String get readAloudVoiceDefault => '你的语言的默认语音';
+
+  @override
+  String get readAloudVoicesFailed => '无法加载语音';
+
+  @override
+  String get readAloudModel => '模型';
+
+  @override
+  String get readAloudBaseUrl => '服务器地址';
+
+  @override
+  String get readAloudBaseUrlRequired => 'NVIDIA NIM 必填';
+
+  @override
+  String get readAloudBaseUrlInsecure => '此设备或网络之外的地址请使用 https';
+
+  @override
+  String get messageForward => '转发';
+
+  @override
+  String get messageForwardTitle => '转发到…';
+
+  @override
+  String messageForwardFrom(String origin) {
+    return '转发自：$origin';
+  }
+
+  @override
+  String get messageForwardSearch => '搜索对话';
+
+  @override
+  String messageForwardSelected(int count) {
+    return '已选 $count 个';
+  }
+
+  @override
+  String get messageForwardNoProjects => '没有打开的项目';
+
+  @override
+  String get messageForwardNoSessions => '打开的项目中没有其他对话';
+
+  @override
+  String get messageForwardNoMatch => '没有匹配的对话';
+
+  @override
+  String get messageForwardLoadFailed => '无法加载对话';
+
+  @override
+  String get messageForwardOffline => '服务器离线';
+
+  @override
+  String get messageForwardStop => '停止';
+
+  @override
+  String get messageForwardSending => '正在发送…';
+
+  @override
+  String get messageForwardQueued => '已排队';
+
+  @override
+  String get messageForwardSent => '已发送';
+
+  @override
+  String get messageForwardUnconfirmed => '未确认：打开它查看。它永远不会自动重新发送。';
+
+  @override
+  String get messageForwardStopped => '发送前已停止';
+
+  @override
+  String get messageForwardMissGone => '未发送：对话已不存在或已归档';
+
+  @override
+  String get messageForwardMissBusy => '未发送：对话一直忙碌';
+
+  @override
+  String get messageForwardMissCapacity => '未发送：打开的对话太多';
+
+  @override
+  String get messageForwardMissUnavailable => '未发送：此对话无法接收';
+
+  @override
+  String get messageForwardMissRefused => '未发送：服务器拒绝了';
+
+  @override
+  String get messageForwardMissOffline => '未发送：服务器离线';
+
+  @override
+  String messageForwardDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已转发到 $count 个对话',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageForwardPartial(int done, int total) {
+    return '已发送到 $done/$total 个';
+  }
+
+  @override
+  String get messageForwardNow => '刚刚';
+
+  @override
+  String messageForwardMinutes(int count) {
+    return '$count 分钟';
+  }
+
+  @override
+  String messageForwardHours(int count) {
+    return '$count 小时';
+  }
+
+  @override
+  String messageForwardDays(int count) {
+    return '$count 天';
+  }
+
+  @override
+  String get readAloudApiKey => 'API 密钥';
+
+  @override
+  String get readAloudApiKeySaved => '此设备上已保存密钥';
+
+  @override
+  String get readAloudSave => '保存';
+
+  @override
+  String get readAloudClear => '清除';
+
+  @override
+  String get readAloudSpeed => '语速';
+
+  @override
+  String get readAloudTestPhrase => '测试短语';
+
+  @override
+  String get readAloudTestPhraseDefault => '你好！消息听起来会是这样。';
+
+  @override
+  String get readAloudTest => '试听语音';
+
+  @override
+  String get readAloudAction => '朗读';
+
+  @override
+  String get readAloudStop => '停止朗读';
+
+  @override
+  String get readAloudPause => '暂停';
+
+  @override
+  String get readAloudResume => '继续';
+
+  @override
+  String get readAloudPreparing => '正在准备音频…';
+
+  @override
+  String get readAloudSettings => '设置';
+
+  @override
+  String get readAloudFailOffline => '无法连接语音服务';
+
+  @override
+  String get readAloudFailUnauthorized => '语音服务拒绝了密钥';
+
+  @override
+  String get readAloudFailRateLimited => '语音服务繁忙，请稍后再试';
+
+  @override
+  String get readAloudFailTooLong => '内容太长，无法朗读';
+
+  @override
+  String get readAloudFailNoAudio => '没有可朗读的内容';
+
+  @override
+  String get readAloudFailRejected => '语音服务拒绝了请求';
+
+  @override
+  String get readAloudFailNotConfigured => '请先设置朗读';
+
+  @override
+  String get readAloudFailUnavailable => '此处无法使用朗读';
 
   @override
   String get composerSendNow => '立即发送';
@@ -1198,7 +1461,7 @@ class V2LocalizationsZh extends V2Localizations {
   String get sessionsActionUnavailableAuth => '端点拒绝了凭据。';
 
   @override
-  String get sessionsActionUnavailableList => '列表不是端点的当前回答。';
+  String get sessionsActionUnavailableList => '正在同步会话，请稍后再试。';
 
   @override
   String get sessionsActionUnavailableBusy => '此会话有另一个命令正在运行。';
@@ -1300,6 +1563,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get liveToolInterrupted => '已中断';
 
   @override
+  String get liveToolValueShortened => '输出已被截短。';
+
+  @override
   String get liveShellExitCode => '退出代码';
 
   @override
@@ -1352,11 +1618,6 @@ class V2LocalizationsZh extends V2Localizations {
   @override
   String liveRetryingIn(Object time) {
     return '$time 后重试';
-  }
-
-  @override
-  String liveChildrenRunning(Object count) {
-    return '运行中的子代理：$count';
   }
 
   @override
@@ -1598,6 +1859,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get statusDelayed => '延迟';
 
   @override
+  String get statusChecking => '检查中…';
+
+  @override
   String get statusOffline => '离线';
 
   @override
@@ -1660,7 +1924,10 @@ class V2LocalizationsZh extends V2Localizations {
   String get chatOpenProjectToLoad => '打开项目以加载会话。';
 
   @override
-  String get chatRecentSessions => '最近会话';
+  String get chatProjectShowMoreSessions => '显示更多';
+
+  @override
+  String get chatProjectShowFewerSessions => '显示更少';
 
   @override
   String get chatSearchConversations => '搜索会话';
@@ -2015,6 +2282,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get settingsAppearanceToolCallBubbles => '工具调用气泡';
 
   @override
+  String get settingsAppearanceExpandedTools => '展开工具';
+
+  @override
   String get settingsAppearanceToolCallBubblesDescription =>
       '在助手消息中显示或隐藏工具执行卡片。';
 
@@ -2075,48 +2345,6 @@ class V2LocalizationsZh extends V2Localizations {
   String get chatStatusThinking => '正在思考...';
 
   @override
-  String get chatTipAcceptanceCriteria => '提示：大型变更加入验收标准';
-
-  @override
-  String get chatTipAskForPlan => '提示：大任务先请求计划';
-
-  @override
-  String get chatTipBeSpecific => '提示：请具体一些 — 简短的提示词能获得更快的回答';
-
-  @override
-  String get chatTipBreakTasks => '提示：将大任务分解为更小的提示词';
-
-  @override
-  String get chatTipCompareOptions => '提示：权衡不清时请求替代方案';
-
-  @override
-  String get chatTipDefineVerification => '提示：说明哪些测试或检查必须通过';
-
-  @override
-  String get chatTipNameRelevantFiles => '提示：说明相关文件、界面或命令';
-
-  @override
-  String get chatTipProvideContext => '提示：提供上下文 — 粘贴错误消息和日志';
-
-  @override
-  String get chatTipRequestDocs => '提示：行为变化时请求更新文档';
-
-  @override
-  String get chatTipShareAttempts => '提示：分享已尝试的内容和准确错误';
-
-  @override
-  String get chatTipStartWithGoal => '提示：先说明最终目标';
-
-  @override
-  String get chatTipStateConstraints => '提示：说明代理必须保留的约束';
-
-  @override
-  String get chatTipStepByStep => '提示：在调试复杂问题时要求逐步进行';
-
-  @override
-  String get chatTipUseFocusedAgents => '提示：为计划、评审或构建选择专注代理';
-
-  @override
   String get settingsAppearanceComposerTips => 'Composer 提示';
 
   @override
@@ -2128,12 +2356,6 @@ class V2LocalizationsZh extends V2Localizations {
   @override
   String get settingsAppearanceSessionTabsDescription =>
       '在聊天上方显示标签栏。每个标签页都有自己的菜单。';
-
-  @override
-  String get settingsAppearanceRecentSessions => '最近会话';
-
-  @override
-  String get settingsAppearanceRecentSessionsDescription => '在项目列表上方显示最近会话。';
 
   @override
   String get chatDisplayMenu => '显示';
@@ -2151,16 +2373,7 @@ class V2LocalizationsZh extends V2Localizations {
   String get chatChooseModel => '选择模型';
 
   @override
-  String get chatPermissionAutoApproveOff => '权限自动批准已关闭';
-
-  @override
-  String get chatPermissionAutoApproveOn => '权限自动批准已开启';
-
-  @override
   String get modelChooseAgent => '选择智能体';
-
-  @override
-  String get liveSelectionAuto => '自动';
 
   @override
   String get liveModelSearch => '搜索模型或提供商';
@@ -2184,7 +2397,16 @@ class V2LocalizationsZh extends V2Localizations {
   String get liveModelFavoriteRemove => '从收藏夹移除';
 
   @override
+  String get liveModelFavoriteAdded => '已添加到收藏夹';
+
+  @override
+  String get liveModelFavoriteRemoved => '已从收藏夹移除';
+
+  @override
   String get liveModelPreferencesUnsaved => '目前无法在此设备上保存收藏和最近使用的模型。';
+
+  @override
+  String get livePermissionAutoApprove => '自动批准';
 
   @override
   String get chatSlashCommandAgent => '打开智能体选择器';
@@ -2307,7 +2529,7 @@ class V2LocalizationsZh extends V2Localizations {
   String get releaseAnnouncementsTitle => '新功能';
 
   @override
-  String get settingsAboutChangelog => 'Changelog';
+  String get settingsAboutNews => '新内容';
 
   @override
   String settingsAboutWhatsNew(String version) {
@@ -2393,4 +2615,685 @@ class V2LocalizationsZh extends V2Localizations {
   @override
   String get settingsBehaviorWindowCloseDescription =>
       '“关闭”会退出 CodeWalk。“最小化”会让它在任务栏中继续运行。';
+
+  @override
+  String get toolKindShell => 'Shell';
+
+  @override
+  String get toolKindRead => '读取';
+
+  @override
+  String get toolKindEdit => '编辑';
+
+  @override
+  String get toolKindWrite => '写入';
+
+  @override
+  String get toolKindSearch => '搜索';
+
+  @override
+  String get toolKindFetch => '获取';
+
+  @override
+  String get toolKindWebSearch => '网页搜索';
+
+  @override
+  String get toolKindSkill => '技能';
+
+  @override
+  String get toolKindQuestion => '问题';
+
+  @override
+  String get toolKindTool => '工具';
+
+  @override
+  String chatThinkingHeading(String heading) {
+    return '正在思考：$heading';
+  }
+
+  @override
+  String get chatThought => '已思考';
+
+  @override
+  String chatThoughtDuration(String duration) {
+    return '已思考 · $duration';
+  }
+
+  @override
+  String activityEdited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '编辑了 $count 个文件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityExplored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '查看了 $count 个文件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activitySearched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 次搜索',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityFetched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '获取了 $count 个页面',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityCommands(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '运行了 $count 条命令',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activitySkills(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个技能',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityThought(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '思考了 $count 次',
+      one: '已思考',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activitySteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个步骤',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityRunning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 项运行中',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 项失败',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveActivityCapsuleCount(int count) {
+    return '$count 个运行中的子代理与终端命令';
+  }
+
+  @override
+  String get liveActivityEmpty => '此处暂无内容。';
+
+  @override
+  String get liveShellOutputEmpty => '暂无输出。';
+
+  @override
+  String get liveShellOutputUnavailable => '该命令输出已不可用。';
+
+  @override
+  String get liveShellLoadMore => '加载更多输出';
+
+  @override
+  String get composerAttach => '添加附件';
+
+  @override
+  String get composerAttachImage => '图片';
+
+  @override
+  String get composerAttachFile => '文件';
+
+  @override
+  String get composerAttachAudio => '音频';
+
+  @override
+  String get composerAttachLocation => '位置';
+
+  @override
+  String get composerAttachRemove => '移除附件';
+
+  @override
+  String composerAttachTooMany(int max) {
+    return '每条消息最多添加 $max 个附件';
+  }
+
+  @override
+  String get composerAttachTooLarge => '文件超过 100 MB 限制';
+
+  @override
+  String get composerAttachEmpty => '无法附加空文件';
+
+  @override
+  String get composerAttachReadFailed => '无法读取所选文件';
+
+  @override
+  String get composerAttachUploadFailed => '附件上传失败';
+
+  @override
+  String get composerAttachUploadUnavailable => '此服务器不支持文件上传';
+
+  @override
+  String get composerAttachUploadedAsFile => '作为文件上传';
+
+  @override
+  String get composerLocationTitle => '附加位置';
+
+  @override
+  String get composerLocationUseCurrent => '使用当前位置';
+
+  @override
+  String get composerLocationLatitude => '纬度';
+
+  @override
+  String get composerLocationLongitude => '经度';
+
+  @override
+  String get composerLocationLabel => '标签（可选）';
+
+  @override
+  String get composerLocationInvalid => '请输入有效的纬度（-90 至 90）和经度（-180 至 180）';
+
+  @override
+  String get composerLocationDenied => '请允许位置权限或手动输入坐标';
+
+  @override
+  String get composerLocationUnavailable => '此设备无法获取当前位置';
+
+  @override
+  String get composerLocationAdd => '附加';
+
+  @override
+  String get attachmentImagePreview => '查看图片';
+
+  @override
+  String get attachmentOpenFile => '打开文件';
+
+  @override
+  String get attachmentOpenMap => '在地图中打开';
+
+  @override
+  String get attachmentPlayAudio => '播放音频';
+
+  @override
+  String get attachmentPauseAudio => '暂停音频';
+
+  @override
+  String get attachmentAudioUnavailable => '无法播放音频';
+
+  @override
+  String get attachmentPreviewUnavailable => '此设备无法预览';
+
+  @override
+  String get attachmentLoadFailed => '无法加载附件';
+
+  @override
+  String get attachmentRetry => '重试';
+
+  @override
+  String get attachmentOpenFailed => '无法打开附件';
+
+  @override
+  String get attachmentMapFailed => '无法打开地图应用；已复制坐标';
+
+  @override
+  String attachmentCountLabel(int count) {
+    return '附件：$count';
+  }
+
+  @override
+  String get contextUsageTitle => '上下文使用量';
+
+  @override
+  String get contextUsageUnavailable => '上下文使用量不可用';
+
+  @override
+  String get contextUsageUsage => '使用率';
+
+  @override
+  String get contextUsageTokens => '令牌';
+
+  @override
+  String get contextUsageCost => '费用';
+
+  @override
+  String get contextUsageLimit => '上限';
+
+  @override
+  String get contextUsageInput => '输入';
+
+  @override
+  String get contextUsageOutput => '输出';
+
+  @override
+  String get contextUsageReasoning => '推理';
+
+  @override
+  String get contextUsageCacheRead => '缓存读取';
+
+  @override
+  String get contextUsageCacheWrite => '缓存写入';
+
+  @override
+  String get contextUsageEstimated => '估算';
+
+  @override
+  String get contextUsageAutoCompactionNote =>
+      '压缩会总结较早的上下文以保持在模型限制内，而不会删除你的对话。';
+
+  @override
+  String get contextUsageCompactNow => '立即压缩';
+
+  @override
+  String get contextUsageCompacting => '正在压缩...';
+
+  @override
+  String get contextUsageQuotaNotExposed => '此运行环境未提供配额信息。';
+
+  @override
+  String get contextUsageQuotaNone => '未报告配额窗口。';
+
+  @override
+  String get contextUsageUnknownCurrency => '未知货币';
+
+  @override
+  String get updatesCachedInstall => '更新已下载。点按即可安装。';
+
+  @override
+  String get updatesNotificationTitle => 'CodeWalk 已更新';
+
+  @override
+  String get updatesNotificationBody => '点按即可重新打开 CodeWalk。';
+
+  @override
+  String get settingsAppearanceTaskList => '任务列表';
+
+  @override
+  String get sessionTodoTasks => '任务';
+
+  @override
+  String sessionTodoTaskProgress(int index, int total, String content) {
+    return '任务 $index/$total · $content';
+  }
+
+  @override
+  String sessionTodoInProgressCompact(int current, int total, String content) {
+    return '$current/$total $content';
+  }
+
+  @override
+  String sessionTodoDoneCompact(int count, int total) {
+    return '已完成 $count/$total';
+  }
+
+  @override
+  String sessionTodoCompletedCount(int count, int total) {
+    return '已完成 $count/$total 项任务';
+  }
+
+  @override
+  String sessionTodoCancelledCount(int count) {
+    return '已取消 $count 项';
+  }
+
+  @override
+  String sessionTodoMoreInProgress(int count) {
+    return '+$count';
+  }
+
+  @override
+  String sessionTodoMoreInProgressSemantic(int count) {
+    return '另有 $count 项进行中';
+  }
+
+  @override
+  String get sessionTodoStatusPending => '待处理';
+
+  @override
+  String sessionTodoProgressSemantic(int completed, int total) {
+    return '已完成 $completed/$total 项任务';
+  }
+
+  @override
+  String get liveCompactionRunning => '正在压缩上下文…';
+
+  @override
+  String get liveCompactionCompleted => '上下文已压缩';
+
+  @override
+  String get liveCompactionFailed => '上下文压缩失败';
+
+  @override
+  String get liveCompactionInterrupted => '上下文压缩已中断';
+
+  @override
+  String liveCompactionUsage(String input, String output) {
+    return '$input 输入 · $output 输出';
+  }
+
+  @override
+  String get liveCompactionTriggerAuto => '自动';
+
+  @override
+  String get liveCompactionTriggerManual => '手动';
+
+  @override
+  String get settingsAppearanceTokensPerSecond => '每秒 Token 数';
+
+  @override
+  String msgInfoTokensPerSecondValue(String value) {
+    return '$value tok/s';
+  }
+
+  @override
+  String msgInfoTokensPerSecond(String tps) {
+    return '速度：$tps';
+  }
+
+  @override
+  String composerTipTabs(String menu) {
+    return '提示：可在“$menu”菜单中将对话显示为标签页';
+  }
+
+  @override
+  String composerTipTipsOff(String menu) {
+    return '提示：可在“$menu”菜单中关闭这些提示';
+  }
+
+  @override
+  String get composerTipContinue => '提示：双击空的发送按钮可让智能体继续';
+
+  @override
+  String get composerTipEscape => '提示：按两次 Esc 可停止回复';
+
+  @override
+  String get composerTipMessageBar => '提示：点按消息即可复制、转发等';
+
+  @override
+  String get composerTipSelectWord => '提示：双击消息中的词语即可选中';
+
+  @override
+  String get composerTipFavorite => '提示：在模型列表中为模型加星标或长按它，即可将其置顶';
+
+  @override
+  String composerTipShortcuts(String place) {
+    return '提示：可用键盘切换模型、变体和智能体；参见“$place”';
+  }
+
+  @override
+  String get composerTipSlash => '提示：输入 / 可使用 /compact 或 /undo 等命令';
+
+  @override
+  String get composerTipPin => '提示：可从顶栏菜单将操作固定到顶栏';
+
+  @override
+  String composerTipVoice(String place) {
+    return '提示：可在“$place”中选择朗读消息的声音';
+  }
+
+  @override
+  String get providerQuotaTitle => '提供商配额';
+
+  @override
+  String get providerQuotaSettingsDescription => '你的 OpenCode 服务器所用服务的剩余配额';
+
+  @override
+  String get providerQuotaSettingsIntro =>
+      'CodeWalk 读取 OpenCode 服务器上保存的登录信息，并从本设备查询各个服务。令牌从不保存或记录。每个服务都保持关闭，直到你为某台服务器开启它。';
+
+  @override
+  String get providerQuotaSettingsNoServers => '添加服务器后即可选择其服务。';
+
+  @override
+  String get providerQuotaOfficial => '官方 API';
+
+  @override
+  String get providerQuotaUnofficial => '非官方端点，可能失效';
+
+  @override
+  String get providerQuotaBrowserUnavailable => '浏览器中不可用';
+
+  @override
+  String get providerQuotaWarningTitle => '读取 Claude 用量？';
+
+  @override
+  String get providerQuotaWarningBody =>
+      'CodeWalk 会将保存在你的 OpenCode 服务器上的 Claude 订阅令牌发送到 Anthropic 的非官方端点。在 Claude Code 之外使用该令牌违反 Anthropic 公布的政策，可能使你的账户面临风险。';
+
+  @override
+  String get providerQuotaWarningConfirm => '仍然开启';
+
+  @override
+  String get providerQuotaRefresh => '刷新配额';
+
+  @override
+  String providerQuotaUpdatedAt(String time) {
+    return '更新于 $time';
+  }
+
+  @override
+  String providerQuotaLastRead(String time) {
+    return '上次读取于 $time';
+  }
+
+  @override
+  String get providerQuotaOff => '此服务器的提供商配额已关闭。';
+
+  @override
+  String get providerQuotaOpenSettings => '选择服务';
+
+  @override
+  String get providerQuotaLoading => '正在读取配额…';
+
+  @override
+  String get providerQuotaNotOffered => '此服务器不共享其登录信息。请更新 OpenCode。';
+
+  @override
+  String get providerQuotaServerUnauthorized => '服务器拒绝了此应用的凭据。';
+
+  @override
+  String get providerQuotaServerUnreachable => '无法连接到服务器。';
+
+  @override
+  String get providerQuotaServerInvalid => '无法理解服务器的响应。请更新 OpenCode。';
+
+  @override
+  String get providerQuotaNotConnected => '此服务器上未连接';
+
+  @override
+  String get providerQuotaUnsupportedLogin => '这种登录方式无法读取配额';
+
+  @override
+  String get providerQuotaAmbiguousLogin => '此服务器上有多个有效登录';
+
+  @override
+  String get providerQuotaLoginExpired => '登录已过期；请在 OpenCode 中使用该服务以续期';
+
+  @override
+  String get providerQuotaAccessDenied => '保存的登录无权读取此配额';
+
+  @override
+  String get providerQuotaEndpointChanged => '该服务更改了端点';
+
+  @override
+  String get providerQuotaUnknownAnswer => '服务返回了意外的响应';
+
+  @override
+  String get providerQuotaRateLimited => '请求过多；请稍后再试';
+
+  @override
+  String get providerQuotaProviderError => '该服务出现故障';
+
+  @override
+  String get providerQuotaNetwork => '无法连接到该服务';
+
+  @override
+  String get providerQuotaFailedInBrowser => '浏览器无法读取此服务';
+
+  @override
+  String providerQuotaUsedPercent(String percent) {
+    return '已用 $percent%';
+  }
+
+  @override
+  String providerQuotaResetsAt(String time) {
+    return '$time 重置';
+  }
+
+  @override
+  String providerQuotaRemaining(String amount) {
+    return '剩余 $amount';
+  }
+
+  @override
+  String providerQuotaRemainingOf(String remaining, String limit) {
+    return '剩余 $remaining / $limit';
+  }
+
+  @override
+  String get providerQuotaUnlimited => '无限制';
+
+  @override
+  String get providerQuotaNoLimits => '未报告限制';
+
+  @override
+  String providerQuotaWindowHours(String hours) {
+    return '$hours 小时';
+  }
+
+  @override
+  String get providerQuotaWindowWeekly => '每周';
+
+  @override
+  String get providerQuotaWindowMonthly => '每月';
+
+  @override
+  String get providerQuotaWindowBalance => '余额';
+
+  @override
+  String get providerQuotaWindowCredits => '额度';
+
+  @override
+  String get providerQuotaWindowKeyBudget => '密钥预算';
+
+  @override
+  String get providerQuotaScopePremium => '高级请求';
+
+  @override
+  String get providerQuotaScopeChat => '聊天';
+
+  @override
+  String get providerQuotaScopeCompletions => '补全';
+
+  @override
+  String get providerQuotaSaveFailed => '无法保存所选项。';
+
+  @override
+  String get providerQuotaHttpWarningTitle => '未加密的 HTTP 服务器';
+
+  @override
+  String get providerQuotaHttpWarningBody =>
+      '此服务器通过未加密的 HTTP 访问。为读取配额，OpenCode 会发送它保存的所有登录信息（包括已关闭的服务），除非使用 Tailscale 或 SSH 等隧道加密，否则网络路径上的任何人都可能读取它们。';
+
+  @override
+  String get providerQuotaConsentUnavailable => '无法确认你对此服务的选择，因此未查询';
+
+  @override
+  String get mermaidFullscreen => '全屏';
+
+  @override
+  String get mermaidExitFullscreen => '退出全屏';
+
+  @override
+  String get filesTitle => '文件';
+
+  @override
+  String get filesSearchHint => '按名称搜索文件';
+
+  @override
+  String get filesEmptyFolder => '此文件夹为空';
+
+  @override
+  String get filesNoResults => '没有匹配的文件或文件夹';
+
+  @override
+  String get filesSearchFailed => '搜索失败';
+
+  @override
+  String get filesFolderFailed => '无法读取此文件夹';
+
+  @override
+  String get filesRetry => '重试';
+
+  @override
+  String get filesBinary => '此文件是二进制文件，不显示';
+
+  @override
+  String get filesUnknownEncoding => '此文件不是 UTF-8 文本，不显示';
+
+  @override
+  String get filesEmptyFile => '此文件为空';
+
+  @override
+  String get filesTooLarge => '此文件超过 256 KB，不显示';
+
+  @override
+  String get filesNotFound => '此文件已不存在';
+
+  @override
+  String get filesReadFailed => '无法读取此文件';
+
+  @override
+  String get filesTruncated => '仅显示此文件的开头部分';
+
+  @override
+  String get filesBack => '返回文件';
+
+  @override
+  String get filesClose => '关闭文件';
+
+  @override
+  String get filesStale => '此对话已变更；请重新打开“文件”';
 }

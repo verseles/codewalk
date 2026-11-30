@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
+import 'package:codewalk/app/workspace_chrome_controller.dart';
 import 'package:codewalk/features/sessions/project_context_list.dart';
 import 'package:codewalk/features/sessions/session_ownership.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
+import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,8 +68,16 @@ void main() {
           ], next: 'A');
           await tester.pumpAndSettle();
           expect(find.text(l10n.sessionExportUntitled), findsOneWidget);
-          // The ownership label is on every row, in every locale and size.
-          expect(find.text(l10n.sessionsOwnershipUnknown), findsOneWidget);
+          // Unknown ownership omits the subtitle in every locale and size (#508).
+          expect(find.text(l10n.sessionsOwnershipUnknown), findsNothing);
+          expect(
+            find.byKey(
+              ValueKey(
+                'session-ownership-${source.row('first').info.ref.storageKey}',
+              ),
+            ),
+            findsNothing,
+          );
           final more = find.byKey(const ValueKey('sessions-more'));
           // The list is built lazily, so it scrolls until the control is
           // built and shown.
@@ -261,16 +272,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey(source.row('second').info.ref)), findsOneWidget);
     expect(controller.sessions, hasLength(2));
-    // The label follows the rows the server just returned.
+    // The label follows the rows the server just returned; unknown is omitted.
     expect(find.text(l10n.sessionsOwnershipLiveShared), findsOneWidget);
-    expect(find.text(l10n.sessionsOwnershipUnknown), findsOneWidget);
+    expect(find.text(l10n.sessionsOwnershipUnknown), findsNothing);
+    expect(
+      find.byKey(
+        ValueKey(
+          'session-ownership-${source.row('first').info.ref.storageKey}',
+        ),
+      ),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     rig.dispose();
   });
 
   testWidgets(
-    'a failed re-read keeps the rows and says the list is not up to date',
+    'a failed re-read keeps the rows and only the workspace notice says it '
+    'is syncing',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -279,12 +299,15 @@ void main() {
       final rig = CatalogRig();
       final directory = LiveDirectory();
       await rig.save('a');
+      // The notice waits on the app clock, which the test moves.
+      var now = DateTime.utc(2026, 11, 29, 12);
       final dependencies = createAppDependencies(
         initialLink: Uri(path: '/sessions'),
         profileRepository: rig.repository,
         endpointProber: FakeProber(),
         sessionCatalogFactory: rig.create,
         sessionLiveDirectory: () => directory,
+        sessionClock: () => now,
       );
       await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: dependencies));
       await showSessionList(tester);
@@ -292,18 +315,42 @@ void main() {
       final source = rig.sources.single;
       source.respond([source.row('first')]);
       await tester.pumpAndSettle();
-      expect(find.text(l10n.liveStale), findsNothing);
+      expect(find.text(l10n.chatBadgeSyncing), findsNothing);
 
       directory.feeds.last.emit(const SessionCatalogChanged());
       // The catalog debounces the re-read; the clock has to pass it.
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
+      // A re-read in flight is routine: the create waits for it, and the
+      // sidebar does not explain why (#532).
+      expect(
+        dependencies.sessions!.createReason,
+        SessionActionReason.listNotCurrent,
+      );
+      expect(find.text(l10n.sessionsActionUnavailableList), findsNothing);
       source.fail(SessionCatalogFailure.connection);
-      // The hamburger spins while the list recovers (#467), so nothing
-      // settles: the clock passes instead.
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text(l10n.liveStale), findsOneWidget);
+      // A failure the list recovers from by itself shows nothing at first
+      // (#562).
+      expect(find.text(l10n.chatBadgeSyncing), findsNothing);
+      now = now.add(syncAlertAfter);
+      await tester.pump(syncAlertAfter);
+      // Once it lasts, the workspace notice says it in plain words; the
+      // sidebar repeats no stale or endpoint wording below it (#532).
+      expect(find.text(l10n.chatBadgeSyncing), findsOneWidget);
+      expect(find.text(l10n.liveStale), findsNothing);
+      expect(find.text(l10n.sessionsActionUnavailableList), findsNothing);
+      // The server row keeps the top of the sidebar and the notice comes
+      // below it, instead of pushing it down (#533).
+      final settings = tester.getRect(
+        find.byKey(const ValueKey('sidebar_settings_icon_button')),
+      );
+      final notice = tester.getRect(
+        find.byKey(const ValueKey('workspace-drawer-notice')),
+      );
+      expect(settings.top, 8);
+      expect(settings.bottom, lessThanOrEqualTo(notice.top));
       expect(
         find.byKey(ValueKey(source.row('first').info.ref)),
         findsOneWidget,
@@ -370,84 +417,108 @@ void main() {
     expect(find.text(l10n.sessionsOwnershipHostOwned), findsOneWidget);
     expect(find.text(l10n.sessionsOwnershipSavedHistory), findsOneWidget);
     expect(find.text(l10n.sessionsOwnershipRunningElsewhere), findsOneWidget);
-    // The session the adapter did not prove shows the unknown label.
-    expect(find.text(l10n.sessionsOwnershipUnknown), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    rig.dispose();
-  });
-
-  testWidgets('a list that is not the current answer shows unknown', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    // The automatic re-read keeps a cooldown on the session clock.
-    var clock = DateTime.now().toUtc();
-    final rig = CatalogRig();
-    final directory = LiveDirectory();
-    await rig.save('a');
-    final dependencies = createAppDependencies(
-      initialLink: Uri(path: '/sessions'),
-      profileRepository: rig.repository,
-      endpointProber: FakeProber(),
-      sessionCatalogFactory: rig.create,
-      sessionLiveDirectory: () => directory,
-      sessionClock: () => clock,
-    );
-    await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: dependencies));
-    await showSessionList(tester);
-    final l10n = dependencies.localizations.current;
-    final source = rig.sources.single;
-    SessionSummary fresh() => source.row(
-      'fresh',
-      title: 'Fresh',
-      ownership: OwnershipInfo.known(
-        OwnershipKind.liveShared,
-        proof: OwnershipProof(source: 'adapterObservation', observedAt: clock),
+    // The session the adapter did not prove omits the ownership subtitle (#508).
+    expect(find.text(l10n.sessionsOwnershipUnknown), findsNothing);
+    expect(
+      find.byKey(
+        ValueKey(
+          'session-ownership-${source.row('plain').info.ref.storageKey}',
+        ),
       ),
+      findsNothing,
     );
-    source.respond([fresh()]);
-    await tester.pumpAndSettle();
-    // The stream connected while the first read was open, so the list reads
-    // once more to cover that gap. pumpAndSettle does not drain a debounce
-    // that has no frame scheduled.
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(source.tasks, hasLength(2));
-    source.respond([fresh()]);
-    await tester.pumpAndSettle();
-    // The proof is fresh, so the row shows the ownership it proved.
-    expect(find.text(l10n.sessionsOwnershipLiveShared), findsOneWidget);
-
-    // A refresh in flight (the shortcut's, since the toolbar has none): the
-    // rows are not the endpoint's current answer, so the label falls back to
-    // unknown.
-    unawaited(dependencies.sessions!.refresh());
-    await tester.pump();
-    expect(find.text(l10n.sessionsOwnershipUnknown), findsOneWidget);
-    expect(find.text(l10n.sessionsOwnershipLiveShared), findsNothing);
-    source.respond([fresh()]);
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.sessionsOwnershipLiveShared), findsOneWidget);
-
-    // A failed re-read marks the list as behind: same fallback. The
-    // automatic re-read waits for its cooldown.
-    clock = clock.add(const Duration(seconds: 3));
-    directory.feeds.last.emit(const SessionCatalogChanged());
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    source.fail(SessionCatalogFailure.connection);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text(l10n.liveStale), findsOneWidget);
-    expect(find.text(l10n.sessionsOwnershipUnknown), findsOneWidget);
-    expect(find.text(l10n.sessionsOwnershipLiveShared), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     rig.dispose();
   });
+
+  testWidgets(
+    'a list that is not the current answer omits the ownership subtitle',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      // The automatic re-read keeps a cooldown on the session clock.
+      var clock = DateTime.now().toUtc();
+      final rig = CatalogRig();
+      final directory = LiveDirectory();
+      await rig.save('a');
+      final dependencies = createAppDependencies(
+        initialLink: Uri(path: '/sessions'),
+        profileRepository: rig.repository,
+        endpointProber: FakeProber(),
+        sessionCatalogFactory: rig.create,
+        sessionLiveDirectory: () => directory,
+        sessionClock: () => clock,
+      );
+      await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: dependencies));
+      await showSessionList(tester);
+      final l10n = dependencies.localizations.current;
+      final source = rig.sources.single;
+      SessionSummary fresh() => source.row(
+        'fresh',
+        title: 'Fresh',
+        ownership: OwnershipInfo.known(
+          OwnershipKind.liveShared,
+          proof: OwnershipProof(
+            source: 'adapterObservation',
+            observedAt: clock,
+          ),
+        ),
+      );
+      source.respond([fresh()]);
+      await tester.pumpAndSettle();
+      // The stream connected while the first read was open, so the list reads
+      // once more to cover that gap. pumpAndSettle does not drain a debounce
+      // that has no frame scheduled.
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(source.tasks, hasLength(2));
+      source.respond([fresh()]);
+      await tester.pumpAndSettle();
+      // The proof is fresh, so the row shows the ownership it proved.
+      expect(find.text(l10n.sessionsOwnershipLiveShared), findsOneWidget);
+
+      // A refresh in flight (the shortcut's, since the toolbar has none): the
+      // rows are not the endpoint's current answer, so the label is omitted.
+      unawaited(dependencies.sessions!.refresh());
+      await tester.pump();
+      expect(find.text(l10n.sessionsOwnershipUnknown), findsNothing);
+      expect(find.text(l10n.sessionsOwnershipLiveShared), findsNothing);
+      expect(
+        find.byKey(
+          ValueKey('session-ownership-${fresh().info.ref.storageKey}'),
+        ),
+        findsNothing,
+      );
+      source.respond([fresh()]);
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.sessionsOwnershipLiveShared), findsOneWidget);
+
+      // A failed re-read marks the list as behind: same omission. The
+      // automatic re-read waits for its cooldown.
+      clock = clock.add(const Duration(seconds: 3));
+      directory.feeds.last.emit(const SessionCatalogChanged());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      source.fail(SessionCatalogFailure.connection);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      // The list recovers quietly (#562), but it is not current.
+      expect(dependencies.sessions!.behind, isTrue);
+      expect(find.text(l10n.sessionsOwnershipUnknown), findsNothing);
+      expect(find.text(l10n.sessionsOwnershipLiveShared), findsNothing);
+      expect(
+        find.byKey(
+          ValueKey('session-ownership-${fresh().info.ref.storageKey}'),
+        ),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      rig.dispose();
+    },
+  );
 
   testWidgets('the label stops when its proof goes stale', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -487,11 +558,19 @@ void main() {
 
     // The proof leaves its freshness window. The list wakes up at the
     // deadline, without any catalog event or user interaction, and the label
-    // falls back to unknown.
+    // is omitted.
     clock = clock.add(const Duration(minutes: 6));
     await tester.pump(const Duration(minutes: 6));
-    expect(find.text(l10n.sessionsOwnershipUnknown), findsOneWidget);
+    expect(find.text(l10n.sessionsOwnershipUnknown), findsNothing);
     expect(find.text(l10n.sessionsOwnershipLiveShared), findsNothing);
+    expect(
+      find.byKey(
+        ValueKey(
+          'session-ownership-${source.row('proven').info.ref.storageKey}',
+        ),
+      ),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     rig.dispose();
@@ -535,16 +614,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(l10n.sessionsOwnershipLiveShared), findsOneWidget);
 
-    // The exact instant the proof leaves its window. The label becomes
-    // unknown and the deadline timer drains: it must not re-arm itself at
+    // The exact instant the proof leaves its window. The label is omitted
+    // and the deadline timer drains: it must not re-arm itself at
     // the boundary, which would keep the list awake forever.
     clock = clock.add(
       sessionOwnershipProofMaxAge + const Duration(microseconds: 1),
     );
     await tester.pump(const Duration(minutes: 6));
-    expect(find.text(l10n.sessionsOwnershipUnknown), findsOneWidget);
+    expect(find.text(l10n.sessionsOwnershipUnknown), findsNothing);
+    expect(find.text(l10n.sessionsOwnershipLiveShared), findsNothing);
     await tester.pumpAndSettle();
-    expect(find.text(l10n.sessionsOwnershipUnknown), findsOneWidget);
+    expect(find.text(l10n.sessionsOwnershipUnknown), findsNothing);
+    expect(find.text(l10n.sessionsOwnershipLiveShared), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     rig.dispose();

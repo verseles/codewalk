@@ -13,12 +13,17 @@ class HostsController extends ChangeNotifier {
     String Function()? createId,
     DateTime Function()? now,
     DiagnosticsController? diagnostics,
+    this.harnesses,
   }) : _createId = createId ?? _id,
        _now = now ?? DateTime.now,
        _diagnostics = diagnostics;
   final DiagnosticsController? _diagnostics;
   final EndpointProfileRepository repository;
   final EndpointProber prober;
+
+  /// The harnesses the add flow offers. Without it new profiles are saved
+  /// without a harness kind.
+  final HarnessOptions? harnesses;
   final String Function() _createId;
   List<EndpointProfile> _profiles = const [];
   List<EndpointProfile> get profiles => _profiles;
@@ -51,6 +56,7 @@ class HostsController extends ChangeNotifier {
   final Set<String> _credentialErrors = {};
   bool credentialUnreadable(EndpointProfile profile) =>
       isCurrentProfile(profile) && _credentialErrors.contains(profile.id);
+
   EndpointCredential? credentialFor(EndpointProfile profile) =>
       isCurrentProfile(profile) ? _credentials[profile.id] : null;
 
@@ -174,7 +180,12 @@ class HostsController extends ChangeNotifier {
     final Uri validated;
     try {
       validated = EndpointProfile.validateEndpoint(endpoint);
-      EndpointProfile(id: expected.id, label: label, endpoint: validated);
+      EndpointProfile(
+        id: expected.id,
+        label: label,
+        endpoint: validated,
+        harnessKind: expected.harnessKind,
+      );
     } on FormatException {
       return false;
     }
@@ -228,6 +239,20 @@ class HostsController extends ChangeNotifier {
   }
 
   void cancelProbe() => _cancelProbe(clearChecking: true);
+
+  /// Identifies the latest check; read right after a check returns, it lets
+  /// [forgetVerification] tell that check from any later one.
+  int get checkGeneration => _generation;
+
+  /// Drops the save authorization, and its password, that the check of
+  /// [generation] left, without cancelling a check in flight. A later check
+  /// has its own generation and keeps its authorization.
+  void forgetVerification(int generation) {
+    if (generation != _generation) return;
+    _verifiedEndpoint = null;
+    _verifiedSecret = null;
+    _verifiedAssessment = null;
+  }
 
   void _cancelProbe({required bool clearChecking}) {
     _generation++;
@@ -294,22 +319,50 @@ class HostsController extends ChangeNotifier {
     Uri endpoint,
     String label,
     String secret,
-    EndpointAssessment assessment,
-  ) => addCredential(
+    EndpointAssessment assessment, {
+    String? harnessKind,
+    bool acceptFailure = false,
+  }) => addCredential(
     endpoint,
     label,
     EndpointCredential(kind: EndpointAuthKind.password, secret: secret),
     assessment,
+    harnessKind: harnessKind,
+    acceptFailure: acceptFailure,
   );
+
+  /// Whether a completed manual check that failed may still be saved
+  /// ("Save anyway", #504): never an OpenCode 1 server, which has its own
+  /// upgrade explainer, nor a check that never reached a server. A server
+  /// that asked to wait longer than a day keeps that request once saved.
+  static bool canSaveDespite(EndpointAssessment assessment) =>
+      !assessment.canUse &&
+      !{
+        EndpointStatus.legacyServer,
+        EndpointStatus.unsupportedPlatform,
+        EndpointStatus.cancelled,
+      }.contains(assessment.status);
 
   Future<bool> addCredential(
     Uri endpoint,
     String label,
     EndpointCredential credential,
-    EndpointAssessment assessment,
-  ) async {
+    EndpointAssessment assessment, {
+    String? harnessKind,
+    bool acceptFailure = false,
+  }) async {
     final secret = credential.secret;
-    if (_disposed || _adding || loading || !assessment.canUse) return false;
+    // Only a build that offers harnesses records one.
+    final kind = harnesses == null
+        ? null
+        : harnessKind ?? harnesses!.defaultKind;
+    // A failed check may be saved only on purpose, from that same check.
+    final usable =
+        assessment.canUse || (acceptFailure && canSaveDespite(assessment));
+    if (_disposed || _adding || loading || !usable) return false;
+    if (harnesses != null && !(harnesses!.resolve(kind)?.selectable ?? false)) {
+      return false;
+    }
     if (_verifiedEndpoint != EndpointProfile.validateEndpoint(endpoint) ||
         _verifiedSecret != secret ||
         !identical(_verifiedAssessment, assessment)) {
@@ -327,7 +380,8 @@ class HostsController extends ChangeNotifier {
         final loaded = await repository.load();
         final matches = loaded.where((p) => p.id == pending.id);
         if (matches.isNotEmpty) {
-          if (matches.single.endpoint != pending.endpoint) {
+          if (matches.single.endpoint != pending.endpoint ||
+              matches.single.harnessKind != pending.harnessKind) {
             throw const FormatException(
               'Uncertain profile identity; preserved.',
             );
@@ -341,10 +395,13 @@ class HostsController extends ChangeNotifier {
           _pendingCreation = null;
           _pendingCreationSecret = null;
           if (pending.endpoint == EndpointProfile.validateEndpoint(endpoint) &&
+              pending.harnessKind == kind &&
               storedSecret == secret) {
             if (!_disposed && revision == _catalogRevision) {
               _profiles = loaded;
               _assessments[pending.id] = assessment;
+              // The reconciled save holds this verified credential too.
+              _credentials[pending.id] = credential;
             }
             _notify();
             if (!_disposed && revision == _catalogRevision) {
@@ -364,6 +421,7 @@ class HostsController extends ChangeNotifier {
         id: _createId(),
         label: label.trim().isEmpty ? endpoint.host : label.trim(),
         endpoint: endpoint,
+        harnessKind: kind,
       );
       _pendingCreation = profile;
       _pendingCreationSecret = secret;

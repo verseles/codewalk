@@ -80,7 +80,9 @@ def check(root=ROOT, *, profile="full", no_build=False, runner=run):
     runner(["flutter", "analyze", "--no-pub", *app_paths, "lib/main_v2.dart", *tests], root)
     runner(["flutter", "test", "--no-pub", *tests], root)
     if profile == "full":
-        runner(["flutter", "test", "--no-pub", "--platform", "chrome", "test/v2"], root)
+        # test/v2 needs dart:io and the root test config; the browser suite
+        # lives in test/web, with its own config.
+        runner(["flutter", "test", "--no-pub", "--platform", "chrome", "test/web"], root)
     if profile == "full" and not no_build:
         runner([
             "flutter", "build", "web", "--no-pub", "--target", "lib/main_v2.dart",

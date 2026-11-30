@@ -3,6 +3,40 @@ import 'identity.dart';
 import 'ownership.dart';
 import 'values.dart';
 
+/// Canonical capability keys for harness-observed shell processes.
+abstract final class ShellCapabilities {
+  /// Listing running shells, streaming shell lifecycle updates, and paging output.
+  static const observe = 'shell.observe';
+
+  /// Terminating a running harness-observed shell command.
+  static const stop = 'shell.stop';
+}
+
+/// Canonical capability keys for harness-reported usage, context, cost and quota.
+abstract final class UsageCapabilities {
+  /// Reporting token counts and breakdowns.
+  static const tokens = 'usage.tokens';
+
+  /// Reporting monetary cost observations.
+  static const cost = 'usage.cost';
+
+  /// Reporting active context-window occupancy against a model limit.
+  static const context = 'usage.context';
+
+  /// Reporting native account/provider quota windows.
+  static const quota = 'usage.quota';
+
+  static const keys = <String>[tokens, cost, context, quota];
+}
+
+/// Canonical capability keys for structured session plans / task lists.
+abstract final class PlanCapabilities {
+  /// Observing structured agent-controlled task/plan updates for a session.
+  static const observe = 'plan.observe';
+
+  static const keys = <String>[observe];
+}
+
 enum Support { native, host, extension, experimental, unavailable, unknown }
 
 final class Capability {

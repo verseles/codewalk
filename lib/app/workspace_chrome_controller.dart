@@ -4,9 +4,13 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../features/hosts/endpoint_health_controller.dart';
+import '../features/sessions/session_list_projection.dart';
 import '../features/sessions/session_live_controller.dart';
 import '../features/sessions/session_tabs_controller.dart';
 import '../features/sessions/sessions_controller.dart';
+import '../features/settings/apk_update_controller.dart';
+import '../features/settings/update_check_controller.dart';
+import '../shared/releases/update_selector.dart';
 import '../shared/sessions/session_activity.dart';
 import '../shared/sessions/session_live_source.dart';
 
@@ -16,9 +20,14 @@ enum WorkspaceBadgeKind {
   syncAlert,
   error,
   needsInput,
+  updateReady,
+  updateAvailable,
   unread,
-  syncing,
 }
+
+/// How long the list or the open conversation may take to catch up before
+/// the hamburger says so: a sync that ends sooner shows nothing (#562).
+const syncAlertAfter = Duration(seconds: 30);
 
 final class WorkspaceBadge {
   const WorkspaceBadge(this.kind, {this.session, this.title = ''});
@@ -34,15 +43,21 @@ final class WorkspaceChromeController extends ChangeNotifier {
     required this.health,
     required this.catalog,
     required this.tabs,
+    this.apkUpdates,
+    this.updates,
   }) {
     health.addListener(_changed);
     catalog.addListener(_changed);
     tabs.addListener(_changed);
+    apkUpdates?.addListener(_changed);
+    updates?.addListener(_changed);
   }
 
   final EndpointHealthController health;
   final SessionsController catalog;
   final SessionTabsController tabs;
+  final ApkUpdateController? apkUpdates;
+  final UpdateCheckController? updates;
   final _observed = <SessionLiveController>{};
   Timer? _timer;
   String _location = '';
@@ -50,14 +65,25 @@ final class WorkspaceChromeController extends ChangeNotifier {
   DateTime? _resume;
   DateTime? _offlineSince;
   DateTime? _syncSince;
-  bool _wasForeground = false;
-  bool _resuming = false;
-  bool _sawResumeRecovery = false;
   bool _warned = false;
   bool _pendingWarning = false;
   bool _disposed = false;
   int _warning = 0;
   int get warningRevision => _warning;
+
+  bool get hasPendingCachedUpdate => apkUpdates?.hasPendingCachedUpdate == true;
+
+  UpdateCandidate? get pendingCachedCandidate =>
+      hasPendingCachedUpdate ? apkUpdates?.candidate : null;
+
+  UpdateCandidate? get availableUpdateCandidate =>
+      hasPendingCachedUpdate ? null : updates?.visibleCandidate;
+
+  Future<void> installPendingCachedUpdate() async {
+    final apk = apkUpdates;
+    if (apk == null || !apk.hasPendingCachedUpdate) return;
+    await apk.openInstaller();
+  }
 
   bool get _workspace =>
       _location == '/' ||
@@ -92,14 +118,17 @@ final class WorkspaceChromeController extends ChangeNotifier {
   }
 
   /// The open conversation or the session list catches up with the server.
-  /// The list recovers by itself (#467), so the hamburger is where it shows.
+  /// Both recover by themselves (#467): the hamburger shows it only once it
+  /// lasts [syncAlertAfter] (#562).
   bool get _syncing => _recovering || _catalogSyncing;
 
-  /// The list is behind its feed or waits to retry a failed head read.
-  bool get _catalogSyncing => catalog.behind || catalog.retrying;
+  /// The list is behind its feed or recovers from a failed head read,
+  /// between retries or reading again, so a failing streak counts as one.
+  bool get _catalogSyncing =>
+      catalog.behind || catalog.retrying || catalog.readFailing;
 
   DateTime get _graceEnd =>
-      (health.resumedAt ?? health.now).add(const Duration(seconds: 5));
+      (health.resumedAt ?? health.now).add(liveResumeGrace);
   bool get _offline =>
       catalog.selectedProfile != null &&
       health.view(catalog.selectedProfile!).status ==
@@ -111,8 +140,7 @@ final class WorkspaceChromeController extends ChangeNotifier {
     }
     final now = health.now;
     final syncEscalated =
-        _syncSince != null &&
-        !now.isBefore(_syncSince!.add(const Duration(seconds: 10)));
+        _syncSince != null && !now.isBefore(_syncSince!.add(syncAlertAfter));
     if (!now.isBefore(_graceEnd)) {
       if (_offline) {
         return const WorkspaceBadge(WorkspaceBadgeKind.serverAlert);
@@ -125,9 +153,12 @@ final class WorkspaceChromeController extends ChangeNotifier {
       }
     }
     final project = catalog.selectedProject?.project;
-    WorkspaceBadge? attention;
-    for (final row in catalog.sessions) {
-      if (row.info.ref == currentSession ||
+    final loaded = catalog.loadedSessions;
+    WorkspaceBadge? needsInput;
+    WorkspaceBadge? unread;
+    for (final row in loaded) {
+      if (row.info.lineage.parent != null ||
+          row.info.ref == currentSession ||
           row.info.ref.host.value != catalog.selectedProfile?.id ||
           row.info.project != project) {
         continue;
@@ -149,24 +180,38 @@ final class WorkspaceChromeController extends ChangeNotifier {
             ExecutionKind.waitingForApproval,
             ExecutionKind.waitingForInput,
           }.contains(execution?.kind.known)) {
-        attention = WorkspaceBadge(
+        needsInput ??= WorkspaceBadge(
           WorkspaceBadgeKind.needsInput,
           session: row.info.ref,
           title: row.info.title,
         );
-      } else if (attention == null &&
-          marks.contains(SessionActivityMark.unread)) {
-        attention = WorkspaceBadge(
-          WorkspaceBadgeKind.unread,
-          session: row.info.ref,
-          title: row.info.title,
-        );
+      } else if (unread == null && marks.contains(SessionActivityMark.unread)) {
+        final view = row.view;
+        final fresh =
+            view == null || now.isBefore(view.idleAt.add(unreadEmphasis));
+        if (fresh) {
+          unread = WorkspaceBadge(
+            WorkspaceBadgeKind.unread,
+            session: row.info.ref,
+            title: row.info.title,
+          );
+        }
       }
     }
-    if (attention != null) return attention;
-    if ((_resuming && _recovering) || _catalogSyncing) {
-      return const WorkspaceBadge(WorkspaceBadgeKind.syncing);
+    if (needsInput != null) return needsInput;
+    if (pendingCachedCandidate case final candidate?) {
+      return WorkspaceBadge(
+        WorkspaceBadgeKind.updateReady,
+        title: '${candidate.version}',
+      );
     }
+    if (availableUpdateCandidate case final candidate?) {
+      return WorkspaceBadge(
+        WorkspaceBadgeKind.updateAvailable,
+        title: '${candidate.version}',
+      );
+    }
+    if (unread != null) return unread;
     return const WorkspaceBadge(WorkspaceBadgeKind.none);
   }
 
@@ -208,24 +253,14 @@ final class WorkspaceChromeController extends ChangeNotifier {
       _warned = false;
       _pendingWarning = false;
     }
-    if (health.foreground && !_wasForeground && _resume != null) {
-      _resuming = true;
-      _sawResumeRecovery = false;
-    }
-    _wasForeground = health.foreground;
     _resume = health.resumedAt;
     _profile = profile;
-    if (!_syncing || !health.foreground || !_workspace) {
+    // Time offline is the server's alert, not a slow sync: the count starts
+    // again once it answers.
+    if (!_syncing || _offline || !health.foreground || !_workspace) {
       _syncSince = null;
-      if (!health.foreground ||
-          !_workspace ||
-          _sawResumeRecovery ||
-          !now.isBefore(_graceEnd)) {
-        _resuming = false;
-      }
     } else {
       _syncSince ??= now;
-      if (_resuming) _sawResumeRecovery = true;
     }
     if (!_offline || !health.foreground || !_workspace) {
       _offlineSince = null;
@@ -237,11 +272,11 @@ final class WorkspaceChromeController extends ChangeNotifier {
     _timer?.cancel();
     final deadlines = <DateTime>[];
     if (health.foreground && _workspace) {
-      if ((_offline || _syncing || _resuming) && now.isBefore(_graceEnd)) {
+      if ((_offline || _syncing) && now.isBefore(_graceEnd)) {
         deadlines.add(_graceEnd);
       }
       if (_syncSince case final since?) {
-        final deadline = since.add(const Duration(seconds: 10));
+        final deadline = since.add(syncAlertAfter);
         if (deadline.isAfter(now)) deadlines.add(deadline);
       }
       if (!_warned && _offlineSince != null) {
@@ -254,6 +289,25 @@ final class WorkspaceChromeController extends ChangeNotifier {
           _warned = true;
           _pendingWarning = true;
           _warning++;
+        }
+      }
+      final project = catalog.selectedProject?.project;
+      final loaded = catalog.loadedSessions;
+      for (final row in loaded) {
+        final view = row.view;
+        if (view == null ||
+            row.info.lineage.parent != null ||
+            row.info.ref == currentSession ||
+            row.info.ref.host.value != profile ||
+            row.info.project != project) {
+          continue;
+        }
+        if (!catalog.activityMarks(row).contains(SessionActivityMark.unread)) {
+          continue;
+        }
+        final expiry = view.idleAt.add(unreadEmphasis);
+        if (expiry.isAfter(now)) {
+          deadlines.add(expiry);
         }
       }
     }
@@ -272,6 +326,8 @@ final class WorkspaceChromeController extends ChangeNotifier {
     health.removeListener(_changed);
     catalog.removeListener(_changed);
     tabs.removeListener(_changed);
+    apkUpdates?.removeListener(_changed);
+    updates?.removeListener(_changed);
     for (final live in _observed) {
       live.removeListener(_changed);
     }

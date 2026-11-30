@@ -1,4 +1,5 @@
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -15,10 +16,12 @@ class SessionReportGroup extends StatefulWidget {
     super.key,
     required this.reports,
     this.onOpenChild,
+    this.onTapLink,
   });
 
   final List<Notice> reports;
   final ValueChanged<SessionRef>? onOpenChild;
+  final void Function(String text, String href, String? title)? onTapLink;
 
   @override
   State<SessionReportGroup> createState() => _SessionReportGroupState();
@@ -119,6 +122,7 @@ class _SessionReportGroupState extends State<SessionReportGroup> {
                       source: notice.text,
                       complete: true,
                       allowBasicHtml: false,
+                      onTapLink: widget.onTapLink,
                     ),
                   ),
                 if (notice.relatedSession case final child?
@@ -193,13 +197,20 @@ class SessionSubagentCalls extends StatefulWidget {
     required this.row,
     required this.expandedAnchors,
     this.onOpenChild,
+    this.onTapLink,
+    this.inlineStats = const {},
   });
   final SessionSubagentCallsRow row;
+
+  /// The messages whose final answer ends with its time: their calls show
+  /// no elapsed chip (#538).
+  final Set<MessageRef> inlineStats;
 
   /// The timeline owns these anchors so rebuilding a lazy row or prepending
   /// an older call to the same group preserves the reader's choice.
   final Set<ItemId> expandedAnchors;
   final ValueChanged<ToolCall>? onOpenChild;
+  final void Function(String text, String href, String? title)? onTapLink;
 
   @override
   State<SessionSubagentCalls> createState() => _SessionSubagentCallsState();
@@ -218,6 +229,7 @@ class _SessionSubagentCallsState extends State<SessionSubagentCalls> {
               .where((call) => call.messageHeader)
               .map((call) => call.item.meta.message)
               .nonNulls
+              .where((message) => !widget.inlineStats.contains(message.message))
               .firstOrNull;
     int count(ItemStatus status) =>
         calls.where((call) => call.item.status.known == status).length;
@@ -269,7 +281,11 @@ class _SessionSubagentCallsState extends State<SessionSubagentCalls> {
               key: ValueKey('call-detail-${call.item.id.value}'),
               item: call.item,
               messageHeader: call.messageHeader,
+              showElapsed: !widget.inlineStats.contains(
+                call.item.meta.message?.message,
+              ),
               onOpenChild: widget.onOpenChild,
+              onTapLink: widget.onTapLink,
             ),
       ],
     );

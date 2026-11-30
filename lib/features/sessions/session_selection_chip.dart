@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/generated/v2_localizations.dart';
@@ -11,9 +13,12 @@ import '../../shared/sessions/session_selection.dart';
 import '../../shared/sessions/session_unrestricted.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
+import '../quotas/provider_quota_widgets.dart';
 import 'session_agent_color.dart';
 import 'session_live_controller.dart';
+import 'session_model_options.dart';
 import 'session_selection_host.dart';
+import 'session_variant_icon.dart';
 
 /// The live session's model and agent (V2-054A). The label is the server's
 /// selection, or a switch it accepted and has not reported yet; a missing
@@ -294,9 +299,9 @@ final class _Pick {
 }
 
 /// The pick (#485). Models come first: this server's favorites, then this
-/// project's recent models, then every model by provider, each offered by
-/// the session's location, with its variants in a compact menu on its row; a
-/// search narrows them by name, id or provider. A fixed footer holds the
+/// project's recent models, then the other models by provider, each listed
+/// once and offered by the session's location, with its variants in a
+/// compact menu on its row; a search lists them by relevance instead (#515). A fixed footer holds the
 /// agents, each on its color, and this session's permission mode with the
 /// count of requests waiting. A part the harness does not offer is not shown.
 class _SelectionPanel extends StatefulWidget {
@@ -320,6 +325,13 @@ class _SelectionPanel extends StatefulWidget {
 class _SelectionPanelState extends State<_SelectionPanel> {
   final _search = TextEditingController();
   late final _shown = _SelectionShown(widget.live);
+
+  /// The sheet's own messenger, so a favorite's toast shows above the sheet
+  /// instead of under it, on the page (#516).
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+
+  /// Models whose favorite is being saved; a second press waits for it.
+  final _favoriting = <String>{};
 
   /// The last permission write failed. It is said beside the switch, since a
   /// snack bar would sit under the sheet (#485).
@@ -367,6 +379,33 @@ class _SelectionPanelState extends State<_SelectionPanel> {
     }
   }
 
+  /// A long press on a compact row adds or removes a favorite (#516); the
+  /// toast says so once the record saved it.
+  Future<void> _toggleFavorite(
+    ModelEntry model, {
+    required bool favorite,
+  }) async {
+    final key = SessionLiveController.modelKey(model);
+    if (!_favoriting.add(key)) return;
+    final l10n = context.v2L10n;
+    try {
+      final saved = await widget.live.setFavoriteModel(
+        model,
+        favorite: !favorite,
+      );
+      if (!saved || !mounted) return;
+      // Only the latest change is said, never a queue of them.
+      _messenger.currentState?.clearSnackBars();
+      showAppSnackBar(
+        _messenger.currentState,
+        favorite ? l10n.liveModelFavoriteRemoved : l10n.liveModelFavoriteAdded,
+        duration: const Duration(seconds: 2),
+      );
+    } finally {
+      _favoriting.remove(key);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([_shown, _search]),
@@ -391,30 +430,17 @@ class _SelectionPanelState extends State<_SelectionPanel> {
           offeredModel != null &&
           (currentVariant == null ||
               offeredModel.variants.contains(currentVariant));
-      final query = _search.text.trim().toLowerCase();
-      bool matches(ModelEntry model) =>
-          query.isEmpty ||
-          [
-            model.label,
-            model.id,
-            model.providerId,
-            ?state.providers[model.providerId],
-          ].any((text) => text.toLowerCase().contains(query));
-      final byKey = {
-        for (final model in state.models)
-          SessionLiveController.modelKey(model): model,
-      };
       final favoriteKeys = live.favoriteModels.toSet();
-      // Saved names the location does not offer are not shown.
-      final favorites = [for (final key in live.favoriteModels) ?byKey[key]];
-      final recents = [
-        for (final key in live.recentModels)
-          if (!favoriteKeys.contains(key)) ?byKey[key],
-      ];
-      final providers = <String, List<ModelEntry>>{};
-      for (final model in state.models.where(matches)) {
-        (providers[model.providerId] ??= []).add(model);
-      }
+      final options = modelPickOptions(
+        models: state.models,
+        keyOf: SessionLiveController.modelKey,
+        favoriteKeys: live.favoriteModels,
+        recentKeys: live.recentModels,
+        providerNames: state.providers,
+        query: _search.text,
+        current: offeredModel,
+      );
+      final matches = options.matches;
       void pick(_Pick pick) => Navigator.of(context).pop(pick);
       // The session's own value needs no switch: picking it again closes the
       // pick and sends nothing (#431); only an explicit Auto clears a
@@ -447,14 +473,28 @@ class _SelectionPanelState extends State<_SelectionPanel> {
         subtitle: listed ? Text(l10n.liveSelectionNotOffered) : null,
         trailing: const Icon(Symbols.check),
       );
-      Widget model(ModelEntry model, {String? section}) {
+      Widget model(
+        ModelEntry model, {
+        String? section,
+        bool namesProvider = false,
+      }) {
         final key = SessionLiveController.modelKey(model);
         final selected = identical(model, offeredModel);
         final favorite = favoriteKeys.contains(key);
         // A tap on the row keeps the session's variant for its own model and
-        // takes the server's default (Auto) for any other.
-        final variant = selected ? currentVariant : null;
-        return ListTile(
+        // takes the one last used with any other model, else the server's
+        // default (Auto) (#547).
+        final remembered = live.lastVariant(key);
+        final variant = selected
+            ? currentVariant
+            : model.variants.contains(remembered)
+            ? remembered
+            : null;
+        // The sheet (below 600 dp) has no room for the star: a long press
+        // toggles the favorite and a bar on the start edge marks it (#516).
+        final compact = widget.fill;
+        final canFavorite = live.canFavoriteModels;
+        final tile = ListTile(
           key: ValueKey(
             section == null
                 ? 'live-selection-model-$key'
@@ -468,7 +508,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
             overflow: TextOverflow.ellipsis,
           ),
           // Outside its provider's group a model names its provider.
-          subtitle: section == null
+          subtitle: section == null && !namesProvider
               ? null
               : Text(
                   state.providers[model.providerId] ?? model.providerId,
@@ -489,7 +529,6 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                     modelKey: key,
                     variants: model.variants,
                     current: variant,
-                    autoLabel: l10n.liveSelectionAuto,
                     enabled: enabled,
                     onPicked: (picked) => pickModel(model, picked),
                   ),
@@ -500,24 +539,70 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                   child: Icon(Symbols.check),
                 ),
               // Starring never picks the model.
-              IconButton(
-                key: ValueKey('live-selection-star-${section ?? 'model'}-$key'),
-                tooltip: favorite
-                    ? l10n.liveModelFavoriteRemove
-                    : l10n.liveModelFavoriteAdd,
-                isSelected: favorite,
-                icon: const Icon(Symbols.star_border),
-                // A Material Symbols glyph is outlined unless it is filled.
-                selectedIcon: const Icon(Symbols.star, fill: 1),
-                onPressed: live.canFavoriteModels
-                    ? () => unawaited(
-                        live.setFavoriteModel(model, favorite: !favorite),
-                      )
-                    : null,
-              ),
+              if (!compact)
+                IconButton(
+                  key: ValueKey(
+                    'live-selection-star-${section ?? 'model'}-$key',
+                  ),
+                  tooltip: favorite
+                      ? l10n.liveModelFavoriteRemove
+                      : l10n.liveModelFavoriteAdd,
+                  isSelected: favorite,
+                  icon: const Icon(Symbols.star_border),
+                  // A Material Symbols glyph is outlined unless it is filled.
+                  selectedIcon: const Icon(Symbols.star, fill: 1),
+                  onPressed: live.canFavoriteModels
+                      ? () => unawaited(
+                          live.setFavoriteModel(model, favorite: !favorite),
+                        )
+                      : null,
+                ),
             ],
           ),
           onTap: () => pickModel(model, variant),
+        );
+        if (!compact) return tile;
+        // Favoriting depends on the record, not on whether the session can
+        // switch now: the long press sits outside the row, which a locked
+        // selection disables, as the dialog's star does.
+        void toggle() => unawaited(_toggleFavorite(model, favorite: favorite));
+        return Semantics(
+          customSemanticsActions: canFavorite
+              ? {
+                  CustomSemanticsAction(
+                    label: favorite
+                        ? l10n.liveModelFavoriteRemove
+                        : l10n.liveModelFavoriteAdd,
+                  ): toggle,
+                }
+              : null,
+          child: GestureDetector(
+            onLongPress: canFavorite
+                ? () {
+                    Feedback.forLongPress(context);
+                    toggle();
+                  }
+                : null,
+            child: DecoratedBox(
+              key: favorite
+                  ? ValueKey(
+                      'live-selection-favorite-${section ?? 'model'}-$key',
+                    )
+                  : null,
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: favorite
+                    ? BorderDirectional(
+                        start: BorderSide(
+                          color: _favoriteMark(theme.colorScheme),
+                          width: 4,
+                        ),
+                      )
+                    : null,
+              ),
+              child: tile,
+            ),
+          ),
         );
       }
 
@@ -601,38 +686,43 @@ class _SelectionPanelState extends State<_SelectionPanel> {
             l10n.liveUnrestrictedChangedElsewhere,
           _ => null,
         };
-        final detail = [
-          if (server != null && on) l10n.livePermissionServerRule,
-          if (pending > 0) l10n.liveSelectionPermissionsWaiting(pending),
-        ].join(' · ');
+        final waiting = pending > 0
+            ? l10n.liveSelectionPermissionsWaiting(pending)
+            : null;
         final failure = [
           if (_permissionFailed) l10n.livePermissionModeFailed,
           ?notice,
-        ];
+        ].join(' · ');
         final busy = server != null ? server.busy : live.savingPermissionMode;
         final canToggle = server != null
             ? (on ? live.canDisableUnrestricted : live.canEnableUnrestricted)
             : mode != null && live.canChangePermissionMode;
         return SwitchListTile(
           key: const ValueKey('live-auto-approve'),
+          // The switch itself says on or off; the title only names it (#518).
           title: Text(
             server == null && mode == null
                 ? l10n.livePermissionModeUnavailable
-                : on
-                ? l10n.chatPermissionAutoApproveOn
-                : l10n.chatPermissionAutoApproveOff,
+                : l10n.livePermissionAutoApprove,
           ),
-          subtitle: failure.isNotEmpty
-              ? Text(
-                  [
-                    ...failure,
-                    detail,
-                  ].where((part) => part.isNotEmpty).join(' · '),
-                  style: TextStyle(color: theme.colorScheme.error),
-                )
-              : detail.isEmpty
+          // What went wrong is said in the error color; the requests waiting
+          // keep the normal one beside it.
+          subtitle: failure.isEmpty && waiting == null
               ? null
-              : Text(detail),
+              : Text.rich(
+                  TextSpan(
+                    children: [
+                      if (failure.isNotEmpty)
+                        TextSpan(
+                          text: failure,
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      if (failure.isNotEmpty && waiting != null)
+                        const TextSpan(text: ' · '),
+                      ?waiting == null ? null : TextSpan(text: waiting),
+                    ],
+                  ),
+                ),
           value: on,
           onChanged: busy || !canToggle
               ? null
@@ -686,22 +776,27 @@ class _SelectionPanelState extends State<_SelectionPanel> {
               leading: const Icon(Symbols.info),
               title: Text(l10n.liveModelPreferencesUnsaved),
             ),
-          // While searching, the matches show once, by provider.
-          if (query.isEmpty && favorites.isNotEmpty) ...[
+          // While searching, the matches show once, best first, each naming
+          // its provider.
+          if (matches != null) ...[
+            if (matches.isEmpty)
+              ListTile(
+                key: const ValueKey('live-selection-no-match'),
+                title: Text(l10n.liveModelNoMatch),
+              ),
+            for (final entry in matches) model(entry, namesProvider: true),
+          ],
+          if (matches == null && options.favorites.isNotEmpty) ...[
             header(l10n.liveModelFavorites),
-            for (final entry in favorites) model(entry, section: 'favorite'),
+            for (final entry in options.favorites)
+              model(entry, section: 'favorite'),
           ],
-          if (query.isEmpty && recents.isNotEmpty) ...[
+          if (matches == null && options.recents.isNotEmpty) ...[
             header(l10n.liveModelRecent),
-            for (final entry in recents) model(entry, section: 'recent'),
+            for (final entry in options.recents)
+              model(entry, section: 'recent'),
           ],
-          if (query.isNotEmpty && providers.isEmpty)
-            ListTile(
-              key: const ValueKey('live-selection-no-match'),
-              title: Text(l10n.liveModelNoMatch),
-            ),
-          for (final MapEntry(key: provider, value: models)
-              in providers.entries) ...[
+          for (final (provider, models) in options.groups) ...[
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 0),
               child: Text(
@@ -709,6 +804,12 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                 style: theme.textTheme.labelMedium,
               ),
             ),
+            if (live.quotaProfileId case final profileId?)
+              ProviderQuotaGroupBar(
+                profileId: profileId,
+                modelProviderId: provider,
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 2, 16, 0),
+              ),
             for (final entry in models) model(entry),
           ],
         ],
@@ -728,7 +829,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
       ];
       // The title is gone (beta.21); the panel still names its route for a
       // screen reader.
-      return Semantics(
+      final semantics = Semantics(
         namesRoute: true,
         explicitChildNodes: true,
         label: l10n.liveSelection,
@@ -765,9 +866,40 @@ class _SelectionPanelState extends State<_SelectionPanel> {
           ),
         ),
       );
+      // One read of the server's quotas for as long as the picker is open,
+      // whatever rows it shows.
+      final panel = switch (live.quotaProfileId) {
+        final profileId? => ProviderQuotaWatch(
+          profileId: profileId,
+          child: semantics,
+        ),
+        null => semantics,
+      };
+      if (!widget.fill) return panel;
+      // The route already keeps the sheet above the keyboard; the sheet's
+      // own insets pass through, so the Scaffold adds no bottom padding.
+      final media = MediaQuery.of(context);
+      return ScaffoldMessenger(
+        key: _messenger,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          resizeToAvoidBottomInset: false,
+          body: MediaQuery(data: media, child: panel),
+        ),
+      );
     },
   );
 }
+
+/// The favorite bar's color: yellow, darker on a light theme so it keeps its
+/// contrast, and a step toward the theme's primary so it belongs to it.
+Color _favoriteMark(ColorScheme scheme) => Color.lerp(
+  scheme.brightness == Brightness.dark
+      ? const Color(0xFFFFD54F)
+      : const Color(0xFFC49000),
+  scheme.primary,
+  0.12,
+)!;
 
 /// Notifies only when something the pick shows changed, so live events that
 /// touch none of it never rebuild its long list (#431).
@@ -842,6 +974,10 @@ final class _SelectionShown extends ChangeNotifier {
   }
 }
 
+/// The choice that leaves the variant to the server. It reads "Auto" in
+/// every language, as the variant ids beside it are never translated (#517).
+const sessionAutoVariantLabel = 'Auto';
+
 /// A model's variants in a compact menu on its row (#485): Auto, which leaves
 /// the variant to the server, and each variant it lists; a chosen variant it
 /// no longer lists stays, so Auto can still clear it.
@@ -851,7 +987,6 @@ class _VariantMenu extends StatelessWidget {
     required this.modelKey,
     required this.variants,
     required this.current,
-    required this.autoLabel,
     required this.enabled,
     required this.onPicked,
   });
@@ -859,7 +994,6 @@ class _VariantMenu extends StatelessWidget {
   final String modelKey;
   final List<String> variants;
   final String? current;
-  final String autoLabel;
   final bool enabled;
   final void Function(String? variant) onPicked;
 
@@ -886,7 +1020,23 @@ class _VariantMenu extends StatelessWidget {
             ),
             value: value,
             checked: (current ?? auto) == value,
-            child: Text(value.isEmpty ? autoLabel : value),
+            // A known effort level shows its icon before the name; Auto and
+            // other variants keep the slot empty so the names align (#526).
+            child: Row(
+              children: [
+                SizedBox.square(
+                  dimension: 20,
+                  child: switch (sessionVariantIcon(value)) {
+                    final icon? => Icon(icon, size: 20),
+                    null => null,
+                  },
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(value.isEmpty ? sessionAutoVariantLabel : value),
+                ),
+              ],
+            ),
           ),
       ],
       child: Container(
@@ -901,7 +1051,7 @@ class _VariantMenu extends StatelessWidget {
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 96),
               child: Text(
-                current ?? autoLabel,
+                current ?? sessionAutoVariantLabel,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelMedium,

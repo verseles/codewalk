@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -8,7 +9,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
-import '../../app/app_preferences_controller.dart';
 import '../../app/workspace_chrome.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
@@ -20,6 +20,7 @@ import '../../shared/sessions/session_catalog_source.dart';
 import '../../shared/sessions/session_history_source.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_visibility.dart';
+import '../../shared/theme/app_surface_tokens.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../hosts/server_switcher.dart';
 import 'project_context_list.dart';
@@ -53,6 +54,18 @@ class _SessionsPageState extends State<SessionsPage> {
   /// it; showing another project drops the fold, and a search shows the rows
   /// while it lasts.
   String? _folded;
+
+  // The project whose "Show more" lists every conversation (#534).
+  String? _expanded;
+
+  // The server and project the fold and the expansion were made for: another
+  // server showing the same directory starts over too.
+  (String?, String?)? _scope;
+
+  // Where each keyed row of the project list sits in this build, so a row
+  // that moves when the projects reorder keeps its element, focus included
+  // (#534).
+  final _rowIndex = <Key, int>{};
 
   /// Rebuilds the list when the first unread emphasis ends.
   Timer? _emphasis;
@@ -123,10 +136,14 @@ class _SessionsPageState extends State<SessionsPage> {
         contexts.available &&
         directory != null &&
         contexts.active == directory;
+    // A list that is catching up is transient, not a reason to read: the
+    // workspace notice above already says the conversations are syncing, and
+    // the draft explains a create it holds (#532).
     final createReason =
         controller.selectedProfile != null &&
             controller.createReason != SessionActionReason.none &&
-            controller.createReason != SessionActionReason.commandInFlight
+            controller.createReason != SessionActionReason.commandInFlight &&
+            controller.createReason != SessionActionReason.listNotCurrent
         ? _actionReasonText(l10n, controller.createReason)
         : null;
     final notice = contexts?.notice ?? ProjectContextNotice.none;
@@ -137,10 +154,8 @@ class _SessionsPageState extends State<SessionsPage> {
       if (controller.failure != null)
         sessionCatalogFailureText(l10n, controller.failure!),
       if (controller.stale) l10n.sessionsPreviousResults,
-      if (controller.behind) l10n.liveStale,
       if (controller.limited) l10n.sessionsLimit,
       if (controller.actionFailure != null) l10n.sessionsActionFailed,
-      if (controller.hideUnreadable) l10n.sessionsActionUnavailableStore,
       if (controller.actionUncertain) l10n.sessionsActionPending,
       ?createReason,
       if (notice == ProjectContextNotice.soleContext)
@@ -156,6 +171,16 @@ class _SessionsPageState extends State<SessionsPage> {
           controller.sessions.isEmpty)
         scoped ? l10n.chatNoConversationsInProject : l10n.sessionsEmpty,
     ];
+    // A fold and a "Show more" belong to the server and project shown when
+    // they were made: another project shown by any route (a tap, a preview,
+    // a link), or another server, even for a while, drops them.
+    final scope = (controller.selectedProfile?.id, scoped ? directory : null);
+    if (_scope != scope) {
+      _scope = scope;
+      _folded = null;
+      _expanded = null;
+    }
+    _rowIndex.clear();
     final rows = scoped
         ? _scopedRows(context, controller, contexts, available, compact)
         : _serverRows(context, controller, available, compact);
@@ -170,11 +195,16 @@ class _SessionsPageState extends State<SessionsPage> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 960),
         child: ListView.builder(
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 12 : 8,
-            vertical: compact ? 16 : 8,
+          // The server row sits near the top edge; the phone keeps more room
+          // at the end, above the system gestures (#533).
+          padding: EdgeInsets.fromLTRB(
+            compact ? 12 : 8,
+            8,
+            compact ? 12 : 8,
+            compact ? 16 : 8,
           ),
           itemCount: rows.length + 1,
+          findChildIndexCallback: (key) => _rowIndex[key],
           itemBuilder: (context, index) =>
               index == 0 ? header : rows[index - 1](context),
         ),
@@ -195,9 +225,9 @@ class _SessionsPageState extends State<SessionsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const WorkspaceDrawerNotice(),
-        if (hosts.loading || controller.loading)
-          AppIndeterminateBar(semanticsLabel: l10n.sessionsLoading),
+        // The server row stays at the top; transient notices (syncing, an
+        // update, a loading bar) come below it instead of pushing it down
+        // (#533).
         Row(
           children: [
             const Expanded(child: ServerSwitcher()),
@@ -209,9 +239,11 @@ class _SessionsPageState extends State<SessionsPage> {
             ),
           ],
         ),
+        const WorkspaceDrawerNotice(),
+        if (hosts.loading || controller.loading)
+          AppIndeterminateBar(semanticsLabel: l10n.sessionsLoading),
         const SizedBox(height: 8),
         SessionDrawerHeader(
-          catalog: controller,
           contexts: contexts,
           onCreate: ready && !controller.creating
               ? () => openWorkspaceDraft(context)
@@ -246,9 +278,9 @@ class _SessionsPageState extends State<SessionsPage> {
     );
   }
 
-  /// The list of one project context: Recent across the open projects,
-  /// then the open projects, the shown one followed by its conversations
-  /// and the others by a preview of their last read.
+  /// The list of one project context: the open projects, the shown one
+  /// first with up to five of its conversations and the others below it by
+  /// what happened last in each, with a preview of their last read (#534).
   List<WidgetBuilder> _scopedRows(
     BuildContext context,
     SessionsController controller,
@@ -257,8 +289,6 @@ class _SessionsPageState extends State<SessionsPage> {
     bool compact,
   ) {
     final l10n = context.v2L10n;
-    final preferences = context.watch<AppPreferencesController?>();
-    final showRecent = preferences?.showRecentSessions ?? true;
     final shown = controller.directory!;
     final now = controller.now;
     final current = contexts.viewOf(shown);
@@ -266,48 +296,21 @@ class _SessionsPageState extends State<SessionsPage> {
       for (final directory in contexts.open)
         ...?controller.contextRows(directory),
     ];
-    final hidden = controller.hiddenIn(everything);
-    final visible = filterSessions(everything, hidden, controller.filter);
-    // Attention is the header badge's own test (failed, waiting for the
-    // user, or an unread reply); the shown session never needs it.
-    final recent = recentSessions(
-      everything,
-      hidden,
-      needsAttention: (row) =>
-          row.info.ref != current &&
-          (row.execution?.lastOutcome?.kind.known ==
-                  ExecutionOutcomeKind.failed ||
-              controller
-                  .activityMarks(row)
-                  .any(
-                    (mark) =>
-                        mark == SessionActivityMark.needsYou ||
-                        mark == SessionActivityMark.unread,
-                  )),
-    );
-    // Every emphasized row ends its hour, Recent's included.
-    _scheduleEmphasis(nextEmphasisEnd([...visible, ...recent], now: now));
-    final builders = <WidgetBuilder>[
-      if (recent.isNotEmpty && showRecent) ...[
-        (context) => _sectionTitle(context, l10n.chatRecentSessions),
-        for (final row in recent)
-          (context) => RecentSessionRow(
-            row: row,
-            current: row.info.ref == current,
-            running: controller
-                .activityMarks(row)
-                .contains(SessionActivityMark.running),
-            emphasized: unreadEmphasized(row, now: now, current: current),
-            onTap: available ? () => _openLive(context, controller, row) : null,
-          ),
-      ],
+    final visible = [
+      for (final row in everything)
+        if (isPrimarySummary(row)) row,
     ];
-    // A fold belongs to the project shown when it was made: the page builds
-    // again on every switch, so another project shown by any route (a tap,
-    // Recent, a preview, a link) drops it.
-    if (_folded != shown) _folded = null;
+    // Every emphasized row ends its hour.
+    _scheduleEmphasis(nextEmphasisEnd(visible, now: now));
+    final builders = <WidgetBuilder>[];
+    // A keyed row is found again after a reorder; the header is index 0.
+    void add(Key key, WidgetBuilder build) {
+      builders.add((context) => KeyedSubtree(key: key, child: build(context)));
+      _rowIndex[key] = builders.length;
+    }
+
     final searching = contexts.query.isNotEmpty;
-    for (final directory in contexts.open) {
+    for (final directory in contexts.ordered) {
       final active = directory == shown;
       // A search always shows the rows it filters.
       final folded = active && _folded == directory && !searching;
@@ -317,10 +320,14 @@ class _SessionsPageState extends State<SessionsPage> {
                 ? null
                 : controller.sessions)
           : switch (controller.contextRows(directory)) {
-              final rows? => filterSessions(rows, hidden, controller.filter),
+              final rows? => [
+                for (final row in rows)
+                  if (isPrimarySummary(row)) row,
+              ],
               null => null,
             };
-      builders.add(
+      add(
+        ValueKey('drawer-project-$directory'),
         (context) => ProjectContextRow(
           key: ValueKey('project-row-$directory'),
           directory: directory,
@@ -372,11 +379,17 @@ class _SessionsPageState extends State<SessionsPage> {
         final listed = projectSessionList(
           controller.sessions,
           query: contexts.query,
-          sort: contexts.preferences.sort,
           pinned: contexts.isPinned,
         );
-        for (final item in listed) {
-          builders.add(
+        // Five conversations, pins first and the one on screen always among
+        // them; "Show more" lists every row read, and a search every match
+        // (#534).
+        final window = activeProjectWindow(listed, current: current);
+        final expanded = _expanded == directory;
+        final whole = searching || expanded || window.hidden == 0;
+        for (final item in whole ? listed : window.shown) {
+          add(
+            ValueKey('drawer-session-${item.session.info.ref.storageKey}'),
             (context) => _sessionRow(
               context,
               controller,
@@ -393,15 +406,37 @@ class _SessionsPageState extends State<SessionsPage> {
             ),
           );
         }
-        builders.add((context) => _more(context, controller, available));
+        if (!searching && window.hidden > 0) {
+          add(
+            ValueKey('drawer-reveal-$directory'),
+            (context) => _reveal(context, directory, expanded: expanded),
+          );
+        }
+        // Load more reads the next page into the full list, which opens so
+        // the page shows.
+        if (whole) {
+          add(
+            ValueKey('drawer-more-$directory'),
+            (context) => _more(
+              context,
+              controller,
+              available,
+              onLoad: () => setState(() => _expanded = directory),
+            ),
+          );
+        }
       } else if (rows == null) {
-        builders.add((context) => _hint(context, l10n.chatOpenProjectToLoad));
+        add(
+          ValueKey('drawer-hint-$directory'),
+          (context) => _hint(context, l10n.chatOpenProjectToLoad),
+        );
       } else {
         for (final row
             in rows
                 .where((row) => row.info.lineage.parent == null)
                 .take(_previewRows)) {
-          builders.add(
+          add(
+            ValueKey('drawer-preview-${row.info.ref.storageKey}'),
             (context) => _preview(context, controller, available, row),
           );
         }
@@ -443,18 +478,28 @@ class _SessionsPageState extends State<SessionsPage> {
     ];
   }
 
-  Widget _sectionTitle(BuildContext context, String text) => Padding(
-    padding: const EdgeInsetsDirectional.fromSTEB(12, 16, 12, 4),
-    child: Semantics(
-      header: true,
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+  /// Shows every conversation the shown project read, or its first five
+  /// again (#534).
+  Widget _reveal(
+    BuildContext context,
+    String directory, {
+    required bool expanded,
+  }) {
+    final l10n = context.v2L10n;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton(
+        key: const ValueKey('sessions-reveal'),
+        onPressed: () =>
+            setState(() => _expanded = expanded ? null : directory),
+        child: Text(
+          expanded
+              ? l10n.chatProjectShowFewerSessions
+              : l10n.chatProjectShowMoreSessions,
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _hint(BuildContext context, String text) => Padding(
     padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 12, 8),
@@ -495,8 +540,9 @@ class _SessionsPageState extends State<SessionsPage> {
   Widget _more(
     BuildContext context,
     SessionsController controller,
-    bool available,
-  ) {
+    bool available, {
+    VoidCallback? onLoad,
+  }) {
     final l10n = context.v2L10n;
     return Align(
       alignment: AlignmentDirectional.centerStart,
@@ -507,7 +553,10 @@ class _SessionsPageState extends State<SessionsPage> {
                 controller.hasMore &&
                 !controller.loading &&
                 !controller.stale
-            ? controller.loadMore
+            ? () {
+                onLoad?.call();
+                controller.loadMore();
+              }
             : null,
         child: Text(l10n.chatLoadMore),
       ),
@@ -731,150 +780,159 @@ class _SessionsPageState extends State<SessionsPage> {
     final scheme = theme.colorScheme;
     final live = context.watch<SessionLiveDirectory?>() != null;
     final history = context.watch<SessionHistoryFactory?>() != null;
+    final ownership = displayedSessionOwnership(
+      row.info.ownership,
+      now: controller.now,
+      current: !controller.stale && !controller.behind,
+    );
     void openMenu() => _menuKey(row.info.ref).currentState?.showButtonMenu();
-    final content = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onSecondaryTapUp: (_) => openMenu(),
-      child: CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.contextMenu): openMenu,
-          const SingleActivator(LogicalKeyboardKey.f10, shift: true): openMenu,
-        },
-        child: Semantics(
-          selected: selected,
-          customSemanticsActions: {
-            CustomSemanticsAction(label: l10n.sessionsActionsMenu): openMenu,
+    const rowRadius = BorderRadius.all(Radius.circular(8));
+    // Selected sessions use a subtle contrasted fill (the start accent bar
+    // stays exclusive to the selected project header); an unread completed
+    // reply keeps a lighter highlight for its hour.
+    final background = selected
+        ? theme.surfaceTokens.selectedSurface
+        : emphasized
+        ? scheme.primary.withValues(alpha: 0.08)
+        : Colors.transparent;
+    return KeyedSubtree(
+      key: ValueKey<SessionRef>(row.info.ref),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onSecondaryTapUp: (_) => openMenu(),
+        child: CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.contextMenu): openMenu,
+            const SingleActivator(LogicalKeyboardKey.f10, shift: true):
+                openMenu,
           },
-          child: InkWell(
-            key: ValueKey('live-open-${row.info.ref.storageKey}'),
-            // A tap opens the session; without a live view it opens the
-            // read-only history instead.
-            onTap: !available
-                ? null
-                : live
-                ? () => _openLive(context, controller, row)
-                : history
-                ? () => _openHistory(context, controller, row)
-                : null,
-            onLongPress: openMenu,
-            child: Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(
-                12,
-                compact ? 12 : 6,
-                4,
-                compact ? 12 : 6,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
+          child: Semantics(
+            selected: selected,
+            customSemanticsActions: {
+              CustomSemanticsAction(label: l10n.sessionsActionsMenu): openMenu,
+            },
+            child: Material(
+              key: ValueKey('session-surface-${row.info.ref.storageKey}'),
+              color: background,
+              borderRadius: rowRadius,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: ValueKey('live-open-${row.info.ref.storageKey}'),
+                borderRadius: rowRadius,
+                // A tap opens the session; without a live view it opens the
+                // read-only history instead.
+                onTap: !available
+                    ? null
+                    : live
+                    ? () => _openLive(context, controller, row)
+                    : history
+                    ? () => _openHistory(context, controller, row)
+                    : null,
+                onLongPress: openMenu,
+                child: Padding(
+                  // Denser than before #534: the menu's button no longer sets
+                  // the height, and a title wraps to two lines at most.
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    12,
+                    compact ? 8 : 4,
+                    4,
+                    compact ? 8 : 4,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (pinned)
-                              Padding(
-                                padding: const EdgeInsetsDirectional.only(
-                                  end: 4,
-                                ),
-                                child: Icon(
-                                  Symbols.push_pin,
-                                  key: ValueKey(
-                                    'session-pinned-${row.info.ref.storageKey}',
+                            Row(
+                              children: [
+                                if (pinned)
+                                  Padding(
+                                    padding: const EdgeInsetsDirectional.only(
+                                      end: 4,
+                                    ),
+                                    child: Icon(
+                                      Symbols.push_pin,
+                                      key: ValueKey(
+                                        'session-pinned-${row.info.ref.storageKey}',
+                                      ),
+                                      size: 14,
+                                      color: scheme.primary,
+                                      semanticLabel: l10n.sessionsPinnedMark,
+                                    ),
                                   ),
-                                  size: 14,
-                                  color: scheme.primary,
-                                  semanticLabel: l10n.sessionsPinnedMark,
+                                Expanded(
+                                  child: Text(
+                                    row.info.title.trim().isEmpty
+                                        ? l10n.sessionExportUntitled
+                                        : row.info.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        (compact
+                                                ? theme.textTheme.titleMedium
+                                                : theme.textTheme.titleSmall)
+                                            ?.copyWith(
+                                              color: selected || emphasized
+                                                  ? scheme.primary
+                                                  : null,
+                                              fontWeight: selected || emphasized
+                                                  ? FontWeight.w600
+                                                  : null,
+                                            ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            // The ownership the adapter proved, and nothing
+                            // else: an unproven, stale or expired proof, and a
+                            // list that is not the endpoint's current answer,
+                            // omit the subtitle instead of repeating unknown.
+                            if (ownership != OwnershipKind.unknown)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  sessionOwnershipLabel(l10n, ownership),
+                                  key: ValueKey(
+                                    'session-ownership-${row.info.ref.storageKey}',
+                                  ),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
-                            Expanded(
-                              child: Text(
-                                row.info.title.trim().isEmpty
-                                    ? l10n.sessionExportUntitled
-                                    : row.info.title,
-                                maxLines: compact ? 3 : 2,
-                                overflow: TextOverflow.ellipsis,
-                                style:
-                                    (compact
-                                            ? theme.textTheme.titleMedium
-                                            : theme.textTheme.titleSmall)
-                                        ?.copyWith(
-                                          color: selected || emphasized
-                                              ? scheme.primary
-                                              : null,
-                                          fontWeight: selected || emphasized
-                                              ? FontWeight.w600
-                                              : null,
-                                        ),
-                              ),
-                            ),
+                            if (controller.activityMarks(row) case final marks
+                                when marks.isNotEmpty)
+                              _activityMarks(context, row, marks),
                           ],
                         ),
-                        // The ownership the adapter proved, and nothing
-                        // else: an unproven, stale or expired proof, and a
-                        // list that is not the endpoint's current answer,
-                        // show unknown.
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            sessionOwnershipLabel(
-                              l10n,
-                              displayedSessionOwnership(
-                                row.info.ownership,
-                                now: controller.now,
-                                current:
-                                    !controller.stale && !controller.behind,
-                              ),
-                            ),
-                            key: ValueKey(
-                              'session-ownership-${row.info.ref.storageKey}',
-                            ),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        if (controller.activityMarks(row) case final marks
-                            when marks.isNotEmpty)
-                          _activityMarks(context, row, marks),
-                      ],
-                    ),
+                      ),
+                      SessionActionsMenu(
+                        controller: controller,
+                        row: row,
+                        buttonSize: compact ? 40 : 32,
+                        menuKey: _menuKey(row.info.ref),
+                        pinned: pinned,
+                        onPin: onPin,
+                        historyEnabled:
+                            !_openingHistory &&
+                            !controller.loading &&
+                            available,
+                        onHistory: live && history
+                            ? () {
+                                if (controller.loading || !available) return;
+                                _openHistory(context, controller, row);
+                              }
+                            : null,
+                      ),
+                    ],
                   ),
-                  SessionActionsMenu(
-                    controller: controller,
-                    row: row,
-                    menuKey: _menuKey(row.info.ref),
-                    pinned: pinned,
-                    onPin: onPin,
-                    historyEnabled:
-                        !_openingHistory && !controller.loading && available,
-                    onHistory: live && history
-                        ? () {
-                            if (controller.loading || !available) return;
-                            _openHistory(context, controller, row);
-                          }
-                        : null,
-                  ),
-                ],
+                ),
               ),
             ),
           ),
         ),
       ),
-    );
-    // A completed reply not seen yet keeps a subtle highlight for its hour;
-    // every other row stays on the list's own surface.
-    return AccentedRow(
-      key: ValueKey<SessionRef>(row.info.ref),
-      selected: selected,
-      child: emphasized
-          ? ColoredBox(
-              key: ValueKey('session-emphasis-${row.info.ref.storageKey}'),
-              color: scheme.primary.withValues(alpha: 0.08),
-              child: content,
-            )
-          : content,
     );
   }
 

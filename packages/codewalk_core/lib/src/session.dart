@@ -93,6 +93,7 @@ final class SessionSummary {
     this.createdAt,
     this.outcome,
     this.view,
+    this.archivedAt,
   });
   final SessionInfo info;
   final ExecutionState? execution;
@@ -109,6 +110,9 @@ final class SessionSummary {
   /// carries no marker, and the info it projects still equals the info of
   /// the later read.
   final SessionViewMarker? view;
+
+  /// When the session was archived, when the record says it was.
+  final DateTime? archivedAt;
 }
 
 /// How a session's last run ended.
@@ -239,6 +243,7 @@ final class SessionSnapshot {
     this.pending,
     this.interactions,
     this.work,
+    this.shells,
     this.plan,
     this.usage,
     this.selection,
@@ -253,6 +258,7 @@ final class SessionSnapshot {
       pending?.boundary,
       interactions?.boundary,
       work?.boundary,
+      shells?.boundary,
       plan?.boundary,
       usage?.boundary,
       selection?.boundary,
@@ -279,6 +285,7 @@ final class SessionSnapshot {
   final SnapshotCollection<PendingInput>? pending;
   final SnapshotCollection<InteractionRequest>? interactions;
   final SnapshotCollection<WorkItem>? work;
+  final SnapshotCollection<ShellWork>? shells;
   final SnapshotValue<PlanSnapshot>? plan;
   final SnapshotCollection<UsageObservation>? usage;
   final SnapshotValue<Selection>? selection;

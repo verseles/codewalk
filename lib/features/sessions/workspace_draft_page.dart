@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -11,6 +12,8 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/theme/chat_appearance.dart';
 import '../hosts/endpoint_health_view.dart';
+import 'composer_attach_button.dart';
+import 'composer_attachment_strip.dart';
 import 'composer_input.dart';
 import 'composer_voice_button.dart';
 import 'session_builtin_commands.dart';
@@ -19,6 +22,7 @@ import 'session_composer_controls.dart';
 import 'session_composer_status.dart';
 import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
+import 'sessions_page.dart' show sessionCatalogFailureText;
 import 'workspace_draft_controller.dart';
 
 bool canOpenWorkspaceDraft(SessionsController catalog) =>
@@ -49,6 +53,19 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
   final _directory = TextEditingController();
   final _composerFocus = FocusNode();
   late final _commands = SessionCommandMenu(widget.controller.draft);
+
+  /// A dictation is under way: the composer opens and shows its words, as
+  /// the live one does (#546).
+  bool _dictating = false;
+
+  void _listening(bool listening) {
+    // Told once the tree is free: a dictation can end while it builds.
+    scheduleMicrotask(() {
+      if (mounted && _dictating != listening) {
+        setState(() => _dictating = listening);
+      }
+    });
+  }
 
   /// The field row's height, which the `/` picker above it leaves free.
   double _fieldHeight = composerActionSize;
@@ -180,8 +197,12 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
             l10n.sessionsActionUnavailablePlatform,
           SessionActionReason.authenticationRequired =>
             l10n.sessionsActionUnavailableAuth,
-          SessionActionReason.listNotCurrent =>
-            l10n.sessionsActionUnavailableList,
+          // A failed read says what failed; only a list that is catching up
+          // promises the sync (#532).
+          SessionActionReason.listNotCurrent => switch (catalog?.failure) {
+            final failure? => sessionCatalogFailureText(l10n, failure),
+            null => l10n.sessionsActionUnavailableList,
+          },
           SessionActionReason.commandInFlight =>
             l10n.sessionsActionUnavailableBusy,
           SessionActionReason.noIdleMarker =>
@@ -341,13 +362,23 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                               SessionFieldHeightReporter(
                                 onHeight: _fieldMeasured,
                                 child: ComposerFrame(
-                                  attachTooltip: l10n.composerAttachSoon,
+                                  attachTooltip: l10n.composerAttach,
+                                  attach: ComposerAttachButton(
+                                    attachments: c.attachments,
+                                    enabled: !c.sending && !c.endpointOffline,
+                                  ),
+                                  attachmentsStrip: ComposerAttachmentStrip(
+                                    attachments: c.attachments,
+                                    enabled: !c.sending,
+                                  ),
                                   voiceTooltip: l10n.composerVoiceUnavailable,
                                   voice: ComposerVoiceButton(
                                     key: _voice,
                                     text: c.draft,
                                     enabled: !c.sending && !c.endpointOffline,
+                                    onListening: _listening,
                                   ),
+                                  listening: _dictating,
                                   chip: SessionModelChip(live: c.selection),
                                   field: (context, open) => Focus(
                                     // A physical Enter sends; Shift+Enter
@@ -387,8 +418,16 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                         readOnly: c.endpointOffline,
                                         minLines: 1,
                                         // A closed phone composer stays
-                                        // one line.
-                                        maxLines: open ? 6 : 1,
+                                        // one line; dictated words show up
+                                        // to three lines as they come, the
+                                        // field keeping its focus limit
+                                        // where it has the focus (#546).
+                                        maxLines: !open
+                                            ? 1
+                                            : _dictating &&
+                                                  !_composerFocus.hasFocus
+                                            ? 3
+                                            : 6,
                                         keyboardType: TextInputType.multiline,
                                         textCapitalization:
                                             TextCapitalization.sentences,

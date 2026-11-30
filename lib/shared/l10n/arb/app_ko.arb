@@ -56,7 +56,6 @@
   "settingsAppearancePresetHelper": "공식 OpenCode Web 기본 제공 테마 목록을 미러링합니다.",
   "settingsAppearancePresetPalette": "프리셋 팔레트",
   "settingsAppearanceSearchPreset": "프리셋 팔레트 검색",
-  "settingsAppearanceSectionTitle": "화면 표시",
   "settingsAppearanceSystem": "시스템",
   "settingsAppearanceTheme": "테마",
   "settingsAppearanceThemeDescription": "라이트, 다크 또는 시스템 모드를 선택한 다음 CodeWalk 클래식 팔레트를 유지하거나 OpenCode 프리셋으로 전환합니다.",
@@ -133,7 +132,6 @@
   "shortcutsErrorConflict": "\"{conflict}\"과(와) 충돌",
   "shortcutsErrorInvalid": "잘못된 단축키",
   "shortcutsErrorUnsupportedKey": "지원하지 않는 단축키",
-  "shortcutsKeyboardShortcuts": "키보드 단축키",
   "shortcutsPressKeyCombination": "지금 키 조합을 누르세요",
   "shortcutsReset": "모두 초기화",
   "shortcutsSearchEditBindings": "저장하기 전에 단축키를 검색 및 편집하고 충돌을 해결하세요.",
@@ -173,12 +171,19 @@
   "onboardingStarting": "시작 중",
   "onboardingStopping": "중지 중",
   "serversAddServer": "서버 추가",
+  "serversHarness": "Harness",
+  "serversComingSoon": "출시 예정",
+  "serversMethodManual": "수동",
+  "hostsSaveAnyway": "그래도 저장",
+  "hostsSaveAnywayHint": "서버가 오프라인으로 저장되고 자동으로 다시 확인됩니다.",
+  "serversWaitUntil": "서버가 {time}까지 기다리도록 요청했습니다.",
+  "serversWaitNoEnd": "서버가 하루 넘게 기다리도록 요청했습니다. CodeWalk를 다시 시작하면 다시 확인합니다.",
   "serversNoServersFound": "서버를 찾을 수 없음",
   "hostsLegacyExplanation": "이 서버는 OpenCode 1을 실행합니다. CodeWalk 2에는 OpenCode 2가 필요합니다.",
   "@hostsLegacyExplanation": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsUpgradeInstructions": "서버에서 opencode upgrade를 실행하세요. 최소: 2.0.20, 테스트됨: 2.0.21–2.0.22. CodeWalk는 서버를 설치하거나 변경하지 않습니다.",
+  "hostsUpgradeInstructions": "서버에서 opencode upgrade를 실행하세요. 최소: 2.0.20. CodeWalk는 서버를 설치하거나 변경하지 않습니다.",
   "@hostsUpgradeInstructions": {
     "description": "V2 endpoint profile and compatibility UI"
   },
@@ -190,16 +195,16 @@
   "@hostsUpgradeRequired": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsUntested": "테스트되지 않은 버전",
-  "@hostsUntested": {
-    "description": "V2 endpoint profile and compatibility UI"
-  },
   "hostsTransportHelp": "서버에 연결할 수 없습니다. URL, TLS 및 VPN 연결을 확인하세요.",
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "이 MVP의 감지는 네이티브 Android와 Linux에서 사용할 수 있습니다.",
-  "@hostsNativeOnly": {
+  "hostsBrowserNeedsHttps": "이 브라우저는 보안 페이지에서 암호화되지 않은 HTTP를 차단합니다. 이 서버에 https:// 주소를 사용하거나 Android, Linux, Windows 또는 macOS용 CodeWalk 앱을 사용하세요.",
+  "@hostsBrowserNeedsHttps": {
+    "description": "V2 endpoint profile and compatibility UI"
+  },
+  "hostsWebUnreachable": "브라우저가 서버에 연결하지 못했습니다. 주소, 서버 실행 여부, 이 사이트 허용 여부를 확인하세요: opencode service set cors {origin}",
+  "@hostsWebUnreachable": {
     "description": "V2 endpoint profile and compatibility UI"
   },
   "hostsAuthRequired": "서버 비밀번호 또는 페어링 인증 정보를 확인하세요.",
@@ -563,13 +568,352 @@
   "@messageCopyAll": {
     "description": "V2 message bubble options (#492)"
   },
-  "messageSelectText": "텍스트 선택",
-  "@messageSelectText": {
-    "description": "V2 message bubble options (#492)"
+  "messageActions": "메시지 작업",
+  "@messageActions": {
+    "description": "V2 message action bar (#539)"
   },
-  "livePermissionServerRule": "모든 클라이언트를 위해 서버에 저장됩니다. Plan 모드에서도 에이전트가 아무것도 묻지 않습니다.",
-  "@livePermissionServerRule": {
-    "description": "V2 permission switch synced with the server rule (#494)"
+  "messageMoreActions": "추가 작업",
+  "@messageMoreActions": {
+    "description": "V2 message action bar (#539)"
+  },
+  "messageForkUncertain": "분기가 생성되었을 수 있습니다. 대화 목록을 확인하세요.",
+  "@messageForkUncertain": {
+    "description": "V2 message action bar (#539)"
+  },
+  "messageShareImage": "이미지로 공유",
+  "@messageShareImage": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageSaveImage": "이미지로 저장",
+  "@messageSaveImage": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageTooLong": "너무 길어서 이미지로 만들 수 없습니다",
+  "@messageImageTooLong": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageFailed": "이미지를 만들 수 없습니다",
+  "@messageImageFailed": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageSaved": "이미지를 저장했습니다",
+  "@messageImageSaved": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "readAloudTitle": "소리 내어 읽기",
+  "@readAloudTitle": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEnable": "소리 내어 읽기",
+  "@readAloudEnable": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEnableDescription": "메시지 막대에 소리 내어 읽기 표시",
+  "@readAloudEnableDescription": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProvider": "음성 서비스",
+  "@readAloudProvider": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderEdge": "Microsoft Edge(실험적)",
+  "@readAloudProviderEdge": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderSystem": "기기 음성",
+  "@readAloudProviderSystem": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderOpenAi": "OpenAI 호환",
+  "@readAloudProviderOpenAi": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderElevenLabs": "ElevenLabs",
+  "@readAloudProviderElevenLabs": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderNim": "NVIDIA NIM",
+  "@readAloudProviderNim": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEdgeNotice": "실험적: Microsoft Edge의 비공식 읽기 서비스를 사용합니다. 메시지 텍스트가 Microsoft로 전송됩니다.",
+  "@readAloudEdgeNotice": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudCloudNotice": "메시지 텍스트가 {service}(으)로 전송됩니다.",
+  "@readAloudCloudNotice": {
+    "description": "V2 read aloud (#541)",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "readAloudVoice": "음성",
+  "@readAloudVoice": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudVoiceDefault": "언어 기본값",
+  "@readAloudVoiceDefault": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudVoicesFailed": "음성을 불러올 수 없습니다",
+  "@readAloudVoicesFailed": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudModel": "모델",
+  "@readAloudModel": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrl": "서버 주소",
+  "@readAloudBaseUrl": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrlRequired": "NVIDIA NIM에 필수",
+  "@readAloudBaseUrlRequired": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrlInsecure": "이 기기나 네트워크 밖의 주소에는 https를 사용하세요",
+  "@readAloudBaseUrlInsecure": {
+    "description": "V2 read aloud (#541)"
+  },
+  "messageForward": "전달",
+  "@messageForward": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardTitle": "전달 대상…",
+  "@messageForwardTitle": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardFrom": "전달 원본: {origin}",
+  "@messageForwardFrom": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "messageForwardSearch": "대화 검색",
+  "@messageForwardSearch": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSelected": "{count}개 선택됨",
+  "@messageForwardSelected": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardNoProjects": "열린 프로젝트가 없습니다",
+  "@messageForwardNoProjects": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardNoSessions": "열린 프로젝트에 다른 대화가 없습니다",
+  "@messageForwardNoSessions": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardNoMatch": "일치하는 대화가 없습니다",
+  "@messageForwardNoMatch": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardLoadFailed": "대화를 불러올 수 없습니다",
+  "@messageForwardLoadFailed": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardOffline": "서버가 오프라인입니다",
+  "@messageForwardOffline": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardStop": "중지",
+  "@messageForwardStop": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSending": "보내는 중…",
+  "@messageForwardSending": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardQueued": "대기열",
+  "@messageForwardQueued": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSent": "보냄",
+  "@messageForwardSent": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardUnconfirmed": "확인되지 않음: 열어서 확인하세요. 자동으로 다시 보내지 않습니다.",
+  "@messageForwardUnconfirmed": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardStopped": "보내기 전에 중지됨",
+  "@messageForwardStopped": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissGone": "보내지 않음: 대화가 없어졌거나 보관되었습니다",
+  "@messageForwardMissGone": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissBusy": "보내지 않음: 대화가 계속 사용 중이었습니다",
+  "@messageForwardMissBusy": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissCapacity": "보내지 않음: 열린 대화가 너무 많습니다",
+  "@messageForwardMissCapacity": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissUnavailable": "보내지 않음: 이 대화는 받을 수 없습니다",
+  "@messageForwardMissUnavailable": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissRefused": "보내지 않음: 서버가 거부했습니다",
+  "@messageForwardMissRefused": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissOffline": "보내지 않음: 서버가 오프라인입니다",
+  "@messageForwardMissOffline": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardDone": "{count, plural, other{대화 {count}개에 전달했습니다}}",
+  "@messageForwardDone": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardPartial": "{total}개 중 {done}개에 보냄",
+  "@messageForwardPartial": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardNow": "지금",
+  "@messageForwardNow": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMinutes": "{count}분",
+  "@messageForwardMinutes": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardHours": "{count}시간",
+  "@messageForwardHours": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardDays": "{count}일",
+  "@messageForwardDays": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readAloudApiKey": "API 키",
+  "@readAloudApiKey": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudApiKeySaved": "이 기기에 키가 저장되어 있습니다",
+  "@readAloudApiKeySaved": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSave": "저장",
+  "@readAloudSave": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudClear": "지우기",
+  "@readAloudClear": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSpeed": "속도",
+  "@readAloudSpeed": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTestPhrase": "테스트 문장",
+  "@readAloudTestPhrase": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTestPhraseDefault": "안녕하세요! 메시지는 이렇게 들립니다.",
+  "@readAloudTestPhraseDefault": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTest": "음성 테스트",
+  "@readAloudTest": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudAction": "소리 내어 읽기",
+  "@readAloudAction": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudStop": "읽기 중지",
+  "@readAloudStop": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudPause": "일시 중지",
+  "@readAloudPause": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudResume": "계속",
+  "@readAloudResume": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudPreparing": "오디오 준비 중…",
+  "@readAloudPreparing": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSettings": "설정",
+  "@readAloudSettings": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailOffline": "음성 서비스에 연결할 수 없습니다",
+  "@readAloudFailOffline": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailUnauthorized": "음성 서비스가 키를 거부했습니다",
+  "@readAloudFailUnauthorized": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailRateLimited": "음성 서비스가 혼잡합니다. 나중에 다시 시도하세요",
+  "@readAloudFailRateLimited": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailTooLong": "너무 길어서 읽을 수 없습니다",
+  "@readAloudFailTooLong": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailNoAudio": "읽을 내용이 없습니다",
+  "@readAloudFailNoAudio": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailRejected": "음성 서비스가 요청을 거부했습니다",
+  "@readAloudFailRejected": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailNotConfigured": "먼저 소리 내어 읽기를 설정하세요",
+  "@readAloudFailNotConfigured": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailUnavailable": "여기서는 소리 내어 읽기를 사용할 수 없습니다",
+  "@readAloudFailUnavailable": {
+    "description": "V2 read aloud (#541)"
   },
   "composerSendNow": "지금 보내기",
   "@composerSendNow": {
@@ -1039,7 +1383,7 @@
   "@sessionsActionUnavailableAuth": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsActionUnavailableList": "목록은 엔드포인트의 현재 답이 아닙니다.",
+  "sessionsActionUnavailableList": "대화 동기화 중입니다. 잠시 후 다시 시도하세요.",
   "@sessionsActionUnavailableList": {
     "description": "V2 bounded read-only session catalog"
   },
@@ -1145,6 +1489,10 @@
   "@liveToolInterrupted": {
     "description": "V2 live read-only session view"
   },
+  "liveToolValueShortened": "출력이 줄여졌습니다.",
+  "@liveToolValueShortened": {
+    "description": "Notice shown in tool details when a tool output was shortened locally."
+  },
   "liveShellExitCode": "종료 코드",
   "@liveShellExitCode": {
     "description": "V2 live read-only session view"
@@ -1199,10 +1547,6 @@
   },
   "liveRetryingIn": "{time} 후 다시 시도",
   "@liveRetryingIn": {
-    "description": "V2 live read-only session view"
-  },
-  "liveChildrenRunning": "실행 중인 하위 에이전트: {count}",
-  "@liveChildrenRunning": {
     "description": "V2 live read-only session view"
   },
   "liveSelection": "모델 및 에이전트",
@@ -1460,6 +1804,7 @@
   "serversSearchActiveHint": "활성 서버 검색",
   "serversSetActive": "활성으로 설정",
   "statusDelayed": "지연됨",
+  "statusChecking": "확인 중…",
   "statusOffline": "오프라인",
   "statusOnline": "온라인",
   "healthCredentialMissing": "이 서버에 저장된 인증 정보가 없습니다. 다시 페어링하거나 비밀번호를 입력하세요.",
@@ -1507,7 +1852,8 @@
   "chatFilterSessions": "세션 필터",
   "chatNoConversationsInProject": "이 프로젝트에 대화가 없습니다.",
   "chatOpenProjectToLoad": "대화를 로드하려면 프로젝트를 여십시오.",
-  "chatRecentSessions": "최근 세션",
+  "chatProjectShowMoreSessions": "더 보기",
+  "chatProjectShowFewerSessions": "간단히 보기",
   "chatSearchConversations": "대화 검색",
   "chatSortOldest": "오래된 순",
   "chatSortRecent": "최근 순",
@@ -1645,6 +1991,7 @@
   "settingsAppearanceThinkingBubbles": "생각 과정 말풍선",
   "settingsAppearanceThinkingBubblesDescription": "어시스턴트 메시지에서 생각 과정 블록의 표시 여부를 설정합니다.",
   "settingsAppearanceToolCallBubbles": "도구 호출 말풍선",
+  "settingsAppearanceExpandedTools": "도구 펼쳐 보기",
   "settingsAppearanceToolCallBubblesDescription": "어시스턴트 메시지에서 도구 실행 카드의 표시 여부를 설정합니다.",
   "settingsBehaviorChatRenderMode": "채팅 렌더링 모드",
   "settingsBehaviorChatRenderModeBlock": "블록",
@@ -1672,20 +2019,6 @@
   "chatReasoning": "추론 중...",
   "chatRetryingModelRequest": "모델 요청 재시도 중...",
   "chatStatusThinking": "생각 중...",
-  "chatTipAcceptanceCriteria": "팁: 큰 변경에는 승인 기준을 추가하세요",
-  "chatTipAskForPlan": "팁: 큰 작업은 먼저 계획을 요청하세요",
-  "chatTipBeSpecific": "팁: 구체적으로 작성하세요 — 프롬프트가 짧을수록 답변이 빠릅니다",
-  "chatTipBreakTasks": "팁: 큰 작업은 작은 프롬프트로 나누세요",
-  "chatTipCompareOptions": "팁: 트레이드오프가 불명확하면 대안을 요청하세요",
-  "chatTipDefineVerification": "팁: 통과해야 할 테스트나 체크를 알려 주세요",
-  "chatTipNameRelevantFiles": "팁: 관련 파일, 화면, 명령을 알려 주세요",
-  "chatTipProvideContext": "팁: 컨텍스트를 제공하세요 — 오류 메시지와 로그를 붙여넣으세요",
-  "chatTipRequestDocs": "팁: 동작이 바뀌면 docs 업데이트를 요청하세요",
-  "chatTipShareAttempts": "팁: 시도한 내용과 정확한 오류를 공유하세요",
-  "chatTipStartWithGoal": "팁: 최종 목표부터 알려 주세요",
-  "chatTipStateConstraints": "팁: 에이전트가 지켜야 할 제약을 알려 주세요",
-  "chatTipStepByStep": "팁: 복잡한 문제 디버깅 시 단계별 설명을 요청하세요",
-  "chatTipUseFocusedAgents": "팁: 계획, 리뷰, 빌드에 맞는 에이전트를 선택하세요",
   "settingsAppearanceComposerTips": "컴포저 팁",
   "settingsAppearanceComposerTipsDescription": "어시스턴트가 생각하는 동안 순환되는 팁의 표시 여부를 설정합니다.",
   "settingsAppearanceSessionTabs": "세션 탭",
@@ -1695,14 +2028,6 @@
   "settingsAppearanceSessionTabsDescription": "채팅 위에 탭 표시줄을 표시합니다. 각 탭에는 자체 메뉴가 있습니다.",
   "@settingsAppearanceSessionTabsDescription": {
     "description": "Explains the session tab strip toggle"
-  },
-  "settingsAppearanceRecentSessions": "최근 세션",
-  "@settingsAppearanceRecentSessions": {
-    "description": "Appearance toggle that shows the Recent sessions section"
-  },
-  "settingsAppearanceRecentSessionsDescription": "프로젝트 목록 위에 최근 세션을 표시합니다.",
-  "@settingsAppearanceRecentSessionsDescription": {
-    "description": "Explains the Recent sessions toggle"
   },
   "chatDisplayMenu": "표시",
   "@chatDisplayMenu": {
@@ -1718,13 +2043,7 @@
   },
   "chatChooseAgent": "에이전트 선택",
   "chatChooseModel": "모델 선택",
-  "chatPermissionAutoApproveOff": "권한 자동 승인 꺼짐",
-  "chatPermissionAutoApproveOn": "권한 자동 승인 켜짐",
   "modelChooseAgent": "에이전트 선택",
-  "liveSelectionAuto": "자동",
-  "@liveSelectionAuto": {
-    "description": "V2 live session model and agent selection"
-  },
   "liveModelSearch": "모델 또는 제공자 검색",
   "@liveModelSearch": {
     "description": "V2 live session model and agent selection"
@@ -1753,8 +2072,20 @@
   "@liveModelFavoriteRemove": {
     "description": "V2 live session model and agent selection"
   },
+  "liveModelFavoriteAdded": "즐겨찾기에 추가됨",
+  "@liveModelFavoriteAdded": {
+    "description": "V2 live session model and agent selection"
+  },
+  "liveModelFavoriteRemoved": "즐겨찾기에서 제거됨",
+  "@liveModelFavoriteRemoved": {
+    "description": "V2 live session model and agent selection"
+  },
   "liveModelPreferencesUnsaved": "지금은 이 기기에 즐겨찾기와 최근 모델을 저장할 수 없습니다.",
   "@liveModelPreferencesUnsaved": {
+    "description": "V2 live session model and agent selection"
+  },
+  "livePermissionAutoApprove": "자동 승인",
+  "@livePermissionAutoApprove": {
     "description": "V2 live session model and agent selection"
   },
   "chatSlashCommandAgent": "에이전트 선택기 열기",
@@ -1881,9 +2212,9 @@
   "settingsAboutDismiss": "닫기",
   "releaseAnnouncementsDoNotShowAgain": "다음 업데이트까지 다시 표시하지 않기",
   "releaseAnnouncementsTitle": "새로운 소식",
-  "settingsAboutChangelog": "Changelog",
-  "@settingsAboutChangelog": {
-    "description": "CodeWalk UI string - settingsAboutChangelog"
+  "settingsAboutNews": "새로운 소식",
+  "@settingsAboutNews": {
+    "description": "The news card button that opens the release history (#552)"
   },
   "settingsAboutWhatsNew": "v{version}의 새로운 소식",
   "@settingsAboutWhatsNew": {
@@ -1964,5 +2295,428 @@
   "settingsBehaviorWindowChrome": "통합 제목 표시줄",
   "settingsBehaviorWindowChromeDescription": "시스템 제목 표시줄 대신 세션 탭과 창 컨트롤이 창 상단을 차지합니다.",
   "settingsBehaviorWindowClose": "창을 닫을 때",
-  "settingsBehaviorWindowCloseDescription": "닫기는 CodeWalk를 종료합니다. 최소화는 작업 표시줄에서 계속 실행합니다."
+  "settingsBehaviorWindowCloseDescription": "닫기는 CodeWalk를 종료합니다. 최소화는 작업 표시줄에서 계속 실행합니다.",
+  "toolKindShell": "Shell",
+  "toolKindRead": "읽기",
+  "toolKindEdit": "편집",
+  "toolKindWrite": "쓰기",
+  "toolKindSearch": "검색",
+  "toolKindFetch": "가져오기",
+  "toolKindWebSearch": "웹 검색",
+  "toolKindSkill": "스킬",
+  "toolKindQuestion": "질문",
+  "toolKindTool": "도구",
+  "chatThinkingHeading": "생각 중: {heading}",
+  "chatThought": "생각 완료",
+  "chatThoughtDuration": "생각 · {duration}",
+  "activityEdited": "{count, plural, other{파일 {count}개 편집}}",
+  "activityExplored": "{count, plural, other{파일 {count}개 탐색}}",
+  "activitySearched": "{count, plural, other{검색 {count}회}}",
+  "activityFetched": "{count, plural, other{페이지 {count}개 가져옴}}",
+  "activityCommands": "{count, plural, other{명령 {count}개 실행}}",
+  "activitySkills": "{count, plural, other{스킬 {count}개}}",
+  "activityThought": "{count, plural, =1{생각함} other{생각 {count}회}}",
+  "activitySteps": "{count, plural, other{{count}단계}}",
+  "activityRunning": "{count, plural, other{{count}개 실행 중}}",
+  "activityFailed": "{count, plural, other{{count}개 실패}}",
+  "liveActivityCapsuleCount": "실행 중인 하위 에이전트 및 셸 {count}개",
+  "liveActivityEmpty": "여기에 항목이 없습니다.",
+  "liveShellOutputEmpty": "아직 출력이 없습니다.",
+  "liveShellOutputUnavailable": "셸 출력을 더 이상 사용할 수 없습니다.",
+  "liveShellLoadMore": "출력 더 불러오기",
+  "composerAttach": "첨부",
+  "composerAttachImage": "이미지",
+  "composerAttachFile": "파일",
+  "composerAttachAudio": "오디오",
+  "composerAttachLocation": "위치",
+  "composerAttachRemove": "첨부 파일 제거",
+  "composerAttachTooMany": "메시지당 최대 {max}개까지 첨부할 수 있습니다",
+  "composerAttachTooLarge": "파일이 100MB 제한을 초과합니다",
+  "composerAttachEmpty": "빈 파일은 첨부할 수 없습니다",
+  "composerAttachReadFailed": "선택한 파일을 읽을 수 없습니다",
+  "composerAttachUploadFailed": "첨부 파일을 업로드하지 못했습니다",
+  "composerAttachUploadUnavailable": "이 서버는 파일 업로드를 지원하지 않습니다",
+  "composerAttachUploadedAsFile": "파일로 업로드됨",
+  "composerLocationTitle": "위치 첨부",
+  "composerLocationUseCurrent": "현재 위치 사용",
+  "composerLocationLatitude": "위도",
+  "composerLocationLongitude": "경도",
+  "composerLocationLabel": "레이블(선택)",
+  "composerLocationInvalid": "올바른 위도(-90~90)와 경도(-180~180)를 입력하세요",
+  "composerLocationDenied": "위치 권한을 허용하거나 좌표를 직접 입력하세요",
+  "composerLocationUnavailable": "이 기기에서는 현재 위치를 사용할 수 없습니다",
+  "composerLocationAdd": "첨부",
+  "attachmentImagePreview": "이미지 보기",
+  "attachmentOpenFile": "파일 열기",
+  "attachmentOpenMap": "지도에서 열기",
+  "attachmentPlayAudio": "오디오 재생",
+  "attachmentPauseAudio": "오디오 일시정지",
+  "attachmentAudioUnavailable": "오디오를 재생할 수 없습니다",
+  "attachmentPreviewUnavailable": "이 기기에서는 미리보기를 사용할 수 없습니다",
+  "attachmentLoadFailed": "첨부 파일을 불러올 수 없습니다",
+  "attachmentRetry": "다시 시도",
+  "attachmentOpenFailed": "첨부 파일을 열 수 없습니다",
+  "attachmentMapFailed": "지도 앱을 열 수 없어 좌표를 복사했습니다",
+  "attachmentCountLabel": "첨부: {count}",
+  "contextUsageTitle": "컨텍스트 사용량",
+  "contextUsageUnavailable": "컨텍스트 사용량을 사용할 수 없음",
+  "contextUsageUsage": "사용률",
+  "contextUsageTokens": "토큰",
+  "contextUsageCost": "비용",
+  "contextUsageLimit": "한도",
+  "contextUsageInput": "입력",
+  "contextUsageOutput": "출력",
+  "contextUsageReasoning": "추론",
+  "contextUsageCacheRead": "캐시 읽기",
+  "contextUsageCacheWrite": "캐시 쓰기",
+  "contextUsageEstimated": "추정",
+  "contextUsageAutoCompactionNote": "압축은 대화를 삭제하지 않고 모델 한도 내에 맞추기 위해 이전 컨텍스트를 요약합니다.",
+  "contextUsageCompactNow": "지금 압축",
+  "contextUsageCompacting": "압축 중...",
+  "contextUsageQuotaNotExposed": "이 하네스는 할당량을 제공하지 않습니다.",
+  "contextUsageQuotaNone": "보고된 할당량 기간이 없습니다.",
+  "contextUsageUnknownCurrency": "알 수 없는 통화",
+  "updatesCachedInstall": "업데이트가 다운로드되었습니다. 탭하여 설치하세요.",
+  "updatesNotificationTitle": "CodeWalk 업데이트됨",
+  "updatesNotificationBody": "탭하여 CodeWalk를 다시 여세요.",
+  "settingsAppearanceTaskList": "작업 목록",
+  "sessionTodoTasks": "작업",
+  "sessionTodoTaskProgress": "작업 {index}/{total} · {content}",
+  "sessionTodoInProgressCompact": "{current}/{total} {content}",
+  "sessionTodoDoneCompact": "{count}/{total} 완료",
+  "sessionTodoCompletedCount": "작업 {count}/{total} 완료",
+  "sessionTodoCancelledCount": "{count}개 취소됨",
+  "sessionTodoMoreInProgress": "+{count}",
+  "sessionTodoMoreInProgressSemantic": "{count}개 더 진행 중",
+  "sessionTodoStatusPending": "대기 중",
+  "sessionTodoProgressSemantic": "작업 {total}개 중 {completed}개 완료",
+  "liveCompactionRunning": "컨텍스트 압축 중…",
+  "liveCompactionCompleted": "컨텍스트 압축됨",
+  "liveCompactionFailed": "컨텍스트 압축 실패",
+  "liveCompactionInterrupted": "컨텍스트 압축 중단됨",
+  "liveCompactionUsage": "{input} 입력 · {output} 출력",
+  "liveCompactionTriggerAuto": "자동",
+  "liveCompactionTriggerManual": "수동",
+  "settingsAppearanceTokensPerSecond": "초당 토큰 수",
+  "msgInfoTokensPerSecondValue": "{value} tok/s",
+  "msgInfoTokensPerSecond": "속도: {tps}",
+  "composerTipTabs": "팁: {menu} 메뉴에서 대화를 탭으로 표시할 수 있습니다",
+  "@composerTipTabs": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipTipsOff": "팁: {menu} 메뉴에서 이 팁을 끌 수 있습니다",
+  "@composerTipTipsOff": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipContinue": "팁: 빈 보내기를 두 번 탭하면 에이전트가 계속합니다",
+  "composerTipEscape": "팁: Esc를 두 번 누르면 응답이 중지됩니다",
+  "composerTipMessageBar": "팁: 메시지를 탭하여 복사, 전달 등을 할 수 있습니다",
+  "composerTipSelectWord": "팁: 메시지의 단어를 두 번 탭하여 선택하세요",
+  "composerTipFavorite": "팁: 모델 목록에서 모델에 별표를 표시하거나 길게 누르면 맨 위에 둘 수 있습니다",
+  "composerTipShortcuts": "팁: 키보드로 모델, 변형, 에이전트를 전환할 수 있습니다. {place} 참조",
+  "@composerTipShortcuts": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipSlash": "팁: /를 입력하면 /compact, /undo 같은 명령을 쓸 수 있습니다",
+  "composerTipPin": "팁: 상단 바의 메뉴에서 작업을 바에 고정할 수 있습니다",
+  "composerTipVoice": "팁: 메시지를 읽어 줄 음성은 {place}에서 고르세요",
+  "@composerTipVoice": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "providerQuotaTitle": "제공자 할당량",
+  "@providerQuotaTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsDescription": "OpenCode 서버가 사용하는 서비스의 남은 할당량",
+  "@providerQuotaSettingsDescription": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsIntro": "CodeWalk는 OpenCode 서버에 저장된 로그인을 읽고 이 기기에서 각 서비스에 문의합니다. 토큰은 저장되거나 기록되지 않습니다. 각 서비스는 서버별로 켜기 전까지 꺼져 있습니다.",
+  "@providerQuotaSettingsIntro": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsNoServers": "서비스를 선택하려면 서버를 추가하세요.",
+  "@providerQuotaSettingsNoServers": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOfficial": "공식 API",
+  "@providerQuotaOfficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnofficial": "비공식 엔드포인트이며 작동이 멈출 수 있습니다",
+  "@providerQuotaUnofficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaBrowserUnavailable": "브라우저에서는 사용할 수 없음",
+  "@providerQuotaBrowserUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningTitle": "Claude 사용량을 읽을까요?",
+  "@providerQuotaWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningBody": "CodeWalk가 OpenCode 서버에 저장된 Claude 구독 토큰을 Anthropic의 비공식 엔드포인트로 보냅니다. Claude Code 밖에서 이 토큰을 쓰는 것은 Anthropic이 공개한 정책에 어긋나며 계정이 위험해질 수 있습니다.",
+  "@providerQuotaWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningConfirm": "그래도 켜기",
+  "@providerQuotaWarningConfirm": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRefresh": "할당량 새로고침",
+  "@providerQuotaRefresh": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUpdatedAt": "{time}에 업데이트됨",
+  "@providerQuotaUpdatedAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLastRead": "{time}에 마지막으로 읽음",
+  "@providerQuotaLastRead": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOff": "이 서버의 제공자 할당량이 꺼져 있습니다.",
+  "@providerQuotaOff": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOpenSettings": "서비스 선택",
+  "@providerQuotaOpenSettings": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoading": "할당량 읽는 중…",
+  "@providerQuotaLoading": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotOffered": "이 서버는 로그인을 공유하지 않습니다. OpenCode를 업데이트하세요.",
+  "@providerQuotaNotOffered": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnauthorized": "서버가 이 앱의 자격 증명을 거부했습니다.",
+  "@providerQuotaServerUnauthorized": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnreachable": "서버에 연결할 수 없습니다.",
+  "@providerQuotaServerUnreachable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerInvalid": "서버 응답을 이해할 수 없습니다. OpenCode를 업데이트하세요.",
+  "@providerQuotaServerInvalid": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotConnected": "이 서버에 연결되지 않음",
+  "@providerQuotaNotConnected": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnsupportedLogin": "이 종류의 로그인으로는 할당량을 읽을 수 없습니다",
+  "@providerQuotaUnsupportedLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAmbiguousLogin": "이 서버에 활성 로그인이 둘 이상 있습니다",
+  "@providerQuotaAmbiguousLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoginExpired": "로그인이 만료됨. OpenCode에서 서비스를 사용해 갱신하세요",
+  "@providerQuotaLoginExpired": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAccessDenied": "저장된 로그인으로는 이 할당량을 읽을 수 없습니다",
+  "@providerQuotaAccessDenied": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaEndpointChanged": "서비스의 엔드포인트가 바뀌었습니다",
+  "@providerQuotaEndpointChanged": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnknownAnswer": "서비스의 예상치 못한 응답",
+  "@providerQuotaUnknownAnswer": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRateLimited": "요청이 너무 많습니다. 나중에 다시 시도하세요",
+  "@providerQuotaRateLimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaProviderError": "서비스에 장애가 있습니다",
+  "@providerQuotaProviderError": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNetwork": "서비스에 연결할 수 없습니다",
+  "@providerQuotaNetwork": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaFailedInBrowser": "브라우저가 이 서비스를 읽지 못했습니다",
+  "@providerQuotaFailedInBrowser": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUsedPercent": "{percent}% 사용",
+  "@providerQuotaUsedPercent": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaResetsAt": "{time}에 초기화",
+  "@providerQuotaResetsAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemaining": "{amount} 남음",
+  "@providerQuotaRemaining": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingOf": "{limit} 중 {remaining} 남음",
+  "@providerQuotaRemainingOf": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnlimited": "무제한",
+  "@providerQuotaUnlimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNoLimits": "보고된 한도 없음",
+  "@providerQuotaNoLimits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowHours": "{hours}시간",
+  "@providerQuotaWindowHours": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowWeekly": "주간",
+  "@providerQuotaWindowWeekly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowMonthly": "월간",
+  "@providerQuotaWindowMonthly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowBalance": "잔액",
+  "@providerQuotaWindowBalance": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowCredits": "크레딧",
+  "@providerQuotaWindowCredits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowKeyBudget": "키 예산",
+  "@providerQuotaWindowKeyBudget": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopePremium": "프리미엄 요청",
+  "@providerQuotaScopePremium": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeChat": "채팅",
+  "@providerQuotaScopeChat": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeCompletions": "자동 완성",
+  "@providerQuotaScopeCompletions": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSaveFailed": "선택을 저장할 수 없습니다.",
+  "@providerQuotaSaveFailed": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningTitle": "암호화되지 않은 HTTP 서버",
+  "@providerQuotaHttpWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningBody": "이 서버는 암호화되지 않은 HTTP로 연결됩니다. 할당량을 읽기 위해 OpenCode는 꺼 둔 서비스를 포함해 저장된 모든 로그인을 보내며, Tailscale이나 SSH 같은 터널로 암호화하지 않으면 네트워크 경로의 누구나 이를 읽을 수 있습니다.",
+  "@providerQuotaHttpWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaConsentUnavailable": "이 서비스에 대한 선택을 확인할 수 없어 문의하지 않았습니다",
+  "@providerQuotaConsentUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "mermaidFullscreen": "전체 화면",
+  "@mermaidFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "mermaidExitFullscreen": "전체 화면 종료",
+  "@mermaidExitFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "filesTitle": "파일",
+  "@filesTitle": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchHint": "이름으로 파일 검색",
+  "@filesSearchHint": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFolder": "이 폴더는 비어 있습니다",
+  "@filesEmptyFolder": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNoResults": "일치하는 파일이나 폴더가 없습니다",
+  "@filesNoResults": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchFailed": "검색하지 못했습니다",
+  "@filesSearchFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesFolderFailed": "이 폴더를 읽을 수 없습니다",
+  "@filesFolderFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesRetry": "다시 시도",
+  "@filesRetry": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBinary": "이 파일은 바이너리라서 표시하지 않습니다",
+  "@filesBinary": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesUnknownEncoding": "이 파일은 UTF-8 텍스트가 아니라서 표시하지 않습니다",
+  "@filesUnknownEncoding": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFile": "이 파일은 비어 있습니다",
+  "@filesEmptyFile": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTooLarge": "이 파일은 256KB보다 커서 표시하지 않습니다",
+  "@filesTooLarge": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNotFound": "이 파일은 더 이상 존재하지 않습니다",
+  "@filesNotFound": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesReadFailed": "이 파일을 읽을 수 없습니다",
+  "@filesReadFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTruncated": "이 파일의 앞부분만 표시합니다",
+  "@filesTruncated": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBack": "파일로 돌아가기",
+  "@filesBack": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesClose": "파일 닫기",
+  "@filesClose": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesStale": "이 대화가 바뀌었습니다. 파일을 다시 여세요",
+  "@filesStale": {
+    "description": "Read-only project files browser (#289)"
+  }
 }

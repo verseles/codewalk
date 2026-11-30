@@ -186,16 +186,50 @@ def smoke(archive_path, evidence):
 
         def reveal(window, label):
             # The settings rail grows with its destinations; one below the
-            # window is scrolled into view before it is clicked.
-            if locate(capture(window, snapshot), label) is None:
-                run(["xdotool", "mousemove", "--sync", "--window", window, "160", "500"])
+            # window, or cut by its bottom edge where a click can miss it, is
+            # scrolled into view before it is clicked.
+            # It scrolls a few notches at a time until the label shows, as the
+            # rail can outgrow one batch (Provider quotas, #558). The move is
+            # not synced: a synced move to where the pointer already is never
+            # returns.
+            moved = False
+            for _ in range(4):
+                position = locate(capture(window, snapshot), label)
+                if position is not None and position[1] <= 640:
+                    return
+                if not moved:
+                    run(["xdotool", "mousemove", "--window", window, "160", "500"])
+                    time.sleep(0.1)
+                    moved = True
                 for _ in range(5):
                     run(["xdotool", "click", "--clearmodifiers", "5"])
                 time.sleep(0.3)
+            position = locate(capture(window, snapshot), label)
+            if position is None or position[1] > 640:
+                name = label.lower().replace(" ", "-")
+                shutil.copyfile(snapshot, evidence / f"reveal-{name}-failure.png")
+                raise RuntimeError(f"Settings rail did not reveal {label!r} after scrolling.")
+
+        def scroll_detail(window, labels):
+            # The release history sits below the updates controls in the
+            # same detail pane (#519); it scrolls one notch at a time so the
+            # heading cannot pass out of view unseen. The pointer moves once:
+            # a synced move to where it already is never returns.
+            run(["xdotool", "mousemove", "--sync", "--window", window, "800", "500"])
+            for _ in range(12):
+                if ui_state_matches(capture(window, snapshot), labels):
+                    return
+                run(["xdotool", "click", "--clearmodifiers", "5"])
+                time.sleep(0.3)
 
         def luminance(window):
+            # Samples the middle of the app-drawn caption, which follows the
+            # theme and, on the settings pages where it is called, holds no
+            # tabs. Once a release is published, its "What's new" message
+            # (with an action, so it persists) sits in the bottom end corner
+            # of a fresh profile, where this probe was.
             run(["import", "-silent", "-window", window, str(snapshot)])
-            return float(run(["convert", str(snapshot), "-gravity", "southeast", "-crop", "32x32+24+24",
+            return float(run(["convert", str(snapshot), "-gravity", "north", "-crop", "32x32+0+8",
                               "-colorspace", "Gray", "-format", "%[fx:mean]", "info:"]))
 
         try:
@@ -206,16 +240,18 @@ def smoke(archive_path, evidence):
             # The empty workspace's setup action ("Set up server", 3f27b60e) opens the same Servers page.
             click(window, "Set up server")
             expect(window, ["Servers", "No servers found"], "02-hosts")
-            # The full-width page leaves its outlined button hard to read, so
-            # the pairing opens by keyboard order when OCR misses it: Add
-            # Server, then Pair a server.
-            if locate(capture(window, snapshot), "Pair a server") is not None:
-                click(window, "Pair")
+            # One Add Server action opens the add screen (#506), a dialog at
+            # this width that opens on the pairing link. Its filled button can
+            # escape OCR, so it opens by keyboard order when OCR misses it.
+            if locate(capture(window, snapshot), "Add Server") is not None:
+                click(window, "Add Server")
             else:
-                run(["xdotool", "key", "--clearmodifiers", "--delay", "300", "Tab", "Tab"])
+                run(["xdotool", "key", "--clearmodifiers", "Tab"])
                 time.sleep(0.5)
                 run(["xdotool", "key", "--clearmodifiers", "Return"])
-            expect(window, ["Pair a server", "Pairing link", "Confirm and pair"], "03-pairing")
+            # The list's "Add Server" stays visible under the dialog, so only
+            # labels unique to the add screen prove it opened.
+            expect(window, ["Harness", "Pairing link", "Confirm and pair"], "03-pairing")
             run(["xdotool", "key", "--clearmodifiers", "ctrl+comma"])
             # A fresh release's What's new card tops the rail and pushes
             # Shortcuts below the window, so the page is awaited first and the
@@ -243,12 +279,13 @@ def smoke(archive_path, evidence):
                 time.sleep(0.2)
             if preference is None:
                 raise RuntimeError("Dark appearance did not persist through the real plugin.")
-            expect(window, ["Appearance", "Dark"], "05-dark")
             deadline = time.monotonic() + 10
             dark = luminance(window)
             while dark >= 0.45 and time.monotonic() < deadline:
                 time.sleep(0.2)
                 dark = luminance(window)
+            # Captured once the window has repainted, so the evidence shows dark.
+            expect(window, ["Appearance", "Dark"], "05-dark")
             preview.stop_owned(process, timeout=30)
             window = start()
             run(["xdotool", "key", "--clearmodifiers", "ctrl+comma"])
@@ -270,10 +307,9 @@ def smoke(archive_path, evidence):
             # The button label renders on screen but the OCR passes cannot read it under the
             # default renderer; "Update channel" is a control unique to this page.
             expect(window, ["Update channel"], "08b-updates")
-            reveal(window, "Release history")
-            click(window, "Release history")
-            expect(window, ["Refresh"], "09-history")
-            report["public_changelog_read"] = "page activated; fixed public read-only source; loaded notes not claimed"
+            scroll_detail(window, ["Release history", "Refresh"])
+            expect(window, ["Release history", "Refresh"], "09-history")
+            report["public_changelog_read"] = "section shown under Version and updates; fixed public read-only source; loaded notes not claimed"
             run(["xdotool", "windowsize", window, "480", "800"])
             deadline = time.monotonic() + 10
             while not compact_geometry(run(["xdotool", "getwindowgeometry", "--shell", window])):
@@ -282,11 +318,16 @@ def smoke(archive_path, evidence):
                 time.sleep(0.2)
             report["checks"].append("compact-window-480x800")
             run(["xdotool", "key", "--clearmodifiers", "Escape"])
-            expect(window, ["Appearance", "App Logs"], "10-compact-list", absent=["Visual style"])
+            # Back at the top of this list App Logs sits below the fold (Provider
+            # quotas, #558); 08-logs reached it by reveal and click. Provider quotas
+            # sits near the top, so the check does not depend on the fold.
+            expect(window, ["Appearance", "Provider quotas"], "10-compact-list", absent=["Visual style"])
             click(window, "Appearance")
             expect(window, ["Dark", "Light"], "11-compact-appearance", absent=["App Logs", "Shortcuts", "Visual style", "Refined"])
             run(["xdotool", "key", "--clearmodifiers", "Escape"])
-            expect(window, ["Appearance", "App Logs"], "12-compact-back", absent=["Visual style"])
+            # Back at the top of the list: Provider quotas (Setup) moved App
+            # Logs below the fold of the 800 px compact window.
+            expect(window, ["Appearance", "Shortcuts"], "12-compact-back", absent=["Visual style"])
             preview.stop_owned(process, timeout=30)
             if preview.digest(sentinel) != before:
                 raise RuntimeError("Synthetic v1 preferences changed.")

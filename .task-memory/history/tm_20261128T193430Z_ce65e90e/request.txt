@@ -1,0 +1,1 @@
+Em seguida vamos finalmente ativar a versao web e substituir a v1 e abandonar ela por completo, a dominio deve apontar para a v2, voce tem acesso ao cloudflare pages para testar e alterar detalhes da build

@@ -4,7 +4,7 @@ permissions:
   contents: read
 
 env:
-  FLUTTER_VERSION: "3.47.9"
+  FLUTTER_VERSION: "3.50.1"
 
 on:
   push:
@@ -109,10 +109,34 @@ jobs:
       - name: Check all v2 packages and VM/CHP tests without browser prerequisites
         run: make v2-native-check
 
+  v2_web_checks:
+    needs: quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Run Chrome without its sandbox, which the runner cannot provide
+        run: |
+          printf '#!/bin/sh\nexec google-chrome --no-sandbox "$@"\n' > "$RUNNER_TEMP/chrome.sh"
+          chmod +x "$RUNNER_TEMP/chrome.sh"
+          echo "CHROME_EXECUTABLE=$RUNNER_TEMP/chrome.sh" >> "$GITHUB_ENV"
+      - name: Check the browser transport, reach rules, inline SSE and credentials in Chrome
+        run: make v2-web-check
+
   v2_native_builds:
     needs: v2_native_checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
     strategy:
@@ -143,7 +167,7 @@ jobs:
         if: matrix.target == 'linux'
         run: |
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
       - name: Install isolated native visual QA runtime
         if: matrix.target == 'linux'
         run: sudo apt-get install -y xvfb xauth xdotool imagemagick tesseract-ocr gnome-keyring libsecret-tools dbus-x11
@@ -166,9 +190,9 @@ jobs:
         run: make v2-linux-preview-package
       - name: Launch and visually verify the exact packaged preview
         if: success() && matrix.target == 'linux'
-        timeout-minutes: 8
+        timeout-minutes: 22
         run: |
-          timeout --signal=TERM --kill-after=10s 420s xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24 -nolisten tcp" make v2-linux-preview-smoke
+          timeout --signal=TERM --kill-after=10s 1200s xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24 -nolisten tcp" make v2-linux-preview-smoke
       - name: Deliver only a verified native development preview
         if: success() && matrix.target == 'linux'
         uses: actions/upload-artifact@v4

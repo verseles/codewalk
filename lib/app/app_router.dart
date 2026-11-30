@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -54,11 +55,15 @@ GoRouter createAppRouter({
           ),
           GoRoute(
             path: '/settings',
-            builder: (context, state) => const SettingsShellPage(),
+            builder: (context, state) => SettingsShellPage(
+              initial: SettingsSection.values
+                  .asNameMap()[state.uri.queryParameters['section']],
+            ),
           ),
           GoRoute(
             path: '/pair',
-            builder: (context, state) => const PairingPage(),
+            pageBuilder: (context, state) =>
+                PairingRoutePage(key: state.pageKey),
           ),
           GoRoute(
             path: '/s/:host/:session',

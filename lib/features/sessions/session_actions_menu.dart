@@ -1,4 +1,5 @@
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
@@ -6,8 +7,10 @@ import 'package:provider/provider.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_actions.dart';
+import '../../shared/sessions/session_catalog_source.dart';
 import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
+import 'sessions_page.dart' show sessionCatalogFailureText;
 
 /// The actions one session row offers.
 enum SessionRowAction {
@@ -17,8 +20,6 @@ enum SessionRowAction {
   markViewed,
   rename,
   fork,
-  hide,
-  unhide,
   delete,
   changeIcon,
   closeProject,
@@ -28,7 +29,7 @@ enum SessionRowAction {
 ///
 /// The native entries follow the endpoint's own support: an entry that the
 /// endpoint did not define, or that the current rows cannot answer for, is
-/// disabled with its reason. The local hide does not depend on the endpoint.
+/// disabled with its reason.
 class SessionActionsMenu extends StatefulWidget {
   const SessionActionsMenu({
     required this.controller,
@@ -45,6 +46,7 @@ class SessionActionsMenu extends StatefulWidget {
     this.child,
     this.offset = Offset.zero,
     this.commands = true,
+    this.buttonSize,
     super.key,
   });
 
@@ -71,6 +73,10 @@ class SessionActionsMenu extends StatefulWidget {
   final Widget? child;
   final Offset offset;
 
+  /// A square button of this size instead of the default 48 dp, as the
+  /// project row's menu: 40 on a phone and 32 beside the chat (#534).
+  final double? buttonSize;
+
   /// Whether the row is in the shown list, the only rows a server command can
   /// run on; a row of another project offers only its local entries.
   final bool commands;
@@ -96,8 +102,8 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
       support.reason,
       listCurrent: listCurrent,
       pending: pending,
+      failure: controller.failure,
     );
-    final hidden = controller.isHidden(row);
     final unread = controller.viewState(row) == SessionViewState.unread;
     return KeyedSubtree(
       key: ValueKey('session-actions-${row.info.ref.storageKey}'),
@@ -105,6 +111,22 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
         key: widget.menuKey,
         icon: widget.child == null ? const Icon(Symbols.more_vert) : null,
         offset: widget.offset,
+        padding: widget.buttonSize == null
+            ? const EdgeInsets.all(8)
+            : EdgeInsets.zero,
+        style: switch (widget.buttonSize) {
+          final size? => IconButton.styleFrom(
+            fixedSize: Size.square(size),
+            minimumSize: Size.square(size),
+            padding: EdgeInsets.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          null => null,
+        },
+        iconSize: switch (widget.buttonSize) {
+          final size? => size >= 40 ? 22 : 18,
+          null => null,
+        },
         tooltip: l10n.sessionsActionsMenu,
         enabled: !pending || widget.onChangeIcon != null,
         onSelected: (action) => _run(context, action),
@@ -154,19 +176,6 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
               ),
             ),
           ],
-          PopupMenuItem<SessionRowAction>(
-            value: hidden ? SessionRowAction.unhide : SessionRowAction.hide,
-            enabled: controller.hideAvailable,
-            child: _item(
-              hidden ? Symbols.visibility : Symbols.visibility_off,
-              _label(
-                hidden ? l10n.sessionsActionUnhide : l10n.sessionsActionHide,
-                controller.hideAvailable
-                    ? null
-                    : l10n.sessionsActionUnavailableStore,
-              ),
-            ),
-          ),
           if (widget.commands)
             PopupMenuItem<SessionRowAction>(
               value: SessionRowAction.delete,
@@ -211,8 +220,15 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
     SessionActionReason reason, {
     required bool listCurrent,
     required bool pending,
+    SessionCatalogFailure? failure,
   }) {
-    if (!listCurrent) return l10n.sessionsActionUnavailableList;
+    // A failed read says what failed; only a list that is catching up
+    // promises the sync (#532).
+    if (!listCurrent) {
+      return failure == null
+          ? l10n.sessionsActionUnavailableList
+          : sessionCatalogFailureText(l10n, failure);
+    }
     if (pending) return l10n.sessionsActionUnavailableBusy;
     return switch (reason) {
       SessionActionReason.none => null,
@@ -283,10 +299,6 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
         await controller.rename(row, title);
       case SessionRowAction.fork:
         await controller.fork(row);
-      case SessionRowAction.hide:
-        await controller.setHidden(row, hidden: true);
-      case SessionRowAction.unhide:
-        await controller.setHidden(row, hidden: false);
       case SessionRowAction.delete:
         final tabs = context.read<SessionTabsController?>();
         final confirmed = await _confirmDelete(context);

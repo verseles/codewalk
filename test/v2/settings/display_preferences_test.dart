@@ -2,6 +2,7 @@ import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,15 +13,21 @@ void main() {
   AppPreferencesController controller(FakeMetadataBackend backend) =>
       AppPreferencesController(store: V2MetadataStore(backend: backend));
 
-  test('display defaults show tabs and recent sessions, hint unseen', () async {
+  test('display defaults on a phone hide tabs, hint unseen', () async {
     final backend = FakeMetadataBackend();
     final preferences = controller(backend);
     addTearDown(preferences.dispose);
     await preferences.initialize();
-    expect(preferences.showSessionTabs, isTrue);
-    expect(preferences.showRecentSessions, isTrue);
+    // Tests run as a phone, whose new install starts without tabs.
+    expect(preferences.showSessionTabs, isFalse);
+    expect(preferences.expandedTools, isFalse);
     expect(preferences.tabsGestureHintDismissed, isFalse);
-    expect(backend.writes, ['cw2.schema']);
+    // A new install writes only its theme, GitHub (#553), and its tabs.
+    expect(backend.writes, [
+      'cw2.schema',
+      'cw2.settings.themePreset',
+      'cw2.settings.showSessionTabs',
+    ]);
   });
 
   test('the display choices survive a reload', () async {
@@ -29,7 +36,7 @@ void main() {
     addTearDown(first.dispose);
     await first.initialize();
     first.setShowSessionTabs(false);
-    first.setShowRecentSessions(false);
+    first.setExpandedTools(true);
     first.setTabsGestureHintDismissed(true);
     await first.flush();
 
@@ -37,8 +44,25 @@ void main() {
     addTearDown(second.dispose);
     await second.initialize();
     expect(second.showSessionTabs, isFalse);
-    expect(second.showRecentSessions, isFalse);
+    expect(second.expandedTools, isTrue);
     expect(second.tabsGestureHintDismissed, isTrue);
+  });
+
+  test('a stored Recent sessions choice is left alone (#534)', () async {
+    final backend = FakeMetadataBackend();
+    backend.values['cw2.settings.showRecentSessions'] = false;
+    final preferences = controller(backend);
+    addTearDown(preferences.dispose);
+    await preferences.initialize();
+    preferences.setShowSessionTabs(false);
+    await preferences.flush();
+    // The choice is gone: never read back, never written again.
+    expect(backend.writes, isNot(contains('cw2.settings.showRecentSessions')));
+    expect(
+      backend.removals,
+      isNot(contains('cw2.settings.showRecentSessions')),
+    );
+    expect(backend.writes, contains('cw2.settings.showSessionTabs'));
   });
 
   testWidgets('Settings > Appearance toggles the tab strip', (tester) async {
@@ -82,9 +106,15 @@ void main() {
     );
     await tester.ensureVisible(toggle);
     await tester.pumpAndSettle();
+    // Tests run as a phone, whose new install starts without tabs.
+    expect(graph.preferences.showSessionTabs, isFalse);
     await tester.tap(toggle);
     await tester.pumpAndSettle();
-    expect(graph.preferences.showSessionTabs, isFalse);
+    expect(graph.preferences.showSessionTabs, isTrue);
+    await graph.preferences.flush();
+    expect(backend.values.containsKey('cw2.settings.showSessionTabs'), isFalse);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
     await graph.preferences.flush();
     expect(backend.values['cw2.settings.showSessionTabs'], isFalse);
   });

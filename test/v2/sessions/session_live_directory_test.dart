@@ -5,7 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:codewalk/platform/sessions/permission_mode_store.dart';
-import 'package:codewalk/platform/sessions/session_live_factory_io.dart';
+import 'package:codewalk/platform/sessions/session_live_factory_connected.dart';
 import 'package:codewalk/platform/sessions/unrestricted_ownership_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
@@ -87,6 +87,9 @@ final class _Server {
       'providerID': 'prov',
       'name': 'Alpha',
       'enabled': true,
+      'capabilities': {
+        'input': ['text', 'image', 'pdf'],
+      },
       'limit': {'context': 1000, 'output': 100},
       'variants': [
         {'id': 'high', 'apiKey': '[REDACTED]'},
@@ -97,6 +100,9 @@ final class _Server {
       'providerID': 'prov',
       'name': 'Beta',
       'enabled': true,
+      'capabilities': {
+        'input': ['text'],
+      },
       'limit': {'context': 1000, 'output': 100},
       'variants': <Object?>[],
     },
@@ -1876,6 +1882,42 @@ void main() {
       a.close();
     });
 
+    test('a lease with no screen answers nothing on its own (#542)', () async {
+      server.permissions.add({
+        'id': 'per_1',
+        'sessionID': 'ses_one',
+        'action': 'read',
+        'resources': ['src/a.txt'],
+      });
+      final policy = await defaultOnStore();
+      final directory = createSessionLiveDirectory(permissionModes: policy)!;
+      addTearDown(directory.close);
+      final a = await directory.open(
+        profile: p,
+        credential: credential,
+        session: ref('ses_one'),
+        watching: false,
+      );
+      await until(
+        a,
+        (v) => v.phase == SessionLivePhase.live && v.state != null,
+      );
+      await server.execution('ses_one', 'started');
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      expect(server.replies, isEmpty);
+      // A screen on it answers at the next change.
+      final b = await directory.open(
+        profile: p,
+        credential: credential,
+        session: ref('ses_one'),
+      );
+      await server.execution('ses_one', 'idle');
+      await waitForReplies(1);
+      expect(server.replies.single, '{"decision":"once"}');
+      a.close();
+      b.close();
+    });
+
     test(
       'reopening after the last close never replays an uncertain reply',
       () async {
@@ -3547,6 +3589,8 @@ void main() {
       expect(state.selection?.modelId, isNull);
       // Build names no model of its own: the location's default runs.
       expect(state.defaultModel, 'Beta');
+      // What it reads is that model's, found by reference, not by name.
+      expect(state.activeModelInputModalities['image'], isFalse);
       expect(state.providers, {'prov': 'Provider One'});
       // An agent's own model runs instead, when the location offers it.
       server.agentCatalog = [
@@ -3568,6 +3612,10 @@ void main() {
       await handle.refreshSelection();
       // With its variant, since that model lists it.
       expect(handle.selectionState.defaultModel, 'Alpha#high');
+      expect(
+        handle.selectionState.activeModelInputModalities,
+        containsPair('image', true),
+      );
       // Without an agent the configured one decides; a model the location
       // does not offer falls back to the default.
       server.configuredAgent = 'plan';
@@ -3575,6 +3623,7 @@ void main() {
       final second = await when(other, read);
       expect(second.selection?.agentId, isNull);
       expect(second.defaultModel, 'Beta');
+      expect(second.activeModelInputModalities['image'], isFalse);
     });
 
     test('a failed read of what decides the default keeps Default', () async {
@@ -3584,6 +3633,8 @@ void main() {
       final state = await when(handle, read);
       // The configured agent is unknown, so no model is named.
       expect(state.defaultModel, isNull);
+      // Unknown, not refused: images are not barred.
+      expect(state.activeModelInputModalities, isEmpty);
       expect(state.providers, {'prov': 'Provider One'});
       expect(state.modelUnavailable, isNull);
       expect(state.agentUnavailable, isNull);

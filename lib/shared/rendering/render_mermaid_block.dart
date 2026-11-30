@@ -1,40 +1,30 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_mermaid/flutter_mermaid.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:mermaid_core/mermaid_core.dart' as core;
+import 'package:mermaid_flutter/mermaid_flutter.dart';
 
 import '../l10n/l10n_context.dart';
 import '../theme/app_shapes.dart';
-import '../theme/opencode_theme_presets.dart';
+import 'message_render_budget.dart';
 
-/// Renders Mermaid diagram source as a visual diagram (V2, no legacy imports).
+/// Renders Mermaid diagram source as a visual diagram (#560).
 ///
-/// Falls back to styled raw source when the diagram cannot be parsed.
-/// `flutter_mermaid` 0.1.0 is pure Dart/CustomPainter with no platform
-/// plugins, safe for Android/Linux MVP.
-class RenderMermaidBlock extends StatefulWidget {
+/// `mermaid_flutter` is a pure Dart port of mermaid.js painted on a canvas,
+/// so every platform, the Web included, draws the same diagram types. The
+/// source shows, selectable, whenever the diagram cannot be drawn.
+class RenderMermaidBlock extends StatelessWidget {
   const RenderMermaidBlock({super.key, required this.code, this.onCopySource});
 
   final String code;
   final VoidCallback? onCopySource;
 
   @override
-  State<RenderMermaidBlock> createState() => _RenderMermaidBlockState();
-}
-
-class _RenderMermaidBlockState extends State<RenderMermaidBlock> {
-  late MermaidStyle _mermaidStyle;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _mermaidStyle = _resolveMermaidStyle(context);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    // A source too long to lay out in a frame stays text, as long code does.
+    final drawable = mermaidDrawable(code);
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),
       elevation: 0,
@@ -48,32 +38,191 @@ class _RenderMermaidBlockState extends State<RenderMermaidBlock> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildHeader(context, colorScheme),
+          _MermaidHeader(
+            code: code,
+            onCopySource: onCopySource,
+            onFullscreen: !drawable
+                ? null
+                // Over the whole app, not inside the workspace shell.
+                : () => Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => MermaidFullscreenPage(
+                        code: code,
+                        onCopySource: onCopySource,
+                      ),
+                    ),
+                  ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: _buildDiagram(context, colorScheme),
+            child: ClipRRect(
+              borderRadius: AppShapes.borderSmall,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 100),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerLowest,
+                  borderRadius: AppShapes.borderSmall,
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 200),
+                    child: !drawable
+                        ? _CappedSource(code: code)
+                        : Semantics(
+                            image: true,
+                            label: context.v2L10n.mermaidDiagramLabel,
+                            child: RepaintBoundary(
+                              child: MermaidDiagram(
+                                source: code,
+                                theme: mermaidThemeFor(context),
+                                // While an answer streams, the last diagram
+                                // that drew stays, dimmed, instead of
+                                // flashing the source; a finished answer
+                                // is built anew and shows its source if it
+                                // does not draw.
+                                keepLastGoodSceneOnError: true,
+                                errorBuilder: (_, _) =>
+                                    _CappedSource(code: code),
+                              ),
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildHeader(BuildContext context, ColorScheme colorScheme) {
+/// The diagram alone on the screen, to drag and zoom (#563).
+class MermaidFullscreenPage extends StatefulWidget {
+  const MermaidFullscreenPage({
+    super.key,
+    required this.code,
+    this.onCopySource,
+  });
+
+  final String code;
+  final VoidCallback? onCopySource;
+
+  @override
+  State<MermaidFullscreenPage> createState() => _MermaidFullscreenPageState();
+}
+
+class _MermaidFullscreenPageState extends State<MermaidFullscreenPage> {
+  /// Set once the diagram failed to draw: its source then reads as text,
+  /// outside the pan and zoom view that would shrink it.
+  bool _failed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final code = widget.code;
+    final onCopySource = widget.onCopySource;
     final l10n = context.v2L10n;
+    final colorScheme = Theme.of(context).colorScheme;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            Navigator.of(context).maybePop(),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          key: const ValueKey('mermaid-fullscreen'),
+          backgroundColor: colorScheme.surfaceContainerLowest,
+          appBar: AppBar(
+            leading: IconButton(
+              key: const ValueKey('mermaid-fullscreen-exit'),
+              icon: const Icon(Symbols.close),
+              tooltip: l10n.mermaidExitFullscreen,
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+            title: Text(l10n.mermaidDiagramLabel),
+            actions: [
+              IconButton(
+                icon: const Icon(Symbols.content_copy),
+                tooltip: l10n.mermaidCopySourceTooltip,
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: code));
+                  onCopySource?.call();
+                },
+              ),
+            ],
+          ),
+          body: SafeArea(
+            child: _failed
+                ? SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: MermaidSourceView(code: code),
+                  )
+                : MermaidView(
+                    source: code,
+                    theme: mermaidThemeFor(context),
+                    // This page is already the full screen.
+                    allowFullscreen: false,
+                    backgroundColor: colorScheme.surfaceContainerLowest,
+                    errorBuilder: (_, _) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) setState(() => _failed = true);
+                      });
+                      return const SizedBox.shrink();
+                    },
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MermaidHeader extends StatelessWidget {
+  const _MermaidHeader({
+    required this.code,
+    required this.onCopySource,
+    required this.onFullscreen,
+  });
+
+  final String code;
+  final VoidCallback? onCopySource;
+  final VoidCallback? onFullscreen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.v2L10n;
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
       child: Row(
         children: [
           Icon(Symbols.account_tree, size: 18, color: colorScheme.primary),
           const SizedBox(width: 6),
-          Text(
-            l10n.mermaidDiagramLabel,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: colorScheme.primary,
-              fontWeight: FontWeight.w600,
+          Expanded(
+            child: Text(
+              l10n.mermaidDiagramLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
-          const Spacer(),
+          if (onFullscreen != null)
+            IconButton(
+              key: const ValueKey('mermaid-fullscreen-open'),
+              icon: Icon(
+                Symbols.fullscreen,
+                size: 18,
+                color: colorScheme.onSurfaceVariant,
+              ),
+              onPressed: onFullscreen,
+              tooltip: l10n.mermaidFullscreen,
+              visualDensity: VisualDensity.compact,
+            ),
           IconButton(
             icon: Icon(
               Symbols.content_copy,
@@ -81,8 +230,8 @@ class _RenderMermaidBlockState extends State<RenderMermaidBlock> {
               color: colorScheme.onSurfaceVariant,
             ),
             onPressed: () {
-              Clipboard.setData(ClipboardData(text: widget.code));
-              widget.onCopySource?.call();
+              Clipboard.setData(ClipboardData(text: code));
+              onCopySource?.call();
             },
             tooltip: l10n.mermaidCopySourceTooltip,
             visualDensity: VisualDensity.compact,
@@ -91,32 +240,33 @@ class _RenderMermaidBlockState extends State<RenderMermaidBlock> {
       ),
     );
   }
+}
 
-  Widget _buildDiagram(BuildContext context, ColorScheme colorScheme) {
-    return ClipRRect(
-      borderRadius: AppShapes.borderSmall,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 100),
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerLowest,
-          borderRadius: AppShapes.borderSmall,
-        ),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 200),
-            child: MermaidDiagram(
-              code: widget.code,
-              style: _mermaidStyle,
-              errorBuilder: (ctx, error) => _buildFallbackCodeView(context),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+/// The source in the card, as tall as a long code block at most.
+class _CappedSource extends StatelessWidget {
+  const _CappedSource({required this.code});
+  final String code;
 
-  Widget _buildFallbackCodeView(BuildContext context) {
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(
+      maxHeight: MessageRenderBudget.maxCodeBlockHeight,
+    ),
+    // Not the route's primary scroller, like a code block.
+    child: SingleChildScrollView(
+      primary: false,
+      child: MermaidSourceView(code: code),
+    ),
+  );
+}
+
+/// The diagram's source, selectable, when it cannot be drawn.
+class MermaidSourceView extends StatelessWidget {
+  const MermaidSourceView({super.key, required this.code});
+  final String code;
+
+  @override
+  Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
@@ -128,7 +278,7 @@ class _RenderMermaidBlockState extends State<RenderMermaidBlock> {
         ),
       ),
       child: SelectableText(
-        widget.code,
+        code,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
           fontFamily: 'monospace',
           color: colorScheme.onSurfaceVariant,
@@ -137,95 +287,72 @@ class _RenderMermaidBlockState extends State<RenderMermaidBlock> {
       ),
     );
   }
-
-  MermaidStyle _resolveMermaidStyle(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final themeTokens =
-        theme.extension<OpenCodeThemeTokens>() ??
-        classicThemeTokensFrom(colorScheme);
-    final diagramBackground = colorScheme.surfaceContainerLowest;
-    final nodeFill = themeTokens.surfaceRaised;
-    final nodeText = _colorWithMinimumContrast(
-      preferred: themeTokens.textBase,
-      fallbacks: <Color>[colorScheme.onSurface, colorScheme.onSurfaceVariant],
-      background: nodeFill,
-      minimumContrast: 4.5,
-    );
-    final nodeStroke = _colorWithMinimumContrast(
-      preferred: themeTokens.border,
-      fallbacks: <Color>[
-        themeTokens.textMuted,
-        themeTokens.textBase,
-        colorScheme.primary,
-      ],
-      background: nodeFill,
-      minimumContrast: 3,
-    );
-    final edgeStroke = _colorWithMinimumContrast(
-      preferred: themeTokens.textMuted,
-      fallbacks: <Color>[
-        themeTokens.textBase,
-        themeTokens.border,
-        colorScheme.primary,
-      ],
-      background: diagramBackground,
-      minimumContrast: 3,
-    );
-    final edgeLabel = _colorWithMinimumContrast(
-      preferred: themeTokens.textBase,
-      fallbacks: <Color>[colorScheme.onSurface, themeTokens.textMuted],
-      background: diagramBackground,
-      minimumContrast: 4.5,
-    );
-    return MermaidStyle(
-      backgroundColor: diagramBackground.toARGB32(),
-      defaultNodeStyle: NodeStyle(
-        fillColor: nodeFill.toARGB32(),
-        strokeColor: nodeStroke.toARGB32(),
-        textColor: nodeText.toARGB32(),
-      ),
-      defaultEdgeStyle: EdgeStyle(
-        strokeColor: edgeStroke.toARGB32(),
-        labelColor: edgeLabel.toARGB32(),
-        labelBackgroundColor: diagramBackground.toARGB32(),
-      ),
-      themeMode: theme.brightness == Brightness.dark
-          ? MermaidThemeMode.dark
-          : MermaidThemeMode.light,
-    );
-  }
-
-  Color _colorWithMinimumContrast({
-    required Color preferred,
-    required List<Color> fallbacks,
-    required Color background,
-    required double minimumContrast,
-  }) {
-    final candidates = <Color>[
-      preferred,
-      ...fallbacks,
-      Colors.black,
-      Colors.white,
-    ];
-    for (final candidate in candidates) {
-      final opaque = Color.alphaBlend(candidate, background);
-      if (_contrastRatio(opaque, background) >= minimumContrast) {
-        return opaque;
-      }
-    }
-    return Colors.black;
-  }
-
-  double _contrastRatio(Color foreground, Color background) {
-    final foregroundLuminance = foreground.computeLuminance();
-    final backgroundLuminance = background.computeLuminance();
-    final lighter = foregroundLuminance > backgroundLuminance
-        ? foregroundLuminance
-        : backgroundLuminance;
-    final darker = foregroundLuminance > backgroundLuminance
-        ? backgroundLuminance
-        : foregroundLuminance;
-    return (lighter + 0.05) / (darker + 0.05);
-  }
 }
+
+/// The app theme as a Mermaid theme: each fill pairs with its Material
+/// "on" color, so labels keep Material's contrast, over the card's surface.
+core.MermaidTheme mermaidThemeFor(BuildContext context) {
+  final theme = Theme.of(context);
+  final scheme = theme.colorScheme;
+  final surface = scheme.surfaceContainerLowest;
+  // Labels sit on node fills and on the card; edges on the card. Some
+  // presets leave the Material roles below 4.5:1 for text and 3:1 for
+  // strokes there, so the stronger role is taken when needed.
+  final text = _readable(
+    [scheme.onSurface, scheme.onPrimaryContainer],
+    on: [scheme.primaryContainer, surface],
+  );
+  final line = _contrast(scheme.onSurfaceVariant, surface) >= 3
+      ? scheme.onSurfaceVariant
+      : scheme.onSurface;
+  // A node's outline must stand out from its fill and from the card.
+  final border = _readable(
+    [scheme.outline, scheme.primary, scheme.onPrimaryContainer],
+    on: [scheme.primaryContainer, surface],
+  );
+  core.Color c(Color value) => core.Color(value.toARGB32());
+  return MaterialMermaidTheme.fromColorScheme(
+    scheme,
+    textTheme: theme.textTheme,
+  ).copyWith(
+    background: c(surface),
+    textColor: c(text),
+    lineColor: c(line),
+    arrowheadColor: c(line),
+    nodeBorder: c(border),
+    primaryBorderColor: c(border),
+  );
+}
+
+/// The candidate whose worst contrast over [on] is the highest.
+Color _readable(List<Color> candidates, {required List<Color> on}) {
+  double worst(Color color) =>
+      on.map((bg) => _contrast(color, bg)).reduce((a, b) => a < b ? a : b);
+  return candidates.reduce((a, b) => worst(b) > worst(a) ? b : a);
+}
+
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
+}
+
+/// Whether [code] is small enough to lay out within a frame: its length,
+/// and for flowcharts the links that `A & B --> C & D` lists expand to.
+bool mermaidDrawable(String code) {
+  if (code.runes.length > MessageRenderBudget.codeHighlightMaxChars) {
+    return false;
+  }
+  // Whatever the link syntax, m ampersands on a line expand to at most
+  // ((m + 2) / 2)^2 links, so the bound needs no Mermaid grammar.
+  var links = 0;
+  for (final line in code.split('\n')) {
+    final m = '&'.allMatches(line).length;
+    if (m == 0) continue;
+    links += (m + 2) * (m + 2) ~/ 4;
+    if (links > _maxExpandedLinks) return false;
+  }
+  return true;
+}
+
+const _maxExpandedLinks = 2000;

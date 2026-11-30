@@ -1,19 +1,33 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:codewalk/features/settings/release_news_card.dart';
 import 'package:codewalk/features/settings/update_check_controller.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
+import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/releases/release_source.dart';
 import 'package:codewalk/shared/releases/update_selector.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 class MemoryBackend implements MetadataBackend {
   final values = <String, Object>{};
   bool failWrite = false;
+
+  /// A write of this key waits for [release], telling [entered] it began.
+  String? blockedKey;
+  Completer<void>? entered;
+  Completer<void>? release;
   @override
   Future<Object?> read(String key) async => values[key];
   @override
   Future<void> write(String key, Object value) async {
+    if (key == blockedKey && release != null) {
+      if (!(entered?.isCompleted ?? true)) entered!.complete();
+      await release!.future;
+    }
     if (failWrite) throw StateError('storage');
     values[key] = value;
   }
@@ -340,6 +354,168 @@ void main() {
     await updates.dismissNews();
     expect(updates.visibleNews, isNull);
     updates.dispose();
+  });
+
+  test('news seen in Settings stays until they close, then is gone', () async {
+    installed = '2.0.0-beta.2';
+    final updates = controller();
+    await updates.setChannel(UpdateChannel.beta);
+    final entries = jsonDecode(listing(['v2.0.0-beta.2'])) as List;
+    for (final entry in entries) {
+      (entry as Map)['published_at'] = '2026-11-04T12:00:00Z';
+      entry['body'] = '> 📣 News for ${entry['tag_name']}';
+    }
+    final check = updates.check();
+    await answer(jsonEncode(entries));
+    await check;
+    expect(updates.visibleNews?.tag, 'v2.0.0-beta.2');
+    await updates.newsSeen();
+    // Still shown on this visit (#552).
+    expect(updates.visibleNews?.tag, 'v2.0.0-beta.2');
+    var notified = 0;
+    updates.addListener(() => notified++);
+    updates.leaveNews();
+    expect(notified, 1);
+    expect(updates.visibleNews, isNull);
+    // A later run reads it as dismissed.
+    final restored = controller();
+    await restored.setChannel(UpdateChannel.beta);
+    final again = restored.check();
+    await answer(jsonEncode(entries));
+    await again;
+    expect(restored.visibleNews, isNull);
+    updates.dispose();
+    restored.dispose();
+  });
+
+  test('news seen stays dismissed when Settings close mid-write', () async {
+    installed = '2.0.0-beta.2';
+    final updates = controller();
+    await updates.setChannel(UpdateChannel.beta);
+    final entries = jsonDecode(listing(['v2.0.0-beta.2'])) as List;
+    for (final entry in entries) {
+      (entry as Map)['published_at'] = '2026-11-04T12:00:00Z';
+      entry['body'] = '> 📣 News for ${entry['tag_name']}';
+    }
+    final check = updates.check();
+    await answer(jsonEncode(entries));
+    await check;
+    backend
+      ..blockedKey = UpdateCheckController.dismissedNewsKey
+      ..entered = Completer<void>()
+      ..release = Completer<void>();
+    final seen = updates.newsSeen();
+    await backend.entered!.future;
+    // Settings close while the dismissal is written.
+    updates.leaveNews();
+    backend.release!.complete();
+    await seen;
+    expect(updates.visibleNews, isNull);
+    expect(updates.automaticNewsNotice, isNull);
+    updates.dispose();
+  });
+
+  testWidgets('news under a page that covers Settings is not seen', (
+    tester,
+  ) async {
+    installed = '2.0.0-beta.2';
+    final updates = controller();
+    addTearDown(updates.dispose);
+    await tester.runAsync(() => updates.setChannel(UpdateChannel.beta));
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<UpdateCheckController?>.value(
+        value: updates,
+        child: MaterialApp(
+          navigatorKey: navigator,
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          home: Scaffold(
+            body: ListView(children: [ReleaseNewsCard(onHistory: () {})]),
+          ),
+        ),
+      ),
+    );
+    // Servers covers Settings, then the news arrives.
+    unawaited(
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      final entries = jsonDecode(listing(['v2.0.0-beta.2'])) as List;
+      for (final entry in entries) {
+        (entry as Map)['published_at'] = '2026-11-04T12:00:00Z';
+        entry['body'] = '> 📣 News for ${entry['tag_name']}';
+      }
+      final check = updates.check();
+      await answer(jsonEncode(entries));
+      await check;
+    });
+    await tester.pumpAndSettle();
+    updates.leaveNews();
+    expect(updates.visibleNews, isNotNull);
+    // Back on Settings, it is seen.
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    updates.leaveNews();
+    expect(updates.visibleNews, isNull);
+  });
+
+  testWidgets('news is seen only once it is on screen', (tester) async {
+    installed = '2.0.0-beta.2';
+    final updates = controller();
+    addTearDown(updates.dispose);
+    await tester.runAsync(() async {
+      await updates.setChannel(UpdateChannel.beta);
+      final entries = jsonDecode(listing(['v2.0.0-beta.2'])) as List;
+      for (final entry in entries) {
+        (entry as Map)['published_at'] = '2026-11-04T12:00:00Z';
+        entry['body'] = '> 📣 News for ${entry['tag_name']}';
+      }
+      final check = updates.check();
+      await answer(jsonEncode(entries));
+      await check;
+    });
+    tester.view.physicalSize = const Size(400, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<UpdateCheckController?>.value(
+        value: updates,
+        child: MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          home: Scaffold(
+            body: ListView(
+              children: [
+                // Below the screen, but within the list's cache.
+                const SizedBox(height: 700),
+                ReleaseNewsCard(onHistory: () {}),
+                const SizedBox(height: 1200),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(updates.visibleNews, isNotNull);
+    expect(
+      find.byKey(const ValueKey('updates_news'), skipOffstage: false),
+      findsOneWidget,
+    );
+    updates.leaveNews();
+    expect(updates.visibleNews, isNotNull, reason: 'built, never on screen');
+    tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .jumpTo(300);
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpAndSettle();
+    updates.leaveNews();
+    expect(updates.visibleNews, isNull);
   });
 
   test('silent failure preserves a previously found update', () async {

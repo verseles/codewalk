@@ -5,6 +5,7 @@ import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/theme/chat_appearance.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,6 +45,9 @@ void main() {
         ..setChatRenderMode(ChatRenderMode.block)
         ..setShowReasoning(false)
         ..setShowToolCalls(false)
+        ..setShowTaskList(false)
+        ..setShowTokensPerSecond(false)
+        ..setTaskListCollapsed(true)
         ..setComposerSpellCheck(false)
         ..setComposerTips(false)
         ..setComposerQueue(true);
@@ -51,6 +55,10 @@ void main() {
       expect(backend.values['cw2.settings.chatRenderMode'], 'block');
       expect(backend.values['cw2.settings.showReasoning'], false);
       expect(backend.values['cw2.settings.showToolCalls'], false);
+      expect(backend.values['cw2.settings.showTaskList'], false);
+      // On by default since #538: only turning it off is stored.
+      expect(backend.values['cw2.settings.showTokensPerSecond'], false);
+      expect(backend.values['cw2.settings.taskListCollapsed'], true);
       expect(backend.values['cw2.settings.composerSpellCheck'], false);
       expect(backend.values['cw2.settings.composerTips'], false);
       expect(backend.values['cw2.settings.composerQueue'], true);
@@ -61,6 +69,9 @@ void main() {
       expect(second.chatRenderMode, ChatRenderMode.block);
       expect(second.showReasoning, isFalse);
       expect(second.showToolCalls, isFalse);
+      expect(second.showTaskList, isFalse);
+      expect(second.showTokensPerSecond, isFalse);
+      expect(second.taskListCollapsed, isTrue);
       expect(second.composerSpellCheck, isFalse);
       expect(second.composerTips, isFalse);
       expect(second.composerQueue, isTrue);
@@ -69,6 +80,9 @@ void main() {
         ..setChatRenderMode(ChatRenderMode.live)
         ..setShowReasoning(true)
         ..setShowToolCalls(true)
+        ..setShowTaskList(true)
+        ..setShowTokensPerSecond(true)
+        ..setTaskListCollapsed(false)
         ..setComposerSpellCheck(true)
         ..setComposerTips(true)
         ..setComposerQueue(false);
@@ -77,6 +91,9 @@ void main() {
         'chatRenderMode',
         'showReasoning',
         'showToolCalls',
+        'showTaskList',
+        'showTokensPerSecond',
+        'taskListCollapsed',
         'composerSpellCheck',
         'composerTips',
         'composerQueue',
@@ -92,6 +109,9 @@ void main() {
           'cw2.settings.chatRenderMode': 'stream',
           'cw2.settings.showReasoning': 'no',
           'cw2.settings.showToolCalls': 0,
+          'cw2.settings.showTaskList': 'off',
+          'cw2.settings.showTokensPerSecond': 'yes',
+          'cw2.settings.taskListCollapsed': 1,
           'cw2.settings.composerSpellCheck': 'off',
           'cw2.settings.composerTips': 1,
           'cw2.settings.composerQueue': 'queue',
@@ -102,6 +122,9 @@ void main() {
       expect(p.chatRenderMode, ChatRenderMode.live);
       expect(p.showReasoning, isTrue);
       expect(p.showToolCalls, isTrue);
+      expect(p.showTaskList, isTrue);
+      expect(p.showTokensPerSecond, isTrue);
+      expect(p.taskListCollapsed, isFalse);
       expect(p.composerSpellCheck, isTrue);
       expect(p.composerTips, isTrue);
       expect(p.composerQueue, isFalse);

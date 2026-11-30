@@ -196,9 +196,6 @@ class V2LocalizationsKo extends V2Localizations {
   String get settingsAppearanceSearchPreset => '프리셋 팔레트 검색';
 
   @override
-  String get settingsAppearanceSectionTitle => '화면 표시';
-
-  @override
   String get settingsAppearanceSystem => '시스템';
 
   @override
@@ -390,9 +387,6 @@ class V2LocalizationsKo extends V2Localizations {
   String get shortcutsErrorUnsupportedKey => '지원하지 않는 단축키';
 
   @override
-  String get shortcutsKeyboardShortcuts => '키보드 단축키';
-
-  @override
   String get shortcutsPressKeyCombination => '지금 키 조합을 누르세요';
 
   @override
@@ -469,6 +463,30 @@ class V2LocalizationsKo extends V2Localizations {
   String get serversAddServer => '서버 추가';
 
   @override
+  String get serversHarness => 'Harness';
+
+  @override
+  String get serversComingSoon => '출시 예정';
+
+  @override
+  String get serversMethodManual => '수동';
+
+  @override
+  String get hostsSaveAnyway => '그래도 저장';
+
+  @override
+  String get hostsSaveAnywayHint => '서버가 오프라인으로 저장되고 자동으로 다시 확인됩니다.';
+
+  @override
+  String serversWaitUntil(String time) {
+    return '서버가 $time까지 기다리도록 요청했습니다.';
+  }
+
+  @override
+  String get serversWaitNoEnd =>
+      '서버가 하루 넘게 기다리도록 요청했습니다. CodeWalk를 다시 시작하면 다시 확인합니다.';
+
+  @override
   String get serversNoServersFound => '서버를 찾을 수 없음';
 
   @override
@@ -477,7 +495,7 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get hostsUpgradeInstructions =>
-      '서버에서 opencode upgrade를 실행하세요. 최소: 2.0.20, 테스트됨: 2.0.21–2.0.22. CodeWalk는 서버를 설치하거나 변경하지 않습니다.';
+      '서버에서 opencode upgrade를 실행하세요. 최소: 2.0.20. CodeWalk는 서버를 설치하거나 변경하지 않습니다.';
 
   @override
   String get hostsLegacyDownload => 'CodeWalk 1 다운로드';
@@ -486,13 +504,16 @@ class V2LocalizationsKo extends V2Localizations {
   String get hostsUpgradeRequired => '서버 업그레이드 필요';
 
   @override
-  String get hostsUntested => '테스트되지 않은 버전';
-
-  @override
   String get hostsTransportHelp => '서버에 연결할 수 없습니다. URL, TLS 및 VPN 연결을 확인하세요.';
 
   @override
-  String get hostsNativeOnly => '이 MVP의 감지는 네이티브 Android와 Linux에서 사용할 수 있습니다.';
+  String get hostsBrowserNeedsHttps =>
+      '이 브라우저는 보안 페이지에서 암호화되지 않은 HTTP를 차단합니다. 이 서버에 https:// 주소를 사용하거나 Android, Linux, Windows 또는 macOS용 CodeWalk 앱을 사용하세요.';
+
+  @override
+  String hostsWebUnreachable(String origin) {
+    return '브라우저가 서버에 연결하지 못했습니다. 주소, 서버 실행 여부, 이 사이트 허용 여부를 확인하세요: opencode service set cors $origin';
+  }
 
   @override
   String get hostsAuthRequired => '서버 비밀번호 또는 페어링 인증 정보를 확인하세요.';
@@ -842,11 +863,255 @@ class V2LocalizationsKo extends V2Localizations {
   String get messageCopyAll => '전체 텍스트 복사';
 
   @override
-  String get messageSelectText => '텍스트 선택';
+  String get messageActions => '메시지 작업';
 
   @override
-  String get livePermissionServerRule =>
-      '모든 클라이언트를 위해 서버에 저장됩니다. Plan 모드에서도 에이전트가 아무것도 묻지 않습니다.';
+  String get messageMoreActions => '추가 작업';
+
+  @override
+  String get messageForkUncertain => '분기가 생성되었을 수 있습니다. 대화 목록을 확인하세요.';
+
+  @override
+  String get messageShareImage => '이미지로 공유';
+
+  @override
+  String get messageSaveImage => '이미지로 저장';
+
+  @override
+  String get messageImageTooLong => '너무 길어서 이미지로 만들 수 없습니다';
+
+  @override
+  String get messageImageFailed => '이미지를 만들 수 없습니다';
+
+  @override
+  String get messageImageSaved => '이미지를 저장했습니다';
+
+  @override
+  String get readAloudTitle => '소리 내어 읽기';
+
+  @override
+  String get readAloudEnable => '소리 내어 읽기';
+
+  @override
+  String get readAloudEnableDescription => '메시지 막대에 소리 내어 읽기 표시';
+
+  @override
+  String get readAloudProvider => '음성 서비스';
+
+  @override
+  String get readAloudProviderEdge => 'Microsoft Edge(실험적)';
+
+  @override
+  String get readAloudProviderSystem => '기기 음성';
+
+  @override
+  String get readAloudProviderOpenAi => 'OpenAI 호환';
+
+  @override
+  String get readAloudProviderElevenLabs => 'ElevenLabs';
+
+  @override
+  String get readAloudProviderNim => 'NVIDIA NIM';
+
+  @override
+  String get readAloudEdgeNotice =>
+      '실험적: Microsoft Edge의 비공식 읽기 서비스를 사용합니다. 메시지 텍스트가 Microsoft로 전송됩니다.';
+
+  @override
+  String readAloudCloudNotice(String service) {
+    return '메시지 텍스트가 $service(으)로 전송됩니다.';
+  }
+
+  @override
+  String get readAloudVoice => '음성';
+
+  @override
+  String get readAloudVoiceDefault => '언어 기본값';
+
+  @override
+  String get readAloudVoicesFailed => '음성을 불러올 수 없습니다';
+
+  @override
+  String get readAloudModel => '모델';
+
+  @override
+  String get readAloudBaseUrl => '서버 주소';
+
+  @override
+  String get readAloudBaseUrlRequired => 'NVIDIA NIM에 필수';
+
+  @override
+  String get readAloudBaseUrlInsecure => '이 기기나 네트워크 밖의 주소에는 https를 사용하세요';
+
+  @override
+  String get messageForward => '전달';
+
+  @override
+  String get messageForwardTitle => '전달 대상…';
+
+  @override
+  String messageForwardFrom(String origin) {
+    return '전달 원본: $origin';
+  }
+
+  @override
+  String get messageForwardSearch => '대화 검색';
+
+  @override
+  String messageForwardSelected(int count) {
+    return '$count개 선택됨';
+  }
+
+  @override
+  String get messageForwardNoProjects => '열린 프로젝트가 없습니다';
+
+  @override
+  String get messageForwardNoSessions => '열린 프로젝트에 다른 대화가 없습니다';
+
+  @override
+  String get messageForwardNoMatch => '일치하는 대화가 없습니다';
+
+  @override
+  String get messageForwardLoadFailed => '대화를 불러올 수 없습니다';
+
+  @override
+  String get messageForwardOffline => '서버가 오프라인입니다';
+
+  @override
+  String get messageForwardStop => '중지';
+
+  @override
+  String get messageForwardSending => '보내는 중…';
+
+  @override
+  String get messageForwardQueued => '대기열';
+
+  @override
+  String get messageForwardSent => '보냄';
+
+  @override
+  String get messageForwardUnconfirmed =>
+      '확인되지 않음: 열어서 확인하세요. 자동으로 다시 보내지 않습니다.';
+
+  @override
+  String get messageForwardStopped => '보내기 전에 중지됨';
+
+  @override
+  String get messageForwardMissGone => '보내지 않음: 대화가 없어졌거나 보관되었습니다';
+
+  @override
+  String get messageForwardMissBusy => '보내지 않음: 대화가 계속 사용 중이었습니다';
+
+  @override
+  String get messageForwardMissCapacity => '보내지 않음: 열린 대화가 너무 많습니다';
+
+  @override
+  String get messageForwardMissUnavailable => '보내지 않음: 이 대화는 받을 수 없습니다';
+
+  @override
+  String get messageForwardMissRefused => '보내지 않음: 서버가 거부했습니다';
+
+  @override
+  String get messageForwardMissOffline => '보내지 않음: 서버가 오프라인입니다';
+
+  @override
+  String messageForwardDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '대화 $count개에 전달했습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageForwardPartial(int done, int total) {
+    return '$total개 중 $done개에 보냄';
+  }
+
+  @override
+  String get messageForwardNow => '지금';
+
+  @override
+  String messageForwardMinutes(int count) {
+    return '$count분';
+  }
+
+  @override
+  String messageForwardHours(int count) {
+    return '$count시간';
+  }
+
+  @override
+  String messageForwardDays(int count) {
+    return '$count일';
+  }
+
+  @override
+  String get readAloudApiKey => 'API 키';
+
+  @override
+  String get readAloudApiKeySaved => '이 기기에 키가 저장되어 있습니다';
+
+  @override
+  String get readAloudSave => '저장';
+
+  @override
+  String get readAloudClear => '지우기';
+
+  @override
+  String get readAloudSpeed => '속도';
+
+  @override
+  String get readAloudTestPhrase => '테스트 문장';
+
+  @override
+  String get readAloudTestPhraseDefault => '안녕하세요! 메시지는 이렇게 들립니다.';
+
+  @override
+  String get readAloudTest => '음성 테스트';
+
+  @override
+  String get readAloudAction => '소리 내어 읽기';
+
+  @override
+  String get readAloudStop => '읽기 중지';
+
+  @override
+  String get readAloudPause => '일시 중지';
+
+  @override
+  String get readAloudResume => '계속';
+
+  @override
+  String get readAloudPreparing => '오디오 준비 중…';
+
+  @override
+  String get readAloudSettings => '설정';
+
+  @override
+  String get readAloudFailOffline => '음성 서비스에 연결할 수 없습니다';
+
+  @override
+  String get readAloudFailUnauthorized => '음성 서비스가 키를 거부했습니다';
+
+  @override
+  String get readAloudFailRateLimited => '음성 서비스가 혼잡합니다. 나중에 다시 시도하세요';
+
+  @override
+  String get readAloudFailTooLong => '너무 길어서 읽을 수 없습니다';
+
+  @override
+  String get readAloudFailNoAudio => '읽을 내용이 없습니다';
+
+  @override
+  String get readAloudFailRejected => '음성 서비스가 요청을 거부했습니다';
+
+  @override
+  String get readAloudFailNotConfigured => '먼저 소리 내어 읽기를 설정하세요';
+
+  @override
+  String get readAloudFailUnavailable => '여기서는 소리 내어 읽기를 사용할 수 없습니다';
 
   @override
   String get composerSendNow => '지금 보내기';
@@ -1223,7 +1488,7 @@ class V2LocalizationsKo extends V2Localizations {
   String get sessionsActionUnavailableAuth => '엔드포인트가 자격 증명을 거부했습니다.';
 
   @override
-  String get sessionsActionUnavailableList => '목록은 엔드포인트의 현재 답이 아닙니다.';
+  String get sessionsActionUnavailableList => '대화 동기화 중입니다. 잠시 후 다시 시도하세요.';
 
   @override
   String get sessionsActionUnavailableBusy => '이 세션에서 다른 명령이 실행 중입니다.';
@@ -1325,6 +1590,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get liveToolInterrupted => '중단됨';
 
   @override
+  String get liveToolValueShortened => '출력이 줄여졌습니다.';
+
+  @override
   String get liveShellExitCode => '종료 코드';
 
   @override
@@ -1377,11 +1645,6 @@ class V2LocalizationsKo extends V2Localizations {
   @override
   String liveRetryingIn(Object time) {
     return '$time 후 다시 시도';
-  }
-
-  @override
-  String liveChildrenRunning(Object count) {
-    return '실행 중인 하위 에이전트: $count';
   }
 
   @override
@@ -1626,6 +1889,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get statusDelayed => '지연됨';
 
   @override
+  String get statusChecking => '확인 중…';
+
+  @override
   String get statusOffline => '오프라인';
 
   @override
@@ -1695,7 +1961,10 @@ class V2LocalizationsKo extends V2Localizations {
   String get chatOpenProjectToLoad => '대화를 로드하려면 프로젝트를 여십시오.';
 
   @override
-  String get chatRecentSessions => '최근 세션';
+  String get chatProjectShowMoreSessions => '더 보기';
+
+  @override
+  String get chatProjectShowFewerSessions => '간단히 보기';
 
   @override
   String get chatSearchConversations => '대화 검색';
@@ -2053,6 +2322,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get settingsAppearanceToolCallBubbles => '도구 호출 말풍선';
 
   @override
+  String get settingsAppearanceExpandedTools => '도구 펼쳐 보기';
+
+  @override
   String get settingsAppearanceToolCallBubblesDescription =>
       '어시스턴트 메시지에서 도구 실행 카드의 표시 여부를 설정합니다.';
 
@@ -2114,48 +2386,6 @@ class V2LocalizationsKo extends V2Localizations {
   String get chatStatusThinking => '생각 중...';
 
   @override
-  String get chatTipAcceptanceCriteria => '팁: 큰 변경에는 승인 기준을 추가하세요';
-
-  @override
-  String get chatTipAskForPlan => '팁: 큰 작업은 먼저 계획을 요청하세요';
-
-  @override
-  String get chatTipBeSpecific => '팁: 구체적으로 작성하세요 — 프롬프트가 짧을수록 답변이 빠릅니다';
-
-  @override
-  String get chatTipBreakTasks => '팁: 큰 작업은 작은 프롬프트로 나누세요';
-
-  @override
-  String get chatTipCompareOptions => '팁: 트레이드오프가 불명확하면 대안을 요청하세요';
-
-  @override
-  String get chatTipDefineVerification => '팁: 통과해야 할 테스트나 체크를 알려 주세요';
-
-  @override
-  String get chatTipNameRelevantFiles => '팁: 관련 파일, 화면, 명령을 알려 주세요';
-
-  @override
-  String get chatTipProvideContext => '팁: 컨텍스트를 제공하세요 — 오류 메시지와 로그를 붙여넣으세요';
-
-  @override
-  String get chatTipRequestDocs => '팁: 동작이 바뀌면 docs 업데이트를 요청하세요';
-
-  @override
-  String get chatTipShareAttempts => '팁: 시도한 내용과 정확한 오류를 공유하세요';
-
-  @override
-  String get chatTipStartWithGoal => '팁: 최종 목표부터 알려 주세요';
-
-  @override
-  String get chatTipStateConstraints => '팁: 에이전트가 지켜야 할 제약을 알려 주세요';
-
-  @override
-  String get chatTipStepByStep => '팁: 복잡한 문제 디버깅 시 단계별 설명을 요청하세요';
-
-  @override
-  String get chatTipUseFocusedAgents => '팁: 계획, 리뷰, 빌드에 맞는 에이전트를 선택하세요';
-
-  @override
   String get settingsAppearanceComposerTips => '컴포저 팁';
 
   @override
@@ -2168,13 +2398,6 @@ class V2LocalizationsKo extends V2Localizations {
   @override
   String get settingsAppearanceSessionTabsDescription =>
       '채팅 위에 탭 표시줄을 표시합니다. 각 탭에는 자체 메뉴가 있습니다.';
-
-  @override
-  String get settingsAppearanceRecentSessions => '최근 세션';
-
-  @override
-  String get settingsAppearanceRecentSessionsDescription =>
-      '프로젝트 목록 위에 최근 세션을 표시합니다.';
 
   @override
   String get chatDisplayMenu => '표시';
@@ -2192,16 +2415,7 @@ class V2LocalizationsKo extends V2Localizations {
   String get chatChooseModel => '모델 선택';
 
   @override
-  String get chatPermissionAutoApproveOff => '권한 자동 승인 꺼짐';
-
-  @override
-  String get chatPermissionAutoApproveOn => '권한 자동 승인 켜짐';
-
-  @override
   String get modelChooseAgent => '에이전트 선택';
-
-  @override
-  String get liveSelectionAuto => '자동';
 
   @override
   String get liveModelSearch => '모델 또는 제공자 검색';
@@ -2225,8 +2439,17 @@ class V2LocalizationsKo extends V2Localizations {
   String get liveModelFavoriteRemove => '즐겨찾기에서 제거';
 
   @override
+  String get liveModelFavoriteAdded => '즐겨찾기에 추가됨';
+
+  @override
+  String get liveModelFavoriteRemoved => '즐겨찾기에서 제거됨';
+
+  @override
   String get liveModelPreferencesUnsaved =>
       '지금은 이 기기에 즐겨찾기와 최근 모델을 저장할 수 없습니다.';
+
+  @override
+  String get livePermissionAutoApprove => '자동 승인';
 
   @override
   String get chatSlashCommandAgent => '에이전트 선택기 열기';
@@ -2350,7 +2573,7 @@ class V2LocalizationsKo extends V2Localizations {
   String get releaseAnnouncementsTitle => '새로운 소식';
 
   @override
-  String get settingsAboutChangelog => 'Changelog';
+  String get settingsAboutNews => '새로운 소식';
 
   @override
   String settingsAboutWhatsNew(String version) {
@@ -2439,4 +2662,690 @@ class V2LocalizationsKo extends V2Localizations {
   @override
   String get settingsBehaviorWindowCloseDescription =>
       '닫기는 CodeWalk를 종료합니다. 최소화는 작업 표시줄에서 계속 실행합니다.';
+
+  @override
+  String get toolKindShell => 'Shell';
+
+  @override
+  String get toolKindRead => '읽기';
+
+  @override
+  String get toolKindEdit => '편집';
+
+  @override
+  String get toolKindWrite => '쓰기';
+
+  @override
+  String get toolKindSearch => '검색';
+
+  @override
+  String get toolKindFetch => '가져오기';
+
+  @override
+  String get toolKindWebSearch => '웹 검색';
+
+  @override
+  String get toolKindSkill => '스킬';
+
+  @override
+  String get toolKindQuestion => '질문';
+
+  @override
+  String get toolKindTool => '도구';
+
+  @override
+  String chatThinkingHeading(String heading) {
+    return '생각 중: $heading';
+  }
+
+  @override
+  String get chatThought => '생각 완료';
+
+  @override
+  String chatThoughtDuration(String duration) {
+    return '생각 · $duration';
+  }
+
+  @override
+  String activityEdited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '파일 $count개 편집',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityExplored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '파일 $count개 탐색',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activitySearched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '검색 $count회',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityFetched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '페이지 $count개 가져옴',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityCommands(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '명령 $count개 실행',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activitySkills(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '스킬 $count개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityThought(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '생각 $count회',
+      one: '생각함',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activitySteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count단계',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityRunning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개 실행 중',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String activityFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개 실패',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveActivityCapsuleCount(int count) {
+    return '실행 중인 하위 에이전트 및 셸 $count개';
+  }
+
+  @override
+  String get liveActivityEmpty => '여기에 항목이 없습니다.';
+
+  @override
+  String get liveShellOutputEmpty => '아직 출력이 없습니다.';
+
+  @override
+  String get liveShellOutputUnavailable => '셸 출력을 더 이상 사용할 수 없습니다.';
+
+  @override
+  String get liveShellLoadMore => '출력 더 불러오기';
+
+  @override
+  String get composerAttach => '첨부';
+
+  @override
+  String get composerAttachImage => '이미지';
+
+  @override
+  String get composerAttachFile => '파일';
+
+  @override
+  String get composerAttachAudio => '오디오';
+
+  @override
+  String get composerAttachLocation => '위치';
+
+  @override
+  String get composerAttachRemove => '첨부 파일 제거';
+
+  @override
+  String composerAttachTooMany(int max) {
+    return '메시지당 최대 $max개까지 첨부할 수 있습니다';
+  }
+
+  @override
+  String get composerAttachTooLarge => '파일이 100MB 제한을 초과합니다';
+
+  @override
+  String get composerAttachEmpty => '빈 파일은 첨부할 수 없습니다';
+
+  @override
+  String get composerAttachReadFailed => '선택한 파일을 읽을 수 없습니다';
+
+  @override
+  String get composerAttachUploadFailed => '첨부 파일을 업로드하지 못했습니다';
+
+  @override
+  String get composerAttachUploadUnavailable => '이 서버는 파일 업로드를 지원하지 않습니다';
+
+  @override
+  String get composerAttachUploadedAsFile => '파일로 업로드됨';
+
+  @override
+  String get composerLocationTitle => '위치 첨부';
+
+  @override
+  String get composerLocationUseCurrent => '현재 위치 사용';
+
+  @override
+  String get composerLocationLatitude => '위도';
+
+  @override
+  String get composerLocationLongitude => '경도';
+
+  @override
+  String get composerLocationLabel => '레이블(선택)';
+
+  @override
+  String get composerLocationInvalid => '올바른 위도(-90~90)와 경도(-180~180)를 입력하세요';
+
+  @override
+  String get composerLocationDenied => '위치 권한을 허용하거나 좌표를 직접 입력하세요';
+
+  @override
+  String get composerLocationUnavailable => '이 기기에서는 현재 위치를 사용할 수 없습니다';
+
+  @override
+  String get composerLocationAdd => '첨부';
+
+  @override
+  String get attachmentImagePreview => '이미지 보기';
+
+  @override
+  String get attachmentOpenFile => '파일 열기';
+
+  @override
+  String get attachmentOpenMap => '지도에서 열기';
+
+  @override
+  String get attachmentPlayAudio => '오디오 재생';
+
+  @override
+  String get attachmentPauseAudio => '오디오 일시정지';
+
+  @override
+  String get attachmentAudioUnavailable => '오디오를 재생할 수 없습니다';
+
+  @override
+  String get attachmentPreviewUnavailable => '이 기기에서는 미리보기를 사용할 수 없습니다';
+
+  @override
+  String get attachmentLoadFailed => '첨부 파일을 불러올 수 없습니다';
+
+  @override
+  String get attachmentRetry => '다시 시도';
+
+  @override
+  String get attachmentOpenFailed => '첨부 파일을 열 수 없습니다';
+
+  @override
+  String get attachmentMapFailed => '지도 앱을 열 수 없어 좌표를 복사했습니다';
+
+  @override
+  String attachmentCountLabel(int count) {
+    return '첨부: $count';
+  }
+
+  @override
+  String get contextUsageTitle => '컨텍스트 사용량';
+
+  @override
+  String get contextUsageUnavailable => '컨텍스트 사용량을 사용할 수 없음';
+
+  @override
+  String get contextUsageUsage => '사용률';
+
+  @override
+  String get contextUsageTokens => '토큰';
+
+  @override
+  String get contextUsageCost => '비용';
+
+  @override
+  String get contextUsageLimit => '한도';
+
+  @override
+  String get contextUsageInput => '입력';
+
+  @override
+  String get contextUsageOutput => '출력';
+
+  @override
+  String get contextUsageReasoning => '추론';
+
+  @override
+  String get contextUsageCacheRead => '캐시 읽기';
+
+  @override
+  String get contextUsageCacheWrite => '캐시 쓰기';
+
+  @override
+  String get contextUsageEstimated => '추정';
+
+  @override
+  String get contextUsageAutoCompactionNote =>
+      '압축은 대화를 삭제하지 않고 모델 한도 내에 맞추기 위해 이전 컨텍스트를 요약합니다.';
+
+  @override
+  String get contextUsageCompactNow => '지금 압축';
+
+  @override
+  String get contextUsageCompacting => '압축 중...';
+
+  @override
+  String get contextUsageQuotaNotExposed => '이 하네스는 할당량을 제공하지 않습니다.';
+
+  @override
+  String get contextUsageQuotaNone => '보고된 할당량 기간이 없습니다.';
+
+  @override
+  String get contextUsageUnknownCurrency => '알 수 없는 통화';
+
+  @override
+  String get updatesCachedInstall => '업데이트가 다운로드되었습니다. 탭하여 설치하세요.';
+
+  @override
+  String get updatesNotificationTitle => 'CodeWalk 업데이트됨';
+
+  @override
+  String get updatesNotificationBody => '탭하여 CodeWalk를 다시 여세요.';
+
+  @override
+  String get settingsAppearanceTaskList => '작업 목록';
+
+  @override
+  String get sessionTodoTasks => '작업';
+
+  @override
+  String sessionTodoTaskProgress(int index, int total, String content) {
+    return '작업 $index/$total · $content';
+  }
+
+  @override
+  String sessionTodoInProgressCompact(int current, int total, String content) {
+    return '$current/$total $content';
+  }
+
+  @override
+  String sessionTodoDoneCompact(int count, int total) {
+    return '$count/$total 완료';
+  }
+
+  @override
+  String sessionTodoCompletedCount(int count, int total) {
+    return '작업 $count/$total 완료';
+  }
+
+  @override
+  String sessionTodoCancelledCount(int count) {
+    return '$count개 취소됨';
+  }
+
+  @override
+  String sessionTodoMoreInProgress(int count) {
+    return '+$count';
+  }
+
+  @override
+  String sessionTodoMoreInProgressSemantic(int count) {
+    return '$count개 더 진행 중';
+  }
+
+  @override
+  String get sessionTodoStatusPending => '대기 중';
+
+  @override
+  String sessionTodoProgressSemantic(int completed, int total) {
+    return '작업 $total개 중 $completed개 완료';
+  }
+
+  @override
+  String get liveCompactionRunning => '컨텍스트 압축 중…';
+
+  @override
+  String get liveCompactionCompleted => '컨텍스트 압축됨';
+
+  @override
+  String get liveCompactionFailed => '컨텍스트 압축 실패';
+
+  @override
+  String get liveCompactionInterrupted => '컨텍스트 압축 중단됨';
+
+  @override
+  String liveCompactionUsage(String input, String output) {
+    return '$input 입력 · $output 출력';
+  }
+
+  @override
+  String get liveCompactionTriggerAuto => '자동';
+
+  @override
+  String get liveCompactionTriggerManual => '수동';
+
+  @override
+  String get settingsAppearanceTokensPerSecond => '초당 토큰 수';
+
+  @override
+  String msgInfoTokensPerSecondValue(String value) {
+    return '$value tok/s';
+  }
+
+  @override
+  String msgInfoTokensPerSecond(String tps) {
+    return '속도: $tps';
+  }
+
+  @override
+  String composerTipTabs(String menu) {
+    return '팁: $menu 메뉴에서 대화를 탭으로 표시할 수 있습니다';
+  }
+
+  @override
+  String composerTipTipsOff(String menu) {
+    return '팁: $menu 메뉴에서 이 팁을 끌 수 있습니다';
+  }
+
+  @override
+  String get composerTipContinue => '팁: 빈 보내기를 두 번 탭하면 에이전트가 계속합니다';
+
+  @override
+  String get composerTipEscape => '팁: Esc를 두 번 누르면 응답이 중지됩니다';
+
+  @override
+  String get composerTipMessageBar => '팁: 메시지를 탭하여 복사, 전달 등을 할 수 있습니다';
+
+  @override
+  String get composerTipSelectWord => '팁: 메시지의 단어를 두 번 탭하여 선택하세요';
+
+  @override
+  String get composerTipFavorite =>
+      '팁: 모델 목록에서 모델에 별표를 표시하거나 길게 누르면 맨 위에 둘 수 있습니다';
+
+  @override
+  String composerTipShortcuts(String place) {
+    return '팁: 키보드로 모델, 변형, 에이전트를 전환할 수 있습니다. $place 참조';
+  }
+
+  @override
+  String get composerTipSlash => '팁: /를 입력하면 /compact, /undo 같은 명령을 쓸 수 있습니다';
+
+  @override
+  String get composerTipPin => '팁: 상단 바의 메뉴에서 작업을 바에 고정할 수 있습니다';
+
+  @override
+  String composerTipVoice(String place) {
+    return '팁: 메시지를 읽어 줄 음성은 $place에서 고르세요';
+  }
+
+  @override
+  String get providerQuotaTitle => '제공자 할당량';
+
+  @override
+  String get providerQuotaSettingsDescription =>
+      'OpenCode 서버가 사용하는 서비스의 남은 할당량';
+
+  @override
+  String get providerQuotaSettingsIntro =>
+      'CodeWalk는 OpenCode 서버에 저장된 로그인을 읽고 이 기기에서 각 서비스에 문의합니다. 토큰은 저장되거나 기록되지 않습니다. 각 서비스는 서버별로 켜기 전까지 꺼져 있습니다.';
+
+  @override
+  String get providerQuotaSettingsNoServers => '서비스를 선택하려면 서버를 추가하세요.';
+
+  @override
+  String get providerQuotaOfficial => '공식 API';
+
+  @override
+  String get providerQuotaUnofficial => '비공식 엔드포인트이며 작동이 멈출 수 있습니다';
+
+  @override
+  String get providerQuotaBrowserUnavailable => '브라우저에서는 사용할 수 없음';
+
+  @override
+  String get providerQuotaWarningTitle => 'Claude 사용량을 읽을까요?';
+
+  @override
+  String get providerQuotaWarningBody =>
+      'CodeWalk가 OpenCode 서버에 저장된 Claude 구독 토큰을 Anthropic의 비공식 엔드포인트로 보냅니다. Claude Code 밖에서 이 토큰을 쓰는 것은 Anthropic이 공개한 정책에 어긋나며 계정이 위험해질 수 있습니다.';
+
+  @override
+  String get providerQuotaWarningConfirm => '그래도 켜기';
+
+  @override
+  String get providerQuotaRefresh => '할당량 새로고침';
+
+  @override
+  String providerQuotaUpdatedAt(String time) {
+    return '$time에 업데이트됨';
+  }
+
+  @override
+  String providerQuotaLastRead(String time) {
+    return '$time에 마지막으로 읽음';
+  }
+
+  @override
+  String get providerQuotaOff => '이 서버의 제공자 할당량이 꺼져 있습니다.';
+
+  @override
+  String get providerQuotaOpenSettings => '서비스 선택';
+
+  @override
+  String get providerQuotaLoading => '할당량 읽는 중…';
+
+  @override
+  String get providerQuotaNotOffered =>
+      '이 서버는 로그인을 공유하지 않습니다. OpenCode를 업데이트하세요.';
+
+  @override
+  String get providerQuotaServerUnauthorized => '서버가 이 앱의 자격 증명을 거부했습니다.';
+
+  @override
+  String get providerQuotaServerUnreachable => '서버에 연결할 수 없습니다.';
+
+  @override
+  String get providerQuotaServerInvalid =>
+      '서버 응답을 이해할 수 없습니다. OpenCode를 업데이트하세요.';
+
+  @override
+  String get providerQuotaNotConnected => '이 서버에 연결되지 않음';
+
+  @override
+  String get providerQuotaUnsupportedLogin => '이 종류의 로그인으로는 할당량을 읽을 수 없습니다';
+
+  @override
+  String get providerQuotaAmbiguousLogin => '이 서버에 활성 로그인이 둘 이상 있습니다';
+
+  @override
+  String get providerQuotaLoginExpired => '로그인이 만료됨. OpenCode에서 서비스를 사용해 갱신하세요';
+
+  @override
+  String get providerQuotaAccessDenied => '저장된 로그인으로는 이 할당량을 읽을 수 없습니다';
+
+  @override
+  String get providerQuotaEndpointChanged => '서비스의 엔드포인트가 바뀌었습니다';
+
+  @override
+  String get providerQuotaUnknownAnswer => '서비스의 예상치 못한 응답';
+
+  @override
+  String get providerQuotaRateLimited => '요청이 너무 많습니다. 나중에 다시 시도하세요';
+
+  @override
+  String get providerQuotaProviderError => '서비스에 장애가 있습니다';
+
+  @override
+  String get providerQuotaNetwork => '서비스에 연결할 수 없습니다';
+
+  @override
+  String get providerQuotaFailedInBrowser => '브라우저가 이 서비스를 읽지 못했습니다';
+
+  @override
+  String providerQuotaUsedPercent(String percent) {
+    return '$percent% 사용';
+  }
+
+  @override
+  String providerQuotaResetsAt(String time) {
+    return '$time에 초기화';
+  }
+
+  @override
+  String providerQuotaRemaining(String amount) {
+    return '$amount 남음';
+  }
+
+  @override
+  String providerQuotaRemainingOf(String remaining, String limit) {
+    return '$limit 중 $remaining 남음';
+  }
+
+  @override
+  String get providerQuotaUnlimited => '무제한';
+
+  @override
+  String get providerQuotaNoLimits => '보고된 한도 없음';
+
+  @override
+  String providerQuotaWindowHours(String hours) {
+    return '$hours시간';
+  }
+
+  @override
+  String get providerQuotaWindowWeekly => '주간';
+
+  @override
+  String get providerQuotaWindowMonthly => '월간';
+
+  @override
+  String get providerQuotaWindowBalance => '잔액';
+
+  @override
+  String get providerQuotaWindowCredits => '크레딧';
+
+  @override
+  String get providerQuotaWindowKeyBudget => '키 예산';
+
+  @override
+  String get providerQuotaScopePremium => '프리미엄 요청';
+
+  @override
+  String get providerQuotaScopeChat => '채팅';
+
+  @override
+  String get providerQuotaScopeCompletions => '자동 완성';
+
+  @override
+  String get providerQuotaSaveFailed => '선택을 저장할 수 없습니다.';
+
+  @override
+  String get providerQuotaHttpWarningTitle => '암호화되지 않은 HTTP 서버';
+
+  @override
+  String get providerQuotaHttpWarningBody =>
+      '이 서버는 암호화되지 않은 HTTP로 연결됩니다. 할당량을 읽기 위해 OpenCode는 꺼 둔 서비스를 포함해 저장된 모든 로그인을 보내며, Tailscale이나 SSH 같은 터널로 암호화하지 않으면 네트워크 경로의 누구나 이를 읽을 수 있습니다.';
+
+  @override
+  String get providerQuotaConsentUnavailable =>
+      '이 서비스에 대한 선택을 확인할 수 없어 문의하지 않았습니다';
+
+  @override
+  String get mermaidFullscreen => '전체 화면';
+
+  @override
+  String get mermaidExitFullscreen => '전체 화면 종료';
+
+  @override
+  String get filesTitle => '파일';
+
+  @override
+  String get filesSearchHint => '이름으로 파일 검색';
+
+  @override
+  String get filesEmptyFolder => '이 폴더는 비어 있습니다';
+
+  @override
+  String get filesNoResults => '일치하는 파일이나 폴더가 없습니다';
+
+  @override
+  String get filesSearchFailed => '검색하지 못했습니다';
+
+  @override
+  String get filesFolderFailed => '이 폴더를 읽을 수 없습니다';
+
+  @override
+  String get filesRetry => '다시 시도';
+
+  @override
+  String get filesBinary => '이 파일은 바이너리라서 표시하지 않습니다';
+
+  @override
+  String get filesUnknownEncoding => '이 파일은 UTF-8 텍스트가 아니라서 표시하지 않습니다';
+
+  @override
+  String get filesEmptyFile => '이 파일은 비어 있습니다';
+
+  @override
+  String get filesTooLarge => '이 파일은 256KB보다 커서 표시하지 않습니다';
+
+  @override
+  String get filesNotFound => '이 파일은 더 이상 존재하지 않습니다';
+
+  @override
+  String get filesReadFailed => '이 파일을 읽을 수 없습니다';
+
+  @override
+  String get filesTruncated => '이 파일의 앞부분만 표시합니다';
+
+  @override
+  String get filesBack => '파일로 돌아가기';
+
+  @override
+  String get filesClose => '파일 닫기';
+
+  @override
+  String get filesStale => '이 대화가 바뀌었습니다. 파일을 다시 여세요';
 }

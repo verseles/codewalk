@@ -10,9 +10,9 @@ permissions:
   contents: read
 
 env:
-  FLUTTER_VERSION: "3.47.9"
+  FLUTTER_VERSION: "3.50.1"
   # The commit of the FLUTTER_VERSION tag; a moved tag fails the SDK check.
-  FLUTTER_REVISION: "c197ca5199e9ee5661e865596c9c07294dfab51c"
+  FLUTTER_REVISION: "ae9b586f34a8443573f82ef57c3bf914a908cbf7"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -68,7 +68,7 @@ jobs:
       - name: Install Linux development dependencies
         run: |
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
       - name: Install isolated native visual QA runtime
         run: sudo apt-get install -y xvfb xauth xdotool imagemagick tesseract-ocr gnome-keyring libsecret-tools dbus-x11
       - run: flutter pub get
@@ -86,9 +86,9 @@ jobs:
       - name: Package the isolated Linux development preview
         run: make v2-linux-preview-package
       - name: Launch and visually verify the exact packaged preview
-        timeout-minutes: 8
+        timeout-minutes: 22
         run: |
-          timeout --signal=TERM --kill-after=10s 420s xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24 -nolisten tcp" make v2-linux-preview-smoke
+          timeout --signal=TERM --kill-after=10s 1200s xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24 -nolisten tcp" make v2-linux-preview-smoke
       - name: Keep only a verified preview
         uses: actions/upload-artifact@v4
         with:

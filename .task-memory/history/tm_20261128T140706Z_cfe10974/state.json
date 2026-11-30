@@ -1,0 +1,266 @@
+{
+  "artifact_seq": 3,
+  "artifacts": {
+    "A0001": {
+      "active": false,
+      "bytes": 407,
+      "created_at": "2026-11-28T14:35:19Z",
+      "evidence": "/tmp/opencode/g8/rev/u11/r1_*.out",
+      "id": "A0001",
+      "impact": "Judge: likely accept _persist return, test fix; examine Ernie claim and Sol-F W",
+      "origin": "8 helpers",
+      "path": "artifacts/tm_20261128T140706Z_cfe10974/A0001.md",
+      "purpose": "Review b9fd36ad tabs platform default",
+      "rerun_when": "n/a",
+      "sha256": "2116a15f6fd37f31929a98b6b858318e90b7f91f37f64332260fa8f8d628e9e4",
+      "stage": "S1",
+      "supersedes": null,
+      "title": "u11 r1 review"
+    },
+    "A0002": {
+      "active": false,
+      "bytes": 97,
+      "created_at": "2026-11-28T14:39:01Z",
+      "evidence": "/tmp/opencode/g8/rev/u11/r2_helperCodex-6.2-sol-xhigh-F.out",
+      "id": "A0002",
+      "impact": "u11 converged",
+      "origin": "Codex-6.2-sol-xhigh-F",
+      "path": "artifacts/tm_20261128T140706Z_cfe10974/A0002.md",
+      "purpose": "Dissent + verify 344f3f7c",
+      "rerun_when": "n/a",
+      "sha256": "c576ab05a52db5a65aacd4ffd19ce71e34a3da4c257abfffa0213713c3c469c6",
+      "stage": "S1",
+      "supersedes": null,
+      "title": "u11 r2 dissent Sol-F"
+    },
+    "A0003": {
+      "active": false,
+      "bytes": 521,
+      "created_at": "2026-11-28T19:25:42Z",
+      "evidence": "/tmp/opencode/patch/u1/r1_*.out",
+      "id": "A0003",
+      "impact": "No functional defect; only comment/evidence tweaks",
+      "origin": "8 helpers via opencode_helper key codewalk-smoke-caption-probe-20261128T162828Z-2f43",
+      "path": "artifacts/tm_20261128T140706Z_cfe10974/A0003.md",
+      "purpose": "Review the Linux preview smoke luminance probe move",
+      "rerun_when": "tool/ci/smoke_v2_linux_preview.py changes materially",
+      "sha256": "71ac5497c120d832d198257c2437f79075572f50ee3025dd5ae41f8061480824",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "u1 review round 1 (smoke caption probe 5fd7e255)"
+    }
+  },
+  "checklist": [
+    {
+      "depends": [],
+      "id": "S1",
+      "label": "Inspect tabs default and first-run path",
+      "outcome": "found #553 first-run block",
+      "status": "done",
+      "validation": "read"
+    },
+    {
+      "depends": [
+        "S1"
+      ],
+      "id": "S2",
+      "label": "Implement platform default on new installs with tests",
+      "outcome": "touch-first new install saves tabs off; tests",
+      "status": "done",
+      "validation": "theme_default 12 pass"
+    },
+    {
+      "depends": [
+        "S2"
+      ],
+      "id": "S3",
+      "label": "Gate, review, docs and push",
+      "outcome": "Reviewed (8 helpers, Sol-F dissent agreed), squashed f933dd2c, pushed, watch-ci started",
+      "status": "done",
+      "validation": "full suite 2755 pass; analyze budget 4; focused 177 pass after fix"
+    },
+    {
+      "depends": [],
+      "id": "CONT1",
+      "label": "Write and push v2.14.1 release notes",
+      "outcome": "Smoke fix 74f40b35 (reviewed, 8 approve) and notes 436c6ca1 pushed; origin/main=436c6ca1",
+      "status": "done",
+      "validation": "smoke unit tests 34 OK; push ok"
+    },
+    {
+      "depends": [],
+      "id": "CONT2",
+      "label": "Run the local gate on the release SHA",
+      "outcome": "Gate green on 436c6ca1",
+      "status": "done",
+      "validation": "make check exit 0"
+    },
+    {
+      "depends": [],
+      "id": "CONT3",
+      "label": "Cut v2.14.1 patch and start the release watch",
+      "outcome": "v2.14.1 cut (91001329, tag pushed); release watch running",
+      "status": "done",
+      "validation": "gate green on 436c6ca1; dry run ok; atomic push ok"
+    }
+  ],
+  "completion": {
+    "at": "2026-11-28T19:34:10Z",
+    "by": "agent",
+    "delivered": "Patch v2.14.1 cut (91001329, tag v2.14.1) with the tabs-by-platform default; Linux preview smoke fixed (74f40b35: luminance probe moved to caption, clear of the persistent What's new snackbar) after 8-helper review; notes 436c6ca1.",
+    "residual_risk": "Smoke fix proven end-to-end only by CI on main (watch-ci running); Release workflow result arrives via make watch-release hey. Grok helper out of credits.",
+    "validation": "make check green on 436c6ca1; smoke unit tests 34 OK; cut dry run ok; atomic push ok"
+  },
+  "contract": {
+    "complete_when": [
+      {
+        "evidence": "theme_default_test: android/iOS off kept, linux/macOS/windows on, existing install kept",
+        "id": "C1",
+        "text": "tests cover both platforms and existing installs",
+        "waived": false
+      },
+      {
+        "evidence": "u11 r1 6/8 approve, fix 344f3f7c, Sol-F r2 approve",
+        "id": "C2",
+        "text": "reviewers converged",
+        "waived": false
+      },
+      {
+        "evidence": "f933dd2c == origin/main",
+        "id": "C3",
+        "text": "pushed",
+        "waived": false
+      }
+    ],
+    "constraints": [
+      "project AGENTS.md rules",
+      "reviewed before push",
+      "no release unless ordered"
+    ],
+    "delivery_boundary": "pushed reviewed commit on main",
+    "expected_results": [
+      "desktop new install: tabs on",
+      "mobile new install: tabs off",
+      "existing install unchanged"
+    ],
+    "objective": "A new install starts with session tabs on desktop and without them on mobile; existing installs keep their choice",
+    "scope_in": [
+      "first-run default for cw2.settings.showSessionTabs",
+      "tests",
+      "BEHAVIOR.md",
+      "review",
+      "push"
+    ],
+    "scope_out": [
+      "changing existing installs",
+      "other defaults"
+    ]
+  },
+  "decisions": [
+    {
+      "at": "2026-11-28T14:18:15Z",
+      "text": "Impl: AppPreferencesController._load newInstall start() helper; touch-first (android/iOS/fuchsia via defaultTargetPlatform) new install writes showSessionTabs=false; desktop keeps default on. Tests: theme_default (+7), 4 test files adjusted (tests run as android). Review ledger: unit /tmp/opencode/g8/rev/u11, key codewalk-tabs-platform-default-20261128T141810Z-ba01, metrics rvw_20261128T141810Z_561e0c54, 9 helpers (Claude helpers: if quota fails, stand in with native same model only)."
+    },
+    {
+      "at": "2026-11-28T14:19:07Z",
+      "text": "u11 handshakes: 8 READY (Claude haiku/opus back from quota, Codex luna/sol-F, DeepSeek, Ernie, Gemini, Hungerg); Grok-47-high-F rc=1 (technical failure, credits) excluded"
+    },
+    {
+      "at": "2026-11-28T14:38:10Z",
+      "text": "u11 r1 judgment: ACCEPT Haiku+DeepSeek S (_save returns the started save; first run awaits exactly it). REJECT Ernie W (session_tab_strip_test passes 31/31; full suite green), DeepSeek S display_preferences (#534 test stores showRecentSessions so not a new install; write is caused by the setter), Sol-F S no-op enable during load (same accepted residual as #553 theme). Sol-F W (write failure after schema commit -> relaunch tabs on): intended REJECT as #553-accepted residual -> dissent to Sol-F."
+    },
+    {
+      "at": "2026-11-28T14:39:13Z",
+      "text": "u11 converged: r1 6 approve + fix 344f3f7c (mechanical: _save returns its future), verified by Sol-F r2 approve (agreed both residuals) and focused tests 177 pass; no wider re-review (simple fix). Metrics r1 recorded (Haiku/DeepSeek high-value, Ernie invalid: cited test passes). Sessions closed."
+    },
+    {
+      "at": "2026-11-28T16:25:11Z",
+      "text": "Completed milestone preserved at 2026-11-28T14:39:27Z by agent: delivered=New installs: desktop with session tabs, Android/iOS without (saved at once); existing installs unchanged; pushed f933dd2c | validation=full suite green, analyzer within budget, review converged | residual_risk=A failed first write followed by relaunch falls back to tabs on (accepted, same as #553). Not released: ships in the next release."
+    },
+    {
+      "at": "2026-11-28T16:25:11Z",
+      "text": "Continuation request: patch | reason: Owner orders the patch release I offered for the delivered tabs-by-platform change (f933dd2c)"
+    },
+    {
+      "at": "2026-11-28T16:28:17Z",
+      "text": "CI 46155770463 (f933dd2c) red: v2_native_builds(linux) preview smoke verify_dark_rendering. Cause (CI evidence /tmp/opencode/patch/art): published v2.14.0 What's new snackbar (action => SnackBar persist=true) sits in bottom-end corner where luminance probe (southeast 32x32+24+24) was; probe read 0.26 in light. Not the tabs change; release.yml uses smoke_v2_linux_release.py so release unaffected. Fix: probe app-drawn caption center (north 32x32+0+8): CI shots light 0.955, dark 0.140. Smoke unit tests 34 OK. Fix goes through review before the patch."
+    },
+    {
+      "at": "2026-11-28T16:28:33Z",
+      "text": "Review u1 (smoke caption probe): boundary 0cbcb40b..5fd7e255; key codewalk-smoke-caption-probe-20261128T162828Z-2f43; metrics rvw_20261128T162829Z_4b4d5f74; helpers (9): Claude-haiku-5-max, Claude-opus-5-xhigh-F, Codex-6-luna-max, Codex-6.2-sol-xhigh-F, DeepSeek-41-flash-high (Sat, allowed), Ernie-55-flash-high, Gemini-4-hydrogen-xhigh, Grok-47-high-F, Hungerg-free; runner /tmp/opencode/patch/rev.sh u1 dir /tmp/opencode/patch/u1"
+    },
+    {
+      "at": "2026-11-28T16:29:48Z",
+      "text": "u1 handshakes: READY from Claude-haiku-5-max, Claude-opus-5-xhigh-F, Codex-6-luna-max, Codex-6.2-sol-xhigh-F, DeepSeek-41-flash-high, Ernie-55-flash-high, Gemini-4-hydrogen-xhigh, Hungerg-free (key codewalk-smoke-caption-probe-20261128T162828Z-2f43, dir worktree). Grok-47-high-F failed twice: out of credits; no same-model native stand-in -> technical failure for this job."
+    },
+    {
+      "at": "2026-11-28T19:26:14Z",
+      "text": "u1 R1 judgment: accept Haiku F1 (comment narrowed to settings pages) and F2 (05-dark captured after the luminance loop); reject DeepSeek F3 (a content-area probe depends on page layout and overlays, the very failure fixed; body colors per theme are covered by goldens) and F4 (project rule: every commit carries .task-memory). No -F position rejected (Opus-F, Sol-F approved, no findings) -> no dissent exchange. Fixes are comment + screenshot order, local/low-risk -> re-review skipped; smoke unit tests 34 OK. Identity lookup failed for 5 wrapper helpers (binding mismatch), omitted per rule."
+    }
+  ],
+  "generation": 31,
+  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
+  "pending_operation": null,
+  "queued_followups": [
+    {
+      "at": "2026-11-28T16:33:16Z",
+      "request": "Em seguida vamos finalmente ativar a versao web e substituir a v1 e abandonar ela por completo, a dominio deve apontar para a v2, voce tem acesso ao cloudflare pages para testar e alterar detalhes da build"
+    }
+  ],
+  "request": {
+    "bytes": 76,
+    "path": "requests/tm_20261128T140706Z_cfe10974.txt",
+    "sha256": "2cca91369c1d7cc48c6564efb2e29aadfc60e4da200e637a993b9d56dd47aeaf"
+  },
+  "risks": [],
+  "schema": 1,
+  "started_at": "2026-11-28T14:07:06Z",
+  "status": "completed",
+  "task_id": "tm_20261128T140706Z_cfe10974",
+  "title": "Session tabs default by platform on new installs",
+  "updated_at": "2026-11-28T19:34:10Z",
+  "validations": [
+    {
+      "at": "2026-11-28T14:25:17Z",
+      "check": "Gate after tabs default",
+      "criterion": "C1",
+      "evidence": "flutter analyze 4 issues (budget 4, pre-existing); flutter test 2755 pass ~4 skip; focused 79 pass",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T14:39:27Z",
+      "check": "Tests cover platforms",
+      "criterion": "C1",
+      "evidence": "theme_default_test: android/iOS off kept, linux/macOS/windows on, existing install kept",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T14:39:27Z",
+      "check": "Review converged",
+      "criterion": "C2",
+      "evidence": "u11 r1 6/8 approve, fix 344f3f7c, Sol-F r2 approve",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T14:39:27Z",
+      "check": "Pushed",
+      "criterion": "C3",
+      "evidence": "f933dd2c == origin/main",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T19:33:58Z",
+      "check": "Local gate on release SHA 436c6ca1",
+      "criterion": null,
+      "evidence": "make check TEST_JOBS=$(nproc) exit 0 (log /tmp/opencode/patch/gate.log); tree clean except .task-memory; HEAD == origin/main",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-11-28T19:34:06Z",
+      "check": "Patch v2.14.1 cut",
+      "criterion": null,
+      "evidence": "cut_stable.py --bump patch: commit 91001329, tag v2.14.1 pushed atomically (origin/main=91001329); make watch-release started (hey on result)",
+      "outcome": "pass"
+    }
+  ]
+}

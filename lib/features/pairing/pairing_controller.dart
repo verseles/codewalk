@@ -107,9 +107,17 @@ class PairingController extends ChangeNotifier {
     if (_disposed || generation != _generation) return;
     _task = null;
     receipt = result;
+    // A browser reach check that failed never sent the code, so the same
+    // link can be tried again once the server allows the site.
+    if (codeUnspent) _attempted = false;
     busy = false;
     _notify();
   }
+
+  /// The last attempt stopped before the one-time code was sent.
+  bool get codeUnspent =>
+      receipt?.status == PairingStatus.unreachable &&
+      receipt?.assessment != null;
 
   void close() {
     cancel();
@@ -145,7 +153,7 @@ class PairingController extends ChangeNotifier {
     }
   }
 
-  Future<bool> save(String label) async {
+  Future<bool> save(String label, {String? harnessKind}) async {
     final credential = receipt?.credential;
     final endpoint = target?.endpoint ?? candidate?.endpoint;
     if (_disposed || busy || credential == null || endpoint == null) {
@@ -174,6 +182,7 @@ class PairingController extends ChangeNotifier {
             label,
             credential,
             assessment!,
+            harnessKind: harnessKind,
           );
         }
       }

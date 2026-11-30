@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -72,8 +73,6 @@ class _DiagnosticsSettingsPageState extends State<DiagnosticsSettingsPage> {
       key: const ValueKey('settings_logs_page'),
       padding: const EdgeInsets.all(24),
       children: [
-        Text(l.logsAppLogs, style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 12),
         Text(l.diagnosticsPrivacy),
         SwitchListTile(
           key: const ValueKey('settings_logging_enabled'),

@@ -1,0 +1,278 @@
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_net/codewalk_net.dart';
+import 'package:harness_opencode/harness_opencode.dart';
+import '../../shared/sessions/session_activity.dart';
+import '../../shared/sessions/session_catalog_source.dart';
+import '../endpoints/endpoint_transport.dart';
+
+SessionCatalogSource createSessionCatalogSource(
+  EndpointProfile profile,
+  EndpointCredential credential,
+) => _NativeSource(profile, credential);
+
+final class _NativeSource implements SessionCatalogSource {
+  _NativeSource(EndpointProfile profile, EndpointCredential credential)
+    : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
+    _transport = createEndpointTransport(
+      endpoint: profile.endpoint,
+      headers: basicEndpointHeaders(
+        endpoint: profile.endpoint,
+        username: 'opencode',
+        secret: () => credential.secret,
+      ),
+    );
+    _reader = OpenCodeSessionReader(_transport, harness: harness);
+    _locations = OpenCodeLocationReader(_transport, harness: harness);
+  }
+  @override
+  final HarnessRef harness;
+  late final EndpointHttpTransport _transport;
+  late final OpenCodeSessionReader _reader;
+  late final OpenCodeLocationReader _locations;
+  bool _closed = false;
+  @override
+  SessionCatalogTask list(SessionQuery query) => _NativeTask(_reader, query);
+  @override
+  SessionReadTask read(SessionRef ref) => _NativeRead(_reader, ref);
+
+  /// The active map, and the pending lists of [directory]. A part whose read
+  /// fails is left unknown; the other part still counts.
+  @override
+  Future<SessionActivity> activity({String? directory}) async {
+    Set<SessionRef> refs(Set<String> ids) => {
+      for (final id in ids) SessionRef(harness.host, harness.harness, id),
+    };
+    Set<SessionRef>? running;
+    Set<SessionRef>? waiting;
+    if (!_closed) {
+      try {
+        running = refs(await _reader.readActiveSessions());
+      } on Object {
+        running = null;
+      }
+    }
+    if (!_closed && directory != null) {
+      try {
+        waiting = refs(await _reader.readPendingSessions(directory));
+      } on Object {
+        waiting = null;
+      }
+    }
+    return SessionActivity(
+      running: running,
+      directory: directory,
+      waiting: waiting,
+    );
+  }
+
+  /// Each part is read on its own: a failed read leaves that part null.
+  @override
+  Future<DraftDefaults> draftDefaults({required String directory}) async {
+    if (_closed) return const DraftDefaults();
+    Future<T?> part<T>(Future<T?> Function() read) async {
+      try {
+        return await read();
+      } on Object {
+        return null;
+      }
+    }
+
+    final details = await part(
+      () => _locations.readAgentDetails(directory: directory),
+    );
+    final agent = details?.defaultAgent;
+    final models = await part(() => _reader.readModels(directory));
+    final global = await part(
+      () => _locations.readDefaultModelDetails(directory: directory),
+    );
+    final providers = await part(
+      () => _locations.readProviderNames(directory: directory),
+    );
+    ModelEntry? offered(String? provider, String? id) => models
+        ?.where((model) => model.providerId == provider && model.id == id)
+        .firstOrNull;
+    final fallback = offered(global?.providerId, global?.id);
+
+    /// What [agent] runs with: its own offered model, with its variant when
+    /// that model lists it, else the location's default model.
+    Selection runsWith(OpenCodeAgentDetails agent) {
+      final own = offered(agent.providerId, agent.modelId);
+      final model = own ?? fallback;
+      return Selection(
+        agentId: agent.id,
+        modelId: model?.id,
+        modelProviderId: model?.providerId,
+        modelVariant:
+            own != null &&
+                agent.variant != null &&
+                own.variants.contains(agent.variant)
+            ? agent.variant
+            : null,
+      );
+    }
+
+    final selection = agent == null ? null : runsWith(agent);
+    final model = offered(selection?.modelProviderId, selection?.modelId);
+    return DraftDefaults(
+      agent: agent?.name,
+      model: model?.label.isNotEmpty == true ? model!.label : model?.id,
+      selection: selection ?? const Selection(),
+      agents: [
+        for (final entry in details?.agents ?? const <OpenCodeAgentDetails>[])
+          CatalogEntry(
+            id: entry.id,
+            kind: const OpenValue.known(CatalogKind.agent),
+            label: entry.name,
+            description: entry.description,
+            color: entry.color,
+          ),
+      ],
+      models: models ?? const [],
+      providers: providers ?? const {},
+      agentModels: {
+        for (final entry in details?.agents ?? const <OpenCodeAgentDetails>[])
+          entry.id: runsWith(entry),
+      },
+    );
+  }
+
+  @override
+  SessionCatalogRead<List<ProjectInfo>> projects() => _NativeRequest(
+    (cancellation) => _locations.listProjects(cancellation: cancellation),
+  );
+  @override
+  SessionCatalogRead<ProjectRef> location({String? directory}) =>
+      _NativeRequest(
+        (cancellation) => _locations.readLocation(
+          directory: directory,
+          cancellation: cancellation,
+        ),
+      );
+  @override
+  SessionCatalogRead<List<FileEntry>> listDirectory(
+    String directory, {
+    String? path,
+  }) => _NativeRequest(
+    (cancellation) => _locations.listDirectory(
+      directory: directory,
+      path: path,
+      cancellation: cancellation,
+    ),
+  );
+  @override
+  SessionCatalogRead<List<FileEntry>> findDirectories(
+    String directory,
+    String query,
+  ) => _NativeRequest(
+    (cancellation) => _locations.findDirectories(
+      directory: directory,
+      query: query,
+      cancellation: cancellation,
+    ),
+  );
+
+  @override
+  void close() {
+    if (_closed) return;
+    _closed = true;
+    _reader.dispose();
+    _locations.dispose();
+    _transport.close();
+  }
+}
+
+/// A location or directory read; a missing directory is not found.
+final class _NativeRequest<T> implements SessionCatalogRead<T> {
+  _NativeRequest(Future<T> Function(RequestCancellation) read) {
+    result = _read(read);
+  }
+  final _cancellation = RequestCancellation();
+  @override
+  late final Future<T> result;
+  Future<T> _read(Future<T> Function(RequestCancellation) read) async {
+    try {
+      return await read(_cancellation);
+    } on OpenCodeSessionReadException catch (error) {
+      throw SessionCatalogException(_failure(error.failure, read: true));
+    } on Object {
+      throw const SessionCatalogException(SessionCatalogFailure.connection);
+    }
+  }
+
+  @override
+  void cancel() => _cancellation.cancel();
+}
+
+final class _NativeTask implements SessionCatalogTask {
+  _NativeTask(OpenCodeSessionReader reader, SessionQuery query) {
+    result = _read(reader, query);
+  }
+  final _cancellation = RequestCancellation();
+  @override
+  late final Future<Page<SessionSummary>> result;
+  Future<Page<SessionSummary>> _read(
+    OpenCodeSessionReader reader,
+    SessionQuery query,
+  ) async {
+    try {
+      return await reader.listSessions(query, cancellation: _cancellation);
+    } on OpenCodeSessionReadException catch (error) {
+      throw SessionCatalogException(_failure(error.failure));
+    } on Object {
+      throw const SessionCatalogException(SessionCatalogFailure.connection);
+    }
+  }
+
+  @override
+  void cancel() => _cancellation.cancel();
+}
+
+final class _NativeRead implements SessionReadTask {
+  _NativeRead(OpenCodeSessionReader reader, SessionRef ref) {
+    result = _read(reader, ref);
+  }
+  final _cancellation = RequestCancellation();
+  @override
+  late final Future<SessionSummary> result;
+  Future<SessionSummary> _read(
+    OpenCodeSessionReader reader,
+    SessionRef ref,
+  ) async {
+    try {
+      return await reader.readSession(ref, cancellation: _cancellation);
+    } on OpenCodeSessionReadException catch (error) {
+      throw SessionCatalogException(_failure(error.failure, read: true));
+    } on Object {
+      throw const SessionCatalogException(SessionCatalogFailure.connection);
+    }
+  }
+
+  @override
+  void cancel() => _cancellation.cancel();
+}
+
+SessionCatalogFailure _failure(
+  OpenCodeSessionReadFailure failure, {
+  bool read = false,
+}) => switch (failure) {
+  OpenCodeSessionReadFailure.authenticationRequired =>
+    SessionCatalogFailure.authenticationRequired,
+  OpenCodeSessionReadFailure.rateLimited => SessionCatalogFailure.rateLimited,
+  OpenCodeSessionReadFailure.timeout => SessionCatalogFailure.timeout,
+  OpenCodeSessionReadFailure.invalidCursor =>
+    SessionCatalogFailure.invalidCursor,
+  OpenCodeSessionReadFailure.cancelled ||
+  OpenCodeSessionReadFailure.closed => SessionCatalogFailure.cancelled,
+  // A list has no single session to miss; a read names one.
+  OpenCodeSessionReadFailure.notFound =>
+    read ? SessionCatalogFailure.notFound : SessionCatalogFailure.unavailable,
+  OpenCodeSessionReadFailure.unavailable => SessionCatalogFailure.unavailable,
+  OpenCodeSessionReadFailure.unsupportedQuery ||
+  OpenCodeSessionReadFailure.invalidScope ||
+  OpenCodeSessionReadFailure.invalidRequest ||
+  OpenCodeSessionReadFailure.incompatibleResponse ||
+  OpenCodeSessionReadFailure.bodyTooLarge ||
+  OpenCodeSessionReadFailure.projectionBudget =>
+    SessionCatalogFailure.incompatibleResponse,
+  OpenCodeSessionReadFailure.connection => SessionCatalogFailure.connection,
+};

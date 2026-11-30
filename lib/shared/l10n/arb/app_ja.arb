@@ -56,7 +56,6 @@
   "settingsAppearancePresetHelper": "公式の OpenCode Web に組み込まれているテーマ一覧をミラーリングします。",
   "settingsAppearancePresetPalette": "プリセットパレット",
   "settingsAppearanceSearchPreset": "プリセットパレットを検索",
-  "settingsAppearanceSectionTitle": "外観",
   "settingsAppearanceSystem": "システム",
   "settingsAppearanceTheme": "テーマ",
   "settingsAppearanceThemeDescription": "ライト、ダーク、またはシステムモードを選択し、CodeWalk クラシックパレットを維持するか、OpenCode プリセットに切り替えます。",
@@ -133,7 +132,6 @@
   "shortcutsErrorConflict": "「{conflict}」と競合",
   "shortcutsErrorInvalid": "無効なショートカット",
   "shortcutsErrorUnsupportedKey": "サポートされていないショートカットキー",
-  "shortcutsKeyboardShortcuts": "キーボードショートカット",
   "shortcutsPressKeyCombination": "キーの組み合わせを押してください",
   "shortcutsReset": "すべてリセット",
   "shortcutsSearchEditBindings": "保存する前に、検索、バインディングの編集、および競合の解決を行います。",
@@ -173,12 +171,19 @@
   "onboardingStarting": "起動中",
   "onboardingStopping": "停止中",
   "serversAddServer": "サーバーを追加",
+  "serversHarness": "Harness",
+  "serversComingSoon": "近日公開",
+  "serversMethodManual": "手動",
+  "hostsSaveAnyway": "このまま保存",
+  "hostsSaveAnywayHint": "サーバーはオフラインとして保存され、自動的に再確認されます。",
+  "serversWaitUntil": "サーバーは {time} まで待つよう求めています。",
+  "serversWaitNoEnd": "サーバーは 1 日以上待つよう求めています。CodeWalk の再起動時に再確認します。",
   "serversNoServersFound": "サーバーが見つかりません",
   "hostsLegacyExplanation": "このサーバーは OpenCode 1 を実行しています。CodeWalk 2 には OpenCode 2 が必要です。",
   "@hostsLegacyExplanation": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsUpgradeInstructions": "サーバーで opencode upgrade を実行してください。最低：2.0.20、テスト済み：2.0.21–2.0.22。CodeWalk はサーバーをインストールまたは変更しません。",
+  "hostsUpgradeInstructions": "サーバーで opencode upgrade を実行してください。最低：2.0.20。CodeWalk はサーバーをインストールまたは変更しません。",
   "@hostsUpgradeInstructions": {
     "description": "V2 endpoint profile and compatibility UI"
   },
@@ -190,16 +195,16 @@
   "@hostsUpgradeRequired": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsUntested": "未テストのバージョン",
-  "@hostsUntested": {
-    "description": "V2 endpoint profile and compatibility UI"
-  },
   "hostsTransportHelp": "サーバーに接続できません。URL、TLS、VPN 接続を確認してください。",
   "@hostsTransportHelp": {
     "description": "V2 endpoint profile and compatibility UI"
   },
-  "hostsNativeOnly": "この MVP の検出はネイティブ Android と Linux で利用できます。",
-  "@hostsNativeOnly": {
+  "hostsBrowserNeedsHttps": "このブラウザーは、安全なページからの暗号化されていない HTTP をブロックします。このサーバーには https:// のアドレスを使うか、Android、Linux、Windows、macOS 版の CodeWalk アプリをご利用ください。",
+  "@hostsBrowserNeedsHttps": {
+    "description": "V2 endpoint profile and compatibility UI"
+  },
+  "hostsWebUnreachable": "ブラウザーからサーバーに接続できませんでした。アドレス、サーバーが起動していること、このサイトが許可されていることを確認してください: opencode service set cors {origin}",
+  "@hostsWebUnreachable": {
     "description": "V2 endpoint profile and compatibility UI"
   },
   "hostsAuthRequired": "サーバーのパスワードまたはペアリング認証情報を確認してください。",
@@ -563,13 +568,352 @@
   "@messageCopyAll": {
     "description": "V2 message bubble options (#492)"
   },
-  "messageSelectText": "テキストを選択",
-  "@messageSelectText": {
-    "description": "V2 message bubble options (#492)"
+  "messageActions": "メッセージの操作",
+  "@messageActions": {
+    "description": "V2 message action bar (#539)"
   },
-  "livePermissionServerRule": "すべてのクライアント向けにサーバーに保存されます。Plan モードでも、エージェントは何も確認しません。",
-  "@livePermissionServerRule": {
-    "description": "V2 permission switch synced with the server rule (#494)"
+  "messageMoreActions": "その他の操作",
+  "@messageMoreActions": {
+    "description": "V2 message action bar (#539)"
+  },
+  "messageForkUncertain": "分岐が作成された可能性があります。会話一覧を確認してください。",
+  "@messageForkUncertain": {
+    "description": "V2 message action bar (#539)"
+  },
+  "messageShareImage": "画像として共有",
+  "@messageShareImage": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageSaveImage": "画像として保存",
+  "@messageSaveImage": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageTooLong": "長すぎて画像にできません",
+  "@messageImageTooLong": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageFailed": "画像を作成できませんでした",
+  "@messageImageFailed": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "messageImageSaved": "画像を保存しました",
+  "@messageImageSaved": {
+    "description": "V2 message image sharing (#540)"
+  },
+  "readAloudTitle": "読み上げ",
+  "@readAloudTitle": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEnable": "読み上げ",
+  "@readAloudEnable": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEnableDescription": "メッセージバーに読み上げを表示する",
+  "@readAloudEnableDescription": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProvider": "音声サービス",
+  "@readAloudProvider": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderEdge": "Microsoft Edge（試験的）",
+  "@readAloudProviderEdge": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderSystem": "端末の音声",
+  "@readAloudProviderSystem": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderOpenAi": "OpenAI 互換",
+  "@readAloudProviderOpenAi": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderElevenLabs": "ElevenLabs",
+  "@readAloudProviderElevenLabs": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudProviderNim": "NVIDIA NIM",
+  "@readAloudProviderNim": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudEdgeNotice": "試験的：Microsoft Edge の非公式な読み上げサービスを使います。メッセージの本文は Microsoft に送られます。",
+  "@readAloudEdgeNotice": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudCloudNotice": "メッセージの本文は {service} に送られます。",
+  "@readAloudCloudNotice": {
+    "description": "V2 read aloud (#541)",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "readAloudVoice": "音声",
+  "@readAloudVoice": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudVoiceDefault": "言語の既定",
+  "@readAloudVoiceDefault": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudVoicesFailed": "音声を読み込めませんでした",
+  "@readAloudVoicesFailed": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudModel": "モデル",
+  "@readAloudModel": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrl": "サーバーのアドレス",
+  "@readAloudBaseUrl": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrlRequired": "NVIDIA NIM では必須",
+  "@readAloudBaseUrlRequired": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudBaseUrlInsecure": "このデバイスやネットワークの外のアドレスには https を使ってください",
+  "@readAloudBaseUrlInsecure": {
+    "description": "V2 read aloud (#541)"
+  },
+  "messageForward": "転送",
+  "@messageForward": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardTitle": "転送先…",
+  "@messageForwardTitle": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardFrom": "転送元: {origin}",
+  "@messageForwardFrom": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "messageForwardSearch": "会話を検索",
+  "@messageForwardSearch": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSelected": "{count} 件選択",
+  "@messageForwardSelected": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardNoProjects": "開いているプロジェクトはありません",
+  "@messageForwardNoProjects": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardNoSessions": "開いているプロジェクトに他の会話はありません",
+  "@messageForwardNoSessions": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardNoMatch": "一致する会話はありません",
+  "@messageForwardNoMatch": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardLoadFailed": "会話を読み込めませんでした",
+  "@messageForwardLoadFailed": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardOffline": "サーバーはオフラインです",
+  "@messageForwardOffline": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardStop": "停止",
+  "@messageForwardStop": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSending": "送信中…",
+  "@messageForwardSending": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardQueued": "キュー待ち",
+  "@messageForwardQueued": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardSent": "送信済み",
+  "@messageForwardSent": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardUnconfirmed": "未確認: 開いて確認してください。自動で再送されることはありません。",
+  "@messageForwardUnconfirmed": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardStopped": "送信前に停止",
+  "@messageForwardStopped": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissGone": "未送信: 会話が削除またはアーカイブされました",
+  "@messageForwardMissGone": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissBusy": "未送信: 会話がビジーのままでした",
+  "@messageForwardMissBusy": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissCapacity": "未送信: 開いている会話が多すぎます",
+  "@messageForwardMissCapacity": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissUnavailable": "未送信: この会話は受け取れません",
+  "@messageForwardMissUnavailable": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissRefused": "未送信: サーバーが拒否しました",
+  "@messageForwardMissRefused": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMissOffline": "未送信: サーバーはオフラインです",
+  "@messageForwardMissOffline": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardDone": "{count, plural, other{{count} 件の会話に転送しました}}",
+  "@messageForwardDone": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardPartial": "{total} 件中 {done} 件に送信",
+  "@messageForwardPartial": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardNow": "今",
+  "@messageForwardNow": {
+    "description": "V2 forward a message (#542)"
+  },
+  "messageForwardMinutes": "{count} 分",
+  "@messageForwardMinutes": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardHours": "{count} 時間",
+  "@messageForwardHours": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageForwardDays": "{count} 日",
+  "@messageForwardDays": {
+    "description": "V2 forward a message (#542)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readAloudApiKey": "API キー",
+  "@readAloudApiKey": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudApiKeySaved": "この端末にキーが保存されています",
+  "@readAloudApiKeySaved": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSave": "保存",
+  "@readAloudSave": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudClear": "消去",
+  "@readAloudClear": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSpeed": "速度",
+  "@readAloudSpeed": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTestPhrase": "テスト用の文",
+  "@readAloudTestPhrase": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTestPhraseDefault": "こんにちは！メッセージはこのように聞こえます。",
+  "@readAloudTestPhraseDefault": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudTest": "音声をテスト",
+  "@readAloudTest": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudAction": "読み上げ",
+  "@readAloudAction": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudStop": "読み上げを停止",
+  "@readAloudStop": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudPause": "一時停止",
+  "@readAloudPause": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudResume": "再開",
+  "@readAloudResume": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudPreparing": "音声を準備中…",
+  "@readAloudPreparing": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudSettings": "設定",
+  "@readAloudSettings": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailOffline": "音声サービスに接続できません",
+  "@readAloudFailOffline": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailUnauthorized": "音声サービスがキーを拒否しました",
+  "@readAloudFailUnauthorized": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailRateLimited": "音声サービスが混み合っています。後でお試しください",
+  "@readAloudFailRateLimited": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailTooLong": "長すぎて読み上げられません",
+  "@readAloudFailTooLong": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailNoAudio": "読み上げる内容がありません",
+  "@readAloudFailNoAudio": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailRejected": "音声サービスが要求を拒否しました",
+  "@readAloudFailRejected": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailNotConfigured": "先に読み上げを設定してください",
+  "@readAloudFailNotConfigured": {
+    "description": "V2 read aloud (#541)"
+  },
+  "readAloudFailUnavailable": "ここでは読み上げを使えません",
+  "@readAloudFailUnavailable": {
+    "description": "V2 read aloud (#541)"
   },
   "composerSendNow": "今すぐ送信",
   "@composerSendNow": {
@@ -1039,7 +1383,7 @@
   "@sessionsActionUnavailableAuth": {
     "description": "V2 bounded read-only session catalog"
   },
-  "sessionsActionUnavailableList": "一覧はエンドポイントの最新の回答ではありません。",
+  "sessionsActionUnavailableList": "会話を同期中です。少ししてからもう一度お試しください。",
   "@sessionsActionUnavailableList": {
     "description": "V2 bounded read-only session catalog"
   },
@@ -1145,6 +1489,10 @@
   "@liveToolInterrupted": {
     "description": "V2 live read-only session view"
   },
+  "liveToolValueShortened": "出力は短縮されました。",
+  "@liveToolValueShortened": {
+    "description": "Notice shown in tool details when a tool output was shortened locally."
+  },
   "liveShellExitCode": "終了コード",
   "@liveShellExitCode": {
     "description": "V2 live read-only session view"
@@ -1199,10 +1547,6 @@
   },
   "liveRetryingIn": "{time} 後に再試行",
   "@liveRetryingIn": {
-    "description": "V2 live read-only session view"
-  },
-  "liveChildrenRunning": "実行中のサブエージェント: {count}",
-  "@liveChildrenRunning": {
     "description": "V2 live read-only session view"
   },
   "liveSelection": "モデルとエージェント",
@@ -1460,6 +1804,7 @@
   "serversSearchActiveHint": "アクティブサーバーを検索",
   "serversSetActive": "アクティブに設定",
   "statusDelayed": "遅延",
+  "statusChecking": "確認中…",
   "statusOffline": "オフライン",
   "statusOnline": "オンライン",
   "healthCredentialMissing": "このサーバーの認証情報は保存されていません。再ペアリングするかパスワードを入力してください。",
@@ -1507,7 +1852,8 @@
   "chatFilterSessions": "セッションをフィルター",
   "chatNoConversationsInProject": "このプロジェクトには会話がありません。",
   "chatOpenProjectToLoad": "プロジェクトを開いて会話を読み込んでください。",
-  "chatRecentSessions": "最近のセッション",
+  "chatProjectShowMoreSessions": "さらに表示",
+  "chatProjectShowFewerSessions": "表示を減らす",
   "chatSearchConversations": "会話を検索",
   "chatSortOldest": "古い順",
   "chatSortRecent": "最近",
@@ -1634,6 +1980,7 @@
   "settingsAppearanceThinkingBubbles": "思考プロセスバブル",
   "settingsAppearanceThinkingBubblesDescription": "アシスタントメッセージ内の推論ブロック（思考プロセス）の表示/非表示を切り替えます。",
   "settingsAppearanceToolCallBubbles": "ツール呼び出しバブル",
+  "settingsAppearanceExpandedTools": "ツールを展開表示",
   "settingsAppearanceToolCallBubblesDescription": "アシスタントメッセージ内のツール実行カードの表示/非表示を切り替えます。",
   "settingsBehaviorChatRenderMode": "チャット表示モード",
   "settingsBehaviorChatRenderModeBlock": "ブロック",
@@ -1661,20 +2008,6 @@
   "chatReasoning": "推論中...",
   "chatRetryingModelRequest": "モデルリクエストを再試行中...",
   "chatStatusThinking": "思考中...",
-  "chatTipAcceptanceCriteria": "ヒント: 大きな変更には受け入れ条件を追加しましょう",
-  "chatTipAskForPlan": "ヒント: 大きなタスクでは先に計画を依頼しましょう",
-  "chatTipBeSpecific": "ヒント: 具体的に — 短いプロンプトほど早く回答が得られます",
-  "chatTipBreakTasks": "ヒント: 大きなタスクを小さなプロンプトに分割します",
-  "chatTipCompareOptions": "ヒント: トレードオフが不明なら代替案を依頼しましょう",
-  "chatTipDefineVerification": "ヒント: 通すべきテストやチェックを伝えましょう",
-  "chatTipNameRelevantFiles": "ヒント: 関連するファイル、画面、コマンドを伝えましょう",
-  "chatTipProvideContext": "ヒント: コンテキストを提供 — エラーメッセージやログを貼り付けます",
-  "chatTipRequestDocs": "ヒント: 挙動が変わるなら docs 更新を依頼しましょう",
-  "chatTipShareAttempts": "ヒント: 試したことと正確なエラーを共有しましょう",
-  "chatTipStartWithGoal": "ヒント: 最終目標から始めましょう",
-  "chatTipStateConstraints": "ヒント: エージェントが守る制約を伝えましょう",
-  "chatTipStepByStep": "ヒント: 複雑な問題のデバッグ時はステップバイステップで依頼します",
-  "chatTipUseFocusedAgents": "ヒント: 計画、レビュー、実装に合うエージェントを選びましょう",
   "settingsAppearanceComposerTips": "コンポーザーヒント",
   "settingsAppearanceComposerTipsDescription": "アシスタントが推論中に回転表示されるヒントの表示/非表示を切り替えます。",
   "settingsAppearanceSessionTabs": "セッションタブ",
@@ -1684,14 +2017,6 @@
   "settingsAppearanceSessionTabsDescription": "チャットの上にタブバーを表示します。各タブには独自のメニューがあります。",
   "@settingsAppearanceSessionTabsDescription": {
     "description": "Explains the session tab strip toggle"
-  },
-  "settingsAppearanceRecentSessions": "最近のセッション",
-  "@settingsAppearanceRecentSessions": {
-    "description": "Appearance toggle that shows the Recent sessions section"
-  },
-  "settingsAppearanceRecentSessionsDescription": "プロジェクト一覧の上に最近のセッションを表示します。",
-  "@settingsAppearanceRecentSessionsDescription": {
-    "description": "Explains the Recent sessions toggle"
   },
   "chatDisplayMenu": "表示",
   "@chatDisplayMenu": {
@@ -1707,13 +2032,7 @@
   },
   "chatChooseAgent": "エージェントを選択",
   "chatChooseModel": "モデルを選択",
-  "chatPermissionAutoApproveOff": "権限の自動承認がオフ",
-  "chatPermissionAutoApproveOn": "権限の自動承認がオン",
   "modelChooseAgent": "エージェントを選択",
-  "liveSelectionAuto": "自動",
-  "@liveSelectionAuto": {
-    "description": "V2 live session model and agent selection"
-  },
   "liveModelSearch": "モデルまたはプロバイダーを検索",
   "@liveModelSearch": {
     "description": "V2 live session model and agent selection"
@@ -1742,8 +2061,20 @@
   "@liveModelFavoriteRemove": {
     "description": "V2 live session model and agent selection"
   },
+  "liveModelFavoriteAdded": "お気に入りに追加しました",
+  "@liveModelFavoriteAdded": {
+    "description": "V2 live session model and agent selection"
+  },
+  "liveModelFavoriteRemoved": "お気に入りから削除しました",
+  "@liveModelFavoriteRemoved": {
+    "description": "V2 live session model and agent selection"
+  },
   "liveModelPreferencesUnsaved": "現在、このデバイスにお気に入りと最近のモデルを保存できません。",
   "@liveModelPreferencesUnsaved": {
+    "description": "V2 live session model and agent selection"
+  },
+  "livePermissionAutoApprove": "自動承認",
+  "@livePermissionAutoApprove": {
     "description": "V2 live session model and agent selection"
   },
   "chatSlashCommandAgent": "エージェント選択を開く",
@@ -1843,9 +2174,9 @@
   "settingsAboutDismiss": "閉じる",
   "releaseAnnouncementsDoNotShowAgain": "次の更新まで表示しない",
   "releaseAnnouncementsTitle": "新着情報",
-  "settingsAboutChangelog": "Changelog",
-  "@settingsAboutChangelog": {
-    "description": "CodeWalk UI string - settingsAboutChangelog"
+  "settingsAboutNews": "新機能",
+  "@settingsAboutNews": {
+    "description": "The news card button that opens the release history (#552)"
   },
   "settingsAboutWhatsNew": "v{version} の新機能",
   "@settingsAboutWhatsNew": {
@@ -1926,5 +2257,428 @@
   "settingsBehaviorWindowChrome": "統合タイトルバー",
   "settingsBehaviorWindowChromeDescription": "システムのタイトルバーの代わりに、セッションタブとウィンドウ操作ボタンをウィンドウ上部に表示します。",
   "settingsBehaviorWindowClose": "ウィンドウを閉じるとき",
-  "settingsBehaviorWindowCloseDescription": "「閉じる」は CodeWalk を終了します。「最小化」はタスクバーで実行を続けます。"
+  "settingsBehaviorWindowCloseDescription": "「閉じる」は CodeWalk を終了します。「最小化」はタスクバーで実行を続けます。",
+  "toolKindShell": "Shell",
+  "toolKindRead": "読み込み",
+  "toolKindEdit": "編集",
+  "toolKindWrite": "書き込み",
+  "toolKindSearch": "検索",
+  "toolKindFetch": "取得",
+  "toolKindWebSearch": "Web検索",
+  "toolKindSkill": "スキル",
+  "toolKindQuestion": "質問",
+  "toolKindTool": "ツール",
+  "chatThinkingHeading": "思考中: {heading}",
+  "chatThought": "思考完了",
+  "chatThoughtDuration": "思考 · {duration}",
+  "activityEdited": "{count, plural, other{{count}件のファイルを編集}}",
+  "activityExplored": "{count, plural, other{{count}件のファイルを参照}}",
+  "activitySearched": "{count, plural, other{{count}回の検索}}",
+  "activityFetched": "{count, plural, other{{count}件のページを取得}}",
+  "activityCommands": "{count, plural, other{{count}件のコマンドを実行}}",
+  "activitySkills": "{count, plural, other{{count}件のスキル}}",
+  "activityThought": "{count, plural, =1{思考} other{{count}回の思考}}",
+  "activitySteps": "{count, plural, other{{count}ステップ}}",
+  "activityRunning": "{count, plural, other{{count}件実行中}}",
+  "activityFailed": "{count, plural, other{{count}件失敗}}",
+  "liveActivityCapsuleCount": "実行中のサブエージェントとシェル: {count}",
+  "liveActivityEmpty": "ここには何もありません。",
+  "liveShellOutputEmpty": "まだ出力はありません。",
+  "liveShellOutputUnavailable": "シェルの出力は利用できなくなりました。",
+  "liveShellLoadMore": "出力をさらに読み込む",
+  "composerAttach": "添付",
+  "composerAttachImage": "画像",
+  "composerAttachFile": "ファイル",
+  "composerAttachAudio": "音声",
+  "composerAttachLocation": "位置情報",
+  "composerAttachRemove": "添付を削除",
+  "composerAttachTooMany": "1メッセージあたり最大 {max} 件まで添付できます",
+  "composerAttachTooLarge": "ファイルが100 MBの上限を超えています",
+  "composerAttachEmpty": "空のファイルは添付できません",
+  "composerAttachReadFailed": "選択したファイルを読み込めませんでした",
+  "composerAttachUploadFailed": "添付ファイルをアップロードできませんでした",
+  "composerAttachUploadUnavailable": "このサーバーはファイルアップロードに対応していません",
+  "composerAttachUploadedAsFile": "ファイルとしてアップロード",
+  "composerLocationTitle": "位置情報を添付",
+  "composerLocationUseCurrent": "現在地を使用",
+  "composerLocationLatitude": "緯度",
+  "composerLocationLongitude": "経度",
+  "composerLocationLabel": "ラベル（任意）",
+  "composerLocationInvalid": "有効な緯度（-90〜90）と経度（-180〜180）を入力してください",
+  "composerLocationDenied": "位置情報へのアクセスを許可するか、座標を手入力してください",
+  "composerLocationUnavailable": "このデバイスでは現在地を取得できません",
+  "composerLocationAdd": "添付",
+  "attachmentImagePreview": "画像を表示",
+  "attachmentOpenFile": "ファイルを開く",
+  "attachmentOpenMap": "マップで開く",
+  "attachmentPlayAudio": "音声を再生",
+  "attachmentPauseAudio": "音声を一時停止",
+  "attachmentAudioUnavailable": "音声を再生できません",
+  "attachmentPreviewUnavailable": "このデバイスではプレビューできません",
+  "attachmentLoadFailed": "添付ファイルを読み込めませんでした",
+  "attachmentRetry": "再試行",
+  "attachmentOpenFailed": "添付ファイルを開けませんでした",
+  "attachmentMapFailed": "マップを開けませんでした。座標をコピーしました",
+  "attachmentCountLabel": "添付: {count}",
+  "contextUsageTitle": "コンテキスト使用量",
+  "contextUsageUnavailable": "コンテキスト使用量は利用できません",
+  "contextUsageUsage": "使用率",
+  "contextUsageTokens": "トークン",
+  "contextUsageCost": "コスト",
+  "contextUsageLimit": "上限",
+  "contextUsageInput": "入力",
+  "contextUsageOutput": "出力",
+  "contextUsageReasoning": "推論",
+  "contextUsageCacheRead": "キャッシュ読込",
+  "contextUsageCacheWrite": "キャッシュ書込",
+  "contextUsageEstimated": "推定",
+  "contextUsageAutoCompactionNote": "圧縮は会話を削除せずにモデルの制限内に収めるため、古いコンテキストを要約します。",
+  "contextUsageCompactNow": "今すぐ圧縮",
+  "contextUsageCompacting": "圧縮中...",
+  "contextUsageQuotaNotExposed": "このハーネスではクォータが公開されていません。",
+  "contextUsageQuotaNone": "報告されたクォータウィンドウはありません。",
+  "contextUsageUnknownCurrency": "不明な通貨",
+  "updatesCachedInstall": "アップデートをダウンロードしました。タップしてインストールします。",
+  "updatesNotificationTitle": "CodeWalk を更新しました",
+  "updatesNotificationBody": "タップして CodeWalk を再度開きます。",
+  "settingsAppearanceTaskList": "タスクリスト",
+  "sessionTodoTasks": "タスク",
+  "sessionTodoTaskProgress": "タスク {index}/{total} · {content}",
+  "sessionTodoInProgressCompact": "{current}/{total} {content}",
+  "sessionTodoDoneCompact": "{count}/{total} 完了",
+  "sessionTodoCompletedCount": "タスク {count}/{total} 完了",
+  "sessionTodoCancelledCount": "{count} 件キャンセル",
+  "sessionTodoMoreInProgress": "+{count}",
+  "sessionTodoMoreInProgressSemantic": "他に {count} 件進行中",
+  "sessionTodoStatusPending": "保留中",
+  "sessionTodoProgressSemantic": "{total} 件中 {completed} 件のタスクが完了",
+  "liveCompactionRunning": "コンテキストを圧縮中…",
+  "liveCompactionCompleted": "コンテキストを圧縮しました",
+  "liveCompactionFailed": "コンテキストの圧縮に失敗しました",
+  "liveCompactionInterrupted": "コンテキストの圧縮が中断されました",
+  "liveCompactionUsage": "{input} 入力 · {output} 出力",
+  "liveCompactionTriggerAuto": "自動",
+  "liveCompactionTriggerManual": "手動",
+  "settingsAppearanceTokensPerSecond": "1秒あたりのトークン数",
+  "msgInfoTokensPerSecondValue": "{value} tok/s",
+  "msgInfoTokensPerSecond": "速度: {tps}",
+  "composerTipTabs": "ヒント: {menu}メニューから会話をタブで表示できます",
+  "@composerTipTabs": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipTipsOff": "ヒント: {menu}メニューでこのヒントをオフにできます",
+  "@composerTipTipsOff": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipContinue": "ヒント: 空の送信をダブルタップするとエージェントが続行します",
+  "composerTipEscape": "ヒント: Escを2回押すと応答を停止します",
+  "composerTipMessageBar": "ヒント: メッセージをタップすると、コピーや転送などができます",
+  "composerTipSelectWord": "ヒント: メッセージ内の単語をダブルタップすると選択できます",
+  "composerTipFavorite": "ヒント: モデル一覧でモデルにスターを付けるか長押しすると、上に表示されます",
+  "composerTipShortcuts": "ヒント: モデル、バリアント、エージェントはキーボードで切り替えられます。{place}を参照",
+  "@composerTipShortcuts": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "composerTipSlash": "ヒント: /と入力すると、/compactや/undoなどのコマンドを使えます",
+  "composerTipPin": "ヒント: 上部バーのメニューから操作をバーに固定できます",
+  "composerTipVoice": "ヒント: メッセージを読み上げる音声は{place}で選べます",
+  "@composerTipVoice": {
+    "description": "V2 composer tips about real features (#548)",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "providerQuotaTitle": "プロバイダーのクォータ",
+  "@providerQuotaTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsDescription": "OpenCode サーバーが使うサービスの残りクォータ",
+  "@providerQuotaSettingsDescription": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsIntro": "CodeWalk は OpenCode サーバーに保存されたログインを読み取り、このデバイスから各サービスに問い合わせます。トークンが保存・記録されることはありません。各サービスは、サーバーごとにオンにするまでオフのままです。",
+  "@providerQuotaSettingsIntro": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSettingsNoServers": "サービスを選ぶにはサーバーを追加してください。",
+  "@providerQuotaSettingsNoServers": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOfficial": "公式 API",
+  "@providerQuotaOfficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnofficial": "非公式のエンドポイント。動かなくなる可能性があります",
+  "@providerQuotaUnofficial": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaBrowserUnavailable": "ブラウザーでは利用できません",
+  "@providerQuotaBrowserUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningTitle": "Claude の使用量を読み取りますか？",
+  "@providerQuotaWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningBody": "CodeWalk は OpenCode サーバーに保存された Claude サブスクリプションのトークンを、Anthropic の非公式エンドポイントに送信します。Claude Code 以外でこのトークンを使うことは Anthropic の公開ポリシーに反し、アカウントが危険にさらされる可能性があります。",
+  "@providerQuotaWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWarningConfirm": "それでもオンにする",
+  "@providerQuotaWarningConfirm": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRefresh": "クォータを更新",
+  "@providerQuotaRefresh": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUpdatedAt": "{time} に更新",
+  "@providerQuotaUpdatedAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLastRead": "{time} に最終読み取り",
+  "@providerQuotaLastRead": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOff": "このサーバーのプロバイダーのクォータはオフです。",
+  "@providerQuotaOff": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaOpenSettings": "サービスを選ぶ",
+  "@providerQuotaOpenSettings": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoading": "クォータを読み取り中…",
+  "@providerQuotaLoading": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotOffered": "このサーバーはログインを共有しません。OpenCode を更新してください。",
+  "@providerQuotaNotOffered": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnauthorized": "サーバーがこのアプリの認証情報を拒否しました。",
+  "@providerQuotaServerUnauthorized": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerUnreachable": "サーバーに接続できませんでした。",
+  "@providerQuotaServerUnreachable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaServerInvalid": "サーバーの応答を理解できませんでした。OpenCode を更新してください。",
+  "@providerQuotaServerInvalid": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNotConnected": "このサーバーでは未接続",
+  "@providerQuotaNotConnected": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnsupportedLogin": "この種類のログインではクォータを読み取れません",
+  "@providerQuotaUnsupportedLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAmbiguousLogin": "このサーバーに有効なログインが複数あります",
+  "@providerQuotaAmbiguousLogin": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaLoginExpired": "ログインの期限切れ。OpenCode でサービスを使って更新してください",
+  "@providerQuotaLoginExpired": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaAccessDenied": "保存されたログインではこのクォータを読み取れません",
+  "@providerQuotaAccessDenied": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaEndpointChanged": "サービスのエンドポイントが変わりました",
+  "@providerQuotaEndpointChanged": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnknownAnswer": "サービスから予期しない応答",
+  "@providerQuotaUnknownAnswer": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRateLimited": "リクエストが多すぎます。後でもう一度お試しください",
+  "@providerQuotaRateLimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaProviderError": "サービスで障害が発生しています",
+  "@providerQuotaProviderError": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNetwork": "サービスに接続できませんでした",
+  "@providerQuotaNetwork": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaFailedInBrowser": "ブラウザーはこのサービスを読み取れませんでした",
+  "@providerQuotaFailedInBrowser": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUsedPercent": "{percent}% 使用",
+  "@providerQuotaUsedPercent": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaResetsAt": "{time} にリセット",
+  "@providerQuotaResetsAt": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemaining": "残り {amount}",
+  "@providerQuotaRemaining": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaRemainingOf": "{limit} 中 {remaining} 残り",
+  "@providerQuotaRemainingOf": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaUnlimited": "無制限",
+  "@providerQuotaUnlimited": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaNoLimits": "制限は報告されていません",
+  "@providerQuotaNoLimits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowHours": "{hours} 時間",
+  "@providerQuotaWindowHours": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowWeekly": "週間",
+  "@providerQuotaWindowWeekly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowMonthly": "月間",
+  "@providerQuotaWindowMonthly": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowBalance": "残高",
+  "@providerQuotaWindowBalance": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowCredits": "クレジット",
+  "@providerQuotaWindowCredits": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowKeyBudget": "キーの予算",
+  "@providerQuotaWindowKeyBudget": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopePremium": "プレミアムリクエスト",
+  "@providerQuotaScopePremium": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeChat": "チャット",
+  "@providerQuotaScopeChat": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaScopeCompletions": "補完",
+  "@providerQuotaScopeCompletions": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaSaveFailed": "選択を保存できませんでした。",
+  "@providerQuotaSaveFailed": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningTitle": "暗号化されていない HTTP サーバー",
+  "@providerQuotaHttpWarningTitle": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaHttpWarningBody": "このサーバーには暗号化されていない HTTP で接続しています。クォータを読み取るために OpenCode は保存しているすべてのログイン（オフのサービスを含む）を送信します。Tailscale や SSH などのトンネルで暗号化しない限り、ネットワーク経路上の誰でもそれを読み取れます。",
+  "@providerQuotaHttpWarningBody": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaConsentUnavailable": "このサービスの選択を確認できなかったため、問い合わせませんでした",
+  "@providerQuotaConsentUnavailable": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "mermaidFullscreen": "全画面表示",
+  "@mermaidFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "mermaidExitFullscreen": "全画面表示を終了",
+  "@mermaidExitFullscreen": {
+    "description": "Mermaid diagram full-screen view (#563)"
+  },
+  "filesTitle": "ファイル",
+  "@filesTitle": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchHint": "名前でファイルを検索",
+  "@filesSearchHint": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFolder": "このフォルダーは空です",
+  "@filesEmptyFolder": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNoResults": "一致するファイルやフォルダーはありません",
+  "@filesNoResults": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesSearchFailed": "検索できませんでした",
+  "@filesSearchFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesFolderFailed": "このフォルダーを読み込めませんでした",
+  "@filesFolderFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesRetry": "再試行",
+  "@filesRetry": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBinary": "このファイルはバイナリのため表示しません",
+  "@filesBinary": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesUnknownEncoding": "このファイルは UTF-8 テキストではないため表示しません",
+  "@filesUnknownEncoding": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesEmptyFile": "このファイルは空です",
+  "@filesEmptyFile": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTooLarge": "このファイルは 256 KB を超えるため表示しません",
+  "@filesTooLarge": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesNotFound": "このファイルはもう存在しません",
+  "@filesNotFound": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesReadFailed": "このファイルを読み込めませんでした",
+  "@filesReadFailed": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesTruncated": "このファイルの先頭部分だけを表示しています",
+  "@filesTruncated": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesBack": "ファイル一覧に戻る",
+  "@filesBack": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesClose": "ファイルを閉じる",
+  "@filesClose": {
+    "description": "Read-only project files browser (#289)"
+  },
+  "filesStale": "この会話は変更されました。ファイルを開き直してください",
+  "@filesStale": {
+    "description": "Read-only project files browser (#289)"
+  }
 }

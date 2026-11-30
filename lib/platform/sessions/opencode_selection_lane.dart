@@ -56,6 +56,13 @@ final class OpenCodeSelectionLane {
       defaultModel:
           entry.agentModels[selection?.agentId ?? entry.defaultAgent] ??
           entry.defaultModel,
+      defaultModelInputModalities:
+          entry.agentModelInputs[selection?.agentId ?? entry.defaultAgent] ??
+          entry.defaultModelInputs,
+      defaultModelContextLimit:
+          entry.agentModelContextLimits[selection?.agentId ??
+              entry.defaultAgent] ??
+          entry.defaultModelContextLimit,
       providers: entry.providers,
       loading: entry.reading && !entry.read,
       modelUnavailable: entry.modelUnavailable,
@@ -66,6 +73,10 @@ final class OpenCodeSelectionLane {
       awaitingReport: change != null && entry.accepted,
     );
   }
+
+  /// Active model's declared input modalities (e.g. `image`, `pdf`, `text`).
+  Map<String, bool?> modelInputModalities(SessionRef ref) =>
+      state(ref).activeModelInputModalities;
 
   /// A pick is offered on a live, current session without a switch in flight;
   /// an unconfirmed switch is replaced by a new pick. A switch the server took
@@ -117,6 +128,10 @@ final class OpenCodeSelectionLane {
               : SessionSelectionNotice.notApplied,
         );
       }
+    }
+    final directory = current.state?.info?.project?.canonicalDirectory;
+    if ((entry.read || entry.reading) && directory != entry.lastDirectory) {
+      entry.needsRead = true;
     }
     if (entry.needsRead && !entry.reading) {
       entry.needsRead = false;
@@ -316,14 +331,19 @@ final class OpenCodeSelectionLane {
     SessionLiveView current,
   ) async {
     final directory = current.state?.info?.project?.canonicalDirectory;
+    entry.lastDirectory = directory;
     if (directory == null) {
       entry
         ..read = true
         ..models = const []
         ..agents = const []
         ..agentModels = const {}
+        ..agentModelInputs = const {}
+        ..agentModelContextLimits = const {}
         ..defaultAgent = null
         ..defaultModel = null
+        ..defaultModelInputs = const {}
+        ..defaultModelContextLimit = null
         ..providers = const {}
         ..modelUnavailable = SessionSelectionUnavailable.locationUnknown
         ..agentUnavailable = SessionSelectionUnavailable.locationUnknown;
@@ -393,6 +413,19 @@ final class OpenCodeSelectionLane {
                   variant,
               ].join('#'),
       }
+      ..agentModelInputs = {
+        if (known)
+          for (final MapEntry(key: agent, value: own) in catalog.models.entries)
+            if (offered(own.providerId, own.id) case final model?)
+              agent: model.inputModalities,
+      }
+      ..agentModelContextLimits = {
+        if (known)
+          for (final MapEntry(key: agent, value: own) in catalog.models.entries)
+            if (offered(own.providerId, own.id)?.contextLimit case final limit?
+                when limit > 0)
+              agent: limit,
+      }
       // The server's own choice of agent: the configured one, else build,
       // else the first it offers.
       ..defaultAgent = !known
@@ -408,6 +441,13 @@ final class OpenCodeSelectionLane {
               final model? => name(model),
               null => fallback.name,
             }
+      ..defaultModelInputs = !known || fallback == null
+          ? const {}
+          : offered(fallback.providerId, fallback.id)?.inputModalities ??
+                const {}
+      ..defaultModelContextLimit = !known || fallback == null
+          ? null
+          : offered(fallback.providerId, fallback.id)?.contextLimit
       ..providers = providers ?? const {}
       ..modelUnavailable =
           modelFailure ??
@@ -416,6 +456,13 @@ final class OpenCodeSelectionLane {
           agentFailure ??
           (agents!.isEmpty ? SessionSelectionUnavailable.emptyCatalog : null);
     publish(ref);
+    if (entry.needsRead) {
+      final latest = view(ref);
+      if (latest.phase == SessionLivePhase.live && !latest.stale) {
+        entry.needsRead = false;
+        unawaited(_readCatalog(ref, entry, latest));
+      }
+    }
   }
 
   static Future<(T?, SessionSelectionUnavailable?)> _attempt<T>(
@@ -433,6 +480,7 @@ final class OpenCodeSelectionLane {
             SessionSelectionUnavailable.authenticationRequired,
           OpenCodeSessionReadFailure.incompatibleResponse ||
           OpenCodeSessionReadFailure.bodyTooLarge ||
+          OpenCodeSessionReadFailure.projectionBudget ||
           OpenCodeSessionReadFailure.invalidRequest =>
             SessionSelectionUnavailable.catalogUnreadable,
           _ => SessionSelectionUnavailable.serviceUnavailable,
@@ -491,6 +539,7 @@ final class _SelectionEntry {
   final cancellation = RequestCancellation();
   bool needsRead = true;
   bool reading = false;
+  String? lastDirectory;
 
   /// The catalog was read at least once.
   bool read = false;
@@ -501,8 +550,17 @@ final class _SelectionEntry {
   /// The model each agent runs a session without a model on, by agent id,
   /// when it names one the location offers.
   Map<String, String> agentModels = const {};
+
+  /// The declared input modalities of each agent's own model, by agent id.
+  Map<String, Map<String, bool?>> agentModelInputs = const {};
+  Map<String, int> agentModelContextLimits = const {};
   String? defaultAgent;
   String? defaultModel;
+
+  /// The declared input modalities of [defaultModel] when the location offers
+  /// it; empty while unknown.
+  Map<String, bool?> defaultModelInputs = const {};
+  int? defaultModelContextLimit;
   Map<String, String> providers = const {};
   SessionSelectionUnavailable? modelUnavailable;
   SessionSelectionUnavailable? agentUnavailable;

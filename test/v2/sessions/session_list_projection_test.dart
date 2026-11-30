@@ -1,6 +1,5 @@
+import 'package:codewalk/features/sessions/session_grouping.dart';
 import 'package:codewalk/features/sessions/session_list_projection.dart';
-import 'package:codewalk/platform/sessions/project_workspace_store.dart';
-import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,6 +11,7 @@ SessionSummary _row(
   String id, {
   String? title,
   String? parent,
+  String? directory,
   int? updated,
   int? created,
   SessionViewMarker? view,
@@ -21,6 +21,7 @@ SessionSummary _row(
     ref: _ref(id),
     title: title ?? id,
     ownership: const OwnershipInfo.unknown(reason: 'test'),
+    project: directory == null ? null : ProjectRef(_host, directory),
     lineage: SessionLineage(parent: parent == null ? null : _ref(parent)),
   ),
   updatedAt: updated == null
@@ -38,42 +39,6 @@ List<String> _ids(Iterable<SessionSummary> rows) => [
 ];
 
 void main() {
-  test('hiding a parent hides its loaded descendants, loops stay finite', () {
-    final rows = [
-      _row('root'),
-      _row('child', parent: 'root'),
-      _row('grandchild', parent: 'child'),
-      _row('other'),
-      _row('loop_a', parent: 'loop_b'),
-      _row('loop_b', parent: 'loop_a'),
-    ];
-    final hidden = effectivelyHidden(
-      rows,
-      (row) => row.info.ref == _ref('root') || row.info.ref == _ref('loop_a'),
-    );
-    expect(hidden, {
-      _ref('root'),
-      _ref('child'),
-      _ref('grandchild'),
-      _ref('loop_a'),
-      _ref('loop_b'),
-    });
-    expect(_ids(filterSessions(rows, hidden, SessionActionFilter.active)), [
-      'other',
-    ]);
-    // Only primary sessions are rows: a child is reached from its parent,
-    // never from a filter.
-    expect(_ids(filterSessions(rows, hidden, SessionActionFilter.hidden)), [
-      'root',
-    ]);
-    // The rows of the loop name a parent, so they are children: the
-    // primary rows are the root and the unrelated one.
-    expect(_ids(filterSessions(rows, hidden, SessionActionFilter.all)), [
-      'root',
-      'other',
-    ]);
-  });
-
   test('search keeps title matches and pins lead; children never appear', () {
     final rows = [
       _row('a', title: 'Fix login', updated: 3),
@@ -85,87 +50,90 @@ void main() {
     final searched = projectSessionList(
       rows,
       query: '  fix ',
-      sort: SessionListSort.recent,
       pinned: (row) => pinned.contains(row.info.ref),
     );
     expect(_ids(searched.map((e) => e.session)), ['d', 'a']);
     final all = projectSessionList(
       rows,
       query: '',
-      sort: SessionListSort.recent,
       pinned: (row) => pinned.contains(row.info.ref),
     );
     expect(_ids(all.map((e) => e.session)), ['d', 'b', 'a']);
     expect(all.any((row) => row.session.info.lineage.parent != null), isFalse);
   });
 
-  test('sorts by update, creation or title; missing times keep order', () {
+  test('sorts by most recent update; missing times keep order', () {
     final rows = [
       _row('x', title: 'beta', updated: 2, created: 20),
       _row('y', title: 'Alpha', updated: null, created: 10),
       _row('z', title: 'gamma', updated: 9, created: null),
       _row('w', title: 'alpha', updated: null, created: 30),
     ];
-    expect(_ids(sortSessions(rows, SessionListSort.recent)), [
-      'z',
-      'x',
-      'y',
-      'w',
-    ]);
-    expect(_ids(sortSessions(rows, SessionListSort.oldest)), [
-      'y',
-      'x',
-      'w',
-      'z',
-    ]);
-    expect(_ids(sortSessions(rows, SessionListSort.title)), [
-      'y',
-      'w',
-      'x',
-      'z',
-    ]);
+    expect(_ids(sortSessionsByRecent(rows)), ['z', 'x', 'y', 'w']);
   });
 
-  test('recent lists at most five visible roots by update', () {
-    final rows = [
-      for (var i = 0; i < 7; i++) _row('r$i', updated: i),
-      _row('child', parent: 'r6', updated: 99),
-      _row('timeless'),
-    ];
-    final recent = recentSessions(rows, {_ref('r5')});
-    expect(_ids(recent), ['r6', 'r4', 'r3', 'r2', 'r1']);
+  test('the latest update counts children too (#534)', () {
+    expect(latestSessionUpdate(const []), isNull);
+    expect(latestSessionUpdate([_row('a')]), isNull);
+    final latest = latestSessionUpdate([
+      _row('a', updated: 10),
+      _row('b', updated: 30),
+      _row('child', parent: 'a', updated: 99),
+      _row('c'),
+    ]);
+    // A child at work is activity in its project.
+    expect(latest, DateTime.fromMillisecondsSinceEpoch(99, isUtc: true));
   });
 
-  test('roots that need attention lead Recent, each band by update', () {
-    final rows = [
-      _row(
-        'older-waiting',
-        updated: DateTime.utc(2026, 10, 26, 8).millisecondsSinceEpoch,
-      ),
-      _row(
-        'newest',
-        updated: DateTime.utc(2026, 10, 26, 12).millisecondsSinceEpoch,
-      ),
-      _row(
-        'middle',
-        updated: DateTime.utc(2026, 10, 26, 9).millisecondsSinceEpoch,
-      ),
-      _row(
-        'recent-waiting',
-        updated: DateTime.utc(2026, 10, 26, 10).millisecondsSinceEpoch,
-      ),
-    ];
-    final recent = recentSessions(
-      rows,
-      const {},
-      needsAttention: (row) => row.info.ref.nativeId.endsWith('waiting'),
+  test('the drawer lists the active project first, then by activity', () {
+    DateTime at(int ms) => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+    final activity = <String, DateTime?>{
+      '/a': at(10),
+      '/b': at(30),
+      '/c': null,
+      '/d': at(30),
+      '/e': at(20),
+      '/f': null,
+    };
+    final order = projectDrawerOrder(
+      ['/a', '/b', '/c', '/d', '/e', '/f'],
+      active: '/e',
+      activity: (directory) => activity[directory],
     );
-    expect(_ids(recent), [
-      'recent-waiting',
-      'older-waiting',
-      'newest',
-      'middle',
+    // The active one leads whatever its activity; a tie keeps the opening
+    // order, and the projects without activity close the list in it too.
+    expect(order, ['/e', '/b', '/d', '/a', '/c', '/f']);
+    expect(
+      projectDrawerOrder(['/a', '/b'], active: null, activity: (_) => null),
+      ['/a', '/b'],
+    );
+    expect(projectDrawerOrder(['/a'], active: '/gone', activity: (_) => null), [
+      '/a',
     ]);
+  });
+
+  test('the active project shows five rows and the current one', () {
+    List<SessionRow> rows(int count) => [
+      for (var i = 0; i < count; i++) SessionRow(_row('r$i', updated: 100 - i)),
+    ];
+    List<String> ids(List<SessionRow> rows) => _ids(rows.map((r) => r.session));
+
+    final eight = activeProjectWindow(rows(8));
+    expect(ids(eight.shown), ['r0', 'r1', 'r2', 'r3', 'r4']);
+    expect(eight.hidden, 3);
+
+    final five = activeProjectWindow(rows(5));
+    expect(five.shown, hasLength(5));
+    expect(five.hidden, 0);
+
+    // The conversation on screen takes the last place, never a sixth.
+    final current = activeProjectWindow(rows(8), current: _ref('r6'));
+    expect(ids(current.shown), ['r0', 'r1', 'r2', 'r3', 'r6']);
+    expect(current.hidden, 3);
+    final within = activeProjectWindow(rows(8), current: _ref('r2'));
+    expect(ids(within.shown), ['r0', 'r1', 'r2', 'r3', 'r4']);
+    final absent = activeProjectWindow(rows(8), current: _ref('gone'));
+    expect(absent.shown, hasLength(5));
   });
 
   test('a completed unread root is emphasized for one hour after idle', () {

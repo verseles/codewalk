@@ -5,9 +5,27 @@ import 'package:flutter/foundation.dart';
 
 import 'hosts_controller.dart';
 
-enum EndpointHealthStatus { online, delayed, offline }
+/// Checking is neutral: no answer yet. Delayed means the first check has been
+/// waiting for longer than [EndpointHealthController.delayedAfter] (#514).
+enum EndpointHealthStatus { checking, online, delayed, offline }
 
 enum EndpointCredentialFailure { missing, unreadable, expired }
+
+/// The one rule for a saved server's credential, shared by the health lane
+/// and the server list.
+EndpointCredentialFailure? endpointCredentialFailure({
+  required bool unreadable,
+  required EndpointCredential? credential,
+  required DateTime now,
+}) {
+  if (unreadable) return EndpointCredentialFailure.unreadable;
+  if (credential == null) return EndpointCredentialFailure.missing;
+  final expiresAt = credential.expiresAt;
+  if (expiresAt != null && !expiresAt.isAfter(now)) {
+    return EndpointCredentialFailure.expired;
+  }
+  return null;
+}
 
 /// Endpoint reachability stays separate from a conversation's stream state.
 final class EndpointHealthView {
@@ -16,6 +34,7 @@ final class EndpointHealthView {
     this.credentialFailure,
     this.checking = false,
     this.checkedAt,
+    this.slow = false,
   });
 
   final EndpointAssessment? assessment;
@@ -23,17 +42,25 @@ final class EndpointHealthView {
   final bool checking;
   final DateTime? checkedAt;
 
+  /// The first check has gone unanswered for longer than the delay threshold.
+  final bool slow;
+
   EndpointHealthStatus get status {
     if (credentialFailure != null) return EndpointHealthStatus.offline;
     return switch (assessment?.status) {
       EndpointStatus.compatible => EndpointHealthStatus.online,
-      null ||
-      EndpointStatus.untested ||
-      EndpointStatus.cancelled => EndpointHealthStatus.delayed,
+      null || EndpointStatus.cancelled =>
+        slow ? EndpointHealthStatus.delayed : EndpointHealthStatus.checking,
       _ => EndpointHealthStatus.offline,
     };
   }
 }
+
+/// How long a return from the background hides a connection that is still
+/// coming back: the open conversation's reconnect, the hamburger's server
+/// and sync alerts and the Offline warning wait this long (#503, owner
+/// 2026-11-25, was 5 s for the hamburger).
+const liveResumeGrace = Duration(seconds: 7);
 
 /// Observes every saved endpoint while the app is visible. Each probe belongs
 /// to this lane; it never borrows or cancels the Hosts page's manual task.
@@ -42,13 +69,21 @@ final class EndpointHealthController extends ChangeNotifier {
     required this.hosts,
     DateTime Function()? now,
     this.interval = const Duration(seconds: 10),
+    this.delayedAfter = const Duration(seconds: 5),
   }) : _now = now ?? DateTime.now {
     if (interval <= Duration.zero) throw ArgumentError.value(interval);
+    if (delayedAfter <= Duration.zero) {
+      throw ArgumentError.value(delayedAfter);
+    }
     hosts.addListener(_sync);
   }
 
   final HostsController hosts;
   final Duration interval;
+
+  /// How long a server that never answered stays Checking before it reads
+  /// Delayed. Rechecks of a known status never use it (owner, 2026-11-27).
+  final Duration delayedAfter;
   final DateTime Function() _now;
   final _records = <String, _HealthRecord>{};
   Timer? _timer;
@@ -119,6 +154,7 @@ final class EndpointHealthController extends ChangeNotifier {
       credentialFailure: failure,
       checking: record.task != null,
       checkedAt: record.checkedAt,
+      slow: record.slow,
     );
   }
 
@@ -165,17 +201,11 @@ final class EndpointHealthController extends ChangeNotifier {
   EndpointCredentialFailure? _credentialFailure(
     EndpointProfile profile,
     EndpointCredential? credential,
-  ) {
-    if (hosts.credentialUnreadable(profile)) {
-      return EndpointCredentialFailure.unreadable;
-    }
-    if (credential == null) return EndpointCredentialFailure.missing;
-    final expiresAt = credential.expiresAt;
-    if (expiresAt != null && !expiresAt.isAfter(now)) {
-      return EndpointCredentialFailure.expired;
-    }
-    return null;
-  }
+  ) => endpointCredentialFailure(
+    unreadable: hosts.credentialUnreadable(profile),
+    credential: credential,
+    now: now,
+  );
 
   bool _matches(
     _HealthRecord record,
@@ -293,6 +323,7 @@ final class EndpointHealthController extends ChangeNotifier {
         credential.secret,
         connectionTimeout: connectionTimeout,
       );
+      if (record.assessment == null) _watchSlow(record, generation);
       if (notify) _notify();
       result = await task.result;
     } on Object {
@@ -304,6 +335,7 @@ final class EndpointHealthController extends ChangeNotifier {
       return;
     }
     record.task = null;
+    _stopSlow(record);
     if (!_foreground ||
         !_ready ||
         !_matches(
@@ -328,8 +360,36 @@ final class EndpointHealthController extends ChangeNotifier {
 
   void _cancel(_HealthRecord record) {
     record.generation++;
+    // A first check cut short by a reload never answered: recheck as soon as
+    // the lane is ready instead of waiting a whole interval in Checking.
+    if (record.task != null && record.assessment == null) record.nextAt = now;
     record.task?.cancel();
     record.task = null;
+    _stopSlow(record);
+  }
+
+  // Only a server without a known status can read Delayed: a slow recheck
+  // keeps the last answer instead of flashing orange.
+  void _watchSlow(_HealthRecord record, int generation) {
+    record.slowTimer?.cancel();
+    record.slowTimer = Timer(delayedAfter, () {
+      record.slowTimer = null;
+      if (_disposed ||
+          !identical(_records[record.profile.id], record) ||
+          generation != record.generation ||
+          record.task == null ||
+          record.assessment != null) {
+        return;
+      }
+      record.slow = true;
+      _notify();
+    });
+  }
+
+  void _stopSlow(_HealthRecord record) {
+    record.slowTimer?.cancel();
+    record.slowTimer = null;
+    record.slow = false;
   }
 
   void _notify() {
@@ -364,6 +424,8 @@ final class _HealthRecord {
   EndpointAssessment? assessment;
   EndpointCredentialFailure? credentialFailure;
   EndpointProbeTask? task;
+  Timer? slowTimer;
+  bool slow = false;
   DateTime? checkedAt;
   DateTime? lastNetworkCheck;
   int generation = 0;

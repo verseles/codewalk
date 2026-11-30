@@ -10,6 +10,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../features/hosts/endpoint_health_controller.dart';
 import '../features/hosts/hosts_controller.dart';
 import '../features/pairing/pairing_controller.dart';
+import '../features/quotas/provider_quota_controller.dart';
 import '../features/sessions/project_contexts_controller.dart';
 import '../features/sessions/session_tabs_controller.dart';
 import '../features/sessions/sessions_controller.dart';
@@ -20,16 +21,23 @@ import '../features/settings/release_announcements_controller.dart';
 import '../features/settings/release_history_controller.dart';
 import '../features/settings/update_check_controller.dart';
 import '../features/settings/update_scheduler.dart';
+import '../features/voice/read_aloud_controller.dart';
 import '../platform/connectivity/network_changes.dart';
+import '../platform/endpoints/connect_options.dart';
 import '../platform/endpoints/pairing_factory.dart';
 import '../platform/endpoints/probe_factory.dart';
+import '../platform/media/attachment_picker_factory.dart';
+import '../platform/media/audio_playback_factory.dart';
+import '../platform/media/location_fix_factory.dart';
+import '../platform/media/message_image_sink_factory.dart';
 import '../platform/pairing/native_pairing_links.dart';
 import '../platform/pairing/qr_input.dart';
 import '../platform/profiles/endpoint_profile_store.dart';
+import '../platform/quotas/provider_quota_factory.dart';
 import '../platform/releases/apk_platform_factory.dart';
 import '../platform/releases/linux_installer_factory.dart';
 import '../platform/releases/release_source_factory.dart';
-import '../platform/sessions/hidden_session_store.dart';
+import '../platform/sessions/attachment_staging_store.dart';
 import '../platform/sessions/model_preference_store.dart';
 import '../platform/sessions/permission_mode_store.dart';
 import '../platform/sessions/project_workspace_store.dart';
@@ -43,16 +51,24 @@ import '../platform/sessions/session_tabs_store.dart';
 import '../platform/sessions/unrestricted_ownership_store.dart';
 import '../platform/sessions/workspace_draft_store.dart';
 import '../platform/sessions/workspace_store.dart';
+import '../platform/storage/attachment_blob_store_factory.dart';
 import '../platform/storage/credential_factory.dart';
 import '../platform/storage/metadata_store.dart';
 import '../platform/storage/payload_factory.dart';
 import '../platform/storage/preferences_backend.dart';
+import '../platform/voice/speech_factory.dart';
 import '../platform/window/desktop_window_port.dart';
 import '../shared/diagnostics/diagnostics_controller.dart';
 import '../shared/l10n/l10n_bridge.dart';
+import '../shared/media/attachment_picker.dart';
+import '../shared/media/audio_playback.dart';
+import '../shared/media/location_fix_source.dart';
+import '../shared/media/message_image.dart';
+import '../shared/quotas/provider_quota_source.dart';
 import '../shared/releases/release_source.dart';
 import '../shared/releases/update_selector.dart';
 import '../shared/sessions/session_actions.dart';
+import '../shared/sessions/session_attachments.dart';
 import '../shared/sessions/session_catalog_source.dart';
 import '../shared/sessions/session_history_source.dart';
 import '../shared/sessions/session_live_source.dart';
@@ -81,12 +97,12 @@ AppDependencies createAppDependencies({
   Future<String> Function()? installedVersion,
   DateTime Function()? releaseClock,
   SessionCatalogFactory? sessionCatalogFactory,
+  ProviderQuotaSourceFactory? providerQuotaFactory,
   SessionHistoryFactory? sessionHistoryFactory,
   DateTime Function()? sessionClock,
   SessionLiveDirectory? Function()? sessionLiveDirectory,
   PermissionModeStore? permissionModeStore,
   SessionActionFactory? sessionActionFactory,
-  HiddenSessionStore? hiddenStore,
   SessionTabsStore? tabsStore,
   SessionDraftStore? draftStore,
   ModelPreferenceStore? modelPreferenceStore,
@@ -96,6 +112,14 @@ AppDependencies createAppDependencies({
   Stream<Object?>? networkChanges,
   DesktopWindowPort? desktopWindow,
   SpeechDictation? speechDictation,
+  AttachmentBlobRepository? attachmentBlobs,
+  AttachmentStagingStore? attachmentStaging,
+  AttachmentPickerPort? attachmentPicker,
+  AttachmentFileOpener? attachmentFileOpener,
+  MapUriLauncher? mapUriLauncher,
+  AudioPlaybackPort? audioPlayback,
+  LocationFixSource? locationFixSource,
+  MessageImageSink? messageImages,
 }) {
   WidgetsFlutterBinding.ensureInitialized();
   final locator = GetIt.asNewInstance();
@@ -117,19 +141,12 @@ AppDependencies createAppDependencies({
       permissionModeStore ?? PermissionModeStore(store: metadata);
   // Records the Unrestricted rules CodeWalk added, so only those are removed.
   final unrestrictedOwnership = UnrestrictedOwnershipStore(store: metadata);
-  // The sessions hidden in CodeWalk: a local state the endpoint never sees.
-  final hiddenSessions = hiddenStore ?? HiddenSessionStore(store: metadata);
-  // The session actions of a profile: the endpoint's own commands and the
-  // local hide.
+  // The session actions of a profile: the endpoint's own commands.
   final prober = endpointProber ?? createEndpointProber();
   final actionFactory =
       sessionActionFactory ??
-      (profile, credential) => createSessionActionSource(
-        profile,
-        credential,
-        prober,
-        hidden: hiddenSessions,
-      );
+      (profile, credential) =>
+          createSessionActionSource(profile, credential, prober);
   locator.registerSingleton<DiagnosticsController>(
     diagnostics ?? DiagnosticsController(),
   );
@@ -152,6 +169,7 @@ AppDependencies createAppDependencies({
       prober: prober,
       diagnostics: locator<DiagnosticsController>(),
       now: sessionClock,
+      harnesses: createConnectOptions(),
     ),
   );
   locator.registerSingleton(
@@ -167,6 +185,10 @@ AppDependencies createAppDependencies({
   // One payload store for the outbox and the drafts, which use their own
   // keys.
   final payloads = createV2PayloadStore(metadata);
+  final blobs = attachmentBlobs ?? createAttachmentBlobStore();
+  final staging =
+      attachmentStaging ??
+      AttachmentStagingStore(payloads: payloads, blobs: blobs);
   // The live directory owns the endpoint's single event stream; the session
   // catalog listens to the same one, so the directory is created first and
   // the catalog borrows its feed.
@@ -174,6 +196,7 @@ AppDependencies createAppDependencies({
       (sessionLiveDirectory ??
       () => createSessionLiveDirectory(
         payloads: payloads,
+        blobs: blobs,
         permissionModes: permissionModes,
         unrestrictedOwnership: unrestrictedOwnership,
       ))();
@@ -198,8 +221,8 @@ AppDependencies createAppDependencies({
   // gave up (#467).
   LiveRecovery? liveRecovery;
   final liveWake = LiveWakeCoordinator(
-    wake: () {
-      liveDirectory?.wake();
+    wake: (resumed) {
+      liveDirectory?.wake(resumed: resumed);
       liveRecovery?.retry();
     },
     network: networkChanges,
@@ -250,6 +273,7 @@ AppDependencies createAppDependencies({
   final workspaceDrafts = WorkspaceDraftController(
     catalog: locator<SessionsController>(),
     modelPreferences: modelPreferences,
+    attachmentStaging: staging,
     health: endpointHealth,
     store:
         workspaceDraftStore ??
@@ -293,6 +317,7 @@ AppDependencies createAppDependencies({
     target: currentUpdateTarget(),
     installedBuild: () async => (await PackageInfo.fromPlatform()).buildNumber,
   );
+  final l10nBridge = locator<L10nBridge>();
   final apkUpdates = currentUpdateTarget() == UpdateTarget.androidArm64
       ? ApkUpdateController(
           fetcher: createApkFetcher(),
@@ -306,14 +331,24 @@ AppDependencies createAppDependencies({
           isForeground: () =>
               WidgetsBinding.instance.lifecycleState ==
               AppLifecycleState.resumed,
+          notificationCopy: () {
+            final l = l10nBridge.current;
+            return (
+              l.updatesNotificationTitle,
+              l.updatesNotificationBody,
+              l.settingsGroupVersionUpdates,
+            );
+          },
         )
       : null;
   final sessionDrafts =
       draftStore ?? SessionDraftStore(payloads: payloads, index: metadata);
+  final playback = audioPlayback ?? createAudioPlaybackPort();
+  final preferences = locator<AppPreferencesController>();
   return AppDependencies(
     preferences: locator<AppPreferencesController>(),
     navigation: navigation,
-    localizations: locator<L10nBridge>(),
+    localizations: l10nBridge,
     router: locator<GoRouter>(),
     hosts: locator<HostsController>(),
     endpointHealth: endpointHealth,
@@ -321,15 +356,23 @@ AppDependencies createAppDependencies({
       health: endpointHealth,
       catalog: locator<SessionsController>(),
       tabs: sessionTabs,
+      apkUpdates: apkUpdates,
+      updates: updates,
     ),
     sessions: locator<SessionsController>(),
-    historyFactory: sessionHistoryFactory ?? createSessionHistorySource,
+    historyFactory:
+        sessionHistoryFactory ??
+        (profile, credential, session) => createSessionHistorySource(
+          profile,
+          credential,
+          session,
+          blobs: blobs,
+        ),
     liveDirectory: liveDirectory,
     disposeProfileBindings: disposeProfileBindings,
     liveWake: liveWake,
     liveRecovery: liveRecovery,
     permissionModes: permissionModes,
-    hiddenSessions: hiddenSessions,
     sessionTabs: sessionTabs,
     workspace: workspace,
     workspaceDrafts: workspaceDrafts,
@@ -344,6 +387,30 @@ AppDependencies createAppDependencies({
     sessionDrafts: sessionDrafts,
     modelPreferences: modelPreferences,
     speechDictation: speechDictation ?? NativeSpeechDictation(),
+    attachmentBlobs: blobs,
+    attachmentStaging: staging,
+    attachmentPicker: attachmentPicker ?? createAttachmentPickerPort(),
+    attachmentFileOpener: attachmentFileOpener ?? createAttachmentFileOpener(),
+    mapUriLauncher: mapUriLauncher ?? createMapUriLauncher(),
+    audioPlayback: playback,
+    readAloud: ReadAloudController(
+      metadata: metadata,
+      keys: createSpeechKeyStore(),
+      synthesizer: createSpeechSynthesizer,
+      player: playback,
+      locale: () =>
+          (preferences.locale ??
+                  WidgetsBinding.instance.platformDispatcher.locale)
+              .toLanguageTag(),
+    ),
+    providerQuotas: ProviderQuotaController(
+      hosts: locator<HostsController>(),
+      store: metadata,
+      factory: providerQuotaFactory ?? createProviderQuotaSource,
+      supportsProfile: providerQuotaSupported,
+    ),
+    locationFixSource: locationFixSource ?? createLocationFixSource(),
+    messageImages: messageImages ?? createMessageImageSink(),
     unrestrictedOwnership: unrestrictedOwnership,
     pairing: locator<PairingController>(),
     diagnostics: locator<DiagnosticsController>(),
@@ -399,8 +466,8 @@ Future<AppDependencies> loadAppDependencies({
   // defaulting to Allow all.
   await dependencies.permissionModes?.initialize();
   await dependencies.unrestrictedOwnership?.initialize();
-  await dependencies.hiddenSessions?.initialize();
   await dependencies.modelPreferences?.initialize();
+  await dependencies.readAloud?.load();
   await dependencies.sessionTabs?.initialize();
   await dependencies.workspace?.initialize();
   if (listenNativeLinks) {

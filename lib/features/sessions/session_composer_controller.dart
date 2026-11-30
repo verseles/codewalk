@@ -32,6 +32,10 @@ enum ComposerNotice {
   versionChanged,
   sourceChanged,
   sourceUnknown,
+  attachmentTooLarge,
+  attachmentMissing,
+  uploadFailed,
+  uploadUnavailable,
 }
 
 /// One pending inbox row; [entry] is set when this device sent it.
@@ -115,11 +119,104 @@ class SessionComposerController extends ChangeNotifier {
       !sending &&
       !live.endpointOffline &&
       !live.stopping &&
-      // A model or agent change settles before the next prompt goes out.
+      // A model or agent change settles before the next prompt goes out,
+      // also one taken during the resume grace (#503).
       !live.selectionState.holdsSend &&
+      !live.selectionDeferred &&
       !(live.turnActions?.state.holdsSend ?? false) &&
-      live.view?.phase == SessionLivePhase.live &&
-      !(live.view?.stale ?? true);
+      // Back from the background, a send goes out while the stream returns
+      // and shows as waiting until the conversation reports it (#503).
+      ((_revertKnown && live.resumeGrace) || _current);
+
+  bool get _revertKnown {
+    final turns = live.turnActions;
+    final kind = turns?.state.revert?.kind.known;
+    return turns == null || (kind != null && kind != RevertKind.unknown);
+  }
+
+  Completer<void>? _graceWait;
+
+  bool get _current =>
+      live.view?.phase == SessionLivePhase.live && !(live.view?.stale ?? true);
+
+  /// Waits, the field holding the text as it sends, until the view is live
+  /// and current again or the resume grace ends (#503): only a current view
+  /// shows a revert another client staged meanwhile, which a prompt would
+  /// commit, so nothing is recorded or sent before. True when it is current.
+  Future<bool> _awaitCurrent() async {
+    if (_current) return true;
+    final done = _graceWait = Completer<void>();
+    void check() {
+      if (!done.isCompleted && (_disposed || _current || !live.resumeGrace)) {
+        done.complete();
+      }
+    }
+
+    // The grace ends on a timer that notifies the live controller.
+    live.addListener(check);
+    try {
+      check();
+      await done.future;
+    } finally {
+      live.removeListener(check);
+      _graceWait = null;
+    }
+    return !_disposed && _current;
+  }
+
+  /// This device's prompts sent while the resume grace masked a reconnect,
+  /// shown as waiting until the conversation reports them (#503).
+  final _sentInGrace = <CommandId>{};
+
+  /// Whether [entries] were read from the current outbox: until then a
+  /// missing entry proves nothing.
+  bool _ledgerRead = false;
+
+  /// The prompts of [_sentInGrace] the harness took but [state] does not
+  /// show yet, as waiting prompts; the ones it shows, or that did not go,
+  /// are forgotten.
+  List<UserInput> unseenPrompts(SessionState? state) {
+    if (_sentInGrace.isEmpty) return const [];
+    final shown = <String>{
+      for (final pending in state?.pending ?? const <PendingInput>[])
+        ?live.nativeMessageOf(pending.id),
+      for (final item in state?.timeline ?? const <TimelineItem>[])
+        if (item is UserInput) ?live.nativeMessageOf(item.id),
+    };
+    final out = <UserInput>[];
+    for (final id in _sentInGrace.toList()) {
+      final entry = _entry(id);
+      if (entry == null && !_ledgerRead) continue;
+      if (entry == null ||
+          entry.state != SubmissionKind.admitted ||
+          shown.contains(entry.messageId)) {
+        _sentInGrace.remove(id);
+        continue;
+      }
+      out.add(
+        UserInput(
+          meta: ItemMeta(
+            id: ItemId('outbox:${id.value}'),
+            generation: 'outbox',
+            status: const OpenValue.known(ItemStatus.pending),
+            source: SourceProvenance(
+              harness: session.harnessRef,
+              version: 'local',
+              nativeType: 'outbox',
+            ),
+          ),
+          text: entry.shownText,
+          attachments: entry.attachments,
+          delivery: OpenValue.known(
+            entry.delivery == Delivery.queue
+                ? DeliveryState.queued
+                : DeliveryState.accepted,
+          ),
+        ),
+      );
+    }
+    return out;
+  }
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -135,6 +232,7 @@ class SessionComposerController extends ChangeNotifier {
     }
     _outbox = outbox;
     entries = const [];
+    _ledgerRead = false;
     unreadable = false;
     busy.clear();
     unawaited(_refresh());
@@ -147,6 +245,7 @@ class SessionComposerController extends ChangeNotifier {
       final next = await outbox.entries(session);
       if (_disposed || !identical(outbox, _outbox)) return;
       entries = next;
+      _ledgerRead = true;
       if (unreadable) {
         unreadable = false;
         if (notice == ComposerNotice.unreadable) notice = ComposerNotice.none;
@@ -198,7 +297,10 @@ class SessionComposerController extends ChangeNotifier {
         continue;
       }
       if (_restoring.add(entry.commandId)) {
-        live.takeBackDraft(entry.text);
+        live.takeBackDraft(
+          entry.shownText,
+          restoredAttachments: entry.attachments,
+        );
         _takenBack.add(entry.messageId);
         if (notice == ComposerNotice.cancelPending) {
           notice = ComposerNotice.none;
@@ -226,7 +328,7 @@ class SessionComposerController extends ChangeNotifier {
   ) async {
     final id = entry.commandId;
     try {
-      await live.saveDraft();
+      if (!await live.saveDraft()) return;
       if (!await outbox.dismiss(session, id)) return;
       if (_disposed || !identical(outbox, _outbox)) return;
       entries = [
@@ -272,15 +374,36 @@ class SessionComposerController extends ChangeNotifier {
     };
     return [
       for (final entry in entries)
-        if (!shown.contains(entry.commandId) &&
-            (entry.source != OutboxSource.current ||
-                entry.state == SubmissionKind.uncertain ||
-                entry.state == SubmissionKind.rejected ||
-                entry.state == SubmissionKind.sending ||
-                (entry.state == SubmissionKind.admitted &&
-                    openFence(entry.fence))))
+        if (shown.contains(entry.commandId)
+            // A waiting prompt's bubble has no actions (#502), so one not
+            // confirmed or with a cancel unsettled still offers Check again.
+            ? entry.state == SubmissionKind.uncertain || openFence(entry.fence)
+            : (entry.source != OutboxSource.current ||
+                  entry.state == SubmissionKind.uncertain ||
+                  entry.state == SubmissionKind.rejected ||
+                  entry.state == SubmissionKind.sending ||
+                  (entry.state == SubmissionKind.admitted &&
+                      openFence(entry.fence))))
           entry,
     ];
+  }
+
+  /// Whether the harness lists [entry] as waiting: it took the prompt, so
+  /// sending it again would only duplicate it.
+  bool waiting(SessionState? state, OutboxEntry entry) =>
+      chips(state).any((chip) => chip.entry?.commandId == entry.commandId);
+
+  /// This device's text and attachments of the waiting prompt [id], when
+  /// this device sent it (#502).
+  ({String text, List<AttachmentRef> attachments})? sentHere(ItemId id) {
+    final native = live.nativeMessageOf(id);
+    if (native == null) return null;
+    for (final entry in entries) {
+      if (entry.source == OutboxSource.current && entry.messageId == native) {
+        return (text: entry.shownText, attachments: entry.attachments);
+      }
+    }
+    return null;
   }
 
   /// Returns whether the field may be cleared: only once the prompt belongs
@@ -289,19 +412,25 @@ class SessionComposerController extends ChangeNotifier {
   /// meanwhile keeps its saved draft even when it reads the same.
   Future<bool> send(
     String text, {
+    List<AttachmentRef> attachments = const [],
     Delivery delivery = Delivery.steer,
     CommandId? commandId,
     bool Function()? isCurrent,
     bool fromDraft = true,
   }) async {
     final outbox = _outbox;
-    if (!canSend || outbox == null || text.trim().isEmpty) return false;
+    if (!canSend ||
+        outbox == null ||
+        (text.trim().isEmpty && attachments.isEmpty)) {
+      return false;
+    }
     // Only steer and queue are the user's to choose.
     final as = delivery == Delivery.queue ? Delivery.queue : Delivery.steer;
     return _submit(
       outbox,
       text,
       as,
+      attachments: attachments,
       fromDraft: fromDraft,
       commandId: commandId,
       isCurrent: isCurrent,
@@ -314,20 +443,42 @@ class SessionComposerController extends ChangeNotifier {
     PromptOutbox outbox,
     String text,
     Delivery as, {
+    List<AttachmentRef> attachments = const [],
     bool fromDraft = true,
     CommandId? commandId,
     bool Function()? isCurrent,
   }) async {
     sending = true;
     notice = ComposerNotice.none;
+    final inGrace = live.resumeGrace;
+    bool stillAuthorized() {
+      if (live.endpointOffline || !(isCurrent?.call() ?? true)) {
+        return false;
+      }
+      if (!inGrace) return true;
+      final revert = live.turnActions?.state.revert;
+      return !_disposed &&
+          _current &&
+          identical(outbox, _outbox) &&
+          _revertKnown &&
+          // A refreshed staged revert has no stable revision. Only a live
+          // tap can authorize committing the stage the user can now see.
+          revert?.kind.known != RevertKind.staged;
+    }
+
     _notify();
     try {
+      // Not current yet: the text stays in the field, read-only as for any
+      // send, and the status bar tells the reconnect once the grace ends.
+      if (inGrace && (!await _awaitCurrent() || !stillAuthorized())) {
+        return false;
+      }
       final result = await outbox.submit(
         session: session,
         commandId: commandId ?? _commandIds(),
-        draft: PromptDraft(text: text),
+        draft: PromptDraft(text: text, attachments: attachments),
         delivery: as,
-        isCurrent: () => !live.endpointOffline && (isCurrent?.call() ?? true),
+        isCurrent: stillAuthorized,
       );
       if (_disposed) {
         // The session closed meanwhile: a prompt the outbox took must not
@@ -370,6 +521,10 @@ class SessionComposerController extends ChangeNotifier {
         return _sent(text, fromDraft);
       }
       await _refresh();
+      // Tracked once the ledger read holds it, so the page can show it.
+      if (inGrace && _entry(entry.commandId) != null) {
+        _sentInGrace.add(entry.commandId);
+      }
       return _sent(text, fromDraft);
     } finally {
       sending = false;
@@ -527,9 +682,17 @@ class SessionComposerController extends ChangeNotifier {
         return null;
       }
       // Forgotten from a lease that was reopened meanwhile: never sent.
-      if (!identical(outbox, _outbox)) return old.text;
-      final sent = await _submit(outbox, old.text, old.delivery);
-      return sent || _disposed ? null : old.text;
+      if (!identical(outbox, _outbox)) return old.shownText;
+      final sent = await _submit(
+        outbox,
+        old.shownText,
+        old.delivery,
+        attachments: old.attachments,
+      );
+      if (!sent && !_disposed && old.attachments.isNotEmpty) {
+        unawaited(live.attachments.restoreFromRefs(old.attachments));
+      }
+      return sent || _disposed ? null : old.shownText;
     } finally {
       busy.remove(id);
       sending = false;
@@ -546,6 +709,8 @@ class SessionComposerController extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    final wait = _graceWait;
+    if (wait != null && !wait.isCompleted) wait.complete();
     live.removeListener(_liveChanged);
     super.dispose();
   }
@@ -559,6 +724,13 @@ ComposerNotice submitRefusal(String? reason) => switch (reason) {
   'notPersisted' => ComposerNotice.notSaved,
   'full' => ComposerNotice.full,
   'versionChanged' || 'unverifiedVersion' => ComposerNotice.versionChanged,
+  'attachmentTooLarge' || 'tooLarge' => ComposerNotice.attachmentTooLarge,
+  'attachmentMissing' => ComposerNotice.attachmentMissing,
+  'uploadFailed' => ComposerNotice.uploadFailed,
+  'uploadUnavailable' => ComposerNotice.uploadUnavailable,
+  'authenticationRequired' ||
+  'UnauthorizedError' => ComposerNotice.authRequired,
+  'rateLimited' || 'RateLimited' => ComposerNotice.rateLimited,
   _ => ComposerNotice.unavailable,
 };
 

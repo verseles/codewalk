@@ -1231,38 +1231,59 @@ void main() {
     },
   );
 
-  test(
-    'R2 cleared prompt refusal clears cached admission on lane',
-    () async {
-      final rig = _Rig();
-      addTearDown(rig.dispose);
-      await rig.open();
-      rig.wire.answer = (_) =>
-          throw const TransportException(TransportFailure.timeout);
-      await _send(rig.outbox, 'blocking-admission');
-      rig.lane.release(_ref);
-      final port = await rig.open();
-      expect(
-        port.unavailable(SessionTurnAction.undo),
-        SessionTurnUnavailable.unconfirmed,
-      );
-      rig.wire.answer = null;
-      final entry = (await rig.outbox.entries(_ref)).single;
-      rig.wire.history.add({
-        'id': entry.messageId,
-        'type': 'user',
-        'text': 'replacement',
-        'time': {'created': 3},
-      });
-      await rig.outbox.reconcile(_ref, const CommandId('blocking-admission'));
-      final result = await port.stage(_turn('msg_2').id, id: _id);
-      expect(result.applied, isTrue);
-      expect(
-        port.unavailable(SessionTurnAction.undo),
-        isNull,
-      );
-    },
-  );
+  test('R2 cleared prompt refusal clears cached admission on lane', () async {
+    final rig = _Rig();
+    addTearDown(rig.dispose);
+    await rig.open();
+    rig.wire.answer = (_) =>
+        throw const TransportException(TransportFailure.timeout);
+    await _send(rig.outbox, 'blocking-admission');
+    rig.lane.release(_ref);
+    final port = await rig.open();
+    expect(
+      port.unavailable(SessionTurnAction.undo),
+      SessionTurnUnavailable.unconfirmed,
+    );
+    rig.wire.answer = null;
+    final entry = (await rig.outbox.entries(_ref)).single;
+    rig.wire.history.add({
+      'id': entry.messageId,
+      'type': 'user',
+      'text': 'replacement',
+      'time': {'created': 3},
+    });
+    await rig.outbox.reconcile(_ref, const CommandId('blocking-admission'));
+    final result = await port.stage(_turn('msg_2').id, id: _id);
+    expect(result.applied, isTrue);
+    expect(port.unavailable(SessionTurnAction.undo), isNull);
+  });
+
+  test('a quiet session loads again once its binding returns (#564)', () async {
+    final rig = _Rig();
+    rig.binding = false;
+    final port = await rig.open();
+    expect(rig.lane.state(_ref).phase, SessionTurnPhase.pending);
+    rig.binding = true;
+    // No live update arrives: only the binding comes back.
+    rig.lane.resumeLoads();
+    await rig.queue.drain();
+    expect(port.state.phase, SessionTurnPhase.idle);
+    await rig.dispose();
+  });
+
+  test('a lease opened while the binding blinks does not hold send forever '
+      '(#564)', () async {
+    final rig = _Rig();
+    rig.binding = false;
+    final port = await rig.open();
+    expect(rig.lane.state(_ref).phase, SessionTurnPhase.pending);
+    // The binding is current again and the next live update arrives.
+    rig.binding = true;
+    rig.show();
+    await rig.queue.drain();
+    expect(port.state.phase, SessionTurnPhase.idle);
+    await rig.dispose();
+  });
 }
 
 final class _JournalGateStore extends OutboxStore {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:codewalk/shared/sessions/prompt_outbox.dart';
+import 'package:codewalk/shared/voice/speech_dictation.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 
 /// Records every call; each answer can be scripted.
@@ -12,6 +13,9 @@ final class FakeOutbox implements PromptOutbox {
   SubmissionKind submitState = SubmissionKind.admitted;
   String? submitReason;
   String? submitRefusal;
+
+  /// Thrown by a submit once it is under way.
+  Object? submitError;
   Completer<void>? holdSubmit;
   Completer<void>? holdAfterRecord;
   Completer<void>? holdReconcile;
@@ -46,17 +50,22 @@ final class FakeOutbox implements PromptOutbox {
     if (isCurrent?.call() == false) {
       return const OutboxSubmission.refused('cancelledBeforeSend');
     }
+    if (submitError case final error?) throw error;
     if (submitRefusal case final refusal?) {
       return OutboxSubmission.refused(refusal);
     }
-    final entry = entryOf(
-      session,
-      commandId.value,
-      'msg_${(++_ids).toString().padLeft(4, '0')}',
-      draft.text,
-      delivery,
-      submitState,
+    final entry = OutboxEntry(
+      session: session,
+      commandId: commandId,
+      messageId: 'msg_${(++_ids).toString().padLeft(4, '0')}',
+      text: draft.text,
+      attachments: draft.attachments,
+      delivery: delivery,
+      state: submitState,
+      createdAt: DateTime.utc(2026, 10, 15),
+      updatedAt: DateTime.utc(2026, 10, 15),
       reason: submitReason,
+      source: OutboxSource.current,
     );
     _put(entry);
     await holdAfterRecord?.future;
@@ -148,6 +157,8 @@ OutboxEntry withTakenBack(OutboxEntry entry) => OutboxEntry(
   commandId: entry.commandId,
   messageId: entry.messageId,
   text: entry.text,
+  displayText: entry.displayText,
+  attachments: entry.attachments,
   delivery: entry.delivery,
   state: entry.state,
   createdAt: entry.createdAt,
@@ -170,3 +181,49 @@ PendingInput pendingRow(
   text: text,
   delivery: OpenValue.known(delivery),
 );
+
+/// A recognizer the test drives: it reports the words, levels and end.
+class FakeDictation implements SpeechDictation {
+  FakeDictation({this.supported = true, this.startsWith});
+
+  @override
+  final bool supported;
+
+  /// When set, the next start ends at once with this reason.
+  SpeechDictationEnd? startsWith;
+
+  int starts = 0;
+  int stops = 0;
+  int cancels = 0;
+  void Function(String words, bool done)? words;
+  void Function(double level)? level;
+  void Function(SpeechDictationEnd end)? end;
+
+  @override
+  Future<bool> start({
+    required void Function(String words, bool done) onWords,
+    required void Function(double level) onLevel,
+    required void Function(SpeechDictationEnd end) onEnd,
+  }) async {
+    starts++;
+    words = onWords;
+    level = onLevel;
+    end = onEnd;
+    if (startsWith case final reason?) {
+      onEnd(reason);
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  Future<void> stop() async {
+    stops++;
+  }
+
+  @override
+  Future<void> cancel() async {
+    cancels++;
+    end?.call(SpeechDictationEnd.finished);
+  }
+}

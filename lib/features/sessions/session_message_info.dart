@@ -1,5 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/l10n_context.dart';
@@ -12,14 +14,10 @@ bool opensMessage(List<TimelineItem> items, int index) {
       (index == 0 || items[index - 1].meta.message?.message != message);
 }
 
-/// Compact time from the message's creation to its completion, both as the
-/// harness reported them. Null while it runs or when the times disagree.
-String? formatMessageElapsed(MessageContext context) {
-  final created = context.created;
-  final completed = context.completed;
-  if (created == null || completed == null) return null;
-  final elapsed = completed.difference(created);
-  if (elapsed.isNegative) return null;
+/// Compact duration formatting shared by message elapsed chips and reasoning
+/// summaries. Null when missing or negative.
+String? formatCompactDuration(Duration? elapsed) {
+  if (elapsed == null || elapsed.isNegative) return null;
   if (elapsed.inMilliseconds < 1000) return '${elapsed.inMilliseconds}ms';
   if (elapsed.inSeconds < 60) return '${elapsed.inSeconds}s';
   if (elapsed.inMinutes < 60) {
@@ -32,6 +30,15 @@ String? formatMessageElapsed(MessageContext context) {
   return minutes == 0
       ? '${elapsed.inHours}h'
       : '${elapsed.inHours}h ${minutes}m';
+}
+
+/// Compact time from the message's creation to its completion, both as the
+/// harness reported them. Null while it runs or when the times disagree.
+String? formatMessageElapsed(MessageContext context) {
+  final created = context.created;
+  final completed = context.completed;
+  if (created == null || completed == null) return null;
+  return formatCompactDuration(completed.difference(created));
 }
 
 /// The reported token count, only when input and output are both known.
@@ -51,11 +58,40 @@ int? _tokenTotal(TokenBreakdown? tokens) {
   return total.isFinite && total <= 9007199254740991 ? total.round() : null;
 }
 
+/// Formats a finite tokens-per-second rate with one localized decimal digit
+/// and the stable `tok/s` unit (#499).
+String formatTokensPerSecond(double tps, BuildContext context) {
+  final locale = Localizations.localeOf(context);
+  String value;
+  try {
+    value = NumberFormat.decimalPatternDigits(
+      locale: locale.toLanguageTag(),
+      decimalDigits: 1,
+    ).format(tps);
+  } on ArgumentError {
+    value = tps.toStringAsFixed(1);
+  }
+  return context.v2L10n.msgInfoTokensPerSecondValue(value);
+}
+
+/// A final answer's speed and time as one discreet run of text after its
+/// last word, with no icons: "138tps 28s" (#538).
+String formatInlineTurnStats(double tps, MessageContext message) {
+  final speed = '${tps.round()}tps';
+  final elapsed = formatMessageElapsed(message);
+  return elapsed == null ? speed : '$speed $elapsed';
+}
+
 /// The elapsed time of a message's response; it opens the message details.
 class MessageElapsedChip extends StatelessWidget {
-  const MessageElapsedChip({super.key, required this.message});
+  const MessageElapsedChip({
+    super.key,
+    required this.message,
+    this.tokensPerSecond,
+  });
 
   final MessageContext message;
+  final double? tokensPerSecond;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +104,11 @@ class MessageElapsedChip extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           key: ValueKey('message-elapsed-${message.message.value}'),
-          onTap: () => showMessageInfoDialog(context, message),
+          onTap: () => showMessageInfoDialog(
+            context,
+            message,
+            tokensPerSecond: tokensPerSecond,
+          ),
           borderRadius: BorderRadius.circular(12),
           child: Semantics(
             button: true,
@@ -91,13 +131,16 @@ class MessageElapsedChip extends StatelessWidget {
                         color: scheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontSize: 11,
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 11,
+                              ),
                         ),
                       ),
                     ],
@@ -116,8 +159,9 @@ class MessageElapsedChip extends StatelessWidget {
 /// scrolls and closes with its button, the barrier or Escape.
 Future<void> showMessageInfoDialog(
   BuildContext context,
-  MessageContext message,
-) => showDialog<void>(
+  MessageContext message, {
+  double? tokensPerSecond,
+}) => showDialog<void>(
   context: context,
   builder: (dialogContext) {
     final l10n = dialogContext.v2L10n;
@@ -158,7 +202,10 @@ Future<void> showMessageInfoDialog(
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: _MessageInfoRows(message: message),
+                child: _MessageInfoRows(
+                  message: message,
+                  tokensPerSecond: tokensPerSecond,
+                ),
               ),
             ),
           ],
@@ -169,18 +216,27 @@ Future<void> showMessageInfoDialog(
 );
 
 class _MessageInfoRows extends StatelessWidget {
-  const _MessageInfoRows({required this.message});
+  const _MessageInfoRows({required this.message, this.tokensPerSecond});
 
   final MessageContext message;
+  final double? tokensPerSecond;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.v2L10n;
     final elapsed = formatMessageElapsed(message);
+    final rawTps = tokensPerSecond ?? computeTurnTokensPerSecond([message]);
+    final tps = rawTps != null && rawTps.isFinite && rawTps > 0 ? rawTps : null;
     final total = _tokenTotal(message.tokens);
     final cost = message.cost?.amount?.toStringAsFixed(6);
     final rows = [
       if (elapsed != null) _row(context, Symbols.schedule, elapsed),
+      if (tps != null)
+        _row(
+          context,
+          Symbols.speed,
+          l10n.msgInfoTokensPerSecond(formatTokensPerSecond(tps, context)),
+        ),
       if (message.modelId case final model?)
         _row(
           context,

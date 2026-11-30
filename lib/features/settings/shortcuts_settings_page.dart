@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -56,11 +57,6 @@ class _ShortcutsSettingsPageState extends State<ShortcutsSettingsPage> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              l.shortcutsKeyboardShortcuts,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
             Text(l.shortcutsSearchEditBindings),
             const SizedBox(height: 8),
             Text(

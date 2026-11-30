@@ -1,0 +1,351 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_net/codewalk_net.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:harness_opencode/harness_opencode.dart';
+
+import '../../shared/quotas/provider_quota_source.dart';
+import '../endpoints/endpoint_transport.dart';
+import 'provider_quota_readers.dart';
+
+typedef QuotaTransportFactory =
+    EndpointHttpTransport Function(Uri origin, EndpointHeaders headers);
+
+/// The quota source of an OpenCode server: its stored logins through the
+/// credential route, then each service asked from this device (ADR-066).
+/// Whether [profile]'s harness hands out its provider logins: OpenCode,
+/// including profiles saved before a harness was chosen.
+bool providerQuotaSupported(EndpointProfile profile) =>
+    profile.harnessKind == null || profile.harnessKind == 'opencode';
+
+/// Null for a server of another harness, which hands out no logins.
+ProviderQuotaSource? createProviderQuotaSource(
+  EndpointProfile profile,
+  EndpointCredential credential,
+) => !providerQuotaSupported(profile)
+    ? null
+    : OpenCodeProviderQuotaSource(
+        createEndpointTransport(
+          endpoint: profile.endpoint,
+          headers: basicEndpointHeaders(
+            endpoint: profile.endpoint,
+            username: 'opencode',
+            secret: () => credential.secret,
+          ),
+        ),
+      );
+
+final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
+  OpenCodeProviderQuotaSource(
+    this._server, {
+    QuotaTransportFactory? providerTransport,
+    DateTime Function()? now,
+    this.browser = kIsWeb,
+    this.requestDeadline = const Duration(seconds: 15),
+    this.maxBodyBytes = 128 * 1024,
+  }) : _providerTransport = providerTransport ?? _defaultTransport,
+       _now = now ?? DateTime.now {
+    _credentials = OpenCodeCredentialClient(_server);
+  }
+
+  final EndpointHttpTransport _server;
+  final QuotaTransportFactory _providerTransport;
+  final DateTime Function() _now;
+  final bool browser;
+  final Duration requestDeadline;
+  final int maxBodyBytes;
+  late final OpenCodeCredentialClient _credentials;
+  bool _closed = false;
+
+  static EndpointHttpTransport _defaultTransport(
+    Uri origin,
+    EndpointHeaders headers,
+  ) => createEndpointTransport(
+    endpoint: origin,
+    headers: headers,
+    connectionTimeout: const Duration(seconds: 10),
+    headerTimeout: const Duration(seconds: 10),
+  );
+
+  @override
+  ProviderQuotaTask read(
+    Set<QuotaProvider> enabled, {
+    Future<bool?> Function(QuotaProvider provider)? stillEnabled,
+  }) => _Task(this, enabled, stillEnabled);
+
+  @override
+  void close() {
+    if (_closed) return;
+    _closed = true;
+    _credentials.dispose();
+    _server.close();
+  }
+
+  Future<ProviderQuotaFetch> _fetch(
+    Set<QuotaProvider> enabled,
+    RequestCancellation cancellation,
+    Future<bool?> Function(QuotaProvider provider)? stillEnabled,
+  ) async {
+    if (_closed) throw const ProviderQuotaCancelled();
+    final reports = <ProviderQuotaReport>[];
+    final runnable = <QuotaProvider>{};
+    for (final provider in enabled) {
+      if (browser && !providerQuotaDescriptors[provider]!.browserReadable) {
+        reports.add(
+          ProviderQuotaReport(
+            provider: provider,
+            status: ProviderQuotaStatus.unavailableInBrowser,
+            observedAt: _now(),
+            modelProviderIds: [?openCodeQuotaIntegrations[provider]],
+          ),
+        );
+      } else {
+        runnable.add(provider);
+      }
+    }
+    // Nothing to ask: the route that lists every secret is not called.
+    if (runnable.isEmpty) {
+      return ProviderQuotaFetch(
+        availability: ProviderLoginAvailability.available,
+        fetchedAt: _now(),
+        reports: reports,
+      );
+    }
+    final ProviderLogins logins;
+    try {
+      logins = await _credentials.read(runnable, cancellation: cancellation);
+    } on OpenCodeSessionReadException {
+      throw const ProviderQuotaCancelled();
+    }
+    if (cancellation.isCancelled) throw const ProviderQuotaCancelled();
+    if (logins.availability != ProviderLoginAvailability.available) {
+      return ProviderQuotaFetch(
+        availability: logins.availability,
+        fetchedAt: _now(),
+        reports: reports,
+      );
+    }
+    for (final MapEntry(key: provider, value: status)
+        in logins.skipped.entries) {
+      reports.add(
+        ProviderQuotaReport(
+          provider: provider,
+          status: status,
+          observedAt: _now(),
+          modelProviderIds: [?openCodeQuotaIntegrations[provider]],
+        ),
+      );
+    }
+    reports.addAll(
+      (await Future.wait([
+        for (final login in logins.logins)
+          _ask(login, cancellation, stillEnabled),
+      ])).nonNulls,
+    );
+    if (cancellation.isCancelled) throw const ProviderQuotaCancelled();
+    reports.sort((a, b) => a.provider.index - b.provider.index);
+    return ProviderQuotaFetch(
+      availability: ProviderLoginAvailability.available,
+      fetchedAt: _now(),
+      reports: reports,
+    );
+  }
+
+  Future<ProviderQuotaReport?> _ask(
+    ProviderLogin login,
+    RequestCancellation cancellation,
+    Future<bool?> Function(QuotaProvider provider)? stillEnabled,
+  ) async {
+    ProviderQuotaReport report(
+      ProviderQuotaStatus status, {
+      List<ProviderQuotaWindow> windows = const [],
+      DateTime? retryAfter,
+    }) => ProviderQuotaReport(
+      provider: login.provider,
+      status: status,
+      observedAt: _now(),
+      windows: windows,
+      modelProviderIds: login.modelProviderIds,
+      retryAfter: retryAfter,
+    );
+
+    final expires = login.expiresAt;
+    if (expires != null &&
+        !expires.isAfter(_now().add(const Duration(seconds: 30)))) {
+      return report(ProviderQuotaStatus.loginExpired);
+    }
+    // A token a bearer header cannot carry is never sent.
+    if (!isBearerToken(login.secret.reveal())) {
+      return report(ProviderQuotaStatus.unsupportedLogin);
+    }
+    final reader = providerQuotaReaders[login.provider]!;
+    var plan = reader.plan(login);
+    var fromFallback = false;
+    while (true) {
+      // A read cancelled, or a service turned off (perhaps in another tab),
+      // before this request starts sends no token and reports nothing. A
+      // change during the connection itself is not seen.
+      if (cancellation.isCancelled) return null;
+      if (stillEnabled != null) {
+        final still = await stillEnabled(login.provider);
+        if (still == null) {
+          return report(ProviderQuotaStatus.consentUnavailable);
+        }
+        if (!still || cancellation.isCancelled) return null;
+      }
+      final _Answer answer;
+      try {
+        answer = await _send(plan, login, cancellation);
+      } on TransportException catch (error) {
+        if (error.failure == TransportFailure.cancelled ||
+            cancellation.isCancelled) {
+          return report(ProviderQuotaStatus.network);
+        }
+        return report(switch (error.failure) {
+          TransportFailure.bodyTooLarge ||
+          TransportFailure.invalidResponse ||
+          TransportFailure.unsupportedContentType =>
+            ProviderQuotaStatus.unknownAnswer,
+          TransportFailure.invalidRequest =>
+            ProviderQuotaStatus.unsupportedLogin,
+          _ when browser => ProviderQuotaStatus.failedInBrowser,
+          _ => ProviderQuotaStatus.network,
+        });
+      } on TimeoutException {
+        return report(
+          browser
+              ? ProviderQuotaStatus.failedInBrowser
+              : ProviderQuotaStatus.network,
+        );
+      }
+      final status = answer.status;
+      if (status == 200) {
+        try {
+          final empty = reader.emptyStatus(
+            answer.json,
+            fromFallback: fromFallback,
+          );
+          if (empty != null) return report(empty);
+          return report(
+            ProviderQuotaStatus.ok,
+            windows: reader.parse(answer.json, fromFallback: fromFallback),
+          );
+        } on Object {
+          // Any answer the reader cannot take is this service's alone.
+          return report(ProviderQuotaStatus.unknownAnswer);
+        }
+      }
+      final next = fromFallback ? null : reader.fallback(status, login);
+      if (next != null) {
+        plan = next;
+        fromFallback = true;
+        continue;
+      }
+      return report(switch (status) {
+        401 => ProviderQuotaStatus.loginExpired,
+        403 => ProviderQuotaStatus.accessDenied,
+        429 => ProviderQuotaStatus.rateLimited,
+        >= 300 && < 400 ||
+        404 ||
+        405 ||
+        410 => ProviderQuotaStatus.endpointChanged,
+        >= 500 => ProviderQuotaStatus.providerError,
+        _ => ProviderQuotaStatus.unknownAnswer,
+      }, retryAfter: status == 429 ? _retryAfter(answer.retryAfter) : null);
+    }
+  }
+
+  /// One bounded request; the token is a header of [QuotaRequestPlan.origin]
+  /// only and lives no longer than this call.
+  Future<_Answer> _send(
+    QuotaRequestPlan plan,
+    ProviderLogin login,
+    RequestCancellation cancellation,
+  ) async {
+    final transport = _providerTransport(
+      plan.origin,
+      bearerEndpointHeaders(
+        endpoint: plan.origin,
+        token: () => login.secret.reveal(),
+      ),
+    );
+    final local = RequestCancellation();
+    final parent = cancellation.onCancel.listen((_) => local.cancel());
+    TransportResponse? response;
+    try {
+      return await () async {
+        response = await transport.send(
+          TransportRequest(
+            method: 'GET',
+            path: plan.path,
+            headers: plan.headers,
+          ),
+          cancellation: local,
+        );
+        final current = response!;
+        if (current.statusCode != 200) {
+          return _Answer(
+            current.statusCode,
+            null,
+            current.header('retry-after'),
+          );
+        }
+        final bytes = await current.readBytes(
+          maxBytes: maxBodyBytes,
+          inactivityTimeout: requestDeadline,
+        );
+        Object? json;
+        try {
+          json = jsonDecode(utf8.decode(bytes));
+        } on FormatException {
+          json = null;
+        }
+        return _Answer(200, json, null);
+      }().timeout(requestDeadline);
+    } finally {
+      local.cancel();
+      try {
+        response?.cancel();
+      } on Object {
+        // The answer is already read or abandoned.
+      }
+      await parent.cancel();
+      transport.close();
+    }
+  }
+
+  DateTime? _retryAfter(String? header) {
+    final seconds = int.tryParse(header?.trim() ?? '');
+    if (seconds == null || seconds < 0) return null;
+    return _now().add(Duration(seconds: seconds.clamp(0, 3600)));
+  }
+}
+
+final class _Answer {
+  _Answer(this.status, this.json, this.retryAfter);
+  final int status;
+  final Object? json;
+  final String? retryAfter;
+}
+
+final class _Task implements ProviderQuotaTask {
+  _Task(
+    OpenCodeProviderQuotaSource source,
+    Set<QuotaProvider> enabled,
+    Future<bool?> Function(QuotaProvider provider)? stillEnabled,
+  ) {
+    result = source._fetch(Set.of(enabled), _cancellation, stillEnabled).then((
+      fetch,
+    ) {
+      if (_cancellation.isCancelled) throw const ProviderQuotaCancelled();
+      return fetch;
+    });
+  }
+  final _cancellation = RequestCancellation();
+  @override
+  late final Future<ProviderQuotaFetch> result;
+  @override
+  void cancel() => _cancellation.cancel();
+}
