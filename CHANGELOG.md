@@ -2,6 +2,19 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.17.0 - 2026-12-01
+
+> 📣 CodeWalk 2.17.0 turns provider quotas on by themselves: every service your OpenCode server holds a login for shows its quota until you turn it off, your choices survive address edits, and OpenCode Go and Zen join the list.
+
+### Provider quotas
+
+- A service whose login your OpenCode server stores is now on by default. The app learns which logins exist from the server's integration list, which carries no secrets, and turning a service off keeps it off for that server (`#558`).
+- Your choices now belong to the server: editing its address keeps them, and only removing the server clears them. Choices saved by earlier versions for the current address carry over.
+- OpenCode Go shows its five-hour, weekly and monthly usage from the official usage route, also in the browser.
+- OpenCode Zen shows your Console organization's balance in US dollars. It works with a Console sign-in, not with an API key, and not in the browser.
+- Claude turns on and off like any other service, without a warning, and plain-HTTP servers no longer ask for confirmation.
+- The official/unofficial label is gone; a service read from an unofficial route says so only when that route moved or answered unexpectedly.
+
 ## v2.16.0 - 2026-11-29
 
 > 📣 CodeWalk 2.16.0 adds read-only project files: browse a conversation's project, find files by name with Quick Open (Ctrl/⌘+P), read them with highlighting, and open the files that answers link to.
