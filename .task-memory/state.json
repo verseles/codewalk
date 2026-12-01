@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 59,
+  "artifact_seq": 60,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -944,6 +944,22 @@
       "stage": "S7",
       "supersedes": null,
       "title": "review r2 (6 helpers)"
+    },
+    "A0060": {
+      "active": true,
+      "bytes": 160,
+      "created_at": "2026-12-01T05:48:36Z",
+      "evidence": "subagent state=error",
+      "id": "A0060",
+      "impact": "none",
+      "origin": "helperMiniMax-M31-max-F ses_dcff1c578ffevdZYESsBfvV5wG",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0060.md",
+      "purpose": "quotas-remainder-review r1",
+      "rerun_when": "never",
+      "sha256": "ffbc019171896f29aec73c1932f460cd1ab4dc59e32a7ba4baf84c6459074fc3",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "review r1: MiniMax-F failed"
     }
   },
   "checklist": [
@@ -1459,18 +1475,19 @@
     {
       "at": "2026-12-01T05:45:35Z",
       "text": "Owner: stop after the release (no next queue item). release-notes/v2.17.0.md drafted (headline 224 chars, no ## headings)."
+    },
+    {
+      "at": "2026-12-01T05:46:31Z",
+      "text": "Squashed loop into one commit; origin/main had 3 owner hotfix commits (demo files identical to local, a completed other-session tm state) -> rebased onto 224e9bb2, kept this task's state.json (tm doctor ok), dropped the identical demo stash. HEAD: feat 7d679b98 + release notes commit."
+    },
+    {
+      "at": "2026-12-01T06:06:39Z",
+      "text": "Gate2 on 87ba190f failed on infra flake (session_tab_menu load 'Cannot close sink while adding stream'; isolated rerun 34/34 pass; /tmp has 4.2G free). Code unchanged since gate start. Amending pending tm snapshot into docs commit, then fresh full gate (make check + v2-native-check) on the new SHA before push+release. MiniMax r1/planning both failed technically (helper unregistered); recorded, nothing to apply."
     }
   ],
-  "generation": 249,
-  "next_action": "Wait for the running v2-native-check, then squash and write release notes.",
-  "pending_operation": {
-    "expected_bytes": 20000,
-    "expected_seconds": 1800,
-    "id": "op_26453ffee76c",
-    "kind": "subagent",
-    "prepared_at": "2026-12-01T05:41:14Z",
-    "purpose": "quotas-remainder-review MiniMax-F r1 late"
-  },
+  "generation": 252,
+  "next_action": "Final gate on HEAD: make check TEST_JOBS=$(nproc) + make v2-native-check (background); then push, make release V=stable, make watch-release, stop.",
+  "pending_operation": null,
   "queued_followups": [
     {
       "at": "2026-11-29T03:04:12Z",
@@ -1549,7 +1566,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-01T05:45:35Z",
+  "updated_at": "2026-12-01T06:06:39Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
