@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:codewalk/app/app_dependencies.dart';
 import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/app/app_shell.dart';
@@ -6,11 +8,13 @@ import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
+import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:harness_opencode/harness_opencode.dart';
 
 import '../hosts/fakes.dart';
 import 'fakes.dart';
@@ -614,4 +618,130 @@ void main() {
     expect(dependencies.router.state.uri.path, '/hosts');
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets(
+    'context usage button stays visible after leaving Settings via system back (#569)',
+    (tester) async {
+      final rig = CatalogRig();
+      addTearDown(rig.dispose);
+      await rig.save('a');
+      final directory = LiveDirectory();
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final dependencies = createAppDependencies(
+        initialLink: Uri(path: '/sessions'),
+        profileRepository: rig.repository,
+        endpointProber: FakeProber(),
+        sessionCatalogFactory: rig.create,
+        sessionLiveDirectory: () => directory,
+      );
+      addTearDown(dependencies.dispose);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(size: Size(390, 844)),
+          child: CodeWalkV2Bootstrap(dependencies: dependencies),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump();
+      }
+      final source = rig.sources.single;
+      final parent = source.row('parent', directory: '/repo');
+      final child = source.row('child', directory: '/repo', parent: 'parent');
+      source.respond([parent, child]);
+      await tester.pumpAndSettle();
+
+      // Open the child session and attach usage capabilities.
+      dependencies.router.go('/s/profile_a/${child.info.ref.nativeId}');
+      await tester.pump();
+      await tester.pump();
+      final handle = directory.grant(
+        child.info.ref,
+        usageCapabilities: openCodeUsageCapabilities('2.0.22'),
+      );
+      await tester.pump();
+      handle.emit(
+        SessionLiveView(
+          session: child.info.ref,
+          phase: SessionLivePhase.live,
+          state: liveState(child.info.ref),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('workspace-pinned-contextUsage')),
+        findsOneWidget,
+      );
+
+      // Push Settings, then leave with system back (Android back gesture).
+      unawaited(dependencies.router.push('/settings'));
+      await tester.pumpAndSettle();
+      expect(dependencies.router.state.uri.path, '/settings');
+      expect(dependencies.workspaceChrome?.activeLive, isNull);
+      expect(
+        find.byKey(const ValueKey('workspace-pinned-contextUsage')),
+        findsNothing,
+      );
+
+      // A router refresh while Settings is pushed keeps activeLive detached.
+      dependencies.router.refresh();
+      await tester.pumpAndSettle();
+      expect(dependencies.router.state.uri.path, '/settings');
+      expect(dependencies.workspaceChrome?.activeLive, isNull);
+
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(
+        dependencies.router.state.uri.path,
+        '/s/profile_a/${child.info.ref.nativeId}',
+      );
+      expect(dependencies.workspaceChrome?.activeLive, isNotNull);
+      expect(
+        find.byKey(const ValueKey('workspace-pinned-contextUsage')),
+        findsOneWidget,
+      );
+
+      // A router refresh after returning must not lose the active session.
+      dependencies.router.refresh();
+      await tester.pumpAndSettle();
+      expect(dependencies.workspaceChrome?.activeLive, isNotNull);
+      expect(
+        find.byKey(const ValueKey('workspace-pinned-contextUsage')),
+        findsOneWidget,
+      );
+
+      // Nested secondary push (/settings -> /hosts) restores cleanly on pops.
+      unawaited(dependencies.router.push('/settings'));
+      await tester.pumpAndSettle();
+      unawaited(dependencies.router.push('/hosts'));
+      await tester.pumpAndSettle();
+      expect(dependencies.router.state.uri.path, '/hosts');
+      expect(dependencies.workspaceChrome?.activeLive, isNull);
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(dependencies.router.state.uri.path, '/settings');
+      expect(dependencies.workspaceChrome?.activeLive, isNull);
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(dependencies.workspaceChrome?.activeLive, isNotNull);
+      expect(
+        find.byKey(const ValueKey('workspace-pinned-contextUsage')),
+        findsOneWidget,
+      );
+
+      // Pressing system back again from the child returns to its parent.
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pump();
+      await tester.pump();
+      expect(
+        dependencies.router.state.uri.path,
+        '/s/profile_a/${parent.info.ref.nativeId}',
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

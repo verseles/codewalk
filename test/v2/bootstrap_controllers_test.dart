@@ -141,6 +141,13 @@ class _Hosts extends HostsController {
 
 class _LegacyMarker {}
 
+class _RouterDelegate extends Fake
+    with ChangeNotifier
+    implements GoRouterDelegate {
+  @override
+  RouteMatchList get currentConfiguration => RouteMatchList.empty;
+}
+
 class _Router extends Fake implements GoRouter {
   _Router(this.events);
   final List<String> events;
@@ -150,7 +157,10 @@ class _Router extends Fake implements GoRouter {
     initialExtra: null,
   );
   @override
+  final routerDelegate = _RouterDelegate();
+  @override
   void dispose() {
+    routerDelegate.dispose();
     routeInformationProvider.dispose();
     events.add('router');
   }

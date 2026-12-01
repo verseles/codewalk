@@ -88,12 +88,30 @@ class AppDependencies {
     this.projectContexts,
     this.desktopWindow,
   }) {
-    router.routeInformationProvider.addListener(_routeChanged);
-    _routeChanged();
+    // Track the settled route from routerDelegate (including system back /
+    // Navigator pops that do not notify routeInformationProvider, #569),
+    // falling back to routeInformationProvider before a Router attaches.
+    router.routeInformationProvider.addListener(_routeIntentChanged);
+    router.routerDelegate.addListener(_routeConfigChanged);
+    _routeIntentChanged();
   }
 
-  void _routeChanged() {
-    final location = router.routeInformationProvider.value.uri.path;
+  void _routeIntentChanged() {
+    final config = router.routerDelegate.currentConfiguration;
+    if (config.isNotEmpty || config.isError) return;
+    _locationChanged(router.routeInformationProvider.value.uri.path);
+  }
+
+  void _routeConfigChanged() {
+    final config = router.routerDelegate.currentConfiguration;
+    if (config.isNotEmpty) {
+      _locationChanged(router.state.uri.path);
+    } else if (config.isError) {
+      _locationChanged(config.uri.path);
+    }
+  }
+
+  void _locationChanged(String location) {
     workspaceDrafts?.locationChanged(location);
     workspaceChrome?.locationChanged(location);
     // The home shows the list or the draft of the active project.
@@ -197,7 +215,8 @@ class AppDependencies {
     liveWake?.dispose();
     liveRecovery?.dispose();
     links?.dispose();
-    router.routeInformationProvider.removeListener(_routeChanged);
+    router.routeInformationProvider.removeListener(_routeIntentChanged);
+    router.routerDelegate.removeListener(_routeConfigChanged);
     workspaceChrome?.dispose();
     // It listens to the list and drives the drafts, so it leaves first.
     projectContexts?.dispose();

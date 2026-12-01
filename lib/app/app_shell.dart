@@ -645,7 +645,13 @@ class _WorkspaceBack extends StatelessWidget {
 
   /// The parent of the session the route shows, when its view knows one.
   static SessionRef? _shownParent(BuildContext context) {
-    final path = GoRouter.of(context).routeInformationProvider.value.uri;
+    final router = GoRouter.of(context);
+    final config = router.routerDelegate.currentConfiguration;
+    final path = config.isNotEmpty
+        ? router.state.uri
+        : config.isError
+        ? config.uri
+        : router.routeInformationProvider.value.uri;
     final segments = path.pathSegments;
     if (segments.length != 3 || segments.first != 's') return null;
     final views = context.read<SessionTabsController?>()?.warmViews ?? [];

@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 62,
+  "artifact_seq": 64,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1054,6 +1054,39 @@
       "stage": "S7",
       "supersedes": null,
       "title": "#561 re-review round 2 ledger and reports (4/4 delivered)"
+    },
+    "A0063": {
+      "active": false,
+      "bytes": 967,
+      "created_at": "2026-12-01T21:18:59Z",
+      "evidence": "fc4d2a32..6cfbf122; /tmp/opencode/rev569-9c4b/r1_{codex,deepseek,ernie,grok}.out",
+      "id": "A0063",
+      "impact": "3/4 helpers delivered approve with 0 findings; running rung-1 schema repair for DeepSeek before finalizing R1 judgment",
+      "origin": "helperCodex-6-luna-max,helperDeepSeek-41-flash-high,helperErnie-55-flash-high,helperGrok-47-high-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0063.md",
+      "purpose": "Review #569 R1 on fc4d2a32..6cfbf122",
+      "rerun_when": "after DeepSeek rung-1 reply arrives or code changes",
+      "sha256": "3ca0f74d1b8707d4b2ea56f9c3d6c13c1d67ae720488dad9aa311724fbd71906",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER + ART-REVIEW-REPORTS (#569 R1)"
+    },
+    "A0064": {
+      "active": false,
+      "bytes": 1302,
+      "created_at": "2026-12-01T21:20:02Z",
+      "evidence": "fc4d2a32..6cfbf122; make check exit 0",
+      "id": "A0064",
+      "impact": "#569 review converged cleanly (4/4 approve, 0 findings); ready to close sessions, record metrics, retire artifacts, push, and update issues",
+      "origin": "helperCodex-6-luna-max,helperDeepSeek-41-flash-high,helperErnie-55-flash-high,helperGrok-47-high-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0064.md",
+      "purpose": "Review #569 R1 final ledger, reports, and judgment on fc4d2a32..6cfbf122",
+      "rerun_when": "never (converged on 6cfbf122)",
+      "retired": true,
+      "sha256": "0de916a1bd049498454b8d4f2c6bc673bd471d22867e49609a8b403a0a2ad0fd",
+      "stage": "S7",
+      "supersedes": "A0063",
+      "title": "ART-REVIEWER-LEDGER + ART-REVIEW-REPORTS + ART-REVIEW-JUDGMENT (#569 R1 converged)"
     }
   },
   "checklist": [
@@ -1617,10 +1650,22 @@
     {
       "at": "2026-12-01T20:56:14Z",
       "text": "Delivering #561 (squashing a73ae571..HEAD): standalone & inline Markdown timeline images, ProjectFiles.read local + uncredentialed external IO/Web fetchers, magic-byte/8MiB/25MP validation, long-edge decode cap (840/2048), bounded LRU + FIFO concurrency queue (4), shared lightbox, l10n (14 locales), BEHAVIOR.md + README.md. Helper eval (4/4 delivered both rounds, 0 failures): best Codex (R1 concurrency cap + R2 %FF FormatException crash catch) & Grok-F (R1 both resource warnings, clean R1 dissent agreement, crisp R2 verification); strong DeepSeek (R1 long-edge decode cap + literal % + web test + placeholder); useful Ernie (R1 updateShouldNotify closure fix, clean R2). Retired A0015/A0061/A0062."
+    },
+    {
+      "at": "2026-12-01T21:10:44Z",
+      "text": "Starting #569 review rvw_20261201T211016Z_a2ec8da2 (base fc4d2a32, boundary 6cfbf122, dir /tmp/opencode/rev569-9c4b, job key codewalk-context-button-569-20261201T211020Z-9c4b). Eligible helpers (21:09 UTC, outside DeepSeek peak): helperCodex-6-luna-max, helperDeepSeek-41-flash-high, helperErnie-55-flash-high, helperGrok-47-high-F. Expected output: READY handshakes then independent YAML review reports + make check in parallel."
+    },
+    {
+      "at": "2026-12-01T21:11:30Z",
+      "text": "Handshake R1 #569 (dir /home/ubuntu/MEGA/WORK/codewalk, job key codewalk-context-button-569-20261201T211020Z-9c4b, rvw_20261201T211016Z_a2ec8da2): helperCodex-6-luna-max READY; helperDeepSeek-41-flash-high READY; helperErnie-55-flash-high READY; helperGrok-47-high-F READY."
+    },
+    {
+      "at": "2026-12-01T21:20:20Z",
+      "text": "Delivered #569 (fix(navigation): track routerDelegate route after system back). Review rvw_20261201T211016Z_a2ec8da2 R1 converged (4/4 approve, 0 findings, 0 frontier dissent); make check exit 0. Helper eval (all 4 useful-common): top two Grok-F (verified go_router 18 silent provider rewrite reason, _shownParent parity, dispose order) & DeepSeek (verified _completeRouteMatch, _errorRouteMatchList, idempotency, test coverage; recovered cleanly on rung 1 after unquoted dropped line); bottom two Ernie (solid verification of delegate listener, refresh no-op, error branch) & Codex (concise clean verification of router.state.uri and error guard); none failed or hallucinated. Retired A0064."
     }
   ],
-  "generation": 272,
-  "next_action": "Close #561 and update #527 checkboxes (#560, #563, #289, #561), clean /tmp/opencode/rev561-7a4e, notify owner via hey with #561 helper eval, then start #569 (context button disappearing after system back from Settings).",
+  "generation": 282,
+  "next_action": "Push #569, run make watch-ci, close #569 and check off in #527, notify via hey, then prepare Block 9.2 (#290/#353) product decision for owner.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1700,7 +1745,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-01T20:56:14Z",
+  "updated_at": "2026-12-01T21:20:20Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
@@ -1798,6 +1843,20 @@
       "check": "#561 final gate (make check + flutter build web)",
       "criterion": null,
       "evidence": "make check TEST_JOBS=$(nproc) exited 0 (analyze <=4, python tests, full flutter tests + coverage floors); flutter build web --target lib/main_v2.dart --no-pub exited 0 (Wasm dry run ok)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-01T21:10:16Z",
+      "check": "#569 focused tests + analyze",
+      "criterion": null,
+      "evidence": "flutter analyze (4 files, 0 issues); flutter test bootstrap_controllers_test + workspace_shell_test (55/55 passed) and prior 6 session suites (172/172 passed)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-01T21:20:03Z",
+      "check": "#569 local gate make check on 6cfbf122",
+      "criterion": null,
+      "evidence": "make check TEST_JOBS=$(nproc) exited 0 on 6cfbf122 (analyze, python tests, full flutter test suite + coverage floors green)",
       "outcome": "pass"
     }
   ]
