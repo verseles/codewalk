@@ -2451,7 +2451,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk는 OpenCode 서버에 저장된 로그인을 읽고 이 기기에서 각 서비스에 문의합니다. 토큰은 저장되거나 기록되지 않습니다. 각 서비스는 서버별로 켜기 전까지 꺼져 있습니다.",
+  "providerQuotaSettingsIntro": "CodeWalk는 OpenCode 서버에 저장된 로그인을 읽고 이 기기에서 각 서비스에 문의합니다. 토큰은 저장되거나 기록되지 않습니다. 서버에 로그인이 저장된 서비스는 해당 서버에서 끌 때까지 켜져 있습니다.",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2459,28 +2459,17 @@
   "@providerQuotaSettingsNoServers": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaOfficial": "공식 API",
-  "@providerQuotaOfficial": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaUnofficial": "비공식 엔드포인트이며 작동이 멈출 수 있습니다",
-  "@providerQuotaUnofficial": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  "providerQuotaUnofficialRoute": "{status} (비공식 경로)",
+  "@providerQuotaUnofficialRoute": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
   },
   "providerQuotaBrowserUnavailable": "브라우저에서는 사용할 수 없음",
   "@providerQuotaBrowserUnavailable": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningTitle": "Claude 사용량을 읽을까요?",
-  "@providerQuotaWarningTitle": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningBody": "CodeWalk가 OpenCode 서버에 저장된 Claude 구독 토큰을 Anthropic의 비공식 엔드포인트로 보냅니다. Claude Code 밖에서 이 토큰을 쓰는 것은 Anthropic이 공개한 정책에 어긋나며 계정이 위험해질 수 있습니다.",
-  "@providerQuotaWarningBody": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningConfirm": "그래도 켜기",
-  "@providerQuotaWarningConfirm": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
   "providerQuotaRefresh": "할당량 새로고침",
@@ -2629,14 +2618,6 @@
   },
   "providerQuotaSaveFailed": "선택을 저장할 수 없습니다.",
   "@providerQuotaSaveFailed": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaHttpWarningTitle": "암호화되지 않은 HTTP 서버",
-  "@providerQuotaHttpWarningTitle": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaHttpWarningBody": "이 서버는 암호화되지 않은 HTTP로 연결됩니다. 할당량을 읽기 위해 OpenCode는 꺼 둔 서비스를 포함해 저장된 모든 로그인을 보내며, Tailscale이나 SSH 같은 터널로 암호화하지 않으면 네트워크 경로의 누구나 이를 읽을 수 있습니다.",
-  "@providerQuotaHttpWarningBody": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
   "providerQuotaConsentUnavailable": "이 서비스에 대한 선택을 확인할 수 없어 문의하지 않았습니다",

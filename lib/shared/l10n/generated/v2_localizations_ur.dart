@@ -3267,31 +3267,19 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ ہر سروس تب تک بند رہتی ہے جب تک آپ اسے کسی سرور کے لیے آن نہ کریں۔';
+      'CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ جس سروس کا لاگ اِن سرور پر محفوظ ہو وہ آن رہتی ہے، جب تک آپ اسے اس سرور کے لیے بند نہ کریں۔';
 
   @override
   String get providerQuotaSettingsNoServers =>
       'سروسز چننے کے لیے سرور شامل کریں۔';
 
   @override
-  String get providerQuotaOfficial => 'سرکاری API';
-
-  @override
-  String get providerQuotaUnofficial =>
-      'غیر سرکاری اینڈ پوائنٹ؛ کام کرنا بند کر سکتا ہے';
+  String providerQuotaUnofficialRoute(String status) {
+    return '$status (غیر سرکاری راستہ)';
+  }
 
   @override
   String get providerQuotaBrowserUnavailable => 'براؤزر میں دستیاب نہیں';
-
-  @override
-  String get providerQuotaWarningTitle => 'Claude کا استعمال پڑھیں؟';
-
-  @override
-  String get providerQuotaWarningBody =>
-      'CodeWalk آپ کے OpenCode سرور پر محفوظ Claude سبسکرپشن کا ٹوکن Anthropic کے غیر سرکاری اینڈ پوائنٹ کو بھیجے گا۔ Claude Code کے باہر یہ ٹوکن استعمال کرنا Anthropic کی شائع شدہ پالیسی کے خلاف ہے اور آپ کے اکاؤنٹ کو خطرے میں ڈال سکتا ہے۔';
-
-  @override
-  String get providerQuotaWarningConfirm => 'پھر بھی آن کریں';
 
   @override
   String get providerQuotaRefresh => 'کوٹا تازہ کریں';
@@ -3424,13 +3412,6 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get providerQuotaSaveFailed => 'انتخاب محفوظ نہیں ہو سکا۔';
-
-  @override
-  String get providerQuotaHttpWarningTitle => 'سادہ HTTP سرور';
-
-  @override
-  String get providerQuotaHttpWarningBody =>
-      'اس سرور تک غیر خفیہ کردہ HTTP کے ذریعے رسائی ہوتی ہے۔ کوٹا پڑھنے کے لیے OpenCode اپنے تمام محفوظ لاگ ان بھیجتا ہے، بند سروسز سمیت، اور نیٹ ورک کے راستے پر کوئی بھی انہیں پڑھ سکتا ہے جب تک Tailscale یا SSH جیسی سرنگ انہیں خفیہ نہ کرے۔';
 
   @override
   String get providerQuotaConsentUnavailable =>

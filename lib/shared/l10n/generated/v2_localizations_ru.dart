@@ -3294,31 +3294,19 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk читает входы, сохранённые на сервере OpenCode, и запрашивает каждый сервис с этого устройства. Токены никогда не сохраняются и не записываются в журнал. Каждый сервис выключен, пока вы не включите его для сервера.';
+      'CodeWalk читает входы, сохранённые на сервере OpenCode, и запрашивает каждый сервис с этого устройства. Токены никогда не сохраняются и не записываются в журнал. Сервис включён, если на сервере есть вход для него, пока вы не выключите его для этого сервера.';
 
   @override
   String get providerQuotaSettingsNoServers =>
       'Добавьте сервер, чтобы выбрать его сервисы.';
 
   @override
-  String get providerQuotaOfficial => 'Официальный API';
-
-  @override
-  String get providerQuotaUnofficial =>
-      'Неофициальный эндпоинт; может перестать работать';
+  String providerQuotaUnofficialRoute(String status) {
+    return '$status (неофициальный маршрут)';
+  }
 
   @override
   String get providerQuotaBrowserUnavailable => 'Недоступно в браузере';
-
-  @override
-  String get providerQuotaWarningTitle => 'Читать использование Claude?';
-
-  @override
-  String get providerQuotaWarningBody =>
-      'CodeWalk отправит токен подписки Claude, сохранённый на вашем сервере OpenCode, на неофициальный эндпоинт Anthropic. Использование этого токена вне Claude Code противоречит опубликованной политике Anthropic и может поставить ваш аккаунт под угрозу.';
-
-  @override
-  String get providerQuotaWarningConfirm => 'Всё равно включить';
 
   @override
   String get providerQuotaRefresh => 'Обновить квоты';
@@ -3455,13 +3443,6 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get providerQuotaSaveFailed => 'Не удалось сохранить выбор.';
-
-  @override
-  String get providerQuotaHttpWarningTitle => 'Сервер по обычному HTTP';
-
-  @override
-  String get providerQuotaHttpWarningBody =>
-      'Этот сервер доступен по незашифрованному HTTP. Чтобы прочитать квоты, OpenCode отправляет все сохранённые входы, включая выключенные сервисы, и любой на сетевом пути сможет их прочитать, если их не шифрует туннель вроде Tailscale или SSH.';
 
   @override
   String get providerQuotaConsentUnavailable =>

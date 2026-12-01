@@ -3271,31 +3271,19 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk OpenCode सर्वर पर सहेजे गए लॉगिन पढ़ता है और इस डिवाइस से हर सेवा से पूछता है। टोकन कभी सहेजे या लॉग नहीं किए जाते। हर सेवा तब तक बंद रहती है जब तक आप उसे किसी सर्वर के लिए चालू नहीं करते।';
+      'CodeWalk OpenCode सर्वर पर सहेजे गए लॉगिन पढ़ता है और इस डिवाइस से हर सेवा से पूछता है। टोकन कभी सहेजे या लॉग नहीं किए जाते। जिस सेवा का लॉगिन सर्वर पर रखा है, वह तब तक चालू रहती है जब तक आप उसे उस सर्वर के लिए बंद नहीं करते।';
 
   @override
   String get providerQuotaSettingsNoServers =>
       'सेवाएँ चुनने के लिए सर्वर जोड़ें।';
 
   @override
-  String get providerQuotaOfficial => 'आधिकारिक API';
-
-  @override
-  String get providerQuotaUnofficial =>
-      'अनौपचारिक एंडपॉइंट; यह काम करना बंद कर सकता है';
+  String providerQuotaUnofficialRoute(String status) {
+    return '$status (अनौपचारिक रूट)';
+  }
 
   @override
   String get providerQuotaBrowserUnavailable => 'ब्राउज़र में उपलब्ध नहीं';
-
-  @override
-  String get providerQuotaWarningTitle => 'Claude का उपयोग पढ़ें?';
-
-  @override
-  String get providerQuotaWarningBody =>
-      'CodeWalk आपके OpenCode सर्वर पर सहेजा गया Claude सदस्यता टोकन Anthropic के एक अनौपचारिक एंडपॉइंट को भेजेगा। Claude Code के बाहर यह टोकन इस्तेमाल करना Anthropic की प्रकाशित नीति के विरुद्ध है और आपके खाते को जोखिम में डाल सकता है।';
-
-  @override
-  String get providerQuotaWarningConfirm => 'फिर भी चालू करें';
 
   @override
   String get providerQuotaRefresh => 'कोटा रीफ़्रेश करें';
@@ -3429,13 +3417,6 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get providerQuotaSaveFailed => 'चुनाव सहेजा नहीं जा सका।';
-
-  @override
-  String get providerQuotaHttpWarningTitle => 'सादा HTTP सर्वर';
-
-  @override
-  String get providerQuotaHttpWarningBody =>
-      'यह सर्वर बिना एन्क्रिप्शन वाले HTTP से जुड़ता है। कोटा पढ़ने के लिए OpenCode अपने सभी सहेजे गए लॉगिन भेजता है, बंद सेवाओं सहित, और जब तक Tailscale या SSH जैसी सुरंग उन्हें एन्क्रिप्ट न करे, नेटवर्क पथ पर कोई भी उन्हें पढ़ सकता है।';
 
   @override
   String get providerQuotaConsentUnavailable =>

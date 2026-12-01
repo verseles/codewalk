@@ -3325,31 +3325,19 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk legge gli accessi salvati sul server OpenCode e interroga ogni servizio da questo dispositivo. I token non vengono mai salvati né registrati. Ogni servizio resta disattivato finché non lo attivi per un server.';
+      'CodeWalk legge gli accessi salvati sul server OpenCode e interroga ogni servizio da questo dispositivo. I token non vengono mai salvati né registrati. Un servizio è attivo quando il server conserva un accesso per esso, finché non lo disattivi per quel server.';
 
   @override
   String get providerQuotaSettingsNoServers =>
       'Aggiungi un server per sceglierne i servizi.';
 
   @override
-  String get providerQuotaOfficial => 'API ufficiale';
-
-  @override
-  String get providerQuotaUnofficial =>
-      'Endpoint non ufficiale; potrebbe smettere di funzionare';
+  String providerQuotaUnofficialRoute(String status) {
+    return '$status (percorso non ufficiale)';
+  }
 
   @override
   String get providerQuotaBrowserUnavailable => 'Non disponibile nel browser';
-
-  @override
-  String get providerQuotaWarningTitle => 'Leggere l’uso di Claude?';
-
-  @override
-  String get providerQuotaWarningBody =>
-      'CodeWalk invierebbe il token dell’abbonamento Claude salvato sul tuo server OpenCode a un endpoint non ufficiale di Anthropic. Usare quel token fuori da Claude Code è contrario alla politica pubblicata di Anthropic e può mettere a rischio il tuo account.';
-
-  @override
-  String get providerQuotaWarningConfirm => 'Attiva comunque';
 
   @override
   String get providerQuotaRefresh => 'Aggiorna le quote';
@@ -3485,13 +3473,6 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get providerQuotaSaveFailed => 'Impossibile salvare la scelta.';
-
-  @override
-  String get providerQuotaHttpWarningTitle => 'Server in HTTP semplice';
-
-  @override
-  String get providerQuotaHttpWarningBody =>
-      'Questo server è raggiunto tramite HTTP non cifrato. Per leggere le quote, OpenCode invia tutti gli accessi che conserva, anche quelli dei servizi disattivati, e chiunque sul percorso di rete potrebbe leggerli, a meno che un tunnel come Tailscale o SSH non li cifri.';
 
   @override
   String get providerQuotaConsentUnavailable =>

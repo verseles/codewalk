@@ -39,7 +39,17 @@ final providerQuotaReaders = <QuotaProvider, ProviderQuotaReader>{
   QuotaProvider.openRouter: const _OpenRouterReader(),
   QuotaProvider.deepSeek: const _DeepSeekReader(),
   QuotaProvider.anthropic: const _AnthropicReader(),
+  QuotaProvider.openCodeGo: const _OpenCodeGoReader(),
+  QuotaProvider.openCodeZen: const _OpenCodeZenReader(),
 };
+
+/// HTTP answers that mean something else for one service than for the rest.
+const providerQuotaStatusOverrides =
+    <QuotaProvider, Map<int, ProviderQuotaStatus>>{
+      // The Console refuses a login that cannot read the organization's
+      // billing, such as an API key's.
+      QuotaProvider.openCodeZen: {403: ProviderQuotaStatus.unsupportedLogin},
+    };
 
 const _week = Duration(days: 7);
 
@@ -309,7 +319,7 @@ final class _DeepSeekReader implements ProviderQuotaReader {
       null;
 }
 
-/// Anthropic's subscription usage (unofficial, policy warning): a five-hour
+/// Anthropic's subscription usage (unofficial): a five-hour
 /// window and weekly windows, overall and per model family.
 final class _AnthropicReader implements ProviderQuotaReader {
   const _AnthropicReader();
@@ -360,6 +370,109 @@ final class _AnthropicReader implements ProviderQuotaReader {
       );
     }
     return windows;
+  }
+
+  @override
+  ProviderQuotaStatus? emptyStatus(Object? json, {bool fromFallback = false}) =>
+      null;
+}
+
+/// OpenCode Go's documented usage route: a five-hour, a weekly and a
+/// monthly window, each with the share used and when it resets.
+final class _OpenCodeGoReader implements ProviderQuotaReader {
+  const _OpenCodeGoReader();
+  @override
+  QuotaProvider get provider => QuotaProvider.openCodeGo;
+  @override
+  QuotaRequestPlan plan(ProviderLogin login) => QuotaRequestPlan(
+    origin: Uri.parse('https://opencode.ai/'),
+    path: 'inference/go/v1/usage',
+    headers: const {'Accept': 'application/json'},
+  );
+  @override
+  QuotaRequestPlan? fallback(int status, ProviderLogin login) => null;
+  @override
+  List<ProviderQuotaWindow> parse(Object? json, {bool fromFallback = false}) {
+    final usage = _map(_map(json)['usage']);
+    // A window the answer lacks or garbles is left out; the others still
+    // show. An answer with none of them is not a usage answer.
+    final windows = [
+      for (final (key, kind, length) in const [
+        ('rolling', QuotaWindowKind.rolling, Duration(hours: 5)),
+        ('weekly', QuotaWindowKind.weekly, null),
+        ('monthly', QuotaWindowKind.monthly, null),
+      ])
+        ?_goWindow(usage[key], kind, length),
+    ];
+    if (windows.isEmpty) throw const FormatException('go usage');
+    return windows;
+  }
+
+  static ProviderQuotaWindow? _goWindow(
+    Object? value,
+    QuotaWindowKind kind,
+    Duration? length,
+  ) {
+    if (value is! Map) return null;
+    final status = value['status'];
+    final used = _percent(value['percent']);
+    // A limited window still tells how much of it was used.
+    if ((status != 'ok' && status != 'rate-limited') || used == null) {
+      return null;
+    }
+    return ProviderQuotaWindow(
+      kind: kind,
+      length: length,
+      usedPercent: used,
+      resetsAt: _instant(value['resetsAt']),
+    );
+  }
+
+  @override
+  ProviderQuotaStatus? emptyStatus(Object? json, {bool fromFallback = false}) =>
+      null;
+}
+
+/// OpenCode Zen's balance, from the Console's own billing route
+/// (unofficial): what the organization has left, in US dollars.
+final class _OpenCodeZenReader implements ProviderQuotaReader {
+  const _OpenCodeZenReader();
+  @override
+  QuotaProvider get provider => QuotaProvider.openCodeZen;
+  @override
+  QuotaRequestPlan plan(ProviderLogin login) => QuotaRequestPlan(
+    origin: Uri.parse('https://opencode.ai/'),
+    path: 'console/api/billing/status',
+    headers: {'Accept': 'application/json', 'x-org-id': ?login.accountId},
+  );
+  @override
+  QuotaRequestPlan? fallback(int status, ProviderLogin login) => null;
+  @override
+  List<ProviderQuotaWindow> parse(Object? json, {bool fromFallback = false}) {
+    final body = _map(json);
+    final balance = _microCents(body['balanceMicroCents']);
+    final available = _microCents(body['availableMicroCents']);
+    final remaining = available ?? balance;
+    if (remaining == null) throw const FormatException('billing');
+    return [
+      ProviderQuotaWindow(
+        kind: QuotaWindowKind.balance,
+        remaining: remaining,
+        limit: available != null && balance != null && balance >= available
+            ? balance
+            : null,
+        currency: 'USD',
+      ),
+    ];
+  }
+
+  /// Microcents are whole numbers; a dollar is 10^8 of them.
+  static num? _microCents(Object? value) {
+    if (value == null) return null;
+    if (value is! num || !value.isFinite || value < 0 || value % 1 != 0) {
+      throw const FormatException('microcents');
+    }
+    return value / 100000000;
   }
 
   @override

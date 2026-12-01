@@ -3323,32 +3323,20 @@ class V2LocalizationsFr extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk lit les identifiants enregistrés sur le serveur OpenCode et interroge chaque service depuis cet appareil. Les jetons ne sont jamais enregistrés ni journalisés. Chaque service reste désactivé jusqu’à ce que vous l’activiez pour un serveur.';
+      'CodeWalk lit les identifiants enregistrés sur le serveur OpenCode et interroge chaque service depuis cet appareil. Les jetons ne sont jamais enregistrés ni journalisés. Un service est activé quand le serveur conserve une connexion pour lui, jusqu’à ce que vous le désactiviez pour ce serveur.';
 
   @override
   String get providerQuotaSettingsNoServers =>
       'Ajoutez un serveur pour choisir ses services.';
 
   @override
-  String get providerQuotaOfficial => 'API officielle';
-
-  @override
-  String get providerQuotaUnofficial =>
-      'Endpoint non officiel ; il peut cesser de fonctionner';
+  String providerQuotaUnofficialRoute(String status) {
+    return '$status (route non officielle)';
+  }
 
   @override
   String get providerQuotaBrowserUnavailable =>
       'Indisponible dans le navigateur';
-
-  @override
-  String get providerQuotaWarningTitle => 'Lire l’utilisation de Claude ?';
-
-  @override
-  String get providerQuotaWarningBody =>
-      'CodeWalk enverrait le jeton de l’abonnement Claude enregistré sur votre serveur OpenCode à un endpoint non officiel d’Anthropic. Utiliser ce jeton en dehors de Claude Code va à l’encontre de la politique publiée d’Anthropic et peut mettre votre compte en danger.';
-
-  @override
-  String get providerQuotaWarningConfirm => 'Activer quand même';
 
   @override
   String get providerQuotaRefresh => 'Actualiser les quotas';
@@ -3485,13 +3473,6 @@ class V2LocalizationsFr extends V2Localizations {
 
   @override
   String get providerQuotaSaveFailed => 'Impossible d’enregistrer le choix.';
-
-  @override
-  String get providerQuotaHttpWarningTitle => 'Serveur en HTTP simple';
-
-  @override
-  String get providerQuotaHttpWarningBody =>
-      'Ce serveur est joint en HTTP non chiffré. Pour lire les quotas, OpenCode envoie tous les identifiants qu’il conserve, y compris ceux des services désactivés, et toute personne sur le chemin réseau pourrait les lire, sauf si un tunnel comme Tailscale ou SSH les chiffre.';
 
   @override
   String get providerQuotaConsentUnavailable =>

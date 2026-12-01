@@ -3312,31 +3312,19 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk lee los inicios de sesión guardados en el servidor OpenCode y consulta cada servicio desde este dispositivo. Los tokens nunca se guardan ni se registran. Cada servicio queda desactivado hasta que lo actives para un servidor.';
+      'CodeWalk lee los inicios de sesión guardados en el servidor OpenCode y consulta cada servicio desde este dispositivo. Los tokens nunca se guardan ni se registran. Un servicio está activado cuando el servidor guarda un inicio de sesión suyo, hasta que lo desactives para ese servidor.';
 
   @override
   String get providerQuotaSettingsNoServers =>
       'Añade un servidor para elegir sus servicios.';
 
   @override
-  String get providerQuotaOfficial => 'API oficial';
-
-  @override
-  String get providerQuotaUnofficial =>
-      'Endpoint no oficial; puede dejar de funcionar';
+  String providerQuotaUnofficialRoute(String status) {
+    return '$status (ruta no oficial)';
+  }
 
   @override
   String get providerQuotaBrowserUnavailable => 'No disponible en el navegador';
-
-  @override
-  String get providerQuotaWarningTitle => '¿Leer el uso de Claude?';
-
-  @override
-  String get providerQuotaWarningBody =>
-      'CodeWalk enviaría el token de la suscripción de Claude guardado en tu servidor OpenCode a un endpoint no oficial de Anthropic. Usar ese token fuera de Claude Code va en contra de la política publicada de Anthropic y puede poner tu cuenta en riesgo.';
-
-  @override
-  String get providerQuotaWarningConfirm => 'Activar de todos modos';
 
   @override
   String get providerQuotaRefresh => 'Actualizar cuotas';
@@ -3473,13 +3461,6 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get providerQuotaSaveFailed => 'No se pudo guardar la elección.';
-
-  @override
-  String get providerQuotaHttpWarningTitle => 'Servidor en HTTP simple';
-
-  @override
-  String get providerQuotaHttpWarningBody =>
-      'Este servidor se alcanza por HTTP sin cifrar. Para leer las cuotas, OpenCode envía todos los inicios de sesión que guarda, incluidos los de servicios desactivados, y cualquiera en la ruta de red podría leerlos, salvo que un túnel como Tailscale o SSH los cifre.';
 
   @override
   String get providerQuotaConsentUnavailable =>

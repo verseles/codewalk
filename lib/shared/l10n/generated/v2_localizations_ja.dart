@@ -3129,29 +3129,18 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk は OpenCode サーバーに保存されたログインを読み取り、このデバイスから各サービスに問い合わせます。トークンが保存・記録されることはありません。各サービスは、サーバーごとにオンにするまでオフのままです。';
+      'CodeWalk は OpenCode サーバーに保存されたログインを読み取り、このデバイスから各サービスに問い合わせます。トークンが保存・記録されることはありません。サーバーにログインが保存されているサービスは、そのサーバーでオフにするまでオンになります。';
 
   @override
   String get providerQuotaSettingsNoServers => 'サービスを選ぶにはサーバーを追加してください。';
 
   @override
-  String get providerQuotaOfficial => '公式 API';
-
-  @override
-  String get providerQuotaUnofficial => '非公式のエンドポイント。動かなくなる可能性があります';
+  String providerQuotaUnofficialRoute(String status) {
+    return '$status（非公式のルート）';
+  }
 
   @override
   String get providerQuotaBrowserUnavailable => 'ブラウザーでは利用できません';
-
-  @override
-  String get providerQuotaWarningTitle => 'Claude の使用量を読み取りますか？';
-
-  @override
-  String get providerQuotaWarningBody =>
-      'CodeWalk は OpenCode サーバーに保存された Claude サブスクリプションのトークンを、Anthropic の非公式エンドポイントに送信します。Claude Code 以外でこのトークンを使うことは Anthropic の公開ポリシーに反し、アカウントが危険にさらされる可能性があります。';
-
-  @override
-  String get providerQuotaWarningConfirm => 'それでもオンにする';
 
   @override
   String get providerQuotaRefresh => 'クォータを更新';
@@ -3280,13 +3269,6 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get providerQuotaSaveFailed => '選択を保存できませんでした。';
-
-  @override
-  String get providerQuotaHttpWarningTitle => '暗号化されていない HTTP サーバー';
-
-  @override
-  String get providerQuotaHttpWarningBody =>
-      'このサーバーには暗号化されていない HTTP で接続しています。クォータを読み取るために OpenCode は保存しているすべてのログイン（オフのサービスを含む）を送信します。Tailscale や SSH などのトンネルで暗号化しない限り、ネットワーク経路上の誰でもそれを読み取れます。';
 
   @override
   String get providerQuotaConsentUnavailable =>

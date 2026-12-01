@@ -2413,7 +2413,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "O CodeWalk lê os logins guardados no servidor OpenCode e consulta cada serviço a partir deste aparelho. Os tokens nunca são salvos nem registrados. Cada serviço fica desligado até você ativá-lo para um servidor.",
+  "providerQuotaSettingsIntro": "O CodeWalk lê os logins guardados no servidor OpenCode e consulta cada serviço a partir deste aparelho. Os tokens nunca são salvos nem registrados. Um serviço fica ligado quando o servidor tem um login dele, até você desligá-lo para aquele servidor.",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2421,28 +2421,17 @@
   "@providerQuotaSettingsNoServers": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaOfficial": "API oficial",
-  "@providerQuotaOfficial": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaUnofficial": "Endpoint não oficial; pode parar de funcionar",
-  "@providerQuotaUnofficial": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  "providerQuotaUnofficialRoute": "{status} (rota não oficial)",
+  "@providerQuotaUnofficialRoute": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
   },
   "providerQuotaBrowserUnavailable": "Indisponível no navegador",
   "@providerQuotaBrowserUnavailable": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningTitle": "Ler o uso do Claude?",
-  "@providerQuotaWarningTitle": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningBody": "O CodeWalk enviaria o token da assinatura do Claude guardado no seu servidor OpenCode a um endpoint não oficial da Anthropic. Usar esse token fora do Claude Code contraria a política publicada da Anthropic e pode pôr sua conta em risco.",
-  "@providerQuotaWarningBody": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningConfirm": "Ativar mesmo assim",
-  "@providerQuotaWarningConfirm": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
   "providerQuotaRefresh": "Atualizar cotas",
@@ -2591,14 +2580,6 @@
   },
   "providerQuotaSaveFailed": "Não foi possível salvar a escolha.",
   "@providerQuotaSaveFailed": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaHttpWarningTitle": "Servidor em HTTP simples",
-  "@providerQuotaHttpWarningTitle": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaHttpWarningBody": "Este servidor é acessado por HTTP sem criptografia. Para ler as cotas, o OpenCode envia todos os logins que guarda, inclusive de serviços desligados, e qualquer um no caminho da rede poderia lê-los, a menos que um túnel como Tailscale ou SSH os criptografe.",
-  "@providerQuotaHttpWarningBody": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
   "providerQuotaConsentUnavailable": "Não foi possível conferir sua escolha para este serviço; ele não foi consultado",

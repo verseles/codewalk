@@ -3305,31 +3305,19 @@ class V2LocalizationsPt extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'O CodeWalk lê os logins guardados no servidor OpenCode e consulta cada serviço a partir deste aparelho. Os tokens nunca são salvos nem registrados. Cada serviço fica desligado até você ativá-lo para um servidor.';
+      'O CodeWalk lê os logins guardados no servidor OpenCode e consulta cada serviço a partir deste aparelho. Os tokens nunca são salvos nem registrados. Um serviço fica ligado quando o servidor tem um login dele, até você desligá-lo para aquele servidor.';
 
   @override
   String get providerQuotaSettingsNoServers =>
       'Adicione um servidor para escolher os serviços dele.';
 
   @override
-  String get providerQuotaOfficial => 'API oficial';
-
-  @override
-  String get providerQuotaUnofficial =>
-      'Endpoint não oficial; pode parar de funcionar';
+  String providerQuotaUnofficialRoute(String status) {
+    return '$status (rota não oficial)';
+  }
 
   @override
   String get providerQuotaBrowserUnavailable => 'Indisponível no navegador';
-
-  @override
-  String get providerQuotaWarningTitle => 'Ler o uso do Claude?';
-
-  @override
-  String get providerQuotaWarningBody =>
-      'O CodeWalk enviaria o token da assinatura do Claude guardado no seu servidor OpenCode a um endpoint não oficial da Anthropic. Usar esse token fora do Claude Code contraria a política publicada da Anthropic e pode pôr sua conta em risco.';
-
-  @override
-  String get providerQuotaWarningConfirm => 'Ativar mesmo assim';
 
   @override
   String get providerQuotaRefresh => 'Atualizar cotas';
@@ -3465,13 +3453,6 @@ class V2LocalizationsPt extends V2Localizations {
 
   @override
   String get providerQuotaSaveFailed => 'Não foi possível salvar a escolha.';
-
-  @override
-  String get providerQuotaHttpWarningTitle => 'Servidor em HTTP simples';
-
-  @override
-  String get providerQuotaHttpWarningBody =>
-      'Este servidor é acessado por HTTP sem criptografia. Para ler as cotas, o OpenCode envia todos os logins que guarda, inclusive de serviços desligados, e qualquer um no caminho da rede poderia lê-los, a menos que um túnel como Tailscale ou SSH os criptografe.';
 
   @override
   String get providerQuotaConsentUnavailable =>

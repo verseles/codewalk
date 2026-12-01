@@ -114,6 +114,15 @@ void main() {
         'refresh': 'sk-ant-ort',
         'expires': expires,
       }),
+      entry('opencode-go', {'type': 'key', 'key': 'sk-go'}),
+      entry('opencode', {
+        'type': 'oauth',
+        'methodID': 'console',
+        'access': 'console-token',
+        'refresh': 'r',
+        'expires': expires,
+        'metadata': {'orgID': 'org_1', 'server': 'https://elsewhere.example'},
+      }),
       entry('xai', {'type': 'key', 'key': 'unrelated'}),
     ]);
     final byProvider = {for (final l in logins.logins) l.provider: l};
@@ -126,6 +135,13 @@ void main() {
     expect(byProvider[QuotaProvider.githubCopilot]!.secret.reveal(), 'gho_new');
     expect(byProvider[QuotaProvider.githubCopilot]!.expiresAt, isNull);
     expect(byProvider[QuotaProvider.anthropic]!.secret.reveal(), 'sk-ant-oat');
+    final go = byProvider[QuotaProvider.openCodeGo]!;
+    expect(go.secret.reveal(), 'sk-go');
+    expect(go.modelProviderIds, {'opencode-go'});
+    final zen = byProvider[QuotaProvider.openCodeZen]!;
+    expect(zen.secret.reveal(), 'console-token');
+    expect(zen.accountId, 'org_1');
+    expect(zen.modelProviderIds, {'opencode'});
     expect(logins.skipped, isEmpty);
     expect('${logins.logins}', isNot(contains(sentinel)));
   });
@@ -172,6 +188,23 @@ void main() {
         'expires': 1,
       }),
       entry('deepseek', {'type': 'key', 'key': 'has space'}),
+      entry('opencode-go', {
+        'type': 'oauth',
+        'methodID': 'x',
+        'access': 'a',
+        'refresh': 'r',
+        'expires': 1,
+      }),
+      // A Zen API key, or a Console login without its organization, cannot
+      // read the balance.
+      entry('opencode', {'type': 'key', 'key': 'sk-zen'}),
+      entry('opencode', {
+        'type': 'oauth',
+        'methodID': 'console',
+        'access': 'a',
+        'refresh': 'r',
+        'expires': 1,
+      }),
     ]);
     expect(logins.logins, isEmpty);
     expect(logins.skipped, {
@@ -282,5 +315,69 @@ void main() {
       client.read({QuotaProvider.deepSeek}, cancellation: cancellation),
       throwsA(isA<OpenCodeSessionReadException>()),
     );
+  });
+
+  group('detect', () {
+    Future<(ProviderDetection, TestTransport)> detect(Object? body) async {
+      final transport = TestTransport((request) {
+        expect(request.method, 'GET');
+        expect(request.path, 'api/integration');
+        return response(body);
+      });
+      return (await OpenCodeCredentialClient(transport).detect(), transport);
+    }
+
+    Map<String, Object?> integration(String id, List<Object?> connections) => {
+      'id': id,
+      'name': id,
+      'methods': const [],
+      'connections': connections,
+    };
+
+    const stored = {
+      'type': 'credential',
+      'id': 'cred_1',
+      'label': 'someone',
+      'method': 'key',
+    };
+
+    test('counts stored logins only, without reading a secret', () async {
+      final (detection, transport) = await detect({
+        'location': {'directory': '/'},
+        'data': [
+          integration('deepseek', [stored]),
+          integration('opencode-go', [stored]),
+          integration('anthropic', [
+            {'type': 'env', 'name': 'ANTHROPIC_API_KEY'},
+          ]),
+          integration('openai', const []),
+          integration('xai', [stored]),
+          // A kind of login its usage endpoint does not take.
+          integration('openrouter', [
+            {...stored, 'method': 'oauth'},
+          ]),
+        ],
+      });
+      expect(transport.requests, hasLength(1));
+      expect(detection.availability, ProviderLoginAvailability.available);
+      expect(detection.connected, {
+        QuotaProvider.deepSeek,
+        QuotaProvider.openCodeGo,
+      });
+    });
+
+    test('an unexpected answer is an availability, never a guess', () async {
+      final (detection, _) = await detect({'data': 'nope'});
+      expect(detection.availability, ProviderLoginAvailability.invalidAnswer);
+      expect(detection.connected, isEmpty);
+      final (refused, _) = await detect({});
+      expect(refused.connected, isEmpty);
+    });
+
+    test('a server without the route is not offered', () async {
+      final transport = TestTransport((_) => response({}, status: 404));
+      final detection = await OpenCodeCredentialClient(transport).detect();
+      expect(detection.availability, ProviderLoginAvailability.notOffered);
+    });
   });
 }

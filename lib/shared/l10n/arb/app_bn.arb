@@ -2413,7 +2413,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। কোনো সার্ভারের জন্য চালু না করা পর্যন্ত প্রতিটি সেবা বন্ধ থাকে।",
+  "providerQuotaSettingsIntro": "CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। সার্ভারে যে সেবার লগইন রাখা আছে, সেই সার্ভারের জন্য বন্ধ না করা পর্যন্ত সেটি চালু থাকে।",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2421,28 +2421,17 @@
   "@providerQuotaSettingsNoServers": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaOfficial": "অফিসিয়াল API",
-  "@providerQuotaOfficial": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaUnofficial": "অনানুষ্ঠানিক এন্ডপয়েন্ট; কাজ করা বন্ধ করতে পারে",
-  "@providerQuotaUnofficial": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  "providerQuotaUnofficialRoute": "{status} (অনানুষ্ঠানিক রুট)",
+  "@providerQuotaUnofficialRoute": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
   },
   "providerQuotaBrowserUnavailable": "ব্রাউজারে উপলভ্য নয়",
   "@providerQuotaBrowserUnavailable": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningTitle": "Claude-এর ব্যবহার পড়বেন?",
-  "@providerQuotaWarningTitle": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningBody": "CodeWalk আপনার OpenCode সার্ভারে সংরক্ষিত Claude সাবস্ক্রিপশনের টোকেন Anthropic-এর একটি অনানুষ্ঠানিক এন্ডপয়েন্টে পাঠাবে। Claude Code-এর বাইরে এই টোকেন ব্যবহার করা Anthropic-এর প্রকাশিত নীতির পরিপন্থী এবং আপনার অ্যাকাউন্টকে ঝুঁকিতে ফেলতে পারে।",
-  "@providerQuotaWarningBody": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningConfirm": "তবুও চালু করুন",
-  "@providerQuotaWarningConfirm": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
   "providerQuotaRefresh": "কোটা রিফ্রেশ করুন",
@@ -2591,14 +2580,6 @@
   },
   "providerQuotaSaveFailed": "পছন্দটি সংরক্ষণ করা যায়নি।",
   "@providerQuotaSaveFailed": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaHttpWarningTitle": "সাধারণ HTTP সার্ভার",
-  "@providerQuotaHttpWarningTitle": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaHttpWarningBody": "এই সার্ভারে এনক্রিপশনহীন HTTP দিয়ে পৌঁছানো হয়। কোটা পড়তে OpenCode তার সংরক্ষিত সব লগইন পাঠায়, বন্ধ সেবাগুলোরও, এবং Tailscale বা SSH-এর মতো টানেল এনক্রিপ্ট না করলে নেটওয়ার্ক পথের যে কেউ সেগুলো পড়তে পারে।",
-  "@providerQuotaHttpWarningBody": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
   "providerQuotaConsentUnavailable": "এই সেবার জন্য আপনার পছন্দ যাচাই করা যায়নি; একে জিজ্ঞাসা করা হয়নি",

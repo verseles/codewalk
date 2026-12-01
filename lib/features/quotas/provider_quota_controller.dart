@@ -52,8 +52,8 @@ final class ProviderQuotaLease {
 
 /// Reads and caches the provider quotas of one server at a time (ADR-066):
 /// once when a screen asks, again after [ttl], on demand, and every
-/// [keepFreshEvery] while a wide screen stays open. Services are off until
-/// the user enables them for that server.
+/// [keepFreshEvery] while a wide screen stays open. A service the server
+/// holds a login for is on unless the user turned it off for that server.
 class ProviderQuotaController extends ChangeNotifier {
   ProviderQuotaController({
     required this.hosts,
@@ -84,9 +84,14 @@ class ProviderQuotaController extends ChangeNotifier {
   final Duration minRefreshGap;
   final Duration keepFreshEvery;
 
-  /// Consent and its loads by server address ([_key]), so a load or change
-  /// that finishes after the address moved never lands on the new one.
+  /// Consent and its loads by server ([_key]). A load or change that
+  /// finishes after the address moved never lands: [_current] drops it.
   final _prefs = <String, _Prefs>{};
+
+  /// The services each server holds a login for, by server id, for the
+  /// address it was read from. Never stored.
+  final _detected = <String, _Detection>{};
+  final _detecting = <String, Future<void>>{};
   final _prefLoads = <String, Future<void>>{};
   final _consentChanges = <String, Future<void>>{};
   final _leases = <ProviderQuotaLease>{};
@@ -103,6 +108,17 @@ class ProviderQuotaController extends ChangeNotifier {
   Timer? _timer;
   int _generation = 0;
   bool _disposed = false;
+
+  /// The record writes of one server, one at a time in this process and,
+  /// on the Web, across tabs.
+  final _locks = <String, Future<void>>{};
+
+  Future<T> _exclusive<T>(String key, Future<T> Function() operation) {
+    final previous = _locks[key] ?? Future<void>.value();
+    final run = previous.then((_) => runExclusive(key, operation));
+    _locks[key] = run.then<void>((_) {}, onError: (Object _) {});
+    return run;
+  }
 
   static bool _appInForeground() {
     final state = WidgetsBinding.instance.lifecycleState;
@@ -134,7 +150,10 @@ class ProviderQuotaController extends ChangeNotifier {
 
   // --- Consent, per server ---
 
-  /// The services the user enabled for [profileId]; empty until loaded.
+  /// The services on for [profileId]: each one the user turned on, and each
+  /// one the server holds a login for that the user did not turn off. Empty
+  /// until the consent is read; only the ones turned on until the server
+  /// told which logins it holds.
   Set<QuotaProvider> enabled(String profileId) {
     final profile = _profile(profileId);
     if (profile == null) return const {};
@@ -143,7 +162,26 @@ class ProviderQuotaController extends ChangeNotifier {
       unawaited(_loadPrefs(profile));
       return const {};
     }
-    return prefs.matches(profile) && !prefs.retired ? prefs.enabled : const {};
+    return _effective(profile, prefs);
+  }
+
+  Set<QuotaProvider> _effective(EndpointProfile profile, _Prefs prefs) {
+    if (!prefs.usableBy(profile)) return const {};
+    final detection = _detected[profile.id];
+    final detected = detection != null && detection.sameBinding(profile)
+        ? detection.connected
+        : const <QuotaProvider>{};
+    return {
+      for (final provider in QuotaProvider.values)
+        if (prefs.choices[provider] ?? detected.contains(provider)) provider,
+    };
+  }
+
+  /// Whether the server told which logins it holds.
+  bool detected(String profileId) {
+    final profile = _profile(profileId);
+    return profile != null &&
+        (_detected[profileId]?.sameBinding(profile) ?? false);
   }
 
   /// Whether the consent of [profileId] was read.
@@ -152,8 +190,8 @@ class ProviderQuotaController extends ChangeNotifier {
     return profile != null && _prefs.containsKey(_key(profile));
   }
 
-  /// Turns [provider] on or off for [profileId]. Turning on a service with a
-  /// policy warning records that the user accepted its current revision.
+  /// Turns [provider] on or off for [profileId]; the choice outlives later
+  /// logins and address changes of that server.
   Future<bool> setEnabled(String profileId, QuotaProvider provider, bool on) {
     // Each change starts from the last one saved, so two quick switches
     // never restore a service the user just turned off.
@@ -176,11 +214,19 @@ class ProviderQuotaController extends ChangeNotifier {
     await _loadPrefs(profile);
     if (!_current(profile)) return false;
     // One tab at a time reads, changes and writes this server's consent.
-    final next = await runExclusive(
+    final next = await _exclusive(
       _key(profile),
       () => _changeStored(profile, provider, on),
     );
-    if (next == null || !_current(profile)) return false;
+    if (next == null) return false;
+    if (!_current(profile)) {
+      // Saved for the server, whose address changed meanwhile: the new
+      // address reads it again.
+      _prefs.remove(_key(profile));
+      _prefLoads.remove(_key(profile))?.ignore();
+      notifyListeners();
+      return true;
+    }
     _prefs[_key(profile)] = next;
     // A start still reading the consent read it before this change.
     final pending = _starting != null && _startingFor == profileId;
@@ -228,16 +274,9 @@ class ProviderQuotaController extends ChangeNotifier {
       _applyConsent(profile, current);
       return null;
     }
-    final base = current.matches(profile) ? current : _Prefs.empty(profile);
-    final warning = providerQuotaDescriptors[provider]!.policyWarning;
-    final next = base.copyWith(
-      enabled: on
-          ? {...base.enabled, provider}
-          : ({...base.enabled}..remove(provider)),
-      warnings: on && warning > 0
-          ? {...base.warnings, provider: warning}
-          : base.warnings,
-    );
+    // A tab that has not seen the server's newer address writes nothing.
+    if (!current.usableBy(profile)) return null;
+    final next = current.withChoice(profile, provider, on);
     try {
       // False means the same value was already stored.
       await _store.write(_key(profile), jsonEncode(next.toJson()));
@@ -247,23 +286,38 @@ class ProviderQuotaController extends ChangeNotifier {
     return next;
   }
 
-  /// The stored consent; a malformed value is no consent, and a failed read
-  /// is null so a change never starts from a guess.
+  /// The stored consent; a malformed value is no choice, and a failed read
+  /// is null so a change never starts from a guess. Without a record yet,
+  /// the choices stored by an earlier version for this address carry over.
   Future<_Prefs?> _readPrefs(EndpointProfile profile) async {
     final Object? raw;
+    final Object? legacy;
     try {
       raw = await _store.read(_key(profile));
+      legacy = raw == null ? await _store.read(_legacyKey(profile)) : null;
     } on Object {
       return null;
     }
     try {
-      return raw is String
-          ? _Prefs.fromJson(jsonDecode(raw))
-          : _Prefs.empty(profile);
+      if (raw is String) return _Prefs.fromJson(jsonDecode(raw));
+      if (legacy is String) {
+        return _Prefs.fromLegacy(jsonDecode(legacy), profile);
+      }
     } on Object {
-      return _Prefs.empty(profile);
+      // Treated as no choice below.
     }
+    return _Prefs.empty(profile);
   }
+
+  /// Saves the carried-over choices of an earlier version once, so a later
+  /// address change keeps them.
+  Future<void> _saveMigrated(EndpointProfile profile) =>
+      _exclusive(_key(profile), () async {
+        if (await _store.read(_key(profile)) != null) return;
+        final legacy = await _readPrefs(profile);
+        if (legacy == null || legacy.choices.isEmpty) return;
+        await _store.write(_key(profile), jsonEncode(legacy.toJson()));
+      }).catchError((Object _) {});
 
   /// Reads [profileId]'s consent again, as a screen showing it opens.
   Future<void> refreshConsent(String profileId) {
@@ -275,6 +329,7 @@ class ProviderQuotaController extends ChangeNotifier {
       await _loadPrefs(profile);
       final fresh = await _readPrefs(profile);
       if (fresh != null) _applyConsent(profile, fresh);
+      await _detect(profile, force: true);
     });
     _consentChanges[profileId] = refresh.then<void>((_) {}, onError: (_) {});
     return refresh;
@@ -287,6 +342,12 @@ class ProviderQuotaController extends ChangeNotifier {
     if (!_current(profile)) return;
     final before = enabled(profile.id);
     _prefs[_key(profile)] = fresh;
+    _changed(profile, before);
+  }
+
+  /// Forgets the quotas of services [profile] no longer enables since
+  /// [before], and asks the ones it newly enables.
+  void _changed(EndpointProfile profile, Set<QuotaProvider> before) {
     final after = enabled(profile.id);
     if (setEquals(before, after)) return;
     final removed = before.difference(after);
@@ -319,6 +380,63 @@ class ProviderQuotaController extends ChangeNotifier {
       );
     }
     notifyListeners();
+    if (after.difference(before).isNotEmpty &&
+        _leases.any((lease) => lease.profileId == profile.id)) {
+      scheduleMicrotask(() {
+        if (_current(profile)) _ensureFresh(profile);
+      });
+    }
+  }
+
+  // --- Detection, per server ---
+
+  /// Asks [profile]'s server which logins it holds, without any secret.
+  /// One question at a time per server; a recent answer is reused unless
+  /// [force]d. A failed question keeps the last answer.
+  Future<void> _detect(EndpointProfile profile, {bool force = false}) {
+    final known = _detected[profile.id];
+    if (!force &&
+        known != null &&
+        known.sameBinding(profile) &&
+        _now().difference(known.at) < ttl) {
+      return Future.value();
+    }
+    final pending = _detecting[profile.id];
+    if (pending != null) return pending;
+    final detecting = () async {
+      final credential = hosts.credentialFor(profile);
+      final source = credential == null
+          ? null
+          : _factory?.call(profile, credential);
+      if (source == null) return;
+      final ProviderDetection detection;
+      try {
+        detection = await source.detect().timeout(const Duration(seconds: 15));
+      } on Object {
+        return;
+      } finally {
+        source.close();
+      }
+      if (!_current(profile) ||
+          detection.availability != ProviderLoginAvailability.available) {
+        return;
+      }
+      final before = enabled(profile.id);
+      _detected[profile.id] = _Detection(
+        endpoint: profile.endpoint.toString(),
+        binding: profile.bindingRevision,
+        connected: detection.connected,
+        at: _now(),
+      );
+      _changed(profile, before);
+    }();
+    _detecting[profile.id] = detecting;
+    // Removed once done, even when it finished before being stored.
+    return detecting.whenComplete(() {
+      if (identical(_detecting[profile.id], detecting)) {
+        _detecting.remove(profile.id);
+      }
+    });
   }
 
   /// Whether [provider] is still enabled for [profile] as stored now; a
@@ -331,10 +449,7 @@ class ProviderQuotaController extends ChangeNotifier {
       profile,
     ).timeout(const Duration(seconds: 5), onTimeout: () => null);
     if (fresh == null) return null;
-    final still =
-        fresh.matches(profile) &&
-        !fresh.retired &&
-        fresh.enabled.contains(provider);
+    final still = _effective(profile, fresh).contains(provider);
     // Turned off elsewhere: the screens forget it now.
     if (!still) _applyConsent(profile, fresh);
     return still;
@@ -345,15 +460,20 @@ class ProviderQuotaController extends ChangeNotifier {
         final prefs = await _readPrefs(profile) ?? _Prefs.empty(profile);
         if (!_current(profile)) return;
         _prefs[_key(profile)] = prefs;
+        if (prefs.migrated) unawaited(_saveMigrated(profile));
         notifyListeners();
         if (_leases.any((lease) => lease.profileId == profile.id)) {
           _ensureFresh(profile);
         }
       }();
 
-  /// One record per server address: a moved server reads a new record, so
-  /// nothing written for its old address can reach the new one.
+  /// One record per server: an address change keeps the user's choices,
+  /// and only a removal retires them.
   static String _key(EndpointProfile profile) =>
+      'cw2.providerQuotas.${profile.id}';
+
+  /// Where versions before 2.17 kept the choices of one address.
+  static String _legacyKey(EndpointProfile profile) =>
       'cw2.providerQuotas.${profile.id}.r${profile.bindingRevision}';
 
   // --- Reading ---
@@ -460,6 +580,8 @@ class ProviderQuotaController extends ChangeNotifier {
     final token = _starting = Object();
     _startingFor = profile.id;
     unawaited(() async {
+      // Which logins the server holds decides what is on by default.
+      await _detect(profile);
       final fresh = await _readPrefs(
         profile,
       ).timeout(const Duration(seconds: 5), onTimeout: () => null);
@@ -635,27 +757,73 @@ class ProviderQuotaController extends ChangeNotifier {
     final current = {for (final p in hosts.profiles) p.id: p};
     for (final MapEntry(key: id, value: before) in _bindings.entries) {
       final now = current[id];
-      if (now == null || !now.sameBinding(before)) _retire(before);
+      if (now == null) {
+        _retire(before);
+      } else if (!now.sameBinding(before)) {
+        // A question asked of the old address answers nothing for the new.
+        _detected.remove(id);
+        _detecting.remove(id);
+        // Edits queued before one is saved start from the first address,
+        // whose earlier-version choices they carry.
+        final from = _advanceFrom[id] ??= before;
+        _pendingWrites[_key(now)] = () async {
+          await _advanceBinding(from, now);
+          _advanceFrom.remove(id);
+        };
+      }
     }
-    if (_unretired.isNotEmpty) _retryRetirements();
+    if (_pendingWrites.isNotEmpty) _retryRetirements();
     _bindings
       ..clear()
       ..addAll(current);
   }
 
-  /// A server removed or moved to another address retires the consent of
-  /// its old address in every tab: a stale tab can neither use nor restore
-  /// it. This tab's address check already voids it.
+  /// Marks the stored choices as known to [profile]'s new address, so a tab
+  /// still on [old] can no longer change them or send a login. Without a
+  /// record yet, one is written: the choices an earlier version kept for
+  /// [old], or none.
+  Future<void> _advanceBinding(
+    EndpointProfile old,
+    EndpointProfile profile,
+  ) async {
+    final raw = await _store.read(_key(profile));
+    final _Prefs stored;
+    if (raw is String) {
+      stored = _Prefs.fromJson(jsonDecode(raw));
+    } else {
+      final legacy = await _store.read(_legacyKey(old));
+      stored = legacy is String
+          ? _Prefs.fromLegacy(jsonDecode(legacy), old)
+          : _Prefs.empty(old);
+    }
+    if (stored.retired || stored.binding >= profile.bindingRevision) {
+      return;
+    }
+    await _store.write(
+      _key(profile),
+      jsonEncode(stored.withBinding(profile.bindingRevision).toJson()),
+    );
+  }
+
+  /// A removed server retires its consent in every tab: a stale tab can
+  /// neither use nor restore it.
   void _retire(EndpointProfile old) {
     _prefs.remove(_key(old));
     _prefLoads.remove(_key(old))?.ignore();
-    _unretired[_key(old)] = old;
-    _retryRetirements();
+    _detected.remove(old.id);
+    _detecting.remove(old.id);
+    _advanceFrom.remove(old.id);
+    _pendingWrites[_key(old)] = () =>
+        _store.write(_key(old), jsonEncode(_Prefs.retire(old).toJson()));
   }
 
-  /// Retirements not saved yet; kept until saved, so a failed write is tried
-  /// again, then again on the next change of the servers.
-  final _unretired = <String, EndpointProfile>{};
+  /// Retirements and address advances not saved yet, by record; kept until
+  /// saved, so a failed write is tried again, then again on the next change
+  /// of the servers.
+  final _pendingWrites = <String, Future<void> Function()>{};
+
+  /// The address each server's unsaved advance starts from.
+  final _advanceFrom = <String, EndpointProfile>{};
   bool _retiring = false;
   bool _retireQueued = false;
   int _retireAttempt = 0;
@@ -677,16 +845,14 @@ class ProviderQuotaController extends ChangeNotifier {
       // One queued while a pass ran gets a pass of its own.
       while (_retireQueued && !_disposed) {
         _retireQueued = false;
-        for (final old in [..._unretired.values]) {
+        for (final MapEntry(:key, value: write) in [
+          ..._pendingWrites.entries,
+        ]) {
           try {
-            await runExclusive(
-              _key(old),
-              () => _store.write(
-                _key(old),
-                jsonEncode(_Prefs.retire(old).toJson()),
-              ),
-            );
-            _unretired.remove(_key(old));
+            await _exclusive(key, write);
+            if (identical(_pendingWrites[key], write)) {
+              _pendingWrites.remove(key);
+            }
           } on Object {
             // Tried again below.
           }
@@ -696,7 +862,9 @@ class ProviderQuotaController extends ChangeNotifier {
     } finally {
       _retiring = false;
     }
-    if (_unretired.isEmpty || _retireAttempt == _retireRetries.length) return;
+    if (_pendingWrites.isEmpty || _retireAttempt == _retireRetries.length) {
+      return;
+    }
     _retireTimer = Timer(_retireRetries[_retireAttempt++], () {
       _retireTimer = null;
       unawaited(_saveRetirements());
@@ -715,6 +883,8 @@ class ProviderQuotaController extends ChangeNotifier {
     if (bound == null) return;
     final current = _profile(bound.id);
     if (current == null || !current.sameBinding(bound)) {
+      // Quotas read from the old address go; the choices stay with the
+      // server, read again for the new address.
       _drop();
       _prefs.remove(_key(bound));
       _prefLoads.remove(_key(bound));
@@ -760,93 +930,121 @@ class ProviderQuotaController extends ChangeNotifier {
   }
 }
 
-/// The consent of one server, valid only for the address it was given for.
+/// The services one server's user turned on or off. [binding] is the
+/// newest address revision that wrote it: a tab on an older address can
+/// neither change it nor send a login on it.
 final class _Prefs {
   _Prefs({
-    required this.endpoint,
-    required this.bindingRevision,
-    required this.enabled,
-    required this.warnings,
+    required this.binding,
+    required this.choices,
     this.retired = false,
+    this.migrated = false,
   });
 
-  /// The marker of an address the server no longer has.
+  /// The marker of a removed server.
   factory _Prefs.retire(EndpointProfile profile) => _Prefs(
-    endpoint: profile.endpoint.toString(),
-    bindingRevision: profile.bindingRevision,
-    enabled: const {},
-    warnings: const {},
+    binding: profile.bindingRevision,
+    choices: const {},
     retired: true,
   );
 
-  factory _Prefs.empty(EndpointProfile profile) => _Prefs(
-    endpoint: profile.endpoint.toString(),
-    bindingRevision: profile.bindingRevision,
-    enabled: const {},
-    warnings: const {},
-  );
+  factory _Prefs.empty(EndpointProfile profile) =>
+      _Prefs(binding: profile.bindingRevision, choices: const {});
 
   factory _Prefs.fromJson(Object? json) {
-    if (json is! Map || json['v'] != 1) throw const FormatException('prefs');
-    final endpoint = json['endpoint'];
-    final revision = json['binding'];
-    final enabled = json['enabled'];
-    final warnings = json['warnings'];
-    if (endpoint is! String ||
-        revision is! int ||
-        enabled is! List ||
-        warnings is! Map) {
+    if (json is! Map || json['v'] != 2) throw const FormatException('prefs');
+    final binding = json['binding'];
+    final choices = json['choices'];
+    if (binding is! int || choices is! Map) {
       throw const FormatException('prefs');
     }
-    QuotaProvider? provider(Object? name) =>
-        QuotaProvider.values.where((p) => p.name == name).firstOrNull;
-    final accepted = <QuotaProvider, int>{
-      for (final entry in warnings.entries)
-        if (provider(entry.key) case final p? when entry.value is int)
-          p: entry.value as int,
-    };
     return _Prefs(
-      endpoint: endpoint,
-      bindingRevision: revision,
+      binding: binding,
       retired: json['retired'] == true,
-      enabled: {
-        for (final name in enabled)
-          if (provider(name) case final p?)
-            // A service whose warning changed waits for a new acceptance.
-            if ((accepted[p] ?? 0) >=
-                providerQuotaDescriptors[p]!.policyWarning)
-              p,
+      choices: {
+        for (final MapEntry(:key, :value) in choices.entries)
+          if (_provider(key) case final p? when value is bool) p: value,
       },
-      warnings: accepted,
     );
   }
 
-  final String endpoint;
-  final int bindingRevision;
-  final Set<QuotaProvider> enabled;
-  final Map<QuotaProvider, int> warnings;
+  /// The choices an earlier version stored for [profile]'s current address:
+  /// the services it enabled stay on, and Claude, whose warning was
+  /// accepted and is no longer enabled, stays off. Any other service was
+  /// never stored as off, so it has no choice.
+  factory _Prefs.fromLegacy(Object? json, EndpointProfile profile) {
+    if (json is! Map ||
+        json['v'] != 1 ||
+        json['retired'] == true ||
+        json['endpoint'] != profile.endpoint.toString() ||
+        json['binding'] != profile.bindingRevision ||
+        json['enabled'] is! List ||
+        json['warnings'] is! Map) {
+      return _Prefs.empty(profile);
+    }
+    final enabled = {
+      for (final name in json['enabled'] as List) ?_provider(name),
+    };
+    final warned = {
+      for (final name in (json['warnings'] as Map).keys) ?_provider(name),
+    };
+    return _Prefs(
+      binding: profile.bindingRevision,
+      migrated: true,
+      choices: {
+        for (final p in enabled) p: true,
+        for (final p in warned.difference(enabled)) p: false,
+      },
+    );
+  }
+
+  static QuotaProvider? _provider(Object? name) =>
+      QuotaProvider.values.where((p) => p.name == name).firstOrNull;
+
+  final int binding;
+  final Map<QuotaProvider, bool> choices;
   final bool retired;
 
-  bool matches(EndpointProfile profile) =>
-      endpoint == profile.endpoint.toString() &&
-      bindingRevision == profile.bindingRevision;
+  /// Read from an earlier version's record, not saved yet.
+  final bool migrated;
 
-  _Prefs copyWith({
-    Set<QuotaProvider>? enabled,
-    Map<QuotaProvider, int>? warnings,
-  }) => _Prefs(
-    endpoint: endpoint,
-    bindingRevision: bindingRevision,
-    enabled: enabled ?? this.enabled,
-    warnings: warnings ?? this.warnings,
-  );
+  bool usableBy(EndpointProfile profile) =>
+      !retired && binding <= profile.bindingRevision;
+
+  _Prefs withChoice(EndpointProfile profile, QuotaProvider provider, bool on) =>
+      _Prefs(
+        binding: binding > profile.bindingRevision
+            ? binding
+            : profile.bindingRevision,
+        choices: {...choices, provider: on},
+      );
+
+  _Prefs withBinding(int revision) =>
+      _Prefs(binding: revision, choices: choices);
 
   Map<String, Object?> toJson() => {
-    'v': 1,
-    'endpoint': endpoint,
-    'binding': bindingRevision,
-    'enabled': [for (final p in enabled) p.name],
-    'warnings': {for (final e in warnings.entries) e.key.name: e.value},
+    'v': 2,
+    'binding': binding,
+    'choices': {for (final e in choices.entries) e.key.name: e.value},
     if (retired) 'retired': true,
   };
+}
+
+/// Which services one address of a server holds a login for.
+final class _Detection {
+  _Detection({
+    required this.endpoint,
+    required this.binding,
+    required this.connected,
+    required this.at,
+  });
+
+  final String endpoint;
+  final int binding;
+  final Set<QuotaProvider> connected;
+  final DateTime at;
+
+  bool sameBinding(EndpointProfile profile) =>
+      endpoint == profile.endpoint.toString() &&
+      binding == profile.bindingRevision;
 }

@@ -5,7 +5,8 @@ import 'json_reads.dart';
 import 'session_reader.dart';
 
 /// Reads the provider logins OpenCode stores, through its documented
-/// `GET /api/credential` route (ADR-066), for the asked services only.
+/// `GET /api/credential` route (ADR-066), for the asked services only, and
+/// which services hold one, through `GET /api/integration`.
 ///
 /// The route lists every stored secret; whatever was not asked for is dropped
 /// while parsing and never leaves this call. Nothing is refreshed or written.
@@ -69,27 +70,73 @@ final class OpenCodeCredentialClient {
         cancellation,
       );
     } on OpenCodeSessionReadException catch (error) {
-      final availability = switch (error.failure) {
-        OpenCodeSessionReadFailure.cancelled ||
-        OpenCodeSessionReadFailure.closed => null,
-        OpenCodeSessionReadFailure.authenticationRequired =>
-          ProviderLoginAvailability.unauthorized,
-        OpenCodeSessionReadFailure.notFound =>
-          ProviderLoginAvailability.notOffered,
-        OpenCodeSessionReadFailure.incompatibleResponse ||
-        OpenCodeSessionReadFailure.invalidRequest ||
-        OpenCodeSessionReadFailure.bodyTooLarge ||
-        OpenCodeSessionReadFailure.projectionBudget ||
-        OpenCodeSessionReadFailure.unsupportedQuery ||
-        OpenCodeSessionReadFailure.invalidScope ||
-        OpenCodeSessionReadFailure.invalidCursor =>
-          ProviderLoginAvailability.invalidAnswer,
-        _ => ProviderLoginAvailability.unreachable,
-      };
-      if (availability == null) rethrow;
-      return ProviderLogins(availability: availability);
+      return ProviderLogins(availability: _availability(error));
     }
   }
+
+  /// The services with a stored login, from `GET /api/integration`, which
+  /// lists connections without their secrets. A login read from the
+  /// environment is not stored, so it is not counted.
+  Future<ProviderDetection> detect({RequestCancellation? cancellation}) async {
+    _checkOpen();
+    try {
+      return await _reads.read('api/integration', _connected, cancellation);
+    } on OpenCodeSessionReadException catch (error) {
+      return ProviderDetection(availability: _availability(error));
+    }
+  }
+
+  ProviderDetection _connected(Object? value) {
+    if (value is! Map || value['data'] is! List) {
+      throw const FormatException('integration list');
+    }
+    final data = value['data'] as List;
+    if (data.length > maxEntries) {
+      throw const FormatException('too many integrations');
+    }
+    final connected = <QuotaProvider>{};
+    for (final raw in data) {
+      if (raw is! Map || raw['id'] is! String || raw['connections'] is! List) {
+        throw const FormatException('integration');
+      }
+      final provider = _providers[raw['id']];
+      if (provider == null) continue;
+      for (final connection in raw['connections'] as List) {
+        // Only a kind of login the service's usage endpoint takes turns the
+        // service on; any other still can be turned on by hand.
+        if (connection is Map &&
+            connection['type'] == 'credential' &&
+            connection['method'] == _readableMethods[provider]) {
+          connected.add(provider);
+        }
+      }
+    }
+    return ProviderDetection(
+      availability: ProviderLoginAvailability.available,
+      connected: connected,
+    );
+  }
+
+  /// A cancelled or closed read is rethrown; every other failure is an
+  /// availability.
+  static ProviderLoginAvailability _availability(
+    OpenCodeSessionReadException error,
+  ) => switch (error.failure) {
+    OpenCodeSessionReadFailure.cancelled ||
+    OpenCodeSessionReadFailure.closed => throw error,
+    OpenCodeSessionReadFailure.authenticationRequired =>
+      ProviderLoginAvailability.unauthorized,
+    OpenCodeSessionReadFailure.notFound => ProviderLoginAvailability.notOffered,
+    OpenCodeSessionReadFailure.incompatibleResponse ||
+    OpenCodeSessionReadFailure.invalidRequest ||
+    OpenCodeSessionReadFailure.bodyTooLarge ||
+    OpenCodeSessionReadFailure.projectionBudget ||
+    OpenCodeSessionReadFailure.unsupportedQuery ||
+    OpenCodeSessionReadFailure.invalidScope ||
+    OpenCodeSessionReadFailure.invalidCursor =>
+      ProviderLoginAvailability.invalidAnswer,
+    _ => ProviderLoginAvailability.unreachable,
+  };
 
   ProviderLogins _project(Object? value, Set<QuotaProvider> wanted) {
     if (value is! Map || value['data'] is! List) {
@@ -186,6 +233,14 @@ final class OpenCodeCredentialClient {
         _string(value['access']),
         expiresAt: _expires(value['expires']),
       ),
+      (QuotaProvider.openCodeGo, 'key') => login(_string(value['key'])),
+      // The Console balance needs the organization; an API key or a login
+      // without one cannot read it.
+      (QuotaProvider.openCodeZen, 'oauth') when _org(metadata) != null => login(
+        _string(value['access']),
+        expiresAt: _expires(value['expires']),
+        account: _org(metadata),
+      ),
       _ => null,
     };
     return _Candidate(provider, active, result);
@@ -209,6 +264,8 @@ const openCodeQuotaIntegrations = <QuotaProvider, String>{
   QuotaProvider.openRouter: 'openrouter',
   QuotaProvider.deepSeek: 'deepseek',
   QuotaProvider.anthropic: 'anthropic',
+  QuotaProvider.openCodeGo: 'opencode-go',
+  QuotaProvider.openCodeZen: 'opencode',
 };
 
 const _providers = <String, QuotaProvider>{
@@ -217,6 +274,19 @@ const _providers = <String, QuotaProvider>{
   'openrouter': QuotaProvider.openRouter,
   'deepseek': QuotaProvider.deepSeek,
   'anthropic': QuotaProvider.anthropic,
+  'opencode-go': QuotaProvider.openCodeGo,
+  'opencode': QuotaProvider.openCodeZen,
+};
+
+/// The stored login kind each service's usage endpoint takes.
+const _readableMethods = <QuotaProvider, String>{
+  QuotaProvider.chatGpt: 'oauth',
+  QuotaProvider.githubCopilot: 'oauth',
+  QuotaProvider.openRouter: 'key',
+  QuotaProvider.deepSeek: 'key',
+  QuotaProvider.anthropic: 'oauth',
+  QuotaProvider.openCodeGo: 'key',
+  QuotaProvider.openCodeZen: 'oauth',
 };
 
 final _accountPattern = RegExp(r'^[A-Za-z0-9_-]{1,128}$');
@@ -232,6 +302,12 @@ String? _account(Object? metadata) {
   return account is String && _accountPattern.hasMatch(account)
       ? account
       : null;
+}
+
+String? _org(Object? metadata) {
+  if (metadata is! Map) return null;
+  final org = metadata['orgID'];
+  return org is String && _accountPattern.hasMatch(org) ? org : null;
 }
 
 /// OpenCode stores OAuth expiry in epoch milliseconds; zero means none.

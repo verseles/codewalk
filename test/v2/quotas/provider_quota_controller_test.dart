@@ -52,9 +52,14 @@ final class FakeTask implements ProviderQuotaTask {
   );
 }
 
+/// What each server says it holds a login for; none by default.
+final detections = <String, ProviderDetection>{};
+var detectCalls = 0;
+
 final class FakeSource implements ProviderQuotaSource {
-  FakeSource(this.profileId);
+  FakeSource(this.profileId, {this.onRead});
   final String profileId;
+  final void Function(FakeSource source)? onRead;
   Future<bool?> Function(QuotaProvider provider)? lastStillEnabled;
   final tasks = <FakeTask>[];
   bool closed = false;
@@ -63,6 +68,7 @@ final class FakeSource implements ProviderQuotaSource {
     Set<QuotaProvider> enabled, {
     Future<bool?> Function(QuotaProvider provider)? stillEnabled,
   }) {
+    onRead?.call(this);
     lastStillEnabled = stillEnabled;
     final task = FakeTask(enabled);
     tasks.add(task);
@@ -70,7 +76,21 @@ final class FakeSource implements ProviderQuotaSource {
   }
 
   @override
+  Future<ProviderDetection> detect() async {
+    detectCalls++;
+    return detections[profileId] ??
+        ProviderDetection(availability: ProviderLoginAvailability.available);
+  }
+
+  @override
   void close() => closed = true;
+}
+
+final class _GatedSource extends FakeSource {
+  _GatedSource(super.profileId, this.detection);
+  final Future<ProviderDetection> Function() detection;
+  @override
+  Future<ProviderDetection> detect() => detection();
 }
 
 EndpointProfile profile(String id, {String host = 'a.example', int rev = 0}) =>
@@ -94,11 +114,15 @@ void main() {
       ProviderQuotaController(
         hosts: hosts,
         store: store,
-        factory: (profile, credential) {
-          final source = sources[profile.id] = FakeSource(profile.id);
-          created.add((source, credential));
-          return source;
-        },
+        // Only a source that reads quotas is kept; a detection's is not.
+        factory: (profile, credential) => FakeSource(
+          profile.id,
+          onRead: (source) {
+            if (sources[profile.id] == source) return;
+            sources[profile.id] = source;
+            created.add((source, credential));
+          },
+        ),
         now: () => now,
         keepFreshEvery: keepFreshEvery ?? const Duration(minutes: 20),
         foreground: () => true,
@@ -118,6 +142,8 @@ void main() {
     store = V2MetadataStore(backend: backend);
     sources = {};
     created = [];
+    detections.clear();
+    detectCalls = 0;
     now = DateTime.utc(2026, 11, 29, 12);
   });
 
@@ -186,47 +212,90 @@ void main() {
     quotas.dispose();
   });
 
-  test(
-    'consent is stored per server and needs the Claude warning revision',
-    () async {
-      final quotas = controller();
-      await quotas.setEnabled('server-aaaa', QuotaProvider.anthropic, true);
-      await quotas.setEnabled('server-aaaa', QuotaProvider.openRouter, true);
-      await quotas.setEnabled('server-aaaa', QuotaProvider.openRouter, false);
-      final saved = jsonDecode(
-        backend.values['cw2.providerQuotas.server-aaaa.r0']! as String,
-      );
-      expect(saved['enabled'], ['anthropic']);
-      expect(saved['warnings'], {'anthropic': 1});
-      expect(
-        backend.values.keys,
-        isNot(contains('cw2.providerQuotas.server-bbbb.r0')),
-      );
-      quotas.dispose();
-
-      final reloaded = controller();
-      reloaded.enabled('server-aaaa');
-      await settle();
-      expect(reloaded.enabled('server-aaaa'), {QuotaProvider.anthropic});
-      expect(reloaded.enabled('server-bbbb'), isEmpty);
-      reloaded.dispose();
-
-      // A stored consent without the current warning revision is no consent.
-      backend.values['cw2.providerQuotas.server-aaaa.r0'] = jsonEncode({
-        ...saved as Map<String, Object?>,
-        'warnings': <String, Object?>{},
-      });
-      final strict = controller();
-      strict.enabled('server-aaaa');
-      await settle();
-      expect(strict.enabled('server-aaaa'), isEmpty);
-      strict.dispose();
-    },
-  );
-
-  test('consent given for one address does not follow a new address', () async {
+  test('choices are stored per server; Claude needs no warning', () async {
     final quotas = controller();
-    await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true);
+    await quotas.setEnabled('server-aaaa', QuotaProvider.anthropic, true);
+    await quotas.setEnabled('server-aaaa', QuotaProvider.openRouter, true);
+    await quotas.setEnabled('server-aaaa', QuotaProvider.openRouter, false);
+    final saved = jsonDecode(
+      backend.values['cw2.providerQuotas.server-aaaa']! as String,
+    );
+    expect(saved, {
+      'v': 2,
+      'binding': 0,
+      'choices': {'anthropic': true, 'openRouter': false},
+    });
+    expect(
+      backend.values.keys,
+      isNot(contains('cw2.providerQuotas.server-bbbb')),
+    );
+    quotas.dispose();
+
+    final reloaded = controller();
+    reloaded.enabled('server-aaaa');
+    await settle();
+    expect(reloaded.enabled('server-aaaa'), {QuotaProvider.anthropic});
+    expect(reloaded.enabled('server-bbbb'), isEmpty);
+    reloaded.dispose();
+  });
+
+  test('a detected login is on until the user turns it off', () async {
+    detections['server-aaaa'] = ProviderDetection(
+      availability: ProviderLoginAvailability.available,
+      connected: const [QuotaProvider.deepSeek, QuotaProvider.openCodeGo],
+    );
+    final quotas = controller();
+    final lease = quotas.watch('server-aaaa');
+    await settle();
+    await settle();
+    expect(quotas.detected('server-aaaa'), isTrue);
+    expect(quotas.enabled('server-aaaa'), {
+      QuotaProvider.deepSeek,
+      QuotaProvider.openCodeGo,
+    });
+    expect(sources['server-aaaa']!.tasks.single.enabled, {
+      QuotaProvider.deepSeek,
+      QuotaProvider.openCodeGo,
+    });
+    // Nothing is stored for a service the user never touched.
+    expect(
+      backend.values.keys,
+      isNot(contains('cw2.providerQuotas.server-aaaa')),
+    );
+
+    await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, false);
+    expect(quotas.enabled('server-aaaa'), {QuotaProvider.openCodeGo});
+    expect(
+      await sources['server-aaaa']!.lastStillEnabled!(QuotaProvider.deepSeek),
+      isFalse,
+    );
+    lease.close();
+    quotas.dispose();
+  });
+
+  test('a failed detection turns on only what the user turned on', () async {
+    detections['server-aaaa'] = ProviderDetection(
+      availability: ProviderLoginAvailability.unreachable,
+    );
+    final quotas = controller();
+    await quotas.setEnabled('server-aaaa', QuotaProvider.openRouter, true);
+    final lease = quotas.watch('server-aaaa');
+    await settle();
+    await settle();
+    expect(quotas.detected('server-aaaa'), isFalse);
+    expect(quotas.enabled('server-aaaa'), {QuotaProvider.openRouter});
+    lease.close();
+    quotas.dispose();
+  });
+
+  test('an address change keeps the choices made for the server', () async {
+    detections['server-aaaa'] = ProviderDetection(
+      availability: ProviderLoginAvailability.available,
+      connected: const [QuotaProvider.deepSeek, QuotaProvider.openRouter],
+    );
+    final quotas = controller();
+    await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, false);
+    await quotas.setEnabled('server-aaaa', QuotaProvider.anthropic, true);
     final current = hosts.profiles.first;
     expect(
       await hosts.updateProfile(
@@ -237,12 +306,145 @@ void main() {
       ),
       isTrue,
     );
-    expect(quotas.enabled('server-aaaa'), isEmpty);
+    final lease = quotas.watch('server-aaaa');
+    await settle();
+    await settle();
+    // The service turned off stays off; nothing turned on is lost.
+    expect(quotas.enabled('server-aaaa'), {
+      QuotaProvider.openRouter,
+      QuotaProvider.anthropic,
+    });
+    final saved =
+        jsonDecode(backend.values['cw2.providerQuotas.server-aaaa']! as String)
+            as Map;
+    expect(saved['binding'], 1);
+    expect(saved['retired'], isNull);
+    lease.close();
     quotas.dispose();
   });
 
-  test('unreadable consent is no consent', () async {
-    backend.values['cw2.providerQuotas.server-aaaa.r0'] = '{broken';
+  test(
+    'choices of an earlier version carry over for the same address',
+    () async {
+      backend.values['cw2.providerQuotas.server-aaaa.r0'] = jsonEncode({
+        'v': 1,
+        'endpoint': 'https://server-aaaa.example/',
+        'binding': 0,
+        'enabled': ['deepSeek'],
+        'warnings': {'anthropic': 1},
+      });
+      // An older address's record says nothing about the current one.
+      backend.values['cw2.providerQuotas.server-bbbb.r0'] = jsonEncode({
+        'v': 1,
+        'endpoint': 'https://old.example/',
+        'binding': 0,
+        'enabled': ['deepSeek'],
+        'warnings': <String, Object?>{},
+      });
+      detections['server-aaaa'] = ProviderDetection(
+        availability: ProviderLoginAvailability.available,
+        connected: const [QuotaProvider.anthropic, QuotaProvider.openRouter],
+      );
+      final quotas = controller();
+      final lease = quotas.watch('server-aaaa');
+      quotas.enabled('server-bbbb');
+      await settle();
+      await settle();
+      // Claude was accepted and turned off since: it stays off.
+      expect(quotas.enabled('server-aaaa'), {
+        QuotaProvider.deepSeek,
+        QuotaProvider.openRouter,
+      });
+      expect(quotas.enabled('server-bbbb'), isEmpty);
+      final saved = jsonDecode(
+        backend.values['cw2.providerQuotas.server-aaaa']! as String,
+      );
+      expect(saved['choices'], {'deepSeek': true, 'anthropic': false});
+      expect(
+        backend.values.keys,
+        isNot(contains('cw2.providerQuotas.server-bbbb')),
+      );
+      lease.close();
+      quotas.dispose();
+    },
+  );
+
+  test('an address change without a record still fences older tabs', () async {
+    backend.values['cw2.providerQuotas.server-aaaa.r0'] = jsonEncode({
+      'v': 1,
+      'endpoint': 'https://server-aaaa.example/',
+      'binding': 0,
+      'enabled': ['deepSeek'],
+      'warnings': <String, Object?>{},
+    });
+    final quotas = controller();
+    final current = hosts.profiles.first;
+    await hosts.updateProfile(
+      current,
+      label: current.label,
+      endpoint: Uri.parse('https://elsewhere.example/'),
+      expectedRevision: hosts.catalogRevision,
+    );
+    await settle();
+    final saved = jsonDecode(
+      backend.values['cw2.providerQuotas.server-aaaa']! as String,
+    );
+    // The earlier version's choice for the old address goes with the server.
+    expect(saved, {
+      'v': 2,
+      'binding': 1,
+      'choices': {'deepSeek': true},
+    });
+    expect(
+      backend.values.keys,
+      isNot(contains('cw2.providerQuotas.server-bbbb')),
+      reason: 'an unchanged server writes nothing',
+    );
+    quotas.dispose();
+  });
+
+  test('a detection asked of the old address is asked again', () async {
+    final gate = Completer<void>();
+    var asked = 0;
+    final quotas = ProviderQuotaController(
+      hosts: hosts,
+      store: store,
+      factory: (profile, credential) => _GatedSource(profile.id, () async {
+        asked++;
+        if (asked == 1) await gate.future;
+        return ProviderDetection(
+          availability: ProviderLoginAvailability.available,
+          connected: const [QuotaProvider.deepSeek],
+        );
+      }),
+      now: () => now,
+      foreground: () => true,
+    );
+    final lease = quotas.watch('server-aaaa');
+    await settle();
+    expect(asked, 1);
+    final current = hosts.profiles.first;
+    await hosts.updateProfile(
+      current,
+      label: current.label,
+      endpoint: Uri.parse('https://elsewhere.example/'),
+      expectedRevision: hosts.catalogRevision,
+    );
+    final again = quotas.watch('server-aaaa');
+    await settle();
+    await settle();
+    expect(asked, 2);
+    expect(quotas.enabled('server-aaaa'), {QuotaProvider.deepSeek});
+    gate.complete();
+    await settle();
+    expect(quotas.enabled('server-aaaa'), {QuotaProvider.deepSeek});
+    lease.close();
+    again.close();
+    quotas.dispose();
+  });
+
+  test('unreadable consent is no choice', () async {
+    backend.values['cw2.providerQuotas.server-aaaa'] = '{broken';
     final quotas = controller();
     quotas.enabled('server-aaaa');
     await settle();
@@ -435,15 +637,15 @@ void main() {
     expect(results, [true, true]);
     expect(quotas.enabled('server-aaaa'), {QuotaProvider.deepSeek});
     final saved = jsonDecode(
-      backend.values['cw2.providerQuotas.server-aaaa.r0']! as String,
+      backend.values['cw2.providerQuotas.server-aaaa']! as String,
     );
-    expect(saved['enabled'], ['deepSeek']);
+    expect(saved['choices'], {'anthropic': false, 'deepSeek': true});
     expect(
       await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true),
       isTrue,
       reason: 'the same value is already saved',
     );
-    backend.failWrite = 'cw2.providerQuotas.server-aaaa.r0';
+    backend.failWrite = 'cw2.providerQuotas.server-aaaa';
     expect(
       await quotas.setEnabled('server-aaaa', QuotaProvider.openRouter, true),
       isFalse,
@@ -551,9 +753,9 @@ void main() {
     );
     backend.failRead = false;
     final saved = jsonDecode(
-      backend.values['cw2.providerQuotas.server-aaaa.r0']! as String,
+      backend.values['cw2.providerQuotas.server-aaaa']! as String,
     );
-    expect(saved['enabled'], ['deepSeek']);
+    expect(saved['choices'], {'deepSeek': true});
     quotas.dispose();
   });
 
@@ -629,60 +831,29 @@ void main() {
     quotas.dispose();
   });
 
-  test('a moved or removed server retires its old consent for good', () async {
+  test('a removed server retires its consent for good', () async {
     final quotas = controller();
     await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true);
     await quotas.setEnabled('server-bbbb', QuotaProvider.deepSeek, true);
-    // A tab opened before the move keeps the old address.
-    final stale = controller();
-    stale.enabled('server-aaaa');
-    await settle();
-    final current = hosts.profiles.first;
-    await hosts.updateProfile(
-      current,
-      label: current.label,
-      endpoint: Uri.parse('https://moved.example/'),
-      expectedRevision: hosts.catalogRevision,
-    );
-    await settle();
-    final old = jsonDecode(
-      backend.values['cw2.providerQuotas.server-aaaa.r0']! as String,
-    );
-    expect(old['retired'], isTrue);
-    expect(old['enabled'], isEmpty);
-    // The new address starts with no consent, and consent given there stays.
-    expect(quotas.enabled('server-aaaa'), isEmpty);
-    expect(
-      await quotas.setEnabled('server-aaaa', QuotaProvider.openRouter, true),
-      isTrue,
-    );
-    expect(
-      jsonDecode(
-        backend.values['cw2.providerQuotas.server-aaaa.r1']! as String,
-      )['enabled'],
-      ['openRouter'],
-    );
     await hosts.remove(hosts.profiles.firstWhere((p) => p.id == 'server-bbbb'));
     await settle();
-    expect(
-      jsonDecode(
-        backend.values['cw2.providerQuotas.server-bbbb.r0']! as String,
-      )['retired'],
-      isTrue,
+    final retired = jsonDecode(
+      backend.values['cw2.providerQuotas.server-bbbb']! as String,
     );
+    expect(retired['retired'], isTrue);
+    expect(retired['choices'], isEmpty);
+    // The other server keeps its own.
+    expect(quotas.enabled('server-aaaa'), {QuotaProvider.deepSeek});
     quotas.dispose();
-    stale.dispose();
   });
 
-  test('a retired address cannot regain consent from a stale tab', () async {
+  test('a retired server cannot regain consent from a stale tab', () async {
     final quotas = controller();
     await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true);
-    backend.values['cw2.providerQuotas.server-aaaa.r0'] = jsonEncode({
-      'v': 1,
-      'endpoint': 'https://server-aaaa.example/',
+    backend.values['cw2.providerQuotas.server-aaaa'] = jsonEncode({
+      'v': 2,
       'binding': 0,
-      'enabled': <String>[],
-      'warnings': <String, Object?>{},
+      'choices': <String, Object?>{},
       'retired': true,
     });
     expect(
@@ -698,17 +869,83 @@ void main() {
     lease.close();
     quotas.dispose();
   });
-  test('a change made for an old address is dropped after a move', () async {
+
+  test('a tab on an older address can neither change nor send', () async {
+    final quotas = controller();
+    await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true);
+    final lease = quotas.watch('server-aaaa');
+    await settle();
+    // Another tab already moved the server to a newer address.
+    backend.values['cw2.providerQuotas.server-aaaa'] = jsonEncode({
+      'v': 2,
+      'binding': 3,
+      'choices': {'deepSeek': true},
+    });
+    expect(
+      await sources['server-aaaa']!.lastStillEnabled!(QuotaProvider.deepSeek),
+      isFalse,
+    );
+    expect(
+      await quotas.setEnabled('server-aaaa', QuotaProvider.openRouter, true),
+      isFalse,
+    );
+    lease.close();
+    quotas.dispose();
+  });
+
+  test(
+    'a change saved while the address moves stays with the server',
+    () async {
+      final quotas = controller();
+      await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true);
+      backend
+        ..blockedKey = 'cw2.providerQuotas.server-aaaa'
+        ..entered = Completer<void>()
+        ..release = Completer<void>();
+      final change = quotas.setEnabled(
+        'server-aaaa',
+        QuotaProvider.openRouter,
+        true,
+      );
+      await backend.entered!.future;
+      final current = hosts.profiles.first;
+      await hosts.updateProfile(
+        current,
+        label: current.label,
+        endpoint: Uri.parse('https://moved.example/'),
+        expectedRevision: hosts.catalogRevision,
+      );
+      backend.release!.complete();
+      expect(await change, isTrue);
+      await settle();
+      await settle();
+      // Both choices belong to the server, whatever its address.
+      quotas.enabled('server-aaaa');
+      await settle();
+      expect(quotas.enabled('server-aaaa'), {
+        QuotaProvider.deepSeek,
+        QuotaProvider.openRouter,
+      });
+      final saved = jsonDecode(
+        backend.values['cw2.providerQuotas.server-aaaa']! as String,
+      );
+      expect(saved['choices'], {'deepSeek': true, 'openRouter': true});
+      expect(saved['binding'], 1);
+      quotas.dispose();
+    },
+  );
+
+  test('an address advance waits for a change being saved', () async {
     final quotas = controller();
     await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true);
     backend
-      ..blockedKey = 'cw2.providerQuotas.server-aaaa.r0'
+      ..blockedKey = 'cw2.providerQuotas.server-aaaa'
       ..entered = Completer<void>()
       ..release = Completer<void>();
     final change = quotas.setEnabled(
       'server-aaaa',
       QuotaProvider.openRouter,
-      true,
+      false,
     );
     await backend.entered!.future;
     final current = hosts.profiles.first;
@@ -719,29 +956,21 @@ void main() {
       expectedRevision: hosts.catalogRevision,
     );
     backend.release!.complete();
-    expect(await change, isFalse);
+    await change;
     await settle();
-    // Nothing of the old address reaches the new one, in memory or stored.
-    expect(quotas.enabled('server-aaaa'), isEmpty);
-    expect(backend.values['cw2.providerQuotas.server-aaaa.r1'], isNull);
-    // Consent another tab gives the new address is still read.
-    backend.values['cw2.providerQuotas.server-aaaa.r1'] = jsonEncode({
-      'v': 1,
-      'endpoint': 'https://moved.example/',
-      'binding': 1,
-      'enabled': ['openRouter'],
-      'warnings': <String, Object?>{},
-    });
-    quotas.enabled('server-aaaa');
     await settle();
-    expect(quotas.enabled('server-aaaa'), {QuotaProvider.openRouter});
+    // The advance read the record after the change, so neither is lost.
+    final saved = jsonDecode(
+      backend.values['cw2.providerQuotas.server-aaaa']! as String,
+    );
+    expect(saved['binding'], 1);
+    expect(saved['choices'], {'deepSeek': true, 'openRouter': false});
     quotas.dispose();
   });
 
-  test('a retirement that fails to save is tried again', () async {
+  test('an address advance that fails to save is tried again', () async {
     final quotas = controller();
-    await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true);
-    backend.failWrite = 'cw2.providerQuotas.server-aaaa.r0';
+    backend.failWrite = 'cw2.providerQuotas.server-aaaa';
     final current = hosts.profiles.first;
     await hosts.updateProfile(
       current,
@@ -750,9 +979,60 @@ void main() {
       expectedRevision: hosts.catalogRevision,
     );
     await settle();
+    expect(backend.values['cw2.providerQuotas.server-aaaa'], isNull);
+    backend.failWrite = null;
+    await Future<void>.delayed(const Duration(milliseconds: 2100));
     expect(
       jsonDecode(
-        backend.values['cw2.providerQuotas.server-aaaa.r0']! as String,
+        backend.values['cw2.providerQuotas.server-aaaa']! as String,
+      )['binding'],
+      1,
+    );
+    quotas.dispose();
+  });
+
+  test(
+    'two address edits before one is saved keep the first choices',
+    () async {
+      backend.values['cw2.providerQuotas.server-aaaa.r0'] = jsonEncode({
+        'v': 1,
+        'endpoint': 'https://server-aaaa.example/',
+        'binding': 0,
+        'enabled': ['deepSeek'],
+        'warnings': <String, Object?>{},
+      });
+      final quotas = controller();
+      backend.failWrite = 'cw2.providerQuotas.server-aaaa';
+      for (final host in ['one.example', 'two.example']) {
+        final current = hosts.profiles.first;
+        await hosts.updateProfile(
+          current,
+          label: current.label,
+          endpoint: Uri.parse('https://$host/'),
+          expectedRevision: hosts.catalogRevision,
+        );
+        await settle();
+      }
+      backend.failWrite = null;
+      await Future<void>.delayed(const Duration(milliseconds: 2100));
+      final saved = jsonDecode(
+        backend.values['cw2.providerQuotas.server-aaaa']! as String,
+      );
+      expect(saved['binding'], 2);
+      expect(saved['choices'], {'deepSeek': true});
+      quotas.dispose();
+    },
+  );
+
+  test('a retirement that fails to save is tried again', () async {
+    final quotas = controller();
+    await quotas.setEnabled('server-aaaa', QuotaProvider.deepSeek, true);
+    backend.failWrite = 'cw2.providerQuotas.server-aaaa';
+    await hosts.remove(hosts.profiles.first);
+    await settle();
+    expect(
+      jsonDecode(
+        backend.values['cw2.providerQuotas.server-aaaa']! as String,
       )['retired'],
       isNull,
     );
@@ -760,7 +1040,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 2100));
     expect(
       jsonDecode(
-        backend.values['cw2.providerQuotas.server-aaaa.r0']! as String,
+        backend.values['cw2.providerQuotas.server-aaaa']! as String,
       )['retired'],
       isTrue,
     );

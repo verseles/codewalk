@@ -3264,31 +3264,19 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। কোনো সার্ভারের জন্য চালু না করা পর্যন্ত প্রতিটি সেবা বন্ধ থাকে।';
+      'CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। সার্ভারে যে সেবার লগইন রাখা আছে, সেই সার্ভারের জন্য বন্ধ না করা পর্যন্ত সেটি চালু থাকে।';
 
   @override
   String get providerQuotaSettingsNoServers =>
       'সেবা বেছে নিতে একটি সার্ভার যোগ করুন।';
 
   @override
-  String get providerQuotaOfficial => 'অফিসিয়াল API';
-
-  @override
-  String get providerQuotaUnofficial =>
-      'অনানুষ্ঠানিক এন্ডপয়েন্ট; কাজ করা বন্ধ করতে পারে';
+  String providerQuotaUnofficialRoute(String status) {
+    return '$status (অনানুষ্ঠানিক রুট)';
+  }
 
   @override
   String get providerQuotaBrowserUnavailable => 'ব্রাউজারে উপলভ্য নয়';
-
-  @override
-  String get providerQuotaWarningTitle => 'Claude-এর ব্যবহার পড়বেন?';
-
-  @override
-  String get providerQuotaWarningBody =>
-      'CodeWalk আপনার OpenCode সার্ভারে সংরক্ষিত Claude সাবস্ক্রিপশনের টোকেন Anthropic-এর একটি অনানুষ্ঠানিক এন্ডপয়েন্টে পাঠাবে। Claude Code-এর বাইরে এই টোকেন ব্যবহার করা Anthropic-এর প্রকাশিত নীতির পরিপন্থী এবং আপনার অ্যাকাউন্টকে ঝুঁকিতে ফেলতে পারে।';
-
-  @override
-  String get providerQuotaWarningConfirm => 'তবুও চালু করুন';
 
   @override
   String get providerQuotaRefresh => 'কোটা রিফ্রেশ করুন';
@@ -3420,13 +3408,6 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get providerQuotaSaveFailed => 'পছন্দটি সংরক্ষণ করা যায়নি।';
-
-  @override
-  String get providerQuotaHttpWarningTitle => 'সাধারণ HTTP সার্ভার';
-
-  @override
-  String get providerQuotaHttpWarningBody =>
-      'এই সার্ভারে এনক্রিপশনহীন HTTP দিয়ে পৌঁছানো হয়। কোটা পড়তে OpenCode তার সংরক্ষিত সব লগইন পাঠায়, বন্ধ সেবাগুলোরও, এবং Tailscale বা SSH-এর মতো টানেল এনক্রিপ্ট না করলে নেটওয়ার্ক পথের যে কেউ সেগুলো পড়তে পারে।';
 
   @override
   String get providerQuotaConsentUnavailable =>

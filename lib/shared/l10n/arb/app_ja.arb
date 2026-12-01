@@ -2413,7 +2413,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk は OpenCode サーバーに保存されたログインを読み取り、このデバイスから各サービスに問い合わせます。トークンが保存・記録されることはありません。各サービスは、サーバーごとにオンにするまでオフのままです。",
+  "providerQuotaSettingsIntro": "CodeWalk は OpenCode サーバーに保存されたログインを読み取り、このデバイスから各サービスに問い合わせます。トークンが保存・記録されることはありません。サーバーにログインが保存されているサービスは、そのサーバーでオフにするまでオンになります。",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2421,28 +2421,17 @@
   "@providerQuotaSettingsNoServers": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaOfficial": "公式 API",
-  "@providerQuotaOfficial": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaUnofficial": "非公式のエンドポイント。動かなくなる可能性があります",
-  "@providerQuotaUnofficial": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  "providerQuotaUnofficialRoute": "{status}（非公式のルート）",
+  "@providerQuotaUnofficialRoute": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
   },
   "providerQuotaBrowserUnavailable": "ブラウザーでは利用できません",
   "@providerQuotaBrowserUnavailable": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningTitle": "Claude の使用量を読み取りますか？",
-  "@providerQuotaWarningTitle": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningBody": "CodeWalk は OpenCode サーバーに保存された Claude サブスクリプションのトークンを、Anthropic の非公式エンドポイントに送信します。Claude Code 以外でこのトークンを使うことは Anthropic の公開ポリシーに反し、アカウントが危険にさらされる可能性があります。",
-  "@providerQuotaWarningBody": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningConfirm": "それでもオンにする",
-  "@providerQuotaWarningConfirm": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
   "providerQuotaRefresh": "クォータを更新",
@@ -2591,14 +2580,6 @@
   },
   "providerQuotaSaveFailed": "選択を保存できませんでした。",
   "@providerQuotaSaveFailed": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaHttpWarningTitle": "暗号化されていない HTTP サーバー",
-  "@providerQuotaHttpWarningTitle": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaHttpWarningBody": "このサーバーには暗号化されていない HTTP で接続しています。クォータを読み取るために OpenCode は保存しているすべてのログイン（オフのサービスを含む）を送信します。Tailscale や SSH などのトンネルで暗号化しない限り、ネットワーク経路上の誰でもそれを読み取れます。",
-  "@providerQuotaHttpWarningBody": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
   "providerQuotaConsentUnavailable": "このサービスの選択を確認できなかったため、問い合わせませんでした",

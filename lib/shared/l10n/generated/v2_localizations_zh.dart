@@ -3081,29 +3081,18 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk 读取 OpenCode 服务器上保存的登录信息，并从本设备查询各个服务。令牌从不保存或记录。每个服务都保持关闭，直到你为某台服务器开启它。';
+      'CodeWalk 读取 OpenCode 服务器上保存的登录信息，并从本设备查询各个服务。令牌从不保存或记录。服务器保存了登录信息的服务会处于开启状态，直到你为该服务器关闭它。';
 
   @override
   String get providerQuotaSettingsNoServers => '添加服务器后即可选择其服务。';
 
   @override
-  String get providerQuotaOfficial => '官方 API';
-
-  @override
-  String get providerQuotaUnofficial => '非官方端点，可能失效';
+  String providerQuotaUnofficialRoute(String status) {
+    return '$status（非官方路径）';
+  }
 
   @override
   String get providerQuotaBrowserUnavailable => '浏览器中不可用';
-
-  @override
-  String get providerQuotaWarningTitle => '读取 Claude 用量？';
-
-  @override
-  String get providerQuotaWarningBody =>
-      'CodeWalk 会将保存在你的 OpenCode 服务器上的 Claude 订阅令牌发送到 Anthropic 的非官方端点。在 Claude Code 之外使用该令牌违反 Anthropic 公布的政策，可能使你的账户面临风险。';
-
-  @override
-  String get providerQuotaWarningConfirm => '仍然开启';
 
   @override
   String get providerQuotaRefresh => '刷新配额';
@@ -3229,13 +3218,6 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get providerQuotaSaveFailed => '无法保存所选项。';
-
-  @override
-  String get providerQuotaHttpWarningTitle => '未加密的 HTTP 服务器';
-
-  @override
-  String get providerQuotaHttpWarningBody =>
-      '此服务器通过未加密的 HTTP 访问。为读取配额，OpenCode 会发送它保存的所有登录信息（包括已关闭的服务），除非使用 Tailscale 或 SSH 等隧道加密，否则网络路径上的任何人都可能读取它们。';
 
   @override
   String get providerQuotaConsentUnavailable => '无法确认你对此服务的选择，因此未查询';

@@ -5719,7 +5719,7 @@ abstract class V2Localizations {
   /// Provider quotas read from the OpenCode server's stored logins (#558)
   ///
   /// In en, this message translates to:
-  /// **'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. Every service stays off until you turn it on for a server.'**
+  /// **'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. A service is on when the server holds a login for it, until you turn it off for that server.'**
   String get providerQuotaSettingsIntro;
 
   /// Provider quotas read from the OpenCode server's stored logins (#558)
@@ -5731,38 +5731,14 @@ abstract class V2Localizations {
   /// Provider quotas read from the OpenCode server's stored logins (#558)
   ///
   /// In en, this message translates to:
-  /// **'Official API'**
-  String get providerQuotaOfficial;
-
-  /// Provider quotas read from the OpenCode server's stored logins (#558)
-  ///
-  /// In en, this message translates to:
-  /// **'Unofficial endpoint; it may stop working'**
-  String get providerQuotaUnofficial;
+  /// **'{status} (unofficial route)'**
+  String providerQuotaUnofficialRoute(String status);
 
   /// Provider quotas read from the OpenCode server's stored logins (#558)
   ///
   /// In en, this message translates to:
   /// **'Unavailable in the browser'**
   String get providerQuotaBrowserUnavailable;
-
-  /// Provider quotas read from the OpenCode server's stored logins (#558)
-  ///
-  /// In en, this message translates to:
-  /// **'Read Claude usage?'**
-  String get providerQuotaWarningTitle;
-
-  /// Provider quotas read from the OpenCode server's stored logins (#558)
-  ///
-  /// In en, this message translates to:
-  /// **'CodeWalk would send the Claude subscription token stored on your OpenCode server to an unofficial Anthropic endpoint. Using that token outside Claude Code goes against Anthropic’s published policy and may put your account at risk.'**
-  String get providerQuotaWarningBody;
-
-  /// Provider quotas read from the OpenCode server's stored logins (#558)
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on anyway'**
-  String get providerQuotaWarningConfirm;
 
   /// Provider quotas read from the OpenCode server's stored logins (#558)
   ///
@@ -5985,18 +5961,6 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Could not save the choice.'**
   String get providerQuotaSaveFailed;
-
-  /// Provider quotas read from the OpenCode server's stored logins (#558)
-  ///
-  /// In en, this message translates to:
-  /// **'Plain HTTP server'**
-  String get providerQuotaHttpWarningTitle;
-
-  /// Provider quotas read from the OpenCode server's stored logins (#558)
-  ///
-  /// In en, this message translates to:
-  /// **'This server is reached over plain HTTP. To read quotas, OpenCode sends every login it stores, including services left off, and anyone on the network path could read them unless a tunnel such as Tailscale or SSH encrypts it.'**
-  String get providerQuotaHttpWarningBody;
 
   /// Provider quotas read from the OpenCode server's stored logins (#558)
   ///

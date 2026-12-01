@@ -2413,7 +2413,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ ہر سروس تب تک بند رہتی ہے جب تک آپ اسے کسی سرور کے لیے آن نہ کریں۔",
+  "providerQuotaSettingsIntro": "CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ جس سروس کا لاگ اِن سرور پر محفوظ ہو وہ آن رہتی ہے، جب تک آپ اسے اس سرور کے لیے بند نہ کریں۔",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2421,28 +2421,17 @@
   "@providerQuotaSettingsNoServers": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaOfficial": "سرکاری API",
-  "@providerQuotaOfficial": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaUnofficial": "غیر سرکاری اینڈ پوائنٹ؛ کام کرنا بند کر سکتا ہے",
-  "@providerQuotaUnofficial": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  "providerQuotaUnofficialRoute": "{status} (غیر سرکاری راستہ)",
+  "@providerQuotaUnofficialRoute": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
   },
   "providerQuotaBrowserUnavailable": "براؤزر میں دستیاب نہیں",
   "@providerQuotaBrowserUnavailable": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningTitle": "Claude کا استعمال پڑھیں؟",
-  "@providerQuotaWarningTitle": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningBody": "CodeWalk آپ کے OpenCode سرور پر محفوظ Claude سبسکرپشن کا ٹوکن Anthropic کے غیر سرکاری اینڈ پوائنٹ کو بھیجے گا۔ Claude Code کے باہر یہ ٹوکن استعمال کرنا Anthropic کی شائع شدہ پالیسی کے خلاف ہے اور آپ کے اکاؤنٹ کو خطرے میں ڈال سکتا ہے۔",
-  "@providerQuotaWarningBody": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaWarningConfirm": "پھر بھی آن کریں",
-  "@providerQuotaWarningConfirm": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
   "providerQuotaRefresh": "کوٹا تازہ کریں",
@@ -2591,14 +2580,6 @@
   },
   "providerQuotaSaveFailed": "انتخاب محفوظ نہیں ہو سکا۔",
   "@providerQuotaSaveFailed": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaHttpWarningTitle": "سادہ HTTP سرور",
-  "@providerQuotaHttpWarningTitle": {
-    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
-  },
-  "providerQuotaHttpWarningBody": "اس سرور تک غیر خفیہ کردہ HTTP کے ذریعے رسائی ہوتی ہے۔ کوٹا پڑھنے کے لیے OpenCode اپنے تمام محفوظ لاگ ان بھیجتا ہے، بند سروسز سمیت، اور نیٹ ورک کے راستے پر کوئی بھی انہیں پڑھ سکتا ہے جب تک Tailscale یا SSH جیسی سرنگ انہیں خفیہ نہ کرے۔",
-  "@providerQuotaHttpWarningBody": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
   "providerQuotaConsentUnavailable": "اس سروس کے لیے آپ کا انتخاب جانچا نہیں جا سکا؛ اس سے پوچھا نہیں گیا",

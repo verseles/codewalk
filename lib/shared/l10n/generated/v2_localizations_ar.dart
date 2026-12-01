@@ -3240,30 +3240,18 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'يقرأ CodeWalk بيانات تسجيل الدخول المحفوظة على خادم OpenCode ويستعلم من كل خدمة من هذا الجهاز. لا تُحفظ الرموز ولا تُسجَّل أبدًا. تبقى كل خدمة متوقفة حتى تفعّلها لخادم.';
+      'يقرأ CodeWalk بيانات تسجيل الدخول المحفوظة على خادم OpenCode ويستعلم من كل خدمة من هذا الجهاز. لا تُحفظ الرموز ولا تُسجَّل أبدًا. تكون الخدمة مفعّلة عندما يحتفظ الخادم بتسجيل دخول لها، حتى توقفها لذلك الخادم.';
 
   @override
   String get providerQuotaSettingsNoServers => 'أضف خادمًا لاختيار خدماته.';
 
   @override
-  String get providerQuotaOfficial => 'واجهة برمجة رسمية';
-
-  @override
-  String get providerQuotaUnofficial =>
-      'نقطة نهاية غير رسمية؛ قد تتوقف عن العمل';
+  String providerQuotaUnofficialRoute(String status) {
+    return '$status (مسار غير رسمي)';
+  }
 
   @override
   String get providerQuotaBrowserUnavailable => 'غير متاح في المتصفح';
-
-  @override
-  String get providerQuotaWarningTitle => 'قراءة استخدام Claude؟';
-
-  @override
-  String get providerQuotaWarningBody =>
-      'سيرسل CodeWalk رمز اشتراك Claude المحفوظ على خادم OpenCode لديك إلى نقطة نهاية غير رسمية لدى Anthropic. استخدام هذا الرمز خارج Claude Code يخالف السياسة المنشورة لـ Anthropic وقد يعرّض حسابك للخطر.';
-
-  @override
-  String get providerQuotaWarningConfirm => 'التفعيل على أي حال';
 
   @override
   String get providerQuotaRefresh => 'تحديث الحصص';
@@ -3397,13 +3385,6 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get providerQuotaSaveFailed => 'تعذّر حفظ الاختيار.';
-
-  @override
-  String get providerQuotaHttpWarningTitle => 'خادم عبر HTTP غير مشفّر';
-
-  @override
-  String get providerQuotaHttpWarningBody =>
-      'يُوصَل إلى هذا الخادم عبر HTTP غير مشفّر. لقراءة الحصص، يرسل OpenCode كل بيانات تسجيل الدخول التي يحفظها، بما فيها الخدمات المتوقفة، ويمكن لأي أحد على مسار الشبكة قراءتها ما لم يشفّرها نفق مثل Tailscale أو SSH.';
 
   @override
   String get providerQuotaConsentUnavailable =>

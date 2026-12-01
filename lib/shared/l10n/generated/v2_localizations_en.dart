@@ -3273,31 +3273,19 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. Every service stays off until you turn it on for a server.';
+      'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. A service is on when the server holds a login for it, until you turn it off for that server.';
 
   @override
   String get providerQuotaSettingsNoServers =>
       'Add a server to choose its services.';
 
   @override
-  String get providerQuotaOfficial => 'Official API';
-
-  @override
-  String get providerQuotaUnofficial =>
-      'Unofficial endpoint; it may stop working';
+  String providerQuotaUnofficialRoute(String status) {
+    return '$status (unofficial route)';
+  }
 
   @override
   String get providerQuotaBrowserUnavailable => 'Unavailable in the browser';
-
-  @override
-  String get providerQuotaWarningTitle => 'Read Claude usage?';
-
-  @override
-  String get providerQuotaWarningBody =>
-      'CodeWalk would send the Claude subscription token stored on your OpenCode server to an unofficial Anthropic endpoint. Using that token outside Claude Code goes against Anthropic’s published policy and may put your account at risk.';
-
-  @override
-  String get providerQuotaWarningConfirm => 'Turn on anyway';
 
   @override
   String get providerQuotaRefresh => 'Refresh quotas';
@@ -3431,13 +3419,6 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get providerQuotaSaveFailed => 'Could not save the choice.';
-
-  @override
-  String get providerQuotaHttpWarningTitle => 'Plain HTTP server';
-
-  @override
-  String get providerQuotaHttpWarningBody =>
-      'This server is reached over plain HTTP. To read quotas, OpenCode sends every login it stores, including services left off, and anyone on the network path could read them unless a tunnel such as Tailscale or SSH encrypts it.';
 
   @override
   String get providerQuotaConsentUnavailable =>

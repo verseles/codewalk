@@ -210,9 +210,7 @@ class _ProviderRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            descriptor.official
-                ? descriptor.brandName
-                : '${descriptor.brandName} · ${l10n.providerQuotaUnofficial}',
+            descriptor.brandName,
             style: theme.textTheme.bodySmall?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -220,7 +218,10 @@ class _ProviderRow extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
           if (current != null && !ok)
-            Text(providerQuotaStatusText(current.status, l10n), style: muted),
+            Text(
+              providerQuotaStatusText(current.status, l10n, provider: provider),
+              style: muted,
+            ),
           if (shown != null) ...[
             if (!ok)
               Text(
@@ -394,7 +395,11 @@ class _ProviderQuotaGroupBarState extends State<ProviderQuotaGroupBar> {
       return Padding(
         padding: widget.padding,
         child: Text(
-          providerQuotaStatusText(report.status, l10n),
+          providerQuotaStatusText(
+            report.status,
+            l10n,
+            provider: report.provider,
+          ),
           key: const ValueKey('provider-quota-group-state'),
           style: muted,
           maxLines: 1,
@@ -446,7 +451,7 @@ class _ProviderQuotaGroupBarState extends State<ProviderQuotaGroupBar> {
   }
 }
 
-/// Turns services on or off per server, behind the Claude warning.
+/// Turns services on or off per server.
 class ProviderQuotaSettingsPage extends StatefulWidget {
   const ProviderQuotaSettingsPage({super.key});
 
@@ -514,7 +519,6 @@ class _ProviderQuotaSettingsPageState extends State<ProviderQuotaSettingsPage> {
                               controller: controller,
                               profileId: profile.id,
                               descriptor: descriptor,
-                              plainHttp: _plainHttp(profile.endpoint),
                             ),
                         ],
                       ),
@@ -532,33 +536,23 @@ class _ProviderSwitch extends StatelessWidget {
     required this.controller,
     required this.profileId,
     required this.descriptor,
-    required this.plainHttp,
   });
 
   final ProviderQuotaController controller;
   final String profileId;
   final ProviderQuotaDescriptor descriptor;
 
-  /// The server is reached over unencrypted HTTP beyond this device.
-  final bool plainHttp;
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.v2L10n;
     final on = controller.enabled(profileId).contains(descriptor.provider);
-    final subtitle = [
-      descriptor.official
-          ? l10n.providerQuotaOfficial
-          : l10n.providerQuotaUnofficial,
-      if (kIsWeb && !descriptor.browserReadable)
-        l10n.providerQuotaBrowserUnavailable,
-    ].join(' · ');
+    final unavailable = kIsWeb && !descriptor.browserReadable;
     return SwitchListTile(
       key: ValueKey(
         'provider-quota-switch-$profileId-${descriptor.provider.name}',
       ),
       title: Text(descriptor.brandName),
-      subtitle: Text(subtitle),
+      subtitle: unavailable ? Text(l10n.providerQuotaBrowserUnavailable) : null,
       value: on,
       onChanged: controller.consentLoaded(profileId)
           ? (value) => unawaited(_change(context, value))
@@ -569,81 +563,10 @@ class _ProviderSwitch extends StatelessWidget {
   Future<void> _change(BuildContext context, bool on) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final l10n = context.v2L10n;
-    // OpenCode answers with every stored login at once; over plain HTTP
-    // anyone on the path could read them, unless a tunnel encrypts it.
-    if (on &&
-        plainHttp &&
-        !await _confirm(
-          context,
-          const ValueKey('provider-quota-http-warning'),
-          l10n.providerQuotaHttpWarningTitle,
-          l10n.providerQuotaHttpWarningBody,
-        )) {
-      return;
-    }
-    if (!context.mounted) return;
-    if (on &&
-        descriptor.policyWarning > 0 &&
-        !await _confirm(
-          context,
-          const ValueKey('provider-quota-warning'),
-          l10n.providerQuotaWarningTitle,
-          l10n.providerQuotaWarningBody,
-        )) {
-      return;
-    }
     if (!await controller.setEnabled(profileId, descriptor.provider, on)) {
       showAppSnackBar(messenger, l10n.providerQuotaSaveFailed);
     }
   }
-}
-
-Future<bool> _confirm(
-  BuildContext context,
-  Key key,
-  String title,
-  String body,
-) async {
-  final l10n = context.v2L10n;
-  final accepted = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      key: key,
-      title: Text(title),
-      content: Text(body),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(l10n.commonCancel),
-        ),
-        TextButton(
-          key: const ValueKey('provider-quota-warning-confirm'),
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(l10n.providerQuotaWarningConfirm),
-        ),
-      ],
-    ),
-  );
-  return accepted == true;
-}
-
-bool _plainHttp(Uri endpoint) {
-  if (endpoint.scheme != 'http') return false;
-  final host = endpoint.host.toLowerCase();
-  if (host == 'localhost' ||
-      host.endsWith('.localhost') ||
-      host == '::1' ||
-      host == '[::1]') {
-    return false;
-  }
-  // Only a real 127/8 literal is this device, never a name like 127.example.
-  final octets = host.split('.');
-  final loopback =
-      octets.length == 4 &&
-      octets.every((o) => RegExp(r'^(0|[1-9][0-9]{0,2})$').hasMatch(o)) &&
-      octets.every((o) => int.parse(o) <= 255) &&
-      octets.first == '127';
-  return !loopback;
 }
 
 String _serverText(
@@ -658,27 +581,43 @@ String _serverText(
   ProviderLoginAvailability.invalidAnswer => l10n.providerQuotaServerInvalid,
 };
 
+/// The text of [status]; for [provider]'s unofficial route, a sign that the
+/// route moved or changed its answer says so.
 String providerQuotaStatusText(
   ProviderQuotaStatus status,
-  V2Localizations l10n,
-) => switch (status) {
-  ProviderQuotaStatus.ok => '',
-  ProviderQuotaStatus.notConnected => l10n.providerQuotaNotConnected,
-  ProviderQuotaStatus.unsupportedLogin => l10n.providerQuotaUnsupportedLogin,
-  ProviderQuotaStatus.ambiguousLogin => l10n.providerQuotaAmbiguousLogin,
-  ProviderQuotaStatus.loginExpired => l10n.providerQuotaLoginExpired,
-  ProviderQuotaStatus.accessDenied => l10n.providerQuotaAccessDenied,
-  ProviderQuotaStatus.endpointChanged => l10n.providerQuotaEndpointChanged,
-  ProviderQuotaStatus.unknownAnswer => l10n.providerQuotaUnknownAnswer,
-  ProviderQuotaStatus.rateLimited => l10n.providerQuotaRateLimited,
-  ProviderQuotaStatus.providerError => l10n.providerQuotaProviderError,
-  ProviderQuotaStatus.network => l10n.providerQuotaNetwork,
-  ProviderQuotaStatus.unavailableInBrowser =>
-    l10n.providerQuotaBrowserUnavailable,
-  ProviderQuotaStatus.failedInBrowser => l10n.providerQuotaFailedInBrowser,
-  ProviderQuotaStatus.consentUnavailable =>
-    l10n.providerQuotaConsentUnavailable,
-};
+  V2Localizations l10n, {
+  QuotaProvider? provider,
+}) {
+  final text = _statusText(status, l10n);
+  final unofficial =
+      provider != null && !providerQuotaDescriptors[provider]!.official;
+  return unofficial &&
+          (status == ProviderQuotaStatus.endpointChanged ||
+              status == ProviderQuotaStatus.unknownAnswer)
+      ? l10n.providerQuotaUnofficialRoute(text)
+      : text;
+}
+
+String _statusText(ProviderQuotaStatus status, V2Localizations l10n) =>
+    switch (status) {
+      ProviderQuotaStatus.ok => '',
+      ProviderQuotaStatus.notConnected => l10n.providerQuotaNotConnected,
+      ProviderQuotaStatus.unsupportedLogin =>
+        l10n.providerQuotaUnsupportedLogin,
+      ProviderQuotaStatus.ambiguousLogin => l10n.providerQuotaAmbiguousLogin,
+      ProviderQuotaStatus.loginExpired => l10n.providerQuotaLoginExpired,
+      ProviderQuotaStatus.accessDenied => l10n.providerQuotaAccessDenied,
+      ProviderQuotaStatus.endpointChanged => l10n.providerQuotaEndpointChanged,
+      ProviderQuotaStatus.unknownAnswer => l10n.providerQuotaUnknownAnswer,
+      ProviderQuotaStatus.rateLimited => l10n.providerQuotaRateLimited,
+      ProviderQuotaStatus.providerError => l10n.providerQuotaProviderError,
+      ProviderQuotaStatus.network => l10n.providerQuotaNetwork,
+      ProviderQuotaStatus.unavailableInBrowser =>
+        l10n.providerQuotaBrowserUnavailable,
+      ProviderQuotaStatus.failedInBrowser => l10n.providerQuotaFailedInBrowser,
+      ProviderQuotaStatus.consentUnavailable =>
+        l10n.providerQuotaConsentUnavailable,
+    };
 
 /// The name of a window: its length or period, and what it covers.
 String providerQuotaWindowLabel(

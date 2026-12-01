@@ -3329,31 +3329,19 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk liest die auf dem OpenCode-Server gespeicherten Anmeldungen und fragt jeden Dienst von diesem Gerät aus ab. Tokens werden nie gespeichert oder protokolliert. Jeder Dienst bleibt aus, bis du ihn für einen Server einschaltest.';
+      'CodeWalk liest die auf dem OpenCode-Server gespeicherten Anmeldungen und fragt jeden Dienst von diesem Gerät aus ab. Tokens werden nie gespeichert oder protokolliert. Ein Dienst ist an, wenn der Server eine Anmeldung dafür hat, bis du ihn für diesen Server ausschaltest.';
 
   @override
   String get providerQuotaSettingsNoServers =>
       'Füge einen Server hinzu, um seine Dienste auszuwählen.';
 
   @override
-  String get providerQuotaOfficial => 'Offizielle API';
-
-  @override
-  String get providerQuotaUnofficial =>
-      'Inoffizieller Endpunkt; er kann aufhören zu funktionieren';
+  String providerQuotaUnofficialRoute(String status) {
+    return '$status (inoffizielle Route)';
+  }
 
   @override
   String get providerQuotaBrowserUnavailable => 'Im Browser nicht verfügbar';
-
-  @override
-  String get providerQuotaWarningTitle => 'Claude-Nutzung lesen?';
-
-  @override
-  String get providerQuotaWarningBody =>
-      'CodeWalk würde das auf deinem OpenCode-Server gespeicherte Token deines Claude-Abos an einen inoffiziellen Anthropic-Endpunkt senden. Dieses Token außerhalb von Claude Code zu nutzen, verstößt gegen die veröffentlichte Richtlinie von Anthropic und kann dein Konto gefährden.';
-
-  @override
-  String get providerQuotaWarningConfirm => 'Trotzdem einschalten';
 
   @override
   String get providerQuotaRefresh => 'Kontingente aktualisieren';
@@ -3492,13 +3480,6 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String get providerQuotaSaveFailed =>
       'Die Auswahl konnte nicht gespeichert werden.';
-
-  @override
-  String get providerQuotaHttpWarningTitle => 'Server mit einfachem HTTP';
-
-  @override
-  String get providerQuotaHttpWarningBody =>
-      'Dieser Server wird über unverschlüsseltes HTTP erreicht. Zum Lesen der Kontingente sendet OpenCode alle gespeicherten Anmeldungen, auch die ausgeschalteter Dienste, und jeder auf dem Netzwerkpfad könnte sie lesen, sofern kein Tunnel wie Tailscale oder SSH sie verschlüsselt.';
 
   @override
   String get providerQuotaConsentUnavailable =>

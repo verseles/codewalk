@@ -310,6 +310,194 @@ void main() {
     expect(report.windows.first.resetsAt, DateTime.utc(2026, 11, 29, 15));
   });
 
+  test('OpenCode Go: its key, five-hour, weekly and monthly windows', () async {
+    final h = Harness(
+      [key('opencode-go', 'sk-go')],
+      services: {
+        'opencode.ai': (request, sent) {
+          expect(request.path, 'inference/go/v1/usage');
+          expect(sent['authorization'], 'Bearer sk-go');
+          return json({
+            'usage': {
+              'rolling': {
+                'status': 'ok',
+                'percent': 12,
+                'resetsAt': '2026-11-29T15:00:00Z',
+              },
+              'weekly': {
+                'status': 'rate-limited',
+                'percent': 100,
+                'resetsAt': '2026-12-01T00:00:00Z',
+              },
+              'monthly': {
+                'status': 'ok',
+                'percent': 40.5,
+                'resetsAt': '2026-12-29T00:00:00Z',
+              },
+            },
+          });
+        },
+      },
+      browser: true,
+    );
+    final report = only(await h.read({QuotaProvider.openCodeGo}));
+    expect(report.status, ProviderQuotaStatus.ok);
+    expect(report.modelProviderIds, {'opencode-go'});
+    expect(report.windows.map((w) => (w.kind, w.length, w.usedPercent)), [
+      (QuotaWindowKind.rolling, const Duration(hours: 5), 12),
+      (QuotaWindowKind.weekly, null, 100),
+      (QuotaWindowKind.monthly, null, 40.5),
+    ]);
+    expect(report.windows.first.resetsAt, DateTime.utc(2026, 11, 29, 15));
+  });
+
+  test('OpenCode Go: refusals and odd answers carry no number', () async {
+    Future<ProviderQuotaStatus> answer(TransportResponse response) async {
+      final h = Harness(
+        [key('opencode-go', 'sk-go')],
+        services: {'opencode.ai': (_, _) => response},
+      );
+      return only(await h.read({QuotaProvider.openCodeGo})).status;
+    }
+
+    expect(
+      await answer(json('', status: 401)),
+      ProviderQuotaStatus.loginExpired,
+    );
+    expect(
+      await answer(json('', status: 403)),
+      ProviderQuotaStatus.accessDenied,
+    );
+    expect(
+      await answer(
+        json({
+          'usage': {
+            'rolling': {'status': 'paused', 'percent': 1},
+            'weekly': 'x',
+          },
+        }),
+      ),
+      ProviderQuotaStatus.unknownAnswer,
+      reason: 'no window can be read',
+    );
+  });
+
+  test('OpenCode Go: a garbled window leaves the others', () async {
+    final h = Harness(
+      [key('opencode-go', 'sk-go')],
+      services: {
+        'opencode.ai': (_, _) => json({
+          'usage': {
+            'rolling': {'status': 'ok', 'percent': 20, 'resetsAt': null},
+            'weekly': {'status': 'ok'},
+          },
+        }),
+      },
+    );
+    final report = only(await h.read({QuotaProvider.openCodeGo}));
+    expect(report.status, ProviderQuotaStatus.ok);
+    expect(report.windows.map((w) => (w.kind, w.usedPercent)), [
+      (QuotaWindowKind.rolling, 20),
+    ]);
+  });
+
+  test('OpenCode Zen: the Console balance of the organization', () async {
+    final h = Harness(
+      [
+        oauth(
+          'opencode',
+          'console',
+          access: 'console-token',
+          expires: future,
+          metadata: {'orgID': 'org_1', 'server': 'https://evil.example'},
+        ),
+      ],
+      services: {
+        'opencode.ai': (request, sent) {
+          expect(request.path, 'console/api/billing/status');
+          expect(sent['authorization'], 'Bearer console-token');
+          expect(sent['x-org-id'], 'org_1');
+          return json({
+            'balanceMicroCents': 2500000000,
+            'availableMicroCents': 1250000000,
+          });
+        },
+      },
+    );
+    final report = only(await h.read({QuotaProvider.openCodeZen}));
+    final window = report.windows.single;
+    expect(window.kind, QuotaWindowKind.balance);
+    expect(window.remaining, 12.5);
+    expect(window.limit, 25);
+    expect(window.currency, 'USD');
+    expect(h.calls.single.$1.host, 'opencode.ai');
+  });
+
+  test('OpenCode Zen: a refused login is not supported, odd numbers are '
+      'unknown', () async {
+    Future<ProviderQuotaStatus> answer(TransportResponse response) async {
+      final h = Harness(
+        [
+          oauth(
+            'opencode',
+            'console',
+            expires: future,
+            metadata: {'orgID': 'org_1'},
+          ),
+        ],
+        services: {'opencode.ai': (_, _) => response},
+      );
+      return only(await h.read({QuotaProvider.openCodeZen})).status;
+    }
+
+    expect(
+      await answer(json('', status: 403)),
+      ProviderQuotaStatus.unsupportedLogin,
+    );
+    expect(
+      await answer(json('', status: 401)),
+      ProviderQuotaStatus.loginExpired,
+    );
+    expect(
+      await answer(json({'balanceMicroCents': 1.5})),
+      ProviderQuotaStatus.unknownAnswer,
+    );
+    expect(await answer(json({})), ProviderQuotaStatus.unknownAnswer);
+  });
+
+  test('a browser turns on by itself only services it can ask', () async {
+    final server = FakeTransport(Uri.parse('http://127.0.0.1:4096/'), (
+      request,
+      _,
+    ) {
+      expect(request.path, 'api/integration');
+      Map<String, Object?> stored(String id) => {
+        'id': id,
+        'name': id,
+        'methods': const [],
+        'connections': [
+          {'type': 'credential', 'id': 'c', 'label': 'l', 'method': 'oauth'},
+        ],
+      };
+      return json({
+        'data': [stored('opencode'), stored('github-copilot')],
+      });
+    });
+    final detection = await OpenCodeProviderQuotaSource(
+      server,
+      browser: true,
+    ).detect();
+    expect(detection.connected, {QuotaProvider.githubCopilot});
+  });
+
+  test('OpenCode Zen is not asked from a browser', () async {
+    final h = Harness([], browser: true);
+    final report = only(await h.read({QuotaProvider.openCodeZen}));
+    expect(report.status, ProviderQuotaStatus.unavailableInBrowser);
+    expect(report.modelProviderIds, {'opencode'});
+    expect(h.credentialReads, 0);
+  });
+
   test('each refusal becomes a state without numbers', () async {
     Future<ProviderQuotaReport> answer(TransportResponse response) async {
       final h = Harness(

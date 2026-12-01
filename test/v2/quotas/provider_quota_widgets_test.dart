@@ -3,6 +3,7 @@ import 'package:codewalk/features/quotas/provider_quota_controller.dart';
 import 'package:codewalk/features/quotas/provider_quota_widgets.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
+import 'package:codewalk/shared/l10n/generated/v2_localizations_en.dart';
 import 'package:codewalk/shared/quotas/provider_quota_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
@@ -18,6 +19,7 @@ const profileId = 'server-aaaa';
 final class ScriptedSource implements ProviderQuotaSource {
   ScriptedSource(this.answer);
   ProviderQuotaFetch Function(Set<QuotaProvider>) answer;
+  Set<QuotaProvider> connected = const {};
   var reads = 0;
   @override
   ProviderQuotaTask read(
@@ -27,6 +29,12 @@ final class ScriptedSource implements ProviderQuotaSource {
     reads++;
     return _Task(Future.value(answer(enabled)));
   }
+
+  @override
+  Future<ProviderDetection> detect() async => ProviderDetection(
+    availability: ProviderLoginAvailability.available,
+    connected: connected,
+  );
 
   @override
   void close() {}
@@ -168,10 +176,7 @@ void main() {
     }
     await pump(tester, const ProviderQuotaSection(profileId: profileId));
     expect(source.reads, 1);
-    expect(
-      find.text('ChatGPT · Unofficial endpoint; it may stop working'),
-      findsOneWidget,
-    );
+    expect(find.text('ChatGPT'), findsOneWidget);
     expect(find.text('5 h'), findsOneWidget);
     expect(find.text('42% used'), findsOneWidget);
     expect(find.text('Weekly'), findsOneWidget);
@@ -252,43 +257,43 @@ void main() {
     expect(find.byType(Text), findsNothing);
   });
 
-  testWidgets('Claude needs the warning; cancelling keeps it off', (
-    tester,
-  ) async {
+  testWidgets('Claude turns on without a warning', (tester) async {
     await pump(tester, const ProviderQuotaSettingsPage(), scroll: false);
     const anthropic = ValueKey('provider-quota-switch-$profileId-anthropic');
     const openRouter = ValueKey('provider-quota-switch-$profileId-openRouter');
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Official API'), findsNWidgets(2));
+    expect(find.text('OpenCode Go'), findsOneWidget);
+    expect(find.text('OpenCode Zen'), findsOneWidget);
 
     await tester.tap(find.byKey(openRouter));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('provider-quota-warning')), findsNothing);
     expect(quotas.enabled(profileId), {QuotaProvider.openRouter});
 
     await tester.tap(find.byKey(anthropic));
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('provider-quota-warning')),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(quotas.enabled(profileId), {QuotaProvider.openRouter});
-
-    await tester.tap(find.byKey(anthropic));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('provider-quota-warning-confirm')),
-    );
-    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
     expect(quotas.enabled(profileId), {
       QuotaProvider.openRouter,
       QuotaProvider.anthropic,
     });
   });
 
-  testWidgets('a plain HTTP server asks before any service turns on', (
+  testWidgets('a service the server holds is on until turned off', (
+    tester,
+  ) async {
+    source.connected = {QuotaProvider.deepSeek};
+    await pump(tester, const ProviderQuotaSettingsPage(), scroll: false);
+    const deepSeek = ValueKey('provider-quota-switch-$profileId-deepSeek');
+    SwitchListTile tile() =>
+        tester.widget<SwitchListTile>(find.byKey(deepSeek));
+    expect(tile().value, isTrue);
+    await tester.tap(find.byKey(deepSeek));
+    await tester.pumpAndSettle();
+    expect(tile().value, isFalse);
+    expect(quotas.enabled(profileId), isEmpty);
+  });
+
+  testWidgets('a plain HTTP server turns a service on without asking', (
     tester,
   ) async {
     final repository = MemoryProfiles();
@@ -311,22 +316,11 @@ void main() {
       foreground: () => true,
     );
     await pump(tester, const ProviderQuotaSettingsPage(), scroll: false);
-    const deepSeek = ValueKey('provider-quota-switch-server-http-deepSeek');
-    await tester.tap(find.byKey(deepSeek));
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('provider-quota-http-warning')),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(quotas.enabled('server-http'), isEmpty);
-    await tester.tap(find.byKey(deepSeek));
-    await tester.pumpAndSettle();
     await tester.tap(
-      find.byKey(const ValueKey('provider-quota-warning-confirm')),
+      find.byKey(const ValueKey('provider-quota-switch-server-http-deepSeek')),
     );
     await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
     expect(quotas.enabled('server-http'), {QuotaProvider.deepSeek});
   });
 
@@ -343,52 +337,39 @@ void main() {
     expect(left, 1);
   });
 
-  testWidgets('a hostname starting with 127 is not this device', (
-    tester,
-  ) async {
-    final repository = MemoryProfiles();
-    repository.profiles.add(
-      EndpointProfile(
-        id: 'server-name',
-        label: 'Named',
-        endpoint: Uri.parse('http://127.example.org:4096/'),
-      ),
-    );
-    repository.profiles.add(
-      EndpointProfile(
-        id: 'server-loop',
-        label: 'Loop',
-        endpoint: Uri.parse('http://127.0.0.1:4096/'),
-      ),
-    );
-    repository.secrets['server-name'] = 'pw';
-    repository.secrets['server-loop'] = 'pw';
-    hosts = HostsController(repository: repository, prober: FakeProber());
-    await hosts.load();
-    quotas.dispose();
-    quotas = ProviderQuotaController(
-      hosts: hosts,
-      store: V2MetadataStore(backend: FakeMetadataBackend()),
-      factory: (_, _) => source,
-      now: () => at,
-      foreground: () => true,
-    );
-    await pump(tester, const ProviderQuotaSettingsPage(), scroll: false);
-    await tester.tap(
-      find.byKey(const ValueKey('provider-quota-switch-server-loop-deepSeek')),
-    );
-    await tester.pumpAndSettle();
+  test('only an unofficial route that moved or changed says so', () {
+    final l10n = V2LocalizationsEn();
     expect(
-      find.byKey(const ValueKey('provider-quota-http-warning')),
-      findsNothing,
+      providerQuotaStatusText(
+        ProviderQuotaStatus.endpointChanged,
+        l10n,
+        provider: QuotaProvider.chatGpt,
+      ),
+      'The service changed its endpoint (unofficial route)',
     );
-    await tester.tap(
-      find.byKey(const ValueKey('provider-quota-switch-server-name-deepSeek')),
-    );
-    await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey('provider-quota-http-warning')),
-      findsOneWidget,
+      providerQuotaStatusText(
+        ProviderQuotaStatus.unknownAnswer,
+        l10n,
+        provider: QuotaProvider.openCodeZen,
+      ),
+      'Unexpected answer from the service (unofficial route)',
+    );
+    expect(
+      providerQuotaStatusText(
+        ProviderQuotaStatus.endpointChanged,
+        l10n,
+        provider: QuotaProvider.openCodeGo,
+      ),
+      'The service changed its endpoint',
+    );
+    expect(
+      providerQuotaStatusText(
+        ProviderQuotaStatus.loginExpired,
+        l10n,
+        provider: QuotaProvider.chatGpt,
+      ),
+      l10n.providerQuotaLoginExpired,
     );
   });
 }

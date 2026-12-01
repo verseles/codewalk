@@ -44,8 +44,10 @@ void main() {
 
   test('windows refuse impossible values but keep usage above 100%', () {
     expect(
-      ProviderQuotaWindow(kind: QuotaWindowKind.weekly, usedPercent: 130)
-          .usedPercent,
+      ProviderQuotaWindow(
+        kind: QuotaWindowKind.weekly,
+        usedPercent: 130,
+      ).usedPercent,
       130,
     );
     for (final build in <void Function()>[
@@ -65,22 +67,38 @@ void main() {
     }
   });
 
-  test('every service has a descriptor; only Anthropic needs a warning', () {
+  test('every service has a descriptor', () {
     expect(providerQuotaDescriptors.keys.toSet(), QuotaProvider.values.toSet());
     for (final MapEntry(:key, :value) in providerQuotaDescriptors.entries) {
       expect(value.provider, key);
       expect(value.brandName, isNotEmpty);
-      expect(
-        value.policyWarning > 0,
-        key == QuotaProvider.anthropic,
-        reason: key.name,
-      );
     }
     expect(
       providerQuotaDescriptors.values
           .where((d) => !d.browserReadable)
           .map((d) => d.provider),
-      unorderedEquals([QuotaProvider.chatGpt, QuotaProvider.anthropic]),
+      unorderedEquals([
+        QuotaProvider.chatGpt,
+        QuotaProvider.anthropic,
+        QuotaProvider.openCodeZen,
+      ]),
+    );
+    expect(providerQuotaDescriptors[QuotaProvider.openCodeGo]!.official, true);
+    expect(
+      providerQuotaDescriptors[QuotaProvider.openCodeZen]!.official,
+      false,
+    );
+  });
+
+  test('a detection holds its services only', () {
+    final detection = ProviderDetection(
+      availability: ProviderLoginAvailability.available,
+      connected: const [QuotaProvider.deepSeek, QuotaProvider.deepSeek],
+    );
+    expect(detection.connected, {QuotaProvider.deepSeek});
+    expect(
+      () => detection.connected.add(QuotaProvider.chatGpt),
+      throwsA(anything),
     );
   });
 }

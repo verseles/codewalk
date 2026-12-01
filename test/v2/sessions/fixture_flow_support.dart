@@ -523,6 +523,20 @@ List<FixtureRoute> sessionRoutes({
         times: times,
       );
   return [
+    // A quota surface asks which logins the server holds (ADR-066); this
+    // server holds none.
+    FixtureRoute(
+      _exchange(
+        method: 'GET',
+        path: '/api/integration',
+        status: 200,
+        response: {
+          'location': {'directory': directory},
+          'data': const <Object?>[],
+        },
+      ),
+      times: times,
+    ),
     FixtureRoute(
       _exchange(
         method: 'GET',

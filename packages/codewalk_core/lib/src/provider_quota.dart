@@ -6,7 +6,19 @@ library;
 
 /// A service whose remaining quota the app can read. Names are the services',
 /// never a harness's.
-enum QuotaProvider { chatGpt, githubCopilot, openRouter, deepSeek, anthropic }
+enum QuotaProvider {
+  chatGpt,
+  githubCopilot,
+  openRouter,
+  deepSeek,
+  anthropic,
+
+  /// OpenCode Go: the subscription's rolling, weekly and monthly usage.
+  openCodeGo,
+
+  /// OpenCode Zen: the pay-as-you-go balance of the Console organization.
+  openCodeZen,
+}
 
 /// What the app knows about a service before asking it.
 final class ProviderQuotaDescriptor {
@@ -15,7 +27,6 @@ final class ProviderQuotaDescriptor {
     required this.brandName,
     required this.official,
     required this.browserReadable,
-    this.policyWarning = 0,
   });
 
   final QuotaProvider provider;
@@ -27,12 +38,9 @@ final class ProviderQuotaDescriptor {
   final bool official;
 
   /// Whether the endpoint answers a page of another site (CORS preflight
-  /// checked from https://codewalk.verseles.com on 2026-11-29).
+  /// checked from https://codewalk.verseles.com on 2026-11-29 and, for the
+  /// OpenCode services, on 2026-12-01).
   final bool browserReadable;
-
-  /// Above zero, enabling needs the user to accept a warning of this
-  /// revision; a later revision turns the service off until accepted again.
-  final int policyWarning;
 }
 
 const providerQuotaDescriptors = <QuotaProvider, ProviderQuotaDescriptor>{
@@ -65,7 +73,18 @@ const providerQuotaDescriptors = <QuotaProvider, ProviderQuotaDescriptor>{
     brandName: 'Anthropic',
     official: false,
     browserReadable: false,
-    policyWarning: 1,
+  ),
+  QuotaProvider.openCodeGo: ProviderQuotaDescriptor(
+    provider: QuotaProvider.openCodeGo,
+    brandName: 'OpenCode Go',
+    official: true,
+    browserReadable: true,
+  ),
+  QuotaProvider.openCodeZen: ProviderQuotaDescriptor(
+    provider: QuotaProvider.openCodeZen,
+    brandName: 'OpenCode Zen',
+    official: false,
+    browserReadable: false,
   ),
 };
 
@@ -232,6 +251,20 @@ enum ProviderLoginAvailability {
   unauthorized,
   unreachable,
   invalidAnswer,
+}
+
+/// The services a harness holds an active login for, read without any
+/// secret, so the app can turn them on before asking for a token.
+final class ProviderDetection {
+  ProviderDetection({
+    required this.availability,
+    Iterable<QuotaProvider> connected = const [],
+  }) : connected = Set.unmodifiable(connected);
+
+  final ProviderLoginAvailability availability;
+
+  /// Empty unless [availability] is available.
+  final Set<QuotaProvider> connected;
 }
 
 /// The logins of the asked services, and why the others have none.

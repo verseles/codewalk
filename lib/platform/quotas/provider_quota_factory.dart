@@ -76,6 +76,26 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
   }) => _Task(this, enabled, stillEnabled);
 
   @override
+  Future<ProviderDetection> detect() async {
+    if (_closed) throw const ProviderQuotaCancelled();
+    final ProviderDetection detection;
+    try {
+      detection = await _credentials.detect();
+    } on OpenCodeSessionReadException {
+      throw const ProviderQuotaCancelled();
+    }
+    if (!browser) return detection;
+    // A service this browser cannot ask is not turned on by itself.
+    return ProviderDetection(
+      availability: detection.availability,
+      connected: [
+        for (final provider in detection.connected)
+          if (providerQuotaDescriptors[provider]!.browserReadable) provider,
+      ],
+    );
+  }
+
+  @override
   void close() {
     if (_closed) return;
     _closed = true;
@@ -243,6 +263,8 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
         fromFallback = true;
         continue;
       }
+      final override = providerQuotaStatusOverrides[login.provider]?[status];
+      if (override != null) return report(override);
       return report(switch (status) {
         401 => ProviderQuotaStatus.loginExpired,
         403 => ProviderQuotaStatus.accessDenied,

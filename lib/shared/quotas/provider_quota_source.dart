@@ -20,6 +20,10 @@ abstract interface class ProviderQuotaSource {
     Future<bool?> Function(QuotaProvider provider)? stillEnabled,
   });
 
+  /// Which services hold a login, read without any secret. Throws
+  /// [ProviderQuotaCancelled] once closed.
+  Future<ProviderDetection> detect();
+
   void close();
 }
 
