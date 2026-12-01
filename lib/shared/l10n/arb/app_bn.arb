@@ -2661,5 +2661,21 @@
   "filesStale": "এই কথোপকথন বদলে গেছে; আবার ফাইল খুলুন",
   "@filesStale": {
     "description": "Read-only project files browser (#289)"
+  },
+  "markdownImageLoadFailed": "ছবি লোড করা যায়নি",
+  "@markdownImageLoadFailed": {
+    "description": "Markdown images in timeline (#561)"
+  },
+  "markdownImageUnavailable": "ছবি অনুপলব্ধ",
+  "@markdownImageUnavailable": {
+    "description": "Markdown images in timeline (#561)"
+  },
+  "markdownImageTooLarge": "ছবি ৮ MB সীমা অতিক্রম করেছে",
+  "@markdownImageTooLarge": {
+    "description": "Markdown images in timeline (#561)"
+  },
+  "markdownImageOpenExternal": "ব্রাউজারে খুলুন",
+  "@markdownImageOpenExternal": {
+    "description": "Markdown images in timeline (#561)"
   }
 }

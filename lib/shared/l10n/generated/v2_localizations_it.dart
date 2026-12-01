@@ -3536,4 +3536,16 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get filesStale => 'Questa conversazione è cambiata; riapri File';
+
+  @override
+  String get markdownImageLoadFailed => 'Impossibile caricare l’immagine';
+
+  @override
+  String get markdownImageUnavailable => 'Immagine non disponibile';
+
+  @override
+  String get markdownImageTooLarge => 'L’immagine supera il limite di 8 MB';
+
+  @override
+  String get markdownImageOpenExternal => 'Apri nel browser';
 }

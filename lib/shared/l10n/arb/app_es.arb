@@ -2661,5 +2661,21 @@
   "filesStale": "Esta conversación cambió; vuelve a abrir Archivos",
   "@filesStale": {
     "description": "Read-only project files browser (#289)"
+  },
+  "markdownImageLoadFailed": "No se pudo cargar la imagen",
+  "@markdownImageLoadFailed": {
+    "description": "Markdown images in timeline (#561)"
+  },
+  "markdownImageUnavailable": "Imagen no disponible",
+  "@markdownImageUnavailable": {
+    "description": "Markdown images in timeline (#561)"
+  },
+  "markdownImageTooLarge": "La imagen supera el límite de 8 MB",
+  "@markdownImageTooLarge": {
+    "description": "Markdown images in timeline (#561)"
+  },
+  "markdownImageOpenExternal": "Abrir en el navegador",
+  "@markdownImageOpenExternal": {
+    "description": "Markdown images in timeline (#561)"
   }
 }

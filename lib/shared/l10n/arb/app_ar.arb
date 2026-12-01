@@ -2660,5 +2660,21 @@
   "filesStale": "تغيّرت هذه المحادثة؛ افتح الملفات مرة أخرى",
   "@filesStale": {
     "description": "Read-only project files browser (#289)"
+  },
+  "markdownImageLoadFailed": "تعذّر تحميل الصورة",
+  "@markdownImageLoadFailed": {
+    "description": "Markdown images in timeline (#561)"
+  },
+  "markdownImageUnavailable": "الصورة غير متوفرة",
+  "@markdownImageUnavailable": {
+    "description": "Markdown images in timeline (#561)"
+  },
+  "markdownImageTooLarge": "تتجاوز الصورة حد 8 ميغابايت",
+  "@markdownImageTooLarge": {
+    "description": "Markdown images in timeline (#561)"
+  },
+  "markdownImageOpenExternal": "فتح في المتصفح",
+  "@markdownImageOpenExternal": {
+    "description": "Markdown images in timeline (#561)"
   }
 }

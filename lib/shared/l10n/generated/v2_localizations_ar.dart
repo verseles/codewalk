@@ -3447,4 +3447,16 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get filesStale => 'تغيّرت هذه المحادثة؛ افتح الملفات مرة أخرى';
+
+  @override
+  String get markdownImageLoadFailed => 'تعذّر تحميل الصورة';
+
+  @override
+  String get markdownImageUnavailable => 'الصورة غير متوفرة';
+
+  @override
+  String get markdownImageTooLarge => 'تتجاوز الصورة حد 8 ميغابايت';
+
+  @override
+  String get markdownImageOpenExternal => 'فتح في المتصفح';
 }

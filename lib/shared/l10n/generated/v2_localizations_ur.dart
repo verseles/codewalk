@@ -3474,4 +3474,16 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get filesStale => 'یہ گفتگو بدل گئی ہے؛ فائلیں دوبارہ کھولیں';
+
+  @override
+  String get markdownImageLoadFailed => 'تصویر لوڈ نہیں ہو سکی';
+
+  @override
+  String get markdownImageUnavailable => 'تصویر دستیاب نہیں ہے';
+
+  @override
+  String get markdownImageTooLarge => 'تصویر 8 MB کی حد سے زیادہ ہے';
+
+  @override
+  String get markdownImageOpenExternal => 'براؤزر میں کھولیں';
 }

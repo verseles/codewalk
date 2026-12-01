@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/hosts/hosts_page.dart';
 import 'package:codewalk/features/sessions/session_live_page.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
+import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk/shared/sessions/session_stop.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -764,4 +767,112 @@ void main() {
       });
     }
   }
+
+  testWidgets('live timeline renders local project Markdown images (#561)', (
+    tester,
+  ) async {
+    final png1x1 = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+    );
+    final rig = CatalogRig();
+    await rig.save('a');
+    final directory = LiveDirectory();
+    final dependencies = createAppDependencies(
+      initialLink: Uri(path: '/sessions'),
+      profileRepository: rig.repository,
+      endpointProber: FakeProber(),
+      sessionCatalogFactory: rig.create,
+      sessionLiveDirectory: () => directory,
+    );
+    addTearDown(dependencies.dispose);
+    await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: dependencies));
+    await showSessionList(tester);
+    final read = dependencies.sessions!.selectProfile('profile_a');
+    final catalog = rig.sources.single;
+    final row = catalog.row('img-session', directory: '/repo');
+    catalog.respond([row]);
+    await read;
+    await tester.pumpAndSettle();
+    final openButton = find.byKey(
+      ValueKey('live-open-${row.info.ref.storageKey}'),
+    );
+    await tester.ensureVisible(openButton);
+    await tester.tap(openButton);
+    await tester.pump();
+    await tester.pump();
+
+    final ref = row.info.ref;
+    final reads = <String>[];
+    final files = _StubLiveProjectFiles('/repo', (path) {
+      reads.add(path);
+      return ProjectFileBytes(bytes: png1x1);
+    });
+    final handle = directory.grant(ref, outbox: FakeOutbox())
+      ..projectFilesPort = files;
+    await tester.pump();
+    handle.emit(
+      SessionLiveView(
+        session: ref,
+        phase: SessionLivePhase.live,
+        state: liveState(
+          ref,
+          items: [
+            AssistantText(
+              meta: ItemMeta(
+                id: const ItemId('a-img'),
+                generation: 'live',
+                status: OpenValue.unknown('done'),
+                source: SourceProvenance(
+                  harness: HarnessRef(ref.host, ref.harness),
+                  version: '2.4.2',
+                  nativeType: 'assistant',
+                ),
+              ),
+              text: '![Diagram](docs/diagram.png)',
+              complete: true,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(reads, ['docs/diagram.png']);
+    expect(
+      find.byKey(const ValueKey('markdown-image-loaded-docs/diagram.png')),
+      findsOneWidget,
+    );
+  });
+}
+
+class _StubLiveProjectFiles implements ProjectFiles {
+  _StubLiveProjectFiles(this.root, this._read);
+
+  @override
+  final String root;
+  @override
+  bool get canFind => false;
+  final ProjectFileBytes Function(String path) _read;
+
+  @override
+  ProjectFileRead<List<FileEntry>> list({String? path}) =>
+      throw UnimplementedError();
+  @override
+  ProjectFileRead<List<FileEntry>> find(String query) =>
+      throw UnimplementedError();
+  @override
+  ProjectFileRead<ProjectFileBytes> read(
+    String path, {
+    required int maxBytes,
+  }) => _ImmediateLiveFileRead(_read(path));
+}
+
+class _ImmediateLiveFileRead implements ProjectFileRead<ProjectFileBytes> {
+  _ImmediateLiveFileRead(ProjectFileBytes value) : result = Future.value(value);
+
+  @override
+  final Future<ProjectFileBytes> result;
+
+  @override
+  void cancel() {}
 }

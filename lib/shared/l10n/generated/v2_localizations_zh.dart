@@ -3278,4 +3278,16 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get filesStale => '此对话已变更；请重新打开“文件”';
+
+  @override
+  String get markdownImageLoadFailed => '无法加载图片';
+
+  @override
+  String get markdownImageUnavailable => '图片不可用';
+
+  @override
+  String get markdownImageTooLarge => '图片超过 8 MB 限制';
+
+  @override
+  String get markdownImageOpenExternal => '在浏览器中打开';
 }

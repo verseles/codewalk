@@ -2661,5 +2661,21 @@
   "filesStale": "یہ گفتگو بدل گئی ہے؛ فائلیں دوبارہ کھولیں",
   "@filesStale": {
     "description": "Read-only project files browser (#289)"
+  },
+  "markdownImageLoadFailed": "تصویر لوڈ نہیں ہو سکی",
+  "@markdownImageLoadFailed": {
+    "description": "Markdown images in timeline (#561)"
+  },
+  "markdownImageUnavailable": "تصویر دستیاب نہیں ہے",
+  "@markdownImageUnavailable": {
+    "description": "Markdown images in timeline (#561)"
+  },
+  "markdownImageTooLarge": "تصویر 8 MB کی حد سے زیادہ ہے",
+  "@markdownImageTooLarge": {
+    "description": "Markdown images in timeline (#561)"
+  },
+  "markdownImageOpenExternal": "براؤزر میں کھولیں",
+  "@markdownImageOpenExternal": {
+    "description": "Markdown images in timeline (#561)"
   }
 }

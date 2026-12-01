@@ -3480,4 +3480,16 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get filesStale => 'यह बातचीत बदल गई है; फ़ाइलें फिर से खोलें';
+
+  @override
+  String get markdownImageLoadFailed => 'इमेज लोड नहीं हो सकी';
+
+  @override
+  String get markdownImageUnavailable => 'इमेज उपलब्ध नहीं है';
+
+  @override
+  String get markdownImageTooLarge => 'इमेज 8 MB की सीमा से अधिक है';
+
+  @override
+  String get markdownImageOpenExternal => 'ब्राउज़र में खोलें';
 }

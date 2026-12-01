@@ -3482,4 +3482,16 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get filesStale => 'This conversation moved; open Files again';
+
+  @override
+  String get markdownImageLoadFailed => 'Couldn’t load image';
+
+  @override
+  String get markdownImageUnavailable => 'Image unavailable';
+
+  @override
+  String get markdownImageTooLarge => 'Image exceeds the 8 MB limit';
+
+  @override
+  String get markdownImageOpenExternal => 'Open in browser';
 }

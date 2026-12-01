@@ -29,6 +29,7 @@ import '../shared/media/attachment_picker.dart';
 import '../shared/media/audio_playback.dart';
 import '../shared/media/location_fix_source.dart';
 import '../shared/media/message_image.dart';
+import '../shared/rendering/markdown_image_loader.dart';
 import '../shared/sessions/session_attachments.dart';
 import '../shared/sessions/session_history_source.dart';
 import '../shared/sessions/session_live_source.dart';
@@ -79,6 +80,8 @@ class AppDependencies {
     this.audioPlayback,
     this.locationFixSource,
     this.messageImages,
+    this.externalImageFetcher,
+    this.markdownImages,
     this.readAloud,
     this.providerQuotas,
     this.workspaceDrafts,
@@ -160,6 +163,12 @@ class AppDependencies {
   /// Shares or saves a message's image (#540).
   final MessageImageSink? messageImages;
 
+  /// Fetches uncredentialed external Markdown timeline images (#561).
+  final ExternalImageFetcher? externalImageFetcher;
+
+  /// Shared bounded memory LRU cache for Markdown timeline images (#561).
+  final MarkdownImageCache? markdownImages;
+
   /// Reads messages aloud (#541).
   final ReadAloudController? readAloud;
 
@@ -204,6 +213,7 @@ class AppDependencies {
     sessionTabs?.dispose();
     // What was typed and not yet written is written now.
     unawaited(sessionDrafts?.flush());
+    markdownImages?.dispose();
     readAloud?.dispose();
     // It listens to the server list, so it leaves before it.
     providerQuotas?.dispose();

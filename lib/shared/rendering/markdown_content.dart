@@ -11,9 +11,11 @@ import '../theme/opencode_theme_presets.dart';
 import 'file_path_detector.dart';
 import 'file_path_markdown.dart';
 import 'inline_code_copy.dart';
+import 'markdown_image_source.dart';
 import 'message_render_budget.dart';
 import 'render_basic_html.dart';
 import 'render_code_block.dart';
+import 'render_markdown_image.dart';
 import 'render_math_syntax.dart';
 
 typedef MarkdownLinkCallback =
@@ -41,6 +43,8 @@ class MarkdownContent extends StatefulWidget {
     this.enableMath = false,
     this.enableMermaid = false,
     this.enableCodeHighlight = false,
+    this.enableImages = false,
+    this.autoLoadStandaloneImages = true,
     this.maxRichCharsForRender = MessageRenderBudget.richRenderMaxChars,
     this.bodyStyle,
     this.onCopyInlineCode,
@@ -58,6 +62,8 @@ class MarkdownContent extends StatefulWidget {
   final bool enableMath;
   final bool enableMermaid;
   final bool enableCodeHighlight;
+  final bool enableImages;
+  final bool autoLoadStandaloneImages;
   final int maxRichCharsForRender;
 
   /// The style of running text (paragraphs, lists, quotes, tables and inline
@@ -109,18 +115,44 @@ class _MarkdownContentState extends State<MarkdownContent> {
   Object? _inlineFor;
   bool _inline = false;
 
+  /// Standalone vs inline layout of each `<img>` in document order.
+  Object? _imageLayoutsFor;
+  List<MarkdownImageLayout> _imageLayouts = const [];
+
   bool _fitsInline(md.ExtensionSet extensionSet, Object? paths) {
+    final key = (
+      widget.source,
+      widget.allowBasicHtml,
+      widget.enableMath,
+      widget.enableImages,
+      paths,
+    );
+    if (_inlineFor != key) {
+      _inlineFor = key;
+      _inline = trailingFitsInline(
+        widget.source,
+        extensionSet,
+        imagesEnabled: widget.enableImages,
+      );
+    }
+    return _inline;
+  }
+
+  List<MarkdownImageLayout> _resolvedImageLayouts(
+    md.ExtensionSet extensionSet,
+    Object? paths,
+  ) {
     final key = (
       widget.source,
       widget.allowBasicHtml,
       widget.enableMath,
       paths,
     );
-    if (_inlineFor != key) {
-      _inlineFor = key;
-      _inline = trailingFitsInline(widget.source, extensionSet);
+    if (_imageLayoutsFor != key) {
+      _imageLayoutsFor = key;
+      _imageLayouts = markdownImageLayouts(widget.source, extensionSet);
     }
-    return _inline;
+    return _imageLayouts;
   }
 
   List<bool> _linkFlags(md.ExtensionSet extensionSet, Object? paths) {
@@ -275,6 +307,13 @@ class _MarkdownContentState extends State<MarkdownContent> {
       [...blockSyntaxes, ...md.ExtensionSet.gitHubFlavored.blockSyntaxes],
       [...inlineSyntaxes, ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes],
     );
+    if (widget.enableImages) {
+      builders['img'] = RenderMarkdownImageBuilder(
+        layouts: _resolvedImageLayouts(extensionSet, paths),
+        autoLoadStandalone: widget.autoLoadStandaloneImages,
+        onOpenExternalHref: widget.onLink,
+      );
+    }
     final trailing = widget.trailingText;
     _onTrailing = widget.onTapTrailing;
     Widget? trailingButton({bool semantics = true}) => trailing == null
@@ -305,11 +344,16 @@ class _MarkdownContentState extends State<MarkdownContent> {
       );
     }
 
+    final imagesKey = widget.enableImages
+        ? (widget.enableImages, widget.autoLoadStandaloneImages)
+        : null;
     final markdown = MarkdownBody(
-      // A new trailing text or link scope parses again: the body keeps its
-      // spans until its data changes.
+      // A new trailing text, image auto-load flag or link scope parses again:
+      // the body keeps its spans until its data changes.
       key: trailing == null
-          ? (paths == null ? null : ValueKey(paths))
+          ? (paths == null && imagesKey == null
+                ? null
+                : ValueKey((paths, imagesKey)))
           : ValueKey((
               trailing,
               inline,
@@ -317,6 +361,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
               widget.trailingStyle,
               widget.onTapTrailing != null,
               paths,
+              imagesKey,
             )),
       data: inline
           ? '${widget.source.trimRight()} $_trailingMark'
@@ -374,7 +419,11 @@ const _closedTags = {
 /// not), raw HTML and a table all fail that test; so does a source that
 /// already uses the private marker.
 @visibleForTesting
-bool trailingFitsInline(String source, md.ExtensionSet extensionSet) {
+bool trailingFitsInline(
+  String source,
+  md.ExtensionSet extensionSet, {
+  bool imagesEnabled = false,
+}) {
   final trimmed = source.trimRight();
   if (trimmed.isEmpty || trimmed.contains(_trailingMark)) return false;
   List<md.Node> parse(String text, md.ExtensionSet set) => md.Document(
@@ -382,6 +431,7 @@ bool trailingFitsInline(String source, md.ExtensionSet extensionSet) {
     encodeHtml: false,
   ).parseLines(const LineSplitter().convert(text));
   final plain = parse(trimmed, extensionSet);
+  if (imagesEnabled && endsWithStandaloneImage(plain)) return false;
   final marked = parse(
     '$trimmed $_trailingMark',
     md.ExtensionSet(extensionSet.blockSyntaxes, [

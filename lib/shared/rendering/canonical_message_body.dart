@@ -63,6 +63,8 @@ class CanonicalMessageBody extends StatelessWidget {
       enableMath: ChatAppearance.mathRenderingOf(context),
       enableMermaid: true,
       enableCodeHighlight: true,
+      enableImages: true,
+      autoLoadStandaloneImages: complete,
       onLink: onTapLink != null
           ? (text, href, title) => onTapLink!(text, href, title)
           : null,

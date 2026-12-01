@@ -3330,4 +3330,16 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get filesStale => '이 대화가 바뀌었습니다. 파일을 다시 여세요';
+
+  @override
+  String get markdownImageLoadFailed => '이미지를 불러올 수 없습니다';
+
+  @override
+  String get markdownImageUnavailable => '이미지를 사용할 수 없습니다';
+
+  @override
+  String get markdownImageTooLarge => '이미지가 8 MB 제한을 초과했습니다';
+
+  @override
+  String get markdownImageOpenExternal => '브라우저에서 열기';
 }

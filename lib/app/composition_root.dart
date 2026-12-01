@@ -28,6 +28,7 @@ import '../platform/endpoints/pairing_factory.dart';
 import '../platform/endpoints/probe_factory.dart';
 import '../platform/media/attachment_picker_factory.dart';
 import '../platform/media/audio_playback_factory.dart';
+import '../platform/media/external_image_fetcher.dart';
 import '../platform/media/location_fix_factory.dart';
 import '../platform/media/message_image_sink_factory.dart';
 import '../platform/pairing/native_pairing_links.dart';
@@ -67,6 +68,7 @@ import '../shared/media/message_image.dart';
 import '../shared/quotas/provider_quota_source.dart';
 import '../shared/releases/release_source.dart';
 import '../shared/releases/update_selector.dart';
+import '../shared/rendering/markdown_image_loader.dart';
 import '../shared/sessions/session_actions.dart';
 import '../shared/sessions/session_attachments.dart';
 import '../shared/sessions/session_catalog_source.dart';
@@ -120,6 +122,8 @@ AppDependencies createAppDependencies({
   AudioPlaybackPort? audioPlayback,
   LocationFixSource? locationFixSource,
   MessageImageSink? messageImages,
+  ExternalImageFetcher? externalImageFetcher,
+  MarkdownImageCache? markdownImages,
 }) {
   WidgetsFlutterBinding.ensureInitialized();
   final locator = GetIt.asNewInstance();
@@ -411,6 +415,8 @@ AppDependencies createAppDependencies({
     ),
     locationFixSource: locationFixSource ?? createLocationFixSource(),
     messageImages: messageImages ?? createMessageImageSink(),
+    externalImageFetcher: externalImageFetcher ?? createExternalImageFetcher(),
+    markdownImages: markdownImages ?? MarkdownImageCache(),
     unrestrictedOwnership: unrestrictedOwnership,
     pairing: locator<PairingController>(),
     diagnostics: locator<DiagnosticsController>(),

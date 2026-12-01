@@ -3470,4 +3470,16 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get filesStale => 'এই কথোপকথন বদলে গেছে; আবার ফাইল খুলুন';
+
+  @override
+  String get markdownImageLoadFailed => 'ছবি লোড করা যায়নি';
+
+  @override
+  String get markdownImageUnavailable => 'ছবি অনুপলব্ধ';
+
+  @override
+  String get markdownImageTooLarge => 'ছবি ৮ MB সীমা অতিক্রম করেছে';
+
+  @override
+  String get markdownImageOpenExternal => 'ব্রাউজারে খুলুন';
 }

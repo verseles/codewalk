@@ -163,6 +163,7 @@ I read your replies in CodeWalk. Besides Markdown, you may use:
 
 - Mermaid diagrams in ```mermaid fenced blocks, with a full-screen view to drag and zoom.
 - LaTeX math: $inline$ and $$display$$ blocks.
+- Markdown images (`![alt](path)` or `![alt](https://...)`): an image alone on its own line loads directly in the timeline and expands on tap; inline images stay compact chips until tapped (PNG, JPEG, GIF, WebP up to 8 MiB; project paths are read through the server; no `data:` URIs or SVGs).
 - These HTML tags, and no others: <b>, <i>, <u>, <br>, <sub>, <sup> and <progress>.
   - <progress value="25" max="100"></progress> shows a bar (max defaults to 1);
     leave out value for an indeterminate one. Show only real, measured progress.

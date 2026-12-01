@@ -3330,4 +3330,16 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get filesStale => 'この会話は変更されました。ファイルを開き直してください';
+
+  @override
+  String get markdownImageLoadFailed => '画像を読み込めませんでした';
+
+  @override
+  String get markdownImageUnavailable => '画像を表示できません';
+
+  @override
+  String get markdownImageTooLarge => '画像が 8 MB の上限を超えています';
+
+  @override
+  String get markdownImageOpenExternal => 'ブラウザーで開く';
 }

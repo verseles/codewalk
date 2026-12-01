@@ -3544,4 +3544,17 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String get filesStale =>
       'Diese Unterhaltung hat sich geändert; öffne Dateien erneut';
+
+  @override
+  String get markdownImageLoadFailed => 'Bild konnte nicht geladen werden';
+
+  @override
+  String get markdownImageUnavailable => 'Bild nicht verfügbar';
+
+  @override
+  String get markdownImageTooLarge =>
+      'Das Bild überschreitet das Limit von 8 MB';
+
+  @override
+  String get markdownImageOpenExternal => 'Im Browser öffnen';
 }

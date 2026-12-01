@@ -6081,6 +6081,30 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'This conversation moved; open Files again'**
   String get filesStale;
+
+  /// Markdown images in timeline (#561)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load image'**
+  String get markdownImageLoadFailed;
+
+  /// Markdown images in timeline (#561)
+  ///
+  /// In en, this message translates to:
+  /// **'Image unavailable'**
+  String get markdownImageUnavailable;
+
+  /// Markdown images in timeline (#561)
+  ///
+  /// In en, this message translates to:
+  /// **'Image exceeds the 8 MB limit'**
+  String get markdownImageTooLarge;
+
+  /// Markdown images in timeline (#561)
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get markdownImageOpenExternal;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

@@ -16,6 +16,9 @@ import '../../platform/sessions/session_draft_store.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/rendering/file_path_markdown.dart';
+import '../../shared/rendering/markdown_image_loader.dart';
+import '../../shared/rendering/markdown_image_scope.dart';
+import '../../shared/rendering/markdown_link_opener.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_history_source.dart';
 import '../../shared/sessions/session_project_files.dart';
@@ -219,6 +222,14 @@ class _SessionLivePageState extends State<SessionLivePage>
   /// Whether the platform reports an on-screen software keyboard inset.
   bool _softwareKeyboardOpen = false;
   bool _localTaskListCollapsed = false;
+  MarkdownImageCache? _fallbackImageCache;
+
+  MarkdownImageCache _imageCacheFor(BuildContext context) =>
+      context.read<MarkdownImageCache?>() ??
+      (_fallbackImageCache ??= MarkdownImageCache());
+
+  Future<void> _openExternalImage(Uri uri) =>
+      openExternalMarkdownLink(context, uri.toString());
 
   @override
   void didChangeDependencies() {
@@ -252,6 +263,8 @@ class _SessionLivePageState extends State<SessionLivePage>
     stopReadingAfter(_readAloud, widget.controller.session);
     WidgetsBinding.instance.removeObserver(this);
     _childLookup?.cancel();
+    _fallbackImageCache?.dispose();
+    _fallbackImageCache = null;
     _shown?.releaseComposer(_focusComposer);
     _composerFocus.dispose();
     _catalog?.leave(widget.controller.session);
@@ -787,60 +800,74 @@ class _SessionLivePageState extends State<SessionLivePage>
                             agents: c.selectionState.agents,
                             child: FileLinkScope(
                               root: c.keptProjectFiles?.root,
-                              child: SessionLiveTimeline(
-                                bottomStartOverlay: ReadAloudPill(
-                                  session: c.session,
-                                ),
-                                bottomEndOverlay: hasCapsule
-                                    ? SessionSubagentCapsule(
-                                        live: c,
-                                        onOpen: _openRosterChild,
-                                      )
-                                    : null,
-                                bottomEndOverlayShown: c.capsuleShown,
-                                highlight: search.open ? search.current : null,
-                                reveals: search.reveals,
-                                onOpenChild: _openChild,
-                                onTapFilePath: c.keptProjectFiles == null
-                                    ? null
-                                    : _openFile,
-                                onOpenReportChild: canReadChild
-                                    ? _openRosterChild
-                                    : null,
-                                items: items,
-                                waiting: pinned,
-                                // A message's turn actions and fork live in
-                                // its action bar (#539).
-                                messageActions: (item, turn) =>
-                                    _messageActions(c, l10n, item, turn),
-                                emptyBuilder: _empty(c, l10n),
-                                scroll: widget.controller.scroll,
-                                settled: settled,
-                                olderLoading: c.olderHistory.loading,
-                                topBuilder: _top(c, l10n),
-                                onLoadOlder: c.canLoadOlderHistory
-                                    ? c.loadOlderHistory
-                                    : null,
-                                onFillOlder:
-                                    c.canLoadOlderHistory &&
-                                        c.olderHistory.failure == null &&
-                                        !c.olderHistory.loading
-                                    ? c.loadOlderHistory
-                                    : null,
-                                errorRecovery: (error) => sessionErrorRecovery(
-                                  l10n,
-                                  error,
-                                  chooseModel: canShowSessionSelection(c)
-                                      ? () => showSessionSelection(context, c)
+                              child: MarkdownImageScope(
+                                projectFiles: c.keptProjectFiles,
+                                cache: _imageCacheFor(context),
+                                externalFetcher: context
+                                    .read<ExternalImageFetcher?>(),
+                                onOpenExternal: _openExternalImage,
+                                child: SessionLiveTimeline(
+                                  bottomStartOverlay: ReadAloudPill(
+                                    session: c.session,
+                                  ),
+                                  bottomEndOverlay: hasCapsule
+                                      ? SessionSubagentCapsule(
+                                          live: c,
+                                          onOpen: _openRosterChild,
+                                        )
                                       : null,
-                                  openServers: () => context.push('/hosts'),
-                                ),
-                                headerBuilder: (context) => _header(
-                                  context,
-                                  c,
-                                  l10n,
-                                  textTheme,
-                                  canAct: canAct,
+                                  bottomEndOverlayShown: c.capsuleShown,
+                                  highlight: search.open
+                                      ? search.current
+                                      : null,
+                                  reveals: search.reveals,
+                                  onOpenChild: _openChild,
+                                  onTapFilePath: c.keptProjectFiles == null
+                                      ? null
+                                      : _openFile,
+                                  onOpenReportChild: canReadChild
+                                      ? _openRosterChild
+                                      : null,
+                                  items: items,
+                                  waiting: pinned,
+                                  // A message's turn actions and fork live in
+                                  // its action bar (#539).
+                                  messageActions: (item, turn) =>
+                                      _messageActions(c, l10n, item, turn),
+                                  emptyBuilder: _empty(c, l10n),
+                                  scroll: widget.controller.scroll,
+                                  settled: settled,
+                                  olderLoading: c.olderHistory.loading,
+                                  topBuilder: _top(c, l10n),
+                                  onLoadOlder: c.canLoadOlderHistory
+                                      ? c.loadOlderHistory
+                                      : null,
+                                  onFillOlder:
+                                      c.canLoadOlderHistory &&
+                                          c.olderHistory.failure == null &&
+                                          !c.olderHistory.loading
+                                      ? c.loadOlderHistory
+                                      : null,
+                                  errorRecovery: (error) =>
+                                      sessionErrorRecovery(
+                                        l10n,
+                                        error,
+                                        chooseModel: canShowSessionSelection(c)
+                                            ? () => showSessionSelection(
+                                                context,
+                                                c,
+                                              )
+                                            : null,
+                                        openServers: () =>
+                                            context.push('/hosts'),
+                                      ),
+                                  headerBuilder: (context) => _header(
+                                    context,
+                                    c,
+                                    l10n,
+                                    textTheme,
+                                    canAct: canAct,
+                                  ),
                                 ),
                               ),
                             ),

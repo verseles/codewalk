@@ -3505,4 +3505,16 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get filesStale => 'Этот разговор изменился; откройте «Файлы» снова';
+
+  @override
+  String get markdownImageLoadFailed => 'Не удалось загрузить изображение';
+
+  @override
+  String get markdownImageUnavailable => 'Изображение недоступно';
+
+  @override
+  String get markdownImageTooLarge => 'Изображение превышает лимит 8 МБ';
+
+  @override
+  String get markdownImageOpenExternal => 'Открыть в браузере';
 }

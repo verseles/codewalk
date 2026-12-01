@@ -8,13 +8,10 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/media/attachment_sniff.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
+import '../../shared/widgets/image_bytes_lightbox.dart';
 
 /// Maximum pixel area decoded inline for thumbnails and lightbox (25 MP).
 const _maxInlineImagePixels = 25000000;
-
-/// Maximum decoded edge dimension for the fullscreen lightbox so images with
-/// missing/untrusted dimensions can never cause unbounded RAM decode spikes.
-const _maxLightboxDecodeDimension = 2048;
 
 bool _dimensionsExceedPixelGuard(
   ({int width, int height})? probed,
@@ -304,69 +301,17 @@ class _AttachmentImageLightbox extends StatelessWidget {
     final l10n = context.v2L10n;
     final title = attachment.name ?? l10n.composerAttachImage;
     final sizeBytes = attachment.content.sizeBytes ?? media.bytes.length;
-    final dims =
-        probedDimensions ?? probeImageDimensions(media.bytes, media.mimeType);
-    int? cacheWidth;
-    int? cacheHeight;
-    if (dims == null) {
-      // Unknown or unprobed format: always cap decode width so a hostile or
-      // huge image cannot decode at unbounded resolution.
-      cacheWidth = _maxLightboxDecodeDimension;
-    } else if (dims.width > _maxLightboxDecodeDimension ||
-        dims.height > _maxLightboxDecodeDimension) {
-      if (dims.width >= dims.height) {
-        cacheWidth = _maxLightboxDecodeDimension;
-      } else {
-        cacheHeight = _maxLightboxDecodeDimension;
-      }
-    }
-    return Scaffold(
+    return ImageBytesLightbox(
       key: const ValueKey('attachment-image-lightbox'),
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black87,
-        foregroundColor: Colors.white,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15),
-            ),
-            Text(
-              formatAttachmentBytes(sizeBytes),
-              style: const TextStyle(fontSize: 12, color: Colors.white70),
-            ),
-          ],
-        ),
-        actions: [
-          if (onOpenExternal != null)
-            IconButton(
-              tooltip: l10n.attachmentOpenFile,
-              icon: const Icon(Symbols.open_in_new),
-              onPressed: () => unawaited(onOpenExternal!(media)),
-            ),
-        ],
-      ),
-      body: Center(
-        child: InteractiveViewer(
-          minScale: 0.5,
-          maxScale: 5.0,
-          child: Image.memory(
-            media.bytes,
-            cacheWidth: cacheWidth,
-            cacheHeight: cacheHeight,
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => const Icon(
-              Symbols.broken_image,
-              color: Colors.white70,
-              size: 48,
-            ),
-          ),
-        ),
-      ),
+      title: title,
+      bytes: media.bytes,
+      mimeType: media.mimeType,
+      sizeBytes: sizeBytes,
+      probedDimensions: probedDimensions,
+      openExternalTooltip: l10n.attachmentOpenFile,
+      onOpenExternal: onOpenExternal == null
+          ? null
+          : () => onOpenExternal!(media),
     );
   }
 }

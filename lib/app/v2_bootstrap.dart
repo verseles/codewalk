@@ -28,6 +28,7 @@ import '../shared/media/attachment_picker.dart';
 import '../shared/media/audio_playback.dart';
 import '../shared/media/location_fix_source.dart';
 import '../shared/media/message_image.dart';
+import '../shared/rendering/markdown_image_loader.dart';
 import '../shared/sessions/permission_mode.dart';
 import '../shared/sessions/session_attachments.dart';
 import '../shared/sessions/session_history_source.dart';
@@ -153,6 +154,10 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         Provider<MapUriLauncher?>.value(value: dependencies.mapUriLauncher),
         Provider<AudioPlaybackPort?>.value(value: dependencies.audioPlayback),
         Provider<MessageImageSink?>.value(value: dependencies.messageImages),
+        Provider<ExternalImageFetcher?>.value(
+          value: dependencies.externalImageFetcher,
+        ),
+        Provider<MarkdownImageCache?>.value(value: dependencies.markdownImages),
         ChangeNotifierProvider<ReadAloudController?>.value(
           value: dependencies.readAloud,
         ),
