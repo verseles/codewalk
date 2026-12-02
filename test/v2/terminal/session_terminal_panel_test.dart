@@ -41,6 +41,7 @@ final class _FakeTerminalSession implements SessionTerminalSession {
   final resizes = <(int, int)>[];
   int reconnects = 0;
   int detaches = 0;
+  Completer<void>? holdDetach;
 
   @override
   Stream<String> get output => _out.stream;
@@ -77,6 +78,7 @@ final class _FakeTerminalSession implements SessionTerminalSession {
   @override
   Future<void> detach() async {
     detaches++;
+    await holdDetach?.future;
     if (phase != SessionTerminalPhase.exited) {
       setPhase(SessionTerminalPhase.idle);
     }
@@ -334,14 +336,47 @@ void main() {
       expect(preferences.terminalPanelHeight, closeTo(280.0, 2.0));
 
       // Shrink available viewport (simulating soft keyboard): displayed height
-      // clamps to 140 without overwriting persisted 280.
+      // clamps to 140 without overwriting persisted 280 — even if user drags while clamped (F8).
       await tester.tap(find.byKey(const ValueKey('shrink-viewport')));
       await tester.pumpAndSettle();
       final box = tester.renderObject<RenderBox>(
         find.byKey(const ValueKey('terminal-inline-panel')),
       );
       expect(box.size.height, closeTo(140.0, 1.0));
+      await tester.drag(
+        find.byKey(const ValueKey('terminal-resize-handle')),
+        const Offset(0, 10),
+      );
+      await tester.pumpAndSettle();
       expect(preferences.terminalPanelHeight, closeTo(280.0, 2.0));
+    },
+  );
+
+  testWidgets(
+    'immediate open after minimize waits for pending detach and reattaches cleanly (F3)',
+    (tester) async {
+      final port = _FakeTerminalPort();
+      final controller = SessionTerminalController(portProvider: () => port);
+      addTearDown(controller.dispose);
+
+      await controller.open();
+      expect(controller.phase, SessionTerminalPhase.live);
+      expect(port.opens, 1);
+
+      final detachGate = Completer<void>();
+      port.activeSession!.holdDetach = detachGate;
+
+      controller.minimize();
+      // Immediately reopen before detach completes: must NOT hit stale live fast-path!
+      final reopening = controller.open();
+      expect(controller.panelOpen, isTrue);
+      expect(controller.opening, isTrue);
+
+      detachGate.complete();
+      await reopening;
+      expect(port.opens, 2);
+      expect(controller.phase, SessionTerminalPhase.live);
+      expect(controller.opening, isFalse);
     },
   );
 

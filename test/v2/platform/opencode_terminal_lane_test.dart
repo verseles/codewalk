@@ -57,7 +57,7 @@ final class _FakeHttp implements EndpointHttpTransport {
 }
 
 final class _FakeWebSocket implements EndpointWebSocket {
-  final _incoming = StreamController<WebSocketMessage>.broadcast();
+  final _incoming = StreamController<WebSocketMessage>();
   final sentText = <String>[];
   final sentBytes = <Uint8List>[];
   @override
@@ -435,6 +435,280 @@ void main() {
       expect(await port.run('git status'), SessionShellRunOutcome.notFound);
       status = 503;
       expect(await port.run('git status'), SessionShellRunOutcome.unavailable);
+    },
+  );
+
+  test(
+    'slot close racing in-flight create neither sends DELETE nor writes stored ID (F1)',
+    () async {
+      final store = _MemoryPayloadStore();
+      final createStarted = Completer<void>();
+      final createGate = Completer<void>();
+      var deletes = 0;
+      final http = _FakeHttp((req) async {
+        if (req.method == 'POST' && req.uri.path == 'api/pty') {
+          createStarted.complete();
+          await createGate.future;
+          return _jsonResponse({
+            'data': {
+              'id': 'pty-slot-close',
+              'title': 'bash',
+              'status': 'running',
+            },
+          });
+        }
+        if (req.method == 'DELETE') {
+          deletes++;
+          return _emptyResponse(204);
+        }
+        fail('Unexpected HTTP call: ${req.method} ${req.uri}');
+      });
+      final lane = OpenCodeTerminalLane(
+        profileId: 'prof-1',
+        client: OpenCodePtyClient(http, webSocket: _FakeWsTransport()),
+        currentBinding: () => true,
+        ptySupported: true,
+        payloads: store,
+      );
+      final port = lane.portFor(
+        directory: '/work/app',
+        usable: () => true,
+        supportsPty: () => true,
+      );
+
+      final opening = port.open();
+      final expectation = expectLater(
+        opening,
+        throwsA(
+          isA<SessionTerminalException>().having(
+            (e) => e.failure,
+            'failure',
+            SessionTerminalFailure.stale,
+          ),
+        ),
+      );
+      await createStarted.future;
+      lane.close();
+      createGate.complete();
+      await expectation;
+      expect(deletes, 0);
+      expect(
+        await store.read(terminalStorageKey('prof-1', '/work/app')),
+        isNull,
+      );
+    },
+  );
+
+  test(
+    'closeTerminal retains stored PTY ID when DELETE fails and clears it once DELETE succeeds (F2)',
+    () async {
+      final store = _MemoryPayloadStore();
+      var deleteStatus = 503;
+      final http = _FakeHttp((req) {
+        if (req.method == 'POST' && req.uri.path == 'api/pty') {
+          return _jsonResponse({
+            'data': {'id': 'pty-del', 'title': 'bash', 'status': 'running'},
+          });
+        }
+        if (req.method == 'POST' &&
+            req.uri.path == 'api/pty/pty-del/connect-token') {
+          return _jsonResponse({
+            'data': {'ticket': 'tok-1', 'expires_in': 60},
+          });
+        }
+        if (req.method == 'PUT' && req.uri.path == 'api/pty/pty-del') {
+          return _jsonResponse({
+            'data': {'id': 'pty-del', 'title': 'bash', 'status': 'running'},
+          });
+        }
+        if (req.method == 'DELETE' && req.uri.path == 'api/pty/pty-del') {
+          return _emptyResponse(deleteStatus);
+        }
+        fail('Unexpected HTTP call: ${req.method} ${req.uri}');
+      });
+      final lane = OpenCodeTerminalLane(
+        profileId: 'prof-1',
+        client: OpenCodePtyClient(http, webSocket: _FakeWsTransport()),
+        currentBinding: () => true,
+        ptySupported: true,
+        payloads: store,
+      );
+      final port = lane.portFor(
+        directory: '/work/app',
+        usable: () => true,
+        supportsPty: () => true,
+      );
+
+      await port.open();
+      await expectLater(
+        port.closeTerminal(),
+        throwsA(
+          isA<SessionTerminalException>().having(
+            (e) => e.failure,
+            'failure',
+            SessionTerminalFailure.unavailable,
+          ),
+        ),
+      );
+      expect(
+        await store.read(terminalStorageKey('prof-1', '/work/app')),
+        contains('pty-del'),
+      );
+
+      deleteStatus = 204;
+      await port.closeTerminal();
+      expect(
+        await store.read(terminalStorageKey('prof-1', '/work/app')),
+        isNull,
+      );
+      lane.close();
+    },
+  );
+
+  test(
+    'early replay before output.listen is buffered, and drop mid-replay avoids duplicate history (F4, F6)',
+    () async {
+      final http = _FakeHttp((req) {
+        if (req.method == 'POST' && req.uri.path == 'api/pty') {
+          return _jsonResponse({
+            'data': {'id': 'pty-buf', 'title': 'bash', 'status': 'running'},
+          });
+        }
+        if (req.method == 'POST' &&
+            req.uri.path == 'api/pty/pty-buf/connect-token') {
+          return _jsonResponse({
+            'data': {'ticket': 'tok', 'expires_in': 60},
+          });
+        }
+        if (req.method == 'PUT' && req.uri.path == 'api/pty/pty-buf') {
+          return _jsonResponse({
+            'data': {'id': 'pty-buf', 'title': 'bash', 'status': 'running'},
+          });
+        }
+        fail('Unexpected HTTP call: ${req.method} ${req.uri}');
+      });
+      final ws = _FakeWsTransport();
+      ws.onConnect = (uri) {
+        final sock = _FakeWebSocket();
+        ws.sockets.add(sock);
+        if (ws.sockets.length == 1) {
+          scheduleMicrotask(() {
+            sock.emitText('fast-replay\n');
+            sock.emitCursor(12);
+          });
+        }
+        return sock;
+      };
+      final lane = OpenCodeTerminalLane(
+        profileId: 'prof-1',
+        client: OpenCodePtyClient(http, webSocket: ws),
+        currentBinding: () => true,
+        ptySupported: true,
+        reconnectDelays: const [Duration(milliseconds: 10)],
+      );
+      final port = lane.portFor(
+        directory: '/work/app',
+        usable: () => true,
+        supportsPty: () => true,
+      );
+
+      final session = await port.open();
+      await Future<void>.delayed(Duration.zero);
+      final outputs = <String>[];
+      final sub = session.output.listen(outputs.add);
+      await Future<void>.delayed(Duration.zero);
+      expect(outputs, ['fast-replay\n']);
+
+      // Simulate reconnect that drops mid-replay (before 0x00), then completes cleanly.
+      await ws.sockets[0].serverClose(code: 1012, reason: 'restart');
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(ws.sockets.length, 2);
+      ws.sockets[1].emitText('partial-delta');
+      await ws.sockets[1].serverClose(code: 1012, reason: 'mid-replay-drop');
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(ws.sockets.length, 3);
+      expect(outputs, ['fast-replay\n']);
+      ws.sockets[2].emitText('partial-delta+rest');
+      ws.sockets[2].emitCursor(30);
+      await Future<void>.delayed(Duration.zero);
+      expect(outputs, ['fast-replay\n', 'partial-delta+rest']);
+
+      await sub.cancel();
+      lane.close();
+    },
+  );
+
+  test(
+    'Web WS handshake failure probes GET /api/pty/:id -> 404 clears stored ID and open spawns a fresh PTY (F7)',
+    () async {
+      final store = _MemoryPayloadStore();
+      var createCount = 0;
+      var failWsForFirst = false;
+      final http = _FakeHttp((req) {
+        if (req.method == 'POST' && req.uri.path == 'api/pty') {
+          createCount++;
+          return _jsonResponse({
+            'data': {
+              'id': 'pty-web-$createCount',
+              'title': 'bash',
+              'status': 'running',
+            },
+          });
+        }
+        if (req.method == 'GET' && req.uri.path == 'api/pty/pty-web-1') {
+          return _emptyResponse(404);
+        }
+        if (req.method == 'POST' && req.uri.path.endsWith('/connect-token')) {
+          return _jsonResponse({
+            'data': {'ticket': 'tok-web', 'expires_in': 60},
+          });
+        }
+        if (req.method == 'PUT' && req.uri.path.startsWith('api/pty/')) {
+          return _jsonResponse({
+            'data': {
+              'id': 'pty-web-$createCount',
+              'title': 'bash',
+              'status': 'running',
+            },
+          });
+        }
+        fail('Unexpected HTTP call: ${req.method} ${req.uri}');
+      });
+      final ws = _FakeWsTransport();
+      ws.onConnect = (uri) async {
+        if (failWsForFirst && uri.path.contains('pty-web-1')) {
+          throw const TransportException(TransportFailure.connection);
+        }
+        final sock = _FakeWebSocket();
+        ws.sockets.add(sock);
+        return sock;
+      };
+      final lane = OpenCodeTerminalLane(
+        profileId: 'prof-1',
+        client: OpenCodePtyClient(http, webSocket: ws),
+        currentBinding: () => true,
+        ptySupported: true,
+        payloads: store,
+      );
+      final port = lane.portFor(
+        directory: '/work/app',
+        usable: () => true,
+        supportsPty: () => true,
+      );
+
+      final s1 = await port.open();
+      expect(s1.id, 'pty-web-1');
+      await s1.detach();
+
+      failWsForFirst = true;
+      final s2 = await port.open();
+      expect(s2.id, 'pty-web-2');
+      expect(s2.phase, SessionTerminalPhase.live);
+      expect(
+        await store.read(terminalStorageKey('prof-1', '/work/app')),
+        contains('pty-web-2'),
+      );
+      lane.close();
     },
   );
 }

@@ -286,6 +286,7 @@ class TerminalInlinePanel extends StatefulWidget {
 
 class _TerminalInlinePanelState extends State<TerminalInlinePanel> {
   double? _dragHeight;
+  bool _dragMoved = false;
 
   @override
   Widget build(BuildContext context) {
@@ -301,6 +302,10 @@ class _TerminalInlinePanelState extends State<TerminalInlinePanel> {
       AppPreferencesController.terminalPanelHeightMin,
       widget.maxHeight,
     );
+    final keyboardOpen =
+        MediaQuery.viewInsetsOf(context).bottom > 0 ||
+        (View.maybeOf(context)?.viewInsets.bottom ?? 0) > 0;
+    final clampedByViewport = availableMax < saved;
     final displayHeight = min(
       desired.clamp(
         AppPreferencesController.terminalPanelHeightMin,
@@ -324,8 +329,10 @@ class _TerminalInlinePanelState extends State<TerminalInlinePanel> {
             child: GestureDetector(
               key: const ValueKey('terminal-resize-handle'),
               behavior: HitTestBehavior.opaque,
-              onVerticalDragStart: (_) =>
-                  setState(() => _dragHeight = displayHeight),
+              onVerticalDragStart: (_) => setState(() {
+                _dragHeight = displayHeight;
+                _dragMoved = false;
+              }),
               onVerticalDragUpdate: (details) {
                 final next = ((_dragHeight ?? displayHeight) - details.delta.dy)
                     .clamp(
@@ -336,16 +343,31 @@ class _TerminalInlinePanelState extends State<TerminalInlinePanel> {
                       ),
                     )
                     .toDouble();
-                setState(() => _dragHeight = next);
+                setState(() {
+                  _dragHeight = next;
+                  _dragMoved = true;
+                });
               },
               onVerticalDragEnd: (_) {
                 final persisted = _dragHeight;
-                setState(() => _dragHeight = null);
-                if (persisted != null) {
+                final moved = _dragMoved;
+                setState(() {
+                  _dragHeight = null;
+                  _dragMoved = false;
+                });
+                // Never overwrite the saved preference with a height clamped
+                // by an open soft keyboard or shrunk viewport (#122).
+                if (persisted != null &&
+                    moved &&
+                    !keyboardOpen &&
+                    (!clampedByViewport || persisted >= saved)) {
                   preferences?.setTerminalPanelHeight(persisted);
                 }
               },
-              onVerticalDragCancel: () => setState(() => _dragHeight = null),
+              onVerticalDragCancel: () => setState(() {
+                _dragHeight = null;
+                _dragMoved = false;
+              }),
               child: SizedBox(
                 height: 10,
                 width: double.infinity,

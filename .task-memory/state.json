@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 72,
+  "artifact_seq": 74,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1221,6 +1221,38 @@
       "stage": "S7",
       "supersedes": null,
       "title": "ART-PLANNER-ASSESSMENT + ART-EXECUTION-HANDOFF (#291)"
+    },
+    "A0073": {
+      "active": false,
+      "bytes": 2442,
+      "created_at": "2026-12-02T02:45:48Z",
+      "evidence": "/tmp/opencode/rev291-b4e1/r1_{codex,ernie,grok}.out",
+      "id": "A0073",
+      "impact": "Captures R1 reports prior to Ernie rung-1 repair, judgment, and fixes",
+      "origin": "helperCodex-6-luna-max,helperErnie-55-flash-high,helperGrok-47-high-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0073.md",
+      "purpose": "Preserve #291 R1 review ledger and delivered reports on 04b4f6bd..0d13deef before analysis or recovery",
+      "rerun_when": "Fixes committed for R2 re-review or Ernie rung-1 returns",
+      "sha256": "6f68c637144d1d346190a94e5d91d6eedd368c4757e7eff197d99e82e88a323f",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER + ART-REVIEW-REPORTS (#291 R1)"
+    },
+    "A0074": {
+      "active": true,
+      "bytes": 2783,
+      "created_at": "2026-12-02T02:46:36Z",
+      "evidence": "/tmp/opencode/rev291-b4e1/r1_{codex,ernie_repair,grok}.out",
+      "id": "A0074",
+      "impact": "All 3/3 R1 reports captured and ready for independent verification and judgment",
+      "origin": "helperCodex-6-luna-max,helperErnie-55-flash-high,helperGrok-47-high-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0074.md",
+      "purpose": "Capture complete #291 R1 review ledger (including Ernie invalid-delivery recovery + identity map) and all 3 delivered reports",
+      "rerun_when": "Fixes committed for R2 re-review",
+      "sha256": "d6d0c8c70dd232eb7ec1ba2c7f0497eaf1263e0712aa833c944c0d5835b42b8a",
+      "stage": "S7",
+      "supersedes": "A0073",
+      "title": "ART-REVIEWER-LEDGER + ART-REVIEW-REPORTS (#291 R1, complete after Ernie rung-1 recovery)"
     }
   },
   "checklist": [
@@ -1860,10 +1892,26 @@
     {
       "at": "2026-12-02T02:30:46Z",
       "text": "Updated README.md copy-paste AGENTS.md block (inline/fullscreen Markdown images, clickable project file paths with :line/:line:col, 28 Mermaid types, HTML link rules) and updated Features list for v2.14-v2.18 releases immediately per owner order ('faz logo, é pontual' + 'após ajustar, já faz push só desse ajuste')."
+    },
+    {
+      "at": "2026-12-02T02:35:04Z",
+      "text": "Starting #291 R1 code review (review_id rvw_20261202T023426Z_2ff5af74, work_item codewalk-terminal-291, base 04b4f6bd, boundary 0d13deef, job_key codewalk-terminal-291-20261202T023426Z-b4e1). Eligible helpers: helperCodex-6-luna-max, helperErnie-55-flash-high, helperGrok-47-high-F (helperDeepSeek-41-flash-high excluded under Wed 01:00-04:00 UTC peak)."
+    },
+    {
+      "at": "2026-12-02T02:35:53Z",
+      "text": "Handshake review #291 (dir /home/ubuntu/MEGA/WORK/codewalk, job key codewalk-terminal-291-20261202T023426Z-b4e1, review_id rvw_20261202T023426Z_2ff5af74, base 04b4f6bd, boundary 0d13deef): helperCodex-6-luna-max READY; helperErnie-55-flash-high READY; helperGrok-47-high-F READY (helperDeepSeek-41-flash-high excluded under Wed 01:00-04:00 UTC peak)."
+    },
+    {
+      "at": "2026-12-02T02:47:37Z",
+      "text": "ART-REVIEW-JUDGMENT (#291 R1, rvw_20261202T023426Z_2ff5af74): Verified and ACCEPTED all 8 deduplicated findings (6/6 Grok-F, 3/3 Codex, 1/1 Ernie; 0 Frontier overrides -> no dissent): F1 slot-dispose DELETE during create (C1+G5); F2 clear stored PTY ID only after DELETE 200/204/404 (C2); F3 minimize->reopen detach fast-path race (C3); F4 broadcast output dropping early replay before _bindSession (G1); F5 arrow repeat runaway when finger slides off Listener (G2+E1); F6 mid-replay drop duplicating history -> buffer replay until 0x00 PtyCursorSynced (G3); F7 Web WS handshake 404 probe via GET /api/pty/:id (G4); F8 resize drag while keyboard open persisting clamped height (G6). Significant impact (concurrency/persistence/lifecycle) -> will commit fixes and run R2 re-review."
+    },
+    {
+      "at": "2026-12-02T03:07:28Z",
+      "text": "Paused cleanly per owner order ('salva tudo no tm e para os trabalhos. Retomaremos depois.'). State at pause: branch main HEAD 0d13deef (base 04b4f6bd, README pushed at 04b4f6bd; owner README edit 8911bb3d on origin/main awaiting git pull --rebase before pushing #291). #291 R1 review complete & scored (rvw_20261202T023426Z_2ff5af74, round=1 recorded, artifact A0074; 3 open helper sessions kept under job_key codewalk-terminal-291-20261202T023426Z-b4e1 for R2 --resume; 8 accepted findings F1..F8). Pending owner release plan: minor v2.19.0 after #291, minor v2.20.0 after #292; README followup already fulfilled at 04b4f6bd."
     }
   ],
-  "generation": 319,
-  "next_action": "Fix the 2 remaining widget test failures in session_terminal_panel_test.dart, commit #291 review boundary, run parallel review + gates, push, and cut minor release v2.19.0.",
+  "generation": 328,
+  "next_action": "Resume #291: apply all 8 R1 fixes (F1..F8 in A0074) + regression tests on 0d13deef, commit fix round, run R2 re-review (--resume on job_key codewalk-terminal-291-20261202T023426Z-b4e1 + check DeepSeek UTC peak) + full gates, close helpers, update BEHAVIOR.md, git pull --rebase origin main (8911bb3d), squash, push, close #291/#527, cut minor v2.19.0; then plan/implement/review/push #292 and cut minor v2.20.0.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1947,7 +1995,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-02T02:30:46Z",
+  "updated_at": "2026-12-02T03:07:28Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
@@ -2080,6 +2128,13 @@
       "check": "#290 full gate + R2 micro-fixes",
       "criterion": null,
       "evidence": "make check=0 (analyze 4<=4, python CI/release tests ok, full flutter test ok); make v2-native-check=0 (599 governed Dart files, 4 packages, +2953 app/+760 opencode/+363 core/+124 net/+187 contract pass); flutter build web=0; R2 micro-fix focused flutter test test/v2/files/ 51/51 pass & flutter analyze 0 issues",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-02T03:07:28Z",
+      "check": "#291 R1 gates (commit 0d13deef)",
+      "criterion": null,
+      "evidence": "make check TEST_JOBS=4 rc=0; make v2-native-check rc=0 (4 packages, 2966 tests); codewalk_net Chrome web tests 40/40 pass; stopped flutter test --platform chrome test/web & flutter build web cleanly per owner pause order (will run full gates after applying R1 fixes).",
       "outcome": "pass"
     }
   ]

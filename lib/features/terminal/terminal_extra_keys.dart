@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -179,10 +180,19 @@ class _ExtraKeyButtonState extends State<_ExtraKeyButton> {
 
   Timer? _delayTimer;
   Timer? _repeatTimer;
+  int? _activePointer;
   bool _pressed = false;
 
-  void _startPress() {
+  void _startPress(PointerDownEvent event) {
+    _clearPointerRoute();
     _cancelTimers();
+    _activePointer = event.pointer;
+    // Track global pointer up/cancel so sliding a finger off an arrow key
+    // always stops auto-repeat (#122).
+    GestureBinding.instance.pointerRouter.addRoute(
+      event.pointer,
+      _handleGlobalPointer,
+    );
     if (!_pressed) setState(() => _pressed = true);
     widget.onTrigger();
     if (widget.repeat) {
@@ -200,7 +210,24 @@ class _ExtraKeyButtonState extends State<_ExtraKeyButton> {
     }
   }
 
+  void _handleGlobalPointer(PointerEvent event) {
+    if (event is PointerUpEvent || event is PointerCancelEvent) {
+      _endPress();
+    }
+  }
+
+  void _clearPointerRoute() {
+    final pointer = _activePointer;
+    if (pointer == null) return;
+    _activePointer = null;
+    GestureBinding.instance.pointerRouter.removeRoute(
+      pointer,
+      _handleGlobalPointer,
+    );
+  }
+
   void _endPress() {
+    _clearPointerRoute();
     _cancelTimers();
     if (_pressed && mounted) setState(() => _pressed = false);
   }
@@ -214,6 +241,7 @@ class _ExtraKeyButtonState extends State<_ExtraKeyButton> {
 
   @override
   void dispose() {
+    _clearPointerRoute();
     _cancelTimers();
     super.dispose();
   }
@@ -235,7 +263,7 @@ class _ExtraKeyButtonState extends State<_ExtraKeyButton> {
       label: widget.semanticsLabel ?? widget.label,
       child: Listener(
         behavior: HitTestBehavior.opaque,
-        onPointerDown: (_) => _startPress(),
+        onPointerDown: _startPress,
         onPointerUp: (_) => _endPress(),
         onPointerCancel: (_) => _endPress(),
         child: DecoratedBox(

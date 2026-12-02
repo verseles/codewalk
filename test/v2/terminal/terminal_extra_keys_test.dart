@@ -178,6 +178,20 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(session.sent.length, countAfterRelease);
 
+      // Slide finger off the Right arrow button and release outside: repeat MUST stop (F5).
+      session.sent.clear();
+      final slideGesture = await tester.startGesture(center);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 460));
+      expect(session.sent.length, greaterThanOrEqualTo(3));
+      await slideGesture.moveTo(const Offset(5, 5));
+      await tester.pump();
+      await slideGesture.up();
+      await tester.pump();
+      final countAfterSlideUp = session.sent.length;
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(session.sent.length, countAfterSlideUp);
+
       // Very narrow width (< 8 * 24 + gaps): wraps without overflow (#183).
       await tester.pumpWidget(
         _wrap(TerminalExtraKeys(controller: controller), width: 160),

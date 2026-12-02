@@ -101,6 +101,7 @@ final class SessionTerminalController extends ChangeNotifier {
   int _cols = 80;
   int _rows = 24;
   int _openGeneration = 0;
+  Future<void>? _pendingDetach;
   bool _disposed = false;
 
   bool get panelOpen => _panelOpen;
@@ -153,9 +154,11 @@ final class SessionTerminalController extends ChangeNotifier {
     }
     _panelOpen = true;
     _lastFailure = null;
-    if (_session != null &&
+    if (_pendingDetach == null &&
+        _session != null &&
         identical(_attachedPort, port) &&
-        _phase == SessionTerminalPhase.live) {
+        _phase == SessionTerminalPhase.live &&
+        _session!.phase == SessionTerminalPhase.live) {
       _notify();
       return;
     }
@@ -220,6 +223,15 @@ final class SessionTerminalController extends ChangeNotifier {
 
   Future<void> _attachFromPort(SessionTerminalPort port) async {
     final generation = ++_openGeneration;
+    final pendingDetach = _pendingDetach;
+    if (pendingDetach != null) {
+      try {
+        await pendingDetach;
+      } on Object {
+        // Ignore teardown errors before re-attaching.
+      }
+      if (_disposed || generation != _openGeneration) return;
+    }
     try {
       final session = await port.open(cols: _cols, rows: _rows);
       if (_disposed || generation != _openGeneration) return;
@@ -290,7 +302,14 @@ final class SessionTerminalController extends ChangeNotifier {
     final port = _attachedPort;
     final session = _session;
     if (port != null && port.persistent && session != null) {
-      unawaited(session.detach());
+      if (_phase != SessionTerminalPhase.exited) {
+        _phase = SessionTerminalPhase.idle;
+      }
+      final detach = session.detach();
+      _pendingDetach = detach;
+      detach.whenComplete(() {
+        if (identical(_pendingDetach, detach)) _pendingDetach = null;
+      }).ignore();
     }
     _notify();
   }
@@ -298,7 +317,7 @@ final class SessionTerminalController extends ChangeNotifier {
   /// Explicitly closes and removes the remote PTY (`DELETE /api/pty/:id`).
   Future<void> closeTerminal() async {
     if (_disposed) return;
-    _openGeneration++;
+    final generation = ++_openGeneration;
     final port = _attachedPort ?? _portProvider();
     final outSub = _outputSub;
     final phaseSub = _phaseSub;
@@ -323,8 +342,20 @@ final class SessionTerminalController extends ChangeNotifier {
     if (port != null) {
       try {
         await port.closeTerminal();
+      } on SessionTerminalException catch (error) {
+        if (!_disposed && generation == _openGeneration) {
+          _lastFailure = error.failure;
+          _phase = error.failure == SessionTerminalFailure.stale
+              ? SessionTerminalPhase.stale
+              : SessionTerminalPhase.unavailable;
+          _notify();
+        }
       } on Object {
-        // Panel is already closed locally; remote cleanup errors are non-fatal.
+        if (!_disposed && generation == _openGeneration) {
+          _lastFailure = SessionTerminalFailure.unavailable;
+          _phase = SessionTerminalPhase.unavailable;
+          _notify();
+        }
       }
     }
   }
