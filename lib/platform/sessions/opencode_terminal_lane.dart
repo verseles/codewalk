@@ -481,6 +481,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
     if (_disposed) return;
     final changed = _phase != next || _exitCode != exitCode;
     _phase = next;
+    if (next == SessionTerminalPhase.exited) _clearHistory();
     if (exitCode != null) _exitCode = exitCode;
     if (changed && !_phases.isClosed) {
       _phases.add(next);
@@ -583,12 +584,19 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
 
   void _deliverOutput(String text) {
     if (_disposed || _output.isClosed || text.isEmpty) return;
-    _history.add(text);
-    _historyChars += text.length;
-    while (_historyChars > _maxBufferChars && _history.length > 1) {
-      _historyChars -= _history.removeFirst().length;
+    if (_phase != SessionTerminalPhase.exited) {
+      _history.add(text);
+      _historyChars += text.length;
+      while (_historyChars > _maxBufferChars && _history.length > 1) {
+        _historyChars -= _history.removeFirst().length;
+      }
     }
     _output.add(text);
+  }
+
+  void _clearHistory() {
+    _history.clear();
+    _historyChars = 0;
   }
 
   void _flushReplayBuffer() {
@@ -790,8 +798,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
     _reconnectTimer = null;
     _connectCancel?.cancel();
     _clearReplayBuffer();
-    _history.clear();
-    _historyChars = 0;
+    _clearHistory();
     await _closeSocketOnly();
     if (!_output.isClosed) await _output.close();
     if (!_phases.isClosed) await _phases.close();

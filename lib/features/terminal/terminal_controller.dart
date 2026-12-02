@@ -274,10 +274,15 @@ final class SessionTerminalController extends ChangeNotifier {
   }
 
   void _bindSession(SessionTerminalPort port, SessionTerminalSession session) {
-    if (identical(_session, session) && identical(_attachedPort, port)) return;
+    final previous = _session;
+    _attachedPort = port;
+    if (identical(previous, session)) return;
+    if (previous?.id == session.id) {
+      terminal.buffer.clear();
+      terminal.setCursor(0, 0);
+    }
     unawaited(_outputSub?.cancel());
     unawaited(_phaseSub?.cancel());
-    _attachedPort = port;
     _session = session;
     _outputSub = session.output.listen((chunk) {
       if (!_disposed && identical(_session, session)) {

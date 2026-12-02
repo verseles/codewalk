@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 83,
+  "artifact_seq": 90,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1397,6 +1397,118 @@
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-REPORTS (#291 R3 Haiku delivery recovery)"
+    },
+    "A0084": {
+      "active": true,
+      "bytes": 57,
+      "created_at": "2026-12-02T05:36:07Z",
+      "evidence": "/tmp/opencode/rev291-b4e1",
+      "id": "A0084",
+      "impact": "Judgment and delivery recovery",
+      "origin": "OpenCode keyed #291 review",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0084.md",
+      "purpose": "Preserve #291 review results before judgment or retry",
+      "rerun_when": "Material changes to terminal correctness or behavior",
+      "sha256": "411e1e4163a2d50175a99745de7e43c53ded951a97f32440d0884a3d073cc3d0",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-REPORTS (#291 R4 Ernie arrival)"
+    },
+    "A0085": {
+      "active": true,
+      "bytes": 62,
+      "created_at": "2026-12-02T05:37:44Z",
+      "evidence": "/tmp/opencode/rev291-b4e1",
+      "id": "A0085",
+      "impact": "Judgment and delivery recovery",
+      "origin": "OpenCode keyed #291 review",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0085.md",
+      "purpose": "Preserve #291 review results before judgment or retry",
+      "rerun_when": "Material changes to terminal correctness or behavior",
+      "sha256": "5fcf57e8d3e9cabe5de075f3175333071a787c4782bbb8fa5b197bd02342a4f5",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-REPORTS (#291 R4 Grok arrival)"
+    },
+    "A0086": {
+      "active": true,
+      "bytes": 6702,
+      "created_at": "2026-12-02T05:38:07Z",
+      "evidence": "/tmp/opencode/plan292-4TaNNS",
+      "id": "A0086",
+      "impact": "Validate candidate approaches against upstream and local contracts",
+      "origin": "OpenCode keyed planning sessions",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0086.md",
+      "purpose": "Preserve #292 planning deliveries",
+      "rerun_when": "Material composer scope or upstream contract change",
+      "sha256": "36b4c894a580f0902b16c6540e56a53cc3ef0d5fb376e1e0d94dc3bb33c15f8e",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-PLANNER-LEDGER + ART-CANDIDATE-PLANS (#292 arrivals)"
+    },
+    "A0087": {
+      "active": true,
+      "bytes": 728,
+      "created_at": "2026-12-02T05:38:21Z",
+      "evidence": "/tmp/opencode/rev291-b4e1",
+      "id": "A0087",
+      "impact": "Judgment and delivery recovery",
+      "origin": "OpenCode keyed #291 review",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0087.md",
+      "purpose": "Preserve #291 review results before judgment or retry",
+      "rerun_when": "Material changes to terminal correctness or behavior",
+      "sha256": "181bd0f6f51511c6ea35e1e1594ef8704513133faf05830ff7fd661df826ff62",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-REPORTS (#291 R4 Gemini)"
+    },
+    "A0088": {
+      "active": true,
+      "bytes": 3619,
+      "created_at": "2026-12-02T05:40:28Z",
+      "evidence": "/tmp/opencode/plan292-4TaNNS",
+      "id": "A0088",
+      "impact": "Validate candidate approaches against upstream and local contracts",
+      "origin": "OpenCode keyed planning sessions",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0088.md",
+      "purpose": "Preserve #292 planning deliveries",
+      "rerun_when": "Material composer scope or upstream contract change",
+      "sha256": "cda5340ff7ac21643902df592ea6357d35f4db1441360cf634345cfed125d9cb",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-PLANNER-LEDGER + ART-CANDIDATE-PLANS (#292 arrivals)"
+    },
+    "A0089": {
+      "active": true,
+      "bytes": 880,
+      "created_at": "2026-12-02T05:47:54Z",
+      "evidence": "/tmp/opencode/rev291-b4e1",
+      "id": "A0089",
+      "impact": "Judgment and delivery recovery",
+      "origin": "OpenCode keyed #291 review",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0089.md",
+      "purpose": "Preserve #291 review results before judgment or retry",
+      "rerun_when": "Material changes to terminal correctness or behavior",
+      "sha256": "9032706626d61f7ae95ba0166c57e9c7d903f6e364bc01fc63c032f2bbcd9820",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-REPORTS (#291 R4 Haiku, Codex and DeepSeek)"
+    },
+    "A0090": {
+      "active": true,
+      "bytes": 122,
+      "created_at": "2026-12-02T05:50:31Z",
+      "evidence": "/tmp/opencode/rev291-b4e1",
+      "id": "A0090",
+      "impact": "Judgment and delivery recovery",
+      "origin": "OpenCode keyed #291 review",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0090.md",
+      "purpose": "Preserve #291 review results before judgment or retry",
+      "rerun_when": "Material changes to terminal correctness or behavior",
+      "sha256": "522d5d7464530db55099450d698816d4ea3459b36f9565175740578efa47fc3f",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-REPORTS (#291 R4 recovered Haiku and Ernie)"
     }
   },
   "checklist": [
@@ -2092,10 +2204,34 @@
     {
       "at": "2026-12-02T05:33:55Z",
       "text": "#291 R3 all six reports: high-value Grok (replacement ID), Gemini (lease stale, slot shutdown and Back), DeepSeek (stale close) and Haiku (lease-ended create ownership and warm scrollback), Codex and Ernie useful/common. Ernie and Haiku format recovered on first re-emit; Gemini runtime error recovered with same-session resume. Haiku lease reuse overlaps Gemini and is accepted. Established PTY output now gives bounded confirmed history to each new view; a completed create persists for a still-current directory even if its initiating lease closed. R4 needed for the persistence, navigation and lifecycle fixes."
+    },
+    {
+      "at": "2026-12-02T05:34:42Z",
+      "text": "#291 R4 on a89c64a2 and 464b4819, candidate 94f9184d. Rediscovered same six eligible reviewers at 05:34 UTC, all established sessions, same codewalk-terminal-291-20261202T023426Z-b4e1. Prior R3 judgment stored. Local exact-SHA gates will proceed in parallel. #292 planners remain active on their separate key."
+    },
+    {
+      "at": "2026-12-02T05:36:07Z",
+      "text": "Release notes and README terminal status committed at 94f9184d after R3; exact tracked code/docs gates started at 05:35 UTC under /tmp/opencode/rev291-b4e1/final-*. First known R3 gate mixed old compilation with a new test; do not use it for release. #292 planner scope is slash commands plus @ mentions with skills in the official TUI; #473 attachment behavior stays."
+    },
+    {
+      "at": "2026-12-02T05:39:17Z",
+      "text": "Owner additionally asks to push the README adjustments from earlier. Isolate a docs-only commit on current origin/main, using the reconciled README at db0eb742 for the usage snippet; exclude terminal code and release notes. Keep release candidate review/gates and #292 planning active."
+    },
+    {
+      "at": "2026-12-02T05:39:50Z",
+      "text": "Owner README delivered alone at 0dce5554 on origin/main using detached worktree, verified and cleaned up. Current main candidate still 94f9184d while its gate runs; pull README-only update before next exact release gate."
+    },
+    {
+      "at": "2026-12-02T05:49:48Z",
+      "text": "Owner reiterated that small adjustments skip new review rounds. Apply only the verified R4 guards (same PTY output subscription, replace same-ID view buffer, clear retained history on exit), with focused tests and exact release make check. The suggestion to change warm reconnect sequencing is deferred owing its broader concurrency scope and bounded local-only socket lifetime. Packages, contracts and CI files match the green R1 native gate."
+    },
+    {
+      "at": "2026-12-02T05:50:46Z",
+      "text": "R4 Gemini/DeepSeek found the duplicate subscription on refreshed port, Codex noticed exited history memory. Fixed locally and focused-tested. Owner-approved no repeat review for the micro-fixes. Integrate already-published README 0dce5554 into the candidate first. Earlier superseded native/check processes were stopped to free CPU."
     }
   ],
-  "generation": 361,
-  "next_action": "Checkpoint the verified fixes, collect remaining #291 R3 and #292 planners, then re-review the terminal fixes and gate the release SHA.",
+  "generation": 384,
+  "next_action": "Run make check on the release SHA with a 20m test timeout, push the reviewed terminal and cut v2.19.0 without starting release monitoring. Synthesize and continue #292.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2179,7 +2315,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-02T05:34:10Z",
+  "updated_at": "2026-12-02T05:50:46Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
@@ -2354,6 +2490,27 @@
       "check": "#291 confirmed history and late create tests",
       "criterion": null,
       "evidence": "12/12 PTY lane tests after retention for new terminal views and distinguishing stale leases from stale slot bindings; /tmp/opencode/rev291-b4e1/r4-final-lane.log. Workspace shell + terminal UI 42/42; focused analyzer 0 issues on prior code boundary.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-02T05:39:50Z",
+      "check": "Owner README push",
+      "criterion": null,
+      "evidence": "0dce5554 is origin/main and changes only README.md. The README matches the reconciled owner edits in db0eb742. Terminal and release notes were excluded.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-02T05:48:34Z",
+      "check": "Exact-candidate full suite timed out",
+      "criterion": null,
+      "evidence": "94f9184d reached 2805 passed and 4 skipped before the Makefile 10 minute Flutter suite timeout. Post-TERM stream errors are runner teardown. R4 fixes require a new exact candidate. Re-run make check with its TEST_TIMEOUT increased to 20m and no competing full Flutter jobs.",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-02T05:50:46Z",
+      "check": "#291 focused final micro-fixes",
+      "criterion": null,
+      "evidence": "21/21 focused terminal lane and panel tests on the same-PTY listener guard and exited history cleanup; /tmp/opencode/rev291-b4e1/ship-focused.log. The unchanged packages/contracts and prior Web gates have passing evidence.",
       "outcome": "pass"
     }
   ]

@@ -41,10 +41,15 @@ final class _FakeTerminalSession implements SessionTerminalSession {
   final resizes = <(int, int)>[];
   int reconnects = 0;
   int detaches = 0;
+  int outputReads = 0;
   Completer<void>? holdDetach;
 
   @override
-  Stream<String> get output => _out.stream;
+  Stream<String> get output {
+    outputReads++;
+    return _out.stream;
+  }
+
   @override
   Stream<SessionTerminalPhase> get phases => _phaseCtrl.stream;
 
@@ -405,6 +410,25 @@ void main() {
       expect(controller.phase, SessionTerminalPhase.live);
     },
   );
+
+  testWidgets('a new lease keeps the existing PTY output listener', (
+    tester,
+  ) async {
+    var port = _FakeTerminalPort();
+    final controller = SessionTerminalController(portProvider: () => port);
+    addTearDown(controller.dispose);
+    await controller.open();
+    final session = port.activeSession!;
+    controller.minimize();
+
+    port = _FakeTerminalPort()..activeSession = session;
+    await controller.open();
+
+    expect(session.outputReads, 1);
+    expect(controller.phase, SessionTerminalPhase.live);
+    await controller.closeTerminal();
+    expect(port.closes, 1);
+  });
 
   testWidgets('failed close reopens the panel with a visible retry action', (
     tester,

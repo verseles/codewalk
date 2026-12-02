@@ -401,6 +401,11 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 40));
       expect(session.phase, SessionTerminalPhase.exited);
       expect(ws.connects.length, 3);
+      final endedHistory = <String>[];
+      final endedSub = session.output.listen(endedHistory.add);
+      await Future<void>.delayed(Duration.zero);
+      expect(endedHistory, isEmpty);
+      await endedSub.cancel();
       expect(
         await store.read(terminalStorageKey('prof-1', '/work/app')),
         isNull,
