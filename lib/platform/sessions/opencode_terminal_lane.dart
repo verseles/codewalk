@@ -260,6 +260,11 @@ final class OpenCodeTerminalLane {
     required String directory,
     required bool Function() usable,
   }) {
+    if (!_usable || !usable()) {
+      return Future.error(
+        const SessionTerminalException(SessionTerminalFailure.stale),
+      );
+    }
     final inFlight = _closing[directory];
     if (inFlight != null) return inFlight;
     _closeEpoch[directory] = (_closeEpoch[directory] ?? 0) + 1;
@@ -791,6 +796,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
 
   Future<void> disposeLocal() async {
     if (_disposed) return;
+    _setPhase(SessionTerminalPhase.stale);
     _disposed = true;
     _attachEpoch++;
     _detachedByUser = true;

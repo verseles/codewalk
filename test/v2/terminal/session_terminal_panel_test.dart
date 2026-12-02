@@ -426,7 +426,11 @@ void main() {
 
     expect(session.outputReads, 1);
     expect(controller.phase, SessionTerminalPhase.live);
+
+    final previous = port..canOpen = false;
+    port = _FakeTerminalPort()..activeSession = session;
     await controller.closeTerminal();
+    expect(previous.closes, 0);
     expect(port.closes, 1);
   });
 

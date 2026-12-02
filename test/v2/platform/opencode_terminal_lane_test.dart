@@ -238,10 +238,16 @@ void main() {
       );
       expect(await nextLease.open(), same(s1));
       expect(ws.sockets.length, 2);
+      await expectLater(
+        port1.closeTerminal(),
+        throwsA(isA<SessionTerminalException>()),
+      );
+      expect(s1.phase, SessionTerminalPhase.live);
 
       // Slot close detaches socket without DELETE.
       lane1.close();
       expect(ws.sockets.every((socket) => socket.isClosed), isTrue);
+      expect(s1.phase, SessionTerminalPhase.stale);
       expect(http.requests.where((r) => r.method == 'DELETE'), isEmpty);
 
       // A new lane restores the CodeWalk-owned PTY ID with cursor=0 replay.

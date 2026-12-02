@@ -344,7 +344,12 @@ final class SessionTerminalController extends ChangeNotifier {
   Future<void> closeTerminal() async {
     if (_disposed) return;
     final generation = ++_openGeneration;
-    final port = _attachedPort ?? _portProvider();
+    final currentPort = _portProvider();
+    final port =
+        currentPort?.canOpen == true &&
+            identical(currentPort?.current, _session)
+        ? currentPort
+        : _attachedPort ?? currentPort;
     final dismissStale = dismissFailedClose;
     final outSub = _outputSub;
     final phaseSub = _phaseSub;

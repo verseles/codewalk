@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 90,
+  "artifact_seq": 92,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1509,6 +1509,38 @@
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-REPORTS (#291 R4 recovered Haiku and Ernie)"
+    },
+    "A0091": {
+      "active": true,
+      "bytes": 1681,
+      "created_at": "2026-12-02T05:54:05Z",
+      "evidence": "/tmp/opencode/rev291-b4e1",
+      "id": "A0091",
+      "impact": "Judgment and delivery recovery",
+      "origin": "OpenCode keyed #291 review",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0091.md",
+      "purpose": "Preserve #291 review results before judgment or retry",
+      "rerun_when": "Material changes to terminal correctness or behavior",
+      "sha256": "18cfb7d3ff7a07e1dfde60369b7bf12ee2b1f6d77ae6a463ea2354969b2ada86",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-REPORTS (#291 R4 Haiku complete multipart)"
+    },
+    "A0092": {
+      "active": true,
+      "bytes": 6450,
+      "created_at": "2026-12-02T05:55:51Z",
+      "evidence": "A0082, A0086, A0088; OpenCode v2.0.22/v2.4.2 and dev protocol, Web and TUI builds; CodeWalk v1 BEHAVIOR.md headings and #280/#289/#473 closed",
+      "id": "A0092",
+      "impact": "Ready for implementation immediately after the v2.19.0 release boundary",
+      "origin": "Main synthesis of five accepted OpenCode planner reports",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0092.md",
+      "purpose": "Lock implementation scope and independent planner evaluation for #292",
+      "rerun_when": "Upstream contract evidence or owner scope changes",
+      "sha256": "38deaf6faf999fc2ac3e7f9ad12c67958930e4872ba9c6eae4008d3818d15762",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-PLANNER-ASSESSMENT + ART-EXECUTION-HANDOFF (#292)"
     }
   },
   "checklist": [
@@ -2228,9 +2260,13 @@
     {
       "at": "2026-12-02T05:50:46Z",
       "text": "R4 Gemini/DeepSeek found the duplicate subscription on refreshed port, Codex noticed exited history memory. Fixed locally and focused-tested. Owner-approved no repeat review for the micro-fixes. Integrate already-published README 0dce5554 into the candidate first. Earlier superseded native/check processes were stopped to free CPU."
+    },
+    {
+      "at": "2026-12-02T05:55:41Z",
+      "text": "R4 closed after Haiku multipart recovery. Gemini/DeepSeek/Haiku duplicate listener and Codex exited history fixed at 6a92931. Haiku’s stale phase and first Close after lease replacement fixed with localized lifecycle guards. No R5 under owner's micro-fix rule. Deferred warm reconnect timing suggestion is bounded to one local socket and broader synchronization; existing slot teardown and next open handle it. Exact e3ce4315 gate superseded before source changed."
     }
   ],
-  "generation": 384,
+  "generation": 390,
   "next_action": "Run make check on the release SHA with a 20m test timeout, push the reviewed terminal and cut v2.19.0 without starting release monitoring. Synthesize and continue #292.",
   "pending_operation": null,
   "queued_followups": [
@@ -2315,7 +2351,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-02T05:50:46Z",
+  "updated_at": "2026-12-02T05:56:04Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
@@ -2511,6 +2547,13 @@
       "check": "#291 focused final micro-fixes",
       "criterion": null,
       "evidence": "21/21 focused terminal lane and panel tests on the same-PTY listener guard and exited history cleanup; /tmp/opencode/rev291-b4e1/ship-focused.log. The unchanged packages/contracts and prior Web gates have passing evidence.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-02T05:56:04Z",
+      "check": "#291 final local regression checks",
+      "criterion": null,
+      "evidence": "21/21 terminal lane and terminal panel tests after restoring the same-PTY listener and live close, stale attachment cleanup, history release and stale-phase guards. Earlier workspace checks passed 42/42. No review rerun per owner's micro-fix rule.",
       "outcome": "pass"
     }
   ]
