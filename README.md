@@ -159,7 +159,7 @@ CodeWalk renders more than plain Markdown. Paste this block into your `AGENTS.md
 ````text
 ## Output for CodeWalk
 
-I read your replies in CodeWalk. Besides standard Markdown (including tables and
+I read your replies in CodeWalk, an app to chat with agents. Besides standard Markdown (including tables and
 language-tagged fenced code blocks for syntax highlighting), you may use:
 
 - Mermaid diagrams in ```mermaid fenced blocks (28 diagram types rendered
@@ -194,7 +194,7 @@ shows it in its Tasks widget:
 - Codex CLI: update_plan
 - Claude Code: TaskCreate / TaskUpdate (TaskList / TaskGet to read)
 - Antigravity: update_steps
-Never call another agent's tool, and never keep a to-do list in a file.
+Never call another agent's tool, and never keep a to-do list in a file only to show in codewalk.
 ````
 
 </details>
