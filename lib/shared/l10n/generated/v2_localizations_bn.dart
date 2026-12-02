@@ -3613,6 +3613,9 @@ class V2LocalizationsBn extends V2Localizations {
   String get terminalClose => 'টার্মিনাল বন্ধ করুন';
 
   @override
+  String get terminalCloseFailed => 'টার্মিনাল বন্ধ করা যায়নি।';
+
+  @override
   String get terminalExited => 'টার্মিনাল শেষ হয়েছে';
 
   @override

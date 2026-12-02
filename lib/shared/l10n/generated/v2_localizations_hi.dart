@@ -3623,6 +3623,9 @@ class V2LocalizationsHi extends V2Localizations {
   String get terminalClose => 'टर्मिनल बंद करें';
 
   @override
+  String get terminalCloseFailed => 'टर्मिनल बंद नहीं किया जा सका।';
+
+  @override
   String get terminalExited => 'टर्मिनल समाप्त हुआ';
 
   @override

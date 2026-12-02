@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 75,
+  "artifact_seq": 76,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1269,6 +1269,22 @@
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER + ART-REVIEW-REPORTS (#291 R2 recovered)"
+    },
+    "A0076": {
+      "active": true,
+      "bytes": 205,
+      "created_at": "2026-12-02T05:16:12Z",
+      "evidence": "/tmp/opencode/rev291-b4e1",
+      "id": "A0076",
+      "impact": "Judge recovered report and preserve technical failures",
+      "origin": "Existing OpenCode keyed sessions",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0076.md",
+      "purpose": "Recover #291 R2 Ernie and Gemini",
+      "rerun_when": "Significant fix to terminal boundary",
+      "sha256": "40b5c1e194a77af15aac5f083330867d4b100ed88169924cdaf6f1d5ba11be88",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-REPORTS (#291 R2 delivery recovery)"
     }
   },
   "checklist": [
@@ -1936,10 +1952,14 @@
     {
       "at": "2026-12-02T05:13:24Z",
       "text": "Owner resumes the group 9 flow, authorizes the minor after #291 without monitoring, and asks for an early pull. Pulled owner README commit 8911bb3d and resolved its overlap with the local concise snippet d87a21d9 by retaining the owner introduction and the shared scoped to-do wording. Existing report batch recovered as A0075."
+    },
+    {
+      "at": "2026-12-02T05:17:46Z",
+      "text": "#291 R2: accepted Grok-F replay and close warnings, plus Codex late minimize, cold stale-ID recovery and DELETE-on-create ownership findings. Ernie recovered valid approval; Gemini failed in the original run and one retry. Fixed by staging replay through cursor confirmation, detaching late sockets for hidden persistent panels, serializing creation with explicit close, retrying a stale cold ID once and showing a localized close retry."
     }
   ],
-  "generation": 333,
-  "next_action": "Recover failed #291 R2 deliveries; verify and fix accepted findings, run local gates, publish minor without release watcher; continue #292.",
+  "generation": 338,
+  "next_action": "Finish targeted #291 regressions, commit the R2 fixes and run R3 with the full gate.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2023,7 +2043,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-02T05:13:24Z",
+  "updated_at": "2026-12-02T05:18:10Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
@@ -2163,6 +2183,20 @@
       "check": "#291 R1 gates (commit 0d13deef)",
       "criterion": null,
       "evidence": "make check TEST_JOBS=4 rc=0; make v2-native-check rc=0 (4 packages, 2966 tests); codewalk_net Chrome web tests 40/40 pass; stopped flutter test --platform chrome test/web & flutter build web cleanly per owner pause order (will run full gates after applying R1 fixes).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-02T05:17:46Z",
+      "check": "#291 R1 fix Web gate and build",
+      "criterion": null,
+      "evidence": "cd087fa5: browser package 40 passed, Flutter Chrome 12 passed and 1 skipped, JS Web build and Wasm dry run passed; /tmp/opencode/rev291-b4e1/web_gates.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-02T05:18:10Z",
+      "check": "#291 focused R2 fix regressions",
+      "criterion": null,
+      "evidence": "16 tests in opencode_terminal_lane_test.dart and session_terminal_panel_test.dart, including cold attach, late detach, large replay and close retry. All 14 locale bundles regenerated and --check passed.",
       "outcome": "pass"
     }
   ]

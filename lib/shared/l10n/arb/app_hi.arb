@@ -2718,6 +2718,7 @@
   "terminalRestore": "टर्मिनल पुनर्स्थापित करें",
   "terminalMinimize": "टर्मिनल छोटा करें",
   "terminalClose": "टर्मिनल बंद करें",
+  "terminalCloseFailed": "टर्मिनल बंद नहीं किया जा सका।",
   "terminalExited": "टर्मिनल समाप्त हुआ",
   "terminalUnavailable": "टर्मिनल उपलब्ध नहीं है",
   "terminalRefused": "टर्मिनल कनेक्शन अस्वीकृत",

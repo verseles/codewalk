@@ -6346,6 +6346,12 @@ abstract class V2Localizations {
   /// **'Close terminal'**
   String get terminalClose;
 
+  /// No description provided for @terminalCloseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not close the terminal.'**
+  String get terminalCloseFailed;
+
   /// No description provided for @terminalExited.
   ///
   /// In en, this message translates to:

@@ -2718,6 +2718,7 @@
   "terminalRestore": "ターミナルを元に戻す",
   "terminalMinimize": "ターミナルを最小化",
   "terminalClose": "ターミナルを閉じる",
+  "terminalCloseFailed": "ターミナルを閉じられませんでした。",
   "terminalExited": "ターミナルが終了しました",
   "terminalUnavailable": "ターミナルを利用できません",
   "terminalRefused": "ターミナル接続が拒否されました",

@@ -10,6 +10,7 @@ NEW_KEYS = (
     "terminalRestore",
     "terminalMinimize",
     "terminalClose",
+    "terminalCloseFailed",
     "terminalExited",
     "terminalUnavailable",
     "terminalRefused",

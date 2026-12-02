@@ -2756,6 +2756,7 @@
   "terminalRestore": "터미널 복원",
   "terminalMinimize": "터미널 최소화",
   "terminalClose": "터미널 닫기",
+  "terminalCloseFailed": "터미널을 닫지 못했습니다.",
   "terminalExited": "터미널이 종료되었습니다",
   "terminalUnavailable": "터미널을 사용할 수 없습니다",
   "terminalRefused": "터미널 연결이 거부되었습니다",

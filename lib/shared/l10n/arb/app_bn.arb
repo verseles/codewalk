@@ -2718,6 +2718,7 @@
   "terminalRestore": "টার্মিনাল পুনরুদ্ধার করুন",
   "terminalMinimize": "টার্মিনাল ছোট করুন",
   "terminalClose": "টার্মিনাল বন্ধ করুন",
+  "terminalCloseFailed": "টার্মিনাল বন্ধ করা যায়নি।",
   "terminalExited": "টার্মিনাল শেষ হয়েছে",
   "terminalUnavailable": "টার্মিনাল অনুপলব্ধ",
   "terminalRefused": "টার্মিনাল সংযোগ প্রত্যাখ্যাত",

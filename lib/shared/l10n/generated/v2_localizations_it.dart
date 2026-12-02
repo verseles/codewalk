@@ -3679,6 +3679,9 @@ class V2LocalizationsIt extends V2Localizations {
   String get terminalClose => 'Chiudi terminale';
 
   @override
+  String get terminalCloseFailed => 'Impossibile chiudere il terminale.';
+
+  @override
   String get terminalExited => 'Terminale terminato';
 
   @override

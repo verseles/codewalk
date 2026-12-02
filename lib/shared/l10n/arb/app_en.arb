@@ -4396,6 +4396,7 @@
   "terminalRestore": "Restore terminal",
   "terminalMinimize": "Minimize terminal",
   "terminalClose": "Close terminal",
+  "terminalCloseFailed": "Could not close the terminal.",
   "terminalExited": "Terminal exited",
   "terminalUnavailable": "Terminal unavailable",
   "terminalRefused": "Terminal connection refused",

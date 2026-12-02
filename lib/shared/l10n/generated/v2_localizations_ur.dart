@@ -3616,6 +3616,9 @@ class V2LocalizationsUr extends V2Localizations {
   String get terminalClose => 'ٹرمینل بند کریں';
 
   @override
+  String get terminalCloseFailed => 'ٹرمینل بند نہیں ہو سکا۔';
+
+  @override
   String get terminalExited => 'ٹرمینل ختم ہو گیا';
 
   @override

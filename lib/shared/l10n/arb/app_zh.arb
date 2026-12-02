@@ -2718,6 +2718,7 @@
   "terminalRestore": "还原终端",
   "terminalMinimize": "最小化终端",
   "terminalClose": "关闭终端",
+  "terminalCloseFailed": "无法关闭终端。",
   "terminalExited": "终端已退出",
   "terminalUnavailable": "终端不可用",
   "terminalRefused": "终端连接被拒绝",

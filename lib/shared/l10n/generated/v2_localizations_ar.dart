@@ -3589,6 +3589,9 @@ class V2LocalizationsAr extends V2Localizations {
   String get terminalClose => 'إغلاق الطرفية';
 
   @override
+  String get terminalCloseFailed => 'تعذّر إغلاق الطرفية.';
+
+  @override
   String get terminalExited => 'انتهت الطرفية';
 
   @override

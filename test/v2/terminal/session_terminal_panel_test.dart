@@ -103,6 +103,8 @@ final class _FakeTerminalPort implements SessionTerminalPort {
   _FakeTerminalSession? activeSession;
   int opens = 0;
   int closes = 0;
+  bool failClose = false;
+  Completer<void>? holdOpen;
 
   @override
   SessionTerminalSession? get current => activeSession;
@@ -110,6 +112,7 @@ final class _FakeTerminalPort implements SessionTerminalPort {
   @override
   Future<SessionTerminalSession> open({int cols = 80, int rows = 24}) async {
     opens++;
+    await holdOpen?.future;
     activeSession ??= _FakeTerminalSession(id: 'pty-$opens');
     activeSession!.setPhase(SessionTerminalPhase.live);
     return activeSession!;
@@ -118,6 +121,9 @@ final class _FakeTerminalPort implements SessionTerminalPort {
   @override
   Future<void> closeTerminal() async {
     closes++;
+    if (failClose) {
+      throw const SessionTerminalException(SessionTerminalFailure.unavailable);
+    }
     await activeSession?.dispose();
     activeSession = null;
   }
@@ -379,6 +385,49 @@ void main() {
       expect(controller.opening, isFalse);
     },
   );
+
+  testWidgets(
+    'minimize before the persistent terminal attaches detaches the late socket',
+    (tester) async {
+      final gate = Completer<void>();
+      final port = _FakeTerminalPort()..holdOpen = gate;
+      final controller = SessionTerminalController(portProvider: () => port);
+      addTearDown(controller.dispose);
+
+      final opening = controller.open();
+      controller.minimize();
+      gate.complete();
+      await opening;
+
+      expect(controller.panelOpen, isFalse);
+      expect(port.activeSession!.detaches, 1);
+      await controller.open();
+      expect(controller.phase, SessionTerminalPhase.live);
+    },
+  );
+
+  testWidgets('failed close reopens the panel with a visible retry action', (
+    tester,
+  ) async {
+    final port = _FakeTerminalPort()..failClose = true;
+    final controller = SessionTerminalController(portProvider: () => port);
+    addTearDown(controller.dispose);
+    await controller.open();
+    await controller.closeTerminal();
+
+    expect(controller.panelOpen, isTrue);
+    await tester.pumpWidget(
+      _app(
+        home: Scaffold(body: TerminalSurface(controller: controller)),
+      ),
+    );
+    expect(find.text('Could not close the terminal.'), findsOneWidget);
+    port.failClose = false;
+    await tester.tap(find.byKey(const ValueKey('terminal-banner-close')));
+    await tester.pump();
+    expect(port.closes, 2);
+    expect(controller.panelOpen, isFalse);
+  });
 
   testWidgets(
     'SessionLivePage hides terminal button without capability, hides compact composer when open while keeping permission card, and confirms leaving non-persistent terminal',

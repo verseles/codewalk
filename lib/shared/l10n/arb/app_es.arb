@@ -2718,6 +2718,7 @@
   "terminalRestore": "Restaurar terminal",
   "terminalMinimize": "Minimizar terminal",
   "terminalClose": "Cerrar terminal",
+  "terminalCloseFailed": "No se pudo cerrar el terminal.",
   "terminalExited": "La terminal se cerró",
   "terminalUnavailable": "Terminal no disponible",
   "terminalRefused": "Conexión de terminal rechazada",

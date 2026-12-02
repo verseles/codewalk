@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
@@ -47,7 +48,9 @@ final class OpenCodeTerminalLane {
   final List<Duration> reconnectDelays;
 
   final _sessions = <String, _OpenCodeTerminalSession>{};
+  final _ownedIds = <String, String>{};
   final _opening = <String, Future<SessionTerminalSession>>{};
+  final _closing = <String, Future<void>>{};
   final _closeEpoch = <String, int>{};
   bool _closed = false;
 
@@ -77,6 +80,16 @@ final class OpenCodeTerminalLane {
         const SessionTerminalException(SessionTerminalFailure.unavailable),
       );
     }
+    final closing = _closing[directory];
+    if (closing != null) {
+      return closing.then(
+        (_) =>
+            open(directory: directory, usable: usable, cols: cols, rows: rows),
+      );
+    }
+    final inFlight = _opening[directory];
+    if (inFlight != null) return inFlight;
+    final epoch = _closeEpoch[directory] ?? 0;
     final existing = _sessions[directory];
     if (existing != null &&
         existing.phase != SessionTerminalPhase.exited &&
@@ -98,6 +111,7 @@ final class OpenCodeTerminalLane {
           .catchError((Object error) {
             if (error is SessionTerminalException &&
                 error.failure == SessionTerminalFailure.notFound &&
+                (_closeEpoch[directory] ?? 0) == epoch &&
                 _usable &&
                 usable()) {
               return open(
@@ -110,10 +124,6 @@ final class OpenCodeTerminalLane {
             throw error;
           });
     }
-    final inFlight = _opening[directory];
-    if (inFlight != null) return inFlight;
-
-    final epoch = _closeEpoch[directory] ?? 0;
     final future = _openOnce(
       directory: directory,
       usable: usable,
@@ -136,6 +146,7 @@ final class OpenCodeTerminalLane {
     required int cols,
     required int rows,
     required int epoch,
+    bool reuseKnownId = true,
   }) async {
     _checkUsable(usable);
     void checkEpoch() {
@@ -144,23 +155,25 @@ final class OpenCodeTerminalLane {
       }
     }
 
-    var knownId = _sessions[directory]?.id;
-    knownId ??= await _readStoredPtyId(directory);
+    final knownId = reuseKnownId
+        ? _ownedIds[directory] ?? await _readStoredPtyId(directory)
+        : null;
     _checkUsable(usable);
     checkEpoch();
 
     OpenCodePtyInfo? verified;
     if (knownId != null) {
+      _ownedIds[directory] = knownId;
       try {
         final info = await _client.get(directory: directory, ptyId: knownId);
         if (info.running) {
           verified = info;
         } else {
-          await _clearStoredPtyId(directory);
+          await _forgetPtyId(directory, knownId);
         }
       } on OpenCodePtyException catch (error) {
         if (error.failure == OpenCodePtyFailure.notFound) {
-          await _clearStoredPtyId(directory);
+          await _forgetPtyId(directory, knownId);
         } else {
           throw _mapError(error);
         }
@@ -179,27 +192,20 @@ final class OpenCodeTerminalLane {
       } on OpenCodePtyException catch (error) {
         throw _mapError(error);
       }
-      if ((_closeEpoch[directory] ?? 0) != epoch) {
-        // Explicit closeTerminal raced with create: clean up the new PTY so it
-        // is never left orphaned on the server.
-        try {
-          await _client.remove(directory: directory, ptyId: active.id);
-        } on Object {
-          // Best-effort orphan cleanup.
-        }
-        checkEpoch();
-      }
-      // Slot shutdown or moved binding never DELETEs a remote PTY and never
-      // writes to storage from a stale binding.
+      // Record ownership before testing the close epoch. A racing close waits
+      // for this operation and needs the ID even if its DELETE fails.
       _checkUsable(usable);
+      _ownedIds[directory] = active.id;
       await _writeStoredPtyId(directory, active.id);
     }
     _checkUsable(usable);
     checkEpoch();
 
     final old = _sessions.remove(directory);
-    if (old != null && old.id != active.id) {
+    if (old != null) {
       await old.disposeLocal();
+      _checkUsable(usable);
+      checkEpoch();
     }
     final session = _OpenCodeTerminalSession(
       lane: this,
@@ -211,27 +217,56 @@ final class OpenCodeTerminalLane {
       initialCursor: created ? null : 0,
     );
     _sessions[directory] = session;
-    await session.attach();
+    try {
+      await session.attach();
+    } on SessionTerminalException catch (error) {
+      if (!reuseKnownId ||
+          created ||
+          error.failure != SessionTerminalFailure.notFound) {
+        rethrow;
+      }
+      checkEpoch();
+      return _openOnce(
+        directory: directory,
+        usable: usable,
+        cols: cols,
+        rows: rows,
+        epoch: epoch,
+        reuseKnownId: false,
+      );
+    }
+    checkEpoch();
     return session;
   }
 
   Future<void> closeTerminal({
     required String directory,
     required bool Function() usable,
-  }) async {
+  }) {
+    final inFlight = _closing[directory];
+    if (inFlight != null) return inFlight;
     _closeEpoch[directory] = (_closeEpoch[directory] ?? 0) + 1;
+    final future = _closeOnce(directory, usable);
+    _closing[directory] = future;
+    future.whenComplete(() => _closing.remove(directory)).ignore();
+    return future;
+  }
+
+  Future<void> _closeOnce(String directory, bool Function() usable) async {
     final session = _sessions.remove(directory);
-    final ptyId = session?.id ?? await _readStoredPtyId(directory);
     if (session != null) {
       await session.disposeLocal();
     }
-    if (ptyId == null) {
-      await _clearStoredPtyId(directory);
-      return;
+    try {
+      await _opening[directory];
+    } on SessionTerminalException {
+      // A cancelled open may still have recorded the created process.
     }
-    if (!_usable || !usable()) {
-      throw const SessionTerminalException(SessionTerminalFailure.stale);
-    }
+    _checkUsable(usable);
+    final ptyId = _ownedIds[directory] ?? await _readStoredPtyId(directory);
+    if (ptyId == null) return;
+    _checkUsable(usable);
+    _ownedIds[directory] = ptyId;
     try {
       await _client.remove(directory: directory, ptyId: ptyId);
     } on OpenCodePtyException catch (error) {
@@ -239,7 +274,7 @@ final class OpenCodeTerminalLane {
         throw _mapError(error);
       }
     }
-    await _clearStoredPtyId(directory);
+    await _forgetPtyId(directory, ptyId);
   }
 
   /// Detaches every local WebSocket on slot shutdown without deleting remote
@@ -251,6 +286,7 @@ final class OpenCodeTerminalLane {
       unawaited(session.disposeLocal());
     }
     _sessions.clear();
+    _ownedIds.clear();
     _opening.clear();
   }
 
@@ -289,7 +325,9 @@ final class OpenCodeTerminalLane {
     }
   }
 
-  Future<void> _clearStoredPtyId(String directory) async {
+  Future<void> _forgetPtyId(String directory, String id) async {
+    if (_ownedIds[directory] != id) return;
+    _ownedIds.remove(directory);
     final store = payloads;
     if (store == null) return;
     try {
@@ -364,17 +402,17 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
   final String id;
   final bool Function() usable;
 
-  static const int _maxBufferChars = 512 * 1024;
+  // The server retains up to 2 Mi UTF-16 code units of terminal history.
+  static const int _maxBufferChars = 2 * 1024 * 1024;
 
   late final _output = StreamController<String>.broadcast(
     onListen: _flushPendingOutput,
   );
   final _phases = StreamController<SessionTerminalPhase>.broadcast();
-  final _pendingOutput = <String>[];
+  final _pendingOutput = ListQueue<String>();
   int _pendingOutputChars = 0;
-  final _replayBuffer = <String>[];
+  final _replayBuffer = ListQueue<String>();
   int _replayBufferChars = 0;
-  bool _replayOverflowed = false;
 
   SessionTerminalPhase _phase = SessionTerminalPhase.idle;
   int? _exitCode;
@@ -451,7 +489,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
     } on OpenCodePtyException catch (error) {
       if (_disposed || cancel.isCancelled || epoch != _attachEpoch) return;
       if (error.failure == OpenCodePtyFailure.notFound) {
-        await lane._clearStoredPtyId(directory);
+        await lane._forgetPtyId(directory, id);
         _setPhase(SessionTerminalPhase.exited);
       } else if (error.failure == OpenCodePtyFailure.refused) {
         _setPhase(SessionTerminalPhase.refused);
@@ -464,7 +502,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
         final gone = await _probePtyGone(cancel);
         if (_disposed || cancel.isCancelled || epoch != _attachEpoch) return;
         if (gone) {
-          await lane._clearStoredPtyId(directory);
+          await lane._forgetPtyId(directory, id);
           _setPhase(SessionTerminalPhase.exited);
           throw const SessionTerminalException(SessionTerminalFailure.notFound);
         }
@@ -512,7 +550,6 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
   void _clearReplayBuffer() {
     _replayBuffer.clear();
     _replayBufferChars = 0;
-    _replayOverflowed = false;
   }
 
   void _deliverOutput(String text) {
@@ -524,7 +561,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
     _pendingOutput.add(text);
     _pendingOutputChars += text.length;
     while (_pendingOutputChars > _maxBufferChars && _pendingOutput.length > 1) {
-      _pendingOutputChars -= _pendingOutput.removeAt(0).length;
+      _pendingOutputChars -= _pendingOutput.removeFirst().length;
     }
   }
 
@@ -533,7 +570,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
         !_output.isClosed &&
         _output.hasListener &&
         _pendingOutput.isNotEmpty) {
-      final chunk = _pendingOutput.removeAt(0);
+      final chunk = _pendingOutput.removeFirst();
       _pendingOutputChars -= chunk.length;
       _output.add(chunk);
     }
@@ -557,14 +594,11 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
         if (!_assembler.replayComplete) {
           // Stage pre-0x00 replay chunks until PtyCursorSynced so a drop mid-
           // replay never duplicates partial history on retry.
-          if (!_replayOverflowed &&
-              _replayBufferChars + text.length <= _maxBufferChars) {
-            _replayBuffer.add(text);
-            _replayBufferChars += text.length;
-          } else {
-            _replayOverflowed = true;
-            _flushReplayBuffer();
-            _deliverOutput(text);
+          _replayBuffer.add(text);
+          _replayBufferChars += text.length;
+          while (_replayBufferChars > _maxBufferChars &&
+              _replayBuffer.length > 1) {
+            _replayBufferChars -= _replayBuffer.removeFirst().length;
           }
         } else {
           _deliverOutput(text);
@@ -594,7 +628,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
     }
     final code = socket.closeCode;
     if (code == 1000 || code == 4404) {
-      unawaited(lane._clearStoredPtyId(directory));
+      unawaited(lane._forgetPtyId(directory, id));
       _setPhase(SessionTerminalPhase.exited);
       return;
     }
@@ -678,7 +712,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
           );
         } on OpenCodePtyException catch (error) {
           if (error.failure == OpenCodePtyFailure.notFound) {
-            await lane._clearStoredPtyId(directory);
+            await lane._forgetPtyId(directory, id);
             _setPhase(SessionTerminalPhase.exited);
           }
           return;

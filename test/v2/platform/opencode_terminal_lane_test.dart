@@ -262,7 +262,7 @@ void main() {
   );
 
   test(
-    'detach keeps PTY alive, reconnect resumes UTF-16 cursor, 1012 auto-reconnects, 4404 stops, closeTerminal sends DELETE',
+    'detach keeps PTY alive, reconnect resumes UTF-16 cursor, and 4404 clears ownership',
     () async {
       final store = _MemoryPayloadStore();
       var tickets = 0;
@@ -344,9 +344,9 @@ void main() {
         isNull,
       );
 
-      // Explicit closeTerminal sends DELETE.
+      // Closing an exited terminal needs no server mutation.
       await port.closeTerminal();
-      expect(deletes, 1);
+      expect(deletes, 0);
 
       await sub.cancel();
       lane.close();
@@ -354,11 +354,12 @@ void main() {
   );
 
   test(
-    'closeTerminal racing in-flight create cleans up the newly created PTY',
+    'close during create retains ownership if DELETE fails and can retry without storage',
     () async {
       final createStarted = Completer<void>();
       final createGate = Completer<void>();
       var deletedId = '';
+      var deleteStatus = 503;
       final http = _FakeHttp((req) async {
         if (req.method == 'POST' && req.uri.path == 'api/pty') {
           createStarted.complete();
@@ -369,7 +370,7 @@ void main() {
         }
         if (req.method == 'DELETE' && req.uri.path == 'api/pty/pty-race') {
           deletedId = 'pty-race';
-          return _emptyResponse(204);
+          return _emptyResponse(deleteStatus);
         }
         fail('Unexpected HTTP call: ${req.method} ${req.uri}');
       });
@@ -397,9 +398,17 @@ void main() {
         ),
       );
       await createStarted.future;
-      await port.closeTerminal();
+      final closing = expectLater(
+        port.closeTerminal(),
+        throwsA(isA<SessionTerminalException>()),
+      );
       createGate.complete();
       await expectation;
+      await closing;
+      expect(deletedId, 'pty-race');
+      deleteStatus = 204;
+      deletedId = '';
+      await port.closeTerminal();
       expect(deletedId, 'pty-race');
       lane.close();
     },
@@ -623,18 +632,76 @@ void main() {
       await ws.sockets[0].serverClose(code: 1012, reason: 'restart');
       await Future<void>.delayed(const Duration(milliseconds: 30));
       expect(ws.sockets.length, 2);
-      ws.sockets[1].emitText('partial-delta');
+      final largeReplay = 'x' * (700 * 1024);
+      ws.sockets[1].emitText(largeReplay);
       await ws.sockets[1].serverClose(code: 1012, reason: 'mid-replay-drop');
       await Future<void>.delayed(const Duration(milliseconds: 30));
       expect(ws.sockets.length, 3);
       expect(outputs, ['fast-replay\n']);
-      ws.sockets[2].emitText('partial-delta+rest');
-      ws.sockets[2].emitCursor(30);
+      ws.sockets[2].emitText(largeReplay);
+      ws.sockets[2].emitText('rest');
+      ws.sockets[2].emitCursor(12 + largeReplay.length + 4);
       await Future<void>.delayed(Duration.zero);
-      expect(outputs, ['fast-replay\n', 'partial-delta+rest']);
+      expect(outputs, ['fast-replay\n', largeReplay, 'rest']);
 
       await sub.cancel();
       lane.close();
+    },
+  );
+
+  test(
+    'cold open replaces a stored PTY that vanishes during upgrade',
+    () async {
+      final store = _MemoryPayloadStore();
+      await store.writeJson(terminalStorageKey('prof-1', '/work/app'), {
+        'ptyId': 'pty-old',
+      });
+      var gets = 0;
+      final http = _FakeHttp((req) {
+        if (req.method == 'GET' && req.uri.path == 'api/pty/pty-old') {
+          if (++gets > 1) return _emptyResponse(404);
+          return _jsonResponse({
+            'data': {'id': 'pty-old', 'title': 'bash', 'status': 'running'},
+          });
+        }
+        if (req.method == 'POST' && req.uri.path.endsWith('/connect-token')) {
+          return _jsonResponse({
+            'data': {'ticket': 'tok-web', 'expires_in': 60},
+          });
+        }
+        if (req.uri.path == 'api/pty' || req.uri.path == 'api/pty/pty-new') {
+          return _jsonResponse({
+            'data': {'id': 'pty-new', 'title': 'bash', 'status': 'running'},
+          });
+        }
+        fail('Unexpected HTTP call: ${req.method} ${req.uri}');
+      });
+      final ws = _FakeWsTransport();
+      ws.onConnect = (uri) {
+        if (uri.path.contains('pty-old')) {
+          throw const TransportException(TransportFailure.connection);
+        }
+        return _FakeWebSocket();
+      };
+      final lane = OpenCodeTerminalLane(
+        profileId: 'prof-1',
+        client: OpenCodePtyClient(http, webSocket: ws),
+        currentBinding: () => true,
+        ptySupported: true,
+        payloads: store,
+      );
+      addTearDown(lane.close);
+      final port = lane.portFor(
+        directory: '/work/app',
+        usable: () => true,
+        supportsPty: () => true,
+      );
+
+      expect((await port.open()).id, 'pty-new');
+      expect(gets, 2);
+      expect(await store.readJson(terminalStorageKey('prof-1', '/work/app')), {
+        'ptyId': 'pty-new',
+      });
     },
   );
 

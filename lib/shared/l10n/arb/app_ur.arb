@@ -2718,6 +2718,7 @@
   "terminalRestore": "ٹرمینل بحال کریں",
   "terminalMinimize": "ٹرمینل چھوٹا کریں",
   "terminalClose": "ٹرمینل بند کریں",
+  "terminalCloseFailed": "ٹرمینل بند نہیں ہو سکا۔",
   "terminalExited": "ٹرمینل ختم ہو گیا",
   "terminalUnavailable": "ٹرمینل دستیاب نہیں",
   "terminalRefused": "ٹرمینل کنکشن مسترد کر دیا گیا",

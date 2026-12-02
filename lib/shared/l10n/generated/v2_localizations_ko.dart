@@ -3466,6 +3466,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get terminalClose => '터미널 닫기';
 
   @override
+  String get terminalCloseFailed => '터미널을 닫지 못했습니다.';
+
+  @override
   String get terminalExited => '터미널이 종료되었습니다';
 
   @override

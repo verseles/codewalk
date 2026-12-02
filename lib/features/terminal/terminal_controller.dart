@@ -96,6 +96,7 @@ final class SessionTerminalController extends ChangeNotifier {
   bool _opening = false;
   SessionTerminalPhase _phase = SessionTerminalPhase.idle;
   SessionTerminalFailure? _lastFailure;
+  bool _closeFailed = false;
   bool _ctrlArmed = false;
   bool _altArmed = false;
   int _cols = 80;
@@ -109,6 +110,7 @@ final class SessionTerminalController extends ChangeNotifier {
   bool get opening => _opening;
   SessionTerminalPhase get phase => _phase;
   SessionTerminalFailure? get lastFailure => _lastFailure;
+  bool get closeFailed => _closeFailed;
   bool get ctrlArmed => _ctrlArmed;
   bool get altArmed => _altArmed;
   SessionTerminalSession? get session => _session;
@@ -143,6 +145,7 @@ final class SessionTerminalController extends ChangeNotifier {
   /// attaches (or re-attaches) the session's terminal port.
   Future<void> open() async {
     if (_disposed) return;
+    _closeFailed = false;
     final port = _portProvider();
     if (port == null || !port.canOpen) {
       _panelOpen = true;
@@ -172,6 +175,7 @@ final class SessionTerminalController extends ChangeNotifier {
 
   Future<void> reconnect() async {
     if (_disposed) return;
+    _closeFailed = false;
     final port = _portProvider();
     if (port == null || !port.canOpen) {
       _opening = false;
@@ -234,7 +238,12 @@ final class SessionTerminalController extends ChangeNotifier {
     }
     try {
       final session = await port.open(cols: _cols, rows: _rows);
-      if (_disposed || generation != _openGeneration) return;
+      if (_disposed || generation != _openGeneration) {
+        if (_disposed || (!_panelOpen && port.persistent)) {
+          await _detach(session);
+        }
+        return;
+      }
       _bindSession(port, session);
       _opening = false;
       _lastFailure = null;
@@ -305,13 +314,21 @@ final class SessionTerminalController extends ChangeNotifier {
       if (_phase != SessionTerminalPhase.exited) {
         _phase = SessionTerminalPhase.idle;
       }
-      final detach = session.detach();
-      _pendingDetach = detach;
-      detach.whenComplete(() {
-        if (identical(_pendingDetach, detach)) _pendingDetach = null;
-      }).ignore();
+      unawaited(_detach(session));
     }
     _notify();
+  }
+
+  Future<void> _detach(SessionTerminalSession session) async {
+    final detach = session.detach();
+    _pendingDetach = detach;
+    try {
+      await detach;
+    } on Object {
+      // A failed transport teardown cannot prevent the next attachment.
+    } finally {
+      if (identical(_pendingDetach, detach)) _pendingDetach = null;
+    }
   }
 
   /// Explicitly closes and removes the remote PTY (`DELETE /api/pty/:id`).
@@ -334,29 +351,23 @@ final class SessionTerminalController extends ChangeNotifier {
     _altArmed = false;
     _phase = SessionTerminalPhase.idle;
     _lastFailure = null;
+    _closeFailed = false;
     terminal.buffer.clear();
     terminal.setCursor(0, 0);
     _notify();
     if (outSub != null) unawaited(outSub.cancel());
     if (phaseSub != null) unawaited(phaseSub.cancel());
-    if (port != null) {
-      try {
-        await port.closeTerminal();
-      } on SessionTerminalException catch (error) {
-        if (!_disposed && generation == _openGeneration) {
-          _lastFailure = error.failure;
-          _phase = error.failure == SessionTerminalFailure.stale
-              ? SessionTerminalPhase.stale
-              : SessionTerminalPhase.unavailable;
-          _notify();
-        }
-      } on Object {
-        if (!_disposed && generation == _openGeneration) {
-          _lastFailure = SessionTerminalFailure.unavailable;
-          _phase = SessionTerminalPhase.unavailable;
-          _notify();
-        }
-      }
+    try {
+      await port?.closeTerminal();
+    } on Object catch (error) {
+      if (_disposed || generation != _openGeneration) return;
+      _panelOpen = true;
+      _closeFailed = true;
+      _lastFailure = error is SessionTerminalException
+          ? error.failure
+          : SessionTerminalFailure.unavailable;
+      _phase = SessionTerminalPhase.unavailable;
+      _notify();
     }
   }
 

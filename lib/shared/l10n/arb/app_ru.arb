@@ -2718,6 +2718,7 @@
   "terminalRestore": "Восстановить терминал",
   "terminalMinimize": "Свернуть терминал",
   "terminalClose": "Закрыть терминал",
+  "terminalCloseFailed": "Не удалось закрыть терминал.",
   "terminalExited": "Терминал завершён",
   "terminalUnavailable": "Терминал недоступен",
   "terminalRefused": "Подключение к терминалу отклонено",

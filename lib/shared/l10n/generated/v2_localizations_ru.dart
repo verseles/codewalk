@@ -3648,6 +3648,9 @@ class V2LocalizationsRu extends V2Localizations {
   String get terminalClose => 'Закрыть терминал';
 
   @override
+  String get terminalCloseFailed => 'Не удалось закрыть терминал.';
+
+  @override
   String get terminalExited => 'Терминал завершён';
 
   @override

@@ -69,6 +69,7 @@ class TerminalSurface extends StatelessWidget {
   }
 
   String? _statusMessage(V2Localizations l10n) {
+    if (controller.closeFailed) return l10n.terminalCloseFailed;
     if (controller.opening ||
         controller.phase == SessionTerminalPhase.connecting) {
       return l10n.terminalConnecting;
@@ -226,15 +227,25 @@ class TerminalSurface extends StatelessWidget {
                     ),
                     if (disconnected)
                       TextButton(
-                        key: const ValueKey('terminal-banner-reconnect'),
+                        key: ValueKey(
+                          controller.closeFailed
+                              ? 'terminal-banner-close'
+                              : 'terminal-banner-reconnect',
+                        ),
                         style: TextButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        onPressed: () => unawaited(controller.reconnect()),
-                        child: Text(l10n.terminalReconnect),
+                        onPressed: controller.closeFailed
+                            ? () => unawaited(controller.closeTerminal())
+                            : () => unawaited(controller.reconnect()),
+                        child: Text(
+                          controller.closeFailed
+                              ? l10n.terminalClose
+                              : l10n.terminalReconnect,
+                        ),
                       ),
                   ],
                 ),

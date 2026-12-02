@@ -2717,6 +2717,7 @@
   "terminalRestore": "استعادة الطرفية",
   "terminalMinimize": "تصغير الطرفية",
   "terminalClose": "إغلاق الطرفية",
+  "terminalCloseFailed": "تعذّر إغلاق الطرفية.",
   "terminalExited": "انتهت الطرفية",
   "terminalUnavailable": "الطرفية غير متاحة",
   "terminalRefused": "تم رفض اتصال الطرفية",

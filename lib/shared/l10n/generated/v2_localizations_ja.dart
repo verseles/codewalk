@@ -3465,6 +3465,9 @@ class V2LocalizationsJa extends V2Localizations {
   String get terminalClose => 'ターミナルを閉じる';
 
   @override
+  String get terminalCloseFailed => 'ターミナルを閉じられませんでした。';
+
+  @override
   String get terminalExited => 'ターミナルが終了しました';
 
   @override

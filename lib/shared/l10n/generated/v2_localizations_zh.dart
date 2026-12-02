@@ -3413,6 +3413,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get terminalClose => '关闭终端';
 
   @override
+  String get terminalCloseFailed => '无法关闭终端。';
+
+  @override
   String get terminalExited => '终端已退出';
 
   @override
