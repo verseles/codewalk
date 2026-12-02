@@ -159,7 +159,7 @@ CodeWalk renders more than plain Markdown. Paste this block into your `AGENTS.md
 ````text
 ## Output for CodeWalk
 
-I read your replies in CodeWalk. Besides standard Markdown (tables, language-tagged code fences), you may use:
+I read your replies in CodeWalk, an app to chat with agents. Besides standard Markdown (tables, language-tagged code fences), you may use:
 
 - **Mermaid** in ```mermaid blocks: CodeWalk renders 28 modern diagram types, so pick the best fit, not just flowcharts. Prefer compact top-to-bottom layouts (`flowchart TD`; `direction TB` where the type supports it) to avoid horizontal scrolling; go left-to-right only when clearly more readable.
 - **LaTeX**: `$inline$` and `$$display$$`.

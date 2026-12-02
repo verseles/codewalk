@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 74,
+  "artifact_seq": 75,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1253,6 +1253,22 @@
       "stage": "S7",
       "supersedes": "A0073",
       "title": "ART-REVIEWER-LEDGER + ART-REVIEW-REPORTS (#291 R1, complete after Ernie rung-1 recovery)"
+    },
+    "A0075": {
+      "active": true,
+      "bytes": 1895,
+      "created_at": "2026-12-02T05:12:55Z",
+      "evidence": "/tmp/opencode/rev291-b4e1",
+      "id": "A0075",
+      "impact": "Proceed to judge delivered findings and recover any failed delivery",
+      "origin": "OpenCode keyed helper runs",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0075.md",
+      "purpose": "Recover the already dispatched #291 R2 reports",
+      "rerun_when": "Significant fix to the reviewed terminal boundary",
+      "sha256": "d6630d04ba86fda6913ffb95989e020aa5acd301dd55d6bb1763145528373885",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER + ART-REVIEW-REPORTS (#291 R2 recovered)"
     }
   },
   "checklist": [
@@ -1908,10 +1924,22 @@
     {
       "at": "2026-12-02T03:07:28Z",
       "text": "Paused cleanly per owner order ('salva tudo no tm e para os trabalhos. Retomaremos depois.'). State at pause: branch main HEAD 0d13deef (base 04b4f6bd, README pushed at 04b4f6bd; owner README edit 8911bb3d on origin/main awaiting git pull --rebase before pushing #291). #291 R1 review complete & scored (rvw_20261202T023426Z_2ff5af74, round=1 recorded, artifact A0074; 3 open helper sessions kept under job_key codewalk-terminal-291-20261202T023426Z-b4e1 for R2 --resume; 8 accepted findings F1..F8). Pending owner release plan: minor v2.19.0 after #291, minor v2.20.0 after #292; README followup already fulfilled at 04b4f6bd."
+    },
+    {
+      "at": "2026-12-02T03:15:19Z",
+      "text": "Starting #291 R2 re-review (review_id rvw_20261202T023426Z_2ff5af74, work_item codewalk-terminal-291, base 04b4f6bd, R1 0d13deef, fix commit cd087fa5, job_key codewalk-terminal-291-20261202T023426Z-b4e1). Reconciled pool: helperCodex-6-luna-max, helperErnie-55-flash-high, helperGrok-47-high-F (resume existing sessions) + newly enabled helperGemini-4-hydrogen-xhigh (READY handshake then fresh complete payload); helperDeepSeek-41-flash-high excluded under Wed 01:00-04:00 UTC peak."
+    },
+    {
+      "at": "2026-12-02T03:16:04Z",
+      "text": "Handshake R2 joining helper #291 (dir /home/ubuntu/MEGA/WORK/codewalk, job key codewalk-terminal-291-20261202T023426Z-b4e1, review_id rvw_20261202T023426Z_2ff5af74, fix commit cd087fa5): helperGemini-4-hydrogen-xhigh READY (joining existing READY sessions helperCodex-6-luna-max, helperErnie-55-flash-high, helperGrok-47-high-F; helperDeepSeek-41-flash-high excluded under Wed 01:00-04:00 UTC peak)."
+    },
+    {
+      "at": "2026-12-02T05:13:24Z",
+      "text": "Owner resumes the group 9 flow, authorizes the minor after #291 without monitoring, and asks for an early pull. Pulled owner README commit 8911bb3d and resolved its overlap with the local concise snippet d87a21d9 by retaining the owner introduction and the shared scoped to-do wording. Existing report batch recovered as A0075."
     }
   ],
-  "generation": 328,
-  "next_action": "Resume #291: apply all 8 R1 fixes (F1..F8 in A0074) + regression tests on 0d13deef, commit fix round, run R2 re-review (--resume on job_key codewalk-terminal-291-20261202T023426Z-b4e1 + check DeepSeek UTC peak) + full gates, close helpers, update BEHAVIOR.md, git pull --rebase origin main (8911bb3d), squash, push, close #291/#527, cut minor v2.19.0; then plan/implement/review/push #292 and cut minor v2.20.0.",
+  "generation": 333,
+  "next_action": "Recover failed #291 R2 deliveries; verify and fix accepted findings, run local gates, publish minor without release watcher; continue #292.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1995,7 +2023,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-02T03:07:28Z",
+  "updated_at": "2026-12-02T05:13:24Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
