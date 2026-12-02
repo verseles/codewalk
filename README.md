@@ -15,29 +15,29 @@ A fast, native cross-platform client for [OpenCode](https://github.com/anomalyco
 
 ### Chat & Workspace
 - 💬 **Realtime AI chat** — streaming responses, quick history loading, and persistent message drafts.
-- 🧩 **Compact activity timeline** — tool calls, shell runs, and reasoning stay on clean single lines and collapse neatly once the assistant replies, while intermediate replies stay visible.
+- 🧩 **Compact activity timeline** — tool calls, shell runs, and reasoning start as clean single lines and collapse neatly once the assistant replies, with tokens-per-second stats and floating message actions (copy, share as themed PNG, read aloud, forward, undo, rewind, and fork).
 - 🤖 **Subagents & live shells capsule** — track active and completed subagents and shell commands from one floating pill, inspect live output, or stop running tasks.
 - 🗂 **Project sidebar & session tabs** — conversations grouped by project with automatic project icons and browser-style tabs on desktop *(per-project tab colors: v2 soon)*.
 - 🧠 **Models, agents & permissions** — switch providers, models, variants, and agents, save favorites, answer permission and question prompts, or toggle auto-approval per session.
-- ✨ **Rich replies** — Markdown, syntax-highlighted code blocks, inline Mermaid diagrams, LaTeX math, and [basic HTML formatting](#basic-html-in-assistant-replies).
+- ✨ **Rich replies** — Markdown, syntax-highlighted code blocks, native Mermaid diagrams (28 types + fullscreen zoom), LaTeX math, inline and fullscreen lightbox Markdown images (project-local and external), clickable project file links, and [basic HTML formatting](#basic-html-in-assistant-replies).
+- 📁 **Project files & micro editor** — browse a conversation's project tree, jump by filename with Quick Open (`Ctrl/⌘+P`), tap file paths in answers to open at the exact line, and edit/save UTF-8 text files (up to 64 KB) in a multi-tab micro editor with optional autosave *(create/rename/delete & content search: v2 soon)*.
+- 📊 **Context usage & provider quotas** — monitor context window usage and remaining quota for connected ChatGPT, GitHub Copilot, OpenRouter, DeepSeek, Claude, OpenCode Go, and OpenCode Zen accounts (auto-enabled per detected server login; ChatGPT, Claude, and OpenCode Zen are unavailable in the browser).
 - 📎 **Attachments** — attach images, files/PDFs, audio, and geographic location from the composer `+` button, with timeline image lightbox previews, file cards, inline audio player, and clickable map cards *(drag-and-drop & clipboard paste: v2 soon)*.
-- ↩️ **Undo, redo & compact** — step back to earlier turns and compact long sessions *(visual diff & fork views: v2 soon)*.
+- ↩️ **Undo, redo, fork & compact** — step back or rewind/edit earlier turns, fork conversations from any message, and compact long sessions *(visual diff view: v2 soon)*.
 
 ### Platforms & Experience
 - 📱 **Mobile & desktop native** — Material 3 across **Android**, **Linux**, **Windows**, and **macOS (Apple Silicon)** with customizable themes, palettes, and desktop keyboard shortcuts *(iOS: v2 soon)*.
 - 🌍 **Web app** — [codewalk.verseles.com](https://codewalk.verseles.com) runs CodeWalk 2 and talks to your server straight from the browser, with saved passwords kept encrypted in that browser; the server must allow the site (see [Connect from the browser](#connect-from-the-browser)).
 - 🖧 **Multi-server profiles & QR pairing** — switch between multiple OpenCode 2 servers, check connection status, and pair in seconds via QR code or pairing link *(one-click local OpenCode install/launch: v2 soon)*.
 - 🌐 **14 languages** — English, Português (Brasil), Español, Deutsch, Français, Italiano, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, and اردو, with right-to-left layout support.
-- 🎙 **Voice dictation** — built-in speech-to-text on Android and macOS *(Linux/Windows voice input & read-aloud TTS: v2 soon)*.
+- 🎙 **Voice dictation & read aloud** — built-in speech-to-text on Android and macOS, plus read-aloud TTS via Microsoft Edge voices (no key needed), OpenAI-compatible, ElevenLabs, or NVIDIA NIM *(Linux/Windows voice input: v2 soon)*.
 - 🔄 **Seamless updates** — automatic update checks and verified in-app installs on Android and managed Linux installs (Windows and macOS update via the one-command scripts below).
 
 ### Coming from v1 *(v2 soon)*
-- 📁 **Project files** — browse a conversation's project files read-only, find them by name with Quick Open (`Ctrl/⌘+P`), read them with syntax highlighting, and tap a file an answer names to open it *(editing, create/rename/delete and content search: v2 soon)*.
 - 🖥 **Embedded terminal** *(v2 soon)* — run commands directly on your OpenCode host.
 - 🏷 **Skills & `@` mentions** *(v2 soon)* — reference project files, directories, agents, and skills directly in the composer.
-- 📤 **Share, export & forward** *(v2 soon)* — share messages as themed images, export sessions to Markdown/JSON, or forward messages to other sessions.
+- 📤 **Session export** *(v2 soon)* — export sessions to Markdown or JSON.
 - 💬 **Canned answers** *(v2 soon)* — reusable global or per-project quick replies.
-- 📊 **Context usage & provider quotas** — monitor context window usage and, opt-in per server, the remaining quota of the ChatGPT, GitHub Copilot, OpenRouter, DeepSeek and Claude logins stored on your OpenCode server, read from your device (ChatGPT and Claude are unavailable in the browser).
 - 🔔 **Notifications & sounds** *(v2 soon)* — alerts when prompts finish or need your approval.
 - 🔐 **Cloudflare Access & Tailscale** *(v2 soon)* — built-in support for private remote servers.
 - 📶 **Data saver** *(v2 soon)* — reduce background sync on cellular connections.
@@ -159,17 +159,32 @@ CodeWalk renders more than plain Markdown. Paste this block into your `AGENTS.md
 ````text
 ## Output for CodeWalk
 
-I read your replies in CodeWalk. Besides Markdown, you may use:
+I read your replies in CodeWalk. Besides standard Markdown (including tables and
+language-tagged fenced code blocks for syntax highlighting), you may use:
 
-- Mermaid diagrams in ```mermaid fenced blocks, with a full-screen view to drag and zoom.
+- Mermaid diagrams in ```mermaid fenced blocks (28 diagram types rendered
+  natively on mobile, desktop and Web, themed to the app, with a full-screen
+  view to drag and zoom).
 - LaTeX math: $inline$ and $$display$$ blocks.
-- Markdown images (`![alt](path)` or `![alt](https://...)`): an image alone on its own line loads directly in the timeline and expands on tap; inline images stay compact chips until tapped (PNG, JPEG, GIF, WebP up to 8 MiB; project paths are read through the server; no `data:` URIs or SVGs).
+- Markdown images: put `![alt](path)` or `![alt](https://...)` alone on its own
+  line to render it inline in the timeline (loads once the reply finishes and
+  opens in a zoomable full-screen lightbox on tap). Images embedded inside a
+  sentence stay compact clickable chips until tapped. Supported: PNG, JPEG,
+  GIF, WebP up to 8 MiB; project-relative paths load through the server; no
+  `data:` URIs or SVGs.
+- Clickable project file paths: write project file paths in plain prose (outside
+  backticks), optionally with `:line` or `:line:col` (e.g. `lib/main.dart:42`),
+  so CodeWalk turns them into links that open directly at that line in the
+  built-in Files viewer and micro editor. Paths outside the project stay plain
+  text.
+- Single backticks: I copy `inline code` with one tap, so wrap anything I may
+  want to copy quickly in them: commands, code, hashes, IDs, single words, even
+  passwords (keep project file paths in plain prose when you want me to open
+  them rather than copy them).
 - These HTML tags, and no others: <b>, <i>, <u>, <br>, <sub>, <sup> and <progress>.
   - <progress value="25" max="100"></progress> shows a bar (max defaults to 1);
     leave out value for an indeterminate one. Show only real, measured progress.
-- Single backticks: I copy `inline code` with one tap, so wrap anything I may
-  want to copy quickly in them: commands, code, paths, hashes, IDs, single
-  words, even passwords.
+  - Do not place <u>, <sub> or <sup> inside Markdown links.
 
 No other HTML, no inline CSS, no scripts.
 

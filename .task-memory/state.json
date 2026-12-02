@@ -1848,10 +1848,22 @@
     {
       "at": "2026-12-02T01:52:58Z",
       "text": "#291 planning complete (rvw_20261202T013813Z_8c876523, 3/3 delivered, 0 Frontier dissent, handoff A0072, sessions closed). Starting Step 1: wire third_party/xterm in pubspec.yaml & verify compile on Flutter 3.50.1 + add TerminalCapabilities in codewalk_core."
+    },
+    {
+      "at": "2026-12-02T01:56:08Z",
+      "text": "Released minor v2.18.0 on main (includes #561, #569, #290) per owner instruction 'libera um minor com o que já tem concluido, sem observar o ci, continue fazendo' (skipped make watch-release as ordered). Resuming #291 (Terminal and shell mode) from restored WIP stash; next final minor after #291+#292 will be v2.19.0."
+    },
+    {
+      "at": "2026-12-02T02:26:30Z",
+      "text": "Owner steering (2026-12-02): cut a stable minor release after #291 (Terminal and shell mode -> v2.19.0) and another stable minor release after #292 (/ commands, skills, @ mentions -> v2.20.0)."
+    },
+    {
+      "at": "2026-12-02T02:30:46Z",
+      "text": "Updated README.md copy-paste AGENTS.md block (inline/fullscreen Markdown images, clickable project file paths with :line/:line:col, 28 Mermaid types, HTML link rules) and updated Features list for v2.14-v2.18 releases immediately per owner order ('faz logo, é pontual' + 'após ajustar, já faz push só desse ajuste')."
     }
   ],
-  "generation": 315,
-  "next_action": "Step 1: Add xterm path dep to pubspec.yaml, verify flutter pub get & compile, add TerminalCapabilities in codewalk_core.",
+  "generation": 319,
+  "next_action": "Fix the 2 remaining widget test failures in session_terminal_panel_test.dart, commit #291 review boundary, run parallel review + gates, push, and cut minor release v2.19.0.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1893,6 +1905,10 @@
     {
       "at": "2026-11-29T23:58:19Z",
       "request": "G9 · #561 Mostrar imagens na timeline: externas ao tocar, locais pelo servidor. Reaproveitar ProjectFiles.read (limite de 8 MiB e sniffing de assinatura). Grupo 9, item 9.1 da #527."
+    },
+    {
+      "at": "2026-12-02T02:28:40Z",
+      "request": "Atualiza o README naquela parte que o usuário pode copiar e colar no agents.md dele, atualiza o texto pra informar suporte a imagens inline, e outras coisas dos últimos releases que eu posso ter esquecido"
     }
   ],
   "request": {
@@ -1931,7 +1947,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-02T01:52:58Z",
+  "updated_at": "2026-12-02T02:30:46Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
