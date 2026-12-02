@@ -3557,4 +3557,108 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get markdownImageOpenExternal => 'Im Browser öffnen';
+
+  @override
+  String get settingsExperimentalTitle => 'Experimentell';
+
+  @override
+  String get settingsExperimentalDescription =>
+      'Experimentelle Einstellungen und ihre Sicherheitsgrenzen';
+
+  @override
+  String get settingsExperimentalFileWrites => 'Dateien schreiben';
+
+  @override
+  String get settingsExperimentalFileWritesWarning =>
+      'Erlaubt das Bearbeiten und Speichern vorhandener Textdateien im Projekt (bis 64 KB). OpenCode erzwingt noch keine physische Server-Eingrenzung gegen Symlinks oder TOCTOU-Rennen; CodeWalk prüft Pfade und liest vorher eingegrenzt, kann aber keine physische Server-Eingrenzung garantieren.';
+
+  @override
+  String get filesSave => 'Speichern';
+
+  @override
+  String get filesSaved => 'Datei gespeichert';
+
+  @override
+  String get filesSaving => 'Wird gespeichert…';
+
+  @override
+  String get filesUndo => 'Rückgängig';
+
+  @override
+  String get filesRedo => 'Wiederholen';
+
+  @override
+  String get filesAutosave => 'Automatisch speichern';
+
+  @override
+  String get filesReload => 'Neu laden';
+
+  @override
+  String get filesSaveAnyway => 'Trotzdem speichern';
+
+  @override
+  String get filesAddToChat => 'Zum Chat hinzufügen';
+
+  @override
+  String get filesCloseTab => 'Tab schließen';
+
+  @override
+  String get filesReadOnlyWritesOff =>
+      'Schreibgeschützt — Schreiben in Experimentell deaktiviert';
+
+  @override
+  String get filesReadOnlyUnsupported =>
+      'Schreibgeschützt — Dieser Server unterstützt kein Schreiben';
+
+  @override
+  String get filesReadOnlyTooLarge =>
+      'Schreibgeschützt — Dateien über 64 KB können nicht bearbeitet werden';
+
+  @override
+  String get filesReadOnlyTruncated =>
+      'Schreibgeschützt — Gekürzte Dateien können nicht bearbeitet werden';
+
+  @override
+  String get filesDraftTooLarge =>
+      'Der Entwurf überschreitet das Speicherlimit von 64 KB';
+
+  @override
+  String get filesSaveFailed => 'Datei konnte nicht gespeichert werden';
+
+  @override
+  String get filesSaveConflict =>
+      'Die Datei wurde seit dem Öffnen auf dem Server geändert';
+
+  @override
+  String get filesSaveUntrusted =>
+      'Der Server meldete einen nicht vertrauenswürdigen Zielpfad; bitte auf dem Host prüfen';
+
+  @override
+  String get filesSaveStale =>
+      'Unterhaltung gewechselt oder neu verbunden; Datei zum Fortfahren neu laden';
+
+  @override
+  String get filesSaveNotFound =>
+      'Die Datei existiert in diesem Projekt nicht mehr';
+
+  @override
+  String get filesUnsavedTitle => 'Ungespeicherte Änderungen';
+
+  @override
+  String get filesUnsavedBody => 'Änderungen vor dem Schließen speichern?';
+
+  @override
+  String get filesUnsavedDiscard => 'Verwerfen';
+
+  @override
+  String get filesMenuCopy => 'Kopieren';
+
+  @override
+  String get filesMenuCut => 'Ausschneiden';
+
+  @override
+  String get filesMenuPaste => 'Einfügen';
+
+  @override
+  String get filesMenuSelectAll => 'Alles auswählen';
 }

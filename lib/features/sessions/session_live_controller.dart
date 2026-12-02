@@ -140,6 +140,17 @@ class SessionLiveController extends ChangeNotifier
     return (handle as SessionProjectFilesSource).projectFiles(root);
   }
 
+  final _fileWriters = ProjectFileWriterCache();
+
+  /// Guarded writer for the active project (#290, ADR-067), kept across
+  /// reconnects (writes fail as stale while the lease is down); null without
+  /// `files.write`, a known project or an open session.
+  ProjectFileWriter? get keptProjectFileWriter => _fileWriters.kept(
+    project: () => _project,
+    handle: () => _handle,
+    closed: phase == SessionLivePhase.closed,
+  );
+
   AttachmentFacet? get attachmentFacet {
     final handle = _handle;
     return handle is SessionAttachmentSource

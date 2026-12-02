@@ -3527,4 +3527,107 @@ class V2LocalizationsPt extends V2Localizations {
 
   @override
   String get markdownImageOpenExternal => 'Abrir no navegador';
+
+  @override
+  String get settingsExperimentalTitle => 'Experimental';
+
+  @override
+  String get settingsExperimentalDescription =>
+      'Controles experimentais e seus limites de segurança';
+
+  @override
+  String get settingsExperimentalFileWrites => 'Escrita de arquivos';
+
+  @override
+  String get settingsExperimentalFileWritesWarning =>
+      'Permite editar e salvar arquivos de texto existentes do projeto (até 64 KB). O OpenCode ainda não garante confinamento físico remoto contra symlinks ou corridas (TOCTOU); o CodeWalk valida o caminho e lê sob confinamento do servidor antes de salvar, mas não garante contenção física no servidor.';
+
+  @override
+  String get filesSave => 'Salvar';
+
+  @override
+  String get filesSaved => 'Arquivo salvo';
+
+  @override
+  String get filesSaving => 'Salvando…';
+
+  @override
+  String get filesUndo => 'Desfazer';
+
+  @override
+  String get filesRedo => 'Refazer';
+
+  @override
+  String get filesAutosave => 'Salvamento automático';
+
+  @override
+  String get filesReload => 'Recarregar';
+
+  @override
+  String get filesSaveAnyway => 'Salvar mesmo assim';
+
+  @override
+  String get filesAddToChat => 'Adicionar ao chat';
+
+  @override
+  String get filesCloseTab => 'Fechar aba';
+
+  @override
+  String get filesReadOnlyWritesOff =>
+      'Somente leitura — Escrita de arquivos desativada em Experimental';
+
+  @override
+  String get filesReadOnlyUnsupported =>
+      'Somente leitura — Este servidor não oferece escrita de arquivos';
+
+  @override
+  String get filesReadOnlyTooLarge =>
+      'Somente leitura — Arquivos maiores que 64 KB não podem ser editados';
+
+  @override
+  String get filesReadOnlyTruncated =>
+      'Somente leitura — Arquivos truncados não podem ser editados';
+
+  @override
+  String get filesDraftTooLarge =>
+      'O rascunho excede o limite de 64 KB para salvar';
+
+  @override
+  String get filesSaveFailed => 'Não foi possível salvar o arquivo';
+
+  @override
+  String get filesSaveConflict =>
+      'O arquivo mudou no servidor desde que foi aberto';
+
+  @override
+  String get filesSaveUntrusted =>
+      'O servidor retornou um caminho de destino não confiável; verifique o arquivo no host';
+
+  @override
+  String get filesSaveStale =>
+      'A conversa mudou ou reconectou; recarregue este arquivo para continuar';
+
+  @override
+  String get filesSaveNotFound => 'Este arquivo não existe mais neste projeto';
+
+  @override
+  String get filesUnsavedTitle => 'Alterações não salvas';
+
+  @override
+  String get filesUnsavedBody => 'Salvar alterações antes de fechar?';
+
+  @override
+  String get filesUnsavedDiscard => 'Descartar';
+
+  @override
+  String get filesMenuCopy => 'Copiar';
+
+  @override
+  String get filesMenuCut => 'Recortar';
+
+  @override
+  String get filesMenuPaste => 'Colar';
+
+  @override
+  String get filesMenuSelectAll => 'Selecionar tudo';
 }

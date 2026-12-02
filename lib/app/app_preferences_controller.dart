@@ -249,6 +249,28 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('composerSpellCheck');
   }
 
+  /// Whether guarded experimental file writes in the Files browser are enabled
+  /// (#290, ADR-067); on by default, absent in storage while on.
+  bool _fileWrites = true;
+  bool get fileWrites => _fileWrites;
+
+  void setFileWrites(bool value) {
+    if (_disposed || _fileWrites == value) return;
+    _fileWrites = value;
+    _changed('fileWrites');
+  }
+
+  /// Whether dirty file editor drafts autosave after 30 s and on focus/close
+  /// (#290); off by default, absent in storage while off.
+  bool _fileAutosave = false;
+  bool get fileAutosave => _fileAutosave;
+
+  void setFileAutosave(bool value) {
+    if (_disposed || _fileAutosave == value) return;
+    _fileAutosave = value;
+    _changed('fileAutosave');
+  }
+
   /// Whether the session tab strip shows; on by default. The Recent
   /// sessions choice is gone (#534): its stored value is no longer read or
   /// written.
@@ -418,6 +440,8 @@ class AppPreferencesController extends ChangeNotifier {
     'taskListCollapsed': _taskListCollapsed ? true : null,
     'showTokensPerSecond': _showTokensPerSecond ? null : false,
     'composerSpellCheck': _composerSpellCheck ? null : false,
+    'fileWrites': _fileWrites ? null : false,
+    'fileAutosave': _fileAutosave ? true : null,
     'composerTips': _composerTips ? null : false,
     'composerQueue': _composerQueue ? true : null,
     'showSessionTabs': _showSessionTabs ? null : false,
@@ -576,6 +600,10 @@ class AppPreferencesController extends ChangeNotifier {
       if (tps is bool) _showTokensPerSecond = tps;
       final spellCheck = value('composerSpellCheck');
       if (spellCheck is bool) _composerSpellCheck = spellCheck;
+      final fileWrites = value('fileWrites');
+      if (fileWrites is bool) _fileWrites = fileWrites;
+      final fileAutosave = value('fileAutosave');
+      if (fileAutosave is bool) _fileAutosave = fileAutosave;
       final tips = value('composerTips');
       if (tips is bool) _composerTips = tips;
       final queue = value('composerQueue');

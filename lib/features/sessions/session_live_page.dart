@@ -28,6 +28,7 @@ import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/route_covered.dart';
+import '../files/project_file_editor_controller.dart';
 import '../files/project_files_page.dart';
 import '../voice/read_aloud_actions.dart';
 import '../voice/read_aloud_controller.dart';
@@ -199,7 +200,14 @@ class _SessionLivePageState extends State<SessionLivePage>
         files,
         owner: controller,
         current: () => controller.projectFiles,
+        writer: controller.keptProjectFileWriter,
+        currentWriter: () => controller.keptProjectFileWriter,
+        preferences: context.read<AppPreferencesController?>(),
+        onAddToChat: (snippet) =>
+            insertProjectFileSnippetIntoDraft(controller.draft, snippet),
         file: relative,
+        initialLine: line,
+        initialColumn: column,
       ),
     );
   }

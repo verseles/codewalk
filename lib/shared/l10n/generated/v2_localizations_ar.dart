@@ -3459,4 +3459,105 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get markdownImageOpenExternal => 'فتح في المتصفح';
+
+  @override
+  String get settingsExperimentalTitle => 'تجريبي';
+
+  @override
+  String get settingsExperimentalDescription =>
+      'إعدادات تجريبية وحدود الأمان الخاصة بها';
+
+  @override
+  String get settingsExperimentalFileWrites => 'كتابة الملفات';
+
+  @override
+  String get settingsExperimentalFileWritesWarning =>
+      'يسمح بتحرير وحفظ ملفات النص الموجودة في المشروع (حتى 64 كيلوبايت). لا يفرض OpenCode بعد عزلاً مادياً عن بُعد ضد الروابط الرمزية أو حالات التسابق (TOCTOU)؛ يتحقق CodeWalk من المسار ويقرأ ضمن عزل الخادم قبل الحفظ، لكنه لا يضمن العزل المادي على الخادم.';
+
+  @override
+  String get filesSave => 'حفظ';
+
+  @override
+  String get filesSaved => 'تم حفظ الملف';
+
+  @override
+  String get filesSaving => 'جارٍ الحفظ…';
+
+  @override
+  String get filesUndo => 'تراجع';
+
+  @override
+  String get filesRedo => 'إعادة';
+
+  @override
+  String get filesAutosave => 'حفظ تلقائي';
+
+  @override
+  String get filesReload => 'إعادة التحميل';
+
+  @override
+  String get filesSaveAnyway => 'الحفظ على أي حال';
+
+  @override
+  String get filesAddToChat => 'إضافة إلى المحادثة';
+
+  @override
+  String get filesCloseTab => 'إغلاق التبويب';
+
+  @override
+  String get filesReadOnlyWritesOff =>
+      'للقراءة فقط — كتابة الملفات معطّلة في الإعدادات التجريبية';
+
+  @override
+  String get filesReadOnlyUnsupported =>
+      'للقراءة فقط — هذا الخادم لا يدعم كتابة الملفات';
+
+  @override
+  String get filesReadOnlyTooLarge =>
+      'للقراءة فقط — لا يمكن تحرير الملفات الأكبر من 64 كيلوبايت';
+
+  @override
+  String get filesReadOnlyTruncated =>
+      'للقراءة فقط — لا يمكن تحرير الملفات المقتطعة';
+
+  @override
+  String get filesDraftTooLarge => 'تتجاوز المسودة حد الحفظ البالغ 64 كيلوبايت';
+
+  @override
+  String get filesSaveFailed => 'تعذر حفظ الملف';
+
+  @override
+  String get filesSaveConflict => 'تغيّر الملف على الخادم منذ فتحه';
+
+  @override
+  String get filesSaveUntrusted =>
+      'أعاد الخادم مسار وجهة غير موثوق؛ تحقق من الملف على المضيف';
+
+  @override
+  String get filesSaveStale =>
+      'انتقلت المحادثة أو أعيد اتصالها؛ أعد تحميل الملف للمتابعة';
+
+  @override
+  String get filesSaveNotFound => 'لم يعد الملف موجوداً في هذا المشروع';
+
+  @override
+  String get filesUnsavedTitle => 'تغييرات غير محفوظة';
+
+  @override
+  String get filesUnsavedBody => 'هل تريد حفظ التغييرات قبل الإغلاق؟';
+
+  @override
+  String get filesUnsavedDiscard => 'تجاهل';
+
+  @override
+  String get filesMenuCopy => 'نسخ';
+
+  @override
+  String get filesMenuCut => 'قص';
+
+  @override
+  String get filesMenuPaste => 'لصق';
+
+  @override
+  String get filesMenuSelectAll => 'تحديد الكل';
 }

@@ -25,6 +25,7 @@ import 'apk_update_controller.dart';
 import 'appearance_settings_page.dart';
 import 'behavior_settings_page.dart';
 import 'diagnostics_settings_page.dart';
+import 'experimental_settings_page.dart';
 import 'read_aloud_settings_page.dart';
 import 'release_news_card.dart';
 import 'shortcuts_settings_page.dart';
@@ -41,6 +42,7 @@ enum SettingsSection {
   updates,
   about,
   providerQuotas,
+  experimental,
 }
 
 class SettingsShellPage extends StatefulWidget {
@@ -185,6 +187,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
           history: _history,
         ),
         SettingsSection.about => AboutSettingsPage(onHistory: _showHistory),
+        SettingsSection.experimental => const ExperimentalSettingsPage(),
         _ => const AppearanceSettingsPage(),
       },
     );
@@ -271,6 +274,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
         SettingsSection.logs => l.logsAppLogs,
         SettingsSection.updates => l.settingsGroupVersionUpdates,
         SettingsSection.about => l.settingsAboutTitle,
+        SettingsSection.experimental => l.settingsExperimentalTitle,
       };
 
   Widget _master(BuildContext context, bool supportsShortcuts) {
@@ -351,6 +355,13 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       '${l.settingsAboutDescription} ${l.aboutGitHub} ${l.aboutTelegram}',
       l.settingsGroupHelp,
     );
+    final experimental = matches(
+      l.settingsExperimentalTitle,
+      '${l.settingsExperimentalDescription} '
+      '${l.settingsExperimentalFileWrites} '
+      '${l.settingsExperimentalFileWritesWarning}',
+      l.settingsExperimentalTitle,
+    );
     return ListView(
       key: const ValueKey('settings_destinations'),
       padding: const EdgeInsets.all(16),
@@ -396,7 +407,8 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             !shortcuts &&
             !logs &&
             !updates &&
-            !about)
+            !about &&
+            !experimental)
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(l.settingsNavigationNoResults),
@@ -477,6 +489,17 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             l.settingsAboutDescription,
             Symbols.info,
           ),
+        // Placed at the end so existing top-of-list destinations (Appearance,
+        // Shortcuts, App Logs) never shift across compact viewports (#290).
+        if (experimental) ...[
+          _group(context, l.settingsExperimentalTitle),
+          _destination(
+            SettingsSection.experimental,
+            l.settingsExperimentalTitle,
+            l.settingsExperimentalDescription,
+            Symbols.science,
+          ),
+        ],
       ],
     );
   }

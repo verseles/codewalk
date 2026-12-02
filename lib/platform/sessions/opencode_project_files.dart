@@ -1,11 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/sessions/session_project_files.dart';
 
-/// OpenCode's project file reads for one server binding (#289): listing and
-/// name search through the location API, bytes through `api/fs/read`.
+/// OpenCode's project file reads (#289) and guarded experimental writes
+/// (#290, ADR-067) for one server binding.
 final class OpenCodeProjectFilesLane {
   OpenCodeProjectFilesLane(
     EndpointHttpTransport transport, {
@@ -13,10 +15,13 @@ final class OpenCodeProjectFilesLane {
     required bool Function() currentBinding,
   }) : _locations = OpenCodeLocationReader(transport, harness: harness),
        _files = OpenCodeProjectFileReader(transport),
-       _current = currentBinding;
+       _current = currentBinding {
+    _writer = OpenCodeProjectFileWriter(transport, reader: _files);
+  }
 
   final OpenCodeLocationReader _locations;
   final OpenCodeProjectFileReader _files;
+  late final OpenCodeProjectFileWriter _writer;
   final bool Function() _current;
   bool _disposed = false;
 
@@ -29,9 +34,20 @@ final class OpenCodeProjectFilesLane {
       ? null
       : _OpenCodeProjectFiles(this, root, usable);
 
+  /// Guarded writer under [root] for one lease; [supportsWrite] gates against
+  /// verified server version capabilities.
+  ProjectFileWriter? writerForRoot(
+    String root, {
+    required bool Function() usable,
+    required bool Function() supportsWrite,
+  }) => root.isEmpty || _disposed
+      ? null
+      : _OpenCodeProjectFileWriter(this, root, usable, supportsWrite);
+
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _writer.dispose();
     _locations.dispose();
     _files.dispose();
   }
@@ -107,6 +123,120 @@ final class _OpenCodeProjectFiles implements ProjectFiles {
 
   String? _relative(String path) =>
       openCodeRelativeSegments(path, windows: _windows)?.join('/');
+}
+
+final class _OpenCodeProjectFileWriter implements ProjectFileWriter {
+  _OpenCodeProjectFileWriter(
+    this._lane,
+    this.root,
+    this._usable,
+    this._supportsWrite,
+  );
+
+  final OpenCodeProjectFilesLane _lane;
+  final bool Function() _usable;
+  final bool Function() _supportsWrite;
+  @override
+  final String root;
+
+  bool _current() => _lane._usable && _usable();
+
+  @override
+  ProjectFileWriteOperation write(
+    String path, {
+    required Uint8List bytes,
+    Uint8List? expectedBaseline,
+    bool forceOverwrite = false,
+  }) => _Write(_current, (cancellation) async {
+    if (!_supportsWrite()) {
+      throw const ProjectFileWriteException(
+        ProjectFileWriteFailure.unsupported,
+      );
+    }
+    final written = await _lane._writer.write(
+      directory: root,
+      path: path,
+      bytes: bytes,
+      expectedBaseline: expectedBaseline,
+      forceOverwrite: forceOverwrite,
+      current: _current,
+      cancellation: cancellation,
+    );
+    return ProjectFileWriteReceipt(
+      reconciled: written.reconciled,
+      bytes: written.writtenBytes,
+    );
+  });
+}
+
+final class _Write implements ProjectFileWriteOperation {
+  _Write(
+    bool Function() current,
+    Future<ProjectFileWriteReceipt> Function(RequestCancellation cancellation)
+    run,
+  ) {
+    result = () async {
+      if (!current()) {
+        throw const ProjectFileWriteException(ProjectFileWriteFailure.stale);
+      }
+      late ProjectFileWriteReceipt value;
+      ProjectFileWriteFailure? failed;
+      try {
+        value = await run(_cancellation);
+      } on OpenCodeProjectFileWriteException catch (error) {
+        failed = _failure(error.failure);
+      } on ProjectFileWriteException catch (error) {
+        failed = error.failure;
+      }
+      if (_cancellation.isCancelled) {
+        throw const ProjectFileWriteException(
+          ProjectFileWriteFailure.cancelled,
+        );
+      }
+      if (!current()) {
+        throw const ProjectFileWriteException(ProjectFileWriteFailure.stale);
+      }
+      if (failed != null) throw ProjectFileWriteException(failed);
+      return value;
+    }();
+  }
+
+  final _cancellation = RequestCancellation();
+  @override
+  late final Future<ProjectFileWriteReceipt> result;
+
+  @override
+  void cancel() => _cancellation.cancel();
+
+  static ProjectFileWriteFailure _failure(
+    OpenCodeProjectFileWriteFailure failure,
+  ) => switch (failure) {
+    OpenCodeProjectFileWriteFailure.invalidRequest =>
+      ProjectFileWriteFailure.invalid,
+    OpenCodeProjectFileWriteFailure.notFound =>
+      ProjectFileWriteFailure.notFound,
+    OpenCodeProjectFileWriteFailure.tooLarge =>
+      ProjectFileWriteFailure.tooLarge,
+    OpenCodeProjectFileWriteFailure.conflict =>
+      ProjectFileWriteFailure.conflict,
+    OpenCodeProjectFileWriteFailure.untrusted =>
+      ProjectFileWriteFailure.untrusted,
+    OpenCodeProjectFileWriteFailure.unsupported =>
+      ProjectFileWriteFailure.unsupported,
+    OpenCodeProjectFileWriteFailure.unauthorized =>
+      ProjectFileWriteFailure.unauthorized,
+    OpenCodeProjectFileWriteFailure.rateLimited =>
+      ProjectFileWriteFailure.rateLimited,
+    OpenCodeProjectFileWriteFailure.timeout => ProjectFileWriteFailure.timeout,
+    OpenCodeProjectFileWriteFailure.cancelled =>
+      ProjectFileWriteFailure.cancelled,
+    OpenCodeProjectFileWriteFailure.stale => ProjectFileWriteFailure.stale,
+    OpenCodeProjectFileWriteFailure.incompatible =>
+      ProjectFileWriteFailure.incompatible,
+    OpenCodeProjectFileWriteFailure.closed ||
+    OpenCodeProjectFileWriteFailure.unavailable =>
+      ProjectFileWriteFailure.unavailable,
+  };
 }
 
 /// Whether [path] is a direct child of [parent] (the root when null); a

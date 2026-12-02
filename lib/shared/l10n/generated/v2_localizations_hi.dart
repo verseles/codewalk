@@ -3492,4 +3492,106 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get markdownImageOpenExternal => 'ब्राउज़र में खोलें';
+
+  @override
+  String get settingsExperimentalTitle => 'प्रयोगात्मक';
+
+  @override
+  String get settingsExperimentalDescription =>
+      'प्रयोगात्मक नियंत्रण और उनकी सुरक्षा सीमाएँ';
+
+  @override
+  String get settingsExperimentalFileWrites => 'फ़ाइल लेखन';
+
+  @override
+  String get settingsExperimentalFileWritesWarning =>
+      'मौजूदा प्रोजेक्ट टेक्स्ट फ़ाइलों (64 KB तक) को संपादित और सहेजने की अनुमति देता है। OpenCode अभी रिमोट सिमलिंक या रेस (TOCTOU) के विरुद्ध भौतिक सर्वर सीमा लागू नहीं करता; CodeWalk सहेजने से पहले पथ जाँचता और सीमित रीड करता है, पर सर्वर-साइड भौतिक सीमा की गारंटी नहीं दे सकता।';
+
+  @override
+  String get filesSave => 'सहेजें';
+
+  @override
+  String get filesSaved => 'फ़ाइल सहेजी गई';
+
+  @override
+  String get filesSaving => 'सहेजा जा रहा है…';
+
+  @override
+  String get filesUndo => 'पूर्ववत करें';
+
+  @override
+  String get filesRedo => 'फिर से करें';
+
+  @override
+  String get filesAutosave => 'स्वतः सहेजना';
+
+  @override
+  String get filesReload => 'पुनः लोड करें';
+
+  @override
+  String get filesSaveAnyway => 'फिर भी सहेजें';
+
+  @override
+  String get filesAddToChat => 'चैट में जोड़ें';
+
+  @override
+  String get filesCloseTab => 'टैब बंद करें';
+
+  @override
+  String get filesReadOnlyWritesOff =>
+      'केवल-पठन — प्रयोगात्मक सेटिंग्स में फ़ाइल लेखन बंद है';
+
+  @override
+  String get filesReadOnlyUnsupported =>
+      'केवल-पठन — यह सर्वर फ़ाइल लेखन प्रदान नहीं करता';
+
+  @override
+  String get filesReadOnlyTooLarge =>
+      'केवल-पठन — 64 KB से बड़ी फ़ाइलें संपादित नहीं की जा सकतीं';
+
+  @override
+  String get filesReadOnlyTruncated =>
+      'केवल-पठन — आधी दिखाई गई फ़ाइलें संपादित नहीं की जा सकतीं';
+
+  @override
+  String get filesDraftTooLarge =>
+      'ड्राफ़्ट 64 KB की सहेजने की सीमा से अधिक है';
+
+  @override
+  String get filesSaveFailed => 'फ़ाइल सहेजी नहीं जा सकी';
+
+  @override
+  String get filesSaveConflict => 'खोलने के बाद सर्वर पर फ़ाइल बदल गई है';
+
+  @override
+  String get filesSaveUntrusted =>
+      'सर्वर ने अविश्वसनीय गंतव्य पथ लौटाया; होस्ट पर फ़ाइल जाँचें';
+
+  @override
+  String get filesSaveStale =>
+      'बातचीत बदली या फिर से जुड़ी; जारी रखने के लिए फ़ाइल पुनः लोड करें';
+
+  @override
+  String get filesSaveNotFound => 'यह फ़ाइल अब इस प्रोजेक्ट में मौजूद नहीं है';
+
+  @override
+  String get filesUnsavedTitle => 'असहेजे बदलाव';
+
+  @override
+  String get filesUnsavedBody => 'बंद करने से पहले बदलाव सहेजें?';
+
+  @override
+  String get filesUnsavedDiscard => 'छोड़ें';
+
+  @override
+  String get filesMenuCopy => 'कॉपी करें';
+
+  @override
+  String get filesMenuCut => 'कट करें';
+
+  @override
+  String get filesMenuPaste => 'पेस्ट करें';
+
+  @override
+  String get filesMenuSelectAll => 'सभी चुनें';
 }

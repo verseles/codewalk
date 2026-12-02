@@ -4254,3 +4254,58 @@ On 2026-11-29 the owner chose to read quotas in the app:
 - `lib/shared/quotas/provider_quota_source.dart` (port), `lib/platform/quotas/provider_quota_readers.dart` (per-service requests and parsing; Go/Zen readers), `provider_quota_factory.dart` (transports, limits, browser gate).
 - `lib/features/quotas/provider_quota_controller.dart` (consent per server, cache, leases) and `provider_quota_widgets.dart` (context section, model-picker bar, settings page).
 - `tool/l10n/provider_quota_catalog.py`; tests in `packages/codewalk_core/test/provider_quota_test.dart`, `packages/harness_opencode/test/credential_client_test.dart`, `test/v2/quotas/`.
+
+## ADR-067: Guarded Experimental File Writes on OpenCode with Client Pre-Check (2026-12-01)
+
+**Status**: Accepted (amends `v2-plan.md` §5.12 for OpenCode file writes)
+
+**Related**: ADR-023 (contract first), ADR-058 (multi-harness core), ADR-065 (Web transport). Issues #290 (`V2-051B` guarded file writes and micro editor), #289 (`V2-051A` read-only file browser), #353 (`BL-09` create/rename/delete, remains deferred).
+
+### Context
+
+`v2-plan.md` §5.12 originally required OpenCode file saves to stay disabled behind an off-by-default **Settings → Experimental → File writes** toggle until upstream OpenCode provided verified server-side physical confinement against symlinks, junctions, and concurrent path replacement (TOCTOU). Fixture capture `V2-005E` (`test/contract/fixtures/opencode/2.0.22/e/README.md`) observed traversal, absolute-path, symlink, and race escapes on `POST /api/experimental/fs/write`.
+
+Re-inspection of upstream `anomalyco/opencode` `dev` on 2026-12-01 (`packages/protocol/src/groups/fs.ts` and `packages/core/src/filesystem.ts:216-221`) confirmed that:
+
+1. `GET /api/fs/read/*` enforces host realpath symlink containment on local server placements.
+2. `POST /api/experimental/fs/write` still writes directly to `path.resolve(location.directory, input.path)` and explicitly documents `"Unlike read, the target is not confined to the location"`.
+3. Upstream still exposes no create-directory, rename, or delete endpoints.
+
+Keeping `files.write` unconditionally disabled prevents the micro editor (#290) from saving on OpenCode—the only shipped harness today—even on owner-operated personal servers where the agent already has full filesystem access. On 2026-12-01, the product owner explicitly selected Option A with **File writes enabled by default**, while keeping `#353` deferred without shell emulation.
+
+### Decision
+
+1. **Opt-out experimental toggle with explicit risk disclosure.** Add **Settings → Experimental → File writes** (`cw2.settings.fileWrites`), **ON by default** (absent when on, persisted as `false` when turned off). Its subtitle explicitly warns that OpenCode does not enforce remote physical symlink or TOCTOU confinement, and CodeWalk never claims server-side physical confinement.
+2. **Existing text files only; no shell emulation.** Only existing, complete, non-binary, UTF-8 project files up to 64 KiB may be edited and saved. File creation, folder creation, rename, and delete remain out of scope (#353 deferred until official endpoints or host workspace services arrive), and hidden shell/PTY emulation remains forbidden.
+3. **Harness-neutral capability and write port.** Expose `FileCapabilities.write = 'files.write'` in `packages/codewalk_core` and a dedicated `ProjectFileWriter` port in `lib/shared/sessions/`, keeping `ProjectFiles` strictly read-only. OpenCode advertises `files.write` as `Support.experimental`, verified only for compatible v2 servers (`OpenCodeCompatibility.supportsV2`). Harnesses omitting `files.write` remain cleanly read-only with no editing controls.
+4. **Six-step client guard sequence in `OpenCodeProjectFileWriter`.** Every write runs directly over HTTP (never queued or replayed through the prompt outbox) and must pass all six checks in order:
+   - Validate UTF-8 payload size (`<= 65536` bytes), non-empty project root, and lexical relative path via `openCodeRelativeSegments` (including Windows drive, stream, and trailing dot/space checks).
+   - Verify the owning server profile binding, session lease, and project root before sending.
+   - Run a confined pre-check via `GET /api/fs/read/*?location[directory]=<root>` (`maxBytes: 65536`). Missing files, oversized files, and symlinks escaping the project root fail closed here before any `POST`. Compare the returned bytes against the opened baseline and encoded payload: skip `POST` and reconcile if the server already holds the exact target bytes; surface a `conflict` failure (with explicit Reload / Save anyway actions) if the file changed externally.
+   - Re-verify the owning server binding, lease, and project root immediately before sending.
+   - Send `POST /api/experimental/fs/write?location[directory]=<root>&path=<relative>` with raw `application/octet-stream` bytes (20 s deadline, 64 KiB response cap).
+   - Accept only HTTP 200 JSON whose echoed `location.directory` matches `root` and whose `data.path` resolves lexically inside `root` to the exact requested relative path; otherwise fail closed as `untrusted` (never issuing another write and never claiming realpath verification).
+5. **Rollback / flag.** Turning **Settings → Experimental → File writes** OFF immediately disables editing and saving across all open tabs and returns the Files browser to read-only mode.
+
+### Rationale
+
+- Users operating their own paired OpenCode servers can edit and save project text files immediately in the micro editor while retaining an honest, one-toggle kill switch.
+- Requiring a confined `GET /api/fs/read/*` pre-check before every `POST` prevents accidental creation of new paths and blocks static traversal and symlink targets that escape the project root, without hiding the remaining TOCTOU window.
+- Keeping `ProjectFileWriter` separate from `ProjectFiles` preserves read-only invariants for image loaders and harnesses without write support.
+
+### Consequences
+
+- ✅ Existing project text files (<= 64 KiB) can be edited and saved in CodeWalk 2 on OpenCode (desktop, mobile, and Web) with undo/redo, line-ending preservation, optional autosave, and conflict detection.
+- ✅ Harness diversity and ADR-058 remain intact: no wire types above `packages/harness_*` and honest read-only fallback on harnesses without `files.write`.
+- ✅ Zero hidden shell emulation; `#353` stays cleanly deferred until upstream or host workspace services exist.
+- ⚠️ Residual risk (accepted by owner): a concurrent symlink swap on the remote host between the confined `GET` pre-check and `POST /api/experimental/fs/write` (TOCTOU) can still write outside the project root, and the server's echoed `data.path` can remain lexically inside the root. The Settings toggle states this explicitly.
+- ❌ Amends `v2-plan.md` §5.12's default-off and unconditional unavailability clauses for OpenCode file writes.
+
+### Key Files
+
+- `packages/codewalk_core/lib/src/capabilities.dart` (`FileCapabilities.write`).
+- `packages/harness_opencode/lib/src/file_capabilities.dart`, `project_file_writer.dart`.
+- `lib/shared/sessions/session_project_files.dart` (`ProjectFileWriter`, `ProjectFileWriterRelay`, `ProjectFileWriterCache`), `lib/platform/sessions/opencode_project_files.dart`.
+- `lib/app/app_preferences_controller.dart`, `lib/features/settings/experimental_settings_page.dart`, `lib/features/settings/settings_shell_page.dart`.
+- `lib/features/files/project_file_text.dart`, `project_file_editor_controller.dart`, `project_file_editor.dart`, `project_files_page.dart`.
+- Regression tests in `packages/codewalk_core/test/`, `packages/harness_opencode/test/`, `test/v2/platform/`, `test/v2/files/`, and `test/v2/settings/`.

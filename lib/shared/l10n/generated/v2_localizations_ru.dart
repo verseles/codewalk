@@ -3517,4 +3517,106 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get markdownImageOpenExternal => 'Открыть в браузере';
+
+  @override
+  String get settingsExperimentalTitle => 'Экспериментально';
+
+  @override
+  String get settingsExperimentalDescription =>
+      'Экспериментальные параметры и их ограничения безопасности';
+
+  @override
+  String get settingsExperimentalFileWrites => 'Запись файлов';
+
+  @override
+  String get settingsExperimentalFileWritesWarning =>
+      'Разрешает редактировать и сохранять существующие текстовые файлы проекта (до 64 КБ). OpenCode пока не обеспечивает физическую изоляцию на сервере от симлинков и гонок (TOCTOU); CodeWalk проверяет путь и выполняет изолированное чтение перед записью, но не гарантирует физическую изоляцию сервера.';
+
+  @override
+  String get filesSave => 'Сохранить';
+
+  @override
+  String get filesSaved => 'Файл сохранён';
+
+  @override
+  String get filesSaving => 'Сохранение…';
+
+  @override
+  String get filesUndo => 'Отменить';
+
+  @override
+  String get filesRedo => 'Повторить';
+
+  @override
+  String get filesAutosave => 'Автосохранение';
+
+  @override
+  String get filesReload => 'Перезагрузить';
+
+  @override
+  String get filesSaveAnyway => 'Сохранить всё равно';
+
+  @override
+  String get filesAddToChat => 'Добавить в чат';
+
+  @override
+  String get filesCloseTab => 'Закрыть вкладку';
+
+  @override
+  String get filesReadOnlyWritesOff =>
+      'Только чтение — запись файлов отключена в разделе «Экспериментально»';
+
+  @override
+  String get filesReadOnlyUnsupported =>
+      'Только чтение — сервер не поддерживает запись файлов';
+
+  @override
+  String get filesReadOnlyTooLarge =>
+      'Только чтение — файлы больше 64 КБ нельзя редактировать';
+
+  @override
+  String get filesReadOnlyTruncated =>
+      'Только чтение — обрезанные файлы нельзя редактировать';
+
+  @override
+  String get filesDraftTooLarge => 'Черновик превышает лимит сохранения 64 КБ';
+
+  @override
+  String get filesSaveFailed => 'Не удалось сохранить файл';
+
+  @override
+  String get filesSaveConflict =>
+      'Файл изменился на сервере с момента открытия';
+
+  @override
+  String get filesSaveUntrusted =>
+      'Сервер вернул ненадёжный путь назначения; проверьте файл на хосте';
+
+  @override
+  String get filesSaveStale =>
+      'Диалог сменился или переподключился; перезагрузите файл';
+
+  @override
+  String get filesSaveNotFound => 'Файл больше не существует в этом проекте';
+
+  @override
+  String get filesUnsavedTitle => 'Несохранённые изменения';
+
+  @override
+  String get filesUnsavedBody => 'Сохранить изменения перед закрытием?';
+
+  @override
+  String get filesUnsavedDiscard => 'Отбросить';
+
+  @override
+  String get filesMenuCopy => 'Копировать';
+
+  @override
+  String get filesMenuCut => 'Вырезать';
+
+  @override
+  String get filesMenuPaste => 'Вставить';
+
+  @override
+  String get filesMenuSelectAll => 'Выбрать всё';
 }

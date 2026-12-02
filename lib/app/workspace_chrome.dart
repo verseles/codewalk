@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../features/files/project_file_editor_controller.dart';
 import '../features/files/project_files_page.dart';
 import '../features/hosts/endpoint_health_view.dart';
 import '../features/sessions/session_context_usage.dart';
@@ -335,6 +336,15 @@ class WorkspaceAppBarActions extends StatelessWidget {
                   files,
                   owner: live,
                   current: () => live?.projectFiles,
+                  writer: live?.keptProjectFileWriter,
+                  currentWriter: () => live?.keptProjectFileWriter,
+                  preferences: preferences,
+                  onAddToChat: live == null
+                      ? null
+                      : (snippet) => insertProjectFileSnippetIntoDraft(
+                          live.draft,
+                          snippet,
+                        ),
                 ),
               ),
               child: Text(l.filesTitle),

@@ -6105,6 +6105,192 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Open in browser'**
   String get markdownImageOpenExternal;
+
+  /// No description provided for @settingsExperimentalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental'**
+  String get settingsExperimentalTitle;
+
+  /// No description provided for @settingsExperimentalDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental controls and their safety limits'**
+  String get settingsExperimentalDescription;
+
+  /// No description provided for @settingsExperimentalFileWrites.
+  ///
+  /// In en, this message translates to:
+  /// **'File writes'**
+  String get settingsExperimentalFileWrites;
+
+  /// No description provided for @settingsExperimentalFileWritesWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow editing and saving existing project text files (up to 64 KB). OpenCode does not yet enforce remote physical symlink or race (TOCTOU) confinement; CodeWalk checks paths and reads under server confinement before saving, but cannot guarantee server-side physical containment.'**
+  String get settingsExperimentalFileWritesWarning;
+
+  /// No description provided for @filesSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get filesSave;
+
+  /// No description provided for @filesSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'File saved'**
+  String get filesSaved;
+
+  /// No description provided for @filesSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get filesSaving;
+
+  /// No description provided for @filesUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get filesUndo;
+
+  /// No description provided for @filesRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get filesRedo;
+
+  /// No description provided for @filesAutosave.
+  ///
+  /// In en, this message translates to:
+  /// **'Autosave'**
+  String get filesAutosave;
+
+  /// No description provided for @filesReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get filesReload;
+
+  /// No description provided for @filesSaveAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Save anyway'**
+  String get filesSaveAnyway;
+
+  /// No description provided for @filesAddToChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to chat'**
+  String get filesAddToChat;
+
+  /// No description provided for @filesCloseTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Close tab'**
+  String get filesCloseTab;
+
+  /// No description provided for @filesReadOnlyWritesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only — File writes are turned off in Experimental settings'**
+  String get filesReadOnlyWritesOff;
+
+  /// No description provided for @filesReadOnlyUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only — This server does not advertise file writes'**
+  String get filesReadOnlyUnsupported;
+
+  /// No description provided for @filesReadOnlyTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only — Files larger than 64 KB cannot be edited'**
+  String get filesReadOnlyTooLarge;
+
+  /// No description provided for @filesReadOnlyTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only — Truncated files cannot be edited'**
+  String get filesReadOnlyTruncated;
+
+  /// No description provided for @filesDraftTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft exceeds the 64 KB save limit'**
+  String get filesDraftTooLarge;
+
+  /// No description provided for @filesSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save file'**
+  String get filesSaveFailed;
+
+  /// No description provided for @filesSaveConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'File changed on the server since it was opened'**
+  String get filesSaveConflict;
+
+  /// No description provided for @filesSaveUntrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Server returned an untrusted destination path; check the file on the host'**
+  String get filesSaveUntrusted;
+
+  /// No description provided for @filesSaveStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation moved or reconnected; reload this file to continue'**
+  String get filesSaveStale;
+
+  /// No description provided for @filesSaveNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'File no longer exists in this project'**
+  String get filesSaveNotFound;
+
+  /// No description provided for @filesUnsavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get filesUnsavedTitle;
+
+  /// No description provided for @filesUnsavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes before closing?'**
+  String get filesUnsavedBody;
+
+  /// No description provided for @filesUnsavedDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get filesUnsavedDiscard;
+
+  /// No description provided for @filesMenuCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get filesMenuCopy;
+
+  /// No description provided for @filesMenuCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get filesMenuCut;
+
+  /// No description provided for @filesMenuPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get filesMenuPaste;
+
+  /// No description provided for @filesMenuSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get filesMenuSelectAll;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

@@ -1,0 +1,596 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
+import '../../shared/l10n/generated/v2_localizations.dart';
+import '../../shared/l10n/l10n_context.dart';
+import '../../shared/rendering/message_render_budget.dart';
+import '../../shared/rendering/render_code_block.dart';
+import '../../shared/rendering/render_highlight_theme.dart';
+import '../../shared/sessions/session_project_files.dart';
+import '../../shared/theme/opencode_theme_presets.dart';
+import '../../shared/widgets/app_indeterminate_progress.dart';
+import 'project_file_editor.dart';
+import 'project_file_editor_controller.dart';
+import 'project_file_text.dart';
+import 'project_files_controller.dart';
+
+/// Multi-tab strip + editor/viewer + bottom action bar for open project files
+/// (#289, #290).
+class ProjectFileEditorPane extends StatefulWidget {
+  const ProjectFileEditorPane({
+    super.key,
+    required this.editor,
+    required this.tab,
+    required this.wide,
+    required this.undoController,
+    required this.editorKey,
+    required this.showWriteChrome,
+    required this.onBack,
+    required this.onActivateTab,
+    required this.onCloseTab,
+    required this.onRetryRead,
+    required this.onSave,
+    required this.onForceSave,
+    required this.onReload,
+    required this.onAutosaveChanged,
+    this.onAddToChat,
+  });
+
+  final ProjectFileEditorController editor;
+  final ProjectFileTab tab;
+  final bool wide;
+  final UndoHistoryController undoController;
+  final GlobalKey<ProjectFileEditorState> editorKey;
+
+  /// True when the dialog is wired to a session that can offer editor controls
+  /// (writer present or explicit writes flag/Add-to-chat).
+  final bool showWriteChrome;
+  final VoidCallback? onBack;
+  final ValueChanged<String> onActivateTab;
+  final ValueChanged<String> onCloseTab;
+  final ValueChanged<String> onRetryRead;
+  final VoidCallback onSave;
+  final VoidCallback onForceSave;
+  final VoidCallback onReload;
+  final ValueChanged<bool> onAutosaveChanged;
+  final ValueChanged<String>? onAddToChat;
+
+  @override
+  State<ProjectFileEditorPane> createState() => _ProjectFileEditorPaneState();
+}
+
+class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
+  final _readOnlyScroll = ScrollController();
+  String? _selectedSnippet;
+
+  @override
+  void didUpdateWidget(ProjectFileEditorPane old) {
+    super.didUpdateWidget(old);
+    if (old.tab.path != widget.tab.path) {
+      _selectedSnippet = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _readOnlyScroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.v2L10n;
+    final theme = Theme.of(context);
+    final tab = widget.tab;
+    final editor = widget.editor;
+    final editable = tab.isEditable(
+      writerAvailable: editor.writerAvailable,
+      writesEnabled: editor.writesEnabled,
+    );
+    final readOnlyReason = tab.readOnlyReason(
+      writerAvailable: editor.writerAvailable,
+      writesEnabled: editor.writesEnabled,
+    );
+    final showEditorSurface =
+        tab.hasLoadedText &&
+        (tab.text!.kind == ProjectFileTextKind.text ||
+            (tab.text!.kind == ProjectFileTextKind.empty &&
+                (editable || tab.isDirty)));
+
+    return Column(
+      key: const ValueKey('files-viewer'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildHeader(context, l, theme),
+        if (tab.saving) const AppIndeterminateBar(),
+        ?_statusBanner(context, l, theme, readOnlyReason, editable),
+        const Divider(height: 1),
+        Expanded(child: _buildBody(context, l, editable, showEditorSurface)),
+        if (showEditorSurface && widget.showWriteChrome && editable) ...[
+          const Divider(height: 1),
+          _buildBottomBar(context, l, theme, editable),
+        ] else if (showEditorSurface &&
+            widget.showWriteChrome &&
+            widget.tab.isDirty) ...[
+          const Divider(height: 1),
+          _buildBottomBar(context, l, theme, editable),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildHeader(
+    BuildContext context,
+    V2Localizations l,
+    ThemeData theme,
+  ) {
+    final tabs = widget.editor.tabs;
+    final onBack = widget.onBack;
+    if (tabs.length <= 1 && !widget.showWriteChrome) {
+      return Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 12, 4),
+        child: Row(
+          children: [
+            if (onBack != null)
+              IconButton(
+                key: const ValueKey('files-back'),
+                icon: const Icon(Symbols.arrow_back),
+                tooltip: l.filesBack,
+                onPressed: onBack,
+              ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                widget.tab.path,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelLarge,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 44,
+      child: Row(
+        children: [
+          if (onBack != null)
+            IconButton(
+              key: const ValueKey('files-back'),
+              icon: const Icon(Symbols.arrow_back),
+              tooltip: l.filesBack,
+              onPressed: onBack,
+            ),
+          Expanded(
+            child: ListView.separated(
+              key: const ValueKey('files-tab-strip'),
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              itemCount: tabs.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 4),
+              itemBuilder: (context, index) {
+                final item = tabs[index];
+                final active = item.path == widget.tab.path;
+                final name = projectFileName(
+                  item.path,
+                  windows: widget.editor.windows,
+                );
+                final label = item.isDirty ? '$name *' : name;
+                return Material(
+                  key: ValueKey('files-tab-${item.path}'),
+                  color: active
+                      ? theme.colorScheme.secondaryContainer
+                      : theme.colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(8),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => widget.onActivateTab(item.path),
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        10,
+                        4,
+                        4,
+                        4,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 180),
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: active
+                                    ? theme.colorScheme.onSecondaryContainer
+                                    : theme.colorScheme.onSurfaceVariant,
+                                fontWeight: active
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          IconButton(
+                            key: ValueKey('files-tab-close-${item.path}'),
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 24,
+                              height: 24,
+                            ),
+                            tooltip: l.filesCloseTab,
+                            icon: const Icon(Symbols.close, size: 16),
+                            onPressed: () => widget.onCloseTab(item.path),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget? _statusBanner(
+    BuildContext context,
+    V2Localizations l,
+    ThemeData theme,
+    ProjectFileReadOnlyReason reason,
+    bool editable,
+  ) {
+    final tab = widget.tab;
+    if (widget.editor.stale) {
+      return Container(
+        key: const ValueKey('files-stale-banner'),
+        color: theme.colorScheme.errorContainer,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Text(
+          l.filesStale,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onErrorContainer,
+          ),
+        ),
+      );
+    }
+    if (tab.saveFailure case final failure?) {
+      final canRetry =
+          failure != ProjectFileWriteFailure.conflict &&
+          failure != ProjectFileWriteFailure.stale &&
+          failure != ProjectFileWriteFailure.untrusted &&
+          tab.canSave(
+            writerAvailable: widget.editor.writerAvailable,
+            writesEnabled: widget.editor.writesEnabled,
+          );
+      return Container(
+        key: const ValueKey('files-save-error-banner'),
+        color: theme.colorScheme.errorContainer,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                writeFailureText(l, failure),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onErrorContainer,
+                ),
+              ),
+            ),
+            if (failure == ProjectFileWriteFailure.conflict) ...[
+              TextButton(
+                key: const ValueKey('files-conflict-reload'),
+                onPressed: widget.onReload,
+                child: Text(l.filesReload),
+              ),
+              TextButton(
+                key: const ValueKey('files-conflict-overwrite'),
+                onPressed: widget.onForceSave,
+                child: Text(l.filesSaveAnyway),
+              ),
+            ] else if (failure == ProjectFileWriteFailure.stale) ...[
+              TextButton(
+                key: const ValueKey('files-stale-reload'),
+                onPressed: widget.onReload,
+                child: Text(l.filesReload),
+              ),
+            ] else if (failure == ProjectFileWriteFailure.untrusted) ...[
+              TextButton(
+                key: const ValueKey('files-untrusted-reload'),
+                onPressed: widget.onReload,
+                child: Text(l.filesReload),
+              ),
+            ] else if (canRetry) ...[
+              TextButton(
+                key: const ValueKey('files-retry-save'),
+                onPressed: widget.onSave,
+                child: Text(l.filesRetry),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    if (editable && tab.draftExceedsLimit) {
+      return Container(
+        key: const ValueKey('files-draft-too-large-banner'),
+        color: theme.colorScheme.errorContainer,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Text(
+          l.filesDraftTooLarge,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onErrorContainer,
+          ),
+        ),
+      );
+    }
+
+    if (!widget.showWriteChrome) return null;
+    final notice = switch (reason) {
+      ProjectFileReadOnlyReason.writesDisabled => l.filesReadOnlyWritesOff,
+      ProjectFileReadOnlyReason.unsupported => l.filesReadOnlyUnsupported,
+      ProjectFileReadOnlyReason.tooLarge => l.filesReadOnlyTooLarge,
+      ProjectFileReadOnlyReason.truncated => l.filesReadOnlyTruncated,
+      _ => null,
+    };
+    if (notice == null) return null;
+    return Container(
+      key: const ValueKey('files-readonly-banner'),
+      color: theme.colorScheme.surfaceContainerHigh,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Text(notice, style: theme.textTheme.bodySmall),
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    V2Localizations l,
+    bool editable,
+    bool showEditorSurface,
+  ) {
+    final tab = widget.tab;
+    if (tab.loading) return const Center(child: AppIndeterminateRing());
+    if (tab.readFailure case final failure?) {
+      final retry = switch (failure) {
+        ProjectFileFailure.notFound ||
+        ProjectFileFailure.tooLarge ||
+        ProjectFileFailure.invalid => false,
+        _ => true,
+      };
+      return _CenterNotice(
+        text: readFailureText(l, failure),
+        action: retry
+            ? TextButton(
+                key: const ValueKey('files-retry-file'),
+                onPressed: () => widget.onRetryRead(tab.path),
+                child: Text(l.filesRetry),
+              )
+            : null,
+      );
+    }
+
+    final text = tab.text!;
+    switch (text.kind) {
+      case ProjectFileTextKind.empty:
+        if (!editable && !tab.isDirty) {
+          return _CenterNotice(text: l.filesEmptyFile);
+        }
+      case ProjectFileTextKind.binary:
+        return _CenterNotice(text: l.filesBinary);
+      case ProjectFileTextKind.unknownEncoding:
+        return _CenterNotice(text: l.filesUnknownEncoding);
+      case ProjectFileTextKind.text:
+        break;
+    }
+
+    if (widget.showWriteChrome && showEditorSurface) {
+      return ProjectFileEditor(
+        key: widget.editorKey,
+        path: tab.path,
+        text: tab.draftText,
+        language: text.language,
+        writable: editable,
+        undoController: widget.undoController,
+        initialLine: tab.initialLine,
+        initialColumn: tab.initialColumn,
+        onChanged: (next) => widget.editor.updateDraft(tab.path, next),
+        onFocusLost: () {
+          if (widget.editor.autosave &&
+              tab.isDirty &&
+              tab.saveFailure == null) {
+            widget.onSave();
+          }
+        },
+        onSelectionChanged: widget.onAddToChat == null
+            ? null
+            : (snippet) {
+                if (_selectedSnippet != snippet) {
+                  setState(() => _selectedSnippet = snippet);
+                }
+              },
+      );
+    }
+
+    // Pure read-only viewer path when no write chrome is wired (#289).
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodySmall!.copyWith(
+      fontFamily: 'monospace',
+      height: 1.45,
+      backgroundColor: Colors.transparent,
+    );
+    final tokens =
+        theme.extension<OpenCodeThemeTokens>() ??
+        classicThemeTokensFrom(theme.colorScheme);
+    final language = text.language;
+    final Widget code =
+        language != null &&
+            text.text.length <= MessageRenderBudget.codeHighlightMaxChars
+        ? HighlightedCode(
+            text.text,
+            language: language,
+            theme: buildV2HighlightTheme(
+              tokens: tokens,
+              brightness: theme.brightness,
+              baseStyle: style,
+            ),
+            style: style,
+          )
+        : Text(text.text, style: style);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (text.truncated)
+          Container(
+            color: theme.colorScheme.surfaceContainerHigh,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Text(l.filesTruncated, style: theme.textTheme.bodySmall),
+          ),
+        Expanded(
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: SelectionArea(
+              child: Scrollbar(
+                controller: _readOnlyScroll,
+                child: SingleChildScrollView(
+                  key: const ValueKey('files-text'),
+                  controller: _readOnlyScroll,
+                  padding: const EdgeInsets.all(12),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: code,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBottomBar(
+    BuildContext context,
+    V2Localizations l,
+    ThemeData theme,
+    bool editable,
+  ) {
+    final tab = widget.tab;
+    final canSave = tab.canSave(
+      writerAvailable: widget.editor.writerAvailable,
+      writesEnabled: widget.editor.writesEnabled,
+    );
+    final snippet = _selectedSnippet;
+    final onAddToChat = widget.onAddToChat;
+
+    return Padding(
+      key: const ValueKey('files-editor-bar'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          FilledButton.icon(
+            key: const ValueKey('files-save'),
+            onPressed: canSave ? widget.onSave : null,
+            icon: const Icon(Symbols.save, size: 18),
+            label: Text(tab.saving ? l.filesSaving : l.filesSave),
+          ),
+          ValueListenableBuilder<UndoHistoryValue>(
+            valueListenable: widget.undoController,
+            builder: (context, undo, _) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  key: const ValueKey('files-undo'),
+                  tooltip: l.filesUndo,
+                  icon: const Icon(Symbols.undo, size: 20),
+                  onPressed: editable && undo.canUndo
+                      ? widget.undoController.undo
+                      : null,
+                ),
+                IconButton(
+                  key: const ValueKey('files-redo'),
+                  tooltip: l.filesRedo,
+                  icon: const Icon(Symbols.redo, size: 20),
+                  onPressed: editable && undo.canRedo
+                      ? widget.undoController.redo
+                      : null,
+                ),
+              ],
+            ),
+          ),
+          if (onAddToChat != null && snippet != null)
+            OutlinedButton.icon(
+              key: const ValueKey('files-add-to-chat'),
+              onPressed: () => onAddToChat(snippet),
+              icon: const Icon(Symbols.add_comment, size: 18),
+              label: Text(l.filesAddToChat),
+            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l.filesAutosave, style: theme.textTheme.labelMedium),
+              const SizedBox(width: 4),
+              Switch.adaptive(
+                key: const ValueKey('files-autosave-toggle'),
+                value: widget.editor.autosave,
+                onChanged: widget.onAutosaveChanged,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String readFailureText(V2Localizations l, ProjectFileFailure failure) =>
+    switch (failure) {
+      ProjectFileFailure.tooLarge => l.filesTooLarge,
+      ProjectFileFailure.notFound => l.filesNotFound,
+      _ => l.filesReadFailed,
+    };
+
+String writeFailureText(V2Localizations l, ProjectFileWriteFailure failure) =>
+    switch (failure) {
+      ProjectFileWriteFailure.conflict => l.filesSaveConflict,
+      ProjectFileWriteFailure.untrusted => l.filesSaveUntrusted,
+      ProjectFileWriteFailure.stale => l.filesSaveStale,
+      ProjectFileWriteFailure.notFound => l.filesSaveNotFound,
+      ProjectFileWriteFailure.tooLarge => l.filesDraftTooLarge,
+      ProjectFileWriteFailure.unsupported => l.filesReadOnlyUnsupported,
+      _ => l.filesSaveFailed,
+    };
+
+class _CenterNotice extends StatelessWidget {
+  const _CenterNotice({required this.text, this.action});
+  final String text;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          if (action case final action?) ...[const SizedBox(height: 8), action],
+        ],
+      ),
+    ),
+  );
+}

@@ -8,19 +8,18 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
-import '../../shared/l10n/generated/v2_localizations.dart';
+import '../../app/app_preferences_controller.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/layout/window_size_class.dart';
-import '../../shared/rendering/message_render_budget.dart';
-import '../../shared/rendering/render_code_block.dart';
-import '../../shared/rendering/render_highlight_theme.dart';
 import '../../shared/sessions/session_project_files.dart';
-import '../../shared/theme/opencode_theme_presets.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
-import 'project_file_text.dart';
+import '../../shared/widgets/app_snack_bar.dart';
+import 'project_file_editor.dart';
+import 'project_file_editor_controller.dart';
+import 'project_file_editor_pane.dart';
 import 'project_files_controller.dart';
 
-/// Opens the read-only files of a session's project (#289): full screen on a
+/// Opens the files of a session's project (#289, #290): full screen on a
 /// compact window, a large dialog otherwise. [search] focuses Quick Open.
 /// When [owner] changes and [current] gives other files than [files], the
 /// session moved to another project and the browser says so instead of
@@ -30,15 +29,30 @@ Future<void> showProjectFiles(
   ProjectFiles files, {
   Listenable? owner,
   ProjectFiles? Function()? current,
+  ProjectFileWriter? writer,
+  ProjectFileWriter? Function()? currentWriter,
+  AppPreferencesController? preferences,
+  bool? writesEnabled,
+  bool? autosave,
+  ValueChanged<bool>? onAutosaveChanged,
+  ValueChanged<String>? onAddToChat,
   bool search = false,
   String? file,
+  int? initialLine,
+  int? initialColumn,
 }) {
   final compact = WindowSizeClass.fromWidth(
     MediaQuery.sizeOf(context).width,
   ).isCompact;
-  final openedAt = GoRouter.maybeOf(
-    context,
-  )?.routerDelegate.currentConfiguration.uri;
+  final router = GoRouter.maybeOf(context);
+  final config = router?.routerDelegate.currentConfiguration;
+  final openedAt = config == null
+      ? null
+      : config.isNotEmpty
+      ? router!.state.uri
+      : config.isError
+      ? config.uri
+      : router!.routeInformationProvider.value.uri;
   return showDialog<void>(
     context: context,
     builder: (context) {
@@ -46,12 +60,22 @@ Future<void> showProjectFiles(
         files: files,
         owner: owner,
         current: current,
+        writer: writer,
+        currentWriter: currentWriter,
+        preferences: preferences,
+        writesEnabled: writesEnabled,
+        autosave: autosave,
+        onAutosaveChanged: onAutosaveChanged,
+        onAddToChat: onAddToChat,
         focusSearch: search,
         initialFile: file,
+        initialLine: initialLine,
+        initialColumn: initialColumn,
         openedAt: openedAt,
       );
       if (compact) return Dialog.fullscreen(child: view);
       return Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1100, maxHeight: 760),
           child: view,
@@ -67,18 +91,50 @@ class ProjectFilesView extends StatefulWidget {
     required this.files,
     this.owner,
     this.current,
+    this.writer,
+    this.currentWriter,
+    this.preferences,
+    this.writesEnabled,
+    this.autosave,
+    this.onAutosaveChanged,
+    this.onAddToChat,
+    this.autosaveDelay = const Duration(seconds: 30),
     this.focusSearch = false,
     this.initialFile,
+    this.initialLine,
+    this.initialColumn,
     this.openedAt,
   });
 
   final ProjectFiles files;
   final Listenable? owner;
   final ProjectFiles? Function()? current;
+
+  /// Optional guarded writer port (#290, ADR-067). Null keeps the browser
+  /// strictly read-only.
+  final ProjectFileWriter? writer;
+  final ProjectFileWriter? Function()? currentWriter;
+
+  /// Optional preferences controller supplying live [fileWrites] and
+  /// [fileAutosave] settings.
+  final AppPreferencesController? preferences;
+
+  /// Explicit override for [AppPreferencesController.fileWrites] (mainly for
+  /// tests); defaults to `preferences?.fileWrites ?? false` when [writer] is
+  /// provided and `false` otherwise.
+  final bool? writesEnabled;
+
+  /// Explicit override for [AppPreferencesController.fileAutosave].
+  final bool? autosave;
+  final ValueChanged<bool>? onAutosaveChanged;
+  final ValueChanged<String>? onAddToChat;
+  final Duration autosaveDelay;
   final bool focusSearch;
 
   /// A project-relative file shown at once, as an answer's file link asks.
   final String? initialFile;
+  final int? initialLine;
+  final int? initialColumn;
 
   /// Where the app was when the browser was asked for; once it is elsewhere
   /// the browser closes.
@@ -88,70 +144,193 @@ class ProjectFilesView extends StatefulWidget {
   State<ProjectFilesView> createState() => _ProjectFilesViewState();
 }
 
-class _ProjectFilesViewState extends State<ProjectFilesView> {
-  late final _controller = () {
-    final controller = ProjectFilesController(widget.files)..start();
-    if (widget.initialFile case final file?) controller.open(file);
-    return controller;
+enum _UnsavedChoice { save, discard, cancel }
+
+class _ProjectFilesViewState extends State<ProjectFilesView>
+    with WidgetsBindingObserver {
+  late final _controller = ProjectFilesController(widget.files)..start();
+  late final ProjectFileEditorController _editor = () {
+    final editor = ProjectFileEditorController(
+      files: widget.files,
+      writer: _resolvedWriter,
+      writesEnabled: _resolvedWritesEnabled,
+      autosave: _resolvedAutosave,
+      autosaveDelay: widget.autosaveDelay,
+    );
+    if (widget.initialFile case final file?) {
+      editor.open(file, line: widget.initialLine, column: widget.initialColumn);
+    }
+    return editor;
   }();
+
   final _search = TextEditingController();
+  final _undoControllers = <String, UndoHistoryController>{};
+  final _retiredUndoControllers = <UndoHistoryController>[];
+  final _editorKey = GlobalKey<ProjectFileEditorState>();
   bool _wide = true;
   bool _stale = false;
+  bool _closing = false;
+  bool _discarded = false;
+  bool _localAutosave = false;
 
   // The folder shown from Quick Open, scrolled to once its row is built.
   final _revealKey = GlobalKey();
   final _tree = ScrollController();
   bool _revealPending = false;
   int _revealJumps = 0;
-
-  // Each jump refines the estimate with the rows built near it, so a few
-  // reach a row past rows of other heights.
   static const _maxRevealJumps = 6;
-
-  // The revealed folder's row and the tree's row count, from the last build.
   (int, int)? _revealRow;
 
-  // The viewer of the shown file, kept while that file and the layout stay
-  // the same so a Quick Open keystroke does not highlight it again.
-  (ProjectFileView, bool)? _viewerFor;
-  Widget? _viewer;
+  GoRouter? _goRouter;
+  GoRouterDelegate? _routerDelegate;
+  Uri? _openedAt;
+
+  ProjectFileWriter? get _resolvedWriter =>
+      widget.currentWriter?.call() ?? widget.writer;
+
+  bool get _resolvedWritesEnabled {
+    if (widget.writesEnabled case final explicit?) return explicit;
+    if (widget.preferences case final prefs?) return prefs.fileWrites;
+    return widget.writer != null;
+  }
+
+  bool get _resolvedAutosave {
+    if (widget.autosave case final explicit?) return explicit;
+    if (widget.preferences case final prefs?) return prefs.fileAutosave;
+    return _localAutosave;
+  }
+
+  bool get _showWriteChrome =>
+      _resolvedWriter != null ||
+      widget.writer != null ||
+      widget.writesEnabled != null;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.owner?.addListener(_ownerChanged);
+    widget.preferences?.addListener(_syncEditorConfig);
+    _editor.addListener(_onEditorChanged);
   }
-
-  // Where the app was when the browser opened; going elsewhere closes it.
-  GoRouterDelegate? _router;
-  Uri? _openedAt;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final router = GoRouter.maybeOf(context)?.routerDelegate;
-    if (router == _router) return;
-    _router?.removeListener(_routeChanged);
-    _router = router?..addListener(_routeChanged);
-    _openedAt ??= widget.openedAt ?? router?.currentConfiguration.uri;
-    // The app may have moved before this first build.
+    if (_closing) return;
+    final goRouter = GoRouter.maybeOf(context);
+    final delegate = goRouter?.routerDelegate;
+    if (delegate == _routerDelegate) return;
+    _routerDelegate?.removeListener(_routeChanged);
+    _goRouter = goRouter;
+    _routerDelegate = delegate?..addListener(_routeChanged);
+    _openedAt ??= widget.openedAt ?? _currentUri(goRouter);
     _routeChanged();
   }
 
+  Uri? _currentUri(GoRouter? router) {
+    if (router == null) return null;
+    final config = router.routerDelegate.currentConfiguration;
+    if (config.isNotEmpty) return router.state.uri;
+    if (config.isError) return config.uri;
+    return router.routeInformationProvider.value.uri;
+  }
+
   void _routeChanged() {
-    final router = _router;
-    if (router == null || router.currentConfiguration.uri == _openedAt) return;
-    // A link took the app to another place under the dialog: the browser
-    // belongs to the conversation that was shown, so it closes.
-    router.removeListener(_routeChanged);
-    _router = null;
-    _controller.halt();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final route = mounted ? ModalRoute.of(context) : null;
-      if (route != null && route.isActive) {
-        Navigator.of(context).removeRoute(route);
+    final delegate = _routerDelegate;
+    final current = _currentUri(_goRouter);
+    if (delegate == null || current == _openedAt) return;
+    delegate.removeListener(_routeChanged);
+    _routerDelegate = null;
+    if (!_editor.hasDirtyTabs && !_editor.hasSavingTabs) {
+      _controller.halt();
+      _editor.halt();
+      _removeDialogRoutePostFrame();
+      return;
+    }
+    unawaited(_handleRouteChangeWithDirtyTabs(delegate));
+  }
+
+  void _removeDialogRoutePostFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _removeDialogRoute());
+  }
+
+  void _removeDialogRoute() {
+    final route = mounted ? ModalRoute.of(context) : null;
+    if (route != null && route.isActive) {
+      Navigator.of(context).removeRoute(route);
+    }
+  }
+
+  Future<void> _handleRouteChangeWithDirtyTabs(
+    GoRouterDelegate delegate,
+  ) async {
+    if (_closing) return;
+    _closing = true;
+    try {
+      if (_editor.autosave && !_editor.stale) {
+        final ok = await _editor.flushAll();
+        if (!mounted) return;
+        if (ok && !_editor.hasDirtyTabs) {
+          _controller.halt();
+          _removeDialogRoutePostFrame();
+          return;
+        }
       }
-    });
+      // Defer any prompt until after the active navigation frame settles.
+      final frame = Completer<void>();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!frame.isCompleted) frame.complete();
+      });
+      await frame.future;
+      if (!mounted) return;
+      if (!_editor.hasDirtyTabs && !_editor.hasSavingTabs) {
+        _controller.halt();
+        _removeDialogRoute();
+        return;
+      }
+      final canSaveAll =
+          !_editor.autosave &&
+          _editor.tabs
+              .where((t) => t.isDirty)
+              .every(
+                (t) => t.canSave(
+                  writerAvailable: _editor.writerAvailable,
+                  writesEnabled: _editor.writesEnabled,
+                ),
+              );
+      final choice = await _askUnsaved(canSave: canSaveAll);
+      if (!mounted) return;
+      switch (choice) {
+        case _UnsavedChoice.save:
+          final ok = await _editor.flushAll();
+          if (!mounted) return;
+          if (ok && !_editor.hasDirtyTabs) {
+            _controller.halt();
+            _removeDialogRoute();
+            return;
+          }
+          showAppSnackBar(
+            ScaffoldMessenger.maybeOf(context),
+            context.v2L10n.filesSaveFailed,
+          );
+        case _UnsavedChoice.discard:
+          _discarded = true;
+          _controller.halt();
+          _editor.halt();
+          _removeDialogRoute();
+          return;
+        case _UnsavedChoice.cancel:
+        case null:
+          break;
+      }
+      // User cancelled or save failed: keep editing safely and watch future
+      // route changes from the new location.
+      _openedAt = _currentUri(_goRouter);
+      _routerDelegate = delegate..addListener(_routeChanged);
+    } finally {
+      _closing = false;
+    }
   }
 
   @override
@@ -161,19 +340,91 @@ class _ProjectFilesViewState extends State<ProjectFilesView> {
       old.owner?.removeListener(_ownerChanged);
       widget.owner?.addListener(_ownerChanged);
     }
+    if (old.preferences != widget.preferences) {
+      old.preferences?.removeListener(_syncEditorConfig);
+      widget.preferences?.addListener(_syncEditorConfig);
+    }
+    _syncEditorConfig();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_editor.autosave || !_editor.hasDirtyTabs) return;
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      unawaited(_editor.flushAll());
+    }
+  }
+
+  void _syncEditorConfig() {
+    _editor.updateConfig(
+      writer: _resolvedWriter,
+      writesEnabled: _resolvedWritesEnabled,
+      autosave: _resolvedAutosave,
+    );
   }
 
   void _ownerChanged() {
     final next = widget.current?.call();
-    if (_stale || next == null || identical(next, widget.files)) return;
+    if (_stale || next == null) {
+      _syncEditorConfig();
+      return;
+    }
+    if (identical(next, widget.files)) {
+      _syncEditorConfig();
+      return;
+    }
     _controller.halt();
+    _editor.markStale();
     setState(() => _stale = true);
   }
 
+  void _onEditorChanged() {
+    // Defer disposal of closed tabs' UndoHistoryControllers until after the
+    // frame unmounts their TextField / UndoHistoryState.
+    final openPaths = {for (final tab in _editor.tabs) tab.path};
+    final staleKeys = _undoControllers.keys
+        .where((key) => !openPaths.contains(key))
+        .toList();
+    if (staleKeys.isEmpty) return;
+    final toDispose = <UndoHistoryController>[];
+    for (final key in staleKeys) {
+      if (_undoControllers.remove(key) case final controller?) {
+        _retiredUndoControllers.add(controller);
+        toDispose.add(controller);
+      }
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final controller in toDispose) {
+        if (_retiredUndoControllers.remove(controller)) {
+          controller.dispose();
+        }
+      }
+    });
+  }
+
+  UndoHistoryController _undoFor(String path) =>
+      _undoControllers.putIfAbsent(path, UndoHistoryController.new);
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.owner?.removeListener(_ownerChanged);
-    _router?.removeListener(_routeChanged);
+    widget.preferences?.removeListener(_syncEditorConfig);
+    _routerDelegate?.removeListener(_routeChanged);
+    _editor.removeListener(_onEditorChanged);
+    if (!_discarded) _editor.flushForDispose();
+    for (final undo in [
+      ..._undoControllers.values,
+      ..._retiredUndoControllers,
+    ]) {
+      undo.dispose();
+    }
+    _undoControllers.clear();
+    _retiredUndoControllers.clear();
+    _editor.dispose();
     _controller.dispose();
     _search.dispose();
     _tree.dispose();
@@ -181,14 +432,20 @@ class _ProjectFilesViewState extends State<ProjectFilesView> {
   }
 
   void _onSearch(String value) {
-    // On a compact window the results take the place of the shown file.
-    if (!_wide && value.trim().isNotEmpty) _controller.closeFile();
+    // On a compact window the results take the place of the shown file if no
+    // unsaved edit is open in the active tab.
+    if (!_wide && value.trim().isNotEmpty) {
+      final active = _editor.activeTab;
+      if (active != null && !active.isDirty && !active.saving) {
+        _editor.closeTabImmediate(active.path);
+      }
+    }
     _controller.search(value);
   }
 
   void _activate(FileEntry entry) {
     if (entry.kind.known != FileKind.directory) {
-      _controller.open(entry.ref.path);
+      _editor.open(entry.ref.path);
     } else if (_controller.query.isEmpty) {
       _controller.toggle(entry.ref.path);
     } else {
@@ -199,9 +456,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView> {
     }
   }
 
-  void _retry(String? path) {
-    // A folder read again on the way to a revealed one brings it into view
-    // once it can be shown.
+  void _retryFolder(String? path) {
     if (_controller.onRevealPath(path)) {
       _revealPending = true;
       _revealJumps = 0;
@@ -214,8 +469,6 @@ class _ProjectFilesViewState extends State<ProjectFilesView> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _settleReveal());
   }
 
-  /// Brings the revealed folder into view once: at once when its row is
-  /// built, after a jump near it when the list has not built it yet.
   void _settleReveal() {
     if (!mounted || !_revealPending) return;
     final row = _revealKey.currentContext;
@@ -226,8 +479,6 @@ class _ProjectFilesViewState extends State<ProjectFilesView> {
     }
     final target = _revealRow;
     if (target == null) {
-      // A folder above it is still being read: the next build tries again.
-      // Nothing left to read means the folder cannot be shown.
       if (!_controller.reading) _revealPending = false;
       return;
     }
@@ -248,17 +499,227 @@ class _ProjectFilesViewState extends State<ProjectFilesView> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _settleReveal());
   }
 
-  Widget _viewerOf(ProjectFileView view, {required bool wide}) {
-    final cached = _viewerFor;
-    if (cached != null && identical(cached.$1, view) && cached.$2 == wide) {
-      return _viewer!;
+  Future<bool> _saveTab(String path, {bool forceOverwrite = false}) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final l = context.v2L10n;
+    final ok = await _editor.save(path, forceOverwrite: forceOverwrite);
+    if (!mounted) return ok;
+    if (ok) {
+      showAppSnackBar(messenger, l.filesSaved);
+    } else {
+      final failure = _editor.tabOf(path)?.saveFailure;
+      if (failure != null) {
+        showAppSnackBar(messenger, writeFailureText(l, failure));
+      }
     }
-    _viewerFor = (view, wide);
-    return _viewer = _FileViewer(
-      key: ValueKey('files-viewer-${view.path}'),
-      view: view,
-      onBack: wide ? null : _controller.closeFile,
-      onRetry: () => _controller.open(view.path),
+    return ok;
+  }
+
+  void _saveActiveShortcut() {
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    final active = _editor.activeTab;
+    if (active == null) return;
+    if (!active.canSave(
+      writerAvailable: _editor.writerAvailable,
+      writesEnabled: _editor.writesEnabled,
+    )) {
+      return;
+    }
+    unawaited(_saveTab(active.path));
+  }
+
+  void _setAutosave(bool value) {
+    if (widget.onAutosaveChanged case final callback?) {
+      callback(value);
+    } else if (widget.preferences case final prefs?) {
+      prefs.setFileAutosave(value);
+    } else {
+      setState(() => _localAutosave = value);
+    }
+    _syncEditorConfig();
+  }
+
+  Future<void> _requestReloadTab(String path) async {
+    final tab = _editor.tabOf(path);
+    if (tab == null || tab.saving) return;
+    if (tab.isDirty &&
+        tab.saveFailure != ProjectFileWriteFailure.conflict &&
+        tab.saveFailure != ProjectFileWriteFailure.stale) {
+      final choice = await _askUnsaved(canSave: false);
+      if (!mounted || choice != _UnsavedChoice.discard) return;
+    }
+    _editor.reload(path);
+  }
+
+  Future<bool> _flushTabWithFeedback(String path) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final l = context.v2L10n;
+    final ok = await _editor.flushTab(path);
+    if (!mounted) return ok;
+    if (ok && !(_editor.tabOf(path)?.isDirty ?? false)) {
+      showAppSnackBar(messenger, l.filesSaved);
+    } else {
+      final failure = _editor.tabOf(path)?.saveFailure;
+      if (failure != null) {
+        showAppSnackBar(messenger, writeFailureText(l, failure));
+      }
+    }
+    return ok;
+  }
+
+  Future<bool> _requestCloseTab(String path) async {
+    final tab = _editor.tabOf(path);
+    if (tab == null) return true;
+    if (!tab.isDirty && !tab.saving) {
+      _editor.closeTabImmediate(path);
+      return true;
+    }
+    if (_editor.autosave && !_editor.stale) {
+      final ok = await _editor.flushTab(path);
+      if (!mounted) return ok;
+      if (ok && !(_editor.tabOf(path)?.isDirty ?? false)) {
+        _editor.closeTabImmediate(path);
+        return true;
+      }
+      final failure = _editor.tabOf(path)?.saveFailure;
+      if (failure != null) {
+        showAppSnackBar(
+          ScaffoldMessenger.maybeOf(context),
+          writeFailureText(context.v2L10n, failure),
+        );
+      }
+      final choice = await _askUnsaved(canSave: false);
+      if (!mounted) return false;
+      if (choice == _UnsavedChoice.discard) {
+        _editor.closeTabImmediate(path);
+        return true;
+      }
+      return false;
+    }
+    final canSave = tab.canSave(
+      writerAvailable: _editor.writerAvailable,
+      writesEnabled: _editor.writesEnabled,
+    );
+    final choice = await _askUnsaved(canSave: canSave);
+    if (!mounted) return false;
+    switch (choice) {
+      case _UnsavedChoice.save:
+        final ok = await _flushTabWithFeedback(path);
+        if (!mounted || !ok || (_editor.tabOf(path)?.isDirty ?? false)) {
+          return false;
+        }
+        _editor.closeTabImmediate(path);
+        return true;
+      case _UnsavedChoice.discard:
+        _editor.closeTabImmediate(path);
+        return true;
+      case _UnsavedChoice.cancel:
+      case null:
+        return false;
+    }
+  }
+
+  Future<void> _requestCloseDialog() async {
+    if (_closing || ModalRoute.of(context)?.isCurrent != true) return;
+    if (_editorKey.currentState?.isDesktopMenuOpen ?? false) {
+      _editorKey.currentState?.dismissDesktopMenu();
+      return;
+    }
+    // On compact windows, Escape / system back closes the active file first.
+    if (!_wide && !_stale && _editor.activeTab != null) {
+      await _requestCloseTab(_editor.activeTab!.path);
+      return;
+    }
+    if (!_editor.hasDirtyTabs && !_editor.hasSavingTabs) {
+      final nav = Navigator.of(context);
+      if (nav.canPop()) {
+        _closing = true;
+        nav.pop();
+      }
+      return;
+    }
+    _closing = true;
+    try {
+      if (_editor.autosave && !_editor.stale) {
+        final ok = await _editor.flushAll();
+        if (!mounted) return;
+        if (ok && !_editor.hasDirtyTabs) {
+          Navigator.of(context).pop();
+          return;
+        }
+        showAppSnackBar(
+          ScaffoldMessenger.maybeOf(context),
+          context.v2L10n.filesSaveFailed,
+        );
+        final choice = await _askUnsaved(canSave: false);
+        if (!mounted) return;
+        if (choice == _UnsavedChoice.discard) {
+          _discarded = true;
+          Navigator.of(context).pop();
+        }
+        return;
+      }
+      final canSaveAll = _editor.tabs
+          .where((t) => t.isDirty)
+          .every(
+            (t) => t.canSave(
+              writerAvailable: _editor.writerAvailable,
+              writesEnabled: _editor.writesEnabled,
+            ),
+          );
+      final choice = await _askUnsaved(canSave: canSaveAll);
+      if (!mounted) return;
+      switch (choice) {
+        case _UnsavedChoice.save:
+          final ok = await _editor.flushAll();
+          if (!mounted) return;
+          if (ok && !_editor.hasDirtyTabs) {
+            Navigator.of(context).pop();
+          } else {
+            showAppSnackBar(
+              ScaffoldMessenger.maybeOf(context),
+              context.v2L10n.filesSaveFailed,
+            );
+          }
+        case _UnsavedChoice.discard:
+          _discarded = true;
+          Navigator.of(context).pop();
+        case _UnsavedChoice.cancel:
+        case null:
+          return;
+      }
+    } finally {
+      _closing = false;
+    }
+  }
+
+  Future<_UnsavedChoice?> _askUnsaved({required bool canSave}) {
+    final l = context.v2L10n;
+    return showDialog<_UnsavedChoice>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('files-unsaved-dialog'),
+        title: Text(l.filesUnsavedTitle),
+        content: Text(l.filesUnsavedBody),
+        actions: [
+          TextButton(
+            key: const ValueKey('files-unsaved-cancel'),
+            onPressed: () => Navigator.of(context).pop(_UnsavedChoice.cancel),
+            child: Text(l.commonCancel),
+          ),
+          TextButton(
+            key: const ValueKey('files-unsaved-discard'),
+            onPressed: () => Navigator.of(context).pop(_UnsavedChoice.discard),
+            child: Text(l.filesUnsavedDiscard),
+          ),
+          if (canSave)
+            FilledButton(
+              key: const ValueKey('files-unsaved-save'),
+              onPressed: () => Navigator.of(context).pop(_UnsavedChoice.save),
+              child: Text(l.filesSave),
+            ),
+        ],
+      ),
     );
   }
 
@@ -267,49 +728,89 @@ class _ProjectFilesViewState extends State<ProjectFilesView> {
     final l = context.v2L10n;
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            Navigator.of(context).maybePop(),
+        const SingleActivator(
+          LogicalKeyboardKey.escape,
+          includeRepeats: false,
+        ): () =>
+            unawaited(_requestCloseDialog()),
+        const SingleActivator(
+          LogicalKeyboardKey.keyS,
+          control: true,
+          includeRepeats: false,
+        ): _saveActiveShortcut,
+        const SingleActivator(
+          LogicalKeyboardKey.keyS,
+          meta: true,
+          includeRepeats: false,
+        ): _saveActiveShortcut,
       },
       child: ListenableBuilder(
-        listenable: _controller,
+        listenable: Listenable.merge([_controller, _editor]),
         builder: (context, _) => LayoutBuilder(
           builder: (context, constraints) {
             final wide = _wide = constraints.maxWidth >= 720;
-            final file = _controller.file;
+            final active = _editor.activeTab;
             final list = _FileList(
               controller: _controller,
+              activePath: active?.path,
               onActivate: _activate,
               revealKey: _revealKey,
               scroll: _tree,
               onRows: (reveal, count) =>
                   _revealRow = reveal == null ? null : (reveal, count),
-              onRetry: _retry,
+              onRetry: _retryFolder,
             );
             _scrollToRevealed();
+            Widget? pane;
+            if (active != null) {
+              pane = ProjectFileEditorPane(
+                key: ValueKey('files-pane-${active.path}'),
+                editor: _editor,
+                tab: active,
+                wide: wide,
+                undoController: _undoFor(active.path),
+                editorKey: _editorKey,
+                showWriteChrome: _showWriteChrome,
+                onBack: wide
+                    ? null
+                    : () => unawaited(_requestCloseTab(active.path)),
+                onActivateTab: _editor.activate,
+                onCloseTab: (path) => unawaited(_requestCloseTab(path)),
+                onRetryRead: _editor.reload,
+                onSave: () => unawaited(_saveTab(active.path)),
+                onForceSave: () =>
+                    unawaited(_saveTab(active.path, forceOverwrite: true)),
+                onReload: () => unawaited(_requestReloadTab(active.path)),
+                onAutosaveChanged: _setAutosave,
+                onAddToChat: widget.onAddToChat,
+              );
+            }
+            final staleOnlyNotice = _stale && !_editor.hasDirtyTabs;
             final Widget body;
-            if (_stale) {
+            if (staleOnlyNotice) {
               body = _Notice(text: l.filesStale);
+            } else if (_stale && pane != null) {
+              body = pane;
             } else if (wide) {
               body = Row(
                 children: [
                   SizedBox(width: 340, child: list),
                   const VerticalDivider(width: 1),
-                  Expanded(
-                    child: file == null
-                        ? const SizedBox.shrink()
-                        : _viewerOf(file, wide: true),
-                  ),
+                  Expanded(child: pane ?? const SizedBox.shrink()),
                 ],
               );
             } else {
-              body = file == null ? list : _viewerOf(file, wide: false);
+              body = pane ?? list;
             }
-            // System Back and Escape leave a file shown on a compact window
-            // before they close the browser.
+            final canPopDirectly =
+                staleOnlyNotice ||
+                ((wide || active == null) &&
+                    !_editor.hasDirtyTabs &&
+                    !_editor.hasSavingTabs);
             return PopScope(
-              canPop: wide || file == null || _stale,
+              canPop: canPopDirectly,
               onPopInvokedWithResult: (didPop, _) {
-                if (!didPop) _controller.closeFile();
+                if (!didPop) unawaited(_requestCloseDialog());
               },
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -322,7 +823,15 @@ class _ProjectFilesViewState extends State<ProjectFilesView> {
                           key: const ValueKey('files-close'),
                           icon: const Icon(Symbols.close),
                           tooltip: l.filesClose,
-                          onPressed: () => Navigator.of(context).pop(),
+                          onPressed: () {
+                            if (staleOnlyNotice ||
+                                (!_editor.hasDirtyTabs &&
+                                    !_editor.hasSavingTabs)) {
+                              Navigator.of(context).pop();
+                            } else {
+                              unawaited(_requestCloseDialog());
+                            }
+                          },
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -369,6 +878,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView> {
 class _FileList extends StatelessWidget {
   const _FileList({
     required this.controller,
+    required this.activePath,
     required this.onActivate,
     required this.revealKey,
     required this.scroll,
@@ -376,15 +886,11 @@ class _FileList extends StatelessWidget {
     required this.onRetry,
   });
   final ProjectFilesController controller;
+  final String? activePath;
   final ValueChanged<FileEntry> onActivate;
   final GlobalKey revealKey;
   final ScrollController scroll;
-
-  /// The revealed folder's row index (null when not in the tree) and the
-  /// number of rows, after each tree build.
   final void Function(int? reveal, int count) onRows;
-
-  /// Reads a folder again after it failed (the root when null).
   final ValueChanged<String?> onRetry;
 
   @override
@@ -399,7 +905,6 @@ class _FileList extends StatelessWidget {
       }
       final results = controller.results ?? const <FileEntry>[];
       if (results.isEmpty) return _Notice(text: l.filesNoResults);
-      // Each query keeps its own place; a new one starts at the top.
       return ListView(
         key: PageStorageKey<String>('files-results-${controller.query}'),
         children: [
@@ -408,7 +913,7 @@ class _FileList extends StatelessWidget {
               entry: entry,
               depth: 0,
               label: entry.ref.path,
-              selected: controller.file?.path == entry.ref.path,
+              selected: activePath == entry.ref.path,
               onTap: () => onActivate(entry),
             ),
         ],
@@ -438,7 +943,6 @@ class _FileList extends StatelessWidget {
               start: 8 + indent,
               end: 8,
             ),
-            // One line, like every row: the tree's rows share one height.
             title: Text(
               l.filesFolderFailed,
               maxLines: 1,
@@ -481,7 +985,7 @@ class _FileList extends StatelessWidget {
           depth: depth,
           label: projectFileName(entry.ref.path, windows: controller.windows),
           expanded: open,
-          selected: revealed || controller.file?.path == entry.ref.path,
+          selected: revealed || activePath == entry.ref.path,
           onTap: () => onActivate(entry),
         );
         if (revealed) revealIndex = rows.length;
@@ -492,9 +996,6 @@ class _FileList extends StatelessWidget {
 
     addFolder(null, 0);
     onRows(revealIndex, rows.length);
-    // Every row is as tall as a name row, so a row's place in the list is
-    // its index times that height: a folder revealed far down is reached in
-    // one jump, whatever was opened above it.
     return ListView(
       key: const PageStorageKey<String>('files-tree'),
       controller: scroll,
@@ -525,8 +1026,6 @@ class _EntryTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  /// The start inset of a row [depth] folders down, capped so a deep tree
-  /// still leaves its names room in the list.
   static double indent(int depth) => math.min(depth, 8) * 16.0;
 
   @override
@@ -556,190 +1055,18 @@ class _EntryTile extends StatelessWidget {
   }
 }
 
-class _FileViewer extends StatefulWidget {
-  const _FileViewer({
-    super.key,
-    required this.view,
-    required this.onBack,
-    required this.onRetry,
-  });
-  final ProjectFileView view;
-  final VoidCallback? onBack;
-
-  /// Reads the file again, offered when its read failed for a reason that
-  /// may pass (a reconnect, a timeout), not when it is gone or too large.
-  final VoidCallback onRetry;
-
-  @override
-  State<_FileViewer> createState() => _FileViewerState();
-}
-
-class _FileViewerState extends State<_FileViewer> {
-  // Its own controller: the route's primary one is not attached on desktop.
-  final _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.v2L10n;
-    final theme = Theme.of(context);
-    final onBack = widget.onBack;
-    return Column(
-      key: const ValueKey('files-viewer'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 12, 4),
-          child: Row(
-            children: [
-              if (onBack != null)
-                IconButton(
-                  key: const ValueKey('files-back'),
-                  icon: const Icon(Symbols.arrow_back),
-                  tooltip: l.filesBack,
-                  onPressed: onBack,
-                ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  widget.view.path,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelLarge,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        Expanded(child: _content(context, l)),
-      ],
-    );
-  }
-
-  Widget _content(BuildContext context, V2Localizations l) {
-    final view = widget.view;
-    if (view.loading) return const Center(child: AppIndeterminateRing());
-    if (view.failure case final failure?) {
-      final retry = switch (failure) {
-        ProjectFileFailure.notFound ||
-        ProjectFileFailure.tooLarge ||
-        ProjectFileFailure.invalid => false,
-        _ => true,
-      };
-      return _Notice(
-        text: _failureText(l, failure),
-        action: retry
-            ? TextButton(
-                key: const ValueKey('files-retry-file'),
-                onPressed: widget.onRetry,
-                child: Text(l.filesRetry),
-              )
-            : null,
-      );
-    }
-    final text = view.text!;
-    switch (text.kind) {
-      case ProjectFileTextKind.empty:
-        return _Notice(text: l.filesEmptyFile);
-      case ProjectFileTextKind.binary:
-        return _Notice(text: l.filesBinary);
-      case ProjectFileTextKind.unknownEncoding:
-        return _Notice(text: l.filesUnknownEncoding);
-      case ProjectFileTextKind.text:
-        break;
-    }
-    final theme = Theme.of(context);
-    final style = theme.textTheme.bodySmall!.copyWith(
-      fontFamily: 'monospace',
-      height: 1.45,
-      // The highlight theme's root takes this; without it the code would sit
-      // on a white box in a dark theme.
-      backgroundColor: Colors.transparent,
-    );
-    final tokens =
-        theme.extension<OpenCodeThemeTokens>() ??
-        classicThemeTokensFrom(theme.colorScheme);
-    final language = text.language;
-    final Widget code =
-        language != null &&
-            text.text.length <= MessageRenderBudget.codeHighlightMaxChars
-        ? HighlightedCode(
-            text.text,
-            language: language,
-            theme: buildV2HighlightTheme(
-              tokens: tokens,
-              brightness: theme.brightness,
-              baseStyle: style,
-            ),
-            style: style,
-          )
-        : Text(text.text, style: style);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (text.truncated)
-          Container(
-            color: theme.colorScheme.surfaceContainerHigh,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Text(l.filesTruncated, style: theme.textTheme.bodySmall),
-          ),
-        Expanded(
-          // Source reads left to right in every language.
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: SelectionArea(
-              child: Scrollbar(
-                controller: _scroll,
-                child: SingleChildScrollView(
-                  key: const ValueKey('files-text'),
-                  controller: _scroll,
-                  padding: const EdgeInsets.all(12),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: code,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  static String _failureText(V2Localizations l, ProjectFileFailure failure) =>
-      switch (failure) {
-        ProjectFileFailure.tooLarge => l.filesTooLarge,
-        ProjectFileFailure.notFound => l.filesNotFound,
-        _ => l.filesReadFailed,
-      };
-}
-
 class _Notice extends StatelessWidget {
-  const _Notice({required this.text, this.action});
+  const _Notice({required this.text});
   final String text;
-  final Widget? action;
 
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          if (action case final action?) ...[const SizedBox(height: 8), action],
-        ],
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyMedium,
       ),
     ),
   );

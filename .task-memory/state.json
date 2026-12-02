@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 64,
+  "artifact_seq": 70,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1087,6 +1087,108 @@
       "stage": "S7",
       "supersedes": "A0063",
       "title": "ART-REVIEWER-LEDGER + ART-REVIEW-REPORTS + ART-REVIEW-JUDGMENT (#569 R1 converged)"
+    },
+    "A0065": {
+      "active": false,
+      "bytes": 2276,
+      "created_at": "2026-12-01T21:38:07Z",
+      "evidence": "/tmp/opencode/plan290-4d8e/p1_{codex,deepseek,ernie,grok}.out",
+      "id": "A0065",
+      "impact": "4 complete candidate plans captured; ready for identity lookup, synthesis, and checking any Frontier (-F) dissent",
+      "origin": "helperCodex-6-luna-max,helperDeepSeek-41-flash-high,helperErnie-55-flash-high,helperGrok-47-high-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0065.md",
+      "purpose": "Planning #290 V2-051B micro editor + guarded file writes",
+      "rerun_when": "if requirements or upstream fs.write contract change",
+      "retired": true,
+      "sha256": "927ec062a21d62ae6a27fa45b7b2393f865edf98a862b7599b94a89fbd563a69",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-PLANNER-LEDGER + ART-CANDIDATE-PLANS (#290 R1)"
+    },
+    "A0066": {
+      "active": false,
+      "bytes": 6410,
+      "created_at": "2026-12-01T21:41:10Z",
+      "evidence": "A0065; /tmp/opencode/plan290-4d8e/dissent_grok.out",
+      "id": "A0066",
+      "impact": "Execution handoff Ready for #290; closing planning sessions and starting implementation",
+      "origin": "helperCodex-6-luna-max,helperDeepSeek-41-flash-high,helperErnie-55-flash-high,helperGrok-47-high-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0066.md",
+      "purpose": "Synthesized assessment, Frontier dissent record, and imperative execution handoff for #290 (V2-051B)",
+      "rerun_when": "if owner changes #290 scope or upstream OpenCode fs.write contract changes",
+      "retired": true,
+      "sha256": "a5ba9c623992678a15ba34565047f1098049ca31d25954a0e50165a2a3b4d35a",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-PLANNER-ASSESSMENT + ART-EXECUTION-HANDOFF (#290)"
+    },
+    "A0067": {
+      "active": false,
+      "bytes": 2595,
+      "created_at": "2026-12-02T00:49:24Z",
+      "evidence": "/tmp/opencode/rev290-9e73/r1_*.out; boundary 51c755fc..d6b25c72",
+      "id": "A0067",
+      "impact": "4/4 delivered; real data-loss/correctness/edge-case bugs found across controller, dialog teardown, and text truncation cap; ready to judge and check local gate logs",
+      "origin": "helperCodex-6-luna-max,helperDeepSeek-41-flash-high,helperErnie-55-flash-high,helperGrok-47-high-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0067.md",
+      "purpose": "Review round 1 of #290 (51c755fc..d6b25c72) across all 4 eligible helpers",
+      "rerun_when": "after fixes are applied for #290",
+      "retired": true,
+      "sha256": "9892ad849b2f087b068fc69cfbe7adac48f8fb91786a095804177914f018e94f",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER + ART-REVIEW-REPORTS (#290 R1)"
+    },
+    "A0068": {
+      "active": false,
+      "bytes": 2644,
+      "created_at": "2026-12-02T00:51:43Z",
+      "evidence": "A0067; /tmp/opencode/rev290-9e73/{r1_*.out,check.log,native.log,identities.json}",
+      "id": "A0068",
+      "impact": "11 findings + 3 analyze infos to fix in one commit, followed by mandatory re-review round 2",
+      "origin": "orchestrator",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0068.md",
+      "purpose": "Deduplicated findings, accept/reject decisions, and metrics classification for #290 R1 (rvw_20261201T232910Z_0762613b)",
+      "rerun_when": "after R2 re-review",
+      "retired": true,
+      "sha256": "3d46fff1aeaadd6b749787bab4fa34dbd41f8e5151887a99e4d300c178b83aba",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEW-JUDGMENT (#290 R1)"
+    },
+    "A0069": {
+      "active": false,
+      "bytes": 1277,
+      "created_at": "2026-12-02T01:08:43Z",
+      "evidence": "/tmp/opencode/rev290-9e73/r2_*.out; fix commit 262ca7ce",
+      "id": "A0069",
+      "impact": "3/3 delivered; 2 tiny regression fixes + 1 stale-autosave UX polish + 1 lazy gutter optimization before final convergence",
+      "origin": "helperCodex-6-luna-max,helperErnie-55-flash-high,helperGrok-47-high-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0069.md",
+      "purpose": "Review round 2 re-review of #290 (51c755fc..262ca7ce); helperDeepSeek-41-flash-high excluded (Wed 01:01 UTC inside Mon-Fri 01:00-04:00 UTC peak)",
+      "rerun_when": "after R2 fixes are verified",
+      "retired": true,
+      "sha256": "1d7169486e0843b714d17430cc00fa8ace6d02ddf3c5349f029d420e03260b61",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER + ART-REVIEW-REPORTS (#290 R2)"
+    },
+    "A0070": {
+      "active": false,
+      "bytes": 1398,
+      "created_at": "2026-12-02T01:09:31Z",
+      "evidence": "A0069; /tmp/opencode/rev290-9e73/{r2_*.out,identities_r2.json}",
+      "id": "A0070",
+      "impact": "Apply 4 local R2 fixes, verify with regression tests + full green gate, close helper sessions, update BEHAVIOR.md, squash and push #290",
+      "origin": "orchestrator",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0070.md",
+      "purpose": "Final R2 re-review judgment, metrics classification, and skip-R3 rationale for #290 (rvw_20261201T232910Z_0762613b)",
+      "rerun_when": "only if R2 fixes introduce a wider change",
+      "retired": true,
+      "sha256": "d02175fbd8e56b7f63f04a2b3d32fbf3762051997c536834e4912666e56bfc06",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEW-JUDGMENT (#290 R2)"
     }
   },
   "checklist": [
@@ -1662,10 +1764,50 @@
     {
       "at": "2026-12-01T21:20:20Z",
       "text": "Delivered #569 (fix(navigation): track routerDelegate route after system back). Review rvw_20261201T211016Z_a2ec8da2 R1 converged (4/4 approve, 0 findings, 0 frontier dissent); make check exit 0. Helper eval (all 4 useful-common): top two Grok-F (verified go_router 18 silent provider rewrite reason, _shownParent parity, dispose order) & DeepSeek (verified _completeRouteMatch, _errorRouteMatchList, idempotency, test coverage; recovered cleanly on rung 1 after unquoted dropped line); bottom two Ernie (solid verification of delegate listener, refresh no-op, error branch) & Codex (concise clean verification of router.state.uri and error guard); none failed or hallucinated. Retired A0064."
+    },
+    {
+      "at": "2026-12-01T21:21:45Z",
+      "text": "Investigated Block 9.2 (#290 V2-051B and #353 BL-09) against live anomalyco/opencode dev (packages/protocol/src/groups/fs.ts + packages/core/src/filesystem.ts:216-221). Confirmed: (1) #289 already opens tapped file paths in chat in the read-only viewer; (2) POST /api/experimental/fs/write is still explicitly unconfined upstream (no server containment/symlink/TOCTOU checks); (3) upstream still has no create-dir, rename, or delete endpoints (#353 trigger unmet, and v2-plan forbids hidden shell emulation). Asking owner to choose A (opt-in micro editor with Experimental toggle, client lexical + confined fs.read pre-check, warning, ADR exception; #353 deferred), B (strict v2-plan: build editor/guard keeping OpenCode Save disabled; #353 deferred), or C (defer #290 and #353, proceed straight to #292 and #291)."
+    },
+    {
+      "at": "2026-12-01T21:24:42Z",
+      "text": "Owner chose Option A with default ON for #290 (V2-051B): deliver micro editor behind Settings > Experimental > File writes (ON by default, toggleable) with lexical confinement + confined GET /api/fs/read pre-check before POST /api/experimental/fs/write + validated resolved path + clear symlink-TOCTOU warning, recorded in ADR.md and v2-plan.md §17. #353 (BL-09 create/rename/delete) stays deferred (no upstream OpenCode routes, no shell emulation)."
+    },
+    {
+      "at": "2026-12-01T21:26:01Z",
+      "text": "Starting #290 planning rvw_20261201T212508Z_d74ca447 (job key codewalk-file-editor-290-20261201T212530Z-4d8e, dir /tmp/opencode/plan290-4d8e). Eligible helpers (21:25 UTC, outside DeepSeek peak): helperCodex-6-luna-max, helperDeepSeek-41-flash-high, helperErnie-55-flash-high, helperGrok-47-high-F. Objective: implementation-ready plan for #290 (V2-051B guarded experimental file writes default ON + micro editor + ADR-067 + v2-plan §17)."
+    },
+    {
+      "at": "2026-12-01T21:26:35Z",
+      "text": "Handshake planning #290 (dir /home/ubuntu/MEGA/WORK/codewalk, job key codewalk-file-editor-290-20261201T212530Z-4d8e, rvw_20261201T212508Z_d74ca447): helperCodex-6-luna-max READY; helperDeepSeek-41-flash-high READY; helperErnie-55-flash-high READY; helperGrok-47-high-F READY."
+    },
+    {
+      "at": "2026-12-01T21:41:12Z",
+      "text": "Planning #290 complete (rvw_20261201T212508Z_d74ca447, 4/4 delivered, Grok-F agreed on all 3 dissent items, handoff in A0066, metrics recorded, sessions closed). Starting implementation of #290: ADR-067 + v2-plan §5.12/§17 -> codewalk_core -> harness_opencode -> platform/sessions -> preferences/settings -> editor/files UI -> l10n -> tests."
+    },
+    {
+      "at": "2026-12-01T23:29:05Z",
+      "text": "#290 test fixes: Retry moved into save-error banner (snackbar obscured bottom bar); lifecycle test follows Flutter state machine (inactive->hidden->paused->hidden->inactive->resumed). Writer relay cache moved to shared ProjectFileWriterCache to keep session_live_controller under 1500-line guard."
+    },
+    {
+      "at": "2026-12-01T23:29:18Z",
+      "text": "Review #290 round 1 rvw_20261201T232910Z_0762613b: WORK ITEM codewalk-file-editor-290-review, boundary 51c755fc..d6b25c72, job key codewalk-file-editor-290-review-20261201T232910Z-234d, dir /home/ubuntu/MEGA/WORK/codewalk, payloads /tmp/opencode/rev290-9e73. Eligible (23:29 UTC Tue, outside DeepSeek peak): helperCodex-6-luna-max, helperDeepSeek-41-flash-high, helperErnie-55-flash-high, helperGrok-47-high-F."
+    },
+    {
+      "at": "2026-12-01T23:30:06Z",
+      "text": "Handshake review #290 (dir /home/ubuntu/MEGA/WORK/codewalk, job key codewalk-file-editor-290-review-20261201T232910Z-234d): helperCodex-6-luna-max READY; helperDeepSeek-41-flash-high READY; helperErnie-55-flash-high READY; helperGrok-47-high-F READY."
+    },
+    {
+      "at": "2026-12-02T01:01:10Z",
+      "text": "Committed #290 R1 fix round. Starting R2 re-review (rvw_20261201T232910Z_0762613b, key codewalk-file-editor-290-review-20261201T232910Z-234d) resuming helperCodex-6-luna-max, helperErnie-55-flash-high, helperGrok-47-high-F (helperDeepSeek-41-flash-high excluded: Wed 01:01 UTC inside Mon-Fri 01:00-04:00 UTC peak window). Full gate runs in parallel."
+    },
+    {
+      "at": "2026-12-02T01:36:25Z",
+      "text": "#290 converged after R1+R2 review (all 15 accepted findings fixed, BEHAVIOR.md updated, full gate green, helper sessions closed, artifacts A0065-A0070 retired). Squashing 51c755fc..HEAD, pushing main, closing #290, checking off in #527, and starting #291 (Terminal and shell mode)."
     }
   ],
-  "generation": 282,
-  "next_action": "Push #569, run make watch-ci, close #569 and check off in #527, notify via hey, then prepare Block 9.2 (#290/#353) product decision for owner.",
+  "generation": 308,
+  "next_action": "Squash and push #290, run make watch-ci, close #290, update #527, then plan #291.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1745,7 +1887,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-01T21:20:20Z",
+  "updated_at": "2026-12-02T01:36:25Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
@@ -1857,6 +1999,27 @@
       "check": "#569 local gate make check on 6cfbf122",
       "criterion": null,
       "evidence": "make check TEST_JOBS=$(nproc) exited 0 on 6cfbf122 (analyze, python tests, full flutter test suite + coverage floors green)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-01T23:29:05Z",
+      "check": "#290 focused checks",
+      "criterion": null,
+      "evidence": "flutter test files/ + platform/opencode_project_files + settings/experimental + sessions/project_file_writer_cache: 58/58; codewalk_core 363 pass; harness_opencode writer+reader 18 pass; flutter analyze touched files 0 issues; l10n --check ok; session_live_controller 1499 lines (<1500) after moving relay into ProjectFileWriterCache",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-02T01:01:10Z",
+      "check": "#290 R1 fix round checks",
+      "criterion": null,
+      "evidence": "50/50 flutter test test/v2/files/{project_file_editor_test,project_files_test}.dart; 12/12 packages/harness_opencode/test/project_file_writer_test.dart; flutter analyze lib/features/files/ & test/v2/files/project_file_editor_test.dart 0 issues; dart analyze --fatal-infos packages/harness_opencode 0 issues",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-02T01:36:25Z",
+      "check": "#290 full gate + R2 micro-fixes",
+      "criterion": null,
+      "evidence": "make check=0 (analyze 4<=4, python CI/release tests ok, full flutter test ok); make v2-native-check=0 (599 governed Dart files, 4 packages, +2953 app/+760 opencode/+363 core/+124 net/+187 contract pass); flutter build web=0; R2 micro-fix focused flutter test test/v2/files/ 51/51 pass & flutter analyze 0 issues",
       "outcome": "pass"
     }
   ]

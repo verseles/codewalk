@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:codewalk/platform/sessions/opencode_project_files.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
@@ -179,4 +180,107 @@ void main() {
     );
     lane.dispose();
   });
+
+  test(
+    'writerForRoot enforces supportsWrite, binding, conflict, and untrusted path (#290)',
+    () async {
+      Matcher writeFails(ProjectFileWriteFailure kind) =>
+          isA<ProjectFileWriteException>().having(
+            (e) => e.failure,
+            'failure',
+            kind,
+          );
+
+      var supported = false;
+      var binding = true;
+      var returnedPath = '/app/a.txt';
+      var remoteBytes = utf8.encode('v1');
+      final transport = FakeTransport((uri) {
+        if (uri.path.startsWith('api/fs/read/')) {
+          return TransportResponse(
+            statusCode: 200,
+            headers: const {},
+            body: Stream.value(remoteBytes),
+            cancel: () {},
+          );
+        }
+        return json({
+          'location': {'directory': '/app'},
+          'data': {'path': returnedPath},
+        });
+      });
+      final lane = OpenCodeProjectFilesLane(
+        transport,
+        harness: harness,
+        currentBinding: () => binding,
+      );
+      final writer = lane.writerForRoot(
+        '/app',
+        usable: () => true,
+        supportsWrite: () => supported,
+      )!;
+
+      await expectLater(
+        writer
+            .write('a.txt', bytes: Uint8List.fromList(utf8.encode('v2')))
+            .result,
+        throwsA(writeFails(ProjectFileWriteFailure.unsupported)),
+      );
+
+      supported = true;
+      final receipt = await writer
+          .write(
+            'a.txt',
+            bytes: Uint8List.fromList(utf8.encode('v2')),
+            expectedBaseline: Uint8List.fromList(utf8.encode('v1')),
+          )
+          .result;
+      expect(receipt.reconciled, isFalse);
+      expect(utf8.decode(receipt.bytes), 'v2');
+
+      // External modification triggers conflict.
+      remoteBytes = utf8.encode('external');
+      await expectLater(
+        writer
+            .write(
+              'a.txt',
+              bytes: Uint8List.fromList(utf8.encode('v3')),
+              expectedBaseline: Uint8List.fromList(utf8.encode('v2')),
+            )
+            .result,
+        throwsA(writeFails(ProjectFileWriteFailure.conflict)),
+      );
+
+      // Outside returned path fails as untrusted.
+      remoteBytes = utf8.encode('v2');
+      returnedPath = '/outside/a.txt';
+      await expectLater(
+        writer
+            .write(
+              'a.txt',
+              bytes: Uint8List.fromList(utf8.encode('v3')),
+              expectedBaseline: Uint8List.fromList(utf8.encode('v2')),
+            )
+            .result,
+        throwsA(writeFails(ProjectFileWriteFailure.untrusted)),
+      );
+
+      // Moved binding fails as stale.
+      binding = false;
+      await expectLater(
+        writer
+            .write('a.txt', bytes: Uint8List.fromList(utf8.encode('v4')))
+            .result,
+        throwsA(writeFails(ProjectFileWriteFailure.stale)),
+      );
+
+      // Relay without resolved writer fails as stale.
+      final relay = ProjectFileWriterRelay('/app', () => null);
+      await expectLater(
+        relay.write('a.txt', bytes: Uint8List.fromList([1])).result,
+        throwsA(writeFails(ProjectFileWriteFailure.stale)),
+      );
+      lane.dispose();
+    },
+  );
 }

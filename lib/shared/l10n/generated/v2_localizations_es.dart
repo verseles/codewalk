@@ -3535,4 +3535,107 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get markdownImageOpenExternal => 'Abrir en el navegador';
+
+  @override
+  String get settingsExperimentalTitle => 'Experimental';
+
+  @override
+  String get settingsExperimentalDescription =>
+      'Controles experimentales y sus límites de seguridad';
+
+  @override
+  String get settingsExperimentalFileWrites => 'Escritura de archivos';
+
+  @override
+  String get settingsExperimentalFileWritesWarning =>
+      'Permite editar y guardar archivos de texto existentes del proyecto (hasta 64 KB). OpenCode aún no aplica confinamiento físico remoto contra enlaces simbólicos o carreras (TOCTOU); CodeWalk valida las rutas y lee bajo confinamiento del servidor antes de guardar, pero no puede garantizar la contención física en el servidor.';
+
+  @override
+  String get filesSave => 'Guardar';
+
+  @override
+  String get filesSaved => 'Archivo guardado';
+
+  @override
+  String get filesSaving => 'Guardando…';
+
+  @override
+  String get filesUndo => 'Deshacer';
+
+  @override
+  String get filesRedo => 'Rehacer';
+
+  @override
+  String get filesAutosave => 'Guardado automático';
+
+  @override
+  String get filesReload => 'Recargar';
+
+  @override
+  String get filesSaveAnyway => 'Guardar de todos modos';
+
+  @override
+  String get filesAddToChat => 'Añadir al chat';
+
+  @override
+  String get filesCloseTab => 'Cerrar pestaña';
+
+  @override
+  String get filesReadOnlyWritesOff =>
+      'Solo lectura — Escritura de archivos desactivada en Experimental';
+
+  @override
+  String get filesReadOnlyUnsupported =>
+      'Solo lectura — Este servidor no anuncia escritura de archivos';
+
+  @override
+  String get filesReadOnlyTooLarge =>
+      'Solo lectura — No se pueden editar archivos mayores de 64 KB';
+
+  @override
+  String get filesReadOnlyTruncated =>
+      'Solo lectura — No se pueden editar archivos truncados';
+
+  @override
+  String get filesDraftTooLarge =>
+      'El borrador supera el límite de 64 KB para guardar';
+
+  @override
+  String get filesSaveFailed => 'No se pudo guardar el archivo';
+
+  @override
+  String get filesSaveConflict =>
+      'El archivo cambió en el servidor desde que se abrió';
+
+  @override
+  String get filesSaveUntrusted =>
+      'El servidor devolvió una ruta de destino no confiable; revisa el archivo en el host';
+
+  @override
+  String get filesSaveStale =>
+      'La conversación cambió o se reconectó; recarga este archivo para continuar';
+
+  @override
+  String get filesSaveNotFound => 'El archivo ya no existe en este proyecto';
+
+  @override
+  String get filesUnsavedTitle => 'Cambios sin guardar';
+
+  @override
+  String get filesUnsavedBody => '¿Guardar cambios antes de cerrar?';
+
+  @override
+  String get filesUnsavedDiscard => 'Descartar';
+
+  @override
+  String get filesMenuCopy => 'Copiar';
+
+  @override
+  String get filesMenuCut => 'Cortar';
+
+  @override
+  String get filesMenuPaste => 'Pegar';
+
+  @override
+  String get filesMenuSelectAll => 'Seleccionar todo';
 }

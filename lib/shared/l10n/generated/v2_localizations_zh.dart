@@ -3290,4 +3290,98 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get markdownImageOpenExternal => '在浏览器中打开';
+
+  @override
+  String get settingsExperimentalTitle => '实验性';
+
+  @override
+  String get settingsExperimentalDescription => '实验性开关及其安全限制';
+
+  @override
+  String get settingsExperimentalFileWrites => '文件写入';
+
+  @override
+  String get settingsExperimentalFileWritesWarning =>
+      '允许编辑并保存项目中已有的文本文件（最大 64 KB）。OpenCode 尚未对远程符号链接或竞态（TOCTOU）实施物理隔离；CodeWalk 会在保存前校验路径并在服务端隔离读取下预检，但无法保证服务端物理隔离。';
+
+  @override
+  String get filesSave => '保存';
+
+  @override
+  String get filesSaved => '文件已保存';
+
+  @override
+  String get filesSaving => '正在保存…';
+
+  @override
+  String get filesUndo => '撤销';
+
+  @override
+  String get filesRedo => '重做';
+
+  @override
+  String get filesAutosave => '自动保存';
+
+  @override
+  String get filesReload => '重新加载';
+
+  @override
+  String get filesSaveAnyway => '仍然保存';
+
+  @override
+  String get filesAddToChat => '添加到对话';
+
+  @override
+  String get filesCloseTab => '关闭标签页';
+
+  @override
+  String get filesReadOnlyWritesOff => '只读 — 已在“实验性”设置中关闭文件写入';
+
+  @override
+  String get filesReadOnlyUnsupported => '只读 — 此服务器不支持文件写入';
+
+  @override
+  String get filesReadOnlyTooLarge => '只读 — 无法编辑大于 64 KB 的文件';
+
+  @override
+  String get filesReadOnlyTruncated => '只读 — 无法编辑被截断的文件';
+
+  @override
+  String get filesDraftTooLarge => '草稿超过 64 KB 保存限制';
+
+  @override
+  String get filesSaveFailed => '无法保存文件';
+
+  @override
+  String get filesSaveConflict => '文件打开后已在服务端发生变化';
+
+  @override
+  String get filesSaveUntrusted => '服务器返回了不可信的目标路径；请在主机上检查该文件';
+
+  @override
+  String get filesSaveStale => '对话已切换或重新连接；请重新加载文件以继续';
+
+  @override
+  String get filesSaveNotFound => '此项目中已不存在该文件';
+
+  @override
+  String get filesUnsavedTitle => '未保存的更改';
+
+  @override
+  String get filesUnsavedBody => '关闭前是否保存更改？';
+
+  @override
+  String get filesUnsavedDiscard => '放弃';
+
+  @override
+  String get filesMenuCopy => '复制';
+
+  @override
+  String get filesMenuCut => '剪切';
+
+  @override
+  String get filesMenuPaste => '粘贴';
+
+  @override
+  String get filesMenuSelectAll => '全选';
 }

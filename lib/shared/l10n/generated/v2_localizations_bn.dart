@@ -3482,4 +3482,106 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get markdownImageOpenExternal => 'ব্রাউজারে খুলুন';
+
+  @override
+  String get settingsExperimentalTitle => 'পরীক্ষামূলক';
+
+  @override
+  String get settingsExperimentalDescription =>
+      'পরীক্ষামূলক নিয়ন্ত্রণ এবং তাদের নিরাপত্তা সীমা';
+
+  @override
+  String get settingsExperimentalFileWrites => 'ফাইল লেখা';
+
+  @override
+  String get settingsExperimentalFileWritesWarning =>
+      'প্রকল্পের বিদ্যমান টেক্সট ফাইল (সর্বোচ্চ 64 KB) সম্পাদনা ও সংরক্ষণের অনুমতি দেয়। OpenCode এখনো রিমোট সিমলিংক বা রেস (TOCTOU)-এর বিরুদ্ধে সার্ভার-স্তরের ভৌত সীমা প্রয়োগ করে না; CodeWalk সংরক্ষণের আগে পথ যাচাই ও সীমাবদ্ধ রিড করে, তবে সার্ভার-সাইড ভৌত সীমার নিশ্চয়তা দিতে পারে না।';
+
+  @override
+  String get filesSave => 'সংরক্ষণ';
+
+  @override
+  String get filesSaved => 'ফাইল সংরক্ষিত হয়েছে';
+
+  @override
+  String get filesSaving => 'সংরক্ষণ করা হচ্ছে…';
+
+  @override
+  String get filesUndo => 'পূর্বাবস্থায় ফেরান';
+
+  @override
+  String get filesRedo => 'আবার করুন';
+
+  @override
+  String get filesAutosave => 'স্বয়ংক্রিয় সংরক্ষণ';
+
+  @override
+  String get filesReload => 'আবার লোড করুন';
+
+  @override
+  String get filesSaveAnyway => 'তবুও সংরক্ষণ করুন';
+
+  @override
+  String get filesAddToChat => 'চ্যাটে যোগ করুন';
+
+  @override
+  String get filesCloseTab => 'ট্যাব বন্ধ করুন';
+
+  @override
+  String get filesReadOnlyWritesOff =>
+      'শুধু পঠনযোগ্য — পরীক্ষামূলক সেটিংসে ফাইল লেখা বন্ধ আছে';
+
+  @override
+  String get filesReadOnlyUnsupported =>
+      'শুধু পঠনযোগ্য — এই সার্ভার ফাইল লেখা সমর্থন করে না';
+
+  @override
+  String get filesReadOnlyTooLarge =>
+      'শুধু পঠনযোগ্য — 64 KB-এর বড় ফাইল সম্পাদনা করা যায় না';
+
+  @override
+  String get filesReadOnlyTruncated =>
+      'শুধু পঠনযোগ্য — খণ্ডিত ফাইল সম্পাদনা করা যায় না';
+
+  @override
+  String get filesDraftTooLarge => 'খসড়াটি 64 KB সংরক্ষণ সীমা অতিক্রম করেছে';
+
+  @override
+  String get filesSaveFailed => 'ফাইল সংরক্ষণ করা যায়নি';
+
+  @override
+  String get filesSaveConflict =>
+      'খোলার পর থেকে সার্ভারে ফাইলটি পরিবর্তিত হয়েছে';
+
+  @override
+  String get filesSaveUntrusted =>
+      'সার্ভার একটি অবিশ্বস্ত গন্তব্য পথ ফেরত দিয়েছে; হোস্টে ফাইলটি পরীক্ষা করুন';
+
+  @override
+  String get filesSaveStale =>
+      'কথোপকথন সরে গেছে বা পুনঃসংযুক্ত হয়েছে; চালিয়ে যেতে আবার লোড করুন';
+
+  @override
+  String get filesSaveNotFound => 'ফাইলটি আর এই প্রকল্পে নেই';
+
+  @override
+  String get filesUnsavedTitle => 'অসংরক্ষিত পরিবর্তন';
+
+  @override
+  String get filesUnsavedBody => 'বন্ধ করার আগে পরিবর্তনগুলো সংরক্ষণ করবেন?';
+
+  @override
+  String get filesUnsavedDiscard => 'বাতিল করুন';
+
+  @override
+  String get filesMenuCopy => 'কপি';
+
+  @override
+  String get filesMenuCut => 'কাট';
+
+  @override
+  String get filesMenuPaste => 'পেস্ট';
+
+  @override
+  String get filesMenuSelectAll => 'সব নির্বাচন করুন';
 }

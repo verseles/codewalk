@@ -37,6 +37,14 @@ abstract final class PlanCapabilities {
   static const keys = <String>[observe];
 }
 
+/// Canonical capability keys for project file mutations (#290, ADR-067).
+abstract final class FileCapabilities {
+  /// Guarded overwriting of existing text files inside the active project root.
+  static const write = 'files.write';
+
+  static const keys = <String>[write];
+}
+
 enum Support { native, host, extension, experimental, unavailable, unknown }
 
 final class Capability {

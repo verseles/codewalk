@@ -3547,4 +3547,107 @@ class V2LocalizationsFr extends V2Localizations {
 
   @override
   String get markdownImageOpenExternal => 'Ouvrir dans le navigateur';
+
+  @override
+  String get settingsExperimentalTitle => 'Expérimental';
+
+  @override
+  String get settingsExperimentalDescription =>
+      'Options expérimentales et leurs limites de sécurité';
+
+  @override
+  String get settingsExperimentalFileWrites => 'Écriture de fichiers';
+
+  @override
+  String get settingsExperimentalFileWritesWarning =>
+      'Permet de modifier et d’enregistrer les fichiers texte existants du projet (jusqu’à 64 Ko). OpenCode n’impose pas encore de confinement physique distant contre les liens symboliques ou les courses (TOCTOU) ; CodeWalk vérifie le chemin et lit sous confinement serveur avant d’enregistrer, sans pouvoir garantir la contention physique côté serveur.';
+
+  @override
+  String get filesSave => 'Enregistrer';
+
+  @override
+  String get filesSaved => 'Fichier enregistré';
+
+  @override
+  String get filesSaving => 'Enregistrement…';
+
+  @override
+  String get filesUndo => 'Annuler';
+
+  @override
+  String get filesRedo => 'Rétablir';
+
+  @override
+  String get filesAutosave => 'Enregistrement auto';
+
+  @override
+  String get filesReload => 'Recharger';
+
+  @override
+  String get filesSaveAnyway => 'Enregistrer quand même';
+
+  @override
+  String get filesAddToChat => 'Ajouter au chat';
+
+  @override
+  String get filesCloseTab => 'Fermer l’onglet';
+
+  @override
+  String get filesReadOnlyWritesOff =>
+      'Lecture seule — Écriture de fichiers désactivée dans Expérimental';
+
+  @override
+  String get filesReadOnlyUnsupported =>
+      'Lecture seule — Ce serveur ne propose pas l’écriture de fichiers';
+
+  @override
+  String get filesReadOnlyTooLarge =>
+      'Lecture seule — Les fichiers de plus de 64 Ko ne sont pas modifiables';
+
+  @override
+  String get filesReadOnlyTruncated =>
+      'Lecture seule — Les fichiers tronqués ne sont pas modifiables';
+
+  @override
+  String get filesDraftTooLarge => 'Le brouillon dépasse la limite de 64 Ko';
+
+  @override
+  String get filesSaveFailed => 'Impossible d’enregistrer le fichier';
+
+  @override
+  String get filesSaveConflict =>
+      'Le fichier a changé sur le serveur depuis son ouverture';
+
+  @override
+  String get filesSaveUntrusted =>
+      'Le serveur a renvoyé un chemin de destination non fiable ; vérifiez le fichier sur l’hôte';
+
+  @override
+  String get filesSaveStale =>
+      'La conversation a changé ou s’est reconnectée ; rechargez ce fichier pour continuer';
+
+  @override
+  String get filesSaveNotFound => 'Ce fichier n’existe plus dans ce projet';
+
+  @override
+  String get filesUnsavedTitle => 'Modifications non enregistrées';
+
+  @override
+  String get filesUnsavedBody =>
+      'Enregistrer les modifications avant de fermer ?';
+
+  @override
+  String get filesUnsavedDiscard => 'Ignorer';
+
+  @override
+  String get filesMenuCopy => 'Copier';
+
+  @override
+  String get filesMenuCut => 'Couper';
+
+  @override
+  String get filesMenuPaste => 'Coller';
+
+  @override
+  String get filesMenuSelectAll => 'Tout sélectionner';
 }

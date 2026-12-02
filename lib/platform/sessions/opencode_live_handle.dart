@@ -26,6 +26,7 @@ final class OpenCodeLiveHandle
         SessionShellSource,
         SessionAttachmentSource,
         SessionProjectFilesSource,
+        SessionProjectFileWriteSource,
         SessionPlanSource,
         SessionUsageSource {
   OpenCodeLiveHandle(this._slot, this.session, {this.watching = true});
@@ -98,8 +99,24 @@ final class OpenCodeLiveHandle
   @override
   AttachmentFacet? get attachments => _closed ? null : _slot.attachments;
 
+  String? _cachedFileCapabilitiesVersion;
+  Map<String, Capability>? _cachedFileCapabilities;
+
+  @override
+  Map<String, Capability> get fileCapabilities {
+    if (_closed) return const {};
+    final version = _slot.version;
+    if (_cachedFileCapabilities != null &&
+        _cachedFileCapabilitiesVersion == version) {
+      return _cachedFileCapabilities!;
+    }
+    _cachedFileCapabilitiesVersion = version;
+    return _cachedFileCapabilities = openCodeFileCapabilities(version);
+  }
+
   /// One port per project root, so its readers keep the same object.
   (String, ProjectFiles?)? _files;
+  (String, ProjectFileWriter?)? _fileWriter;
 
   @override
   ProjectFiles? projectFiles(String root) {
@@ -109,6 +126,24 @@ final class OpenCodeLiveHandle
     final files = _slot.files.forRoot(root, usable: () => _inProject(root));
     _files = (root, files);
     return files;
+  }
+
+  @override
+  ProjectFileWriter? projectFileWriter(String root) {
+    if (_closed || !_inProject(root)) return null;
+    if (fileCapabilities[FileCapabilities.write]?.isAvailable != true) {
+      return null;
+    }
+    final known = _fileWriter;
+    if (known != null && known.$1 == root) return known.$2;
+    final writer = _slot.files.writerForRoot(
+      root,
+      usable: () => _inProject(root),
+      supportsWrite: () =>
+          fileCapabilities[FileCapabilities.write]?.isAvailable == true,
+    );
+    _fileWriter = (root, writer);
+    return writer;
   }
 
   /// This lease, still open, on a session the server still has and that is

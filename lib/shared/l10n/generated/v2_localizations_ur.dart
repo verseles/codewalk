@@ -3486,4 +3486,105 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get markdownImageOpenExternal => 'براؤزر میں کھولیں';
+
+  @override
+  String get settingsExperimentalTitle => 'تجرباتی';
+
+  @override
+  String get settingsExperimentalDescription =>
+      'تجرباتی اختیارات اور ان کی حفاظتی حدود';
+
+  @override
+  String get settingsExperimentalFileWrites => 'فائل تحریر';
+
+  @override
+  String get settingsExperimentalFileWritesWarning =>
+      'پروجیکٹ کی موجودہ ٹیکسٹ فائلیں (64 KB تک) ترمیم اور محفوظ کرنے کی اجازت دیتا ہے۔ OpenCode ابھی ریموٹ سملنکس یا ریس (TOCTOU) کے خلاف سرور کی فزیکل پابندی نافذ نہیں کرتا؛ CodeWalk محفوظ کرنے سے پہلے راستہ اور سرور کی محدود قراءت جانچتا ہے مگر سرور کی فزیکل قید کی ضمانت نہیں دے سکتا۔';
+
+  @override
+  String get filesSave => 'محفوظ کریں';
+
+  @override
+  String get filesSaved => 'فائل محفوظ ہو گئی';
+
+  @override
+  String get filesSaving => 'محفوظ ہو رہا ہے…';
+
+  @override
+  String get filesUndo => 'واپس کریں';
+
+  @override
+  String get filesRedo => 'دوبارہ کریں';
+
+  @override
+  String get filesAutosave => 'خودکار محفوظ';
+
+  @override
+  String get filesReload => 'دوبارہ لوڈ کریں';
+
+  @override
+  String get filesSaveAnyway => 'پھر بھی محفوظ کریں';
+
+  @override
+  String get filesAddToChat => 'چیٹ میں شامل کریں';
+
+  @override
+  String get filesCloseTab => 'ٹیب بند کریں';
+
+  @override
+  String get filesReadOnlyWritesOff =>
+      'صرف پڑھنے کے لیے — تجرباتی ترتیبات میں فائل تحریر بند ہے';
+
+  @override
+  String get filesReadOnlyUnsupported =>
+      'صرف پڑھنے کے لیے — یہ سرور فائل تحریر فراہم نہیں کرتا';
+
+  @override
+  String get filesReadOnlyTooLarge =>
+      'صرف پڑھنے کے لیے — 64 KB سے بڑی فائلیں ترمیم نہیں ہو سکتیں';
+
+  @override
+  String get filesReadOnlyTruncated =>
+      'صرف پڑھنے کے لیے — مختصر کی گئی فائلیں ترمیم نہیں ہو سکتیں';
+
+  @override
+  String get filesDraftTooLarge => 'مسودہ 64 KB کی حد سے زیادہ ہے';
+
+  @override
+  String get filesSaveFailed => 'فائل محفوظ نہیں ہو سکی';
+
+  @override
+  String get filesSaveConflict => 'کھولنے کے بعد سرور پر فائل تبدیل ہو گئی ہے';
+
+  @override
+  String get filesSaveUntrusted =>
+      'سرور نے غیر معتبر منزل کا راستہ لوٹایا؛ ہوسٹ پر فائل چیک کریں';
+
+  @override
+  String get filesSaveStale =>
+      'گفتگو بدل گئی یا دوبارہ جڑ گئی؛ جاری رکھنے کے لیے فائل دوبارہ لوڈ کریں';
+
+  @override
+  String get filesSaveNotFound => 'یہ فائل اس پروجیکٹ میں موجود نہیں رہی';
+
+  @override
+  String get filesUnsavedTitle => 'غیر محفوظ تبدیلیاں';
+
+  @override
+  String get filesUnsavedBody => 'بند کرنے سے پہلے تبدیلیاں محفوظ کریں؟';
+
+  @override
+  String get filesUnsavedDiscard => 'ترک کریں';
+
+  @override
+  String get filesMenuCopy => 'کاپی';
+
+  @override
+  String get filesMenuCut => 'کٹ';
+
+  @override
+  String get filesMenuPaste => 'پیسٹ';
+
+  @override
+  String get filesMenuSelectAll => 'سب منتخب کریں';
 }

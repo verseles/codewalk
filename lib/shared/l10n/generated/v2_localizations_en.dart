@@ -3494,4 +3494,106 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get markdownImageOpenExternal => 'Open in browser';
+
+  @override
+  String get settingsExperimentalTitle => 'Experimental';
+
+  @override
+  String get settingsExperimentalDescription =>
+      'Experimental controls and their safety limits';
+
+  @override
+  String get settingsExperimentalFileWrites => 'File writes';
+
+  @override
+  String get settingsExperimentalFileWritesWarning =>
+      'Allow editing and saving existing project text files (up to 64 KB). OpenCode does not yet enforce remote physical symlink or race (TOCTOU) confinement; CodeWalk checks paths and reads under server confinement before saving, but cannot guarantee server-side physical containment.';
+
+  @override
+  String get filesSave => 'Save';
+
+  @override
+  String get filesSaved => 'File saved';
+
+  @override
+  String get filesSaving => 'Saving…';
+
+  @override
+  String get filesUndo => 'Undo';
+
+  @override
+  String get filesRedo => 'Redo';
+
+  @override
+  String get filesAutosave => 'Autosave';
+
+  @override
+  String get filesReload => 'Reload';
+
+  @override
+  String get filesSaveAnyway => 'Save anyway';
+
+  @override
+  String get filesAddToChat => 'Add to chat';
+
+  @override
+  String get filesCloseTab => 'Close tab';
+
+  @override
+  String get filesReadOnlyWritesOff =>
+      'Read-only — File writes are turned off in Experimental settings';
+
+  @override
+  String get filesReadOnlyUnsupported =>
+      'Read-only — This server does not advertise file writes';
+
+  @override
+  String get filesReadOnlyTooLarge =>
+      'Read-only — Files larger than 64 KB cannot be edited';
+
+  @override
+  String get filesReadOnlyTruncated =>
+      'Read-only — Truncated files cannot be edited';
+
+  @override
+  String get filesDraftTooLarge => 'Draft exceeds the 64 KB save limit';
+
+  @override
+  String get filesSaveFailed => 'Could not save file';
+
+  @override
+  String get filesSaveConflict =>
+      'File changed on the server since it was opened';
+
+  @override
+  String get filesSaveUntrusted =>
+      'Server returned an untrusted destination path; check the file on the host';
+
+  @override
+  String get filesSaveStale =>
+      'Conversation moved or reconnected; reload this file to continue';
+
+  @override
+  String get filesSaveNotFound => 'File no longer exists in this project';
+
+  @override
+  String get filesUnsavedTitle => 'Unsaved changes';
+
+  @override
+  String get filesUnsavedBody => 'Save changes before closing?';
+
+  @override
+  String get filesUnsavedDiscard => 'Discard';
+
+  @override
+  String get filesMenuCopy => 'Copy';
+
+  @override
+  String get filesMenuCut => 'Cut';
+
+  @override
+  String get filesMenuPaste => 'Paste';
+
+  @override
+  String get filesMenuSelectAll => 'Select all';
 }

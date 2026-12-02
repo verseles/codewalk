@@ -109,6 +109,141 @@ final class _StaleRead<T> implements ProjectFileRead<T> {
   void cancel() {}
 }
 
+/// Why a guarded overwrite of an existing project file failed (#290, ADR-067);
+/// never exposes a path, URL, body, or credential.
+enum ProjectFileWriteFailure {
+  invalid,
+  notFound,
+  tooLarge,
+  conflict,
+  untrusted,
+  unsupported,
+  unauthorized,
+  rateLimited,
+  unavailable,
+  timeout,
+  cancelled,
+  stale,
+  incompatible,
+}
+
+final class ProjectFileWriteException implements Exception {
+  const ProjectFileWriteException(this.failure);
+  final ProjectFileWriteFailure failure;
+
+  @override
+  String toString() => 'ProjectFileWriteException(${failure.name})';
+}
+
+/// Confirmed result of a guarded project file write.
+final class ProjectFileWriteReceipt {
+  ProjectFileWriteReceipt({required this.reconciled, required Uint8List bytes})
+    : bytes = Uint8List.fromList(bytes);
+
+  /// True when the confined pre-check confirmed the server already held
+  /// [bytes] verbatim, skipping a redundant write request.
+  final bool reconciled;
+
+  /// Exact bytes confirmed present on the server.
+  final Uint8List bytes;
+}
+
+/// An in-flight file write that can be cancelled before settling.
+abstract interface class ProjectFileWriteOperation {
+  Future<ProjectFileWriteReceipt> get result;
+  void cancel();
+}
+
+/// Guarded overwrite port for existing project text files (#290, ADR-067).
+/// Kept separate from [ProjectFiles] so read-only consumers remain immutable.
+abstract interface class ProjectFileWriter {
+  /// The project directory as the session's server names it.
+  String get root;
+
+  /// Overwrites the existing project file at [path] relative to [root].
+  ///
+  /// When [expectedBaseline] is provided and [forceOverwrite] is false, the
+  /// writer fails with [ProjectFileWriteFailure.conflict] if the remote bytes
+  /// differ from both [expectedBaseline] and [bytes].
+  ProjectFileWriteOperation write(
+    String path, {
+    required Uint8List bytes,
+    Uint8List? expectedBaseline,
+    bool forceOverwrite = false,
+  });
+}
+
+/// A live session that advertises file capabilities and can provide a writer.
+abstract interface class SessionProjectFileWriteSource {
+  Map<String, Capability> get fileCapabilities;
+  ProjectFileWriter? projectFileWriter(String root);
+}
+
+/// Relays writes for one project root across a session's leases; while the
+/// lease is down or moved to another project, writes fail as
+/// [ProjectFileWriteFailure.stale].
+final class ProjectFileWriterRelay implements ProjectFileWriter {
+  ProjectFileWriterRelay(this.root, this._resolve);
+
+  @override
+  final String root;
+  final ProjectFileWriter? Function() _resolve;
+
+  @override
+  ProjectFileWriteOperation write(
+    String path, {
+    required Uint8List bytes,
+    Uint8List? expectedBaseline,
+    bool forceOverwrite = false,
+  }) =>
+      _resolve()?.write(
+        path,
+        bytes: bytes,
+        expectedBaseline: expectedBaseline,
+        forceOverwrite: forceOverwrite,
+      ) ??
+      _StaleWrite();
+}
+
+/// Keeps one [ProjectFileWriterRelay] per project root for a live session, so
+/// an open editor survives reconnects: writes resolve through the current
+/// lease only while it still serves [root] and advertises `files.write`.
+final class ProjectFileWriterCache {
+  ProjectFileWriterRelay? _relay;
+
+  ProjectFileWriter? kept({
+    required String? Function() project,
+    required Object? Function() handle,
+    required bool closed,
+  }) {
+    final root = project();
+    if (root == null || closed) return null;
+    ProjectFileWriter? lease() {
+      final source = handle();
+      if (project() != root || source is! SessionProjectFileWriteSource) {
+        return null;
+      }
+      final write = source.fileCapabilities[FileCapabilities.write];
+      return write?.isAvailable == true ? source.projectFileWriter(root) : null;
+    }
+
+    final known = _relay;
+    if (known != null && known.root == root) return known;
+    if (lease() == null) return null;
+    return _relay = ProjectFileWriterRelay(root, lease);
+  }
+}
+
+final class _StaleWrite implements ProjectFileWriteOperation {
+  @override
+  late final Future<ProjectFileWriteReceipt> result = Future.error(
+    const ProjectFileWriteException(ProjectFileWriteFailure.stale),
+  );
+
+  @override
+  void cancel() {}
+}
+
 /// [path], as an answer names it, relative to the project [root]: a relative
 /// path as it is, an absolute one only when it lies under the root, compared
 /// name by name (case-insensitively on a Windows root). Null for anything

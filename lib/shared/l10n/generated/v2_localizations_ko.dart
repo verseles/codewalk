@@ -3342,4 +3342,99 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get markdownImageOpenExternal => '브라우저에서 열기';
+
+  @override
+  String get settingsExperimentalTitle => '실험적 기능';
+
+  @override
+  String get settingsExperimentalDescription => '실험적 설정 및 보안 제한';
+
+  @override
+  String get settingsExperimentalFileWrites => '파일 쓰기';
+
+  @override
+  String get settingsExperimentalFileWritesWarning =>
+      '기존 프로젝트 텍스트 파일(최대 64 KB)의 편집 및 저장을 허용합니다. OpenCode는 아직 원격 심볼릭 링크나 경쟁 상태(TOCTOU)에 대한 물리적 격리를 강제하지 않습니다. CodeWalk는 저장 전 경로 검사와 제한된 읽기를 수행하지만 서버 측 물리적 격리는 보장할 수 없습니다.';
+
+  @override
+  String get filesSave => '저장';
+
+  @override
+  String get filesSaved => '파일이 저장되었습니다';
+
+  @override
+  String get filesSaving => '저장 중…';
+
+  @override
+  String get filesUndo => '실행 취소';
+
+  @override
+  String get filesRedo => '다시 실행';
+
+  @override
+  String get filesAutosave => '자동 저장';
+
+  @override
+  String get filesReload => '다시 불러오기';
+
+  @override
+  String get filesSaveAnyway => '그래도 저장';
+
+  @override
+  String get filesAddToChat => '채팅에 추가';
+
+  @override
+  String get filesCloseTab => '탭 닫기';
+
+  @override
+  String get filesReadOnlyWritesOff => '읽기 전용 — 실험적 설정에서 파일 쓰기가 꺼져 있습니다';
+
+  @override
+  String get filesReadOnlyUnsupported => '읽기 전용 — 이 서버는 파일 쓰기를 지원하지 않습니다';
+
+  @override
+  String get filesReadOnlyTooLarge => '읽기 전용 — 64 KB를 초과하는 파일은 편집할 수 없습니다';
+
+  @override
+  String get filesReadOnlyTruncated => '읽기 전용 — 잘린 파일은 편집할 수 없습니다';
+
+  @override
+  String get filesDraftTooLarge => '초안이 64 KB 저장 한도를 초과했습니다';
+
+  @override
+  String get filesSaveFailed => '파일을 저장하지 못했습니다';
+
+  @override
+  String get filesSaveConflict => '파일을 연 이후 서버에서 변경되었습니다';
+
+  @override
+  String get filesSaveUntrusted =>
+      '서버가 신뢰할 수 없는 대상 경로를 반환했습니다. 호스트에서 파일을 확인하세요';
+
+  @override
+  String get filesSaveStale => '대화가 이동되거나 재연결되었습니다. 계속하려면 다시 불러오세요';
+
+  @override
+  String get filesSaveNotFound => '이 프로젝트에 파일이 더 이상 없습니다';
+
+  @override
+  String get filesUnsavedTitle => '저장되지 않은 변경 사항';
+
+  @override
+  String get filesUnsavedBody => '닫기 전에 변경 사항을 저장할까요?';
+
+  @override
+  String get filesUnsavedDiscard => '버리기';
+
+  @override
+  String get filesMenuCopy => '복사';
+
+  @override
+  String get filesMenuCut => '잘라내기';
+
+  @override
+  String get filesMenuPaste => '붙여넣기';
+
+  @override
+  String get filesMenuSelectAll => '모두 선택';
 }

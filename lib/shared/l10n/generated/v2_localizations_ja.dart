@@ -3342,4 +3342,98 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get markdownImageOpenExternal => 'ブラウザーで開く';
+
+  @override
+  String get settingsExperimentalTitle => '実験的機能';
+
+  @override
+  String get settingsExperimentalDescription => '実験的設定とその安全上の制限';
+
+  @override
+  String get settingsExperimentalFileWrites => 'ファイル書き込み';
+
+  @override
+  String get settingsExperimentalFileWritesWarning =>
+      '既存のプロジェクトテキストファイル（最大 64 KB）の編集・保存を許可します。OpenCode はまだリモートのシンボリックリンクや TOCTOU 競合に対する物理的な閉じ込めを強制しません。CodeWalk は保存前にパス検証と制限付き読み取りを行いますが、サーバー側の物理隔離は保証できません。';
+
+  @override
+  String get filesSave => '保存';
+
+  @override
+  String get filesSaved => 'ファイルを保存しました';
+
+  @override
+  String get filesSaving => '保存中…';
+
+  @override
+  String get filesUndo => '元に戻す';
+
+  @override
+  String get filesRedo => 'やり直す';
+
+  @override
+  String get filesAutosave => '自動保存';
+
+  @override
+  String get filesReload => '再読み込み';
+
+  @override
+  String get filesSaveAnyway => '強制的に保存';
+
+  @override
+  String get filesAddToChat => 'チャットに追加';
+
+  @override
+  String get filesCloseTab => 'タブを閉じる';
+
+  @override
+  String get filesReadOnlyWritesOff => '読み取り専用 — 実験的機能でファイル書き込みが無効です';
+
+  @override
+  String get filesReadOnlyUnsupported => '読み取り専用 — このサーバーはファイル書き込みに対応していません';
+
+  @override
+  String get filesReadOnlyTooLarge => '読み取り専用 — 64 KB を超えるファイルは編集できません';
+
+  @override
+  String get filesReadOnlyTruncated => '読み取り専用 — 省略されたファイルは編集できません';
+
+  @override
+  String get filesDraftTooLarge => '下書きが 64 KB の保存上限を超えています';
+
+  @override
+  String get filesSaveFailed => 'ファイルを保存できませんでした';
+
+  @override
+  String get filesSaveConflict => '開いてからサーバー上でファイルが変更されました';
+
+  @override
+  String get filesSaveUntrusted => 'サーバーが信頼できない保存先パスを返しました。ホスト上で確認してください';
+
+  @override
+  String get filesSaveStale => '会話が切り替わるか再接続されました。続行するには再読み込みしてください';
+
+  @override
+  String get filesSaveNotFound => 'このプロジェクトにファイルが存在しません';
+
+  @override
+  String get filesUnsavedTitle => '未保存の変更';
+
+  @override
+  String get filesUnsavedBody => '閉じる前に変更を保存しますか？';
+
+  @override
+  String get filesUnsavedDiscard => '破棄';
+
+  @override
+  String get filesMenuCopy => 'コピー';
+
+  @override
+  String get filesMenuCut => '切り取り';
+
+  @override
+  String get filesMenuPaste => '貼り付け';
+
+  @override
+  String get filesMenuSelectAll => 'すべて選択';
 }
