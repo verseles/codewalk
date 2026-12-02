@@ -47,7 +47,8 @@ abstract interface class SessionTerminalSession {
   /// Process exit code once [phase] reaches [SessionTerminalPhase.exited].
   int? get exitCode;
 
-  /// Broadcast stream of decoded UTF-8 terminal output chunks.
+  /// Broadcast stream of terminal output. New listeners may receive retained
+  /// history before live chunks.
   Stream<String> get output;
 
   /// Broadcast stream fired whenever [phase] or [exitCode] changes.

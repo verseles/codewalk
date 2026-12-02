@@ -204,11 +204,13 @@ final class OpenCodeTerminalLane {
       } on OpenCodePtyException catch (error) {
         throw _mapError(error);
       }
-      // Record ownership before testing the close epoch. A racing close waits
-      // for this operation and needs the ID even if its DELETE fails.
-      _checkUsable(usable);
+      // The directory owns the PTY after the initiating session lease leaves.
+      // A racing close also needs this ID even if its DELETE fails.
+      if (!_usable) {
+        throw const SessionTerminalException(SessionTerminalFailure.stale);
+      }
       _ownedIds[directory] = active.id;
-      await _writeStoredPtyId(directory, active.id, usable);
+      await _writeStoredPtyId(directory, active.id);
     }
     _checkUsable(usable);
     checkEpoch();
@@ -328,17 +330,13 @@ final class OpenCodeTerminalLane {
     return null;
   }
 
-  Future<void> _writeStoredPtyId(
-    String directory,
-    String ptyId,
-    bool Function() usable,
-  ) async {
+  Future<void> _writeStoredPtyId(String directory, String ptyId) async {
     final store = payloads;
     if (store == null) return;
     final key = terminalStorageKey(profileId, directory);
     try {
       await _ownershipWrites.run(key, () async {
-        if (_usable && usable()) {
+        if (_usable) {
           await store.writeJson(key, {'ptyId': ptyId});
         }
       });
@@ -430,12 +428,10 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
   // The server retains up to 2 Mi UTF-16 code units of terminal history.
   static const int _maxBufferChars = 2 * 1024 * 1024;
 
-  late final _output = StreamController<String>.broadcast(
-    onListen: _flushPendingOutput,
-  );
+  final _output = StreamController<String>.broadcast();
   final _phases = StreamController<SessionTerminalPhase>.broadcast();
-  final _pendingOutput = ListQueue<String>();
-  int _pendingOutputChars = 0;
+  final _history = ListQueue<String>();
+  int _historyChars = 0;
   final _replayBuffer = ListQueue<String>();
   int _replayBufferChars = 0;
 
@@ -467,7 +463,16 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
   int? get exitCode => _exitCode;
 
   @override
-  Stream<String> get output => _output.stream;
+  late final Stream<String> output = Stream.multi((listener) {
+    for (final chunk in _history) {
+      listener.add(chunk);
+    }
+    final subscription = _output.stream.listen(
+      listener.add,
+      onDone: listener.close,
+    );
+    listener.onCancel = subscription.cancel;
+  }, isBroadcast: true);
 
   @override
   Stream<SessionTerminalPhase> get phases => _phases.stream;
@@ -578,26 +583,12 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
 
   void _deliverOutput(String text) {
     if (_disposed || _output.isClosed || text.isEmpty) return;
-    if (_output.hasListener && _pendingOutput.isEmpty) {
-      _output.add(text);
-      return;
+    _history.add(text);
+    _historyChars += text.length;
+    while (_historyChars > _maxBufferChars && _history.length > 1) {
+      _historyChars -= _history.removeFirst().length;
     }
-    _pendingOutput.add(text);
-    _pendingOutputChars += text.length;
-    while (_pendingOutputChars > _maxBufferChars && _pendingOutput.length > 1) {
-      _pendingOutputChars -= _pendingOutput.removeFirst().length;
-    }
-  }
-
-  void _flushPendingOutput() {
-    while (!_disposed &&
-        !_output.isClosed &&
-        _output.hasListener &&
-        _pendingOutput.isNotEmpty) {
-      final chunk = _pendingOutput.removeFirst();
-      _pendingOutputChars -= chunk.length;
-      _output.add(chunk);
-    }
+    _output.add(text);
   }
 
   void _flushReplayBuffer() {
@@ -799,8 +790,8 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
     _reconnectTimer = null;
     _connectCancel?.cancel();
     _clearReplayBuffer();
-    _pendingOutput.clear();
-    _pendingOutputChars = 0;
+    _history.clear();
+    _historyChars = 0;
     await _closeSocketOnly();
     if (!_output.isClosed) await _output.close();
     if (!_phases.isClosed) await _phases.close();

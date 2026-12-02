@@ -553,66 +553,73 @@ void main() {
     },
   );
 
-  test(
-    'slot close racing in-flight create neither sends DELETE nor writes stored ID (F1)',
-    () async {
-      final store = _MemoryPayloadStore();
-      final createStarted = Completer<void>();
-      final createGate = Completer<void>();
-      var deletes = 0;
-      final http = _FakeHttp((req) async {
-        if (req.method == 'POST' && req.uri.path == 'api/pty') {
-          createStarted.complete();
-          await createGate.future;
-          return _jsonResponse({
-            'data': {
-              'id': 'pty-slot-close',
-              'title': 'bash',
-              'status': 'running',
-            },
-          });
-        }
-        if (req.method == 'DELETE') {
-          deletes++;
-          return _emptyResponse(204);
-        }
-        fail('Unexpected HTTP call: ${req.method} ${req.uri}');
-      });
-      final lane = OpenCodeTerminalLane(
-        profileId: 'prof-1',
-        client: OpenCodePtyClient(http, webSocket: _FakeWsTransport()),
-        currentBinding: () => true,
-        ptySupported: true,
-        payloads: store,
-      );
-      final port = lane.portFor(
-        directory: '/work/app',
-        usable: () => true,
-        supportsPty: () => true,
-      );
+  for (final slotClosed in [false, true]) {
+    test(
+      slotClosed
+          ? 'slot shutdown during create sends no DELETE and writes no stored ID'
+          : 'a directory keeps the created PTY when its initiating lease closes',
+      () async {
+        final store = _MemoryPayloadStore();
+        final createStarted = Completer<void>();
+        final createGate = Completer<void>();
+        var leaseActive = true;
+        var deletes = 0;
+        final http = _FakeHttp((req) async {
+          if (req.method == 'POST' && req.uri.path == 'api/pty') {
+            createStarted.complete();
+            await createGate.future;
+            return _jsonResponse({
+              'data': {
+                'id': 'pty-slot-close',
+                'title': 'bash',
+                'status': 'running',
+              },
+            });
+          }
+          if (req.method == 'DELETE') {
+            deletes++;
+            return _emptyResponse(204);
+          }
+          fail('Unexpected HTTP call: ${req.method} ${req.uri}');
+        });
+        final lane = OpenCodeTerminalLane(
+          profileId: 'prof-1',
+          client: OpenCodePtyClient(http, webSocket: _FakeWsTransport()),
+          currentBinding: () => true,
+          ptySupported: true,
+          payloads: store,
+        );
+        addTearDown(lane.close);
+        final port = lane.portFor(
+          directory: '/work/app',
+          usable: () => leaseActive,
+          supportsPty: () => true,
+        );
 
-      final opening = port.open();
-      final expectation = expectLater(
-        opening,
-        throwsA(
-          isA<SessionTerminalException>().having(
-            (e) => e.failure,
-            'failure',
-            SessionTerminalFailure.stale,
+        final opening = port.open();
+        final expectation = expectLater(
+          opening,
+          throwsA(
+            isA<SessionTerminalException>().having(
+              (e) => e.failure,
+              'failure',
+              SessionTerminalFailure.stale,
+            ),
           ),
-        ),
-      );
-      await createStarted.future;
-      lane.close();
-      createGate.complete();
-      await expectation;
-      expect(deletes, 0);
-      expect(
-        await store.read(terminalStorageKey('prof-1', '/work/app')),
-        isNull,
-      );
-    },
-  );
+        );
+        await createStarted.future;
+        leaseActive = false;
+        if (slotClosed) lane.close();
+        createGate.complete();
+        await expectation;
+        expect(deletes, 0);
+        expect(
+          await store.readJson(terminalStorageKey('prof-1', '/work/app')),
+          slotClosed ? isNull : {'ptyId': 'pty-slot-close'},
+        );
+      },
+    );
+  }
 
   test(
     'closeTerminal retains stored PTY ID when DELETE fails and clears it once DELETE succeeds (F2)',
@@ -750,6 +757,14 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(outputs, ['fast-replay\n', largeReplay, 'rest']);
 
+      final restored = <String>[];
+      final newViewSub = session.output.listen(restored.add);
+      ws.sockets[2].emitText('live');
+      await Future<void>.delayed(Duration.zero);
+      expect(restored, ['fast-replay\n', largeReplay, 'rest', 'live']);
+      expect(outputs, restored);
+
+      await newViewSub.cancel();
       await sub.cancel();
       lane.close();
     },

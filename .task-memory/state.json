@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 80,
+  "artifact_seq": 83,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1349,6 +1349,54 @@
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-REPORTS (#291 R3 DeepSeek)"
+    },
+    "A0081": {
+      "active": true,
+      "bytes": 54,
+      "created_at": "2026-12-02T05:31:38Z",
+      "evidence": "/tmp/opencode/rev291-b4e1",
+      "id": "A0081",
+      "impact": "Judgment and delivery recovery",
+      "origin": "OpenCode keyed #291 review",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0081.md",
+      "purpose": "Preserve #291 review results before judgment or retry",
+      "rerun_when": "Material changes to terminal correctness or behavior",
+      "sha256": "2aaeddec5953375549a79144cde6ccba0375b390c1414deffe84c7121908a743",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-REPORTS (#291 R3 Haiku and batch closure)"
+    },
+    "A0082": {
+      "active": true,
+      "bytes": 6711,
+      "created_at": "2026-12-02T05:32:11Z",
+      "evidence": "/tmp/opencode/plan292-4TaNNS",
+      "id": "A0082",
+      "impact": "Validate candidate approaches against upstream and local contracts",
+      "origin": "OpenCode keyed planning sessions",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0082.md",
+      "purpose": "Preserve #292 planning deliveries",
+      "rerun_when": "Material composer scope or upstream contract change",
+      "sha256": "0deed13aa1e48a6349898bb6e6d0f9771aa987e8afe4bc1dd6960e6b9d561612",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-PLANNER-LEDGER + ART-CANDIDATE-PLANS (#292 arrivals)"
+    },
+    "A0083": {
+      "active": true,
+      "bytes": 1152,
+      "created_at": "2026-12-02T05:32:37Z",
+      "evidence": "/tmp/opencode/rev291-b4e1",
+      "id": "A0083",
+      "impact": "Judgment and delivery recovery",
+      "origin": "OpenCode keyed #291 review",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0083.md",
+      "purpose": "Preserve #291 review results before judgment or retry",
+      "rerun_when": "Material changes to terminal correctness or behavior",
+      "sha256": "7a4f6600efe560d83224f2dc58cd609a2cf170320cc24d77540554b096ad038f",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-REPORTS (#291 R3 Haiku delivery recovery)"
     }
   },
   "checklist": [
@@ -2040,18 +2088,15 @@
     {
       "at": "2026-12-02T05:30:55Z",
       "text": "R3 accepted Grok-F storage ownership; Gemini lease handoff, slot shutdown during attach, and workspace Back; DeepSeek stale close UX. Ernie duplicate session insertion scenario cannot interleave after synchronous epoch check and before insertion. Reuse profile/directory binding for established PTY, keep initiating lease checks for commands, serialize and compare persisted ownership, and route workspace Back through WorkspaceActions. Additional reports still pending."
+    },
+    {
+      "at": "2026-12-02T05:33:55Z",
+      "text": "#291 R3 all six reports: high-value Grok (replacement ID), Gemini (lease stale, slot shutdown and Back), DeepSeek (stale close) and Haiku (lease-ended create ownership and warm scrollback), Codex and Ernie useful/common. Ernie and Haiku format recovered on first re-emit; Gemini runtime error recovered with same-session resume. Haiku lease reuse overlaps Gemini and is accepted. Established PTY output now gives bounded confirmed history to each new view; a completed create persists for a still-current directory even if its initiating lease closed. R4 needed for the persistence, navigation and lifecycle fixes."
     }
   ],
-  "generation": 354,
+  "generation": 361,
   "next_action": "Checkpoint the verified fixes, collect remaining #291 R3 and #292 planners, then re-review the terminal fixes and gate the release SHA.",
-  "pending_operation": {
-    "expected_bytes": 80000,
-    "expected_seconds": 650,
-    "id": "op_d5d8b703e9c9",
-    "kind": "subagent",
-    "prepared_at": "2026-12-02T05:28:51Z",
-    "purpose": "Preserve remaining #291 R3 Haiku and #292 planner reports"
-  },
+  "pending_operation": null,
   "queued_followups": [
     {
       "at": "2026-11-29T03:04:12Z",
@@ -2134,7 +2179,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-02T05:30:55Z",
+  "updated_at": "2026-12-02T05:34:10Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
@@ -2302,6 +2347,13 @@
       "check": "#291 R3 fix focused checks",
       "criterion": null,
       "evidence": "Corrected R3 code: 11/11 PTY lane tests; 42/42 terminal widget and workspace shell tests including retry/dismiss, lease handoff, shutdown, stale persisted ownership and workspace Back. The earlier timeout was a fake socket without a stream listener and was corrected.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-02T05:34:10Z",
+      "check": "#291 confirmed history and late create tests",
+      "criterion": null,
+      "evidence": "12/12 PTY lane tests after retention for new terminal views and distinguishing stale leases from stale slot bindings; /tmp/opencode/rev291-b4e1/r4-final-lane.log. Workspace shell + terminal UI 42/42; focused analyzer 0 issues on prior code boundary.",
       "outcome": "pass"
     }
   ]
