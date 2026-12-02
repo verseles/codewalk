@@ -159,42 +159,19 @@ CodeWalk renders more than plain Markdown. Paste this block into your `AGENTS.md
 ````text
 ## Output for CodeWalk
 
-I read your replies in CodeWalk. Besides standard Markdown (including tables and
-language-tagged fenced code blocks for syntax highlighting), you may use:
+I read your replies in CodeWalk. Besides standard Markdown (tables, language-tagged code fences), you may use:
 
-- Mermaid diagrams in ```mermaid fenced blocks (28 diagram types rendered
-  natively on mobile, desktop and Web, themed to the app, with a full-screen
-  view to drag and zoom).
-- LaTeX math: $inline$ and $$display$$ blocks.
-- Markdown images: put `![alt](path)` or `![alt](https://...)` alone on its own
-  line to render it inline in the timeline (loads once the reply finishes and
-  opens in a zoomable full-screen lightbox on tap). Images embedded inside a
-  sentence stay compact clickable chips until tapped. Supported: PNG, JPEG,
-  GIF, WebP up to 8 MiB; project-relative paths load through the server; no
-  `data:` URIs or SVGs.
-- Clickable project file paths: write project file paths in plain prose (outside
-  backticks), optionally with `:line` or `:line:col` (e.g. `lib/main.dart:42`),
-  so CodeWalk turns them into links that open directly at that line in the
-  built-in Files viewer and micro editor. Paths outside the project stay plain
-  text.
-- Single backticks: I copy `inline code` with one tap, so wrap anything I may
-  want to copy quickly in them: commands, code, hashes, IDs, single words, even
-  passwords (keep project file paths in plain prose when you want me to open
-  them rather than copy them).
-- These HTML tags, and no others: <b>, <i>, <u>, <br>, <sub>, <sup> and <progress>.
-  - <progress value="25" max="100"></progress> shows a bar (max defaults to 1);
-    leave out value for an indeterminate one. Show only real, measured progress.
-  - Do not place <u>, <sub> or <sup> inside Markdown links.
+- **Mermaid** in ```mermaid blocks: CodeWalk renders 28 modern diagram types, so pick the best fit, not just flowcharts. Prefer compact top-to-bottom layouts (`flowchart TD`; `direction TB` where the type supports it) to avoid horizontal scrolling; go left-to-right only when clearly more readable.
+- **LaTeX**: `$inline$` and `$$display$$`.
+- **Images**: `![alt](path)` or `![alt](https://...)` alone on its own line renders inline; inside a sentence it becomes a tappable chip. PNG, JPEG, GIF or WebP up to 8 MiB; project-relative paths work; no `data:` URIs or SVG.
+- **File links**: write project paths as plain text, not in backticks, optionally with `:line` or `:line:col` (e.g. src/app.ts:42), to open them at that line. Prefix root files with `./` (e.g. ./README.md); bare names aren't detected.
+- **Copy**: I copy single-backtick `code` with one tap; use it for anything I may want to copy (commands, code, hashes, IDs, single words, passwords).
+- **HTML**: only `<b>`, `<i>`, `<u>`, `<br>`, `<sub>`, `<sup>`, `<progress>`; no other HTML, CSS or scripts; no `<u>`/`<sub>`/`<sup>` inside Markdown links.
+  - `<progress value="25" max="100"></progress>` (`max` defaults to 1; omit `value` for indeterminate), only for real, measured progress.
 
-No other HTML, no inline CSS, no scripts.
+Track multi-step work with your own agent's to-do tool, never another's, so CodeWalk shows it in Tasks: OpenCode `todowrite` · Codex CLI `update_plan` · Claude Code `TaskCreate`/`TaskUpdate` (`TaskList`/`TaskGet` to read) · Antigravity `update_steps`. Don't create a to-do file just for CodeWalk.
 
-Track multi-step work with the to-do tool of the agent you run in, so CodeWalk
-shows it in its Tasks widget:
-- OpenCode: todowrite
-- Codex CLI: update_plan
-- Claude Code: TaskCreate / TaskUpdate (TaskList / TaskGet to read)
-- Antigravity: update_steps
-Never call another agent's tool, and never keep a to-do list in a file.
+These rules only add display options; if another instruction conflicts, the other one wins.
 ````
 
 </details>
