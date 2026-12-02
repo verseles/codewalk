@@ -3584,4 +3584,102 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get filesMenuSelectAll => 'সব নির্বাচন করুন';
+
+  @override
+  String get terminalTitle => 'টার্মিনাল';
+
+  @override
+  String get terminalOpen => 'টার্মিনাল খুলুন';
+
+  @override
+  String get terminalConnecting => 'টার্মিনালে সংযুক্ত হচ্ছে…';
+
+  @override
+  String get terminalReconnecting => 'টার্মিনালে পুনরায় সংযুক্ত হচ্ছে…';
+
+  @override
+  String get terminalReconnect => 'পুনরায় সংযোগ';
+
+  @override
+  String get terminalMaximize => 'টার্মিনাল বড় করুন';
+
+  @override
+  String get terminalRestore => 'টার্মিনাল পুনরুদ্ধার করুন';
+
+  @override
+  String get terminalMinimize => 'টার্মিনাল ছোট করুন';
+
+  @override
+  String get terminalClose => 'টার্মিনাল বন্ধ করুন';
+
+  @override
+  String get terminalExited => 'টার্মিনাল শেষ হয়েছে';
+
+  @override
+  String get terminalUnavailable => 'টার্মিনাল অনুপলব্ধ';
+
+  @override
+  String get terminalRefused => 'টার্মিনাল সংযোগ প্রত্যাখ্যাত';
+
+  @override
+  String get terminalAuthRequired =>
+      'টার্মিনালের জন্য সার্ভার প্রমাণীকরণ প্রয়োজন';
+
+  @override
+  String get terminalStale =>
+      'সেশন পরিবর্তিত হয়েছে; চালিয়ে যেতে টার্মিনাল পুনরায় খুলুন';
+
+  @override
+  String get terminalPendingActionBadge => 'চ্যাটে পদক্ষেপ প্রয়োজন';
+
+  @override
+  String get terminalLeaveTitle => 'সক্রিয় টার্মিনাল ছেড়ে যাবেন?';
+
+  @override
+  String get terminalLeaveBody =>
+      'এই কথোপকথন ছাড়লে এই টার্মিনাল বন্ধ হয়ে যাবে।';
+
+  @override
+  String get terminalLeaveConfirm => 'ছেড়ে যান';
+
+  @override
+  String get terminalKeyEsc => 'Esc';
+
+  @override
+  String get terminalKeyTab => 'Tab';
+
+  @override
+  String get terminalKeyCtrl => 'Ctrl';
+
+  @override
+  String get terminalKeyAlt => 'Alt';
+
+  @override
+  String get composerShellMode => 'Shell';
+
+  @override
+  String get composerShellHint => 'এই প্রজেক্টে শেল কমান্ড চালান…';
+
+  @override
+  String get composerShellExit => 'শেল মোড থেকে বের হন';
+
+  @override
+  String get composerShellToggleTooltip => 'শেল মোড টগল করুন (!)';
+
+  @override
+  String get composerShellNotFound => 'সেশন পাওয়া যায়নি; কমান্ড চালানো হয়নি';
+
+  @override
+  String get composerShellUnavailable => 'এই সার্ভারে শেল রানার অনুপলব্ধ';
+
+  @override
+  String get composerShellUncertain =>
+      'শেল কমান্ড শুরু হয়েছে কিনা নিশ্চিত করা যায়নি';
+
+  @override
+  String get composerShellRejected => 'শেল কমান্ড প্রত্যাখ্যাত হয়েছে';
+
+  @override
+  String get composerShellAttachmentsIgnored =>
+      'শেল মোডে প্রস্তুত সংযুক্তি পাঠানো হয় না';
 }

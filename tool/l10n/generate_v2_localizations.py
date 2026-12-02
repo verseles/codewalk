@@ -58,6 +58,7 @@ from provider_quota_catalog import NEW_KEYS as PROVIDER_QUOTA_NEW_KEYS
 from render_extras_catalog import NEW_KEYS as RENDER_EXTRAS_NEW_KEYS
 from project_files_catalog import NEW_KEYS as PROJECT_FILES_NEW_KEYS
 from file_editor_catalog import NEW_KEYS as FILE_EDITOR_NEW_KEYS
+from terminal_catalog import NEW_KEYS as TERMINAL_NEW_KEYS
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -202,6 +203,7 @@ KEYS |= set(PROVIDER_QUOTA_NEW_KEYS)
 KEYS |= set(RENDER_EXTRAS_NEW_KEYS)
 KEYS |= set(PROJECT_FILES_NEW_KEYS)
 KEYS |= set(FILE_EDITOR_NEW_KEYS)
+KEYS |= set(TERMINAL_NEW_KEYS)
 
 
 OUTPUT_NAMES = {"v2_localizations.dart"} | {

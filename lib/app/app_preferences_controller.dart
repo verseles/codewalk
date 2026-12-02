@@ -142,6 +142,27 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('sessionPaneHidden');
   }
 
+  /// Inline terminal panel height (#291): persisted only on drag end (never on
+  /// temporary keyboard-inset shrink).
+  static const terminalPanelHeightMin = 120.0;
+  static const terminalPanelHeightMax = 960.0;
+  static const terminalPanelHeightDefault = 220.0;
+  double? _terminalPanelHeight;
+  double get terminalPanelHeight =>
+      _terminalPanelHeight ?? terminalPanelHeightDefault;
+
+  void setTerminalPanelHeight(double? value) {
+    if (value != null) {
+      if (!value.isFinite) return;
+      value = value
+          .clamp(terminalPanelHeightMin, terminalPanelHeightMax)
+          .toDouble();
+    }
+    if (_disposed || _terminalPanelHeight == value) return;
+    _terminalPanelHeight = value;
+    _changed('terminalPanelHeight');
+  }
+
   /// System and conversation text sizes stay within
   /// [textScaleMin]..[textScaleMax]; the conversation size multiplies the
   /// system size inside the chat timeline and composer only.
@@ -425,6 +446,7 @@ class AppPreferencesController extends ChangeNotifier {
     }),
     'sessionPaneWidth': _sessionPaneWidth,
     'sessionPaneHidden': _sessionPaneHidden ? true : null,
+    'terminalPanelHeight': _terminalPanelHeight,
     'systemTextScale': _systemTextScale == 1 ? null : _systemTextScale,
     'conversationTextScale': _conversationTextScale == 1
         ? null
@@ -566,6 +588,13 @@ class AppPreferencesController extends ChangeNotifier {
       }
       final paneHidden = value('sessionPaneHidden');
       if (paneHidden is bool) _sessionPaneHidden = paneHidden;
+      final terminalHeight = value('terminalPanelHeight');
+      if (terminalHeight is num && terminalHeight.isFinite) {
+        _terminalPanelHeight = terminalHeight.toDouble().clamp(
+          terminalPanelHeightMin,
+          terminalPanelHeightMax,
+        );
+      }
       // A stale or edited snapshot never hands the UI an illegal scale.
       double? scale(String key) {
         final stored = value(key);

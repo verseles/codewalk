@@ -3661,4 +3661,105 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get filesMenuSelectAll => 'Alles auswählen';
+
+  @override
+  String get terminalTitle => 'Terminal';
+
+  @override
+  String get terminalOpen => 'Terminal öffnen';
+
+  @override
+  String get terminalConnecting => 'Verbindung zum Terminal wird hergestellt…';
+
+  @override
+  String get terminalReconnecting =>
+      'Verbindung zum Terminal wird wiederhergestellt…';
+
+  @override
+  String get terminalReconnect => 'Neu verbinden';
+
+  @override
+  String get terminalMaximize => 'Terminal maximieren';
+
+  @override
+  String get terminalRestore => 'Terminal wiederherstellen';
+
+  @override
+  String get terminalMinimize => 'Terminal minimieren';
+
+  @override
+  String get terminalClose => 'Terminal schließen';
+
+  @override
+  String get terminalExited => 'Terminal beendet';
+
+  @override
+  String get terminalUnavailable => 'Terminal nicht verfügbar';
+
+  @override
+  String get terminalRefused => 'Terminalverbindung abgelehnt';
+
+  @override
+  String get terminalAuthRequired =>
+      'Serverauthentifizierung für das Terminal erforderlich';
+
+  @override
+  String get terminalStale =>
+      'Sitzung geändert; Terminal erneut öffnen zum Fortfahren';
+
+  @override
+  String get terminalPendingActionBadge => 'Aktion im Chat erforderlich';
+
+  @override
+  String get terminalLeaveTitle => 'Aktives Terminal verlassen?';
+
+  @override
+  String get terminalLeaveBody =>
+      'Dieses Terminal wird beendet, wenn du diese Unterhaltung verlässt.';
+
+  @override
+  String get terminalLeaveConfirm => 'Verlassen';
+
+  @override
+  String get terminalKeyEsc => 'Esc';
+
+  @override
+  String get terminalKeyTab => 'Tab';
+
+  @override
+  String get terminalKeyCtrl => 'Ctrl';
+
+  @override
+  String get terminalKeyAlt => 'Alt';
+
+  @override
+  String get composerShellMode => 'Shell';
+
+  @override
+  String get composerShellHint => 'Shell-Befehl in diesem Projekt ausführen…';
+
+  @override
+  String get composerShellExit => 'Shell-Modus beenden';
+
+  @override
+  String get composerShellToggleTooltip => 'Shell-Modus umschalten (!)';
+
+  @override
+  String get composerShellNotFound =>
+      'Sitzung nicht gefunden; Befehl nicht ausgeführt';
+
+  @override
+  String get composerShellUnavailable =>
+      'Shell-Ausführung auf diesem Server nicht verfügbar';
+
+  @override
+  String get composerShellUncertain =>
+      'Start des Shell-Befehls konnte nicht bestätigt werden';
+
+  @override
+  String get composerShellRejected => 'Shell-Befehl wurde abgelehnt';
+
+  @override
+  String get composerShellAttachmentsIgnored =>
+      'Vorgemerkte Anhänge werden im Shell-Modus nicht gesendet';
 }

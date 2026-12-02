@@ -1,0 +1,430 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:xterm/xterm.dart';
+
+import '../../shared/sessions/session_terminal.dart';
+
+/// Special keys offered by the mobile soft-keyboard extra-key bar (#122).
+enum TerminalExtraKey { escape, tab, up, down, left, right }
+
+/// Encodes an ASCII character with optional one-shot Ctrl / Alt modifiers for
+/// mobile soft-keyboard interception (`TerminalView.onRawTextInput`, #122).
+String? encodeModifiedTerminalText(
+  String text, {
+  required bool ctrl,
+  required bool alt,
+}) {
+  if (!ctrl && !alt) return null;
+  if (text.isEmpty) return null;
+  if (ctrl) {
+    final code = text.codeUnitAt(0);
+    int? controlCode;
+    if (code >= 0x61 && code <= 0x7A) {
+      controlCode = code - 0x60; // a-z -> 0x01..0x1A
+    } else if (code >= 0x40 && code <= 0x5F) {
+      controlCode = code - 0x40; // @, A-Z, [ \ ] ^ _ -> 0x00..0x1F
+    } else if (code == 0x3F) {
+      controlCode = 0x7F; // ? -> DEL
+    } else if (code == 0x20) {
+      controlCode = 0x00; // Space -> NUL
+    }
+    if (controlCode != null) {
+      final ctrlChar = String.fromCharCode(controlCode);
+      final rest = text.length > 1 ? text.substring(1) : '';
+      return alt ? '\x1b$ctrlChar$rest' : '$ctrlChar$rest';
+    }
+  }
+  return alt ? '\x1b$text' : text;
+}
+
+/// Encodes a special extra-key press with optional Ctrl / Alt modifiers.
+String encodeTerminalExtraKey(
+  TerminalExtraKey key, {
+  required bool ctrl,
+  required bool alt,
+}) {
+  switch (key) {
+    case TerminalExtraKey.escape:
+      return '\x1b';
+    case TerminalExtraKey.tab:
+      return alt ? '\x1b\t' : '\t';
+    case TerminalExtraKey.up:
+      return _csiArrow('A', ctrl: ctrl, alt: alt);
+    case TerminalExtraKey.down:
+      return _csiArrow('B', ctrl: ctrl, alt: alt);
+    case TerminalExtraKey.right:
+      return _csiArrow('C', ctrl: ctrl, alt: alt);
+    case TerminalExtraKey.left:
+      return _csiArrow('D', ctrl: ctrl, alt: alt);
+  }
+}
+
+String _csiArrow(String letter, {required bool ctrl, required bool alt}) {
+  if (!ctrl && !alt) return '\x1b[$letter';
+  final modifier = 1 + (alt ? 2 : 0) + (ctrl ? 4 : 0);
+  return '\x1b[1;$modifier$letter';
+}
+
+/// Owns ONE `xterm` [Terminal] instance and UI lifecycle for a live session's
+/// interactive terminal panel (#291).
+///
+/// Maximizing lifts the same [terminal] and [viewController] into a root
+/// overlay without reconnecting (#63). Minimize keeps persistent remote PTYs
+/// running; only [closeTerminal] sends `DELETE`.
+final class SessionTerminalController extends ChangeNotifier {
+  SessionTerminalController({
+    required SessionTerminalPort? Function() portProvider,
+  }) : _portProvider = portProvider {
+    terminal.onOutput = _onTerminalOutput;
+    terminal.onResize = _onTerminalResize;
+  }
+
+  final SessionTerminalPort? Function() _portProvider;
+
+  final Terminal terminal = Terminal(maxLines: 1000);
+  final TerminalController viewController = TerminalController();
+  final FocusNode focusNode = FocusNode(debugLabel: 'session-terminal');
+
+  SessionTerminalPort? _attachedPort;
+  SessionTerminalSession? _session;
+  StreamSubscription<String>? _outputSub;
+  StreamSubscription<SessionTerminalPhase>? _phaseSub;
+
+  bool _panelOpen = false;
+  bool _maximized = false;
+  bool _opening = false;
+  SessionTerminalPhase _phase = SessionTerminalPhase.idle;
+  SessionTerminalFailure? _lastFailure;
+  bool _ctrlArmed = false;
+  bool _altArmed = false;
+  int _cols = 80;
+  int _rows = 24;
+  int _openGeneration = 0;
+  bool _disposed = false;
+
+  bool get panelOpen => _panelOpen;
+  bool get maximized => _maximized;
+  bool get opening => _opening;
+  SessionTerminalPhase get phase => _phase;
+  SessionTerminalFailure? get lastFailure => _lastFailure;
+  bool get ctrlArmed => _ctrlArmed;
+  bool get altArmed => _altArmed;
+  SessionTerminalSession? get session => _session;
+
+  bool get canOpen => _portProvider()?.canOpen ?? false;
+
+  bool get isLiveOrConnecting =>
+      _session != null &&
+      const {
+        SessionTerminalPhase.connecting,
+        SessionTerminalPhase.live,
+        SessionTerminalPhase.reconnecting,
+      }.contains(_phase);
+
+  /// Connection-scoped (non-persistent) harnesses must confirm before leaving
+  /// an active terminal so the user does not accidentally kill running work.
+  bool get requiresLeaveConfirmation {
+    final port = _attachedPort ?? _portProvider();
+    return port != null && !port.persistent && isLiveOrConnecting;
+  }
+
+  void toggle() {
+    if (_disposed) return;
+    if (_panelOpen) {
+      minimize();
+    } else {
+      unawaited(open());
+    }
+  }
+
+  /// Opens the panel synchronously into its loading/active state (#125) and
+  /// attaches (or re-attaches) the session's terminal port.
+  Future<void> open() async {
+    if (_disposed) return;
+    final port = _portProvider();
+    if (port == null || !port.canOpen) {
+      _panelOpen = true;
+      _opening = false;
+      _phase = SessionTerminalPhase.unavailable;
+      _lastFailure = SessionTerminalFailure.unavailable;
+      _notify();
+      return;
+    }
+    _panelOpen = true;
+    _lastFailure = null;
+    if (_session != null &&
+        identical(_attachedPort, port) &&
+        _phase == SessionTerminalPhase.live) {
+      _notify();
+      return;
+    }
+    _opening = true;
+    if (_phase == SessionTerminalPhase.idle) {
+      _phase = SessionTerminalPhase.connecting;
+    }
+    _notify();
+    await _attachFromPort(port);
+  }
+
+  Future<void> reconnect() async {
+    if (_disposed) return;
+    final port = _portProvider();
+    if (port == null || !port.canOpen) {
+      _opening = false;
+      _phase = SessionTerminalPhase.unavailable;
+      _lastFailure = SessionTerminalFailure.unavailable;
+      _notify();
+      return;
+    }
+    _panelOpen = true;
+    _opening = true;
+    _lastFailure = null;
+    _phase = SessionTerminalPhase.reconnecting;
+    _notify();
+
+    final current = _session;
+    if (current != null &&
+        identical(_attachedPort, port) &&
+        current.phase != SessionTerminalPhase.exited &&
+        current.phase != SessionTerminalPhase.stale) {
+      final generation = ++_openGeneration;
+      try {
+        await current.reconnect();
+        if (_disposed || generation != _openGeneration) return;
+        _opening = false;
+        _phase = current.phase;
+        _notify();
+        return;
+      } on SessionTerminalException catch (error) {
+        if (_disposed || generation != _openGeneration) return;
+        if (error.failure != SessionTerminalFailure.notFound) {
+          _opening = false;
+          _lastFailure = error.failure;
+          _phase = current.phase;
+          _notify();
+          return;
+        }
+        // PTY exited on server while detached: fall through and open a fresh one.
+      } on Object {
+        if (_disposed || generation != _openGeneration) return;
+        _opening = false;
+        _lastFailure = SessionTerminalFailure.unavailable;
+        _phase = SessionTerminalPhase.unavailable;
+        _notify();
+        return;
+      }
+    }
+    await _attachFromPort(port);
+  }
+
+  Future<void> _attachFromPort(SessionTerminalPort port) async {
+    final generation = ++_openGeneration;
+    try {
+      final session = await port.open(cols: _cols, rows: _rows);
+      if (_disposed || generation != _openGeneration) return;
+      _bindSession(port, session);
+      _opening = false;
+      _lastFailure = null;
+      _phase = session.phase;
+      _notify();
+    } on SessionTerminalException catch (error) {
+      if (_disposed || generation != _openGeneration) return;
+      _opening = false;
+      _lastFailure = error.failure;
+      _phase = switch (error.failure) {
+        SessionTerminalFailure.notFound => SessionTerminalPhase.exited,
+        SessionTerminalFailure.refused => SessionTerminalPhase.refused,
+        SessionTerminalFailure.stale => SessionTerminalPhase.stale,
+        SessionTerminalFailure.authRequired ||
+        SessionTerminalFailure.unavailable ||
+        SessionTerminalFailure.cancelled => SessionTerminalPhase.unavailable,
+      };
+      _notify();
+    } on Object {
+      if (_disposed || generation != _openGeneration) return;
+      _opening = false;
+      _lastFailure = SessionTerminalFailure.unavailable;
+      _phase = SessionTerminalPhase.unavailable;
+      _notify();
+    }
+  }
+
+  void _bindSession(SessionTerminalPort port, SessionTerminalSession session) {
+    if (identical(_session, session) && identical(_attachedPort, port)) return;
+    unawaited(_outputSub?.cancel());
+    unawaited(_phaseSub?.cancel());
+    _attachedPort = port;
+    _session = session;
+    _outputSub = session.output.listen((chunk) {
+      if (!_disposed && identical(_session, session)) {
+        terminal.write(chunk);
+      }
+    });
+    _phaseSub = session.phases.listen((next) {
+      if (_disposed || !identical(_session, session)) return;
+      _phase = next;
+      if (next == SessionTerminalPhase.live) {
+        _opening = false;
+        _lastFailure = null;
+      } else if (next == SessionTerminalPhase.refused) {
+        _lastFailure = SessionTerminalFailure.refused;
+      } else if (next == SessionTerminalPhase.stale) {
+        _lastFailure = SessionTerminalFailure.stale;
+      }
+      _notify();
+    });
+  }
+
+  /// Hides the terminal panel without deleting the remote PTY (#291).
+  /// For persistent harnesses, detaches the local socket cleanly; for
+  /// connection-scoped harnesses, keeps the connection alive while hidden.
+  void minimize() {
+    if (_disposed) return;
+    _openGeneration++;
+    _panelOpen = false;
+    _maximized = false;
+    _opening = false;
+    _ctrlArmed = false;
+    _altArmed = false;
+    final port = _attachedPort;
+    final session = _session;
+    if (port != null && port.persistent && session != null) {
+      unawaited(session.detach());
+    }
+    _notify();
+  }
+
+  /// Explicitly closes and removes the remote PTY (`DELETE /api/pty/:id`).
+  Future<void> closeTerminal() async {
+    if (_disposed) return;
+    _openGeneration++;
+    final port = _attachedPort ?? _portProvider();
+    final outSub = _outputSub;
+    final phaseSub = _phaseSub;
+    _outputSub = null;
+    _phaseSub = null;
+    _session = null;
+    _attachedPort = null;
+    // Synchronously collapse the panel so first-tap Close immediately updates
+    // layout without waiting for async stream/network teardown (#189).
+    _panelOpen = false;
+    _maximized = false;
+    _opening = false;
+    _ctrlArmed = false;
+    _altArmed = false;
+    _phase = SessionTerminalPhase.idle;
+    _lastFailure = null;
+    terminal.buffer.clear();
+    terminal.setCursor(0, 0);
+    _notify();
+    if (outSub != null) unawaited(outSub.cancel());
+    if (phaseSub != null) unawaited(phaseSub.cancel());
+    if (port != null) {
+      try {
+        await port.closeTerminal();
+      } on Object {
+        // Panel is already closed locally; remote cleanup errors are non-fatal.
+      }
+    }
+  }
+
+  void setMaximized(bool value) {
+    if (_disposed || !_panelOpen || _maximized == value) return;
+    _maximized = value;
+    _notify();
+  }
+
+  void toggleMaximized() => setMaximized(!_maximized);
+
+  void toggleCtrl() {
+    if (_disposed) return;
+    _ctrlArmed = !_ctrlArmed;
+    _notify();
+  }
+
+  void toggleAlt() {
+    if (_disposed) return;
+    _altArmed = !_altArmed;
+    _notify();
+  }
+
+  /// Intercepts committed soft-keyboard text when one-shot Ctrl/Alt is armed.
+  bool handleRawTextInput(String text) {
+    if (_disposed || (!_ctrlArmed && !_altArmed)) return false;
+    final encoded = encodeModifiedTerminalText(
+      text,
+      ctrl: _ctrlArmed,
+      alt: _altArmed,
+    );
+    _ctrlArmed = false;
+    _altArmed = false;
+    _notify();
+    if (encoded == null) return false;
+    _onTerminalOutput(encoded);
+    return true;
+  }
+
+  /// Sends a key from the mobile extra-key strip while keeping terminal focus.
+  void sendExtraKey(TerminalExtraKey key) {
+    if (_disposed) return;
+    final ctrl = _ctrlArmed;
+    final alt = _altArmed;
+    if (ctrl || alt) {
+      _ctrlArmed = false;
+      _altArmed = false;
+      _notify();
+    }
+    final sequence = encodeTerminalExtraKey(key, ctrl: ctrl, alt: alt);
+    _onTerminalOutput(sequence);
+  }
+
+  void _onTerminalOutput(String data) {
+    final session = _session;
+    if (_disposed || session == null || data.isEmpty) return;
+    unawaited(session.sendText(data));
+  }
+
+  void _onTerminalResize(int cols, int rows, int pixelWidth, int pixelHeight) {
+    if (_disposed || cols < 1 || rows < 1) return;
+    _cols = cols;
+    _rows = rows;
+    final session = _session;
+    if (session != null && _phase == SessionTerminalPhase.live) {
+      unawaited(session.resize(cols: cols, rows: rows));
+    }
+  }
+
+  Future<void> _unbindSession() async {
+    final outSub = _outputSub;
+    final phaseSub = _phaseSub;
+    _outputSub = null;
+    _phaseSub = null;
+    _session = null;
+    _attachedPort = null;
+    await outSub?.cancel();
+    await phaseSub?.cancel();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _openGeneration++;
+    final session = _session;
+    unawaited(_unbindSession());
+    // Disposing the screen detaches local sockets only — never DELETEs remote PTYs.
+    if (session != null) {
+      unawaited(session.detach());
+    }
+    terminal.onOutput = null;
+    terminal.onResize = null;
+    viewController.dispose();
+    focusNode.dispose();
+    super.dispose();
+  }
+}

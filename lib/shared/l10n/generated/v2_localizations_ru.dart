@@ -3619,4 +3619,103 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get filesMenuSelectAll => 'Выбрать всё';
+
+  @override
+  String get terminalTitle => 'Терминал';
+
+  @override
+  String get terminalOpen => 'Открыть терминал';
+
+  @override
+  String get terminalConnecting => 'Подключение к терминалу…';
+
+  @override
+  String get terminalReconnecting => 'Переподключение к терминалу…';
+
+  @override
+  String get terminalReconnect => 'Переподключить';
+
+  @override
+  String get terminalMaximize => 'Развернуть терминал';
+
+  @override
+  String get terminalRestore => 'Восстановить терминал';
+
+  @override
+  String get terminalMinimize => 'Свернуть терминал';
+
+  @override
+  String get terminalClose => 'Закрыть терминал';
+
+  @override
+  String get terminalExited => 'Терминал завершён';
+
+  @override
+  String get terminalUnavailable => 'Терминал недоступен';
+
+  @override
+  String get terminalRefused => 'Подключение к терминалу отклонено';
+
+  @override
+  String get terminalAuthRequired =>
+      'Для терминала требуется аутентификация сервера';
+
+  @override
+  String get terminalStale =>
+      'Сессия изменилась; откройте терминал снова для продолжения';
+
+  @override
+  String get terminalPendingActionBadge => 'В чате требуется действие';
+
+  @override
+  String get terminalLeaveTitle => 'Покинуть активный терминал?';
+
+  @override
+  String get terminalLeaveBody =>
+      'Этот терминал завершится при выходе из беседы.';
+
+  @override
+  String get terminalLeaveConfirm => 'Выйти';
+
+  @override
+  String get terminalKeyEsc => 'Esc';
+
+  @override
+  String get terminalKeyTab => 'Tab';
+
+  @override
+  String get terminalKeyCtrl => 'Ctrl';
+
+  @override
+  String get terminalKeyAlt => 'Alt';
+
+  @override
+  String get composerShellMode => 'Shell';
+
+  @override
+  String get composerShellHint => 'Выполнить команду shell в этом проекте…';
+
+  @override
+  String get composerShellExit => 'Выйти из режима shell';
+
+  @override
+  String get composerShellToggleTooltip => 'Переключить режим shell (!)';
+
+  @override
+  String get composerShellNotFound => 'Сессия не найдена; команда не выполнена';
+
+  @override
+  String get composerShellUnavailable =>
+      'Запуск shell недоступен на этом сервере';
+
+  @override
+  String get composerShellUncertain =>
+      'Не удалось подтвердить запуск команды shell';
+
+  @override
+  String get composerShellRejected => 'Команда shell отклонена';
+
+  @override
+  String get composerShellAttachmentsIgnored =>
+      'Подготовленные вложения не отправляются в режиме shell';
 }

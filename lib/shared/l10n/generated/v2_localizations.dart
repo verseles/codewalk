@@ -6291,6 +6291,192 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Select all'**
   String get filesMenuSelectAll;
+
+  /// No description provided for @terminalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal'**
+  String get terminalTitle;
+
+  /// No description provided for @terminalOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open terminal'**
+  String get terminalOpen;
+
+  /// No description provided for @terminalConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to terminal…'**
+  String get terminalConnecting;
+
+  /// No description provided for @terminalReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting to terminal…'**
+  String get terminalReconnecting;
+
+  /// No description provided for @terminalReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get terminalReconnect;
+
+  /// No description provided for @terminalMaximize.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximize terminal'**
+  String get terminalMaximize;
+
+  /// No description provided for @terminalRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore terminal'**
+  String get terminalRestore;
+
+  /// No description provided for @terminalMinimize.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimize terminal'**
+  String get terminalMinimize;
+
+  /// No description provided for @terminalClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close terminal'**
+  String get terminalClose;
+
+  /// No description provided for @terminalExited.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal exited'**
+  String get terminalExited;
+
+  /// No description provided for @terminalUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal unavailable'**
+  String get terminalUnavailable;
+
+  /// No description provided for @terminalRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal connection refused'**
+  String get terminalRefused;
+
+  /// No description provided for @terminalAuthRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Server authentication required for terminal'**
+  String get terminalAuthRequired;
+
+  /// No description provided for @terminalStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Session changed; reopen terminal to continue'**
+  String get terminalStale;
+
+  /// No description provided for @terminalPendingActionBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Action needed in chat'**
+  String get terminalPendingActionBadge;
+
+  /// No description provided for @terminalLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave active terminal?'**
+  String get terminalLeaveTitle;
+
+  /// No description provided for @terminalLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This terminal will end when you leave this conversation.'**
+  String get terminalLeaveBody;
+
+  /// No description provided for @terminalLeaveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get terminalLeaveConfirm;
+
+  /// No description provided for @terminalKeyEsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Esc'**
+  String get terminalKeyEsc;
+
+  /// No description provided for @terminalKeyTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab'**
+  String get terminalKeyTab;
+
+  /// No description provided for @terminalKeyCtrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl'**
+  String get terminalKeyCtrl;
+
+  /// No description provided for @terminalKeyAlt.
+  ///
+  /// In en, this message translates to:
+  /// **'Alt'**
+  String get terminalKeyAlt;
+
+  /// No description provided for @composerShellMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Shell'**
+  String get composerShellMode;
+
+  /// No description provided for @composerShellHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Run a shell command in this project…'**
+  String get composerShellHint;
+
+  /// No description provided for @composerShellExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit shell mode'**
+  String get composerShellExit;
+
+  /// No description provided for @composerShellToggleTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle shell mode (!)'**
+  String get composerShellToggleTooltip;
+
+  /// No description provided for @composerShellNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Session not found; command not run'**
+  String get composerShellNotFound;
+
+  /// No description provided for @composerShellUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Shell runner is unavailable on this server'**
+  String get composerShellUnavailable;
+
+  /// No description provided for @composerShellUncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm whether the shell command started'**
+  String get composerShellUncertain;
+
+  /// No description provided for @composerShellRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Shell command was rejected'**
+  String get composerShellRejected;
+
+  /// No description provided for @composerShellAttachmentsIgnored.
+  ///
+  /// In en, this message translates to:
+  /// **'Staged attachments are not sent in shell mode'**
+  String get composerShellAttachmentsIgnored;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

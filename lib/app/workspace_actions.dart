@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 final class WorkspaceActions {
   VoidCallback? _focus;
   bool Function()? _closeTab;
+  VoidCallback? _toggleTerminal;
 
   /// Makes [focus] the way to the shown composer until it is released.
   void claimComposer(VoidCallback focus) => _focus = focus;
@@ -28,4 +29,18 @@ final class WorkspaceActions {
 
   /// False only when the shown route has no eligible local tab to close.
   bool closeTab() => _closeTab?.call() ?? false;
+
+  /// Registers the active session page's terminal toggle (#291).
+  void claimTerminal(VoidCallback toggle) => _toggleTerminal = toggle;
+
+  void releaseTerminal(VoidCallback toggle) {
+    if (_toggleTerminal == toggle) _toggleTerminal = null;
+  }
+
+  /// Toggles the active session's interactive terminal; false when none claims it.
+  bool toggleTerminal() {
+    final toggle = _toggleTerminal;
+    toggle?.call();
+    return toggle != null;
+  }
 }

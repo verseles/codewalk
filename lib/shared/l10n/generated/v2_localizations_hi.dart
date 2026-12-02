@@ -3594,4 +3594,102 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get filesMenuSelectAll => 'सभी चुनें';
+
+  @override
+  String get terminalTitle => 'टर्मिनल';
+
+  @override
+  String get terminalOpen => 'टर्मिनल खोलें';
+
+  @override
+  String get terminalConnecting => 'टर्मिनल से कनेक्ट हो रहा है…';
+
+  @override
+  String get terminalReconnecting => 'टर्मिनल से फिर कनेक्ट हो रहा है…';
+
+  @override
+  String get terminalReconnect => 'फिर कनेक्ट करें';
+
+  @override
+  String get terminalMaximize => 'टर्मिनल बड़ा करें';
+
+  @override
+  String get terminalRestore => 'टर्मिनल पुनर्स्थापित करें';
+
+  @override
+  String get terminalMinimize => 'टर्मिनल छोटा करें';
+
+  @override
+  String get terminalClose => 'टर्मिनल बंद करें';
+
+  @override
+  String get terminalExited => 'टर्मिनल समाप्त हुआ';
+
+  @override
+  String get terminalUnavailable => 'टर्मिनल उपलब्ध नहीं है';
+
+  @override
+  String get terminalRefused => 'टर्मिनल कनेक्शन अस्वीकृत';
+
+  @override
+  String get terminalAuthRequired =>
+      'टर्मिनल के लिए सर्वर प्रमाणीकरण आवश्यक है';
+
+  @override
+  String get terminalStale =>
+      'सत्र बदल गया; जारी रखने के लिए टर्मिनल फिर खोलें';
+
+  @override
+  String get terminalPendingActionBadge => 'चैट में कार्रवाई आवश्यक है';
+
+  @override
+  String get terminalLeaveTitle => 'सक्रिय टर्मिनल छोड़ें?';
+
+  @override
+  String get terminalLeaveBody =>
+      'इस बातचीत को छोड़ने पर यह टर्मिनल समाप्त हो जाएगा।';
+
+  @override
+  String get terminalLeaveConfirm => 'छोड़ें';
+
+  @override
+  String get terminalKeyEsc => 'Esc';
+
+  @override
+  String get terminalKeyTab => 'Tab';
+
+  @override
+  String get terminalKeyCtrl => 'Ctrl';
+
+  @override
+  String get terminalKeyAlt => 'Alt';
+
+  @override
+  String get composerShellMode => 'Shell';
+
+  @override
+  String get composerShellHint => 'इस प्रोजेक्ट में शेल कमांड चलाएँ…';
+
+  @override
+  String get composerShellExit => 'शेल मोड से बाहर निकलें';
+
+  @override
+  String get composerShellToggleTooltip => 'शेल मोड टॉगल करें (!)';
+
+  @override
+  String get composerShellNotFound => 'सत्र नहीं मिला; कमांड नहीं चला';
+
+  @override
+  String get composerShellUnavailable => 'इस सर्वर पर शेल रनर उपलब्ध नहीं है';
+
+  @override
+  String get composerShellUncertain =>
+      'पुष्टि नहीं हो सकी कि शेल कमांड शुरू हुआ या नहीं';
+
+  @override
+  String get composerShellRejected => 'शेल कमांड अस्वीकृत किया गया';
+
+  @override
+  String get composerShellAttachmentsIgnored =>
+      'शेल मोड में तैयार अटैचमेंट नहीं भेजे जाते';
 }

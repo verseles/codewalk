@@ -1,0 +1,498 @@
+import 'dart:async';
+
+import 'package:codewalk/app/app_preferences_controller.dart';
+import 'package:codewalk/app/workspace_actions.dart';
+import 'package:codewalk/features/sessions/session_live_controller.dart';
+import 'package:codewalk/features/sessions/session_live_page.dart';
+import 'package:codewalk/features/terminal/terminal_controller.dart';
+import 'package:codewalk/features/terminal/terminal_fullscreen.dart';
+import 'package:codewalk/features/terminal/terminal_panel.dart';
+import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
+import 'package:codewalk/shared/sessions/session_live_source.dart';
+import 'package:codewalk/shared/sessions/session_terminal.dart';
+import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:harness_opencode/harness_opencode.dart';
+import 'package:provider/provider.dart';
+import 'package:xterm/xterm.dart';
+
+import '../sessions/composer_fakes.dart';
+import '../sessions/fakes.dart';
+import '../sessions/live_fakes.dart';
+
+final class _FakeTerminalSession implements SessionTerminalSession {
+  _FakeTerminalSession({this.id = 'pty-1'});
+
+  @override
+  final String id;
+  @override
+  int cursor = 0;
+  @override
+  SessionTerminalPhase phase = SessionTerminalPhase.live;
+  @override
+  int? exitCode;
+
+  final _out = StreamController<String>.broadcast();
+  final _phaseCtrl = StreamController<SessionTerminalPhase>.broadcast();
+  final sentText = <String>[];
+  final resizes = <(int, int)>[];
+  int reconnects = 0;
+  int detaches = 0;
+
+  @override
+  Stream<String> get output => _out.stream;
+  @override
+  Stream<SessionTerminalPhase> get phases => _phaseCtrl.stream;
+
+  void emitOutput(String chunk) {
+    cursor += chunk.length;
+    _out.add(chunk);
+  }
+
+  void setPhase(SessionTerminalPhase next) {
+    phase = next;
+    _phaseCtrl.add(next);
+  }
+
+  @override
+  Future<void> sendText(String text) async => sentText.add(text);
+
+  @override
+  Future<void> sendBytes(List<int> bytes) async {}
+
+  @override
+  Future<void> resize({required int cols, required int rows}) async {
+    resizes.add((cols, rows));
+  }
+
+  @override
+  Future<void> reconnect() async {
+    reconnects++;
+    setPhase(SessionTerminalPhase.live);
+  }
+
+  @override
+  Future<void> detach() async {
+    detaches++;
+    if (phase != SessionTerminalPhase.exited) {
+      setPhase(SessionTerminalPhase.idle);
+    }
+  }
+
+  Future<void> dispose() async {
+    await _out.close();
+    await _phaseCtrl.close();
+  }
+}
+
+final class _FakeTerminalPort implements SessionTerminalPort {
+  _FakeTerminalPort({this.persistent = true});
+
+  @override
+  bool canOpen = true;
+  @override
+  bool persistent;
+  @override
+  final String? directory = '/work/app';
+
+  _FakeTerminalSession? activeSession;
+  int opens = 0;
+  int closes = 0;
+
+  @override
+  SessionTerminalSession? get current => activeSession;
+
+  @override
+  Future<SessionTerminalSession> open({int cols = 80, int rows = 24}) async {
+    opens++;
+    activeSession ??= _FakeTerminalSession(id: 'pty-$opens');
+    activeSession!.setPhase(SessionTerminalPhase.live);
+    return activeSession!;
+  }
+
+  @override
+  Future<void> closeTerminal() async {
+    closes++;
+    await activeSession?.dispose();
+    activeSession = null;
+  }
+}
+
+Widget _app({
+  required Widget home,
+  AppPreferencesController? preferences,
+  WorkspaceActions? actions,
+}) {
+  final app = MaterialApp(
+    localizationsDelegates: V2Localizations.localizationsDelegates,
+    supportedLocales: V2Localizations.supportedLocales,
+    locale: const Locale('en'),
+    home: home,
+  );
+  final providers = [
+    if (preferences != null) ChangeNotifierProvider.value(value: preferences),
+    if (actions != null) Provider.value(value: actions),
+  ];
+  return providers.isEmpty
+      ? app
+      : MultiProvider(providers: providers, child: app);
+}
+
+void main() {
+  testWidgets(
+    'xterm TerminalView renders on Flutter 3.50, streams output, minimizes without DELETE, and Close sends DELETE',
+    (tester) async {
+      final port = _FakeTerminalPort();
+      final controller = SessionTerminalController(portProvider: () => port);
+      addTearDown(controller.dispose);
+      final preferences = AppPreferencesController();
+      addTearDown(preferences.dispose);
+
+      await tester.pumpWidget(
+        _app(
+          preferences: preferences,
+          home: Scaffold(
+            body: TerminalFullscreenHost(
+              controller: controller,
+              hasPendingInteraction: false,
+              child: Column(
+                children: [
+                  const Expanded(child: SizedBox()),
+                  ListenableBuilder(
+                    listenable: controller,
+                    builder: (context, _) => TerminalInlinePanel(
+                      controller: controller,
+                      maxHeight: 400,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await controller.open();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('terminal-inline-panel')),
+        findsOneWidget,
+      );
+      expect(find.byType(TerminalView), findsOneWidget);
+      expect(port.opens, 1);
+
+      port.activeSession!.emitOutput('hello-pty\r\n');
+      await tester.pump();
+      expect(
+        controller.terminal.buffer.lines[0].getText().trim(),
+        contains('hello-pty'),
+      );
+
+      // Focus TerminalView, then tap Minimize on first tap (#124/#189).
+      controller.focusNode.requestFocus();
+      await tester.pump();
+      expect(controller.focusNode.hasFocus, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('terminal-minimize')));
+      await tester.pump();
+      expect(controller.panelOpen, isFalse);
+      expect(port.closes, 0);
+      expect(port.activeSession!.detaches, 1);
+
+      // Reopen and tap Close -> sends DELETE.
+      await controller.open();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('terminal-close')));
+      await tester.pumpAndSettle();
+      expect(controller.panelOpen, isFalse);
+      expect(port.closes, 1);
+    },
+  );
+
+  testWidgets(
+    'maximize lifts same Terminal into root Overlay with pending badge and Escape restores without reconnecting (#63)',
+    (tester) async {
+      final port = _FakeTerminalPort();
+      final controller = SessionTerminalController(portProvider: () => port);
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        _app(
+          home: Scaffold(
+            body: TerminalFullscreenHost(
+              controller: controller,
+              hasPendingInteraction: true,
+              child: ListenableBuilder(
+                listenable: controller,
+                builder: (context, _) =>
+                    TerminalInlinePanel(controller: controller, maxHeight: 320),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await controller.open();
+      await tester.pumpAndSettle();
+      port.activeSession!.emitOutput('keep-buffer\r\n');
+      await tester.pump();
+      expect(port.opens, 1);
+
+      // Tap Maximize on first tap.
+      await tester.tap(find.byKey(const ValueKey('terminal-maximize')));
+      await tester.pumpAndSettle();
+
+      expect(controller.maximized, isTrue);
+      expect(
+        find.byKey(const ValueKey('terminal-fullscreen-overlay')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('terminal-inline-panel')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('terminal-pending-badge')),
+        findsOneWidget,
+      );
+      expect(port.opens, 1);
+      expect(
+        controller.terminal.buffer.lines[0].getText().trim(),
+        contains('keep-buffer'),
+      );
+
+      // Focus TerminalView and press Escape -> restores inline without reconnecting.
+      controller.focusNode.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(controller.maximized, isFalse);
+      expect(
+        find.byKey(const ValueKey('terminal-fullscreen-overlay')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('terminal-inline-panel')),
+        findsOneWidget,
+      );
+      expect(port.opens, 1);
+    },
+  );
+
+  testWidgets(
+    'resize handle persists terminalPanelHeight on drag end only; keyboard shrink does not overwrite preference',
+    (tester) async {
+      final port = _FakeTerminalPort();
+      final controller = SessionTerminalController(portProvider: () => port);
+      addTearDown(controller.dispose);
+      final preferences = AppPreferencesController();
+      addTearDown(preferences.dispose);
+      var maxPanelHeight = 400.0;
+
+      await tester.pumpWidget(
+        _app(
+          preferences: preferences,
+          home: StatefulBuilder(
+            builder: (context, setState) => Scaffold(
+              body: Column(
+                children: [
+                  TextButton(
+                    key: const ValueKey('shrink-viewport'),
+                    onPressed: () => setState(() => maxPanelHeight = 140.0),
+                    child: const Text('Shrink'),
+                  ),
+                  const Expanded(child: SizedBox()),
+                  ListenableBuilder(
+                    listenable: controller,
+                    builder: (context, _) => TerminalInlinePanel(
+                      controller: controller,
+                      maxHeight: maxPanelHeight,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await controller.open();
+      await tester.pumpAndSettle();
+      expect(
+        preferences.terminalPanelHeight,
+        AppPreferencesController.terminalPanelHeightDefault,
+      );
+
+      // Drag handle upward by 60px -> height increases from 220 to 280.
+      await tester.drag(
+        find.byKey(const ValueKey('terminal-resize-handle')),
+        const Offset(0, -60),
+      );
+      await tester.pumpAndSettle();
+      expect(preferences.terminalPanelHeight, closeTo(280.0, 2.0));
+
+      // Shrink available viewport (simulating soft keyboard): displayed height
+      // clamps to 140 without overwriting persisted 280.
+      await tester.tap(find.byKey(const ValueKey('shrink-viewport')));
+      await tester.pumpAndSettle();
+      final box = tester.renderObject<RenderBox>(
+        find.byKey(const ValueKey('terminal-inline-panel')),
+      );
+      expect(box.size.height, closeTo(140.0, 1.0));
+      expect(preferences.terminalPanelHeight, closeTo(280.0, 2.0));
+    },
+  );
+
+  testWidgets(
+    'SessionLivePage hides terminal button without capability, hides compact composer when open while keeping permission card, and confirms leaving non-persistent terminal',
+    (tester) async {
+      final rig = CatalogRig();
+      addTearDown(rig.dispose);
+      await rig.save('a');
+      await rig.sessions.initialize();
+      final outbox = FakeOutbox();
+      final summary = CatalogSource(
+        profile('a'),
+      ).row('ses-term', directory: '/work/app');
+
+      // 1) Without terminal capability, workspace-terminal button is absent.
+      final plainDir = LiveDirectory();
+      final plainCtrl = SessionLiveController(
+        hosts: rig.hosts,
+        profile: profile('a'),
+        summary: summary,
+        directory: plainDir,
+      );
+      addTearDown(plainCtrl.dispose);
+      final openingPlain = plainCtrl.start();
+      final plainHandle = plainDir.grant(plainCtrl.session, outbox: outbox);
+      await openingPlain;
+      plainHandle.emit(
+        SessionLiveView(
+          session: plainCtrl.session,
+          phase: SessionLivePhase.live,
+          lastSyncedAt: DateTime.utc(2026, 12, 2),
+          state: liveState(
+            plainCtrl.session,
+            execution: const ExecutionState(
+              kind: OpenValue.known(ExecutionKind.idle),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        _app(
+          home: SessionLivePage(controller: plainCtrl, ownsController: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('workspace-terminal')), findsNothing);
+
+      // 2) With non-persistent terminal capability and a pending permission card.
+      final port = _FakeTerminalPort(persistent: false);
+      final termDir = LiveDirectory();
+      final termCtrl = SessionLiveController(
+        hosts: rig.hosts,
+        profile: profile('a'),
+        summary: summary,
+        directory: termDir,
+      );
+      addTearDown(termCtrl.dispose);
+      final openingTerm = termCtrl.start();
+      final termHandle = termDir.grant(
+        termCtrl.session,
+        outbox: outbox,
+        terminalPort: port,
+        terminalCapabilities: openCodeTerminalCapabilities('2.0.22'),
+      )..replyAvailable = true;
+      await openingTerm;
+      termHandle.emit(
+        SessionLiveView(
+          session: termCtrl.session,
+          phase: SessionLivePhase.live,
+          lastSyncedAt: DateTime.utc(2026, 12, 2),
+          state: liveState(
+            termCtrl.session,
+            execution: const ExecutionState(
+              kind: OpenValue.known(ExecutionKind.waitingForApproval),
+            ),
+            interactions: [
+              InteractionRequest(
+                id: const InteractionId('perm-1'),
+                owner: SessionOwner(termCtrl.session),
+                kind: const OpenValue.known(InteractionKind.permission),
+                title: 'Run shell?',
+                autoApprovable: false,
+                choices: [
+                  ApprovalChoice(
+                    id: 'once',
+                    label: 'Allow',
+                    allows: true,
+                    scope: const OpenValue.known(ApprovalScope.once),
+                    resolutionScope: const OpenValue.known(
+                      ResolutionScope.request,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+
+      tester.view.physicalSize = const Size(420, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          locale: const Locale('en'),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                key: const ValueKey('open-session'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SessionLivePage(
+                      controller: termCtrl,
+                      ownsController: false,
+                    ),
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('open-session')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('workspace-terminal')), findsOneWidget);
+      expect(find.byKey(const ValueKey('live-composer')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('workspace-terminal')));
+      await tester.pumpAndSettle();
+
+      // Compact layout: inline terminal hides ONLY the composer; permission card stays visible!
+      expect(
+        find.byKey(const ValueKey('terminal-inline-panel')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('live-composer')), findsNothing);
+      expect(find.text('Run shell?'), findsOneWidget);
+
+      // System back triggers non-persistent leave confirmation dialog.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('terminal-leave-confirm')),
+        findsOneWidget,
+      );
+    },
+  );
+}

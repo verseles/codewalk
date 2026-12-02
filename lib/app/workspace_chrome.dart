@@ -16,6 +16,7 @@ import '../shared/l10n/generated/v2_localizations.dart';
 import '../shared/l10n/l10n_context.dart';
 import '../shared/widgets/app_snack_bar.dart';
 import 'app_preferences_controller.dart';
+import 'workspace_actions.dart';
 import 'workspace_chrome_controller.dart';
 
 String workspaceBadgeText(V2Localizations l, WorkspaceBadge badge) =>
@@ -351,6 +352,18 @@ class WorkspaceAppBarActions extends StatelessWidget {
             ),
             const Divider(height: 1),
           ],
+          // Interactive project terminal on compact layouts, gated on
+          // `terminal.pty` (#291); wide layouts show it on the toolbar.
+          if (!wide && live?.terminal?.canOpen == true) ...[
+            MenuItemButton(
+              key: const ValueKey('workspace-terminal'),
+              leadingIcon: const Icon(Symbols.terminal),
+              onPressed: () =>
+                  context.read<WorkspaceActions?>()?.toggleTerminal(),
+              child: Text(l.terminalTitle),
+            ),
+            const Divider(height: 1),
+          ],
           MenuItemButton(
             key: const ValueKey('workspace-display-menu'),
             leadingIcon: const Icon(Symbols.tune),
@@ -445,6 +458,14 @@ class WorkspaceAppBarActions extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (live?.terminal?.canOpen == true)
+                  IconButton(
+                    key: const ValueKey('workspace-terminal'),
+                    tooltip: l.terminalOpen,
+                    icon: const Icon(Symbols.terminal),
+                    onPressed: () =>
+                        context.read<WorkspaceActions?>()?.toggleTerminal(),
+                  ),
                 // v1: chat_page_chrome.dart:983 (#462).
                 IconButton(
                   key: const ValueKey('workspace-search'),

@@ -3596,4 +3596,102 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get filesMenuSelectAll => 'Select all';
+
+  @override
+  String get terminalTitle => 'Terminal';
+
+  @override
+  String get terminalOpen => 'Open terminal';
+
+  @override
+  String get terminalConnecting => 'Connecting to terminal…';
+
+  @override
+  String get terminalReconnecting => 'Reconnecting to terminal…';
+
+  @override
+  String get terminalReconnect => 'Reconnect';
+
+  @override
+  String get terminalMaximize => 'Maximize terminal';
+
+  @override
+  String get terminalRestore => 'Restore terminal';
+
+  @override
+  String get terminalMinimize => 'Minimize terminal';
+
+  @override
+  String get terminalClose => 'Close terminal';
+
+  @override
+  String get terminalExited => 'Terminal exited';
+
+  @override
+  String get terminalUnavailable => 'Terminal unavailable';
+
+  @override
+  String get terminalRefused => 'Terminal connection refused';
+
+  @override
+  String get terminalAuthRequired =>
+      'Server authentication required for terminal';
+
+  @override
+  String get terminalStale => 'Session changed; reopen terminal to continue';
+
+  @override
+  String get terminalPendingActionBadge => 'Action needed in chat';
+
+  @override
+  String get terminalLeaveTitle => 'Leave active terminal?';
+
+  @override
+  String get terminalLeaveBody =>
+      'This terminal will end when you leave this conversation.';
+
+  @override
+  String get terminalLeaveConfirm => 'Leave';
+
+  @override
+  String get terminalKeyEsc => 'Esc';
+
+  @override
+  String get terminalKeyTab => 'Tab';
+
+  @override
+  String get terminalKeyCtrl => 'Ctrl';
+
+  @override
+  String get terminalKeyAlt => 'Alt';
+
+  @override
+  String get composerShellMode => 'Shell';
+
+  @override
+  String get composerShellHint => 'Run a shell command in this project…';
+
+  @override
+  String get composerShellExit => 'Exit shell mode';
+
+  @override
+  String get composerShellToggleTooltip => 'Toggle shell mode (!)';
+
+  @override
+  String get composerShellNotFound => 'Session not found; command not run';
+
+  @override
+  String get composerShellUnavailable =>
+      'Shell runner is unavailable on this server';
+
+  @override
+  String get composerShellUncertain =>
+      'Could not confirm whether the shell command started';
+
+  @override
+  String get composerShellRejected => 'Shell command was rejected';
+
+  @override
+  String get composerShellAttachmentsIgnored =>
+      'Staged attachments are not sent in shell mode';
 }

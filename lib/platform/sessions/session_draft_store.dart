@@ -39,6 +39,12 @@ final class SessionDraftStore {
   static String keyFor(SessionRef session) =>
       'cw2.drafts.v1.${sha256.convert(utf8.encode(session.storageKey))}';
 
+  /// Sibling flag for composer `!` shell mode (#291). Kept outside the draft
+  /// text JSON so old builds stay compatible and sticky shell mode survives
+  /// clearing the input after a sent command.
+  static String shellModeKeyFor(SessionRef session) =>
+      '${keyFor(session)}.shell';
+
   final PayloadStore _payloads;
   final V2MetadataStore _index;
   final Duration delay;
@@ -136,6 +142,36 @@ final class SessionDraftStore {
   void forget(SessionRef session, String text) {
     if (_pending[session] == text) _pending.remove(session);
     unawaited(_remove(session, only: text));
+  }
+
+  /// Reads whether composer `!` shell mode was active for [session] (#291).
+  Future<bool> readShellMode(SessionRef session) {
+    final key = shellModeKeyFor(session);
+    return _executor.run(key, () async {
+      try {
+        return await _payloads.read(key) == '1';
+      } on Object {
+        return false;
+      }
+    });
+  }
+
+  /// Persists or clears composer `!` shell mode for [session] (#291). Never
+  /// touches the primary draft record, preserving the unreadable-draft guard.
+  Future<void> saveShellMode(SessionRef session, bool enabled) {
+    final key = shellModeKeyFor(session);
+    return _executor.run(key, () async {
+      if (_blocked.contains(session)) return;
+      try {
+        if (enabled) {
+          await _payloads.write(key, '1');
+        } else {
+          await _payloads.remove(key);
+        }
+      } on Object {
+        // Non-fatal: in-memory shell mode stays intact for this screen.
+      }
+    });
   }
 
   /// Writes every pending draft now.
@@ -242,6 +278,7 @@ final class SessionDraftStore {
       if (_blocked.contains(session) || _tracking.containsKey(session)) return;
       try {
         await _payloads.remove(key);
+        await _payloads.remove(shellModeKeyFor(session));
         _saved.remove(session);
       } on Object {
         // The draft stays; the next eviction tries again.

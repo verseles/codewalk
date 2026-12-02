@@ -3437,4 +3437,97 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get filesMenuSelectAll => '모두 선택';
+
+  @override
+  String get terminalTitle => '터미널';
+
+  @override
+  String get terminalOpen => '터미널 열기';
+
+  @override
+  String get terminalConnecting => '터미널에 연결하는 중…';
+
+  @override
+  String get terminalReconnecting => '터미널에 다시 연결하는 중…';
+
+  @override
+  String get terminalReconnect => '다시 연결';
+
+  @override
+  String get terminalMaximize => '터미널 최대화';
+
+  @override
+  String get terminalRestore => '터미널 복원';
+
+  @override
+  String get terminalMinimize => '터미널 최소화';
+
+  @override
+  String get terminalClose => '터미널 닫기';
+
+  @override
+  String get terminalExited => '터미널이 종료되었습니다';
+
+  @override
+  String get terminalUnavailable => '터미널을 사용할 수 없습니다';
+
+  @override
+  String get terminalRefused => '터미널 연결이 거부되었습니다';
+
+  @override
+  String get terminalAuthRequired => '터미널에는 서버 인증이 필요합니다';
+
+  @override
+  String get terminalStale => '세션이 변경되었습니다. 계속하려면 터미널을 다시 여세요';
+
+  @override
+  String get terminalPendingActionBadge => '채팅에서 작업이 필요합니다';
+
+  @override
+  String get terminalLeaveTitle => '활성 터미널을 나가시겠습니까?';
+
+  @override
+  String get terminalLeaveBody => '이 대화를 나가면 터미널이 종료됩니다.';
+
+  @override
+  String get terminalLeaveConfirm => '나가기';
+
+  @override
+  String get terminalKeyEsc => 'Esc';
+
+  @override
+  String get terminalKeyTab => 'Tab';
+
+  @override
+  String get terminalKeyCtrl => 'Ctrl';
+
+  @override
+  String get terminalKeyAlt => 'Alt';
+
+  @override
+  String get composerShellMode => '셸';
+
+  @override
+  String get composerShellHint => '이 프로젝트에서 셸 명령 실행…';
+
+  @override
+  String get composerShellExit => '셸 모드 종료';
+
+  @override
+  String get composerShellToggleTooltip => '셸 모드 전환 (!)';
+
+  @override
+  String get composerShellNotFound => '세션을 찾을 수 없어 명령이 실행되지 않았습니다';
+
+  @override
+  String get composerShellUnavailable => '이 서버에서는 셸 실행을 사용할 수 없습니다';
+
+  @override
+  String get composerShellUncertain => '셸 명령이 시작되었는지 확인할 수 없습니다';
+
+  @override
+  String get composerShellRejected => '셸 명령이 거부되었습니다';
+
+  @override
+  String get composerShellAttachmentsIgnored => '셸 모드에서는 첨부 파일이 전송되지 않습니다';
 }

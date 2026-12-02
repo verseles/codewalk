@@ -3384,4 +3384,97 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get filesMenuSelectAll => '全选';
+
+  @override
+  String get terminalTitle => '终端';
+
+  @override
+  String get terminalOpen => '打开终端';
+
+  @override
+  String get terminalConnecting => '正在连接终端…';
+
+  @override
+  String get terminalReconnecting => '正在重新连接终端…';
+
+  @override
+  String get terminalReconnect => '重新连接';
+
+  @override
+  String get terminalMaximize => '最大化终端';
+
+  @override
+  String get terminalRestore => '还原终端';
+
+  @override
+  String get terminalMinimize => '最小化终端';
+
+  @override
+  String get terminalClose => '关闭终端';
+
+  @override
+  String get terminalExited => '终端已退出';
+
+  @override
+  String get terminalUnavailable => '终端不可用';
+
+  @override
+  String get terminalRefused => '终端连接被拒绝';
+
+  @override
+  String get terminalAuthRequired => '终端需要服务器身份验证';
+
+  @override
+  String get terminalStale => '会话已变更；请重新打开终端以继续';
+
+  @override
+  String get terminalPendingActionBadge => '聊天中有待处理操作';
+
+  @override
+  String get terminalLeaveTitle => '离开活动终端？';
+
+  @override
+  String get terminalLeaveBody => '离开此对话后，该终端将会结束。';
+
+  @override
+  String get terminalLeaveConfirm => '离开';
+
+  @override
+  String get terminalKeyEsc => 'Esc';
+
+  @override
+  String get terminalKeyTab => 'Tab';
+
+  @override
+  String get terminalKeyCtrl => 'Ctrl';
+
+  @override
+  String get terminalKeyAlt => 'Alt';
+
+  @override
+  String get composerShellMode => 'Shell';
+
+  @override
+  String get composerShellHint => '在此项目中运行 Shell 命令…';
+
+  @override
+  String get composerShellExit => '退出 Shell 模式';
+
+  @override
+  String get composerShellToggleTooltip => '切换 Shell 模式 (!)';
+
+  @override
+  String get composerShellNotFound => '未找到会话；命令未执行';
+
+  @override
+  String get composerShellUnavailable => '此服务器不可用 Shell 运行器';
+
+  @override
+  String get composerShellUncertain => '无法确认 Shell 命令是否已启动';
+
+  @override
+  String get composerShellRejected => 'Shell 命令被拒绝';
+
+  @override
+  String get composerShellAttachmentsIgnored => 'Shell 模式下不会发送暂存附件';
 }

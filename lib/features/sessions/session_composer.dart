@@ -29,6 +29,7 @@ import 'session_composer_controller.dart';
 import 'session_composer_controls.dart';
 import 'session_composer_status.dart';
 import 'session_input_history.dart';
+import 'session_shell_mode.dart';
 import 'session_stop_button.dart';
 
 /// The live screen's composer: this device's sends that still need the user
@@ -67,6 +68,7 @@ class _SessionComposerState extends State<SessionComposer> {
   TextEditingController get _text => widget.text;
   DateTime? _escapeAt;
   late final SessionCommandMenu _commands = SessionCommandMenu(_text);
+  late SessionComposerShellMode _shellMode;
 
   /// The field's focus: the page's, or the composer's own.
   FocusNode? _ownFocus;
@@ -97,9 +99,15 @@ class _SessionComposerState extends State<SessionComposer> {
       }.contains(defaultTargetPlatform);
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
-    final picking = sessionCommandPickerHeight(context, _pickerRoom) > 0;
-    if (_commands.handleKey(event, context.v2L10n, _pick, shown: picking) ==
-        KeyEventResult.handled) {
+    if (_shellMode.handleKey(event, _text.value) == KeyEventResult.handled) {
+      return KeyEventResult.handled;
+    }
+    final picking =
+        !_shellMode.active &&
+        sessionCommandPickerHeight(context, _pickerRoom) > 0;
+    if (!_shellMode.active &&
+        _commands.handleKey(event, context.v2L10n, _pick, shown: picking) ==
+            KeyEventResult.handled) {
       return KeyEventResult.handled;
     }
     if (isComposerSendKey(event, _text.value)) {
@@ -195,6 +203,10 @@ class _SessionComposerState extends State<SessionComposer> {
   @override
   void initState() {
     super.initState();
+    _shellMode = SessionComposerShellMode(
+      live: widget.controller.live,
+      text: _text,
+    )..addListener(_textChanged);
     _text.addListener(_textChanged);
     widget.controller.live.attachments.addListener(_textChanged);
   }
@@ -202,6 +214,16 @@ class _SessionComposerState extends State<SessionComposer> {
   @override
   void didUpdateWidget(covariant SessionComposer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.controller.live, widget.controller.live) ||
+        !identical(oldWidget.text, widget.text)) {
+      _shellMode
+        ..removeListener(_textChanged)
+        ..dispose();
+      _shellMode = SessionComposerShellMode(
+        live: widget.controller.live,
+        text: _text,
+      )..addListener(_textChanged);
+    }
     if (!identical(
       oldWidget.controller.live.attachments,
       widget.controller.live.attachments,
@@ -213,6 +235,9 @@ class _SessionComposerState extends State<SessionComposer> {
 
   @override
   void dispose() {
+    _shellMode
+      ..removeListener(_textChanged)
+      ..dispose();
     _text.removeListener(_textChanged);
     widget.controller.live.attachments.removeListener(_textChanged);
     _commands.dispose();
@@ -230,9 +255,12 @@ class _SessionComposerState extends State<SessionComposer> {
 
   void _textChanged() => setState(() {});
 
-  /// A local command runs whenever no send is pending; text or staged
-  /// attachments need a session that can take them.
-  bool get _canSend => parseSessionBuiltinCommand(_text.text) != null
+  /// A local command runs whenever no send is pending; shell mode sends
+  /// directly via [SessionShellRunPort]; text or staged attachments need a
+  /// session that can take them.
+  bool get _canSend => _shellMode.active
+      ? widget.controller.canSendShell && _text.text.trim().isNotEmpty
+      : parseSessionBuiltinCommand(_text.text) != null
       ? !widget.controller.sending
       : widget.controller.canSend &&
             (_text.text.trim().isNotEmpty ||
@@ -255,6 +283,7 @@ class _SessionComposerState extends State<SessionComposer> {
   /// A double tap on the empty Send of a session the server reports idle
   /// continues it, once, through the same send as typed text (#82).
   bool get _canContinue =>
+      !_shellMode.active &&
       widget.controller.canSend &&
       _text.text.trim().isEmpty &&
       widget.controller.live.attachments.isEmpty &&
@@ -291,6 +320,18 @@ class _SessionComposerState extends State<SessionComposer> {
     stopReadingIn(context, widget.controller.live.session);
     final draft = _text;
     final sent = draft.text;
+    if (_shellMode.active) {
+      final accepted = await widget.controller.sendShell(sent);
+      if (accepted) {
+        if (draft.text == sent) {
+          draft.clear();
+        }
+        if (draft.text.isEmpty) {
+          _letGo();
+        }
+      }
+      return;
+    }
     final attachments = widget.controller.live.attachments;
     final command = parseSessionBuiltinCommand(sent);
     if (command != null && attachments.isEmpty) return _run(command);
@@ -408,6 +449,10 @@ class _SessionComposerState extends State<SessionComposer> {
         ComposerNotice.uploadFailed => l10n.composerAttachUploadFailed,
         ComposerNotice.uploadUnavailable =>
           l10n.composerAttachUploadUnavailable,
+        ComposerNotice.shellNotFound => l10n.composerShellNotFound,
+        ComposerNotice.shellUnavailable => l10n.composerShellUnavailable,
+        ComposerNotice.shellUncertain => l10n.composerShellUncertain,
+        ComposerNotice.shellRejected => l10n.composerShellRejected,
       };
 
   static String _preview(String text) {
@@ -536,6 +581,7 @@ class _SessionComposerState extends State<SessionComposer> {
       // beta.21). The button keeps its look otherwise.
       // Spaces alone are no text, as for Continue.
       final done =
+          !_shellMode.active &&
           status?.kind == ComposerStatusKind.idle &&
           _text.text.trim().isEmpty &&
           c.live.attachments.isEmpty;
@@ -608,11 +654,17 @@ class _SessionComposerState extends State<SessionComposer> {
                 retryAt: liveRetryAt(c.live),
                 now: c.live.clock,
               ),
-              SessionCommandPicker(
-                menu: _commands,
-                onRun: _pick,
-                maxHeight: _pickerRoom,
-              ),
+              if (_shellMode.active)
+                SessionComposerShellBadge(
+                  onExit: _shellMode.exit,
+                  hasStagedAttachments: c.live.attachments.isNotEmpty,
+                )
+              else
+                SessionCommandPicker(
+                  menu: _commands,
+                  onRun: _pick,
+                  maxHeight: _pickerRoom,
+                ),
               SessionFieldHeightReporter(
                 onHeight: _fieldMeasured,
                 child: CallbackShortcuts(
@@ -687,7 +739,9 @@ class _SessionComposerState extends State<SessionComposer> {
                               composerSpellCheckConfiguration(context),
                           decoration: composerDecoration(
                             context,
-                            open
+                            _shellMode.active
+                                ? l10n.composerShellHint
+                                : open
                                 ? l10n.composerHintCommands
                                 : l10n.composerHint,
                           ),

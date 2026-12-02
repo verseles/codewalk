@@ -266,7 +266,7 @@ v2-native-check: test-v2-tools
 # Browser-only checks in Chrome: Fetch transport, reach rules, inline SSE and
 # encrypted credentials. CHROME_EXECUTABLE may point at a --no-sandbox wrapper.
 v2-web-check:
-	cd packages/codewalk_net && dart test -p chrome test/web_endpoint_transport_test.dart test/browser_reach_test.dart test/sse_batches_test.dart
+	cd packages/codewalk_net && dart test -p chrome test/web_endpoint_transport_test.dart test/web_websocket_transport_test.dart test/browser_reach_test.dart test/sse_batches_test.dart
 	flutter test --no-pub --platform chrome test/web
 
 v2-linux-debug:

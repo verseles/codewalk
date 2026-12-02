@@ -40,3 +40,14 @@ bool endpointBlockedByBrowser(Uri endpoint) =>
       localNetworkAccess: browserSupportsLocalNetworkAccess(),
     ) ==
     BrowserReach.blocked;
+
+/// Browser WebSocket transport; callers authenticate with a one-time ticket in
+/// the query string because browser WebSockets cannot set custom headers.
+EndpointWebSocketTransport createEndpointWebSocketTransport({
+  required Uri endpoint,
+  EndpointHeaders? headers,
+  Duration handshakeTimeout = const Duration(seconds: 30),
+}) => WebEndpointWebSocketTransport(
+  endpoint: endpoint,
+  handshakeTimeout: handshakeTimeout,
+);

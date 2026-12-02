@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../shared/sessions/command_ids.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_live_source.dart';
+import '../../shared/sessions/session_terminal.dart';
 import 'session_live_controller.dart';
 
 /// What the last composer action showed; each maps to finite copy, never a
@@ -36,6 +37,10 @@ enum ComposerNotice {
   attachmentMissing,
   uploadFailed,
   uploadUnavailable,
+  shellNotFound,
+  shellUnavailable,
+  shellUncertain,
+  shellRejected,
 }
 
 /// One pending inbox row; [entry] is set when this device sent it.
@@ -404,6 +409,61 @@ class SessionComposerController extends ChangeNotifier {
       }
     }
     return null;
+  }
+
+  /// Whether a composer `!` one-shot shell command can be dispatched right now
+  /// (#291). Separate from [canSend] and `PromptOutbox`.
+  bool get canSendShell =>
+      !sending &&
+      !live.endpointOffline &&
+      !live.stopping &&
+      (live.shellRun?.canRun ?? false);
+
+  /// Runs a one-shot `!` shell command directly via [SessionShellRunPort],
+  /// bypassing `PromptOutbox` and staged attachments (#291).
+  Future<bool> sendShell(String command) async {
+    final runner = live.shellRun;
+    if (!canSendShell || runner == null || command.trim().isEmpty) {
+      return false;
+    }
+    sending = true;
+    notice = ComposerNotice.none;
+    _notify();
+    try {
+      final outcome = await runner.run(command);
+      if (_disposed) return false;
+      switch (outcome) {
+        case SessionShellRunOutcome.accepted:
+          notice = ComposerNotice.none;
+          return true;
+        case SessionShellRunOutcome.notFound:
+          notice = ComposerNotice.shellNotFound;
+          return false;
+        case SessionShellRunOutcome.rejected:
+          notice = ComposerNotice.shellRejected;
+          return false;
+        case SessionShellRunOutcome.unavailable:
+          notice = ComposerNotice.shellUnavailable;
+          return false;
+        case SessionShellRunOutcome.uncertain:
+          notice = ComposerNotice.shellUncertain;
+          return false;
+        case SessionShellRunOutcome.authRequired:
+          notice = ComposerNotice.authRequired;
+          return false;
+        case SessionShellRunOutcome.cancelled:
+          notice = ComposerNotice.cancelled;
+          return false;
+      }
+    } on Object {
+      if (!_disposed) notice = ComposerNotice.shellUncertain;
+      return false;
+    } finally {
+      if (!_disposed) {
+        sending = false;
+        _notify();
+      }
+    }
   }
 
   /// Returns whether the field may be cleared: only once the prompt belongs

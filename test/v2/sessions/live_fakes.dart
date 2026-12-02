@@ -8,6 +8,7 @@ import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk/shared/sessions/session_shells.dart';
 import 'package:codewalk/shared/sessions/session_stop.dart';
+import 'package:codewalk/shared/sessions/session_terminal.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
 import 'package:codewalk/shared/sessions/session_unrestricted.dart';
 import 'package:codewalk/shared/sessions/session_usage.dart';
@@ -21,6 +22,8 @@ class LiveHandle
         SessionLiveHandle,
         SessionTurnActionSource,
         SessionShellSource,
+        SessionTerminalSource,
+        SessionShellRunSource,
         SessionPlanSource,
         SessionUsageSource,
         SessionProjectFilesSource {
@@ -29,6 +32,9 @@ class LiveHandle
     this.outbox,
     this.turnActions,
     this.shells,
+    this.terminalPort,
+    this.terminalCapabilities = const {},
+    this.shellRun,
     this.planCapabilities = const {},
     this.usageCapabilities = const {},
     this.projectFilesPort,
@@ -41,6 +47,13 @@ class LiveHandle
   SessionTurnActionPort? turnActions;
   @override
   SessionShellPort? shells;
+  SessionTerminalPort? terminalPort;
+  @override
+  Map<String, Capability> terminalCapabilities;
+  @override
+  SessionTerminalPort? terminalFor(String root) => terminalPort;
+  @override
+  SessionShellRunPort? shellRun;
   @override
   Map<String, Capability> planCapabilities;
   @override
@@ -433,12 +446,18 @@ class LiveDirectory implements SessionLiveDirectory {
     SessionRef session, {
     PromptOutbox? outbox,
     SessionTurnActionPort? turnActions,
+    SessionTerminalPort? terminalPort,
+    Map<String, Capability> terminalCapabilities = const {},
+    SessionShellRunPort? shellRun,
     Map<String, Capability> usageCapabilities = const {},
   }) {
     final handle = LiveHandle(
       session,
       outbox: outbox,
       turnActions: turnActions,
+      terminalPort: terminalPort,
+      terminalCapabilities: terminalCapabilities,
+      shellRun: shellRun,
       usageCapabilities: usageCapabilities,
     );
     handles.add(handle);

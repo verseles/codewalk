@@ -16,6 +16,7 @@ import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_selection.dart';
 import '../../shared/sessions/session_shells.dart';
 import '../../shared/sessions/session_stop.dart';
+import '../../shared/sessions/session_terminal.dart';
 import '../../shared/sessions/session_turn_actions.dart';
 import '../../shared/sessions/session_unrestricted.dart';
 import '../../shared/sessions/session_usage.dart';
@@ -24,6 +25,7 @@ import '../hosts/hosts_controller.dart';
 import 'composer_attachments_controller.dart';
 import 'session_composer_controller.dart';
 import 'session_input_history.dart';
+import 'session_live_interaction_drafts.dart';
 import 'session_live_scroll.dart';
 import 'session_selection_cycle.dart';
 import 'session_selection_host.dart';
@@ -150,6 +152,33 @@ class SessionLiveController extends ChangeNotifier
     handle: () => _handle,
     closed: phase == SessionLivePhase.closed,
   );
+
+  /// Canonical interactive terminal and `!` shell capabilities (#291).
+  Map<String, Capability> get terminalCapabilities {
+    final handle = _handle;
+    return handle is SessionTerminalSource
+        ? (handle as SessionTerminalSource).terminalCapabilities
+        : const {};
+  }
+
+  /// Interactive PTY terminal port for the active project root (#291); null
+  /// when unsupported (`terminal.pty` absent), no project root, or closed.
+  SessionTerminalPort? get terminal {
+    final root = _project;
+    final handle = _handle;
+    if (root == null || phase == SessionLivePhase.closed) return null;
+    if (handle is! SessionTerminalSource) return null;
+    return (handle as SessionTerminalSource).terminalFor(root);
+  }
+
+  /// Composer `!` one-shot shell runner (#291); null when unsupported
+  /// (`terminal.userShell` absent) or closed.
+  SessionShellRunPort? get shellRun {
+    final handle = _handle;
+    if (phase == SessionLivePhase.closed) return null;
+    if (handle is! SessionShellRunSource) return null;
+    return (handle as SessionShellRunSource).shellRun;
+  }
 
   AttachmentFacet? get attachmentFacet {
     final handle = _handle;
@@ -337,8 +366,7 @@ class SessionLiveController extends ChangeNotifier
   Timer? _expiry;
   bool _disposed = false;
   int _generation = 0;
-  final _notes = <String, String>{};
-  final _formDrafts = <String, Map<String, dynamic>>{};
+  final _interactionDrafts = SessionInteractionDrafts();
 
   SessionLiveView? view;
   SessionLiveFailure? failure;
@@ -1156,7 +1184,7 @@ class SessionLiveController extends ChangeNotifier
   }
 
   Map<String, dynamic> formDraft(InteractionId id, {SessionRef? owner}) =>
-      _formDrafts[_noteKey(id, owner)] ?? const <String, dynamic>{};
+      _interactionDrafts.formDraft(id, owner: owner);
 
   void setFormFieldDraft(
     InteractionId id,
@@ -1165,62 +1193,25 @@ class SessionLiveController extends ChangeNotifier
     SessionRef? owner,
   }) {
     if (_disposed) return;
-    final key = _noteKey(id, owner);
-    final current = Map<String, dynamic>.from(_formDrafts[key] ?? const {});
-    if (value == null) {
-      current.remove(fieldKey);
-    } else {
-      current[fieldKey] = value;
-    }
-    if (current.isEmpty) {
-      _formDrafts.remove(key);
-    } else {
-      _formDrafts[key] = current;
-    }
+    _interactionDrafts.setFormField(id, fieldKey, value, owner: owner);
     notifyListeners();
   }
 
   void clearFormDraft(InteractionId id, {SessionRef? owner}) {
     if (_disposed) return;
-    _formDrafts.remove(_noteKey(id, owner));
+    _interactionDrafts.clearFormDraft(id, owner: owner);
     notifyListeners();
   }
-
-  void _pruneFormDrafts(SessionState? state) {
-    if (_formDrafts.isEmpty || state == null) return;
-    final resident = {
-      for (final r in state.interactions) _noteKey(r.id, _childOwner(r)),
-    };
-    _formDrafts.removeWhere((key, _) => !resident.contains(key));
-  }
-
-  String _noteKey(InteractionId id, SessionRef? owner) =>
-      owner != null ? '${owner.nativeId}/${id.value}' : id.value;
 
   /// Local draft text for a request's rejection note. The card seeds its field
   /// from here and writes every edit back, so an explicit retry or a lease
   /// re-open cannot discard a note the user already typed.
   String permissionNote(InteractionId id, {SessionRef? owner}) =>
-      _notes[_noteKey(id, owner)] ?? '';
+      _interactionDrafts.permissionNote(id, owner: owner);
 
   void setPermissionNote(InteractionId id, String value, {SessionRef? owner}) {
     if (_disposed) return;
-    final key = _noteKey(id, owner);
-    if (value.isEmpty) {
-      _notes.remove(key);
-    } else {
-      _notes[key] = value;
-    }
-  }
-
-  /// Drops drafts whose request left canonical state. A null state means the
-  /// lease is being re-opened, so the drafts must survive it.
-  void _pruneNotes(SessionState? state) {
-    if (_notes.isEmpty || state == null) return;
-    final resident = {
-      for (final r in state.interactions) _noteKey(r.id, _childOwner(r)),
-    };
-    _notes.removeWhere((key, _) => !resident.contains(key));
+    _interactionDrafts.setPermissionNote(id, value, owner: owner);
   }
 
   String? nativeMessageOf(ItemId id) => _handle?.nativeMessageOf(id);
@@ -1396,8 +1387,7 @@ class SessionLiveController extends ChangeNotifier
       }
       _subscription = handle.updates.listen((next) {
         if (_disposed || generation != _generation) return;
-        _pruneNotes(next.state);
-        _pruneFormDrafts(next.state);
+        _interactionDrafts.prune(next.state, _childOwner);
         _observeExecution(next);
         view = next;
         if (next.phase == SessionLivePhase.evicted) failure = next.failure;

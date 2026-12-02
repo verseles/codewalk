@@ -3630,4 +3630,104 @@ class V2LocalizationsPt extends V2Localizations {
 
   @override
   String get filesMenuSelectAll => 'Selecionar tudo';
+
+  @override
+  String get terminalTitle => 'Terminal';
+
+  @override
+  String get terminalOpen => 'Abrir terminal';
+
+  @override
+  String get terminalConnecting => 'Conectando ao terminal…';
+
+  @override
+  String get terminalReconnecting => 'Reconectando ao terminal…';
+
+  @override
+  String get terminalReconnect => 'Reconectar';
+
+  @override
+  String get terminalMaximize => 'Maximizar terminal';
+
+  @override
+  String get terminalRestore => 'Restaurar terminal';
+
+  @override
+  String get terminalMinimize => 'Minimizar terminal';
+
+  @override
+  String get terminalClose => 'Fechar terminal';
+
+  @override
+  String get terminalExited => 'Terminal encerrado';
+
+  @override
+  String get terminalUnavailable => 'Terminal indisponível';
+
+  @override
+  String get terminalRefused => 'Conexão do terminal recusada';
+
+  @override
+  String get terminalAuthRequired =>
+      'Autenticação do servidor necessária para o terminal';
+
+  @override
+  String get terminalStale =>
+      'A sessão mudou; reabra o terminal para continuar';
+
+  @override
+  String get terminalPendingActionBadge => 'Ação pendente no chat';
+
+  @override
+  String get terminalLeaveTitle => 'Sair do terminal ativo?';
+
+  @override
+  String get terminalLeaveBody =>
+      'Este terminal será encerrado ao sair desta conversa.';
+
+  @override
+  String get terminalLeaveConfirm => 'Sair';
+
+  @override
+  String get terminalKeyEsc => 'Esc';
+
+  @override
+  String get terminalKeyTab => 'Tab';
+
+  @override
+  String get terminalKeyCtrl => 'Ctrl';
+
+  @override
+  String get terminalKeyAlt => 'Alt';
+
+  @override
+  String get composerShellMode => 'Shell';
+
+  @override
+  String get composerShellHint => 'Executar comando shell neste projeto…';
+
+  @override
+  String get composerShellExit => 'Sair do modo shell';
+
+  @override
+  String get composerShellToggleTooltip => 'Alternar modo shell (!)';
+
+  @override
+  String get composerShellNotFound =>
+      'Sessão não encontrada; comando não executado';
+
+  @override
+  String get composerShellUnavailable =>
+      'Execução de shell indisponível neste servidor';
+
+  @override
+  String get composerShellUncertain =>
+      'Não foi possível confirmar se o comando shell iniciou';
+
+  @override
+  String get composerShellRejected => 'Comando shell rejeitado';
+
+  @override
+  String get composerShellAttachmentsIgnored =>
+      'Anexos preparados não são enviados no modo shell';
 }

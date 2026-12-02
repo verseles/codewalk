@@ -3587,4 +3587,101 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get filesMenuSelectAll => 'سب منتخب کریں';
+
+  @override
+  String get terminalTitle => 'ٹرمینل';
+
+  @override
+  String get terminalOpen => 'ٹرمینل کھولیں';
+
+  @override
+  String get terminalConnecting => 'ٹرمینل سے منسلک ہو رہا ہے…';
+
+  @override
+  String get terminalReconnecting => 'ٹرمینل سے دوبارہ منسلک ہو رہا ہے…';
+
+  @override
+  String get terminalReconnect => 'دوبارہ منسلک کریں';
+
+  @override
+  String get terminalMaximize => 'ٹرمینل بڑا کریں';
+
+  @override
+  String get terminalRestore => 'ٹرمینل بحال کریں';
+
+  @override
+  String get terminalMinimize => 'ٹرمینل چھوٹا کریں';
+
+  @override
+  String get terminalClose => 'ٹرمینل بند کریں';
+
+  @override
+  String get terminalExited => 'ٹرمینل ختم ہو گیا';
+
+  @override
+  String get terminalUnavailable => 'ٹرمینل دستیاب نہیں';
+
+  @override
+  String get terminalRefused => 'ٹرمینل کنکشن مسترد کر دیا گیا';
+
+  @override
+  String get terminalAuthRequired => 'ٹرمینل کے لیے سرور کی توثیق درکار ہے';
+
+  @override
+  String get terminalStale =>
+      'سیشن بدل گیا؛ جاری رکھنے کے لیے ٹرمینل دوبارہ کھولیں';
+
+  @override
+  String get terminalPendingActionBadge => 'چیٹ میں کارروائی درکار ہے';
+
+  @override
+  String get terminalLeaveTitle => 'فعال ٹرمینل چھوڑیں؟';
+
+  @override
+  String get terminalLeaveBody =>
+      'اس گفتگو سے نکلنے پر یہ ٹرمینل بند ہو جائے گا۔';
+
+  @override
+  String get terminalLeaveConfirm => 'چھوڑیں';
+
+  @override
+  String get terminalKeyEsc => 'Esc';
+
+  @override
+  String get terminalKeyTab => 'Tab';
+
+  @override
+  String get terminalKeyCtrl => 'Ctrl';
+
+  @override
+  String get terminalKeyAlt => 'Alt';
+
+  @override
+  String get composerShellMode => 'Shell';
+
+  @override
+  String get composerShellHint => 'اس پروجیکٹ میں شیل کمانڈ چلائیں…';
+
+  @override
+  String get composerShellExit => 'شیل موڈ بند کریں';
+
+  @override
+  String get composerShellToggleTooltip => 'شیل موڈ ٹوگل کریں (!)';
+
+  @override
+  String get composerShellNotFound => 'سیشن نہیں ملا؛ کمانڈ نہیں چلا';
+
+  @override
+  String get composerShellUnavailable => 'اس سرور پر شیل رنر دستیاب نہیں';
+
+  @override
+  String get composerShellUncertain =>
+      'تصدیق نہیں ہو سکی کہ شیل کمانڈ شروع ہوا یا نہیں';
+
+  @override
+  String get composerShellRejected => 'شیل کمانڈ مسترد کر دیا گیا';
+
+  @override
+  String get composerShellAttachmentsIgnored =>
+      'شیل موڈ میں تیار اٹیچمنٹس نہیں بھیجی جاتیں';
 }

@@ -26,3 +26,13 @@ RecoveringSseConnection createRecoveringSse(
 
 /// A native app reaches any address it can route to.
 bool endpointBlockedByBrowser(Uri endpoint) => false;
+
+EndpointWebSocketTransport createEndpointWebSocketTransport({
+  required Uri endpoint,
+  EndpointHeaders? headers,
+  Duration handshakeTimeout = const Duration(seconds: 30),
+}) => IoEndpointWebSocketTransport(
+  endpoint: endpoint,
+  headers: headers,
+  handshakeTimeout: handshakeTimeout,
+);

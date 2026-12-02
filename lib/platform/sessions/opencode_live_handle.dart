@@ -11,6 +11,7 @@ import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_selection.dart';
 import '../../shared/sessions/session_shells.dart';
 import '../../shared/sessions/session_stop.dart';
+import '../../shared/sessions/session_terminal.dart';
 import '../../shared/sessions/session_turn_actions.dart';
 import '../../shared/sessions/session_unrestricted.dart';
 import '../../shared/sessions/session_usage.dart';
@@ -24,6 +25,8 @@ final class OpenCodeLiveHandle
         SessionLiveHandle,
         SessionTurnActionSource,
         SessionShellSource,
+        SessionTerminalSource,
+        SessionShellRunSource,
         SessionAttachmentSource,
         SessionProjectFilesSource,
         SessionProjectFileWriteSource,
@@ -65,6 +68,63 @@ final class OpenCodeLiveHandle
   @override
   SessionShellPort? get shells =>
       _closed ? null : _slot.shells?.port(session, () => !_closed);
+
+  String? _cachedTerminalCapabilitiesVersion;
+  bool? _cachedTerminalPtySupported;
+  Map<String, Capability>? _cachedTerminalCapabilities;
+
+  @override
+  Map<String, Capability> get terminalCapabilities {
+    if (_closed) return const {};
+    final version = _slot.version;
+    final ptySupported = _slot.ptySupported;
+    if (_cachedTerminalCapabilities != null &&
+        _cachedTerminalCapabilitiesVersion == version &&
+        _cachedTerminalPtySupported == ptySupported) {
+      return _cachedTerminalCapabilities!;
+    }
+    _cachedTerminalCapabilitiesVersion = version;
+    _cachedTerminalPtySupported = ptySupported;
+    return _cachedTerminalCapabilities = openCodeTerminalCapabilities(
+      version,
+      ptySupported: ptySupported,
+    );
+  }
+
+  (String, SessionTerminalPort?)? _terminal;
+
+  @override
+  SessionTerminalPort? terminalFor(String root) {
+    if (_closed || !_inProject(root)) return null;
+    if (terminalCapabilities[TerminalCapabilities.pty]?.isAvailable != true) {
+      return null;
+    }
+    final lane = _slot.terminals;
+    if (lane == null) return null;
+    final known = _terminal;
+    if (known != null && known.$1 == root) return known.$2;
+    final port = lane.portFor(
+      directory: root,
+      usable: () => _inProject(root),
+      supportsPty: () =>
+          terminalCapabilities[TerminalCapabilities.pty]?.isAvailable == true,
+    );
+    _terminal = (root, port);
+    return port;
+  }
+
+  @override
+  SessionShellRunPort? get shellRun {
+    if (_closed) return null;
+    if (terminalCapabilities[TerminalCapabilities.userShell]?.isAvailable !=
+        true) {
+      return null;
+    }
+    return _slot.shellRunPort(
+      session,
+      () => !_closed && _slot.view(session).phase != SessionLivePhase.evicted,
+    );
+  }
 
   String? _cachedUsageCapabilitiesVersion;
   Map<String, Capability>? _cachedUsageCapabilities;

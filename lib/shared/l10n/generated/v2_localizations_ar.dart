@@ -3560,4 +3560,99 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get filesMenuSelectAll => 'تحديد الكل';
+
+  @override
+  String get terminalTitle => 'الطرفية';
+
+  @override
+  String get terminalOpen => 'فتح الطرفية';
+
+  @override
+  String get terminalConnecting => 'جارٍ الاتصال بالطرفية…';
+
+  @override
+  String get terminalReconnecting => 'جارٍ إعادة الاتصال بالطرفية…';
+
+  @override
+  String get terminalReconnect => 'إعادة الاتصال';
+
+  @override
+  String get terminalMaximize => 'تكبير الطرفية';
+
+  @override
+  String get terminalRestore => 'استعادة الطرفية';
+
+  @override
+  String get terminalMinimize => 'تصغير الطرفية';
+
+  @override
+  String get terminalClose => 'إغلاق الطرفية';
+
+  @override
+  String get terminalExited => 'انتهت الطرفية';
+
+  @override
+  String get terminalUnavailable => 'الطرفية غير متاحة';
+
+  @override
+  String get terminalRefused => 'تم رفض اتصال الطرفية';
+
+  @override
+  String get terminalAuthRequired => 'مطلوب مصادقة الخادم للطرفية';
+
+  @override
+  String get terminalStale => 'تغيّرت الجلسة؛ أعد فتح الطرفية للمتابعة';
+
+  @override
+  String get terminalPendingActionBadge => 'إجراء مطلوب في المحادثة';
+
+  @override
+  String get terminalLeaveTitle => 'مغادرة الطرفية النشطة؟';
+
+  @override
+  String get terminalLeaveBody => 'ستنتهي هذه الطرفية عند مغادرة هذه المحادثة.';
+
+  @override
+  String get terminalLeaveConfirm => 'مغادرة';
+
+  @override
+  String get terminalKeyEsc => 'Esc';
+
+  @override
+  String get terminalKeyTab => 'Tab';
+
+  @override
+  String get terminalKeyCtrl => 'Ctrl';
+
+  @override
+  String get terminalKeyAlt => 'Alt';
+
+  @override
+  String get composerShellMode => 'Shell';
+
+  @override
+  String get composerShellHint => 'تشغيل أمر shell في هذا المشروع…';
+
+  @override
+  String get composerShellExit => 'إنهاء وضع shell';
+
+  @override
+  String get composerShellToggleTooltip => 'تبديل وضع shell (!)';
+
+  @override
+  String get composerShellNotFound =>
+      'لم يتم العثور على الجلسة؛ لم يُشغَّل الأمر';
+
+  @override
+  String get composerShellUnavailable => 'تشغيل shell غير متاح على هذا الخادم';
+
+  @override
+  String get composerShellUncertain => 'تعذر التأكد مما إذا بدأ أمر shell';
+
+  @override
+  String get composerShellRejected => 'تم رفض أمر shell';
+
+  @override
+  String get composerShellAttachmentsIgnored =>
+      'لا تُرسل المرفقات المجهزة في وضع shell';
 }

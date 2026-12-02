@@ -11,6 +11,7 @@ import '../../shared/sessions/session_catalog_changes.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_stop.dart';
+import '../../shared/sessions/session_terminal.dart';
 import '../../shared/sessions/session_unrestricted.dart';
 import '../endpoints/endpoint_transport.dart';
 import '../storage/attachment_blob_store.dart';
@@ -22,7 +23,9 @@ import 'opencode_live_handle.dart';
 import 'opencode_project_files.dart';
 import 'opencode_selection_lane.dart';
 import 'opencode_shell_lane.dart';
+import 'opencode_slot_lanes.dart';
 import 'opencode_slot_requests.dart';
+import 'opencode_terminal_lane.dart';
 import 'opencode_turn_action_lane.dart';
 import 'prompt_outbox_store.dart';
 import 'prompt_payload_store.dart';
@@ -59,7 +62,7 @@ final class OpenCodeProfileSlot {
       harness: harness,
       maxHistoryItems: 500,
       onInlineMedia: (id, bytes, mime) =>
-          _attachments?.cacheInlineMedia(id, bytes, mime),
+          attachments?.cacheInlineMedia(id, bytes, mime),
     );
   }
 
@@ -86,9 +89,8 @@ final class OpenCodeProfileSlot {
   OpenCodeSessionRulesClient? _rules;
   OpenCodeSelectionLane? _selection;
   OpenCodeTurnActionLane? _turns;
-  OpenCodeShellLane? _shells;
-  OpenCodeAttachmentLane? _attachments;
-  OpenCodeAttachmentLane? get attachments => _attachments;
+  OpenCodeSlotRuntimeLanes? _lanes;
+  OpenCodeAttachmentLane? get attachments => _lanes?.attachments;
   late final files = OpenCodeProjectFilesLane(
     _transport,
     harness: harness,
@@ -168,16 +170,25 @@ final class OpenCodeProfileSlot {
       publish: (ref) => _publish(ref, view(ref)),
     );
     final blobRepo = blobs ?? MemoryAttachmentBlobStore();
-    _attachments = OpenCodeAttachmentLane(
-      transport: _transport,
+    _lanes = OpenCodeSlotRuntimeLanes(
+      profile: profile,
+      http: _transport,
       harness: harness,
       connectedVersion: observed,
       blobs: blobRepo,
       temporaryPath: probe.lastServerInfo?.temporaryPath,
-      view: view,
       modelInputModalities: (ref) =>
           _selection?.modelInputModalities(ref) ?? const {},
+      commandIds: commandIds,
+      messageIds: ids,
+      view: view,
+      publish: (ref) => _publish(ref, view(ref)),
+      refreshShells: (ref) =>
+          _owner?.refreshShells(ref) ?? Future<void>.value(),
+      dropLocalShell: (ref, shellId) => _owner?.dropShell(ref, shellId),
+      shellDirectory: (shellId) => _owner?.shellDirectoryOf(shellId),
       currentBinding: () => _activeBinding,
+      payloads: payloads,
     );
     if (payloads case final store?) {
       _turns = OpenCodeTurnActionLane(
@@ -205,7 +216,7 @@ final class OpenCodeProfileSlot {
           _transport,
           harness: harness,
           connectedVersion: observed,
-          onInlineMedia: _attachments!.cacheInlineMedia,
+          onInlineMedia: _lanes!.attachments.cacheInlineMedia,
         ),
         reader: _reader,
         ids: ids,
@@ -216,7 +227,7 @@ final class OpenCodeProfileSlot {
         cancellation: lifetimeCancellation,
         beforeSubmit: _turns!.beforeSubmit,
         beforeReplay: _turns!.beforeReplay,
-        prepareAttachments: _attachments!.prepareForSubmit,
+        prepareAttachments: _lanes!.attachments.prepareForSubmit,
         payloadBlobs: PromptPayloadStore(blobRepo),
         attachmentBlobs: blobRepo,
       );
@@ -235,22 +246,6 @@ final class OpenCodeProfileSlot {
       sourceVersion: observed,
       observeChildren: true,
       observeShells: true,
-    );
-    _shells = OpenCodeShellLane(
-      client: OpenCodeShellClient(
-        _transport,
-        harness: harness,
-        connectedVersion: observed,
-      ),
-      connectedVersion: observed,
-      commandIds: commandIds,
-      view: view,
-      publish: (ref) => _publish(ref, view(ref)),
-      refreshShells: (ref) =>
-          _owner?.refreshShells(ref) ?? Future<void>.value(),
-      dropLocalShell: (ref, shellId) => _owner?.dropShell(ref, shellId),
-      shellDirectory: (shellId) => _owner?.shellDirectoryOf(shellId),
-      currentBinding: () => _activeBinding,
     );
     _connection = connection;
     _owner = owner;
@@ -384,7 +379,12 @@ final class OpenCodeProfileSlot {
   OpenCodeSelectionLane? get selection => _activeBinding ? _selection : null;
 
   OpenCodeTurnActionLane? get turns => _activeBinding ? _turns : null;
-  OpenCodeShellLane? get shells => _activeBinding ? _shells : null;
+  OpenCodeShellLane? get shells => _activeBinding ? _lanes?.shells : null;
+  OpenCodeTerminalLane? get terminals =>
+      _activeBinding ? _lanes?.terminals : null;
+  bool get ptySupported => _lanes?.terminals.ptySupported ?? false;
+  SessionShellRunPort? shellRunPort(SessionRef ref, bool Function() usable) =>
+      _activeBinding ? _lanes?.shellRunPort(ref, usable) : null;
 
   SessionStopState stopState(SessionRef ref) =>
       _stops[ref]?.state ?? const SessionStopState();
@@ -1417,7 +1417,7 @@ final class OpenCodeProfileSlot {
       _unrestricted.remove(handle.session)?.dispose();
       _selection?.release(handle.session);
       _turns?.release(handle.session);
-      _shells?.release(handle.session);
+      _lanes?.shells.release(handle.session);
       _replyStates.removeWhere((_, reply) {
         if (reply.session != handle.session) return false;
         reply.dispose();
@@ -1467,8 +1467,7 @@ final class OpenCodeProfileSlot {
     _unrestricted.clear();
     _selection?.close();
     _turns?.close();
-    _shells?.close();
-    _attachments?.dispose();
+    _lanes?.close();
     files.dispose();
     for (final reply in _replyStates.values) {
       reply.dispose();

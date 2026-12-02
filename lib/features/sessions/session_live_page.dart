@@ -30,6 +30,9 @@ import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/route_covered.dart';
 import '../files/project_file_editor_controller.dart';
 import '../files/project_files_page.dart';
+import '../terminal/terminal_controller.dart';
+import '../terminal/terminal_fullscreen.dart';
+import '../terminal/terminal_panel.dart';
 import '../voice/read_aloud_actions.dart';
 import '../voice/read_aloud_controller.dart';
 import 'message_action_bar.dart';
@@ -97,8 +100,11 @@ class _SessionLivePageState extends State<SessionLivePage>
   /// in the workspace while this page is shown.
   final _composerFocus = FocusNode();
   WorkspaceActions? _shown;
+  late SessionTerminalController _terminal;
+  bool _confirmingTerminalLeave = false;
 
   void _focusComposer() => _composerFocus.requestFocus();
+  void _toggleTerminal() => _terminal.toggle();
 
   /// What the search reads: the items the timeline shows, and whether it
   /// shows reasoning (#462).
@@ -166,6 +172,9 @@ class _SessionLivePageState extends State<SessionLivePage>
   @override
   void initState() {
     super.initState();
+    _terminal = SessionTerminalController(
+      portProvider: () => widget.controller.terminal,
+    );
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -173,7 +182,9 @@ class _SessionLivePageState extends State<SessionLivePage>
       _catalog = context.read<SessionsController?>();
       if (_foreground(WidgetsBinding.instance.lifecycleState)) _show();
     });
-    _shown = context.read<WorkspaceActions?>()?..claimComposer(_focusComposer);
+    _shown = context.read<WorkspaceActions?>()
+      ?..claimComposer(_focusComposer)
+      ..claimTerminal(_toggleTerminal);
   }
 
   /// The page is seen unless the app is hidden or in the background.
@@ -222,6 +233,10 @@ class _SessionLivePageState extends State<SessionLivePage>
     super.didUpdateWidget(old);
     final session = widget.controller.session;
     if (old.controller.session == session) return;
+    _terminal.dispose();
+    _terminal = SessionTerminalController(
+      portProvider: () => widget.controller.terminal,
+    );
     _catalog?.leave(old.controller.session);
     old.controller.leave();
     if (_foreground(WidgetsBinding.instance.lifecycleState)) _show();
@@ -274,6 +289,8 @@ class _SessionLivePageState extends State<SessionLivePage>
     _fallbackImageCache?.dispose();
     _fallbackImageCache = null;
     _shown?.releaseComposer(_focusComposer);
+    _shown?.releaseTerminal(_toggleTerminal);
+    _terminal.dispose();
     _composerFocus.dispose();
     _catalog?.leave(widget.controller.session);
     widget.controller.leave();
@@ -562,6 +579,46 @@ class _SessionLivePageState extends State<SessionLivePage>
     child: _page(context),
   );
 
+  Future<void> _handleTerminalPop() async {
+    if (!mounted) return;
+    if (_terminal.panelOpen && _terminal.maximized) {
+      _terminal.setMaximized(false);
+      return;
+    }
+    if (!_terminal.requiresLeaveConfirmation || _confirmingTerminalLeave) {
+      return;
+    }
+    _confirmingTerminalLeave = true;
+    final l10n = context.v2L10n;
+    final navigator = Navigator.of(context);
+    try {
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.terminalLeaveTitle),
+          content: Text(l10n.terminalLeaveBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              key: const ValueKey('terminal-leave-confirm'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.terminalLeaveConfirm),
+            ),
+          ],
+        ),
+      );
+      if (leave == true && mounted) {
+        await _terminal.closeTerminal();
+        if (mounted) navigator.maybePop();
+      }
+    } finally {
+      _confirmingTerminalLeave = false;
+    }
+  }
+
   Widget _page(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([
       widget.controller,
@@ -569,6 +626,7 @@ class _SessionLivePageState extends State<SessionLivePage>
       widget.controller.search,
       // Waiting prompts read this device's sends from the ledger (#502).
       widget.controller.composer,
+      _terminal,
     ]),
     builder: (context, child) {
       final c = widget.controller;
@@ -642,334 +700,386 @@ class _SessionLivePageState extends State<SessionLivePage>
           : [...timelineItems, ...pinned];
       _searchReasoning = reasoning;
       _searchHeld = held;
-      return Scaffold(
-        // Inside the workspace the shell owns the only toolbar (decision 8).
-        appBar: widget.workspaceChrome
-            ? null
-            : AppBar(
-                leading: widget.leading,
-                title: Text(
-                  c.summary.info.title.trim().isEmpty
-                      ? l10n.sessionExportUntitled
-                      : c.summary.info.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-        body: _frameBody(
-          context,
-          LayoutBuilder(
-            builder: (context, body) {
-              final tight = body.maxHeight < 200;
-              final pad = tight ? 8.0 : 32.0;
-              final hasCards =
-                  c.supportsReplies &&
-                  (state?.interactions.any(
-                        (r) =>
-                            r.kind.known == InteractionKind.permission ||
-                            r.kind.known == InteractionKind.form,
-                      ) ??
-                      false);
-              final canAct =
-                  c.outbox != null || c.canStop || c.stopping || hasCards;
-              // Cards and composer partition the footer instead of competing for
-              // it: cards take a bounded slice, the composer keeps at least a
-              // usable field, and their sum never exceeds the body, so a short
-              // viewport (keyboard open, landscape) cannot overrun the footer and
-              // a pending card can never starve the composer. The other fixed
-              // children of this column (the safe-area inset and a rendered Stop
-              // button) are reserved up front, or the partition would saturate
-              // the body and those would overflow it.
-              final stopButton = c.outbox == null && (c.canStop || c.stopping);
-              // The prompt-less footer also renders the Stop button and, while a
-              // Stop waits or failed, its notice: both live outside the partition.
-              final stopNotice =
-                  c.outbox == null &&
-                  c.stopState.phase != SessionStopPhase.ready;
-              final canReadChild =
-                  context.watch<SessionsController?>()?.sourceFor(c.session) !=
-                  null;
-              final observesShells = c.shells?.canObserve ?? false;
-              final shellEntries = sessionShellEntries(
-                state,
-                canObserveShells: observesShells,
-              );
-              // With no shell left the chip may go: the sightings still hear
-              // that the last one left, so it ended then (#544). While any
-              // is listed, the chip tells them.
-              if (shellEntries.isEmpty) {
-                c.shellSightings.shown(
-                  const [],
-                  c.clock().toUtc(),
-                  settled: ShellSightings.settledFor(
-                    state,
-                    observed: observesShells,
+      final hasPendingInteraction =
+          c.supportsReplies &&
+          (state?.interactions.any(
+                (r) =>
+                    r.kind.known == InteractionKind.permission ||
+                    r.kind.known == InteractionKind.form,
+              ) ??
+              false);
+      final blockBackForTerminal =
+          (_terminal.panelOpen && _terminal.maximized) ||
+          _terminal.requiresLeaveConfirmation;
+      return PopScope(
+        canPop: !blockBackForTerminal,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) unawaited(_handleTerminalPop());
+        },
+        child: TerminalFullscreenHost(
+          controller: _terminal,
+          hasPendingInteraction: hasPendingInteraction,
+          child: Scaffold(
+            // Inside the workspace the shell owns the only toolbar (decision 8).
+            appBar: widget.workspaceChrome
+                ? null
+                : AppBar(
+                    leading: widget.leading,
+                    title: Text(
+                      c.summary.info.title.trim().isEmpty
+                          ? l10n.sessionExportUntitled
+                          : c.summary.info.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    actions: [
+                      if (c.terminal?.canOpen == true)
+                        IconButton(
+                          key: const ValueKey('workspace-terminal'),
+                          tooltip: l10n.terminalOpen,
+                          icon: const Icon(Symbols.terminal),
+                          onPressed: _toggleTerminal,
+                        ),
+                    ],
                   ),
-                );
-              }
-              final hasCapsule =
-                  subagentWork(state).isNotEmpty || shellEntries.isNotEmpty;
-              final compactViewport = MediaQuery.sizeOf(context).width < 600;
-              final taskListPreferredCollapsed =
-                  preferences?.taskListCollapsed ?? _localTaskListCollapsed;
-              final forceCollapseTaskList =
-                  tight ||
-                  body.maxHeight < 260 ||
-                  (_softwareKeyboardOpen && compactViewport) ||
-                  (_softwareKeyboardOpen && hasCards);
-              final taskListCollapsed =
-                  forceCollapseTaskList || taskListPreferredCollapsed;
-              // On an extreme tiny body (e.g. tiny split-screen with open
-              // keyboard or large text scale), drop the pinned panel so the
-              // composer never overflows.
-              final collapsedPlanHeight =
-                  SessionTaskListPanel.collapsedHeightOf(context);
-              final showPlanPanel =
-                  activePlan != null &&
-                  body.maxHeight >= max(140.0, collapsedPlanHeight + 64.0);
-              final taskListHeight = !showPlanPanel
-                  ? 0.0
-                  : taskListCollapsed
-                  ? collapsedPlanHeight
-                  : SessionTaskListPanel.expandedHeightOf(
-                      context,
-                      body.maxHeight,
+            body: _frameBody(
+              context,
+              LayoutBuilder(
+                builder: (context, body) {
+                  final tight = body.maxHeight < 200;
+                  final pad = tight ? 8.0 : 32.0;
+                  final hasCards = hasPendingInteraction;
+                  final canAct =
+                      c.outbox != null || c.canStop || c.stopping || hasCards;
+                  final stopButton =
+                      c.outbox == null && (c.canStop || c.stopping);
+                  final stopNotice =
+                      c.outbox == null &&
+                      c.stopState.phase != SessionStopPhase.ready;
+                  final canReadChild =
+                      context.watch<SessionsController?>()?.sourceFor(
+                        c.session,
+                      ) !=
+                      null;
+                  final observesShells = c.shells?.canObserve ?? false;
+                  final shellEntries = sessionShellEntries(
+                    state,
+                    canObserveShells: observesShells,
+                  );
+                  if (shellEntries.isEmpty) {
+                    c.shellSightings.shown(
+                      const [],
+                      c.clock().toUtc(),
+                      settled: ShellSightings.settledFor(
+                        state,
+                        observed: observesShells,
+                      ),
                     );
-              final chrome =
-                  (c.summary.info.lineage.parent != null
-                      ? returnToParentHeight(context)
-                      : 0.0) +
-                  MediaQuery.paddingOf(context).bottom +
-                  (c.canRetry ? 48.0 : 0.0) +
-                  (c.outbox == null ? SessionComposerStatus.height : 0.0) +
-                  (c.search.open ? SessionSearchBar.heightOf(context) : 0.0) +
-                  taskListHeight +
-                  (stopButton ? 56.0 : 0.0) +
-                  (stopNotice ? 24.0 : 0.0);
-              final space = max(0.0, body.maxHeight - pad - chrome);
-              final composerBase = max(
-                0.0,
-                // The open composer's two rows (#484) and the shortest
-                // usable `/` picker above them.
-                max(body.maxHeight * 0.4, min(body.maxHeight, 182)) - pad,
-              );
-              final cardBudget = hasCards
-                  ? min(
-                      min(300.0, max(0.0, body.maxHeight * 0.45)),
-                      max(0.0, space - min(composerBase, _composerFloor)),
-                    )
-                  : 0.0;
-              final composerBudget = min(
-                composerBase,
-                max(0.0, space - cardBudget),
-              );
-              return Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 960),
-                  child: Column(
-                    children: [
-                      if (c.summary.info.lineage.parent case final parent?)
-                        ReturnToParentConversation(parent: parent),
-                      if (search.open)
-                        SessionSearchBar(
-                          search: search,
-                          items: timelineItems,
-                          reasoning: reasoning,
-                          held: held,
-                          onClose: _focusComposer,
-                        ),
-                      if (showPlanPanel)
-                        SessionTaskListPanel(
-                          plan: activePlan,
-                          collapsed: taskListPreferredCollapsed,
-                          forceCollapsed: forceCollapseTaskList,
-                          maxListHeight: SessionTaskListPanel.listMaxHeightFor(
-                            body.maxHeight,
+                  }
+                  final hasCapsule =
+                      subagentWork(state).isNotEmpty || shellEntries.isNotEmpty;
+                  final compactViewport =
+                      MediaQuery.sizeOf(context).width < 600;
+                  final terminalInlineOpen =
+                      _terminal.panelOpen && !_terminal.maximized;
+                  // On compact layouts, hide ONLY the prompt composer while the
+                  // inline terminal is open; keep permission/form cards visible.
+                  final hideComposerForTerminal =
+                      terminalInlineOpen && compactViewport;
+                  final taskListPreferredCollapsed =
+                      preferences?.taskListCollapsed ?? _localTaskListCollapsed;
+                  final forceCollapseTaskList =
+                      tight ||
+                      body.maxHeight < 260 ||
+                      (_softwareKeyboardOpen && compactViewport) ||
+                      (_softwareKeyboardOpen && hasCards) ||
+                      terminalInlineOpen;
+                  final taskListCollapsed =
+                      forceCollapseTaskList || taskListPreferredCollapsed;
+                  final collapsedPlanHeight =
+                      SessionTaskListPanel.collapsedHeightOf(context);
+                  final showPlanPanel =
+                      activePlan != null &&
+                      body.maxHeight >= max(140.0, collapsedPlanHeight + 64.0);
+                  final taskListHeight = !showPlanPanel
+                      ? 0.0
+                      : taskListCollapsed
+                      ? collapsedPlanHeight
+                      : SessionTaskListPanel.expandedHeightOf(
+                          context,
+                          body.maxHeight,
+                        );
+                  final chrome =
+                      (c.summary.info.lineage.parent != null
+                          ? returnToParentHeight(context)
+                          : 0.0) +
+                      MediaQuery.paddingOf(context).bottom +
+                      (c.canRetry ? 48.0 : 0.0) +
+                      (c.outbox == null && !hideComposerForTerminal
+                          ? SessionComposerStatus.height
+                          : 0.0) +
+                      (c.search.open
+                          ? SessionSearchBar.heightOf(context)
+                          : 0.0) +
+                      taskListHeight +
+                      (stopButton && !hideComposerForTerminal ? 56.0 : 0.0) +
+                      (stopNotice && !hideComposerForTerminal ? 24.0 : 0.0);
+                  final space = max(0.0, body.maxHeight - pad - chrome);
+                  final composerBase = hideComposerForTerminal
+                      ? 0.0
+                      : max(
+                          0.0,
+                          max(body.maxHeight * 0.4, min(body.maxHeight, 182)) -
+                              pad,
+                        );
+                  final cardBudget = hasCards
+                      ? min(
+                          min(300.0, max(0.0, body.maxHeight * 0.45)),
+                          max(0.0, space - min(composerBase, _composerFloor)),
+                        )
+                      : 0.0;
+                  final terminalMaxHeight = terminalInlineOpen
+                      ? max(
+                          AppPreferencesController.terminalPanelHeightMin,
+                          min(
+                            body.maxHeight * 0.65,
+                            max(
+                              0.0,
+                              space -
+                                  cardBudget -
+                                  (hideComposerForTerminal
+                                      ? 0.0
+                                      : min(composerBase, _composerFloor)) -
+                                  48.0,
+                            ),
                           ),
-                          onToggleCollapsed: () {
-                            if (forceCollapseTaskList) return;
-                            if (preferences != null) {
-                              preferences.setTaskListCollapsed(
-                                !taskListPreferredCollapsed,
-                              );
-                            } else {
-                              setState(
-                                () => _localTaskListCollapsed =
-                                    !_localTaskListCollapsed,
-                              );
-                            }
-                          },
-                        ),
-                      Expanded(
-                        child: SessionAttachmentScope(
-                          facet: c.attachmentFacet,
-                          child: SessionSwitchLabels(
-                            models: c.selectionState.models,
-                            agents: c.selectionState.agents,
-                            child: FileLinkScope(
-                              root: c.keptProjectFiles?.root,
-                              child: MarkdownImageScope(
-                                projectFiles: c.keptProjectFiles,
-                                cache: _imageCacheFor(context),
-                                externalFetcher: context
-                                    .read<ExternalImageFetcher?>(),
-                                onOpenExternal: _openExternalImage,
-                                child: SessionLiveTimeline(
-                                  bottomStartOverlay: ReadAloudPill(
-                                    session: c.session,
+                        )
+                      : 0.0;
+                  final reservedTerminal = terminalInlineOpen
+                      ? min(
+                          preferences?.terminalPanelHeight ??
+                              AppPreferencesController
+                                  .terminalPanelHeightDefault,
+                          terminalMaxHeight,
+                        )
+                      : 0.0;
+                  final composerBudget = hideComposerForTerminal
+                      ? 0.0
+                      : min(
+                          composerBase,
+                          max(0.0, space - cardBudget - reservedTerminal),
+                        );
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 960),
+                      child: Column(
+                        children: [
+                          if (c.summary.info.lineage.parent case final parent?)
+                            ReturnToParentConversation(parent: parent),
+                          if (search.open)
+                            SessionSearchBar(
+                              search: search,
+                              items: timelineItems,
+                              reasoning: reasoning,
+                              held: held,
+                              onClose: _focusComposer,
+                            ),
+                          if (showPlanPanel)
+                            SessionTaskListPanel(
+                              plan: activePlan,
+                              collapsed: taskListPreferredCollapsed,
+                              forceCollapsed: forceCollapseTaskList,
+                              maxListHeight:
+                                  SessionTaskListPanel.listMaxHeightFor(
+                                    body.maxHeight,
                                   ),
-                                  bottomEndOverlay: hasCapsule
-                                      ? SessionSubagentCapsule(
-                                          live: c,
-                                          onOpen: _openRosterChild,
-                                        )
-                                      : null,
-                                  bottomEndOverlayShown: c.capsuleShown,
-                                  highlight: search.open
-                                      ? search.current
-                                      : null,
-                                  reveals: search.reveals,
-                                  onOpenChild: _openChild,
-                                  onTapFilePath: c.keptProjectFiles == null
-                                      ? null
-                                      : _openFile,
-                                  onOpenReportChild: canReadChild
-                                      ? _openRosterChild
-                                      : null,
-                                  items: items,
-                                  waiting: pinned,
-                                  // A message's turn actions and fork live in
-                                  // its action bar (#539).
-                                  messageActions: (item, turn) =>
-                                      _messageActions(c, l10n, item, turn),
-                                  emptyBuilder: _empty(c, l10n),
-                                  scroll: widget.controller.scroll,
-                                  settled: settled,
-                                  olderLoading: c.olderHistory.loading,
-                                  topBuilder: _top(c, l10n),
-                                  onLoadOlder: c.canLoadOlderHistory
-                                      ? c.loadOlderHistory
-                                      : null,
-                                  onFillOlder:
-                                      c.canLoadOlderHistory &&
-                                          c.olderHistory.failure == null &&
-                                          !c.olderHistory.loading
-                                      ? c.loadOlderHistory
-                                      : null,
-                                  errorRecovery: (error) =>
-                                      sessionErrorRecovery(
-                                        l10n,
-                                        error,
-                                        chooseModel: canShowSessionSelection(c)
-                                            ? () => showSessionSelection(
-                                                context,
-                                                c,
-                                              )
-                                            : null,
-                                        openServers: () =>
-                                            context.push('/hosts'),
+                              onToggleCollapsed: () {
+                                if (forceCollapseTaskList) return;
+                                if (preferences != null) {
+                                  preferences.setTaskListCollapsed(
+                                    !taskListPreferredCollapsed,
+                                  );
+                                } else {
+                                  setState(
+                                    () => _localTaskListCollapsed =
+                                        !_localTaskListCollapsed,
+                                  );
+                                }
+                              },
+                            ),
+                          Expanded(
+                            child: SessionAttachmentScope(
+                              facet: c.attachmentFacet,
+                              child: SessionSwitchLabels(
+                                models: c.selectionState.models,
+                                agents: c.selectionState.agents,
+                                child: FileLinkScope(
+                                  root: c.keptProjectFiles?.root,
+                                  child: MarkdownImageScope(
+                                    projectFiles: c.keptProjectFiles,
+                                    cache: _imageCacheFor(context),
+                                    externalFetcher: context
+                                        .read<ExternalImageFetcher?>(),
+                                    onOpenExternal: _openExternalImage,
+                                    child: SessionLiveTimeline(
+                                      bottomStartOverlay: ReadAloudPill(
+                                        session: c.session,
                                       ),
-                                  headerBuilder: (context) => _header(
-                                    context,
-                                    c,
-                                    l10n,
-                                    textTheme,
-                                    canAct: canAct,
+                                      bottomEndOverlay: hasCapsule
+                                          ? SessionSubagentCapsule(
+                                              live: c,
+                                              onOpen: _openRosterChild,
+                                            )
+                                          : null,
+                                      bottomEndOverlayShown: c.capsuleShown,
+                                      highlight: search.open
+                                          ? search.current
+                                          : null,
+                                      reveals: search.reveals,
+                                      onOpenChild: _openChild,
+                                      onTapFilePath: c.keptProjectFiles == null
+                                          ? null
+                                          : _openFile,
+                                      onOpenReportChild: canReadChild
+                                          ? _openRosterChild
+                                          : null,
+                                      items: items,
+                                      waiting: pinned,
+                                      messageActions: (item, turn) =>
+                                          _messageActions(c, l10n, item, turn),
+                                      emptyBuilder: _empty(c, l10n),
+                                      scroll: widget.controller.scroll,
+                                      settled: settled,
+                                      olderLoading: c.olderHistory.loading,
+                                      topBuilder: _top(c, l10n),
+                                      onLoadOlder: c.canLoadOlderHistory
+                                          ? c.loadOlderHistory
+                                          : null,
+                                      onFillOlder:
+                                          c.canLoadOlderHistory &&
+                                              c.olderHistory.failure == null &&
+                                              !c.olderHistory.loading
+                                          ? c.loadOlderHistory
+                                          : null,
+                                      errorRecovery: (error) =>
+                                          sessionErrorRecovery(
+                                            l10n,
+                                            error,
+                                            chooseModel:
+                                                canShowSessionSelection(c)
+                                                ? () => showSessionSelection(
+                                                    context,
+                                                    c,
+                                                  )
+                                                : null,
+                                            openServers: () =>
+                                                context.push('/hosts'),
+                                          ),
+                                      headerBuilder: (context) => _header(
+                                        context,
+                                        c,
+                                        l10n,
+                                        textTheme,
+                                        canAct: canAct,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                      SafeArea(
-                        top: false,
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: tight ? 2 : 6,
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxHeight: cardBudget,
-                                ),
-                                child: SingleChildScrollView(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      SessionPermissionCards(
-                                        live: c,
-                                        maxHeight: cardBudget,
-                                      ),
-                                      SessionFormCards(
-                                        live: c,
-                                        maxHeight: cardBudget,
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                          if (terminalInlineOpen)
+                            TerminalInlinePanel(
+                              controller: _terminal,
+                              maxHeight: terminalMaxHeight,
+                              hasPendingInteraction: hasPendingInteraction,
+                            ),
+                          SafeArea(
+                            top: false,
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: tight ? 2 : 6,
                               ),
-                              if (c.canRetry)
-                                Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: TextButton(
-                                    key: const ValueKey('live-retry'),
-                                    onPressed: c.retry,
-                                    child: Text(l10n.liveRetry),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxHeight: cardBudget,
+                                    ),
+                                    child: SingleChildScrollView(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SessionPermissionCards(
+                                            live: c,
+                                            maxHeight: cardBudget,
+                                          ),
+                                          SessionFormCards(
+                                            live: c,
+                                            maxHeight: cardBudget,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              c.outbox == null
-                                  ? Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        SessionComposerStatus(
-                                          activity: liveStatus(c, l10n),
-                                          retryAt: liveRetryAt(c),
-                                          now: c.clock,
-                                        ),
-                                        // Prompt storage is missing, so the
-                                        // footer explains that only prompt
-                                        // sending is out, whether or not the
-                                        // cards above it can still reply.
-                                        ConstrainedBox(
-                                          constraints: BoxConstraints(
+                                  if (c.canRetry)
+                                    Align(
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      child: TextButton(
+                                        key: const ValueKey('live-retry'),
+                                        onPressed: c.retry,
+                                        child: Text(l10n.liveRetry),
+                                      ),
+                                    ),
+                                  if (!hideComposerForTerminal)
+                                    c.outbox == null
+                                        ? Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              SessionComposerStatus(
+                                                activity: liveStatus(c, l10n),
+                                                retryAt: liveRetryAt(c),
+                                                now: c.clock,
+                                              ),
+                                              ConstrainedBox(
+                                                constraints: BoxConstraints(
+                                                  maxHeight: composerBudget,
+                                                ),
+                                                child: SingleChildScrollView(
+                                                  child: Text(
+                                                    l10n.liveSendUnavailable,
+                                                    key: const ValueKey(
+                                                      'live-composer',
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              if (c.canStop || c.stopping)
+                                                SessionStopButton(live: c),
+                                              SessionStopNotice(live: c),
+                                            ],
+                                          )
+                                        : SessionComposer(
+                                            controller:
+                                                widget.controller.composer,
+                                            text: widget.controller.draft,
+                                            focusNode: _composerFocus,
                                             maxHeight: composerBudget,
                                           ),
-                                          child: SingleChildScrollView(
-                                            child: Text(
-                                              l10n.liveSendUnavailable,
-                                              key: const ValueKey(
-                                                'live-composer',
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        if (c.canStop || c.stopping)
-                                          SessionStopButton(live: c),
-                                        SessionStopNotice(live: c),
-                                      ],
-                                    )
-                                  : SessionComposer(
-                                      controller: widget.controller.composer,
-                                      text: widget.controller.draft,
-                                      focusNode: _composerFocus,
-                                      // Most of the body stays the timeline's; with
-                                      // the keyboard over a short body the field
-                                      // wins instead.
-                                      maxHeight: composerBudget,
-                                    ),
-                            ],
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              );
-            },
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
         ),
       );

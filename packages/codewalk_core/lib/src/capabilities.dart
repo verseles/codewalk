@@ -45,6 +45,23 @@ abstract final class FileCapabilities {
   static const keys = <String>[write];
 }
 
+/// Canonical capability keys for interactive terminals and one-shot composer
+/// shell execution (v2-plan §6.7, #291).
+abstract final class TerminalCapabilities {
+  /// Interactive PTY terminal rooted in the active project directory.
+  static const pty = 'terminal.pty';
+
+  /// Server-hosted PTY that survives client detach/minimize until explicitly
+  /// closed; when absent/unavailable, the terminal is connection-scoped and
+  /// prompts before leaving.
+  static const persistent = 'terminal.persistent';
+
+  /// One-shot composer `!` shell command execution separate from prompt outbox.
+  static const userShell = 'terminal.userShell';
+
+  static const keys = <String>[pty, persistent, userShell];
+}
+
 enum Support { native, host, extension, experimental, unavailable, unknown }
 
 final class Capability {

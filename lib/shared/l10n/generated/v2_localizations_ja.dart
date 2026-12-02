@@ -3436,4 +3436,97 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get filesMenuSelectAll => 'すべて選択';
+
+  @override
+  String get terminalTitle => 'ターミナル';
+
+  @override
+  String get terminalOpen => 'ターミナルを開く';
+
+  @override
+  String get terminalConnecting => 'ターミナルに接続中…';
+
+  @override
+  String get terminalReconnecting => 'ターミナルに再接続中…';
+
+  @override
+  String get terminalReconnect => '再接続';
+
+  @override
+  String get terminalMaximize => 'ターミナルを最大化';
+
+  @override
+  String get terminalRestore => 'ターミナルを元に戻す';
+
+  @override
+  String get terminalMinimize => 'ターミナルを最小化';
+
+  @override
+  String get terminalClose => 'ターミナルを閉じる';
+
+  @override
+  String get terminalExited => 'ターミナルが終了しました';
+
+  @override
+  String get terminalUnavailable => 'ターミナルを利用できません';
+
+  @override
+  String get terminalRefused => 'ターミナル接続が拒否されました';
+
+  @override
+  String get terminalAuthRequired => 'ターミナルにはサーバー認証が必要です';
+
+  @override
+  String get terminalStale => 'セッションが変更されました。続行するにはターミナルを開き直してください';
+
+  @override
+  String get terminalPendingActionBadge => 'チャットで対応が必要です';
+
+  @override
+  String get terminalLeaveTitle => 'アクティブなターミナルから離れますか？';
+
+  @override
+  String get terminalLeaveBody => 'この会話を離れるとターミナルは終了します。';
+
+  @override
+  String get terminalLeaveConfirm => '離れる';
+
+  @override
+  String get terminalKeyEsc => 'Esc';
+
+  @override
+  String get terminalKeyTab => 'Tab';
+
+  @override
+  String get terminalKeyCtrl => 'Ctrl';
+
+  @override
+  String get terminalKeyAlt => 'Alt';
+
+  @override
+  String get composerShellMode => 'シェル';
+
+  @override
+  String get composerShellHint => 'このプロジェクトでシェルコマンドを実行…';
+
+  @override
+  String get composerShellExit => 'シェルモードを終了';
+
+  @override
+  String get composerShellToggleTooltip => 'シェルモードを切り替え (!)';
+
+  @override
+  String get composerShellNotFound => 'セッションが見つからないためコマンドは実行されませんでした';
+
+  @override
+  String get composerShellUnavailable => 'このサーバーではシェル実行を利用できません';
+
+  @override
+  String get composerShellUncertain => 'シェルコマンドが開始されたか確認できませんでした';
+
+  @override
+  String get composerShellRejected => 'シェルコマンドが拒否されました';
+
+  @override
+  String get composerShellAttachmentsIgnored => 'シェルモードでは添付ファイルは送信されません';
 }
