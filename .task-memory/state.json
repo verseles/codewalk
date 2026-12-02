@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 70,
+  "artifact_seq": 72,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1189,6 +1189,38 @@
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEW-JUDGMENT (#290 R2)"
+    },
+    "A0071": {
+      "active": true,
+      "bytes": 2003,
+      "created_at": "2026-12-02T01:51:44Z",
+      "evidence": "/tmp/opencode/plan291-9e10/p1_*.out",
+      "id": "A0071",
+      "impact": "3/3 detailed Ready plans received; verify 3 concrete local/design points (v2-plan §6.7 capability names, coverage_baseline.tsv, PTY ownership & persistence, shell-mode draft persistence) before synthesizing judgment/dissent",
+      "origin": "helperCodex-6-luna-max,helperErnie-55-flash-high,helperGrok-47-high-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0071.md",
+      "purpose": "Planning round 1 for #291 (V2-052 Terminal and shell mode) across 3 eligible planners (DeepSeek excluded Wed 01:38 UTC peak)",
+      "rerun_when": "if owner changes #291 scope or third_party/xterm fails to compile on Flutter 3.50.1",
+      "sha256": "26c38ed0017f09c39e6608f590b0212c7e0fad393150ef4120e6f4f3c32cee34",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-PLANNER-LEDGER + ART-CANDIDATE-PLANS (#291 R1)"
+    },
+    "A0072": {
+      "active": true,
+      "bytes": 5030,
+      "created_at": "2026-12-02T01:52:57Z",
+      "evidence": "A0071; /tmp/opencode/plan291-9e10/p1_*.out",
+      "id": "A0072",
+      "impact": "Execution handoff Ready for #291; closing planning sessions and starting Step 1 (xterm verification + core capabilities)",
+      "origin": "helperCodex-6-luna-max,helperErnie-55-flash-high,helperGrok-47-high-F",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0072.md",
+      "purpose": "Synthesized assessment and ready execution handoff for #291 (V2-052 Terminal and shell mode)",
+      "rerun_when": "if third_party/xterm cannot compile on Flutter 3.50.1 or owner changes scope",
+      "sha256": "5f5257150465d637f2903e05e72da2d4722dd44b556860a90f890b902732e049",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-PLANNER-ASSESSMENT + ART-EXECUTION-HANDOFF (#291)"
     }
   },
   "checklist": [
@@ -1804,10 +1836,22 @@
     {
       "at": "2026-12-02T01:36:25Z",
       "text": "#290 converged after R1+R2 review (all 15 accepted findings fixed, BEHAVIOR.md updated, full gate green, helper sessions closed, artifacts A0065-A0070 retired). Squashing 51c755fc..HEAD, pushing main, closing #290, checking off in #527, and starting #291 (Terminal and shell mode)."
+    },
+    {
+      "at": "2026-12-02T01:39:11Z",
+      "text": "Starting #291 planning rvw_20261202T013813Z_8c876523 (WORK ITEM codewalk-terminal-291-plan, job key codewalk-terminal-291-plan-20261202T013813Z-e787, dir /home/ubuntu/MEGA/WORK/codewalk, payloads /tmp/opencode/plan291-9e10). Eligible helpers (Wed 01:38 UTC, DeepSeek excluded under Mon-Fri 01:00-04:00 UTC peak): helperCodex-6-luna-max, helperErnie-55-flash-high, helperGrok-47-high-F. Objective: implementation-ready plan for #291 (V2-052 Terminal and shell mode)."
+    },
+    {
+      "at": "2026-12-02T01:39:39Z",
+      "text": "Handshake planning #291 (dir /home/ubuntu/MEGA/WORK/codewalk, job key codewalk-terminal-291-plan-20261202T013813Z-e787, rvw_20261202T013813Z_8c876523): helperCodex-6-luna-max READY; helperErnie-55-flash-high READY; helperGrok-47-high-F READY (helperDeepSeek-41-flash-high excluded under Wed 01:00-04:00 UTC peak)."
+    },
+    {
+      "at": "2026-12-02T01:52:58Z",
+      "text": "#291 planning complete (rvw_20261202T013813Z_8c876523, 3/3 delivered, 0 Frontier dissent, handoff A0072, sessions closed). Starting Step 1: wire third_party/xterm in pubspec.yaml & verify compile on Flutter 3.50.1 + add TerminalCapabilities in codewalk_core."
     }
   ],
-  "generation": 308,
-  "next_action": "Squash and push #290, run make watch-ci, close #290, update #527, then plan #291.",
+  "generation": 315,
+  "next_action": "Step 1: Add xterm path dep to pubspec.yaml, verify flutter pub get & compile, add TerminalCapabilities in codewalk_core.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -1887,7 +1931,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-02T01:36:25Z",
+  "updated_at": "2026-12-02T01:52:58Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
