@@ -103,7 +103,7 @@ final class _FakeTerminalPort implements SessionTerminalPort {
   _FakeTerminalSession? activeSession;
   int opens = 0;
   int closes = 0;
-  bool failClose = false;
+  SessionTerminalFailure? closeFailure;
   Completer<void>? holdOpen;
 
   @override
@@ -121,8 +121,8 @@ final class _FakeTerminalPort implements SessionTerminalPort {
   @override
   Future<void> closeTerminal() async {
     closes++;
-    if (failClose) {
-      throw const SessionTerminalException(SessionTerminalFailure.unavailable);
+    if (closeFailure case final failure?) {
+      throw SessionTerminalException(failure);
     }
     await activeSession?.dispose();
     activeSession = null;
@@ -409,7 +409,8 @@ void main() {
   testWidgets('failed close reopens the panel with a visible retry action', (
     tester,
   ) async {
-    final port = _FakeTerminalPort()..failClose = true;
+    final port = _FakeTerminalPort()
+      ..closeFailure = SessionTerminalFailure.unavailable;
     final controller = SessionTerminalController(portProvider: () => port);
     addTearDown(controller.dispose);
     await controller.open();
@@ -422,7 +423,7 @@ void main() {
       ),
     );
     expect(find.text('Could not close the terminal.'), findsOneWidget);
-    port.failClose = false;
+    port.closeFailure = null;
     await tester.tap(find.byKey(const ValueKey('terminal-banner-close')));
     await tester.pump();
     expect(port.closes, 2);
@@ -579,4 +580,22 @@ void main() {
       );
     },
   );
+
+  testWidgets('failed close on a stale port can dismiss the panel', (
+    tester,
+  ) async {
+    final port = _FakeTerminalPort()
+      ..closeFailure = SessionTerminalFailure.stale;
+    final controller = SessionTerminalController(portProvider: () => port);
+    addTearDown(controller.dispose);
+    await controller.open();
+    port.canOpen = false;
+    await controller.closeTerminal();
+
+    expect(controller.panelOpen, isTrue);
+    expect(controller.dismissFailedClose, isTrue);
+    await controller.closeTerminal();
+    expect(controller.panelOpen, isFalse);
+    expect(port.closes, 1);
+  });
 }

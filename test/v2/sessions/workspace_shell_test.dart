@@ -5,6 +5,7 @@ import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/app/app_shell.dart';
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
+import 'package:codewalk/app/workspace_actions.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
@@ -15,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harness_opencode/harness_opencode.dart';
+import 'package:provider/provider.dart';
 
 import '../hosts/fakes.dart';
 import 'fakes.dart';
@@ -427,6 +429,32 @@ void main() {
       dependencies.router.routeInformationProvider.value.uri.path,
       '/sessions',
     );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('workspace Back lets the active terminal act before the drawer', (
+    tester,
+  ) async {
+    await _open(tester, list: false);
+    final context = tester.element(find.byType(WorkspaceHome));
+    final actions = context.read<WorkspaceActions>();
+    final shell = Scaffold.of(context);
+    var restores = 0;
+    void toggle() {}
+    actions.claimTerminal(toggle, () {
+      restores++;
+      return true;
+    });
+
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(restores, 1);
+    expect(shell.isDrawerOpen, isFalse);
+
+    actions.releaseTerminal(toggle);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(shell.isDrawerOpen, isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

@@ -9,6 +9,7 @@ import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/sessions/session_terminal.dart';
 import '../storage/payload_store.dart';
+import '../storage/storage_support.dart';
 
 /// Persists only CodeWalk-owned PTY IDs (never tickets, cursors, or output)
 /// keyed by profile ID and canonical project directory (#291).
@@ -46,6 +47,9 @@ final class OpenCodeTerminalLane {
   final bool ptySupported;
   final PayloadStore? payloads;
   final List<Duration> reconnectDelays;
+
+  // A replacement profile slot shares the same persisted terminal key.
+  static final _ownershipWrites = KeySerialExecutor();
 
   final _sessions = <String, _OpenCodeTerminalSession>{};
   final _ownedIds = <String, String>{};
@@ -107,7 +111,15 @@ final class OpenCodeTerminalLane {
       }
       return existing
           .reconnect()
-          .then<SessionTerminalSession>((_) => existing)
+          .then<SessionTerminalSession>((_) {
+            _checkUsable(usable);
+            if ((_closeEpoch[directory] ?? 0) != epoch) {
+              throw const SessionTerminalException(
+                SessionTerminalFailure.cancelled,
+              );
+            }
+            return existing;
+          })
           .catchError((Object error) {
             if (error is SessionTerminalException &&
                 error.failure == SessionTerminalFailure.notFound &&
@@ -196,7 +208,7 @@ final class OpenCodeTerminalLane {
       // for this operation and needs the ID even if its DELETE fails.
       _checkUsable(usable);
       _ownedIds[directory] = active.id;
-      await _writeStoredPtyId(directory, active.id);
+      await _writeStoredPtyId(directory, active.id, usable);
     }
     _checkUsable(usable);
     checkEpoch();
@@ -211,7 +223,6 @@ final class OpenCodeTerminalLane {
       lane: this,
       directory: directory,
       id: active.id,
-      usable: usable,
       initialCols: cols,
       initialRows: rows,
       initialCursor: created ? null : 0,
@@ -236,6 +247,10 @@ final class OpenCodeTerminalLane {
       );
     }
     checkEpoch();
+    if (!_usable || !usable()) {
+      await session.detach();
+      throw const SessionTerminalException(SessionTerminalFailure.stale);
+    }
     return session;
   }
 
@@ -313,12 +328,19 @@ final class OpenCodeTerminalLane {
     return null;
   }
 
-  Future<void> _writeStoredPtyId(String directory, String ptyId) async {
+  Future<void> _writeStoredPtyId(
+    String directory,
+    String ptyId,
+    bool Function() usable,
+  ) async {
     final store = payloads;
     if (store == null) return;
+    final key = terminalStorageKey(profileId, directory);
     try {
-      await store.writeJson(terminalStorageKey(profileId, directory), {
-        'ptyId': ptyId,
+      await _ownershipWrites.run(key, () async {
+        if (_usable && usable()) {
+          await store.writeJson(key, {'ptyId': ptyId});
+        }
       });
     } on Object {
       // Non-fatal: in-memory ownership stays intact for this profile session.
@@ -330,8 +352,13 @@ final class OpenCodeTerminalLane {
     _ownedIds.remove(directory);
     final store = payloads;
     if (store == null) return;
+    final key = terminalStorageKey(profileId, directory);
     try {
-      await store.remove(terminalStorageKey(profileId, directory));
+      await _ownershipWrites.run(key, () async {
+        if (await _readStoredPtyId(directory) == id) {
+          await store.remove(key);
+        }
+      });
     } on Object {
       // Ignore storage cleanup errors.
     }
@@ -388,7 +415,6 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
     required this.lane,
     required this.directory,
     required this.id,
-    required this.usable,
     required int initialCols,
     required int initialRows,
     int? initialCursor,
@@ -400,7 +426,6 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
   final String directory;
   @override
   final String id;
-  final bool Function() usable;
 
   // The server retains up to 2 Mi UTF-16 code units of terminal history.
   static const int _maxBufferChars = 2 * 1024 * 1024;
@@ -465,7 +490,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
     _reconnectTimer = null;
     await _closeSocketOnly();
     if (_disposed || epoch != _attachEpoch) return;
-    if (!lane._usable || !usable()) {
+    if (!lane._usable) {
       _setPhase(SessionTerminalPhase.stale);
       throw const SessionTerminalException(SessionTerminalFailure.stale);
     }
@@ -494,8 +519,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
       } else if (error.failure == OpenCodePtyFailure.refused) {
         _setPhase(SessionTerminalPhase.refused);
       } else if (error.failure == OpenCodePtyFailure.unavailable &&
-          lane._usable &&
-          usable()) {
+          lane._usable) {
         // Browser WebSockets cannot surface HTTP 404 on upgrade failure: probe
         // GET /api/pty/:id so a deleted/exited PTY transitions to exited instead
         // of retrying a dead ID forever.
@@ -632,7 +656,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
       _setPhase(SessionTerminalPhase.exited);
       return;
     }
-    if (!lane._usable || !usable()) {
+    if (!lane._usable) {
       _setPhase(SessionTerminalPhase.stale);
       return;
     }
@@ -701,7 +725,7 @@ final class _OpenCodeTerminalSession implements SessionTerminalSession {
     _resizing = true;
     try {
       var target = (cols, rows);
-      while (!_disposed && lane._usable && usable()) {
+      while (!_disposed && lane._usable) {
         _pendingResize = null;
         try {
           await lane._client.resize(

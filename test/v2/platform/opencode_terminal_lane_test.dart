@@ -210,9 +210,10 @@ void main() {
         ptySupported: true,
         payloads: store,
       );
+      var leaseActive = true;
       final port1 = lane1.portFor(
         directory: '/work/app',
-        usable: () => true,
+        usable: () => leaseActive,
         supportsPty: () => true,
       );
 
@@ -228,9 +229,19 @@ void main() {
       expect(ws.connects.single.queryParameters['ticket'], 'tok-1');
       expect(ws.connects.single.queryParameters.containsKey('cursor'), isFalse);
 
+      await s1.detach();
+      leaseActive = false;
+      final nextLease = lane1.portFor(
+        directory: '/work/app',
+        usable: () => true,
+        supportsPty: () => true,
+      );
+      expect(await nextLease.open(), same(s1));
+      expect(ws.sockets.length, 2);
+
       // Slot close detaches socket without DELETE.
       lane1.close();
-      expect(ws.sockets.single.isClosed, isTrue);
+      expect(ws.sockets.every((socket) => socket.isClosed), isTrue);
       expect(http.requests.where((r) => r.method == 'DELETE'), isEmpty);
 
       // A new lane restores the CodeWalk-owned PTY ID with cursor=0 replay.
@@ -260,6 +271,57 @@ void main() {
       lane2.close();
     },
   );
+
+  test('slot shutdown rejects an attach still waiting for a socket', () async {
+    final dialed = Completer<void>();
+    final socket = Completer<EndpointWebSocket>();
+    final ws = _FakeWsTransport()
+      ..onConnect = (_) {
+        dialed.complete();
+        return socket.future;
+      };
+    final http = _FakeHttp((req) {
+      if (req.method == 'POST' && req.uri.path.endsWith('/connect-token')) {
+        return _jsonResponse({
+          'data': {'ticket': 'tok-web', 'expires_in': 60},
+        });
+      }
+      if (req.method == 'POST' && req.uri.path == 'api/pty') {
+        return _jsonResponse({
+          'data': {'id': 'pty-1', 'title': 'bash', 'status': 'running'},
+        });
+      }
+      fail('Unexpected HTTP call: ${req.method} ${req.uri}');
+    });
+    final lane = OpenCodeTerminalLane(
+      profileId: 'prof-1',
+      client: OpenCodePtyClient(http, webSocket: ws),
+      currentBinding: () => true,
+      ptySupported: true,
+    );
+    final port = lane.portFor(
+      directory: '/work/app',
+      usable: () => true,
+      supportsPty: () => true,
+    );
+    final opening = expectLater(
+      port.open(),
+      throwsA(
+        isA<SessionTerminalException>().having(
+          (error) => error.failure,
+          'failure',
+          SessionTerminalFailure.stale,
+        ),
+      ),
+    );
+    await dialed.future;
+    lane.close();
+    final late = _FakeWebSocket();
+    late.messages.listen((_) {});
+    socket.complete(late);
+    await opening;
+    expect(late.isClosed, isTrue);
+  });
 
   test(
     'detach keeps PTY alive, reconnect resumes UTF-16 cursor, and 4404 clears ownership',
@@ -411,6 +473,50 @@ void main() {
       await port.closeTerminal();
       expect(deletedId, 'pty-race');
       lane.close();
+    },
+  );
+
+  test(
+    'an exiting socket preserves a replacement slot’s persisted PTY',
+    () async {
+      final store = _MemoryPayloadStore();
+      final key = terminalStorageKey('prof-1', '/work/app');
+      final http = _FakeHttp((req) {
+        if (req.method == 'POST' && req.uri.path.endsWith('/connect-token')) {
+          return _jsonResponse({
+            'data': {'ticket': 'tok-web', 'expires_in': 60},
+          });
+        }
+        if (req.uri.path == 'api/pty' || req.uri.path == 'api/pty/pty-old') {
+          return _jsonResponse({
+            'data': {'id': 'pty-old', 'title': 'bash', 'status': 'running'},
+          });
+        }
+        fail('Unexpected HTTP call: ${req.method} ${req.uri}');
+      });
+      final ws = _FakeWsTransport();
+      final lane = OpenCodeTerminalLane(
+        profileId: 'prof-1',
+        client: OpenCodePtyClient(http, webSocket: ws),
+        currentBinding: () => true,
+        ptySupported: true,
+        payloads: store,
+      );
+      addTearDown(lane.close);
+      final port = lane.portFor(
+        directory: '/work/app',
+        usable: () => true,
+        supportsPty: () => true,
+      );
+      final session = await port.open();
+      expect(await store.readJson(key), {'ptyId': 'pty-old'});
+
+      await store.writeJson(key, {'ptyId': 'pty-new'});
+      await ws.sockets.single.serverClose(code: 4404);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(session.phase, SessionTerminalPhase.exited);
+      expect(await store.readJson(key), {'ptyId': 'pty-new'});
     },
   );
 

@@ -184,7 +184,7 @@ class _SessionLivePageState extends State<SessionLivePage>
     });
     _shown = context.read<WorkspaceActions?>()
       ?..claimComposer(_focusComposer)
-      ..claimTerminal(_toggleTerminal);
+      ..claimTerminal(_toggleTerminal, _handleTerminalBack);
   }
 
   /// The page is seen unless the app is hidden or in the background.
@@ -579,15 +579,20 @@ class _SessionLivePageState extends State<SessionLivePage>
     child: _page(context),
   );
 
-  Future<void> _handleTerminalPop() async {
-    if (!mounted) return;
+  bool _handleTerminalBack() {
+    if (!mounted) return false;
     if (_terminal.panelOpen && _terminal.maximized) {
       _terminal.setMaximized(false);
-      return;
+      return true;
     }
-    if (!_terminal.requiresLeaveConfirmation || _confirmingTerminalLeave) {
-      return;
+    if (!_terminal.requiresLeaveConfirmation) return false;
+    if (!_confirmingTerminalLeave) {
+      unawaited(_confirmTerminalLeave());
     }
+    return true;
+  }
+
+  Future<void> _confirmTerminalLeave() async {
     _confirmingTerminalLeave = true;
     final l10n = context.v2L10n;
     final navigator = Navigator.of(context);
@@ -612,7 +617,7 @@ class _SessionLivePageState extends State<SessionLivePage>
       );
       if (leave == true && mounted) {
         await _terminal.closeTerminal();
-        if (mounted) navigator.maybePop();
+        if (mounted && !_terminal.closeFailed) await navigator.maybePop();
       }
     } finally {
       _confirmingTerminalLeave = false;
@@ -712,9 +717,9 @@ class _SessionLivePageState extends State<SessionLivePage>
           (_terminal.panelOpen && _terminal.maximized) ||
           _terminal.requiresLeaveConfirmation;
       return PopScope(
-        canPop: !blockBackForTerminal,
+        canPop: widget.workspaceChrome || !blockBackForTerminal,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) unawaited(_handleTerminalPop());
+          if (!didPop && !widget.workspaceChrome) _handleTerminalBack();
         },
         child: TerminalFullscreenHost(
           controller: _terminal,

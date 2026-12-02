@@ -111,6 +111,8 @@ final class SessionTerminalController extends ChangeNotifier {
   SessionTerminalPhase get phase => _phase;
   SessionTerminalFailure? get lastFailure => _lastFailure;
   bool get closeFailed => _closeFailed;
+  bool get dismissFailedClose =>
+      _closeFailed && _lastFailure == SessionTerminalFailure.stale && !canOpen;
   bool get ctrlArmed => _ctrlArmed;
   bool get altArmed => _altArmed;
   SessionTerminalSession? get session => _session;
@@ -129,7 +131,9 @@ final class SessionTerminalController extends ChangeNotifier {
   /// an active terminal so the user does not accidentally kill running work.
   bool get requiresLeaveConfirmation {
     final port = _attachedPort ?? _portProvider();
-    return port != null && !port.persistent && isLiveOrConnecting;
+    return port != null &&
+        !port.persistent &&
+        (_opening || isLiveOrConnecting || _closeFailed);
   }
 
   void toggle() {
@@ -166,9 +170,7 @@ final class SessionTerminalController extends ChangeNotifier {
       return;
     }
     _opening = true;
-    if (_phase == SessionTerminalPhase.idle) {
-      _phase = SessionTerminalPhase.connecting;
-    }
+    _phase = SessionTerminalPhase.connecting;
     _notify();
     await _attachFromPort(port);
   }
@@ -302,13 +304,15 @@ final class SessionTerminalController extends ChangeNotifier {
   /// connection-scoped harnesses, keeps the connection alive while hidden.
   void minimize() {
     if (_disposed) return;
-    _openGeneration++;
+    final port = _attachedPort ?? _portProvider();
+    if (port?.persistent != false) {
+      _openGeneration++;
+      _opening = false;
+    }
     _panelOpen = false;
     _maximized = false;
-    _opening = false;
     _ctrlArmed = false;
     _altArmed = false;
-    final port = _attachedPort;
     final session = _session;
     if (port != null && port.persistent && session != null) {
       if (_phase != SessionTerminalPhase.exited) {
@@ -336,6 +340,7 @@ final class SessionTerminalController extends ChangeNotifier {
     if (_disposed) return;
     final generation = ++_openGeneration;
     final port = _attachedPort ?? _portProvider();
+    final dismissStale = dismissFailedClose;
     final outSub = _outputSub;
     final phaseSub = _phaseSub;
     _outputSub = null;
@@ -358,7 +363,7 @@ final class SessionTerminalController extends ChangeNotifier {
     if (outSub != null) unawaited(outSub.cancel());
     if (phaseSub != null) unawaited(phaseSub.cancel());
     try {
-      await port?.closeTerminal();
+      if (!dismissStale) await port?.closeTerminal();
     } on Object catch (error) {
       if (_disposed || generation != _openGeneration) return;
       _panelOpen = true;

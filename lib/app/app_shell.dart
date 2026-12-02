@@ -634,6 +634,9 @@ class _WorkspaceBack extends StatelessWidget {
     canPop: false,
     onPopInvokedWithResult: (didPop, _) {
       if (didPop) return;
+      if (context.read<WorkspaceActions?>()?.handleTerminalBack() == true) {
+        return;
+      }
       final shell = Scaffold.maybeOf(context);
       final drawerOpen = shell?.isDrawerOpen ?? false;
       // A sub-conversation goes back to its immediate parent first.

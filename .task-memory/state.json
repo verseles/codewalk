@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 76,
+  "artifact_seq": 80,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1285,6 +1285,70 @@
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-REPORTS (#291 R2 delivery recovery)"
+    },
+    "A0077": {
+      "active": true,
+      "bytes": 526,
+      "created_at": "2026-12-02T05:22:47Z",
+      "evidence": "/tmp/opencode/rev291-b4e1",
+      "id": "A0077",
+      "impact": "Judgment and delivery recovery",
+      "origin": "OpenCode keyed #291 review",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0077.md",
+      "purpose": "Preserve #291 review results before judgment or retry",
+      "rerun_when": "Material changes to terminal correctness or behavior",
+      "sha256": "9ea1f1553dca124e8d72c39d268c3e313b6fa97c2ef82f9a4d356abb8b4fa4a2",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-REPORTS (#291 R3 first arrivals)"
+    },
+    "A0078": {
+      "active": true,
+      "bytes": 1870,
+      "created_at": "2026-12-02T05:25:34Z",
+      "evidence": "/tmp/opencode/rev291-b4e1",
+      "id": "A0078",
+      "impact": "Judgment and delivery recovery",
+      "origin": "OpenCode keyed #291 review",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0078.md",
+      "purpose": "Preserve #291 review results before judgment or retry",
+      "rerun_when": "Material changes to terminal correctness or behavior",
+      "sha256": "c6ffaa43f9039b6fe6cce57dfab07a946b3826c629fd470bfb14f320e86f5f06",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-REPORTS (#291 R3 delivery recovery)"
+    },
+    "A0079": {
+      "active": true,
+      "bytes": 63,
+      "created_at": "2026-12-02T05:27:28Z",
+      "evidence": "/tmp/opencode/rev291-b4e1",
+      "id": "A0079",
+      "impact": "Judgment and delivery recovery",
+      "origin": "OpenCode keyed #291 review",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0079.md",
+      "purpose": "Preserve #291 review results before judgment or retry",
+      "rerun_when": "Material changes to terminal correctness or behavior",
+      "sha256": "fb45653667d468cf992dbbbe45e096bfe52fb5ca6455188a1846bf55845e0d69",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-REPORTS (#291 R3 Codex)"
+    },
+    "A0080": {
+      "active": true,
+      "bytes": 403,
+      "created_at": "2026-12-02T05:28:51Z",
+      "evidence": "/tmp/opencode/rev291-b4e1",
+      "id": "A0080",
+      "impact": "Judgment and delivery recovery",
+      "origin": "OpenCode keyed #291 review",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0080.md",
+      "purpose": "Preserve #291 review results before judgment or retry",
+      "rerun_when": "Material changes to terminal correctness or behavior",
+      "sha256": "35f3b4dc24a950a60c27d25744d97fe9031d8913c7c4858e8ee30c0ea5871f3d",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-REPORTS (#291 R3 DeepSeek)"
     }
   },
   "checklist": [
@@ -1956,11 +2020,38 @@
     {
       "at": "2026-12-02T05:17:46Z",
       "text": "#291 R2: accepted Grok-F replay and close warnings, plus Codex late minimize, cold stale-ID recovery and DELETE-on-create ownership findings. Ernie recovered valid approval; Gemini failed in the original run and one retry. Fixed by staging replay through cursor confirmation, detaching late sockets for hidden persistent panels, serializing creation with explicit close, retrying a stale cold ID once and showing a localized close retry."
+    },
+    {
+      "at": "2026-12-02T05:18:15Z",
+      "text": "#291 R3 keeps codewalk-terminal-291 / codewalk-terminal-291-20261202T023426Z-b4e1, same worktree and four established sessions. Newly eligible at 05:18 UTC: helperCC-haiku-5.5-max and helperDeepSeek-41-flash-high, handshakes before dispatch. Full review baseline 04b4f6bd; R2 cd087fa5; R3 3a5456ab. README merge is informational, outside terminal scope."
+    },
+    {
+      "at": "2026-12-02T05:18:50Z",
+      "text": "#291 R3: helperCC-haiku-5.5-max and helperDeepSeek-41-flash-high READY at /home/ubuntu/MEGA/WORK/codewalk, key codewalk-terminal-291-20261202T023426Z-b4e1; resume existing Codex, Ernie, Grok and Gemini sessions."
+    },
+    {
+      "at": "2026-12-02T05:21:37Z",
+      "text": "#292 groundwork in parallel with #291 verification: compose / commands and skills and @ project file/agent selections per official OpenCode Web and TUI, using v1 only for UX; #280, #289 and #473 closed, so keep existing attachments as the delivered dependency. Planner rvw_20261202T052131Z_e451950e, work codewalk-composer-292-plan, key codewalk-composer-292-plan-20261202T052131Z-b018, dir /home/ubuntu/MEGA/WORK/codewalk, outputs /tmp/opencode/plan292-4TaNNS. Six eligible: CC-haiku, Codex-6-luna, DeepSeek-41, Ernie-55, Gemini-4-hydrogen, Grok-47-F. Read-only planning; #291 review remains current."
+    },
+    {
+      "at": "2026-12-02T05:24:22Z",
+      "text": "#292 planner handshakes at /home/ubuntu/MEGA/WORK/codewalk, codewalk-composer-292-plan-20261202T052131Z-b018: helperCC-haiku-5.5-max, helperCodex-6-luna-max, helperDeepSeek-41-flash-high, helperGemini-4-hydrogen-xhigh, helperGrok-47-high-F READY. helperErnie-55-flash-high failed exact READY twice (extra prose). Canonical payload /tmp/opencode/plan292-4TaNNS/payload.txt. Dispatch after open #291 results are captured."
+    },
+    {
+      "at": "2026-12-02T05:30:55Z",
+      "text": "R3 accepted Grok-F storage ownership; Gemini lease handoff, slot shutdown during attach, and workspace Back; DeepSeek stale close UX. Ernie duplicate session insertion scenario cannot interleave after synchronous epoch check and before insertion. Reuse profile/directory binding for established PTY, keep initiating lease checks for commands, serialize and compare persisted ownership, and route workspace Back through WorkspaceActions. Additional reports still pending."
     }
   ],
-  "generation": 338,
-  "next_action": "Finish targeted #291 regressions, commit the R2 fixes and run R3 with the full gate.",
-  "pending_operation": null,
+  "generation": 354,
+  "next_action": "Checkpoint the verified fixes, collect remaining #291 R3 and #292 planners, then re-review the terminal fixes and gate the release SHA.",
+  "pending_operation": {
+    "expected_bytes": 80000,
+    "expected_seconds": 650,
+    "id": "op_d5d8b703e9c9",
+    "kind": "subagent",
+    "prepared_at": "2026-12-02T05:28:51Z",
+    "purpose": "Preserve remaining #291 R3 Haiku and #292 planner reports"
+  },
   "queued_followups": [
     {
       "at": "2026-11-29T03:04:12Z",
@@ -2043,7 +2134,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-02T05:18:10Z",
+  "updated_at": "2026-12-02T05:30:55Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
@@ -2197,6 +2288,20 @@
       "check": "#291 focused R2 fix regressions",
       "criterion": null,
       "evidence": "16 tests in opencode_terminal_lane_test.dart and session_terminal_panel_test.dart, including cold attach, late detach, large replay and close retry. All 14 locale bundles regenerated and --check passed.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-02T05:28:51Z",
+      "check": "#291 superseded full gate run",
+      "criterion": null,
+      "evidence": "Initial run started at 3a5456ab and compiled the old lane alongside a newly added storage regression test, correctly reproducing lost replacement ID. Discard that mixed run for release; the focused suite on the corrected lane passed 10 tests. Run exact-SHA gates after R3 fixes.",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-02T05:30:55Z",
+      "check": "#291 R3 fix focused checks",
+      "criterion": null,
+      "evidence": "Corrected R3 code: 11/11 PTY lane tests; 42/42 terminal widget and workspace shell tests including retry/dismiss, lease handoff, shutdown, stale persisted ownership and workspace Back. The earlier timeout was a fake socket without a stream listener and was corrected.",
       "outcome": "pass"
     }
   ]

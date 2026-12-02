@@ -241,11 +241,14 @@ class TerminalSurface extends StatelessWidget {
                         onPressed: controller.closeFailed
                             ? () => unawaited(controller.closeTerminal())
                             : () => unawaited(controller.reconnect()),
-                        child: Text(
-                          controller.closeFailed
-                              ? l10n.terminalClose
-                              : l10n.terminalReconnect,
-                        ),
+                        child: Text(switch ((
+                          controller.closeFailed,
+                          controller.dismissFailedClose,
+                        )) {
+                          (true, true) => l10n.chatClose,
+                          (true, false) => l10n.terminalClose,
+                          (false, _) => l10n.terminalReconnect,
+                        }),
                       ),
                   ],
                 ),
