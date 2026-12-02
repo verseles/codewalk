@@ -2,6 +2,20 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.18.0 - 2026-12-02
+
+> 📣 CodeWalk 2.18.0 adds a multi-tab micro editor for saving project text files directly from Files, renders local and external Markdown images inline and fullscreen in conversations, and keeps the context button visible after returning from Settings.
+
+### Micro editor & guarded file writes
+
+- Existing UTF-8 project text and empty files (up to 64 KiB) can now be edited and saved directly in the Files dialog with a multi-tab strip, virtualized line numbers, syntax highlighting, BOM and line-ending preservation, Undo/Redo, Add to chat, `Ctrl/Cmd+S`, platform clipboard menus, and optional debounced Autosave (`#290`).
+- OpenCode writes run behind **Settings > Experimental > File writes** (on by default, toggleable off with an explicit symlink/TOCTOU warning) using lexical confinement, a confined read pre-check with conflict detection and reconciliation, binding/lease checks, and echoed-path validation. Harnesses without write support stay read-only.
+
+### Markdown images & navigation
+
+- Standalone Markdown images in conversations render inline once streaming finishes and expand into a zoomable fullscreen lightbox on tap, while inline images stay compact chips until tapped. Project-local paths load through the server file API and external URLs load uncredentialed with safe format, size, and pixel limits (`#561`).
+- Returning from Settings with the system back gesture or button now keeps the active conversation's context usage button visible without needing to switch sessions (`#569`).
+
 ## v2.17.0 - 2026-12-01
 
 > 📣 CodeWalk 2.17.0 turns provider quotas on by themselves: every service your OpenCode server holds a login for shows its quota until you turn it off, your choices survive address edits, and OpenCode Go and Zen join the list.
