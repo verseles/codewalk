@@ -762,6 +762,16 @@ description of this code.
 - **Then** the literal `continue` is sent once through the same outbox send; a single tap does nothing; it is not offered while the session runs, is stopping, has staged attachments, or reports no execution state, nor while the mic stands in for the check (#501), where holding Send to choose the delivery also waits until there is text
 - **Then** the field stays editable while the continue is sent, and text typed meanwhile stays, also when the session's tab closes before the send ends
 
+### V2 interactive terminal and composer shell mode (#291)
+
+- **Given** a live conversation in a project whose harness offers an interactive terminal
+- **When** the user opens Terminal
+- **Then** the panel connects to the project's shell. The user can resize it, maximize and restore the same terminal, or minimize it. On mobile, an extra-key strip offers Esc, Tab, arrows and one-shot Ctrl and Alt. When maximized, a pending permission or question can restore the conversation.
+- **Then** a persistent terminal keeps running when minimized or when the conversation closes. Reopening restores available output, and a dropped connection resumes from its last confirmed cursor. Closing the terminal ends the owned shell. If termination fails, the panel shows the failure and offers a retry.
+- **Then** the Terminal action only appears when the harness can open it. A connection-scoped terminal asks before leaving an active shell. OpenCode on Web requires browser access to the server WebSocket.
+- **When** the user types `!` in an empty live composer that offers shell mode
+- **Then** the composer switches to shell mode and can send one command at a time to the current conversation. The draft keeps that mode until the user exits it. Escape, Backspace on an empty field and the mode chip exit it. When the harness offers no shell mode, the composer treats `!` as ordinary text.
+
 ### V2 attachments (#473)
 
 - **Given** a live session composer or a new chat draft

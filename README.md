@@ -34,7 +34,7 @@ A fast, native cross-platform client for [OpenCode](https://github.com/anomalyco
 - 🔄 **Seamless updates** — automatic update checks and verified in-app installs on Android and managed Linux installs (Windows and macOS update via the one-command scripts below).
 
 ### Coming from v1 *(v2 soon)*
-- 🖥 **Embedded terminal** *(v2 soon)* — run commands directly on your OpenCode host.
+- 🖥 **Embedded terminal** — resize or maximize the OpenCode project shell, use extra keys on mobile, or type `!` in an empty conversation composer to run a single shell command.
 - 🏷 **Skills & `@` mentions** *(v2 soon)* — reference project files, directories, agents, and skills directly in the composer.
 - 📤 **Session export** *(v2 soon)* — export sessions to Markdown or JSON.
 - 💬 **Canned answers** *(v2 soon)* — reusable global or per-project quick replies.
