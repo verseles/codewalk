@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 92,
+  "artifact_seq": 93,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1541,6 +1541,22 @@
       "stage": "S7",
       "supersedes": null,
       "title": "ART-PLANNER-ASSESSMENT + ART-EXECUTION-HANDOFF (#292)"
+    },
+    "A0093": {
+      "active": true,
+      "bytes": 87,
+      "created_at": "2026-12-02T06:03:58Z",
+      "evidence": "/tmp/opencode/rev291-b4e1/release-check.log",
+      "id": "A0093",
+      "impact": "Main and minor release may be pushed",
+      "origin": "CodeWalk make check",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0093.md",
+      "purpose": "Validate exact candidate db57ffc5 before publishing",
+      "rerun_when": "Candidate commit changes",
+      "sha256": "1e76008649d4f3081a10482f24c5618c95b1ceb8c71f201356ce7bdfdba0db8e",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "Exact v2.19.0 local gate"
     }
   },
   "checklist": [
@@ -2264,10 +2280,18 @@
     {
       "at": "2026-12-02T05:55:41Z",
       "text": "R4 closed after Haiku multipart recovery. Gemini/DeepSeek/Haiku duplicate listener and Codex exited history fixed at 6a92931. Haiku’s stale phase and first Close after lease replacement fixed with localized lifecycle guards. No R5 under owner's micro-fix rule. Deferred warm reconnect timing suggestion is bounded to one local socket and broader synchronization; existing slot teardown and next open handle it. Exact e3ce4315 gate superseded before source changed."
+    },
+    {
+      "at": "2026-12-02T05:59:03Z",
+      "text": "Owner asked what remains. At 05:58:53 UTC the exact db57ffc5 suite had 961 passes and one skip with no failures; 21 focused tests passed. All reviewers and planners are closed. Release publication still awaits the green local gate."
+    },
+    {
+      "at": "2026-12-02T06:04:11Z",
+      "text": "Exact db57ffc5 local make check passed; candidate pushed to origin/main. Stable dry run confirms 2.18.0 -> 2.19.0. No changes to packages, contracts or architecture since the green R1 native supplemental gate."
     }
   ],
-  "generation": 390,
-  "next_action": "Run make check on the release SHA with a 20m test timeout, push the reviewed terminal and cut v2.19.0 without starting release monitoring. Synthesize and continue #292.",
+  "generation": 394,
+  "next_action": "Cut and verify v2.19.0 using the project release script. Skip CI and release watcher. Update #291/#527, then start the ready #292 plan.",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2351,7 +2375,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-02T05:56:04Z",
+  "updated_at": "2026-12-02T06:04:11Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",

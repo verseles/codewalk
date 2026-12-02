@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.19.0 - 2026-12-02
+
+> 📣 CodeWalk 2.19.0 adds a resizable OpenCode terminal with fullscreen mode and mobile extra keys. Reopen a minimized terminal to pick up where you left off, or type `!` in an empty conversation composer to run a shell command.
+
+### Terminal and shell mode
+
+- Open the project's terminal from a live OpenCode conversation on desktop, Android or a browser that can reach the server over WebSocket. Resize the panel, maximize it, or use the mobile Esc, Tab, arrow, Ctrl and Alt keys.
+- A minimized terminal keeps running. Reopening restores available output, and reconnecting resumes from the last confirmed cursor. Close asks the server to end the shell and reports a failure when it cannot.
+- Type `!` in an empty live composer to run a single shell command in the conversation. Escape or the mode chip returns to chat.
+
 ## v2.18.0 - 2026-12-02
 
 > 📣 CodeWalk 2.18.0 adds a multi-tab micro editor for saving project text files directly from Files, renders local and external Markdown images inline and fullscreen in conversations, and keeps the context button visible after returning from Settings.
