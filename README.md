@@ -239,7 +239,3 @@ This project is dual-licensed:
 
 - **Open Source:** [GNU Affero General Public License v3.0 (AGPLv3)](LICENSE) — free for everyone.
 - **Commercial:** A [separate commercial license](LICENSE-COMMERCIAL.md) is available for organizations with annual revenue exceeding USD 1M that wish to use the software without AGPLv3 obligations.
-
-## Origin and Acknowledgment
-
-CodeWalk is a fork of [OpenMode](https://github.com/easychen/openMode), originally created by [easychen](https://github.com/easychen) under the MIT license. See [NOTICE](NOTICE) for full attribution details.
