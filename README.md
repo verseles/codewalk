@@ -62,6 +62,10 @@ irm install.cat/verseles/codewalk | iex
 
 Open [install.cat/verseles/codewalk](https://install.cat/verseles/codewalk) in your Android browser to download the signed APK, or grab any build from the [Releases page](https://github.com/verseles/codewalk/releases).
 
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.verseles.codewalk%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fverseles%2Fcodewalk%22%2C%22author%22%3A%22verseles%22%2C%22name%22%3A%22CodeWalk%22%7D">
+  <img src="assets/images/badge_obtainium.png" alt="Get it on Obtainium" height="72" />
+</a>
+
 > Run the same install command again any time to update. Published desktop builds cover **Linux (`x64`, `arm64`)**, **Windows (`x64`; Windows ARM64 runs `x64` under emulation)**, and **macOS Apple Silicon (`arm64`)**. Unsigned Windows and ad-hoc signed macOS builds may show a SmartScreen or Gatekeeper prompt on first launch (`install.sh` clears macOS quarantine automatically).
 
 <details>
