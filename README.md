@@ -1,7 +1,7 @@
 # CodeWalk
 
 <p align="center"><img src="demo-desktop.gif" alt="CodeWalk desktop demo" /></p>
-<p align="center">https://github.com/user-attachments/assets/032f64e2-e8ee-4024-b49a-ca95a774653f</p>
+<center><p align="center">https://github.com/user-attachments/assets/4dfe0228-66b0-42ac-acaf-4e89923d9831</p></center>
 
 ![CodeWalk Logo](assets/images/logo.256.png)
 
