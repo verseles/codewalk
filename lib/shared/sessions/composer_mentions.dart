@@ -37,16 +37,16 @@ final _whitespaceChar = RegExp(r'\s');
 /// Detects whether the composer has an active `/` command or `@` mention
 /// trigger at [caretOffset].
 ///
-/// Always returns null during IME composition, non-collapsed selections, or
-/// `!` shell mode.
+/// Always returns null for non-collapsed selections or `!` shell mode. Remains
+/// active while a mobile IME keeps the typed word in `composing` for
+/// autocorrect/prediction.
 ComposerTrigger? detectComposerTrigger(
   String text, {
   required int caretOffset,
   bool hasSelection = false,
-  bool composing = false,
   bool shellMode = false,
 }) {
-  if (composing || hasSelection || shellMode) return null;
+  if (hasSelection || shellMode) return null;
   if (caretOffset < 0 || caretOffset > text.length) return null;
 
   final slashMatch = _slashOnlyPattern.firstMatch(text.trimLeft());

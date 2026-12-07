@@ -337,10 +337,22 @@ class ComposerCompletionController extends ChangeNotifier {
       label: suggestion.label,
       target: suggestion.target,
     );
+    var replaceEnd = trigger.end;
+    final composing = text.value.composing;
+    if (composing.isValid &&
+        !composing.isCollapsed &&
+        composing.start <= trigger.end &&
+        composing.end > trigger.end) {
+      final limit = min(composing.end, text.text.length);
+      while (replaceEnd < limit &&
+          !RegExp(r'\s').hasMatch(text.text[replaceEnd])) {
+        replaceEnd++;
+      }
+    }
     final result = insertComposerMention(
       text: text.text,
       triggerStart: trigger.start,
-      triggerEnd: trigger.end,
+      triggerEnd: replaceEnd,
       mention: ref,
       existing: _mentions,
     );
@@ -373,6 +385,7 @@ class ComposerCompletionController extends ChangeNotifier {
     if (!shown ||
         items.isEmpty ||
         event is KeyUpEvent ||
+        !text.value.composing.isCollapsed ||
         keyboard.isControlPressed ||
         keyboard.isAltPressed ||
         keyboard.isMetaPressed ||
@@ -426,7 +439,6 @@ class ComposerCompletionController extends ChangeNotifier {
       value.text,
       caretOffset: sel.isValid ? sel.extentOffset : value.text.length,
       hasSelection: sel.isValid && !sel.isCollapsed,
-      composing: !value.composing.isCollapsed,
       shellMode: _shellMode,
     );
 

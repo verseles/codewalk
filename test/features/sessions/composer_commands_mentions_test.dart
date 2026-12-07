@@ -8,6 +8,7 @@ import 'package:codewalk/shared/sessions/session_composer_catalog.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _FakeComposerCatalog implements SessionComposerCatalog {
@@ -262,6 +263,208 @@ void main() {
       completion.dispose();
       failing.dispose();
       unsupported.dispose();
+      text.dispose();
+    },
+  );
+
+  testWidgets(
+    'slash and @ pickers stay open and selectable during mobile IME composing',
+    (tester) async {
+      final text = TextEditingController();
+      final catalog = _FakeComposerCatalog(
+        commands: [
+          CatalogEntry(
+            id: 'review',
+            label: 'review',
+            kind: const OpenValue.known(CatalogKind.command),
+            description: 'Review staged diff',
+          ),
+        ],
+        agents: [
+          CatalogEntry(
+            id: 'explore',
+            label: 'explore',
+            kind: const OpenValue.known(CatalogKind.agent),
+            description: 'Explore codebase',
+          ),
+        ],
+      );
+      final completion = ComposerCompletionController(
+        text,
+        fileSearchDebounce: Duration.zero,
+      );
+      completion.bind(catalog: catalog, directory: '/work/proj');
+      final menu = SessionCommandMenu(
+        text,
+        serverCommands: () => completion.serverCommands,
+      );
+      completion.addListener(menu.catalogChanged);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          home: Scaffold(
+            body: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SessionCommandPicker(
+                  menu: menu,
+                  onRun: (_) {},
+                  onPickServerCommand: completion.insertServerCommand,
+                ),
+                ComposerMentionPicker(completion: completion),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      // Mobile keyboard sets an active composing range as soon as a letter is
+      // typed after `/`.
+      text.value = const TextEditingValue(
+        text: '/rev',
+        selection: TextSelection.collapsed(offset: 4),
+        composing: TextRange(start: 1, end: 4),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('live-command-picker')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('live-server-command-review')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('live-server-command-review')),
+      );
+      await tester.pumpAndSettle();
+      expect(text.text, '/review ');
+      expect(text.value.composing.isCollapsed, isTrue);
+
+      // Mobile keyboard sets an active composing range as soon as a letter is
+      // typed after `@`.
+      text.value = const TextEditingValue(
+        text: 'check @exp',
+        selection: TextSelection.collapsed(offset: 10),
+        composing: TextRange(start: 7, end: 10),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('composer-mention-picker')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('composer-mention-agent:explore')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('composer-mention-agent:explore')),
+      );
+      await tester.pumpAndSettle();
+      expect(text.text, 'check @explore ');
+      expect(text.value.composing.isCollapsed, isTrue);
+      expect(completion.mentions, hasLength(1));
+      expect(completion.mentions.single.kind.known, MentionKind.agent);
+
+      // Caret inside a composing mention replaces the full composing word
+      // without leaving a stray suffix behind.
+      text.value = const TextEditingValue(
+        text: 'check @expore next',
+        selection: TextSelection.collapsed(offset: 10),
+        composing: TextRange(start: 7, end: 13),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('composer-mention-agent:explore')),
+      );
+      await tester.pumpAndSettle();
+      expect(text.text, 'check @explore next');
+      expect(text.value.composing.isCollapsed, isTrue);
+
+      // Hardware picker keys stay ignored while IME composition is active so
+      // desktop CJK IMEs keep Enter/Tab/Arrow/Escape, and resume once
+      // composition collapses.
+      final l10n = lookupV2Localizations(const Locale('en'));
+      var pickedSlash = false;
+      KeyEvent down(LogicalKeyboardKey key) => KeyDownEvent(
+        physicalKey: PhysicalKeyboardKey.enter,
+        logicalKey: key,
+        timeStamp: Duration.zero,
+      );
+      text.value = const TextEditingValue(
+        text: '/rev',
+        selection: TextSelection.collapsed(offset: 4),
+        composing: TextRange(start: 1, end: 4),
+      );
+      await tester.pumpAndSettle();
+      for (final key in const [
+        LogicalKeyboardKey.enter,
+        LogicalKeyboardKey.tab,
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowUp,
+        LogicalKeyboardKey.escape,
+      ]) {
+        expect(
+          menu.handleKey(
+            down(key),
+            l10n,
+            (_) {},
+            onServerCommand: (_) => pickedSlash = true,
+            shown: true,
+          ),
+          KeyEventResult.ignored,
+        );
+      }
+      expect(pickedSlash, isFalse);
+      text.value = const TextEditingValue(
+        text: '/rev',
+        selection: TextSelection.collapsed(offset: 4),
+      );
+      expect(
+        menu.handleKey(
+          down(LogicalKeyboardKey.enter),
+          l10n,
+          (_) {},
+          onServerCommand: (_) => pickedSlash = true,
+          shown: true,
+        ),
+        KeyEventResult.handled,
+      );
+      expect(pickedSlash, isTrue);
+
+      text.value = const TextEditingValue(
+        text: '@exp',
+        selection: TextSelection.collapsed(offset: 4),
+        composing: TextRange(start: 1, end: 4),
+      );
+      await tester.pumpAndSettle();
+      for (final key in const [
+        LogicalKeyboardKey.enter,
+        LogicalKeyboardKey.tab,
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowUp,
+        LogicalKeyboardKey.escape,
+      ]) {
+        expect(
+          completion.handleMentionKey(down(key), shown: true),
+          KeyEventResult.ignored,
+        );
+      }
+      text.value = const TextEditingValue(
+        text: '@exp',
+        selection: TextSelection.collapsed(offset: 4),
+      );
+      expect(
+        completion.handleMentionKey(
+          down(LogicalKeyboardKey.enter),
+          shown: true,
+        ),
+        KeyEventResult.handled,
+      );
+      expect(text.text, '@explore ');
+
+      completion.removeListener(menu.catalogChanged);
+      menu.dispose();
+      completion.dispose();
       text.dispose();
     },
   );

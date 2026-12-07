@@ -185,21 +185,29 @@ void main() {
       expect(parseSessionBuiltinCommand('please /new'), isNull);
     });
 
-    test('the picker opens on a lone / and a word, not while composing', () {
-      expect(sessionCommandQuery(const TextEditingValue(text: '/')), '');
-      expect(sessionCommandQuery(const TextEditingValue(text: ' /mo')), 'mo');
-      expect(sessionCommandQuery(const TextEditingValue(text: '/mo x')), null);
-      expect(sessionCommandQuery(const TextEditingValue(text: 'x/')), null);
-      expect(
-        sessionCommandQuery(
-          const TextEditingValue(
-            text: '/mo',
-            composing: TextRange(start: 1, end: 3),
+    test(
+      'the picker opens on a lone / and a word, including while composing',
+      () {
+        expect(sessionCommandQuery(const TextEditingValue(text: '/')), '');
+        expect(sessionCommandQuery(const TextEditingValue(text: ' /mo')), 'mo');
+        expect(
+          sessionCommandQuery(const TextEditingValue(text: '/mo x')),
+          null,
+        );
+        expect(sessionCommandQuery(const TextEditingValue(text: 'x/')), null);
+        // Mobile keyboards keep the active word in `composing` while typing
+        // letters after `/`; the picker must stay open and filter normally.
+        expect(
+          sessionCommandQuery(
+            const TextEditingValue(
+              text: '/mo',
+              composing: TextRange(start: 1, end: 3),
+            ),
           ),
-        ),
-        null,
-      );
-    });
+          'mo',
+        );
+      },
+    );
 
     test('matches go by name, other name or description, in order', () {
       expect(

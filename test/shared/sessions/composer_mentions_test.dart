@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
-    'detectComposerTrigger handles slash, @ mentions, IME and shell mode',
+    'detectComposerTrigger handles slash, @ mentions, selection and shell mode',
     () {
       expect(
         detectComposerTrigger('/rev', caretOffset: 4),
@@ -18,10 +18,6 @@ void main() {
             .having((t) => t.query, 'query', 'lib/a'),
       );
       expect(detectComposerTrigger('foo@bar', caretOffset: 7), isNull);
-      expect(
-        detectComposerTrigger('@a', caretOffset: 2, composing: true),
-        isNull,
-      );
       expect(
         detectComposerTrigger('@a', caretOffset: 2, shellMode: true),
         isNull,

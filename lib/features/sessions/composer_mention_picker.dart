@@ -77,85 +77,88 @@ class _ComposerMentionPickerState extends State<ComposerMentionPicker> {
       final l10n = context.v2L10n;
       final scheme = Theme.of(context).colorScheme;
       final textTheme = Theme.of(context).textTheme;
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Semantics(
-          container: true,
-          label: l10n.composerMentionsTitle,
-          child: Material(
-            key: const ValueKey('composer-mention-picker'),
-            color: scheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(12),
-            clipBehavior: Clip.antiAlias,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: height),
-              child: ListView(
-                controller: _scroll,
-                shrinkWrap: true,
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                children: [
-                  for (final item in items)
-                    KeyedSubtree(
-                      key: _keyFor(item),
-                      child: ListTile(
-                        key: ValueKey('composer-mention-${item.key}'),
-                        dense: true,
-                        selected: item.key == active.key,
-                        selectedTileColor: scheme.secondaryContainer,
-                        contentPadding: const EdgeInsetsDirectional.only(
-                          start: 12,
-                          end: 8,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                        leading: Icon(
-                          switch (item.kind) {
-                            MentionKind.file => Icons.description_outlined,
-                            MentionKind.agent => Icons.smart_toy_outlined,
-                            MentionKind.skill => Icons.auto_awesome_outlined,
-                            _ => Icons.alternate_email,
-                          },
-                          size: 18,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        title: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '@${item.label}',
-                                textDirection: TextDirection.ltr,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+      return TextFieldTapRegion(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Semantics(
+            container: true,
+            label: l10n.composerMentionsTitle,
+            child: Material(
+              key: const ValueKey('composer-mention-picker'),
+              color: scheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: height),
+                child: ListView(
+                  controller: _scroll,
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  children: [
+                    for (final item in items)
+                      KeyedSubtree(
+                        key: _keyFor(item),
+                        child: ListTile(
+                          key: ValueKey('composer-mention-${item.key}'),
+                          dense: true,
+                          selected: item.key == active.key,
+                          selectedTileColor: scheme.secondaryContainer,
+                          contentPadding: const EdgeInsetsDirectional.only(
+                            start: 12,
+                            end: 8,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                          leading: Icon(
+                            switch (item.kind) {
+                              MentionKind.file => Icons.description_outlined,
+                              MentionKind.agent => Icons.smart_toy_outlined,
+                              MentionKind.skill => Icons.auto_awesome_outlined,
+                              _ => Icons.alternate_email,
+                            },
+                            size: 18,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          title: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '@${item.label}',
+                                  textDirection: TextDirection.ltr,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              switch (item.kind) {
-                                MentionKind.file => l10n.composerMentionsFiles,
-                                MentionKind.agent =>
-                                  l10n.composerMentionsAgents,
-                                MentionKind.skill =>
-                                  l10n.composerMentionsSkills,
-                                _ => '',
-                              },
-                              style: textTheme.labelSmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
+                              const SizedBox(width: 8),
+                              Text(
+                                switch (item.kind) {
+                                  MentionKind.file =>
+                                    l10n.composerMentionsFiles,
+                                  MentionKind.agent =>
+                                    l10n.composerMentionsAgents,
+                                  MentionKind.skill =>
+                                    l10n.composerMentionsSkills,
+                                  _ => '',
+                                },
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                          subtitle:
+                              item.description != null &&
+                                  item.description!.isNotEmpty
+                              ? Text(
+                                  item.description!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                )
+                              : null,
+                          onTap: () => widget.completion.selectMention(item),
                         ),
-                        subtitle:
-                            item.description != null &&
-                                item.description!.isNotEmpty
-                            ? Text(
-                                item.description!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              )
-                            : null,
-                        onTap: () => widget.completion.selectMention(item),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

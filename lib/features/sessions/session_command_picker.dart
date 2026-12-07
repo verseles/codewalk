@@ -118,6 +118,7 @@ class SessionCommandMenu extends ChangeNotifier {
     if (!shown ||
         items.isEmpty ||
         event is KeyUpEvent ||
+        !text.value.composing.isCollapsed ||
         keyboard.isControlPressed ||
         keyboard.isAltPressed ||
         keyboard.isMetaPressed ||
@@ -241,80 +242,83 @@ class _SessionCommandPickerState extends State<SessionCommandPicker> {
       });
       final scheme = Theme.of(context).colorScheme;
       final textTheme = Theme.of(context).textTheme;
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Semantics(
-          container: true,
-          label: l10n.commandsTitle,
-          child: Material(
-            key: const ValueKey('live-command-picker'),
-            color: scheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(12),
-            clipBehavior: Clip.antiAlias,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: height),
-              child: ListView(
-                controller: _scroll,
-                shrinkWrap: true,
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                children: [
-                  for (final option in options)
-                    KeyedSubtree(
-                      key: _keyFor(option),
-                      child: switch (option) {
-                        SessionBuiltinCommandOption(:final command) =>
-                          SessionCommandTile(
-                            key: ValueKey('live-command-${command.name}'),
-                            command: command,
+      return TextFieldTapRegion(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Semantics(
+            container: true,
+            label: l10n.commandsTitle,
+            child: Material(
+              key: const ValueKey('live-command-picker'),
+              color: scheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: height),
+                child: ListView(
+                  controller: _scroll,
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  children: [
+                    for (final option in options)
+                      KeyedSubtree(
+                        key: _keyFor(option),
+                        child: switch (option) {
+                          SessionBuiltinCommandOption(:final command) =>
+                            SessionCommandTile(
+                              key: ValueKey('live-command-${command.name}'),
+                              command: command,
+                              selected: option.key == active.key,
+                              sourceLabel: hasServer
+                                  ? l10n.composerCommandSourceLocal
+                                  : null,
+                              onTap: () => widget.onRun(command),
+                            ),
+                          SessionServerCommandOption(:final entry) => ListTile(
+                            key: ValueKey('live-server-command-${entry.id}'),
+                            dense: true,
                             selected: option.key == active.key,
-                            sourceLabel: hasServer
-                                ? l10n.composerCommandSourceLocal
+                            selectedTileColor: scheme.secondaryContainer,
+                            contentPadding: const EdgeInsetsDirectional.only(
+                              start: 12,
+                              end: 8,
+                            ),
+                            visualDensity: VisualDensity.compact,
+                            title: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '/${entry.id}',
+                                    textDirection: TextDirection.ltr,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  l10n.composerCommandSourceServer,
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            subtitle:
+                                entry.description != null &&
+                                    entry.description!.isNotEmpty
+                                ? Text(
+                                    entry.description!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  )
                                 : null,
-                            onTap: () => widget.onRun(command),
+                            onTap: () =>
+                                widget.onPickServerCommand?.call(entry),
                           ),
-                        SessionServerCommandOption(:final entry) => ListTile(
-                          key: ValueKey('live-server-command-${entry.id}'),
-                          dense: true,
-                          selected: option.key == active.key,
-                          selectedTileColor: scheme.secondaryContainer,
-                          contentPadding: const EdgeInsetsDirectional.only(
-                            start: 12,
-                            end: 8,
-                          ),
-                          visualDensity: VisualDensity.compact,
-                          title: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '/${entry.id}',
-                                  textDirection: TextDirection.ltr,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                l10n.composerCommandSourceServer,
-                                style: textTheme.labelSmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                          subtitle:
-                              entry.description != null &&
-                                  entry.description!.isNotEmpty
-                              ? Text(
-                                  entry.description!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                )
-                              : null,
-                          onTap: () => widget.onPickServerCommand?.call(entry),
-                        ),
-                      },
-                    ),
-                ],
+                        },
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

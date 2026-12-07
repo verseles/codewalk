@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 95,
+  "artifact_seq": 96,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1612,6 +1612,22 @@
       "stage": "S7",
       "supersedes": "A0094",
       "title": "ART-REVIEWER-LEDGER (#292 R2 arrivals)"
+    },
+    "A0096": {
+      "active": true,
+      "bytes": 338,
+      "created_at": "2026-12-07T13:33:09Z",
+      "evidence": "/tmp/opencode/helper-batch-composer-ime-composing-fix-20261207T125015Z-a4c2/w001-run/index.json",
+      "id": "A0096",
+      "impact": "Ready to read, collect identities, and judge 10 R1 review reports",
+      "origin": "helper_batch.py",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0096.md",
+      "purpose": "Preserve R1 review wave outcomes for 96106aa2",
+      "rerun_when": "Boundary commit 96106aa2 changes",
+      "sha256": "a6966b8e82da9219171c063a04f25cd1a1f797a407165a16f8da3fcfd143bbca",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER + R1 index (composer-ime-composing-fix)"
     }
   },
   "checklist": [
@@ -1687,8 +1703,24 @@
       "depends": [],
       "id": "CONT1",
       "label": "Close #564 and #562, update #527 and AGENTS.md, commit and push",
+      "outcome": "Closed #564 and #562, checked them off in #527, updated AGENTS.md and pushed c771b646",
+      "status": "done",
+      "validation": "GitHub issues closed/updated; AGENTS.md pushed to origin/main"
+    },
+    {
+      "depends": [],
+      "id": "CONT2",
+      "label": "Investigate and fix / and @ picker dismissing on typing",
       "outcome": "",
       "status": "current",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT3",
+      "label": "Review, validate, push and verify fix",
+      "outcome": "",
+      "status": "pending",
       "validation": ""
     }
   ],
@@ -2391,10 +2423,26 @@
     {
       "at": "2026-12-07T12:43:39Z",
       "text": "Continuation request: amnos | reason: Owner approved closing #564 and #562 and applying both AGENTS.md updates from Group 9 completion"
+    },
+    {
+      "at": "2026-12-07T12:45:07Z",
+      "text": "Completed milestone preserved at 2026-12-07T12:44:51Z by agent: delivered=Closed #564 (f7fd2707) and #562 (4f622612, f1903dd0), checked both off in #527, updated AGENTS.md, and pushed c771b646 to origin/main. | validation=gh issue close/edit succeeded; docs-only AGENTS.md change pushed. | residual_risk=None."
+    },
+    {
+      "at": "2026-12-07T12:45:07Z",
+      "text": "Continuation request: Tem um bug, / ou @ some a lista assim que eu digito qualquer letra apos o caractere | reason: Direct bug fix on #292 composer / and @ completion popup disappearing when typing any letter after the trigger"
+    },
+    {
+      "at": "2026-12-07T12:50:34Z",
+      "text": "Review R1 boundary 96106aa2 (base c771b646), review_id=rvw_20261207T125011Z_ad199084, job_key=composer-ime-composing-fix-20261207T125015Z-a4c2, ROLE=INDEPENDENT CODE REVIEW HELPER, WORK ITEM=composer-ime-composing-fix, dir=/home/ubuntu/MEGA/WORK/codewalk, roster=12 helpers (helperCC-haiku-5.5-max, helperDeepSeek-41-flash-high, helperGPT-6-luna-max, helperGPT-6.2-sol-xhigh-F, helperGemini-4-hydrogen-xhigh, helperGemini-4-neon-xhigh, helperGrok-47-high-F, helperInkling-2-small-max, helperKimi-K31-pro-max, helperMiniMax-M31-max, helperMuse-spark-13-xhigh, helperStep-5-xhigh)"
+    },
+    {
+      "at": "2026-12-07T13:33:43Z",
+      "text": "R1 judgment (rvw_20261207T125011Z_ad199084, 96106aa2): 0 criticals, 0 Frontier overrides. Accepted: (1) extend mention replacement end across composing token without crossing whitespace when caret is mid-word (Sol-F); (2) wrap SessionCommandPicker and ComposerMentionPicker in TextFieldTapRegion (Gemini-neon); (3) add composing hardware-key guard tests for handleKey and handleMentionKey (Sol-F/CC-haiku/Gemini-hydrogen/Gemini-neon/Step/DeepSeek); (4) update BEHAVIOR.md:838 (CC-haiku/Step/DeepSeek/Gemini-neon). Simple local fixes -> skip R2 re-review after focused verification + full exact-SHA make check."
     }
   ],
-  "generation": 418,
-  "next_action": "Edit AGENTS.md, close #564 and #562, check them off in #527, commit and push",
+  "generation": 427,
+  "next_action": "Apply accepted R1 fixes, update BEHAVIOR.md, run focused tests, squash, run exact-SHA make check, push, and release v2.20.1",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2478,7 +2526,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-07T12:43:39Z",
+  "updated_at": "2026-12-07T13:35:17Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
@@ -2723,6 +2771,20 @@
       "check": "C2 Group 9 delivery",
       "criterion": "C2",
       "evidence": "Group 9 delivered: #560/#563 (aae03bae), #561 (fc4d2a32), #289 (66080842), #290 (6ba93b65), #291 (5407d207), #564 (f7fd2707), #562 (4f622612, f1903dd0), #569 (51c755fc), #292 (65b21924, v2.20.0 1ee967b0); #353 explicitly deferred.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-07T12:50:11Z",
+      "check": "Focused composer composing tests",
+      "criterion": null,
+      "evidence": "flutter analyze 0 issues on 7 files; flutter test 20/20 passed across session_builtin_commands_test, composer_mentions_test, and composer_commands_mentions_test.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-07T13:35:17Z",
+      "check": "R1 fix focused tests",
+      "criterion": null,
+      "evidence": "flutter analyze 0 issues on 8 files; flutter test 20/20 passed including mid-word composing replacement and composing hardware-key guard tests.",
       "outcome": "pass"
     }
   ]

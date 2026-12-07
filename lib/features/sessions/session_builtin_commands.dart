@@ -67,11 +67,11 @@ SessionBuiltinCommand? parseSessionBuiltinCommand(String text) {
 }
 
 /// What the picker filters by while the field holds only `/` and a word, as
-/// in v1; null otherwise, and while an input method is composing.
-String? sessionCommandQuery(TextEditingValue value) {
-  if (!value.composing.isCollapsed) return null;
-  return RegExp(r'^/(\S*)$').firstMatch(value.text.trimLeft())?.group(1);
-}
+/// in v1; null otherwise. Remains active while a mobile IME keeps the typed
+/// word in `composing` for autocorrect/prediction (hardware key interception
+/// stays guarded during composition in `SessionCommandMenu.handleKey`).
+String? sessionCommandQuery(TextEditingValue value) =>
+    RegExp(r'^/(\S*)$').firstMatch(value.text.trimLeft())?.group(1);
 
 /// The commands whose name, other name or description holds [query].
 List<SessionBuiltinCommand> sessionCommandSuggestions(
