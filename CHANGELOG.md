@@ -2,6 +2,20 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.20.0 - 2026-12-07
+
+> 📣 CodeWalk 2.20.0 adds harness slash commands, skills, and structured @ mentions for files, subagents, and skills in both live conversations and New Chat, with draft and outbox support.
+
+### Slash commands and skills
+
+- Type `/` in the live composer or New Chat to pick built-in CodeWalk commands or server-defined slash commands and skills, with descriptions and built-in precedence when names overlap.
+- Server commands run through the harness command endpoint without auto-replaying uncertain outcomes; if a command cannot be confirmed, CodeWalk preserves the text and lets you decide whether to send again.
+
+### Structured @ mentions
+
+- Type `@` in the live composer or New Chat to reference project files, subagents, and skills with live filtering and keyboard or tap selection.
+- Selected mentions stay aligned as you edit, persist in New Chat drafts and queued outbox entries, and are sent as structured harness references alongside inline attachments.
+
 ## v2.19.0 - 2026-12-02
 
 > 📣 CodeWalk 2.19.0 adds a resizable OpenCode terminal with fullscreen mode and mobile extra keys. Reopen a minimized terminal to pick up where you left off, or type `!` in an empty conversation composer to run a shell command.
