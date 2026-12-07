@@ -8,7 +8,7 @@ The owner is short on time. These orders are enough; do not ask for routine tech
 
 | Order | What the agent does |
 |---|---|
-| `avançar` / `continuar` | Resumes unfinished work, otherwise runs the first open item of active priority Issue #527 (while open) or `ROADMAP.md`, from issue to push. No release. |
+| `avançar` / `continuar` | Resumes unfinished work, otherwise runs the first open item of `ROADMAP.md`, from issue to push. No release. |
 | `avançar N` | Runs the next N items, one review boundary each. No release. |
 | `flow` | Extends the global `flow` for the requested work or current unit: plan when triggered (asking necessary clarifying questions via `hey` before implementing), implement, commit boundary, run local gate + reviewers in parallel, fix, evaluate helpers, update docs/Issue, squash, push, then cut a `minor` release by default (`make release V=stable` + `make watch-release`) unless told otherwise. |
 | `apk` | Builds the Android APK here and sends it to `@VerselesBot`. No version, no tag. |
@@ -21,7 +21,6 @@ Ask only for a product decision or a required human action, with lettered option
 ## Sources of truth
 
 - `ROADMAP.md`: the order of work and the only file the owner needs to read.
-- **Temporary active priority — Issue #527 (Roadmap UX):** while open, work through #527's prioritized UX queue before `ROADMAP.md`. Once #527 is completed, remove this note and resume `ROADMAP.md` (next major focus: Codex harness).
 - GitHub Issues: scope and acceptance of each line. Close an Issue when its line is delivered, commenting the commit.
 - `BEHAVIOR.md`: current v2 behavior only.
 - `ADR.md`: architecture decisions, updated through the `adr` skill.
@@ -47,7 +46,7 @@ CodeWalk's `flow` extends the global `flow` (keeping necessary pre-implementatio
 3. Commit the stage as the review boundary, with only intended files plus the `.task-memory/` snapshot.
 4. In parallel, run the local gate and all eligible reviewers under the `reviewer` skill.
 5. Judge the reports and apply the accepted findings in one commit. Re-review only when the fixes touch concurrency, security, interfaces, persistence or architecture; otherwise validate them with focused checks.
-6. Evaluate the helpers used (per global `flow`, including the `hey` summary paragraph), update `BEHAVIOR.md` and the Issue, check off the item in #527 (while active) or delete the line from `ROADMAP.md`, and squash the loop under the general conditions.
+6. Evaluate the helpers used (per global `flow`, including the `hey` summary paragraph), update `BEHAVIOR.md` and the Issue, delete the line from `ROADMAP.md`, and squash the loop under the general conditions.
 7. `git push origin main`. For `flow`, cut a **`minor`** release by default (following `Releases on main`: commit & push `release-notes/vX.Y.Z.md`, then `make release V=stable` + `make watch-release`), unless the owner specifies `patch` or `no release`. For `avançar`, skip release and run `make watch-ci`. Finish with a `hey` stating the outcome and next line.
 
 A blocked line stays in place with its blocker noted; take the next line that does not depend on it, or report the pending owner action.
@@ -177,6 +176,7 @@ CodeWalk 2 serves many harnesses. OpenCode is only the first adapter; Codex, Cla
 - The Linux preview smoke (`tool/ci/smoke_v2_linux_preview.py`, CI job `v2_native_builds (linux)`) reads real on-screen labels and walks the empty workspace, Servers and the add screen, and Settings (Appearance, Shortcuts, App Logs, Version and updates, Release history). `make check` does not run it. A unit that changes those labels, buttons or navigation updates the smoke in the same unit (v2.12.0 left `main` red by keeping the removed "Pair a server" step). On `mercury`, build in a fresh clone (the build refuses an existing `build/linux`) and check only the changed steps; later steps are unreliable on ARM64 Xvfb, so CI proves the rest.
 - When a release job fails with "The job was not acquired by Runner", it is GitHub runner capacity, not code (v2.12.0's macOS build). First offer `gh run rerun <id> --failed` on the same tag, which publishes that version without a new one; cut a patch only if the owner prefers it or the rerun fails again.
 - In widget tests, never `await` a scroll animation such as `position.moveTo` or `animateTo`: test time advances only while pumping, so the test hangs until its timeout. Start it unawaited, then `pumpAndSettle`.
+- On ARM64 hosts (`mercury`), pass `TEST_TIMEOUT=20m` alongside `TEST_JOBS=$(nproc)` when running `make check`: the default 10-minute `Makefile` timeout can expire before all 2,900+ Flutter tests finish.
 
 ## Keeping this file current
 

@@ -1377,7 +1377,7 @@
       "title": "ART-REVIEWER-REPORTS (#291 R3 Haiku and batch closure)"
     },
     "A0082": {
-      "active": true,
+      "active": false,
       "bytes": 6711,
       "created_at": "2026-12-02T05:32:11Z",
       "evidence": "/tmp/opencode/plan292-4TaNNS",
@@ -1387,6 +1387,7 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0082.md",
       "purpose": "Preserve #292 planning deliveries",
       "rerun_when": "Material composer scope or upstream contract change",
+      "retired": true,
       "sha256": "0deed13aa1e48a6349898bb6e6d0f9771aa987e8afe4bc1dd6960e6b9d561612",
       "stage": "S7",
       "supersedes": null,
@@ -1444,7 +1445,7 @@
       "title": "ART-REVIEWER-REPORTS (#291 R4 Grok arrival)"
     },
     "A0086": {
-      "active": true,
+      "active": false,
       "bytes": 6702,
       "created_at": "2026-12-02T05:38:07Z",
       "evidence": "/tmp/opencode/plan292-4TaNNS",
@@ -1454,6 +1455,7 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0086.md",
       "purpose": "Preserve #292 planning deliveries",
       "rerun_when": "Material composer scope or upstream contract change",
+      "retired": true,
       "sha256": "36b4c894a580f0902b16c6540e56a53cc3ef0d5fb376e1e0d94dc3bb33c15f8e",
       "stage": "S7",
       "supersedes": null,
@@ -1477,7 +1479,7 @@
       "title": "ART-REVIEWER-REPORTS (#291 R4 Gemini)"
     },
     "A0088": {
-      "active": true,
+      "active": false,
       "bytes": 3619,
       "created_at": "2026-12-02T05:40:28Z",
       "evidence": "/tmp/opencode/plan292-4TaNNS",
@@ -1487,6 +1489,7 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0088.md",
       "purpose": "Preserve #292 planning deliveries",
       "rerun_when": "Material composer scope or upstream contract change",
+      "retired": true,
       "sha256": "cda5340ff7ac21643902df592ea6357d35f4db1441360cf634345cfed125d9cb",
       "stage": "S7",
       "supersedes": null,
@@ -1544,7 +1547,7 @@
       "title": "ART-REVIEWER-REPORTS (#291 R4 Haiku complete multipart)"
     },
     "A0092": {
-      "active": true,
+      "active": false,
       "bytes": 6450,
       "created_at": "2026-12-02T05:55:51Z",
       "evidence": "A0082, A0086, A0088; OpenCode v2.0.22/v2.4.2 and dev protocol, Web and TUI builds; CodeWalk v1 BEHAVIOR.md headings and #280/#289/#473 closed",
@@ -1554,6 +1557,7 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0092.md",
       "purpose": "Lock implementation scope and independent planner evaluation for #292",
       "rerun_when": "Upstream contract evidence or owner scope changes",
+      "retired": true,
       "sha256": "38deaf6faf999fc2ac3e7f9ad12c67958930e4872ba9c6eae4008d3818d15762",
       "stage": "S7",
       "supersedes": null,
@@ -1593,7 +1597,7 @@
       "title": "ART-REVIEWER-LEDGER (#292 R1 arrivals)"
     },
     "A0095": {
-      "active": true,
+      "active": false,
       "bytes": 379,
       "created_at": "2026-12-07T10:32:56Z",
       "evidence": "/tmp/opencode/helper-batch-issue-292-commands-mentions-20261207T092605Z-a7c3/w002-continue/index.json",
@@ -1603,6 +1607,7 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0095.md",
       "purpose": "Preserve #292 R2 re-review outcomes and deliverable paths before analysis",
       "rerun_when": "Only if R2 finds material regressions",
+      "retired": true,
       "sha256": "08b297e4e31aff0e498ed76dfe57518b65ee255954fd5af50d2d5712f7b79e50",
       "stage": "S7",
       "supersedes": "A0094",
@@ -1674,6 +1679,14 @@
       ],
       "id": "S7",
       "label": "Flow for group 9 items",
+      "outcome": "Group 9 flow completed: #292 delivered and released in v2.20.0 (65b21924 / 1ee967b0); #564 and #562 already in main awaiting owner confirmation; #353 deferred",
+      "status": "done",
+      "validation": "make v2-native-check and make check passed on exact 65b21924; v2.20.0 tagged and pushed"
+    },
+    {
+      "depends": [],
+      "id": "CONT1",
+      "label": "Close #564 and #562, update #527 and AGENTS.md, commit and push",
       "outcome": "",
       "status": "current",
       "validation": ""
@@ -1683,13 +1696,13 @@
   "contract": {
     "complete_when": [
       {
-        "evidence": null,
+        "evidence": "#558 completed in stage S5, pushed to main and closed.",
         "id": "C1",
         "text": "#558 pushed with CI green and closed",
         "waived": false
       },
       {
-        "evidence": null,
+        "evidence": "Group 9 delivered: #560/#563 (aae03bae), #561 (fc4d2a32), #289 (66080842), #290 (6ba93b65), #291 (5407d207), #564 (f7fd2707), #562 (4f622612, f1903dd0), #569 (51c755fc), #292 (65b21924, v2.20.0 1ee967b0); #353 explicitly deferred.",
         "id": "C2",
         "text": "Group 9 items delivered or explicitly deferred with issues",
         "waived": false
@@ -2370,10 +2383,18 @@
     {
       "at": "2026-12-07T10:33:37Z",
       "text": "Judged #292 R2 (rvw_20261207T092605Z_75da1f4d): 7/7 delivered, 0 criticals, zero Frontier overrides. Accepted R2-1..R2-6 (guard _send across catalog await, merge restored mentions with exact append offset, dedup overlapping spans in realignComposerMentions, preserve mentions on same-directory reconnect in bind, share openCodeRelativeSegments in mention_encoding, guard sending in sendCommand). Applying R2 micro-fixes, closing helper sessions, running exact-SHA local gates, updating BEHAVIOR.md, squashing, pushing, and cutting minor release."
+    },
+    {
+      "at": "2026-12-07T12:43:39Z",
+      "text": "Completed milestone preserved at 2026-12-07T11:10:10Z by agent: delivered=Group 9 flow completed: #292 (V2-053 — Commands, skills, mentions, attachments) delivered in 65b21924, closed, checked off in #527, and released as v2.20.0 (1ee967b0) with make watch-release. #564 (f7fd2707) and #562 (4f622612, f1903dd0) are already in main awaiting owner confirmation; #353 remains deferred. | validation=Exact-SHA 65b21924 passed make v2-native-check and make check (2,980+ tests passed, 4 skipped, analyze 4<=4); R1+R2 reviews converged with 0 criticals. | residual_risk=#564 and #562 remain open awaiting owner daily-use confirmation; #353 remains blocked upstream; v2.20.0 Release workflow is running (watched by make watch-release)."
+    },
+    {
+      "at": "2026-12-07T12:43:39Z",
+      "text": "Continuation request: amnos | reason: Owner approved closing #564 and #562 and applying both AGENTS.md updates from Group 9 completion"
     }
   ],
-  "generation": 411,
-  "next_action": "Squash #292 onto 607812f9 and run exact-SHA make check + make v2-native-check before pushing and releasing v2.20.0",
+  "generation": 418,
+  "next_action": "Edit AGENTS.md, close #564 and #562, check them off in #527, commit and push",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2457,7 +2478,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-07T10:37:24Z",
+  "updated_at": "2026-12-07T12:43:39Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
@@ -2681,6 +2702,27 @@
       "check": "#292 R1 fix focused regression and fixture flow tests",
       "criterion": null,
       "evidence": "harness_opencode 24/24 + composer_mentions/composer_commands_mentions/fixture_flow/builtin_commands/workspace_draft_page 56/56; dart/flutter analyze 0 issues; session_reader 1473, opencode_profile_slot 1498, session_live_controller 1500",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-07T11:09:42Z",
+      "check": "v2.20.0 and #292 exact-SHA gates and release",
+      "criterion": null,
+      "evidence": "Exact 65b21924 passed make v2-native-check and make check (2980+ tests passed, 4 skipped, analyze 4<=4). Pushed 65b21924, closed #292, checked off #292 in #527, released v2.20.0 (1ee967b0) + make watch-release. #564 (f7fd2707) and #562 (4f622612, f1903dd0) already in main awaiting owner confirmation.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-07T11:10:10Z",
+      "check": "C1 #558 delivery",
+      "criterion": "C1",
+      "evidence": "#558 completed in stage S5, pushed to main and closed.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-07T11:10:10Z",
+      "check": "C2 Group 9 delivery",
+      "criterion": "C2",
+      "evidence": "Group 9 delivered: #560/#563 (aae03bae), #561 (fc4d2a32), #289 (66080842), #290 (6ba93b65), #291 (5407d207), #564 (f7fd2707), #562 (4f622612, f1903dd0), #569 (51c755fc), #292 (65b21924, v2.20.0 1ee967b0); #353 explicitly deferred.",
       "outcome": "pass"
     }
   ]
