@@ -6483,6 +6483,72 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Staged attachments are not sent in shell mode'**
   String get composerShellAttachmentsIgnored;
+
+  /// V2 composer commands and mentions (#292) — composerCommandNotFound
+  ///
+  /// In en, this message translates to:
+  /// **'Command not found on the server.'**
+  String get composerCommandNotFound;
+
+  /// V2 composer commands and mentions (#292) — composerCommandUnavailable
+  ///
+  /// In en, this message translates to:
+  /// **'Commands are unavailable right now.'**
+  String get composerCommandUnavailable;
+
+  /// V2 composer commands and mentions (#292) — composerCommandUncertain
+  ///
+  /// In en, this message translates to:
+  /// **'Command outcome could not be confirmed. Check the conversation before sending again.'**
+  String get composerCommandUncertain;
+
+  /// V2 composer commands and mentions (#292) — composerCommandRejected
+  ///
+  /// In en, this message translates to:
+  /// **'The server rejected this command.'**
+  String get composerCommandRejected;
+
+  /// V2 composer commands and mentions (#292) — composerCommandCatalogFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load server commands. Your typed command was kept.'**
+  String get composerCommandCatalogFailed;
+
+  /// V2 composer commands and mentions (#292) — composerCommandSourceLocal
+  ///
+  /// In en, this message translates to:
+  /// **'Local'**
+  String get composerCommandSourceLocal;
+
+  /// V2 composer commands and mentions (#292) — composerCommandSourceServer
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get composerCommandSourceServer;
+
+  /// V2 composer commands and mentions (#292) — composerMentionsTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Mentions'**
+  String get composerMentionsTitle;
+
+  /// V2 composer commands and mentions (#292) — composerMentionsFiles
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get composerMentionsFiles;
+
+  /// V2 composer commands and mentions (#292) — composerMentionsAgents
+  ///
+  /// In en, this message translates to:
+  /// **'Agents'**
+  String get composerMentionsAgents;
+
+  /// V2 composer commands and mentions (#292) — composerMentionsSkills
+  ///
+  /// In en, this message translates to:
+  /// **'Skills'**
+  String get composerMentionsSkills;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

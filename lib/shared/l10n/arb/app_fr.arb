@@ -2740,5 +2740,16 @@
   "composerShellUnavailable": "L’exécution shell est indisponible sur ce serveur",
   "composerShellUncertain": "Impossible de confirmer le démarrage de la commande shell",
   "composerShellRejected": "Commande shell refusée",
-  "composerShellAttachmentsIgnored": "Les pièces jointes en attente ne sont pas envoyées en mode shell"
+  "composerShellAttachmentsIgnored": "Les pièces jointes en attente ne sont pas envoyées en mode shell",
+  "composerCommandNotFound": "Commande introuvable sur le serveur.",
+  "composerCommandUnavailable": "Les commandes sont indisponibles pour le moment.",
+  "composerCommandUncertain": "Le résultat de la commande n’a pas pu être confirmé. Vérifiez la conversation avant de renvoyer.",
+  "composerCommandRejected": "Le serveur a refusé cette commande.",
+  "composerCommandCatalogFailed": "Impossible de charger les commandes du serveur. La commande saisie a été conservée.",
+  "composerCommandSourceLocal": "Local",
+  "composerCommandSourceServer": "Serveur",
+  "composerMentionsTitle": "Mentions",
+  "composerMentionsFiles": "Fichiers",
+  "composerMentionsAgents": "Agents",
+  "composerMentionsSkills": "Skills"
 }

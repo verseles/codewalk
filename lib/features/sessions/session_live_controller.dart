@@ -10,6 +10,7 @@ import '../../shared/sessions/command_ids.dart';
 import '../../shared/sessions/permission_mode.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_attachments.dart';
+import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_project_files.dart';
@@ -179,6 +180,16 @@ class SessionLiveController extends ChangeNotifier
     if (handle is! SessionShellRunSource) return null;
     return (handle as SessionShellRunSource).shellRun;
   }
+
+  SessionCommandPort? get commands =>
+      phase != SessionLivePhase.closed && _handle is SessionCommandSource
+      ? (_handle! as SessionCommandSource).commands
+      : null;
+  SessionComposerCatalog? get composerCatalog =>
+      phase != SessionLivePhase.closed &&
+          _handle is SessionComposerCatalogSource
+      ? (_handle! as SessionComposerCatalogSource).composerCatalog
+      : null;
 
   AttachmentFacet? get attachmentFacet {
     final handle = _handle;

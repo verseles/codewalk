@@ -3658,4 +3658,39 @@ class V2LocalizationsAr extends V2Localizations {
   @override
   String get composerShellAttachmentsIgnored =>
       'لا تُرسل المرفقات المجهزة في وضع shell';
+
+  @override
+  String get composerCommandNotFound => 'لم يتم العثور على الأمر على الخادم.';
+
+  @override
+  String get composerCommandUnavailable => 'الأوامر غير متاحة حالياً.';
+
+  @override
+  String get composerCommandUncertain =>
+      'تعذّر تأكيد نتيجة الأمر. تحقّق من المحادثة قبل الإرسال مجدداً.';
+
+  @override
+  String get composerCommandRejected => 'رفض الخادم هذا الأمر.';
+
+  @override
+  String get composerCommandCatalogFailed =>
+      'تعذّر تحميل أوامر الخادم. تم الاحتفاظ بالأمر الذي كتبته.';
+
+  @override
+  String get composerCommandSourceLocal => 'محلي';
+
+  @override
+  String get composerCommandSourceServer => 'خادم';
+
+  @override
+  String get composerMentionsTitle => 'إشارات';
+
+  @override
+  String get composerMentionsFiles => 'ملفات';
+
+  @override
+  String get composerMentionsAgents => 'وكلاء';
+
+  @override
+  String get composerMentionsSkills => 'مهارات';
 }

@@ -8,6 +8,7 @@ import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_activity.dart';
 import '../../shared/sessions/session_catalog_changes.dart';
 import '../../shared/sessions/session_catalog_source.dart';
+import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_visibility.dart';
 import '../hosts/hosts_controller.dart';
 import 'project_catalog.dart';
@@ -290,6 +291,22 @@ class SessionsController extends ChangeNotifier {
       return null;
     }
     return _ready() ? _source : null;
+  }
+
+  /// Read-only access to the active composer catalog without triggering
+  /// source creation or action re-probes during widget builds (#292).
+  SessionComposerCatalog? get composerCatalog {
+    if (_disposed ||
+        hosts.loading ||
+        hosts.storageError ||
+        _profile == null ||
+        hosts.pendingBindingChange == _profile!.id) {
+      return null;
+    }
+    final source = _ready(createSource: false) ? _source : null;
+    return source is SessionComposerCatalogSource
+        ? (source as SessionComposerCatalogSource).composerCatalog
+        : null;
   }
 
   /// The endpoint's support for the session actions.

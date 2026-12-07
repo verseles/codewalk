@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../../shared/sessions/composer_mentions.dart';
 import '../../shared/sessions/permission_mode.dart';
 import 'session_live_controller.dart';
 import 'workspace_draft_controller.dart';
@@ -70,14 +71,42 @@ class _DeliveryState extends State<WorkspaceFirstPromptDelivery> {
       live.draft.text = intent.text;
     }
     if (!w.owns(intent)) return;
-    final recorded = await live.composer.send(
+    final bool recorded;
+    if (intent.serverCommand case final cmd?) {
+      final cmdMentions = rebaseMentionsForCommandArguments(
+        intent.mentions,
+        argumentsOffset: cmd.argumentsOffset,
+        arguments: cmd.arguments,
+      );
+      recorded = await live.composer.sendCommand(
+        name: cmd.name,
+        arguments: cmd.arguments,
+        mentions: cmdMentions,
+      );
+      if (recorded && !live.disposed && live.draft.text == intent.text) {
+        live.draft.clear();
+      } else if (!recorded &&
+          !live.disposed &&
+          intent.mentions.isNotEmpty &&
+          live.draft.text == intent.text) {
+        live.composer.restoreDraftMentions(intent.mentions);
+      }
+      // Consume the handoff once bound so a failed or uncertain server command
+      // stays in this session's draft and never creates a second session (#292).
+      await w.finishHandoff(intent, recorded: true);
+      return;
+    }
+    recorded = await live.composer.send(
       intent.text,
       attachments: intent.attachments,
+      mentions: intent.mentions,
       commandId: intent.commandId,
       isCurrent: () => w.owns(intent),
     );
     if (recorded && !live.disposed && live.draft.text == intent.text) {
       live.draft.clear();
+    } else if (!recorded && !live.disposed && intent.mentions.isNotEmpty) {
+      live.composer.restoreDraftMentions(intent.mentions);
     }
     await w.finishHandoff(intent, recorded: recorded);
   }

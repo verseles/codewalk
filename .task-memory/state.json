@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 93,
+  "artifact_seq": 95,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1191,7 +1191,7 @@
       "title": "ART-REVIEW-JUDGMENT (#290 R2)"
     },
     "A0071": {
-      "active": true,
+      "active": false,
       "bytes": 2003,
       "created_at": "2026-12-02T01:51:44Z",
       "evidence": "/tmp/opencode/plan291-9e10/p1_*.out",
@@ -1201,13 +1201,14 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0071.md",
       "purpose": "Planning round 1 for #291 (V2-052 Terminal and shell mode) across 3 eligible planners (DeepSeek excluded Wed 01:38 UTC peak)",
       "rerun_when": "if owner changes #291 scope or third_party/xterm fails to compile on Flutter 3.50.1",
+      "retired": true,
       "sha256": "26c38ed0017f09c39e6608f590b0212c7e0fad393150ef4120e6f4f3c32cee34",
       "stage": "S7",
       "supersedes": null,
       "title": "ART-PLANNER-LEDGER + ART-CANDIDATE-PLANS (#291 R1)"
     },
     "A0072": {
-      "active": true,
+      "active": false,
       "bytes": 5030,
       "created_at": "2026-12-02T01:52:57Z",
       "evidence": "A0071; /tmp/opencode/plan291-9e10/p1_*.out",
@@ -1217,6 +1218,7 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0072.md",
       "purpose": "Synthesized assessment and ready execution handoff for #291 (V2-052 Terminal and shell mode)",
       "rerun_when": "if third_party/xterm cannot compile on Flutter 3.50.1 or owner changes scope",
+      "retired": true,
       "sha256": "5f5257150465d637f2903e05e72da2d4722dd44b556860a90f890b902732e049",
       "stage": "S7",
       "supersedes": null,
@@ -1239,7 +1241,7 @@
       "title": "ART-REVIEWER-LEDGER + ART-REVIEW-REPORTS (#291 R1)"
     },
     "A0074": {
-      "active": true,
+      "active": false,
       "bytes": 2783,
       "created_at": "2026-12-02T02:46:36Z",
       "evidence": "/tmp/opencode/rev291-b4e1/r1_{codex,ernie_repair,grok}.out",
@@ -1249,13 +1251,14 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0074.md",
       "purpose": "Capture complete #291 R1 review ledger (including Ernie invalid-delivery recovery + identity map) and all 3 delivered reports",
       "rerun_when": "Fixes committed for R2 re-review",
+      "retired": true,
       "sha256": "d6d0c8c70dd232eb7ec1ba2c7f0497eaf1263e0712aa833c944c0d5835b42b8a",
       "stage": "S7",
       "supersedes": "A0073",
       "title": "ART-REVIEWER-LEDGER + ART-REVIEW-REPORTS (#291 R1, complete after Ernie rung-1 recovery)"
     },
     "A0075": {
-      "active": true,
+      "active": false,
       "bytes": 1895,
       "created_at": "2026-12-02T05:12:55Z",
       "evidence": "/tmp/opencode/rev291-b4e1",
@@ -1265,13 +1268,14 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0075.md",
       "purpose": "Recover the already dispatched #291 R2 reports",
       "rerun_when": "Significant fix to the reviewed terminal boundary",
+      "retired": true,
       "sha256": "d6630d04ba86fda6913ffb95989e020aa5acd301dd55d6bb1763145528373885",
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER + ART-REVIEW-REPORTS (#291 R2 recovered)"
     },
     "A0076": {
-      "active": true,
+      "active": false,
       "bytes": 205,
       "created_at": "2026-12-02T05:16:12Z",
       "evidence": "/tmp/opencode/rev291-b4e1",
@@ -1281,13 +1285,14 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0076.md",
       "purpose": "Recover #291 R2 Ernie and Gemini",
       "rerun_when": "Significant fix to terminal boundary",
+      "retired": true,
       "sha256": "40b5c1e194a77af15aac5f083330867d4b100ed88169924cdaf6f1d5ba11be88",
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-REPORTS (#291 R2 delivery recovery)"
     },
     "A0077": {
-      "active": true,
+      "active": false,
       "bytes": 526,
       "created_at": "2026-12-02T05:22:47Z",
       "evidence": "/tmp/opencode/rev291-b4e1",
@@ -1297,13 +1302,14 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0077.md",
       "purpose": "Preserve #291 review results before judgment or retry",
       "rerun_when": "Material changes to terminal correctness or behavior",
+      "retired": true,
       "sha256": "9ea1f1553dca124e8d72c39d268c3e313b6fa97c2ef82f9a4d356abb8b4fa4a2",
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-REPORTS (#291 R3 first arrivals)"
     },
     "A0078": {
-      "active": true,
+      "active": false,
       "bytes": 1870,
       "created_at": "2026-12-02T05:25:34Z",
       "evidence": "/tmp/opencode/rev291-b4e1",
@@ -1313,13 +1319,14 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0078.md",
       "purpose": "Preserve #291 review results before judgment or retry",
       "rerun_when": "Material changes to terminal correctness or behavior",
+      "retired": true,
       "sha256": "c6ffaa43f9039b6fe6cce57dfab07a946b3826c629fd470bfb14f320e86f5f06",
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-REPORTS (#291 R3 delivery recovery)"
     },
     "A0079": {
-      "active": true,
+      "active": false,
       "bytes": 63,
       "created_at": "2026-12-02T05:27:28Z",
       "evidence": "/tmp/opencode/rev291-b4e1",
@@ -1329,13 +1336,14 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0079.md",
       "purpose": "Preserve #291 review results before judgment or retry",
       "rerun_when": "Material changes to terminal correctness or behavior",
+      "retired": true,
       "sha256": "fb45653667d468cf992dbbbe45e096bfe52fb5ca6455188a1846bf55845e0d69",
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-REPORTS (#291 R3 Codex)"
     },
     "A0080": {
-      "active": true,
+      "active": false,
       "bytes": 403,
       "created_at": "2026-12-02T05:28:51Z",
       "evidence": "/tmp/opencode/rev291-b4e1",
@@ -1345,13 +1353,14 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0080.md",
       "purpose": "Preserve #291 review results before judgment or retry",
       "rerun_when": "Material changes to terminal correctness or behavior",
+      "retired": true,
       "sha256": "35f3b4dc24a950a60c27d25744d97fe9031d8913c7c4858e8ee30c0ea5871f3d",
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-REPORTS (#291 R3 DeepSeek)"
     },
     "A0081": {
-      "active": true,
+      "active": false,
       "bytes": 54,
       "created_at": "2026-12-02T05:31:38Z",
       "evidence": "/tmp/opencode/rev291-b4e1",
@@ -1361,6 +1370,7 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0081.md",
       "purpose": "Preserve #291 review results before judgment or retry",
       "rerun_when": "Material changes to terminal correctness or behavior",
+      "retired": true,
       "sha256": "2aaeddec5953375549a79144cde6ccba0375b390c1414deffe84c7121908a743",
       "stage": "S7",
       "supersedes": null,
@@ -1383,7 +1393,7 @@
       "title": "ART-PLANNER-LEDGER + ART-CANDIDATE-PLANS (#292 arrivals)"
     },
     "A0083": {
-      "active": true,
+      "active": false,
       "bytes": 1152,
       "created_at": "2026-12-02T05:32:37Z",
       "evidence": "/tmp/opencode/rev291-b4e1",
@@ -1393,13 +1403,14 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0083.md",
       "purpose": "Preserve #291 review results before judgment or retry",
       "rerun_when": "Material changes to terminal correctness or behavior",
+      "retired": true,
       "sha256": "7a4f6600efe560d83224f2dc58cd609a2cf170320cc24d77540554b096ad038f",
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-REPORTS (#291 R3 Haiku delivery recovery)"
     },
     "A0084": {
-      "active": true,
+      "active": false,
       "bytes": 57,
       "created_at": "2026-12-02T05:36:07Z",
       "evidence": "/tmp/opencode/rev291-b4e1",
@@ -1409,13 +1420,14 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0084.md",
       "purpose": "Preserve #291 review results before judgment or retry",
       "rerun_when": "Material changes to terminal correctness or behavior",
+      "retired": true,
       "sha256": "411e1e4163a2d50175a99745de7e43c53ded951a97f32440d0884a3d073cc3d0",
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-REPORTS (#291 R4 Ernie arrival)"
     },
     "A0085": {
-      "active": true,
+      "active": false,
       "bytes": 62,
       "created_at": "2026-12-02T05:37:44Z",
       "evidence": "/tmp/opencode/rev291-b4e1",
@@ -1425,6 +1437,7 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0085.md",
       "purpose": "Preserve #291 review results before judgment or retry",
       "rerun_when": "Material changes to terminal correctness or behavior",
+      "retired": true,
       "sha256": "5fcf57e8d3e9cabe5de075f3175333071a787c4782bbb8fa5b197bd02342a4f5",
       "stage": "S7",
       "supersedes": null,
@@ -1447,7 +1460,7 @@
       "title": "ART-PLANNER-LEDGER + ART-CANDIDATE-PLANS (#292 arrivals)"
     },
     "A0087": {
-      "active": true,
+      "active": false,
       "bytes": 728,
       "created_at": "2026-12-02T05:38:21Z",
       "evidence": "/tmp/opencode/rev291-b4e1",
@@ -1457,6 +1470,7 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0087.md",
       "purpose": "Preserve #291 review results before judgment or retry",
       "rerun_when": "Material changes to terminal correctness or behavior",
+      "retired": true,
       "sha256": "181bd0f6f51511c6ea35e1e1594ef8704513133faf05830ff7fd661df826ff62",
       "stage": "S7",
       "supersedes": null,
@@ -1479,7 +1493,7 @@
       "title": "ART-PLANNER-LEDGER + ART-CANDIDATE-PLANS (#292 arrivals)"
     },
     "A0089": {
-      "active": true,
+      "active": false,
       "bytes": 880,
       "created_at": "2026-12-02T05:47:54Z",
       "evidence": "/tmp/opencode/rev291-b4e1",
@@ -1489,13 +1503,14 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0089.md",
       "purpose": "Preserve #291 review results before judgment or retry",
       "rerun_when": "Material changes to terminal correctness or behavior",
+      "retired": true,
       "sha256": "9032706626d61f7ae95ba0166c57e9c7d903f6e364bc01fc63c032f2bbcd9820",
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-REPORTS (#291 R4 Haiku, Codex and DeepSeek)"
     },
     "A0090": {
-      "active": true,
+      "active": false,
       "bytes": 122,
       "created_at": "2026-12-02T05:50:31Z",
       "evidence": "/tmp/opencode/rev291-b4e1",
@@ -1505,13 +1520,14 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0090.md",
       "purpose": "Preserve #291 review results before judgment or retry",
       "rerun_when": "Material changes to terminal correctness or behavior",
+      "retired": true,
       "sha256": "522d5d7464530db55099450d698816d4ea3459b36f9565175740578efa47fc3f",
       "stage": "S7",
       "supersedes": null,
       "title": "ART-REVIEWER-REPORTS (#291 R4 recovered Haiku and Ernie)"
     },
     "A0091": {
-      "active": true,
+      "active": false,
       "bytes": 1681,
       "created_at": "2026-12-02T05:54:05Z",
       "evidence": "/tmp/opencode/rev291-b4e1",
@@ -1521,6 +1537,7 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0091.md",
       "purpose": "Preserve #291 review results before judgment or retry",
       "rerun_when": "Material changes to terminal correctness or behavior",
+      "retired": true,
       "sha256": "18cfb7d3ff7a07e1dfde60369b7bf12ee2b1f6d77ae6a463ea2354969b2ada86",
       "stage": "S7",
       "supersedes": null,
@@ -1543,7 +1560,7 @@
       "title": "ART-PLANNER-ASSESSMENT + ART-EXECUTION-HANDOFF (#292)"
     },
     "A0093": {
-      "active": true,
+      "active": false,
       "bytes": 87,
       "created_at": "2026-12-02T06:03:58Z",
       "evidence": "/tmp/opencode/rev291-b4e1/release-check.log",
@@ -1553,10 +1570,43 @@
       "path": "artifacts/tm_20261129T030402Z_542023f2/A0093.md",
       "purpose": "Validate exact candidate db57ffc5 before publishing",
       "rerun_when": "Candidate commit changes",
+      "retired": true,
       "sha256": "1e76008649d4f3081a10482f24c5618c95b1ceb8c71f201356ce7bdfdba0db8e",
       "stage": "S7",
       "supersedes": null,
       "title": "Exact v2.19.0 local gate"
+    },
+    "A0094": {
+      "active": false,
+      "bytes": 747,
+      "created_at": "2026-12-07T10:12:24Z",
+      "evidence": "/tmp/opencode/helper-out/issue-292-commands-mentions-20261207T092605Z-a7c3/",
+      "id": "A0094",
+      "impact": "Six independent reviews ready for reading and judgment including Frontier GPT-6.2-sol-xhigh-F",
+      "origin": "helper_batch.py R1 (rvw_20261207T092605Z_75da1f4d)",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0094.md",
+      "purpose": "Preserve #292 R1 review outcomes and deliverable paths before analysis",
+      "rerun_when": "Only if fixes require re-review under reviewer step 7",
+      "sha256": "7303e563818008f910e5e03c53c2340e03e8b2f1292b1178b8261b0a5815f05e",
+      "stage": "S7",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER (#292 R1 arrivals)"
+    },
+    "A0095": {
+      "active": true,
+      "bytes": 379,
+      "created_at": "2026-12-07T10:32:56Z",
+      "evidence": "/tmp/opencode/helper-batch-issue-292-commands-mentions-20261207T092605Z-a7c3/w002-continue/index.json",
+      "id": "A0095",
+      "impact": "All 7 R2 re-reviews ready for reading and judgment",
+      "origin": "helper_batch.py R2 (rvw_20261207T092605Z_75da1f4d)",
+      "path": "artifacts/tm_20261129T030402Z_542023f2/A0095.md",
+      "purpose": "Preserve #292 R2 re-review outcomes and deliverable paths before analysis",
+      "rerun_when": "Only if R2 finds material regressions",
+      "sha256": "08b297e4e31aff0e498ed76dfe57518b65ee255954fd5af50d2d5712f7b79e50",
+      "stage": "S7",
+      "supersedes": "A0094",
+      "title": "ART-REVIEWER-LEDGER (#292 R2 arrivals)"
     }
   },
   "checklist": [
@@ -2288,10 +2338,42 @@
     {
       "at": "2026-12-02T06:04:11Z",
       "text": "Exact db57ffc5 local make check passed; candidate pushed to origin/main. Stable dry run confirms 2.18.0 -> 2.19.0. No changes to packages, contracts or architecture since the green R1 native supplemental gate."
+    },
+    {
+      "at": "2026-12-02T06:05:24Z",
+      "text": "#291 release v2.19.0 finished; continue #292 according to accepted planning handoff A0092. Keep working on main. Confirm older records and current #473 fallback, and skip new review rounds for any later micro-fixes."
+    },
+    {
+      "at": "2026-12-02T06:05:58Z",
+      "text": "Pausa explícita do dono em 2026-12-02: 'demorou tanto que prefiro pausar a próxima entrega' / 'salva no tm'. v2.19.0 está entregue e verificada no remoto em 5407d207, sem watcher. README-only 0dce5554 enviado e integrado. #291 fechada e marcada em #527. #292 está pausada antes da implementação: cinco planos julgados, handoff A0092 pronto, sessões de helpers encerradas, nenhuma alteração de código de #292. Não abrir novos trabalhos nem outra release até o dono mandar retomar."
+    },
+    {
+      "at": "2026-12-07T00:23:05Z",
+      "text": "Owner ordered 'Conclui o flow do grupo 9.' (2026-12-07). Resuming Group 9 flow (#292 via A0092, then #564 and #562; #353 stays deferred). Sent flow step-1 mode question (straight-through vs step-by-step) via hey."
+    },
+    {
+      "at": "2026-12-07T07:16:37Z",
+      "text": "Owner chose 'direto' (straight-through) for Group 9 flow. Starting #292 implementation from handoff A0092, followed by #564 and #562."
+    },
+    {
+      "at": "2026-12-07T09:26:24Z",
+      "text": "Starting #292 R1 review (rvw_20261207T092605Z_75da1f4d) on boundary 607812f9..af3c830f. Job key: issue-292-commands-mentions-20261207T092605Z-a7c3. Dir: /home/ubuntu/MEGA/WORK/codewalk. ROLE: INDEPENDENT CODE REVIEW HELPER. WORK ITEM: issue-292-commands-mentions. Roster (12): helperCC-haiku-5.5-max, helperDeepSeek-41-flash-high (Mon 06-10 UTC peak skip), helperGPT-6-luna-max, helperGPT-6.2-sol-xhigh-F, helperGemini-4-hydrogen-xhigh, helperGemini-4-neon-xhigh, helperGrok-47-high-F, helperInkling-2-small-max, helperKimi-K31-pro-max, helperMiniMax-M31-max, helperMuse-spark-13-xhigh, helperStep-5-xhigh."
+    },
+    {
+      "at": "2026-12-07T10:13:09Z",
+      "text": "Judged #292 R1 (rvw_20261207T092605Z_75da1f4d): 6 delivered, 5 failed, 1 peak-skipped. Zero Frontier overrides (all GPT-6.2-sol-xhigh-F findings accepted). Accepted F1-F12 + 2 local gate findings (eager /api/command broke fixture_flow_widget_test; session_reader.dart 1519>1500). Applying all fixes in one commit, then running R2 re-review."
+    },
+    {
+      "at": "2026-12-07T10:17:58Z",
+      "text": "Starting #292 R2 re-review (rvw_20261207T092605Z_75da1f4d) on boundary 607812f9..dab7ee55. Resuming 6 healthy R1 helpers + starting newly eligible helperDeepSeek-41-flash-high (past 06-10 UTC peak)."
+    },
+    {
+      "at": "2026-12-07T10:33:37Z",
+      "text": "Judged #292 R2 (rvw_20261207T092605Z_75da1f4d): 7/7 delivered, 0 criticals, zero Frontier overrides. Accepted R2-1..R2-6 (guard _send across catalog await, merge restored mentions with exact append offset, dedup overlapping spans in realignComposerMentions, preserve mentions on same-directory reconnect in bind, share openCodeRelativeSegments in mention_encoding, guard sending in sendCommand). Applying R2 micro-fixes, closing helper sessions, running exact-SHA local gates, updating BEHAVIOR.md, squashing, pushing, and cutting minor release."
     }
   ],
-  "generation": 394,
-  "next_action": "Cut and verify v2.19.0 using the project release script. Skip CI and release watcher. Update #291/#527, then start the ready #292 plan.",
+  "generation": 411,
+  "next_action": "Squash #292 onto 607812f9 and run exact-SHA make check + make v2-native-check before pushing and releasing v2.20.0",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2375,7 +2457,7 @@
   "status": "in_progress",
   "task_id": "tm_20261129T030402Z_542023f2",
   "title": "#558 quotas via OpenCode server, then G9 flow",
-  "updated_at": "2026-12-02T06:04:11Z",
+  "updated_at": "2026-12-07T10:37:24Z",
   "validations": [
     {
       "at": "2026-11-29T04:11:38Z",
@@ -2578,6 +2660,27 @@
       "check": "#291 final local regression checks",
       "criterion": null,
       "evidence": "21/21 terminal lane and terminal panel tests after restoring the same-PTY listener and live close, stale attachment cleanup, history release and stale-phase guards. Earlier workspace checks passed 42/42. No review rerun per owner's micro-fix rule.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-02T06:05:24Z",
+      "check": "v2.19.0 and #291 delivered",
+      "criterion": null,
+      "evidence": "Exact db57ffc5 make check passed 2981/4 skips. origin/main and v2.19.0 point to 5407d207, tag object a5ac007a. No release watcher. Closed #291 with comment 7336611612 and checked it in #527. README-only 0dce5554 remains in main ancestry.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-07T09:25:39Z",
+      "check": "#292 focused core, adapter, unit, and widget tests",
+      "criterion": null,
+      "evidence": "codewalk_core 3/3 + harness_opencode 24/24 + composer_mentions/composer_commands_mentions 6/6 + session_builtin_commands & workspace_draft_page 46/46 + session_composer/outbox/draft_store 152/152; dart/flutter analyze 0 issues; l10n --check ok",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-07T10:17:33Z",
+      "check": "#292 R1 fix focused regression and fixture flow tests",
+      "criterion": null,
+      "evidence": "harness_opencode 24/24 + composer_mentions/composer_commands_mentions/fixture_flow/builtin_commands/workspace_draft_page 56/56; dart/flutter analyze 0 issues; session_reader 1473, opencode_profile_slot 1498, session_live_controller 1500",
       "outcome": "pass"
     }
   ]

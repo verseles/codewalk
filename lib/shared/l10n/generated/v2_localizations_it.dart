@@ -3754,4 +3754,41 @@ class V2LocalizationsIt extends V2Localizations {
   @override
   String get composerShellAttachmentsIgnored =>
       'Gli allegati pronti non vengono inviati in modalità shell';
+
+  @override
+  String get composerCommandNotFound => 'Comando non trovato sul server.';
+
+  @override
+  String get composerCommandUnavailable =>
+      'I comandi non sono disponibili al momento.';
+
+  @override
+  String get composerCommandUncertain =>
+      'Impossibile confermare l’esito del comando. Controlla la conversazione prima di inviarlo di nuovo.';
+
+  @override
+  String get composerCommandRejected =>
+      'Il server ha rifiutato questo comando.';
+
+  @override
+  String get composerCommandCatalogFailed =>
+      'Impossibile caricare i comandi del server. Il comando digitato è stato mantenuto.';
+
+  @override
+  String get composerCommandSourceLocal => 'Locale';
+
+  @override
+  String get composerCommandSourceServer => 'Server';
+
+  @override
+  String get composerMentionsTitle => 'Menzioni';
+
+  @override
+  String get composerMentionsFiles => 'File';
+
+  @override
+  String get composerMentionsAgents => 'Agenti';
+
+  @override
+  String get composerMentionsSkills => 'Skill';
 }

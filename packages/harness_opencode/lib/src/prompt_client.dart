@@ -8,6 +8,7 @@ import 'package:codewalk_net/codewalk_net.dart';
 import 'attachment_prompt.dart';
 import 'attachment_projection.dart';
 import 'inbox_projection.dart';
+import 'mention_encoding.dart';
 import 'session_projection.dart';
 import 'version_policy.dart';
 
@@ -85,6 +86,7 @@ final class OpenCodePromptClient {
     required PromptDraft draft,
     required Delivery delivery,
     List<OpenCodePreparedAttachment> attachments = const [],
+    String? projectDirectory,
     bool resume = true,
     RequestCancellation? cancellation,
   }) async => switch (prepare(
@@ -94,6 +96,7 @@ final class OpenCodePromptClient {
     draft: draft,
     delivery: delivery,
     attachments: attachments,
+    projectDirectory: projectDirectory,
     resume: resume,
   )) {
     OpenCodePromptRefused(:final attempt) => attempt,
@@ -112,6 +115,7 @@ final class OpenCodePromptClient {
     required PromptDraft draft,
     required Delivery delivery,
     List<OpenCodePreparedAttachment> attachments = const [],
+    String? projectDirectory,
     bool resume = true,
   }) {
     if (session.harnessRef != harness) {
@@ -134,6 +138,7 @@ final class OpenCodePromptClient {
         'delivery': delivery.name,
         'resume': resume,
         if (attachments.isNotEmpty) 'attachmentCount': attachments.length,
+        if (draft.mentions.isNotEmpty) 'mentionCount': draft.mentions.length,
       }),
     );
     OpenCodePromptRefused unavailable(String reason) =>
@@ -152,11 +157,10 @@ final class OpenCodePromptClient {
         messageId.contains(RegExp(r'\s'))) {
       return unavailable('invalidMessageId');
     }
-    // Mentions, selection and raw draft metadata are separate children;
-    // unencoded draft.attachments without prepared payloads are still refused
-    // so fields are never silently dropped.
+    // Selection and raw draft metadata are separate children; unencoded
+    // draft.attachments without prepared payloads are still refused so fields
+    // are never silently dropped.
     if ((draft.attachments.isNotEmpty && attachments.isEmpty) ||
-        draft.mentions.isNotEmpty ||
         draft.selection != null ||
         draft.metadata != null) {
       return unavailable('unsupportedDraft');
@@ -164,18 +168,31 @@ final class OpenCodePromptClient {
     if (delivery != Delivery.steer && delivery != Delivery.queue) {
       return unavailable('unsupportedDelivery');
     }
+    final mentionResult = encodeOpenCodeMentions(
+      text: draft.text,
+      mentions: draft.mentions,
+      projectDirectory: projectDirectory,
+    );
+    if (mentionResult.refusal case final reason?) return unavailable(reason);
+    final encodedMentions = mentionResult.encoded!;
     final built = buildOpenCodePromptEnvelope(
       displayText: draft.text,
       attachments: attachments,
     );
     if (built.refusal case final reason?) return unavailable(reason);
     final envelope = built.envelope!;
+    final allFiles = <Map<String, Object?>>[
+      ...envelope.files,
+      ...encodedMentions.files,
+    ];
     final body = <String, Object?>{
       'id': messageId,
       'text': envelope.wireText,
       'delivery': delivery.name,
       'resume': resume,
-      if (envelope.files.isNotEmpty) 'files': envelope.files,
+      if (allFiles.isNotEmpty) 'files': allFiles,
+      if (encodedMentions.agents.isNotEmpty) 'agents': encodedMentions.agents,
+      if (encodedMentions.skills.isNotEmpty) 'skills': encodedMentions.skills,
       if (envelope.metadata != null) 'metadata': envelope.metadata,
     };
     return OpenCodePromptReady._(
@@ -184,7 +201,10 @@ final class OpenCodePromptClient {
       messageId: messageId,
       text: envelope.wireText,
       displayText: envelope.displayText,
-      hasAttachments: attachments.isNotEmpty,
+      hasAttachments:
+          attachments.isNotEmpty ||
+          encodedMentions.files.isNotEmpty ||
+          encodedMentions.skills.isNotEmpty,
       delivery: delivery,
       resume: resume,
       payload: jsonEncode(body),

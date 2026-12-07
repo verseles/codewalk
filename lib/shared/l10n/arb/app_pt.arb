@@ -2740,5 +2740,16 @@
   "composerShellUnavailable": "Execução de shell indisponível neste servidor",
   "composerShellUncertain": "Não foi possível confirmar se o comando shell iniciou",
   "composerShellRejected": "Comando shell rejeitado",
-  "composerShellAttachmentsIgnored": "Anexos preparados não são enviados no modo shell"
+  "composerShellAttachmentsIgnored": "Anexos preparados não são enviados no modo shell",
+  "composerCommandNotFound": "Comando não encontrado no servidor.",
+  "composerCommandUnavailable": "Comandos indisponíveis no momento.",
+  "composerCommandUncertain": "Não foi possível confirmar o resultado do comando. Verifique a conversa antes de enviar novamente.",
+  "composerCommandRejected": "O servidor recusou este comando.",
+  "composerCommandCatalogFailed": "Não foi possível carregar os comandos do servidor. Seu comando digitado foi mantido.",
+  "composerCommandSourceLocal": "Local",
+  "composerCommandSourceServer": "Servidor",
+  "composerMentionsTitle": "Menções",
+  "composerMentionsFiles": "Arquivos",
+  "composerMentionsAgents": "Agentes",
+  "composerMentionsSkills": "Skills"
 }

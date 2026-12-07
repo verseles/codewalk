@@ -823,15 +823,20 @@ description of this code.
 ### V2 composer commands
 
 - **Given** a live session's composer or a new chat's draft
-- **When** the field holds only `/` and a word
-- **Then** a list of the local commands that match the word by name or description opens above the field: `/new`, `/model` (also `/models`), `/agent`, `/sessions`, `/help`, `/thinking`, `/undo`, `/redo` and `/compact`; command names read left to right in every language
+- **When** the field holds only `/` and a word (with optional leading whitespace, and no trailing space)
+- **Then** a list of matching commands opens above the field: CodeWalk's local commands first (`/new`, `/model` / `/models`, `/agent`, `/sessions`, `/help`, `/thinking`, `/undo`, `/redo`, `/compact`), followed by verified harness slash commands from `composer.commands` when supported (with local/server source labels when harness commands are present, and omitting any server name shadowed by a local command); command names read left to right in every language
 - **Then** the list is at most 240 dp (or 30% of the window) tall and never taller than the room the composer leaves above its field; it scrolls and keeps the highlighted command in view, so with the on-screen keyboard open the field, its Send and the highlight stay visible; when not even one row fits, the list stays shut and the keys stay the field's, so no command runs unseen
-- **Then** on a physical keyboard Up and Down move the highlight, Enter or Tab runs it, and Escape closes the list until the text changes; with a modifier or during an IME composition the keys keep their usual meaning
-- **When** the user taps a command, picks it with the keyboard, or sends a builtin's name (any case) with Send or Enter
-- **Then** the command runs locally, the field is cleared, and nothing is sent to the server; words after the name are ignored
+- **Then** on a physical keyboard Up and Down move the highlight, Enter or Tab picks it, and Escape closes the list until the text changes; with a modifier or during an IME composition the keys keep their usual meaning
+- **When** the user taps a local command, picks it with the keyboard, or sends a builtin's name (any case) with Send or Enter
+- **Then** the command runs locally even if attachments are staged, the field is cleared, staged attachments are kept, and nothing is sent to the server; words after the name are ignored
 - **Then** `/new` opens the New Chat draft; `/model` and `/agent` open the single pick of model, agent and permissions; `/sessions` opens the list drawer on a phone, or shows the hidden list pane on a wider window; `/help` lists the commands in a dialog that Enter closes; `/thinking` shows or hides reasoning (the Appearance switch) and says which
 - **Then** `/undo`, `/redo` and `/compact` run the shown session's turn actions, and say they are not available in this version yet when no session is bound; on the New Chat draft the commands that need a conversation (`/model`, `/agent`, `/undo`, `/redo`, `/compact`) say to send a first message; a sub-conversation's `/model` says its model is its parent's
-- **Then** any other `/word` is sent as an ordinary prompt; the server's own commands are not listed
+- **When** the user picks a verified harness slash command
+- **Then** `/<name> ` is inserted into the field and the picker closes so pressing Enter immediately sends the command (or the user can type arguments first)
+- **When** the user sends a non-builtin `/<name>` (with optional arguments and structured `@` mentions)
+- **Then** the app ensures the server command catalog is loaded (preserving the draft and surfacing an error if the catalog cannot be read, rather than silently sending the command as plain text); an exact case-sensitive match runs once via the one-shot command port (`POST /api/session/:id/command` on OpenCode, bypassing `PromptOutbox` so uncertain outcomes are never auto-replayed), refuses with a notice if attachments are staged, and in New Chat runs once on the bound session without creating a second session on failure; any confirmed unknown or unsupported `/word` stays an ordinary prompt
+- **When** the user types `@<query>` at the caret outside IME composition and `!` shell mode
+- **Then** a bounded mention picker opens above the field showing project files (`composer.mentions.files`), mentionable subagents (`composer.mentions.agents`), and skills (`composer.mentions.skills`, exposing only id, name, and description without server paths or skill bodies) gated by the active harness's capabilities; picking a suggestion inserts `@<label> ` and tracks its UTF-16 span, realigning on edits, dropping broken or overlapping spans, persisting additively in New Chat drafts and outbox records, and encoding structured `files[]`, `agents[]`, and `skills[]` on prompts and server commands (preserving sealed same-ID prompt replay)
 
 ### V2 agents and permission mode in the pick
 

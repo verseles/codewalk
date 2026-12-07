@@ -13,6 +13,7 @@ import '../../app/app_preferences_controller.dart';
 import '../../platform/sessions/attachment_staging_store.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/sessions/composer_mentions.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
@@ -21,7 +22,9 @@ import '../hosts/endpoint_health_view.dart';
 import '../voice/read_aloud_actions.dart';
 import 'composer_attach_button.dart';
 import 'composer_attachment_strip.dart';
+import 'composer_completion_controller.dart';
 import 'composer_input.dart';
+import 'composer_mention_picker.dart';
 import 'composer_voice_button.dart';
 import 'session_builtin_commands.dart';
 import 'session_command_picker.dart';
@@ -67,7 +70,8 @@ class _SessionComposerState extends State<SessionComposer> {
   final _voice = GlobalKey<ComposerVoiceButtonState>();
   TextEditingController get _text => widget.text;
   DateTime? _escapeAt;
-  late final SessionCommandMenu _commands = SessionCommandMenu(_text);
+  late ComposerCompletionController _completion;
+  late SessionCommandMenu _commands;
   late SessionComposerShellMode _shellMode;
 
   /// The field's focus: the page's, or the composer's own.
@@ -106,7 +110,18 @@ class _SessionComposerState extends State<SessionComposer> {
         !_shellMode.active &&
         sessionCommandPickerHeight(context, _pickerRoom) > 0;
     if (!_shellMode.active &&
-        _commands.handleKey(event, context.v2L10n, _pick, shown: picking) ==
+        _commands.handleKey(
+              event,
+              context.v2L10n,
+              _pick,
+              onServerCommand: _pickServerCommand,
+              shown: picking,
+            ) ==
+            KeyEventResult.handled) {
+      return KeyEventResult.handled;
+    }
+    if (!_shellMode.active &&
+        _completion.handleMentionKey(event, shown: picking) ==
             KeyEventResult.handled) {
       return KeyEventResult.handled;
     }
@@ -200,13 +215,36 @@ class _SessionComposerState extends State<SessionComposer> {
     return editable.getLineAtOffset(position) == editable.getLineAtOffset(next);
   }
 
+  void _bindCompletion({bool notify = true}) {
+    final live = widget.controller.live;
+    _completion.bind(
+      catalog: live.composerCatalog,
+      projectFiles: live.projectFiles,
+      directory: live.state?.info?.project?.canonicalDirectory,
+      shellMode: _shellMode.active,
+      notify: notify,
+    );
+  }
+
+  void _completionChanged() {
+    _commands.catalogChanged();
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    _completion = ComposerCompletionController(_text)
+      ..addListener(_completionChanged);
+    _commands = SessionCommandMenu(
+      _text,
+      serverCommands: () => _completion.serverCommands,
+    );
     _shellMode = SessionComposerShellMode(
       live: widget.controller.live,
       text: _text,
     )..addListener(_textChanged);
+    _bindCompletion(notify: false);
     _text.addListener(_textChanged);
     widget.controller.live.attachments.addListener(_textChanged);
   }
@@ -216,6 +254,16 @@ class _SessionComposerState extends State<SessionComposer> {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.controller.live, widget.controller.live) ||
         !identical(oldWidget.text, widget.text)) {
+      _completion
+        ..removeListener(_completionChanged)
+        ..dispose();
+      _commands.dispose();
+      _completion = ComposerCompletionController(_text)
+        ..addListener(_completionChanged);
+      _commands = SessionCommandMenu(
+        _text,
+        serverCommands: () => _completion.serverCommands,
+      );
       _shellMode
         ..removeListener(_textChanged)
         ..dispose();
@@ -223,6 +271,7 @@ class _SessionComposerState extends State<SessionComposer> {
         live: widget.controller.live,
         text: _text,
       )..addListener(_textChanged);
+      _bindCompletion(notify: false);
     }
     if (!identical(
       oldWidget.controller.live.attachments,
@@ -237,6 +286,9 @@ class _SessionComposerState extends State<SessionComposer> {
   void dispose() {
     _shellMode
       ..removeListener(_textChanged)
+      ..dispose();
+    _completion
+      ..removeListener(_completionChanged)
       ..dispose();
     _text.removeListener(_textChanged);
     widget.controller.live.attachments.removeListener(_textChanged);
@@ -268,6 +320,12 @@ class _SessionComposerState extends State<SessionComposer> {
 
   void _pick(SessionBuiltinCommand command) => unawaited(_run(command));
 
+  void _pickServerCommand(CatalogEntry command) {
+    _completion.insertServerCommand(command);
+    _commands.close();
+    _focus.requestFocus();
+  }
+
   /// Runs a local `/` command in place of a send; the command leaves the
   /// field, as in v1 (#137).
   Future<void> _run(SessionBuiltinCommand command) {
@@ -295,6 +353,9 @@ class _SessionComposerState extends State<SessionComposer> {
 
   /// A dictation is under way: the composer opens for it (#546).
   bool _dictating = false;
+
+  /// Guards `_send` while awaiting a lazy command catalog load (#292).
+  bool _resolvingCommand = false;
 
   Future<void> _continue() async {
     if (!_canContinue) return;
@@ -334,20 +395,71 @@ class _SessionComposerState extends State<SessionComposer> {
     }
     final attachments = widget.controller.live.attachments;
     final command = parseSessionBuiltinCommand(sent);
-    if (command != null && attachments.isEmpty) return _run(command);
+    if (command != null) return _run(command);
+    if (_resolvingCommand) return;
+    final sessionRef = widget.controller.session;
+    if (_completion.supportsCommands &&
+        RegExp(r'^\s*/\S+').hasMatch(sent) &&
+        !_completion.commandsLoaded) {
+      _resolvingCommand = true;
+      try {
+        await _completion.ensureCommandsLoaded(retryOnFailure: true);
+      } finally {
+        _resolvingCommand = false;
+      }
+      if (!mounted ||
+          draft.text != sent ||
+          widget.controller.session != sessionRef) {
+        return;
+      }
+    }
+    if (_completion.isAmbiguousSlashCommand(sent)) {
+      widget.controller.reportCommandCatalogFailed();
+      return;
+    }
+    final queue = context.read<AppPreferencesController?>()?.composerQueue;
+    final delivery = queue == true ? Delivery.queue : Delivery.steer;
+    final serverCmd = _completion.parseServerCommand(sent);
+    if (serverCmd != null) {
+      if (attachments.isNotEmpty) {
+        widget.controller.reportCommandRejected();
+        return;
+      }
+      final cmdMentions = rebaseMentionsForCommandArguments(
+        _completion.mentions,
+        argumentsOffset: serverCmd.argumentsOffset,
+        arguments: serverCmd.arguments,
+      );
+      final accepted = await widget.controller.sendCommand(
+        name: serverCmd.name,
+        arguments: serverCmd.arguments,
+        delivery: delivery,
+        mentions: cmdMentions,
+      );
+      if (accepted) {
+        if (draft.text == sent) {
+          draft.clear();
+          _completion.clearMentions();
+        }
+        if (draft.text.isEmpty) _letGo();
+      }
+      return;
+    }
     final sentItems = List.of(attachments.items);
     final sentRefs = attachments.toAttachmentRefs();
-    final queue = context.read<AppPreferencesController?>()?.composerQueue;
+    final sentMentions = List<MentionRef>.of(_completion.mentions);
     final staging = context.read<AttachmentStagingStore?>();
     final clear = await widget.controller.send(
       sent,
       attachments: sentRefs,
-      delivery: queue == true ? Delivery.queue : Delivery.steer,
+      mentions: sentMentions,
+      delivery: delivery,
     );
     // Text or attachments added while the send was pending stay untouched.
     if (clear) {
       if (draft.text == sent) {
         draft.clear();
+        _completion.clearMentions();
       }
       if (sentItems.isNotEmpty) {
         await attachments.clearSent(sentItems, storeOverride: staging);
@@ -421,39 +533,45 @@ class _SessionComposerState extends State<SessionComposer> {
     preferences.setComposerQueue(picked == Delivery.queue);
   }
 
-  String? _notice(V2Localizations l10n, ComposerNotice notice) =>
-      switch (notice) {
-        ComposerNotice.none => null,
-        ComposerNotice.unconfirmed => l10n.composerNotConfirmed,
-        ComposerNotice.notSaved => l10n.composerNoticeNotSaved,
-        ComposerNotice.full => l10n.composerNoticeFull,
-        ComposerNotice.unreadable => l10n.composerNoticeUnreadable,
-        ComposerNotice.unavailable => l10n.composerNoticeUnavailable,
-        ComposerNotice.conflict => l10n.composerNoticeConflict,
-        ComposerNotice.identityOccupied => l10n.composerNoticeIdentity,
-        ComposerNotice.authRequired => l10n.hostsAuthRequired,
-        ComposerNotice.rateLimited => l10n.sessionsRateLimited,
-        ComposerNotice.sessionGone => l10n.liveEvicted,
-        ComposerNotice.rejected => l10n.composerNoticeRejected,
-        ComposerNotice.cancelled => l10n.composerNoticeCancelled,
-        ComposerNotice.deliveredFirst => l10n.composerNoticeDeliveredFirst,
-        ComposerNotice.cancelPending => l10n.composerCancelling,
-        ComposerNotice.switched => l10n.composerNoticeSwitched,
-        ComposerNotice.switchNotApplied => l10n.composerNoticeSwitchNotApplied,
-        ComposerNotice.changeFailed => l10n.composerNoticeChangeFailed,
-        ComposerNotice.versionChanged => l10n.composerNoticeVersionChanged,
-        ComposerNotice.sourceChanged => l10n.composerSourceChanged,
-        ComposerNotice.sourceUnknown => l10n.composerSourceUnknown,
-        ComposerNotice.attachmentTooLarge => l10n.composerAttachTooLarge,
-        ComposerNotice.attachmentMissing => l10n.composerAttachReadFailed,
-        ComposerNotice.uploadFailed => l10n.composerAttachUploadFailed,
-        ComposerNotice.uploadUnavailable =>
-          l10n.composerAttachUploadUnavailable,
-        ComposerNotice.shellNotFound => l10n.composerShellNotFound,
-        ComposerNotice.shellUnavailable => l10n.composerShellUnavailable,
-        ComposerNotice.shellUncertain => l10n.composerShellUncertain,
-        ComposerNotice.shellRejected => l10n.composerShellRejected,
-      };
+  String? _notice(
+    V2Localizations l10n,
+    ComposerNotice notice,
+  ) => switch (notice) {
+    ComposerNotice.none => null,
+    ComposerNotice.unconfirmed => l10n.composerNotConfirmed,
+    ComposerNotice.notSaved => l10n.composerNoticeNotSaved,
+    ComposerNotice.full => l10n.composerNoticeFull,
+    ComposerNotice.unreadable => l10n.composerNoticeUnreadable,
+    ComposerNotice.unavailable => l10n.composerNoticeUnavailable,
+    ComposerNotice.conflict => l10n.composerNoticeConflict,
+    ComposerNotice.identityOccupied => l10n.composerNoticeIdentity,
+    ComposerNotice.authRequired => l10n.hostsAuthRequired,
+    ComposerNotice.rateLimited => l10n.sessionsRateLimited,
+    ComposerNotice.sessionGone => l10n.liveEvicted,
+    ComposerNotice.rejected => l10n.composerNoticeRejected,
+    ComposerNotice.cancelled => l10n.composerNoticeCancelled,
+    ComposerNotice.deliveredFirst => l10n.composerNoticeDeliveredFirst,
+    ComposerNotice.cancelPending => l10n.composerCancelling,
+    ComposerNotice.switched => l10n.composerNoticeSwitched,
+    ComposerNotice.switchNotApplied => l10n.composerNoticeSwitchNotApplied,
+    ComposerNotice.changeFailed => l10n.composerNoticeChangeFailed,
+    ComposerNotice.versionChanged => l10n.composerNoticeVersionChanged,
+    ComposerNotice.sourceChanged => l10n.composerSourceChanged,
+    ComposerNotice.sourceUnknown => l10n.composerSourceUnknown,
+    ComposerNotice.attachmentTooLarge => l10n.composerAttachTooLarge,
+    ComposerNotice.attachmentMissing => l10n.composerAttachReadFailed,
+    ComposerNotice.uploadFailed => l10n.composerAttachUploadFailed,
+    ComposerNotice.uploadUnavailable => l10n.composerAttachUploadUnavailable,
+    ComposerNotice.shellNotFound => l10n.composerShellNotFound,
+    ComposerNotice.shellUnavailable => l10n.composerShellUnavailable,
+    ComposerNotice.shellUncertain => l10n.composerShellUncertain,
+    ComposerNotice.shellRejected => l10n.composerShellRejected,
+    ComposerNotice.commandNotFound => l10n.composerCommandNotFound,
+    ComposerNotice.commandUnavailable => l10n.composerCommandUnavailable,
+    ComposerNotice.commandUncertain => l10n.composerCommandUncertain,
+    ComposerNotice.commandRejected => l10n.composerCommandRejected,
+    ComposerNotice.commandCatalogFailed => l10n.composerCommandCatalogFailed,
+  };
 
   static String _preview(String text) {
     final head = text.runes.take(201).toList();
@@ -561,6 +679,10 @@ class _SessionComposerState extends State<SessionComposer> {
     listenable: widget.controller,
     builder: (context, _) {
       final c = widget.controller;
+      _bindCompletion(notify: false);
+      if (c.takePendingRestoredMentions() case final restored?) {
+        _completion.mergeMentions(restored, notify: false);
+      }
       final l10n = context.v2L10n;
       final state = c.live.state;
       final chips = c.chips(state);
@@ -659,12 +781,18 @@ class _SessionComposerState extends State<SessionComposer> {
                   onExit: _shellMode.exit,
                   hasStagedAttachments: c.live.attachments.isNotEmpty,
                 )
-              else
+              else ...[
                 SessionCommandPicker(
                   menu: _commands,
                   onRun: _pick,
+                  onPickServerCommand: _pickServerCommand,
                   maxHeight: _pickerRoom,
                 ),
+                ComposerMentionPicker(
+                  completion: _completion,
+                  maxHeight: _pickerRoom,
+                ),
+              ],
               SessionFieldHeightReporter(
                 onHeight: _fieldMeasured,
                 child: CallbackShortcuts(

@@ -2740,5 +2740,16 @@
   "composerShellUnavailable": "此服务器不可用 Shell 运行器",
   "composerShellUncertain": "无法确认 Shell 命令是否已启动",
   "composerShellRejected": "Shell 命令被拒绝",
-  "composerShellAttachmentsIgnored": "Shell 模式下不会发送暂存附件"
+  "composerShellAttachmentsIgnored": "Shell 模式下不会发送暂存附件",
+  "composerCommandNotFound": "服务器上未找到该命令。",
+  "composerCommandUnavailable": "当前无法使用命令。",
+  "composerCommandUncertain": "无法确认命令执行结果。重新发送前请先检查对话。",
+  "composerCommandRejected": "服务器拒绝了此命令。",
+  "composerCommandCatalogFailed": "无法加载服务器命令。已保留你输入的命令。",
+  "composerCommandSourceLocal": "本地",
+  "composerCommandSourceServer": "服务器",
+  "composerMentionsTitle": "提及",
+  "composerMentionsFiles": "文件",
+  "composerMentionsAgents": "代理",
+  "composerMentionsSkills": "技能"
 }

@@ -3766,4 +3766,41 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String get composerShellAttachmentsIgnored =>
       'Vorgemerkte Anhänge werden im Shell-Modus nicht gesendet';
+
+  @override
+  String get composerCommandNotFound => 'Befehl auf dem Server nicht gefunden.';
+
+  @override
+  String get composerCommandUnavailable =>
+      'Befehle sind derzeit nicht verfügbar.';
+
+  @override
+  String get composerCommandUncertain =>
+      'Das Ergebnis des Befehls konnte nicht bestätigt werden. Prüfe die Unterhaltung vor einem erneuten Senden.';
+
+  @override
+  String get composerCommandRejected =>
+      'Der Server hat diesen Befehl abgelehnt.';
+
+  @override
+  String get composerCommandCatalogFailed =>
+      'Serverbefehle konnten nicht geladen werden. Deine Eingabe wurde behalten.';
+
+  @override
+  String get composerCommandSourceLocal => 'Lokal';
+
+  @override
+  String get composerCommandSourceServer => 'Server';
+
+  @override
+  String get composerMentionsTitle => 'Erwähnungen';
+
+  @override
+  String get composerMentionsFiles => 'Dateien';
+
+  @override
+  String get composerMentionsAgents => 'Agenten';
+
+  @override
+  String get composerMentionsSkills => 'Skills';
 }

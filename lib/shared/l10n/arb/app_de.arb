@@ -2740,5 +2740,16 @@
   "composerShellUnavailable": "Shell-Ausführung auf diesem Server nicht verfügbar",
   "composerShellUncertain": "Start des Shell-Befehls konnte nicht bestätigt werden",
   "composerShellRejected": "Shell-Befehl wurde abgelehnt",
-  "composerShellAttachmentsIgnored": "Vorgemerkte Anhänge werden im Shell-Modus nicht gesendet"
+  "composerShellAttachmentsIgnored": "Vorgemerkte Anhänge werden im Shell-Modus nicht gesendet",
+  "composerCommandNotFound": "Befehl auf dem Server nicht gefunden.",
+  "composerCommandUnavailable": "Befehle sind derzeit nicht verfügbar.",
+  "composerCommandUncertain": "Das Ergebnis des Befehls konnte nicht bestätigt werden. Prüfe die Unterhaltung vor einem erneuten Senden.",
+  "composerCommandRejected": "Der Server hat diesen Befehl abgelehnt.",
+  "composerCommandCatalogFailed": "Serverbefehle konnten nicht geladen werden. Deine Eingabe wurde behalten.",
+  "composerCommandSourceLocal": "Lokal",
+  "composerCommandSourceServer": "Server",
+  "composerMentionsTitle": "Erwähnungen",
+  "composerMentionsFiles": "Dateien",
+  "composerMentionsAgents": "Agenten",
+  "composerMentionsSkills": "Skills"
 }

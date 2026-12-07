@@ -2740,5 +2740,16 @@
   "composerShellUnavailable": "Запуск shell недоступен на этом сервере",
   "composerShellUncertain": "Не удалось подтвердить запуск команды shell",
   "composerShellRejected": "Команда shell отклонена",
-  "composerShellAttachmentsIgnored": "Подготовленные вложения не отправляются в режиме shell"
+  "composerShellAttachmentsIgnored": "Подготовленные вложения не отправляются в режиме shell",
+  "composerCommandNotFound": "Команда не найдена на сервере.",
+  "composerCommandUnavailable": "Команды сейчас недоступны.",
+  "composerCommandUncertain": "Не удалось подтвердить результат команды. Проверьте беседу перед повторной отправкой.",
+  "composerCommandRejected": "Сервер отклонил эту команду.",
+  "composerCommandCatalogFailed": "Не удалось загрузить команды сервера. Введённая команда сохранена.",
+  "composerCommandSourceLocal": "Локально",
+  "composerCommandSourceServer": "Сервер",
+  "composerMentionsTitle": "Упоминания",
+  "composerMentionsFiles": "Файлы",
+  "composerMentionsAgents": "Агенты",
+  "composerMentionsSkills": "Навыки"
 }

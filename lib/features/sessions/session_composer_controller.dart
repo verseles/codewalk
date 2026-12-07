@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../shared/sessions/command_ids.dart';
 import '../../shared/sessions/prompt_outbox.dart';
+import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_terminal.dart';
 import 'session_live_controller.dart';
@@ -41,6 +42,11 @@ enum ComposerNotice {
   shellUnavailable,
   shellUncertain,
   shellRejected,
+  commandNotFound,
+  commandUnavailable,
+  commandUncertain,
+  commandRejected,
+  commandCatalogFailed,
 }
 
 /// One pending inbox row; [entry] is set when this device sent it.
@@ -108,6 +114,26 @@ class SessionComposerController extends ChangeNotifier {
   /// The native ids of messages taken back here: their waiting line stays
   /// hidden until the harness drops them, with no ledger entry left.
   final _takenBack = <String>{};
+
+  /// Structured mentions queued for restoration into the live composer after
+  /// take-back, failed resend, or failed New Chat handoff (#292).
+  final _pendingRestoredMentions = <MentionRef>[];
+
+  /// Records [mentions] to be merged into the live composer's completion
+  /// controller on the next build.
+  void restoreDraftMentions(List<MentionRef> mentions) {
+    if (_disposed || mentions.isEmpty) return;
+    _pendingRestoredMentions.addAll(mentions);
+    _notify();
+  }
+
+  /// Takes any pending restored mentions once for the live composer.
+  List<MentionRef>? takePendingRestoredMentions() {
+    if (_pendingRestoredMentions.isEmpty) return null;
+    final pending = List<MentionRef>.unmodifiable(_pendingRestoredMentions);
+    _pendingRestoredMentions.clear();
+    return pending;
+  }
 
   SessionRef get session => live.session;
   bool get available => _outbox != null;
@@ -302,10 +328,22 @@ class SessionComposerController extends ChangeNotifier {
         continue;
       }
       if (_restoring.add(entry.commandId)) {
+        final existingText = live.draft.text;
         live.takeBackDraft(
           entry.shownText,
           restoredAttachments: entry.attachments,
         );
+        if (entry.mentions.isNotEmpty) {
+          final offset = existingText.isEmpty ? 0 : existingText.length + 1;
+          final shifted = [
+            for (final m in entry.mentions)
+              if (m.start != null && m.end != null)
+                m.withRange(m.start! + offset, m.end! + offset)
+              else
+                m,
+          ];
+          restoreDraftMentions(shifted);
+        }
         _takenBack.add(entry.messageId);
         if (notice == ComposerNotice.cancelPending) {
           notice = ComposerNotice.none;
@@ -466,6 +504,99 @@ class SessionComposerController extends ChangeNotifier {
     }
   }
 
+  /// Whether a harness `/` slash command can be dispatched right now (#292).
+  bool get canSendCommand =>
+      !sending &&
+      !live.endpointOffline &&
+      !live.stopping &&
+      !live.selectionState.holdsSend &&
+      !live.selectionDeferred &&
+      !(live.turnActions?.state.holdsSend ?? false) &&
+      (live.commands?.canRun ?? false);
+
+  /// Records a catalog load failure when the user tried to run an unverified
+  /// `/` command so the typed input stays preserved.
+  void reportCommandCatalogFailed() {
+    if (_disposed) return;
+    notice = ComposerNotice.commandCatalogFailed;
+    _notify();
+  }
+
+  /// Records a rejection when a harness slash command cannot run (for example
+  /// while incompatible attachments are staged).
+  void reportCommandRejected() {
+    if (_disposed) return;
+    notice = ComposerNotice.commandRejected;
+    _notify();
+  }
+
+  /// Runs a one-shot harness `/` slash command via [SessionCommandPort],
+  /// bypassing `PromptOutbox` so uncertain outcomes are never auto-replayed
+  /// (#292).
+  Future<bool> sendCommand({
+    required String name,
+    String arguments = '',
+    Delivery? delivery,
+    List<MentionRef> mentions = const [],
+  }) async {
+    final runner = live.commands;
+    if (name.trim().isEmpty) {
+      reportCommandRejected();
+      return false;
+    }
+    if (sending) return false;
+    if (!canSendCommand || runner == null) {
+      if (!_disposed) {
+        notice = ComposerNotice.commandUnavailable;
+        _notify();
+      }
+      return false;
+    }
+    sending = true;
+    notice = ComposerNotice.none;
+    _notify();
+    try {
+      final outcome = await runner.run(
+        name: name,
+        arguments: arguments,
+        delivery: delivery,
+        mentions: mentions,
+      );
+      if (_disposed) return false;
+      switch (outcome) {
+        case SessionCommandOutcome.accepted:
+          notice = ComposerNotice.none;
+          return true;
+        case SessionCommandOutcome.notFound:
+          notice = ComposerNotice.commandNotFound;
+          return false;
+        case SessionCommandOutcome.rejected:
+          notice = ComposerNotice.commandRejected;
+          return false;
+        case SessionCommandOutcome.unavailable:
+          notice = ComposerNotice.commandUnavailable;
+          return false;
+        case SessionCommandOutcome.uncertain:
+          notice = ComposerNotice.commandUncertain;
+          return false;
+        case SessionCommandOutcome.authRequired:
+          notice = ComposerNotice.authRequired;
+          return false;
+        case SessionCommandOutcome.cancelled:
+          notice = ComposerNotice.cancelled;
+          return false;
+      }
+    } on Object {
+      if (!_disposed) notice = ComposerNotice.commandUncertain;
+      return false;
+    } finally {
+      if (!_disposed) {
+        sending = false;
+        _notify();
+      }
+    }
+  }
+
   /// Returns whether the field may be cleared: only once the prompt belongs
   /// to a recorded admitted or uncertain entry. A [fromDraft] false send,
   /// such as a continue, takes nothing from the draft, so a session closed
@@ -473,6 +604,7 @@ class SessionComposerController extends ChangeNotifier {
   Future<bool> send(
     String text, {
     List<AttachmentRef> attachments = const [],
+    List<MentionRef> mentions = const [],
     Delivery delivery = Delivery.steer,
     CommandId? commandId,
     bool Function()? isCurrent,
@@ -491,6 +623,7 @@ class SessionComposerController extends ChangeNotifier {
       text,
       as,
       attachments: attachments,
+      mentions: mentions,
       fromDraft: fromDraft,
       commandId: commandId,
       isCurrent: isCurrent,
@@ -504,6 +637,7 @@ class SessionComposerController extends ChangeNotifier {
     String text,
     Delivery as, {
     List<AttachmentRef> attachments = const [],
+    List<MentionRef> mentions = const [],
     bool fromDraft = true,
     CommandId? commandId,
     bool Function()? isCurrent,
@@ -536,7 +670,11 @@ class SessionComposerController extends ChangeNotifier {
       final result = await outbox.submit(
         session: session,
         commandId: commandId ?? _commandIds(),
-        draft: PromptDraft(text: text, attachments: attachments),
+        draft: PromptDraft(
+          text: text,
+          attachments: attachments,
+          mentions: mentions,
+        ),
         delivery: as,
         isCurrent: stillAuthorized,
       );
@@ -748,9 +886,15 @@ class SessionComposerController extends ChangeNotifier {
         old.shownText,
         old.delivery,
         attachments: old.attachments,
+        mentions: old.mentions,
       );
-      if (!sent && !_disposed && old.attachments.isNotEmpty) {
-        unawaited(live.attachments.restoreFromRefs(old.attachments));
+      if (!sent && !_disposed) {
+        if (old.attachments.isNotEmpty) {
+          unawaited(live.attachments.restoreFromRefs(old.attachments));
+        }
+        if (old.mentions.isNotEmpty && live.draft.text.isEmpty) {
+          restoreDraftMentions(old.mentions);
+        }
       }
       return sent || _disposed ? null : old.shownText;
     } finally {

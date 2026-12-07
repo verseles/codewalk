@@ -2740,5 +2740,16 @@
   "composerShellUnavailable": "इस सर्वर पर शेल रनर उपलब्ध नहीं है",
   "composerShellUncertain": "पुष्टि नहीं हो सकी कि शेल कमांड शुरू हुआ या नहीं",
   "composerShellRejected": "शेल कमांड अस्वीकृत किया गया",
-  "composerShellAttachmentsIgnored": "शेल मोड में तैयार अटैचमेंट नहीं भेजे जाते"
+  "composerShellAttachmentsIgnored": "शेल मोड में तैयार अटैचमेंट नहीं भेजे जाते",
+  "composerCommandNotFound": "सर्वर पर कमांड नहीं मिला।",
+  "composerCommandUnavailable": "कमांड अभी उपलब्ध नहीं हैं।",
+  "composerCommandUncertain": "कमांड के परिणाम की पुष्टि नहीं हो सकी। दोबारा भेजने से पहले बातचीत जाँचें।",
+  "composerCommandRejected": "सर्वर ने इस कमांड को अस्वीकार कर दिया।",
+  "composerCommandCatalogFailed": "सर्वर कमांड लोड नहीं हो सके। आपका टाइप किया कमांड सुरक्षित रखा गया है।",
+  "composerCommandSourceLocal": "स्थानीय",
+  "composerCommandSourceServer": "सर्वर",
+  "composerMentionsTitle": "उल्लेख",
+  "composerMentionsFiles": "फ़ाइलें",
+  "composerMentionsAgents": "एजेंट",
+  "composerMentionsSkills": "स्किल्स"
 }

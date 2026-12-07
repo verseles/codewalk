@@ -22,6 +22,7 @@ final class OutboxEntry {
     this.takenBack = false,
     this.displayText,
     this.attachments = const [],
+    this.mentions = const [],
   });
   final SessionRef session;
   final CommandId commandId;
@@ -39,6 +40,10 @@ final class OutboxEntry {
   /// Canonical attachments included with this prompt, kept so take-back
   /// restores both text and staged attachments cleanly.
   final List<AttachmentRef> attachments;
+
+  /// Canonical structured `@` mentions included with this prompt (#292),
+  /// restored alongside text on take-back.
+  final List<MentionRef> mentions;
 
   /// Clean text for display in outbox strips and take-back editing.
   String get shownText => displayText ?? text;

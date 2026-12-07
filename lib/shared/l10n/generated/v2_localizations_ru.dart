@@ -3721,4 +3721,39 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get composerShellAttachmentsIgnored =>
       'Подготовленные вложения не отправляются в режиме shell';
+
+  @override
+  String get composerCommandNotFound => 'Команда не найдена на сервере.';
+
+  @override
+  String get composerCommandUnavailable => 'Команды сейчас недоступны.';
+
+  @override
+  String get composerCommandUncertain =>
+      'Не удалось подтвердить результат команды. Проверьте беседу перед повторной отправкой.';
+
+  @override
+  String get composerCommandRejected => 'Сервер отклонил эту команду.';
+
+  @override
+  String get composerCommandCatalogFailed =>
+      'Не удалось загрузить команды сервера. Введённая команда сохранена.';
+
+  @override
+  String get composerCommandSourceLocal => 'Локально';
+
+  @override
+  String get composerCommandSourceServer => 'Сервер';
+
+  @override
+  String get composerMentionsTitle => 'Упоминания';
+
+  @override
+  String get composerMentionsFiles => 'Файлы';
+
+  @override
+  String get composerMentionsAgents => 'Агенты';
+
+  @override
+  String get composerMentionsSkills => 'Навыки';
 }

@@ -6,6 +6,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
 
 import 'agent_color.dart';
+import 'composer_catalog_projection.dart';
 import 'attachment_projection.dart';
 import 'execution_projection.dart';
 import 'history_cursor.dart';
@@ -412,6 +413,42 @@ final class OpenCodeSessionReader {
           >.unmodifiable({for (final (agent, model) in rows) agent.id: ?model}),
     );
   }
+
+  /// Subagents a user may mention with `@` at one location (`subagent`/`all`).
+  Future<List<CatalogEntry>> readMentionAgents(
+    String directory, {
+    RequestCancellation? cancellation,
+  }) => _readCatalog(
+    directory,
+    'agent',
+    projectOpenCodeMentionAgentRow,
+    (entry) => entry.id,
+    cancellation,
+  );
+
+  /// Slash commands registered at one location (`GET /api/command`, #292).
+  Future<List<CatalogEntry>> readCommands(
+    String directory, {
+    RequestCancellation? cancellation,
+  }) => _readCatalog(
+    directory,
+    'command',
+    projectOpenCodeCommandRow,
+    (entry) => entry.id,
+    cancellation,
+  );
+
+  /// Skills registered at one location (`GET /api/skill`, #292).
+  Future<List<CatalogEntry>> readSkills(
+    String directory, {
+    RequestCancellation? cancellation,
+  }) => _readCatalog(
+    directory,
+    'skill',
+    projectOpenCodeSkillRow,
+    (entry) => entry.id,
+    cancellation,
+  );
 
   /// One location's catalog list. The answer names its location, which must
   /// be the one asked for; a row the [project] function skips is not offered.

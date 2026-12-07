@@ -11,6 +11,7 @@ import '../../platform/sessions/workspace_draft_store.dart';
 import '../../shared/sessions/command_ids.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_catalog_source.dart';
+import '../../shared/sessions/session_composer_catalog.dart';
 import '../hosts/endpoint_health_controller.dart';
 import 'composer_attachments_controller.dart';
 import 'sessions_controller.dart';
@@ -34,6 +35,8 @@ final class WorkspaceFirstPrompt {
     required this.commandId,
     required this.profile,
     this.attachments = const [],
+    this.mentions = const [],
+    this.serverCommand,
   });
   final WorkspaceDraftKey key;
   final SessionSummary summary;
@@ -41,6 +44,8 @@ final class WorkspaceFirstPrompt {
   final CommandId commandId;
   final EndpointProfile profile;
   final List<AttachmentRef> attachments;
+  final List<MentionRef> mentions;
+  final ({String name, String arguments, int argumentsOffset})? serverCommand;
   SessionRef get session => summary.info.ref;
   String get location =>
       Uri(pathSegments: ['', 's', session.host.value, session.nativeId]).path;
@@ -106,6 +111,7 @@ class WorkspaceDraftController extends ChangeNotifier {
       _applyingDraft = false,
       _loading = false;
   String _draftText = '';
+  List<MentionRef> _mentions = const [];
   DraftDefaults _defaults = const DraftDefaults();
   WorkspaceDraftKey? _defaultsKey;
   int _defaultsGeneration = 0;
@@ -116,6 +122,18 @@ class WorkspaceDraftController extends ChangeNotifier {
   bool get sending => _sending;
   bool get loading => _loading;
   WorkspaceDraftKey? get currentKey => _currentKey;
+  List<MentionRef> get mentions => _mentions;
+
+  SessionComposerCatalog? get composerCatalog => _catalog.composerCatalog;
+
+  void setMentions(List<MentionRef> next) {
+    if (_disposed || _applyingDraft) return;
+    _mentions = List<MentionRef>.unmodifiable(next);
+    final key = _currentKey;
+    if (key != null) {
+      _store.save(key, draft.text, mentions: _mentions);
+    }
+  }
 
   /// The server's default agent and model for the draft's location: a
   /// read-only preview, empty until the read answers.
@@ -352,7 +370,9 @@ class WorkspaceDraftController extends ChangeNotifier {
     if (previous != null) _store.detach(previous, _draftForgotten);
     _currentKey = key;
     if (key != null) _store.attach(key, _draftForgotten);
-    unawaited(attachments.bindScope(key == null ? null : 'ws:${key.storageKey}'));
+    unawaited(
+      attachments.bindScope(key == null ? null : 'ws:${key.storageKey}'),
+    );
     unawaited(_loadDefaults(key));
   }
 
@@ -428,9 +448,14 @@ class WorkspaceDraftController extends ChangeNotifier {
     }
     _entry = entry;
     _loading = false;
-    if (edit == _edit) _setText(entry?.text ?? carry);
+    if (edit == _edit) {
+      _mentions = entry?.mentions ?? const [];
+      _setText(entry?.text ?? carry);
+    }
     if (_store.isUnreadable(key)) _notice = WorkspaceDraftNotice.unreadable;
-    if (entry == null && carry.isNotEmpty) _store.save(key, carry);
+    if (entry == null && carry.isNotEmpty) {
+      _store.save(key, carry, mentions: _mentions);
+    }
     _notify();
   }
 
@@ -442,7 +467,7 @@ class WorkspaceDraftController extends ChangeNotifier {
     _edit++;
     final key = _currentKey;
     if (key != null) {
-      _store.save(key, text);
+      _store.save(key, text, mentions: _mentions);
     } else if (_profile != null) {
       _unscopedText[_profile!] = text;
     }
@@ -476,6 +501,8 @@ class WorkspaceDraftController extends ChangeNotifier {
       CommandId commandId,
     )
     onBound,
+    List<MentionRef>? mentions,
+    ({String name, String arguments, int argumentsOffset})? serverCommand,
   }) async {
     final key = _currentKey;
     final profile = _catalog.selectedProfile;
@@ -498,7 +525,13 @@ class WorkspaceDraftController extends ChangeNotifier {
     _notice = WorkspaceDraftNotice.none;
     _notify();
     try {
-      if (!await _store.setAttemptFence(key, commandId: id.value, text: text)) {
+      final sendMentions = List<MentionRef>.unmodifiable(mentions ?? _mentions);
+      if (!await _store.setAttemptFence(
+        key,
+        commandId: id.value,
+        text: text,
+        mentions: sendMentions,
+      )) {
         if (wanted()) _notice = WorkspaceDraftNotice.fenceFailed;
         return false;
       }
@@ -588,6 +621,8 @@ class WorkspaceDraftController extends ChangeNotifier {
         commandId: id,
         profile: profile,
         attachments: attachments.toAttachmentRefs(),
+        mentions: sendMentions,
+        serverCommand: serverCommand,
       );
       _activeDraftContexts.remove(key);
       onBound(ref, text, id);

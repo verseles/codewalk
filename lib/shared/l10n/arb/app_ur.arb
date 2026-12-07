@@ -2740,5 +2740,16 @@
   "composerShellUnavailable": "اس سرور پر شیل رنر دستیاب نہیں",
   "composerShellUncertain": "تصدیق نہیں ہو سکی کہ شیل کمانڈ شروع ہوا یا نہیں",
   "composerShellRejected": "شیل کمانڈ مسترد کر دیا گیا",
-  "composerShellAttachmentsIgnored": "شیل موڈ میں تیار اٹیچمنٹس نہیں بھیجی جاتیں"
+  "composerShellAttachmentsIgnored": "شیل موڈ میں تیار اٹیچمنٹس نہیں بھیجی جاتیں",
+  "composerCommandNotFound": "سرور پر کمانڈ نہیں ملا۔",
+  "composerCommandUnavailable": "کمانڈز اس وقت دستیاب نہیں ہیں۔",
+  "composerCommandUncertain": "کمانڈ کے نتیجے کی تصدیق نہ ہو سکی۔ دوبارہ بھیجنے سے پہلے گفتگو دیکھیں۔",
+  "composerCommandRejected": "سرور نے یہ کمانڈ مسترد کر دی۔",
+  "composerCommandCatalogFailed": "سرور کمانڈز لوڈ نہ ہو سکیں۔ آپ کا لکھا ہوا کمانڈ محفوظ رکھا گیا ہے۔",
+  "composerCommandSourceLocal": "مقامی",
+  "composerCommandSourceServer": "سرور",
+  "composerMentionsTitle": "حوالہ جات",
+  "composerMentionsFiles": "فائلیں",
+  "composerMentionsAgents": "ایجنٹس",
+  "composerMentionsSkills": "اسکلز"
 }

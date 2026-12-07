@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -11,10 +12,13 @@ import '../../platform/sessions/workspace_draft_store.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/theme/chat_appearance.dart';
+import '../../shared/widgets/app_snack_bar.dart';
 import '../hosts/endpoint_health_view.dart';
 import 'composer_attach_button.dart';
 import 'composer_attachment_strip.dart';
+import 'composer_completion_controller.dart';
 import 'composer_input.dart';
+import 'composer_mention_picker.dart';
 import 'composer_voice_button.dart';
 import 'session_builtin_commands.dart';
 import 'session_command_picker.dart';
@@ -52,11 +56,41 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
   final _voice = GlobalKey<ComposerVoiceButtonState>();
   final _directory = TextEditingController();
   final _composerFocus = FocusNode();
-  late final _commands = SessionCommandMenu(widget.controller.draft);
+  late final ComposerCompletionController _completion =
+      ComposerCompletionController(
+        widget.controller.draft,
+        onMentionsChanged: () =>
+            widget.controller.setMentions(_completion.mentions),
+      )..addListener(_completionChanged);
+  late final _commands = SessionCommandMenu(
+    widget.controller.draft,
+    serverCommands: () => _completion.serverCommands,
+  );
+
+  void _completionChanged() {
+    _commands.catalogChanged();
+    if (mounted) setState(() {});
+  }
+
+  void _bindCompletion({bool notify = true}) {
+    final c = widget.controller;
+    _completion.bind(
+      catalog: c.composerCatalog,
+      directory: c.currentKey?.canonicalDirectory,
+      connectedVersion: c.endpointHealth.assessment?.version,
+      notify: notify,
+    );
+    if (c.mentions.isNotEmpty && _completion.mentions.isEmpty) {
+      _completion.replaceMentions(c.mentions, notify: notify);
+    }
+  }
 
   /// A dictation is under way: the composer opens and shows its words, as
   /// the live one does (#546).
   bool _dictating = false;
+
+  /// Guards `_send` while awaiting a lazy command catalog load (#292).
+  bool _resolvingCommand = false;
 
   void _listening(bool listening) {
     // Told once the tree is free: a dictation can end while it builds.
@@ -82,6 +116,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
   void initState() {
     super.initState();
     _composerFocus.addListener(_composerFocusChanged);
+    _bindCompletion(notify: false);
   }
 
   @override
@@ -89,6 +124,9 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
     _composerFocus.removeListener(_composerFocusChanged);
     _directory.dispose();
     _composerFocus.dispose();
+    _completion
+      ..removeListener(_completionChanged)
+      ..dispose();
     _commands.dispose();
     super.dispose();
   }
@@ -122,18 +160,71 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
     );
   }
 
+  void _pickServerCommand(CatalogEntry command) {
+    _completion.insertServerCommand(command);
+    _commands.close();
+    _composerFocus.requestFocus();
+  }
+
   /// Sends the first prompt, then opens the session it created. A dictation
   /// in flight ends first, so nothing it hears lands after the prompt is
   /// read.
-  void _send(WorkspaceDraftController c) {
+  Future<void> _send(WorkspaceDraftController c) async {
     _voice.currentState?.cancel();
-    final command = parseSessionBuiltinCommand(c.draft.text);
+    final sent = c.draft.text;
+    final command = parseSessionBuiltinCommand(sent);
     if (command != null) return _run(command);
-    _sendPrompt(c);
+    if (_resolvingCommand) return;
+    final key = c.currentKey;
+    if (_completion.supportsCommands &&
+        RegExp(r'^\s*/\S+').hasMatch(sent) &&
+        !_completion.commandsLoaded) {
+      _resolvingCommand = true;
+      try {
+        await _completion.ensureCommandsLoaded(retryOnFailure: true);
+      } finally {
+        _resolvingCommand = false;
+      }
+      if (!mounted || c.draft.text != sent || c.currentKey != key) return;
+    }
+    if (_completion.isAmbiguousSlashCommand(sent)) {
+      showAppSnackBar(
+        ScaffoldMessenger.maybeOf(context),
+        context.v2L10n.composerCommandCatalogFailed,
+      );
+      return;
+    }
+    final serverCmd = _completion.parseServerCommand(sent);
+    if (serverCmd != null) {
+      if (c.attachments.isNotEmpty) {
+        showAppSnackBar(
+          ScaffoldMessenger.maybeOf(context),
+          context.v2L10n.composerCommandRejected,
+        );
+        return;
+      }
+      _sendPrompt(
+        c,
+        mentions: _completion.mentions,
+        serverCommand: (
+          name: serverCmd.name,
+          arguments: serverCmd.arguments,
+          argumentsOffset: serverCmd.argumentsOffset,
+        ),
+      );
+      return;
+    }
+    _sendPrompt(c, mentions: _completion.mentions);
   }
 
-  void _sendPrompt(WorkspaceDraftController c) => unawaited(
+  void _sendPrompt(
+    WorkspaceDraftController c, {
+    List<MentionRef>? mentions,
+    ({String name, String arguments, int argumentsOffset})? serverCommand,
+  }) => unawaited(
     c.sendFirstPrompt(
+      mentions: mentions,
+      serverCommand: serverCommand,
       onBound: (ref, _, _) {
         if (mounted) {
           context.go(
@@ -160,6 +251,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
       listenable: widget.controller,
       builder: (context, _) {
         final c = widget.controller;
+        _bindCompletion(notify: false);
         if (!c.loading &&
             !c.sending &&
             !c.needsDirectory &&
@@ -357,6 +449,11 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                               SessionCommandPicker(
                                 menu: _commands,
                                 onRun: _run,
+                                onPickServerCommand: _pickServerCommand,
+                                maxHeight: pickerRoom,
+                              ),
+                              ComposerMentionPicker(
+                                completion: _completion,
                                 maxHeight: pickerRoom,
                               ),
                               SessionFieldHeightReporter(
@@ -388,6 +485,19 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                             event,
                                             l10n,
                                             _run,
+                                            onServerCommand: _pickServerCommand,
+                                            shown:
+                                                sessionCommandPickerHeight(
+                                                  context,
+                                                  pickerRoom,
+                                                ) >
+                                                0,
+                                          ) ==
+                                          KeyEventResult.handled) {
+                                        return KeyEventResult.handled;
+                                      }
+                                      if (_completion.handleMentionKey(
+                                            event,
                                             shown:
                                                 sessionCommandPickerHeight(
                                                   context,

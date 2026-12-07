@@ -3533,4 +3533,39 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get composerShellAttachmentsIgnored => '셸 모드에서는 첨부 파일이 전송되지 않습니다';
+
+  @override
+  String get composerCommandNotFound => '서버에서 명령을 찾을 수 없습니다.';
+
+  @override
+  String get composerCommandUnavailable => '지금은 명령을 사용할 수 없습니다.';
+
+  @override
+  String get composerCommandUncertain =>
+      '명령 결과를 확인할 수 없습니다. 다시 보내기 전에 대화를 확인하세요.';
+
+  @override
+  String get composerCommandRejected => '서버가 이 명령을 거부했습니다.';
+
+  @override
+  String get composerCommandCatalogFailed =>
+      '서버 명령을 불러오지 못했습니다. 입력한 명령은 유지되었습니다.';
+
+  @override
+  String get composerCommandSourceLocal => '로컬';
+
+  @override
+  String get composerCommandSourceServer => '서버';
+
+  @override
+  String get composerMentionsTitle => '멘션';
+
+  @override
+  String get composerMentionsFiles => '파일';
+
+  @override
+  String get composerMentionsAgents => '에이전트';
+
+  @override
+  String get composerMentionsSkills => '스킬';
 }

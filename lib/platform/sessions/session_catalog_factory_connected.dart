@@ -3,14 +3,17 @@ import 'package:codewalk_net/codewalk_net.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 import '../../shared/sessions/session_activity.dart';
 import '../../shared/sessions/session_catalog_source.dart';
+import '../../shared/sessions/session_composer_catalog.dart';
 import '../endpoints/endpoint_transport.dart';
+import 'opencode_command_lane.dart';
 
 SessionCatalogSource createSessionCatalogSource(
   EndpointProfile profile,
   EndpointCredential credential,
 ) => _NativeSource(profile, credential);
 
-final class _NativeSource implements SessionCatalogSource {
+final class _NativeSource
+    implements SessionCatalogSource, SessionComposerCatalogSource {
   _NativeSource(EndpointProfile profile, EndpointCredential credential)
     : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
     _transport = createEndpointTransport(
@@ -23,13 +26,23 @@ final class _NativeSource implements SessionCatalogSource {
     );
     _reader = OpenCodeSessionReader(_transport, harness: harness);
     _locations = OpenCodeLocationReader(_transport, harness: harness);
+    _composerCatalog = OpenCodeComposerCatalog(
+      reader: _reader,
+      locations: _locations,
+      connectedVersion: () => null,
+    );
   }
   @override
   final HarnessRef harness;
   late final EndpointHttpTransport _transport;
   late final OpenCodeSessionReader _reader;
   late final OpenCodeLocationReader _locations;
+  late final OpenCodeComposerCatalog _composerCatalog;
   bool _closed = false;
+
+  @override
+  SessionComposerCatalog? get composerCatalog =>
+      _closed ? null : _composerCatalog;
   @override
   SessionCatalogTask list(SessionQuery query) => _NativeTask(_reader, query);
   @override

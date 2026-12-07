@@ -4418,5 +4418,49 @@
   "composerShellUnavailable": "Shell runner is unavailable on this server",
   "composerShellUncertain": "Could not confirm whether the shell command started",
   "composerShellRejected": "Shell command was rejected",
-  "composerShellAttachmentsIgnored": "Staged attachments are not sent in shell mode"
+  "composerShellAttachmentsIgnored": "Staged attachments are not sent in shell mode",
+  "composerCommandNotFound": "Command not found on the server.",
+  "@composerCommandNotFound": {
+    "description": "V2 composer commands and mentions (#292) — composerCommandNotFound"
+  },
+  "composerCommandUnavailable": "Commands are unavailable right now.",
+  "@composerCommandUnavailable": {
+    "description": "V2 composer commands and mentions (#292) — composerCommandUnavailable"
+  },
+  "composerCommandUncertain": "Command outcome could not be confirmed. Check the conversation before sending again.",
+  "@composerCommandUncertain": {
+    "description": "V2 composer commands and mentions (#292) — composerCommandUncertain"
+  },
+  "composerCommandRejected": "The server rejected this command.",
+  "@composerCommandRejected": {
+    "description": "V2 composer commands and mentions (#292) — composerCommandRejected"
+  },
+  "composerCommandCatalogFailed": "Could not load server commands. Your typed command was kept.",
+  "@composerCommandCatalogFailed": {
+    "description": "V2 composer commands and mentions (#292) — composerCommandCatalogFailed"
+  },
+  "composerCommandSourceLocal": "Local",
+  "@composerCommandSourceLocal": {
+    "description": "V2 composer commands and mentions (#292) — composerCommandSourceLocal"
+  },
+  "composerCommandSourceServer": "Server",
+  "@composerCommandSourceServer": {
+    "description": "V2 composer commands and mentions (#292) — composerCommandSourceServer"
+  },
+  "composerMentionsTitle": "Mentions",
+  "@composerMentionsTitle": {
+    "description": "V2 composer commands and mentions (#292) — composerMentionsTitle"
+  },
+  "composerMentionsFiles": "Files",
+  "@composerMentionsFiles": {
+    "description": "V2 composer commands and mentions (#292) — composerMentionsFiles"
+  },
+  "composerMentionsAgents": "Agents",
+  "@composerMentionsAgents": {
+    "description": "V2 composer commands and mentions (#292) — composerMentionsAgents"
+  },
+  "composerMentionsSkills": "Skills",
+  "@composerMentionsSkills": {
+    "description": "V2 composer commands and mentions (#292) — composerMentionsSkills"
+  }
 }

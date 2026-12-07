@@ -4,6 +4,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_attachments.dart';
+import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_plan.dart';
@@ -15,6 +16,7 @@ import '../../shared/sessions/session_terminal.dart';
 import '../../shared/sessions/session_turn_actions.dart';
 import '../../shared/sessions/session_unrestricted.dart';
 import '../../shared/sessions/session_usage.dart';
+import 'opencode_command_lane.dart';
 import 'opencode_profile_slot.dart';
 
 /// One live session's lease on an [OpenCodeProfileSlot]. It only delegates to
@@ -27,6 +29,8 @@ final class OpenCodeLiveHandle
         SessionShellSource,
         SessionTerminalSource,
         SessionShellRunSource,
+        SessionCommandSource,
+        SessionComposerCatalogSource,
         SessionAttachmentSource,
         SessionProjectFilesSource,
         SessionProjectFileWriteSource,
@@ -123,6 +127,36 @@ final class OpenCodeLiveHandle
     return _slot.shellRunPort(
       session,
       () => !_closed && _slot.view(session).phase != SessionLivePhase.evicted,
+    );
+  }
+
+  @override
+  SessionCommandPort? get commands {
+    if (_closed) return null;
+    final caps = openCodeComposerCapabilities(_slot.version);
+    if (caps[ComposerCapabilities.commands]?.isAvailable != true) {
+      return null;
+    }
+    return _slot.commandPort(
+      session,
+      () => !_closed && _slot.view(session).phase != SessionLivePhase.evicted,
+    );
+  }
+
+  OpenCodeSessionReader? _composerCatalogReader;
+  OpenCodeComposerCatalog? _composerCatalog;
+
+  @override
+  SessionComposerCatalog? get composerCatalog {
+    final reader = _closed ? null : _slot.composerReader;
+    if (reader == null) return null;
+    if (identical(reader, _composerCatalogReader) && _composerCatalog != null) {
+      return _composerCatalog;
+    }
+    _composerCatalogReader = reader;
+    return _composerCatalog = OpenCodeComposerCatalog(
+      reader: reader,
+      connectedVersion: () => _slot.version,
     );
   }
 

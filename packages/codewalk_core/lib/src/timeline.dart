@@ -208,13 +208,50 @@ final class MentionRef {
     required this.kind,
     required this.label,
     required String target,
+    this.start,
+    this.end,
   }) : id = requireText(id, 'id'),
-       target = requireText(target, 'target');
+       target = requireText(target, 'target') {
+    if ((start == null) != (end == null)) {
+      throw ArgumentError(
+        'Mention start and end must both be set or both null',
+      );
+    }
+    if (start != null && (start! < 0 || end! < start!)) {
+      throw ArgumentError('Mention range must satisfy 0 <= start <= end');
+    }
+  }
 
   final String id;
   final OpenValue<MentionKind> kind;
   final String label;
   final String target;
+
+  /// Optional UTF-16 code-unit range of the mention span in the draft text.
+  final int? start;
+  final int? end;
+
+  MentionRef withRange(int? start, int? end) => MentionRef(
+    id: id,
+    kind: kind,
+    label: label,
+    target: target,
+    start: start,
+    end: end,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is MentionRef &&
+      other.id == id &&
+      other.kind == kind &&
+      other.label == label &&
+      other.target == target &&
+      other.start == start &&
+      other.end == end;
+
+  @override
+  int get hashCode => Object.hash(id, kind, label, target, start, end);
 }
 
 /// Opaque, adapter-scoped identity of the harness message an item belongs to.

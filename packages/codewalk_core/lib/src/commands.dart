@@ -35,6 +35,9 @@ enum MutationOperation {
 
   /// Terminates a running harness-observed shell command.
   shellStop,
+
+  /// Executes a harness slash command once; never automatically replayed (#292).
+  command,
   unknown,
 }
 

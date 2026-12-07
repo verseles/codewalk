@@ -2740,5 +2740,16 @@
   "composerShellUnavailable": "Esecuzione shell non disponibile su questo server",
   "composerShellUncertain": "Impossibile confermare l’avvio del comando shell",
   "composerShellRejected": "Comando shell rifiutato",
-  "composerShellAttachmentsIgnored": "Gli allegati pronti non vengono inviati in modalità shell"
+  "composerShellAttachmentsIgnored": "Gli allegati pronti non vengono inviati in modalità shell",
+  "composerCommandNotFound": "Comando non trovato sul server.",
+  "composerCommandUnavailable": "I comandi non sono disponibili al momento.",
+  "composerCommandUncertain": "Impossibile confermare l’esito del comando. Controlla la conversazione prima di inviarlo di nuovo.",
+  "composerCommandRejected": "Il server ha rifiutato questo comando.",
+  "composerCommandCatalogFailed": "Impossibile caricare i comandi del server. Il comando digitato è stato mantenuto.",
+  "composerCommandSourceLocal": "Locale",
+  "composerCommandSourceServer": "Server",
+  "composerMentionsTitle": "Menzioni",
+  "composerMentionsFiles": "File",
+  "composerMentionsAgents": "Agenti",
+  "composerMentionsSkills": "Skill"
 }

@@ -62,6 +62,24 @@ abstract final class TerminalCapabilities {
   static const keys = <String>[pty, persistent, userShell];
 }
 
+/// Canonical capability keys for harness slash commands, skills, and
+/// structured `@` mentions in the composer (v2-plan §6.7, #292).
+abstract final class ComposerCapabilities {
+  /// Listing and running harness-provided `/` commands.
+  static const commands = 'composer.commands';
+
+  /// Listing and referencing harness skills via `@` mentions.
+  static const skills = 'composer.skills';
+
+  /// Structured project-file `@` mentions resolved against project files.
+  static const mentionFiles = 'composer.mentions.files';
+
+  /// Structured subagent `@` mentions without switching the active agent.
+  static const mentionAgents = 'composer.mentions.agents';
+
+  static const keys = <String>[commands, skills, mentionFiles, mentionAgents];
+}
+
 enum Support { native, host, extension, experimental, unavailable, unknown }
 
 final class Capability {

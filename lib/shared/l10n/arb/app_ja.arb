@@ -2740,5 +2740,16 @@
   "composerShellUnavailable": "このサーバーではシェル実行を利用できません",
   "composerShellUncertain": "シェルコマンドが開始されたか確認できませんでした",
   "composerShellRejected": "シェルコマンドが拒否されました",
-  "composerShellAttachmentsIgnored": "シェルモードでは添付ファイルは送信されません"
+  "composerShellAttachmentsIgnored": "シェルモードでは添付ファイルは送信されません",
+  "composerCommandNotFound": "サーバーにコマンドが見つかりません。",
+  "composerCommandUnavailable": "現在コマンドは利用できません。",
+  "composerCommandUncertain": "コマンドの結果を確認できませんでした。再送する前に会話を確認してください。",
+  "composerCommandRejected": "サーバーがこのコマンドを拒否しました。",
+  "composerCommandCatalogFailed": "サーバーのコマンドを読み込めませんでした。入力したコマンドは保持されました。",
+  "composerCommandSourceLocal": "ローカル",
+  "composerCommandSourceServer": "サーバー",
+  "composerMentionsTitle": "メンション",
+  "composerMentionsFiles": "ファイル",
+  "composerMentionsAgents": "エージェント",
+  "composerMentionsSkills": "スキル"
 }

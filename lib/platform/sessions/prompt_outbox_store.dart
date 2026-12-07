@@ -5,6 +5,7 @@ import 'package:codewalk_net/codewalk_net.dart';
 import 'package:crypto/crypto.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 
+import '../../shared/sessions/composer_mentions.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_attachments.dart';
 import '../storage/payload_store.dart';
@@ -41,6 +42,7 @@ final class OpenCodePromptOutbox implements PromptOutbox {
     this.prepareAttachments,
     this.payloadBlobs,
     this.attachmentBlobs,
+    this.projectDirectoryFor,
   }) : _now = now ?? DateTime.now,
        _wait = wait ?? Future<void>.delayed,
        _queue = queue ?? KeySerialExecutor(),
@@ -91,6 +93,7 @@ final class OpenCodePromptOutbox implements PromptOutbox {
   final OpenCodeAttachmentPreparer? prepareAttachments;
   final PromptPayloadStore? payloadBlobs;
   final AttachmentBlobRepository? attachmentBlobs;
+  final String? Function(SessionRef)? projectDirectoryFor;
 
   static final _sha256Pattern = RegExp(r'^[0-9a-f]{64}$');
   static String _attachmentPinOwner(CommandId id) => 'outbox:${id.value}';
@@ -233,6 +236,7 @@ final class OpenCodePromptOutbox implements PromptOutbox {
         draft: draft,
         delivery: delivery,
         attachments: preparedAttachments,
+        projectDirectory: projectDirectoryFor?.call(session),
       )) {
         case OpenCodePromptRefused(:final attempt):
           return OutboxSubmission.refused(
@@ -287,6 +291,7 @@ final class OpenCodePromptOutbox implements PromptOutbox {
         text: ready.text,
         displayText: ready.displayText != ready.text ? ready.displayText : null,
         attachments: draft.attachments,
+        mentions: draft.mentions,
         delivery: ready.delivery,
         connectedVersion: ready.command.connectedVersion,
         resume: ready.resume,
@@ -858,7 +863,9 @@ final class OpenCodePromptOutbox implements PromptOutbox {
     }
     final OpenCodePromptReady ready;
     final preparation =
-        record.attachments.isNotEmpty || record.payloadBlob != null
+        record.attachments.isNotEmpty ||
+            record.mentions.isNotEmpty ||
+            record.payloadBlob != null
         ? client.prepareSealed(
             session: session,
             commandId: record.commandId,
@@ -868,7 +875,13 @@ final class OpenCodePromptOutbox implements PromptOutbox {
             delivery: record.delivery,
             resume: record.resume,
             payload: sealedPayload,
-            hasAttachments: record.attachments.isNotEmpty,
+            hasAttachments:
+                record.attachments.isNotEmpty ||
+                record.mentions.any(
+                  (m) =>
+                      m.kind.known == MentionKind.file ||
+                      m.kind.known == MentionKind.skill,
+                ),
           )
         : client.prepare(
             session: session,
@@ -1146,6 +1159,7 @@ final class _Record {
     required this.text,
     this.displayText,
     this.attachments = const [],
+    this.mentions = const [],
     required this.delivery,
     required this.connectedVersion,
     required this.resume,
@@ -1220,6 +1234,7 @@ final class _Record {
       text: json['text']! as String,
       displayText: json['displayText'] as String?,
       attachments: List<AttachmentRef>.unmodifiable(attachments),
+      mentions: decodeMentionRefs(json['mentions']),
       delivery: Delivery.values.byName(json['delivery']! as String),
       connectedVersion: json['connectedVersion']! as String,
       resume: json['resume']! as bool,
@@ -1247,6 +1262,7 @@ final class _Record {
   final String text;
   final String? displayText;
   final List<AttachmentRef> attachments;
+  final List<MentionRef> mentions;
   final Delivery delivery;
   final String connectedVersion;
   final bool resume;
@@ -1276,6 +1292,7 @@ final class _Record {
     text: text,
     displayText: displayText,
     attachments: attachments,
+    mentions: mentions,
     delivery: delivery,
     state: state,
     createdAt: createdAt,
@@ -1305,6 +1322,7 @@ final class _Record {
     text: text,
     displayText: displayText,
     attachments: attachments,
+    mentions: mentions,
     delivery: delivery ?? this.delivery,
     connectedVersion: connectedVersion,
     resume: resume,
@@ -1333,6 +1351,7 @@ final class _Record {
           if (StagedAttachment.fromAttachmentRef(a) case final staged?)
             staged.toJson(),
       ],
+    if (mentions.isNotEmpty) 'mentions': encodeMentionRefs(mentions),
     'delivery': delivery.name,
     'connectedVersion': connectedVersion,
     'resume': resume,

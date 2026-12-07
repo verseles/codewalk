@@ -3687,4 +3687,39 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get composerShellAttachmentsIgnored =>
       'شیل موڈ میں تیار اٹیچمنٹس نہیں بھیجی جاتیں';
+
+  @override
+  String get composerCommandNotFound => 'سرور پر کمانڈ نہیں ملا۔';
+
+  @override
+  String get composerCommandUnavailable => 'کمانڈز اس وقت دستیاب نہیں ہیں۔';
+
+  @override
+  String get composerCommandUncertain =>
+      'کمانڈ کے نتیجے کی تصدیق نہ ہو سکی۔ دوبارہ بھیجنے سے پہلے گفتگو دیکھیں۔';
+
+  @override
+  String get composerCommandRejected => 'سرور نے یہ کمانڈ مسترد کر دی۔';
+
+  @override
+  String get composerCommandCatalogFailed =>
+      'سرور کمانڈز لوڈ نہ ہو سکیں۔ آپ کا لکھا ہوا کمانڈ محفوظ رکھا گیا ہے۔';
+
+  @override
+  String get composerCommandSourceLocal => 'مقامی';
+
+  @override
+  String get composerCommandSourceServer => 'سرور';
+
+  @override
+  String get composerMentionsTitle => 'حوالہ جات';
+
+  @override
+  String get composerMentionsFiles => 'فائلیں';
+
+  @override
+  String get composerMentionsAgents => 'ایجنٹس';
+
+  @override
+  String get composerMentionsSkills => 'اسکلز';
 }

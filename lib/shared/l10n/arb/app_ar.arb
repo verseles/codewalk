@@ -2739,5 +2739,16 @@
   "composerShellUnavailable": "تشغيل shell غير متاح على هذا الخادم",
   "composerShellUncertain": "تعذر التأكد مما إذا بدأ أمر shell",
   "composerShellRejected": "تم رفض أمر shell",
-  "composerShellAttachmentsIgnored": "لا تُرسل المرفقات المجهزة في وضع shell"
+  "composerShellAttachmentsIgnored": "لا تُرسل المرفقات المجهزة في وضع shell",
+  "composerCommandNotFound": "لم يتم العثور على الأمر على الخادم.",
+  "composerCommandUnavailable": "الأوامر غير متاحة حالياً.",
+  "composerCommandUncertain": "تعذّر تأكيد نتيجة الأمر. تحقّق من المحادثة قبل الإرسال مجدداً.",
+  "composerCommandRejected": "رفض الخادم هذا الأمر.",
+  "composerCommandCatalogFailed": "تعذّر تحميل أوامر الخادم. تم الاحتفاظ بالأمر الذي كتبته.",
+  "composerCommandSourceLocal": "محلي",
+  "composerCommandSourceServer": "خادم",
+  "composerMentionsTitle": "إشارات",
+  "composerMentionsFiles": "ملفات",
+  "composerMentionsAgents": "وكلاء",
+  "composerMentionsSkills": "مهارات"
 }

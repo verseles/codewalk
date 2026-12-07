@@ -3532,4 +3532,39 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get composerShellAttachmentsIgnored => 'シェルモードでは添付ファイルは送信されません';
+
+  @override
+  String get composerCommandNotFound => 'サーバーにコマンドが見つかりません。';
+
+  @override
+  String get composerCommandUnavailable => '現在コマンドは利用できません。';
+
+  @override
+  String get composerCommandUncertain =>
+      'コマンドの結果を確認できませんでした。再送する前に会話を確認してください。';
+
+  @override
+  String get composerCommandRejected => 'サーバーがこのコマンドを拒否しました。';
+
+  @override
+  String get composerCommandCatalogFailed =>
+      'サーバーのコマンドを読み込めませんでした。入力したコマンドは保持されました。';
+
+  @override
+  String get composerCommandSourceLocal => 'ローカル';
+
+  @override
+  String get composerCommandSourceServer => 'サーバー';
+
+  @override
+  String get composerMentionsTitle => 'メンション';
+
+  @override
+  String get composerMentionsFiles => 'ファイル';
+
+  @override
+  String get composerMentionsAgents => 'エージェント';
+
+  @override
+  String get composerMentionsSkills => 'スキル';
 }

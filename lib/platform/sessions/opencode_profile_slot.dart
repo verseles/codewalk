@@ -8,6 +8,7 @@ import '../../shared/sessions/permission_mode.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_catalog_changes.dart';
+import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_stop.dart';
@@ -230,6 +231,8 @@ final class OpenCodeProfileSlot {
         prepareAttachments: _lanes!.attachments.prepareForSubmit,
         payloadBlobs: PromptPayloadStore(blobRepo),
         attachmentBlobs: blobRepo,
+        projectDirectoryFor: (ref) =>
+            view(ref).state?.info?.project?.canonicalDirectory,
       );
     }
     final connection = createRecoveringSse(
@@ -385,6 +388,13 @@ final class OpenCodeProfileSlot {
   bool get ptySupported => _lanes?.terminals.ptySupported ?? false;
   SessionShellRunPort? shellRunPort(SessionRef ref, bool Function() usable) =>
       _activeBinding ? _lanes?.shellRunPort(ref, usable) : null;
+  SessionCommandPort? commandPort(SessionRef ref, bool Function() usable) =>
+      _activeBinding
+      ? _lanes?.commandPort(ref, usable, () => _sessionDirectory(ref))
+      : null;
+  OpenCodeSessionReader? get composerReader => _activeBinding ? _reader : null;
+  String? _sessionDirectory(SessionRef ref) =>
+      view(ref).state?.info?.project?.canonicalDirectory;
 
   SessionStopState stopState(SessionRef ref) =>
       _stops[ref]?.state ?? const SessionStopState();

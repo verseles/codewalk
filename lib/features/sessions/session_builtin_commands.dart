@@ -70,7 +70,7 @@ SessionBuiltinCommand? parseSessionBuiltinCommand(String text) {
 /// in v1; null otherwise, and while an input method is composing.
 String? sessionCommandQuery(TextEditingValue value) {
   if (!value.composing.isCollapsed) return null;
-  return RegExp(r'^/(\S*)$').firstMatch(value.text.trim())?.group(1);
+  return RegExp(r'^/(\S*)$').firstMatch(value.text.trimLeft())?.group(1);
 }
 
 /// The commands whose name, other name or description holds [query].
@@ -258,31 +258,47 @@ class SessionCommandTile extends StatelessWidget {
     super.key,
     required this.command,
     this.selected = false,
+    this.sourceLabel,
     this.onTap,
   });
 
   final SessionBuiltinCommand command;
   final bool selected;
+  final String? sourceLabel;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    dense: true,
-    selected: selected,
-    selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
-    contentPadding: const EdgeInsetsDirectional.only(start: 12, end: 8),
-    visualDensity: VisualDensity.compact,
-    title: Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Text(
-        [
-          '/${command.name}',
-          for (final alias in command.aliases) '/$alias',
-        ].join('  '),
-        textDirection: TextDirection.ltr,
-      ),
-    ),
-    subtitle: Text(command.description(context.v2L10n)),
-    onTap: onTap,
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final labelText = Text(
+      [
+        '/${command.name}',
+        for (final alias in command.aliases) '/$alias',
+      ].join('  '),
+      textDirection: TextDirection.ltr,
+    );
+    return ListTile(
+      dense: true,
+      selected: selected,
+      selectedTileColor: theme.colorScheme.secondaryContainer,
+      contentPadding: const EdgeInsetsDirectional.only(start: 12, end: 8),
+      visualDensity: VisualDensity.compact,
+      title: sourceLabel == null
+          ? Align(alignment: AlignmentDirectional.centerStart, child: labelText)
+          : Row(
+              children: [
+                Expanded(child: labelText),
+                const SizedBox(width: 8),
+                Text(
+                  sourceLabel!,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+      subtitle: Text(command.description(context.v2L10n)),
+      onTap: onTap,
+    );
+  }
 }

@@ -3480,4 +3480,37 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get composerShellAttachmentsIgnored => 'Shell 模式下不会发送暂存附件';
+
+  @override
+  String get composerCommandNotFound => '服务器上未找到该命令。';
+
+  @override
+  String get composerCommandUnavailable => '当前无法使用命令。';
+
+  @override
+  String get composerCommandUncertain => '无法确认命令执行结果。重新发送前请先检查对话。';
+
+  @override
+  String get composerCommandRejected => '服务器拒绝了此命令。';
+
+  @override
+  String get composerCommandCatalogFailed => '无法加载服务器命令。已保留你输入的命令。';
+
+  @override
+  String get composerCommandSourceLocal => '本地';
+
+  @override
+  String get composerCommandSourceServer => '服务器';
+
+  @override
+  String get composerMentionsTitle => '提及';
+
+  @override
+  String get composerMentionsFiles => '文件';
+
+  @override
+  String get composerMentionsAgents => '代理';
+
+  @override
+  String get composerMentionsSkills => '技能';
 }

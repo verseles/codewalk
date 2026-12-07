@@ -5,6 +5,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../shared/sessions/composer_mentions.dart';
 import '../storage/metadata_store.dart';
 import '../storage/payload_store.dart';
 import '../storage/storage_support.dart';
@@ -88,6 +89,7 @@ final class WorkspaceDraftEntry {
   const WorkspaceDraftEntry({
     required this.key,
     required this.text,
+    this.mentions = const [],
     this.status = WorkspaceDraftStatus.ready,
     this.fenceCommandId,
     this.createdSession,
@@ -95,18 +97,21 @@ final class WorkspaceDraftEntry {
 
   final WorkspaceDraftKey key;
   final String text;
+  final List<MentionRef> mentions;
   final WorkspaceDraftStatus status;
   final String? fenceCommandId;
   final SessionRef? createdSession;
 
   WorkspaceDraftEntry copyWith({
     String? text,
+    List<MentionRef>? mentions,
     WorkspaceDraftStatus? status,
     String? fenceCommandId,
     SessionRef? createdSession,
   }) => WorkspaceDraftEntry(
     key: key,
     text: text ?? this.text,
+    mentions: mentions ?? this.mentions,
     status: status ?? this.status,
     fenceCommandId: status == WorkspaceDraftStatus.ready
         ? null
@@ -122,13 +127,20 @@ final class WorkspaceDraftEntry {
       other is WorkspaceDraftEntry &&
           other.key == key &&
           other.text == text &&
+          listEquals(other.mentions, mentions) &&
           other.status == status &&
           other.fenceCommandId == fenceCommandId &&
           other.createdSession == createdSession;
 
   @override
-  int get hashCode =>
-      Object.hash(key, text, status, fenceCommandId, createdSession);
+  int get hashCode => Object.hash(
+    key,
+    text,
+    Object.hashAll(mentions),
+    status,
+    fenceCommandId,
+    createdSession,
+  );
 }
 
 /// Persists New Chat draft state per project context, including an attempt
@@ -158,6 +170,7 @@ final class WorkspaceDraftStore {
   final _ownAttempts = <WorkspaceDraftKey, String>{};
   final _blocked = <WorkspaceDraftKey>{};
   final _pending = <WorkspaceDraftKey, String>{};
+  final _pendingMentions = <WorkspaceDraftKey, List<MentionRef>>{};
   final _owners = <WorkspaceDraftKey, void Function(String text)>{};
   Timer? _timer;
 
@@ -166,12 +179,14 @@ final class WorkspaceDraftStore {
       _executor.run(indexKey, () async {
         final stored = await _load(key);
         final pending = _pending[key];
+        final pendingMentions = _pendingMentions[key];
         // Reopening a context must include edits still waiting for debounce
         // or retry, while its persisted attempt fence remains authoritative.
         return pending == null
             ? stored
             : (stored ?? WorkspaceDraftEntry(key: key, text: pending)).copyWith(
                 text: pending,
+                mentions: pendingMentions,
               );
       });
 
@@ -220,8 +235,13 @@ final class WorkspaceDraftStore {
     if (_owners[key] == forgotten) _owners.remove(key);
   }
 
-  void save(WorkspaceDraftKey key, String text) {
+  void save(
+    WorkspaceDraftKey key,
+    String text, {
+    List<MentionRef> mentions = const [],
+  }) {
     _pending[key] = text;
+    _pendingMentions[key] = List<MentionRef>.unmodifiable(mentions);
     _timer ??= Timer(delay, () {
       _timer = null;
       unawaited(flush());
@@ -229,7 +249,10 @@ final class WorkspaceDraftStore {
   }
 
   void forget(WorkspaceDraftKey key, String text) {
-    if (_pending[key] == text) _pending.remove(key);
+    if (_pending[key] == text) {
+      _pending.remove(key);
+      _pendingMentions.remove(key);
+    }
     unawaited(
       _executor.run(indexKey, () async {
         if (!await _writable(key) || _saved[key]?.text != text) return;
@@ -243,14 +266,20 @@ final class WorkspaceDraftStore {
     _timer?.cancel();
     _timer = null;
     final batch = Map.of(_pending);
+    final mentionBatch = Map.of(_pendingMentions);
     await Future.wait([
       for (final MapEntry(:key, :value) in batch.entries)
         _executor.run(indexKey, () async {
+          final mentions = mentionBatch[key] ?? const <MentionRef>[];
           // Reads ahead of this write must still see the pending edit. A
           // newer edit made while the batch waited belongs to the next write.
-          if (_pending[key] == value) _pending.remove(key);
+          if (_pending[key] == value) {
+            _pending.remove(key);
+            _pendingMentions.remove(key);
+          }
           if (!await _writable(key)) {
             _pending.putIfAbsent(key, () => value);
+            _pendingMentions.putIfAbsent(key, () => mentions);
             return;
           }
           final current = _saved[key];
@@ -261,9 +290,10 @@ final class WorkspaceDraftStore {
             return;
           }
           final entry = (current ?? WorkspaceDraftEntry(key: key, text: value))
-              .copyWith(text: value);
+              .copyWith(text: value, mentions: mentions);
           if (!await _reserve(key) || !await _persist(entry)) {
             _pending.putIfAbsent(key, () => value);
+            _pendingMentions.putIfAbsent(key, () => mentions);
           }
         }),
     ]);
@@ -274,6 +304,7 @@ final class WorkspaceDraftStore {
     WorkspaceDraftKey key, {
     required String commandId,
     required String text,
+    List<MentionRef> mentions = const [],
   }) async {
     await flush();
     return _executor.run(indexKey, () async {
@@ -288,6 +319,7 @@ final class WorkspaceDraftStore {
         WorkspaceDraftEntry(
           key: key,
           text: text,
+          mentions: List<MentionRef>.unmodifiable(mentions),
           status: WorkspaceDraftStatus.creating,
           fenceCommandId: commandId,
         ),
@@ -333,6 +365,7 @@ final class WorkspaceDraftStore {
   });
   Future<void> clear(WorkspaceDraftKey key) {
     _pending.remove(key);
+    _pendingMentions.remove(key);
     return _executor.run(indexKey, () async {
       if (await _writable(key)) await _remove(key);
     });
@@ -430,6 +463,8 @@ final class WorkspaceDraftStore {
     'harnessId': entry.key.harnessId,
     'canonicalDirectory': entry.key.canonicalDirectory,
     'text': entry.text,
+    if (entry.mentions.isNotEmpty)
+      'mentions': encodeMentionRefs(entry.mentions),
     'status': entry.status.name,
     if (entry.fenceCommandId != null) 'fenceCommandId': entry.fenceCommandId,
     if (entry.createdSession != null)
@@ -474,6 +509,7 @@ final class WorkspaceDraftStore {
       return WorkspaceDraftEntry(
         key: key,
         text: json['text'] as String,
+        mentions: decodeMentionRefs(json['mentions']),
         status: status,
         fenceCommandId: fence,
         createdSession: ref,

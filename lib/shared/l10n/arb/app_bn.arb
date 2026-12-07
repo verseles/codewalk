@@ -2740,5 +2740,16 @@
   "composerShellUnavailable": "এই সার্ভারে শেল রানার অনুপলব্ধ",
   "composerShellUncertain": "শেল কমান্ড শুরু হয়েছে কিনা নিশ্চিত করা যায়নি",
   "composerShellRejected": "শেল কমান্ড প্রত্যাখ্যাত হয়েছে",
-  "composerShellAttachmentsIgnored": "শেল মোডে প্রস্তুত সংযুক্তি পাঠানো হয় না"
+  "composerShellAttachmentsIgnored": "শেল মোডে প্রস্তুত সংযুক্তি পাঠানো হয় না",
+  "composerCommandNotFound": "সার্ভারে কমান্ড পাওয়া যায়নি।",
+  "composerCommandUnavailable": "এই মুহূর্তে কমান্ড উপলব্ধ নয়।",
+  "composerCommandUncertain": "কমান্ডের ফলাফল নিশ্চিত করা যায়নি। আবার পাঠানোর আগে কথোপকথন দেখুন।",
+  "composerCommandRejected": "সার্ভার এই কমান্ডটি প্রত্যাখ্যান করেছে।",
+  "composerCommandCatalogFailed": "সার্ভার কমান্ড লোড করা যায়নি। আপনার লেখা কমান্ড রাখা হয়েছে।",
+  "composerCommandSourceLocal": "স্থানীয়",
+  "composerCommandSourceServer": "সার্ভার",
+  "composerMentionsTitle": "উল্লেখ",
+  "composerMentionsFiles": "ফাইল",
+  "composerMentionsAgents": "এজেন্ট",
+  "composerMentionsSkills": "স্কিল"
 }

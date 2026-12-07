@@ -3695,4 +3695,40 @@ class V2LocalizationsHi extends V2Localizations {
   @override
   String get composerShellAttachmentsIgnored =>
       'शेल मोड में तैयार अटैचमेंट नहीं भेजे जाते';
+
+  @override
+  String get composerCommandNotFound => 'सर्वर पर कमांड नहीं मिला।';
+
+  @override
+  String get composerCommandUnavailable => 'कमांड अभी उपलब्ध नहीं हैं।';
+
+  @override
+  String get composerCommandUncertain =>
+      'कमांड के परिणाम की पुष्टि नहीं हो सकी। दोबारा भेजने से पहले बातचीत जाँचें।';
+
+  @override
+  String get composerCommandRejected =>
+      'सर्वर ने इस कमांड को अस्वीकार कर दिया।';
+
+  @override
+  String get composerCommandCatalogFailed =>
+      'सर्वर कमांड लोड नहीं हो सके। आपका टाइप किया कमांड सुरक्षित रखा गया है।';
+
+  @override
+  String get composerCommandSourceLocal => 'स्थानीय';
+
+  @override
+  String get composerCommandSourceServer => 'सर्वर';
+
+  @override
+  String get composerMentionsTitle => 'उल्लेख';
+
+  @override
+  String get composerMentionsFiles => 'फ़ाइलें';
+
+  @override
+  String get composerMentionsAgents => 'एजेंट';
+
+  @override
+  String get composerMentionsSkills => 'स्किल्स';
 }

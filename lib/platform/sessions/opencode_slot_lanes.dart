@@ -3,11 +3,13 @@ import 'package:codewalk_net/codewalk_net.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/sessions/session_attachments.dart';
+import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_terminal.dart';
 import '../endpoints/endpoint_transport.dart';
 import '../storage/payload_store.dart';
 import 'opencode_attachment_lane.dart';
+import 'opencode_command_lane.dart';
 import 'opencode_shell_lane.dart';
 import 'opencode_terminal_lane.dart';
 
@@ -114,6 +116,11 @@ final class OpenCodeSlotRuntimeLanes {
          http,
          harness: harness,
          connectedVersion: connectedVersion,
+       ),
+       _commandClient = OpenCodeSessionCommandClient(
+         http,
+         harness: harness,
+         connectedVersion: connectedVersion,
        );
 
   final EndpointWebSocketTransport? _webSocket;
@@ -123,6 +130,7 @@ final class OpenCodeSlotRuntimeLanes {
   final OpenCodeShellLane shells;
   final OpenCodeTerminalLane terminals;
   final OpenCodeSessionShellRunClient _shellRunClient;
+  final OpenCodeSessionCommandClient _commandClient;
 
   SessionShellRunPort shellRunPort(
     SessionRef session,
@@ -133,6 +141,18 @@ final class OpenCodeSlotRuntimeLanes {
     usable: usable,
     currentBinding: _currentBinding,
     nextMessageId: _messageIds.mint,
+  );
+
+  SessionCommandPort commandPort(
+    SessionRef session,
+    bool Function() usable,
+    String? Function() projectDirectory,
+  ) => OpenCodeSessionCommandPort(
+    client: _commandClient,
+    session: session,
+    usable: usable,
+    currentBinding: _currentBinding,
+    projectDirectory: projectDirectory,
   );
 
   void close() {

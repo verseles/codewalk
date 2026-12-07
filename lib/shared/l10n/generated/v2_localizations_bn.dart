@@ -3685,4 +3685,40 @@ class V2LocalizationsBn extends V2Localizations {
   @override
   String get composerShellAttachmentsIgnored =>
       'শেল মোডে প্রস্তুত সংযুক্তি পাঠানো হয় না';
+
+  @override
+  String get composerCommandNotFound => 'সার্ভারে কমান্ড পাওয়া যায়নি।';
+
+  @override
+  String get composerCommandUnavailable => 'এই মুহূর্তে কমান্ড উপলব্ধ নয়।';
+
+  @override
+  String get composerCommandUncertain =>
+      'কমান্ডের ফলাফল নিশ্চিত করা যায়নি। আবার পাঠানোর আগে কথোপকথন দেখুন।';
+
+  @override
+  String get composerCommandRejected =>
+      'সার্ভার এই কমান্ডটি প্রত্যাখ্যান করেছে।';
+
+  @override
+  String get composerCommandCatalogFailed =>
+      'সার্ভার কমান্ড লোড করা যায়নি। আপনার লেখা কমান্ড রাখা হয়েছে।';
+
+  @override
+  String get composerCommandSourceLocal => 'স্থানীয়';
+
+  @override
+  String get composerCommandSourceServer => 'সার্ভার';
+
+  @override
+  String get composerMentionsTitle => 'উল্লেখ';
+
+  @override
+  String get composerMentionsFiles => 'ফাইল';
+
+  @override
+  String get composerMentionsAgents => 'এজেন্ট';
+
+  @override
+  String get composerMentionsSkills => 'স্কিল';
 }
