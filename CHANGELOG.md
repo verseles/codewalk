@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.20.1 - 2026-12-07
+
+> 📣 CodeWalk 2.20.1 fixes a mobile keyboard bug where the `/` command and `@` mention pickers disappeared as soon as you typed any letter after `/` or `@`.
+
+### Composer autocomplete
+
+- Kept the `/` command picker and `@` mention picker open and filtering while mobile keyboards hold the active word in IME composition for autocorrect or suggestions.
+- Kept hardware keyboard navigation and Enter/Tab/Escape guarded during active composition so desktop IMEs continue to confirm candidates normally.
+
 ## v2.20.0 - 2026-12-07
 
 > 📣 CodeWalk 2.20.0 adds harness slash commands, skills, and structured @ mentions for files, subagents, and skills in both live conversations and New Chat, with draft and outbox support.
