@@ -2751,5 +2751,9 @@
   "composerMentionsTitle": "उल्लेख",
   "composerMentionsFiles": "फ़ाइलें",
   "composerMentionsAgents": "एजेंट",
-  "composerMentionsSkills": "स्किल्स"
+  "composerMentionsSkills": "स्किल्स",
+  "liveSelectionChangeEffort": "प्रयास बदलें: {variant}",
+  "settingsAppearanceDeepSeekPricingWindow": "DeepSeek पीक समय",
+  "composerDeepSeekOffPeakTooltip": "DeepSeek ऑफ-पीक समय। निश्चित समय: सोम–शुक्र 01:00–04:00 और 06:00–10:00 UTC पीक 2x हैं; प्रदाता की कीमत भिन्न हो सकती है।",
+  "composerDeepSeekPeakTooltip": "DeepSeek पीक 2x समय। निश्चित समय: सोम–शुक्र 01:00–04:00 और 06:00–10:00 UTC; प्रदाता की कीमत भिन्न हो सकती है।"
 }

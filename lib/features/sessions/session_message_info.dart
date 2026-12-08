@@ -75,11 +75,11 @@ String formatTokensPerSecond(double tps, BuildContext context) {
 }
 
 /// A final answer's speed and time as one discreet run of text after its
-/// last word, with no icons: "138tps 28s" (#538).
+/// last word, with no icons: "138 tok/s • 28s" (#538, #575).
 String formatInlineTurnStats(double tps, MessageContext message) {
-  final speed = '${tps.round()}tps';
+  final speed = '${tps.round()} tok/s';
   final elapsed = formatMessageElapsed(message);
-  return elapsed == null ? speed : '$speed $elapsed';
+  return elapsed == null ? speed : '$speed • $elapsed';
 }
 
 /// The elapsed time of a message's response; it opens the message details.

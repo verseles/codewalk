@@ -3803,4 +3803,21 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'Skills';
+
+  @override
+  String liveSelectionChangeEffort(String variant) {
+    return 'Aufwand ändern: $variant';
+  }
+
+  @override
+  String get settingsAppearanceDeepSeekPricingWindow =>
+      'DeepSeek-Spitzenzeiten';
+
+  @override
+  String get composerDeepSeekOffPeakTooltip =>
+      'DeepSeek außerhalb der Spitzenzeit. Fester Zeitplan: Mo–Fr 01:00–04:00 und 06:00–10:00 UTC sind Spitzenzeit 2x; Anbieterpreise können abweichen.';
+
+  @override
+  String get composerDeepSeekPeakTooltip =>
+      'DeepSeek-Spitzenzeit 2x. Fester Zeitplan: Mo–Fr 01:00–04:00 und 06:00–10:00 UTC; Anbieterpreise können abweichen.';
 }

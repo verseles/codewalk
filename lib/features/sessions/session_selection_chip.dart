@@ -18,7 +18,9 @@ import 'session_agent_color.dart';
 import 'session_live_controller.dart';
 import 'session_model_options.dart';
 import 'session_selection_host.dart';
-import 'session_variant_icon.dart';
+import 'session_variant_menu.dart';
+
+export 'session_variant_menu.dart' show sessionAutoVariantLabel;
 
 /// The live session's model and agent (V2-054A). The label is the server's
 /// selection, or a switch it accepted and has not reported yet; a missing
@@ -518,11 +520,20 @@ class _SelectionPanelState extends State<_SelectionPanel> {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (model.free) _FreeBadge(label: l10n.liveModelFree),
+              if (model.free)
+                _FreeBadge(
+                  label: l10n.liveModelFree,
+                  compact:
+                      MediaQuery.textScalerOf(context).scale(12) >= 16 &&
+                      MediaQuery.sizeOf(context).width < 420 &&
+                      (model.variants.isNotEmpty ||
+                          variant != null ||
+                          selected),
+                ),
               if (model.variants.isNotEmpty || variant != null)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 8),
-                  child: _VariantMenu(
+                  child: SessionVariantMenu(
                     key: ValueKey(
                       'live-selection-variant-menu-${section ?? 'model'}-$key',
                     ),
@@ -974,118 +985,45 @@ final class _SelectionShown extends ChangeNotifier {
   }
 }
 
-/// The choice that leaves the variant to the server. It reads "Auto" in
-/// every language, as the variant ids beside it are never translated (#517).
-const sessionAutoVariantLabel = 'Auto';
-
-/// A model's variants in a compact menu on its row (#485): Auto, which leaves
-/// the variant to the server, and each variant it lists; a chosen variant it
-/// no longer lists stays, so Auto can still clear it.
-class _VariantMenu extends StatelessWidget {
-  const _VariantMenu({
-    super.key,
-    required this.modelKey,
-    required this.variants,
-    required this.current,
-    required this.enabled,
-    required this.onPicked,
-  });
-
-  final String modelKey;
-  final List<String> variants;
-  final String? current;
-  final bool enabled;
-  final void Function(String? variant) onPicked;
-
-  @override
-  Widget build(BuildContext context) {
-    const auto = '';
-    final theme = Theme.of(context);
-    final values = [
-      auto,
-      ...variants,
-      if (current case final current? when !variants.contains(current)) current,
-    ];
-    return PopupMenuButton<String>(
-      enabled: enabled,
-      initialValue: current ?? auto,
-      onSelected: (value) => onPicked(value.isEmpty ? null : value),
-      itemBuilder: (context) => [
-        for (final value in values)
-          CheckedPopupMenuItem<String>(
-            key: ValueKey(
-              value.isEmpty
-                  ? 'live-selection-auto-$modelKey'
-                  : 'live-selection-variant-$modelKey#$value',
-            ),
-            value: value,
-            checked: (current ?? auto) == value,
-            // A known effort level shows its icon before the name; Auto and
-            // other variants keep the slot empty so the names align (#526).
-            child: Row(
-              children: [
-                SizedBox.square(
-                  dimension: 20,
-                  child: switch (sessionVariantIcon(value)) {
-                    final icon? => Icon(icon, size: 20),
-                    null => null,
-                  },
-                ),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Text(value.isEmpty ? sessionAutoVariantLabel : value),
-                ),
-              ],
-            ),
-          ),
-      ],
-      child: Container(
-        padding: const EdgeInsetsDirectional.fromSTEB(8, 2, 2, 2),
-        decoration: BoxDecoration(
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 96),
-              child: Text(
-                current ?? sessionAutoVariantLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelMedium,
-              ),
-            ),
-            const Icon(Symbols.arrow_drop_down, size: 18),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Marks a model whose stated price is zero.
+/// Marks a model whose stated price is zero (#479, #584).
 class _FreeBadge extends StatelessWidget {
-  const _FreeBadge({required this.label});
+  const _FreeBadge({required this.label, this.compact = false});
 
   final String label;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    final foreground = scheme.onTertiaryContainer;
+    final pill = Container(
+      padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 7, vertical: 2),
       decoration: BoxDecoration(
         color: scheme.tertiaryContainer,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(
-        label,
-        style: Theme.of(
-          context,
-        ).textTheme.labelSmall?.copyWith(color: scheme.onTertiaryContainer),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Symbols.money_off, size: 13, color: foreground),
+          if (!compact) ...[
+            const SizedBox(width: 3),
+            Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: foreground),
+            ),
+          ],
+        ],
       ),
+    );
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: compact ? Tooltip(message: label, child: pill) : pill,
     );
   }
 }

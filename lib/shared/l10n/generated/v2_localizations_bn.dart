@@ -3721,4 +3721,20 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'স্কিল';
+
+  @override
+  String liveSelectionChangeEffort(String variant) {
+    return 'প্রচেষ্টা পরিবর্তন করুন: $variant';
+  }
+
+  @override
+  String get settingsAppearanceDeepSeekPricingWindow => 'DeepSeek পিক সময়';
+
+  @override
+  String get composerDeepSeekOffPeakTooltip =>
+      'DeepSeek অফ-পিক সময়। নির্ধারিত সূচি: সোম–শুক্র 01:00–04:00 এবং 06:00–10:00 UTC পিক 2x; প্রদানকারীর মূল্য ভিন্ন হতে পারে।';
+
+  @override
+  String get composerDeepSeekPeakTooltip =>
+      'DeepSeek পিক 2x সময়। নির্ধারিত সূচি: সোম–শুক্র 01:00–04:00 এবং 06:00–10:00 UTC; প্রদানকারীর মূল্য ভিন্ন হতে পারে।';
 }

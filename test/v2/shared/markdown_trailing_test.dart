@@ -55,7 +55,7 @@ void main() {
           home: Scaffold(
             body: MarkdownContent(
               source: source,
-              trailingText: '138tps 28s',
+              trailingText: '138 tok/s • 28s',
               trailingStyle: const TextStyle(fontSize: 12),
               trailingSemanticsLabel: 'Message Info, 138 tok/s, 28s',
               onTapTrailing: () => taps++,
@@ -83,7 +83,7 @@ void main() {
       expect(await pump(tester, 'All **done** here'), 1);
       // The paragraph holds the button right after its last word.
       expect(paragraphHolding(tester), startsWith('All done here '));
-      expect(find.text('138tps 28s'), findsOneWidget);
+      expect(find.text('138 tok/s • 28s'), findsOneWidget);
       // A screen reader names it and can activate it.
       final named = find.bySemanticsLabel('Message Info, 138 tok/s, 28s');
       expect(named, findsOneWidget);
@@ -110,7 +110,7 @@ void main() {
       expect(await pump(tester, 'Look:\n\n```dart\nfinal a = 1;'), 1);
       expect(paragraphHolding(tester), isNull);
       expect(find.textContaining('', findRichText: true), findsNothing);
-      expect(find.text('138tps 28s'), findsOneWidget);
+      expect(find.text('138 tok/s • 28s'), findsOneWidget);
     });
 
     testWidgets('a new trailing text replaces the old one', (tester) async {
@@ -118,12 +118,15 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: MarkdownContent(source: 'Done.', trailingText: '140tps 29s'),
+            body: MarkdownContent(
+              source: 'Done.',
+              trailingText: '140 tok/s • 29s',
+            ),
           ),
         ),
       );
-      expect(find.text('140tps 29s'), findsOneWidget);
-      expect(find.text('138tps 28s'), findsNothing);
+      expect(find.text('140 tok/s • 29s'), findsOneWidget);
+      expect(find.text('138 tok/s • 28s'), findsNothing);
     });
   });
 }

@@ -210,6 +210,89 @@ void main() {
       expect(live.selectionDeferred, isFalse);
     });
 
+    test(
+      'a guarded deferred pick drops when reconnect reports another model',
+      () async {
+        final alpha = ModelEntry(
+          id: 'alpha',
+          providerId: 'prov',
+          label: 'Alpha',
+          variants: const ['low', 'high'],
+        );
+        final beta = ModelEntry(
+          id: 'beta',
+          providerId: 'prov',
+          label: 'Beta',
+          variants: const ['low', 'high'],
+        );
+        handle
+          ..selectionAvailable = true
+          ..selectionState = SessionSelectionState(
+            selection: const Selection(
+              modelId: 'alpha',
+              modelProviderId: 'prov',
+              modelVariant: 'high',
+            ),
+            models: [alpha, beta],
+          );
+        show(SessionLivePhase.live);
+        await pumpEventQueue();
+        health.setForeground(false);
+        health.setForeground(true);
+        show(SessionLivePhase.reconnecting);
+        await pumpEventQueue();
+
+        await live.selectModel(
+          alpha,
+          variant: 'low',
+          onlyIf: (s) =>
+              s.selection?.modelId == 'alpha' &&
+              s.selection?.modelVariant == 'high',
+        );
+        expect(live.selectionDeferred, isTrue);
+
+        // Reconnect hydrates a different model chosen on another client.
+        handle.selectionState = SessionSelectionState(
+          selection: const Selection(
+            modelId: 'beta',
+            modelProviderId: 'prov',
+            modelVariant: 'high',
+          ),
+          models: [alpha, beta],
+        );
+        show(SessionLivePhase.live);
+        await pumpEventQueue();
+        expect(handle.selectionCalls, isEmpty);
+        expect(live.selectionDeferred, isFalse);
+        expect(live.composer.canSend, isTrue);
+
+        // A guarded pick still runs when reconnect confirms the expected model.
+        health.setForeground(false);
+        health.setForeground(true);
+        show(SessionLivePhase.reconnecting);
+        await pumpEventQueue();
+        await live.selectModel(
+          beta,
+          variant: 'low',
+          onlyIf: (s) =>
+              s.selection?.modelId == 'beta' &&
+              s.selection?.modelVariant == 'high',
+        );
+        handle.selectionState = SessionSelectionState(
+          selection: Selection(
+            modelId: String.fromCharCodes('beta'.codeUnits),
+            modelProviderId: String.fromCharCodes('prov'.codeUnits),
+            modelVariant: String.fromCharCodes('high'.codeUnits),
+          ),
+          models: [alpha, beta],
+        );
+        show(SessionLivePhase.live);
+        await pumpEventQueue();
+        expect(handle.selectionCalls, ['model:prov/beta:low']);
+        expect(live.selectionDeferred, isFalse);
+      },
+    );
+
     test('a pick still waiting when the grace runs out is not lost', () async {
       final model = ModelEntry(id: 'alpha', providerId: 'prov', label: 'A');
       handle

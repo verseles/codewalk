@@ -3693,4 +3693,20 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'مهارات';
+
+  @override
+  String liveSelectionChangeEffort(String variant) {
+    return 'تغيير الجهد: $variant';
+  }
+
+  @override
+  String get settingsAppearanceDeepSeekPricingWindow => 'ساعات ذروة DeepSeek';
+
+  @override
+  String get composerDeepSeekOffPeakTooltip =>
+      'DeepSeek خارج أوقات الذروة. الجدول الثابت: الاثنين–الجمعة 01:00–04:00 و06:00–10:00 UTC ذروة 2x؛ قد يختلف تسعير المزوّد.';
+
+  @override
+  String get composerDeepSeekPeakTooltip =>
+      'DeepSeek في وقت الذروة 2x. الجدول الثابت: الاثنين–الجمعة 01:00–04:00 و06:00–10:00 UTC؛ قد يختلف تسعير المزوّد.';
 }

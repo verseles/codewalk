@@ -3722,4 +3722,20 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'اسکلز';
+
+  @override
+  String liveSelectionChangeEffort(String variant) {
+    return 'کوشش تبدیل کریں: $variant';
+  }
+
+  @override
+  String get settingsAppearanceDeepSeekPricingWindow => 'DeepSeek پیک اوقات';
+
+  @override
+  String get composerDeepSeekOffPeakTooltip =>
+      'DeepSeek آف پیک وقت۔ مقررہ شیڈول: پیر تا جمعہ 01:00–04:00 اور 06:00–10:00 UTC پیک 2x ہیں؛ فراہم کنندہ کی قیمت مختلف ہو سکتی ہے۔';
+
+  @override
+  String get composerDeepSeekPeakTooltip =>
+      'DeepSeek پیک 2x وقت۔ مقررہ شیڈول: پیر تا جمعہ 01:00–04:00 اور 06:00–10:00 UTC؛ فراہم کنندہ کی قیمت مختلف ہو سکتی ہے۔';
 }

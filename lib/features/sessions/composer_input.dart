@@ -132,6 +132,7 @@ class ComposerFrame extends StatefulWidget {
     this.attachmentsStrip,
     this.voice,
     this.chip,
+    this.chipBuilder,
     this.voiceTakesAction = false,
     this.listening = false,
   });
@@ -145,6 +146,10 @@ class ComposerFrame extends StatefulWidget {
   final Widget? attachmentsStrip;
   final Widget? voice;
   final Widget? chip;
+
+  /// Optional builder for [chip] receiving whether the composer is open, so
+  /// controls inside the maintained hidden row can pause background timers.
+  final Widget Function(BuildContext context, bool open)? chipBuilder;
 
   /// Whether the mic stands where [action] is: on a phone or a small window
   /// while Send would only show the idle check (#501). The action is then
@@ -261,7 +266,7 @@ class _ComposerFrameState extends State<ComposerFrame> {
         child: widget.field(context, open),
       ),
     );
-    final chip = widget.chip;
+    final chip = widget.chipBuilder?.call(context, open) ?? widget.chip;
     const gap = SizedBox(width: _gap);
     final takes = _takes;
     Widget actionSlot(double t) => PositionedDirectional(

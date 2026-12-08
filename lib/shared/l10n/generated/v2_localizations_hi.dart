@@ -3731,4 +3731,20 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'स्किल्स';
+
+  @override
+  String liveSelectionChangeEffort(String variant) {
+    return 'प्रयास बदलें: $variant';
+  }
+
+  @override
+  String get settingsAppearanceDeepSeekPricingWindow => 'DeepSeek पीक समय';
+
+  @override
+  String get composerDeepSeekOffPeakTooltip =>
+      'DeepSeek ऑफ-पीक समय। निश्चित समय: सोम–शुक्र 01:00–04:00 और 06:00–10:00 UTC पीक 2x हैं; प्रदाता की कीमत भिन्न हो सकती है।';
+
+  @override
+  String get composerDeepSeekPeakTooltip =>
+      'DeepSeek पीक 2x समय। निश्चित समय: सोम–शुक्र 01:00–04:00 और 06:00–10:00 UTC; प्रदाता की कीमत भिन्न हो सकती है।';
 }

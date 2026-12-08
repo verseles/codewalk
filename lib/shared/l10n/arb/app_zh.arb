@@ -2751,5 +2751,9 @@
   "composerMentionsTitle": "提及",
   "composerMentionsFiles": "文件",
   "composerMentionsAgents": "代理",
-  "composerMentionsSkills": "技能"
+  "composerMentionsSkills": "技能",
+  "liveSelectionChangeEffort": "更改推理强度：{variant}",
+  "settingsAppearanceDeepSeekPricingWindow": "DeepSeek 高峰时段",
+  "composerDeepSeekOffPeakTooltip": "DeepSeek 非高峰时段。固定时段：周一至周五 01:00–04:00 和 06:00–10:00 UTC 为 2x 高峰；不同提供商价格可能有所不同。",
+  "composerDeepSeekPeakTooltip": "DeepSeek 2x 高峰时段。固定时段：周一至周五 01:00–04:00 和 06:00–10:00 UTC；不同提供商价格可能有所不同。"
 }

@@ -804,8 +804,17 @@ class SessionLiveController extends ChangeNotifier
   /// A switch the server took is remembered (recents, each agent's model),
   /// also when an unconfirmed switch is settled later.
   @override
-  Future<void> selectModel(ModelEntry model, {String? variant}) => _pick(
-    () => _switch(
+  Future<void> selectModel(
+    ModelEntry model, {
+    String? variant,
+    bool Function(SessionSelectionState state)? onlyIf,
+    VoidCallback? onNotApplied,
+  }) => _pick(() {
+    if (isChild || (onlyIf != null && !onlyIf(selectionState))) {
+      onNotApplied?.call();
+      return Future.value();
+    }
+    return _switch(
       (project, before) => PendingSelectionSwitch.model(
         model,
         variant,
@@ -818,8 +827,8 @@ class SessionLiveController extends ChangeNotifier
         variant: variant,
         id: _commandIds(),
       ),
-    ),
-  );
+    );
+  });
 
   /// Switching to an agent restores the model it last used in this project,
   /// with its variant when the model still lists it (#181), once the server

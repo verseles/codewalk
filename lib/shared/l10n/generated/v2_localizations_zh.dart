@@ -3513,4 +3513,20 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get composerMentionsSkills => '技能';
+
+  @override
+  String liveSelectionChangeEffort(String variant) {
+    return '更改推理强度：$variant';
+  }
+
+  @override
+  String get settingsAppearanceDeepSeekPricingWindow => 'DeepSeek 高峰时段';
+
+  @override
+  String get composerDeepSeekOffPeakTooltip =>
+      'DeepSeek 非高峰时段。固定时段：周一至周五 01:00–04:00 和 06:00–10:00 UTC 为 2x 高峰；不同提供商价格可能有所不同。';
+
+  @override
+  String get composerDeepSeekPeakTooltip =>
+      'DeepSeek 2x 高峰时段。固定时段：周一至周五 01:00–04:00 和 06:00–10:00 UTC；不同提供商价格可能有所不同。';
 }

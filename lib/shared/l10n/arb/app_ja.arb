@@ -2751,5 +2751,9 @@
   "composerMentionsTitle": "メンション",
   "composerMentionsFiles": "ファイル",
   "composerMentionsAgents": "エージェント",
-  "composerMentionsSkills": "スキル"
+  "composerMentionsSkills": "スキル",
+  "liveSelectionChangeEffort": "推論レベルを変更: {variant}",
+  "settingsAppearanceDeepSeekPricingWindow": "DeepSeek ピーク時間帯",
+  "composerDeepSeekOffPeakTooltip": "DeepSeek オフピーク時間帯。固定スケジュール：月〜金 01:00–04:00 および 06:00–10:00 UTC がピーク 2x（プロバイダー料金は異なる場合があります）。",
+  "composerDeepSeekPeakTooltip": "DeepSeek ピーク 2x 時間帯。固定スケジュール：月〜金 01:00–04:00 および 06:00–10:00 UTC（プロバイダー料金は異なる場合があります）。"
 }

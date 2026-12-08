@@ -2751,5 +2751,9 @@
   "composerMentionsTitle": "حوالہ جات",
   "composerMentionsFiles": "فائلیں",
   "composerMentionsAgents": "ایجنٹس",
-  "composerMentionsSkills": "اسکلز"
+  "composerMentionsSkills": "اسکلز",
+  "liveSelectionChangeEffort": "کوشش تبدیل کریں: {variant}",
+  "settingsAppearanceDeepSeekPricingWindow": "DeepSeek پیک اوقات",
+  "composerDeepSeekOffPeakTooltip": "DeepSeek آف پیک وقت۔ مقررہ شیڈول: پیر تا جمعہ 01:00–04:00 اور 06:00–10:00 UTC پیک 2x ہیں؛ فراہم کنندہ کی قیمت مختلف ہو سکتی ہے۔",
+  "composerDeepSeekPeakTooltip": "DeepSeek پیک 2x وقت۔ مقررہ شیڈول: پیر تا جمعہ 01:00–04:00 اور 06:00–10:00 UTC؛ فراہم کنندہ کی قیمت مختلف ہو سکتی ہے۔"
 }

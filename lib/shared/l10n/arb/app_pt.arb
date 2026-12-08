@@ -2751,5 +2751,9 @@
   "composerMentionsTitle": "Menções",
   "composerMentionsFiles": "Arquivos",
   "composerMentionsAgents": "Agentes",
-  "composerMentionsSkills": "Skills"
+  "composerMentionsSkills": "Skills",
+  "liveSelectionChangeEffort": "Alterar esforço: {variant}",
+  "settingsAppearanceDeepSeekPricingWindow": "Horário de pico DeepSeek",
+  "composerDeepSeekOffPeakTooltip": "DeepSeek fora de pico. Horário fixo: seg–sex 01:00–04:00 e 06:00–10:00 UTC são pico 2x; o preço do provedor pode variar.",
+  "composerDeepSeekPeakTooltip": "DeepSeek em horário de pico 2x. Horário fixo: seg–sex 01:00–04:00 e 06:00–10:00 UTC; o preço do provedor pode variar."
 }

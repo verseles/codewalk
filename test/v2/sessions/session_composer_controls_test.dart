@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:codewalk/features/hosts/endpoint_health_controller.dart';
+import 'package:codewalk/features/sessions/composer_input.dart';
 import 'package:codewalk/features/sessions/session_agent_color.dart';
 import 'package:codewalk/features/sessions/session_composer_controls.dart';
 import 'package:codewalk/features/sessions/session_live_controller.dart';
 import 'package:codewalk/features/sessions/session_selection_chip.dart';
+import 'package:codewalk/features/sessions/session_variant_menu.dart';
 import 'package:codewalk/platform/sessions/permission_mode_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
@@ -14,6 +17,8 @@ import 'package:codewalk/shared/sessions/session_unrestricted.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../storage/storage_fakes.dart';
@@ -196,7 +201,7 @@ void main() {
   }
 
   Color chipColor(WidgetTester tester) =>
-      tester.widget<ActionChip>(modelChip).color!.resolve({})!;
+      tester.widget<Material>(modelChip).color!;
 
   /// The chip shows a wash of the agent's color over the surface.
   Color washed(WidgetTester tester, Color agent) => sessionAgentWash(
@@ -208,7 +213,8 @@ void main() {
     tester,
   ) async {
     await open(tester, permissions: 2);
-    expect(chip('live-model-chip', 'Alpha high'), findsOneWidget);
+    expect(chip('live-model-picker-trigger', 'Alpha'), findsOneWidget);
+    expect(chip('live-model-effort-trigger', 'high'), findsOneWidget);
     expect(find.byKey(const ValueKey('live-agent-chip')), findsNothing);
     expect(find.byKey(const ValueKey('live-variant-chip')), findsNothing);
     // Build without a color of its own is green.
@@ -272,7 +278,7 @@ void main() {
     tester,
   ) async {
     final (_, handle) = await open(tester);
-    await tester.tap(modelChip);
+    await tester.tap(find.byKey(const ValueKey('live-model-picker-trigger')));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('live-selection-agent-plan')),
@@ -354,7 +360,18 @@ void main() {
 
   testWidgets('a sub-conversation keeps its parent\'s choice', (tester) async {
     await open(tester, id: 'child', parent: 'one');
-    expect(tester.widget<ActionChip>(modelChip).onPressed, isNull);
+    expect(
+      tester
+          .widget<InkWell>(
+            find.byKey(const ValueKey('live-model-picker-trigger')),
+          )
+          .onTap,
+      isNull,
+    );
+    expect(
+      find.byKey(const ValueKey('live-model-effort-trigger')),
+      findsNothing,
+    );
   });
 
   testWidgets('a short keyboard viewport keeps the footer reachable', (
@@ -475,7 +492,7 @@ void main() {
       final tooltip = tester.widget<Tooltip>(
         find
             .ancestor(
-              of: find.byKey(const ValueKey('live-model-chip')),
+              of: find.byKey(const ValueKey('live-model-picker-trigger')),
               matching: find.byType(Tooltip),
             )
             .first,
@@ -497,7 +514,12 @@ void main() {
     expect(
       tester
           .widget<Tooltip>(
-            find.ancestor(of: modelChip, matching: find.byType(Tooltip)).first,
+            find
+                .ancestor(
+                  of: find.byKey(const ValueKey('live-model-picker-trigger')),
+                  matching: find.byType(Tooltip),
+                )
+                .first,
           )
           .message,
       contains(l10n.liveSelectionAwaitingReport),
@@ -679,4 +701,565 @@ void main() {
       isNull,
     );
   });
+
+  testWidgets(
+    'tapping effort opens effort menu directly, picks variant or Auto, and no-ops on same value (#583)',
+    (tester) async {
+      final (_, handle) = await open(tester);
+      final effort = find.byKey(const ValueKey('live-model-effort-trigger'));
+      expect(effort, findsOneWidget);
+
+      // Tapping effort opens the effort menu directly, not the full picker.
+      await tester.tap(effort);
+      await tester.pumpAndSettle();
+      expect(pickOpen, findsNothing);
+      expect(
+        find.byKey(const ValueKey('live-selection-auto-prov/alpha')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('live-selection-variant-prov/alpha#low')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('live-selection-variant-prov/alpha#high')),
+        findsOneWidget,
+      );
+
+      // Picking the already-active variant sends nothing.
+      await tester.tap(
+        find.byKey(const ValueKey('live-selection-variant-prov/alpha#high')),
+      );
+      await tester.pumpAndSettle();
+      expect(handle.selectionCalls, isEmpty);
+
+      // Picking another variant sends exactly one model switch.
+      await tester.tap(effort);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('live-selection-variant-prov/alpha#low')),
+      );
+      await tester.pumpAndSettle();
+      expect(handle.selectionCalls, ['model:prov/alpha:low']);
+
+      // Picking Auto clears the variant (null).
+      await tester.tap(effort);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('live-selection-auto-prov/alpha')),
+      );
+      await tester.pumpAndSettle();
+      expect(handle.selectionCalls, [
+        'model:prov/alpha:low',
+        'model:prov/alpha',
+      ]);
+    },
+  );
+
+  testWidgets(
+    'effort menu handles unlisted variant, stale change while open, unconfirmed, and non-actionable states (#583)',
+    (tester) async {
+      final (_, handle) = await open(tester);
+      final l10n = V2Localizations.of(
+        tester.element(find.byType(SessionModelChip)),
+      );
+      final effort = find.byKey(const ValueKey('live-model-effort-trigger'));
+
+      // Unlisted current variant stays clearable via Auto.
+      handle.selectionState = SessionSelectionState(
+        selection: const Selection(
+          modelId: 'alpha',
+          modelProviderId: 'prov',
+          modelVariant: 'legacy-effort',
+          agentId: 'build',
+        ),
+        models: [ModelEntry(id: 'alpha', providerId: 'prov', label: 'Alpha')],
+        agents: [_build],
+      );
+      handle.emit(handle.current);
+      await tester.pump();
+      await tester.pump();
+      expect(
+        chip('live-model-effort-trigger', 'legacy-effort'),
+        findsOneWidget,
+      );
+      await tester.tap(effort);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(
+          const ValueKey('live-selection-variant-prov/alpha#legacy-effort'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('live-selection-auto-prov/alpha')),
+      );
+      await tester.pumpAndSettle();
+      expect(handle.selectionCalls, ['model:prov/alpha']);
+
+      // Restore Alpha#high for stale-menu test (away-and-back invalidates too).
+      handle.selectionCalls.clear();
+      final highState = SessionSelectionState(
+        selection: const Selection(
+          modelId: 'alpha',
+          modelProviderId: 'prov',
+          modelVariant: 'high',
+          agentId: 'build',
+        ),
+        models: [_alpha],
+        agents: [_build],
+      );
+      handle.selectionState = highState;
+      handle.emit(handle.current);
+      await tester.pump();
+      await tester.pump();
+
+      await tester.tap(effort);
+      await tester.pumpAndSettle();
+      // Competing switch changes away and back while menu is open.
+      handle.selectionState = SessionSelectionState(
+        selection: const Selection(
+          modelId: 'alpha',
+          modelProviderId: 'prov',
+          modelVariant: 'low',
+          agentId: 'build',
+        ),
+        models: [_alpha],
+        agents: [_build],
+      );
+      handle.emit(handle.current);
+      await tester.pump();
+      handle.selectionState = highState;
+      handle.emit(handle.current);
+      await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey('live-selection-variant-prov/alpha#low')),
+      );
+      await tester.pumpAndSettle();
+      expect(handle.selectionCalls, isEmpty);
+      expect(find.text(l10n.liveSelectionNotApplied), findsOneWidget);
+      ScaffoldMessenger.of(tester.element(effort)).clearSnackBars();
+      await tester.pumpAndSettle();
+
+      // A non-identical Selection with equal fields (e.g. snapshot rehydration)
+      // while the effort menu is open does not spuriously invalidate the pick.
+      await tester.tap(effort);
+      await tester.pumpAndSettle();
+      handle.selectionState = SessionSelectionState(
+        selection: Selection(
+          modelId: String.fromCharCodes('alpha'.codeUnits),
+          modelProviderId: String.fromCharCodes('prov'.codeUnits),
+          modelVariant: String.fromCharCodes('high'.codeUnits),
+          agentId: String.fromCharCodes('build'.codeUnits),
+        ),
+        models: [_alpha],
+        agents: [_build],
+      );
+      handle.emit(handle.current);
+      await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey('live-selection-variant-prov/alpha#low')),
+      );
+      await tester.pumpAndSettle();
+      expect(handle.selectionCalls, ['model:prov/alpha:low']);
+      handle.selectionCalls.clear();
+
+      // Unconfirmed state still allows superseding via the effort shortcut.
+      handle.selectionState = SessionSelectionState(
+        selection: highState.selection,
+        models: [_alpha],
+        agents: [_build],
+        phase: SessionSelectionPhase.unconfirmed,
+      );
+      handle.emit(handle.current);
+      await tester.pump();
+      await tester.pump();
+      expect(effort, findsOneWidget);
+      await tester.tap(effort);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('live-selection-variant-prov/alpha#low')),
+      );
+      await tester.pumpAndSettle();
+      expect(handle.selectionCalls, ['model:prov/alpha:low']);
+
+      // Non-actionable cases show no effort trigger: Auto (null variant),
+      // pending, missing catalog, and defaultModel#variant.
+      for (final (reason, state) in [
+        (
+          'auto',
+          SessionSelectionState(
+            selection: const Selection(
+              modelId: 'alpha',
+              modelProviderId: 'prov',
+              agentId: 'build',
+            ),
+            models: [_alpha],
+            agents: [_build],
+          ),
+        ),
+        (
+          'pending',
+          SessionSelectionState(
+            selection: highState.selection,
+            models: [_alpha],
+            agents: [_build],
+            phase: SessionSelectionPhase.pending,
+          ),
+        ),
+        (
+          'catalog-missing',
+          SessionSelectionState(
+            selection: highState.selection,
+            models: const [],
+            agents: [_build],
+          ),
+        ),
+        (
+          'default-model-variant',
+          SessionSelectionState(
+            selection: const Selection(agentId: 'build'),
+            models: [_alpha],
+            agents: [_build],
+            defaultModel: 'Alpha#high',
+          ),
+        ),
+      ]) {
+        handle.selectionState = state;
+        handle.emit(handle.current);
+        await tester.pump();
+        await tester.pump();
+        expect(effort, findsNothing, reason: reason);
+      }
+    },
+  );
+
+  testWidgets(
+    'effort trigger exposes semantic tap actions, visible split divider, keyboard activation, and narrow ComposerFrame support (#583)',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final (_, handle) = await open(tester);
+      final l10n = V2Localizations.of(
+        tester.element(find.byType(SessionModelChip)),
+      );
+      final pickerFinder = find.byKey(
+        const ValueKey('live-model-picker-trigger'),
+      );
+      final effortFinder = find.byKey(
+        const ValueKey('live-model-effort-trigger'),
+      );
+      final dividerFinder = find.byKey(
+        const ValueKey('live-model-split-divider'),
+      );
+
+      // Split divider ColoredBox spans the pill height cleanly (non-zero painted height).
+      final dividerSize = tester.getSize(dividerFinder);
+      expect(dividerSize.width, 1.0);
+      expect(dividerSize.height, greaterThan(0));
+      expect(tester.widget<ColoredBox>(dividerFinder), isA<ColoredBox>());
+
+      // Blank current variant normalizes to Auto without emitting duplicate keys.
+      expect(sessionVariantValues(const ['low', 'high'], ''), [
+        '',
+        'low',
+        'high',
+      ]);
+
+      // Both triggers expose SemanticsAction.tap without duplicate tooltip text.
+      final pickerSemantics = tester.getSemantics(pickerFinder);
+      final effortSemantics = tester.getSemantics(effortFinder);
+      expect(
+        pickerSemantics.getSemanticsData().hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      expect(
+        effortSemantics.getSemanticsData().hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      expect(effortSemantics.label, l10n.liveSelectionChangeEffort('high'));
+
+      // Screen-reader semantic tap activates the effort menu directly.
+      tester.semantics.tap(find.semantics.byLabel(effortSemantics.label));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('live-selection-variant-prov/alpha#low')),
+        findsOneWidget,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      // Screen-reader semantic tap activates the full picker on the model half.
+      tester.semantics.tap(find.semantics.byLabel(pickerSemantics.label));
+      await tester.pumpAndSettle();
+      expect(pickOpen, findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      handle.selectionCalls.clear();
+
+      // Traverse via Tab to the effort InkWell, activate via Enter, dismiss via Escape.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('live-selection-variant-prov/alpha#low')),
+        findsOneWidget,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(handle.selectionCalls, isEmpty);
+
+      // Locked sub-conversation omits SemanticsAction.tap.
+      await open(tester, id: 'child', parent: 'one');
+      final lockedSemantics = tester.getSemantics(pickerFinder);
+      expect(
+        lockedSemantics.getSemanticsData().hasAction(SemanticsAction.tap),
+        isFalse,
+      );
+      semantics.dispose();
+
+      // Constrained ComposerFrame on a narrow 320px phone at 2x text scale
+      // keeps the independent effort trigger tappable (both LTR and RTL ar).
+      for (final locale in const [Locale('en'), Locale('ar')]) {
+        final (narrowLive, narrowHandle) = await open(
+          tester,
+          size: const Size(320, 640),
+          locale: locale,
+          textScale: 2.0,
+        );
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(2.0),
+            ),
+            child: MaterialApp(
+              localizationsDelegates: V2Localizations.localizationsDelegates,
+              supportedLocales: V2Localizations.supportedLocales,
+              locale: locale,
+              home: Scaffold(
+                body: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: ComposerFrame(
+                    attachTooltip: 'Attach',
+                    voiceTooltip: 'Voice',
+                    action: const SizedBox(width: 40, height: 40),
+                    chipBuilder: (_, open) =>
+                        SessionModelChip(live: narrowLive, active: open),
+                    field: (_, _) =>
+                        const TextField(key: ValueKey('narrow-field')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.byKey(const ValueKey('narrow-field')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$locale');
+        expect(effortFinder, findsOneWidget, reason: '$locale');
+        await tester.tap(effortFinder);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('live-selection-variant-prov/alpha#low')),
+          findsOneWidget,
+          reason: '$locale',
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('live-selection-variant-prov/alpha#low')),
+        );
+        await tester.pumpAndSettle();
+        expect(narrowHandle.selectionCalls, ['model:prov/alpha:low']);
+      }
+
+      // Impossibly narrow box falls back without showing variant text inside
+      // the full-picker trigger.
+      final (tinyLive, _) = await open(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 70,
+                child: SessionModelChip(live: tinyLive),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(effortFinder, findsNothing);
+      expect(find.textContaining('high'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'effort pick queued during resume grace does not overwrite a newer model on reconnect (#583)',
+    (tester) async {
+      final clock = DateTime.utc(2026, 12, 7, 12, 0);
+      final health = EndpointHealthController(
+        hosts: rig.hosts,
+        now: () => clock,
+      );
+      health.start(foreground: true);
+      addTearDown(health.dispose);
+      final beta = ModelEntry(
+        id: 'beta',
+        providerId: 'prov',
+        label: 'Beta',
+        variants: const ['low', 'high'],
+      );
+      final source = CatalogSource(profile('a'));
+      final summary = source.row('grace');
+      final ref = summary.info.ref;
+      final live = SessionLiveController(
+        hosts: rig.hosts,
+        profile: profile('a'),
+        summary: summary,
+        directory: directory,
+        health: health,
+        now: () => clock,
+      );
+      addTearDown(live.dispose);
+      final opening = live.start();
+      final handle = directory.grant(ref)
+        ..selectionAvailable = true
+        ..selectionState = SessionSelectionState(
+          selection: const Selection(
+            modelId: 'alpha',
+            modelProviderId: 'prov',
+            modelVariant: 'high',
+            agentId: 'build',
+          ),
+          models: [_alpha, beta],
+          agents: [_build],
+        );
+      await opening;
+      handle.emit(
+        SessionLiveView(
+          session: ref,
+          phase: SessionLivePhase.live,
+          state: liveState(ref),
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          home: Scaffold(
+            body: Center(child: SessionModelChip(live: live)),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Enter resume grace while reconnecting.
+      health.setForeground(false);
+      health.setForeground(true);
+      handle.emit(
+        SessionLiveView(session: ref, phase: SessionLivePhase.reconnecting),
+      );
+      await tester.pump();
+      expect(live.resumeGrace, isTrue);
+
+      // User picks 'low' on Alpha during grace -> deferred until live.
+      await tester.tap(find.byKey(const ValueKey('live-model-effort-trigger')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('live-selection-variant-prov/alpha#low')),
+      );
+      await tester.pumpAndSettle();
+      expect(live.selectionDeferred, isTrue);
+      expect(handle.selectionCalls, isEmpty);
+
+      // Server reconnects reporting that another client switched to Beta.
+      handle.selectionState = SessionSelectionState(
+        selection: const Selection(
+          modelId: 'beta',
+          modelProviderId: 'prov',
+          modelVariant: 'high',
+          agentId: 'build',
+        ),
+        models: [_alpha, beta],
+        agents: [_build],
+      );
+      handle.emit(
+        SessionLiveView(
+          session: ref,
+          phase: SessionLivePhase.live,
+          state: liveState(ref),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final l10n = V2Localizations.of(
+        tester.element(find.byType(SessionModelChip)),
+      );
+      expect(live.selectionDeferred, isFalse);
+      expect(live.canChangeSelection, isTrue);
+      expect(handle.selectionCalls, isEmpty);
+      expect(find.text(l10n.liveSelectionNotApplied), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'switching from DeepSeek to non-DeepSeek while effort menu is open still shows not-applied snackbar (#583, #576)',
+    (tester) async {
+      final deepSeek = ModelEntry(
+        id: 'deepseek-v4.1-flash',
+        providerId: 'opencode-go',
+        label: 'DeepSeek V4.1 Flash',
+        variants: const ['low', 'high'],
+      );
+      final (_, handle) = await open(tester);
+      handle.selectionState = SessionSelectionState(
+        selection: const Selection(
+          modelId: 'deepseek-v4.1-flash',
+          modelProviderId: 'opencode-go',
+          modelVariant: 'high',
+          agentId: 'build',
+        ),
+        models: [deepSeek, _alpha],
+        agents: [_build],
+      );
+      handle.emit(handle.current);
+      await tester.pump();
+      await tester.pump();
+
+      final l10n = V2Localizations.of(
+        tester.element(find.byType(SessionModelChip)),
+      );
+      await tester.tap(find.byKey(const ValueKey('live-model-effort-trigger')));
+      await tester.pumpAndSettle();
+
+      // Switch to non-DeepSeek while popup is open -> showDeepSeek flips true -> false.
+      handle.selectionState = SessionSelectionState(
+        selection: const Selection(
+          modelId: 'alpha',
+          modelProviderId: 'prov',
+          modelVariant: 'high',
+          agentId: 'build',
+        ),
+        models: [deepSeek, _alpha],
+        agents: [_build],
+      );
+      handle.emit(handle.current);
+      await tester.pump();
+
+      await tester.tap(
+        find.byKey(
+          const ValueKey(
+            'live-selection-variant-opencode-go/deepseek-v4.1-flash#low',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(handle.selectionCalls, isEmpty);
+      expect(find.text(l10n.liveSelectionNotApplied), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

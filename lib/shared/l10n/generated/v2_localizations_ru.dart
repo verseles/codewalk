@@ -3756,4 +3756,20 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'Навыки';
+
+  @override
+  String liveSelectionChangeEffort(String variant) {
+    return 'Изменить усилие: $variant';
+  }
+
+  @override
+  String get settingsAppearanceDeepSeekPricingWindow => 'Часы пик DeepSeek';
+
+  @override
+  String get composerDeepSeekOffPeakTooltip =>
+      'DeepSeek вне часов пик. Фиксированное расписание: пн–пт 01:00–04:00 и 06:00–10:00 UTC — пик 2x; тариф провайдера может отличаться.';
+
+  @override
+  String get composerDeepSeekPeakTooltip =>
+      'DeepSeek в часы пик 2x. Фиксированное расписание: пн–пт 01:00–04:00 и 06:00–10:00 UTC; тариф провайдера может отличаться.';
 }

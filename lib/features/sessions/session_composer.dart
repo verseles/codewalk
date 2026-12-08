@@ -836,7 +836,8 @@ class _SessionComposerState extends State<SessionComposer> {
                     ),
                     voiceTakesAction: voiceTakesAction,
                     listening: _dictating,
-                    chip: SessionModelChip(live: c.live),
+                    chipBuilder: (_, open) =>
+                        SessionModelChip(live: c.live, active: open),
                     field: (context, open) => Focus(
                       onKeyEvent: _key,
                       onFocusChange: (_) => _escapeAt = null,

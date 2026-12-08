@@ -105,8 +105,17 @@ final class WorkspaceDraftSelection extends ChangeNotifier
   Future<void> refreshSelection() => _refresh();
 
   @override
-  Future<void> selectModel(ModelEntry model, {String? variant}) async {
+  Future<void> selectModel(
+    ModelEntry model, {
+    String? variant,
+    bool Function(SessionSelectionState state)? onlyIf,
+    VoidCallback? onNotApplied,
+  }) async {
     if (!canChangeSelection) return;
+    if (onlyIf != null && !onlyIf(selectionState)) {
+      onNotApplied?.call();
+      return;
+    }
     _picked = Selection(
       agentId: selection?.agentId,
       modelId: model.id,

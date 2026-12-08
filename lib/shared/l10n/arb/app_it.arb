@@ -2751,5 +2751,9 @@
   "composerMentionsTitle": "Menzioni",
   "composerMentionsFiles": "File",
   "composerMentionsAgents": "Agenti",
-  "composerMentionsSkills": "Skill"
+  "composerMentionsSkills": "Skill",
+  "liveSelectionChangeEffort": "Cambia impegno: {variant}",
+  "settingsAppearanceDeepSeekPricingWindow": "Ore di punta DeepSeek",
+  "composerDeepSeekOffPeakTooltip": "DeepSeek fuori punta. Orario fisso: lun–ven 01:00–04:00 e 06:00–10:00 UTC sono punta 2x; il prezzo del provider può variare.",
+  "composerDeepSeekPeakTooltip": "DeepSeek in ora di punta 2x. Orario fisso: lun–ven 01:00–04:00 e 06:00–10:00 UTC; il prezzo del provider può variare."
 }

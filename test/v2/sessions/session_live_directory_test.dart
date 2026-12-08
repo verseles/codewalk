@@ -3589,6 +3589,8 @@ void main() {
       expect(state.selection?.modelId, isNull);
       // Build names no model of its own: the location's default runs.
       expect(state.defaultModel, 'Beta');
+      expect(state.defaultModelRef, (providerId: 'prov', id: 'beta'));
+      expect(state.effectiveCatalogModel?.id, 'beta');
       // What it reads is that model's, found by reference, not by name.
       expect(state.activeModelInputModalities['image'], isFalse);
       expect(state.providers, {'prov': 'Provider One'});
@@ -3612,6 +3614,10 @@ void main() {
       await handle.refreshSelection();
       // With its variant, since that model lists it.
       expect(handle.selectionState.defaultModel, 'Alpha#high');
+      expect(handle.selectionState.defaultModelRef, (
+        providerId: 'prov',
+        id: 'alpha',
+      ));
       expect(
         handle.selectionState.activeModelInputModalities,
         containsPair('image', true),
@@ -3623,6 +3629,7 @@ void main() {
       final second = await when(other, read);
       expect(second.selection?.agentId, isNull);
       expect(second.defaultModel, 'Beta');
+      expect(second.defaultModelRef, (providerId: 'prov', id: 'beta'));
       expect(second.activeModelInputModalities['image'], isFalse);
     });
 
@@ -3633,6 +3640,7 @@ void main() {
       final state = await when(handle, read);
       // The configured agent is unknown, so no model is named.
       expect(state.defaultModel, isNull);
+      expect(state.defaultModelRef, isNull);
       // Unknown, not refused: images are not barred.
       expect(state.activeModelInputModalities, isEmpty);
       expect(state.providers, {'prov': 'Provider One'});
@@ -3646,6 +3654,7 @@ void main() {
       final degraded = handle.selectionState;
       expect(degraded.providers, isEmpty);
       expect(degraded.defaultModel, isNull);
+      expect(degraded.defaultModelRef, isNull);
       expect(degraded.models, hasLength(2));
       expect(degraded.modelUnavailable, isNull);
     });

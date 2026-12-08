@@ -3778,4 +3778,20 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'Skills';
+
+  @override
+  String liveSelectionChangeEffort(String variant) {
+    return 'Cambiar esfuerzo: $variant';
+  }
+
+  @override
+  String get settingsAppearanceDeepSeekPricingWindow => 'Horario pico DeepSeek';
+
+  @override
+  String get composerDeepSeekOffPeakTooltip =>
+      'DeepSeek fuera de pico. Horario fijo: lun–vie 01:00–04:00 y 06:00–10:00 UTC son pico 2x; el precio del proveedor puede variar.';
+
+  @override
+  String get composerDeepSeekPeakTooltip =>
+      'DeepSeek en horario pico 2x. Horario fijo: lun–vie 01:00–04:00 y 06:00–10:00 UTC; el precio del proveedor puede variar.';
 }

@@ -320,9 +320,8 @@ void main() {
   }
 
   Color chipColor(WidgetTester tester) => tester
-      .widget<ActionChip>(find.byKey(const ValueKey('live-model-chip')))
-      .color!
-      .resolve({})!;
+      .widget<Material>(find.byKey(const ValueKey('live-model-chip')))
+      .color!;
 
   /// The chip shows a wash of the agent's color over the surface.
   Color washed(WidgetTester tester, Color agent) => sessionAgentWash(
@@ -361,8 +360,9 @@ void main() {
     await open(tester, defaults: pickable());
     await tester.pumpAndSettle();
     await focusComposer(tester);
-    // One chip names the model and variant on the agent's color (#484).
-    expect(chipText('live-model-chip', 'Model 1 high'), findsOneWidget);
+    // One chip names the model and variant on the agent's color (#484, #583).
+    expect(chipText('live-model-picker-trigger', 'Model 1'), findsOneWidget);
+    expect(chipText('live-model-effort-trigger', 'high'), findsOneWidget);
     expect(find.byKey(const ValueKey('live-agent-chip')), findsNothing);
     expect(chipColor(tester), washed(tester, sessionDefaultAgentColor));
     await tester.pumpWidget(const SizedBox());
@@ -374,13 +374,13 @@ void main() {
     await tester.pumpAndSettle();
     await focusComposer(tester);
     // The chip opens the pick of agent, model and variant.
-    await tester.tap(find.byKey(const ValueKey('live-model-chip')));
+    await tester.tap(find.byKey(const ValueKey('live-model-picker-trigger')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('live-selection-agent-plan')));
     await tester.pumpAndSettle();
     expect(chipText('live-model-chip', 'Model 2'), findsOneWidget);
     expect(chipColor(tester), washed(tester, sessionPlanAgentColor));
-    await tester.tap(find.byKey(const ValueKey('live-model-chip')));
+    await tester.tap(find.byKey(const ValueKey('live-model-picker-trigger')));
     await tester.pumpAndSettle();
     // Each model's variants sit in a menu on its row (#485).
     await tester.tap(
@@ -391,7 +391,8 @@ void main() {
       find.byKey(const ValueKey('live-selection-variant-p/model_2#max')),
     );
     await tester.pumpAndSettle();
-    expect(chipText('live-model-chip', 'Model 2 max'), findsOneWidget);
+    expect(chipText('live-model-picker-trigger', 'Model 2'), findsOneWidget);
+    expect(chipText('live-model-effort-trigger', 'max'), findsOneWidget);
     // Picking selects nothing on the server and sends nothing.
     expect(actions.calls.where((call) => call == 'create'), isEmpty);
     await startSend(tester, waitForRead: false);
@@ -402,6 +403,27 @@ void main() {
     expect(applied.modelVariant, 'max');
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets(
+    'draft effort tap switches effort locally without opening picker or creating session (#583)',
+    (tester) async {
+      await open(tester, defaults: pickable());
+      await tester.pumpAndSettle();
+      await focusComposer(tester);
+      expect(chipText('live-model-effort-trigger', 'high'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('live-model-effort-trigger')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('live-selection-search')), findsNothing);
+      await tester.tap(
+        find.byKey(const ValueKey('live-selection-variant-p/model_1#low')),
+      );
+      await tester.pumpAndSettle();
+      expect(chipText('live-model-effort-trigger', 'low'), findsOneWidget);
+      expect(actions.calls.where((call) => call == 'create'), isEmpty);
+      expect(app.workspaceDrafts!.selection.selection?.modelVariant, 'low');
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('a menu re-read keeps the selection the chips show', (
     tester,
@@ -420,7 +442,8 @@ void main() {
     );
     await app.workspaceDrafts!.selection.refreshSelection();
     await tester.pumpAndSettle();
-    expect(chipText('live-model-chip', 'Model 1 high'), findsOneWidget);
+    expect(chipText('live-model-picker-trigger', 'Model 1'), findsOneWidget);
+    expect(chipText('live-model-effort-trigger', 'high'), findsOneWidget);
     expect(chipColor(tester), washed(tester, sessionDefaultAgentColor));
     expect(app.workspaceDrafts!.selection.selection?.agentId, 'build');
     await tester.pumpWidget(const SizedBox());

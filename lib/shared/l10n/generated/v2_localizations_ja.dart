@@ -3567,4 +3567,20 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get composerMentionsSkills => 'スキル';
+
+  @override
+  String liveSelectionChangeEffort(String variant) {
+    return '推論レベルを変更: $variant';
+  }
+
+  @override
+  String get settingsAppearanceDeepSeekPricingWindow => 'DeepSeek ピーク時間帯';
+
+  @override
+  String get composerDeepSeekOffPeakTooltip =>
+      'DeepSeek オフピーク時間帯。固定スケジュール：月〜金 01:00–04:00 および 06:00–10:00 UTC がピーク 2x（プロバイダー料金は異なる場合があります）。';
+
+  @override
+  String get composerDeepSeekPeakTooltip =>
+      'DeepSeek ピーク 2x 時間帯。固定スケジュール：月〜金 01:00–04:00 および 06:00–10:00 UTC（プロバイダー料金は異なる場合があります）。';
 }

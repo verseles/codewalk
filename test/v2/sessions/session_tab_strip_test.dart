@@ -4,10 +4,15 @@ import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/sessions/project_icon_view.dart';
 import 'package:codewalk/features/sessions/session_live_page.dart';
 import 'package:codewalk/features/sessions/session_tab_chip.dart';
+import 'package:codewalk/features/sessions/session_tabs_controller.dart';
+import 'package:codewalk/features/sessions/sessions_controller.dart';
 import 'package:codewalk/platform/sessions/session_tabs_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
+import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
+import 'package:codewalk/shared/theme/app_theme.dart';
+import 'package:codewalk/shared/theme/contrast_color.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
@@ -15,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -1137,4 +1143,232 @@ void main() {
     expect(app.dependencies.preferences.showSessionTabs, isFalse);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets(
+    'unread tab bell uses theme primary with >=3:1 contrast in light, dark, and low-contrast themes (#579)',
+    (tester) async {
+      final actions = FakeActionSource();
+      final rig = CatalogRig(actions: actions);
+      addTearDown(rig.dispose);
+      await rig.save('a');
+      await rig.sessions.initialize();
+      final read = rig.sessions.selectProfile('profile_a');
+      final source = rig.sources.single;
+      final row = source.row('unread', directory: '/work/a');
+      source.respond([row]);
+      await read;
+      actions.viewStates[row.info.ref.storageKey] = SessionViewState.unread;
+
+      final tabs = SessionTabsController(
+        store: SessionTabsStore(
+          store: V2MetadataStore(backend: FakeMetadataBackend()),
+        ),
+        catalog: rig.sessions,
+      );
+      addTearDown(tabs.dispose);
+      await tabs.initialize();
+      final tab = SessionTab(
+        ref: row.info.ref,
+        project: row.info.project,
+        title: row.info.title,
+        lastOpenedAtMs: 1000,
+      );
+
+      final lowContrast = ColorScheme.fromSeed(
+        seedColor: AppTheme.seedColor,
+      ).copyWith(primary: const Color(0xFFDCDE8D));
+
+      for (final (name, theme) in [
+        (
+          'light',
+          AppTheme.lightFrom(
+            ColorScheme.fromSeed(seedColor: AppTheme.seedColor),
+          ),
+        ),
+        (
+          'dark',
+          AppTheme.darkFrom(
+            ColorScheme.fromSeed(
+              seedColor: AppTheme.seedColor,
+              brightness: Brightness.dark,
+            ),
+          ),
+        ),
+        ('low-contrast-primary', AppTheme.lightFrom(lowContrast)),
+      ]) {
+        for (final selected in [false, true]) {
+          await tester.pumpWidget(
+            ChangeNotifierProvider<SessionsController>.value(
+              value: rig.sessions,
+              child: MaterialApp(
+                theme: theme,
+                localizationsDelegates: V2Localizations.localizationsDelegates,
+                supportedLocales: V2Localizations.supportedLocales,
+                home: Scaffold(
+                  body: Column(
+                    children: [
+                      SessionTabChip(
+                        tabs: tabs,
+                        tab: tab,
+                        selected: selected,
+                        pinned: false,
+                        maxWidth: 200,
+                        onTap: () {},
+                        onClose: () {},
+                        onPointerIntent: () {},
+                      ),
+                      // Unscoped glyph (as used in MRU rows) keeps ambient color.
+                      SessionTabGlyph(tab: tab, tabs: tabs),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final chipIcon = tester.widget<Icon>(
+            find.descendant(
+              of: find.byType(SessionTabChip),
+              matching: find.byIcon(Symbols.notifications_active),
+            ),
+          );
+          final backing = selected
+              ? theme.colorScheme.surface
+              : theme.colorScheme.surfaceContainer;
+          expect(chipIcon.color, isNotNull, reason: '$name selected=$selected');
+          expect(
+            contrastRatio(chipIcon.color!, backing),
+            greaterThanOrEqualTo(3.0),
+            reason: '$name selected=$selected',
+          );
+          if (name != 'low-contrast-primary') {
+            expect(
+              chipIcon.color,
+              equals(theme.colorScheme.primary),
+              reason: '$name selected=$selected',
+            );
+          }
+          // Semantics label preserves sessionsActionUnread.
+          final l10n = V2Localizations.of(
+            tester.element(find.byType(SessionTabChip)),
+          );
+          expect(
+            find.descendant(
+              of: find.byType(SessionTabChip),
+              matching: find.bySemanticsLabel(
+                RegExp(RegExp.escape(l10n.sessionsActionUnread)),
+              ),
+            ),
+            findsOneWidget,
+            reason: '$name selected=$selected',
+          );
+          // MRU glyph without unreadBacking stays neutral (null).
+          final mruIcon = tester.widget<Icon>(
+            find.byIcon(Symbols.notifications_active).last,
+          );
+          expect(mruIcon.color, isNull, reason: 'MRU $name selected=$selected');
+        }
+      }
+
+      // Failed and waiting outrank unread; busy overlay keeps secondary color.
+      final light = AppTheme.lightFrom(
+        ColorScheme.fromSeed(seedColor: AppTheme.seedColor),
+      );
+      for (final (label, rowOverride, expectedIcon, expectedColor) in [
+        (
+          'failed+unread',
+          SessionSummary(
+            info: row.info,
+            execution: const ExecutionState(
+              kind: OpenValue.known(ExecutionKind.idle),
+              lastOutcome: ExecutionOutcome(
+                OpenValue.known(ExecutionOutcomeKind.failed),
+              ),
+            ),
+          ),
+          Symbols.error,
+          light.colorScheme.error,
+        ),
+        (
+          'waiting+unread',
+          SessionSummary(
+            info: row.info,
+            execution: const ExecutionState(
+              kind: OpenValue.known(ExecutionKind.waitingForApproval),
+            ),
+          ),
+          Symbols.help,
+          light.colorScheme.tertiary,
+        ),
+        (
+          'running+unread',
+          SessionSummary(
+            info: row.info,
+            execution: const ExecutionState(
+              kind: OpenValue.known(ExecutionKind.running),
+            ),
+          ),
+          Symbols.notifications_active,
+          light.colorScheme.primary,
+        ),
+      ]) {
+        final refresh = rig.sessions.refresh();
+        source.respond([rowOverride]);
+        await refresh;
+        await tester.pumpWidget(
+          ChangeNotifierProvider<SessionsController>.value(
+            value: rig.sessions,
+            child: MaterialApp(
+              theme: light,
+              localizationsDelegates: V2Localizations.localizationsDelegates,
+              supportedLocales: V2Localizations.supportedLocales,
+              home: Scaffold(
+                body: SessionTabChip(
+                  tabs: tabs,
+                  tab: tab,
+                  selected: false,
+                  pinned: false,
+                  maxWidth: 200,
+                  onTap: () {},
+                  onClose: () {},
+                  onPointerIntent: () {},
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final glyphIcon = tester.widget<Icon>(
+          find.descendant(
+            of: find.byType(SessionTabChip),
+            matching: find.byIcon(expectedIcon),
+          ),
+        );
+        expect(glyphIcon.color, equals(expectedColor), reason: label);
+        if (label == 'running+unread') {
+          final syncIcon = tester.widget<Icon>(
+            find.descendant(
+              of: find.byType(SessionTabChip),
+              matching: find.byIcon(Symbols.sync_rounded),
+            ),
+          );
+          expect(syncIcon.color, equals(light.colorScheme.secondary));
+        }
+        // Screen-reader semantics still include unread even when failed/waiting wins.
+        final l10n = V2Localizations.of(
+          tester.element(find.byType(SessionTabChip)),
+        );
+        expect(
+          find.descendant(
+            of: find.byType(SessionTabChip),
+            matching: find.bySemanticsLabel(
+              RegExp(RegExp.escape(l10n.sessionsActionUnread)),
+            ),
+          ),
+          findsOneWidget,
+          reason: '$label semantics',
+        );
+      }
+    },
+  );
 }

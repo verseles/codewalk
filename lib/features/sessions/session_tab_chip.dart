@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import '../../platform/sessions/session_tabs_store.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_activity.dart';
+import '../../shared/theme/contrast_color.dart';
 import 'project_icon_view.dart';
 import 'session_tab_icons.dart';
 import 'session_tabs_controller.dart';
@@ -18,9 +19,18 @@ import 'sessions_controller.dart';
 
 /// The common base icon and attention/busy indicators, also used by MRU rows.
 class SessionTabGlyph extends StatelessWidget {
-  const SessionTabGlyph({super.key, required this.tab, required this.tabs});
+  const SessionTabGlyph({
+    super.key,
+    required this.tab,
+    required this.tabs,
+    this.unreadBacking,
+  });
   final SessionTab tab;
   final SessionTabsController tabs;
+
+  /// When set (on tabs in the strip), highlights the unread bell with the
+  /// theme's primary color ensured to meet 3:1 contrast on this surface (#579).
+  final Color? unreadBacking;
 
   @override
   Widget build(BuildContext context) {
@@ -49,11 +59,12 @@ class SessionTabGlyph extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final l = context.v2L10n;
     final preset = SessionTabIconPreset.fromId(tabs.iconFor(tab.ref));
+    final unread = marks.contains(SessionActivityMark.unread);
     final glyph = failed
         ? Symbols.error
         : waiting
         ? Symbols.help
-        : marks.contains(SessionActivityMark.unread)
+        : unread
         ? Symbols.notifications_active
         : preset?.icon ?? Symbols.folder_open;
     return Semantics(
@@ -61,7 +72,7 @@ class SessionTabGlyph extends StatelessWidget {
         if (failed) l.sessionsActionFailed,
         if (waiting) l.liveNeedsYou,
         if (busy) l.liveRunning,
-        if (marks.contains(SessionActivityMark.unread)) l.sessionsActionUnread,
+        if (unread) l.sessionsActionUnread,
       ].join(', '),
       child: SizedBox(
         width: 24,
@@ -83,6 +94,12 @@ class SessionTabGlyph extends StatelessWidget {
                     ? scheme.error
                     : waiting
                     ? scheme.tertiary
+                    : unread && unreadBacking != null
+                    ? ensureForegroundContrast(
+                        scheme.primary,
+                        unreadBacking!,
+                        minRatio: 3.0,
+                      )
                     : null,
               ),
             if (busy)
@@ -254,7 +271,13 @@ class SessionTabChip extends StatelessWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          SessionTabGlyph(tab: tab, tabs: tabs),
+                          SessionTabGlyph(
+                            tab: tab,
+                            tabs: tabs,
+                            unreadBacking: selected
+                                ? scheme.surface
+                                : scheme.surfaceContainer,
+                          ),
                           if (!pinned || selected) ...[
                             const SizedBox(width: 6),
                             Expanded(

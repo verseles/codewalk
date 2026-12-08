@@ -6549,6 +6549,30 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Skills'**
   String get composerMentionsSkills;
+
+  /// Tooltip and screen-reader label for opening the composer effort menu directly (#583)
+  ///
+  /// In en, this message translates to:
+  /// **'Change effort: {variant}'**
+  String liveSelectionChangeEffort(String variant);
+
+  /// Display menu toggle label for showing the DeepSeek peak/off-peak indicator beside the composer model chip
+  ///
+  /// In en, this message translates to:
+  /// **'DeepSeek peak hours'**
+  String get settingsAppearanceDeepSeekPricingWindow;
+
+  /// Tooltip and spoken description when DeepSeek is in the off-peak window
+  ///
+  /// In en, this message translates to:
+  /// **'DeepSeek off-peak window. Fixed schedule: Mon–Fri 01:00–04:00 and 06:00–10:00 UTC are peak 2x; provider pricing may differ.'**
+  String get composerDeepSeekOffPeakTooltip;
+
+  /// Tooltip and spoken description when DeepSeek is in the 2x peak window
+  ///
+  /// In en, this message translates to:
+  /// **'DeepSeek peak 2x window. Fixed schedule: Mon–Fri 01:00–04:00 and 06:00–10:00 UTC; provider pricing may differ.'**
+  String get composerDeepSeekPeakTooltip;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

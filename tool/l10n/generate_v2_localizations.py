@@ -54,6 +54,7 @@ from context_usage_catalog import NEW_KEYS as CONTEXT_USAGE_NEW_KEYS
 from session_task_list_catalog import NEW_KEYS as TASK_LIST_NEW_KEYS
 from session_compaction_catalog import NEW_KEYS as COMPACTION_NEW_KEYS
 from session_tps_catalog import NEW_KEYS as TPS_NEW_KEYS
+from session_deepseek_catalog import NEW_KEYS as DEEPSEEK_NEW_KEYS
 from provider_quota_catalog import NEW_KEYS as PROVIDER_QUOTA_NEW_KEYS
 from render_extras_catalog import NEW_KEYS as RENDER_EXTRAS_NEW_KEYS
 from project_files_catalog import NEW_KEYS as PROJECT_FILES_NEW_KEYS
@@ -199,6 +200,7 @@ KEYS |= set(CONTEXT_USAGE_NEW_KEYS)
 KEYS |= set(TASK_LIST_NEW_KEYS)
 KEYS |= set(COMPACTION_NEW_KEYS)
 KEYS |= set(TPS_NEW_KEYS)
+KEYS |= set(DEEPSEEK_NEW_KEYS)
 KEYS |= set(PROVIDER_QUOTA_NEW_KEYS)
 KEYS |= set(RENDER_EXTRAS_NEW_KEYS)
 KEYS |= set(PROJECT_FILES_NEW_KEYS)

@@ -35,6 +35,9 @@ enum SessionSelectionPhase {
 /// The outcome of the last explicit change, shown once beside the selection.
 enum SessionSelectionNotice { none, refused, notApplied, changedElsewhere }
 
+/// Canonical `(providerId, id)` reference to a catalog model in app state.
+typedef SessionModelRef = ({String providerId, String id});
+
 /// The model and agent of one session and what can be picked for it.
 final class SessionSelectionState {
   const SessionSelectionState({
@@ -42,6 +45,7 @@ final class SessionSelectionState {
     this.models = const [],
     this.agents = const [],
     this.defaultModel,
+    this.defaultModelRef,
     this.defaultModelInputModalities = const {},
     this.defaultModelContextLimit,
     this.providers = const {},
@@ -64,6 +68,10 @@ final class SessionSelectionState {
   /// model of its own: its agent's model, else the location's default; null
   /// while it is not known.
   final String? defaultModel;
+
+  /// Canonical `(providerId, id)` of [defaultModel] when known from the
+  /// selection lane; null when only a display name or nothing is known.
+  final SessionModelRef? defaultModelRef;
 
   /// The declared input modalities of the model named by [defaultModel];
   /// empty while they are not known.
@@ -129,5 +137,39 @@ final class SessionSelectionState {
       return limit != null && limit > 0 ? limit : null;
     }
     return contextLimitForModel(modelId, selection?.modelProviderId);
+  }
+
+  /// The offered catalog entry for the active explicit selection, or for
+  /// [defaultModelRef] when the session uses the server/agent default.
+  ///
+  /// When an explicit selection omits its provider id, a catalog match is
+  /// returned only if [models] contains a single unique entry with that id.
+  ModelEntry? get effectiveCatalogModel {
+    final current = selection;
+    if (current == null) return null;
+    final modelId = current.modelId;
+    if (modelId != null) {
+      final providerId = current.modelProviderId;
+      if (providerId != null) {
+        for (final m in models) {
+          if (m.id == modelId && m.providerId == providerId) return m;
+        }
+        return null;
+      }
+      ModelEntry? match;
+      for (final m in models) {
+        if (m.id == modelId) {
+          if (match != null) return null;
+          match = m;
+        }
+      }
+      return match;
+    }
+    final ref = defaultModelRef;
+    if (ref == null) return null;
+    for (final m in models) {
+      if (m.id == ref.id && m.providerId == ref.providerId) return m;
+    }
+    return null;
   }
 }

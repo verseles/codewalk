@@ -22,7 +22,12 @@ abstract interface class SessionSelectionHost implements Listenable {
   String? get quotaProfileId;
 
   Future<void> refreshSelection();
-  Future<void> selectModel(ModelEntry model, {String? variant});
+  Future<void> selectModel(
+    ModelEntry model, {
+    String? variant,
+    bool Function(SessionSelectionState state)? onlyIf,
+    VoidCallback? onNotApplied,
+  });
   Future<void> selectAgent(CatalogEntry agent);
 
   ModelPreferenceStore? get modelPreferences;

@@ -209,6 +209,8 @@ class AppPreferencesController extends ChangeNotifier {
   bool _taskListCollapsed = false;
   // On by default since #538: the final answer ends with its speed and time.
   bool _showTokensPerSecond = true;
+  // On by default (#576): shows DeepSeek OFF-PEAK / PEAK 2x beside the chip.
+  bool _showDeepSeekPricingWindow = true;
   ChatRenderMode get chatRenderMode => _chatRenderMode;
   bool get showReasoning => _showReasoning;
   bool get showToolCalls => _showToolCalls;
@@ -216,6 +218,7 @@ class AppPreferencesController extends ChangeNotifier {
   bool get showTaskList => _showTaskList;
   bool get taskListCollapsed => _taskListCollapsed;
   bool get showTokensPerSecond => _showTokensPerSecond;
+  bool get showDeepSeekPricingWindow => _showDeepSeekPricingWindow;
 
   void setChatRenderMode(ChatRenderMode value) {
     if (_disposed || _chatRenderMode == value) return;
@@ -257,6 +260,12 @@ class AppPreferencesController extends ChangeNotifier {
     if (_disposed || _showTokensPerSecond == value) return;
     _showTokensPerSecond = value;
     _changed('showTokensPerSecond');
+  }
+
+  void setShowDeepSeekPricingWindow(bool value) {
+    if (_disposed || _showDeepSeekPricingWindow == value) return;
+    _showDeepSeekPricingWindow = value;
+    _changed('showDeepSeekPricingWindow');
   }
 
   /// Whether the composer uses the platform's native spell check,
@@ -461,6 +470,7 @@ class AppPreferencesController extends ChangeNotifier {
     'showTaskList': _showTaskList ? null : false,
     'taskListCollapsed': _taskListCollapsed ? true : null,
     'showTokensPerSecond': _showTokensPerSecond ? null : false,
+    'showDeepSeekPricingWindow': _showDeepSeekPricingWindow ? null : false,
     'composerSpellCheck': _composerSpellCheck ? null : false,
     'fileWrites': _fileWrites ? null : false,
     'fileAutosave': _fileAutosave ? true : null,
@@ -627,6 +637,10 @@ class AppPreferencesController extends ChangeNotifier {
       if (taskListCollapsed is bool) _taskListCollapsed = taskListCollapsed;
       final tps = value('showTokensPerSecond');
       if (tps is bool) _showTokensPerSecond = tps;
+      final deepSeekPricing = value('showDeepSeekPricingWindow');
+      if (deepSeekPricing is bool) {
+        _showDeepSeekPricingWindow = deepSeekPricing;
+      }
       final spellCheck = value('composerSpellCheck');
       if (spellCheck is bool) _composerSpellCheck = spellCheck;
       final fileWrites = value('fileWrites');

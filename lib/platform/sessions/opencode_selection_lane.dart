@@ -56,6 +56,9 @@ final class OpenCodeSelectionLane {
       defaultModel:
           entry.agentModels[selection?.agentId ?? entry.defaultAgent] ??
           entry.defaultModel,
+      defaultModelRef:
+          entry.agentModelRefs[selection?.agentId ?? entry.defaultAgent] ??
+          entry.defaultModelRef,
       defaultModelInputModalities:
           entry.agentModelInputs[selection?.agentId ?? entry.defaultAgent] ??
           entry.defaultModelInputs,
@@ -338,10 +341,12 @@ final class OpenCodeSelectionLane {
         ..models = const []
         ..agents = const []
         ..agentModels = const {}
+        ..agentModelRefs = const {}
         ..agentModelInputs = const {}
         ..agentModelContextLimits = const {}
         ..defaultAgent = null
         ..defaultModel = null
+        ..defaultModelRef = null
         ..defaultModelInputs = const {}
         ..defaultModelContextLimit = null
         ..providers = const {}
@@ -413,6 +418,12 @@ final class OpenCodeSelectionLane {
                   variant,
               ].join('#'),
       }
+      ..agentModelRefs = {
+        if (known)
+          for (final MapEntry(key: agent, value: own) in catalog.models.entries)
+            if (offered(own.providerId, own.id) case final model?)
+              agent: (providerId: model.providerId, id: model.id),
+      }
       ..agentModelInputs = {
         if (known)
           for (final MapEntry(key: agent, value: own) in catalog.models.entries)
@@ -440,6 +451,12 @@ final class OpenCodeSelectionLane {
           : switch (offered(fallback.providerId, fallback.id)) {
               final model? => name(model),
               null => fallback.name,
+            }
+      ..defaultModelRef = !known || fallback == null
+          ? null
+          : switch (offered(fallback.providerId, fallback.id)) {
+              final model? => (providerId: model.providerId, id: model.id),
+              null => (providerId: fallback.providerId, id: fallback.id),
             }
       ..defaultModelInputs = !known || fallback == null
           ? const {}
@@ -550,12 +567,14 @@ final class _SelectionEntry {
   /// The model each agent runs a session without a model on, by agent id,
   /// when it names one the location offers.
   Map<String, String> agentModels = const {};
+  Map<String, SessionModelRef> agentModelRefs = const {};
 
   /// The declared input modalities of each agent's own model, by agent id.
   Map<String, Map<String, bool?>> agentModelInputs = const {};
   Map<String, int> agentModelContextLimits = const {};
   String? defaultAgent;
   String? defaultModel;
+  SessionModelRef? defaultModelRef;
 
   /// The declared input modalities of [defaultModel] when the location offers
   /// it; empty while unknown.

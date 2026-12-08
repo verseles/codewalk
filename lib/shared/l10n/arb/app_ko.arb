@@ -2789,5 +2789,9 @@
   "composerMentionsTitle": "멘션",
   "composerMentionsFiles": "파일",
   "composerMentionsAgents": "에이전트",
-  "composerMentionsSkills": "스킬"
+  "composerMentionsSkills": "스킬",
+  "liveSelectionChangeEffort": "추론 수준 변경: {variant}",
+  "settingsAppearanceDeepSeekPricingWindow": "DeepSeek 피크 시간대",
+  "composerDeepSeekOffPeakTooltip": "DeepSeek 오프피크 시간대. 고정 일정: 월–금 01:00–04:00 및 06:00–10:00 UTC는 피크 2x이며 제공업체 요금은 다를 수 있습니다.",
+  "composerDeepSeekPeakTooltip": "DeepSeek 피크 2x 시간대. 고정 일정: 월–금 01:00–04:00 및 06:00–10:00 UTC이며 제공업체 요금은 다를 수 있습니다."
 }

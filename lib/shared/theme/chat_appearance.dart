@@ -19,6 +19,7 @@ class ChatAppearance extends InheritedWidget {
     this.showToolCalls = true,
     this.expandedTools = false,
     this.showTokensPerSecond = false,
+    this.showDeepSeekPricingWindow = true,
     this.composerSpellCheck = true,
     this.composerTips = true,
     required super.child,
@@ -40,6 +41,9 @@ class ChatAppearance extends InheritedWidget {
   /// Whether final turn answers display a discreet tokens-per-second indicator.
   final bool showTokensPerSecond;
 
+  /// Whether a DeepSeek model shows OFF-PEAK / PEAK 2x beside the composer chip (#576).
+  final bool showDeepSeekPricingWindow;
+
   /// Whether composer fields use the platform's native spell check.
   final bool composerSpellCheck;
 
@@ -56,6 +60,9 @@ class ChatAppearance extends InheritedWidget {
   static bool showTokensPerSecondOf(BuildContext context) =>
       maybeOf(context)?.showTokensPerSecond ?? false;
 
+  static bool showDeepSeekPricingWindowOf(BuildContext context) =>
+      maybeOf(context)?.showDeepSeekPricingWindow ?? true;
+
   @override
   bool updateShouldNotify(ChatAppearance oldWidget) =>
       mathRendering != oldWidget.mathRendering ||
@@ -65,6 +72,7 @@ class ChatAppearance extends InheritedWidget {
       showToolCalls != oldWidget.showToolCalls ||
       expandedTools != oldWidget.expandedTools ||
       showTokensPerSecond != oldWidget.showTokensPerSecond ||
+      showDeepSeekPricingWindow != oldWidget.showDeepSeekPricingWindow ||
       composerSpellCheck != oldWidget.composerSpellCheck ||
       composerTips != oldWidget.composerTips;
 }

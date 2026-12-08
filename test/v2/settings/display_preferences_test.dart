@@ -118,4 +118,43 @@ void main() {
     await graph.preferences.flush();
     expect(backend.values['cw2.settings.showSessionTabs'], isFalse);
   });
+
+  test(
+    'showDeepSeekPricingWindow defaults true, persists only false, ignores malformed (#576)',
+    () async {
+      final backend = FakeMetadataBackend();
+      final first = controller(backend);
+      addTearDown(first.dispose);
+      await first.initialize();
+      expect(first.showDeepSeekPricingWindow, isTrue);
+      expect(
+        backend.values.containsKey('cw2.settings.showDeepSeekPricingWindow'),
+        isFalse,
+      );
+
+      first.setShowDeepSeekPricingWindow(false);
+      await first.flush();
+      expect(backend.values['cw2.settings.showDeepSeekPricingWindow'], isFalse);
+
+      final second = controller(backend);
+      addTearDown(second.dispose);
+      await second.initialize();
+      expect(second.showDeepSeekPricingWindow, isFalse);
+
+      // Re-enabling removes the stored key cleanly.
+      second.setShowDeepSeekPricingWindow(true);
+      await second.flush();
+      expect(
+        backend.values.containsKey('cw2.settings.showDeepSeekPricingWindow'),
+        isFalse,
+      );
+
+      // Malformed stored value keeps the true default.
+      backend.values['cw2.settings.showDeepSeekPricingWindow'] = 'not-a-bool';
+      final third = controller(backend);
+      addTearDown(third.dispose);
+      await third.initialize();
+      expect(third.showDeepSeekPricingWindow, isTrue);
+    },
+  );
 }

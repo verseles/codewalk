@@ -4,6 +4,7 @@ import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/app/workspace_chrome.dart';
 import 'package:codewalk/features/sessions/session_live_scroll.dart';
 import 'package:codewalk/features/sessions/session_live_timeline.dart';
+import 'package:codewalk/features/sessions/session_message_info.dart';
 import 'package:codewalk/features/sessions/session_timeline_tile.dart';
 import 'package:codewalk/features/settings/appearance_settings_page.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
@@ -177,10 +178,42 @@ List<TimelineItem> _multiTurnItems() {
 Finder _stats(String text) => find.text(text);
 
 /// How many answers end with their speed.
-int _statsCount() => find.textContaining('tps').evaluate().length;
+int _statsCount() =>
+    find.byKey(const ValueKey('message-trailing-stats')).evaluate().length;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'formatInlineTurnStats uses tok/s and bullet only with elapsed (#575)',
+    () {
+      expect(
+        formatInlineTurnStats(
+          138.4,
+          _step('m1', createdMs: 1000, completedMs: 29000),
+        ),
+        '138 tok/s • 28s',
+      );
+      expect(
+        formatInlineTurnStats(
+          42.5,
+          _step('m2', createdMs: 1000, completedMs: 1000),
+        ),
+        '43 tok/s • 0ms',
+      );
+      expect(
+        formatInlineTurnStats(42.5, _step('m3', createdMs: 1000)),
+        '43 tok/s',
+      );
+      expect(
+        formatInlineTurnStats(
+          42.5,
+          _step('m4', createdMs: 5000, completedMs: 1000),
+        ),
+        '43 tok/s',
+      );
+    },
+  );
 
   testWidgets(
     'Display menu toggles showTokensPerSecond (default ON, #538) and Appearance settings has no toggle',
@@ -281,9 +314,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // On, each final answer ends with its speed and time, with no icons;
-      // the time leaves the header (#538). Turn 3 has no streamed time.
-      expect(_stats('50tps 3s'), findsOneWidget);
-      expect(_stats('43tps 3s'), findsOneWidget);
+      // the time leaves the header (#538, #575). Turn 3 has no streamed time.
+      expect(_stats('50 tok/s • 3s'), findsOneWidget);
+      expect(_stats('43 tok/s • 3s'), findsOneWidget);
       expect(_statsCount(), 2);
       expect(find.byKey(const ValueKey('message-elapsed-msg_2')), findsNothing);
       // Turn 1 opens with reasoning and a tool: their summary repeats no
@@ -291,7 +324,7 @@ void main() {
       expect(find.byKey(const ValueKey('message-elapsed-msg_1')), findsNothing);
 
       // A tap opens Message Info with the precise speed.
-      await tester.tap(_stats('43tps 3s'));
+      await tester.tap(_stats('43 tok/s • 3s'));
       await tester.pumpAndSettle();
       expect(find.text('Message Info'), findsOneWidget);
       expect(find.text('Speed: 42.5 tok/s'), findsOneWidget);
@@ -314,8 +347,8 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(_stats('50tps 3s'), findsOneWidget);
-      expect(_stats('43tps 3s'), findsNothing);
+      expect(_stats('50 tok/s • 3s'), findsOneWidget);
+      expect(_stats('43 tok/s • 3s'), findsNothing);
     },
   );
 
@@ -404,7 +437,7 @@ void main() {
     ]);
     await tester.pumpAndSettle();
 
-    expect(_stats('60tps 3s'), findsOneWidget);
+    expect(_stats('60 tok/s • 3s'), findsOneWidget);
   });
 
   testWidgets('an answer over the rich budget keeps its speed in a chip', (
@@ -490,7 +523,11 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'locale=$locale');
         // The inline run reads the same in every locale; the dialog
         // formats the precise speed.
-        expect(_stats('43tps 4s'), findsOneWidget, reason: 'locale=$locale');
+        expect(
+          _stats('43 tok/s • 4s'),
+          findsOneWidget,
+          reason: 'locale=$locale',
+        );
       }
     },
   );

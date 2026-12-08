@@ -640,6 +640,12 @@ class _WorkspaceDisplaySheet extends StatelessWidget {
                 onChanged: preferences.setShowTokensPerSecond,
               ),
               SwitchListTile.adaptive(
+                key: const ValueKey('display-toggle-deepseek-pricing'),
+                title: Text(l.settingsAppearanceDeepSeekPricingWindow),
+                value: preferences.showDeepSeekPricingWindow,
+                onChanged: preferences.setShowDeepSeekPricingWindow,
+              ),
+              SwitchListTile.adaptive(
                 key: const ValueKey('display-toggle-composer-tips'),
                 title: Text(l.settingsAppearanceComposerTips),
                 value: preferences.composerTips,

@@ -4462,5 +4462,26 @@
   "composerMentionsSkills": "Skills",
   "@composerMentionsSkills": {
     "description": "V2 composer commands and mentions (#292) — composerMentionsSkills"
+  },
+  "liveSelectionChangeEffort": "Change effort: {variant}",
+  "@liveSelectionChangeEffort": {
+    "description": "Tooltip and screen-reader label for opening the composer effort menu directly (#583)",
+    "placeholders": {
+      "variant": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAppearanceDeepSeekPricingWindow": "DeepSeek peak hours",
+  "@settingsAppearanceDeepSeekPricingWindow": {
+    "description": "Display menu toggle label for showing the DeepSeek peak/off-peak indicator beside the composer model chip"
+  },
+  "composerDeepSeekOffPeakTooltip": "DeepSeek off-peak window. Fixed schedule: Mon–Fri 01:00–04:00 and 06:00–10:00 UTC are peak 2x; provider pricing may differ.",
+  "@composerDeepSeekOffPeakTooltip": {
+    "description": "Tooltip and spoken description when DeepSeek is in the off-peak window"
+  },
+  "composerDeepSeekPeakTooltip": "DeepSeek peak 2x window. Fixed schedule: Mon–Fri 01:00–04:00 and 06:00–10:00 UTC; provider pricing may differ.",
+  "@composerDeepSeekPeakTooltip": {
+    "description": "Tooltip and spoken description when DeepSeek is in the 2x peak window"
   }
 }

@@ -266,6 +266,8 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
                   showToolCalls: preferences.showToolCalls,
                   expandedTools: preferences.expandedTools,
                   showTokensPerSecond: preferences.showTokensPerSecond,
+                  showDeepSeekPricingWindow:
+                      preferences.showDeepSeekPricingWindow,
                   composerSpellCheck: preferences.composerSpellCheck,
                   composerTips: preferences.composerTips,
                   child: Theme(

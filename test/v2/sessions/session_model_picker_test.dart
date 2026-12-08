@@ -76,6 +76,7 @@ void main() {
     Map<String, String> variants = const {},
     Size size = const Size(800, 900),
     Locale locale = const Locale('en'),
+    double textScale = 1,
     ThemeData? theme,
     SessionSelectionState? state,
   }) async {
@@ -133,6 +134,12 @@ void main() {
         theme: theme,
         localizationsDelegates: V2Localizations.localizationsDelegates,
         supportedLocales: V2Localizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child ?? const SizedBox.shrink(),
+        ),
         home: Scaffold(
           body: Align(
             alignment: Alignment.bottomCenter,
@@ -224,12 +231,24 @@ void main() {
       ),
     );
     final chip = find.byKey(const ValueKey('live-model-chip'));
-    final text = tester.widget<Text>(
-      find.descendant(of: chip, matching: find.byType(Text)).first,
+    final pickerTrigger = find.byKey(
+      const ValueKey('live-model-picker-trigger'),
     );
-    expect(text.textSpan!.toPlainText(), contains('Opus 5.5 high'));
-    expect(text.textSpan!.toPlainText(), endsWith(' high'));
-    expect(text.textSpan!.toPlainText(), isNot(contains('Claude')));
+    final effortTrigger = find.byKey(
+      const ValueKey('live-model-effort-trigger'),
+    );
+    expect(
+      find.descendant(of: pickerTrigger, matching: find.text('Opus 5.5')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: effortTrigger, matching: find.text('high')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: chip, matching: find.textContaining('Claude')),
+      findsNothing,
+    );
     // The name said Free: the chip draws the icon instead (#524).
     expect(
       find.descendant(
@@ -239,11 +258,16 @@ void main() {
       findsOneWidget,
     );
     final tooltip = tester.widget<Tooltip>(
-      find.ancestor(of: chip, matching: find.byType(Tooltip)).first,
+      find.ancestor(of: pickerTrigger, matching: find.byType(Tooltip)).first,
     );
     expect(tooltip.message, contains('Claude Opus 5.5 Free'));
-    // The button itself is announced by the full name.
-    expect(text.semanticsLabel, 'Claude Opus 5.5 Free high');
+    expect(
+      find.descendant(
+        of: chip,
+        matching: find.bySemanticsLabel(RegExp('Claude Opus 5.5 Free')),
+      ),
+      findsOneWidget,
+    );
     // The pick keeps the full name.
     await openPicker(tester);
     expect(
@@ -273,17 +297,202 @@ void main() {
     );
   });
 
-  testWidgets('Free marks only a stated zero price', (tester) async {
+  testWidgets('Free marks only a stated zero price with money_off (#584)', (
+    tester,
+  ) async {
     await open(tester);
     await openPicker(tester);
     Finder free(String key) => find.descendant(
       of: row('model-$key'),
       matching: find.text(l10n.liveModelFree),
     );
+    Finder freeIcon(String key) => find.descendant(
+      of: row('model-$key'),
+      matching: find.byIcon(Symbols.money_off),
+    );
     expect(free('opencode/zen'), findsOneWidget);
+    expect(freeIcon('opencode/zen'), findsOneWidget);
     expect(free('prov/alpha'), findsNothing);
+    expect(freeIcon('prov/alpha'), findsNothing);
     expect(free('prov/beta'), findsNothing);
+    expect(freeIcon('prov/beta'), findsNothing);
   });
+
+  testWidgets(
+    'composer chip shows one money_off for catalog-free models, defaults, and dual-free (#584)',
+    (tester) async {
+      // Catalog-free model without "Free" in its name shows money_off and
+      // mentions Free in its tooltip/semantics.
+      await open(
+        tester,
+        state: SessionSelectionState(
+          selection: _selection(_zen),
+          models: [_zen, _alpha],
+        ),
+      );
+      final chip = find.byKey(const ValueKey('live-model-chip'));
+      expect(
+        find.descendant(
+          of: chip,
+          matching: find.byKey(const ValueKey('live-model-chip-free')),
+        ),
+        findsOneWidget,
+      );
+      final tooltip = tester.widget<Tooltip>(
+        find
+            .ancestor(
+              of: find.byKey(const ValueKey('live-model-picker-trigger')),
+              matching: find.byType(Tooltip),
+            )
+            .first,
+      );
+      expect(tooltip.message, contains(l10n.liveModelFree));
+
+      // Default model resolved via defaultModelRef also shows money_off.
+      await open(
+        tester,
+        state: SessionSelectionState(
+          selection: const Selection(agentId: 'build'),
+          models: [_zen, _alpha],
+          defaultModel: 'Zen',
+          defaultModelRef: (providerId: 'opencode', id: 'zen'),
+        ),
+      );
+      expect(
+        find.descendant(
+          of: chip,
+          matching: find.byKey(const ValueKey('live-model-chip-free')),
+        ),
+        findsOneWidget,
+      );
+
+      // Both name-derived Free and zero catalog cost still render one icon.
+      final both = ModelEntry(
+        id: 'zen-free',
+        providerId: 'opencode',
+        label: 'Zen Free',
+        cost: [_price(0)],
+      );
+      await open(
+        tester,
+        state: SessionSelectionState(
+          selection: _selection(both),
+          models: [both],
+        ),
+      );
+      expect(
+        find.descendant(
+          of: chip,
+          matching: find.byKey(const ValueKey('live-model-chip-free')),
+        ),
+        findsOneWidget,
+      );
+
+      // Priced model shows no money_off icon.
+      await open(
+        tester,
+        state: SessionSelectionState(
+          selection: _selection(_alpha),
+          models: [_alpha],
+        ),
+      );
+      expect(
+        find.descendant(
+          of: chip,
+          matching: find.byKey(const ValueKey('live-model-chip-free')),
+        ),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'narrow scaled RTL picker row keeps free badge and variant menu without overflow (#584)',
+    (tester) async {
+      final freeWithVariants = ModelEntry(
+        id: 'zen-v',
+        providerId: 'opencode',
+        label: 'Zen Long Model Name',
+        variants: const ['low', 'high'],
+        cost: [_price(0)],
+      );
+      await open(
+        tester,
+        size: const Size(320, 640),
+        locale: const Locale('ar'),
+        textScale: 2.0,
+        state: SessionSelectionState(
+          selection: _selection(freeWithVariants, 'high'),
+          models: [freeWithVariants],
+        ),
+      );
+      await openPicker(tester);
+      expect(tester.takeException(), isNull);
+      expect(
+        find.descendant(
+          of: row('model-opencode/zen-v'),
+          matching: find.byIcon(Symbols.money_off),
+        ),
+        findsOneWidget,
+      );
+      // Compact badge at 2x narrow scale uses icon-only pill with Tooltip/Semantics.
+      final arL10n = lookupV2Localizations(const Locale('ar'));
+      expect(
+        find.descendant(
+          of: row('model-opencode/zen-v'),
+          matching: find.text(arL10n.liveModelFree),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: row('model-opencode/zen-v'),
+          matching: find.byTooltip(arL10n.liveModelFree),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: row('model-opencode/zen-v'),
+          matching: find.bySemanticsLabel(
+            RegExp(RegExp.escape(arL10n.liveModelFree)),
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      // Verbose locale (de) at 1.4x on 360dp narrow phone also uses compact
+      // icon-only badge alongside variant menu and check icon without overflow.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await open(
+        tester,
+        size: const Size(360, 640),
+        locale: const Locale('de'),
+        textScale: 1.4,
+        state: SessionSelectionState(
+          selection: _selection(freeWithVariants, 'high'),
+          models: [freeWithVariants],
+        ),
+      );
+      await openPicker(tester);
+      expect(tester.takeException(), isNull);
+      final deL10n = lookupV2Localizations(const Locale('de'));
+      expect(
+        find.descendant(
+          of: row('model-opencode/zen-v'),
+          matching: find.byIcon(Symbols.money_off),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: row('model-opencode/zen-v'),
+          matching: find.text(deL10n.liveModelFree),
+        ),
+        findsNothing,
+      );
+    },
+  );
 
   testWidgets('a star saves a favorite without picking the model', (
     tester,

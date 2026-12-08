@@ -476,7 +476,10 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                     onListening: _listening,
                                   ),
                                   listening: _dictating,
-                                  chip: SessionModelChip(live: c.selection),
+                                  chipBuilder: (_, open) => SessionModelChip(
+                                    live: c.selection,
+                                    active: open,
+                                  ),
                                   field: (context, open) => Focus(
                                     // A physical Enter sends; Shift+Enter
                                     // breaks the line (#174).

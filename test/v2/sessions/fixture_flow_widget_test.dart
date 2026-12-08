@@ -1001,7 +1001,9 @@ void main() {
           .isNotEmpty;
       await pumpSpin(
         tester,
-        () => chipShows('live-model-chip', RegExp(r'^\W*Fledge Alpha high$')),
+        () =>
+            chipShows('live-model-picker-trigger', RegExp(r'^Fledge Alpha$')) &&
+            chipShows('live-model-effort-trigger', RegExp(r'^high$')),
         reason: 'selection chips updated to Fledge Alpha (free), high',
       );
       expect(
