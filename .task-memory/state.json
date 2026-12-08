@@ -211,7 +211,7 @@
       "text": "ART-REVIEW-JUDGMENT R2 (60e6fe98, rvw_20261207T225738Z_49497889, 7 delivered, 4 failed, 1 peak-skipped, 1 job-failed, 0 frontier overrides): All 7 R1 fixes verified resolved. ACCEPTED 5 R2 findings: R2-F1(warning,GPT-6.2-sol-F+Inkling) surface liveSelectionNotApplied via optional onNotApplied when deferred onlyIf rejects on reconnect; R2-F2(warning,Gemini-neon unique) pass outer ListenableBuilder chipContext to openComposerEffortMenu so showDeepSeek toggle never suppresses snackbar; R2-F3(suggestion,Gemini-neon) key ColoredBox for painted divider height test; R2-F4(suggestion,SubqSavant) include metadata in _sameSelection; R2-F5(suggestion,SubqSavant) normalize blank current variant to null in SessionVariantMenu. REJECTED R2-F6 (pill height 42-48dp, preserves golden/composer density). Skipping R3: all 5 fixes are local low-risk UI/feedback/guard-polish changes with zero concurrency/architecture change; verified by regression tests + full make check."
     }
   ],
-  "generation": 31,
+  "generation": 32,
   "next_action": "Commitar e enviar release-notes/v2.21.0.md, validar make check no SHA final, rodar make release V=stable + make watch-release e finalizar tm.",
   "pending_operation": null,
   "queued_followups": [],
@@ -226,7 +226,7 @@
   "status": "in_progress",
   "task_id": "tm_20261207T211447Z_4ef6a951",
   "title": "Flow Grupo 1 da #602 (Badges, Chips e Ações Rápidas)",
-  "updated_at": "2026-12-08T03:55:57Z",
+  "updated_at": "2026-12-08T04:05:16Z",
   "validations": [
     {
       "at": "2026-12-07T22:57:37Z",
@@ -268,6 +268,13 @@
       "check": "Final local gate make check TEST_JOBS=4 TEST_TIMEOUT=20m on squashed 5b58dd76",
       "criterion": null,
       "evidence": "GATE FINAL GREEN in 8m45s (/tmp/opencode/gate-final.log): analyze budget 4/4, Python CI+release unittests, full Flutter suite all passed.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-08T04:05:16Z",
+      "check": "Pre-release local gate make check TEST_JOBS=4 TEST_TIMEOUT=20m on df5f2e8c",
+      "criterion": null,
+      "evidence": "GATE RELEASE GREEN in 8m28s (/tmp/opencode/gate-release.log): analyze budget 4/4, Python CI+release unittests, full Flutter suite incl. refreshed x86_64 model_picker goldens all passed.",
       "outcome": "pass"
     }
   ]
