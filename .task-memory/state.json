@@ -849,7 +849,7 @@
       "id": "CONT10",
       "label": "Publicar release minor e iniciar o watcher",
       "outcome": "",
-      "status": "blocked",
+      "status": "current",
       "validation": ""
     }
   ],
@@ -997,10 +997,14 @@
     {
       "at": "2026-12-09T21:32:02Z",
       "text": "R0001 resolved: v1_surface_parity_test.dart:325 8dp glyph gap fixed in c64a1acd and verified green."
+    },
+    {
+      "at": "2026-12-09T21:48:20Z",
+      "text": "Owner authorized committing .agents/ and skills-lock.json in 81a253b3; working tree clean and synced with origin/main."
     }
   ],
-  "generation": 152,
-  "next_action": "Resolver untracked .agents/ e skills-lock.json com o dono para cortar release minor v2.23.0 (make release V=stable + make watch-release).",
+  "generation": 153,
+  "next_action": "Cortar release minor v2.23.0 com make release V=stable e iniciar make watch-release.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1022,16 +1026,16 @@
       "id": "R0002",
       "mitigation": "Aguardar decisão do dono: (A) adicionar .agents/ e skills-lock.json ao .gitignore (ou .git/info/exclude), (B) commitar ou (C) remover localmente antes de rodar make release V=stable.",
       "stage": "CONT10",
-      "status": "open",
+      "status": "resolved",
       "text": "make release V=stable recusou cortar v2.23.0 por causa de arquivos untracked locais (.agents/ e skills-lock.json) que não posso remover/commitar sem autorização."
     }
   ],
   "schema": 1,
   "started_at": "2026-12-07T21:14:47Z",
-  "status": "blocked",
+  "status": "in_progress",
   "task_id": "tm_20261207T211447Z_4ef6a951",
   "title": "Flow Grupo 1 da #602 (Badges, Chips e Ações Rápidas)",
-  "updated_at": "2026-12-09T21:42:45Z",
+  "updated_at": "2026-12-09T21:48:20Z",
   "validations": [
     {
       "at": "2026-12-07T22:57:37Z",
