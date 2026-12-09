@@ -3738,4 +3738,17 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get composerDeepSeekPeakTooltip =>
       'DeepSeek پیک 2x وقت۔ مقررہ شیڈول: پیر تا جمعہ 01:00–04:00 اور 06:00–10:00 UTC؛ فراہم کنندہ کی قیمت مختلف ہو سکتی ہے۔';
+
+  @override
+  String get messageQuote => 'اقتباس';
+
+  @override
+  String get settingsBehaviorTimelineWidth => 'ٹائم لائن کی چوڑائی';
+
+  @override
+  String get settingsBehaviorTimelineWidthDescription =>
+      'گفتگو کی ٹائم لائن کو ڈیفالٹ مطالعاتی چوڑائی سے پورے دستیاب پین تک چوڑا کریں۔';
+
+  @override
+  String get settingsBehaviorTimelineWidthDefault => 'طے شدہ';
 }

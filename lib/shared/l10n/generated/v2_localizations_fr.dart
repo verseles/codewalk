@@ -3807,4 +3807,17 @@ class V2LocalizationsFr extends V2Localizations {
   @override
   String get composerDeepSeekPeakTooltip =>
       'DeepSeek en heure de pointe 2x. Horaire fixe : lun–ven 01:00–04:00 et 06:00–10:00 UTC ; le tarif du fournisseur peut différer.';
+
+  @override
+  String get messageQuote => 'Citer';
+
+  @override
+  String get settingsBehaviorTimelineWidth => 'Largeur du fil';
+
+  @override
+  String get settingsBehaviorTimelineWidthDescription =>
+      'Élargit le fil de la conversation de sa largeur de lecture par défaut jusqu’à tout le panneau disponible.';
+
+  @override
+  String get settingsBehaviorTimelineWidthDefault => 'Par défaut';
 }

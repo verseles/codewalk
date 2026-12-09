@@ -4,6 +4,9 @@ import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/hosts/hosts_page.dart';
 import 'package:codewalk/features/sessions/session_live_page.dart';
+import 'package:codewalk/platform/sessions/session_draft_store.dart';
+import 'package:codewalk/platform/storage/metadata_store.dart';
+import 'package:codewalk/platform/storage/payload_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
@@ -15,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../hosts/fakes.dart';
+import '../storage/storage_fakes.dart';
 import 'composer_fakes.dart';
 import 'fakes.dart';
 import 'live_fakes.dart';
@@ -842,6 +846,162 @@ void main() {
       find.byKey(const ValueKey('markdown-image-loaded-docs/diagram.png')),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+    'live timeline quotes into composer and widens only the timeline at full width',
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    (tester) async {
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final rig = CatalogRig();
+      await rig.save('a');
+      final directory = LiveDirectory();
+      final dependencies = createAppDependencies(
+        initialLink: Uri(path: '/sessions'),
+        profileRepository: rig.repository,
+        endpointProber: FakeProber(),
+        sessionCatalogFactory: rig.create,
+        sessionLiveDirectory: () => directory,
+      );
+      dependencies.preferences.setTimelineWidth(1.0);
+      addTearDown(dependencies.dispose);
+      await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: dependencies));
+      await showSessionList(tester);
+
+      final read = dependencies.sessions!.selectProfile('profile_a');
+      final catalog = rig.sources.single;
+      final row = catalog.row('quote-session', directory: '/repo');
+      catalog.respond([row]);
+      await read;
+      await tester.pumpAndSettle();
+      final openButton = find.byKey(
+        ValueKey('live-open-${row.info.ref.storageKey}'),
+      );
+      await tester.ensureVisible(openButton);
+      await tester.tap(openButton);
+      await tester.pump();
+      await tester.pump();
+
+      final ref = row.info.ref;
+      final handle = directory.grant(ref, outbox: FakeOutbox());
+      await tester.pump();
+      handle.emit(
+        SessionLiveView(
+          session: ref,
+          phase: SessionLivePhase.live,
+          state: liveState(
+            ref,
+            items: [
+              AssistantText(
+                meta: ItemMeta(
+                  id: const ItemId('a-quote'),
+                  generation: 'live',
+                  status: OpenValue.unknown('done'),
+                  source: SourceProvenance(
+                    harness: HarnessRef(ref.host, ref.harness),
+                    version: '2.4.2',
+                    nativeType: 'assistant',
+                  ),
+                ),
+                text: 'Quotable answer',
+                complete: true,
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Timeline expands beyond 960 while the composer stays anchored at <= 960.
+      final bubbleRect = tester.getRect(
+        find.byKey(const ValueKey('message-bubble-a-quote')),
+      );
+      final composerRect = tester.getRect(
+        find.byKey(const ValueKey('live-composer-input')),
+      );
+      expect(bubbleRect.width, greaterThan(960));
+      expect(composerRect.width, lessThanOrEqualTo(960));
+    },
+  );
+
+  testWidgets('live timeline Quote inserts blockquote into composer draft', (
+    tester,
+  ) async {
+    final rig = CatalogRig();
+    await rig.save('a');
+    final directory = LiveDirectory();
+    final metadata = V2MetadataStore(backend: FakeMetadataBackend());
+    final payloads = PreferencesPayloadStore(metadata);
+    final dependencies = createAppDependencies(
+      initialLink: Uri(path: '/sessions'),
+      metadataStore: metadata,
+      profileRepository: rig.repository,
+      endpointProber: FakeProber(),
+      sessionCatalogFactory: rig.create,
+      sessionLiveDirectory: () => directory,
+      draftStore: SessionDraftStore(payloads: payloads, index: metadata),
+    );
+    addTearDown(dependencies.dispose);
+    await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: dependencies));
+    await showSessionList(tester);
+
+    final read = dependencies.sessions!.selectProfile('profile_a');
+    final catalog = rig.sources.single;
+    final row = catalog.row('quote-mobile', directory: '/repo');
+    catalog.respond([row]);
+    await read;
+    await tester.pumpAndSettle();
+    final openButton = find.byKey(
+      ValueKey('live-open-${row.info.ref.storageKey}'),
+    );
+    await tester.ensureVisible(openButton);
+    await tester.tap(openButton);
+    await tester.pump();
+    await tester.pump();
+
+    final ref = row.info.ref;
+    final handle = directory.grant(ref, outbox: FakeOutbox());
+    await tester.pump();
+    handle.emit(
+      SessionLiveView(
+        session: ref,
+        phase: SessionLivePhase.live,
+        state: liveState(
+          ref,
+          items: [
+            AssistantText(
+              meta: ItemMeta(
+                id: const ItemId('a-quote-m'),
+                generation: 'live',
+                status: OpenValue.unknown('done'),
+                source: SourceProvenance(
+                  harness: HarnessRef(ref.host, ref.harness),
+                  version: '2.4.2',
+                  nativeType: 'assistant',
+                ),
+              ),
+              text: 'Quotable',
+              complete: true,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('Quotable'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quote'), findsOneWidget);
+    await tester.tap(find.text('Quote'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(
+      find.byKey(const ValueKey('live-composer-input')),
+    );
+    expect(field.controller?.text, startsWith('> Quotable\n\n'));
   });
 }
 

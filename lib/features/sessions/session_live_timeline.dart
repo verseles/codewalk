@@ -93,6 +93,7 @@ class SessionLiveTimeline extends StatefulWidget {
     this.bottomStartOverlay,
     this.emptyBuilder,
     this.messageActions,
+    this.onQuote,
     this.highlight,
     this.reveals = 0,
   });
@@ -164,6 +165,9 @@ class SessionLiveTimeline extends StatefulWidget {
   /// user turn the message belongs to. Null offers none.
   final List<MessageAction> Function(TimelineItem item, MessageTurn turn)?
   messageActions;
+
+  /// Receives selected text for the live composer; null in read-only views.
+  final ValueChanged<String>? onQuote;
 
   /// The item a search found (#462): its row is outlined.
   final ItemId? highlight;
@@ -1029,6 +1033,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
                 messageHeader: messageHeader,
                 turnTokensPerSecond: turnTpsByItem[item.id],
                 showElapsed: !inlineStats.contains(item.meta.message?.message),
+                onQuote: widget.onQuote,
                 highlighted: found,
                 actions:
                     widget.messageActions?.call(item, _turnOf(rows, item)) ??

@@ -3583,4 +3583,17 @@ class V2LocalizationsJa extends V2Localizations {
   @override
   String get composerDeepSeekPeakTooltip =>
       'DeepSeek ピーク 2x 時間帯。固定スケジュール：月〜金 01:00–04:00 および 06:00–10:00 UTC（プロバイダー料金は異なる場合があります）。';
+
+  @override
+  String get messageQuote => '引用';
+
+  @override
+  String get settingsBehaviorTimelineWidth => 'タイムラインの幅';
+
+  @override
+  String get settingsBehaviorTimelineWidthDescription =>
+      '会話のタイムラインを標準の読み幅から利用可能なペイン全体まで広げます。';
+
+  @override
+  String get settingsBehaviorTimelineWidthDefault => '標準';
 }

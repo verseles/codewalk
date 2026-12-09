@@ -2755,5 +2755,21 @@
   "liveSelectionChangeEffort": "Изменить усилие: {variant}",
   "settingsAppearanceDeepSeekPricingWindow": "Часы пик DeepSeek",
   "composerDeepSeekOffPeakTooltip": "DeepSeek вне часов пик. Фиксированное расписание: пн–пт 01:00–04:00 и 06:00–10:00 UTC — пик 2x; тариф провайдера может отличаться.",
-  "composerDeepSeekPeakTooltip": "DeepSeek в часы пик 2x. Фиксированное расписание: пн–пт 01:00–04:00 и 06:00–10:00 UTC; тариф провайдера может отличаться."
+  "composerDeepSeekPeakTooltip": "DeepSeek в часы пик 2x. Фиксированное расписание: пн–пт 01:00–04:00 и 06:00–10:00 UTC; тариф провайдера может отличаться.",
+  "messageQuote": "Цитировать",
+  "settingsBehaviorTimelineWidth": "Ширина ленты",
+  "settingsBehaviorTimelineWidthDescription": "Расширяет ленту разговора от стандартной ширины чтения до всей доступной панели.",
+  "settingsBehaviorTimelineWidthDefault": "По умолчанию",
+  "@messageQuote": {
+    "description": "V2 message action bar (#539)"
+  },
+  "@settingsBehaviorTimelineWidth": {
+    "description": "Settings > Behavior timeline width title"
+  },
+  "@settingsBehaviorTimelineWidthDescription": {
+    "description": "Explains widening the timeline up to the full pane"
+  },
+  "@settingsBehaviorTimelineWidthDefault": {
+    "description": "Timeline width option for the default reading width"
+  }
 }

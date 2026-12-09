@@ -6573,6 +6573,30 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'DeepSeek peak 2x window. Fixed schedule: Mon–Fri 01:00–04:00 and 06:00–10:00 UTC; provider pricing may differ.'**
   String get composerDeepSeekPeakTooltip;
+
+  /// V2 message action bar (#539)
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get messageQuote;
+
+  /// Settings > Behavior timeline width title
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline width'**
+  String get settingsBehaviorTimelineWidth;
+
+  /// Explains widening the timeline up to the full pane
+  ///
+  /// In en, this message translates to:
+  /// **'Widen the conversation timeline from its default reading width up to the full available pane.'**
+  String get settingsBehaviorTimelineWidthDescription;
+
+  /// Timeline width option for the default reading width
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get settingsBehaviorTimelineWidthDefault;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

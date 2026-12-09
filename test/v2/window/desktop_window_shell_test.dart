@@ -319,13 +319,14 @@ void main() {
       matching: find.byType(Scrollable),
     );
     final close = find.byKey(const ValueKey('settings_window_close_action'));
-    await tester.scrollUntilVisible(close, 160, scrollable: list.first);
-    await tester.tap(
-      find.descendant(
-        of: close,
-        matching: find.text(app.l10n.desktopWindowMinimize),
-      ),
+    final minimize = find.descendant(
+      of: close,
+      matching: find.text(app.l10n.desktopWindowMinimize),
     );
+    await tester.scrollUntilVisible(minimize, 160, scrollable: list.first);
+    await tester.ensureVisible(minimize);
+    await settleWorkspace(tester);
+    await tester.tap(minimize);
     await settleWorkspace(tester);
     expect(
       app.dependencies.preferences.windowCloseAction,

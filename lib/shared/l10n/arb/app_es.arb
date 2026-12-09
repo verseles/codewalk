@@ -2755,5 +2755,21 @@
   "liveSelectionChangeEffort": "Cambiar esfuerzo: {variant}",
   "settingsAppearanceDeepSeekPricingWindow": "Horario pico DeepSeek",
   "composerDeepSeekOffPeakTooltip": "DeepSeek fuera de pico. Horario fijo: lun–vie 01:00–04:00 y 06:00–10:00 UTC son pico 2x; el precio del proveedor puede variar.",
-  "composerDeepSeekPeakTooltip": "DeepSeek en horario pico 2x. Horario fijo: lun–vie 01:00–04:00 y 06:00–10:00 UTC; el precio del proveedor puede variar."
+  "composerDeepSeekPeakTooltip": "DeepSeek en horario pico 2x. Horario fijo: lun–vie 01:00–04:00 y 06:00–10:00 UTC; el precio del proveedor puede variar.",
+  "messageQuote": "Citar",
+  "settingsBehaviorTimelineWidth": "Ancho de la línea de tiempo",
+  "settingsBehaviorTimelineWidthDescription": "Amplía la línea de tiempo de la conversación desde su ancho de lectura predeterminado hasta todo el panel disponible.",
+  "settingsBehaviorTimelineWidthDefault": "Predeterminado",
+  "@messageQuote": {
+    "description": "V2 message action bar (#539)"
+  },
+  "@settingsBehaviorTimelineWidth": {
+    "description": "Settings > Behavior timeline width title"
+  },
+  "@settingsBehaviorTimelineWidthDescription": {
+    "description": "Explains widening the timeline up to the full pane"
+  },
+  "@settingsBehaviorTimelineWidthDefault": {
+    "description": "Timeline width option for the default reading width"
+  }
 }

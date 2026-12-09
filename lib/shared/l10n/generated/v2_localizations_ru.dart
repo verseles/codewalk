@@ -3772,4 +3772,17 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get composerDeepSeekPeakTooltip =>
       'DeepSeek в часы пик 2x. Фиксированное расписание: пн–пт 01:00–04:00 и 06:00–10:00 UTC; тариф провайдера может отличаться.';
+
+  @override
+  String get messageQuote => 'Цитировать';
+
+  @override
+  String get settingsBehaviorTimelineWidth => 'Ширина ленты';
+
+  @override
+  String get settingsBehaviorTimelineWidthDescription =>
+      'Расширяет ленту разговора от стандартной ширины чтения до всей доступной панели.';
+
+  @override
+  String get settingsBehaviorTimelineWidthDefault => 'По умолчанию';
 }

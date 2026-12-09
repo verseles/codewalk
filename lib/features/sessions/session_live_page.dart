@@ -47,6 +47,7 @@ import 'session_history_page.dart';
 import 'session_live_controller.dart';
 import 'session_live_timeline.dart';
 import 'session_permission_card.dart';
+import 'session_quote.dart';
 import 'session_search_bar.dart';
 import 'session_selection_chip.dart';
 import 'session_stop_button.dart';
@@ -55,6 +56,7 @@ import 'session_switch_note.dart';
 import 'session_tab_strip.dart';
 import 'session_task_list.dart';
 import 'session_timeline_projection.dart';
+import 'session_timeline_width.dart';
 import 'sessions_controller.dart';
 import 'subconversation_navigation.dart';
 import 'subconversation_resolver.dart';
@@ -104,6 +106,18 @@ class _SessionLivePageState extends State<SessionLivePage>
   bool _confirmingTerminalLeave = false;
 
   void _focusComposer() => _composerFocus.requestFocus();
+
+  void _quote(String selected) {
+    if (!mounted) return;
+    final c = widget.controller;
+    final hidden =
+        _terminal.panelOpen &&
+        !_terminal.maximized &&
+        MediaQuery.sizeOf(context).width < 600;
+    if (c.outbox == null || hidden || !c.draftSettled) return;
+    if (insertQuoteIntoDraft(c.draft, selected)) _focusComposer();
+  }
+
   void _toggleTerminal() => _terminal.toggle();
 
   /// What the search reads: the items the timeline shows, and whether it
@@ -830,11 +844,19 @@ class _SessionLivePageState extends State<SessionLivePage>
                       (stopButton && !hideComposerForTerminal ? 56.0 : 0.0) +
                       (stopNotice && !hideComposerForTerminal ? 24.0 : 0.0);
                   final space = max(0.0, body.maxHeight - pad - chrome);
+                  final textScale =
+                      preferences?.conversationTextScale ??
+                      ChatAppearance.maybeOf(context)?.conversationTextScale ??
+                      1.0;
+                  final composerFloor = 182.0 + max(0.0, (textScale - 1) * 96);
                   final composerBase = hideComposerForTerminal
                       ? 0.0
                       : max(
                           0.0,
-                          max(body.maxHeight * 0.4, min(body.maxHeight, 182)) -
+                          max(
+                                body.maxHeight * 0.4,
+                                min(body.maxHeight, composerFloor),
+                              ) -
                               pad,
                         );
                   final cardBudget = hasCards
@@ -874,45 +896,57 @@ class _SessionLivePageState extends State<SessionLivePage>
                           composerBase,
                           max(0.0, space - cardBudget - reservedTerminal),
                         );
-                  return Center(
+                  Widget conversationChrome(Widget child) => Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 960),
-                      child: Column(
-                        children: [
-                          if (c.summary.info.lineage.parent case final parent?)
-                            ReturnToParentConversation(parent: parent),
-                          if (search.open)
-                            SessionSearchBar(
-                              search: search,
-                              items: timelineItems,
-                              reasoning: reasoning,
-                              held: held,
-                              onClose: _focusComposer,
-                            ),
-                          if (showPlanPanel)
-                            SessionTaskListPanel(
-                              plan: activePlan,
-                              collapsed: taskListPreferredCollapsed,
-                              forceCollapsed: forceCollapseTaskList,
-                              maxListHeight:
-                                  SessionTaskListPanel.listMaxHeightFor(
-                                    body.maxHeight,
-                                  ),
-                              onToggleCollapsed: () {
-                                if (forceCollapseTaskList) return;
-                                if (preferences != null) {
-                                  preferences.setTaskListCollapsed(
-                                    !taskListPreferredCollapsed,
-                                  );
-                                } else {
-                                  setState(
-                                    () => _localTaskListCollapsed =
-                                        !_localTaskListCollapsed,
-                                  );
-                                }
-                              },
-                            ),
-                          Expanded(
+                      child: child,
+                    ),
+                  );
+                  return Column(
+                    children: [
+                      if (c.summary.info.lineage.parent case final parent?)
+                        conversationChrome(
+                          ReturnToParentConversation(parent: parent),
+                        ),
+                      if (search.open)
+                        conversationChrome(
+                          SessionSearchBar(
+                            search: search,
+                            items: timelineItems,
+                            reasoning: reasoning,
+                            held: held,
+                            onClose: _focusComposer,
+                          ),
+                        ),
+                      if (showPlanPanel)
+                        conversationChrome(
+                          SessionTaskListPanel(
+                            plan: activePlan,
+                            collapsed: taskListPreferredCollapsed,
+                            forceCollapsed: forceCollapseTaskList,
+                            maxListHeight:
+                                SessionTaskListPanel.listMaxHeightFor(
+                                  body.maxHeight,
+                                ),
+                            onToggleCollapsed: () {
+                              if (forceCollapseTaskList) return;
+                              if (preferences != null) {
+                                preferences.setTaskListCollapsed(
+                                  !taskListPreferredCollapsed,
+                                );
+                              } else {
+                                setState(
+                                  () => _localTaskListCollapsed =
+                                      !_localTaskListCollapsed,
+                                );
+                              }
+                            },
+                          ),
+                        ),
+                      Expanded(
+                        child: Center(
+                          child: SizedBox(
+                            width: timelineLaneWidth(context, body.maxWidth),
                             child: SessionAttachmentScope(
                               facet: c.attachmentFacet,
                               child: SessionSwitchLabels(
@@ -952,6 +986,12 @@ class _SessionLivePageState extends State<SessionLivePage>
                                       waiting: pinned,
                                       messageActions: (item, turn) =>
                                           _messageActions(c, l10n, item, turn),
+                                      onQuote:
+                                          c.outbox != null &&
+                                              !hideComposerForTerminal &&
+                                              c.draftSettled
+                                          ? _quote
+                                          : null,
                                       emptyBuilder: _empty(c, l10n),
                                       scroll: widget.controller.scroll,
                                       settled: settled,
@@ -993,94 +1033,97 @@ class _SessionLivePageState extends State<SessionLivePage>
                               ),
                             ),
                           ),
-                          if (terminalInlineOpen)
-                            TerminalInlinePanel(
-                              controller: _terminal,
-                              maxHeight: terminalMaxHeight,
-                              hasPendingInteraction: hasPendingInteraction,
+                        ),
+                      ),
+                      if (terminalInlineOpen)
+                        conversationChrome(
+                          TerminalInlinePanel(
+                            controller: _terminal,
+                            maxHeight: terminalMaxHeight,
+                            hasPendingInteraction: hasPendingInteraction,
+                          ),
+                        ),
+                      conversationChrome(
+                        SafeArea(
+                          top: false,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: tight ? 2 : 6,
                             ),
-                          SafeArea(
-                            top: false,
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: tight ? 2 : 6,
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  ConstrainedBox(
-                                    constraints: BoxConstraints(
-                                      maxHeight: cardBudget,
-                                    ),
-                                    child: SingleChildScrollView(
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          SessionPermissionCards(
-                                            live: c,
-                                            maxHeight: cardBudget,
-                                          ),
-                                          SessionFormCards(
-                                            live: c,
-                                            maxHeight: cardBudget,
-                                          ),
-                                        ],
-                                      ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxHeight: cardBudget,
+                                  ),
+                                  child: SingleChildScrollView(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        SessionPermissionCards(
+                                          live: c,
+                                          maxHeight: cardBudget,
+                                        ),
+                                        SessionFormCards(
+                                          live: c,
+                                          maxHeight: cardBudget,
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  if (c.canRetry)
-                                    Align(
-                                      alignment:
-                                          AlignmentDirectional.centerStart,
-                                      child: TextButton(
-                                        key: const ValueKey('live-retry'),
-                                        onPressed: c.retry,
-                                        child: Text(l10n.liveRetry),
-                                      ),
+                                ),
+                                if (c.canRetry)
+                                  Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: TextButton(
+                                      key: const ValueKey('live-retry'),
+                                      onPressed: c.retry,
+                                      child: Text(l10n.liveRetry),
                                     ),
-                                  if (!hideComposerForTerminal)
-                                    c.outbox == null
-                                        ? Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              SessionComposerStatus(
-                                                activity: liveStatus(c, l10n),
-                                                retryAt: liveRetryAt(c),
-                                                now: c.clock,
+                                  ),
+                                if (!hideComposerForTerminal)
+                                  c.outbox == null
+                                      ? Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            SessionComposerStatus(
+                                              activity: liveStatus(c, l10n),
+                                              retryAt: liveRetryAt(c),
+                                              now: c.clock,
+                                            ),
+                                            ConstrainedBox(
+                                              constraints: BoxConstraints(
+                                                maxHeight: composerBudget,
                                               ),
-                                              ConstrainedBox(
-                                                constraints: BoxConstraints(
-                                                  maxHeight: composerBudget,
-                                                ),
-                                                child: SingleChildScrollView(
-                                                  child: Text(
-                                                    l10n.liveSendUnavailable,
-                                                    key: const ValueKey(
-                                                      'live-composer',
-                                                    ),
+                                              child: SingleChildScrollView(
+                                                child: Text(
+                                                  l10n.liveSendUnavailable,
+                                                  key: const ValueKey(
+                                                    'live-composer',
                                                   ),
                                                 ),
                                               ),
-                                              if (c.canStop || c.stopping)
-                                                SessionStopButton(live: c),
-                                              SessionStopNotice(live: c),
-                                            ],
-                                          )
-                                        : SessionComposer(
-                                            controller:
-                                                widget.controller.composer,
-                                            text: widget.controller.draft,
-                                            focusNode: _composerFocus,
-                                            maxHeight: composerBudget,
-                                          ),
-                                ],
-                              ),
+                                            ),
+                                            if (c.canStop || c.stopping)
+                                              SessionStopButton(live: c),
+                                            SessionStopNotice(live: c),
+                                          ],
+                                        )
+                                      : SessionComposer(
+                                          controller:
+                                              widget.controller.composer,
+                                          text: widget.controller.draft,
+                                          focusNode: _composerFocus,
+                                          maxHeight: composerBudget,
+                                        ),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                   );
                 },
               ),

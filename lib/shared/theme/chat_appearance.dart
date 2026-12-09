@@ -22,12 +22,16 @@ class ChatAppearance extends InheritedWidget {
     this.showDeepSeekPricingWindow = true,
     this.composerSpellCheck = true,
     this.composerTips = true,
+    this.timelineWidth = 0,
     required super.child,
   });
 
   final bool mathRendering;
   final double conversationTextScale;
   final ChatRenderMode renderMode;
+
+  /// Desktop timeline widening beyond its default reading width (#578).
+  final double timelineWidth;
 
   /// Whether reasoning and tool-call rows show in the timeline.
   final bool showReasoning;
@@ -74,7 +78,8 @@ class ChatAppearance extends InheritedWidget {
       showTokensPerSecond != oldWidget.showTokensPerSecond ||
       showDeepSeekPricingWindow != oldWidget.showDeepSeekPricingWindow ||
       composerSpellCheck != oldWidget.composerSpellCheck ||
-      composerTips != oldWidget.composerTips;
+      composerTips != oldWidget.composerTips ||
+      timelineWidth != oldWidget.timelineWidth;
 }
 
 /// Scales only its subtree by the conversation text size, on top of the

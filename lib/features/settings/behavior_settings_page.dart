@@ -8,6 +8,7 @@ import '../../shared/l10n/l10n_bridge.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/searchable_picker.dart';
+import '../sessions/session_timeline_width.dart';
 
 /// How the chat behaves, like the retained reference's Behavior section:
 /// whether assistant responses render live or each block once finished, and
@@ -23,6 +24,9 @@ class BehaviorSettingsPage extends StatelessWidget {
     final mode = p.chatRenderMode;
     final theme = Theme.of(context);
     final window = context.watch<DesktopWindowController?>() != null;
+    final timelineWidthLabel = p.timelineWidth == 0
+        ? l.settingsBehaviorTimelineWidthDefault
+        : '${(p.timelineWidth * 100).round()}%';
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -125,6 +129,39 @@ class BehaviorSettingsPage extends StatelessWidget {
                 onChanged: p.setComposerSpellCheck,
               ),
             ),
+            if (isDesktopTimelinePlatform()) ...[
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        '${l.settingsBehaviorTimelineWidth}: $timelineWidthLabel',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l.settingsBehaviorTimelineWidthDescription,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      Slider(
+                        key: const ValueKey('settings_timeline_width'),
+                        min: 0,
+                        max: 1,
+                        divisions: 4,
+                        value: p.timelineWidth,
+                        label: timelineWidthLabel,
+                        onChanged: p.setTimelineWidth,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
             if (window) ...[
               const SizedBox(height: 12),
               Card(

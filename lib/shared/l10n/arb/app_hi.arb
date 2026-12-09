@@ -2755,5 +2755,21 @@
   "liveSelectionChangeEffort": "प्रयास बदलें: {variant}",
   "settingsAppearanceDeepSeekPricingWindow": "DeepSeek पीक समय",
   "composerDeepSeekOffPeakTooltip": "DeepSeek ऑफ-पीक समय। निश्चित समय: सोम–शुक्र 01:00–04:00 और 06:00–10:00 UTC पीक 2x हैं; प्रदाता की कीमत भिन्न हो सकती है।",
-  "composerDeepSeekPeakTooltip": "DeepSeek पीक 2x समय। निश्चित समय: सोम–शुक्र 01:00–04:00 और 06:00–10:00 UTC; प्रदाता की कीमत भिन्न हो सकती है।"
+  "composerDeepSeekPeakTooltip": "DeepSeek पीक 2x समय। निश्चित समय: सोम–शुक्र 01:00–04:00 और 06:00–10:00 UTC; प्रदाता की कीमत भिन्न हो सकती है।",
+  "messageQuote": "उद्धृत करें",
+  "settingsBehaviorTimelineWidth": "टाइमलाइन की चौड़ाई",
+  "settingsBehaviorTimelineWidthDescription": "बातचीत की टाइमलाइन को डिफ़ॉल्ट पठन चौड़ाई से पूरे उपलब्ध पैनल तक चौड़ा करें।",
+  "settingsBehaviorTimelineWidthDefault": "डिफ़ॉल्ट",
+  "@messageQuote": {
+    "description": "V2 message action bar (#539)"
+  },
+  "@settingsBehaviorTimelineWidth": {
+    "description": "Settings > Behavior timeline width title"
+  },
+  "@settingsBehaviorTimelineWidthDescription": {
+    "description": "Explains widening the timeline up to the full pane"
+  },
+  "@settingsBehaviorTimelineWidthDefault": {
+    "description": "Timeline width option for the default reading width"
+  }
 }

@@ -5,6 +5,7 @@ import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/theme/chat_appearance.dart';
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -162,6 +163,48 @@ void main() {
       await tester.pumpAndSettle();
       expect(graph.preferences.composerSpellCheck, isFalse);
       expect(_appearance(tester).composerSpellCheck, isFalse);
+    });
+
+    testWidgets('desktop Behavior changes timeline width immediately', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final graph = await _settings(tester);
+      await tester.tap(
+        find.byKey(const ValueKey('settings_destination_behavior')),
+      );
+      await tester.pumpAndSettle();
+      final slider = find.byKey(const ValueKey('settings_timeline_width'));
+      expect(slider, findsOneWidget);
+      expect(graph.preferences.timelineWidth, 0);
+
+      final rect = tester.getRect(slider);
+      await tester.tapAt(Offset(rect.center.dx, rect.center.dy));
+      await tester.pumpAndSettle();
+      expect(graph.preferences.timelineWidth, 0.5);
+      expect(_appearance(tester).timelineWidth, 0.5);
+
+      await tester.tapAt(Offset(rect.right - 2, rect.center.dy));
+      await tester.pumpAndSettle();
+      expect(graph.preferences.timelineWidth, 1);
+      expect(_appearance(tester).timelineWidth, 1);
+    });
+
+    testWidgets('mobile Behavior has no timeline width control', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await _settings(tester);
+      await tester.tap(
+        find.byKey(const ValueKey('settings_destination_behavior')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('settings_timeline_width')),
+        findsNothing,
+      );
     });
 
     testWidgets('Appearance hides reasoning and tool calls', (tester) async {

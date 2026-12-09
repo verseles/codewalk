@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/l10n_context.dart';
+import 'session_quote.dart';
 
 /// The actions a message bar offers, in the bar's order (#539).
 enum MessageActionId {
@@ -148,6 +149,7 @@ class MessageActionHost extends StatefulWidget {
     required this.constraints,
     required this.actions,
     required this.child,
+    this.onQuote,
   });
 
   /// Whether the message sits at the row's right end (the user's own).
@@ -157,6 +159,9 @@ class MessageActionHost extends StatefulWidget {
   /// The message's actions, in any order; the bar sorts them.
   final List<MessageAction> actions;
   final Widget child;
+
+  /// Receives the selected visible text for the live composer (#594).
+  final ValueChanged<String>? onQuote;
 
   @override
   State<MessageActionHost> createState() => _MessageActionHostState();
@@ -182,6 +187,11 @@ class _MessageActionHostState extends State<MessageActionHost>
     skipTraversal: true,
   );
   final _messageFocus = FocusNode(debugLabel: 'message');
+  final _selectionFocus = FocusNode(
+    debugLabel: 'message selection',
+    skipTraversal: true,
+  );
+  bool _frameworkHighlight = false;
   bool _highlight = false;
   bool _hasSelection = false;
   bool _pinned = false;
@@ -227,7 +237,26 @@ class _MessageActionHostState extends State<MessageActionHost>
   bool get wantKeepAlive => _menuOpen;
 
   @override
+  void initState() {
+    super.initState();
+    _messageFocus.addListener(_syncHighlight);
+  }
+
+  void _syncHighlight() {
+    final value = _frameworkHighlight && _messageFocus.hasPrimaryFocus;
+    if (!mounted || _highlight == value) return;
+    setState(() => _highlight = value);
+  }
+
+  void _frameworkHighlightChanged(bool value) {
+    _frameworkHighlight = value;
+    _syncHighlight();
+  }
+
+  @override
   void dispose() {
+    _messageFocus.removeListener(_syncHighlight);
+    _selectionFocus.dispose();
     _scrolling?.removeListener(_scrollChanged);
     _hoverTimer?.cancel();
     _settling?.cancel();
@@ -397,6 +426,11 @@ class _MessageActionHostState extends State<MessageActionHost>
   }
 
   void _pointerDown(PointerDownEvent event) {
+    // Pointer focus belongs to the selectable text, never to the message's
+    // keyboard outline; its ancestor still receives the message shortcuts.
+    // Only clear an active primary keyboard focus ring on the message row so
+    // pointer presses elsewhere (e.g. scrolling) do not steal composer focus.
+    if (_messageFocus.hasPrimaryFocus) _selectionFocus.requestFocus();
     _downAt = event.buttons == kPrimaryButton ? event.position : null;
     _downTime = event.timeStamp;
     _downCounts =
@@ -710,8 +744,10 @@ class _MessageActionHostState extends State<MessageActionHost>
         ),
       ),
     );
-    content = SelectionArea(
+    content = TimelineSelectionArea(
+      focusNode: _selectionFocus,
       onSelectionChanged: _selectionChanged,
+      onQuote: widget.onQuote,
       // Deeper than the selection's own long press, so on a clean area it
       // wins the arena and opens the bar; on words the selection wins.
       child: RawGestureDetector(
@@ -736,7 +772,7 @@ class _MessageActionHostState extends State<MessageActionHost>
       },
       child: FocusableActionDetector(
         focusNode: _messageFocus,
-        onShowFocusHighlight: (value) => setState(() => _highlight = value),
+        onShowFocusHighlight: _frameworkHighlightChanged,
         shortcuts: const {
           SingleActivator(LogicalKeyboardKey.contextMenu): _OpenBarIntent(),
           SingleActivator(LogicalKeyboardKey.f10, shift: true):

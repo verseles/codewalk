@@ -3747,4 +3747,17 @@ class V2LocalizationsHi extends V2Localizations {
   @override
   String get composerDeepSeekPeakTooltip =>
       'DeepSeek पीक 2x समय। निश्चित समय: सोम–शुक्र 01:00–04:00 और 06:00–10:00 UTC; प्रदाता की कीमत भिन्न हो सकती है।';
+
+  @override
+  String get messageQuote => 'उद्धृत करें';
+
+  @override
+  String get settingsBehaviorTimelineWidth => 'टाइमलाइन की चौड़ाई';
+
+  @override
+  String get settingsBehaviorTimelineWidthDescription =>
+      'बातचीत की टाइमलाइन को डिफ़ॉल्ट पठन चौड़ाई से पूरे उपलब्ध पैनल तक चौड़ा करें।';
+
+  @override
+  String get settingsBehaviorTimelineWidthDefault => 'डिफ़ॉल्ट';
 }

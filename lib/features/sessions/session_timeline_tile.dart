@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
@@ -18,9 +17,11 @@ import 'session_attachment_strip.dart';
 import 'session_compaction_note.dart';
 import 'session_error_card.dart';
 import 'session_message_info.dart';
+import 'session_quote.dart';
 import 'session_reasoning_body.dart';
 import 'session_switch_note.dart';
 import 'session_timeline_projection.dart';
+import 'session_timeline_width.dart';
 import 'session_tool_result.dart';
 
 /// Whether [item] is a final answer that shows its turn's speed and time
@@ -96,12 +97,16 @@ class SessionTimelineTile extends StatelessWidget {
     this.actions = const [],
     this.minimizeUnknownShell = false,
     this.highlighted = false,
+    this.onQuote,
   });
   final TimelineItem item;
 
   /// The message's actions beyond Copy all (undo, rewind, fork and the
   /// like), offered in its action bar (#539).
   final List<MessageAction> actions;
+
+  /// Quote selection target, present only with a usable live composer (#594).
+  final ValueChanged<String>? onQuote;
   final bool minimizeUnknownShell;
   final bool highlighted;
   final void Function(String text, String href, String? title)? onTapLink;
@@ -216,42 +221,50 @@ class SessionTimelineTile extends StatelessWidget {
             !(minimizeUnknownShell && item.shellStatus?.known == null)) ||
         (item is Notice && item.shellReport != null);
     if (compactTool) {
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: ConversationTextScale(
-            child: SessionToolResult(
-              item: item,
-              messageHeader: showElapsed ? message : null,
+      return LayoutBuilder(
+        builder: (context, box) => Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: timelineReadingWidth(context, box.maxWidth),
+            ),
+            child: ConversationTextScale(
+              child: SessionToolResult(
+                item: item,
+                messageHeader: showElapsed ? message : null,
+              ),
             ),
           ),
         ),
       );
     }
     if (item is Reasoning) {
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: ConversationTextScale(
-            child: SessionReasoningBody(
-              text: item.text,
-              complete: item.complete,
-              duration: item.duration,
-              messageHeader: showElapsed ? message : null,
-              autoExpand: highlighted,
-              storageKey: 'reasoning-${item.id.value}',
-              child: SelectionArea(
-                child: CanonicalMessageBody(
-                  key: ValueKey('timeline-content-${item.id.value}'),
-                  source: item.text,
-                  complete: item.complete,
-                  prefixMissing: item.prefixMissing,
-                  allowBasicHtml: false,
-                  onTapLink: onTapLink,
-                  onTapFilePath: onTapFilePath,
-                  onCopyCode: onCopyCode,
+      return LayoutBuilder(
+        builder: (context, box) => Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: timelineReadingWidth(context, box.maxWidth),
+            ),
+            child: ConversationTextScale(
+              child: SessionReasoningBody(
+                text: item.text,
+                complete: item.complete,
+                duration: item.duration,
+                messageHeader: showElapsed ? message : null,
+                autoExpand: highlighted,
+                storageKey: 'reasoning-${item.id.value}',
+                child: SelectionArea(
+                  child: CanonicalMessageBody(
+                    key: ValueKey('timeline-content-${item.id.value}'),
+                    source: item.text,
+                    complete: item.complete,
+                    prefixMissing: item.prefixMissing,
+                    allowBasicHtml: false,
+                    onTapLink: onTapLink,
+                    onTapFilePath: onTapFilePath,
+                    onCopyCode: onCopyCode,
+                  ),
                 ),
               ),
             ),
@@ -470,11 +483,15 @@ class SessionTimelineTile extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxW = constraints.maxWidth;
-        final candidateW = isUser ? min(640.0, maxW * 0.85) : min(760.0, maxW);
         final text = switch (item) {
           UserInput(:final text) || AssistantText(:final text) => text,
           _ => null,
         };
+        final candidateW = isUser
+            ? text != null && hasWideUserContent(text)
+                  ? timelineWideUserWidth(context, maxW)
+                  : timelineUserWidth(context, maxW)
+            : timelineReadingWidth(context, maxW);
         final bubble = ConversationTextScale(
           // The sender is no longer written on the bubble; screen readers
           // still hear it.
@@ -509,6 +526,7 @@ class SessionTimelineTile extends StatelessWidget {
             key: ValueKey('message-row-${item.id.value}'),
             end: isUser,
             constraints: bounds,
+            onQuote: onQuote,
             actions: [
               if (text.isNotEmpty)
                 MessageAction(
@@ -555,7 +573,9 @@ class SessionTimelineTile extends StatelessWidget {
           alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
           child: ConstrainedBox(
             constraints: bounds,
-            child: text != null ? SelectionArea(child: bubble) : bubble,
+            child: text != null
+                ? TimelineSelectionArea(onQuote: onQuote, child: bubble)
+                : bubble,
           ),
         );
       },

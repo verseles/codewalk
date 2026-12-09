@@ -163,13 +163,27 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('terminalPanelHeight');
   }
 
+  /// How much of the extra desktop pane the timeline uses beyond its reading
+  /// width (#578). Zero keeps the default; one uses the whole available lane.
+  double _timelineWidth = 0;
+  double get timelineWidth => _timelineWidth;
+
+  void setTimelineWidth(double value) {
+    if (!value.isFinite) return;
+    value = value.clamp(0.0, 1.0).toDouble();
+    if (_disposed || _timelineWidth == value) return;
+    _timelineWidth = value;
+    _changed('timelineWidth');
+  }
+
   /// System and conversation text sizes stay within
   /// [textScaleMin]..[textScaleMax]; the conversation size multiplies the
   /// system size inside the chat timeline and composer only.
   static const textScaleMin = 0.8;
   static const textScaleMax = 1.6;
+  static const conversationTextScaleDefault = 1.15;
   double _systemTextScale = 1;
-  double _conversationTextScale = 1;
+  double _conversationTextScale = conversationTextScaleDefault;
   bool _mathRendering = true;
   double get systemTextScale => _systemTextScale;
   double get conversationTextScale => _conversationTextScale;
@@ -186,6 +200,10 @@ class AppPreferencesController extends ChangeNotifier {
   void setConversationTextScale(double value) {
     if (!value.isFinite) return;
     value = value.clamp(textScaleMin, textScaleMax).toDouble();
+    // Slider steps can land one IEEE-754 ulp away from 115%.
+    if ((value - conversationTextScaleDefault).abs() < 1e-9) {
+      value = conversationTextScaleDefault;
+    }
     if (_disposed || _conversationTextScale == value) return;
     _conversationTextScale = value;
     _changed('conversationTextScale');
@@ -456,8 +474,10 @@ class AppPreferencesController extends ChangeNotifier {
     'sessionPaneWidth': _sessionPaneWidth,
     'sessionPaneHidden': _sessionPaneHidden ? true : null,
     'terminalPanelHeight': _terminalPanelHeight,
+    'timelineWidth': _timelineWidth == 0 ? null : _timelineWidth,
     'systemTextScale': _systemTextScale == 1 ? null : _systemTextScale,
-    'conversationTextScale': _conversationTextScale == 1
+    'conversationTextScale':
+        (_conversationTextScale - conversationTextScaleDefault).abs() < 1e-9
         ? null
         : _conversationTextScale,
     'mathRendering': _mathRendering ? null : false,
@@ -604,6 +624,10 @@ class AppPreferencesController extends ChangeNotifier {
           terminalPanelHeightMin,
           terminalPanelHeightMax,
         );
+      }
+      final timelineWidth = value('timelineWidth');
+      if (timelineWidth is num && timelineWidth.isFinite) {
+        _timelineWidth = timelineWidth.toDouble().clamp(0.0, 1.0);
       }
       // A stale or edited snapshot never hands the UI an illegal scale.
       double? scale(String key) {

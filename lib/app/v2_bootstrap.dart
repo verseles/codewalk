@@ -270,6 +270,7 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
                       preferences.showDeepSeekPricingWindow,
                   composerSpellCheck: preferences.composerSpellCheck,
                   composerTips: preferences.composerTips,
+                  timelineWidth: preferences.timelineWidth,
                   child: Theme(
                     data: AppTheme.withResponsiveSnackBars(
                       Theme.of(context),

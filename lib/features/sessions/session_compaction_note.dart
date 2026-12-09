@@ -12,6 +12,7 @@ import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'session_context_usage.dart';
 import 'session_timeline_projection.dart';
+import 'session_timeline_width.dart';
 
 /// Centered timeline divider for a [NoticeKind.compaction] notice (#520).
 ///
@@ -254,58 +255,63 @@ class _SessionCompactionNoteState extends State<SessionCompactionNote> {
             if (expanded)
               Padding(
                 padding: const EdgeInsets.only(top: 4, bottom: 4),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: DecoratedBox(
-                    key: ValueKey(
-                      'timeline-compaction-body-${widget.item.id.value}',
+                child: LayoutBuilder(
+                  builder: (context, box) => ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: timelineReadingWidth(context, box.maxWidth),
                     ),
-                    decoration: BoxDecoration(
-                      color: isFailed
-                          ? scheme.errorContainer.withValues(alpha: 0.35)
-                          : scheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (metaParts.isNotEmpty) ...[
-                            Text(
-                              metaParts.join(' · '),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: isFailed
-                                    ? scheme.onErrorContainer
-                                    : muted,
+                    child: DecoratedBox(
+                      key: ValueKey(
+                        'timeline-compaction-body-${widget.item.id.value}',
+                      ),
+                      decoration: BoxDecoration(
+                        color: isFailed
+                            ? scheme.errorContainer.withValues(alpha: 0.35)
+                            : scheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (metaParts.isNotEmpty) ...[
+                              Text(
+                                metaParts.join(' · '),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: isFailed
+                                      ? scheme.onErrorContainer
+                                      : muted,
+                                ),
                               ),
-                            ),
-                            if (body.isNotEmpty) const SizedBox(height: 8),
+                              if (body.isNotEmpty) const SizedBox(height: 8),
+                            ],
+                            if (body.isNotEmpty)
+                              SelectionArea(
+                                child: isFailed
+                                    ? Text(
+                                        body,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: scheme.onErrorContainer,
+                                            ),
+                                      )
+                                    : CanonicalMessageBody(
+                                        source: rawText,
+                                        complete: true,
+                                        allowBasicHtml: false,
+                                        bodyStyle: theme.textTheme.bodySmall
+                                            ?.copyWith(color: muted),
+                                        onTapLink: widget.onTapLink,
+                                        onTapFilePath: widget.onTapFilePath,
+                                        onCopyCode: widget.onCopyCode,
+                                        onCopyInlineCode:
+                                            widget.onCopyInlineCode,
+                                      ),
+                              ),
                           ],
-                          if (body.isNotEmpty)
-                            SelectionArea(
-                              child: isFailed
-                                  ? Text(
-                                      body,
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: scheme.onErrorContainer,
-                                          ),
-                                    )
-                                  : CanonicalMessageBody(
-                                      source: rawText,
-                                      complete: true,
-                                      allowBasicHtml: false,
-                                      bodyStyle: theme.textTheme.bodySmall
-                                          ?.copyWith(color: muted),
-                                      onTapLink: widget.onTapLink,
-                                      onTapFilePath: widget.onTapFilePath,
-                                      onCopyCode: widget.onCopyCode,
-                                      onCopyInlineCode: widget.onCopyInlineCode,
-                                    ),
-                            ),
-                        ],
+                        ),
                       ),
                     ),
                   ),

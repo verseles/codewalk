@@ -19,6 +19,7 @@ import '../../shared/widgets/app_snack_bar.dart';
 import '../hosts/hosts_filter_target.dart';
 import '../quotas/provider_quota_controller.dart';
 import '../quotas/provider_quota_widgets.dart';
+import '../sessions/session_timeline_width.dart';
 import '../voice/read_aloud_controller.dart';
 import 'about_settings_page.dart';
 import 'apk_update_controller.dart';
@@ -319,6 +320,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       '${l.settingsBehaviorChatRenderModeBlock} '
       '${l.settingsBehaviorComposerSpellCheck} '
       '${l.settingsBehaviorComposerSpellCheckDescription}'
+      '${isDesktopTimelinePlatform() ? ' ${l.settingsBehaviorTimelineWidth} ${l.settingsBehaviorTimelineWidthDescription}' : ''}'
       '${window ? ' ${l.settingsBehaviorWindowChrome} ${l.settingsBehaviorWindowChromeDescription} ${l.settingsBehaviorWindowClose} ${l.settingsBehaviorWindowCloseDescription}' : ''}',
       l.settingsNavigationGroupExperience,
     );

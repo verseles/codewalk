@@ -3529,4 +3529,17 @@ class V2LocalizationsZh extends V2Localizations {
   @override
   String get composerDeepSeekPeakTooltip =>
       'DeepSeek 2x 高峰时段。固定时段：周一至周五 01:00–04:00 和 06:00–10:00 UTC；不同提供商价格可能有所不同。';
+
+  @override
+  String get messageQuote => '引用';
+
+  @override
+  String get settingsBehaviorTimelineWidth => '时间线宽度';
+
+  @override
+  String get settingsBehaviorTimelineWidthDescription =>
+      '将对话时间线从默认阅读宽度加宽到整个可用窗格。';
+
+  @override
+  String get settingsBehaviorTimelineWidthDefault => '默认';
 }

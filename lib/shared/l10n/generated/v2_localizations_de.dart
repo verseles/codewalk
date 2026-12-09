@@ -3820,4 +3820,17 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String get composerDeepSeekPeakTooltip =>
       'DeepSeek-Spitzenzeit 2x. Fester Zeitplan: Mo–Fr 01:00–04:00 und 06:00–10:00 UTC; Anbieterpreise können abweichen.';
+
+  @override
+  String get messageQuote => 'Zitieren';
+
+  @override
+  String get settingsBehaviorTimelineWidth => 'Breite der Zeitleiste';
+
+  @override
+  String get settingsBehaviorTimelineWidthDescription =>
+      'Verbreitert die Gesprächszeitleiste von der Standardlesebreite bis zur vollen verfügbaren Fensterbreite.';
+
+  @override
+  String get settingsBehaviorTimelineWidthDefault => 'Standard';
 }

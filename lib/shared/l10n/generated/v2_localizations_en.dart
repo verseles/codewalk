@@ -3749,4 +3749,17 @@ class V2LocalizationsEn extends V2Localizations {
   @override
   String get composerDeepSeekPeakTooltip =>
       'DeepSeek peak 2x window. Fixed schedule: Mon–Fri 01:00–04:00 and 06:00–10:00 UTC; provider pricing may differ.';
+
+  @override
+  String get messageQuote => 'Quote';
+
+  @override
+  String get settingsBehaviorTimelineWidth => 'Timeline width';
+
+  @override
+  String get settingsBehaviorTimelineWidthDescription =>
+      'Widen the conversation timeline from its default reading width up to the full available pane.';
+
+  @override
+  String get settingsBehaviorTimelineWidthDefault => 'Default';
 }

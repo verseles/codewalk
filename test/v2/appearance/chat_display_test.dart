@@ -59,11 +59,60 @@ void main() {
         ..setMathRendering(true);
       await second.flush();
       expect(backend.values, isNot(contains('cw2.settings.systemTextScale')));
+      expect(backend.values['cw2.settings.conversationTextScale'], 1);
+      expect(backend.values, isNot(contains('cw2.settings.mathRendering')));
+
+      second.setConversationTextScale(0.8 + 7 * 0.05);
+      await second.flush();
+      expect(second.conversationTextScale, 1.15);
       expect(
         backend.values,
         isNot(contains('cw2.settings.conversationTextScale')),
       );
-      expect(backend.values, isNot(contains('cw2.settings.mathRendering')));
+
+      final third = controller(backend);
+      addTearDown(third.dispose);
+      await third.initialize();
+      expect(third.conversationTextScale, 1.15);
+    });
+
+    test(
+      'absent conversation scale and timeline width use their defaults',
+      () async {
+        final backend = FakeMetadataBackend();
+        final p = controller(backend);
+        addTearDown(p.dispose);
+        await p.initialize();
+        expect(p.conversationTextScale, 1.15);
+        expect(p.timelineWidth, 0);
+        expect(
+          backend.values,
+          isNot(contains('cw2.settings.conversationTextScale')),
+        );
+        expect(backend.values, isNot(contains('cw2.settings.timelineWidth')));
+      },
+    );
+
+    test('timeline width persists, clamps and ignores NaN', () async {
+      final backend = FakeMetadataBackend();
+      final first = controller(backend);
+      addTearDown(first.dispose);
+      await first.initialize();
+      first.setTimelineWidth(0.5);
+      await first.flush();
+      expect(backend.values['cw2.settings.timelineWidth'], 0.5);
+
+      final second = controller(backend);
+      addTearDown(second.dispose);
+      await second.initialize();
+      expect(second.timelineWidth, 0.5);
+      second.setTimelineWidth(4);
+      expect(second.timelineWidth, 1);
+      second.setTimelineWidth(double.nan);
+      expect(second.timelineWidth, 1);
+      second.setTimelineWidth(0);
+      await second.flush();
+      expect(backend.values, isNot(contains('cw2.settings.timelineWidth')));
     });
 
     test('stale or illegal stored scales are clamped or ignored', () async {
@@ -78,7 +127,7 @@ void main() {
       addTearDown(p.dispose);
       await p.initialize();
       expect(p.systemTextScale, AppPreferencesController.textScaleMax);
-      expect(p.conversationTextScale, 1);
+      expect(p.conversationTextScale, 1.15);
       expect(p.mathRendering, isTrue);
       expect(backend.writes, isEmpty);
     });

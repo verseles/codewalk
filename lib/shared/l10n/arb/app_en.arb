@@ -4483,5 +4483,21 @@
   "composerDeepSeekPeakTooltip": "DeepSeek peak 2x window. Fixed schedule: Mon–Fri 01:00–04:00 and 06:00–10:00 UTC; provider pricing may differ.",
   "@composerDeepSeekPeakTooltip": {
     "description": "Tooltip and spoken description when DeepSeek is in the 2x peak window"
+  },
+  "messageQuote": "Quote",
+  "settingsBehaviorTimelineWidth": "Timeline width",
+  "settingsBehaviorTimelineWidthDescription": "Widen the conversation timeline from its default reading width up to the full available pane.",
+  "settingsBehaviorTimelineWidthDefault": "Default",
+  "@messageQuote": {
+    "description": "V2 message action bar (#539)"
+  },
+  "@settingsBehaviorTimelineWidth": {
+    "description": "Settings > Behavior timeline width title"
+  },
+  "@settingsBehaviorTimelineWidthDescription": {
+    "description": "Explains widening the timeline up to the full pane"
+  },
+  "@settingsBehaviorTimelineWidthDefault": {
+    "description": "Timeline width option for the default reading width"
   }
 }

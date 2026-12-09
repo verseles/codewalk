@@ -12,6 +12,7 @@ import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'session_message_info.dart';
 import 'session_timeline_projection.dart';
+import 'session_timeline_width.dart';
 
 /// Builds the fixed-order descriptive activity fragments for [work], omitting
 /// zero categories: edited, explored, searched, fetched, commands, skills,
@@ -204,17 +205,21 @@ class SessionActivityStretchHeader extends StatelessWidget {
       ),
     );
 
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: ConversationTextScale(
-          child: Row(
-            key: ValueKey('work-group-${row.id}'),
-            children: [
-              Expanded(child: toggle),
-              if (opening != null) MessageElapsedChip(message: opening),
-            ],
+    return LayoutBuilder(
+      builder: (context, box) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: timelineReadingWidth(context, box.maxWidth),
+          ),
+          child: ConversationTextScale(
+            child: Row(
+              key: ValueKey('work-group-${row.id}'),
+              children: [
+                Expanded(child: toggle),
+                if (opening != null) MessageElapsedChip(message: opening),
+              ],
+            ),
           ),
         ),
       ),

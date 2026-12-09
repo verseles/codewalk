@@ -3709,4 +3709,17 @@ class V2LocalizationsAr extends V2Localizations {
   @override
   String get composerDeepSeekPeakTooltip =>
       'DeepSeek في وقت الذروة 2x. الجدول الثابت: الاثنين–الجمعة 01:00–04:00 و06:00–10:00 UTC؛ قد يختلف تسعير المزوّد.';
+
+  @override
+  String get messageQuote => 'اقتباس';
+
+  @override
+  String get settingsBehaviorTimelineWidth => 'عرض الخط الزمني';
+
+  @override
+  String get settingsBehaviorTimelineWidthDescription =>
+      'وسّع الخط الزمني للمحادثة من عرض القراءة الافتراضي إلى كامل اللوحة المتاحة.';
+
+  @override
+  String get settingsBehaviorTimelineWidthDefault => 'افتراضي';
 }

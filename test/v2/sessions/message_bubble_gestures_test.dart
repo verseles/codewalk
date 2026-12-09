@@ -83,6 +83,20 @@ MessageAction _undo(void Function() run) => MessageAction(
   onSelected: (_) => run(),
 );
 
+BoxBorder? _messageOutline(WidgetTester tester) {
+  final box = tester.widget<DecoratedBox>(
+    find
+        .descendant(
+          of: find.byKey(const ValueKey('message-row-test/a')),
+          matching: find.byType(DecoratedBox),
+        )
+        .first,
+  );
+  return box.decoration is BoxDecoration
+      ? (box.decoration as BoxDecoration).border
+      : null;
+}
+
 void main() {
   testWidgets('a tap on the text opens the bar, whose copy copies all', (
     tester,
@@ -208,6 +222,72 @@ void main() {
     await tester.pumpAndSettle();
     expect(_bar, findsOneWidget);
   });
+
+  testWidgets(
+    'pointer focus has no outline; keyboard focus and shortcuts stay',
+    (tester) async {
+      await _pump(tester, [SessionTimelineTile(item: _agent('the answer'))]);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(_messageOutline(tester), isNotNull);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      final at = tester.getCenter(find.text('the answer'));
+      await mouse.addPointer(location: at);
+      await tester.pump();
+      await mouse.down(at);
+      await tester.pump();
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(_messageOutline(tester), isNull);
+      expect(_bar, findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_bar, findsNothing);
+      expect(_messageOutline(tester), isNotNull);
+    },
+  );
+
+  testWidgets('Quote uses the selected visible text', (tester) async {
+    final quoted = <String>[];
+    await _pump(tester, [
+      SessionTimelineTile(item: _agent('answer'), onQuote: quoted.add),
+    ]);
+    await tester.longPress(find.text('answer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quote'), findsOneWidget);
+    await tester.tap(find.text('Quote'));
+    await tester.pumpAndSettle();
+    expect(quoted, ['answer']);
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
+  });
+
+  testWidgets(
+    'tapping beside a bubble does not steal focus from another field',
+    (tester) async {
+      final composerFocus = FocusNode();
+      addTearDown(composerFocus.dispose);
+      await _pump(tester, [
+        SessionTimelineTile(item: _user('hi')),
+        Focus(
+          focusNode: composerFocus,
+          child: const SizedBox(width: 40, height: 20),
+        ),
+      ]);
+      composerFocus.requestFocus();
+      await tester.pump();
+      expect(composerFocus.hasPrimaryFocus, isTrue);
+
+      final bubble = tester.getRect(find.text('hi'));
+      await tester.tapAt(Offset(20, bubble.center.dy));
+      await tester.pump();
+      expect(composerFocus.hasPrimaryFocus, isTrue);
+    },
+  );
 
   testWidgets('the mouse shows the bar on rest and hides it after leaving', (
     tester,
