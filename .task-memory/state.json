@@ -645,7 +645,7 @@
       "title": "Suítes de #582 verdes"
     },
     "A0039": {
-      "active": true,
+      "active": false,
       "bytes": 251,
       "created_at": "2026-12-09T15:18:08Z",
       "evidence": "Test output: session_route_test.dart:339 pumpAndSettle timed out; 85 passed, 2 failed.",
@@ -655,13 +655,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0039.md",
       "purpose": "Registrar a falha de fixture sem confundir com regressão comportamental",
       "rerun_when": "Após corrigir o avanço de tempo do teste.",
+      "retired": true,
       "sha256": "e3ce003f302a8ecdf035a2ba4e63be220148a5e49a0041912c7f3399d3afffed",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Testes #599: timeout no diálogo de Rename"
     },
     "A0040": {
-      "active": true,
+      "active": false,
       "bytes": 237,
       "created_at": "2026-12-09T15:25:43Z",
       "evidence": "Tester: Tests OK; três arquivos de teste.",
@@ -671,13 +672,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0040.md",
       "purpose": "Registrar a validação do menu do título sem abas",
       "rerun_when": "Se o menu compartilhado ou a resolução da sessão do título mudar.",
+      "retired": true,
       "sha256": "50d19be772eadd1962f1eb870739128bc7c8fd86c9fe6162732d6d550fb1b63e",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Suítes de #599 verdes"
     },
     "A0041": {
-      "active": true,
+      "active": false,
       "bytes": 206,
       "created_at": "2026-12-09T16:15:45Z",
       "evidence": "Tester: Tests OK; dois arquivos de teste.",
@@ -687,13 +689,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0041.md",
       "purpose": "Registrar a base validada antes da migração do menu",
       "rerun_when": "Se a seleção de alvos ou a persistência do lote mudar.",
+      "retired": true,
       "sha256": "6f3f3ff3eacba9df4b154717c436d273e2ecc7ceca452d6508a84a5b45212537",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Projeção e controller de #595 verdes"
     },
     "A0042": {
-      "active": true,
+      "active": false,
       "bytes": 600,
       "created_at": "2026-12-09T21:27:19Z",
       "evidence": "/tmp/opencode/helper-out/codewalk-602-group3-navigation-20261209T204121Z-a3f1",
@@ -703,6 +706,7 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0042.md",
       "purpose": "Preserve R1 review wave ledger and deliverable paths before reading",
       "rerun_when": "Never for R1; R2 only if fixes meet significant-impact rule.",
+      "retired": true,
       "sha256": "1b87a3645118226c5ccddcf36e67a31fe2f10babf4ff81d9b3fd355794c989a2",
       "stage": "CONT8",
       "supersedes": null,
@@ -836,16 +840,16 @@
       "depends": [],
       "id": "CONT9",
       "label": "Atualizar contrato, Issues e ROADMAP; consolidar e publicar no main",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "BEHAVIOR.md e release-notes/v2.23.0.md atualizados; squashed 3d90f14c + 76d72f76 validados por gate final verde (9m9s) e publicados em origin/main; #599,#582,#595,#556 fechadas e #602 atualizada.",
+      "status": "done",
+      "validation": "make check TEST_JOBS=4 TEST_TIMEOUT=20m GREEN on 76d72f76; origin/main synced; 4 issues closed."
     },
     {
       "depends": [],
       "id": "CONT10",
       "label": "Publicar release minor e iniciar o watcher",
       "outcome": "",
-      "status": "pending",
+      "status": "blocked",
       "validation": ""
     }
   ],
@@ -995,8 +999,8 @@
       "text": "R0001 resolved: v1_surface_parity_test.dart:325 8dp glyph gap fixed in c64a1acd and verified green."
     }
   ],
-  "generation": 148,
-  "next_action": "Atualizar BEHAVIOR.md, ROADMAP.md e release-notes, fazer squash, rodar gate final make check, fechar issues e publicar no main.",
+  "generation": 152,
+  "next_action": "Resolver untracked .agents/ e skills-lock.json com o dono para cortar release minor v2.23.0 (make release V=stable + make watch-release).",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1012,14 +1016,22 @@
       "stage": "CONT8",
       "status": "resolved",
       "text": "Validation failed: Gate R1 make check on 02cfeb08"
+    },
+    {
+      "at": "2026-12-09T21:42:45Z",
+      "id": "R0002",
+      "mitigation": "Aguardar decisão do dono: (A) adicionar .agents/ e skills-lock.json ao .gitignore (ou .git/info/exclude), (B) commitar ou (C) remover localmente antes de rodar make release V=stable.",
+      "stage": "CONT10",
+      "status": "open",
+      "text": "make release V=stable recusou cortar v2.23.0 por causa de arquivos untracked locais (.agents/ e skills-lock.json) que não posso remover/commitar sem autorização."
     }
   ],
   "schema": 1,
   "started_at": "2026-12-07T21:14:47Z",
-  "status": "in_progress",
+  "status": "blocked",
   "task_id": "tm_20261207T211447Z_4ef6a951",
   "title": "Flow Grupo 1 da #602 (Badges, Chips e Ações Rápidas)",
-  "updated_at": "2026-12-09T21:32:02Z",
+  "updated_at": "2026-12-09T21:42:45Z",
   "validations": [
     {
       "at": "2026-12-07T22:57:37Z",
@@ -1145,6 +1157,13 @@
       "check": "R1 fixes + gate fix focused validation",
       "criterion": null,
       "evidence": "All 8 accepted fixes verified: l10n --check 15 files ok, dart format clean, flutter analyze clean, v1_surface_parity_test + session_tabs_test (incl. preferredNext persistence regression) + session_tab_menu_test (incl. 3 #595 tests, RTL 2x) + session_tab_strip_test all green (138/138). R2 skipped: fixes are localized, verified by unit/widget tests, with no public interface/schema/security/architecture change; full make check gate will prove final SHA.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-09T21:42:45Z",
+      "check": "Final local gate make check TEST_JOBS=4 TEST_TIMEOUT=20m on 76d72f76",
+      "criterion": null,
+      "evidence": "GATE FINAL GREEN in 9m9s (/tmp/opencode/codewalk-group3-review/gate-final.log): analyze, Python CI+release unittests, full Flutter suite all passed. Pushed 3d90f14c+76d72f76; closed #599,#582,#595,#556; updated #602.",
       "outcome": "pass"
     }
   ]
