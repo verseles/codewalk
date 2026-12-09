@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../platform/sessions/session_tabs_store.dart';
@@ -16,9 +17,9 @@ import '../../shared/sessions/session_live_source.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'project_contexts_controller.dart';
 import 'session_actions_menu.dart';
-import 'session_history_controller.dart';
-import 'session_history_page.dart';
+import 'session_history_launcher.dart';
 import 'session_tab_icon_picker.dart';
+import 'session_tab_projection.dart';
 import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
 
@@ -29,33 +30,44 @@ class SessionTabMenu extends StatefulWidget {
     super.key,
     required this.tabs,
     required this.tab,
+    required this.onCloseMany,
     required this.child,
   });
   final SessionTabsController tabs;
   final SessionTab tab;
+  final void Function(SessionTab tab, SessionTabCloseScope scope) onCloseMany;
   final Widget child;
   @override
   State<SessionTabMenu> createState() => _SessionTabMenuState();
 }
 
 class _SessionTabMenuState extends State<SessionTabMenu> {
-  final _menu = GlobalKey<PopupMenuButtonState>();
+  final _menu = MenuController();
+  final _menuFocus = FocusNode(
+    debugLabel: 'session-tab-menu',
+    skipTraversal: true,
+  );
   final _anchor = GlobalKey();
-  Offset _offset = Offset.zero;
   bool _openingHistory = false;
+
+  @override
+  void dispose() {
+    _menuFocus.dispose();
+    super.dispose();
+  }
 
   void _open({Offset? point, bool haptic = false}) {
     if (haptic) unawaited(HapticFeedback.selectionClick());
     final box = _anchor.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
-    setState(
-      () => _offset = point == null
-          ? Offset.zero
-          : point - box.localToGlobal(Offset.zero),
-    );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _menu.currentState?.showButtonMenu();
-    });
+    final offset = point == null
+        ? Offset.zero
+        : point - box.localToGlobal(Offset.zero);
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted) _menu.open(position: offset);
+      })
+      ..ensureVisualUpdate();
   }
 
   void _notice(String text) {
@@ -132,22 +144,55 @@ class _SessionTabMenuState extends State<SessionTabMenu> {
       return;
     }
     setState(() => _openingHistory = true);
-    final history = SessionHistoryController(
-      hosts: catalog.hosts,
-      profile: profile,
-      summary: row,
-      sourceFactory: factory,
-    );
     try {
-      await Navigator.of(context, rootNavigator: true).push<void>(
-        MaterialPageRoute(
-          builder: (_) => SessionHistoryPage(controller: history),
-        ),
-      );
+      await pushSessionHistory(context, catalog: catalog, row: row);
     } finally {
-      history.dispose();
       if (mounted) setState(() => _openingHistory = false);
     }
+  }
+
+  Widget _closeTabsMenu() {
+    final l10n = context.v2L10n;
+    final projection = widget.tabs.projection(widget.tab.ref.host);
+    List<SessionTab> targets(SessionTabCloseScope scope) =>
+        projection.closeTargets(widget.tab, scope);
+    Widget item(String key, SessionTabCloseScope scope, String label) =>
+        MenuItemButton(
+          key: ValueKey(key),
+          onPressed: targets(scope).isEmpty
+              ? null
+              : () => widget.onCloseMany(widget.tab, scope),
+          child: Text(label),
+        );
+    return SubmenuButton(
+      key: const ValueKey('session-tab-close-menu'),
+      menuChildren: [
+        item(
+          'session-tab-close-right',
+          SessionTabCloseScope.toRight,
+          l10n.sessionTabCloseToRight,
+        ),
+        if (widget.tab.project != null)
+          item(
+            'session-tab-close-others-project',
+            SessionTabCloseScope.othersInProject,
+            l10n.sessionTabCloseOthersInProject,
+          ),
+        item(
+          'session-tab-close-others',
+          SessionTabCloseScope.others,
+          l10n.sessionTabCloseOthers,
+        ),
+      ],
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Symbols.close),
+          const SizedBox(width: 8),
+          Flexible(child: Text(l10n.sessionTabCloseMenu)),
+        ],
+      ),
+    );
   }
 
   @override
@@ -176,7 +221,9 @@ class _SessionTabMenuState extends State<SessionTabMenu> {
         ? SessionActionsMenu(
             controller: catalog,
             row: row,
-            menuKey: _menu,
+            menuController: _menu,
+            menuFocusNode: _menuFocus,
+            anchorBeforeCloseProject: [_closeTabsMenu()],
             pinned: widget.tabs.isPinned(widget.tab),
             commands: catalog.lists(row.info.ref),
             onPin: open
@@ -192,43 +239,76 @@ class _SessionTabMenuState extends State<SessionTabMenu> {
             onCloseProject: open ? () => unawaited(_closeProject()) : null,
             closeProjectLabel: closeLabel,
             closeProjectReason: closeReason,
-            offset: _offset,
-            child: const SizedBox(width: 1, height: 1),
+            child: Focus(
+              focusNode: _menuFocus,
+              skipTraversal: true,
+              child: const SizedBox(width: 1, height: 1),
+            ),
           )
-        : PopupMenuButton<SessionRowAction>(
-            key: _menu,
-            offset: _offset,
-            onSelected: (value) {
-              if (value == SessionRowAction.changeIcon) unawaited(_icon());
-              if (value == SessionRowAction.closeProject) {
-                unawaited(_closeProject());
-              }
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: SessionRowAction.changeIcon,
-                child: Text(l10n.sessionTabChangeIconAction),
+        : MenuAnchor(
+            controller: _menu,
+            childFocusNode: _menuFocus,
+            consumeOutsideTap: true,
+            crossAxisUnconstrained: false,
+            menuChildren: [
+              MenuItemButton(
+                onPressed: () => unawaited(_icon()),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Symbols.category),
+                    const SizedBox(width: 8),
+                    Flexible(child: Text(l10n.sessionTabChangeIconAction)),
+                  ],
+                ),
               ),
+              _closeTabsMenu(),
               if (closeLabel != null)
-                PopupMenuItem(
-                  value: SessionRowAction.closeProject,
-                  enabled: closeReason == null,
-                  child: Column(
+                MenuItemButton(
+                  onPressed: closeReason == null
+                      ? () => unawaited(_closeProject())
+                      : null,
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        closeLabel,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+                      Icon(
+                        Symbols.close,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              closeLabel,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                            if (closeReason != null)
+                              Text(
+                                closeReason,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                          ],
                         ),
                       ),
-                      if (closeReason != null) Text(closeReason),
                     ],
                   ),
                 ),
             ],
-            child: const SizedBox(width: 1, height: 1),
+            child: Focus(
+              focusNode: _menuFocus,
+              skipTraversal: true,
+              child: const SizedBox(width: 1, height: 1),
+            ),
           );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

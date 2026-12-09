@@ -2771,5 +2771,10 @@
   },
   "@settingsBehaviorTimelineWidthDefault": {
     "description": "Timeline width option for the default reading width"
-  }
+  },
+  "sessionTabCloseMenu": "ট্যাব বন্ধ করুন",
+  "sessionTabCloseToRight": "ডানদিকের ট্যাবগুলো বন্ধ করুন",
+  "sessionTabCloseOthersInProject": "প্রকল্পের অন্য ট্যাবগুলো বন্ধ করুন",
+  "sessionTabCloseOthers": "অন্য ট্যাবগুলো বন্ধ করুন",
+  "sessionTabsClosedMessage": "{count}টি ট্যাব বন্ধ হয়েছে"
 }

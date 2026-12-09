@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -34,7 +36,10 @@ class SessionActionsMenu extends StatefulWidget {
   const SessionActionsMenu({
     required this.controller,
     required this.row,
-    required this.menuKey,
+    this.menuKey,
+    this.menuController,
+    this.menuFocusNode,
+    this.anchorBeforeCloseProject = const [],
     this.onHistory,
     this.historyEnabled = true,
     this.pinned = false,
@@ -47,6 +52,7 @@ class SessionActionsMenu extends StatefulWidget {
     this.offset = Offset.zero,
     this.commands = true,
     this.buttonSize,
+    this.containerKey,
     super.key,
   });
 
@@ -54,7 +60,18 @@ class SessionActionsMenu extends StatefulWidget {
   final SessionSummary row;
 
   /// The key of the popup, so the row's own gestures open the same menu.
-  final GlobalKey<PopupMenuButtonState> menuKey;
+  final GlobalKey<PopupMenuButtonState>? menuKey;
+
+  /// When present, renders the same entries as a Material cascading menu.
+  final MenuController? menuController;
+
+  /// Focus node attached to [MenuAnchor.childFocusNode] so keyboard dismissal
+  /// and traversal work without autofocusing a [MenuItemButton] (whose focus
+  /// loss on submenu open calls `closeChildren()`).
+  final FocusNode? menuFocusNode;
+
+  /// Extra cascading entries inserted before the destructive project action.
+  final List<Widget> anchorBeforeCloseProject;
 
   /// Opens the session's read-only history, the entry the row offers beside
   /// opening the session itself. Null leaves the entry out.
@@ -76,6 +93,10 @@ class SessionActionsMenu extends StatefulWidget {
   /// A square button of this size instead of the default 48 dp, as the
   /// project row's menu: 40 on a phone and 32 beside the chat (#534).
   final double? buttonSize;
+
+  /// Overrides the outer key when another visible surface can already own the
+  /// session-row key, such as the tabs-off toolbar title beside the sidebar.
+  final Key? containerKey;
 
   /// Whether the row is in the shown list, the only rows a server command can
   /// run on; a row of another project offers only its local entries.
@@ -105,9 +126,55 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
       failure: controller.failure,
     );
     final unread = controller.viewState(row) == SessionViewState.unread;
-    return KeyedSubtree(
-      key: ValueKey('session-actions-${row.info.ref.storageKey}'),
-      child: PopupMenuButton<SessionRowAction>(
+    final entries = _entries(
+      l10n,
+      row: row,
+      unread: unread,
+      enabled: enabled,
+      reason: reason,
+    );
+    final menuController = widget.menuController;
+    final Widget menu;
+    if (menuController != null) {
+      final children = <Widget>[];
+      var hasCloseProject = false;
+      for (final entry in entries) {
+        switch (entry) {
+          case _ActionDivider():
+            children.add(const Divider(height: 1));
+          case _ActionItem():
+            if (entry.action == SessionRowAction.closeProject) {
+              hasCloseProject = true;
+              children.addAll(widget.anchorBeforeCloseProject);
+            }
+            children.add(
+              MenuItemButton(
+                key: entry.key,
+                onPressed: entry.enabled
+                    ? () => unawaited(_run(context, entry.action))
+                    : null,
+                child: _item(
+                  entry.icon,
+                  entry.label,
+                  destructive: entry.destructive,
+                ),
+              ),
+            );
+        }
+      }
+      if (!hasCloseProject) {
+        children.addAll(widget.anchorBeforeCloseProject);
+      }
+      menu = MenuAnchor(
+        controller: menuController,
+        childFocusNode: widget.menuFocusNode,
+        consumeOutsideTap: true,
+        crossAxisUnconstrained: false,
+        menuChildren: children,
+        child: widget.child,
+      );
+    } else {
+      menu = PopupMenuButton<SessionRowAction>(
         key: widget.menuKey,
         icon: widget.child == null ? const Icon(Symbols.more_vert) : null,
         offset: widget.offset,
@@ -131,88 +198,100 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
         enabled: !pending || widget.onChangeIcon != null,
         onSelected: (action) => _run(context, action),
         itemBuilder: (context) => [
-          if (widget.onHistory != null)
-            PopupMenuItem<SessionRowAction>(
-              key: ValueKey('history-open-${row.info.ref.storageKey}'),
-              value: SessionRowAction.history,
-              enabled: widget.historyEnabled,
-              child: _item(Symbols.history, Text(l10n.historyOpen)),
-            ),
-          if (widget.onPin != null)
-            PopupMenuItem<SessionRowAction>(
-              key: ValueKey('session-pin-${row.info.ref.storageKey}'),
-              value: widget.pinned
-                  ? SessionRowAction.unpin
-                  : SessionRowAction.pin,
-              child: _item(
-                Symbols.push_pin,
-                Text(widget.pinned ? l10n.sessionUnpin : l10n.sessionPin),
+          for (final entry in entries)
+            switch (entry) {
+              _ActionDivider() => const PopupMenuDivider(),
+              _ActionItem() => PopupMenuItem<SessionRowAction>(
+                key: entry.key,
+                value: entry.action,
+                enabled: entry.enabled,
+                child: _item(
+                  entry.icon,
+                  entry.label,
+                  destructive: entry.destructive,
+                ),
               ),
-            ),
-          if (unread && widget.commands)
-            PopupMenuItem<SessionRowAction>(
-              value: SessionRowAction.markViewed,
-              enabled: enabled,
-              child: _item(
-                Symbols.visibility,
-                _label(l10n.sessionsActionMarkViewed, reason),
-              ),
-            ),
-          if (widget.commands) ...[
-            PopupMenuItem<SessionRowAction>(
-              value: SessionRowAction.rename,
-              enabled: enabled,
-              child: _item(
-                Symbols.edit,
-                _label(l10n.sessionsActionRename, reason),
-              ),
-            ),
-            PopupMenuItem<SessionRowAction>(
-              value: SessionRowAction.fork,
-              enabled: enabled,
-              child: _item(
-                Symbols.call_split,
-                _label(l10n.sessionsActionFork, reason),
-              ),
-            ),
-          ],
-          if (widget.commands)
-            PopupMenuItem<SessionRowAction>(
-              value: SessionRowAction.delete,
-              enabled: enabled,
-              child: _item(
-                Symbols.delete,
-                _label(l10n.sessionsActionDelete, reason, destructive: true),
-                destructive: true,
-              ),
-            ),
-          if (widget.onChangeIcon != null) ...[
-            const PopupMenuDivider(),
-            PopupMenuItem<SessionRowAction>(
-              value: SessionRowAction.changeIcon,
-              child: _item(
-                Symbols.category,
-                Text(l10n.sessionTabChangeIconAction),
-              ),
-            ),
-          ],
-          if (widget.closeProjectLabel case final label?)
-            PopupMenuItem<SessionRowAction>(
-              value: SessionRowAction.closeProject,
-              enabled:
-                  widget.onCloseProject != null &&
-                  widget.closeProjectReason == null,
-              child: _item(
-                Symbols.close,
-                _label(label, widget.closeProjectReason, destructive: true),
-                destructive: true,
-              ),
-            ),
+            },
         ],
         child: widget.child,
-      ),
+      );
+    }
+    return KeyedSubtree(
+      key:
+          widget.containerKey ??
+          ValueKey('session-actions-${row.info.ref.storageKey}'),
+      child: menu,
     );
   }
+
+  List<_ActionEntry> _entries(
+    V2Localizations l10n, {
+    required SessionSummary row,
+    required bool unread,
+    required bool enabled,
+    required String? reason,
+  }) => [
+    if (widget.onHistory != null)
+      _ActionItem(
+        key: ValueKey('history-open-${row.info.ref.storageKey}'),
+        action: SessionRowAction.history,
+        icon: Symbols.history,
+        label: Text(l10n.historyOpen),
+        enabled: widget.historyEnabled,
+      ),
+    if (widget.onPin != null)
+      _ActionItem(
+        key: ValueKey('session-pin-${row.info.ref.storageKey}'),
+        action: widget.pinned ? SessionRowAction.unpin : SessionRowAction.pin,
+        icon: Symbols.push_pin,
+        label: Text(widget.pinned ? l10n.sessionUnpin : l10n.sessionPin),
+      ),
+    if (unread && widget.commands)
+      _ActionItem(
+        action: SessionRowAction.markViewed,
+        icon: Symbols.visibility,
+        label: _label(l10n.sessionsActionMarkViewed, reason),
+        enabled: enabled,
+      ),
+    if (widget.commands) ...[
+      _ActionItem(
+        action: SessionRowAction.rename,
+        icon: Symbols.edit,
+        label: _label(l10n.sessionsActionRename, reason),
+        enabled: enabled,
+      ),
+      _ActionItem(
+        action: SessionRowAction.fork,
+        icon: Symbols.call_split,
+        label: _label(l10n.sessionsActionFork, reason),
+        enabled: enabled,
+      ),
+      _ActionItem(
+        action: SessionRowAction.delete,
+        icon: Symbols.delete,
+        label: _label(l10n.sessionsActionDelete, reason, destructive: true),
+        enabled: enabled,
+        destructive: true,
+      ),
+    ],
+    if (widget.onChangeIcon != null) ...[
+      const _ActionDivider(),
+      _ActionItem(
+        action: SessionRowAction.changeIcon,
+        icon: Symbols.category,
+        label: Text(l10n.sessionTabChangeIconAction),
+      ),
+    ],
+    if (widget.closeProjectLabel case final label?)
+      _ActionItem(
+        action: SessionRowAction.closeProject,
+        icon: Symbols.close,
+        label: _label(label, widget.closeProjectReason, destructive: true),
+        enabled:
+            widget.onCloseProject != null && widget.closeProjectReason == null,
+        destructive: true,
+      ),
+  ];
 
   /// The reason an entry is not available, as the plan's controls say.
   String? _reasonText(
@@ -333,6 +412,32 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
     );
     return confirmed ?? false;
   }
+}
+
+sealed class _ActionEntry {
+  const _ActionEntry();
+}
+
+final class _ActionDivider extends _ActionEntry {
+  const _ActionDivider();
+}
+
+final class _ActionItem extends _ActionEntry {
+  const _ActionItem({
+    required this.action,
+    required this.icon,
+    required this.label,
+    this.key,
+    this.enabled = true,
+    this.destructive = false,
+  });
+
+  final Key? key;
+  final SessionRowAction action;
+  final IconData icon;
+  final Widget label;
+  final bool enabled;
+  final bool destructive;
 }
 
 /// The dialog that asks for a session's new title.

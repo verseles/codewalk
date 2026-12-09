@@ -3751,4 +3751,21 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get settingsBehaviorTimelineWidthDefault => 'طے شدہ';
+
+  @override
+  String get sessionTabCloseMenu => 'ٹیبز بند کریں';
+
+  @override
+  String get sessionTabCloseToRight => 'بائیں جانب کے ٹیبز بند کریں';
+
+  @override
+  String get sessionTabCloseOthersInProject => 'پروجیکٹ کے دیگر ٹیبز بند کریں';
+
+  @override
+  String get sessionTabCloseOthers => 'دیگر ٹیبز بند کریں';
+
+  @override
+  String sessionTabsClosedMessage(int count) {
+    return '$count ٹیبز بند ہو گئے';
+  }
 }

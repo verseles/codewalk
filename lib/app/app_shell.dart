@@ -19,6 +19,7 @@ import '../features/sessions/project_icon_view.dart';
 import '../features/sessions/project_picker_dialog.dart';
 import '../features/sessions/session_tab_strip.dart';
 import '../features/sessions/session_tabs_controller.dart';
+import '../features/sessions/session_title_menu.dart';
 import '../features/sessions/sessions_controller.dart';
 import '../features/sessions/sessions_page.dart';
 import '../features/sessions/workspace_draft_controller.dart';
@@ -447,7 +448,14 @@ class _ToolbarProjectTitle extends StatelessWidget {
               context.watch<SessionTabsController?>(),
             );
       if (title != null) {
-        return _sessionTitleRow(context, catalog, contexts, active, title);
+        return _sessionTitleRow(
+          context,
+          catalog,
+          contexts,
+          active,
+          session!,
+          title,
+        );
       }
     }
     return Align(
@@ -527,9 +535,18 @@ class _ToolbarProjectTitle extends StatelessWidget {
     SessionsController catalog,
     ProjectContextsController contexts,
     String? active,
+    SessionRef session,
     String title,
   ) {
     final theme = Theme.of(context);
+    final row = catalog.findSession(session);
+    final titleText = Text(
+      title,
+      key: const ValueKey('workspace-session-title'),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+    );
     // A toolbar crowded with actions can leave the title almost no room:
     // the row then gives way instead of overflowing (#535).
     return LayoutBuilder(
@@ -559,15 +576,14 @@ class _ToolbarProjectTitle extends StatelessWidget {
                   ),
                 ),
                 Flexible(
-                  child: Text(
-                    title,
-                    key: const ValueKey('workspace-session-title'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  child: row == null
+                      ? titleText
+                      : SessionTitleActionsMenu(
+                          catalog: catalog,
+                          contexts: contexts,
+                          row: row,
+                          child: titleText,
+                        ),
                 ),
               ],
             ),

@@ -2771,5 +2771,10 @@
   },
   "@settingsBehaviorTimelineWidthDefault": {
     "description": "Timeline width option for the default reading width"
-  }
+  },
+  "sessionTabCloseMenu": "关闭标签页",
+  "sessionTabCloseToRight": "关闭右侧标签页",
+  "sessionTabCloseOthersInProject": "关闭项目中的其他标签页",
+  "sessionTabCloseOthers": "关闭其他标签页",
+  "sessionTabsClosedMessage": "已关闭 {count} 个标签页"
 }

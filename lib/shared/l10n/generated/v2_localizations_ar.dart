@@ -3722,4 +3722,30 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get settingsBehaviorTimelineWidthDefault => 'افتراضي';
+
+  @override
+  String get sessionTabCloseMenu => 'إغلاق التبويبات';
+
+  @override
+  String get sessionTabCloseToRight => 'إغلاق التبويبات على اليسار';
+
+  @override
+  String get sessionTabCloseOthersInProject =>
+      'إغلاق التبويبات الأخرى في المشروع';
+
+  @override
+  String get sessionTabCloseOthers => 'إغلاق التبويبات الأخرى';
+
+  @override
+  String sessionTabsClosedMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم إغلاق $count تبويب',
+      few: 'تم إغلاق $count تبويبات',
+      two: 'تم إغلاق تبويبين',
+      one: 'تم إغلاق تبويب واحد',
+    );
+    return '$_temp0';
+  }
 }

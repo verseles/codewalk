@@ -2771,5 +2771,10 @@
   },
   "@settingsBehaviorTimelineWidthDefault": {
     "description": "Timeline width option for the default reading width"
-  }
+  },
+  "sessionTabCloseMenu": "Chiudi schede",
+  "sessionTabCloseToRight": "Chiudi schede a destra",
+  "sessionTabCloseOthersInProject": "Chiudi altre nel progetto",
+  "sessionTabCloseOthers": "Chiudi altre schede",
+  "sessionTabsClosedMessage": "{count} schede chiuse"
 }

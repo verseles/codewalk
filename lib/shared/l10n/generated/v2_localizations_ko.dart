@@ -3597,4 +3597,21 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get settingsBehaviorTimelineWidthDefault => '기본값';
+
+  @override
+  String get sessionTabCloseMenu => '탭 닫기';
+
+  @override
+  String get sessionTabCloseToRight => '오른쪽 탭 닫기';
+
+  @override
+  String get sessionTabCloseOthersInProject => '프로젝트의 다른 탭 닫기';
+
+  @override
+  String get sessionTabCloseOthers => '다른 탭 닫기';
+
+  @override
+  String sessionTabsClosedMessage(int count) {
+    return '탭 $count개가 닫혔습니다';
+  }
 }

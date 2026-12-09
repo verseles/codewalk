@@ -3542,4 +3542,21 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get settingsBehaviorTimelineWidthDefault => '默认';
+
+  @override
+  String get sessionTabCloseMenu => '关闭标签页';
+
+  @override
+  String get sessionTabCloseToRight => '关闭右侧标签页';
+
+  @override
+  String get sessionTabCloseOthersInProject => '关闭项目中的其他标签页';
+
+  @override
+  String get sessionTabCloseOthers => '关闭其他标签页';
+
+  @override
+  String sessionTabsClosedMessage(int count) {
+    return '已关闭 $count 个标签页';
+  }
 }

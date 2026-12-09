@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/app/workspace_chrome.dart';
 import 'package:codewalk/app/workspace_chrome_controller.dart';
 import 'package:codewalk/features/hosts/endpoint_health_controller.dart';
@@ -574,6 +575,8 @@ void main() {
 
         tabs.live(ref, () => live);
         chrome.locationChanged('/s/${ref.host.value}/${ref.nativeId}');
+        final preferences = AppPreferencesController();
+        addTearDown(preferences.dispose);
 
         await tester.pumpWidget(
           MaterialApp(
@@ -581,6 +584,9 @@ void main() {
             supportedLocales: V2Localizations.supportedLocales,
             home: MultiProvider(
               providers: [
+                ChangeNotifierProvider<AppPreferencesController?>.value(
+                  value: preferences,
+                ),
                 ChangeNotifierProvider<SessionsController?>.value(
                   value: rig.sessions,
                 ),
@@ -620,6 +626,33 @@ void main() {
           findsOneWidget,
         );
         expect(find.byKey(const ValueKey('turn-menu-compact')), findsOneWidget);
+
+        for (final action in [
+          WorkspacePinnedAction.redoNext,
+          WorkspacePinnedAction.redoAll,
+          WorkspacePinnedAction.compactContext,
+        ]) {
+          preferences.setAppBarPinned(action, true);
+        }
+        await tester.pump();
+        for (final (action, available) in [
+          (WorkspacePinnedAction.redoNext, live.turn.canRedoNext),
+          (WorkspacePinnedAction.redoAll, live.turn.canRedoAll),
+          (WorkspacePinnedAction.compactContext, live.turn.canCompact),
+        ]) {
+          final pinned = find.byKey(
+            ValueKey('workspace-pinned-${action.name}'),
+          );
+          if (width < 600) {
+            expect(pinned, findsOneWidget);
+            expect(
+              tester.widget<IconButton>(pinned).onPressed,
+              available ? isNotNull : isNull,
+            );
+          } else {
+            expect(pinned, findsNothing);
+          }
+        }
       },
     );
   }

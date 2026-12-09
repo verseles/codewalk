@@ -3798,4 +3798,21 @@ class V2LocalizationsPt extends V2Localizations {
 
   @override
   String get settingsBehaviorTimelineWidthDefault => 'Padrão';
+
+  @override
+  String get sessionTabCloseMenu => 'Fechar abas';
+
+  @override
+  String get sessionTabCloseToRight => 'Fechar abas à direita';
+
+  @override
+  String get sessionTabCloseOthersInProject => 'Fechar outras no projeto';
+
+  @override
+  String get sessionTabCloseOthers => 'Fechar outras abas';
+
+  @override
+  String sessionTabsClosedMessage(int count) {
+    return '$count abas fechadas';
+  }
 }

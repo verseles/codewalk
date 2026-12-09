@@ -9,6 +9,7 @@ import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -288,6 +289,11 @@ void main() {
         find.byKey(const ValueKey('workspace-session-title')),
         findsNothing,
       );
+      await tester.longPress(
+        find.byKey(const ValueKey('workspace-project-title')),
+      );
+      await _settle(tester);
+      expect(find.text(app.l10n.sessionsActionRename), findsNothing);
 
       // Without tabs, the session is the title and its project's icon leads
       // it; the icon switches projects (#535).
@@ -304,6 +310,11 @@ void main() {
         tester.getRect(icon).right,
         lessThanOrEqualTo(tester.getRect(title).left),
       );
+      // A direct read names the title, but cannot invent row actions before
+      // the catalog has the session.
+      await tester.longPress(title);
+      await _settle(tester);
+      expect(find.text(app.l10n.sessionsActionRename), findsNothing);
 
       // A rename read by the list reaches the toolbar.
       app.directory.feeds.last.emit(const SessionCatalogChanged());
@@ -312,6 +323,23 @@ void main() {
       source.respond([source.row('one'), source.row('far', title: 'Renamed')]);
       await _settle(tester);
       expect(tester.widget<Text>(title).data, 'Renamed');
+
+      await tester.longPress(title);
+      await _settle(tester);
+      expect(find.text(app.l10n.sessionsActionRename), findsOneWidget);
+      expect(find.text(app.l10n.sessionsActionDelete), findsOneWidget);
+      expect(find.text(app.l10n.sessionTabChangeIconAction), findsNothing);
+      await tester.tapAt(Offset.zero);
+      await _settle(tester);
+
+      await tester.tap(title, buttons: kSecondaryMouseButton);
+      await _settle(tester);
+      expect(find.text(app.l10n.sessionsActionRename), findsOneWidget);
+      await tester.tap(find.text(app.l10n.sessionsActionRename));
+      await _settle(tester);
+      expect(find.byType(Dialog), findsOneWidget);
+      await tester.tap(find.text(app.l10n.commonCancel));
+      await _settle(tester);
 
       await tester.tap(icon);
       await _settle(tester);

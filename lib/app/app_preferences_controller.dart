@@ -13,7 +13,20 @@ import '../shared/theme/chat_appearance.dart';
 import '../shared/theme/opencode_theme_preferences.dart';
 import '../shared/theme/theme_preferences.dart';
 
-enum WorkspacePinnedAction { contextUsage, servers, settings, newChat }
+enum WorkspacePinnedAction {
+  contextUsage,
+  servers,
+  settings,
+  newChat,
+  files,
+  terminal,
+  display,
+  search,
+  undo,
+  redoNext,
+  redoAll,
+  compactContext,
+}
 
 /// What closing the desktop window does: quit, or keep running minimized.
 enum WindowCloseAction { close, minimize }
@@ -102,9 +115,13 @@ class AppPreferencesController extends ChangeNotifier {
         next.add(action);
       }
     }
-    _appBarPins = next.length > appBarPinCap
-        ? next.sublist(next.length - appBarPinCap)
-        : next;
+    while (next.length > appBarPinCap) {
+      // A special-position insertion can put the new action first. Evict the
+      // oldest existing action, never the action the user just pinned.
+      final oldest = next.indexWhere((item) => item != action);
+      next.removeAt(oldest < 0 ? 0 : oldest);
+    }
+    _appBarPins = next;
     _changed('appBarPins');
   }
 

@@ -296,6 +296,75 @@ void main() {
     tabs.dispose();
   });
 
+  test('bulk close and Undo restore the batch in two store writes', () async {
+    final backend = _MemoryBackend();
+    final tabs = _tabs(backend);
+    await tabs.open(_row('a', 'ses_1', directory: '/one'));
+    await tabs.open(_row('a', 'ses_2', directory: '/one'));
+    await tabs.open(_row('a', 'ses_3', directory: '/two'));
+    await tabs.open(_row('b', 'ses_4', directory: '/two'));
+    final anchor = tabs.tabs.first.ref;
+    final closing = {tabs.tabs[1].ref, tabs.tabs[2].ref};
+    final writes = backend.writes;
+    final selected = tabs.selectedFor(const HostId('a'));
+    final result = await tabs.closeMany(closing, preferredNext: anchor);
+    expect(result, isNotNull);
+    expect(backend.writes, writes + 1);
+    expect(result!.closed.map((entry) => entry.tab.ref.nativeId), [
+      'ses_2',
+      'ses_3',
+    ]);
+    expect(result.selectedAfter[selected], anchor);
+    expect(tabs.selectedFor(const HostId('a')), anchor);
+    expect(tabs.tabs.map((tab) => tab.ref.nativeId), ['ses_1', 'ses_4']);
+
+    expect(await tabs.reopenMany(result.closed), isTrue);
+    expect(backend.writes, writes + 2);
+    expect(tabs.tabs.map((tab) => tab.ref.nativeId), [
+      'ses_1',
+      'ses_2',
+      'ses_3',
+      'ses_4',
+    ]);
+    expect(tabs.selectedFor(const HostId('a')), anchor);
+    tabs.dispose();
+  });
+
+  test('a failed bulk close leaves every tab untouched', () async {
+    final backend = _MemoryBackend();
+    final tabs = _tabs(backend);
+    await tabs.open(_row('a', 'ses_1'));
+    await tabs.open(_row('a', 'ses_2'));
+    final before = tabs.tabs.map((tab) => tab.ref).toList();
+    backend.failWrite = true;
+    expect(await tabs.closeMany({before.last}), isNull);
+    expect(tabs.tabs.map((tab) => tab.ref), before);
+    backend.failWrite = false;
+    tabs.dispose();
+  });
+
+  test(
+    'bulk close persists preferredNext even when another neighbour survives',
+    () async {
+      final backend = _MemoryBackend();
+      final tabs = _tabs(backend);
+      await tabs.open(_row('a', 'ses_1', directory: '/work/a'));
+      await tabs.open(_row('a', 'ses_2', directory: '/work/a'));
+      await tabs.open(_row('a', 'ses_3', directory: '/work/b'));
+      // Select ses_2 so its right neighbour in displayed order is ses_3.
+      await tabs.open(_row('a', 'ses_2', directory: '/work/a'));
+      final anchor = tabs.tabs.first.ref;
+      final selected = tabs.tabs[1].ref;
+
+      final result = await tabs.closeMany({selected}, preferredNext: anchor);
+      expect(result, isNotNull);
+      expect(result!.selectedAfter[selected], anchor);
+      expect(tabs.selectedFor(const HostId('a')), anchor);
+      expect(tabs.tabs.map((tab) => tab.ref.nativeId), ['ses_1', 'ses_3']);
+      tabs.dispose();
+    },
+  );
+
   test('only the first launch returns to the last used tab', () async {
     final tabs = _tabs(_MemoryBackend());
     await tabs.open(_row('a', 'ses_1'));

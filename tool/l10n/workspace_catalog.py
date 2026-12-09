@@ -96,11 +96,14 @@ PORT_KEYS |= {
     "workspaceOpenFolder", "workspaceProjectHint", "workspaceRemoveFromHistory",
 }
 
-# Session tab glyph picker and local restore errors (#453 S5).
+# Session tab glyph picker, bulk close and local restore errors (#453 S5, #595).
 PORT_KEYS |= {
     "sessionTabChangeIconAction", "sessionTabIconPickerTitle",
     "sessionTabIconUseProjectIcon", "sessionTabRestoreFailed",
     "sessionTabIconSaveFailed",
+    "sessionTabCloseMenu", "sessionTabCloseToRight",
+    "sessionTabCloseOthersInProject", "sessionTabCloseOthers",
+    "sessionTabsClosedMessage",
     "sessionTabIconPresetCode",
     "sessionTabIconPresetTerminal",
     "sessionTabIconPresetBug",

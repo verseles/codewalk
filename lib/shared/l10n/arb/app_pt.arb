@@ -2771,5 +2771,10 @@
   },
   "@settingsBehaviorTimelineWidthDefault": {
     "description": "Timeline width option for the default reading width"
-  }
+  },
+  "sessionTabCloseMenu": "Fechar abas",
+  "sessionTabCloseToRight": "Fechar abas à direita",
+  "sessionTabCloseOthersInProject": "Fechar outras no projeto",
+  "sessionTabCloseOthers": "Fechar outras abas",
+  "sessionTabsClosedMessage": "{count} abas fechadas"
 }

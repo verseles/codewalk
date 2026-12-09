@@ -203,4 +203,164 @@ void main() {
       expect(stored['pins'], ['contextUsage', 'newChat']);
     },
   );
+
+  testWidgets('new overflow pins persist and never duplicate wide controls', (
+    tester,
+  ) async {
+    final backend = FakeMetadataBackend();
+    final preferences = AppPreferencesController(
+      store: V2MetadataStore(backend: backend),
+    );
+    addTearDown(preferences.dispose);
+    await preferences.initialize();
+
+    Widget app(AppPreferencesController value, bool compact) =>
+        ChangeNotifierProvider<AppPreferencesController?>.value(
+          value: value,
+          child: MaterialApp(
+            home: Scaffold(
+              appBar: AppBar(
+                actions: [WorkspaceAppBarActions(compact: compact)],
+              ),
+            ),
+          ),
+        );
+
+    await tester.pumpWidget(app(preferences, true));
+    await tester.tap(find.byKey(const ValueKey('workspace-actions')));
+    await tester.pumpAndSettle();
+    for (final action in ['display', 'search', 'undo']) {
+      expect(find.byKey(ValueKey('workspace-pin-$action')), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('workspace-pin-$action')));
+      await tester.pump();
+    }
+    expect(preferences.appBarPins, [
+      WorkspacePinnedAction.newChat,
+      WorkspacePinnedAction.display,
+      WorkspacePinnedAction.search,
+      WorkspacePinnedAction.undo,
+    ]);
+    for (final action in ['display', 'search', 'undo']) {
+      expect(find.byKey(ValueKey('workspace-pinned-$action')), findsOneWidget);
+    }
+    await preferences.flush();
+    var stored = jsonDecode(backend.values[_key]! as String) as Map;
+    expect(stored['pins'], ['newChat', 'display', 'search', 'undo']);
+
+    for (final action in [
+      WorkspacePinnedAction.files,
+      WorkspacePinnedAction.terminal,
+      WorkspacePinnedAction.redoNext,
+      WorkspacePinnedAction.redoAll,
+      WorkspacePinnedAction.compactContext,
+    ]) {
+      preferences.setAppBarPinned(action, true);
+      await preferences.flush();
+      stored = jsonDecode(backend.values[_key]! as String) as Map;
+      expect(stored['pins'], contains(action.name));
+    }
+
+    await tester.pumpWidget(app(preferences, false));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('workspace-pinned-search')), findsNothing);
+    expect(find.byKey(const ValueKey('workspace-pinned-undo')), findsNothing);
+    expect(find.byKey(const ValueKey('workspace-search')), findsOneWidget);
+    expect(find.byKey(const ValueKey('turn-menu-undo')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('workspace-pinned-display')),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const ValueKey('workspace-actions')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('workspace-pin-search')), findsNothing);
+    expect(find.byKey(const ValueKey('workspace-pin-undo')), findsNothing);
+  });
+
+  test(
+    'repinning contextUsage evicts the oldest existing pin, never itself',
+    () {
+      final preferences = AppPreferencesController();
+      addTearDown(preferences.dispose);
+      preferences
+        ..setAppBarPinned(WorkspacePinnedAction.contextUsage, false)
+        ..setAppBarPinned(WorkspacePinnedAction.newChat, false)
+        ..setAppBarPinned(WorkspacePinnedAction.servers, true)
+        ..setAppBarPinned(WorkspacePinnedAction.settings, true)
+        ..setAppBarPinned(WorkspacePinnedAction.files, true)
+        ..setAppBarPinned(WorkspacePinnedAction.display, true)
+        ..setAppBarPinned(WorkspacePinnedAction.contextUsage, true);
+      expect(preferences.appBarPins, [
+        WorkspacePinnedAction.contextUsage,
+        WorkspacePinnedAction.settings,
+        WorkspacePinnedAction.files,
+        WorkspacePinnedAction.display,
+      ]);
+
+      preferences
+        ..setAppBarPinned(WorkspacePinnedAction.contextUsage, false)
+        ..setAppBarPinned(WorkspacePinnedAction.newChat, true)
+        ..setAppBarPinned(WorkspacePinnedAction.contextUsage, true);
+      expect(
+        preferences.appBarPins,
+        contains(WorkspacePinnedAction.contextUsage),
+      );
+      expect(
+        preferences.appBarPins.length,
+        AppPreferencesController.appBarPinCap,
+      );
+      expect(
+        preferences.appBarPins.indexOf(WorkspacePinnedAction.contextUsage),
+        preferences.appBarPins.indexOf(WorkspacePinnedAction.newChat) - 1,
+      );
+    },
+  );
+
+  testWidgets(
+    'unavailable pinned actions stay listed only to allow unpinning',
+    (tester) async {
+      final preferences = AppPreferencesController();
+      addTearDown(preferences.dispose);
+      for (final action in [
+        WorkspacePinnedAction.files,
+        WorkspacePinnedAction.redoNext,
+        WorkspacePinnedAction.redoAll,
+        WorkspacePinnedAction.compactContext,
+      ]) {
+        preferences.setAppBarPinned(action, true);
+      }
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppPreferencesController?>.value(
+          value: preferences,
+          child: MaterialApp(
+            home: Scaffold(
+              appBar: AppBar(
+                actions: const [WorkspaceAppBarActions(compact: true)],
+              ),
+            ),
+          ),
+        ),
+      );
+      for (final action in ['files', 'redoNext', 'redoAll', 'compactContext']) {
+        expect(find.byKey(ValueKey('workspace-pinned-$action')), findsNothing);
+      }
+      await tester.tap(find.byKey(const ValueKey('workspace-actions')));
+      await tester.pumpAndSettle();
+      for (final (key, pin) in [
+        ('workspace-files', 'files'),
+        ('turn-menu-redo-next', 'redoNext'),
+        ('turn-menu-redo-all', 'redoAll'),
+        ('turn-menu-compact', 'compactContext'),
+      ]) {
+        final item = tester.widget<MenuItemButton>(find.byKey(ValueKey(key)));
+        expect(item.onPressed, isNull);
+        expect(find.byKey(ValueKey('workspace-pin-$pin')), findsOneWidget);
+      }
+      await tester.tap(find.byKey(const ValueKey('workspace-pin-files')));
+      await tester.pump();
+      expect(
+        preferences.appBarPins,
+        isNot(contains(WorkspacePinnedAction.files)),
+      );
+    },
+  );
 }

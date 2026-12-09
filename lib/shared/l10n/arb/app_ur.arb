@@ -2771,5 +2771,10 @@
   },
   "@settingsBehaviorTimelineWidthDefault": {
     "description": "Timeline width option for the default reading width"
-  }
+  },
+  "sessionTabCloseMenu": "ٹیبز بند کریں",
+  "sessionTabCloseToRight": "بائیں جانب کے ٹیبز بند کریں",
+  "sessionTabCloseOthersInProject": "پروجیکٹ کے دیگر ٹیبز بند کریں",
+  "sessionTabCloseOthers": "دیگر ٹیبز بند کریں",
+  "sessionTabsClosedMessage": "{count} ٹیبز بند ہو گئے"
 }

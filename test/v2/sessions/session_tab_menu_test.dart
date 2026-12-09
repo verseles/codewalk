@@ -696,4 +696,186 @@ void main() {
       });
     }
   }
+
+  testWidgets('bulk close submenu closes right, project, others with Undo (#595)', (
+    tester,
+  ) async {
+    _useMemoryPreferences();
+    final app = await _launch(tester);
+    await _open(tester, app, ['/work/a', '/work/b']);
+    await _visit(tester, app, ['one', 'two', 'three', 'other']);
+    // Pin 'three' so bulk close must always skip it.
+    await _open(tester, app, ['/work/a']);
+    final threeRow = app.dependencies.sessions!.findSession(
+      _ref(app, 'three'),
+    )!;
+    expect(
+      await app.dependencies.projectContexts!.setPinned(threeRow, pinned: true),
+      isTrue,
+    );
+    await _settle(tester);
+    // Displayed order: pinned [three], regular [one, two, other]; shown is 'other'.
+    expect(_location(app), '/s/profile_a/ses_other');
+    final beforeIds = _ids(app);
+    expect(beforeIds.toSet(), {'ses_one', 'ses_two', 'ses_three', 'ses_other'});
+
+    // Open submenu on 'one' and run "Close tabs to the right": closes two & other,
+    // keeps anchor 'one' and pinned 'three', and navigates to anchor because shown 'other' closed.
+    await _longPress(tester, app, 'one');
+    final submenu = find.byKey(const ValueKey('session-tab-close-menu'));
+    expect(submenu, findsOneWidget);
+    await tester.tap(submenu);
+    await _settle(tester);
+    final closeRight = find.byKey(const ValueKey('session-tab-close-right'));
+    expect(closeRight, findsOneWidget);
+    await tester.tap(closeRight);
+    await _settle(tester);
+    expect(_ids(app), ['ses_one', 'ses_three']);
+    expect(_location(app), '/s/profile_a/ses_one');
+    expect(find.text(app.l10n.sessionTabsClosedMessage(2)), findsOneWidget);
+
+    // Aggregate Undo restores both tabs in their original order without changing route.
+    await tester.tap(find.text(app.l10n.sessionTabUndo));
+    await _settle(tester);
+    expect(_ids(app), beforeIds);
+    expect(_location(app), '/s/profile_a/ses_one');
+
+    // "Close others in project" on 'one' closes only 'two' (singular snackbar);
+    // keeps pinned 'three' and other-project 'other'.
+    await _longPress(tester, app, 'one');
+    await tester.tap(find.byKey(const ValueKey('session-tab-close-menu')));
+    await _settle(tester);
+    await tester.tap(
+      find.byKey(const ValueKey('session-tab-close-others-project')),
+    );
+    await _settle(tester);
+    expect(_ids(app).toSet(), {'ses_one', 'ses_three', 'ses_other'});
+    expect(_location(app), '/s/profile_a/ses_one');
+    expect(find.text(app.l10n.sessionTabClosedMessage('Two')), findsOneWidget);
+
+    // Undo restores 'two' in its original position.
+    await tester.tap(find.text(app.l10n.sessionTabUndo));
+    await _settle(tester);
+    expect(_ids(app), beforeIds);
+
+    // "Close other tabs" on 'other' (while 'one' is shown) closes 'one' and 'two',
+    // keeps anchor 'other' and pinned 'three', and navigates to anchor 'other'.
+    await _longPress(tester, app, 'other');
+    await tester.tap(find.byKey(const ValueKey('session-tab-close-menu')));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('session-tab-close-others')));
+    await _settle(tester);
+    expect(_ids(app).toSet(), {'ses_three', 'ses_other'});
+    expect(_location(app), '/s/profile_a/ses_other');
+    expect(find.text(app.l10n.sessionTabsClosedMessage(2)), findsOneWidget);
+
+    // Now on 'other' with only pinned 'three' left, all 3 bulk-close actions are disabled.
+    await _longPress(tester, app, 'other');
+    await tester.tap(find.byKey(const ValueKey('session-tab-close-menu')));
+    await _settle(tester);
+    for (final key in [
+      'session-tab-close-right',
+      'session-tab-close-others-project',
+      'session-tab-close-others',
+    ]) {
+      final button = tester.widget<MenuItemButton>(find.byKey(ValueKey(key)));
+      expect(button.onPressed, isNull);
+    }
+    await _dismissMenu(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+    'bulk close submenu omits project scope when project is null and handles Undo failure (#595)',
+    (tester) async {
+      _useMemoryPreferences();
+      final backend = FakeMetadataBackend();
+      final app = await _launch(tester, backend: backend);
+      await _visit(tester, app, ['one', 'two']);
+      // Inject a project-less tab directly into the store via open.
+      final tabs = app.dependencies.sessionTabs!;
+      const orphanRef = SessionRef(
+        HostId('profile_a'),
+        HarnessInstanceId('profile_a'),
+        'ses_orphan',
+      );
+      expect(
+        await tabs.reopen(
+          const SessionTab(
+            ref: orphanRef,
+            project: null,
+            title: 'Orphan',
+            lastOpenedAtMs: 0,
+          ),
+          index: 2,
+          select: false,
+        ),
+        isTrue,
+      );
+      await _settle(tester);
+
+      await tester.ensureVisible(
+        find.byKey(ValueKey('session-tab-${orphanRef.storageKey}')),
+      );
+      await tester.longPress(
+        find.byKey(ValueKey('session-tab-${orphanRef.storageKey}')),
+      );
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('session-tab-close-menu')));
+      await _settle(tester);
+      expect(
+        find.byKey(const ValueKey('session-tab-close-others-project')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('session-tab-close-right')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('session-tab-close-others')),
+        findsOneWidget,
+      );
+
+      // Close other tabs from orphan, then fail the Undo write and verify feedback.
+      await tester.tap(find.byKey(const ValueKey('session-tab-close-others')));
+      await _settle(tester);
+      expect(_ids(app), ['ses_orphan']);
+      expect(_location(app), '/s/profile_a/ses_orphan');
+
+      backend.failWrite = SessionTabsStore.key;
+      await tester.tap(find.text(app.l10n.sessionTabUndo));
+      await _settle(tester);
+      expect(find.text(app.l10n.sessionTabRestoreFailed), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'bulk close submenu opens cleanly in RTL at 2x text scale (#595)',
+    (tester) async {
+      _useMemoryPreferences();
+      final app = await _launch(tester, size: const Size(390, 800));
+      await _visit(tester, app, ['one', 'two', 'three']);
+      app.dependencies.preferences.setLocale(const Locale('ar'));
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData.fromView(
+            tester.view,
+          ).copyWith(textScaler: const TextScaler.linear(2.0)),
+          child: CodeWalkV2Bootstrap(dependencies: app.dependencies),
+        ),
+      );
+      await _settle(tester);
+      await _longPress(tester, app, 'one');
+      await tester.tap(find.byKey(const ValueKey('session-tab-close-menu')));
+      await _settle(tester);
+      expect(
+        find.byKey(const ValueKey('session-tab-close-right')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await _dismissMenu(tester);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

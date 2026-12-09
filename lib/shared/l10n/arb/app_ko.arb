@@ -2809,5 +2809,10 @@
   },
   "@settingsBehaviorTimelineWidthDefault": {
     "description": "Timeline width option for the default reading width"
-  }
+  },
+  "sessionTabCloseMenu": "탭 닫기",
+  "sessionTabCloseToRight": "오른쪽 탭 닫기",
+  "sessionTabCloseOthersInProject": "프로젝트의 다른 탭 닫기",
+  "sessionTabCloseOthers": "다른 탭 닫기",
+  "sessionTabsClosedMessage": "탭 {count}개가 닫혔습니다"
 }

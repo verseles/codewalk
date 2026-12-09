@@ -2770,5 +2770,10 @@
   },
   "@settingsBehaviorTimelineWidthDefault": {
     "description": "Timeline width option for the default reading width"
-  }
+  },
+  "sessionTabCloseMenu": "إغلاق التبويبات",
+  "sessionTabCloseToRight": "إغلاق التبويبات على اليسار",
+  "sessionTabCloseOthersInProject": "إغلاق التبويبات الأخرى في المشروع",
+  "sessionTabCloseOthers": "إغلاق التبويبات الأخرى",
+  "sessionTabsClosedMessage": "{count, plural, =1{تم إغلاق تبويب واحد} =2{تم إغلاق تبويبين} few{تم إغلاق {count} تبويبات} other{تم إغلاق {count} تبويب}}"
 }

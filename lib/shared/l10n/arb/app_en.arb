@@ -4499,5 +4499,30 @@
   },
   "@settingsBehaviorTimelineWidthDefault": {
     "description": "Timeline width option for the default reading width"
+  },
+  "sessionTabCloseMenu": "Close tabs",
+  "sessionTabCloseToRight": "Close tabs to the right",
+  "sessionTabCloseOthersInProject": "Close others in project",
+  "sessionTabCloseOthers": "Close other tabs",
+  "sessionTabsClosedMessage": "{count} tabs closed",
+  "@sessionTabCloseMenu": {
+    "description": "Submenu title in the session tab context menu for bulk close actions"
+  },
+  "@sessionTabCloseToRight": {
+    "description": "Bulk close action for unpinned tabs to the right of the anchor tab"
+  },
+  "@sessionTabCloseOthersInProject": {
+    "description": "Bulk close action for other unpinned tabs in the same project"
+  },
+  "@sessionTabCloseOthers": {
+    "description": "Bulk close action for all other unpinned tabs"
+  },
+  "@sessionTabsClosedMessage": {
+    "description": "Snackbar message after closing multiple session tabs",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

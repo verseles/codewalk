@@ -2771,5 +2771,10 @@
   },
   "@settingsBehaviorTimelineWidthDefault": {
     "description": "Timeline width option for the default reading width"
-  }
+  },
+  "sessionTabCloseMenu": "Cerrar pestañas",
+  "sessionTabCloseToRight": "Cerrar pestañas a la derecha",
+  "sessionTabCloseOthersInProject": "Cerrar otras en el proyecto",
+  "sessionTabCloseOthers": "Cerrar otras pestañas",
+  "sessionTabsClosedMessage": "{count} pestañas cerradas"
 }

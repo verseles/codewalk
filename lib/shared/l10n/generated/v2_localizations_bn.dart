@@ -3750,4 +3750,22 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get settingsBehaviorTimelineWidthDefault => 'ডিফল্ট';
+
+  @override
+  String get sessionTabCloseMenu => 'ট্যাব বন্ধ করুন';
+
+  @override
+  String get sessionTabCloseToRight => 'ডানদিকের ট্যাবগুলো বন্ধ করুন';
+
+  @override
+  String get sessionTabCloseOthersInProject =>
+      'প্রকল্পের অন্য ট্যাবগুলো বন্ধ করুন';
+
+  @override
+  String get sessionTabCloseOthers => 'অন্য ট্যাবগুলো বন্ধ করুন';
+
+  @override
+  String sessionTabsClosedMessage(int count) {
+    return '$countটি ট্যাব বন্ধ হয়েছে';
+  }
 }

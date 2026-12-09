@@ -19,6 +19,12 @@ import 'sessions_controller.dart';
 /// is visited from its parent, never tabbed.
 enum SessionTabOpen { opened, focused, full, unsaved, subagent }
 
+typedef ClosedSessionTab = ({SessionTab tab, int index});
+typedef SessionTabBulkCloseResult = ({
+  List<ClosedSessionTab> closed,
+  Map<SessionRef, SessionRef?> selectedAfter,
+});
+
 /// The open session tabs of the workspace.
 ///
 /// Every tab is keyed by its full [SessionRef], so two servers with the same
@@ -305,7 +311,7 @@ class SessionTabsController extends ChangeNotifier {
       }
       final closedAt = _now().millisecondsSinceEpoch;
       final row = _catalog?.findSession(ref);
-      final (:removed, :selectedAfter) = await _remove(
+      final (:removed, :selectedAfter, indices: _, failed: _) = await _remove(
         {ref},
         pinned: (tab) => (tab.ref == ref && unpinned) || isPinned(tab),
         suppress: (tab) => SessionTabSuppression(
@@ -326,6 +332,123 @@ class SessionTabsController extends ChangeNotifier {
       return (removed: true, next: selectedAfter[ref], unpinned: unpinned);
     } finally {
       _frozen.remove(ref);
+      _scheduleReconcile();
+    }
+  }
+
+  /// Closes unpinned primary tabs in one store update and records their
+  /// original order for one aggregate Undo. Pinned tabs never join a batch.
+  Future<SessionTabBulkCloseResult?> closeMany(
+    Set<SessionRef> refs, {
+    SessionRef? preferredNext,
+  }) async {
+    if (_disposed) return null;
+    final before = tabs;
+    final candidates = [
+      for (final tab in before)
+        if (refs.contains(tab.ref) &&
+            parentOf(tab.ref) == null &&
+            !isPinned(tab) &&
+            !_frozen.contains(tab.ref))
+          tab,
+    ];
+    if (candidates.any(
+      (tab) =>
+          tab.project != null &&
+          _workspace != null &&
+          (!_workspace.loaded || _workspace.unreadable),
+    )) {
+      return null;
+    }
+    if (candidates.isEmpty) {
+      return (
+        closed: const <ClosedSessionTab>[],
+        selectedAfter: const <SessionRef, SessionRef?>{},
+      );
+    }
+    final candidateRefs = {for (final tab in candidates) tab.ref};
+    _frozen.addAll(candidateRefs);
+    try {
+      final closedAt = _now().millisecondsSinceEpoch;
+      final (:removed, :selectedAfter, :indices, :failed) = await _remove(
+        candidateRefs,
+        where: (tab) =>
+            candidateRefs.contains(tab.ref) &&
+            parentOf(tab.ref) == null &&
+            !isPinned(tab),
+        preferredNext: preferredNext,
+        suppress: (tab) => SessionTabSuppression(
+          ref: tab.ref,
+          project: tab.project,
+          closedAtMs: closedAt,
+          updatedAtMs: _latest(
+            tab.updatedAtMs,
+            _catalog?.findSession(tab.ref)?.updatedAt?.millisecondsSinceEpoch,
+          ),
+        ),
+      );
+      if (failed) return null;
+      if (removed.isEmpty) {
+        return (
+          closed: const <ClosedSessionTab>[],
+          selectedAfter: const <SessionRef, SessionRef?>{},
+        );
+      }
+      return (
+        closed: [
+          for (final tab in removed) (tab: tab, index: indices[tab.ref] ?? 0),
+        ],
+        selectedAfter: selectedAfter,
+      );
+    } finally {
+      _frozen.removeAll(candidateRefs);
+      _scheduleReconcile();
+    }
+  }
+
+  /// Restores one bulk-close batch without selecting or navigating. The write
+  /// is all-or-nothing when the 32-tab capacity would be exceeded.
+  Future<bool> reopenMany(List<ClosedSessionTab> entries) async {
+    if (_disposed) return false;
+    if (entries.isEmpty) return true;
+    final unique = <SessionRef, ClosedSessionTab>{
+      for (final entry in entries) entry.tab.ref: entry,
+    };
+    final refs = unique.keys.toSet();
+    if (refs.any(_frozen.contains)) return false;
+    _frozen.addAll(refs);
+    try {
+      final restored = <SessionRef>[];
+      final saved = await _store.update((state) {
+        state = _withoutChildren(state);
+        if (unique.values.any((entry) => parentOf(entry.tab.ref) != null)) {
+          return null;
+        }
+        final pending = [
+          for (final entry in unique.values)
+            if (!state.tabs.any((tab) => tab.ref == entry.tab.ref)) entry,
+        ];
+        if (state.tabs.length + pending.length > SessionTabsStore.maxTabs) {
+          return null;
+        }
+        final next = [...state.tabs];
+        pending.sort((a, b) => a.index.compareTo(b.index));
+        for (final entry in pending) {
+          next.insert(entry.index.clamp(0, next.length), entry.tab);
+          state = state.unsuppressing(entry.tab.ref);
+          restored.add(entry.tab.ref);
+        }
+        return state.copyWith(tabs: next);
+      });
+      if (!saved) return false;
+      for (final ref in restored) {
+        _checked.remove(ref);
+        _deleted.remove(ref);
+      }
+      _validate();
+      return true;
+    } finally {
+      _frozen.removeAll(refs);
       _scheduleReconcile();
     }
   }
@@ -372,7 +495,7 @@ class SessionTabsController extends ChangeNotifier {
     bool inContext(SessionRef ref, ProjectRef? project) =>
         ref.host.value == host && project?.canonicalDirectory == directory;
     _fallbacks.remove((host, directory));
-    final (:removed, selectedAfter: _) = await _remove(
+    final (:removed, selectedAfter: _, indices: _, failed: _) = await _remove(
       const {},
       where: (tab) {
         final closes = inContext(tab.ref, tab.project);
@@ -498,7 +621,12 @@ class SessionTabsController extends ChangeNotifier {
   /// handed its selection to. [keepWarm] leaves the live views of the
   /// removed tabs open, for a removal that must not end an open route.
   Future<
-    ({List<SessionTab> removed, Map<SessionRef, SessionRef?> selectedAfter})
+    ({
+      List<SessionTab> removed,
+      Map<SessionRef, SessionRef?> selectedAfter,
+      Map<SessionRef, int> indices,
+      bool failed,
+    })
   >
   _remove(
     Set<SessionRef> refs, {
@@ -507,12 +635,23 @@ class SessionTabsController extends ChangeNotifier {
     SessionTabSuppression Function(SessionTab tab)? suppress,
     bool Function(SessionTabSuppression entry)? forget,
     bool Function(SessionTab)? pinned,
+    SessionRef? preferredNext,
     bool keepWarm = false,
   }) async {
     var removed = <SessionTab>[];
+    var attempted = false;
     final selectedAfter = <SessionRef, SessionRef?>{};
+    final indices = <SessionRef, int>{};
     final saved = await _store.update((state) {
       if (isCurrent?.call() == false) return null;
+      indices.clear();
+      var primaryIndex = 0;
+      for (final tab in state.tabs) {
+        if (parentOf(tab.ref) == null) {
+          indices[tab.ref] = primaryIndex;
+          primaryIndex += 1;
+        }
+      }
       removed = [
         for (final tab in state.tabs)
           if (where?.call(tab) ?? refs.contains(tab.ref)) tab,
@@ -524,6 +663,7 @@ class SessionTabsController extends ChangeNotifier {
       if (removed.isEmpty && kept.length == state.suppressed.length) {
         return null;
       }
+      attempted = true;
       selectedAfter.clear();
       var current = state.copyWith(suppressed: kept);
       for (final tab in removed) {
@@ -547,12 +687,31 @@ class SessionTabsController extends ChangeNotifier {
         );
         if (suppress != null) current = current.suppressing(suppress(tab));
       }
+      if (preferredNext != null) {
+        final selected = {...current.selected};
+        for (final ref in selectedAfter.keys.toList()) {
+          final next =
+              preferredNext.host == ref.host &&
+                  current.tabs.any((tab) => tab.ref == preferredNext)
+              ? preferredNext
+              : current.selected[ref.host];
+          selectedAfter[ref] = next;
+          if (next == null) {
+            selected.remove(ref.host);
+          } else {
+            selected[ref.host] = next;
+          }
+        }
+        current = current.copyWith(selected: selected);
+      }
       return current;
     });
     if (!saved) {
       return (
         removed: const <SessionTab>[],
         selectedAfter: const <SessionRef, SessionRef?>{},
+        indices: const <SessionRef, int>{},
+        failed: attempted,
       );
     }
     if (!keepWarm) {
@@ -560,7 +719,12 @@ class SessionTabsController extends ChangeNotifier {
         _release(_warm.remove(tab.ref));
       }
     }
-    return (removed: removed, selectedAfter: selectedAfter);
+    return (
+      removed: removed,
+      selectedAfter: selectedAfter,
+      indices: indices,
+      failed: false,
+    );
   }
 
   /// The live view of [ref], kept open while other tabs are shown. [create]
@@ -817,7 +981,7 @@ class SessionTabsController extends ChangeNotifier {
     // Record the authoritative absence before the removal notifies listeners:
     // a queued reconciliation may still hold an older project snapshot.
     final newlyDeleted = _deleted.add(ref);
-    final (:removed, selectedAfter: _) = await _remove(
+    final (:removed, selectedAfter: _, indices: _, failed: _) = await _remove(
       {ref},
       isCurrent: () => _currentBinding(profile),
       forget: (entry) => entry.ref == ref,

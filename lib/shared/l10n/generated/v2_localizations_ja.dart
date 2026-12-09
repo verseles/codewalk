@@ -3596,4 +3596,21 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get settingsBehaviorTimelineWidthDefault => '標準';
+
+  @override
+  String get sessionTabCloseMenu => 'タブを閉じる';
+
+  @override
+  String get sessionTabCloseToRight => '右側のタブを閉じる';
+
+  @override
+  String get sessionTabCloseOthersInProject => 'プロジェクト内の他のタブを閉じる';
+
+  @override
+  String get sessionTabCloseOthers => '他のタブを閉じる';
+
+  @override
+  String sessionTabsClosedMessage(int count) {
+    return '$count 件のタブを閉じました';
+  }
 }

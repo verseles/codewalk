@@ -6597,6 +6597,36 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Default'**
   String get settingsBehaviorTimelineWidthDefault;
+
+  /// Submenu title in the session tab context menu for bulk close actions
+  ///
+  /// In en, this message translates to:
+  /// **'Close tabs'**
+  String get sessionTabCloseMenu;
+
+  /// Bulk close action for unpinned tabs to the right of the anchor tab
+  ///
+  /// In en, this message translates to:
+  /// **'Close tabs to the right'**
+  String get sessionTabCloseToRight;
+
+  /// Bulk close action for other unpinned tabs in the same project
+  ///
+  /// In en, this message translates to:
+  /// **'Close others in project'**
+  String get sessionTabCloseOthersInProject;
+
+  /// Bulk close action for all other unpinned tabs
+  ///
+  /// In en, this message translates to:
+  /// **'Close other tabs'**
+  String get sessionTabCloseOthers;
+
+  /// Snackbar message after closing multiple session tabs
+  ///
+  /// In en, this message translates to:
+  /// **'{count} tabs closed'**
+  String sessionTabsClosedMessage(int count);
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

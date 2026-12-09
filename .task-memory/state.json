@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 24,
+  "artifact_seq": 42,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -69,7 +69,7 @@
       "title": "ART-REVIEWER-LEDGER: ux2-group1-review round 2 final (7 delivered, 4 failed, 1 peak-skipped, 1 job-failed)"
     },
     "A0005": {
-      "active": true,
+      "active": false,
       "bytes": 735,
       "created_at": "2026-12-08T05:08:24Z",
       "evidence": "lib/features/sessions/message_action_bar.dart:695-739; session_timeline_tile.dart:470-562; session_live_page.dart:877-879; lib/app/app_preferences_controller.dart:169-192,616-618; lib/features/sessions/session_composer.dart:300-444",
@@ -79,13 +79,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0005.md",
       "purpose": "Localizar implementação, acoplamentos e testes dos cinco itens",
       "rerun_when": "Esses arquivos ou interfaces mudarem antes da implementação.",
+      "retired": true,
       "sha256": "915295c73d9d9900935894b135d1fcc218ff16c1aca0c2993b756d2de9502546",
       "stage": "CONT1",
       "supersedes": null,
       "title": "Mapa local do grupo 2 da #602"
     },
     "A0006": {
-      "active": true,
+      "active": false,
       "bytes": 561,
       "created_at": "2026-12-08T05:50:59Z",
       "evidence": "Index JSON da wave w001; review rvw_20261208T051244Z_f0fa4a84 round 1.",
@@ -95,13 +96,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0006.md",
       "purpose": "Preservar handshakes, transporte e índice antes da classificação",
       "rerun_when": "Somente conforme a sequência de recovery do planner; nunca recomeçar o job.",
+      "retired": true,
       "sha256": "ff24326d7c2656a277d6f770759e010944bb6b5052672cbf8ee60b7933ead870",
       "stage": "CONT1",
       "supersedes": null,
       "title": "Ledger da wave 1 de planejamento do grupo 2"
     },
     "A0007": {
-      "active": true,
+      "active": false,
       "bytes": 243,
       "created_at": "2026-12-08T06:23:30Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-602-group2-timeline-20261208T051244Z-3d54/await-20261208T062235-5401.json",
@@ -111,13 +113,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0007.md",
       "purpose": "Registrar o encerramento do único helper released",
       "rerun_when": "Não repetir nesta rodada enquanto houver relatórios utilizáveis.",
+      "retired": true,
       "sha256": "107120949c7ff8693106af2d535c302f724787e815118f9aaa7c1fa2e51448a5",
       "stage": "CONT1",
       "supersedes": null,
       "title": "Resultado released do MiniMax na wave 1"
     },
     "A0008": {
-      "active": true,
+      "active": false,
       "bytes": 485,
       "created_at": "2026-12-08T07:15:17Z",
       "evidence": "Index JSON w002; review rvw_20261208T051244Z_f0fa4a84 round 1.",
@@ -127,13 +130,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0008.md",
       "purpose": "Preservar o resultado do único Resume dos nove helpers elegíveis",
       "rerun_when": "Não repetir helpers que esgotaram o Resume; dissent somente se uma decisão rejeitar posição material de frontier.",
+      "retired": true,
       "sha256": "3ac11a0d84fd26a60661bf236d2feb582f46912eee4917b5647566cc58f85f93",
       "stage": "CONT1",
       "supersedes": null,
       "title": "Ledger do Resume da wave 1 de planejamento"
     },
     "A0009": {
-      "active": true,
+      "active": false,
       "bytes": 826,
       "created_at": "2026-12-08T07:22:28Z",
       "evidence": "Deliverables 001.md dos 8 helpers sob /tmp/opencode/helper-out/codewalk-602-group2-timeline-20261208T051244Z-3d54; índices w001/w002.",
@@ -143,13 +147,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0009.md",
       "purpose": "Preservar contribuições completas antes da síntese e do dissent",
       "rerun_when": "Somente se evidência local nova alterar as decisões materiais.",
+      "retired": true,
       "sha256": "ee357d5556ddec0624d0d209115a0bbfadb0833c36a1d59615fe9ac727e5defa",
       "stage": "CONT1",
       "supersedes": null,
       "title": "Planos candidatos do grupo 2 da #602"
     },
     "A0010": {
-      "active": true,
+      "active": false,
       "bytes": 363,
       "created_at": "2026-12-08T07:31:58Z",
       "evidence": "Três DELIVERABLE 002.md sob os diretórios dos frontier; review rvw_20261208T051244Z_f0fa4a84 round 1.",
@@ -159,13 +164,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0010.md",
       "purpose": "Preservar o fechamento da rodada de dissent antes de ler as posições",
       "rerun_when": "Uma resposta perdida/inválida teria no máximo uma re-emissão; não abrir nova consulta geral.",
+      "retired": true,
       "sha256": "8fbd407b21216727bd8dae83402614f92ae354be6d76a668110978a7c0a67889",
       "stage": "CONT1",
       "supersedes": null,
       "title": "Ledger do dissent frontier do grupo 2"
     },
     "A0011": {
-      "active": true,
+      "active": false,
       "bytes": 732,
       "created_at": "2026-12-08T07:37:09Z",
       "evidence": "Dissent 002.md: CC-opus itens 1–2, Neon item 3, GPT-sol item 3; evidência local session_live_page/history e session_live_controller:249,267–297.",
@@ -175,13 +181,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0011.md",
       "purpose": "Fixar contribuições aceitas, rejeitadas e mudanças decididas pelo dissent",
       "rerun_when": "Somente se testes iniciais demonstrarem que a premissa de shrink-wrap/overflow está errada.",
+      "retired": true,
       "sha256": "1a55c76a62b5bace49225dc722ab4426daa7bfcfe86898c387d6bb361c22c6a0",
       "stage": "CONT1",
       "supersedes": null,
       "title": "ART-PLANNER-ASSESSMENT"
     },
     "A0012": {
-      "active": true,
+      "active": false,
       "bytes": 3288,
       "created_at": "2026-12-08T15:00:50Z",
       "evidence": "ART-PLANNER-ASSESSMENT e dissent frontier 002.md; arquivos locais verificados na investigação.",
@@ -191,13 +198,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0012.md",
       "purpose": "Diretriz única para implementar, validar e entregar o grupo 2",
       "rerun_when": "Replanejar apenas se testes de geometria/foco provarem premissa falsa ou houver blocker de contrato.",
+      "retired": true,
       "sha256": "5a8d0d541a2e59353ff858d3eac5ad0b92475531fb212e23f3871d6611948bb7",
       "stage": "CONT1",
       "supersedes": null,
       "title": "ART-EXECUTION-HANDOFF"
     },
     "A0013": {
-      "active": true,
+      "active": false,
       "bytes": 418,
       "created_at": "2026-12-08T15:16:29Z",
       "evidence": "lib/shared/l10n/arb/app_*.arb; tool/l10n/session_search_catalog.py; tool/l10n/generate_v2_localizations.py; lib/shared/l10n/generated/ (15 arquivos).",
@@ -207,6 +215,7 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0013.md",
       "purpose": "Registrar quatro chaves novas e o resultado do gerador",
       "rerun_when": "Qualquer chave ARB/catalog relacionada mudar.",
+      "retired": true,
       "sha256": "7e6c5826cc8229d94e0b94a8f091fb84ec85be74111a6753b744a88559439ef5",
       "stage": "CONT2",
       "supersedes": null,
@@ -245,7 +254,7 @@
       "title": "Heartbeat de 10 minutos"
     },
     "A0016": {
-      "active": true,
+      "active": false,
       "bytes": 64,
       "created_at": "2026-12-09T03:29:54Z",
       "evidence": "Retorno literal do heartbeat após sleep 600.",
@@ -255,13 +264,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0016.md",
       "purpose": "Registrar o beat antes de reativar a mesma sessão",
       "rerun_when": "Imediatamente, por solicitação explícita do owner.",
+      "retired": true,
       "sha256": "9f68c15f2379813b3c611320a25c83ff5f36fca7a6d623cc58f30f8977fa969f",
       "stage": "CONT2",
       "supersedes": "A0015",
       "title": "Heartbeat de 10 minutos"
     },
     "A0017": {
-      "active": true,
+      "active": false,
       "bytes": 185,
       "created_at": "2026-12-09T03:38:13Z",
       "evidence": "Instrução atual do owner: 'baixa o heartbeat para 5 minutos e para de registrar eles no TM'.",
@@ -271,13 +281,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0017.md",
       "purpose": "Encerrar a operação pendente antes do novo regime externo ao TM",
       "rerun_when": "Não reabrir registros de heartbeat no TM.",
+      "retired": true,
       "sha256": "2cb6f591f366b89f66ef05539950ba2e411ad13da9692101b4407c0b38dd279b",
       "stage": "CONT2",
       "supersedes": null,
       "title": "Heartbeat retirado do Task Memory"
     },
     "A0018": {
-      "active": true,
+      "active": false,
       "bytes": 387,
       "created_at": "2026-12-09T03:59:16Z",
       "evidence": "/tmp/opencode/tester-5ULJ8P/log; edições message_bubble_gestures_test.dart:95 e user_bubble_width_test.dart import ChatAppearance.",
@@ -287,13 +298,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0018.md",
       "purpose": "Registrar falhas de compilação anteriores à correção e suítes já verdes",
       "rerun_when": "Após as correções de tipagem/import, uma vez.",
+      "retired": true,
       "sha256": "bec421ea09546d58555322c185032ca3caf5b7753b1c9ad08ce349af9f93661c",
       "stage": "CONT2",
       "supersedes": null,
       "title": "Primeira suíte focada do grupo 2"
     },
     "A0019": {
-      "active": true,
+      "active": false,
       "bytes": 393,
       "created_at": "2026-12-09T04:08:05Z",
       "evidence": "/tmp/opencode/tester-xw07HE/log; falhas full width 760!=1280, assistant 912, paragraph 768, plainTruncated e wide content.",
@@ -303,13 +315,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0019.md",
       "purpose": "Registrar causa comum das cinco falhas de geometria",
       "rerun_when": "Após alinhar o helper ao Theme, uma vez.",
+      "retired": true,
       "sha256": "5781b0118eac43f91e9c13b292306c1afe88af1c98eb0e63a7acfbae3a0aa5d3",
       "stage": "CONT2",
       "supersedes": null,
       "title": "Reteste de foco e largura"
     },
     "A0020": {
-      "active": true,
+      "active": false,
       "bytes": 168,
       "created_at": "2026-12-09T04:33:22Z",
       "evidence": "Retorno do tester: Provider request failed HTTP 429.",
@@ -319,13 +332,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0020.md",
       "purpose": "Distinguir indisponibilidade do runner de resultado dos testes",
       "rerun_when": "Uma retry após falha de infraestrutura; se falhar de novo, usar o menor fallback direto permitido.",
+      "retired": true,
       "sha256": "3c1eed6bc7fb966c8cf0f1e7526800f866f8d9274d5860d305ea33186bfc9d6e",
       "stage": "CONT2",
       "supersedes": null,
       "title": "Falha técnica ao validar geometria"
     },
     "A0021": {
-      "active": true,
+      "active": false,
       "bytes": 342,
       "created_at": "2026-12-09T05:02:49Z",
       "evidence": "/tmp/opencode/tester-dN9m4D/log; user_bubble_width_test.dart:171 e finder usado em :339.",
@@ -335,13 +349,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0021.md",
       "purpose": "Separar regressão de plataforma de defeito no finder do teste",
       "rerun_when": "Após corrigir finder e plataforma efetiva do caso.",
+      "retired": true,
       "sha256": "e15e759d18f92fc1ebf070a94ab8d0b6e4e4cd1c3d7af99e3fd74f6ea0a673a4",
       "stage": "CONT2",
       "supersedes": null,
       "title": "Retry da geometria: duas falhas reais"
     },
     "A0022": {
-      "active": true,
+      "active": false,
       "bytes": 340,
       "created_at": "2026-12-09T05:17:11Z",
       "evidence": "/tmp/opencode/tester-PbWvke/log; asserção em user_bubble_width_test.dart:169 e scroll em :342.",
@@ -351,13 +366,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0022.md",
       "purpose": "Isolar plataforma do caso longo e excesso residual da tabela",
       "rerun_when": "Depois da correção de plataforma e fixture, uma validação final; próxima falha de premissa exige replanejamento.",
+      "retired": true,
       "sha256": "0d9058dff4a4dc37ba55ba16c1bb440f41a0defd71e67ab65a08c34238a1a740",
       "stage": "CONT2",
       "supersedes": null,
       "title": "Diagnóstico do cap e do scroll"
     },
     "A0023": {
-      "active": true,
+      "active": false,
       "bytes": 291,
       "created_at": "2026-12-09T06:32:21Z",
       "evidence": "/tmp/opencode/tester-log.txt; package:flutter/src/foundation/debug.dart:45.",
@@ -367,13 +383,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0023.md",
       "purpose": "Distinguir asserções funcionais do ciclo de vida dos testes",
       "rerun_when": "Após cleanup determinístico do fixture.",
+      "retired": true,
       "sha256": "51bc3090ca7e0ff3ae97f3fad7e2cc0a14bdfd8b1eefc4ab8fd3c5ec5d91d4ad",
       "stage": "CONT2",
       "supersedes": null,
       "title": "Geometria validada; cleanup do override falhou"
     },
     "A0024": {
-      "active": true,
+      "active": false,
       "bytes": 613,
       "created_at": "2026-12-09T07:29:09Z",
       "evidence": "/tmp/opencode/helper-out/codewalk-602-group2-timeline-20261209T064300Z-a7f2/",
@@ -383,10 +400,313 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0024.md",
       "purpose": "Capture R1 review wave outcomes and deliverable paths on bef51c86..17760091",
       "rerun_when": "Never rerun R1; R2 only if fixes meet significant-impact criteria.",
+      "retired": true,
       "sha256": "85fa013c90f79086533d461500cdbbc57d4e89744befd27ec422bc99f808843a",
       "stage": "CONT3",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER R1"
+    },
+    "A0025": {
+      "active": false,
+      "bytes": 205,
+      "created_at": "2026-12-09T10:05:12Z",
+      "evidence": "/tmp/opencode/codewalk-group3-plan/wave.log; shell sh_25a13fad6001hktDL0w00ZS3e1; job codewalk-602-group3-navigation-20261209T090807Z-46b7.",
+      "id": "A0025",
+      "impact": "Inspecionar o status agregado e os resultados já persistidos, recuperando continuações na mesma job; não re-dispatchar planners do zero.",
+      "origin": "helper_batch codewalk-602-group3-navigation-20261209T090807Z-46b7",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0025.md",
+      "purpose": "Preservar a falha de infraestrutura antes da recuperação",
+      "rerun_when": "Somente etapas de recovery que o ledger/index comprovarem necessárias.",
+      "retired": true,
+      "sha256": "b93f6355bcc2af9867ff22e317fee4b5c9b65523a7e18432cd111c6808d59d32",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Wave de planning do grupo 3 atingiu o limite externo"
+    },
+    "A0026": {
+      "active": false,
+      "bytes": 787,
+      "created_at": "2026-12-09T10:18:35Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group3-navigation-20261209T090807Z-46b7/*/001.md; Neon completo: /home/ubuntu/.local/share/opencode/tool-output/tool_25a1b427e001xJNo9uQ25VAUXa.",
+      "id": "A0026",
+      "impact": "Julgar direções divergentes por evidência local; reemitir CC-haiku sem fence; dissent obrigatório antes de rejeitar posições materiais de CC-opus-F ou Neon-F.",
+      "origin": "Cinco relatórios persistidos da wave codewalk-602-group3-navigation-20261209T090807Z-46b7",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0026.md",
+      "purpose": "Preservar entregas e divergências antes do julgamento",
+      "rerun_when": "Somente recovery de invalid-delivery ou dissent exigido pelo julgamento.",
+      "retired": true,
+      "sha256": "f5eb899aa436f8b198311f451750639f7af87ca75af3cf5efad84bbb62218595",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Planos candidatos do grupo 3"
+    },
+    "A0027": {
+      "active": false,
+      "bytes": 188,
+      "created_at": "2026-12-09T10:31:16Z",
+      "evidence": "/tmp/opencode/codewalk-group3-plan/haiku-repair.log; mesma job e sessão do planning.",
+      "id": "A0027",
+      "impact": "Ler somente o resultado desta wave, classificar a entrega e então executar a rodada de dissent frontier já preparada.",
+      "origin": "helper_batch continue helperCC-haiku-5.5-max",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0027.md",
+      "purpose": "Registrar o fechamento da reemissão antes de classificar o conteúdo",
+      "rerun_when": "Somente se a classificação exigir o próximo degrau permitido de invalid-delivery.",
+      "retired": true,
+      "sha256": "2e9550ea57fc67300090a60d8527db288ef3c39e3d32cd3dfd5373a54dba5627",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Recovery de invalid-delivery do CC-haiku concluído"
+    },
+    "A0028": {
+      "active": false,
+      "bytes": 194,
+      "created_at": "2026-12-09T10:40:53Z",
+      "evidence": "/tmp/opencode/codewalk-group3-plan/dissent.log; job codewalk-602-group3-navigation-20261209T090807Z-46b7.",
+      "id": "A0028",
+      "impact": "Ler as duas respostas, resolver ou preservar objeções críveis e finalizar assessment/handoff.",
+      "origin": "helper_batch continue --wait-all CC-opus-F e Gemini-neon-F",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0028.md",
+      "purpose": "Registrar o encerramento da rodada antes de ler as respostas",
+      "rerun_when": "Somente uma reemissão same-session se a resposta estiver perdida ou fora do schema.",
+      "retired": true,
+      "sha256": "37441e0275cc5a7618f33266560556ab9e621f709c4af1d008db95656fdd554e",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Dissent frontier do grupo 3 concluído"
+    },
+    "A0029": {
+      "active": false,
+      "bytes": 4376,
+      "created_at": "2026-12-09T11:06:14Z",
+      "evidence": "A0025-A0028; planos em /tmp/opencode/helper-out/codewalk-602-group3-navigation-20261209T090807Z-46b7; dissent w003; métricas rvw_20261209T090341Z_f43e883e round1.",
+      "id": "A0029",
+      "impact": "Implementar exatamente esta sequência e reavaliar somente se um teste revelar premissa falsa.",
+      "origin": "Síntese do orchestrator após cinco planos e dissent frontier",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0029.md",
+      "purpose": "Directive auto-contida para implementar #599,#582,#595,#556 sem os relatórios originais",
+      "rerun_when": "Nova evidência de falha de premissa ou blocker de produto.",
+      "retired": true,
+      "sha256": "f242fdd544deb6c1c3aa5c0c4239b6d25998b14efd267b8fdc0445c441e31b1d",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "ART-EXECUTION-HANDOFF grupo 3"
+    },
+    "A0030": {
+      "active": false,
+      "bytes": 419,
+      "created_at": "2026-12-09T11:19:00Z",
+      "evidence": "Context7 query-docs retornado nesta sessão; fonte local go_router custom_transition_page.dart:160-171 e Flutter menu_anchor.dart.",
+      "id": "A0030",
+      "impact": "Usar NoTransitionPage com metadados do builder padrão e MenuAnchor+SubmenuButton com controller.open(position:).",
+      "origin": "Context7 /websites/pub_dev_packages_go_router e /websites/api_flutter_dev",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0030.md",
+      "purpose": "Confirmar assinaturas antes de implementar #556 e #595",
+      "rerun_when": "Se a versão do SDK ou go_router mudar.",
+      "retired": true,
+      "sha256": "2977937d57bb5e873e8624a2357e161946d3f89ce1c0bea0f6f2aea24281aff0",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Documentação das APIs de transição e submenu"
+    },
+    "A0031": {
+      "active": false,
+      "bytes": 242,
+      "created_at": "2026-12-09T11:42:36Z",
+      "evidence": "Tester: Tests OK; arquivo test/v2/settings/settings_shell_test.dart novo caso #556.",
+      "id": "A0031",
+      "impact": "Investigar por que a asserção não vê a sobreposição: finder offstage, plataforma da transição ou navegação sem animação. Não editar app_router até obter uma regressão que falhe.",
+      "origin": "tester ses_da5689c60ffevPL3cZfsUL5rG9",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0031.md",
+      "purpose": "Registrar a premissa falsa antes de mudar a correção",
+      "rerun_when": "Depois de ajustar a captura da geometria/visibilidade da transição, uma vez.",
+      "retired": true,
+      "sha256": "517d177a064c0427b3a536b36bcbf2b0d0b74aa6425734c42f9075b65ba1c9a5",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Regressão inicial de #556 não reproduziu o defeito"
+    },
+    "A0032": {
+      "active": false,
+      "bytes": 176,
+      "created_at": "2026-12-09T11:58:31Z",
+      "evidence": "Tester: Tests OK; settings_shell_test.dart caso #556 expandido para Android/Linux.",
+      "id": "A0032",
+      "impact": "Não aplicar NoTransitionPage ainda. Diagnosticar a árvore skipOffstage e as posições reais, ou ajustar a forma de navegação/frame do teste; seguir com #582 em paralelo.",
+      "origin": "tester ses_da555f969ffeaiqRAep4V7KqvU",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0032.md",
+      "purpose": "Registrar segunda premissa de transição não reproduzida",
+      "rerun_when": "Após instrumentar contagem e geometria das AppBars na transição.",
+      "retired": true,
+      "sha256": "fd6ff5bd942221398c28cb94687f374c26de63fb5206ac58c1c04b866530077b",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Regressão #556 também não reproduz no Android"
+    },
+    "A0033": {
+      "active": false,
+      "bytes": 314,
+      "created_at": "2026-12-09T12:21:43Z",
+      "evidence": "/tmp/opencode/tester-BIHz7r/log; Android não aparece no resumo, Linux 390/1280 tem rects idênticos em cada frame.",
+      "id": "A0033",
+      "impact": "Trocar a regressão para exigir uma AppBar total com skipOffstage:false e remover prints; ela falhará no código atual e NoTransitionPage poderá ser avaliado objetivamente.",
+      "origin": "tester ses_da54202efffe3A7PbX2tJpxPj7",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0033.md",
+      "purpose": "Explicar por que o finder visível passou e preservar a evidência da sobreposição estrutural",
+      "rerun_when": "Após tornar a asserção estrutural obrigatória, antes e depois da correção.",
+      "retired": true,
+      "sha256": "fe10331cd7718a944c834a5fa86091f8cc35ca97f99d213f93ba3147e4989b9c",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Diagnóstico geométrico de #556"
+    },
+    "A0034": {
+      "active": false,
+      "bytes": 223,
+      "created_at": "2026-12-09T12:32:19Z",
+      "evidence": "/tmp/opencode/tester-IsWiIu/log; workspace_chrome.dart:184,190,204.",
+      "id": "A0034",
+      "impact": "Concluir os switches de #582 antes de qualquer nova execução; depois repetir a regressão estrutural sem editar durante o tester.",
+      "origin": "tester ses_da5394df4ffed2lJ1pZZj8T3Kc",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0034.md",
+      "purpose": "Distinguir erro de compilação transitório da regressão estrutural",
+      "rerun_when": "Quando a árvore estiver novamente compilável e estável durante a execução.",
+      "retired": true,
+      "sha256": "f0e3bb5b65ee864a06210797e5f291cd6bb94f06a5d4e718db9f22df96f32df7",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Execução #556 invalidada por edição concorrente de #582"
+    },
+    "A0035": {
+      "active": false,
+      "bytes": 220,
+      "created_at": "2026-12-09T13:15:26Z",
+      "evidence": "/tmp/opencode/tester-lKRDVu/log; +21 -3.",
+      "id": "A0035",
+      "impact": "Aplicar NoTransitionPage somente a /hosts e /settings e repetir a mesma suíte sem outras edições concorrentes.",
+      "origin": "tester ses_da51102bdffewHNeGrNygHnLjc",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0035.md",
+      "purpose": "Registrar a falha pré-correção válida",
+      "rerun_when": "Imediatamente após a correção de app_router.",
+      "retired": true,
+      "sha256": "adf2a9a07fd6126f2725726a5f5d82dff1bf205d23bbc500ece254fc7bafad53",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Regressão estrutural de #556 confirmada"
+    },
+    "A0036": {
+      "active": false,
+      "bytes": 258,
+      "created_at": "2026-12-09T13:23:29Z",
+      "evidence": "/tmp/opencode/tester-PHsEK2/log; settings_shell_test.dart:241.",
+      "id": "A0036",
+      "impact": "Não repetir NoTransitionPage às cegas. Medir duração/estado da animação e visibilidade real; possivelmente remover a asserção total e testar duração zero + uma barra visível, ou reverter a mudança se não houver benefício comprovado.",
+      "origin": "tester ses_da508bb03ffeOMtzw8mCh4ZGEY",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0036.md",
+      "purpose": "Registrar a falha da premissa da asserção estrutural após a correção",
+      "rerun_when": "Depois de corrigir a premissa do teste, uma vez.",
+      "retired": true,
+      "sha256": "bb7ca5d652d09b37c7c394cb97fb16b9e57aabed57d3236b69e3f87f1938e558",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "NoTransitionPage não elimina AppBar offstage mantida"
+    },
+    "A0037": {
+      "active": false,
+      "bytes": 212,
+      "created_at": "2026-12-09T13:45:17Z",
+      "evidence": "Tester: Tests OK, 24/24; app_router.dart NoTransitionPage e settings_shell_test.dart.",
+      "id": "A0037",
+      "impact": "#556 está funcionalmente validado; prosseguir para testes e documentação de #582 sem mais mudanças na premissa da rota.",
+      "origin": "tester ses_da4f84c9dffekYO02rZfzetx93",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0037.md",
+      "purpose": "Registrar a validação da transição instantânea",
+      "rerun_when": "Se a estratégia de transição ou a posse das barras mudar.",
+      "retired": true,
+      "sha256": "468a8b3a79f56bfa6c0b631732ec86566154fd7c210e1f37a6dd20f914d6aef3",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Correção de #556 validada"
+    },
+    "A0038": {
+      "active": false,
+      "bytes": 241,
+      "created_at": "2026-12-09T14:18:44Z",
+      "evidence": "Tester: Tests OK; quatro arquivos de teste.",
+      "id": "A0038",
+      "impact": "#582 está implementado e validado nos testes focados; iniciar #599.",
+      "origin": "tester ses_da4d773e6ffeVf7A46pJpkgTQT",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0038.md",
+      "purpose": "Registrar a validação dos pins novos e compatibilidade de layout",
+      "rerun_when": "Se o modelo de pins ou as regras de visibilidade mudarem.",
+      "retired": true,
+      "sha256": "190e903b83c982ef13bb2a207b5b8d9a394820de0ea88ac432e491925e8d7bd3",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Suítes de #582 verdes"
+    },
+    "A0039": {
+      "active": true,
+      "bytes": 251,
+      "created_at": "2026-12-09T15:18:08Z",
+      "evidence": "Test output: session_route_test.dart:339 pumpAndSettle timed out; 85 passed, 2 failed.",
+      "id": "A0039",
+      "impact": "Inspecionar a linha e substituir o settle global por pumps limitados, mantendo a verificação do diálogo; não mudar produção sem evidência.",
+      "origin": "tester ses_da4a2117cffevlLZ079CO1QBFE",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0039.md",
+      "purpose": "Registrar a falha de fixture sem confundir com regressão comportamental",
+      "rerun_when": "Após corrigir o avanço de tempo do teste.",
+      "sha256": "e3ce003f302a8ecdf035a2ba4e63be220148a5e49a0041912c7f3399d3afffed",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Testes #599: timeout no diálogo de Rename"
+    },
+    "A0040": {
+      "active": true,
+      "bytes": 237,
+      "created_at": "2026-12-09T15:25:43Z",
+      "evidence": "Tester: Tests OK; três arquivos de teste.",
+      "id": "A0040",
+      "impact": "#599 está implementado e validado; iniciar #595.",
+      "origin": "tester ses_da4997545ffemuNyGRwvhM6yPU",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0040.md",
+      "purpose": "Registrar a validação do menu do título sem abas",
+      "rerun_when": "Se o menu compartilhado ou a resolução da sessão do título mudar.",
+      "sha256": "50d19be772eadd1962f1eb870739128bc7c8fd86c9fe6162732d6d550fb1b63e",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Suítes de #599 verdes"
+    },
+    "A0041": {
+      "active": true,
+      "bytes": 206,
+      "created_at": "2026-12-09T16:15:45Z",
+      "evidence": "Tester: Tests OK; dois arquivos de teste.",
+      "id": "A0041",
+      "impact": "Iniciar MenuAnchor+SubmenuButton e a integração da strip, mantendo os testes do controller como regressão.",
+      "origin": "tester ses_da4736595ffe1UiB1Hv28K27jq",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0041.md",
+      "purpose": "Registrar a base validada antes da migração do menu",
+      "rerun_when": "Se a seleção de alvos ou a persistência do lote mudar.",
+      "sha256": "6f3f3ff3eacba9df4b154717c436d273e2ecc7ceca452d6508a84a5b45212537",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Projeção e controller de #595 verdes"
+    },
+    "A0042": {
+      "active": true,
+      "bytes": 600,
+      "created_at": "2026-12-09T21:27:19Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group3-navigation-20261209T204121Z-a3f1",
+      "id": "A0042",
+      "impact": "Proceed to identity lookup, read all 5 deliverables, judge findings, run mandatory frontier dissent if any -F position is overridden, then apply fixes.",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0042.md",
+      "purpose": "Preserve R1 review wave ledger and deliverable paths before reading",
+      "rerun_when": "Never for R1; R2 only if fixes meet significant-impact rule.",
+      "sha256": "1b87a3645118226c5ccddcf36e67a31fe2f10babf4ff81d9b3fd355794c989a2",
+      "stage": "CONT8",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER R1 Group 3"
     }
   },
   "checklist": [
@@ -476,13 +796,53 @@
       "depends": [],
       "id": "CONT4",
       "label": "Atualizar contrato, Issue e ROADMAP; consolidar e publicar no main",
+      "outcome": "BEHAVIOR.md updated; squashed dee186f4 + release-notes aea306f9 validated by green make check (8m22s) and pushed; #577,#571,#594,#581,#578 closed and #602 checked off.",
+      "status": "done",
+      "validation": "make check TEST_JOBS=4 TEST_TIMEOUT=20m GREEN on aea306f9; origin/main synced; 5 issues closed."
+    },
+    {
+      "depends": [],
+      "id": "CONT5",
+      "label": "Publicar release minor e iniciar o watcher",
+      "outcome": "Minor release v2.22.0 cut at 96a14e6e (from aea306f9) via make release V=stable and pushed atomically; make watch-release started.",
+      "status": "done",
+      "validation": "make release V=stable exit 0; tag v2.22.0 pushed; make watch-release active."
+    },
+    {
+      "depends": [],
+      "id": "CONT6",
+      "label": "Selecionar e planejar as issues do grupo 3 da #602",
+      "outcome": "Grupo 3 selecionado e planejado: #599,#582,#595,#556; cinco planos válidos, dissent resolvido e handoff A0029.",
+      "status": "done",
+      "validation": "Planner metrics rvw_20261209T090341Z_f43e883e round 1 recorded; 13 sessões fechadas; nenhuma objeção residual."
+    },
+    {
+      "depends": [],
+      "id": "CONT7",
+      "label": "Implementar o grupo 3 com testes focados",
+      "outcome": "Grupo 3 (#556, #582, #599, #595) implementado com 212/212 testes focados verdes, l10n 15 arquivos ok e analyze limpo.",
+      "status": "done",
+      "validation": "212/212 focused tests green; flutter analyze clean; l10n --check ok."
+    },
+    {
+      "depends": [],
+      "id": "CONT8",
+      "label": "Executar gate local e revisão independente, aplicando correções",
+      "outcome": "Gate R1 + revisão R1 concluídos (5 relatórios válidos, 0 overrides frontier, 8 correções aceitas aplicadas e validadas em 138/138 testes focados; R2 dispensada por correções locais de baixo risco).",
+      "status": "done",
+      "validation": "138/138 focused tests green; flutter analyze clean; l10n --check 15 files ok; metrics rvw_20261209T204121Z_5004aa66 round 1 recorded."
+    },
+    {
+      "depends": [],
+      "id": "CONT9",
+      "label": "Atualizar contrato, Issues e ROADMAP; consolidar e publicar no main",
       "outcome": "",
       "status": "current",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT5",
+      "id": "CONT10",
       "label": "Publicar release minor e iniciar o watcher",
       "outcome": "",
       "status": "pending",
@@ -597,10 +957,46 @@
     {
       "at": "2026-12-09T07:30:10Z",
       "text": "R1 judgment (rvw_20261209T064255Z_2b846206, 0 frontier overrides): ACCEPTED (10 review + 2 gate): 1) message_action_bar._pointerDown guard if(_messageFocus.hasPrimaryFocus); 2) session_search_catalog.py fix COPY (6-tuple) + BUBBLE (5-tuple with messageQuote); 3) session_timeline_width: _desktopContext uses Theme.of(context).platform, timelineWideUserWidth unconditional, !isFinite guard, proper fence char/len + hoisted RegExps; 4) session_quote re-read widget.onQuote inside onPressed; 5) app_de.arb typo Gesprächszeitle->Gesprächszeitleiste + regen; 6) session_history_page LayoutBuilder; 7) live-page Quote/timelineWidth tests; 8) gate: desktop_window_shell_test scroll to minimize text; 9) gate: session_live_page composerBase account for conversationTextScale so / picker fits on 360x640 phone. REJECTED: Muse shortcut nesting claim (verified inverted); SubqSavant drop skipTraversal (deliberate 1-stop Tab design)."
+    },
+    {
+      "at": "2026-12-09T08:33:41Z",
+      "text": "Completed milestone preserved at 2026-12-09T07:51:18Z by agent: delivered=Group 2 of #602 (#577,#571,#594,#581,#578) delivered in dee186f4, BEHAVIOR.md updated, 5 issues closed, #602 checked off, and minor release v2.22.0 cut at 96a14e6e with make watch-release active. | validation=make check TEST_JOBS=4 TEST_TIMEOUT=20m GREEN in 8m22s on aea306f9 (analyze 4/4, Python CI+release unittests, full Flutter suite incl. goldens); R1 review converged (5 delivered, 0 frontier overrides, 10 accepted review fixes + 2 gate fixes verified); reviewer-metrics round 1 recorded. | residual_risk=1) helperMiniMax-M31-max refused close while its timed-out R1 call was still winding down (close later once exited). 2) Release workflow for v2.22.0 is running remotely and watched by make watch-release. 3) bn/hi/ur l10n strings for 4 new keys were not native-reviewed."
+    },
+    {
+      "at": "2026-12-09T08:33:41Z",
+      "text": "Continuation request: Conclui o grupo 2 por fora. Faz o grupo 3 agora, flow. Primeiro lança o heartbeat de 5 e 12 minutos. Manda heartbeat dizendo \"use sleep e responda apenas 'me crie de novo e responda em N minutos de novo'\", a ideia é ter heartbeat de 5 e 12 minutos pra caso o trabalho pare por erro ou congestionamento o heartbeat te acorda pra continuar. Sempre que notar que não criou um heartbeat na hora certa, recria assim que der pra sempre ser acordado por um deles. Vou dormir. | reason: Continuação direta da entrega da #602: o grupo 2 foi concluído e o owner pediu agora o grupo 3 em flow direto."
+    },
+    {
+      "at": "2026-12-09T09:09:36Z",
+      "text": "Group 3 planning authorized direct: #599,#582,#595,#556, one implementation/review stage; local Flutter UX only, no API/events/capabilities/ADR. Job codewalk-602-group3-navigation-20261209T090807Z-46b7; ROLE INDEPENDENT PLANNING HELPER; WORK ITEM codewalk-602-group3-navigation; dir /home/ubuntu/MEGA/WORK/codewalk; metrics rvw_20261209T090341Z_f43e883e. Eligible 13: helperCC-haiku-5.5-max, helperCC-opus-5.5-xhigh-F, helperDeepSeek-41-flash-high (peak skip 06-10 UTC), helperGPT-6-luna-max, helperGPT-6.2-sol-xhigh-F, helperGemini-4-hydrogen-xhigh, helperGemini-4-neon-xhigh-F, helperInkling-2-small-max, helperKimi-K31-pro-max, helperMiniMax-M31-max, helperMuse-spark-13-xhigh, helperStep-5-xhigh, helperSubqSavant-14-max."
+    },
+    {
+      "at": "2026-12-09T10:10:43Z",
+      "text": "Planning recovery ledger w001: delivered=helperCC-haiku-5.5-max, helperCC-opus-5.5-xhigh-F, helperGemini-4-hydrogen-xhigh, helperGemini-4-neon-xhigh-F, helperMuse-spark-13-xhigh. Timeout technical failures, no retry under project budget because usable plans exist=Inkling-2-small-max,MiniMax-M31-max,Step-5-xhigh,SubqSavant-14-max. Handshake quota failures=GPT-6-luna-max,GPT-6.2-sol-xhigh-F. Kimi-K31-pro-max queue failure. DeepSeek-41-flash-high peak-skipped. Read the five persisted reports; no fresh wave."
+    },
+    {
+      "at": "2026-12-09T10:35:46Z",
+      "text": "Draft judgment before mandatory dissent: #599 row-action parity without tab-only actions; #582 all 8 candidates pinnable plus fix contextUsage self-eviction; #595 exactly right/others-in-project/others, skip pinned, anchor survives, chained popup and atomic aggregate Undo; #556 NoTransitionPage only for /hosts and /settings, accepting instant transitions as smallest robust fix. CC-haiku invalid-delivery recovered on w002 (002.md valid). Identity observations stored at /tmp/opencode/codewalk-group3-plan/identities.jsonl."
+    },
+    {
+      "at": "2026-12-09T10:54:51Z",
+      "text": "ART-PLANNER-ASSESSMENT R1 rvw_20261209T090341Z_f43e883e: high-value=CC-haiku,CC-opus-F,Neon-F; useful-common=Hydrogen,Muse; failed=GPT-luna,GPT-sol-F,Kimi,Inkling,MiniMax,Step,SubqSavant; DeepSeek peak-skipped. Accepted #599 row parity; #582 all 8 + contextUsage eviction fix; #595 exactly 3, skip pinned, anchor survives, atomic aggregate Undo; #556 NoTransitionPage /hosts+/settings. Both -F agreed NoTransition/all8. Neon objected credibly to chained popup; decision changed to MenuAnchor+SubmenuButton, objection resolved. No blockers or residual objections."
+    },
+    {
+      "at": "2026-12-09T20:41:54Z",
+      "text": "Review R1 boundary 96a14e6e..02cfeb08; job codewalk-602-group3-navigation-20261209T204121Z-a3f1; ROLE INDEPENDENT CODE REVIEW HELPER; WORK ITEM codewalk-602-group3-navigation; dir /home/ubuntu/MEGA/WORK/codewalk; metrics rvw_20261209T204121Z_5004aa66; 13 eligible helpers (outside DeepSeek UTC peak): helperCC-haiku-5.5-max, helperCC-opus-5.5-xhigh-F, helperDeepSeek-41-flash-high, helperGPT-6-luna-max, helperGPT-6.2-sol-xhigh-F, helperGemini-4-hydrogen-xhigh, helperGemini-4-neon-xhigh-F, helperInkling-2-small-max, helperKimi-K31-pro-max, helperMiniMax-M31-max, helperMuse-spark-13-xhigh, helperStep-5-xhigh, helperSubqSavant-14-max."
+    },
+    {
+      "at": "2026-12-09T21:28:06Z",
+      "text": "ART-REVIEW-JUDGMENT R1 rvw_20261209T204121Z_5004aa66 (5 delivered, 8 failed, 0 -F overrides): high-value=Gemini-neon-F,CC-opus-F,Gemini-hydrogen; useful=CC-haiku,Muse-spark; failed=DeepSeek,GPT-luna,GPT-sol-F,Inkling,Kimi,MiniMax,Step,SubqSavant. Accepted 8 fixes: (1) gate 8dp glyph gap in MenuAnchor/SubmenuButton; (2) ensureVisualUpdate in SessionTabMenu._open; (3) persist preferredNext into current.selected w/ host check in _remove + test; (4) skipTraversal:true on _menuFocus/Focus; (5) RTL left wording ar/ur sessionTabCloseToRight + ICU plural ar/ru sessionTabsClosedMessage; (6) target==null draft fallback in _closeMany; (7) snapshot closeMany indices inside _store.update & distinguish save fail vs concurrent ineligibility; (8) consumeOutsideTap:true on SessionTabMenu MenuAnchors. Rejected 3 non-F scope/style suggestions from CC-haiku."
+    },
+    {
+      "at": "2026-12-09T21:32:02Z",
+      "text": "R0001 resolved: v1_surface_parity_test.dart:325 8dp glyph gap fixed in c64a1acd and verified green."
     }
   ],
-  "generation": 89,
-  "next_action": "Squash Group 2 commit, add release-notes/v2.22.0.md, run full make check TEST_JOBS=4 TEST_TIMEOUT=20m, push, close issues, and cut v2.22.0.",
+  "generation": 148,
+  "next_action": "Atualizar BEHAVIOR.md, ROADMAP.md e release-notes, fazer squash, rodar gate final make check, fechar issues e publicar no main.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -608,13 +1004,22 @@
     "path": "requests/tm_20261207T211447Z_4ef6a951.txt",
     "sha256": "6b5b75fc6fadc6fbef3fa2d00ce010cc3ceb21e07a0b64da37d818ab155f402e"
   },
-  "risks": [],
+  "risks": [
+    {
+      "at": "2026-12-09T20:57:11Z",
+      "id": "R0001",
+      "mitigation": "v1_surface_parity_test.dart:325 failed (MenuItemButton leadingIcon gap is 12dp vs expected 8dp); log /tmp/opencode/codewalk-group3-review/gate-r1.log",
+      "stage": "CONT8",
+      "status": "resolved",
+      "text": "Validation failed: Gate R1 make check on 02cfeb08"
+    }
+  ],
   "schema": 1,
   "started_at": "2026-12-07T21:14:47Z",
   "status": "in_progress",
   "task_id": "tm_20261207T211447Z_4ef6a951",
   "title": "Flow Grupo 1 da #602 (Badges, Chips e Ações Rápidas)",
-  "updated_at": "2026-12-09T07:40:22Z",
+  "updated_at": "2026-12-09T21:32:02Z",
   "validations": [
     {
       "at": "2026-12-07T22:57:37Z",
@@ -705,6 +1110,41 @@
       "check": "R1 fixes + gate fixes focused validation",
       "criterion": null,
       "evidence": "All 10 accepted R1 fixes + 2 gate fixes verified: l10n --check 15 files ok, dart format clean, flutter analyze clean, desktop_window_shell_test, session_builtin_commands_test (en/ar), user_bubble_width_test, message_bubble_gestures_test, session_quote_test, session_history_page_test, session_live_page_test all pass. R2 skipped per low-risk local fix rule.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-09T07:51:17Z",
+      "check": "Final local gate make check TEST_JOBS=4 TEST_TIMEOUT=20m on aea306f9 and v2.22.0 release",
+      "criterion": null,
+      "evidence": "GATE FINAL GREEN in 8m22s (/tmp/opencode/gate-group2-final.log): analyze 4/4, Python CI+release unittests, full Flutter suite incl. goldens all passed. Pushed dee186f4+aea306f9; closed #577,#571,#594,#581,#578; checked off #602; v2.22.0 tagged at 96a14e6e and make watch-release started.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-09T09:22:30Z",
+      "check": "Additional Group 3 structural evidence",
+      "criterion": null,
+      "evidence": "HostsPage.build returns only a centered max-960 ListView and no Scaffold/AppBar (hosts_page.dart:430-519). SessionTabsController.close handles one ref with pin rollback; private _remove already applies multi-tab removal and selectedAfter atomically in one store update (session_tabs_controller.dart:286-331,493-563), but no public bulk-close/Undo API exists.",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-09T20:41:21Z",
+      "check": "Group 3 focused tests, analyze, format, and l10n check",
+      "criterion": null,
+      "evidence": "212/212 focused tests passed (settings_shell, workspace_pinned_actions, session_route, session_tab_projection, session_tabs, session_tab_menu incl. 3 new #595 tests, session_tab_strip, session_actions, session_turn_ui); flutter analyze clean; l10n --check 15 files ok.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-09T20:57:11Z",
+      "check": "Gate R1 make check on 02cfeb08",
+      "criterion": null,
+      "evidence": "v1_surface_parity_test.dart:325 failed (MenuItemButton leadingIcon gap is 12dp vs expected 8dp); log /tmp/opencode/codewalk-group3-review/gate-r1.log",
+      "outcome": "fail"
+    },
+    {
+      "at": "2026-12-09T21:31:52Z",
+      "check": "R1 fixes + gate fix focused validation",
+      "criterion": null,
+      "evidence": "All 8 accepted fixes verified: l10n --check 15 files ok, dart format clean, flutter analyze clean, v1_surface_parity_test + session_tabs_test (incl. preferredNext persistence regression) + session_tab_menu_test (incl. 3 #595 tests, RTL 2x) + session_tab_strip_test all green (138/138). R2 skipped: fixes are localized, verified by unit/widget tests, with no public interface/schema/security/architecture change; full make check gate will prove final SHA.",
       "outcome": "pass"
     }
   ]

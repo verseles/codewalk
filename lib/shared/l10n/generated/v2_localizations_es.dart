@@ -3807,4 +3807,21 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get settingsBehaviorTimelineWidthDefault => 'Predeterminado';
+
+  @override
+  String get sessionTabCloseMenu => 'Cerrar pestañas';
+
+  @override
+  String get sessionTabCloseToRight => 'Cerrar pestañas a la derecha';
+
+  @override
+  String get sessionTabCloseOthersInProject => 'Cerrar otras en el proyecto';
+
+  @override
+  String get sessionTabCloseOthers => 'Cerrar otras pestañas';
+
+  @override
+  String sessionTabsClosedMessage(int count) {
+    return '$count pestañas cerradas';
+  }
 }

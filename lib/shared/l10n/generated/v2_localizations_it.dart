@@ -3820,4 +3820,21 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get settingsBehaviorTimelineWidthDefault => 'Predefinito';
+
+  @override
+  String get sessionTabCloseMenu => 'Chiudi schede';
+
+  @override
+  String get sessionTabCloseToRight => 'Chiudi schede a destra';
+
+  @override
+  String get sessionTabCloseOthersInProject => 'Chiudi altre nel progetto';
+
+  @override
+  String get sessionTabCloseOthers => 'Chiudi altre schede';
+
+  @override
+  String sessionTabsClosedMessage(int count) {
+    return '$count schede chiuse';
+  }
 }

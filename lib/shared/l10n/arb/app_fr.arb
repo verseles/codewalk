@@ -2771,5 +2771,10 @@
   },
   "@settingsBehaviorTimelineWidthDefault": {
     "description": "Timeline width option for the default reading width"
-  }
+  },
+  "sessionTabCloseMenu": "Fermer les onglets",
+  "sessionTabCloseToRight": "Fermer les onglets à droite",
+  "sessionTabCloseOthersInProject": "Fermer les autres du projet",
+  "sessionTabCloseOthers": "Fermer les autres onglets",
+  "sessionTabsClosedMessage": "{count} onglets fermés"
 }

@@ -10,6 +10,7 @@ import '../features/files/project_file_editor_controller.dart';
 import '../features/files/project_files_page.dart';
 import '../features/hosts/endpoint_health_view.dart';
 import '../features/sessions/session_context_usage.dart';
+import '../features/sessions/session_live_controller.dart';
 import '../features/sessions/sessions_controller.dart';
 import '../features/sessions/workspace_draft_page.dart';
 import '../shared/l10n/generated/v2_localizations.dart';
@@ -180,18 +181,43 @@ class WorkspaceAppBarActions extends StatelessWidget {
 
   final bool compact;
 
+  static const _fixedOnWide = {
+    WorkspacePinnedAction.terminal,
+    WorkspacePinnedAction.search,
+    WorkspacePinnedAction.undo,
+    WorkspacePinnedAction.redoNext,
+    WorkspacePinnedAction.redoAll,
+    WorkspacePinnedAction.compactContext,
+  };
+
   String _label(V2Localizations l, WorkspacePinnedAction action) =>
       switch (action) {
         WorkspacePinnedAction.contextUsage => l.contextUsageTitle,
         WorkspacePinnedAction.newChat => l.chatNewChat,
         WorkspacePinnedAction.servers => l.settingsServersTitle,
         WorkspacePinnedAction.settings => l.settingsTitle,
+        WorkspacePinnedAction.files => l.filesTitle,
+        WorkspacePinnedAction.terminal => l.terminalTitle,
+        WorkspacePinnedAction.display => l.chatDisplayMenu,
+        WorkspacePinnedAction.search => l.liveSearch,
+        WorkspacePinnedAction.undo => l.chatUndoLastTurn,
+        WorkspacePinnedAction.redoNext => l.chatRedoLastTurn,
+        WorkspacePinnedAction.redoAll => l.chatRedoAll,
+        WorkspacePinnedAction.compactContext => l.chatCompactContext,
       };
   IconData _icon(WorkspacePinnedAction action) => switch (action) {
     WorkspacePinnedAction.contextUsage => Symbols.donut_large,
     WorkspacePinnedAction.newChat => Symbols.add_comment,
     WorkspacePinnedAction.servers => Symbols.dns,
     WorkspacePinnedAction.settings => Symbols.settings,
+    WorkspacePinnedAction.files => Symbols.folder_open,
+    WorkspacePinnedAction.terminal => Symbols.terminal,
+    WorkspacePinnedAction.display => Symbols.tune,
+    WorkspacePinnedAction.search => Symbols.search,
+    WorkspacePinnedAction.undo => Symbols.undo_rounded,
+    WorkspacePinnedAction.redoNext => Symbols.redo_rounded,
+    WorkspacePinnedAction.redoAll => Symbols.fast_forward,
+    WorkspacePinnedAction.compactContext => Symbols.compress,
   };
   VoidCallback? _run(
     BuildContext context,
@@ -200,6 +226,7 @@ class WorkspaceAppBarActions extends StatelessWidget {
     required WorkspaceChromeController? chrome,
   }) {
     final catalog = context.read<SessionsController?>();
+    final preferences = context.read<AppPreferencesController?>();
     final live = chrome?.activeLive;
     return switch (action) {
       WorkspacePinnedAction.contextUsage =>
@@ -214,8 +241,96 @@ class WorkspaceAppBarActions extends StatelessWidget {
             : () => openWorkspaceDraft(context),
       WorkspacePinnedAction.servers => () => context.push('/hosts'),
       WorkspacePinnedAction.settings => () => context.push('/settings'),
+      WorkspacePinnedAction.files =>
+        live?.projectFiles == null
+            ? null
+            : () => unawaited(_openFiles(context, chrome, preferences)),
+      WorkspacePinnedAction.terminal =>
+        live?.terminal?.canOpen == true
+            ? () => context.read<WorkspaceActions?>()?.toggleTerminal()
+            : null,
+      WorkspacePinnedAction.display =>
+        preferences == null ? null : () => showWorkspaceDisplayMenu(context),
+      WorkspacePinnedAction.search => live?.search.show,
+      WorkspacePinnedAction.undo =>
+        live != null && live.turn.canUndo
+            ? () => unawaited(live.turn.undoLast(context: context))
+            : null,
+      WorkspacePinnedAction.redoNext =>
+        live != null && live.turn.canRedoNext
+            ? () => unawaited(live.turn.redoNext(context: context))
+            : null,
+      WorkspacePinnedAction.redoAll =>
+        live != null && live.turn.canRedoAll
+            ? () => unawaited(live.turn.redoAll(context: context))
+            : null,
+      WorkspacePinnedAction.compactContext =>
+        live != null && live.turn.canCompact
+            ? () => unawaited(live.turn.compact(context: context))
+            : null,
     };
   }
+
+  Future<void> _openFiles(
+    BuildContext context,
+    WorkspaceChromeController? chrome,
+    AppPreferencesController? preferences,
+  ) async {
+    final live = chrome?.activeLive;
+    final files = live?.projectFiles;
+    if (live == null || files == null) return;
+    await showProjectFiles(
+      context,
+      files,
+      owner: live,
+      current: () => live.projectFiles,
+      writer: live.keptProjectFileWriter,
+      currentWriter: () => live.keptProjectFileWriter,
+      preferences: preferences,
+      onAddToChat: (snippet) =>
+          insertProjectFileSnippetIntoDraft(live.draft, snippet),
+    );
+  }
+
+  Widget? _pinTrailing(
+    AppPreferencesController? preferences,
+    V2Localizations l,
+    WorkspacePinnedAction action,
+  ) {
+    if (preferences == null) return null;
+    return ListenableBuilder(
+      listenable: preferences,
+      builder: (context, _) {
+        final pinned = preferences.appBarPins.contains(action);
+        return IconButton(
+          key: ValueKey('workspace-pin-${action.name}'),
+          tooltip: pinned ? l.chatAppBarUnpinAction : l.chatAppBarPinAction,
+          padding: const EdgeInsets.all(8),
+          constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+          iconSize: 18,
+          icon: Icon(
+            Symbols.push_pin,
+            color: pinned
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          onPressed: preferences.canEditAppBarPins
+              ? () => preferences.setAppBarPinned(action, !pinned)
+              : null,
+        );
+      },
+    );
+  }
+
+  bool _showPinned(WorkspacePinnedAction action, SessionLiveController? live) =>
+      switch (action) {
+        WorkspacePinnedAction.files => live?.projectFiles != null,
+        WorkspacePinnedAction.terminal => live?.terminal?.canOpen == true,
+        WorkspacePinnedAction.redoNext ||
+        WorkspacePinnedAction.redoAll ||
+        WorkspacePinnedAction.compactContext => live != null,
+        _ => true,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -230,7 +345,10 @@ class WorkspaceAppBarActions extends StatelessWidget {
     // A Settings pin saved on a wide layout must not duplicate the fixed
     // drawer-header action when the compact bar renders.
     final shownPins = wide
-        ? pins
+        ? [
+            for (final action in pins)
+              if (!_fixedOnWide.contains(action)) action,
+          ]
         : [
             for (final action in pins)
               if (action != WorkspacePinnedAction.settings) action,
@@ -283,42 +401,7 @@ class WorkspaceAppBarActions extends StatelessWidget {
                   showUsageControl: showUsageControl,
                   chrome: chrome,
                 ),
-                trailingIcon: preferences == null
-                    ? null
-                    : ListenableBuilder(
-                        listenable: preferences,
-                        builder: (context, _) {
-                          final pinned = preferences.appBarPins.contains(
-                            action,
-                          );
-                          return IconButton(
-                            key: ValueKey('workspace-pin-${action.name}'),
-                            tooltip: pinned
-                                ? l.chatAppBarUnpinAction
-                                : l.chatAppBarPinAction,
-                            padding: const EdgeInsets.all(8),
-                            constraints: const BoxConstraints(
-                              minWidth: 34,
-                              minHeight: 34,
-                            ),
-                            iconSize: 18,
-                            icon: Icon(
-                              Symbols.push_pin,
-                              color: pinned
-                                  ? Theme.of(context).colorScheme.primary
-                                  : Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                            ),
-                            onPressed: preferences.canEditAppBarPins
-                                ? () => preferences.setAppBarPinned(
-                                    action,
-                                    !pinned,
-                                  )
-                                : null,
-                          );
-                        },
-                      ),
+                trailingIcon: _pinTrailing(preferences, l, action),
                 child: Text(_label(l, action)),
               ),
               if (action != WorkspacePinnedAction.servers || !wide)
@@ -327,50 +410,64 @@ class WorkspaceAppBarActions extends StatelessWidget {
           const Divider(height: 1),
           // The shown session's project files, when its harness reads them
           // (#289).
-          if (live?.projectFiles case final files?) ...[
+          if (live?.projectFiles != null ||
+              pins.contains(WorkspacePinnedAction.files)) ...[
             MenuItemButton(
               key: const ValueKey('workspace-files'),
-              leadingIcon: const Icon(Symbols.folder_open),
-              onPressed: () => unawaited(
-                showProjectFiles(
-                  context,
-                  files,
-                  owner: live,
-                  current: () => live?.projectFiles,
-                  writer: live?.keptProjectFileWriter,
-                  currentWriter: () => live?.keptProjectFileWriter,
-                  preferences: preferences,
-                  onAddToChat: live == null
-                      ? null
-                      : (snippet) => insertProjectFileSnippetIntoDraft(
-                          live.draft,
-                          snippet,
-                        ),
-                ),
+              leadingIcon: Icon(_icon(WorkspacePinnedAction.files)),
+              onPressed: _run(
+                context,
+                WorkspacePinnedAction.files,
+                showUsageControl: showUsageControl,
+                chrome: chrome,
               ),
-              child: Text(l.filesTitle),
+              trailingIcon: _pinTrailing(
+                preferences,
+                l,
+                WorkspacePinnedAction.files,
+              ),
+              child: Text(_label(l, WorkspacePinnedAction.files)),
             ),
             const Divider(height: 1),
           ],
           // Interactive project terminal on compact layouts, gated on
           // `terminal.pty` (#291); wide layouts show it on the toolbar.
-          if (!wide && live?.terminal?.canOpen == true) ...[
+          if (!wide &&
+              (live?.terminal?.canOpen == true ||
+                  pins.contains(WorkspacePinnedAction.terminal))) ...[
             MenuItemButton(
               key: const ValueKey('workspace-terminal'),
-              leadingIcon: const Icon(Symbols.terminal),
-              onPressed: () =>
-                  context.read<WorkspaceActions?>()?.toggleTerminal(),
-              child: Text(l.terminalTitle),
+              leadingIcon: Icon(_icon(WorkspacePinnedAction.terminal)),
+              onPressed: _run(
+                context,
+                WorkspacePinnedAction.terminal,
+                showUsageControl: showUsageControl,
+                chrome: chrome,
+              ),
+              trailingIcon: _pinTrailing(
+                preferences,
+                l,
+                WorkspacePinnedAction.terminal,
+              ),
+              child: Text(_label(l, WorkspacePinnedAction.terminal)),
             ),
             const Divider(height: 1),
           ],
           MenuItemButton(
             key: const ValueKey('workspace-display-menu'),
-            leadingIcon: const Icon(Symbols.tune),
-            onPressed: preferences == null
-                ? null
-                : () => showWorkspaceDisplayMenu(context),
-            child: Text(l.chatDisplayMenu),
+            leadingIcon: Icon(_icon(WorkspacePinnedAction.display)),
+            onPressed: _run(
+              context,
+              WorkspacePinnedAction.display,
+              showUsageControl: showUsageControl,
+              chrome: chrome,
+            ),
+            trailingIcon: _pinTrailing(
+              preferences,
+              l,
+              WorkspacePinnedAction.display,
+            ),
+            child: Text(_label(l, WorkspacePinnedAction.display)),
           ),
           // v1: chat_page_mobile_overflow.dart:140, the search (#462); a wide
           // window has it on the toolbar.
@@ -378,51 +475,54 @@ class WorkspaceAppBarActions extends StatelessWidget {
             const Divider(height: 1),
             MenuItemButton(
               key: const ValueKey('workspace-search'),
-              leadingIcon: const Icon(Symbols.search),
-              onPressed: live?.search.show,
-              child: Text(l.liveSearch),
+              leadingIcon: Icon(_icon(WorkspacePinnedAction.search)),
+              onPressed: _run(
+                context,
+                WorkspacePinnedAction.search,
+                showUsageControl: showUsageControl,
+                chrome: chrome,
+              ),
+              trailingIcon: _pinTrailing(
+                preferences,
+                l,
+                WorkspacePinnedAction.search,
+              ),
+              child: Text(_label(l, WorkspacePinnedAction.search)),
             ),
             const Divider(height: 1),
           ],
           // v1: chat_page_mobile_overflow.dart:112-123. Undo is always listed and
           // disabled without a turn to undo; redo and compact need a live session.
           if (!wide) ...[
-            MenuItemButton(
-              key: const ValueKey('turn-menu-undo'),
-              leadingIcon: const Icon(Symbols.undo_rounded),
-              onPressed: live != null && live.turn.canUndo
-                  ? () => unawaited(live.turn.undoLast(context: context))
-                  : null,
-              child: Text(l.chatUndoLastTurn),
-            ),
-            if (live != null) ...[
-              const Divider(height: 1),
-              MenuItemButton(
-                key: const ValueKey('turn-menu-redo-next'),
-                leadingIcon: const Icon(Symbols.redo_rounded),
-                onPressed: live.turn.canRedoNext
-                    ? () => unawaited(live.turn.redoNext(context: context))
-                    : null,
-                child: Text(l.chatRedoLastTurn),
-              ),
-              const Divider(height: 1),
-              MenuItemButton(
-                key: const ValueKey('turn-menu-redo-all'),
-                leadingIcon: const Icon(Symbols.fast_forward),
-                onPressed: live.turn.canRedoAll
-                    ? () => unawaited(live.turn.redoAll(context: context))
-                    : null,
-                child: Text(l.chatRedoAll),
-              ),
-              const Divider(height: 1),
-              MenuItemButton(
-                key: const ValueKey('turn-menu-compact'),
-                leadingIcon: const Icon(Symbols.compress),
-                onPressed: live.turn.canCompact
-                    ? () => unawaited(live.turn.compact(context: context))
-                    : null,
-                child: Text(l.chatCompactContext),
-              ),
+            for (final action in [
+              WorkspacePinnedAction.undo,
+              WorkspacePinnedAction.redoNext,
+              WorkspacePinnedAction.redoAll,
+              WorkspacePinnedAction.compactContext,
+            ]) ...[
+              if (action == WorkspacePinnedAction.undo ||
+                  live != null ||
+                  pins.contains(action)) ...[
+                if (action != WorkspacePinnedAction.undo)
+                  const Divider(height: 1),
+                MenuItemButton(
+                  key: ValueKey(switch (action) {
+                    WorkspacePinnedAction.undo => 'turn-menu-undo',
+                    WorkspacePinnedAction.redoNext => 'turn-menu-redo-next',
+                    WorkspacePinnedAction.redoAll => 'turn-menu-redo-all',
+                    _ => 'turn-menu-compact',
+                  }),
+                  leadingIcon: Icon(_icon(action)),
+                  onPressed: _run(
+                    context,
+                    action,
+                    showUsageControl: showUsageControl,
+                    chrome: chrome,
+                  ),
+                  trailingIcon: _pinTrailing(preferences, l, action),
+                  child: Text(_label(l, action)),
+                ),
+              ],
             ],
           ],
         ],
@@ -442,7 +542,7 @@ class WorkspaceAppBarActions extends StatelessWidget {
                   live: live,
                   compact: compact,
                 ),
-            ] else
+            ] else if (_showPinned(action, live))
               IconButton(
                 key: ValueKey('workspace-pinned-${action.name}'),
                 tooltip: _label(l, action),

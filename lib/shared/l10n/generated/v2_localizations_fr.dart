@@ -3820,4 +3820,21 @@ class V2LocalizationsFr extends V2Localizations {
 
   @override
   String get settingsBehaviorTimelineWidthDefault => 'Par défaut';
+
+  @override
+  String get sessionTabCloseMenu => 'Fermer les onglets';
+
+  @override
+  String get sessionTabCloseToRight => 'Fermer les onglets à droite';
+
+  @override
+  String get sessionTabCloseOthersInProject => 'Fermer les autres du projet';
+
+  @override
+  String get sessionTabCloseOthers => 'Fermer les autres onglets';
+
+  @override
+  String sessionTabsClosedMessage(int count) {
+    return '$count onglets fermés';
+  }
 }

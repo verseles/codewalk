@@ -3785,4 +3785,29 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get settingsBehaviorTimelineWidthDefault => 'По умолчанию';
+
+  @override
+  String get sessionTabCloseMenu => 'Закрыть вкладки';
+
+  @override
+  String get sessionTabCloseToRight => 'Закрыть вкладки справа';
+
+  @override
+  String get sessionTabCloseOthersInProject => 'Закрыть другие в проекте';
+
+  @override
+  String get sessionTabCloseOthers => 'Закрыть другие вкладки';
+
+  @override
+  String sessionTabsClosedMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Закрыто $count вкладок',
+      many: 'Закрыто $count вкладок',
+      few: 'Закрыто $count вкладки',
+      one: 'Закрыта 1 вкладка',
+    );
+    return '$_temp0';
+  }
 }

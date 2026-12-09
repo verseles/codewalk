@@ -222,6 +222,67 @@ void main() {
     });
   }
 
+  for (final (width, platform) in [
+    (390.0, TargetPlatform.android),
+    (390.0, TargetPlatform.linux),
+    (1280.0, TargetPlatform.linux),
+  ]) {
+    settingsTest(
+      'Settings and Servers keep one bar per frame at $width/$platform (#556)',
+      (tester) async {
+        final graph = await mount(tester, width: width);
+        await tester.enterText(
+          find.byKey(const ValueKey('settings_navigation_search')),
+          'server',
+        );
+        await tester.pumpAndSettle();
+
+        void expectOneBar() {
+          expect(find.byType(AppBar), findsOneWidget);
+          expect(find.byKey(const ValueKey('workspace-back')), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('settings_detail_back')),
+            findsNothing,
+          );
+        }
+
+        await tester.tap(
+          find.byKey(const ValueKey('settings_destination_servers')),
+        );
+        await tester.pump();
+        final hostsRoute = ModalRoute.of(
+          tester.element(find.byType(HostsPage)),
+        );
+        expect(hostsRoute?.transitionDuration, Duration.zero);
+        expect(hostsRoute?.animation?.status, AnimationStatus.completed);
+        expectOneBar();
+        await tester.pump(const Duration(milliseconds: 120));
+        expectOneBar();
+        await tester.pumpAndSettle();
+        expect(find.byType(HostsPage), findsOneWidget);
+        expectOneBar();
+
+        graph.router.pop();
+        await tester.pump();
+        expectOneBar();
+        await tester.pump(const Duration(milliseconds: 120));
+        expectOneBar();
+        await tester.pumpAndSettle();
+        expectOneBar();
+        expect(
+          tester
+              .widget<TextField>(
+                find.byKey(const ValueKey('settings_navigation_search')),
+              )
+              .controller!
+              .text,
+          'server',
+        );
+      },
+      platform: platform,
+    );
+  }
+
   settingsTest(
     'compact search/detail/back preserves the query and actual controls',
     (tester) async {

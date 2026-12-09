@@ -49,15 +49,21 @@ GoRouter createAppRouter({
           GoRoute(path: '/sessions', builder: _sessions),
           GoRoute(
             path: '/hosts',
-            builder: (context, state) => HostsPage(
-              revealFilter: state.extra == hostsSelectionFilterTarget,
+            pageBuilder: (context, state) => _noTransition(
+              state,
+              HostsPage(
+                revealFilter: state.extra == hostsSelectionFilterTarget,
+              ),
             ),
           ),
           GoRoute(
             path: '/settings',
-            builder: (context, state) => SettingsShellPage(
-              initial: SettingsSection.values
-                  .asNameMap()[state.uri.queryParameters['section']],
+            pageBuilder: (context, state) => _noTransition(
+              state,
+              SettingsShellPage(
+                initial: SettingsSection.values
+                    .asNameMap()[state.uri.queryParameters['section']],
+              ),
             ),
           ),
           GoRoute(
@@ -82,6 +88,18 @@ GoRouter createAppRouter({
     ],
   );
 }
+
+Page<void> _noTransition(GoRouterState state, Widget child) =>
+    NoTransitionPage<void>(
+      key: state.pageKey,
+      name: state.name ?? state.path,
+      arguments: <String, String>{
+        ...state.pathParameters,
+        ...state.uri.queryParameters,
+      },
+      restorationId: state.pageKey.value,
+      child: child,
+    );
 
 Widget _sessions(BuildContext context, GoRouterState state) =>
     const WorkspaceHome();

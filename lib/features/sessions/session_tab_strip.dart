@@ -237,6 +237,84 @@ class _SessionTabsFrameState extends State<SessionTabsFrame>
     );
   }
 
+  Future<void> _closeMany(SessionTab anchor, SessionTabCloseScope scope) async {
+    final tabs = widget.tabs;
+    final targets = tabs
+        .projection(anchor.ref.host)
+        .closeTargets(anchor, scope);
+    if (targets.isEmpty) return;
+    final refs = {
+      for (final tab in targets)
+        if (_closing.add(tab.ref)) tab.ref,
+    };
+    if (refs.isEmpty) return;
+    final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final l10n = context.v2L10n;
+    final drafts = context.read<WorkspaceDraftController?>();
+    String location() =>
+        router.routerDelegate.currentConfiguration.uri.toString();
+    final before = location();
+    final shown = _shownTab;
+    SessionTabBulkCloseResult? result;
+    try {
+      result = await tabs.closeMany(refs, preferredNext: anchor.ref);
+    } finally {
+      _closing.removeAll(refs);
+    }
+    if (result == null) {
+      if (messenger?.mounted ?? false) {
+        showAppSnackBar(messenger, l10n.sessionsActionFailed);
+      }
+      return;
+    }
+    if (result.closed.isEmpty) return;
+    final closed = result.closed;
+    final closedRefs = {for (final entry in closed) entry.tab.ref};
+    if (location() == before && shown != null && closedRefs.contains(shown)) {
+      final next = result.selectedAfter[shown];
+      final target = tabs.tabs.any((other) => other.ref == anchor.ref)
+          ? anchor.ref
+          : (next != null && tabs.tabs.any((other) => other.ref == next)
+                ? next
+                : null);
+      if (target != null) {
+        router.go(sessionTabLocation(target));
+      } else {
+        await drafts?.openDraft(directory: anchor.project?.canonicalDirectory);
+        if (location() == before) {
+          router.go('/sessions');
+          drafts?.focusComposer();
+        }
+      }
+    }
+    if (!(messenger?.mounted ?? false)) return;
+    final message = closed.length == 1
+        ? l10n.sessionTabClosedMessage(
+            closed.single.tab.title.trim().isEmpty
+                ? l10n.sessionExportUntitled
+                : closed.single.tab.title,
+          )
+        : l10n.sessionTabsClosedMessage(closed.length);
+    messenger?.clearSnackBars();
+    showAppSnackBar(
+      messenger,
+      message,
+      maxLines: 1,
+      duration: const Duration(seconds: 3),
+      action: SnackBarAction(
+        label: l10n.sessionTabUndo,
+        onPressed: () async {
+          if (!await tabs.reopenMany(closed)) {
+            if (messenger?.mounted ?? false) {
+              showAppSnackBar(messenger, l10n.sessionTabRestoreFailed);
+            }
+          }
+        },
+      ),
+    );
+  }
+
   Future<void> _draft(ProjectRef project) async {
     final drafts = context.read<WorkspaceDraftController?>();
     final contexts = context.read<ProjectContextsController?>();
@@ -428,6 +506,8 @@ class _SessionTabsFrameState extends State<SessionTabsFrame>
                           drafts?.status == WorkspaceDraftStatus.failed,
                       onActivate: _activate,
                       onClose: (tab) => unawaited(_close(tab)),
+                      onCloseMany: (tab, scope) =>
+                          unawaited(_closeMany(tab, scope)),
                       onDraft: (project) => unawaited(_draft(project)),
                       onRecent: _showRecent,
                       onInteract: () => _finishSwitcher(commit: false),
@@ -496,6 +576,7 @@ class _Strip extends StatefulWidget {
     required this.draftFailed,
     required this.onActivate,
     required this.onClose,
+    required this.onCloseMany,
     required this.onDraft,
     required this.onRecent,
     required this.onInteract,
@@ -509,6 +590,7 @@ class _Strip extends StatefulWidget {
   final bool draftFailed;
   final ValueChanged<SessionRef> onActivate;
   final ValueChanged<SessionTab> onClose;
+  final void Function(SessionTab tab, SessionTabCloseScope scope) onCloseMany;
   final ValueChanged<ProjectRef> onDraft;
   final VoidCallback onRecent;
   final VoidCallback onInteract;
@@ -599,6 +681,7 @@ class _StripState extends State<_Strip> {
         child: SessionTabMenu(
           tabs: widget.tabs,
           tab: tab,
+          onCloseMany: widget.onCloseMany,
           child: SessionTabChip(
             tabs: widget.tabs,
             tab: tab,
