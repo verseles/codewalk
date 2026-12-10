@@ -49,18 +49,18 @@ A fast, native cross-platform client for [OpenCode](https://github.com/anomalyco
 ### Linux & macOS (Apple Silicon)
 
 ```bash
-curl -fsSL install.cat/verseles/codewalk | sh
+curl -fsSL raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | sh
 ```
 
 ### Windows (PowerShell)
 
 ```powershell
-irm install.cat/verseles/codewalk | iex
+irm raw.githubusercontent.com/verseles/codewalk/HEAD/install.ps1 | iex
 ```
 
 ### Android
 
-Open [install.cat/verseles/codewalk](https://install.cat/verseles/codewalk) in your Android browser to download the signed APK, or grab any build from the [Releases page](https://github.com/verseles/codewalk/releases).
+Open the [Releases page](https://github.com/verseles/codewalk/releases) in your Android browser to download the signed APK.
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.verseles.codewalk%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fverseles%2Fcodewalk%22%2C%22author%22%3A%22verseles%22%2C%22name%22%3A%22CodeWalk%22%7D">
   <img src="assets/images/badge_obtainium.png" alt="Get it on Obtainium" height="72" />
@@ -77,13 +77,13 @@ New installations default to `stable` (CodeWalk 2). Existing CodeWalk 1 installa
 
 ```bash
 # Stay on CodeWalk 1 (remembered for future updates)
-curl -fsSL install.cat/verseles/codewalk | CODEWALK_CHANNEL=v1 sh
+curl -fsSL raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | CODEWALK_CHANNEL=v1 sh
 
 # Migrate an existing CodeWalk 1 installation to CodeWalk 2
-curl -fsSL install.cat/verseles/codewalk | CODEWALK_MIGRATION=accept-v2 sh
+curl -fsSL raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | CODEWALK_MIGRATION=accept-v2 sh
 
 # Install one exact release
-curl -fsSL install.cat/verseles/codewalk | CODEWALK_VERSION=v2.0.0 sh
+curl -fsSL raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | CODEWALK_VERSION=v2.0.0 sh
 
 # Uninstall (preserves user data on Linux)
 curl -fsSL https://raw.githubusercontent.com/verseles/codewalk/main/uninstall.sh | sh
@@ -93,10 +93,10 @@ curl -fsSL https://raw.githubusercontent.com/verseles/codewalk/main/uninstall.sh
 
 ```powershell
 # Stay on CodeWalk 1
-$env:CODEWALK_CHANNEL='v1'; irm install.cat/verseles/codewalk | iex
+$env:CODEWALK_CHANNEL='v1'; irm raw.githubusercontent.com/verseles/codewalk/HEAD/install.ps1 | iex
 
 # Migrate an existing CodeWalk 1 installation to CodeWalk 2
-$env:CODEWALK_MIGRATION='accept-v2'; irm install.cat/verseles/codewalk | iex
+$env:CODEWALK_MIGRATION='accept-v2'; irm raw.githubusercontent.com/verseles/codewalk/HEAD/install.ps1 | iex
 
 # Uninstall
 irm https://raw.githubusercontent.com/verseles/codewalk/main/uninstall.ps1 | iex

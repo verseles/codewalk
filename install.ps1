@@ -588,7 +588,7 @@ function Apply-StagedInstall {
 function Start-ApplyHelper([int]$ParentPid, [bool]$Relaunch) {
   $repoValue = $Repo.Replace("'", "''")
   $relaunchValue = if ($Relaunch) { "1" } else { "0" }
-  $command = "`$env:CODEWALK_REPO='$repoValue'; `$env:CODEWALK_INSTALL_MODE='apply'; `$env:CODEWALK_PARENT_PID='$ParentPid'; `$env:CODEWALK_RELAUNCH='$relaunchValue'; irm install.cat/$repoValue | iex"
+  $command = "`$env:CODEWALK_REPO='$repoValue'; `$env:CODEWALK_INSTALL_MODE='apply'; `$env:CODEWALK_PARENT_PID='$ParentPid'; `$env:CODEWALK_RELAUNCH='$relaunchValue'; irm raw.githubusercontent.com/$repoValue/HEAD/install.ps1 | iex"
   $encoded = [System.Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($command))
   Start-Process -FilePath "powershell" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", $encoded) -WindowStyle Hidden
 }

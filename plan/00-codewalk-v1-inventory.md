@@ -243,7 +243,7 @@ The "OpenCode dependency" column gives v1 endpoints and events; the full list is
   - Source: `GET https://api.github.com/repos/verseles/codewalk/releases/latest`, assets `codewalk-{linux,macos}-{x64,arm64}.tar.gz` / `codewalk-windows-{x64,arm64}.zip`.
   - Installs to `$XDG_DATA_HOME/codewalk-app` + `~/.local/bin/codewalk` + `.desktop`; `~/Applications/CodeWalk.app` on macOS; `%LOCALAPPDATA%\CodeWalk` + PATH + Start Menu on Windows.
   - `install.ps1` has stage/apply modes used by self-update.
-  - Entry point: `install.cat/verseles/codewalk`.
+  - Entry point: `raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh` (`install.ps1` on Windows).
 
 ### 2.3 Projects and context
 
@@ -368,7 +368,7 @@ The "OpenCode dependency" column gives v1 endpoints and events; the full list is
 | Theming | System/light/dark, AMOLED, dynamic color, brand seeds, contrast, 37 OpenCode Web presets, Classic/Refined, 5 densities, text sizes | `P/theme/*` | `make theme-sync` regenerates the OpenCode Web theme registry |
 | Keyboard shortcuts | 15 configurable actions; Escape and Enter policies | `PC/chat_page_shortcuts.dart`, `P/utils/shortcut_binding_codec.dart` | Client-local; never written to `tui.json` |
 | Desktop chrome | Tabs integrated into the title bar, or system decorations | `P/services/desktop_window_chrome_service.dart`, `P/widgets/desktop_window_title_bar.dart` | — |
-| Self-update | Checks hourly, at start and when Settings opens (≥20 min apart). Android downloads the APK and opens the installer. Desktop runs `curl -fsSL install.cat/verseles/codewalk \| sh` or PowerShell stage/apply | `P/services/update_check_service.dart`, `P/providers/settings_provider_update_install.dart` | `GET api.github.com/repos/verseles/codewalk/releases/latest`; takes the first `.apk` asset |
+| Self-update | Checks hourly, at start and when Settings opens (≥20 min apart). Android downloads the APK and opens the installer. Desktop runs `curl -fsSL raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh \| sh` or PowerShell stage/apply | `P/services/update_check_service.dart`, `P/providers/settings_provider_update_install.dart` | `GET api.github.com/repos/verseles/codewalk/releases/latest`; takes the first `.apk` asset |
 | Release history / What's new | Parses `CHANGELOG.md` from raw GitHub (strict format) | `P/services/release_history_service.dart`, `P/pages/settings/release_history_page.dart` | — |
 | Logs | Off by default; perf timings; tags; export; secrets redacted | `P/pages/logs_page.dart`, `C/logging/app_logger.dart` (960) | ADR-042 |
 | Deep links | **None** (only MAIN/LAUNCHER; notification payloads are routed internally) | `android/app/src/main/AndroidManifest.xml` | — |

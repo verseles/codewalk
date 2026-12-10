@@ -200,7 +200,7 @@ void main() {
     test('the Linux command names the exact tag and channel', () {
       expect(
         linuxInstallCommand(pick([release('v2.0.0-beta.4')])!),
-        'curl -fsSL https://install.cat/verseles/codewalk | '
+        'curl -fsSL https://raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | '
         'CODEWALK_CHANNEL=beta CODEWALK_VERSION=v2.0.0-beta.4 sh',
       );
       expect(
