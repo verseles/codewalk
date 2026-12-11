@@ -761,7 +761,7 @@
       "title": "G4 frontier dissent replies"
     },
     "A0046": {
-      "active": true,
+      "active": false,
       "bytes": 389,
       "created_at": "2026-12-11T04:57:31Z",
       "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-20261211T041411Z-7a45/helperStep-5-xhigh-S/002.md",
@@ -771,13 +771,14 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0046.md",
       "purpose": "Late slow planner",
       "rerun_when": "never",
+      "retired": true,
       "sha256": "bd9171127bf69d92b0555f78542e0f701e1011d33d010d95f42e6af1ec954fb5",
       "stage": "CONT18",
       "supersedes": null,
       "title": "G4 slow helper Step-5-xhigh-S (invalid r1 recovered)"
     },
     "A0047": {
-      "active": true,
+      "active": false,
       "bytes": 185,
       "created_at": "2026-12-11T05:02:15Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-602-group4-activity-20261211T041411Z-7a45/await-20261211T050205-4960.json",
@@ -787,6 +788,7 @@
       "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0047.md",
       "purpose": "Late slow planners",
       "rerun_when": "never",
+      "retired": true,
       "sha256": "9e3b29c7feedf52cc3f2f06e907e60b1abef3d163e88ea2c87339062e10bb94f",
       "stage": "CONT18",
       "supersedes": null,
@@ -1152,8 +1154,24 @@
       "depends": [],
       "id": "CONT22",
       "label": "Publicar release minor e iniciar o watcher",
+      "outcome": "v2.24.0 released (931a88af), owner on new version; AGENTS.md pitfall f2713da0",
+      "status": "done",
+      "validation": "Release workflow success; make check pass on 931a88af; native only OCR flake; CI f2713da0 watched"
+    },
+    {
+      "depends": [],
+      "id": "CONT23",
+      "label": "Arredondar o fundo das menções (~5px) com 1px de folga lateral",
       "outcome": "",
       "status": "current",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT24",
+      "label": "Validar com testes focados e commitar (sem review, sem release)",
+      "outcome": "",
+      "status": "pending",
       "validation": ""
     }
   ],
@@ -1441,10 +1459,18 @@
     {
       "at": "2026-12-11T06:38:10Z",
       "text": "Owner approved AGENTS.md item 1 (architecture guard 1,500-line pitfall); item 2 dropped as unnecessary."
+    },
+    {
+      "at": "2026-12-11T06:49:11Z",
+      "text": "Completed milestone preserved at 2026-12-11T06:44:38Z by agent: delivered=#602 Group 4 (#580, #589, #557, #598, #604, #605, #603) delivered in b536505e with review fixes bcc1f775; CI 1,500-line fix 57fc3ddf; goldens 4990e617; v2.24.0 released 931a88af; Issues closed, #602 Group 4 checked; AGENTS.md pitfall f2713da0. | validation=Review R1-R3 converged (round cap); focused suites green; make check pass on release SHA incl. coverage floors; Release workflow success. | residual_risk=Release cut on owner order before the gate on bcc1f775; post-release make check passed. Local v2-native-check blocked by ARM64 OCR flake, so architecture guard/package tests rely on CI f2713da0 (watch-ci reports failures). Known #557 residual: agent bash ToolCalls from history carry no canonical times."
+    },
+    {
+      "at": "2026-12-11T06:49:11Z",
+      "text": "Continuation request: quando digito @arquivo o fundo fica diferente porém consegue adicionar cantos levemente arredondados, tipo 5px? e um leve padding de 1px nas laterais? Faz isso sem review e sem release, faz um commit, deve aparecer junto com o próximo release. | reason: Refinement of #603 mention painting delivered in this task"
     }
   ],
-  "generation": 233,
-  "next_action": "Commit+push AGENTS.md; await post-release gate (tester ses_d9c32f042ffeZSbuKK60LfEQOJ)",
+  "generation": 239,
+  "next_action": "Inspect composer_text_controller buildTextSpan and Flutter RenderEditable painting options",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1475,7 +1501,7 @@
   "status": "in_progress",
   "task_id": "tm_20261207T211447Z_4ef6a951",
   "title": "Flow Grupo 1 da #602 (Badges, Chips e Ações Rápidas)",
-  "updated_at": "2026-12-11T06:38:10Z",
+  "updated_at": "2026-12-11T07:01:58Z",
   "validations": [
     {
       "at": "2026-12-07T22:57:37Z",
@@ -1664,6 +1690,20 @@
       "check": "R3 late fix focused tests",
       "criterion": null,
       "evidence": "capsule_shells + subagent_capsule + markdown_link_and_shell_report 53/53; analyze lib/features/sessions clean. Log /tmp/opencode/g4fix/r3late.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T06:44:33Z",
+      "check": "Post-release gate on 931a88af",
+      "criterion": null,
+      "evidence": "make check PASS 646s (coverage floors incl. session_live_controller 95% ok). make v2-native-check failed twice only on known ARM64 tesseract OCR 15s timeout in test-v2-tools (import_rules/package tests not reached locally); Release 931a88af success, OpenCode Smoke success; CI f2713da0 (same code + AGENTS.md) in progress with make watch-ci. Logs /tmp/opencode/g4gate4/",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T07:01:58Z",
+      "check": "Mention rounded tint focused tests",
+      "criterion": null,
+      "evidence": "composer_commands_mentions 6/6 (new: rrect 5px radius, 1px sides, hidden under selection); 18 composer-mounting files 191 pass, 1 timing flake (session_live_page double-Escape under -j4) passes isolated 2x 42/42; analyze lib/features/sessions clean",
       "outcome": "pass"
     }
   ]

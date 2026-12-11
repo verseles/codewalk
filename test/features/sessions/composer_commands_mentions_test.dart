@@ -497,12 +497,12 @@ void main() {
       ),
     );
     final context = tester.element(find.byType(Scaffold));
-    final tint = Theme.of(context).colorScheme.secondaryContainer;
+    final tint = Theme.of(context).colorScheme.onSecondaryContainer;
     List<TextSpan> painted() {
       final span = text.buildTextSpan(context: context, withComposing: false);
       return [
         for (final child in span.children ?? const <InlineSpan>[])
-          if (child is TextSpan && child.style?.backgroundColor == tint) child,
+          if (child is TextSpan && child.style?.color == tint) child,
       ];
     }
 
@@ -579,18 +579,87 @@ void main() {
     final span = text.buildTextSpan(context: context, withComposing: true);
     final parts = [for (final child in span.children!) child as TextSpan];
     expect(parts.map((part) => part.text).join(), 'Hi @a and @b');
-    final tint = Theme.of(context).colorScheme.secondaryContainer;
+    final tint = Theme.of(context).colorScheme.onSecondaryContainer;
     final at = parts.firstWhere((part) => part.text == '@');
-    expect(at.style?.backgroundColor, tint);
+    expect(at.style?.color, tint);
     expect(at.style?.decoration, isNull);
     final a = parts.firstWhere((part) => part.text == 'a');
-    expect(a.style?.backgroundColor, tint);
+    expect(a.style?.color, tint);
     expect(a.style?.decoration, TextDecoration.underline);
     final plain = parts.firstWhere((part) => part.text == ' and');
-    expect(plain.style?.backgroundColor, isNull);
+    expect(plain.style?.color, isNull);
     expect(plain.style?.decoration, TextDecoration.underline);
     expect(parts.last.text, ' @b');
-    expect(parts.last.style?.backgroundColor, isNull);
+    expect(parts.last.style?.color, isNull);
     text.dispose();
+  });
+
+  testWidgets('a picked mention gets a rounded tint 1 px wider (#603)', (
+    tester,
+  ) async {
+    final text = ComposerTextController(text: 'Hi @a ok');
+    addTearDown(text.dispose);
+    text.mentions = [
+      MentionRef(
+        id: 'a',
+        kind: const OpenValue.known(MentionKind.agent),
+        label: 'a',
+        target: 'a',
+        start: 3,
+        end: 5,
+      ),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ComposerMentionPaint(
+            controller: text,
+            child: TextField(controller: text),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final context = tester.element(find.byType(TextField));
+    final tint = Theme.of(context).colorScheme.secondaryContainer;
+    final editable = tester
+        .state<EditableTextState>(find.byType(EditableText))
+        .renderEditable;
+    expect(editable.painter, isNotNull);
+    final box = editable
+        .getBoxesForSelection(
+          const TextSelection(baseOffset: 3, extentOffset: 5),
+        )
+        .single;
+    expect(
+      editable,
+      paints..rrect(
+        rrect: RRect.fromLTRBR(
+          box.left - 1,
+          box.top,
+          box.right + 1,
+          box.bottom,
+          const Radius.circular(5),
+        ),
+        color: tint,
+      ),
+    );
+    // A selection across the mention shows instead of the tint.
+    text.selection = const TextSelection(baseOffset: 2, extentOffset: 5);
+    await tester.pump();
+    expect(editable, isNot(paints..rrect(color: tint)));
+    // The wrapper and its field go together cleanly.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: TextField(controller: text)),
+      ),
+    );
+    expect(
+      tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .renderEditable
+          .painter,
+      isNull,
+    );
   });
 }

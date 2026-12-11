@@ -1,10 +1,14 @@
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart'
+    show RenderEditable, RenderEditablePainter;
 
 /// A composer draft that paints the mentions picked from the `@` list with
-/// a tinted background (#603), so a reference reads as one. Typed text that
-/// was never picked stays plain: only what is sent as a reference shows.
+/// a tinted, rounded background (#603), so a reference reads as one. Typed
+/// text that was never picked stays plain: only what is sent as a reference
+/// shows. The text takes the tint's color here; [ComposerMentionPaint]
+/// draws the background beneath it.
 ///
 /// [ComposerCompletionController] keeps [mentions] in step with the text;
 /// a span edited until it no longer reads `@<label>` is not painted.
@@ -17,6 +21,9 @@ class ComposerTextController extends TextEditingController {
 
   /// Whether the field shows a picked mention now.
   bool get hasMentions => _painted(text).isNotEmpty;
+
+  /// The spans of [text] painted as mentions, in order.
+  List<(int, int)> get paintedMentions => _painted(text);
 
   /// The spans to paint in [text]: in range, still reading `@<label>`, and
   /// not overlapping one another.
@@ -53,10 +60,7 @@ class ComposerTextController extends TextEditingController {
       );
     }
     final scheme = Theme.of(context).colorScheme;
-    final highlight = TextStyle(
-      backgroundColor: scheme.secondaryContainer,
-      color: scheme.onSecondaryContainer,
-    );
+    final highlight = TextStyle(color: scheme.onSecondaryContainer);
     const underline = TextStyle(decoration: TextDecoration.underline);
     final composing = withComposing && value.isComposingRangeValid
         ? value.composing
@@ -91,4 +95,136 @@ class ComposerTextController extends TextEditingController {
 
   static TextStyle? _segmentStyle(TextStyle? mention, TextStyle? composing) =>
       mention == null ? composing : mention.merge(composing);
+}
+
+/// Draws the rounded tint of the mentions [controller] paints beneath the
+/// text of the field in [child] (#603): a background on the field's own
+/// layout, so the text, caret and selection keep their places.
+class ComposerMentionPaint extends StatefulWidget {
+  const ComposerMentionPaint({
+    super.key,
+    required this.controller,
+    required this.child,
+  });
+
+  final TextEditingController controller;
+  final Widget child;
+
+  @override
+  State<ComposerMentionPaint> createState() => _ComposerMentionPaintState();
+}
+
+class _ComposerMentionPaintState extends State<ComposerMentionPaint> {
+  final _painter = _MentionBackgroundPainter();
+  RenderEditable? _target;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = widget.controller;
+    _painter.update(
+      controller is ComposerTextController ? controller : null,
+      Theme.of(context).colorScheme.secondaryContainer,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _attach());
+    return widget.child;
+  }
+
+  /// Gives the field's text box the painter once it is laid out.
+  void _attach() {
+    if (!mounted) return;
+    final current = _target;
+    if (current != null && current.attached) return;
+    RenderEditable? found;
+    void visit(Element element) {
+      if (found != null) return;
+      if (element case StatefulElement(:final EditableTextState state)) {
+        found = state.renderEditable;
+        return;
+      }
+      element.visitChildElements(visit);
+    }
+
+    context.visitChildElements(visit);
+    if (identical(found, current)) return;
+    if (current != null && identical(current.painter, _painter)) {
+      current.painter = null;
+    }
+    _target = found?..painter = _painter;
+  }
+
+  @override
+  void dispose() {
+    // The field usually goes first, its text box with it.
+    final target = _target;
+    if (target != null &&
+        target.attached &&
+        identical(target.painter, _painter)) {
+      target.painter = null;
+    }
+    _painter.dispose();
+    super.dispose();
+  }
+}
+
+/// A rounded tint 1 logical pixel wider than each line of a mention.
+final class _MentionBackgroundPainter extends RenderEditablePainter {
+  static const _radius = Radius.circular(5);
+  static const _side = 1.0;
+
+  ComposerTextController? _controller;
+  Color? _color;
+  final _paint = Paint();
+
+  /// Follows [controller], whose text and selection move the tint, and
+  /// repaints, since its mentions change without notifying.
+  void update(ComposerTextController? controller, Color color) {
+    if (!identical(controller, _controller)) {
+      _controller?.removeListener(notifyListeners);
+      _controller = controller?..addListener(notifyListeners);
+    }
+    _color = color;
+    notifyListeners();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size, RenderEditable renderEditable) {
+    final controller = _controller;
+    final color = _color;
+    if (controller == null || color == null) return;
+    final selection = controller.selection;
+    _paint.color = color;
+    for (final (start, end) in controller.paintedMentions) {
+      // A selection across the mention shows instead of the tint.
+      if (selection.isValid &&
+          !selection.isCollapsed &&
+          selection.start < end &&
+          start < selection.end) {
+        continue;
+      }
+      final boxes = renderEditable.getBoxesForSelection(
+        TextSelection(baseOffset: start, extentOffset: end),
+      );
+      for (final box in boxes) {
+        canvas.drawRRect(
+          RRect.fromLTRBR(
+            box.left - _side,
+            box.top,
+            box.right + _side,
+            box.bottom,
+            _radius,
+          ),
+          _paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(RenderEditablePainter? oldDelegate) => true;
+
+  @override
+  void dispose() {
+    _controller?.removeListener(notifyListeners);
+    super.dispose();
+  }
 }
