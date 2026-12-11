@@ -122,7 +122,7 @@ class ProjectFilesController extends ChangeNotifier {
     });
   }
 
-  /// The deepest path [reveal] opens the tree for.
+  /// The most folders above a file that [reveal] opens the tree for.
   static const maxRevealDepth = 64;
 
   String? _revealed;
@@ -130,7 +130,18 @@ class ProjectFilesController extends ChangeNotifier {
 
   /// Whether [path] is the folder last shown from Quick Open, or the file
   /// last opened from outside the list.
-  bool revealed(String path) => _revealed != null && _key(path) == _revealed;
+  bool revealed(String path) {
+    final revealed = _revealed;
+    if (revealed == null) return false;
+    final key = _key(path)!;
+    // A Windows link may still wait for the listed letter case.
+    return windows
+        ? key.toLowerCase() == revealed.toLowerCase()
+        : key == revealed;
+  }
+
+  /// Whether the revealed path is a file opened from outside the list.
+  bool get revealedIsFile => _revealedFile;
 
   /// Whether [path] (the root when null) is on the way to that folder.
   bool onRevealPath(String? path) {
@@ -146,9 +157,10 @@ class ProjectFilesController extends ChangeNotifier {
   void reveal(String path, {bool file = false}) {
     final key = _key(path)!;
     final names = key.split('/');
-    // A link can name a path of any depth; one deeper than any real tree is
-    // opened without being shown in the list.
-    if (names.length > maxRevealDepth) return;
+    // A link can name a path of any depth; a file under more folders than
+    // any real tree has is opened without being shown in the list. A folder
+    // comes from a listing, so it has no such limit.
+    if (file && names.length - 1 > maxRevealDepth) return;
     _revealed = key;
     _revealedFile = file;
     final folders = [

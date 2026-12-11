@@ -993,7 +993,10 @@ class _FileList extends StatelessWidget {
       for (final entry in entries) {
         final directory = entry.kind.known == FileKind.directory;
         final open = directory && controller.expanded(entry.ref.path);
-        final revealed = controller.revealed(entry.ref.path);
+        // A folder now standing where the linked file was is not that file.
+        final revealed =
+            controller.revealed(entry.ref.path) &&
+            directory != controller.revealedIsFile;
         final tile = _EntryTile(
           entry: entry,
           depth: depth,

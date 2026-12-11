@@ -349,18 +349,25 @@ void main() {
       controller.dispose();
     });
 
-    test('a path deeper than any tree is not revealed', () async {
+    test('a file under more folders than any tree is not revealed', () async {
       final files = FakeFiles()..folders[null] = [];
       final controller = ProjectFilesController(files)..start();
       await pumpEventQueue();
-      final deep = [
-        for (var i = 0; i <= ProjectFilesController.maxRevealDepth; i++) 'd',
-      ].join('/');
+      String path(int folders) =>
+          [for (var i = 0; i < folders; i++) 'd', 'f.dart'].join('/');
+      final deep = path(ProjectFilesController.maxRevealDepth + 1);
       controller.reveal(deep, file: true);
       await pumpEventQueue();
       expect(controller.revealed(deep), isFalse);
       expect(controller.expanded('d'), isFalse);
-      expect(files.lists, [null]);
+      // The limit counts the folders, and a listed folder has none.
+      final edge = path(ProjectFilesController.maxRevealDepth);
+      controller.reveal(edge, file: true);
+      expect(controller.revealed(edge), isTrue);
+      final folder = '${path(ProjectFilesController.maxRevealDepth + 4)}/';
+      controller.reveal(folder);
+      expect(controller.revealed(folder), isTrue);
+      expect(controller.revealedIsFile, isFalse);
       controller.dispose();
     });
 
