@@ -48,21 +48,26 @@ void main() {
     expect(second.tabsGestureHintDismissed, isTrue);
   });
 
-  test('a stored Recent sessions choice is left alone (#534)', () async {
+  test('the Recent sessions choice is read and kept (#610)', () async {
     final backend = FakeMetadataBackend();
     backend.values['cw2.settings.showRecentSessions'] = false;
-    final preferences = controller(backend);
-    addTearDown(preferences.dispose);
-    await preferences.initialize();
-    preferences.setShowSessionTabs(false);
-    await preferences.flush();
-    // The choice is gone: never read back, never written again.
-    expect(backend.writes, isNot(contains('cw2.settings.showRecentSessions')));
-    expect(
-      backend.removals,
-      isNot(contains('cw2.settings.showRecentSessions')),
-    );
-    expect(backend.writes, contains('cw2.settings.showSessionTabs'));
+    final first = controller(backend);
+    addTearDown(first.dispose);
+    await first.initialize();
+    // A value stored before the section was removed (#534) is honoured.
+    expect(first.showRecentSessions, isFalse);
+    first.setShowRecentSessions(true);
+    await first.flush();
+    // On is the default: nothing is stored for it.
+    expect(backend.removals, contains('cw2.settings.showRecentSessions'));
+
+    final second = controller(backend);
+    addTearDown(second.dispose);
+    await second.initialize();
+    expect(second.showRecentSessions, isTrue);
+    second.setShowRecentSessions(false);
+    await second.flush();
+    expect(backend.values['cw2.settings.showRecentSessions'], isFalse);
   });
 
   testWidgets('Settings > Appearance toggles the tab strip', (tester) async {

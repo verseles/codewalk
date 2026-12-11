@@ -1853,6 +1853,7 @@
   "chatOpenProjectToLoad": "افتح المشروع لتحميل المحادثات.",
   "chatProjectShowMoreSessions": "عرض المزيد",
   "chatProjectShowFewerSessions": "عرض أقل",
+  "chatRecentSessions": "الجلسات الأخيرة",
   "chatSearchConversations": "البحث في المحادثات",
   "chatSortOldest": "الأقدم",
   "chatSortRecent": "الأخيرة",
@@ -2012,6 +2013,10 @@
   "settingsAppearanceSessionTabs": "تبويبات الجلسات",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
+  },
+  "settingsAppearanceRecentSessions": "الجلسات الأخيرة",
+  "@settingsAppearanceRecentSessions": {
+    "description": "Display menu toggle that shows the Recent section (#610)"
   },
   "settingsAppearanceSessionTabsDescription": "أظهر شريط التبويبات فوق الدردشة. لكل تبويب قائمته الخاصة.",
   "@settingsAppearanceSessionTabsDescription": {

@@ -1854,6 +1854,7 @@
   "chatOpenProjectToLoad": "گفتگو لوڈ کرنے کے لیے پروجیکٹ کھولیں۔",
   "chatProjectShowMoreSessions": "مزید دکھائیں",
   "chatProjectShowFewerSessions": "کم دکھائیں",
+  "chatRecentSessions": "حالیہ سیشنز",
   "chatSearchConversations": "مکالمات تلاش کریں۔",
   "chatSortOldest": "قدیم ترین",
   "chatSortRecent": "حالیہ",
@@ -2013,6 +2014,10 @@
   "settingsAppearanceSessionTabs": "سیشن ٹیبز",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
+  },
+  "settingsAppearanceRecentSessions": "حالیہ سیشنز",
+  "@settingsAppearanceRecentSessions": {
+    "description": "Display menu toggle that shows the Recent section (#610)"
   },
   "settingsAppearanceSessionTabsDescription": "چیٹ کے اوپر ٹیب پٹی دکھائیں۔ ہر ٹیب کا اپنا مینو ہے۔",
   "@settingsAppearanceSessionTabsDescription": {

@@ -7,6 +7,7 @@ import '../../platform/sessions/project_workspace_store.dart';
 import '../../platform/sessions/workspace_store.dart';
 import '../../shared/sessions/server_path.dart';
 import 'session_list_projection.dart';
+import 'session_tab_reconciler.dart';
 import 'session_tabs_controller.dart';
 import 'sessions_controller.dart';
 import 'workspace_draft_controller.dart';
@@ -161,6 +162,18 @@ class ProjectContextsController extends ChangeNotifier {
   /// The session last shown in [directory], or null for its list or draft.
   SessionRef? viewOf(String directory) => _views[directory];
 
+  /// The sessions last shown in the projects that count as open for the
+  /// Recent section: the shown project and those shown within
+  /// [sessionTabReopenWindow] (#609, #610).
+  Set<SessionRef> get recentViews {
+    final shown = workspace.shown;
+    final start = _nowMs - sessionTabReopenWindow.inMilliseconds;
+    return {
+      for (final MapEntry(key: directory, value: ref) in _views.entries)
+        if (directory == active || (shown[directory] ?? 0) > start) ref,
+    };
+  }
+
   /// Clears a notice the drawer has shown.
   void clearNotice() {
     if (_notice == ProjectContextNotice.none) return;
@@ -169,20 +182,38 @@ class ProjectContextsController extends ChangeNotifier {
   }
 
   /// Opens [directory], or reopens it from the history, and shows it. A
-  /// project that was not open gets a tab once its sessions are read.
+  /// project that was not open, or was last shown more than an hour ago, is
+  /// listed anew once its sessions are read (#609).
   Future<bool> openContext(String directory) => _transition((profile) async {
-    final opening = !_store.workspace(profile).open.contains(directory);
+    final reopening = _reopens(profile, directory);
     final result = await _store.open(profile, directory, nowMs: _nowMs);
-    if (opening && result == ProjectStoreResult.saved) {
-      _tabs?.requestFallback(profile, directory);
+    if (reopening && result == ProjectStoreResult.saved) {
+      _tabs?.requestReopen(profile, directory);
     }
     return result;
   });
 
   /// Shows the open context at [directory].
-  Future<bool> activate(String directory) => _transition(
-    (profile) => _store.activate(profile, directory, nowMs: _nowMs),
-  );
+  Future<bool> activate(String directory) => _transition((profile) async {
+    final reopening = _reopens(profile, directory);
+    final result = await _store.activate(profile, directory, nowMs: _nowMs);
+    if (reopening && result == ProjectStoreResult.saved) {
+      _tabs?.requestReopen(profile, directory);
+    }
+    return result;
+  });
+
+  /// Whether showing [directory] now reopens it: it is not open, or it is
+  /// not the shown one and was last shown more than
+  /// [sessionTabReopenWindow] ago. A project never stamped is not reopened.
+  bool _reopens(String profile, String directory) {
+    final workspace = _store.workspace(profile);
+    if (!workspace.open.contains(directory)) return true;
+    if (workspace.active == directory) return false;
+    final shown = workspace.shown[directory];
+    return shown != null &&
+        _nowMs - shown > sessionTabReopenWindow.inMilliseconds;
+  }
 
   /// Closes [directory]: its pins leave with it in the same write, and its
   /// tabs, rows and remembered view are dropped locally. The server keeps
@@ -440,7 +471,7 @@ class ProjectContextsController extends ChangeNotifier {
         final opening = !_store.workspace(profile).open.contains(chosen);
         result = await _store.open(profile, chosen);
         if (opening && result == ProjectStoreResult.saved) {
-          _tabs?.requestFallback(profile, chosen);
+          _tabs?.requestReopen(profile, chosen);
         }
       } on Object {
         result = ProjectStoreResult.unavailable;

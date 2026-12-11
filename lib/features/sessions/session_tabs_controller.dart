@@ -84,6 +84,13 @@ class SessionTabsController extends ChangeNotifier {
 
   /// The projects just opened, by server, that get one tab if they hold none.
   final _fallbacks = <(String, String)>{};
+
+  /// The projects to list anew, by server: the one shown as the app starts,
+  /// one opened again, or one shown after a while away (#609).
+  final _reopened = <(String, String)>{};
+
+  /// The servers whose shown project was already listed anew in this run.
+  final _started = <String>{};
   Timer? _expiry;
   bool _reconcileScheduled = false;
   SessionTabsState? _lastTabState;
@@ -495,6 +502,7 @@ class SessionTabsController extends ChangeNotifier {
     bool inContext(SessionRef ref, ProjectRef? project) =>
         ref.host.value == host && project?.canonicalDirectory == directory;
     _fallbacks.remove((host, directory));
+    _reopened.remove((host, directory));
     final (:removed, selectedAfter: _, indices: _, failed: _) = await _remove(
       const {},
       where: (tab) {
@@ -831,6 +839,7 @@ class SessionTabsController extends ChangeNotifier {
         unawaited(_remove(orphans, forget: orphaned));
       }
       _fallbacks.removeWhere((entry) => !saved.contains(HostId(entry.$1)));
+      _reopened.removeWhere((entry) => !saved.contains(HostId(entry.$1)));
     }
     for (final ref in _reads.keys.toList()) {
       if (retired.contains(ref.host.value)) _reads.remove(ref)?.cancel();
@@ -1010,6 +1019,16 @@ class SessionTabsController extends ChangeNotifier {
     _scheduleReconcile();
   }
 
+  /// Lists the project at [directory] of server [profile] anew once its
+  /// sessions are read: its last opened tab and its sessions of the last
+  /// hour, or its most recent visible session when no tab of it stays
+  /// (#609).
+  void requestReopen(String profile, String directory) {
+    if (_disposed) return;
+    _reopened.add((profile, directory));
+    _scheduleReconcile();
+  }
+
   /// A persistence-error notification changes no state and must not retry
   /// the same automatic write. A later catalog, pin or tab change can retry.
   void _tabsChanged() {
@@ -1062,6 +1081,11 @@ class SessionTabsController extends ChangeNotifier {
     }
     final host = HostId(profile.id);
     final contexts = workspace.workspace(profile.id);
+    // The project shown as the app starts is reopened with it.
+    final shown = contexts.active;
+    if (shown != null && _started.add(profile.id)) {
+      _reopened.add((profile.id, shown));
+    }
     final candidates = <SessionRef, SessionTabCandidate>{};
     final known = <String>{};
     for (final directory in contexts.open) {
@@ -1078,7 +1102,7 @@ class SessionTabsController extends ChangeNotifier {
             pinned: contexts.isPinned(directory, ref.storageKey),
             // A project not shown has no waiting read; its running state
             // still lets its tabs leave on time instead of all at once when
-            // it is shown (#608).
+            // it is shown (#608). The shown project's unknown stays unknown.
             busy: catalog.busy(row) ?? catalog.runs(row),
           ),
         );
@@ -1086,6 +1110,10 @@ class SessionTabsController extends ChangeNotifier {
     }
     final fallbacks = {
       for (final (server, directory) in _fallbacks)
+        if (server == profile.id) directory,
+    };
+    final reopened = {
+      for (final (server, directory) in _reopened)
         if (server == profile.id) directory,
     };
     final now = _now().millisecondsSinceEpoch;
@@ -1103,6 +1131,7 @@ class SessionTabsController extends ChangeNotifier {
                   if (!_deleted.contains(entry.key)) entry.key: entry.value,
               },
               fallbacks: fallbacks,
+              reopened: reopened,
               knownDirectories: known,
               frozen: {..._frozen},
               children: {
@@ -1123,6 +1152,9 @@ class SessionTabsController extends ChangeNotifier {
             }
             for (final directory in settled.consumed) {
               _fallbacks.remove((profile.id, directory));
+            }
+            for (final directory in settled.reopened) {
+              _reopened.remove((profile.id, directory));
             }
             _expiry?.cancel();
             final next = settled.nextExpiryMs;

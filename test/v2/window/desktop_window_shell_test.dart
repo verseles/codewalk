@@ -265,6 +265,32 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('a medium window without tabs keeps the toolbar its own row', (
+    tester,
+  ) async {
+    // Beside the window controls the toolbar's actions would not fit (#607).
+    _linux();
+    final window = FakeDesktopWindowPort();
+    final app = await launchWorkspace(
+      tester,
+      size: const Size(700, 844),
+      desktopWindow: window,
+    );
+    await openLiveSession(tester, app);
+    app.dependencies.preferences.setShowSessionTabs(false);
+    await settleWorkspace(tester);
+    const toggle = ValueKey('workspace-pane-toggle');
+    expect(find.byKey(toggle), findsOneWidget);
+    expect(_inBand(toggle), findsNothing);
+    expect(_inBand(_drag), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(toggle)).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.byKey(_band)).dy),
+    );
+    expect(tester.takeException(), isNull);
+    await _end(tester);
+  });
+
   testWidgets('a compact window keeps its tabs in the page under the band', (
     tester,
   ) async {

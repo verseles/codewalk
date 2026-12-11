@@ -2063,6 +2063,9 @@ class V2LocalizationsHi extends V2Localizations {
   String get chatProjectShowFewerSessions => 'कम दिखाएँ';
 
   @override
+  String get chatRecentSessions => 'हाल के सत्र';
+
+  @override
   String get chatSearchConversations => 'बातचीत खोजें';
 
   @override
@@ -2496,6 +2499,9 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get settingsAppearanceSessionTabs => 'सत्र टैब';
+
+  @override
+  String get settingsAppearanceRecentSessions => 'हाल के सत्र';
 
   @override
   String get settingsAppearanceSessionTabsDescription =>

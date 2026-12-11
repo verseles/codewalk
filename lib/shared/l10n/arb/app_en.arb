@@ -2572,6 +2572,10 @@
   "@chatProjectShowFewerSessions": {
     "description": "Project drawer: back to the shown project's first five conversations (#534)"
   },
+  "chatRecentSessions": "Recent sessions",
+  "@chatRecentSessions": {
+    "description": "Sidebar: title of the Recent section above the projects (#610)"
+  },
   "chatSearchConversations": "Search conversations",
   "@chatSearchConversations": {
     "description": "CodeWalk UI string — chatSearchConversations"
@@ -3121,6 +3125,10 @@
   "settingsAppearanceSessionTabs": "Session tabs",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
+  },
+  "settingsAppearanceRecentSessions": "Recent sessions",
+  "@settingsAppearanceRecentSessions": {
+    "description": "Display menu toggle that shows the Recent section (#610)"
   },
   "settingsAppearanceSessionTabsDescription": "Show the tab strip above the chat. Each tab has its own menu.",
   "@settingsAppearanceSessionTabsDescription": {

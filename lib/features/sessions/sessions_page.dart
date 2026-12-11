@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/app_preferences_controller.dart';
 import '../../app/workspace_chrome.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
@@ -27,6 +28,7 @@ import 'project_context_list.dart';
 import 'project_contexts_controller.dart';
 import 'project_icon_view.dart';
 import 'project_picker_dialog.dart';
+import 'recent_sessions_section.dart';
 import 'session_actions_menu.dart';
 import 'session_drawer_header.dart';
 import 'session_grouping.dart';
@@ -278,9 +280,10 @@ class _SessionsPageState extends State<SessionsPage> {
     );
   }
 
-  /// The list of one project context: the open projects, the shown one
-  /// first with up to five of its conversations and the others below it by
-  /// what happened last in each, with a preview of their last read (#534).
+  /// The list of one project context: Recent across the open projects
+  /// (#610), then the open projects, the shown one first with up to five of
+  /// its conversations and the others below it by what happened last in
+  /// each, with a preview of their last read (#534).
   List<WidgetBuilder> _scopedRows(
     BuildContext context,
     SessionsController controller,
@@ -302,7 +305,53 @@ class _SessionsPageState extends State<SessionsPage> {
     ];
     // Every emphasized row ends its hour.
     _scheduleEmphasis(nextEmphasisEnd(visible, now: now));
-    final builders = <WidgetBuilder>[];
+    // Attention is the header badge's own test (failed, waiting for the
+    // user, or an unread reply); the shown session is not listed.
+    final recent =
+        context.watch<AppPreferencesController?>()?.showRecentSessions ?? true
+        ? recentSessionsOf(
+            everything,
+            now: now,
+            lastViews: contexts.recentViews,
+            current: current,
+            needsAttention: (row) =>
+                row.execution?.lastOutcome?.kind.known ==
+                    ExecutionOutcomeKind.failed ||
+                controller
+                    .activityMarks(row)
+                    .any(
+                      (mark) =>
+                          mark == SessionActivityMark.needsYou ||
+                          mark == SessionActivityMark.unread,
+                    ),
+          )
+        : const <SessionSummary>[];
+    final builders = <WidgetBuilder>[
+      if (recent.isNotEmpty) ...[
+        (context) => Padding(
+          key: const ValueKey('recent-sessions-title'),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 4),
+          child: Semantics(
+            header: true,
+            child: Text(
+              l10n.chatRecentSessions,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+        for (final row in recent)
+          (context) => RecentSessionRow(
+            row: row,
+            running: controller
+                .activityMarks(row)
+                .contains(SessionActivityMark.running),
+            emphasized: unreadEmphasized(row, now: now, current: current),
+            onTap: available ? () => _openLive(context, controller, row) : null,
+          ),
+      ],
+    ];
     // A keyed row is found again after a reorder; the header is index 0.
     void add(Key key, WidgetBuilder build) {
       builders.add((context) => KeyedSubtree(key: key, child: build(context)));

@@ -1967,6 +1967,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get chatProjectShowFewerSessions => '간단히 보기';
 
   @override
+  String get chatRecentSessions => '최근 세션';
+
+  @override
   String get chatSearchConversations => '대화 검색';
 
   @override
@@ -2394,6 +2397,9 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get settingsAppearanceSessionTabs => '세션 탭';
+
+  @override
+  String get settingsAppearanceRecentSessions => '최근 세션';
 
   @override
   String get settingsAppearanceSessionTabsDescription =>

@@ -1854,6 +1854,7 @@
   "chatOpenProjectToLoad": "बातचीत लोड करने के लिए प्रोजेक्ट खोलें।",
   "chatProjectShowMoreSessions": "और दिखाएँ",
   "chatProjectShowFewerSessions": "कम दिखाएँ",
+  "chatRecentSessions": "हाल के सत्र",
   "chatSearchConversations": "बातचीत खोजें",
   "chatSortOldest": "सबसे पुराना",
   "chatSortRecent": "हालिया",
@@ -2013,6 +2014,10 @@
   "settingsAppearanceSessionTabs": "सत्र टैब",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
+  },
+  "settingsAppearanceRecentSessions": "हाल के सत्र",
+  "@settingsAppearanceRecentSessions": {
+    "description": "Display menu toggle that shows the Recent section (#610)"
   },
   "settingsAppearanceSessionTabsDescription": "चैट के ऊपर टैब पट्टी दिखाएँ। हर टैब का अपना मेन्यू है।",
   "@settingsAppearanceSessionTabsDescription": {

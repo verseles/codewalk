@@ -196,10 +196,13 @@ SourceProvenance _withPlanTruncated(SourceProvenance source) {
 ///   `(snapshot, authoritative: true)`; a finished superseded list returns an
 ///   empty authoritative [PlanSnapshot] anchored at that newest message,
 ///   clearing any stale resident plan on rehydration.
-/// - When no `todowrite` is present and [hasMoreHistory] is true, returns
-///   `(snapshot: null, authoritative: false)` so an older page can still fill
-///   the plan without wiping an existing one; without more history it returns
-///   an empty authoritative snapshot, anchored at the newest active message
+/// - When no `todowrite` is present and [hasMoreHistory] is true: with an
+///   active [UserInput] in [items] it returns an anchorless empty
+///   authoritative snapshot, so a stale resident plan clears at once and an
+///   older page can still fill an open list; with none it returns
+///   `(snapshot: null, authoritative: false)`, so an older page can fill the
+///   plan without wiping an existing one. Without more history it returns an
+///   empty authoritative snapshot, anchored at the newest active message
 ///   when there is one.
 ({PlanSnapshot? snapshot, bool authoritative}) openCodeLatestPlan(
   List<TimelineItem> items, {
@@ -240,6 +243,10 @@ SourceProvenance _withPlanTruncated(SourceProvenance source) {
   if (!hasMoreHistory) {
     return (snapshot: empty(superseding?.meta.anchor), authoritative: true);
   }
+  // A newer message with no list in this window: whatever plan is resident
+  // may be stale (a newer, finished list can sit in an older page), so it
+  // clears, anchorless, and an older page can still fill an open one.
+  if (superseding != null) return (snapshot: empty(null), authoritative: true);
   return (snapshot: null, authoritative: false);
 }
 
@@ -285,8 +292,8 @@ SnapshotValue<PlanSnapshot>? openCodeHydratedPlan(
 /// Recomputes the canonical [PlanSnapshot] for a staged, cleared, or committed
 /// revert boundary.
 ///
-/// When [hasMoreHistory] is true and no plan or user prompt exists in the
-/// visible resident window, returns an anchorless empty [PlanSnapshot] so
+/// When [hasMoreHistory] is true and no plan exists in the visible resident
+/// window, returns an anchorless empty [PlanSnapshot] so
 /// active UI clears immediately while `loadOlderHistory` can still recover an
 /// earlier surviving plan.
 PlanSnapshot openCodePlanForRevertBoundary(

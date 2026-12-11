@@ -2039,6 +2039,9 @@ class V2LocalizationsAr extends V2Localizations {
   String get chatProjectShowFewerSessions => 'عرض أقل';
 
   @override
+  String get chatRecentSessions => 'الجلسات الأخيرة';
+
+  @override
   String get chatSearchConversations => 'البحث في المحادثات';
 
   @override
@@ -2470,6 +2473,9 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get settingsAppearanceSessionTabs => 'تبويبات الجلسات';
+
+  @override
+  String get settingsAppearanceRecentSessions => 'الجلسات الأخيرة';
 
   @override
   String get settingsAppearanceSessionTabsDescription =>

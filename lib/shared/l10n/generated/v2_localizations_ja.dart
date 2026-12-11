@@ -1966,6 +1966,9 @@ class V2LocalizationsJa extends V2Localizations {
   String get chatProjectShowFewerSessions => '表示を減らす';
 
   @override
+  String get chatRecentSessions => '最近のセッション';
+
+  @override
   String get chatSearchConversations => '会話を検索';
 
   @override
@@ -2393,6 +2396,9 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get settingsAppearanceSessionTabs => 'セッションタブ';
+
+  @override
+  String get settingsAppearanceRecentSessions => '最近のセッション';
 
   @override
   String get settingsAppearanceSessionTabsDescription =>

@@ -2059,6 +2059,9 @@ class V2LocalizationsUr extends V2Localizations {
   String get chatProjectShowFewerSessions => 'کم دکھائیں';
 
   @override
+  String get chatRecentSessions => 'حالیہ سیشنز';
+
+  @override
   String get chatSearchConversations => 'مکالمات تلاش کریں۔';
 
   @override
@@ -2490,6 +2493,9 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get settingsAppearanceSessionTabs => 'سیشن ٹیبز';
+
+  @override
+  String get settingsAppearanceRecentSessions => 'حالیہ سیشنز';
 
   @override
   String get settingsAppearanceSessionTabsDescription =>

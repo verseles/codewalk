@@ -1854,6 +1854,7 @@
   "chatOpenProjectToLoad": "プロジェクトを開いて会話を読み込んでください。",
   "chatProjectShowMoreSessions": "さらに表示",
   "chatProjectShowFewerSessions": "表示を減らす",
+  "chatRecentSessions": "最近のセッション",
   "chatSearchConversations": "会話を検索",
   "chatSortOldest": "古い順",
   "chatSortRecent": "最近",
@@ -2013,6 +2014,10 @@
   "settingsAppearanceSessionTabs": "セッションタブ",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
+  },
+  "settingsAppearanceRecentSessions": "最近のセッション",
+  "@settingsAppearanceRecentSessions": {
+    "description": "Display menu toggle that shows the Recent section (#610)"
   },
   "settingsAppearanceSessionTabsDescription": "チャットの上にタブバーを表示します。各タブには独自のメニューがあります。",
   "@settingsAppearanceSessionTabsDescription": {

@@ -377,10 +377,13 @@ class SessionsController extends ChangeNotifier {
   bool? busy(SessionSummary row) =>
       _activityCurrent ? _activity.activity.busy(row) : null;
 
-  /// Whether the endpoint runs [row], or null while that is not known. The
-  /// running set covers every project; waiting is read only for the shown one.
+  /// Whether the endpoint runs [row], a row of a project not shown, or null
+  /// while that is not known. The running set covers every project, but
+  /// waiting is read only for the shown one, whose rows [busy] answers.
   bool? runs(SessionSummary row) =>
-      _activityCurrent && _activity.activity.running != null
+      _activityCurrent &&
+          _activity.activity.running != null &&
+          row.info.project?.canonicalDirectory != _directory
       ? _activity.activity.runs(row)
       : null;
 

@@ -1,0 +1,153 @@
+import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
+import '../../shared/l10n/l10n_context.dart';
+import '../../shared/sessions/server_path.dart';
+import '../../shared/sessions/session_visibility.dart';
+import 'session_tab_reconciler.dart';
+
+/// The most rows the Recent section lists.
+const recentSessionsLimit = 5;
+
+/// The sessions of the Recent section, by the rule the tabs of a reopened
+/// project follow (#609, #610): of [rows], the root sessions that are not
+/// archived and are either one of [lastViews] (the session last shown in
+/// each project open in the last hour) or were updated within
+/// [sessionTabReopenWindow]. The session on screen, [current], is left out.
+/// Those [needsAttention] names come first, each band by its last update,
+/// and at most [recentSessionsLimit] are listed.
+List<SessionSummary> recentSessionsOf(
+  Iterable<SessionSummary> rows, {
+  required DateTime now,
+  Set<SessionRef> lastViews = const {},
+  SessionRef? current,
+  bool Function(SessionSummary row)? needsAttention,
+}) {
+  final start = now.subtract(sessionTabReopenWindow);
+  final seen = <SessionRef>{};
+  final listed = <SessionSummary>[
+    for (final row in rows)
+      if (isPrimarySummary(row) &&
+          row.archivedAt == null &&
+          row.info.ref != current &&
+          (lastViews.contains(row.info.ref) ||
+              (row.updatedAt?.isAfter(start) ?? false)) &&
+          seen.add(row.info.ref))
+        row,
+  ];
+  bool attention(SessionSummary row) => needsAttention?.call(row) ?? false;
+  final order = {for (final (i, row) in listed.indexed) row.info.ref: i};
+  listed.sort((a, b) {
+    final byAttention = (attention(b) ? 1 : 0) - (attention(a) ? 1 : 0);
+    if (byAttention != 0) return byAttention;
+    final at = a.updatedAt, bt = b.updatedAt;
+    final byUpdate = at == null || bt == null
+        ? (bt == null ? 0 : 1) - (at == null ? 0 : 1)
+        : bt.compareTo(at);
+    return byUpdate != 0
+        ? byUpdate
+        : order[a.info.ref]!.compareTo(order[b.info.ref]!);
+  });
+  return listed.length > recentSessionsLimit
+      ? listed.sublist(0, recentSessionsLimit)
+      : listed;
+}
+
+/// One quick-access row of Recent: the session title on one line, a running
+/// mark while it works and a chip with its project.
+class RecentSessionRow extends StatelessWidget {
+  const RecentSessionRow({
+    super.key,
+    required this.row,
+    required this.running,
+    required this.emphasized,
+    required this.onTap,
+  });
+
+  final SessionSummary row;
+  final bool running;
+
+  /// A completed reply not seen yet, within its hour of emphasis.
+  final bool emphasized;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.v2L10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final directory = row.info.project?.canonicalDirectory;
+    final title = row.info.title.trim().isEmpty
+        ? l10n.sessionExportUntitled
+        : row.info.title;
+    const radius = BorderRadius.all(Radius.circular(8));
+    return Material(
+      color: Colors.transparent,
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('recent-${row.info.ref.storageKey}'),
+        borderRadius: radius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 8, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: emphasized ? scheme.primary : null,
+                    fontWeight: emphasized ? FontWeight.w600 : null,
+                  ),
+                ),
+              ),
+              if (running)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 6),
+                  child: Icon(
+                    Symbols.sync,
+                    key: ValueKey('recent-running-${row.info.ref.storageKey}'),
+                    size: 14,
+                    color: scheme.secondary,
+                    semanticLabel: l10n.liveRunning,
+                  ),
+                ),
+              if (directory != null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 6),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 96),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: scheme.outlineVariant),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          serverPathName(directory),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

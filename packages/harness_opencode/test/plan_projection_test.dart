@@ -755,10 +755,21 @@ void main() {
           );
         }
 
-        // Only user prompts in this page: older pages may still hold the list.
+        // Only user prompts in this page: a stale resident plan clears, and
+        // the anchorless result lets an older page still fill an open list.
         final userOnly = history('pending').whereType<UserInput>().toList();
-        final unknown = openCodeLatestPlan(
+        final cleared = openCodeLatestPlan(
           userOnly,
+          ref: _session,
+          sourceVersion: _version,
+          hasMoreHistory: true,
+        );
+        expect(cleared.authoritative, isTrue);
+        expect(cleared.snapshot?.entries, isEmpty);
+        expect(cleared.snapshot?.anchor, isNull);
+        // Nothing at all in the page proves nothing.
+        final unknown = openCodeLatestPlan(
+          const [],
           ref: _session,
           sourceVersion: _version,
           hasMoreHistory: true,

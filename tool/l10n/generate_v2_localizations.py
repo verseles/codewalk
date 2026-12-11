@@ -110,6 +110,7 @@ APPEARANCE_KEYS = {
     "settingsAppearanceComposerTips",
     "settingsAppearanceComposerTipsDescription",
     "settingsAppearanceSessionTabs",
+    "settingsAppearanceRecentSessions",
     "settingsAppearanceSessionTabsDescription",
     "chatDisplayMenu",
     "sessionTabsGestureHint",

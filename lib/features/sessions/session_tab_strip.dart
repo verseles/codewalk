@@ -69,6 +69,7 @@ class SessionTabsFrame extends StatefulWidget {
     required this.child,
     this.band,
     this.header,
+    this.headerInBand = false,
   });
 
   final SessionTabsController tabs;
@@ -80,6 +81,10 @@ class SessionTabsFrame extends StatefulWidget {
 
   /// What sits between the band and the session, the workspace toolbar.
   final PreferredSizeWidget? header;
+
+  /// Whether the band holds [header] itself: the tabs are turned off and the
+  /// workspace is wide enough (#607).
+  final bool headerInBand;
 
   /// The session of the route.
   final SessionRef? current;
@@ -556,10 +561,7 @@ class _SessionTabsFrameState extends State<SessionTabsFrame>
     final band = widget.band;
     final header = widget.header;
     if (!column && band == null && header == null) return body;
-    final headerInBand =
-        band != null &&
-        header != null &&
-        !(context.read<AppPreferencesController?>()?.showSessionTabs ?? true);
+    final headerInBand = band != null && header != null && widget.headerInBand;
     return Column(
       children: [
         if (band != null) band(strip, headerInBand ? header : null) else ?strip,

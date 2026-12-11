@@ -57,7 +57,8 @@ for _locale, _copy in _CREDENTIAL_COPY.items():
 # The project drawer (#453 S4): the list of the open project contexts, its
 # search, filter and sort, "Show more" (#534) and context-scoped pins.
 PORT_KEYS |= {
-    "chatSearchConversations", "chatProjectShowMoreSessions",
+    "chatSearchConversations", "chatRecentSessions",
+    "chatProjectShowMoreSessions",
     "chatProjectShowFewerSessions", "workspaceOpenProjects",
     "chatOpenProjectToLoad", "chatCloseProject",
     "projectProviderErrorAtLeastOneContext", "chatSortSessions",

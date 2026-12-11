@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 2,
+  "artifact_seq": 3,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -32,6 +32,22 @@
       "stage": "CONT1",
       "supersedes": null,
       "title": "Pesquisa #601 teclado físico DeX"
+    },
+    "A0003": {
+      "active": true,
+      "bytes": 655,
+      "created_at": "2026-12-11T08:51:20Z",
+      "evidence": "status do watcher em tasks/bic2jl38f.output",
+      "id": "A0003",
+      "impact": "Julgar os 4 relatórios; re-review precisa de nova onda (job key novo, payload completo)",
+      "origin": "helper_batch wave w001",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0003.md",
+      "purpose": "Review A #606/#607/#608",
+      "rerun_when": "fixes materiais",
+      "sha256": "c850986de52eea1ba2bdb30236f384c8d81b400965102d1166109fd8c1299058",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER review A (G9a a9f7a0b2) round 1"
     }
   },
   "checklist": [
@@ -205,10 +221,22 @@
     {
       "at": "2026-12-11T08:36:06Z",
       "text": "Fronteira de review A (G9a): #606+#607+#608, base 9df68ec5. #609/#610 ficam para fronteira B. Causa do #608 reproduzida em teste: busy==null para projetos não mostrados impedia a expiração e as abas caíam em lote ao mostrar o projeto; fix: busy ?? runs. Review: helper_batch run --all, job key codewalk-ux2-g9a-tasklist-band-tabs-20261211T083606Z-f4b6, ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-ux2-g9a-tasklist-band-tabs, dir /home/ubuntu/MEGA/WORK/codewalk, payload /tmp/opencode/cw-g9a/payload.txt. Regra do dono: após os -F responderem, 5 min aos normais e seguir."
+    },
+    {
+      "at": "2026-12-11T08:48:56Z",
+      "text": "G9 fronteira B em andamento (working tree, não commitado): #609 (reopen pass no reconciler: último tab + 1 h, demais suprimidos; arquivadas fora; gatilhos: projeto mostrado ao abrir o app, openContext de projeto fechado, activate após >1 h pelo carimbo shown) e #610 (recent_sessions_section.dart + preferência showRecentSessions ligada por padrão + toggle no Display + l10n 14 idiomas restaurados de 4a0e9904^). Testes focados passam; suíte sessions/settings/app rodando. Review A (a9f7a0b2) e gate A em /tmp/opencode/cw-gate-a rodando."
+    },
+    {
+      "at": "2026-12-11T08:52:25Z",
+      "text": "ART-REVIEW-JUDGMENT review A round 1 (provisório até o dissent): ACEITO F1 (4 helpers): fallback runs() só para projeto não mostrado. ACEITO F2 (Opus-F, GPT-F): reidratação com prompt ativo, sem todowrite e com mais histórico volta a ser autoritativa (plano vazio sem âncora, older page preenche). ACEITO F3 Opus (doc comment). ACEITO GPT-F clipping do toolbar perto de 600 dp, com fix diferente: toolbar na faixa só em largura expanded. ACEITO GPT-F RTL: reserva de 48 px com padding físico à direita. REJEITAR (pendente de dissent com helperGPT-6.2-sol-xhigh-F): plano superado com evidência evictada que termina por PlanChanged de MESMA âncora — todowrite novo vem em mensagem nova (âncora nova), caso especulativo, exigiria estado novo no reducer."
+    },
+    {
+      "at": "2026-12-11T08:58:23Z",
+      "text": "ART-REVIEW-JUDGMENT review A round 1 FINAL: aceitos e aplicados (working tree): F1 runs() só fora do projeto mostrado (+teste); F2 reidratação autoritativa com plano vazio sem âncora quando há prompt, sem todowrite e mais histórico (+teste, doc); toolbar na faixa só em workspace expanded ≥840 dp (+teste medium); reserva de 48 px com padding físico à direita (RTL); doc comment. Rejeitado: evidência de supersessão após evicção com update de mesma âncora — dissent com helperGPT-6.2-sol-xhigh-F: agree, change_decision no, sem objeção residual. Gate A: make check OK em a9f7a0b2; v2-native-check falhou só no flake conhecido de OCR tesseract 15 s sob contenção (rerodar no SHA final). Sem hey por rodada (regra do dono)."
     }
   ],
-  "generation": 25,
-  "next_action": "Commit A, disparar helper_batch e gate em worktree; implementar #609 em paralelo",
+  "generation": 30,
+  "next_action": "Aguardar suíte B; commit B (#609+#610+fixes A); round 2 (payload completo, job key novo, só -F + normais) + gate B em worktree; release v2.25.0",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -222,7 +250,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-11T08:36:06Z",
+  "updated_at": "2026-12-11T08:58:23Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

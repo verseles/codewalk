@@ -2052,6 +2052,9 @@ class V2LocalizationsBn extends V2Localizations {
   String get chatProjectShowFewerSessions => 'কম দেখান';
 
   @override
+  String get chatRecentSessions => 'সাম্প্রতিক সেশন';
+
+  @override
   String get chatSearchConversations => 'কথোপকথন অনুসন্ধান করুন';
 
   @override
@@ -2485,6 +2488,9 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get settingsAppearanceSessionTabs => 'সেশন ট্যাব';
+
+  @override
+  String get settingsAppearanceRecentSessions => 'সাম্প্রতিক সেশন';
 
   @override
   String get settingsAppearanceSessionTabsDescription =>

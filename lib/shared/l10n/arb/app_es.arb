@@ -1854,6 +1854,7 @@
   "chatOpenProjectToLoad": "Abra un proyecto para cargar conversaciones.",
   "chatProjectShowMoreSessions": "Mostrar más",
   "chatProjectShowFewerSessions": "Mostrar menos",
+  "chatRecentSessions": "Sesiones recientes",
   "chatSearchConversations": "Buscar conversaciones",
   "chatSortOldest": "Más Antiguas",
   "chatSortRecent": "Recientes",
@@ -2013,6 +2014,10 @@
   "settingsAppearanceSessionTabs": "Pestañas de sesión",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
+  },
+  "settingsAppearanceRecentSessions": "Sesiones recientes",
+  "@settingsAppearanceRecentSessions": {
+    "description": "Display menu toggle that shows the Recent section (#610)"
   },
   "settingsAppearanceSessionTabsDescription": "Mostrar la barra de pestañas sobre el chat. Cada pestaña tiene su menú.",
   "@settingsAppearanceSessionTabsDescription": {

@@ -1122,12 +1122,14 @@ void main() {
       findsOneWidget,
     );
 
-    // The same choice the Settings toggle writes, applied in place; Recent
-    // sessions is no longer a choice (#534).
-    expect(
-      find.byKey(const ValueKey('display-toggle-recent-sessions')),
-      findsNothing,
-    );
+    // The same choice the Settings toggle writes, applied in place. Recent
+    // sessions is a choice again, on by default, only here (#610).
+    final recent = find.byKey(const ValueKey('display-toggle-recent-sessions'));
+    expect(app.dependencies.preferences.showRecentSessions, isTrue);
+    await tester.ensureVisible(recent);
+    await tester.tap(recent);
+    await _settle(tester);
+    expect(app.dependencies.preferences.showRecentSessions, isFalse);
     // Expanded tools, off by default, shows each step of the work (#537).
     final expanded = find.byKey(
       const ValueKey('display-toggle-expanded-tools'),

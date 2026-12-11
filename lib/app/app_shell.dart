@@ -179,8 +179,12 @@ class AppShell extends StatelessWidget {
             final chat = _WorkspaceBack(child: child);
             // With the tabs turned off the toolbar rides in the window band,
             // and its free space drags the window (#607).
+            // A narrower workspace keeps the toolbar's own row: beside the
+            // window controls its actions would not fit.
             final barInBand =
-                band != null && !(preferences?.showSessionTabs ?? true);
+                band != null &&
+                size.isAtLeastExpanded &&
+                !(preferences?.showSessionTabs ?? true);
             final bar = _WorkspaceAppBar(
               bar: AppBar(
                 flexibleSpace: barInBand
@@ -285,6 +289,7 @@ class AppShell extends StatelessWidget {
             : (strip, header) =>
                   DesktopWindowBand(window: band, strip: strip, header: header),
         header: header,
+        headerInBand: headerInBand,
         child: workspace,
       ),
     );

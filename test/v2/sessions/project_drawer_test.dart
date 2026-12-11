@@ -126,6 +126,45 @@ void main() {
     await _closeApp(tester);
   });
 
+  testWidgets('Recent leads the list with the last hour; Display hides it', (
+    tester,
+  ) async {
+    // #610: the section returns above the projects, on by default.
+    SessionSummary fresh(SessionSummary row) =>
+        SessionSummary(info: row.info, updatedAt: DateTime.now());
+    final (dependencies, rig, l10n) = await _open(
+      tester,
+      rows: (source) => [
+        fresh(source.row('one', directory: '/work/alpha', title: 'One')),
+        source.row('three', directory: '/work/alpha', title: 'Three'),
+      ],
+    );
+    Finder recent(String id) => find.byKey(
+      ValueKey('recent-${rig.sources.single.row(id).info.ref.storageKey}'),
+    );
+    expect(find.text(l10n.chatRecentSessions), findsOneWidget);
+    expect(recent('one'), findsOneWidget);
+    expect(recent('three'), findsNothing);
+    // The section sits above the projects.
+    expect(
+      tester.getTopLeft(recent('one')).dy,
+      lessThan(
+        tester
+            .getTopLeft(
+              find.byKey(const ValueKey('project-context-/work/alpha')),
+            )
+            .dy,
+      ),
+    );
+
+    dependencies.preferences.setShowRecentSessions(false);
+    await tester.pumpAndSettle();
+    expect(recent('one'), findsNothing);
+    expect(find.text(l10n.chatRecentSessions), findsNothing);
+    expect(tester.takeException(), isNull);
+    await _closeApp(tester);
+  });
+
   testWidgets('a tap on the shown project folds and unfolds its rows', (
     tester,
   ) async {

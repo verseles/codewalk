@@ -1854,6 +1854,7 @@
   "chatOpenProjectToLoad": "대화를 로드하려면 프로젝트를 여십시오.",
   "chatProjectShowMoreSessions": "더 보기",
   "chatProjectShowFewerSessions": "간단히 보기",
+  "chatRecentSessions": "최근 세션",
   "chatSearchConversations": "대화 검색",
   "chatSortOldest": "오래된 순",
   "chatSortRecent": "최근 순",
@@ -2024,6 +2025,10 @@
   "settingsAppearanceSessionTabs": "세션 탭",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
+  },
+  "settingsAppearanceRecentSessions": "최근 세션",
+  "@settingsAppearanceRecentSessions": {
+    "description": "Display menu toggle that shows the Recent section (#610)"
   },
   "settingsAppearanceSessionTabsDescription": "채팅 위에 탭 표시줄을 표시합니다. 각 탭에는 자체 메뉴가 있습니다.",
   "@settingsAppearanceSessionTabsDescription": {

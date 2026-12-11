@@ -1930,6 +1930,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get chatProjectShowFewerSessions => '显示更少';
 
   @override
+  String get chatRecentSessions => '最近会话';
+
+  @override
   String get chatSearchConversations => '搜索会话';
 
   @override
@@ -2352,6 +2355,9 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get settingsAppearanceSessionTabs => '会话标签页';
+
+  @override
+  String get settingsAppearanceRecentSessions => '最近会话';
 
   @override
   String get settingsAppearanceSessionTabsDescription =>

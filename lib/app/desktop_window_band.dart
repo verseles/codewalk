@@ -17,7 +17,8 @@ import 'desktop_window_controller.dart';
 /// own taps, menus and double tap keep working and never wait for a double
 /// click.
 ///
-/// With the tabs turned off the band holds the workspace toolbar, [header],
+/// With the tabs turned off on an expanded workspace the band holds the
+/// workspace toolbar, [header],
 /// at the toolbar's height instead of a second row under an empty band
 /// (#607). A toolbar absorbs its own taps, so its free space drags the window
 /// through a [DesktopWindowDragArea] of its own.
@@ -78,10 +79,10 @@ class DesktopWindowBand extends StatelessWidget {
                     ),
                   ),
                   if (header != null)
+                    // The reserve stays beside the controls, on the right
+                    // in every language.
                     Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        end: dragReserve,
-                      ),
+                      padding: const EdgeInsets.only(right: dragReserve),
                       child: header,
                     )
                   else if (strip != null)

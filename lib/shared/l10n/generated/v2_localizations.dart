@@ -3797,6 +3797,12 @@ abstract class V2Localizations {
   /// **'Show less'**
   String get chatProjectShowFewerSessions;
 
+  /// Sidebar: title of the Recent section above the projects (#610)
+  ///
+  /// In en, this message translates to:
+  /// **'Recent sessions'**
+  String get chatRecentSessions;
+
   /// CodeWalk UI string — chatSearchConversations
   ///
   /// In en, this message translates to:
@@ -4497,6 +4503,12 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Session tabs'**
   String get settingsAppearanceSessionTabs;
+
+  /// Display menu toggle that shows the Recent section (#610)
+  ///
+  /// In en, this message translates to:
+  /// **'Recent sessions'**
+  String get settingsAppearanceRecentSessions;
 
   /// Explains the session tab strip toggle
   ///

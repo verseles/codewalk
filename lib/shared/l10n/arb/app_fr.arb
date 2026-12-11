@@ -1854,6 +1854,7 @@
   "chatOpenProjectToLoad": "Ouvrez un projet pour charger les conversations.",
   "chatProjectShowMoreSessions": "Afficher plus",
   "chatProjectShowFewerSessions": "Afficher moins",
+  "chatRecentSessions": "Sessions récentes",
   "chatSearchConversations": "Rechercher des conversations",
   "chatSortOldest": "Les plus anciennes",
   "chatSortRecent": "Récentes",
@@ -2013,6 +2014,10 @@
   "settingsAppearanceSessionTabs": "Onglets de session",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
+  },
+  "settingsAppearanceRecentSessions": "Sessions récentes",
+  "@settingsAppearanceRecentSessions": {
+    "description": "Display menu toggle that shows the Recent section (#610)"
   },
   "settingsAppearanceSessionTabsDescription": "Afficher la barre d’onglets au-dessus du chat. Chaque onglet a son menu.",
   "@settingsAppearanceSessionTabsDescription": {

@@ -46,7 +46,7 @@ final class _Rig {
   }
 
   DateTime clock = _noon;
-  final catalog = CatalogRig(withFeed: false);
+  late final catalog = CatalogRig(withFeed: false, now: () => clock);
   final backend = FakeMetadataBackend();
   late final projects = ProjectWorkspaceStore(
     store: V2MetadataStore(backend: backend),
@@ -215,20 +215,20 @@ void main() {
 
   test('a tab leaves once its window ends', () async {
     await rig.open(
-      (source) => [_at(source.row('recent', directory: '/p'), 2.5)],
+      (source) => [_at(source.row('recent', directory: '/p'), 0.5)],
     );
     expect(rig.ids, ['recent']);
-    rig.clock = _noon.add(const Duration(minutes: 31));
-    await rig.reread([_at(rig.source.row('recent', directory: '/p'), 2.5)]);
+    rig.clock = _noon.add(const Duration(hours: 2, minutes: 31));
+    await rig.reread([_at(rig.source.row('recent', directory: '/p'), 0.5)]);
     expect(rig.ids, isEmpty);
   });
 
   test('a tab of a project not shown leaves on time, not when shown', () async {
     // #608: an idle tab of a project in the background lingered past its
     // window and then left with the others the moment its project showed.
-    List<SessionSummary> rows() => [
-      _at(rig.source.row('p1', directory: '/p'), 1),
-      _at(rig.source.row('r1', directory: '/r'), 2),
+    List<SessionSummary> rows({double p1 = 0.5}) => [
+      _at(rig.source.row('p1', directory: '/p'), p1),
+      _at(rig.source.row('r1', directory: '/r'), 0.5),
     ];
     await rig.open((_) => rows());
     expect(await rig.contexts.openContext('/r'), isTrue);
@@ -237,12 +237,112 @@ void main() {
     await settle();
     expect(rig.ids, containsAll(['p1', 'r1']));
 
-    rig.clock = rig.clock.add(const Duration(hours: 1, minutes: 30));
-    await rig.reread(rows());
+    // p1 was updated meanwhile; r1, in the project not shown, was not.
+    rig.clock = _noon.add(const Duration(hours: 2, minutes: 31));
+    await rig.reread(rows(p1: -2));
     expect(rig.ids, ['p1']);
+    // Shown after more than an hour away, /r is reopened with its latest
+    // session (#609) instead of losing tabs at that moment.
     expect(await rig.contexts.activate('/r'), isTrue);
     await settle();
-    expect(rig.ids, ['p1']);
+    await rig.reread(rows(p1: -2));
+    expect(rig.ids, ['p1', 'r1']);
+  });
+
+  test('an unknown waiting state keeps the shown project idle tab', () async {
+    // The running read answered and the waiting read failed: the shown
+    // project's session may wait for the user, so its tab does not expire.
+    List<SessionSummary> rows() => [
+      _at(rig.source.row('s', directory: '/p'), 0.5),
+    ];
+    await rig.open((_) => rows());
+    expect(rig.ids, ['s']);
+    rig.source.activityAnswer = const SessionActivity(running: {});
+    rig.clock = _noon.add(const Duration(hours: 4));
+    await rig.reread(rows());
+    expect(rig.ids, ['s']);
+    // Once waiting is known and empty, the idle tab leaves.
+    rig.source.activityAnswer = const SessionActivity(running: {}, waiting: {});
+    await rig.reread(rows());
+    expect(rig.ids, isEmpty);
+  });
+
+  test(
+    'a reopened project lists its last tab and its last hour (#609)',
+    () async {
+      // The shown project is reopened as the app starts.
+      List<SessionSummary> rows() => [
+        _at(rig.source.row('fresh', directory: '/p'), 0.5),
+        _at(rig.source.row('older', directory: '/p'), 2),
+        _at(rig.source.row('oldest', directory: '/p'), 2.5),
+      ];
+      await rig.open((_) => rows());
+      expect(rig.ids, ['fresh']);
+      // The sessions held back return only with a newer update.
+      await rig.reread(rows());
+      expect(rig.ids, ['fresh']);
+      await rig.reread([
+        _at(rig.source.row('fresh', directory: '/p'), 0.5),
+        _at(rig.source.row('older', directory: '/p'), 0.1),
+        _at(rig.source.row('oldest', directory: '/p'), 2.5),
+      ]);
+      expect(rig.ids, ['fresh', 'older']);
+    },
+  );
+
+  test(
+    'a project shown after an hour away keeps its last tab (#609)',
+    () async {
+      List<SessionSummary> rows() => [
+        _at(rig.source.row('p1', directory: '/p'), 0.5),
+        _at(rig.source.row('q1', directory: '/q'), 0.2),
+        _at(rig.source.row('q2', directory: '/q'), 0.4),
+      ];
+      await rig.open((_) => rows());
+      expect(await rig.contexts.openContext('/q'), isTrue);
+      await settle();
+      expect(rig.ids, ['p1', 'q1', 'q2']);
+      await rig.tabs.open(rows()[2]);
+      await settle();
+      expect(await rig.contexts.activate('/p'), isTrue);
+      await settle();
+
+      // Back within the hour: nothing is listed anew.
+      rig.clock = _noon.add(const Duration(minutes: 50));
+      expect(await rig.contexts.activate('/q'), isTrue);
+      await settle();
+      expect(rig.ids, ['p1', 'q1', 'q2']);
+      expect(await rig.contexts.activate('/p'), isTrue);
+      await settle();
+
+      // After more than an hour away, only the last opened tab of /q stays.
+      rig.clock = _noon.add(const Duration(hours: 2));
+      await rig.tabs.open(rows()[0]);
+      await settle();
+      expect(await rig.contexts.activate('/q'), isTrue);
+      await settle();
+      await rig.reread(rows());
+      expect(rig.ids, ['p1', 'q2']);
+    },
+  );
+
+  test('an archived session is never a tab (#609)', () async {
+    SessionSummary archived(SessionSummary row) => SessionSummary(
+      info: row.info,
+      updatedAt: row.updatedAt,
+      archivedAt: _noon,
+    );
+    await rig.open(
+      (source) => [
+        _at(source.row('live', directory: '/p'), 0.5),
+        archived(_at(source.row('gone', directory: '/p'), 0.2)),
+      ],
+    );
+    expect(rig.ids, ['live']);
+    await rig.reread([
+      archived(_at(rig.source.row('live', directory: '/p'), 0.5)),
+    ]);
+    expect(rig.ids, isEmpty);
   });
 
   test('a project opened with only old sessions gets its latest', () async {

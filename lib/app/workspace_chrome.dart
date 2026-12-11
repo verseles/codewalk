@@ -752,6 +752,12 @@ class _WorkspaceDisplaySheet extends StatelessWidget {
                 onChanged: preferences.setComposerTips,
               ),
               SwitchListTile.adaptive(
+                key: const ValueKey('display-toggle-recent-sessions'),
+                title: Text(l.settingsAppearanceRecentSessions),
+                value: preferences.showRecentSessions,
+                onChanged: preferences.setShowRecentSessions,
+              ),
+              SwitchListTile.adaptive(
                 key: const ValueKey('display-toggle-session-tabs'),
                 title: Text(l.settingsAppearanceSessionTabs),
                 value: preferences.showSessionTabs,

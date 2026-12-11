@@ -336,9 +336,17 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('fileAutosave');
   }
 
-  /// Whether the session tab strip shows; on by default. The Recent
-  /// sessions choice is gone (#534): its stored value is no longer read or
-  /// written.
+  /// Whether the Recent section shows above the projects; on by default
+  /// (#610).
+  bool _showRecentSessions = true;
+  bool get showRecentSessions => _showRecentSessions;
+  void setShowRecentSessions(bool value) {
+    if (_disposed || _showRecentSessions == value) return;
+    _showRecentSessions = value;
+    _changed('showRecentSessions');
+  }
+
+  /// Whether the session tab strip shows; on by default.
   bool _showSessionTabs = true;
   bool _tabsGestureHintDismissed = false;
   bool get showSessionTabs => _showSessionTabs;
@@ -514,6 +522,7 @@ class AppPreferencesController extends ChangeNotifier {
     'composerTips': _composerTips ? null : false,
     'composerQueue': _composerQueue ? true : null,
     'showSessionTabs': _showSessionTabs ? null : false,
+    'showRecentSessions': _showRecentSessions ? null : false,
     'tabsGestureHintDismissed': _tabsGestureHintDismissed ? true : null,
     'integratedWindowChrome': _integratedWindowChrome ? null : false,
     'windowCloseAction': _windowCloseAction == WindowCloseAction.close
@@ -694,6 +703,8 @@ class AppPreferencesController extends ChangeNotifier {
       if (queue is bool) _composerQueue = queue;
       final tabs = value('showSessionTabs');
       if (tabs is bool) _showSessionTabs = tabs;
+      final recent = value('showRecentSessions');
+      if (recent is bool) _showRecentSessions = recent;
       final hint = value('tabsGestureHintDismissed');
       if (hint is bool) _tabsGestureHintDismissed = hint;
       final chrome = value('integratedWindowChrome');

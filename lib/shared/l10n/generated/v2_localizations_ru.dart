@@ -2074,6 +2074,9 @@ class V2LocalizationsRu extends V2Localizations {
   String get chatProjectShowFewerSessions => 'Показать меньше';
 
   @override
+  String get chatRecentSessions => 'Недавние сессии';
+
+  @override
   String get chatSearchConversations => 'Поиск бесед';
 
   @override
@@ -2512,6 +2515,9 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get settingsAppearanceSessionTabs => 'Вкладки сессий';
+
+  @override
+  String get settingsAppearanceRecentSessions => 'Недавние сессии';
 
   @override
   String get settingsAppearanceSessionTabsDescription =>

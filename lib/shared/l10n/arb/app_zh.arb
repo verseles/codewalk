@@ -1854,6 +1854,7 @@
   "chatOpenProjectToLoad": "打开项目以加载会话。",
   "chatProjectShowMoreSessions": "显示更多",
   "chatProjectShowFewerSessions": "显示更少",
+  "chatRecentSessions": "最近会话",
   "chatSearchConversations": "搜索会话",
   "chatSortOldest": "最早",
   "chatSortRecent": "最近",
@@ -2013,6 +2014,10 @@
   "settingsAppearanceSessionTabs": "会话标签页",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
+  },
+  "settingsAppearanceRecentSessions": "最近会话",
+  "@settingsAppearanceRecentSessions": {
+    "description": "Display menu toggle that shows the Recent section (#610)"
   },
   "settingsAppearanceSessionTabsDescription": "在聊天上方显示标签栏。每个标签页都有自己的菜单。",
   "@settingsAppearanceSessionTabsDescription": {

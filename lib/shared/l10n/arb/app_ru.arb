@@ -1854,6 +1854,7 @@
   "chatOpenProjectToLoad": "Открыть проект для загрузки бесед.",
   "chatProjectShowMoreSessions": "Показать ещё",
   "chatProjectShowFewerSessions": "Показать меньше",
+  "chatRecentSessions": "Недавние сессии",
   "chatSearchConversations": "Поиск бесед",
   "chatSortOldest": "Сначала старые",
   "chatSortRecent": "Недавние",
@@ -2013,6 +2014,10 @@
   "settingsAppearanceSessionTabs": "Вкладки сессий",
   "@settingsAppearanceSessionTabs": {
     "description": "Appearance toggle that shows the session tab strip"
+  },
+  "settingsAppearanceRecentSessions": "Недавние сессии",
+  "@settingsAppearanceRecentSessions": {
+    "description": "Display menu toggle that shows the Recent section (#610)"
   },
   "settingsAppearanceSessionTabsDescription": "Показывать полосу вкладок над чатом. У каждой вкладки есть своё меню.",
   "@settingsAppearanceSessionTabsDescription": {
