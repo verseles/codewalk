@@ -1405,10 +1405,14 @@
     {
       "at": "2026-12-11T06:22:13Z",
       "text": "Docs committed next (BEHAVIOR.md R1-R3 behavior, v2-plan §17 row); then history rewrite: pre-squash HEAD recorded in this checkpoint's next commit; C1 = 126b5057 + observer extraction; C2 = final tree."
+    },
+    {
+      "at": "2026-12-11T06:23:55Z",
+      "text": "Pushed b536505e (C1 57fc3ddf CI fix + C2 stage), tree 82296ec0 == pre-squash a2b815b0. Goldens run 48727820604 in progress (background waiter sh_263c4fba8001jTPJtWPyO8WKts); make watch-ci started. Closed #580 #589 #557(+ToolCall history residual) #598 #604 #605 #603 with b536505e; #602 Group 4 checked. Release notes v2.24.0 drafted (uncommitted)."
     }
   ],
-  "generation": 223,
-  "next_action": "Commit docs, build C1/C2 with commit-tree, reset --soft to C2, verify tree equality",
+  "generation": 225,
+  "next_action": "When goldens done: download artifact, commit only RGB-differing PNGs + release notes, push, gate on that SHA, make release V=stable + make watch-release",
   "pending_operation": {
     "expected_bytes": 12000,
     "expected_seconds": 2400,
@@ -1446,7 +1450,7 @@
   "status": "in_progress",
   "task_id": "tm_20261207T211447Z_4ef6a951",
   "title": "Flow Grupo 1 da #602 (Badges, Chips e Ações Rápidas)",
-  "updated_at": "2026-12-11T06:22:13Z",
+  "updated_at": "2026-12-11T06:24:59Z",
   "validations": [
     {
       "at": "2026-12-07T22:57:37Z",
@@ -1621,6 +1625,13 @@
       "check": "R3 fix focused tests",
       "criterion": null,
       "evidence": "capsule_shells + timeline_projection + work_group + subagent_capsule 86/86; analyze lib/features/sessions test/v2/sessions clean. Log /tmp/opencode/g4fix/r3fix.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T06:24:59Z",
+      "check": "Goldens run 48727820604 on b536505e",
+      "criterion": null,
+      "evidence": "36 PNGs; decoded RGB differs only for the 4 expected subagents_popin_{mobile_light,mobile_dark_done,desktop_light,mobile_ar_2x}; inspected (icon above label, scrollable bar at 2x); copied",
       "outcome": "pass"
     }
   ]
