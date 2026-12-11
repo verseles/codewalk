@@ -341,10 +341,18 @@
     {
       "at": "2026-12-11T10:16:18Z",
       "text": "G6.1 commitado em main: 541c9947 (sobre a release e783f8ba), com fixes da review + ADR-068; gate (make check, sem native pois não mexe em packages/) em /tmp/opencode/cw-gate-e (log /tmp/opencode/cw-g61/ge-check.log, ge-done); round 2 da review G6.1 (continue wave, op pendente op_6eda032a43e9). Notas da v2.26.0 prontas em /tmp/opencode/cw-g61/v2.26.0.md (não commitadas). #588: commit 5e4d4a3b (refs/tmp/g588, pai 541c9947) na worktree /tmp/opencode/cw-588-wt, FORA da main; review disparada: job key codewalk-ux2-g588-file-sidebar-20261211T101618Z-3962, review id rvw_20261211T101618Z_fa27a49c, WORK ITEM codewalk-ux2-g588-file-sidebar, payload /tmp/opencode/cw-588/payload.txt (sem tm prepare: já há uma operação pendente; resultado será registrado por checkpoint)."
+    },
+    {
+      "at": "2026-12-11T10:20:43Z",
+      "text": "v2-native-check do commit da v2.25.0 terminou VERDE (check=0 native=0 em ee9264ce): release do G9 com gate completo. ART-REVIEW-JUDGMENT G6.1 round 2 (541c9947) FINAL, sem crítico, sem nova rodada: ACEITOS e corrigidos em 887373b4: limite de profundidade só para arquivo vindo de fora e contando pastas (4 helpers); pasta no lugar do arquivo não é marcada (GPT-F); comparação da marca sem diferenciar maiúsculas no Windows (Muse-ember). REJEITADO (luna, não -F): respell com raiz nunca iniciada — a página sempre inicia a raiz antes do reveal. main local: e783f8ba (release) ← 541c9947 (G6.1) ← 887373b4 (fixes round 2 + release-notes/v2.26.0.md), NÃO pushado. Gate final (make check; G6.1 não toca packages/) em /tmp/opencode/cw-gate-f, resultado em /tmp/opencode/cw-g61/gf-done. Gate anterior do G6.1 falhou 3x só no flake de OCR por carga."
+    },
+    {
+      "at": "2026-12-11T10:34:19Z",
+      "text": "ART-REVIEW-JUDGMENT #588 round 1 (5e4d4a3b; helpers: Opus-F, GPT-F, luna, Muse-ember entregaram; haiku cortado; pool reduzido a 5 por causa do prazo): ACEITOS e corrigidos na worktree /tmp/opencode/cw-588-wt (HEAD em /tmp/opencode/cw-588/sha3, refs/tmp/g588, patch completo sobre 887373b4 em /tmp/opencode/cw-588/g588-final.patch): rebuild a cada evento (context.select do activeLive, 3 helpers); arrasto órfão quando a alça some (Opus-F); lista desatualizada → botão Reload + ProjectFilesController.refresh() (GPT-F); recuo em painel estreito limitado (GPT-F). PENDENTE (não feito por prazo, registrar na issue): arrasto invisível quando a largura mostrada é limitada pelo espaço (Muse-ember, suggestion). Verificado na worktree: analyze limpo, 70 testes de test/v2/files. NÃO passou por gate completo nem re-review."
     }
   ],
-  "generation": 51,
-  "next_action": "gate E verde → commit das notas v2.26.0, push, release; depois git cherry-pick/apply de 5e4d4a3b (+fixes da review) como commit local; wrap-up 10:50 UTC",
+  "generation": 53,
+  "next_action": "gate G6.1 (gf-done) → release v2.26.0; depois aplicar g588-final.patch na main como commit local (sem push); wrap-up 10:50 UTC",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -358,7 +366,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-11T10:19:11Z",
+  "updated_at": "2026-12-11T10:34:19Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

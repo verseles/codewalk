@@ -2,6 +2,19 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.26.0 - 2026-12-11
+
+> 📣 CodeWalk 2.26.0 gives every file its own icon in Files and in tool rows, and shows a file opened from the conversation right where it lives in the file tree.
+
+### Files
+
+- **An icon per file type (#586):** File rows, editor tabs and the single-file header in Files now show a logo for the file's type (Dart, Python, Rust, Docker, Markdown and many more), in the theme's color. Images, PDFs, archives, audio, video, tables and fonts get their own symbols, and unknown types keep the generic file icon.
+- **Opened files are shown in the tree (#587):** A file opened from a link in the conversation is now revealed in the Files tree: its folders open and its row is scrolled into view and highlighted. On a phone, the tree is already in place when you go back from the file. It also works when a Windows project's link uses a different letter case.
+
+### Timeline
+
+- **File-type icons in tool rows (#592):** A read, edit or write of a file of a known type shows that type's icon in its row and in the tool details, so you can tell at a glance what kind of file the agent touched.
+
 ## v2.25.0 - 2026-12-11
 
 > 📣 CodeWalk 2.25.0 keeps an unfinished task list on screen after you send a message, brings Recent back to the sidebar, stops tabs of other projects from vanishing at once, lists a reopened project by its last tab and last hour, and calms the Android terminal keyboard.
