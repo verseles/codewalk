@@ -2,6 +2,28 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.25.0 - 2026-12-11
+
+> 📣 CodeWalk 2.25.0 keeps an unfinished task list on screen after you send a message, brings Recent back to the sidebar, stops tabs of other projects from vanishing at once, lists a reopened project by its last tab and last hour, and calms the Android terminal keyboard.
+
+### Task list
+
+- **Stays while tasks are open (#606):** The task list no longer disappears when you send a new message while it still has a pending or in-progress task. It stays until a new list arrives or every task is completed or cancelled. A finished list still clears with your next message.
+
+### Tabs and sidebar
+
+- **Tabs of other projects leave on time (#608):** An idle tab still closes on its own after three hours, but tabs of a project you are not looking at now follow the same clock. They no longer linger and then disappear all together the moment you open or switch projects.
+- **Reopened projects start short (#609):** The project shown when the app starts, a project you open again, and a project you return to after more than an hour list only their last opened tab and the sessions active in the last hour. The selected, pinned, running and waiting tabs always stay; the others come back when they get a new update. Archived sessions never become tabs.
+- **Recent is back (#610):** A **Recent** section leads the sidebar, above the projects, with up to five sessions across all open projects: those updated in the last hour and the one last shown in each recently used project. Sessions that need you come first. Turn it off or on with **Recent sessions** in the Display menu.
+
+### Desktop
+
+- **Toolbar in the window band (#607):** On Linux with the integrated title bar, session tabs turned off and a window at least 840 pixels wide, the toolbar now sits in the same row as minimize, maximize and close instead of under an empty band. Its free space still drags the window and maximizes it on a double click.
+
+### Terminal
+
+- **Android keyboard without suggestions (#591):** The terminal now asks Android for a keyboard without word suggestions or autocorrect, so the keyboard no longer rewrites what you type. On Android and iOS, Backspace always reaches the shell, also right after a suggested word.
+
 ## v2.24.0 - 2026-12-11
 
 > 📣 CodeWalk 2.24.0 splits the robot chip into sub-agent and shell tabs listed newest first, hides quick shells even from hidden tabs, sums a collapsed activity stretch's time with an Activity details view, names skills in tool rows, and highlights picked @ mentions.

@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 5,
+  "artifact_seq": 6,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -80,6 +80,22 @@
       "stage": "CONT2",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER review round 3 (d896251d)"
+    },
+    "A0006": {
+      "active": true,
+      "bytes": 216,
+      "created_at": "2026-12-11T09:44:23Z",
+      "evidence": "tasks/b944lkjfq.output",
+      "id": "A0006",
+      "impact": "Julgar e aplicar fixes antes do commit definitivo do G6.1",
+      "origin": "helper_batch wave w001",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0006.md",
+      "purpose": "Review #587/#586/#592",
+      "rerun_when": "fixes materiais",
+      "sha256": "69f3e75c3ae64bf5851a8b5d744ab569280ee541714634791f9ab8d6f3aa8e2a",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER review G6.1 round 1 (93aa5ee9)"
     }
   },
   "checklist": [
@@ -289,10 +305,26 @@
     {
       "at": "2026-12-11T09:29:40Z",
       "text": "ART-REVIEW-JUDGMENT round 3 (d896251d) FINAL — segunda re-review; sem crítico, portanto NENHUMA rodada adicional (round cap). ACEITOS e corrigidos: Opus-F: enquanto o reopen espera, só os candidatos que seriam suprimidos ficam de fora e o fallback roda uma vez (requestReopen também pede fallback); GPT-F: xterm vendorizado — só corte no buffer oculto vira 1 Backspace, composição encurtada usa o delta normal (+teste de bytes); GPT-F/Opus-F: plano não localizado é descartado em qualquer sobreposição (inclusive índice 0) e nunca com undo staged (+teste); GPT-F: aba arquivada provada por leitura direta sai; 3 helpers: timer de Recentes também pelo carimbo shown do projeto (nextRecentViewEnd). REJEITADO: Recentes excluir o pai enquanto um filho está na tela — dissent GPT-F: agree, sem objeção. Verificação: analyze limpo; 167 testes de abas/Recentes, stream_owner_history, terminal OK."
+    },
+    {
+      "at": "2026-12-11T09:30:29Z",
+      "text": "Review G6.1 disparada em paralelo ao gate final do G9: boundary commit 93aa5ee9 (refs/tmp/g61, pai 89e6ce13; fora da branch, no stash g61-pending + stash adr-068). Job key codewalk-ux2-g61-file-icons-reveal-20261211T093029Z-9fb5, review id rvw_20261211T093029Z_b0b5ec4c, ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-ux2-g61-file-icons-reveal, payload /tmp/opencode/cw-g61/payload.txt, run --all. Commit D do G9 = ee9264ce (HEAD); gate final em /tmp/opencode/cw-gate-d (logs gate-d.log/native-d.log). helper close do job G9: helperSubqSavant-14-max-S recusou (ainda rodando) — tentar de novo no fim."
+    },
+    {
+      "at": "2026-12-11T09:32:15Z",
+      "text": "Pesquisa G7/#570 (researcher, 2026-12-11): renderer próprio de fluxograma é viável em princípio com mermaid_core 0.8.0 (parser Dart puro, 28 tipos, MIT) + layout ELK (pacote elk 0.5.0, port parcial; arquivos traduzidos mantêm cabeçalho EPL-2.0 OR GPL-3.0+ → exige revisão de licença, relevante por causa do LICENSE-COMMERCIAL) e pintura própria a partir do RenderScene que mermaid_flutter 0.8.0 expõe (confirmar que a geometria de nós/arestas é exposta). Sequence/class/gantt devem continuar no widget pronto. Riscos: pacotes pré-1.0, port parcial do ELK, desempenho em grafos grandes não medido. Alternativas: pele_dart 1.13.0 (parser), dart_dagre 1.0.0 (parado há ~2 anos), graphview 1.5.1 (sem subgrafos/rótulos de aresta). Conclusão provisória: opção C só após confirmar exposição de geometria e licença; G7 não cabe antes das 08:00 BRT — registrar na #570."
+    },
+    {
+      "at": "2026-12-11T10:08:16Z",
+      "text": "ART-REVIEW-JUDGMENT G6.1 round 1 (93aa5ee9): 5 relatórios (Opus-F approve, GPT-F fix_required, luna/Muse-ember/SubqSavant approve). ACEITOS: ADR ausente no commit (ADR-068 já escrito, em stash); reveal de caminho muito profundo (maxRevealDepth 64); reveal antes de a raiz listar (espera a raiz); marca perdida ao reabrir o mesmo arquivo; e, após dissent em que o GPT-F DISCORDOU com objeção residual, grafia de Windows no reveal (_respellReveal segue a grafia listada nível a nível). REJEITADO com concordância do GPT-F: basename com barra invertida em POSIX. Correções escritas em /tmp/opencode/cw-g61-wt (patch /tmp/opencode/cw-g61/g61-fixes.patch), ainda sem rodar testes. #588 (sidebar): subagente Opus xhigh terminou; patch sobre 93aa5ee9 em /tmp/opencode/cw-g61/g588.patch (39 arquivos, 10 testes novos), worktree .claude/worktrees/agent-a9f18766a9c2e1924; NÃO revisado. Gate final G9 (ee9264ce): make check OK; v2-native-check rodando (roda a suíte de novo), previsão ~10:18 UTC."
+    },
+    {
+      "at": "2026-12-11T10:12:37Z",
+      "text": "Dono (10:12 UTC): autorizou cortar a release do G9 sem esperar o fim do v2-native-check ('liberar, começar a trabalhar e só esperar; se der erro, volta e corrige'). make check completo estava verde em ee9264ce; native check segue rodando em /tmp/opencode/cw-gate-d (logs /tmp/opencode/cw-g9a/gd-native.log, gd-done). Se falhar: corrigir em commit próprio (patch)."
     }
   ],
-  "generation": 40,
-  "next_action": "Commit D, gate final em worktree no HEAD, push, release v2.25.0 (G9 + #591)",
+  "generation": 46,
+  "next_action": "push origin main, make release V=stable (v2.25.0), make watch-release, fechar issues, atualizar #602; depois G6.1",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -306,7 +338,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-11T09:29:40Z",
+  "updated_at": "2026-12-11T10:12:37Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
