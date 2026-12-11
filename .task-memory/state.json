@@ -1429,10 +1429,18 @@
     {
       "at": "2026-12-11T06:25:08Z",
       "text": "Pushed 4990e617 (4 popin goldens + release notes v2.24.0). watch-ci started."
+    },
+    {
+      "at": "2026-12-11T06:29:20Z",
+      "text": "R3 late: MiniMax-M31-S W accepted+fixed in bcc1f775 (any ended twin: ShellRun, shell ToolCall runFacts terminal, shell report Notice outranks lagging live; output sheet reuses sessionShellEntries). Inkling-2-small approve. R3 metrics re-recorded (high +MiniMax-M31). Gate on 4990e617 stopped (superseded). Pushed bcc1f775; watch-ci started. All review helpers done; job can be closed."
+    },
+    {
+      "at": "2026-12-11T06:31:42Z",
+      "text": "Owner order 'roda logo pra adiantar': cut v2.24.0 now without waiting for the local gate on bcc1f775 (gate stopped to avoid running release in parallel). Risk accepted by owner: controller 95% coverage floor and native check not run on exact SHA; CI + watch-release are the net; gate re-run on release commit afterwards."
     }
   ],
-  "generation": 228,
-  "next_action": "Gate on 4990e617 via tester (make check TEST_JOBS=4 TEST_TIMEOUT=20m + make v2-native-check); if green, make release V=stable + make watch-release",
+  "generation": 230,
+  "next_action": "make release V=stable; make watch-release; post-release gate on release SHA",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1463,7 +1471,7 @@
   "status": "in_progress",
   "task_id": "tm_20261207T211447Z_4ef6a951",
   "title": "Flow Grupo 1 da #602 (Badges, Chips e Ações Rápidas)",
-  "updated_at": "2026-12-11T06:29:06Z",
+  "updated_at": "2026-12-11T06:31:42Z",
   "validations": [
     {
       "at": "2026-12-07T22:57:37Z",

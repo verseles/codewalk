@@ -2,6 +2,29 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.24.0 - 2026-12-11
+
+> 📣 CodeWalk 2.24.0 splits the robot chip into sub-agent and shell tabs listed newest first, hides quick shells even from hidden tabs, sums a collapsed activity stretch's time with an Activity details view, names skills in tool rows, and highlights picked @ mentions.
+
+### Sub-agents and shells
+
+- **Four tabs, newest first (#589, #580):** The robot chip's pop-in now has **Sub-agents Active**, **Sub-agents Completed**, **Shells Active** and **Shells Completed** tabs, each with its kind's icon above the label. It opens on the first tab with something in it, and every tab lists the newest first: active rows by when they started, completed rows by when they finished.
+- **Quick shells stay out (#557):** A shell that runs for less than 5 seconds no longer shows up in the chip or its pop-in, even when it started and ended while its session tab was in the background. When the server reports a shell's start and end, those times decide, and a reported end also takes Stop away from a shell the live list has not caught up with yet.
+- **Whole command in the output dialog (#604):** A running shell's output dialog shows its full command (credentials redacted), selectable, in a bounded scroll area. The pop-in row still shows two lines.
+
+### Timeline
+
+- **Time of a collapsed stretch (#598):** A collapsed tool and thought stretch now shows the summed time of its model steps. Tap it for **Activity details**: total time, average speed (same formula as the official clients), step count and tokens. A single step keeps its own elapsed chip.
+- **Skill names in tool rows (#605):** A skill call reads **Skill · name** without being opened. It uses the loaded skill's own name once the server reports it, and the requested id until then.
+
+### Composer
+
+- **Highlighted mentions (#603):** Files, agents and other mentions picked from the **@** list get a tinted background in the live and New Chat composers, so you can tell they will be sent as references. While a mention is highlighted, the platform's spell-check underlines pause; suggestions and autocorrect keep working.
+
+### Fixes
+
+- **CI architecture guard:** The session live controller is back under the 1,500-line limit, which had failed CI since the previous release.
+
 ## v2.23.0 - 2026-12-09
 
 > 📣 CodeWalk 2.23.0 adds bulk tab closing with aggregate Undo, more pinnable toolbar actions, a session-actions menu on the toolbar title when tabs are hidden, and cleaner Settings/Servers transitions without overlapping app bars.
