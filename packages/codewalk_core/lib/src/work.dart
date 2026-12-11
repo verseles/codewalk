@@ -32,6 +32,8 @@ final class WorkItem {
     this.title,
     this.error,
     this.source,
+    this.startedAt,
+    this.completedAt,
   });
 
   final WorkId id;
@@ -43,6 +45,13 @@ final class WorkItem {
   final String? title;
   final ErrorInfo? error;
   final SourceProvenance? source;
+
+  /// When the harness reported this work starting, if it did.
+  final DateTime? startedAt;
+
+  /// When the harness reported this work's own run ending, set only while
+  /// [status] is terminal; never a parent's or a notice's end.
+  final DateTime? completedAt;
 }
 
 enum PlanStatus { pending, inProgress, completed, cancelled, unknown }

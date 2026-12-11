@@ -2776,5 +2776,10 @@
   "sessionTabCloseToRight": "关闭右侧标签页",
   "sessionTabCloseOthersInProject": "关闭项目中的其他标签页",
   "sessionTabCloseOthers": "关闭其他标签页",
-  "sessionTabsClosedMessage": "已关闭 {count} 个标签页"
+  "sessionTabsClosedMessage": "已关闭 {count} 个标签页",
+  "liveShellsTitle": "Shell",
+  "activityDetailsTitle": "活动详情",
+  "activityDetailsTotalTime": "总时间：{duration}",
+  "activityDetailsAverageSpeed": "平均速度：{tps}",
+  "activityDetailsSteps": "{count, plural, other{{count} 个模型步骤}}"
 }

@@ -2776,5 +2776,10 @@
   "sessionTabCloseToRight": "Cerrar pestañas a la derecha",
   "sessionTabCloseOthersInProject": "Cerrar otras en el proyecto",
   "sessionTabCloseOthers": "Cerrar otras pestañas",
-  "sessionTabsClosedMessage": "{count} pestañas cerradas"
+  "sessionTabsClosedMessage": "{count} pestañas cerradas",
+  "liveShellsTitle": "Shells",
+  "activityDetailsTitle": "Detalles de la actividad",
+  "activityDetailsTotalTime": "Tiempo total: {duration}",
+  "activityDetailsAverageSpeed": "Velocidad media: {tps}",
+  "activityDetailsSteps": "{count, plural, =1{1 paso del modelo} other{{count} pasos del modelo}}"
 }

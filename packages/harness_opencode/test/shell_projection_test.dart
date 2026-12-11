@@ -202,6 +202,44 @@ void main() {
     );
   });
 
+  test('a shell row keeps the times the harness reported (#557)', () {
+    DateTime at(int ms) => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+    final started = projectShell(shellFrame('session.shell.started'));
+    final running = shellOf(started);
+    expect(running.startedAt, at(1000));
+    expect(running.completedAt, isNull);
+    final state = reduce(SessionState(historyRef), started.single).state;
+    ShellRun end(Map<String, Object?> shell) => shellOf(
+      projectShell(
+        shellFrame('session.shell.ended', id: 'evt_shellend', shell: shell),
+        current: state,
+        seq: 2,
+      ),
+    );
+    final ended = end(shellInfo(status: 'exited', exit: 0));
+    expect((ended.startedAt, ended.completedAt), (at(1000), at(2000)));
+    final backwards = shellInfo(status: 'exited', exit: 0);
+    backwards['time'] = {'started': 3000, 'completed': 2000};
+    final odd = end(backwards);
+    expect((odd.startedAt, odd.completedAt), (at(3000), null));
+
+    final read = history({
+      'shellID': 'sh_a',
+      'command': 'make',
+      'status': 'exited',
+      'exit': 0,
+      'time': {'created': 1000, 'completed': 2500},
+    });
+    expect((read.startedAt, read.completedAt), (at(1000), at(2500)));
+    final open = history({
+      'shellID': 'sh_b',
+      'command': 'make',
+      'status': 'running',
+      'time': {'created': 1000},
+    });
+    expect((open.startedAt, open.completedAt), (at(1000), null));
+  });
+
   test('history keeps the outcome, the exit token and a bounded output', () {
     final failed = history({
       'shellID': 'sh_a',

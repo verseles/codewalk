@@ -3768,4 +3768,31 @@ class V2LocalizationsBn extends V2Localizations {
   String sessionTabsClosedMessage(int count) {
     return '$countটি ট্যাব বন্ধ হয়েছে';
   }
+
+  @override
+  String get liveShellsTitle => 'শেল';
+
+  @override
+  String get activityDetailsTitle => 'কার্যকলাপের বিবরণ';
+
+  @override
+  String activityDetailsTotalTime(String duration) {
+    return 'মোট সময়: $duration';
+  }
+
+  @override
+  String activityDetailsAverageSpeed(String tps) {
+    return 'গড় গতি: $tps';
+  }
+
+  @override
+  String activityDetailsSteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'মডেলের $countটি ধাপ',
+      one: 'মডেলের ১টি ধাপ',
+    );
+    return '$_temp0';
+  }
 }

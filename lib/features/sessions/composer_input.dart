@@ -17,6 +17,7 @@ import '../../shared/layout/window_size_class.dart';
 import '../../shared/theme/app_surface_tokens.dart';
 import '../../shared/theme/chat_appearance.dart';
 import '../../shared/voice/speech_dictation.dart';
+import 'composer_text_controller.dart';
 
 /// The size of the round Send and Stop buttons beside the bubble.
 const composerActionSize = 42.0;
@@ -49,10 +50,17 @@ bool isComposerSendKey(KeyEvent event, TextEditingValue value) {
 }
 
 /// The field's spell check: the platform's own when the reader keeps it on
-/// and the platform has one; nothing is sent to another service.
-SpellCheckConfiguration composerSpellCheckConfiguration(BuildContext context) {
+/// and the platform has one; nothing is sent to another service. It pauses
+/// while [field] shows a picked mention, whose tint the platform's marks
+/// would hide (#603); autocorrection and suggestions keep going.
+SpellCheckConfiguration composerSpellCheckConfiguration(
+  BuildContext context, {
+  TextEditingController? field,
+}) {
   final enabled = ChatAppearance.maybeOf(context)?.composerSpellCheck ?? true;
+  final paused = field is ComposerTextController && field.hasMentions;
   if (!enabled ||
+      paused ||
       !WidgetsBinding
           .instance
           .platformDispatcher

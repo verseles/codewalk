@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'bounded_structure.dart';
+import 'display_label.dart';
 import 'error_projection.dart';
 import 'item_ids.dart';
 import 'message_context.dart';
@@ -323,6 +324,7 @@ SessionEvent? projectOpenCodeToolEvent(
           childEvidence: resident.childEvidence,
           error: resident.error,
           runFacts: facts,
+          label: resident.label,
         ),
       );
     }
@@ -380,6 +382,7 @@ SessionEvent? projectOpenCodeToolEvent(
         childEvidence: evidence,
         error: resident.error,
         runFacts: resident.runFacts,
+        label: resident.label,
       ),
     );
   }
@@ -436,6 +439,10 @@ SessionEvent? projectOpenCodeToolEvent(
   if (terminal && toolKind == ToolKind.shell && terminalMetadata != null) {
     runFacts = _shellFacts(terminalMetadata, prior: runFacts);
   }
+  // The loaded skill's own name, which the call's id may only alias.
+  final label = toolKind == ToolKind.skill && terminalMetadata != null
+      ? openCodeToolLabel(terminalMetadata['name']) ?? prior?.label
+      : prior?.label;
   return ItemUpserted(
     meta: eventMeta,
     item: ToolCall(
@@ -456,6 +463,7 @@ SessionEvent? projectOpenCodeToolEvent(
       childEvidence: evidence,
       error: error,
       runFacts: runFacts,
+      label: label,
     ),
   );
 }
@@ -522,6 +530,7 @@ List<SessionEvent> projectOpenCodeToolEvents(
             childEvidence: call.childEvidence,
             error: call.error,
             runFacts: call.runFacts,
+            label: call.label,
           ),
         );
       }

@@ -4524,5 +4524,40 @@
         "type": "int"
       }
     }
+  },
+  "liveShellsTitle": "Shells",
+  "@liveShellsTitle": {
+    "description": "Kind name of the shell tabs in the sub-agent and shell capsule pop-in, shown in their tooltip and accessible label"
+  },
+  "activityDetailsTitle": "Activity details",
+  "@activityDetailsTitle": {
+    "description": "Title of the dialog with details about a collapsed set of tool calls and thoughts, and tooltip of its time chip"
+  },
+  "activityDetailsTotalTime": "Total time: {duration}",
+  "@activityDetailsTotalTime": {
+    "description": "Activity details row with the summed time of the model steps in the set",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDetailsAverageSpeed": "Average speed: {tps}",
+  "@activityDetailsAverageSpeed": {
+    "description": "Activity details row with the average token generation speed of the set",
+    "placeholders": {
+      "tps": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDetailsSteps": "{count, plural, =1{1 model step} other{{count} model steps}}",
+  "@activityDetailsSteps": {
+    "description": "Activity details row with how many model steps the set holds",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

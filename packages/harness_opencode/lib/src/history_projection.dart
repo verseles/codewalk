@@ -398,8 +398,13 @@ List<TimelineItem> projectOpenCodeHistory(
               }
               ({bool present, SessionRef? child})? named;
               ToolRunFacts? runFacts;
+              String? label;
               if (state['metadata'] is Map<String, Object?>) {
                 final metadata = state['metadata'] as Map<String, Object?>;
+                // The loaded skill's own name, which its id may only alias.
+                if (toolKind == ToolKind.skill) {
+                  label = openCodeToolLabel(metadata['name']);
+                }
                 // Only the child this read names, with this read's source.
                 if (toolKind == ToolKind.subagent) {
                   named = openCodeSubagentChild(metadata, ref);
@@ -484,6 +489,7 @@ List<TimelineItem> projectOpenCodeHistory(
                   childEvidence: observed?.evidence,
                   error: error,
                   runFacts: runFacts,
+                  label: label,
                 ),
               );
             default:
@@ -772,6 +778,19 @@ List<TimelineItem> projectOpenCodeHistory(
         }
         final command = text(message['command'], cap: 64 * 1024);
         final cleanCommand = redactCredentialText(command);
+        // The record is stamped when the shell starts and again when it
+        // ends; an end before the start is no end.
+        DateTime instant(num value) =>
+            DateTime.fromMillisecondsSinceEpoch(value.floor(), isUtc: true);
+        final shellStartedAt = instant(time['created']! as num);
+        var shellCompletedAt = switch (time['completed']) {
+          final num value => instant(value),
+          _ => null,
+        };
+        if (shellCompletedAt != null &&
+            shellCompletedAt.isBefore(shellStartedAt)) {
+          shellCompletedAt = null;
+        }
         String? outputText;
         var outputRef = OutputRef(id: shellId);
         var outputRedacted = false;
@@ -827,6 +846,8 @@ List<TimelineItem> projectOpenCodeHistory(
             shellStatus: OpenValue.known(status),
             outputText: outputText,
             shellId: shellId,
+            startedAt: shellStartedAt,
+            completedAt: shellCompletedAt,
           ),
         );
       default:

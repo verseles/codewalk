@@ -1060,9 +1060,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
             SessionActivityStretchRow() => SessionActivityStretchHeader(
               row: row,
               onToggle: () => _toggle(row.id),
-              showOpeningElapsed: !inlineStats.contains(
-                row.openingMessage?.message,
-              ),
+              inlineStats: inlineStats,
             ),
             SessionPendingRow() => const SessionGenerationPlaceholder(),
           },
@@ -1322,8 +1320,9 @@ _ItemSignature _itemSignature(TimelineItem item) => (
       :final outputRef,
       :final error,
       :final runFacts,
+      :final label,
     ) =>
-      (input, output, outputRef, error?.details, runFacts),
+      (input, output, outputRef, error?.details, runFacts, label),
     Notice(:final shellReport?) => shellReport,
     TurnOutcome(:final error) => (error?.kind.value, error?.rawMessage),
     _ => null,

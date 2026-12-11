@@ -59,8 +59,9 @@ String toolKindLabel(TimelineItem item, V2Localizations l10n) => switch (item) {
 
 /// Redacted single-line primary argument for a compact tool or shell row.
 ///
-/// Only reads bounded canonical keys (`command`, `path`, `pattern`, `url`,
-/// `query`, `name`, `header`); never parses `patchText` or arbitrary blobs.
+/// Prefers the call's reported [ToolCall.label]; otherwise only reads bounded
+/// canonical keys (`command`, `path`, `pattern`, `url`, `query`, `name`,
+/// `header`, and a skill's `id`); never parses `patchText` or arbitrary blobs.
 String? toolTarget(TimelineItem item) {
   String? clean(Object? value) {
     if (value is! String) return null;
@@ -75,9 +76,15 @@ String? toolTarget(TimelineItem item) {
       return clean(command);
     case Notice(:final shellReport?):
       return clean(shellReport.command);
-    case ToolCall(:final input):
+    case ToolCall(:final input, :final label, :final kind):
+      // What the harness named the call's subject wins, such as a skill's
+      // own name over the id that loaded it (#605).
+      if (clean(label) case final named?) return named;
       final value = input?.value;
       if (value is! Map<Object?, Object?>) return null;
+      if (kind.known == ToolKind.skill) {
+        return clean(value['name']) ?? clean(value['id']);
+      }
       for (final key in const [
         'command',
         'path',

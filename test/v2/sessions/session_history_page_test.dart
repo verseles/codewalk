@@ -236,7 +236,7 @@ void main() {
           meta: source.meta(3),
           kind: const OpenValue.known(ToolKind.skill),
           rawName: 'skill',
-          input: CanonicalValue(const {'name': 'planner'}),
+          input: CanonicalValue(const {'id': 'planner'}),
         ),
         source.item(4, text: 'Intermediate note'),
         ToolCall(

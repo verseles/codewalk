@@ -1,5 +1,6 @@
 import 'package:codewalk/features/sessions/session_timeline_projection.dart';
 import 'package:codewalk/features/sessions/session_timeline_tile.dart';
+import 'package:codewalk/features/sessions/session_tool_details_dialog.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
@@ -553,4 +554,28 @@ void main() {
       await _close(tester);
     },
   );
+
+  test('a skill row names its skill without being opened (#605)', () {
+    ToolCall skill(
+      Object? input, {
+      String? label,
+      ToolKind kind = ToolKind.skill,
+    }) => ToolCall(
+      meta: _meta('k', ItemStatus.completed),
+      kind: OpenValue.known(kind),
+      rawName: 'skill',
+      input: input == null ? null : CanonicalValue(input),
+      label: label,
+    );
+    // OpenCode loads a skill by id; its reported name wins once known.
+    expect(toolTarget(skill(const {'id': 'planner'})), 'planner');
+    expect(
+      toolTarget(skill(const {'id': 'plan'}, label: 'planner')),
+      'planner',
+    );
+    expect(toolTarget(skill(const {'name': 'review'})), 'review');
+    expect(toolTarget(skill(null)), isNull);
+    // An id names nothing for other tools.
+    expect(toolTarget(skill(const {'id': 'x1'}, kind: ToolKind.other)), isNull);
+  });
 }

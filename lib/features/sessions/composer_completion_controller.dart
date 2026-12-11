@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import '../../shared/sessions/composer_mentions.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_project_files.dart';
+import 'composer_text_controller.dart';
 import 'session_builtin_commands.dart';
 
 /// One selectable item in the `@` mention picker (#292).
@@ -41,6 +42,9 @@ class ComposerCompletionController extends ChangeNotifier {
     this.onMentionsChanged,
   }) : _lastText = text.text {
     text.addListener(_textChanged);
+    // A field painted by an earlier composer shows nothing this one did not
+    // pick.
+    _mentions = const [];
   }
 
   static const int maxFilesShown = 12;
@@ -62,7 +66,15 @@ class ComposerCompletionController extends ChangeNotifier {
   bool _shellMode = false;
 
   String _lastText;
-  List<MentionRef> _mentions = const [];
+  List<MentionRef> _mentionsValue = const [];
+  List<MentionRef> get _mentions => _mentionsValue;
+
+  // The field paints exactly the mentions tracked here (#603).
+  set _mentions(List<MentionRef> value) {
+    _mentionsValue = value;
+    if (text case final ComposerTextController field) field.mentions = value;
+  }
+
   int _mentionSeq = 0;
 
   List<CatalogEntry> _serverCommands = const [];

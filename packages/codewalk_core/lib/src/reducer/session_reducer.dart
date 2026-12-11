@@ -949,6 +949,7 @@ final class _Draft {
           childEvidence: item.childEvidence,
           error: item.error,
           runFacts: item.runFacts,
+          label: item.label,
         ),
       _ => null,
     };
@@ -1273,6 +1274,7 @@ TimelineItem _forgetEphemeral(TimelineItem item) => switch (item) {
       outputRef: item.outputRef,
       error: item.error,
       runFacts: item.runFacts,
+      label: item.label,
     ),
   _ => item,
 };

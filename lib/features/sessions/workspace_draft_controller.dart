@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart'
-    show TextEditingController, TextEditingValue, TextSelection;
+    show TextEditingValue, TextSelection;
 
 import '../../platform/sessions/attachment_staging_store.dart';
 import '../../platform/sessions/model_preference_store.dart';
@@ -14,6 +14,7 @@ import '../../shared/sessions/session_catalog_source.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
 import '../hosts/endpoint_health_controller.dart';
 import 'composer_attachments_controller.dart';
+import 'composer_text_controller.dart';
 import 'sessions_controller.dart';
 import 'workspace_draft_selection.dart';
 
@@ -89,7 +90,7 @@ class WorkspaceDraftController extends ChangeNotifier {
       endpointHealth.status == EndpointHealthStatus.offline;
   final WorkspaceDraftStore _store;
   final CommandId Function() _commandIds;
-  final draft = TextEditingController();
+  final draft = ComposerTextController();
   final ComposerAttachmentsController attachments;
   final _activeDraftContexts = <WorkspaceDraftKey>{};
   final _unscopedProfiles = <String>{};

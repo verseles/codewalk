@@ -44,6 +44,7 @@ Map<String, Object?> toolBlock(
   Object? input,
   List<Object?>? content,
   Map<String, Object?>? error,
+  Map<String, Object?>? metadata,
 }) => {
   'type': 'tool',
   'id': id,
@@ -60,6 +61,7 @@ Map<String, Object?> toolBlock(
             {'type': 'text', 'text': 'result'},
           ],
     if (status == 'error') 'error': error ?? {'type': 'aborted'},
+    'metadata': ?metadata,
   },
 };
 Map<String, Object?> historyPage(

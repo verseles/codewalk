@@ -246,17 +246,34 @@ WorkItem openCodeChildWork(
   String? title,
   ErrorInfo? error,
   SourceProvenance? source,
-}) => WorkItem(
-  id: WorkId(jsonEncode(['child', child.storageKey])),
-  owner: SessionOwner(child, origin: parent),
-  child: child,
-  parent: parent,
-  status: OpenValue.known(status),
-  completionScope: const OpenValue.known(CompletionScope.child),
-  title: title,
-  error: error,
-  source: source,
-);
+  DateTime? startedAt,
+  DateTime? completedAt,
+}) {
+  final terminal =
+      status == WorkStatus.completed ||
+      status == WorkStatus.failed ||
+      status == WorkStatus.cancelled;
+  // An end only belongs to a finished run, and never before its start.
+  final ended =
+      terminal &&
+          completedAt != null &&
+          (startedAt == null || !completedAt.isBefore(startedAt))
+      ? completedAt
+      : null;
+  return WorkItem(
+    id: WorkId(jsonEncode(['child', child.storageKey])),
+    owner: SessionOwner(child, origin: parent),
+    child: child,
+    parent: parent,
+    status: OpenValue.known(status),
+    completionScope: const OpenValue.known(CompletionScope.child),
+    title: title,
+    error: error,
+    source: source,
+    startedAt: startedAt,
+    completedAt: ended,
+  );
+}
 
 /// Projects one 2.0.22 execution lifecycle event of a direct [child] onto
 /// the work of the [current] parent, without owning a stream or clock.
@@ -295,7 +312,25 @@ WorkChanged? projectOpenCodeChildExecutionEvent(
     for (final item in current.work)
       if (item.child != child) item,
   ];
-  if (previous?.status.known == status && type != _failed) return null;
+  final at = created >= 0 && created <= _maxEpochMillis
+      ? DateTime.fromMillisecondsSinceEpoch(created.floor(), isUtc: true)
+      : null;
+  // A repeat of the same status still matters when it brings a time the
+  // record lacks, such as a start replayed after a snapshot that could not
+  // read the child's own record.
+  final fillsTime =
+      previous != null &&
+      at != null &&
+      switch (status) {
+        WorkStatus.running => previous.startedAt == null,
+        WorkStatus.completed ||
+        WorkStatus.failed ||
+        WorkStatus.cancelled => previous.completedAt == null,
+        _ => false,
+      };
+  if (previous?.status.known == status && type != _failed && !fillsTime) {
+    return null;
+  }
   final source = SourceProvenance(
     harness: current.ref.harnessRef,
     version: sourceVersion,
@@ -325,6 +360,10 @@ WorkChanged? projectOpenCodeChildExecutionEvent(
         title: previous?.title,
         error: error,
         source: source,
+        // A resumed child keeps the start it was first seen with.
+        startedAt:
+            previous?.startedAt ?? (status == WorkStatus.running ? at : null),
+        completedAt: at,
       ),
     ],
   );

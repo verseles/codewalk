@@ -785,16 +785,6 @@ class _SessionLivePageState extends State<SessionLivePage>
                     state,
                     canObserveShells: observesShells,
                   );
-                  if (shellEntries.isEmpty) {
-                    c.shellSightings.shown(
-                      const [],
-                      c.clock().toUtc(),
-                      settled: ShellSightings.settledFor(
-                        state,
-                        observed: observesShells,
-                      ),
-                    );
-                  }
                   final hasCapsule =
                       subagentWork(state).isNotEmpty || shellEntries.isNotEmpty;
                   final compactViewport =

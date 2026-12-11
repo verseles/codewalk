@@ -2776,5 +2776,10 @@
   "sessionTabCloseToRight": "Закрыть вкладки справа",
   "sessionTabCloseOthersInProject": "Закрыть другие в проекте",
   "sessionTabCloseOthers": "Закрыть другие вкладки",
-  "sessionTabsClosedMessage": "{count, plural, =1{Закрыта 1 вкладка} few{Закрыто {count} вкладки} many{Закрыто {count} вкладок} other{Закрыто {count} вкладок}}"
+  "sessionTabsClosedMessage": "{count, plural, =1{Закрыта 1 вкладка} few{Закрыто {count} вкладки} many{Закрыто {count} вкладок} other{Закрыто {count} вкладок}}",
+  "liveShellsTitle": "Shell",
+  "activityDetailsTitle": "Сведения об активности",
+  "activityDetailsTotalTime": "Общее время: {duration}",
+  "activityDetailsAverageSpeed": "Средняя скорость: {tps}",
+  "activityDetailsSteps": "{count, plural, =1{1 шаг модели} other{Шагов модели: {count}}}"
 }

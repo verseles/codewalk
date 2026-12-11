@@ -119,7 +119,12 @@ class SubagentCapsuleRig {
     return rig;
   }
 
-  WorkItem work(String id, WorkStatus status) {
+  WorkItem work(
+    String id,
+    WorkStatus status, {
+    DateTime? startedAt,
+    DateTime? completedAt,
+  }) {
     final child = SessionRef(parent.host, parent.harness, 'ses_$id');
     return WorkItem(
       id: WorkId(id),
@@ -129,6 +134,8 @@ class SubagentCapsuleRig {
       status: OpenValue.known(status),
       completionScope: const OpenValue.known(CompletionScope.child),
       title: id,
+      startedAt: startedAt,
+      completedAt: completedAt,
     );
   }
 

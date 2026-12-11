@@ -83,15 +83,15 @@ class SessionActivityStretchHeader extends StatelessWidget {
     super.key,
     required this.row,
     required this.onToggle,
-    this.showOpeningElapsed = true,
+    this.inlineStats = const {},
   });
 
   final SessionActivityStretchRow row;
   final VoidCallback onToggle;
 
-  /// Whether the collapsed header shows its opening message's elapsed chip;
-  /// off when that message's final answer ends with its time (#538).
-  final bool showOpeningElapsed;
+  /// The messages whose final answer already ends with its time (#538): the
+  /// collapsed header counts none of them.
+  final Set<MessageRef> inlineStats;
 
   @override
   Widget build(BuildContext context) {
@@ -112,9 +112,35 @@ class SessionActivityStretchHeader extends StatelessWidget {
         ? l10n.activityFailed(row.failedCount)
         : null;
     final fullLabel = [base, ?runningText, ?failedText].join(' · ');
-    final opening = row.expanded || !showOpeningElapsed
-        ? null
-        : row.openingMessage;
+    // Collapsed, the header tells how long its model steps took: one step
+    // keeps its own chip and details; several add up and open the set's
+    // details (#598).
+    final steps = row.expanded
+        ? const <MessageContext>[]
+        : [
+            for (final step in row.openedMessages)
+              if (!inlineStats.contains(step.message)) step,
+          ];
+    final Widget? elapsed = switch (steps) {
+      [] => null,
+      [final step] => MessageElapsedChip(message: step),
+      _ => ElapsedChip(
+        inkKey: ValueKey('work-group-elapsed-${row.id}'),
+        label:
+            formatCompactDuration(
+              sumStepsElapsed(steps, settled: row.settled),
+            ) ??
+            '…',
+        tooltip: l10n.activityDetailsTitle,
+        onTap: () => showActivityInfoDialog(
+          context,
+          id: row.id,
+          steps: steps,
+          summary: fullLabel,
+          settled: row.settled,
+        ),
+      ),
+    };
 
     final body = LayoutBuilder(
       builder: (context, constraints) {
@@ -217,7 +243,7 @@ class SessionActivityStretchHeader extends StatelessWidget {
               key: ValueKey('work-group-${row.id}'),
               children: [
                 Expanded(child: toggle),
-                if (opening != null) MessageElapsedChip(message: opening),
+                ?elapsed,
               ],
             ),
           ),

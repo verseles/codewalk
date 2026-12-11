@@ -3837,4 +3837,31 @@ class V2LocalizationsFr extends V2Localizations {
   String sessionTabsClosedMessage(int count) {
     return '$count onglets fermés';
   }
+
+  @override
+  String get liveShellsTitle => 'Shells';
+
+  @override
+  String get activityDetailsTitle => 'Détails de l’activité';
+
+  @override
+  String activityDetailsTotalTime(String duration) {
+    return 'Durée totale : $duration';
+  }
+
+  @override
+  String activityDetailsAverageSpeed(String tps) {
+    return 'Vitesse moyenne : $tps';
+  }
+
+  @override
+  String activityDetailsSteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count étapes du modèle',
+      one: '1 étape du modèle',
+    );
+    return '$_temp0';
+  }
 }

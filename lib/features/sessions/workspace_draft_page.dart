@@ -551,6 +551,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                         spellCheckConfiguration:
                                             composerSpellCheckConfiguration(
                                               context,
+                                              field: c.draft,
                                             ),
                                         decoration: composerDecoration(
                                           context,

@@ -2,7 +2,9 @@ import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/sessions/session_live_scroll.dart';
 import 'package:codewalk/features/sessions/session_live_timeline.dart';
+import 'package:codewalk/features/sessions/session_message_info.dart';
 import 'package:codewalk/features/sessions/session_reasoning_body.dart';
+import 'package:codewalk/features/sessions/session_timeline_projection.dart';
 import 'package:codewalk/features/sessions/session_timeline_tile.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
@@ -351,9 +353,20 @@ void main() {
           complete: true,
         ),
       ], settled: true);
-      // Closed: first message's chip sits on the stretch header.
-      expect(find.byKey(const ValueKey('message-elapsed-m1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('message-elapsed-m2')), findsNothing);
+      // Closed: the stretch's two steps add up on one chip that opens the
+      // set's details (#598).
+      final summed = find.byKey(const ValueKey('work-group-elapsed-work-t1'));
+      expect(summed, findsOneWidget);
+      expect(find.byKey(const ValueKey('message-elapsed-m1')), findsNothing);
+      await tester.tap(summed);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('activity-info-work-t1')),
+        findsOneWidget,
+      );
+      expect(find.text('2 model steps'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('message-info-close')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('work-group-toggle-work-t1')));
       await tester.pumpAndSettle();
       // Open: each row opening a message offers its own chip.
@@ -364,6 +377,117 @@ void main() {
       expect(find.byKey(const ValueKey('message-info-m2')), findsOneWidget);
     },
   );
+
+  testWidgets('a collapsed stretch adds up the time of its steps (#598)', (
+    tester,
+  ) async {
+    DateTime at(int second) => DateTime.utc(2026, 12, 11, 1, 0, second);
+    ToolCall timed(String id, String message, int from, int to) => ToolCall(
+      meta: ItemMeta(
+        id: ItemId(id),
+        generation: 'g1',
+        status: const OpenValue.known(ItemStatus.completed),
+        source: SourceProvenance(
+          harness: const HarnessRef(HostId('h'), HarnessInstanceId('test')),
+          version: '2.0.22',
+          nativeType: 'test',
+        ),
+        message: MessageContext(
+          message: MessageRef(message),
+          created: at(from),
+          firstToken: at(from),
+          streamed: at(from + 2),
+          completed: at(to),
+          tokens: TokenBreakdown(input: 10, output: 40),
+        ),
+      ),
+      kind: const OpenValue.known(ToolKind.read),
+      rawName: 'read',
+      input: CanonicalValue(const {'path': 'lib/main.dart'}),
+    );
+    await _pump(tester, [
+      timed('t1', 'm1', 0, 12),
+      timed('t2', 'm1', 0, 12),
+      timed('t3', 'm2', 20, 29),
+      AssistantText(
+        meta: _meta('a1', message: 'm3'),
+        text: 'done',
+        complete: true,
+      ),
+    ], settled: true);
+    final summed = find.byKey(const ValueKey('work-group-elapsed-work-t1'));
+    // 12 s and 9 s, not the 29 s from the first start to the last end.
+    expect(
+      find.descendant(of: summed, matching: find.text('21s')),
+      findsOneWidget,
+    );
+    await tester.tap(summed);
+    await tester.pumpAndSettle();
+    expect(find.text('Total time: 21s'), findsOneWidget);
+    // 80 output tokens over 4 s of streaming.
+    expect(find.text('Average speed: 20.0 tok/s'), findsOneWidget);
+    expect(find.text('Tokens: 100'), findsOneWidget);
+  });
+
+  test('a stretch reads each step from all of its parts', () {
+    DateTime at(int second) => DateTime.utc(2026, 12, 11, 1, 0, second);
+    ToolCall part(String id, MessageContext context) => ToolCall(
+      meta: ItemMeta(
+        id: ItemId(id),
+        generation: 'g1',
+        status: const OpenValue.known(ItemStatus.completed),
+        source: SourceProvenance(
+          harness: const HarnessRef(HostId('h'), HarnessInstanceId('test')),
+          version: '2.0.22',
+          nativeType: 'test',
+        ),
+        message: context,
+      ),
+      kind: const OpenValue.known(ToolKind.read),
+      rawName: 'read',
+    );
+    final row = SessionActivityStretchRow(
+      [
+        part('p1', MessageContext(message: MessageRef('m1'), created: at(0))),
+        // A later part of the same step reports its end.
+        part('p2', MessageContext(message: MessageRef('m1'), completed: at(4))),
+        part('p3', MessageContext(message: MessageRef('m0'), completed: at(9))),
+      ],
+      id: 'work-p1',
+      expanded: false,
+      // m0 opened before this stretch: not one of its steps.
+      messageHeaders: const [true, false, false],
+      runningCount: 0,
+      failedCount: 0,
+    );
+    final steps = row.openedMessages;
+    expect(steps.map((step) => step.message), [MessageRef('m1')]);
+    expect((steps.single.created, steps.single.completed), (at(0), at(4)));
+  });
+
+  test('a step that started and has not ended keeps the sum open', () {
+    DateTime at(int second) => DateTime.utc(2026, 12, 11, 1, 0, second);
+    final done = MessageContext(
+      message: MessageRef('m1'),
+      created: at(0),
+      completed: at(5),
+    );
+    final open = MessageContext(message: MessageRef('m2'), created: at(6));
+    final untimed = MessageContext(message: MessageRef('m3'));
+    expect(
+      sumStepsElapsed([done, untimed], settled: false),
+      const Duration(seconds: 5),
+    );
+    // A tool row may end before its step does: the sum waits for the step
+    // while the session runs.
+    expect(sumStepsElapsed([done, open], settled: false), isNull);
+    // Settled, a step that never reported its end is left out.
+    expect(
+      sumStepsElapsed([done, open], settled: true),
+      const Duration(seconds: 5),
+    );
+    expect(sumStepsElapsed([untimed], settled: true), isNull);
+  });
 
   for (final (name, size) in const [
     ('compact', Size(390, 844)),

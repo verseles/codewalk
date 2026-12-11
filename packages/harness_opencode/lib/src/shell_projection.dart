@@ -189,6 +189,16 @@ List<SessionEvent> projectOpenCodeShellEvent(
   final time = _object(shell['time']);
   _epoch(time['started']);
   if (time.containsKey('completed')) _epoch(time['completed']);
+  DateTime instant(Object? value) =>
+      DateTime.fromMillisecondsSinceEpoch((value! as num).floor(), isUtc: true);
+  final startedAt = instant(time['started']);
+  var completedAt = time.containsKey('completed')
+      ? instant(time['completed'])
+      : null;
+  // An end before the start is no end.
+  if (completedAt != null && completedAt.isBefore(startedAt)) {
+    completedAt = null;
+  }
   // The live schema allows only a finite exit.
   final rawExit = shell['exit'];
   if (rawExit != null && (rawExit is! num || !rawExit.isFinite)) {
@@ -288,6 +298,8 @@ List<SessionEvent> projectOpenCodeShellEvent(
         shellStatus: OpenValue.known(status),
         outputText: outputText,
         shellId: shellId,
+        startedAt: startedAt,
+        completedAt: completedAt,
       ),
     ),
   ]);

@@ -3613,4 +3613,30 @@ class V2LocalizationsJa extends V2Localizations {
   String sessionTabsClosedMessage(int count) {
     return '$count 件のタブを閉じました';
   }
+
+  @override
+  String get liveShellsTitle => 'シェル';
+
+  @override
+  String get activityDetailsTitle => 'アクティビティの詳細';
+
+  @override
+  String activityDetailsTotalTime(String duration) {
+    return '合計時間: $duration';
+  }
+
+  @override
+  String activityDetailsAverageSpeed(String tps) {
+    return '平均速度: $tps';
+  }
+
+  @override
+  String activityDetailsSteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'モデルの$countステップ',
+    );
+    return '$_temp0';
+  }
 }

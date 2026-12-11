@@ -234,9 +234,7 @@ class _SessionHistoryPageState extends State<SessionHistoryPage> {
                                   onToggle: () => setState(
                                     () => _presentation.toggle(row.id),
                                   ),
-                                  showOpeningElapsed: !inlineStats.contains(
-                                    row.openingMessage?.message,
-                                  ),
+                                  inlineStats: inlineStats,
                                 );
                               }
                               final single = row as SessionItemRow;

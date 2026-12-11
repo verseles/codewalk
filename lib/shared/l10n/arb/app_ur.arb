@@ -2776,5 +2776,10 @@
   "sessionTabCloseToRight": "بائیں جانب کے ٹیبز بند کریں",
   "sessionTabCloseOthersInProject": "پروجیکٹ کے دیگر ٹیبز بند کریں",
   "sessionTabCloseOthers": "دیگر ٹیبز بند کریں",
-  "sessionTabsClosedMessage": "{count} ٹیبز بند ہو گئے"
+  "sessionTabsClosedMessage": "{count} ٹیبز بند ہو گئے",
+  "liveShellsTitle": "شیل",
+  "activityDetailsTitle": "سرگرمی کی تفصیلات",
+  "activityDetailsTotalTime": "کل وقت: {duration}",
+  "activityDetailsAverageSpeed": "اوسط رفتار: {tps}",
+  "activityDetailsSteps": "{count, plural, =1{ماڈل کا 1 مرحلہ} other{ماڈل کے {count} مراحل}}"
 }

@@ -2776,5 +2776,10 @@
   "sessionTabCloseToRight": "Tabs rechts schließen",
   "sessionTabCloseOthersInProject": "Andere im Projekt schließen",
   "sessionTabCloseOthers": "Andere Tabs schließen",
-  "sessionTabsClosedMessage": "{count} Tabs geschlossen"
+  "sessionTabsClosedMessage": "{count} Tabs geschlossen",
+  "liveShellsTitle": "Shells",
+  "activityDetailsTitle": "Aktivitätsdetails",
+  "activityDetailsTotalTime": "Gesamtzeit: {duration}",
+  "activityDetailsAverageSpeed": "Durchschnittsgeschwindigkeit: {tps}",
+  "activityDetailsSteps": "{count, plural, =1{1 Modellschritt} other{{count} Modellschritte}}"
 }

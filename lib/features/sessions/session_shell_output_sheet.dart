@@ -47,16 +47,29 @@ Future<void> showShellOutputDialog(
   BuildContext context, {
   required SessionLiveController live,
   required ShellWork shell,
+  String command = '',
 }) => showDialog<void>(
   context: context,
-  builder: (_) => _ShellOutputDialog(live: live, initialShell: shell),
+  builder: (_) => _ShellOutputDialog(
+    live: live,
+    initialShell: shell,
+    fallbackCommand: command,
+  ),
 );
 
 class _ShellOutputDialog extends StatefulWidget {
-  const _ShellOutputDialog({required this.live, required this.initialShell});
+  const _ShellOutputDialog({
+    required this.live,
+    required this.initialShell,
+    this.fallbackCommand = '',
+  });
 
   final SessionLiveController live;
   final ShellWork initialShell;
+
+  /// Shown when the live record carries no command, such as the one its
+  /// timeline row reported.
+  final String fallbackCommand;
 
   @override
   State<_ShellOutputDialog> createState() => _ShellOutputDialogState();
@@ -65,6 +78,7 @@ class _ShellOutputDialog extends StatefulWidget {
 class _ShellOutputDialogState extends State<_ShellOutputDialog> {
   final _cancellation = SessionShellCancellation();
   final _scroll = ScrollController();
+  final _commandScroll = ScrollController();
   late ShellWork _lastObserved = widget.initialShell;
   String _output = '';
   int _cursor = 0;
@@ -87,6 +101,7 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
   void dispose() {
     _cancellation.cancel();
     _scroll.dispose();
+    _commandScroll.dispose();
     super.dispose();
   }
 
@@ -106,6 +121,31 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
       }
     }
     return (shell: _lastObserved, removed: true);
+  }
+
+  /// [shell] as shown: a reported end is final, so a live record that still
+  /// says running or unknown for a shell whose timeline row ended is behind
+  /// it (#557). Only what is shown changes; the output keeps loading.
+  ShellWork _withReportedEnd(ShellWork shell) {
+    if (!shell.isRunning && shell.status.known != null) return shell;
+    for (final item in (widget.live.state?.timeline ?? const []).reversed) {
+      if (item is! ShellRun || item.shellId != shell.id) continue;
+      final status = item.shellStatus?.known;
+      if (status == null || status == ShellStatus.running) return shell;
+      return ShellWork(
+        id: shell.id,
+        owner: shell.owner,
+        command: shell.command,
+        status: OpenValue.known(status),
+        startedAt: shell.startedAt,
+        completedAt: item.completedAt ?? shell.completedAt,
+        exitCode: item.exitCode,
+        exitToken: item.exitToken,
+        signal: shell.signal,
+        source: shell.source,
+      );
+    }
+    return shell;
   }
 
   Future<void> _loadPage({required bool reset}) async {
@@ -231,7 +271,7 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
       final scheme = theme.colorScheme;
       final current = _isLive;
       final resolved = _resolveShell();
-      final shell = resolved.shell;
+      final shell = _withReportedEnd(resolved.shell);
       final removed = resolved.removed;
       final port = widget.live.shells;
       final canStop =
@@ -241,7 +281,10 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
           port.canStop &&
           shell.isRunning;
       final stopping = port?.isStopping(shell.id) ?? false;
-      final command = redactCredentialText(shell.command);
+      // Redacted whole, then shown whole (#604).
+      final command = shell.command.trim().isNotEmpty
+          ? redactCredentialText(shell.command)
+          : redactCredentialText(widget.fallbackCommand);
       final status = _statusText(
         shell,
         l10n,
@@ -284,6 +327,7 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
                         Symbols.terminal,
@@ -296,12 +340,26 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text(
-                          command,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontFamily: 'monospace',
+                        // The whole command, readable while it runs (#604),
+                        // in a bounded area so the output keeps its room.
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: max(220, screen.height * 0.78) * 0.3,
+                          ),
+                          child: Scrollbar(
+                            controller: _commandScroll,
+                            child: SingleChildScrollView(
+                              controller: _commandScroll,
+                              child: SelectableText(
+                                command,
+                                key: ValueKey(
+                                  'shell-output-command-${shell.id}',
+                                ),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontFamily: 'monospace',
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),

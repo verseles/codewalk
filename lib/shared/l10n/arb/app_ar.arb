@@ -2775,5 +2775,10 @@
   "sessionTabCloseToRight": "إغلاق التبويبات على اليسار",
   "sessionTabCloseOthersInProject": "إغلاق التبويبات الأخرى في المشروع",
   "sessionTabCloseOthers": "إغلاق التبويبات الأخرى",
-  "sessionTabsClosedMessage": "{count, plural, =1{تم إغلاق تبويب واحد} =2{تم إغلاق تبويبين} few{تم إغلاق {count} تبويبات} other{تم إغلاق {count} تبويب}}"
+  "sessionTabsClosedMessage": "{count, plural, =1{تم إغلاق تبويب واحد} =2{تم إغلاق تبويبين} few{تم إغلاق {count} تبويبات} other{تم إغلاق {count} تبويب}}",
+  "liveShellsTitle": "الطرفيات",
+  "activityDetailsTitle": "تفاصيل النشاط",
+  "activityDetailsTotalTime": "الوقت الإجمالي: {duration}",
+  "activityDetailsAverageSpeed": "متوسط السرعة: {tps}",
+  "activityDetailsSteps": "{count, plural, =1{خطوة نموذج واحدة} other{{count} خطوات للنموذج}}"
 }

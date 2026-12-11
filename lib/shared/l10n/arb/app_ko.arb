@@ -2814,5 +2814,10 @@
   "sessionTabCloseToRight": "오른쪽 탭 닫기",
   "sessionTabCloseOthersInProject": "프로젝트의 다른 탭 닫기",
   "sessionTabCloseOthers": "다른 탭 닫기",
-  "sessionTabsClosedMessage": "탭 {count}개가 닫혔습니다"
+  "sessionTabsClosedMessage": "탭 {count}개가 닫혔습니다",
+  "liveShellsTitle": "셸",
+  "activityDetailsTitle": "활동 세부 정보",
+  "activityDetailsTotalTime": "총 시간: {duration}",
+  "activityDetailsAverageSpeed": "평균 속도: {tps}",
+  "activityDetailsSteps": "{count, plural, other{모델 {count}단계}}"
 }

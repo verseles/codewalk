@@ -3777,4 +3777,31 @@ class V2LocalizationsHi extends V2Localizations {
   String sessionTabsClosedMessage(int count) {
     return '$count टैब बंद हुए';
   }
+
+  @override
+  String get liveShellsTitle => 'शेल';
+
+  @override
+  String get activityDetailsTitle => 'गतिविधि विवरण';
+
+  @override
+  String activityDetailsTotalTime(String duration) {
+    return 'कुल समय: $duration';
+  }
+
+  @override
+  String activityDetailsAverageSpeed(String tps) {
+    return 'औसत गति: $tps';
+  }
+
+  @override
+  String activityDetailsSteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'मॉडल के $count चरण',
+      one: 'मॉडल का 1 चरण',
+    );
+    return '$_temp0';
+  }
 }

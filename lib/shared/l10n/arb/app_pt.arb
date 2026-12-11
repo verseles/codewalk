@@ -2776,5 +2776,10 @@
   "sessionTabCloseToRight": "Fechar abas à direita",
   "sessionTabCloseOthersInProject": "Fechar outras no projeto",
   "sessionTabCloseOthers": "Fechar outras abas",
-  "sessionTabsClosedMessage": "{count} abas fechadas"
+  "sessionTabsClosedMessage": "{count} abas fechadas",
+  "liveShellsTitle": "Shells",
+  "activityDetailsTitle": "Detalhes da atividade",
+  "activityDetailsTotalTime": "Tempo total: {duration}",
+  "activityDetailsAverageSpeed": "Velocidade média: {tps}",
+  "activityDetailsSteps": "{count, plural, =1{1 etapa do modelo} other{{count} etapas do modelo}}"
 }

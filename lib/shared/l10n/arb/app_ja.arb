@@ -2776,5 +2776,10 @@
   "sessionTabCloseToRight": "右側のタブを閉じる",
   "sessionTabCloseOthersInProject": "プロジェクト内の他のタブを閉じる",
   "sessionTabCloseOthers": "他のタブを閉じる",
-  "sessionTabsClosedMessage": "{count} 件のタブを閉じました"
+  "sessionTabsClosedMessage": "{count} 件のタブを閉じました",
+  "liveShellsTitle": "シェル",
+  "activityDetailsTitle": "アクティビティの詳細",
+  "activityDetailsTotalTime": "合計時間: {duration}",
+  "activityDetailsAverageSpeed": "平均速度: {tps}",
+  "activityDetailsSteps": "{count, plural, other{モデルの{count}ステップ}}"
 }

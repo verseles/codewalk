@@ -3614,4 +3614,30 @@ class V2LocalizationsKo extends V2Localizations {
   String sessionTabsClosedMessage(int count) {
     return '탭 $count개가 닫혔습니다';
   }
+
+  @override
+  String get liveShellsTitle => '셸';
+
+  @override
+  String get activityDetailsTitle => '활동 세부 정보';
+
+  @override
+  String activityDetailsTotalTime(String duration) {
+    return '총 시간: $duration';
+  }
+
+  @override
+  String activityDetailsAverageSpeed(String tps) {
+    return '평균 속도: $tps';
+  }
+
+  @override
+  String activityDetailsSteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '모델 $count단계',
+    );
+    return '$_temp0';
+  }
 }

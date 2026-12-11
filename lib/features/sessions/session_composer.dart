@@ -865,7 +865,10 @@ class _SessionComposerState extends State<SessionComposer> {
                           autocorrect: composerSuggests(context),
                           enableSuggestions: composerSuggests(context),
                           spellCheckConfiguration:
-                              composerSpellCheckConfiguration(context),
+                              composerSpellCheckConfiguration(
+                                context,
+                                field: _text,
+                              ),
                           decoration: composerDecoration(
                             context,
                             _shellMode.active

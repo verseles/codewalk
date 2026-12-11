@@ -169,7 +169,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(popin, findsOneWidget);
       expect(find.text('review'), findsOneWidget);
-      expect(find.text('Completed'), findsNWidgets(2));
+      // Two tabs and the row's own status (#589).
+      expect(find.text('Completed'), findsNWidgets(3));
       await tester.tap(find.text('review'));
       await tester.pumpAndSettle();
       expect(rig.opened.single.nativeId, 'ses_review');
@@ -517,4 +518,133 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  ToolCall shellRun(SessionRef parent, String id, String command) => ToolCall(
+    meta: liveMeta(parent, id),
+    kind: const OpenValue.known(ToolKind.shell),
+    rawName: 'shell',
+    input: CanonicalValue({'command': command}),
+    runFacts: ToolRunFacts(
+      shellStatus: const OpenValue.known(ShellStatus.exited),
+      exitCode: 0,
+    ),
+  );
+
+  Finder tab(String key) => find.byKey(ValueKey('activity-tab-$key'));
+  // The test font is wider than a real one: the last tabs may need the bar
+  // scrolled first.
+  Future<void> openTab(WidgetTester tester, String key) async {
+    await tester.ensureVisible(tab(key));
+    await _settle(tester);
+    await tester.tap(tab(key));
+    await _settle(tester);
+  }
+
+  Finder row(SubagentCapsuleRig rig, String id) => find.byKey(
+    ValueKey(
+      'subagent-row-${rig.work(id, WorkStatus.running).child!.storageKey}',
+    ),
+  );
+
+  testWidgets('the pop-in keeps sub-agents and shells in four tabs (#589)', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final rig = await SubagentCapsuleRig.mount(tester);
+    rig.emit(
+      [
+        rig.work('runner', WorkStatus.running),
+        rig.work('done', WorkStatus.completed),
+      ],
+      items: [shellRun(rig.parent, 'i_ls', 'ls -la')],
+    );
+    await _settle(tester);
+    await tester.tap(capsule);
+    await _settle(tester);
+    for (final key in [
+      'subagents-active',
+      'subagents-completed',
+      'shells-active',
+      'shells-completed',
+    ]) {
+      expect(tab(key), findsOneWidget);
+    }
+    // Active work opens first; each tab lists only its own kind.
+    expect(row(rig, 'runner'), findsOneWidget);
+    expect(row(rig, 'done'), findsNothing);
+    expect(find.text('ls -la'), findsNothing);
+    expect(find.text('Recent sub-conversations'), findsOneWidget);
+    await openTab(tester, 'subagents-completed');
+    expect(row(rig, 'done'), findsOneWidget);
+    expect(find.text('ls -la'), findsNothing);
+    await openTab(tester, 'shells-active');
+    expect(find.text('Nothing here.'), findsOneWidget);
+    await openTab(tester, 'shells-completed');
+    expect(find.text('ls -la'), findsOneWidget);
+    expect(row(rig, 'runner'), findsNothing);
+    expect(find.text('Recent sub-conversations'), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('^Sub-agents: Completed')),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(RegExp('^Shells: Active')), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('a pop-in with only finished shells opens on them (#589)', (
+    tester,
+  ) async {
+    final rig = await SubagentCapsuleRig.mount(tester);
+    rig.emit(const [], items: [shellRun(rig.parent, 'i_ls', 'ls -la')]);
+    await _settle(tester);
+    await tester.tap(capsule);
+    await _settle(tester);
+    expect(find.text('ls -la'), findsOneWidget);
+  });
+
+  testWidgets('the newest sub-agents and latest finished come first (#580)', (
+    tester,
+  ) async {
+    final rig = await SubagentCapsuleRig.mount(tester);
+    DateTime at(int minute) => DateTime.utc(2026, 12, 11, 1, minute);
+    rig.emit([
+      rig.work('first', WorkStatus.running, startedAt: at(0)),
+      rig.work('third', WorkStatus.running, startedAt: at(2)),
+      rig.work('second', WorkStatus.running, startedAt: at(1)),
+      rig.work('untimed', WorkStatus.completed),
+      rig.work(
+        'early',
+        WorkStatus.completed,
+        startedAt: at(0),
+        completedAt: at(9),
+      ),
+      rig.work('late', WorkStatus.failed, startedAt: at(5), completedAt: at(7)),
+    ]);
+    await _settle(tester);
+    await tester.tap(capsule);
+    await _settle(tester);
+    double top(String id) => tester.getTopLeft(row(rig, id)).dy;
+    expect(top('third'), lessThan(top('second')));
+    expect(top('second'), lessThan(top('first')));
+    await openTab(tester, 'subagents-completed');
+    // Finished last first, whatever its start; one with no time goes last.
+    expect(top('early'), lessThan(top('late')));
+    expect(top('late'), lessThan(top('untimed')));
+  });
+
+  test('newestFirst puts timed items first and reverses the rest', () {
+    DateTime at(int minute) => DateTime.utc(2026, 12, 11, 1, minute);
+    final items = [
+      ('a', null),
+      ('b', at(1)),
+      ('c', null),
+      ('d', at(3)),
+      ('e', at(1)),
+    ];
+    expect(
+      [for (final (id, _) in newestFirst(items, (item) => item.$2)) id],
+      ['d', 'e', 'b', 'c', 'a'],
+    );
+    expect(newestFirst(const <int>[], (_) => null), isEmpty);
+  });
 }

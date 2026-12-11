@@ -1202,6 +1202,10 @@ final class OpenCodeSessionReader {
                         null => WorkStatus.unknown,
                       },
                 title: childRecords[child]?.info.title,
+                startedAt: childRecords[child]?.createdAt,
+                // The record's idle mark is when its last run ended; kept
+                // only for a finished child.
+                completedAt: childRecords[child]?.view?.idleAt,
               ),
         ],
         boundary: boundary('session.active', activeStart, activeEnd),

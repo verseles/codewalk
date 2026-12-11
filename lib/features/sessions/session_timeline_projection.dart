@@ -121,6 +121,7 @@ final class SessionActivityStretchRow extends SessionTimelineRow {
     required this.messageHeaders,
     required this.runningCount,
     required this.failedCount,
+    this.settled = true,
   });
 
   /// Anchored to the stretch's first item, never to a list position or a
@@ -139,6 +140,10 @@ final class SessionActivityStretchRow extends SessionTimelineRow {
   /// Items in this stretch that failed, timed out, were killed, or interrupted.
   final int failedCount;
 
+  /// Whether this stretch's turn is over: until then, a model step that has
+  /// not ended keeps its summed time open (#598).
+  final bool settled;
+
   /// The first harness message opened inside this stretch, shown on the
   /// collapsed header so message details stay reachable.
   MessageContext? get openingMessage {
@@ -148,6 +153,22 @@ final class SessionActivityStretchRow extends SessionTimelineRow {
       }
     }
     return null;
+  }
+
+  /// Every harness message opened inside this stretch, once each and merged
+  /// with what its later parts reported, in order: its model steps (#598).
+  List<MessageContext> get openedMessages {
+    final byRef = <MessageRef, MessageContext?>{
+      for (var i = 0; i < work.length; i++)
+        if (messageHeaders[i]) ?work[i].meta.message?.message: null,
+    };
+    for (final item in work) {
+      final context = item.meta.message;
+      if (context == null || !byRef.containsKey(context.message)) continue;
+      byRef[context.message] =
+          byRef[context.message]?.merge(context) ?? context;
+    }
+    return [for (final context in byRef.values) ?context];
   }
 
   @override
@@ -339,6 +360,7 @@ final class SessionTimelinePresentation {
           stretch,
           runningCount: activeCount,
           failedCount: failedCount,
+          settled: settled,
         );
       } else {
         for (final item in stretch) {
@@ -393,6 +415,8 @@ final class SessionTimelinePresentation {
           run,
           runningCount: 0,
           failedCount: run.where(_isFailedItem).length,
+          // Calls of the turn in flight.
+          settled: false,
         );
         index = stop;
       }
@@ -585,6 +609,7 @@ final class _Rows {
     List<TimelineItem> items, {
     required int runningCount,
     required int failedCount,
+    required bool settled,
   }) {
     if (items.isEmpty) return;
     final headers = [for (final item in items) _opens(item)];
@@ -597,6 +622,7 @@ final class _Rows {
         messageHeaders: headers,
         runningCount: runningCount,
         failedCount: failedCount,
+        settled: settled,
       ),
     );
     if (expanded) {

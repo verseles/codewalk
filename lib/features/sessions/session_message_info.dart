@@ -94,25 +94,48 @@ class MessageElapsedChip extends StatelessWidget {
   final double? tokensPerSecond;
 
   @override
+  Widget build(BuildContext context) => ElapsedChip(
+    inkKey: ValueKey('message-elapsed-${message.message.value}'),
+    label: formatMessageElapsed(message) ?? '…',
+    tooltip: context.v2L10n.msgInfoMessageInfo,
+    onTap: () => showMessageInfoDialog(
+      context,
+      message,
+      tokensPerSecond: tokensPerSecond,
+    ),
+  );
+}
+
+/// A clock and a compact time that open their details: a message's, or a
+/// collapsed stretch's (#598).
+class ElapsedChip extends StatelessWidget {
+  const ElapsedChip({
+    super.key,
+    required this.inkKey,
+    required this.label,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final Key inkKey;
+  final String label;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
   Widget build(BuildContext context) {
-    final l10n = context.v2L10n;
-    final label = formatMessageElapsed(message) ?? '…';
     final scheme = Theme.of(context).colorScheme;
     return Tooltip(
-      message: l10n.msgInfoMessageInfo,
+      message: tooltip,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          key: ValueKey('message-elapsed-${message.message.value}'),
-          onTap: () => showMessageInfoDialog(
-            context,
-            message,
-            tokensPerSecond: tokensPerSecond,
-          ),
+          key: inkKey,
+          onTap: onTap,
           borderRadius: BorderRadius.circular(12),
           child: Semantics(
             button: true,
-            label: '${l10n.msgInfoMessageInfo}: $label',
+            label: '$tooltip: $label',
             excludeSemantics: true,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
@@ -155,6 +178,70 @@ class MessageElapsedChip extends StatelessWidget {
   }
 }
 
+/// The summed time of [steps], several model steps (#598): each one's
+/// creation to completion, added up. Null while the session runs and a step
+/// that started has not ended, as a message's own chip shows, or when none
+/// has a valid time; once [settled], a step without both times is left out.
+Duration? sumStepsElapsed(List<MessageContext> steps, {required bool settled}) {
+  var total = Duration.zero;
+  var timed = 0;
+  for (final step in steps) {
+    final created = step.created;
+    final completed = step.completed;
+    if (created != null && completed == null && !settled) return null;
+    if (created == null || completed == null) continue;
+    final elapsed = completed.difference(created);
+    if (elapsed.isNegative) continue;
+    total += elapsed;
+    timed++;
+  }
+  return timed == 0 ? null : total;
+}
+
+/// What a collapsed stretch of several model steps took, in the same bounded
+/// dialog as a message's details (#598): the summed time, the average speed
+/// by the official formula over those steps, how many steps and tokens, and
+/// the stretch's summary line.
+Future<void> showActivityInfoDialog(
+  BuildContext context, {
+  required String id,
+  required List<MessageContext> steps,
+  required String summary,
+  required bool settled,
+}) => showDialog<void>(
+  context: context,
+  builder: (dialogContext) {
+    final l10n = dialogContext.v2L10n;
+    final total = formatCompactDuration(
+      sumStepsElapsed(steps, settled: settled),
+    );
+    final rawTps = computeTurnTokensPerSecond(steps);
+    final tps = rawTps != null && rawTps.isFinite && rawTps > 0 ? rawTps : null;
+    final totals = [for (final step in steps) _tokenTotal(step.tokens)];
+    final tokens = totals.isNotEmpty && !totals.contains(null)
+        ? totals.fold<int>(0, (sum, value) => sum + value!)
+        : null;
+    return _InfoDialog(
+      key: ValueKey('activity-info-$id'),
+      title: l10n.activityDetailsTitle,
+      rows: [
+        _InfoRow(Symbols.list, summary),
+        if (total != null)
+          _InfoRow(Symbols.schedule, l10n.activityDetailsTotalTime(total)),
+        if (tps != null)
+          _InfoRow(
+            Symbols.speed,
+            l10n.activityDetailsAverageSpeed(
+              formatTokensPerSecond(tps, dialogContext),
+            ),
+          ),
+        _InfoRow(Symbols.stacks, l10n.activityDetailsSteps(steps.length)),
+        if (tokens != null) _InfoRow(Symbols.token, l10n.msgInfoTokens(tokens)),
+      ],
+    );
+  },
+);
+
 /// What the harness reported about a message, in a bounded dialog that
 /// scrolls and closes with its button, the barrier or Escape.
 Future<void> showMessageInfoDialog(
@@ -163,122 +250,22 @@ Future<void> showMessageInfoDialog(
   double? tokensPerSecond,
 }) => showDialog<void>(
   context: context,
-  builder: (dialogContext) {
-    final l10n = dialogContext.v2L10n;
-    final tokens = Theme.of(dialogContext).surfaceTokens;
-    return Dialog(
-      key: ValueKey('message-info-${message.message.value}'),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: tokens.dialogRadius),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 480,
-          maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.8,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.msgInfoMessageInfo,
-                      style: Theme.of(dialogContext).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  IconButton(
-                    key: const ValueKey('message-info-close'),
-                    icon: const Icon(Symbols.close),
-                    tooltip: l10n.chatClose,
-                    onPressed: () => Navigator.of(dialogContext).pop(),
-                  ),
-                ],
-              ),
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: _MessageInfoRows(
-                  message: message,
-                  tokensPerSecond: tokensPerSecond,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  },
+  builder: (dialogContext) => _InfoDialog(
+    key: ValueKey('message-info-${message.message.value}'),
+    title: dialogContext.v2L10n.msgInfoMessageInfo,
+    body: _MessageInfoRows(message: message, tokensPerSecond: tokensPerSecond),
+  ),
 );
 
-class _MessageInfoRows extends StatelessWidget {
-  const _MessageInfoRows({required this.message, this.tokensPerSecond});
+/// One icon and selectable text line of an info dialog.
+class _InfoRow extends StatelessWidget {
+  const _InfoRow(this.icon, this.text);
 
-  final MessageContext message;
-  final double? tokensPerSecond;
+  final IconData icon;
+  final String text;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = context.v2L10n;
-    final elapsed = formatMessageElapsed(message);
-    final rawTps = tokensPerSecond ?? computeTurnTokensPerSecond([message]);
-    final tps = rawTps != null && rawTps.isFinite && rawTps > 0 ? rawTps : null;
-    final total = _tokenTotal(message.tokens);
-    final cost = message.cost?.amount?.toStringAsFixed(6);
-    final rows = [
-      if (elapsed != null) _row(context, Symbols.schedule, elapsed),
-      if (tps != null)
-        _row(
-          context,
-          Symbols.speed,
-          l10n.msgInfoTokensPerSecond(formatTokensPerSecond(tps, context)),
-        ),
-      if (message.modelId case final model?)
-        _row(
-          context,
-          Symbols.psychology,
-          l10n.chatMessageModelMessageModelId(model),
-        ),
-      if (message.modelProviderId case final provider?)
-        _row(
-          context,
-          Symbols.cloud,
-          l10n.chatMessageProviderMessageProviderId(provider),
-        ),
-      if (total != null)
-        _row(context, Symbols.token, l10n.msgInfoTokens(total)),
-      if (cost != null) _row(context, Symbols.payments, l10n.msgInfoCost(cost)),
-    ];
-    // A v2 message is one model step: it starts, then ends with a reason.
-    final steps = [
-      if (message.created != null)
-        _row(context, Symbols.play_arrow, l10n.chatMessageStepStarted(1)),
-      if (message.finish case final finish? when total != null && cost != null)
-        _row(
-          context,
-          Symbols.check_circle_outline_rounded,
-          l10n.chatMessageStepFinished(cost, finish, 1, total),
-        ),
-    ];
-    if (rows.isNotEmpty && steps.isNotEmpty) {
-      rows.add(const Divider(height: 16));
-    }
-    rows.addAll(steps);
-    if (rows.isEmpty) {
-      rows.add(_row(context, Symbols.info, l10n.chatMessageMetadataAvailable));
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: rows,
-    );
-  }
-
-  Widget _row(BuildContext context, IconData icon, String text) => Padding(
+  Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,4 +281,132 @@ class _MessageInfoRows extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The bounded, scrolling details dialog shared by messages and stretches.
+class _InfoDialog extends StatelessWidget {
+  const _InfoDialog({
+    super.key,
+    required this.title,
+    this.rows = const [],
+    this.body,
+  });
+
+  final String title;
+  final List<Widget> rows;
+  final Widget? body;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.v2L10n;
+    final tokens = Theme.of(context).surfaceTokens;
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: tokens.dialogRadius),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 480,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('message-info-close'),
+                    icon: const Icon(Symbols.close),
+                    tooltip: l10n.chatClose,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child:
+                    body ??
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: rows,
+                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MessageInfoRows extends StatelessWidget {
+  const _MessageInfoRows({required this.message, this.tokensPerSecond});
+
+  final MessageContext message;
+  final double? tokensPerSecond;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.v2L10n;
+    final elapsed = formatMessageElapsed(message);
+    final rawTps = tokensPerSecond ?? computeTurnTokensPerSecond([message]);
+    final tps = rawTps != null && rawTps.isFinite && rawTps > 0 ? rawTps : null;
+    final total = _tokenTotal(message.tokens);
+    final cost = message.cost?.amount?.toStringAsFixed(6);
+    final rows = <Widget>[
+      if (elapsed != null) _InfoRow(Symbols.schedule, elapsed),
+      if (tps != null)
+        _InfoRow(
+          Symbols.speed,
+          l10n.msgInfoTokensPerSecond(formatTokensPerSecond(tps, context)),
+        ),
+      if (message.modelId case final model?)
+        _InfoRow(
+          Symbols.psychology,
+          l10n.chatMessageModelMessageModelId(model),
+        ),
+      if (message.modelProviderId case final provider?)
+        _InfoRow(
+          Symbols.cloud,
+          l10n.chatMessageProviderMessageProviderId(provider),
+        ),
+      if (total != null) _InfoRow(Symbols.token, l10n.msgInfoTokens(total)),
+      if (cost != null) _InfoRow(Symbols.payments, l10n.msgInfoCost(cost)),
+    ];
+    // A v2 message is one model step: it starts, then ends with a reason.
+    final steps = <Widget>[
+      if (message.created != null)
+        _InfoRow(Symbols.play_arrow, l10n.chatMessageStepStarted(1)),
+      if (message.finish case final finish? when total != null && cost != null)
+        _InfoRow(
+          Symbols.check_circle_outline_rounded,
+          l10n.chatMessageStepFinished(cost, finish, 1, total),
+        ),
+    ];
+    if (rows.isNotEmpty && steps.isNotEmpty) {
+      rows.add(const Divider(height: 16));
+    }
+    rows.addAll(steps);
+    if (rows.isEmpty) {
+      rows.add(_InfoRow(Symbols.info, l10n.chatMessageMetadataAvailable));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: rows,
+    );
+  }
 }

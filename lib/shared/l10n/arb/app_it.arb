@@ -2776,5 +2776,10 @@
   "sessionTabCloseToRight": "Chiudi schede a destra",
   "sessionTabCloseOthersInProject": "Chiudi altre nel progetto",
   "sessionTabCloseOthers": "Chiudi altre schede",
-  "sessionTabsClosedMessage": "{count} schede chiuse"
+  "sessionTabsClosedMessage": "{count} schede chiuse",
+  "liveShellsTitle": "Shell",
+  "activityDetailsTitle": "Dettagli dell’attività",
+  "activityDetailsTotalTime": "Tempo totale: {duration}",
+  "activityDetailsAverageSpeed": "Velocità media: {tps}",
+  "activityDetailsSteps": "{count, plural, =1{1 passaggio del modello} other{{count} passaggi del modello}}"
 }

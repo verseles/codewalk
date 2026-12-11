@@ -176,7 +176,7 @@ KEYS |= {
     "liveSubagentsTitle", "liveSubagentsActive", "liveSubagentsCompleted",
     "liveSubagentsCount", "liveSubagentsEmpty", "liveSubagentsUnknown",
     "liveSubagentsCancelled", "liveSubagentsRecent",
-    "liveActivityCapsuleCount", "liveActivityEmpty",
+    "liveActivityCapsuleCount", "liveActivityEmpty", "liveShellsTitle",
     "liveShellOutputEmpty", "liveShellOutputUnavailable", "liveShellLoadMore",
     "toolKindShell", "toolKindRead", "toolKindEdit", "toolKindWrite",
     "toolKindSearch", "toolKindFetch", "toolKindWebSearch", "toolKindSkill",
@@ -185,6 +185,8 @@ KEYS |= {
     "activityEdited", "activityExplored", "activitySearched", "activityFetched",
     "activityCommands", "activitySkills", "activityThought", "activitySteps",
     "activityRunning", "activityFailed",
+    "activityDetailsTitle", "activityDetailsTotalTime",
+    "activityDetailsAverageSpeed", "activityDetailsSteps",
 }
 KEYS |= set(COMPOSER_NEW_KEYS)
 KEYS |= set(ATTACHMENTS_NEW_KEYS)

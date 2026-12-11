@@ -17,6 +17,48 @@ void main() {
     ),
   );
 
+  test("a skill call learns the loaded skill's own name (#605)", () {
+    const call = 'functions.skill:0';
+    var state = applyTool(
+      toolFrame('input.started', call: call, name: 'skill'),
+      SessionState(historyRef),
+      1,
+    );
+    state = applyTool(
+      toolFrame(
+        'called',
+        id: 'evt_call',
+        call: call,
+        input: const {'id': 'plan'},
+      ),
+      state,
+      2,
+    );
+    final running = state.timeline.single as ToolCall;
+    expect(running.kind.known, ToolKind.skill);
+    expect(running.input!.value, {'id': 'plan'});
+    expect(running.label, isNull);
+    final success = toolFrame('success', id: 'evt_success', call: call);
+    toolData(success)['metadata'] = <String, Object?>{
+      'name': 'planner',
+      'directory': '/private/skills/planner',
+    };
+    state = applyTool(success, state, 3);
+    final done = state.timeline.single as ToolCall;
+    expect(done.label, 'planner');
+    expect(done.source.extra!.value.toString(), isNot(contains('/private')));
+    // A name that is not a usable label is not kept.
+    final odd = toolFrame('success', id: 'evt_odd', call: 'functions.skill:1');
+    toolData(odd)['metadata'] = <String, Object?>{'name': 42};
+    var other = applyTool(
+      toolFrame('input.started', call: 'functions.skill:1', name: 'skill'),
+      SessionState(historyRef),
+      1,
+    );
+    other = applyTool(odd, other, 2);
+    expect((other.timeline.single as ToolCall).label, isNull);
+  });
+
   test(
     'source-shaped lifecycle: structured input and terminal authority only',
     () {

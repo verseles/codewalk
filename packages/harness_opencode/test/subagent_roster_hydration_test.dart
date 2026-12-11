@@ -15,19 +15,25 @@ Map<String, Object?> _record(
   String? parent,
   String? outcome,
   bool archived = false,
+  int? idle,
 }) => {
   'id': id,
   'parentID': ?parent,
   'title': 'Title $id',
   'projectID': 'prj_a',
   'outcome': ?outcome,
-  'time': {'created': 1, 'updated': 2, if (archived) 'archived': 3},
+  'time': {
+    'created': 1,
+    'updated': 2,
+    if (archived) 'archived': 3,
+    'idle': ?idle,
+  },
 };
 
 class _Roster {
   final rows = <Map<String, Object?>>[
     _record('ses_done', parent: 'ses_a', outcome: 'succeeded', archived: true),
-    _record('ses_failed', parent: 'ses_a', outcome: 'failed'),
+    _record('ses_failed', parent: 'ses_a', outcome: 'failed', idle: 9),
     _record('ses_cancelled', parent: 'ses_a', outcome: 'interrupted'),
     _record('ses_unknown', parent: 'ses_a'),
   ];
@@ -149,6 +155,23 @@ void main() {
       expect(request.automaticChoice, isNull);
     },
   );
+
+  test('a finished child keeps its start and its last idle (#580)', () async {
+    final work = (await _Roster().hydrate()).work!.values;
+    WorkItem of(String id) => work.singleWhere((w) => w.child!.nativeId == id);
+    DateTime at(int millis) =>
+        DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true);
+    expect(of('ses_failed').startedAt, at(1));
+    expect(of('ses_failed').completedAt, at(9));
+    // No idle mark, no end; a child running again keeps no end either.
+    expect(of('ses_done').completedAt, isNull);
+    final rerun = (await (_Roster()..active = {'ses_failed'}).hydrate())
+        .work!
+        .values
+        .singleWhere((w) => w.child!.nativeId == 'ses_failed');
+    expect(rerun.completedAt, isNull);
+    expect(rerun.startedAt, at(1));
+  });
 
   test('new active evidence overrides an older failure', () async {
     final rig = _Roster()..active = {'ses_failed'};

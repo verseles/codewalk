@@ -12,9 +12,12 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_shells.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
+import 'session_capsule_shell_entries.dart';
 import 'session_live_controller.dart';
 import 'session_shell_output_sheet.dart';
 import 'session_tool_details_dialog.dart';
+
+export 'session_capsule_shell_entries.dart';
 
 /// A real canonical child row is the adapter's discovery evidence. Harnesses
 /// without child work produce no rows and get no fabricated management control.
@@ -58,473 +61,12 @@ bool subagentIsCompleted(WorkStatus status) =>
     status == WorkStatus.failed ||
     status == WorkStatus.cancelled;
 
-/// One deduplicated shell row for the unified capsule pop-in.
-///
-/// Merges live harness-observed [ShellWork] with its matching timeline twin
-/// (`ShellRun` or `ToolKind.shell` [ToolCall]) by canonical opaque `shellId`
-/// so a running shell appears in Active only and never duplicates into
-/// Completed.
-final class CapsuleShellEntry {
-  const CapsuleShellEntry({
-    required this.key,
-    required this.command,
-    required this.isRunning,
-    this.isUnconfirmed = false,
-    this.shellId,
-    this.shellWork,
-    this.timelineItem,
-    this.status,
-    this.exitCode,
-    this.exitToken,
-    this.startedAt,
-    this.completedAt,
-  });
-
-  final String key;
-  final String command;
-  final bool isRunning;
-
-  /// True when the shell outcome is unrecognized/unconfirmed and must remain
-  /// in Active with an unconfirmed status instead of being labeled Done.
-  final bool isUnconfirmed;
-  final String? shellId;
-  final ShellWork? shellWork;
-  final TimelineItem? timelineItem;
-  final ShellStatus? status;
-  final int? exitCode;
-  final String? exitToken;
-  final DateTime? startedAt;
-  final DateTime? completedAt;
-
-  /// Active tab includes both confirmed running shells and unconfirmed outcomes.
-  bool get isActiveTab => isRunning || isUnconfirmed;
-
-  bool get isFailed =>
-      status == ShellStatus.timeout ||
-      status == ShellStatus.killed ||
-      (exitCode != null && exitCode != 0) ||
-      (timelineItem != null && toolFailed(timelineItem!));
-}
-
-String? _timelineShellId(TimelineItem item) => switch (item) {
-  ToolCall(:final runFacts) => runFacts?.shellId,
-  ShellRun(:final shellId) => shellId,
-  Notice(:final shellReport?) => shellReport.shellId,
-  _ => null,
-};
-
-String _timelineShellCommand(TimelineItem item) => switch (item) {
-  ShellRun(:final command) => redactCredentialText(command).trim(),
-  Notice(:final shellReport?) =>
-    shellReport.command == null
-        ? ''
-        : redactCredentialText(shellReport.command!).trim(),
-  ToolCall(:final input) => () {
-    final map = input?.value;
-    if (map is Map && map['command'] is String) {
-      return redactCredentialText(map['command'] as String).trim();
-    }
-    return '';
-  }(),
-  _ => '',
-};
-
-ShellStatus? _shellReportStatus(ShellReport report) {
-  if (report.timedOut) return ShellStatus.timeout;
-  if (report.killed || report.outcome == OutcomeKind.interrupted) {
-    return ShellStatus.killed;
-  }
-  if (report.outcome == OutcomeKind.succeeded ||
-      report.outcome == OutcomeKind.failed ||
-      report.exitCode != null ||
-      report.exitToken != null) {
-    return ShellStatus.exited;
-  }
-  return null;
-}
-
-/// Projects deduplicated shell entries for [state].
-///
-/// When [canObserveShells] is false, live [SessionState.shells] observations
-/// and active/running timeline shell rows are omitted so harnesses without
-/// `shell.observe` never surface live shell counts, timers, Stop controls, or
-/// output paging; completed timeline shell records remain inspectable via
-/// [showToolDetailsDialog].
-///
-/// When [canObserveShells] is true:
-/// - If [state.shellsObserved] is false (initial `/api/shell` failed or has not
-///   settled yet), settled background shell `ToolCall`s with running status
-///   remain unconfirmed in Active instead of being inferred as Done.
-/// - Once [state.shellsObserved] is true, settled background shell `ToolCall`s
-///   whose `shellId` is absent from [SessionState.shells] move to Completed
-///   without fabricating a clean Done outcome when no exit code is reported.
-/// - Any shell ID in [confirmedRemovedShellIds] (previously observed live and
-///   subsequently stopped/deleted) is immediately suppressed from Active even
-///   if its timeline `ToolCall` is momentarily still streaming.
-List<CapsuleShellEntry> sessionShellEntries(
-  SessionState? state, {
-  required bool canObserveShells,
-  Set<String> confirmedRemovedShellIds = const {},
-}) {
-  if (state == null) return const [];
-  final byKey = <String, CapsuleShellEntry>{};
-  final order = <String>[];
-  final liveById = canObserveShells
-      ? {for (final shell in state.shells) shell.id: shell}
-      : const <String, ShellWork>{};
-
-  void put(String key, CapsuleShellEntry entry) {
-    if (!byKey.containsKey(key)) order.add(key);
-    byKey[key] = entry;
-  }
-
-  // First scan timeline shells (oldest to newest; newer updates same key).
-  for (final item in state.timeline) {
-    final isShellRun = item is ShellRun && item.shellStatus != null;
-    final isShellTool = item is ToolCall && item.kind.known == ToolKind.shell;
-    if (!isShellRun && !isShellTool) continue;
-    final shellId = _timelineShellId(item);
-    final key = shellId ?? item.id.value;
-    final command = _timelineShellCommand(item);
-    final rawRunning = toolProgress(item) == ToolProgress.running;
-    final itemStreaming =
-        item.status.known == ItemStatus.pending ||
-        item.status.known == ItemStatus.streaming;
-    final unknownShellRun = item is ShellRun && item.shellStatus?.known == null;
-
-    if (!canObserveShells) {
-      // Without `shell.observe`, omit active/running timeline shell rows so
-      // they never inflate active counts or mimic live observation.
-      if (rawRunning || itemStreaming) continue;
-      final status = switch (item) {
-        ShellRun(:final shellStatus) => shellStatus?.known,
-        ToolCall(:final runFacts) =>
-          runFacts?.shellStatus?.known ?? ShellStatus.exited,
-        _ => ShellStatus.exited,
-      };
-      final exitCode = switch (item) {
-        ShellRun(:final exitCode) => exitCode,
-        ToolCall(:final runFacts) => runFacts?.exitCode,
-        _ => null,
-      };
-      final exitToken = switch (item) {
-        ShellRun(:final exitToken) => exitToken,
-        ToolCall(:final runFacts) => runFacts?.exitToken,
-        _ => null,
-      };
-      put(
-        key,
-        CapsuleShellEntry(
-          key: key,
-          command: command,
-          isRunning: false,
-          isUnconfirmed: unknownShellRun,
-          shellId: shellId,
-          timelineItem: item,
-          status: status == ShellStatus.running ? null : status,
-          exitCode: exitCode,
-          exitToken: exitToken,
-        ),
-      );
-      continue;
-    }
-
-    final liveTwin = shellId == null ? null : liveById[shellId];
-    final confirmedRemoved =
-        liveTwin == null &&
-        shellId != null &&
-        confirmedRemovedShellIds.contains(shellId);
-    final bool isRunning;
-    final bool isUnconfirmed;
-    if (liveTwin != null) {
-      isRunning = liveTwin.isRunning;
-      isUnconfirmed = liveTwin.status.known == null;
-    } else if (confirmedRemoved) {
-      isRunning = false;
-      isUnconfirmed = false;
-    } else if (unknownShellRun) {
-      isRunning = false;
-      isUnconfirmed = true;
-    } else if (rawRunning && itemStreaming) {
-      isRunning = true;
-      isUnconfirmed = false;
-    } else if (rawRunning && !state.shellsObserved) {
-      // Shell observation has not succeeded yet: keep settled running-flagged
-      // background shells unconfirmed rather than inferring completion.
-      isRunning = false;
-      isUnconfirmed = true;
-    } else {
-      isRunning = false;
-      isUnconfirmed = false;
-    }
-    final rawStatus = switch (item) {
-      ShellRun(:final shellStatus) => shellStatus?.known,
-      ToolCall(:final runFacts) =>
-        runFacts?.shellStatus?.known ??
-            (isRunning ? ShellStatus.running : ShellStatus.exited),
-      _ => null,
-    };
-    final effectiveStatus = !isRunning && rawStatus == ShellStatus.running
-        ? null
-        : rawStatus;
-    final exitCode = switch (item) {
-      ShellRun(:final exitCode) => exitCode,
-      ToolCall(:final runFacts) => runFacts?.exitCode,
-      _ => null,
-    };
-    final exitToken = switch (item) {
-      ShellRun(:final exitToken) => exitToken,
-      ToolCall(:final runFacts) => runFacts?.exitToken,
-      _ => null,
-    };
-    put(
-      key,
-      CapsuleShellEntry(
-        key: key,
-        command: command,
-        isRunning: isRunning,
-        isUnconfirmed: isUnconfirmed,
-        shellId: shellId,
-        timelineItem: item,
-        status: effectiveStatus,
-        exitCode: exitCode,
-        exitToken: exitToken,
-      ),
-    );
-  }
-
-  // Overlay completed background shell report notices so backgrounded tool
-  // calls acquire their terminal outcome/output and detached reports stay
-  // inspectable when their launch call is outside the resident window.
-  for (final item in state.timeline) {
-    if (item is! Notice || item.shellReport == null) continue;
-    final report = item.shellReport!;
-    final shellId = report.shellId;
-    final key = shellId ?? item.id.value;
-    final prior = byKey[key];
-    if (prior?.timelineItem is ShellRun) continue;
-    final reportCommand = _timelineShellCommand(item);
-    final command = (prior?.command.isNotEmpty ?? false)
-        ? prior!.command
-        : reportCommand;
-    final status = _shellReportStatus(report) ?? prior?.status;
-    put(
-      key,
-      CapsuleShellEntry(
-        key: key,
-        command: command,
-        isRunning: false,
-        isUnconfirmed: false,
-        shellId: shellId ?? prior?.shellId,
-        timelineItem: item,
-        status: status,
-        exitCode: report.exitCode ?? prior?.exitCode,
-        exitToken: report.exitToken ?? prior?.exitToken,
-      ),
-    );
-  }
-
-  // Overlay live harness-observed shells only when `shell.observe` is active.
-  if (canObserveShells) {
-    for (final shell in state.shells) {
-      final prior = byKey[shell.id];
-      final twin = prior?.timelineItem;
-      final command = shell.command.trim().isNotEmpty
-          ? redactCredentialText(shell.command).trim()
-          : (twin != null ? _timelineShellCommand(twin) : '');
-      final knownStatus = shell.status.known;
-      put(
-        shell.id,
-        CapsuleShellEntry(
-          key: shell.id,
-          command: command,
-          isRunning: shell.isRunning,
-          isUnconfirmed: knownStatus == null,
-          shellId: shell.id,
-          shellWork: shell,
-          timelineItem: twin,
-          status: knownStatus,
-          exitCode: shell.exitCode ?? prior?.exitCode,
-          exitToken: shell.exitToken ?? prior?.exitToken,
-          startedAt: shell.startedAt,
-          completedAt: shell.completedAt,
-        ),
-      );
-    }
-  }
-
-  return [for (final key in order) byKey[key]!];
-}
-
-/// How long a shell runs before the chip counts and shows it (#544), so
-/// quick commands never make the count jump.
-const shellShownAfter = Duration(seconds: 5);
-
-/// When each shell of a session was seen to start and end, for one whose
-/// own times are not known (#544): a shell that reports no start counts
-/// from when it was first seen running (or unconfirmed), and a quick one
-/// never shows, even once its live record gives way to a timeline row
-/// without times, its shell id arrives late or it leaves a settled list
-/// before its row ends. A shell that had ended before it was ever seen
-/// running, as in history or after only an unconfirmed listing, shows. It
-/// tells its listeners when a running shell reaches [shellShownAfter].
-final class ShellSightings extends ChangeNotifier {
-  // Sightings outlive a shell's absence from one update to the next (a
-  // retry, a live record gone before its row ends); past this many, those
-  // of shells no longer listed go, oldest first.
-  static const _kept = 512;
-
-  // Each name's start and end, and whether the start is only a guess from
-  // an unconfirmed listing (never seen running).
-  final _times = <String, (DateTime, DateTime?, bool)>{};
-
-  // The names each shell was ever listed under, shared by all of them.
-  final _links = <String, Set<String>>{};
-
-  /// Joins [names] and every name already joined with any of them.
-  void _link(List<String> names) {
-    final joined = <String>{...names};
-    for (final name in names) {
-      joined.addAll(_links[name] ?? const {});
-    }
-    for (final name in joined) {
-      _links[name] = joined;
-    }
-  }
-
-  /// Every name [entry] is known by.
-  Iterable<String> _names(CapsuleShellEntry entry) => {
-    for (final key in _keys(entry)) ...(_links[key] ?? {key}),
-  };
-  Timer? _timer;
-  DateTime? _timerAt;
-  bool _disposed = false;
-
-  /// Whether [state]'s shells are known well enough that one missing from
-  /// them has ended: read, and with the server's shell list read where it
-  /// is observed.
-  static bool settledFor(SessionState? state, {required bool observed}) =>
-      state != null && (!observed || state.shellsObserved);
-
-  /// The shells of [entries], all the session's, that ran long enough by
-  /// [now] to show. Only a [settled] list ends the shells it no longer
-  /// holds.
-  List<CapsuleShellEntry> shown(
-    List<CapsuleShellEntry> entries,
-    DateTime now, {
-    bool settled = true,
-  }) {
-    final listed = <String>{};
-    final shown = [
-      for (final entry in entries)
-        if (_shown(entry, now, listed)) entry,
-    ];
-    // A shell seen running that is gone from a settled list ended then; a
-    // list being read again tells nothing, and a name gone while another
-    // name of the same shell is listed ends nothing either.
-    if (settled) {
-      for (final MapEntry(:key, :value) in _times.entries.toList()) {
-        if (value.$2 != null || listed.contains(key)) continue;
-        if (_links[key]?.any(listed.contains) ?? false) continue;
-        _times[key] = (value.$1, now, value.$3);
-      }
-    }
-    if (_times.length > _kept) {
-      for (final key in _times.keys.toList()) {
-        if (_times.length <= _kept) break;
-        if (!listed.contains(key)) {
-          _times.remove(key);
-          _links.remove(key);
-        }
-      }
-    }
-    _arm(entries, now);
-    return shown;
-  }
-
-  // The names a shell goes by: its entry's, and its timeline row's, which
-  // stays when its shell id arrives later.
-  static List<String> _keys(CapsuleShellEntry entry) => [
-    entry.key,
-    if (entry.timelineItem case final item?) 'item:${item.id.value}',
-  ];
-
-  static bool _active(CapsuleShellEntry entry) =>
-      entry.isRunning || entry.isUnconfirmed;
-
-  /// The earliest start any name of [entry] was seen with, an end seen
-  /// with it, and whether that start is only a guess.
-  (DateTime, DateTime?, bool)? _seen(CapsuleShellEntry entry) {
-    (DateTime, DateTime?, bool)? seen;
-    for (final key in _names(entry)) {
-      final times = _times[key];
-      if (times == null) continue;
-      if (seen == null || times.$1.isBefore(seen.$1)) {
-        seen = (times.$1, times.$2 ?? seen?.$2, times.$3 && (seen?.$3 ?? true));
-      } else {
-        seen = (seen.$1, seen.$2 ?? times.$2, seen.$3 && times.$3);
-      }
-    }
-    return seen;
-  }
-
-  bool _shown(CapsuleShellEntry entry, DateTime now, Set<String> listed) {
-    final seen = _seen(entry);
-    // An unconfirmed listing only guesses a start; a shell never seen
-    // running that turns out ended is history, and shows.
-    final guess = entry.startedAt == null && (seen?.$3 ?? !entry.isRunning);
-    final start = entry.startedAt ?? seen?.$1 ?? (_active(entry) ? now : null);
-    if (start == null) return true;
-    final end = _active(entry) ? null : entry.completedAt ?? seen?.$2 ?? now;
-    _link(_keys(entry));
-    for (final key in _names(entry)) {
-      // Rewritten as the newest, so a listed shell is the last to go.
-      _times
-        ..remove(key)
-        ..[key] = (start, end, guess && !entry.isRunning);
-      listed.add(key);
-    }
-    if (end != null && guess && !entry.isRunning) return true;
-    return (end ?? now).difference(start) >= shellShownAfter;
-  }
-
-  /// Tells the listeners when the next active shell of [entries] reaches
-  /// [shellShownAfter].
-  void _arm(List<CapsuleShellEntry> entries, DateTime now) {
-    DateTime? next;
-    for (final entry in entries) {
-      if (!_active(entry)) continue;
-      final started = entry.startedAt ?? _seen(entry)?.$1;
-      if (started == null) continue;
-      final at = started.add(shellShownAfter);
-      if (!at.isAfter(now)) continue;
-      if (next == null || at.isBefore(next)) next = at;
-    }
-    if (next == null) {
-      // Nothing left to wait for.
-      _timer?.cancel();
-      _timer = null;
-      _timerAt = null;
-      return;
-    }
-    final pending = _timerAt;
-    if (_disposed || (pending != null && !next.isBefore(pending))) return;
-    _timer?.cancel();
-    _timerAt = next;
-    _timer = Timer(next.difference(now), () {
-      _timer = null;
-      _timerAt = null;
-      if (!_disposed) notifyListeners();
-    });
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    _timer?.cancel();
-    super.dispose();
-  }
-}
+typedef _PopinBuckets = ({
+  List<(WorkItem, WorkStatus)> activeSubagents,
+  List<(WorkItem, WorkStatus)> completedSubagents,
+  List<CapsuleShellEntry> activeShells,
+  List<CapsuleShellEntry> completedShells,
+});
 
 sealed class _PopinAction {
   const _PopinAction();
@@ -541,8 +83,12 @@ final class _OpenToolDetailsAction extends _PopinAction {
 }
 
 final class _OpenShellOutputAction extends _PopinAction {
-  const _OpenShellOutputAction(this.shell);
+  const _OpenShellOutputAction(this.shell, this.command);
   final ShellWork shell;
+
+  /// The row's redacted command, which may come from the shell's timeline
+  /// row when its live record has none.
+  final String command;
 }
 
 /// The capsule owns only its popup, never a second subscription or transcript.
@@ -562,31 +108,9 @@ class SessionSubagentCapsule extends StatefulWidget {
 }
 
 class _SessionSubagentCapsuleState extends State<SessionSubagentCapsule> {
-  static const _maxTrackedShellIds = 256;
   final _anchor = GlobalKey();
   final _focus = FocusNode();
-  final _observedShellIds = <String>{};
-  SessionRef? _observedSession;
   bool _open = false;
-
-  Set<String> _confirmedRemovedFor(SessionState? state) {
-    // A pop-in left open after its chip went asks nothing of it.
-    if (!mounted) return const {};
-    final session = widget.live.session;
-    if (_observedSession != session) {
-      _observedSession = session;
-      _observedShellIds.clear();
-    }
-    if (state == null || !_canObserveShells) return const {};
-    final liveIds = {for (final shell in state.shells) shell.id};
-    for (final id in liveIds) {
-      _observedShellIds.add(id);
-      while (_observedShellIds.length > _maxTrackedShellIds) {
-        _observedShellIds.remove(_observedShellIds.first);
-      }
-    }
-    return _observedShellIds.difference(liveIds);
-  }
 
   @override
   void dispose() {
@@ -671,7 +195,6 @@ class _SessionSubagentCapsuleState extends State<SessionSubagentCapsule> {
                 final panel = _SubagentPopin(
                   live: live,
                   parent: parent,
-                  confirmedRemovedFor: _confirmedRemovedFor,
                   onAction: (selected) =>
                       Navigator.of(dialogContext).pop(selected),
                 );
@@ -723,8 +246,13 @@ class _SessionSubagentCapsuleState extends State<SessionSubagentCapsule> {
           widget.onOpen(child);
         case _OpenToolDetailsAction(:final item):
           await showToolDetailsDialog(context, item);
-        case _OpenShellOutputAction(:final shell):
-          await showShellOutputDialog(context, live: widget.live, shell: shell);
+        case _OpenShellOutputAction(:final shell, :final command):
+          await showShellOutputDialog(
+            context,
+            live: widget.live,
+            shell: shell,
+            command: command,
+          );
         case null:
           _focus.requestFocus();
       }
@@ -743,7 +271,7 @@ class _SessionSubagentCapsuleState extends State<SessionSubagentCapsule> {
       final every = sessionShellEntries(
         state,
         canObserveShells: _canObserveShells,
-        confirmedRemovedShellIds: _confirmedRemovedFor(state),
+        confirmedRemovedShellIds: widget.live.confirmedRemovedShellIds,
       );
       // A quick command never shows; one that runs on shows once it is
       // five seconds old.
@@ -1005,13 +533,11 @@ class _SubagentPopin extends StatefulWidget {
   const _SubagentPopin({
     required this.live,
     required this.parent,
-    required this.confirmedRemovedFor,
     required this.onAction,
   });
 
   final SessionLiveController live;
   final SessionRef parent;
-  final Set<String> Function(SessionState?) confirmedRemovedFor;
   final ValueChanged<_PopinAction> onAction;
 
   @override
@@ -1146,41 +672,69 @@ class _SubagentPopinState extends State<_SubagentPopin> {
     return statusLabel;
   }
 
+  /// The four lists the pop-in shows, each newest first (#580, #589).
+  _PopinBuckets _buckets() {
+    final live = widget.live;
+    final current =
+        live.phase == SessionLivePhase.live &&
+        live.view?.stale != true &&
+        live.session == widget.parent;
+    final state = live.state;
+    final activeSubagents = <(WorkItem, WorkStatus)>[];
+    final completedSubagents = <(WorkItem, WorkStatus)>[];
+    final activeShells = <CapsuleShellEntry>[];
+    final completedShells = <CapsuleShellEntry>[];
+    if (state != null && live.session == widget.parent) {
+      for (final work in subagentWork(state)) {
+        final status = subagentStatus(work, state, current: current);
+        (subagentIsCompleted(status) ? completedSubagents : activeSubagents)
+            .add((work, status));
+      }
+      final shells = live.shellSightings.shown(
+        sessionShellEntries(
+          state,
+          canObserveShells: _canObserveShells,
+          confirmedRemovedShellIds: live.confirmedRemovedShellIds,
+        ),
+        live.clock().toUtc(),
+        settled: ShellSightings.settledFor(state, observed: _canObserveShells),
+      );
+      for (final shell in shells) {
+        (shell.isActiveTab ? activeShells : completedShells).add(shell);
+      }
+    }
+    final sightings = live.shellSightings;
+    return (
+      activeSubagents: newestFirst(activeSubagents, (row) => row.$1.startedAt),
+      completedSubagents: newestFirst(
+        completedSubagents,
+        (row) => row.$1.completedAt,
+      ),
+      activeShells: newestFirst(
+        activeShells,
+        (shell) => sightings.timesOf(shell).$1,
+      ),
+      completedShells: newestFirst(
+        completedShells,
+        (shell) => sightings.timesOf(shell).$2,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final state = widget.live.state;
-    final initialSubagents = subagentWork(state);
-    final now = widget.live.clock().toUtc();
-    final initialShells = widget.live.shellSightings.shown(
-      sessionShellEntries(
-        state,
-        canObserveShells: _canObserveShells,
-        confirmedRemovedShellIds: widget.confirmedRemovedFor(state),
-      ),
-      now,
-      settled: ShellSightings.settledFor(state, observed: _canObserveShells),
-    );
-    final isLive =
-        widget.live.phase == SessionLivePhase.live &&
-        widget.live.view?.stale != true &&
-        state != null;
-    final anyActiveSubagent =
-        isLive &&
-        initialSubagents.any(
-          (w) => !subagentIsCompleted(subagentStatus(w, state)),
-        );
-    final anyActiveShell = isLive && initialShells.any((s) => s.isActiveTab);
-    final anyCompleted =
-        initialSubagents.any(
-          (w) => isLive && subagentIsCompleted(subagentStatus(w, state)),
-        ) ||
-        initialShells.any((s) => !s.isActiveTab);
-    final completedOnly =
-        isLive && !anyActiveSubagent && !anyActiveShell && anyCompleted;
+    // Opens on the first tab with something in it, active work first.
+    final opening = _buckets();
+    final initialIndex = [
+      if (opening.activeSubagents.isNotEmpty) 0,
+      if (opening.activeShells.isNotEmpty) 2,
+      if (opening.completedSubagents.isNotEmpty) 1,
+      if (opening.completedShells.isNotEmpty) 3,
+    ].firstOrNull;
 
     return DefaultTabController(
-      length: 2,
-      initialIndex: completedOnly ? 1 : 0,
+      length: 4,
+      initialIndex: initialIndex ?? 0,
       child: Material(
         elevation: 8,
         borderRadius: BorderRadius.circular(20),
@@ -1197,51 +751,68 @@ class _SubagentPopinState extends State<_SubagentPopin> {
                 widget.live.phase == SessionLivePhase.live &&
                 widget.live.view?.stale != true &&
                 widget.live.session == widget.parent;
-            final state = widget.live.state;
-            final rows = subagentWork(state);
-            final now = widget.live.clock().toUtc();
-            final shells = widget.live.shellSightings.shown(
-              sessionShellEntries(
-                state,
-                canObserveShells: _canObserveShells,
-                confirmedRemovedShellIds: widget.confirmedRemovedFor(state),
-              ),
-              now,
-              settled: ShellSightings.settledFor(
-                state,
-                observed: _canObserveShells,
-              ),
-            );
-            final hasShells = shells.isNotEmpty;
-            final activeSubagents = <(WorkItem, WorkStatus)>[];
-            final completedSubagents = <(WorkItem, WorkStatus)>[];
-            final activeShells = <CapsuleShellEntry>[];
-            final completedShells = <CapsuleShellEntry>[];
-            if (state != null && widget.live.session == widget.parent) {
-              for (final work in rows) {
-                final status = subagentStatus(work, state, current: current);
-                (subagentIsCompleted(status)
-                        ? completedSubagents
-                        : activeSubagents)
-                    .add((work, status));
-              }
-              for (final shell in shells) {
-                (shell.isActiveTab ? activeShells : completedShells).add(shell);
-              }
-            }
+            final buckets = _buckets();
             final stopFeedback = switch (_stopOutcome) {
               SessionShellStopOutcome.rejected => l10n.liveStopFailed,
               SessionShellStopOutcome.uncertain => l10n.liveStopUnconfirmed,
               _ => null,
             };
+            // The kind's icon sits above the status, so all four tabs fit a
+            // phone's pop-in without scrolling at the usual text size; the
+            // tab grows with the text.
+            final tabHeight = 24 + MediaQuery.textScalerOf(context).scale(22);
+            Widget tab(String key, IconData icon, String kind, String label) =>
+                Tab(
+                  key: ValueKey('activity-tab-$key'),
+                  height: tabHeight,
+                  child: Tooltip(
+                    message: '$kind: $label',
+                    excludeFromSemantics: true,
+                    child: Semantics(
+                      label: '$kind: $label',
+                      excludeSemantics: true,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon, size: 20),
+                          const SizedBox(height: 2),
+                          Text(label),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
             return Column(
               children: [
                 TabBar(
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 12),
                   tabs: [
-                    Tab(text: l10n.liveSubagentsActive),
-                    Tab(text: l10n.liveSubagentsCompleted),
+                    tab(
+                      'subagents-active',
+                      Symbols.smart_toy,
+                      l10n.liveSubagentsTitle,
+                      l10n.liveSubagentsActive,
+                    ),
+                    tab(
+                      'subagents-completed',
+                      Symbols.smart_toy,
+                      l10n.liveSubagentsTitle,
+                      l10n.liveSubagentsCompleted,
+                    ),
+                    tab(
+                      'shells-active',
+                      Symbols.terminal,
+                      l10n.liveShellsTitle,
+                      l10n.liveSubagentsActive,
+                    ),
+                    tab(
+                      'shells-completed',
+                      Symbols.terminal,
+                      l10n.liveShellsTitle,
+                      l10n.liveSubagentsCompleted,
+                    ),
                   ],
                 ),
                 if (stopFeedback != null)
@@ -1261,21 +832,29 @@ class _SubagentPopinState extends State<_SubagentPopin> {
                 Expanded(
                   child: TabBarView(
                     children: [
-                      _list(
+                      _subagentList(
                         context,
-                        activeSubagents,
-                        activeShells,
+                        buckets.activeSubagents,
                         l10n,
                         enabled: current,
-                        hasShells: hasShells,
                       ),
-                      _list(
+                      _subagentList(
                         context,
-                        completedSubagents,
-                        completedShells,
+                        buckets.completedSubagents,
                         l10n,
                         enabled: current,
-                        hasShells: hasShells,
+                      ),
+                      _shellList(
+                        context,
+                        buckets.activeShells,
+                        l10n,
+                        enabled: current,
+                      ),
+                      _shellList(
+                        context,
+                        buckets.completedShells,
+                        l10n,
+                        enabled: current,
                       ),
                     ],
                   ),
@@ -1288,27 +867,17 @@ class _SubagentPopinState extends State<_SubagentPopin> {
     );
   }
 
-  Widget _list(
+  Widget _empty(String text) =>
+      Center(child: Text(text, textAlign: TextAlign.center));
+
+  Widget _subagentList(
     BuildContext context,
     List<(WorkItem, WorkStatus)> subagents,
-    List<CapsuleShellEntry> shells,
     V2Localizations l10n, {
     required bool enabled,
-    required bool hasShells,
   }) {
-    if (subagents.isEmpty && shells.isEmpty) {
-      return Center(
-        child: Text(
-          hasShells ? l10n.liveActivityEmpty : l10n.liveSubagentsEmpty,
-          textAlign: TextAlign.center,
-        ),
-      );
-    }
+    if (subagents.isEmpty) return _empty(l10n.liveSubagentsEmpty);
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final shellPort = widget.live.shells;
-    final canStopShells = enabled && (shellPort?.canStop ?? false);
-
     return ListView(
       padding: const EdgeInsets.all(8),
       children: [
@@ -1337,6 +906,31 @@ class _SubagentPopinState extends State<_SubagentPopin> {
                 ? () => widget.onAction(_OpenChildAction(work.child!))
                 : null,
           ),
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: Text(
+            l10n.liveSubagentsRecent,
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _shellList(
+    BuildContext context,
+    List<CapsuleShellEntry> shells,
+    V2Localizations l10n, {
+    required bool enabled,
+  }) {
+    if (shells.isEmpty) return _empty(l10n.liveActivityEmpty);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final shellPort = widget.live.shells;
+    final canStopShells = enabled && (shellPort?.canStop ?? false);
+    return ListView(
+      padding: const EdgeInsets.all(8),
+      children: [
         for (final shell in shells)
           _shellTile(
             shell,
@@ -1351,14 +945,6 @@ class _SubagentPopinState extends State<_SubagentPopin> {
             onStop: shell.shellId == null || shellPort == null
                 ? null
                 : () => unawaited(_stopShell(shell.shellId!)),
-          ),
-        if (subagents.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Text(
-              l10n.liveSubagentsRecent,
-              style: theme.textTheme.bodySmall,
-            ),
           ),
       ],
     );
@@ -1376,8 +962,10 @@ class _SubagentPopinState extends State<_SubagentPopin> {
   }) {
     final title = shell.command.isNotEmpty ? shell.command : l10n.toolKindShell;
     final subtitle = _shellSubtitle(shell, l10n, current: enabled);
-    // Stop is offered only for owner-verified running live ShellWork rows.
+    // Stop is offered only for owner-verified running live ShellWork rows
+    // whose reported end has not already settled them.
     final showStop =
+        shell.isRunning &&
         shell.shellWork != null &&
         shell.shellWork!.isRunning &&
         canStopShells &&
@@ -1391,13 +979,17 @@ class _SubagentPopinState extends State<_SubagentPopin> {
         _canObserveShells &&
         shell.shellWork != null &&
         enabled) {
-      onTap = () => widget.onAction(_OpenShellOutputAction(shell.shellWork!));
+      onTap = () => widget.onAction(
+        _OpenShellOutputAction(shell.shellWork!, shell.command),
+      );
     } else if (shell.timelineItem != null &&
         toolHasDetails(shell.timelineItem!)) {
       onTap = () =>
           widget.onAction(_OpenToolDetailsAction(shell.timelineItem!));
     } else if (_canObserveShells && shell.shellWork != null && enabled) {
-      onTap = () => widget.onAction(_OpenShellOutputAction(shell.shellWork!));
+      onTap = () => widget.onAction(
+        _OpenShellOutputAction(shell.shellWork!, shell.command),
+      );
     }
 
     return ListTile(

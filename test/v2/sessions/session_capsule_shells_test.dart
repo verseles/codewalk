@@ -7,6 +7,7 @@ import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_shells.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,6 +79,7 @@ _mount(
   Locale locale = const Locale('en'),
   double scale = 1.0,
   Size size = const Size(390, 844),
+  ValueListenable<bool>? capsuleVisible,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -115,7 +117,15 @@ _mount(
           child: Column(
             children: [
               const Expanded(child: SizedBox()),
-              SessionSubagentCapsule(live: live, onOpen: opened.add),
+              if (capsuleVisible == null)
+                SessionSubagentCapsule(live: live, onOpen: opened.add)
+              else
+                ValueListenableBuilder<bool>(
+                  valueListenable: capsuleVisible,
+                  builder: (context, visible, _) => visible
+                      ? SessionSubagentCapsule(live: live, onOpen: opened.add)
+                      : const SizedBox.shrink(),
+                ),
               const SizedBox(height: 120),
             ],
           ),
@@ -191,6 +201,16 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// Opens a pop-in tab, scrolling the bar first: the test font is wider than
+/// a real one, so the last tabs may sit past the edge (#589).
+Future<void> _openTab(WidgetTester tester, String key) async {
+  final tab = find.byKey(ValueKey('activity-tab-$key'));
+  await tester.ensureVisible(tab);
+  await _settle(tester);
+  await tester.tap(tab);
+  await _settle(tester);
+}
+
 void main() {
   testWidgets(
     'unified capsule counts active subagents + running shells, deduplicates by shellId, ticks elapsed timer while open, and stops cleanly',
@@ -260,10 +280,13 @@ void main() {
         '2',
       );
 
-      // Open pop-in: Active shows both Analyzer and sh_1 with elapsed time + Stop.
+      // Open pop-in: active sub-agents show Analyzer; active shells show
+      // sh_1 with elapsed time + Stop (#589).
       await tester.tap(find.byKey(const ValueKey('subagent-capsule')));
       await _settle(tester);
       expect(find.text('Analyzer'), findsOneWidget);
+      expect(find.byKey(const ValueKey('shell-row-sh_1')), findsNothing);
+      await _openTab(tester, 'shells-active');
       expect(find.byKey(const ValueKey('shell-row-sh_1')), findsOneWidget);
       expect(find.textContaining('10s'), findsOneWidget);
       expect(find.byKey(const ValueKey('shell-stop-sh_1')), findsOneWidget);
@@ -274,17 +297,12 @@ void main() {
       expect(find.textContaining('12s'), findsOneWidget);
 
       // Completed tab contains ONLY sh_2 (sh_1 is NOT duplicated there).
-      final l10n = V2Localizations.of(
-        tester.element(find.byKey(const ValueKey('subagent-popin'))),
-      );
-      await tester.tap(find.text(l10n.liveSubagentsCompleted));
-      await _settle(tester);
+      await _openTab(tester, 'shells-completed');
       expect(find.byKey(const ValueKey('shell-row-sh_2')), findsOneWidget);
       expect(find.byKey(const ValueKey('shell-row-sh_1')), findsNothing);
 
       // Return to Active and tap Stop -> triggers single-flight stop on port.
-      await tester.tap(find.text(l10n.liveSubagentsActive));
-      await _settle(tester);
+      await _openTab(tester, 'shells-active');
       await tester.tap(find.byKey(const ValueKey('shell-stop-sh_1')));
       await tester.pump();
       expect(port.stopCalls, ['sh_1']);
@@ -606,8 +624,7 @@ void main() {
       expect(find.byKey(const ValueKey('shell-row-sh_bg')), findsNothing);
 
       // Completed tab has sh_bg and NOT custom_shell_99 (deduplicated without sh_ prefix).
-      await tester.tap(find.text(l10n.liveSubagentsCompleted));
-      await _settle(tester);
+      await _openTab(tester, 'shells-completed');
       expect(find.byKey(const ValueKey('shell-row-sh_bg')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('shell-row-custom_shell_99')),
@@ -864,6 +881,101 @@ void main() {
       expect(find.text(l10n.liveSubagentsUnknown), findsWidgets);
     },
   );
+  test('a reported end outranks a live record still running (#557)', () {
+    const ref = SessionRef(HostId('h'), HarnessInstanceId('i'), 'ses_1');
+    DateTime at(int second) => DateTime.utc(2026, 11, 19, 1, 0, second);
+    ShellRun run(String id, int start, int end) => ShellRun(
+      meta: liveMeta(ref, 'item_$id'),
+      command: id,
+      shellId: id,
+      shellStatus: const OpenValue.known(ShellStatus.exited),
+      exitCode: 0,
+      startedAt: at(start),
+      completedAt: at(end),
+    );
+    final state = liveState(
+      ref,
+      items: [run('sh_quick', 10, 12), run('sh_long', 10, 20)],
+      // The live list has not caught up with either end.
+      shells: [
+        _shellWork(ref, 'sh_quick', startedAt: at(10)),
+        _shellWork(ref, 'sh_long', startedAt: at(10)),
+      ],
+    );
+    final entries = sessionShellEntries(state, canObserveShells: true);
+    expect(entries.map((e) => (e.key, e.isRunning, e.status)), [
+      ('sh_quick', false, ShellStatus.exited),
+      ('sh_long', false, ShellStatus.exited),
+    ]);
+    final sightings = ShellSightings();
+    addTearDown(sightings.dispose);
+    expect(sightings.shown(entries, at(40)).map((e) => e.key), ['sh_long']);
+  });
+
+  test("a run's own times outlast the live record catching up (#557)", () {
+    const ref = SessionRef(HostId('h'), HarnessInstanceId('i'), 'ses_1');
+    DateTime at(int second) => DateTime.utc(2026, 11, 19, 1, 0, second);
+    final state = liveState(
+      ref,
+      items: [
+        ShellRun(
+          meta: liveMeta(ref, 'item_quick'),
+          command: 'quick',
+          shellId: 'sh_quick',
+          shellStatus: const OpenValue.known(ShellStatus.exited),
+          exitCode: 0,
+          startedAt: at(10),
+          completedAt: at(12),
+        ),
+      ],
+      shells: [
+        // The live end is stamped when its event arrived, past five seconds.
+        _shellWork(
+          ref,
+          'sh_quick',
+          status: ShellStatus.exited,
+          startedAt: at(10),
+          completedAt: at(17),
+          exitCode: 0,
+        ),
+        // A live record with a start but no end tells no length.
+        _shellWork(ref, 'sh_listed', status: ShellStatus.exited, exitCode: 0),
+      ],
+    );
+    final entries = sessionShellEntries(state, canObserveShells: true);
+    expect(entries.map((e) => (e.key, e.startedAt, e.completedAt)), [
+      ('sh_quick', at(10), at(12)),
+      ('sh_listed', null, null),
+    ]);
+    final sightings = ShellSightings();
+    addTearDown(sightings.dispose);
+    expect(sightings.shown(entries, at(40)).map((e) => e.key), ['sh_listed']);
+  });
+
+  test('an ended shell with only a start keeps the untimed fallback', () {
+    const ref = SessionRef(HostId('h'), HarnessInstanceId('i'), 'ses_1');
+    DateTime at(int second) => DateTime.utc(2026, 11, 19, 1, 0, second);
+    final state = liveState(
+      ref,
+      items: [
+        ShellRun(
+          meta: liveMeta(ref, 'item_old'),
+          command: 'old',
+          shellId: 'sh_old',
+          shellStatus: const OpenValue.known(ShellStatus.exited),
+          startedAt: at(1),
+        ),
+      ],
+    );
+    final entry = sessionShellEntries(state, canObserveShells: true).single;
+    // No length is known, so it neither hides nor sorts as ending now.
+    expect((entry.startedAt, entry.completedAt), (null, null));
+    final sightings = ShellSightings();
+    addTearDown(sightings.dispose);
+    expect(sightings.shown([entry], at(3)), [entry]);
+    expect(sightings.timesOf(entry), (null, null));
+  });
+
   test(
     'sightings: a shell gone from the list ended then; a guess is history',
     () {
@@ -1010,6 +1122,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('subagent-capsule')));
     await _settle(tester);
     expect(find.byKey(const ValueKey('subagent-popin')), findsOneWidget);
+    await _openTab(tester, 'shells-active');
     // Three seconds on, its shell id arrives: the wait does not start over.
     now = now.add(const Duration(seconds: 3));
     emit([
@@ -1072,5 +1185,306 @@ void main() {
     ]);
     await _settle(tester);
     expect(find.byKey(const ValueKey('subagent-capsule')), findsNothing);
+  });
+
+  testWidgets('a quick shell that ends while its tab is hidden never shows '
+      '(#557)', (tester) async {
+    var now = DateTime.utc(2026, 11, 19, 1, 0, 10);
+    final visible = ValueNotifier(false);
+    addTearDown(visible.dispose);
+    final port = _FakeShellPort();
+    final rig = await _mount(
+      tester,
+      shellPort: port,
+      clock: () => now,
+      capsuleVisible: visible,
+    );
+    final child = SessionRef(rig.parent.host, rig.parent.harness, 'ses_c1');
+    final subagent = WorkItem(
+      id: const WorkId('w1'),
+      owner: SessionOwner(child, origin: rig.parent),
+      child: child,
+      parent: rig.parent,
+      status: const OpenValue.known(WorkStatus.running),
+      completionScope: const OpenValue.known(CompletionScope.child),
+      title: 'Analyzer',
+    );
+    void emit(List<TimelineItem> items) => rig.handle.emit(
+      SessionLiveView(
+        session: rig.parent,
+        phase: SessionLivePhase.live,
+        state: liveState(rig.parent, items: items, work: [subagent]),
+      ),
+    );
+    // No chip is built: the tab is in the background.
+    emit([
+      _shellTool(rig.parent, 'i_quick', command: 'git status', streaming: true),
+      _shellTool(rig.parent, 'i_long', command: 'npm test', streaming: true),
+    ]);
+    await _settle(tester);
+    now = now.add(const Duration(seconds: 2));
+    emit([
+      _shellTool(
+        rig.parent,
+        'i_quick',
+        command: 'git status',
+        shellStatus: ShellStatus.exited,
+        exitCode: 0,
+      ),
+      _shellTool(rig.parent, 'i_long', command: 'npm test', streaming: true),
+    ]);
+    await _settle(tester);
+    now = now.add(const Duration(seconds: 10));
+    emit([
+      _shellTool(
+        rig.parent,
+        'i_quick',
+        command: 'git status',
+        shellStatus: ShellStatus.exited,
+        exitCode: 0,
+      ),
+      _shellTool(
+        rig.parent,
+        'i_long',
+        command: 'npm test',
+        shellStatus: ShellStatus.exited,
+        exitCode: 0,
+      ),
+    ]);
+    await _settle(tester);
+    // Back long after: the quick one stays out, the long one is history.
+    now = now.add(const Duration(seconds: 30));
+    visible.value = true;
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('subagent-capsule')));
+    await _settle(tester);
+    await _openTab(tester, 'shells-completed');
+    expect(find.text('npm test'), findsOneWidget);
+    expect(find.text('git status'), findsNothing);
+  });
+
+  testWidgets('a quick shell whose end arrives late still never shows '
+      '(#557)', (tester) async {
+    var now = DateTime.utc(2026, 11, 19, 1, 0, 10);
+    final visible = ValueNotifier(false);
+    addTearDown(visible.dispose);
+    final port = _FakeShellPort();
+    final rig = await _mount(
+      tester,
+      shellPort: port,
+      clock: () => now,
+      capsuleVisible: visible,
+    );
+    final child = SessionRef(rig.parent.host, rig.parent.harness, 'ses_c1');
+    final subagent = WorkItem(
+      id: const WorkId('w1'),
+      owner: SessionOwner(child, origin: rig.parent),
+      child: child,
+      parent: rig.parent,
+      status: const OpenValue.known(WorkStatus.running),
+      completionScope: const OpenValue.known(CompletionScope.child),
+      title: 'Analyzer',
+    );
+    ShellRun run(String id, String command, int startSecond, int? endSecond) =>
+        ShellRun(
+          meta: liveMeta(rig.parent, 'item_$id'),
+          command: command,
+          shellId: id,
+          shellStatus: OpenValue.known(
+            endSecond == null ? ShellStatus.running : ShellStatus.exited,
+          ),
+          exitCode: endSecond == null ? null : 0,
+          startedAt: DateTime.utc(2026, 11, 19, 1, 0, startSecond),
+          completedAt: endSecond == null
+              ? null
+              : DateTime.utc(2026, 11, 19, 1, 0, endSecond),
+        );
+    void emit(List<TimelineItem> items) => rig.handle.emit(
+      SessionLiveView(
+        session: rig.parent,
+        phase: SessionLivePhase.live,
+        state: liveState(rig.parent, items: items, work: [subagent]),
+      ),
+    );
+    emit([
+      run('sh_quick', 'git status', 10, null),
+      run('sh_long', 'npm test', 10, null),
+    ]);
+    await _settle(tester);
+    // Both ends arrive six seconds later: the reported times still tell a
+    // two-second run from a ten-second one.
+    now = now.add(const Duration(seconds: 16));
+    emit([
+      run('sh_quick', 'git status', 10, 12),
+      run('sh_long', 'npm test', 10, 20),
+    ]);
+    await _settle(tester);
+    visible.value = true;
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('subagent-capsule')));
+    await _settle(tester);
+    await _openTab(tester, 'shells-completed');
+    expect(find.text('npm test'), findsOneWidget);
+    expect(find.text('git status'), findsNothing);
+  });
+
+  testWidgets('a shell whose reported end arrived offers no Stop (#557)', (
+    tester,
+  ) async {
+    final port = _FakeShellPort()
+      ..onReadOutput = (id, cursor, limit, cancel) async =>
+          ShellOutputPage(output: 'ok\n', cursor: 3, size: 3, truncated: false);
+    final rig = await _mount(tester, shellPort: port);
+    ShellRun run({required bool ended}) => ShellRun(
+      meta: liveMeta(rig.parent, 'item_build'),
+      command: 'make build',
+      shellId: 'sh_build',
+      shellStatus: OpenValue.known(
+        ended ? ShellStatus.exited : ShellStatus.running,
+      ),
+      exitCode: ended ? 0 : null,
+      startedAt: DateTime.utc(2026, 11, 19, 1, 0, 0),
+      completedAt: ended ? DateTime.utc(2026, 11, 19, 1, 0, 30) : null,
+    );
+    // The live record keeps saying running throughout.
+    void emit({required bool ended}) => rig.handle.emit(
+      SessionLiveView(
+        session: rig.parent,
+        phase: SessionLivePhase.live,
+        state: liveState(
+          rig.parent,
+          items: [run(ended: ended)],
+          shells: [_shellWork(rig.parent, 'sh_build', command: 'make build')],
+        ),
+      ),
+    );
+    emit(ended: false);
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('subagent-capsule')));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('shell-row-sh_build')));
+    await _settle(tester);
+    expect(
+      find.byKey(const ValueKey('shell-output-stop-sh_build')),
+      findsOneWidget,
+    );
+    emit(ended: true);
+    await _settle(tester);
+    // The open dialog shows the reported outcome and no Stop.
+    expect(
+      find.byKey(const ValueKey('shell-output-stop-sh_build')),
+      findsNothing,
+    );
+    final status = tester.widget<Text>(
+      find.byKey(const ValueKey('shell-output-status-sh_build')),
+    );
+    expect(status.data, 'Done');
+    Navigator.of(tester.element(find.byType(Dialog).last)).pop();
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('shell-stop-sh_build')), findsNothing);
+  });
+
+  testWidgets('a shell gone from the list while hidden is no longer running '
+      '(#557)', (tester) async {
+    final visible = ValueNotifier(false);
+    addTearDown(visible.dispose);
+    final port = _FakeShellPort();
+    final rig = await _mount(tester, shellPort: port, capsuleVisible: visible);
+    final tool = _shellTool(
+      rig.parent,
+      'i_dev',
+      shellId: 'sh_dev',
+      streaming: true,
+    );
+    rig.handle.emit(
+      SessionLiveView(
+        session: rig.parent,
+        phase: SessionLivePhase.live,
+        state: liveState(
+          rig.parent,
+          items: [tool],
+          shells: [_shellWork(rig.parent, 'sh_dev')],
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(rig.live.confirmedRemovedShellIds, isEmpty);
+    rig.handle.emit(
+      SessionLiveView(
+        session: rig.parent,
+        phase: SessionLivePhase.live,
+        state: liveState(rig.parent, items: [tool]),
+      ),
+    );
+    await _settle(tester);
+    expect(rig.live.confirmedRemovedShellIds, {'sh_dev'});
+    final entries = sessionShellEntries(
+      rig.live.state,
+      canObserveShells: true,
+      confirmedRemovedShellIds: rig.live.confirmedRemovedShellIds,
+    );
+    expect(entries.single.isRunning, isFalse);
+  });
+
+  testWidgets("a running shell's dialog shows its whole command (#604)", (
+    tester,
+  ) async {
+    final port = _FakeShellPort();
+    final rig = await _mount(tester, shellPort: port);
+    final long = [
+      'docker run --rm -e TOKEN=abcdef1234567890abcdef1234567890',
+      for (var i = 0; i < 12; i++) '--flag-$i value-$i',
+      'image:latest END_OF_COMMAND',
+    ].join(' ');
+    rig.handle.emit(
+      SessionLiveView(
+        session: rig.parent,
+        phase: SessionLivePhase.live,
+        state: liveState(
+          rig.parent,
+          shells: [_shellWork(rig.parent, 'sh_long', command: long)],
+        ),
+      ),
+    );
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('subagent-capsule')));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('shell-row-sh_long')));
+    await _settle(tester);
+    final command = tester.widget<SelectableText>(
+      find.byKey(const ValueKey('shell-output-command-sh_long')),
+    );
+    expect(command.data, endsWith('END_OF_COMMAND'));
+    expect(command.data, contains('--flag-11 value-11'));
+    expect(command.data, isNot(contains('abcdef1234567890')));
+    expect(command.maxLines, isNull);
+  });
+
+  testWidgets("a short command's area is only as tall as its text (#604)", (
+    tester,
+  ) async {
+    final port = _FakeShellPort();
+    final rig = await _mount(tester, shellPort: port);
+    rig.handle.emit(
+      SessionLiveView(
+        session: rig.parent,
+        phase: SessionLivePhase.live,
+        state: liveState(
+          rig.parent,
+          shells: [_shellWork(rig.parent, 'sh_short', command: 'ls')],
+        ),
+      ),
+    );
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('subagent-capsule')));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('shell-row-sh_short')));
+    await _settle(tester);
+    final text = find.byKey(const ValueKey('shell-output-command-sh_short'));
+    final area = find.ancestor(
+      of: text,
+      matching: find.byType(SingleChildScrollView),
+    );
+    expect(tester.getSize(area).height, tester.getSize(text).height);
   });
 }

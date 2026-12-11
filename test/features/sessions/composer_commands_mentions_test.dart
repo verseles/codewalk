@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:codewalk/features/sessions/composer_completion_controller.dart';
+import 'package:codewalk/features/sessions/composer_input.dart';
 import 'package:codewalk/features/sessions/composer_mention_picker.dart';
+import 'package:codewalk/features/sessions/composer_text_controller.dart';
 import 'package:codewalk/features/sessions/session_command_picker.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_composer_catalog.dart';
@@ -468,4 +470,127 @@ void main() {
       text.dispose();
     },
   );
+
+  testWidgets('a picked mention is tinted in the field; typed text is not '
+      '(#603)', (tester) async {
+    tester.platformDispatcher.nativeSpellCheckServiceDefinedTestValue = true;
+    addTearDown(tester.platformDispatcher.clearNativeSpellCheckServiceDefined);
+    final text = ComposerTextController();
+    final completion = ComposerCompletionController(text);
+    completion.bind(
+      catalog: _FakeComposerCatalog(
+        agents: [
+          CatalogEntry(
+            id: 'general',
+            kind: const OpenValue.known(CatalogKind.agent),
+            label: 'general',
+          ),
+        ],
+      ),
+      directory: '/work/proj',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        supportedLocales: V2Localizations.supportedLocales,
+        home: Scaffold(body: ComposerMentionPicker(completion: completion)),
+      ),
+    );
+    final context = tester.element(find.byType(Scaffold));
+    final tint = Theme.of(context).colorScheme.secondaryContainer;
+    List<TextSpan> painted() {
+      final span = text.buildTextSpan(context: context, withComposing: false);
+      return [
+        for (final child in span.children ?? const <InlineSpan>[])
+          if (child is TextSpan && child.style?.backgroundColor == tint) child,
+      ];
+    }
+
+    // Typed by hand, even a name that exists, it stays plain text.
+    text.value = const TextEditingValue(
+      text: 'Ask @general ',
+      selection: TextSelection.collapsed(offset: 13),
+    );
+    await tester.pumpAndSettle();
+    expect(painted(), isEmpty);
+    expect(text.hasMentions, isFalse);
+    expect(
+      composerSpellCheckConfiguration(context, field: text).spellCheckEnabled,
+      isTrue,
+    );
+    text.value = const TextEditingValue(
+      text: 'Ask @gen',
+      selection: TextSelection.collapsed(offset: 8),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('composer-mention-agent:general')),
+    );
+    await tester.pumpAndSettle();
+    expect(text.text, 'Ask @general ');
+    expect([for (final span in painted()) span.text], ['@general']);
+    // The platform's spell marks would hide the tint: they pause.
+    expect(
+      composerSpellCheckConfiguration(context, field: text).spellCheckEnabled,
+      isFalse,
+    );
+    // Edited until it no longer reads @general, it is plain again.
+    text.value = const TextEditingValue(
+      text: 'Ask @genXeral ',
+      selection: TextSelection.collapsed(offset: 8),
+    );
+    await tester.pumpAndSettle();
+    expect(painted(), isEmpty);
+    expect(text.hasMentions, isFalse);
+    completion.dispose();
+    text.dispose();
+  });
+
+  testWidgets('the tint keeps the IME underline and skips stale spans '
+      '(#603)', (tester) async {
+    final theme = ThemeData();
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: Builder(
+          builder: (built) {
+            context = built;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    final text = ComposerTextController(text: 'Hi @a and @b');
+    MentionRef mention(String label, int start) => MentionRef(
+      id: label,
+      kind: const OpenValue.known(MentionKind.agent),
+      label: label,
+      target: label,
+      start: start,
+      end: start + label.length + 1,
+    );
+    // One valid span, one that no longer reads its label, one repeated.
+    text.mentions = [mention('a', 3), mention('zz', 10), mention('a', 3)];
+    expect(text.hasMentions, isTrue);
+    text.value = text.value.copyWith(
+      composing: const TextRange(start: 4, end: 9),
+    );
+    final span = text.buildTextSpan(context: context, withComposing: true);
+    final parts = [for (final child in span.children!) child as TextSpan];
+    expect(parts.map((part) => part.text).join(), 'Hi @a and @b');
+    final tint = Theme.of(context).colorScheme.secondaryContainer;
+    final at = parts.firstWhere((part) => part.text == '@');
+    expect(at.style?.backgroundColor, tint);
+    expect(at.style?.decoration, isNull);
+    final a = parts.firstWhere((part) => part.text == 'a');
+    expect(a.style?.backgroundColor, tint);
+    expect(a.style?.decoration, TextDecoration.underline);
+    final plain = parts.firstWhere((part) => part.text == ' and');
+    expect(plain.style?.backgroundColor, isNull);
+    expect(plain.style?.decoration, TextDecoration.underline);
+    expect(parts.last.text, ' @b');
+    expect(parts.last.style?.backgroundColor, isNull);
+    text.dispose();
+  });
 }

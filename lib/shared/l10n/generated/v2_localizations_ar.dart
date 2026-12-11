@@ -3748,4 +3748,31 @@ class V2LocalizationsAr extends V2Localizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get liveShellsTitle => 'الطرفيات';
+
+  @override
+  String get activityDetailsTitle => 'تفاصيل النشاط';
+
+  @override
+  String activityDetailsTotalTime(String duration) {
+    return 'الوقت الإجمالي: $duration';
+  }
+
+  @override
+  String activityDetailsAverageSpeed(String tps) {
+    return 'متوسط السرعة: $tps';
+  }
+
+  @override
+  String activityDetailsSteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count خطوات للنموذج',
+      one: 'خطوة نموذج واحدة',
+    );
+    return '$_temp0';
+  }
 }

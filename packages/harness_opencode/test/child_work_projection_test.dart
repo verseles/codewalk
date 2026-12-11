@@ -152,6 +152,107 @@ void main() {
     expect(restarted.execution, isNull);
   });
 
+  test('a child keeps when it started and when its own run ended (#580)', () {
+    Map<String, Object?> at(Map<String, Object?> frame, int millis) => {
+      ...frame,
+      'created': millis,
+    };
+    DateTime time(int millis) =>
+        DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true);
+    var state = apply(
+      SessionState(historyRef),
+      at(executionFrame('started', session: 'ses_child'), 1000),
+      1,
+    );
+    expect(state.work.single.startedAt, time(1000));
+    expect(state.work.single.completedAt, isNull);
+    state = apply(
+      state,
+      at(
+        executionFrame('succeeded', id: 'evt_end', session: 'ses_child'),
+        5000,
+      ),
+      2,
+    );
+    expect(state.work.single.startedAt, time(1000));
+    expect(state.work.single.completedAt, time(5000));
+    // Run again: it keeps its first start and is no longer finished.
+    state = apply(
+      state,
+      at(
+        executionFrame('started', id: 'evt_again', session: 'ses_child'),
+        9000,
+      ),
+      3,
+    );
+    expect(state.work.single.startedAt, time(1000));
+    expect(state.work.single.completedAt, isNull);
+    // A shutdown is not an end.
+    state = apply(
+      state,
+      at(
+        executionFrame(
+          'interrupted',
+          id: 'evt_down',
+          session: 'ses_child',
+          reason: 'shutdown',
+        ),
+        9500,
+      ),
+      4,
+    );
+    expect(state.work.single.completedAt, isNull);
+  });
+
+  test('a repeated start fills the time a snapshot could not read', () {
+    final hydrated = reduce(
+      SessionState(historyRef),
+      WorkChanged(
+        meta: EventMeta(
+          owner: SessionOwner(historyRef),
+          position: observedPosition(0),
+          receivedAt: received,
+          source: SourceProvenance(
+            harness: historyRef.harnessRef,
+            version: '2.0.22',
+            nativeType: 'fixture',
+          ),
+        ),
+        items: [openCodeChildWork(child, historyRef, WorkStatus.running)],
+      ),
+    ).state;
+    expect(hydrated.work.single.startedAt, isNull);
+    final frame = {
+      ...executionFrame('started', session: 'ses_child'),
+      'created': 4000,
+    };
+    final filled = apply(hydrated, frame, 1);
+    expect(
+      filled.work.single.startedAt,
+      DateTime.fromMillisecondsSinceEpoch(4000, isUtc: true),
+    );
+    // Once known, the same start changes nothing.
+    expect(project(frame, filled, seq: 2), isNull);
+  });
+
+  test('an end before the start is not kept', () {
+    final work = openCodeChildWork(
+      child,
+      historyRef,
+      WorkStatus.completed,
+      startedAt: DateTime.utc(2026, 1, 1, 10),
+      completedAt: DateTime.utc(2026, 1, 1, 9),
+    );
+    expect(work.completedAt, isNull);
+    final running = openCodeChildWork(
+      child,
+      historyRef,
+      WorkStatus.running,
+      completedAt: DateTime.utc(2026, 1, 1, 9),
+    );
+    expect(running.completedAt, isNull);
+  });
+
   test('malformed child frames fail by category', () {
     final parent = SessionState(historyRef);
     expect(

@@ -3810,4 +3810,31 @@ class V2LocalizationsRu extends V2Localizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get liveShellsTitle => 'Shell';
+
+  @override
+  String get activityDetailsTitle => 'Сведения об активности';
+
+  @override
+  String activityDetailsTotalTime(String duration) {
+    return 'Общее время: $duration';
+  }
+
+  @override
+  String activityDetailsAverageSpeed(String tps) {
+    return 'Средняя скорость: $tps';
+  }
+
+  @override
+  String activityDetailsSteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Шагов модели: $count',
+      one: '1 шаг модели',
+    );
+    return '$_temp0';
+  }
 }

@@ -6627,6 +6627,36 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'{count} tabs closed'**
   String sessionTabsClosedMessage(int count);
+
+  /// Kind name of the shell tabs in the sub-agent and shell capsule pop-in, shown in their tooltip and accessible label
+  ///
+  /// In en, this message translates to:
+  /// **'Shells'**
+  String get liveShellsTitle;
+
+  /// Title of the dialog with details about a collapsed set of tool calls and thoughts, and tooltip of its time chip
+  ///
+  /// In en, this message translates to:
+  /// **'Activity details'**
+  String get activityDetailsTitle;
+
+  /// Activity details row with the summed time of the model steps in the set
+  ///
+  /// In en, this message translates to:
+  /// **'Total time: {duration}'**
+  String activityDetailsTotalTime(String duration);
+
+  /// Activity details row with the average token generation speed of the set
+  ///
+  /// In en, this message translates to:
+  /// **'Average speed: {tps}'**
+  String activityDetailsAverageSpeed(String tps);
+
+  /// Activity details row with how many model steps the set holds
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 model step} other{{count} model steps}}'**
+  String activityDetailsSteps(int count);
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

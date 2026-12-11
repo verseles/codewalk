@@ -1,8 +1,7 @@
 import 'dart:async';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart'
-    show TextEditingController, TextEditingValue, TextSelection;
+import 'package:flutter/widgets.dart' show TextEditingValue, TextSelection;
 import '../../platform/sessions/attachment_staging_store.dart';
 import '../../platform/sessions/model_preference_store.dart';
 import '../../platform/sessions/session_draft_store.dart';
@@ -24,6 +23,7 @@ import '../../shared/sessions/session_usage.dart';
 import '../hosts/endpoint_health_controller.dart';
 import '../hosts/hosts_controller.dart';
 import 'composer_attachments_controller.dart';
+import 'composer_text_controller.dart';
 import 'session_composer_controller.dart';
 import 'session_execution_observer.dart';
 import 'session_input_history.dart';
@@ -32,6 +32,7 @@ import 'session_live_scroll.dart';
 import 'session_selection_cycle.dart';
 import 'session_selection_host.dart';
 import 'session_selection_memory.dart';
+import 'session_shell_recorder.dart';
 import 'session_subagent_capsule.dart';
 import 'session_timeline_search.dart';
 import 'session_turn_controller.dart';
@@ -105,7 +106,7 @@ class SessionLiveController extends ChangeNotifier
 
   /// The unsent prompt, kept with the session so switching tabs keeps it,
   /// and saved on this device through [drafts] so a relaunch restores it.
-  final draft = TextEditingController();
+  final draft = ComposerTextController();
 
   /// Where the session's draft is saved, when the app graph provides it.
   final SessionDraftStore? drafts;
@@ -258,8 +259,15 @@ class SessionLiveController extends ChangeNotifier
   /// The turn actions and draft provenance controller.
   late final turn = SessionTurnController(live: this, commandIds: _commandIds);
 
-  /// When this session's shells were seen to start and end (#544).
-  final shellSightings = ShellSightings();
+  /// When this session's shells were seen to start and end (#544, #557).
+  late final _shellRecorder = SessionShellRecorder(_now);
+  ShellSightings get shellSightings => _shellRecorder.sightings;
+
+  /// Shells once listed live that the server's list no longer holds.
+  Set<String> get confirmedRemovedShellIds => _shellRecorder.confirmedRemoved(
+    state,
+    observes: shells?.canObserve ?? false,
+  );
 
   /// Whether the sub-agents and shells chip shows, so the timeline keeps
   /// room for it only then (#544).
@@ -1336,6 +1344,10 @@ class SessionLiveController extends ChangeNotifier
         _interactionDrafts.prune(next.state, _childOwner);
         _execution.observe(next);
         view = next;
+        _shellRecorder.record(
+          next.state,
+          observes: shells?.canObserve ?? false,
+        );
         if (next.phase == SessionLivePhase.evicted) failure = next.failure;
         if (_liveCurrent) {
           _pickedLive = handle.canChangeSelection;
@@ -1422,7 +1434,7 @@ class SessionLiveController extends ChangeNotifier
     scroll.dispose();
     search.dispose();
     capsuleShown.dispose();
-    shellSightings.dispose();
+    _shellRecorder.dispose();
     _composer?.dispose();
     turn.dispose();
     draft.removeListener(_draftChanged);

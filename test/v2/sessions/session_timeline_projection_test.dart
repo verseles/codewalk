@@ -145,6 +145,22 @@ void main() {
     },
   );
 
+  test("an older turn's stretch stays settled while a new one runs (#598)", () {
+    final rows = SessionTimelinePresentation().project([
+      _user('u1'),
+      _tool('t1', 'm1'),
+      _text('a1', 'm2'),
+      _user('u2'),
+      _tool('t2', 'm3'),
+      _text('a2', 'm4', complete: false),
+    ], settled: false);
+    final stretches = rows.whereType<SessionActivityStretchRow>().toList();
+    expect(stretches.map((row) => (row.id, row.settled)), [
+      ('work-t1', true),
+      ('work-t2', false),
+    ]);
+  });
+
   test('stretch collapses immediately as soon as following answer streams', () {
     final rows = SessionTimelinePresentation().project(
       _turn(complete: false),

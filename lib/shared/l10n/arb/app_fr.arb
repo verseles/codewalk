@@ -2776,5 +2776,10 @@
   "sessionTabCloseToRight": "Fermer les onglets à droite",
   "sessionTabCloseOthersInProject": "Fermer les autres du projet",
   "sessionTabCloseOthers": "Fermer les autres onglets",
-  "sessionTabsClosedMessage": "{count} onglets fermés"
+  "sessionTabsClosedMessage": "{count} onglets fermés",
+  "liveShellsTitle": "Shells",
+  "activityDetailsTitle": "Détails de l’activité",
+  "activityDetailsTotalTime": "Durée totale : {duration}",
+  "activityDetailsAverageSpeed": "Vitesse moyenne : {tps}",
+  "activityDetailsSteps": "{count, plural, =1{1 étape du modèle} other{{count} étapes du modèle}}"
 }

@@ -1117,7 +1117,13 @@ void main() {
           toolBlock('g1', 'completed', name: 'grep'),
           toolBlock('w1', 'completed', name: 'webfetch'),
           toolBlock('ws1', 'completed', name: 'websearch'),
-          toolBlock('sk1', 'completed', name: 'skill'),
+          toolBlock(
+            'sk1',
+            'completed',
+            name: 'skill',
+            input: {'id': 'plan'},
+            metadata: {'name': 'planner', 'directory': '/private/skills'},
+          ),
           toolBlock('q1', 'completed', name: 'question'),
           toolBlock('ex1', 'completed', name: 'execute'),
         ], completed: true),
@@ -1149,6 +1155,9 @@ void main() {
       expect((items[5] as ToolCall).kind.known, ToolKind.fetch);
       expect((items[6] as ToolCall).kind.known, ToolKind.webSearch);
       expect((items[7] as ToolCall).kind.known, ToolKind.skill);
+      // The loaded skill's own name, never its folder (#605).
+      expect((items[7] as ToolCall).label, 'planner');
+      expect((items[7] as ToolCall).input!.value, {'id': 'plan'});
       expect((items[8] as ToolCall).kind.known, ToolKind.question);
       expect((items[9] as ToolCall).kind.known, ToolKind.other);
     },

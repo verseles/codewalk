@@ -2776,5 +2776,10 @@
   "sessionTabCloseToRight": "दाईं ओर के टैब बंद करें",
   "sessionTabCloseOthersInProject": "प्रोजेक्ट के अन्य टैब बंद करें",
   "sessionTabCloseOthers": "अन्य टैब बंद करें",
-  "sessionTabsClosedMessage": "{count} टैब बंद हुए"
+  "sessionTabsClosedMessage": "{count} टैब बंद हुए",
+  "liveShellsTitle": "शेल",
+  "activityDetailsTitle": "गतिविधि विवरण",
+  "activityDetailsTotalTime": "कुल समय: {duration}",
+  "activityDetailsAverageSpeed": "औसत गति: {tps}",
+  "activityDetailsSteps": "{count, plural, =1{मॉडल का 1 चरण} other{मॉडल के {count} चरण}}"
 }

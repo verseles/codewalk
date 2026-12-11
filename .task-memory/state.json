@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 42,
+  "artifact_seq": 54,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -711,6 +711,198 @@
       "stage": "CONT8",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER R1 Group 3"
+    },
+    "A0043": {
+      "active": true,
+      "bytes": 767,
+      "created_at": "2026-12-11T04:39:05Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-602-group4-activity-20261211T041411Z-7a45/w001-run/index.json",
+      "id": "A0043",
+      "impact": "7 usable plans; quota failures not retried (no same-model stand-in)",
+      "origin": "helper_batch codewalk-602-group4-activity-20261211T041411Z-7a45",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0043.md",
+      "purpose": "Group 4 planning",
+      "rerun_when": "never; recovery only for invalid deliveries and slow helpers",
+      "sha256": "3f5ea92957a4ab6691d4cad12aa346ad3360b436ee5cff28370c416ecdf1b649",
+      "stage": "CONT16",
+      "supersedes": null,
+      "title": "ART-PLANNER-LEDGER G4 wave w001"
+    },
+    "A0044": {
+      "active": true,
+      "bytes": 1172,
+      "created_at": "2026-12-11T04:41:25Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-20261211T041411Z-7a45/*/00[12].md",
+      "id": "A0044",
+      "impact": "Drives G4 handoff",
+      "origin": "8 delivered plans (CC-haiku, CC-opus-F, GPT-luna, GPT-sol-F, Inkling2Mini r2, Muse-ember, Muse-spark, SubqSavant)",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0044.md",
+      "purpose": "Group 4 planning synthesis input",
+      "rerun_when": "slow helpers Inkling-2-small-S/Kimi-S/Step-S deliver new material findings",
+      "sha256": "0a77d2efaf7efcf53a83b1592fae310210033eb83a831bb5390c71ed55fea083",
+      "stage": "CONT16",
+      "supersedes": null,
+      "title": "ART-CANDIDATE-PLANS G4"
+    },
+    "A0045": {
+      "active": true,
+      "bytes": 686,
+      "created_at": "2026-12-11T04:43:27Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-20261211T041411Z-7a45/helperGPT-6.2-sol-xhigh-F/002.md",
+      "id": "A0045",
+      "impact": "3 persisted -F objections need evidence resolution or owner decision",
+      "origin": "wave w003 sol-F 002.md, opus-F 002.md",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0045.md",
+      "purpose": "Mandatory dissent before overriding -F positions",
+      "rerun_when": "never",
+      "sha256": "65202bf32251b9990200b8312081f96eddb0aa792b3ab5a75b774621f79c6e3c",
+      "stage": "CONT16",
+      "supersedes": null,
+      "title": "G4 frontier dissent replies"
+    },
+    "A0046": {
+      "active": true,
+      "bytes": 389,
+      "created_at": "2026-12-11T04:57:31Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-20261211T041411Z-7a45/helperStep-5-xhigh-S/002.md",
+      "id": "A0046",
+      "impact": "none on plan",
+      "origin": "helperStep-5-xhigh-S 002.md",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0046.md",
+      "purpose": "Late slow planner",
+      "rerun_when": "never",
+      "sha256": "bd9171127bf69d92b0555f78542e0f701e1011d33d010d95f42e6af1ec954fb5",
+      "stage": "CONT18",
+      "supersedes": null,
+      "title": "G4 slow helper Step-5-xhigh-S (invalid r1 recovered)"
+    },
+    "A0047": {
+      "active": true,
+      "bytes": 185,
+      "created_at": "2026-12-11T05:02:15Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-602-group4-activity-20261211T041411Z-7a45/await-20261211T050205-4960.json",
+      "id": "A0047",
+      "impact": "none",
+      "origin": "helper_batch await w001",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0047.md",
+      "purpose": "Late slow planners",
+      "rerun_when": "never",
+      "sha256": "9e3b29c7feedf52cc3f2f06e907e60b1abef3d163e88ea2c87339062e10bb94f",
+      "stage": "CONT18",
+      "supersedes": null,
+      "title": "G4 slow helpers Inkling-2-small-S, Kimi-K31-S timed out"
+    },
+    "A0048": {
+      "active": true,
+      "bytes": 1031,
+      "created_at": "2026-12-11T05:27:28Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/*/001.md",
+      "id": "A0048",
+      "impact": "Judge and fix",
+      "origin": "review wave w001 codewalk-602-group4-activity-review-20261211T050824Z-b6c1",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0048.md",
+      "purpose": "Group 4 review R1",
+      "rerun_when": "fixes touch reviewed behavior",
+      "sha256": "12b2094b8b2fe76422de257c1cc89ab8e73acc084f933f71913c96f9566062da",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "ART-REVIEW-REPORTS G4 R1 (5 delivered, Subq skipped by owner)"
+    },
+    "A0049": {
+      "active": true,
+      "bytes": 453,
+      "created_at": "2026-12-11T05:29:31Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/helperGPT-6.2-sol-xhigh-F/002.md",
+      "id": "A0049",
+      "impact": "adds ShellRun optional times",
+      "origin": "helperGPT-6.2-sol-xhigh-F 002.md",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0049.md",
+      "purpose": "Mandatory dissent before deferring W1",
+      "rerun_when": "never",
+      "sha256": "d323f6223fbaa21d968b39d88e4fce37ce695548c64301f991ad63ea76aba642",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "G4 review R1 dissent sol-F W1"
+    },
+    "A0050": {
+      "active": true,
+      "bytes": 313,
+      "created_at": "2026-12-11T05:38:11Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/helperStep-5-xhigh-S/001.md",
+      "id": "A0050",
+      "impact": "no new fix",
+      "origin": "helperStep-5-xhigh-S 001.md (21m13s)",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0050.md",
+      "purpose": "Late -S review R1",
+      "rerun_when": "never",
+      "sha256": "6b0082962bce59dc5a26886475379fab6e0a7b518aebdf025a68f13919f9505e",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "G4 R1 slow reviewer Step-5-xhigh-S"
+    },
+    "A0051": {
+      "active": true,
+      "bytes": 480,
+      "created_at": "2026-12-11T05:48:21Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/{helperInkling-2-small-max-S,helperKimi-K31-pro-max-S}/001.md",
+      "id": "A0051",
+      "impact": "verify Kimi openedMessages merge",
+      "origin": "helperInkling-2-small-max-S 001.md (36m), helperKimi-K31-pro-max-S 001.md (34m)",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0051.md",
+      "purpose": "Late -S review R1",
+      "rerun_when": "never",
+      "sha256": "fe0b5a36b32066814d4b922faa77633dcfe443c6ae13776f390343c53d69d38e",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "G4 R1 slow reviewers Inkling-2-small-S + Kimi-S"
+    },
+    "A0052": {
+      "active": true,
+      "bytes": 771,
+      "created_at": "2026-12-11T05:56:18Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/{helperGPT-6.2-sol-xhigh-F/003.md,*/002.md}",
+      "id": "A0052",
+      "impact": "judge W1-W3 + suggestions",
+      "origin": "wave w003 continue",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0052.md",
+      "purpose": "Group 4 re-review R2",
+      "rerun_when": "fixes touch shell eligibility or step sum",
+      "sha256": "9bdad44708013c4f28bcdf3e1957580c731d2fe5cc89bc1c7d1f6ee9d12d7a35",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "ART-REVIEW-REPORTS G4 R2 (5 delivered)"
+    },
+    "A0053": {
+      "active": true,
+      "bytes": 180,
+      "created_at": "2026-12-11T05:58:18Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/helperStep-5-xhigh-S/002.md",
+      "id": "A0053",
+      "impact": "move doc block",
+      "origin": "helperStep-5-xhigh-S 002.md",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0053.md",
+      "purpose": "Late -S re-review R2",
+      "rerun_when": "never",
+      "sha256": "8f6b2d9710f8b673a282e600bad98b0591be6df41cba33d290cacad8fc702feb",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "G4 R2 slow Step-5-S"
+    },
+    "A0054": {
+      "active": true,
+      "bytes": 1192,
+      "created_at": "2026-12-11T06:16:27Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/{helperGPT-6.2-sol-xhigh-F/004.md,*/003.md}",
+      "id": "A0054",
+      "impact": "fix Stop gating + sheet, overlay timing, turn settlement",
+      "origin": "wave w004 continue",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0054.md",
+      "purpose": "Group 4 re-review R3",
+      "rerun_when": "never (round cap after R3: only critical reopens)",
+      "sha256": "9031cfc95a37df0cc0699123c0c6dec850adec0138e75990404f3e8553d80b74",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "ART-REVIEW-REPORTS G4 R3 (6 delivered)"
     }
   },
   "checklist": [
@@ -848,8 +1040,104 @@
       "depends": [],
       "id": "CONT10",
       "label": "Publicar release minor e iniciar o watcher",
+      "outcome": "Release minor v2.23.0 cortada em 4230c617 via make release V=stable e empurrada atomicamente; make watch-release iniciado.",
+      "status": "done",
+      "validation": "make release V=stable exit 0; tag v2.23.0 pushed; make watch-release active."
+    },
+    {
+      "depends": [],
+      "id": "CONT11",
+      "label": "Descartar o código solto de Quote + ditado (backup em patch no scratchpad)",
+      "outcome": "9 arquivos de Quote + ditado descartados via git restore; backup em scratchpad/quote-dictate-discarded.patch (526 linhas)",
+      "status": "done",
+      "validation": "git status: só state.json, ROADMAP.md e MERMAID-MELHORADO.md"
+    },
+    {
+      "depends": [],
+      "id": "CONT12",
+      "label": "Explicar a mudança do ROADMAP.md (#603, #604, #605)",
+      "outcome": "ROADMAP.md: +3 linhas no bloco 3 (UI/UX restante), adicionadas pelos agentes que criaram #603/#604/#605 via gatilho #ux em 10/12; nenhum outro item da #602 está no ROADMAP, então duplicam o Grupo 4",
+      "status": "done",
+      "validation": "git diff ROADMAP.md; grep sem itens da #602; verbatims das Issues"
+    },
+    {
+      "depends": [],
+      "id": "CONT13",
+      "label": "Registrar MERMAID-MELHORADO.md na Issue Mermaid relacionada ou criar Issue e ligar à #602",
+      "outcome": "#570 (Mermaid timeline) já existia no Grupo 7 da #602; proposta registrada na íntegra no comentário 7608376239",
+      "status": "done",
+      "validation": "Corpo publicado igual ao enviado (diferença só no newline final do jq)"
+    },
+    {
+      "depends": [],
+      "id": "CONT14",
+      "label": "Reverter ROADMAP.md para o estado do main",
+      "outcome": "ROADMAP.md revertido com git restore; as 3 linhas #603/#604/#605 continuam rastreadas no Grupo 4 da #602",
+      "status": "done",
+      "validation": "git diff --quiet HEAD -- ROADMAP.md ok; git status: só state.json e MERMAID-MELHORADO.md"
+    },
+    {
+      "depends": [],
+      "id": "CONT15",
+      "label": "Apagar MERMAID-MELHORADO.md após conferir o conteúdo na #570",
+      "outcome": "MERMAID-MELHORADO.md apagado após conferência contra o comentário 7608376239 da #570",
+      "status": "done",
+      "validation": "diff do verbatim publicado (sem a linha em branco final) idêntico ao arquivo; git status só state.json"
+    },
+    {
+      "depends": [],
+      "id": "CONT16",
+      "label": "Investigar as 7 Issues do Grupo 4 da #602, o código e os clientes oficiais",
+      "outcome": "Investigation done: files/lines mapped for all 7 issues; official skill tool contract verified",
+      "status": "done",
+      "validation": "reads + gh source checks"
+    },
+    {
+      "depends": [],
+      "id": "CONT17",
+      "label": "Planejar o Grupo 4 com os planners e julgar os planos",
+      "outcome": "Plan judged (8 plans, dissent done); handoff /tmp/opencode/g4plan.PrkeWi/handoff.md; slow helpers Inkling-2-small-S/Kimi-S/Step-S still pending (applied when they arrive)",
+      "status": "done",
+      "validation": "reviewer-metrics round 1 recorded (14 helpers)"
+    },
+    {
+      "depends": [],
+      "id": "CONT18",
+      "label": "Tirar dúvidas de produto com o owner antes de implementar",
+      "outcome": "Owner chose #603 option A",
+      "status": "done",
+      "validation": "owner reply quoted 'A (recomendada)'"
+    },
+    {
+      "depends": [],
+      "id": "CONT19",
+      "label": "Implementar o Grupo 4 (#580, #589, #557, #598, #604, #605, #603) com testes focados",
+      "outcome": "All 7 issues implemented with focused tests; 4 popin goldens expected stale (CI regen)",
+      "status": "done",
+      "validation": "focused flutter tests green (capsule 36/36, r2 others 214 pass), harness_opencode 780/780, codewalk_core 367/367, l10n --check ok, analyze clean"
+    },
+    {
+      "depends": [],
+      "id": "CONT20",
+      "label": "Commit de fronteira, gate local e revisão independente, aplicando correções",
       "outcome": "",
       "status": "current",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT21",
+      "label": "Atualizar BEHAVIOR.md, Issues e #602; consolidar e publicar no main",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT22",
+      "label": "Publicar release minor e iniciar o watcher",
+      "outcome": "",
+      "status": "pending",
       "validation": ""
     }
   ],
@@ -1001,11 +1289,134 @@
     {
       "at": "2026-12-09T21:48:20Z",
       "text": "Owner authorized committing .agents/ and skills-lock.json in 81a253b3; working tree clean and synced with origin/main."
+    },
+    {
+      "at": "2026-12-11T03:06:43Z",
+      "text": "Completed milestone preserved at 2026-12-09T21:48:35Z by agent: delivered=Group 3 of #602 (#599, #582, #595, #556) delivered in 3d90f14c, BEHAVIOR.md and release-notes/v2.23.0.md updated, 4 issues closed, #602 checked off, agent skills committed in 81a253b3, and minor release v2.23.0 cut at 4230c617 with make watch-release active. | validation=make check TEST_JOBS=4 TEST_TIMEOUT=20m GREEN in 9m9s on 76d72f76; R1 review (5 delivered, 0 frontier overrides, 8 accepted fixes verified in 138/138 focused tests; R2 skipped per local low-risk rule); all 13 helper sessions closed; v2.23.0 pushed atomically. | residual_risk=Release workflow is running remotely (watched by detached make watch-release); 8 of 13 R1 review helpers failed technically (quota/timeout)."
+    },
+    {
+      "at": "2026-12-11T03:06:43Z",
+      "text": "Continuation request: Vamos lá. As coisas soltas:\n1. Você descarta total, porque foi apenas para registrar e ele acabou querendo resolver.\n2. Eu preciso analisar. Quero que você me diga o que mudou, porque eu não lembro de ter mandado atualizar isso aí.\n3. Tá correto: é o estado do task memory. Acho que não tem nada de errado.\n4. Que é do mermaid melhorado: verifica se tem uma issue relacionada a isso no repositório e cadastra ele. Esse arquivo é muito importante, é o que coloquei. Se não tiver, você reedita, mostra como uma nova issue e conecta num grupo aí mais relacionado da 602. | reason: Housekeeping of loose items left after #602 group 3, including linking the Mermaid proposal into a #602 group"
+    },
+    {
+      "at": "2026-12-11T03:11:51Z",
+      "text": "Completed milestone preserved at 2026-12-11T03:07:58Z by agent: delivered=Código solto de Quote + ditado descartado (backup em patch no scratchpad); mudança do ROADMAP.md explicada (+3 linhas #603/#604/#605, duplicam o Grupo 4 da #602), aguardando decisão do owner; MERMAID-MELHORADO.md registrado na íntegra na #570 (Grupo 7 da #602), comentário 7608376239. | validation=git status limpo exceto state.json/ROADMAP.md/MERMAID-MELHORADO.md; comentário publicado conferido contra o enviado. | residual_risk=ROADMAP.md segue modificado e não commitado até o owner decidir manter ou reverter; MERMAID-MELHORADO.md segue não rastreado na raiz."
+    },
+    {
+      "at": "2026-12-11T03:11:51Z",
+      "text": "Continuation request: a | reason: Owner escolheu a opção A: reverter as 3 linhas #603/#604/#605 do ROADMAP.md, já rastreadas no Grupo 4 da #602"
+    },
+    {
+      "at": "2026-12-11T03:25:23Z",
+      "text": "Completed milestone preserved at 2026-12-11T03:11:56Z by agent: delivered=ROADMAP.md revertido ao estado do main (opção A do owner); #603/#604/#605 seguem só no Grupo 4 da #602. | validation=git diff --quiet HEAD -- ROADMAP.md passou; git status mostra só .task-memory/state.json e MERMAID-MELHORADO.md. | residual_risk=MERMAID-MELHORADO.md segue não rastreado na raiz (conteúdo já registrado na #570)."
+    },
+    {
+      "at": "2026-12-11T03:25:23Z",
+      "text": "Continuation request: pode apagar já que foi anexado | reason: Owner autorizou apagar MERMAID-MELHORADO.md, já registrado na íntegra na #570"
+    },
+    {
+      "at": "2026-12-11T04:10:11Z",
+      "text": "Completed milestone preserved at 2026-12-11T03:25:34Z by agent: delivered=MERMAID-MELHORADO.md apagado; conteúdo preservado na íntegra no comentário 7608376239 da #570. | validation=Verbatim publicado idêntico ao arquivo (só uma linha em branco final a mais no comentário); git status mostra só .task-memory/state.json. | residual_risk=Nenhum."
+    },
+    {
+      "at": "2026-12-11T04:10:11Z",
+      "text": "Continuation request: flow | reason: Owner ordered flow for the next #602 group (Group 4), same #602 roadmap delivery as Groups 1-3"
+    },
+    {
+      "at": "2026-12-11T04:12:58Z",
+      "text": "G4 investigation done (details in planner payload): #580/#589 popin in session_subagent_capsule.dart (2-tab DefaultTabController, oldest-first order); #604 shell command maxLines 2 in popin and shell_output_sheet header; #557 sightings fed only by visible capsule/page, controller owns shellSightings; #598 ToolCall lacks part times (Reasoning has them), OpenCode frames carry created and history tool blocks carry time; #605 official v2 skill input {id}, TUI shows metadata.name ?? input.id, our toolTarget lacks id; #603 completion controller mentions = picker-chosen spans, drafts are plain TextEditingController."
+    },
+    {
+      "at": "2026-12-11T04:14:17Z",
+      "text": "G4 planning wave: job codewalk-602-group4-activity-20261211T041411Z-7a45; ROLE INDEPENDENT PLANNING HELPER; WORK ITEM codewalk-602-group4-activity; dir /home/ubuntu/MEGA/WORK/codewalk; payload /tmp/opencode/g4plan.PrkeWi/payload.md; metrics rvw_20261211T041412Z_e762bd28; roster = helper_batch --all (17 enabled: CC-haiku-5.5-max, CC-opus-5.5-xhigh-F, DeepSeek-41-flash-high, GPT-6-luna-max, GPT-6.2-sol-xhigh-F, Gemini-4-hydrogen-xhigh, Gemini-4-neon-xhigh-F, Inkling-2-small-max-S, Inkling2Mini-max, Kimi-K31-pro-max-S, MiniMax-M31-max-S, MiniMax-M4-max, Muse-ember-11-free-max, Muse-spark-13-xhigh, Qwen4-max-xhigh, Step-5-xhigh-S, SubqSavant-14-max); timeout 2690 per project budget."
+    },
+    {
+      "at": "2026-12-11T04:42:05Z",
+      "text": "G4 draft judgment (pending dissent wave3 to sol-F/opus-F): #598 sum distinct model steps created->completed in stretch (no canonical change), 1 step keeps MessageElapsedChip, >=2 summed chip opens Activity details (total, avg TPS official formula, counts), header tap keeps expand; #605 toolTarget reads input id for ToolKind.skill; #603 picked-only, mechanism pending owner Q (A buildTextSpan + pause spell check while mentions, B keep spell check, C renderer painter); #557 minimal controller recording + controller-owned observed/removed ids; #589 4 tabs icon+Active/Completed labels, opening rule first nonempty active sub, active shells, completed sub, completed shells; #604 always-full bounded selectable command + entry command fallback; #580 WorkItem startedAt/completedAt (live frame created, hydration createdAt/idleAt only)."
+    },
+    {
+      "at": "2026-12-11T04:44:40Z",
+      "text": "ART-PLANNER-ASSESSMENT R1 rvw_20261211T041412Z_e762bd28: high-value=GPT-sol-F (spell-check bypass, skill alias via resolvers, fixture timings), CC-opus-F (minimal paths, step basis, Q2); useful=CC-haiku, GPT-luna, Muse-ember, Muse-spark, SubqSavant, Inkling2Mini; failed=DeepSeek, MiniMax-M4, Qwen4 (Go quota), MiniMax-M31-S (429), Gemini-hydrogen, Gemini-neon-F (handshake). Dissent: opus-F agreed #604/#580. sol-F agreed #557/#589; #605 objection ACCEPTED (skills.resolve aliases input id, official TUI prefers metadata.name): add optional ToolCall label from metadata.name, toolTarget prefers label then input id for skill. #598 objection RESOLVED by evidence: owner asks 'tempo que levou' of the set; header today shows one step chip; step spans its calls+thoughts (fixture); part-sum would hide model time; opus-F+Subq concur. #603 objection routed to owner; C proven viable via public RenderEditable.painter (EditableText never sets it), recommendation updated to C."
+    },
+    {
+      "at": "2026-12-11T04:57:13Z",
+      "text": "Owner chose #603 option A (quoted 'A (recomendada)'): ComposerTextController (TextEditingController subclass) paints picker-chosen mention spans via buildTextSpan; native spell-check underline paused (SpellCheckConfiguration.disabled) while the draft holds a highlighted mention; autocorrect/suggestions unchanged. sol-F objection (BEHAVIOR.md:749 spell-check promise) overridden by owner decision; BEHAVIOR.md to be updated."
+    },
+    {
+      "at": "2026-12-11T05:08:25Z",
+      "text": "G4 review R1: boundary 126b5057..a112dcbc; job codewalk-602-group4-activity-review-20261211T050824Z-b6c1; ROLE INDEPENDENT CODE REVIEW HELPER; WORK ITEM codewalk-602-group4-activity-review; dir /home/ubuntu/MEGA/WORK/codewalk; payload /tmp/opencode/g4rev.M7tew7/payload.md; metrics rvw_20261211T050824Z_2820bfa0; roster helper_batch --all (17 enabled); timeout 2690; gate runs in parallel after handshakes."
+    },
+    {
+      "at": "2026-12-11T05:26:17Z",
+      "text": "Owner: proceed with review R1 without SubqSavant-14-max (still running at ~15 min); judge the 5 delivered (GPT-sol-F, CC-opus-F, GPT-luna, CC-haiku, Muse-ember); late Subq/-S replies applied at next viable moment."
+    },
+    {
+      "at": "2026-12-11T05:38:01Z",
+      "text": "R1 judged: accept sol-F W1 (narrow ShellRun times after dissent), W2, W3, W4, S5; verify haiku height claim; revert opus-F reflow churn. W1-W4 applied uncommitted."
+    },
+    {
+      "at": "2026-12-11T05:43:01Z",
+      "text": "R1 fixes done (uncommitted): W1 ShellRun times live+history (history from time.created/completed per upstream message-updater.ts:204,216), W2 _commandScroll, W3 open-step sum, W4 same-status time fill, S5 guard compares shell timeline items + shells by element identity (reducer reallocates lists). haiku height claim refuted by widget test (area == text height). opus-F reflow churn reverted in history_projection.dart + 2 tests. v2-plan §17 row extended."
+    },
+    {
+      "at": "2026-12-11T05:45:14Z",
+      "text": "ART-REVIEW-JUDGMENT R1: sol-F W1-W4,S5 accepted+fixed (W1 after dissent changed decision); opus-F churn accepted+reverted; haiku W height refuted by widget test, haiku S history rule addressed by history ShellRun times; luna/muse-ember/Step-5 approve no findings (unscored). Metrics R1 recorded: high sol-F; useful opus-F, haiku; failed 7; Subq terminated by owner (unscored); -S Inkling-2-small/Kimi/MiniMax-M31 pending. Fix commit 69f8bf11."
+    },
+    {
+      "at": "2026-12-11T05:45:46Z",
+      "text": "R2 re-review: job codewalk-602-group4-activity-review-20261211T050824Z-b6c1, boundary 126b5057..69f8bf11, payload /tmp/opencode/g4rev.M7tew7/r2.md, manifest r2-manifest.json resume sol-F, opus-F, haiku, luna, muse-ember, Step-5-S, Inkling2Mini, SubqSavant; handshake-failed/quota helpers failed for job; Inkling-2-small/Kimi/MiniMax-M31 -S still in R1 await."
+    },
+    {
+      "at": "2026-12-11T05:50:06Z",
+      "text": "Kimi-S R1 NEW finding accepted as local robustness fix: openedMessages merges every part carrying a header-opened ref (OpenCode broadcasts step updates to all parts so not reachable today; comment promised it; other harnesses may be sparse). Test added, work_group+timeline_projection 43/43. Uncommitted; simple local fix, no re-review needed beyond R2 in flight."
+    },
+    {
+      "at": "2026-12-11T05:54:00Z",
+      "text": "CI failure on 126b5057 (run 48468230217, jobs quality + v2_native_checks): import_rules file-size, session_live_controller.dart 1509>1500 (already at v2.23.0); G4 grew it to 1576 and session_subagent_capsule.dart 1441->1547. Fix (own commit, pure moves): SessionShellRecorder (session_shell_recorder.dart), SessionExecutionObserver + SessionExecutionNotice enum re-exported (session_execution_observer.dart), shell entry model/ShellSightings/newestFirst moved to session_capsule_shell_entries.dart re-exported by capsule. Now controller 1447, capsule 1031. Analyze clean. Coverage floor controller 95% to verify in gate."
+    },
+    {
+      "at": "2026-12-11T05:55:31Z",
+      "text": "R1 slow await closed: MiniMax-M31-S timed out at 2690s (technical failure, no retry per helper budget). R1 metrics re-recorded: high sol-F; useful opus-F, haiku, Inkling-2-small-S, Kimi-S; failed 8 (incl. MiniMax-M31-S). Pending op op_d5ab8ffa0c6e now covers only the R2 wave."
+    },
+    {
+      "at": "2026-12-11T05:58:18Z",
+      "text": "ART-REVIEW-JUDGMENT R2: accept sol-F W1 (durable terminal ShellRun with end beats lagging running/unconfirmed live twin), sol-F W2 = luna W (terminal shell with start but no end keeps untimed fallback: drop start unless active or end known), sol-F W3 = haiku S (settled step without completion skipped; open only while session not settled: SessionActivityStretchHeader.settled from live timeline widget.settled, history default true). Accept haiku/Step-5 S doc placement, haiku S reflow shell_projection_test:199. Reject-as-residual haiku S agent shell ToolCall history times (record #557 residual in Issue, no ToolCall timing per R1 dissent scope) and haiku S live/history clock source (ms-level, both harness stamps). opus-F, muse-ember approve no findings."
+    },
+    {
+      "at": "2026-12-11T06:01:19Z",
+      "text": "R2 metrics recorded: high sol-F; useful luna, haiku, Step-5; failed Inkling2Mini (429); opus-F, muse-ember approve no findings (unscored); SubqSavant disabled by owner (out of pool). No frontier position overridden (sol-F fully accepted; opus-F approve has no contradicted material point). Commits: e7655e8d CI split, 900e6f68 R2 fixes. sessions-all 1913 pass (+ race on work_group fixed), only 4 stale goldens."
+    },
+    {
+      "at": "2026-12-11T06:02:00Z",
+      "text": "R3 (second re-review): job codewalk-602-group4-activity-review-20261211T050824Z-b6c1, boundary 69f8bf11..900e6f68 (e7655e8d split + 900e6f68 fixes), payload r3.md, manifest r3-manifest.json resume sol-F, opus-F, haiku, luna, muse-ember, Step-5-S, Inkling-2-small-S, Kimi-S, MiniMax-M31-S, Inkling2Mini. After R3 only a validated critical opens another round."
+    },
+    {
+      "at": "2026-12-11T06:02:25Z",
+      "text": "BEHAVIOR.md updated for R2: reported shell times drive 5 s rule, reported end final over lagging live record, start-only ended shell follows untimed rule; #598 open only while session runs, settled skips step without both times, parts merge. Issue #557 close comment must note residual: agent shell ToolCalls from history carry no canonical times."
+    },
+    {
+      "at": "2026-12-11T06:03:39Z",
+      "text": "Final history plan (unpushed, plumbing, no interactive rebase): C1 = 126b5057 + SessionExecutionObserver extraction only (controller 1435 lines, analyze clean in temp worktree; file /tmp/claude-1001/-home-ubuntu-MEGA-WORK-codewalk/cac9570b-370e-48cf-91c4-55fb733a9d7f/scratchpad/ctrl_c1.dart) fixing CI on 126b5057; C2 = final stage tree (G4 + review fixes + docs) on C1. Verify C2 tree == pre-squash tree."
+    },
+    {
+      "at": "2026-12-11T06:21:45Z",
+      "text": "ART-REVIEW-JUDGMENT R3 (2nd re-review): accepted+fixed in 6e0af63d: Stop gated on resolved running (all 6), output sheet shows reported end (sol-F, haiku), overlay keeps ShellRun time pair after live catch-up (sol-F W2), start-only gate on overlay (sol-F W3, haiku R3-2), per-turn settled on SessionActivityStretchRow replacing header param (sol-F W4), terminal ShellRun status without end still outranks lagging live (haiku R3-4), recorder imports entries directly (Step-5). Rejected: haiku R3-3 history snapshot settled=true by design (static snapshot; ... would be permanent). No frontier override. Metrics R3: high sol-F, haiku; useful opus-F, luna, muse-ember, Step-5; failed Kimi (overloaded), Inkling2Mini. Round cap reached: no R4 unless critical; late -S (Inkling-2-small, MiniMax-M31) pending await."
+    },
+    {
+      "at": "2026-12-11T06:22:13Z",
+      "text": "Docs committed next (BEHAVIOR.md R1-R3 behavior, v2-plan §17 row); then history rewrite: pre-squash HEAD recorded in this checkpoint's next commit; C1 = 126b5057 + observer extraction; C2 = final tree."
     }
   ],
-  "generation": 153,
-  "next_action": "Cortar release minor v2.23.0 com make release V=stable e iniciar make watch-release.",
-  "pending_operation": null,
+  "generation": 223,
+  "next_action": "Commit docs, build C1/C2 with commit-tree, reset --soft to C2, verify tree equality",
+  "pending_operation": {
+    "expected_bytes": 12000,
+    "expected_seconds": 2400,
+    "id": "op_183977bd7bd0",
+    "kind": "subagent",
+    "prepared_at": "2026-12-11T06:16:28Z",
+    "purpose": "G4 R3 slow Inkling-2-small-S + MiniMax-M31-S"
+  },
   "queued_followups": [],
   "request": {
     "bytes": 20,
@@ -1035,7 +1446,7 @@
   "status": "in_progress",
   "task_id": "tm_20261207T211447Z_4ef6a951",
   "title": "Flow Grupo 1 da #602 (Badges, Chips e Ações Rápidas)",
-  "updated_at": "2026-12-09T21:48:20Z",
+  "updated_at": "2026-12-11T06:22:13Z",
   "validations": [
     {
       "at": "2026-12-07T22:57:37Z",
@@ -1168,6 +1579,48 @@
       "check": "Final local gate make check TEST_JOBS=4 TEST_TIMEOUT=20m on 76d72f76",
       "criterion": null,
       "evidence": "GATE FINAL GREEN in 9m9s (/tmp/opencode/codewalk-group3-review/gate-final.log): analyze, Python CI+release unittests, full Flutter suite all passed. Pushed 3d90f14c+76d72f76; closed #599,#582,#595,#556; updated #602.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T03:07:14Z",
+      "check": "Descartar código solto Quote + ditado",
+      "criterion": null,
+      "evidence": "Patch de 526 linhas salvo em scratchpad/quote-dictate-discarded.patch; git restore dos 9 arquivos; git status mostra só .task-memory/state.json, ROADMAP.md e MERMAID-MELHORADO.md",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T03:07:39Z",
+      "check": "Registrar MERMAID-MELHORADO.md na #570",
+      "criterion": null,
+      "evidence": "#570 já existe e está no Grupo 7 da #602; comentário 7608376239 com o arquivo na íntegra (corpo conferido idêntico ao enviado)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T05:38:01Z",
+      "check": "Gate on a112dcbc (make check + full flutter test + v2-native-check)",
+      "criterion": null,
+      "evidence": "make check failed only at stale subagents_popin goldens; full run 3053 pass, 4 golden fails (9.14/3.27/2.99/15.53%); coverage ok; native 191/192, only tesseract OCR 15s timeout (ARM64 pitfall). Logs /tmp/opencode/g4gate/{check,flutter_all,native}.log",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-11T05:44:36Z",
+      "check": "R1 fix focused tests",
+      "criterion": null,
+      "evidence": "app 8 files 153/153; harness_opencode 781 pass + shell_projection_test fixed 13/13; codewalk_core 367/367; analyze clean. Logs /tmp/opencode/g4fix/",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T06:01:00Z",
+      "check": "R2 fix focused tests",
+      "criterion": null,
+      "evidence": "capsule_shells + subagent_capsule + work_group 67/67; work_group+timeline_projection 43/43; analyze lib/features/sessions test/v2/sessions clean. Log /tmp/opencode/g4fix/r2fix.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T06:21:36Z",
+      "check": "R3 fix focused tests",
+      "criterion": null,
+      "evidence": "capsule_shells + timeline_projection + work_group + subagent_capsule 86/86; analyze lib/features/sessions test/v2/sessions clean. Log /tmp/opencode/g4fix/r3fix.log",
       "outcome": "pass"
     }
   ]

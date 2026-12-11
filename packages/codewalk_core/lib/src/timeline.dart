@@ -447,6 +447,7 @@ sealed class TimelineItem {
       childEvidence: item.childEvidence,
       error: item.error,
       runFacts: item.runFacts,
+      label: item.label,
     ),
     final ShellRun item => ShellRun(
       meta: meta,
@@ -457,6 +458,8 @@ sealed class TimelineItem {
       shellStatus: item.shellStatus,
       outputText: item.outputText,
       shellId: item.shellId,
+      startedAt: item.startedAt,
+      completedAt: item.completedAt,
     ),
     final Notice item => Notice(
       meta: meta,
@@ -637,10 +640,15 @@ final class ToolCall extends TimelineItem {
     this.childEvidence,
     this.error,
     this.runFacts,
+    this.label,
   });
 
   final OpenValue<ToolKind> kind;
   final String rawName;
+
+  /// A short name the harness reported for what the call acted on, such as
+  /// the loaded skill's own name; bounded and redacted by the adapter.
+  final String? label;
 
   /// Bounded, canonical values; the adapter does not retain wire DTOs here.
   final CanonicalValue? input;
@@ -685,9 +693,16 @@ final class ShellRun extends TimelineItem {
     this.shellStatus,
     this.outputText,
     this.shellId,
+    this.startedAt,
+    this.completedAt,
   });
 
   final String command;
+
+  /// When the harness reported the shell process starting and ending, if it
+  /// did; never a receipt time.
+  final DateTime? startedAt;
+  final DateTime? completedAt;
 
   /// A finite integral exit; null when none was reported or it was not one.
   final int? exitCode;
