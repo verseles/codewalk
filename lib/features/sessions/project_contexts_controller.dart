@@ -178,6 +178,22 @@ class ProjectContextsController extends ChangeNotifier {
     };
   }
 
+  /// How long until the first project that is not shown stops counting as
+  /// open for [recentViews], or null when none will.
+  Duration? get nextRecentViewEnd {
+    final shown = workspace.shown;
+    int? next;
+    for (final directory in _lastViews.keys) {
+      if (directory == active) continue;
+      final left =
+          (shown[directory] ?? 0) +
+          sessionTabReopenWindow.inMilliseconds -
+          _nowMs;
+      if (left > 0 && (next == null || left < next)) next = left;
+    }
+    return next == null ? null : Duration(milliseconds: next);
+  }
+
   /// Clears a notice the drawer has shown.
   void clearNotice() {
     if (_notice == ProjectContextNotice.none) return;

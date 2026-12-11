@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 4,
+  "artifact_seq": 5,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -64,6 +64,22 @@
       "stage": "CONT2",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER review round 2 (e900abfc)"
+    },
+    "A0005": {
+      "active": true,
+      "bytes": 193,
+      "created_at": "2026-12-11T09:22:25Z",
+      "evidence": "helper_results status batch=done",
+      "id": "A0005",
+      "impact": "Julgar; após esta rodada só abre outra para crítico validado",
+      "origin": "helper_batch continue wave w005",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0005.md",
+      "purpose": "Segunda re-review: fixes round 2 + #591",
+      "rerun_when": "crítico validado",
+      "sha256": "d738f495a44a0b01a9ce9e0feec88b36f2e8bc5ac880ef98a4ed0eeff408c835",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER review round 3 (d896251d)"
     }
   },
   "checklist": [
@@ -261,18 +277,23 @@
     {
       "at": "2026-12-11T09:18:43Z",
       "text": "ART-REVIEW-JUDGMENT round 2 (e900abfc) FINAL: 3 relatórios (Opus-F, GPT-F, Muse-ember; luna cortado pela regra de 5 min). ACEITOS e corrigidos no working tree: (1) reopen pass espera atividade conhecida também dos candidatos que suprimiria; sem aba ganha só a sessão mais recente enquanto espera, e nada entra por recência nesse intervalo (3 helpers); (2) GPT-F: cauda sobreposta com plano 'não localizado' (vazio sem âncora) mantém o plano residente (openCodeReconcileTailSnapshot); (3) GPT-F: sessão arquivada aberta por link não vira aba (SessionTabOpen.archived); (4) GPT-F: último tab sempre carimbado na reabertura; (5) GPT-F: handover do close reabre o sucessor ausente >1 h; (6) GPT-F: Recentes usa _lastViews separado do mapa de retomada; (7) GPT-F: rebuild no próximo prazo de Recentes (nextRecentEnd). REJEITADO parte de (6): cache de summaries de leitura direta — dissent GPT-F: agree, sem objeção. Gate B: make check OK em e900abfc. Sem hey por rodada."
+    },
+    {
+      "at": "2026-12-11T09:19:48Z",
+      "text": "Commits locais (não pushados): a9f7a0b2 (#606/#607/#608), e900abfc (#609/#610 + fixes round 1), d896251d (fixes round 2 + #591 do G5, incluído nesta fronteira para poupar um ciclo de gate/review dado o prazo), 89e6ce13 (release-notes/v2.25.0.md). Base 9df68ec5. Round 3 (segunda re-review, última salvo crítico) rodando nos 3 helpers; gate final em /tmp/opencode/cw-gate-c no SHA 89e6ce13 (logs /tmp/opencode/cw-g9a/gate-c.log, native-c.log). G6.1 em subagente Opus xhigh (worktree isolado). Outro projeto (emposse) tem helper_batch próprio rodando: nunca matar processos sem a chave deste job."
+    },
+    {
+      "at": "2026-12-11T09:21:09Z",
+      "text": "G6.1 (#587 revelar arquivo aberto de fora, #586 ícones por tipo com simple_icons ^16.23.0 em lib/shared/rendering/file_type_icon.dart, #592 ícone do tipo na linha de tool) implementado pelo subagente Opus xhigh, revisado por mim e aplicado na árvore principal (STAGED, não commitado; base HEAD 89e6ce13). Verificado: analyze limpo, 77 testes focados OK (test/v2/files, file_type_icon_test, session_tool_result_test). Pendente: nota de ADR (ADR-012 diz Material Symbols como único conjunto), commit de fronteira G6.1, review + gate."
+    },
+    {
+      "at": "2026-12-11T09:29:40Z",
+      "text": "ART-REVIEW-JUDGMENT round 3 (d896251d) FINAL — segunda re-review; sem crítico, portanto NENHUMA rodada adicional (round cap). ACEITOS e corrigidos: Opus-F: enquanto o reopen espera, só os candidatos que seriam suprimidos ficam de fora e o fallback roda uma vez (requestReopen também pede fallback); GPT-F: xterm vendorizado — só corte no buffer oculto vira 1 Backspace, composição encurtada usa o delta normal (+teste de bytes); GPT-F/Opus-F: plano não localizado é descartado em qualquer sobreposição (inclusive índice 0) e nunca com undo staged (+teste); GPT-F: aba arquivada provada por leitura direta sai; 3 helpers: timer de Recentes também pelo carimbo shown do projeto (nextRecentViewEnd). REJEITADO: Recentes excluir o pai enquanto um filho está na tela — dissent GPT-F: agree, sem objeção. Verificação: analyze limpo; 167 testes de abas/Recentes, stream_owner_history, terminal OK."
     }
   ],
-  "generation": 36,
-  "next_action": "Commit C, gate C em worktree + round 3 (segunda re-review, última salvo crítico); release v2.25.0",
-  "pending_operation": {
-    "expected_bytes": 15000,
-    "expected_seconds": 900,
-    "id": "op_8df5f45f2f00",
-    "kind": "subagent",
-    "prepared_at": "2026-12-11T09:19:09Z",
-    "purpose": "Review round 3 (commit C: fixes round 2 + #591), continue wave"
-  },
+  "generation": 40,
+  "next_action": "Commit D, gate final em worktree no HEAD, push, release v2.25.0 (G9 + #591)",
+  "pending_operation": null,
   "queued_followups": [],
   "request": {
     "bytes": 307,
@@ -285,7 +306,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-11T09:19:09Z",
+  "updated_at": "2026-12-11T09:29:40Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

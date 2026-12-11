@@ -324,13 +324,20 @@ class _SessionsPageState extends State<SessionsPage> {
                     ),
           )
         : const <SessionSummary>[];
-    // Every emphasized row ends its hour, and a Recent row its own (#610).
-    final emphasisEnd = nextEmphasisEnd(visible, now: now);
-    final recentEnd = nextRecentEnd(recent, now: now);
+    // Every emphasized row ends its hour, and a Recent row its own: by its
+    // update, or by the hour its project stops counting as open (#610).
+    Duration? earliest(Duration? a, Duration? b) =>
+        a == null || (b != null && b < a) ? b : a;
     _scheduleEmphasis(
-      emphasisEnd == null || (recentEnd != null && recentEnd < emphasisEnd)
-          ? recentEnd
-          : emphasisEnd,
+      earliest(
+        nextEmphasisEnd(visible, now: now),
+        recent.isEmpty
+            ? null
+            : earliest(
+                nextRecentEnd(recent, now: now),
+                contexts.nextRecentViewEnd,
+              ),
+      ),
     );
     final builders = <WidgetBuilder>[
       if (recent.isNotEmpty) ...[

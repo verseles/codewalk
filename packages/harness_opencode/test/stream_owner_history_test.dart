@@ -524,5 +524,39 @@ void main() {
     final replaced = openCodeReconcileTailSnapshot(prior, tail(placed));
     expect(replaced.preservedPrefix, isTrue);
     expect(replaced.snapshot.plan?.value, placed);
+    // A tail that starts at the first resident row continues it as well.
+    final whole = SessionSnapshot(
+      ref: ref,
+      hydrationGeneration: 'h3',
+      timeline: SnapshotCollection(
+        values: [item('msg_0'), item('msg_2'), item('msg_3')],
+        boundary: boundary('h3'),
+        complete: false,
+      ),
+      plan: SnapshotValue(value: plan(const []), boundary: boundary('h3')),
+      hasMoreHistory: true,
+    );
+    final continued = openCodeReconcileTailSnapshot(prior, whole);
+    expect(continued.preservedPrefix, isFalse);
+    expect(continued.snapshot.plan, isNull);
+    // A staged revert keeps the tail's own projection.
+    final cut = SessionSnapshot(
+      ref: ref,
+      hydrationGeneration: 'h3',
+      timeline: whole.timeline,
+      plan: whole.plan,
+      revert: SnapshotValue(
+        value: RevertState(
+          kind: const OpenValue.known(RevertKind.staged),
+          anchor: MessageAnchor(
+            message: MessageRef('msg_3'),
+            orderKey: 'msg_3',
+          ),
+        ),
+        boundary: boundary('h3'),
+      ),
+      hasMoreHistory: true,
+    );
+    expect(openCodeReconcileTailSnapshot(prior, cut).snapshot.plan, isNotNull);
   });
 }

@@ -285,8 +285,11 @@ class CustomTextEditState extends State<CustomTextEdit> with TextInputClient {
     }
 
     // Android soft keyboards may delete from xterm's primed hidden buffer
-    // instead of emitting a hardware Backspace key event.
-    return currentValue.text.length < previousValue.text.length &&
+    // instead of emitting a hardware Backspace key event. Only a cut into
+    // that buffer is one Backspace: a composing text that merely gets
+    // shorter keeps the buffer whole and goes through the ordinary delta,
+    // which deletes every character it lost (CodeWalk #591).
+    return currentValue.text.length < _initEditingState.text.length &&
         previousValue.text.startsWith(currentValue.text);
   }
 

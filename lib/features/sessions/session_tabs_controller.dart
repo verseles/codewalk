@@ -920,6 +920,10 @@ class SessionTabsController extends ChangeNotifier {
             unawaited(_evictChildTabs(profile));
           } else {
             _childParents.remove(tab.ref);
+            // A read that proves the session archived ends its tab (#609).
+            if (row.archivedAt != null) {
+              unawaited(_remove({tab.ref}, keepWarm: true));
+            }
           }
           _notify();
         },
@@ -1033,6 +1037,8 @@ class SessionTabsController extends ChangeNotifier {
   void requestReopen(String profile, String directory) {
     if (_disposed) return;
     _reopened.add((profile, directory));
+    // Its one fallback tab does not wait for the pass to settle.
+    _fallbacks.add((profile, directory));
     _scheduleReconcile();
   }
 

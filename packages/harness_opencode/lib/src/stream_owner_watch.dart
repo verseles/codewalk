@@ -109,9 +109,10 @@ bool openCodeIsNoOpToolInputFrame(Map<String, Object?> value) {
 /// - When [prior] holds contiguous older rows in front of an overlapping
 ///   partial tail (`complete == false`), preserves [prior]'s older
 ///   `nextHistoryCursor` and front-coverage state so a re-hydration never
-///   rewinds pagination or falsely flags the window as trimmed; a tail plan
-///   that only clears for want of a list (anchorless and empty) is dropped,
-///   so the resident plan of the retained prefix stays.
+///   rewinds pagination or falsely flags the window as trimmed.
+/// - On any overlap with [prior], with no staged revert, a tail plan that
+///   only clears for want of a list (anchorless and empty) is dropped, so
+///   the resident plan of the continued history stays.
 /// - When [prior] has non-empty pre-hydration rows that do not overlap the new
 ///   tail at all (e.g., >20 messages arrived while disconnected) and no pending
 ///   inputs require admission checks, marks the tail `complete: true` so the
@@ -141,13 +142,42 @@ openCodeReconcileTailSnapshot(SessionState? prior, SessionSnapshot snapshot) {
   final firstOverlap = prior.timeline.indexWhere(
     (item) => incomingIds.contains(item.id),
   );
+  // A tail with a newer prompt and no list cannot place the plan by itself
+  // and clears it, anchorless. When the tail continues the resident history
+  // (any overlap), the resident plan is still the latest one and stays, also
+  // when its tool call already left the bounded timeline (#606). A staged
+  // revert is left to the tail's own projection, which reads the cut.
+  final tailPlan = snapshot.plan?.value;
+  final staged =
+      (snapshot.revert?.value.kind.known ?? prior.revert?.kind.known) ==
+      RevertKind.staged;
+  final unplaced =
+      !staged &&
+      tailPlan != null &&
+      tailPlan.entries.isEmpty &&
+      tailPlan.anchor == null;
+  if (firstOverlap == 0 && unplaced) {
+    return (
+      snapshot: SessionSnapshot(
+        ref: snapshot.ref,
+        hydrationGeneration: snapshot.hydrationGeneration,
+        info: snapshot.info,
+        selection: snapshot.selection,
+        execution: snapshot.execution,
+        work: snapshot.work,
+        shells: snapshot.shells,
+        timeline: timeline,
+        pending: snapshot.pending,
+        interactions: snapshot.interactions,
+        revert: snapshot.revert,
+        usage: snapshot.usage,
+        nextHistoryCursor: snapshot.nextHistoryCursor,
+        hasMoreHistory: snapshot.hasMoreHistory,
+      ),
+      preservedPrefix: false,
+    );
+  }
   if (firstOverlap > 0) {
-    // A tail with a newer prompt and no list cannot place the plan by itself
-    // and clears it, anchorless. The retained prefix is contiguous with the
-    // tail, so the resident plan is still the latest one and stays (#606).
-    final tailPlan = snapshot.plan?.value;
-    final unplaced =
-        tailPlan != null && tailPlan.entries.isEmpty && tailPlan.anchor == null;
     return (
       snapshot: SessionSnapshot(
         ref: snapshot.ref,

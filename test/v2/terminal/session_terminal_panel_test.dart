@@ -422,6 +422,46 @@ void main() {
       final view = tester.widget<TerminalView>(find.byType(TerminalView));
       expect(view.keyboardType, type);
       expect(view.deleteDetection, deletes);
+      if (platform == TargetPlatform.android) {
+        // A composing word that loses three letters in one edit deletes
+        // three, and a cut into the hidden buffer is one Backspace.
+        final sent = port.activeSession!.sentText;
+        int deletions() => sent.join().split('\x7f').length - 1;
+        tester.testTextInput.updateEditingValue(
+          const TextEditingValue(
+            text: '  abcd',
+            selection: TextSelection.collapsed(offset: 6),
+            composing: TextRange(start: 2, end: 6),
+          ),
+        );
+        await tester.pump();
+        expect(sent.join(), contains('abcd'));
+        tester.testTextInput.updateEditingValue(
+          const TextEditingValue(
+            text: '  a',
+            selection: TextSelection.collapsed(offset: 3),
+            composing: TextRange(start: 2, end: 3),
+          ),
+        );
+        await tester.pump();
+        expect(deletions(), 3);
+        tester.testTextInput.updateEditingValue(
+          const TextEditingValue(
+            text: '  ',
+            selection: TextSelection.collapsed(offset: 2),
+          ),
+        );
+        await tester.pump();
+        expect(deletions(), 4);
+        tester.testTextInput.updateEditingValue(
+          const TextEditingValue(
+            text: ' ',
+            selection: TextSelection.collapsed(offset: 1),
+          ),
+        );
+        await tester.pump();
+        expect(deletions(), 5);
+      }
       await tester.pumpWidget(const SizedBox.shrink());
       debugDefaultTargetPlatformOverride = null;
     });
