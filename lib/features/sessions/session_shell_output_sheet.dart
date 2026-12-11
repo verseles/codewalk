@@ -12,6 +12,7 @@ import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_shells.dart';
+import 'session_capsule_shell_entries.dart';
 import 'session_live_controller.dart';
 
 const _outputPageBytes = 16 * 1024;
@@ -124,28 +125,35 @@ class _ShellOutputDialogState extends State<_ShellOutputDialog> {
   }
 
   /// [shell] as shown: a reported end is final, so a live record that still
-  /// says running or unknown for a shell whose timeline row ended is behind
-  /// it (#557). Only what is shown changes; the output keeps loading.
+  /// says running or unknown for a shell whose run, tool call or report
+  /// ended is behind it (#557), as in the pop-in. Only what is shown
+  /// changes; the output keeps loading.
   ShellWork _withReportedEnd(ShellWork shell) {
     if (!shell.isRunning && shell.status.known != null) return shell;
-    for (final item in (widget.live.state?.timeline ?? const []).reversed) {
-      if (item is! ShellRun || item.shellId != shell.id) continue;
-      final status = item.shellStatus?.known;
-      if (status == null || status == ShellStatus.running) return shell;
-      return ShellWork(
-        id: shell.id,
-        owner: shell.owner,
-        command: shell.command,
-        status: OpenValue.known(status),
-        startedAt: shell.startedAt,
-        completedAt: item.completedAt ?? shell.completedAt,
-        exitCode: item.exitCode,
-        exitToken: item.exitToken,
-        signal: shell.signal,
-        source: shell.source,
-      );
+    final entry = sessionShellEntries(
+      widget.live.state,
+      canObserveShells: true,
+    ).where((entry) => entry.shellId == shell.id).firstOrNull;
+    final status = entry?.status;
+    if (entry == null ||
+        entry.isRunning ||
+        entry.isUnconfirmed ||
+        status == null ||
+        status == ShellStatus.running) {
+      return shell;
     }
-    return shell;
+    return ShellWork(
+      id: shell.id,
+      owner: shell.owner,
+      command: shell.command,
+      status: OpenValue.known(status),
+      startedAt: shell.startedAt,
+      completedAt: entry.completedAt ?? shell.completedAt,
+      exitCode: entry.exitCode,
+      exitToken: entry.exitToken,
+      signal: shell.signal,
+      source: shell.source,
+    );
   }
 
   Future<void> _loadPage({required bool reset}) async {

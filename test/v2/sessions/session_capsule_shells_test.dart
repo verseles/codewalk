@@ -952,6 +952,49 @@ void main() {
     expect(sightings.shown(entries, at(40)).map((e) => e.key), ['sh_listed']);
   });
 
+  test('an ended tool call or shell report outranks a lagging live record', () {
+    const ref = SessionRef(HostId('h'), HarnessInstanceId('i'), 'ses_1');
+    final state = liveState(
+      ref,
+      items: [
+        _shellTool(
+          ref,
+          'i_fg',
+          shellId: 'sh_fg',
+          command: 'make',
+          shellStatus: ShellStatus.exited,
+          exitCode: 2,
+        ),
+        _shellTool(
+          ref,
+          'i_bg',
+          shellId: 'sh_bg',
+          command: 'serve',
+          background: true,
+        ),
+        Notice(
+          meta: liveMeta(ref, 'rep_bg'),
+          kind: const OpenValue.known(NoticeKind.continuation),
+          text: 'done',
+          shellReport: ShellReport(
+            command: 'serve',
+            outcome: OutcomeKind.succeeded,
+            shellId: 'sh_bg',
+          ),
+        ),
+      ],
+      // The live list still says both run.
+      shells: [_shellWork(ref, 'sh_fg'), _shellWork(ref, 'sh_bg')],
+    );
+    final entries = sessionShellEntries(state, canObserveShells: true);
+    expect(entries.map((e) => (e.key, e.isRunning, e.isUnconfirmed)), [
+      ('sh_fg', false, false),
+      ('sh_bg', false, false),
+    ]);
+    expect(entries.first.status, ShellStatus.exited);
+    expect(entries.first.exitCode, 2);
+  });
+
   test('an ended shell with only a start keeps the untimed fallback', () {
     const ref = SessionRef(HostId('h'), HarnessInstanceId('i'), 'ses_1');
     DateTime at(int second) => DateTime.utc(2026, 11, 19, 1, 0, second);

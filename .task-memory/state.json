@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 54,
+  "artifact_seq": 55,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -903,6 +903,22 @@
       "stage": "CONT20",
       "supersedes": null,
       "title": "ART-REVIEW-REPORTS G4 R3 (6 delivered)"
+    },
+    "A0055": {
+      "active": true,
+      "bytes": 357,
+      "created_at": "2026-12-11T06:27:20Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/{helperInkling-2-small-max-S/002.md,helperMiniMax-M31-max-S/001.md}",
+      "id": "A0055",
+      "impact": "extend terminal-twin precedence; regate",
+      "origin": "helperInkling-2-small-max-S 002.md, helperMiniMax-M31-max-S 001.md",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0055.md",
+      "purpose": "Late -S re-review R3",
+      "rerun_when": "never",
+      "sha256": "1d1f9b30795c22666e22e8ddfc253be43b9a72afd887c7dcb9d2207b3f1fcdd8",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "G4 R3 slow Inkling-2-small-S + MiniMax-M31-S"
     }
   },
   "checklist": [
@@ -1409,18 +1425,15 @@
     {
       "at": "2026-12-11T06:23:55Z",
       "text": "Pushed b536505e (C1 57fc3ddf CI fix + C2 stage), tree 82296ec0 == pre-squash a2b815b0. Goldens run 48727820604 in progress (background waiter sh_263c4fba8001jTPJtWPyO8WKts); make watch-ci started. Closed #580 #589 #557(+ToolCall history residual) #598 #604 #605 #603 with b536505e; #602 Group 4 checked. Release notes v2.24.0 drafted (uncommitted)."
+    },
+    {
+      "at": "2026-12-11T06:25:08Z",
+      "text": "Pushed 4990e617 (4 popin goldens + release notes v2.24.0). watch-ci started."
     }
   ],
-  "generation": 225,
-  "next_action": "When goldens done: download artifact, commit only RGB-differing PNGs + release notes, push, gate on that SHA, make release V=stable + make watch-release",
-  "pending_operation": {
-    "expected_bytes": 12000,
-    "expected_seconds": 2400,
-    "id": "op_183977bd7bd0",
-    "kind": "subagent",
-    "prepared_at": "2026-12-11T06:16:28Z",
-    "purpose": "G4 R3 slow Inkling-2-small-S + MiniMax-M31-S"
-  },
+  "generation": 228,
+  "next_action": "Gate on 4990e617 via tester (make check TEST_JOBS=4 TEST_TIMEOUT=20m + make v2-native-check); if green, make release V=stable + make watch-release",
+  "pending_operation": null,
   "queued_followups": [],
   "request": {
     "bytes": 20,
@@ -1450,7 +1463,7 @@
   "status": "in_progress",
   "task_id": "tm_20261207T211447Z_4ef6a951",
   "title": "Flow Grupo 1 da #602 (Badges, Chips e Ações Rápidas)",
-  "updated_at": "2026-12-11T06:24:59Z",
+  "updated_at": "2026-12-11T06:29:06Z",
   "validations": [
     {
       "at": "2026-12-07T22:57:37Z",
@@ -1632,6 +1645,13 @@
       "check": "Goldens run 48727820604 on b536505e",
       "criterion": null,
       "evidence": "36 PNGs; decoded RGB differs only for the 4 expected subagents_popin_{mobile_light,mobile_dark_done,desktop_light,mobile_ar_2x}; inspected (icon above label, scrollable bar at 2x); copied",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T06:29:06Z",
+      "check": "R3 late fix focused tests",
+      "criterion": null,
+      "evidence": "capsule_shells + subagent_capsule + markdown_link_and_shell_report 53/53; analyze lib/features/sessions clean. Log /tmp/opencode/g4fix/r3late.log",
       "outcome": "pass"
     }
   ]

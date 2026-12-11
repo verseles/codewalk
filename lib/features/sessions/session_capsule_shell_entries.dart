@@ -304,12 +304,18 @@ List<CapsuleShellEntry> sessionShellEntries(
           ? redactCredentialText(shell.command).trim()
           : (twin != null ? _timelineShellCommand(twin) : '');
       final knownStatus = shell.status.known;
-      // A reported end is final: a live record that still says running or
-      // unknown for the same shell lags behind it, and the run's own start
-      // and end measure it even once that record catches up.
+      // A reported end is final, whether its run, its tool call or its
+      // report tells it: a live record that still says running or unknown
+      // for the same shell lags behind it, and a run's own start and end
+      // measure it even once that record catches up.
       final run = twin is ShellRun ? twin : null;
-      final runStatus = run?.shellStatus?.known;
-      final runEnded = runStatus != null && runStatus != ShellStatus.running;
+      final twinStatus = switch (twin) {
+        ShellRun(:final shellStatus) => shellStatus?.known,
+        ToolCall(:final runFacts) => runFacts?.shellStatus?.known,
+        Notice(:final shellReport?) => _shellReportStatus(shellReport),
+        _ => null,
+      };
+      final runEnded = twinStatus != null && twinStatus != ShellStatus.running;
       final lags =
           runEnded &&
           (knownStatus == null || knownStatus == ShellStatus.running);
