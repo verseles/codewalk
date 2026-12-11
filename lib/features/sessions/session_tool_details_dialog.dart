@@ -9,11 +9,17 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/rendering/file_type_icon.dart';
 import '../../shared/theme/app_surface_tokens.dart';
 import 'session_timeline_projection.dart';
 
-/// Material symbol matching the canonical kind of a tool or shell run.
-IconData toolIcon(TimelineItem item) => switch (item) {
+/// Material symbol matching the canonical kind of a tool or shell run; a
+/// read, edit or write of a file of a known type shows that type's icon
+/// instead (#592).
+IconData toolIcon(TimelineItem item) =>
+    (item is ToolCall ? _toolFileIcon(item) : null) ?? _toolKindIcon(item);
+
+IconData _toolKindIcon(TimelineItem item) => switch (item) {
   ShellRun() => Symbols.terminal,
   Notice(shellReport: _?) => Symbols.terminal,
   ToolCall(:final kind) => switch (kind.known) {
@@ -32,6 +38,20 @@ IconData toolIcon(TimelineItem item) => switch (item) {
   },
   _ => Symbols.build,
 };
+
+/// The type icon of the file a read, edit or write names in its canonical
+/// `path` input, when that type is known.
+IconData? _toolFileIcon(ToolCall call) {
+  switch (call.kind.known) {
+    case ToolKind.read || ToolKind.edit || ToolKind.write:
+      final value = call.input?.value;
+      if (value is! Map<Object?, Object?>) return null;
+      final path = value['path'];
+      return path is String ? fileTypeIcon(path) : null;
+    default:
+      return null;
+  }
+}
 
 /// Short localized kind label for a compact tool or shell row.
 String toolKindLabel(TimelineItem item, V2Localizations l10n) => switch (item) {

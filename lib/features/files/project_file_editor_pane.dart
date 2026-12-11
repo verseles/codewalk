@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/rendering/file_type_icon.dart';
 import '../../shared/rendering/message_render_budget.dart';
 import '../../shared/rendering/render_code_block.dart';
 import '../../shared/rendering/render_highlight_theme.dart';
@@ -140,6 +141,12 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
                 onPressed: onBack,
               ),
             const SizedBox(width: 8),
+            Icon(
+              fileTypeIcon(widget.tab.path) ?? Symbols.description,
+              key: const ValueKey('files-tab-icon'),
+              size: 18,
+            ),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 widget.tab.path,
@@ -179,6 +186,9 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
                   windows: widget.editor.windows,
                 );
                 final label = item.isDirty ? '$name *' : name;
+                final color = active
+                    ? theme.colorScheme.onSecondaryContainer
+                    : theme.colorScheme.onSurfaceVariant;
                 return Material(
                   key: ValueKey('files-tab-${item.path}'),
                   color: active
@@ -198,6 +208,13 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          Icon(
+                            fileTypeIcon(item.path) ?? Symbols.description,
+                            key: ValueKey('files-tab-icon-${item.path}'),
+                            size: 16,
+                            color: color,
+                          ),
+                          const SizedBox(width: 6),
                           ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 180),
                             child: Text(
@@ -205,9 +222,7 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.labelMedium?.copyWith(
-                                color: active
-                                    ? theme.colorScheme.onSecondaryContainer
-                                    : theme.colorScheme.onSurfaceVariant,
+                                color: color,
                                 fontWeight: active
                                     ? FontWeight.w600
                                     : FontWeight.normal,

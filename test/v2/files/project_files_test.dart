@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:simple_icons/simple_icons.dart';
 
 const _host = HostId('host-a');
 
@@ -31,7 +32,7 @@ final class _Read<T> implements ProjectFileRead<T> {
 
 /// An in-memory project: folders map to their child paths, files to bytes.
 final class FakeFiles implements ProjectFiles {
-  FakeFiles({this.canFind = true});
+  FakeFiles({this.canFind = true, this.root = '/app'});
   final folders = <String?, List<(String, FileKind)>>{};
   final contents = <String, List<int>>{};
   final failing = <String>{};
@@ -42,7 +43,7 @@ final class FakeFiles implements ProjectFiles {
   @override
   final bool canFind;
   @override
-  String get root => '/app';
+  final String root;
 
   FileEntry _entry((String, FileKind) row) => FileEntry(
     ref: FileRef(project: ProjectRef(_host, root), path: row.$1),
@@ -289,6 +290,77 @@ void main() {
       await pumpEventQueue();
       expect(files.lists, ['a', 'a/b', 'a/b/c']);
       expect(controller.revealed('a/b/c'), isTrue);
+      controller.dispose();
+    });
+
+    test('a file revealed from outside opens only the folders above', () async {
+      final files = FakeFiles()
+        ..folders[null] = [('a/', FileKind.directory)]
+        ..folders['a'] = [('a/b/', FileKind.directory)]
+        ..folders['a/b'] = [('a/b/c.dart', FileKind.file)];
+      final controller = ProjectFilesController(files)..start();
+      controller.reveal('a/b/c.dart', file: true);
+      await pumpEventQueue();
+      expect(files.lists, [null, 'a', 'a/b']);
+      expect(controller.expanded('a/b'), isTrue);
+      expect(controller.expanded('a/b/c.dart'), isFalse);
+      expect(controller.revealed('a/b/c.dart'), isTrue);
+      controller.forgetRevealedFile();
+      expect(controller.revealed('a/b/c.dart'), isFalse);
+      // A folder from Quick Open keeps its mark when a file opens.
+      controller.reveal('a/b/');
+      controller.forgetRevealedFile();
+      expect(controller.revealed('a/b'), isTrue);
+      controller.dispose();
+    });
+
+    test(
+      'a reveal waits for a root that failed and follows its retry',
+      () async {
+        final files = FakeFiles()
+          ..folders[null] = [('a/', FileKind.directory)]
+          ..folders['a'] = [('a/b.dart', FileKind.file)]
+          ..failing.add('');
+        final controller = ProjectFilesController(files)..start();
+        controller.reveal('a/b.dart', file: true);
+        await pumpEventQueue();
+        // Nothing below a root that could not be listed is read.
+        expect(files.lists, [null]);
+        files.failing.clear();
+        controller.retry(null);
+        await pumpEventQueue();
+        expect(files.lists, [null, null, 'a']);
+        expect(controller.revealed('a/b.dart'), isTrue);
+        controller.dispose();
+      },
+    );
+
+    test('on Windows a reveal follows the listed case of each name', () async {
+      final files = FakeFiles(root: r'C:\app')
+        ..folders[null] = [('Lib/', FileKind.directory)]
+        ..folders['Lib'] = [('Lib/Src/', FileKind.directory)]
+        ..folders['Lib/Src'] = [('Lib/Src/Main.dart', FileKind.file)];
+      final controller = ProjectFilesController(files)..start();
+      controller.reveal('lib/src/main.dart', file: true);
+      await pumpEventQueue();
+      expect(files.lists, [null, 'Lib', 'Lib/Src']);
+      expect(controller.expanded('Lib/Src'), isTrue);
+      expect(controller.revealed('Lib/Src/Main.dart'), isTrue);
+      controller.dispose();
+    });
+
+    test('a path deeper than any tree is not revealed', () async {
+      final files = FakeFiles()..folders[null] = [];
+      final controller = ProjectFilesController(files)..start();
+      await pumpEventQueue();
+      final deep = [
+        for (var i = 0; i <= ProjectFilesController.maxRevealDepth; i++) 'd',
+      ].join('/');
+      controller.reveal(deep, file: true);
+      await pumpEventQueue();
+      expect(controller.revealed(deep), isFalse);
+      expect(controller.expanded('d'), isFalse);
+      expect(files.lists, [null]);
       controller.dispose();
     });
 
@@ -546,6 +618,46 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('each file shows its type icon, folders keep theirs', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final files = project()
+        ..folders[null] = [
+          ('lib/', FileKind.directory),
+          ('notes.txt', FileKind.file),
+          ('package.json', FileKind.file),
+          ('README.md', FileKind.file),
+        ];
+      await tester.pumpWidget(
+        host(ProjectFilesView(files: files, initialFile: 'lib/main.dart')),
+      );
+      await tester.pumpAndSettle();
+      IconData? leading(String path) =>
+          (tester
+                      .widget<ListTile>(
+                        find.byKey(ValueKey('files-entry-$path')),
+                      )
+                      .leading!
+                  as Icon)
+              .icon;
+      IconData? icon(String key) =>
+          tester.widget<Icon>(find.byKey(ValueKey(key))).icon;
+      expect(leading('lib/'), Symbols.folder_open);
+      expect(leading('lib/main.dart'), SimpleIcons.dart);
+      expect(leading('package.json'), SimpleIcons.npm);
+      expect(leading('README.md'), SimpleIcons.markdown);
+      expect(leading('notes.txt'), Symbols.description);
+      expect(icon('files-tab-icon'), SimpleIcons.dart);
+
+      await tester.tap(find.byKey(const ValueKey('files-entry-README.md')));
+      await tester.pumpAndSettle();
+      expect(icon('files-tab-icon-README.md'), SimpleIcons.markdown);
+      expect(icon('files-tab-icon-lib/main.dart'), SimpleIcons.dart);
+    });
+
     testWidgets('compact: the file replaces the tree until back', (
       tester,
     ) async {
@@ -609,6 +721,103 @@ void main() {
       await tester.pumpAndSettle();
       expect(files.reads, ['lib/main.dart']);
       expect(find.byKey(const ValueKey('files-viewer')), findsOneWidget);
+    });
+
+    FakeFiles deepProject() {
+      final files = FakeFiles()
+        ..folders[null] = [
+          for (var i = 0; i < 60; i++)
+            ('d${i.toString().padLeft(2, '0')}/', FileKind.directory),
+          ('src/', FileKind.directory),
+        ]
+        ..folders['src'] = [
+          ('src/app/', FileKind.directory),
+          ('src/z.txt', FileKind.file),
+        ]
+        ..folders['src/app'] = [
+          ('src/app/main.dart', FileKind.file),
+          ('src/app/other.dart', FileKind.file),
+        ]
+        ..contents['src/app/main.dart'] = utf8.encode('void main() {}\n')
+        ..contents['src/app/other.dart'] = utf8.encode('// other\n');
+      return files;
+    }
+
+    void expectInTree(WidgetTester tester, Finder row) {
+      expect(row, findsOneWidget);
+      final tree = tester.getRect(
+        find.byKey(const PageStorageKey<String>('files-tree')),
+      );
+      final rect = tester.getRect(row);
+      expect(rect.top >= tree.top && rect.bottom <= tree.bottom, isTrue);
+    }
+
+    testWidgets('a file an answer names is revealed in the tree', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final files = deepProject();
+      await tester.pumpWidget(
+        host(ProjectFilesView(files: files, initialFile: 'src/app/main.dart')),
+      );
+      await tester.pumpAndSettle();
+      expect(files.lists, [null, 'src', 'src/app']);
+      final row = find.byKey(const ValueKey('files-entry-src/app/main.dart'));
+      expectInTree(tester, row);
+      expect(tester.widget<ListTile>(row).selected, isTrue);
+      expect(find.byKey(const ValueKey('files-viewer')), findsOneWidget);
+
+      // Another file opened from the tree takes the mark.
+      await tester.tap(
+        find.byKey(const ValueKey('files-entry-src/app/other.dart')),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<ListTile>(row).selected, isFalse);
+    });
+
+    testWidgets('compact: the file opened from outside is revealed on Back', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        host(
+          ProjectFilesView(
+            files: deepProject(),
+            initialFile: 'src/app/main.dart',
+          ),
+          size: const Size(400, 800),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const PageStorageKey<String>('files-tree')),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const ValueKey('files-back')));
+      await tester.pumpAndSettle();
+      final row = find.byKey(const ValueKey('files-entry-src/app/main.dart'));
+      expectInTree(tester, row);
+      expect(tester.widget<ListTile>(row).selected, isTrue);
+    });
+
+    testWidgets('a revealed file that is gone leaves its folders open', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final files = deepProject();
+      await tester.pumpWidget(
+        host(ProjectFilesView(files: files, initialFile: 'src/gone.dart')),
+      );
+      await tester.pumpAndSettle();
+      expect(files.lists, [null, 'src']);
+      expect(find.text(V2LocalizationsEn().filesNotFound), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     Future<void> openDialog(

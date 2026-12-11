@@ -11,6 +11,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../app/app_preferences_controller.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/layout/window_size_class.dart';
+import '../../shared/rendering/file_type_icon.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
@@ -173,7 +174,8 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
   bool _discarded = false;
   bool _localAutosave = false;
 
-  // The folder shown from Quick Open, scrolled to once its row is built.
+  // The folder shown from Quick Open, or the file opened from outside the
+  // list, scrolled to once its row is built.
   final _revealKey = GlobalKey();
   final _tree = ScrollController();
   bool _revealPending = false;
@@ -212,6 +214,11 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     widget.owner?.addListener(_ownerChanged);
     widget.preferences?.addListener(_syncEditorConfig);
     _editor.addListener(_onEditorChanged);
+    // A file opened from outside the list is shown in it as well (#587).
+    if (widget.initialFile case final file?) {
+      _revealPending = true;
+      _controller.reveal(file, file: true);
+    }
   }
 
   @override
@@ -445,6 +452,10 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
 
   void _activate(FileEntry entry) {
     if (entry.kind.known != FileKind.directory) {
+      // The mark moves only when another file is opened.
+      if (!_controller.revealed(entry.ref.path)) {
+        _controller.forgetRevealedFile();
+      }
       _editor.open(entry.ref.path);
     } else if (_controller.query.isEmpty) {
       _controller.toggle(entry.ref.path);
@@ -477,12 +488,15 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
       unawaited(Scrollable.ensureVisible(row, alignment: 0.3));
       return;
     }
+    // The tree is not built behind a file on a compact window, nor while
+    // Quick Open shows results; the reveal waits until it is shown (#587).
+    if (!_tree.hasClients) return;
     final target = _revealRow;
     if (target == null) {
       if (!_controller.reading) _revealPending = false;
       return;
     }
-    if (!_tree.hasClients || _revealJumps >= _maxRevealJumps) {
+    if (_revealJumps >= _maxRevealJumps) {
       _revealPending = false;
       return;
     }
@@ -979,7 +993,7 @@ class _FileList extends StatelessWidget {
       for (final entry in entries) {
         final directory = entry.kind.known == FileKind.directory;
         final open = directory && controller.expanded(entry.ref.path);
-        final revealed = directory && controller.revealed(entry.ref.path);
+        final revealed = controller.revealed(entry.ref.path);
         final tile = _EntryTile(
           entry: entry,
           depth: depth,
@@ -1045,7 +1059,7 @@ class _EntryTile extends StatelessWidget {
         leading: Icon(
           directory
               ? (expanded ? Symbols.folder_open : Symbols.folder)
-              : Symbols.description,
+              : fileTypeIcon(entry.ref.path) ?? Symbols.description,
           size: 20,
         ),
         title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),

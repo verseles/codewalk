@@ -95,6 +95,7 @@ class ProjectFilesController extends ChangeNotifier {
           if (!identical(_folderReads[key], read) || _disposed) return;
           _folderReads.remove(key);
           _folders[key] = ProjectFolder(entries: _sorted(entries));
+          _respellReveal(key, entries);
           _notify();
           _readOpenFolder();
         },
@@ -121,9 +122,14 @@ class ProjectFilesController extends ChangeNotifier {
     });
   }
 
-  String? _revealed;
+  /// The deepest path [reveal] opens the tree for.
+  static const maxRevealDepth = 64;
 
-  /// Whether [path] is the folder last shown from Quick Open.
+  String? _revealed;
+  bool _revealedFile = false;
+
+  /// Whether [path] is the folder last shown from Quick Open, or the file
+  /// last opened from outside the list.
   bool revealed(String path) => _revealed != null && _key(path) == _revealed;
 
   /// Whether [path] (the root when null) is on the way to that folder.
@@ -135,23 +141,74 @@ class ProjectFilesController extends ChangeNotifier {
   }
 
   /// Shows the folder at [path] in the tree, opened with every folder above
-  /// it, and leaves Quick Open.
-  void reveal(String path) {
-    final key = _revealed = _key(path)!;
+  /// it, and leaves Quick Open. A [file] opened from outside the list (#587)
+  /// opens only the folders above it.
+  void reveal(String path, {bool file = false}) {
+    final key = _key(path)!;
     final names = key.split('/');
+    // A link can name a path of any depth; one deeper than any real tree is
+    // opened without being shown in the list.
+    if (names.length > maxRevealDepth) return;
+    _revealed = key;
+    _revealedFile = file;
     final folders = [
-      for (var i = 1; i <= names.length; i++) names.take(i).join('/'),
+      for (var i = 1; i <= names.length - (file ? 1 : 0); i++)
+        names.take(i).join('/'),
     ];
     _expanded.addAll(folders);
     _clearSearch();
     _notify();
+    // A reveal asked for while the root is being listed, or after it
+    // failed, waits for it: the root's read then reads the way down (see
+    // _readOpenFolder).
+    final root = _folders[null];
+    if (root != null && root.entries == null) return;
     // The first folder on the way not read yet; each read then reads the
-    // next one (see _readOpenFolder), one listing at a time.
+    // next one, one listing at a time.
     for (final folder in folders) {
       final known = _folders[folder];
       if (known == null || known.failure != null) return _load(folder);
       if (known.loading) return;
     }
+  }
+
+  /// On Windows a link may spell a path in another case than the server
+  /// lists it. As each folder on the way is listed, the reveal takes the
+  /// listed spelling of its next name, so the folders open and the row is
+  /// marked whatever the link's case (#587).
+  void _respellReveal(String? parent, List<FileEntry> entries) {
+    final revealed = _revealed;
+    if (!windows || revealed == null) return;
+    final prefix = parent == null ? '' : '$parent/';
+    if (!revealed.startsWith(prefix)) return;
+    final rest = revealed.substring(prefix.length);
+    final cut = rest.indexOf('/');
+    final asked = '$prefix${cut < 0 ? rest : rest.substring(0, cut)}';
+    String? listed;
+    for (final entry in entries) {
+      final key = _key(entry.ref.path)!;
+      if (key == asked) return;
+      if (key.toLowerCase() == asked.toLowerCase()) listed ??= key;
+    }
+    if (listed == null) return;
+    final spelled = listed;
+    String respell(String path) => path == asked || path.startsWith('$asked/')
+        ? '$spelled${path.substring(asked.length)}'
+        : path;
+    _revealed = respell(revealed);
+    final expanded = _expanded.map(respell).toList();
+    _expanded
+      ..clear()
+      ..addAll(expanded);
+  }
+
+  /// Drops the mark of a file revealed from outside once another file is
+  /// opened from the list, so one file row stays marked.
+  void forgetRevealedFile() {
+    if (!_revealedFile) return;
+    _revealed = null;
+    _revealedFile = false;
+    _notify();
   }
 
   /// Reads an open folder never read whose parent was read, those on the

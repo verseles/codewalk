@@ -105,6 +105,8 @@ dependencies:
   # Inline audio playback & optional GPS pin for attachments (#473).
   audioplayers: ^6.8.1
   geolocator: ^14.1.2
+  # Monochrome file-type logos in Files and tool rows (#586, #592).
+  simple_icons: ^16.23.0
 
 dev_dependencies:
   # Flutter 3.50 pins test_api 0.7.14: matching test requires analyzer >=13 <15.

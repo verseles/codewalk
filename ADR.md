@@ -66,6 +66,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-062: Native Continuous Indeterminate Motion on All Platforms
 - ADR-063: CodeWalk v2 Read Aloud with Microsoft Edge as the Keyless Default
 - ADR-064: CodeWalk 2 Web Takes the Production Domain; v1 Web Retired
+- ADR-068: File-Type Logos from `simple_icons` Beside Material Symbols
 
 ---
 
@@ -4309,3 +4310,41 @@ Keeping `files.write` unconditionally disabled prevents the micro editor (#290) 
 - `lib/app/app_preferences_controller.dart`, `lib/features/settings/experimental_settings_page.dart`, `lib/features/settings/settings_shell_page.dart`.
 - `lib/features/files/project_file_text.dart`, `project_file_editor_controller.dart`, `project_file_editor.dart`, `project_files_page.dart`.
 - Regression tests in `packages/codewalk_core/test/`, `packages/harness_opencode/test/`, `test/v2/platform/`, `test/v2/files/`, and `test/v2/settings/`.
+
+## ADR-068: File-Type Logos from `simple_icons` Beside Material Symbols (2026-12-11)
+
+**Status**: Accepted (scoped exception to ADR-012 and ADR-045)
+
+**Related**: ADR-012 (Material Symbols migration), ADR-045 (refined visual layer). Issues #586 and #592; ROADMAP #602 group 6.
+
+### Context
+
+ADR-012 made Material Symbols (`material_symbols_icons`) the app's icon set, and ADR-045 states that Material Symbols "remain the only icon vocabulary". Issues #586 and #592 (owner request of 2026-12-07, roadmap #602 group 6) ask for a different icon per file type in the file manager, as CodeWalk v1 had, and the same icon on a tool row that reads, edits or writes a file of a known type. Material Symbols has no brand or language logos (Dart, Rust, Python, Docker, ...).
+
+### Decision
+
+1. **One package, one purpose.** Add the pure-font package `simple_icons` (`^16.23.0`, pub.dev) only for file-type and brand logos.
+2. **One mapping.** `lib/shared/rendering/file_type_icon.dart` (`fileTypeIcon(path)`: known file name first, then extension, `null` for unknown types) is the only place that may reference `SimpleIcons`.
+3. **Material Symbols everywhere else.** Logos are monochrome and inherit the theme color. Generic kinds (image, PDF, archive, audio, video, table, font) and every other icon in the app stay Material Symbols; unknown types keep the generic Material Symbols icon.
+4. **Build safety.** Every icon is a constant `IconData`, so icon tree shaking keeps working; the package adds no native plugin and no platform registrant. Every use is a named constant (`SimpleIcons.dart`), never `SimpleIcons.values`, the map of every icon, which would defeat the tree shaking.
+
+### Rationale
+
+- Material Symbols cannot draw language or brand logos, so a second source is the only way to meet #586 and #592.
+- Confining `SimpleIcons` to one mapping keeps the exception small, reviewable and easy to remove.
+- Monochrome logos that inherit the theme color sit beside Material Symbols without breaking the visual language.
+
+### Consequences
+
+- ✅ The file manager and tool rows show a recognizable logo for known file types, as CodeWalk v1 did.
+- ✅ A new file type is added in the mapping file only.
+- ✅ Icon tree shaking keeps working; no native plugin or platform registrant is added.
+- ⚠️ ADR-012 stays in force for the app's own iconography; this ADR is a scoped exception for third-party file-type logos only.
+- ⚠️ Rollback: remove the package and let the mapping return `null`, which restores the generic icon everywhere.
+- ❌ The app now depends on a second icon package.
+
+### Key Files
+
+- `lib/shared/rendering/file_type_icon.dart` (`fileTypeIcon(path)`).
+- `pubspec.yaml` (`simple_icons`).
+- `test/v2/shared/file_type_icon_test.dart`.

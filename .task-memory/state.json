@@ -129,24 +129,24 @@
       "depends": [],
       "id": "CONT2",
       "label": "G9.2: #608/#609 abas (limpeza contínua 3 h + regra de reabertura) e #610 Recentes",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "#608/#609/#610 implementados (e900abfc) + 3 rodadas de review corrigidas (d896251d, ee9264ce)",
+      "status": "done",
+      "validation": "make check verde em ee9264ce"
     },
     {
       "depends": [],
       "id": "CONT3",
       "label": "G9: gate, review, docs, push e release minor",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "G9 publicado: v2.25.0 (release commit e783f8ba, tag v2.25.0), push 9df68ec5..e783f8ba; issues #606-#610 e #591 fechadas; #602 atualizada (27/36). Release cortada com autorização do dono antes do fim do v2-native-check.",
+      "status": "done",
+      "validation": "make check verde em ee9264ce; native check em andamento; watch-release desacoplado"
     },
     {
       "depends": [],
       "id": "CONT4",
       "label": "G5: #591 teclado do terminal e #601 DeX (pesquisa + fix seguro), review e release",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -323,8 +323,8 @@
       "text": "Dono (10:12 UTC): autorizou cortar a release do G9 sem esperar o fim do v2-native-check ('liberar, começar a trabalhar e só esperar; se der erro, volta e corrige'). make check completo estava verde em ee9264ce; native check segue rodando em /tmp/opencode/cw-gate-d (logs /tmp/opencode/cw-g9a/gd-native.log, gd-done). Se falhar: corrigir em commit próprio (patch)."
     }
   ],
-  "generation": 46,
-  "next_action": "push origin main, make release V=stable (v2.25.0), make watch-release, fechar issues, atualizar #602; depois G6.1",
+  "generation": 48,
+  "next_action": "G5 já entregue (#591 na v2.25.0; #601 sem fix, registrado na issue). Seguir para G6: aplicar G6.1 + ADR-068 + fixes da review, testes focados, commit local",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -338,7 +338,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-11T10:12:37Z",
+  "updated_at": "2026-12-11T10:13:12Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

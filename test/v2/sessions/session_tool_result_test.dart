@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:simple_icons/simple_icons.dart';
 
 ItemMeta _meta(String id, ItemStatus status) => ItemMeta(
   id: ItemId(id),
@@ -308,6 +310,53 @@ void main() {
       expect(find.text(l10n.liveShellOutputPartial), findsOneWidget);
     },
   );
+
+  testWidgets('a call on a file of a known type shows the type icon', (
+    tester,
+  ) async {
+    ToolCall call(String id, ToolKind kind, Object? input) => ToolCall(
+      meta: _meta(id, ItemStatus.completed),
+      kind: OpenValue.known(kind),
+      rawName: kind.name,
+      input: input == null ? null : CanonicalValue(input),
+    );
+    await _pump(tester, [
+      call('read', ToolKind.read, const {'path': 'lib/main.dart'}),
+      call('edit', ToolKind.edit, const {'path': 'tool/run.py'}),
+      call('write', ToolKind.write, const {'path': 'app/package.json'}),
+      call('text', ToolKind.read, const {'path': 'notes.txt'}),
+      call('dir', ToolKind.read, const {'path': 'lib/'}),
+      call('patch', ToolKind.edit, const {'patchText': '*** a.dart'}),
+      call('bare', ToolKind.write, null),
+      call('search', ToolKind.search, const {'path': 'lib/main.dart'}),
+    ], size: const Size(390, 1200));
+    IconData? icon(String id) => tester
+        .widget<Icon>(
+          find
+              .descendant(
+                of: find.byKey(ValueKey('tool-result-$id')),
+                matching: find.byType(Icon),
+              )
+              .first,
+        )
+        .icon;
+    expect(icon('read'), SimpleIcons.dart);
+    expect(icon('edit'), SimpleIcons.python);
+    expect(icon('write'), SimpleIcons.npm);
+    expect(icon('text'), Symbols.description);
+    expect(icon('dir'), Symbols.description);
+    expect(icon('patch'), Symbols.edit);
+    expect(icon('bare'), Symbols.edit_document);
+    expect(icon('search'), Symbols.search);
+    await _open(tester, 'read');
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('tool-details-read')),
+        matching: find.byIcon(SimpleIcons.dart),
+      ),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('an exit without a code is not called a failure', (tester) async {
     final l10n = await _pump(tester, [
