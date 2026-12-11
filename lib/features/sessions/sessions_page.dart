@@ -303,8 +303,6 @@ class _SessionsPageState extends State<SessionsPage> {
       for (final row in everything)
         if (isPrimarySummary(row)) row,
     ];
-    // Every emphasized row ends its hour.
-    _scheduleEmphasis(nextEmphasisEnd(visible, now: now));
     // Attention is the header badge's own test (failed, waiting for the
     // user, or an unread reply); the shown session is not listed.
     final recent =
@@ -326,6 +324,14 @@ class _SessionsPageState extends State<SessionsPage> {
                     ),
           )
         : const <SessionSummary>[];
+    // Every emphasized row ends its hour, and a Recent row its own (#610).
+    final emphasisEnd = nextEmphasisEnd(visible, now: now);
+    final recentEnd = nextRecentEnd(recent, now: now);
+    _scheduleEmphasis(
+      emphasisEnd == null || (recentEnd != null && recentEnd < emphasisEnd)
+          ? recentEnd
+          : emphasisEnd,
+    );
     final builders = <WidgetBuilder>[
       if (recent.isNotEmpty) ...[
         (context) => Padding(

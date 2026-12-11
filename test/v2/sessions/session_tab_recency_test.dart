@@ -326,6 +326,46 @@ void main() {
     },
   );
 
+  test(
+    'a reopen waits for the activity before it holds a session back',
+    () async {
+      // The waiting read has not answered: a session of the window may wait
+      // for the user, so the pass must not close it as idle.
+      List<SessionSummary> rows() => [
+        _at(rig.source.row('p1', directory: '/p'), 0.5),
+        _at(rig.source.row('q_wait', directory: '/q'), 2),
+        _at(rig.source.row('q_new', directory: '/q'), 0.2),
+      ];
+      await rig.open((_) => rows());
+      final wait = rows()[1];
+      rig.source.activityAnswer = const SessionActivity(running: {});
+      expect(await rig.contexts.openContext('/q'), isTrue);
+      await settle();
+      await rig.reread(rows());
+      // Meanwhile the project holds only its latest session.
+      expect(rig.ids, ['p1', 'q_new']);
+      rig.source.activityAnswer = SessionActivity(
+        running: const {},
+        waiting: {wait.info.ref},
+      );
+      await rig.reread(rows());
+      expect(rig.ids, ['p1', 'q_new', 'q_wait']);
+    },
+  );
+
+  test('an archived session opens without a tab (#609)', () async {
+    await rig.open((source) => [_at(source.row('live', directory: '/p'), 0.5)]);
+    final row = _at(rig.source.row('gone', directory: '/p'), 0.1);
+    final archived = SessionSummary(
+      info: row.info,
+      updatedAt: row.updatedAt,
+      archivedAt: _noon,
+    );
+    expect(await rig.tabs.open(archived), SessionTabOpen.archived);
+    await settle();
+    expect(rig.ids, ['live']);
+  });
+
   test('an archived session is never a tab (#609)', () async {
     SessionSummary archived(SessionSummary row) => SessionSummary(
       info: row.info,

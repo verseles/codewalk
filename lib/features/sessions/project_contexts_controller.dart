@@ -77,6 +77,10 @@ class ProjectContextsController extends ChangeNotifier {
   /// The session last shown in each context of the selected server.
   final _views = <String, SessionRef>{};
 
+  /// The session last shown in each context, kept when the drawer goes back
+  /// to the list; the Recent section reads it (#610).
+  final _lastViews = <String, SessionRef>{};
+
   /// The empty contexts that already opened their draft once.
   final _drafted = <String>{};
 
@@ -169,7 +173,7 @@ class ProjectContextsController extends ChangeNotifier {
     final shown = workspace.shown;
     final start = _nowMs - sessionTabReopenWindow.inMilliseconds;
     return {
-      for (final MapEntry(key: directory, value: ref) in _views.entries)
+      for (final MapEntry(key: directory, value: ref) in _lastViews.entries)
         if (directory == active || (shown[directory] ?? 0) > start) ref,
     };
   }
@@ -209,7 +213,12 @@ class ProjectContextsController extends ChangeNotifier {
   bool _reopens(String profile, String directory) {
     final workspace = _store.workspace(profile);
     if (!workspace.open.contains(directory)) return true;
-    if (workspace.active == directory) return false;
+    return workspace.active != directory && _away(workspace, directory);
+  }
+
+  /// Whether [directory] was last shown more than [sessionTabReopenWindow]
+  /// ago, by its stamp in [workspace].
+  bool _away(ProjectWorkspace workspace, String directory) {
     final shown = workspace.shown[directory];
     return shown != null &&
         _nowMs - shown > sessionTabReopenWindow.inMilliseconds;
@@ -219,11 +228,19 @@ class ProjectContextsController extends ChangeNotifier {
   /// tabs, rows and remembered view are dropped locally. The server keeps
   /// every session.
   Future<bool> close(String directory) => _transition((profile) async {
+    final before = _store.workspace(profile);
     final result = await _store.close(profile, directory);
     if (result == ProjectStoreResult.saved) {
+      // The project the close hands over to is reopened like any other
+      // shown after a while away (#609).
+      final next = _store.workspace(profile).active;
+      if (next != null && next != before.active && _away(before, next)) {
+        _tabs?.requestReopen(profile, next);
+      }
       // Another server's view and draft guard stay with that server.
       if (catalog.selectedProfile?.id == profile) {
         _views.remove(directory);
+        _lastViews.remove(directory);
         _drafted.remove(directory);
       }
       // The project is closed either way; tabs that could not be closed
@@ -310,6 +327,7 @@ class ProjectContextsController extends ChangeNotifier {
       if (_busy) return;
       unawaited(openContext(directory));
     }
+    if (remember) _lastViews[directory] = summary.info.ref;
     if (remember && _views[directory] != summary.info.ref) {
       _views[directory] = summary.info.ref;
       _notify();
@@ -386,6 +404,7 @@ class ProjectContextsController extends ChangeNotifier {
     if (profile != _profile) {
       _profile = profile;
       _views.clear();
+      _lastViews.clear();
       _drafted.clear();
       _startToken++;
       _starting = false;

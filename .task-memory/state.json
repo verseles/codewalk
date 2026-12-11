@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 3,
+  "artifact_seq": 4,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -48,6 +48,22 @@
       "stage": "CONT2",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER review A (G9a a9f7a0b2) round 1"
+    },
+    "A0004": {
+      "active": true,
+      "bytes": 306,
+      "created_at": "2026-12-11T09:09:15Z",
+      "evidence": "tasks/b5rbkn480.output",
+      "id": "A0004",
+      "impact": "Julgar round 2 antes da release v2.25.0",
+      "origin": "helper_batch continue wave w003",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0004.md",
+      "purpose": "Re-review fixes A + review #609/#610",
+      "rerun_when": "fixes materiais",
+      "sha256": "aeb09e2de0b9e2ff3a2527a309ef1613c4a66f5fd74f92bb553499b8ee589214",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER review round 2 (e900abfc)"
     }
   },
   "checklist": [
@@ -233,10 +249,22 @@
     {
       "at": "2026-12-11T08:58:23Z",
       "text": "ART-REVIEW-JUDGMENT review A round 1 FINAL: aceitos e aplicados (working tree): F1 runs() só fora do projeto mostrado (+teste); F2 reidratação autoritativa com plano vazio sem âncora quando há prompt, sem todowrite e mais histórico (+teste, doc); toolbar na faixa só em workspace expanded ≥840 dp (+teste medium); reserva de 48 px com padding físico à direita (RTL); doc comment. Rejeitado: evidência de supersessão após evicção com update de mesma âncora — dissent com helperGPT-6.2-sol-xhigh-F: agree, change_decision no, sem objeção residual. Gate A: make check OK em a9f7a0b2; v2-native-check falhou só no flake conhecido de OCR tesseract 15 s sob contenção (rerodar no SHA final). Sem hey por rodada (regra do dono)."
+    },
+    {
+      "at": "2026-12-11T09:01:33Z",
+      "text": "Dono (09:00 UTC, indo dormir): pode delegar tarefas simples a Opus medium e mecânicas a Haiku max, sempre em bg. Estado: commit B e900abfc (base 9df68ec5, A a9f7a0b2); round 2 de review (continue wave nos 4 helpers com sessão) + gate B em /tmp/opencode/cw-gate-b rodando. G5: #591 implementado no working tree (terminal_panel.dart + teste + BEHAVIOR), não commitado. #601: pesquisa (A0002) não achou fix seguro (causa provável Samsung IME + troca de maxLines; sem detecção confiável de teclado físico) → decisão: não aplicar fix, registrar na issue e deixar aberta. G6.1 (#587, #586, #592) delegado a subagente Opus medium em worktree isolado (bg), base e900abfc, sem commit; resultado será trazido ao tree principal e revisado."
+    },
+    {
+      "at": "2026-12-11T09:03:15Z",
+      "text": "Dono (09:03 UTC): tarefas de código delegadas a subagentes devem usar Opus xhigh (não medium). Agente G6.1 em Opus medium será parado e relançado em Opus xhigh."
+    },
+    {
+      "at": "2026-12-11T09:18:43Z",
+      "text": "ART-REVIEW-JUDGMENT round 2 (e900abfc) FINAL: 3 relatórios (Opus-F, GPT-F, Muse-ember; luna cortado pela regra de 5 min). ACEITOS e corrigidos no working tree: (1) reopen pass espera atividade conhecida também dos candidatos que suprimiria; sem aba ganha só a sessão mais recente enquanto espera, e nada entra por recência nesse intervalo (3 helpers); (2) GPT-F: cauda sobreposta com plano 'não localizado' (vazio sem âncora) mantém o plano residente (openCodeReconcileTailSnapshot); (3) GPT-F: sessão arquivada aberta por link não vira aba (SessionTabOpen.archived); (4) GPT-F: último tab sempre carimbado na reabertura; (5) GPT-F: handover do close reabre o sucessor ausente >1 h; (6) GPT-F: Recentes usa _lastViews separado do mapa de retomada; (7) GPT-F: rebuild no próximo prazo de Recentes (nextRecentEnd). REJEITADO parte de (6): cache de summaries de leitura direta — dissent GPT-F: agree, sem objeção. Gate B: make check OK em e900abfc. Sem hey por rodada."
     }
   ],
-  "generation": 30,
-  "next_action": "Aguardar suíte B; commit B (#609+#610+fixes A); round 2 (payload completo, job key novo, só -F + normais) + gate B em worktree; release v2.25.0",
+  "generation": 35,
+  "next_action": "Commit C, gate C em worktree + round 3 (segunda re-review, última salvo crítico); release v2.25.0",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -250,7 +278,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-11T08:58:23Z",
+  "updated_at": "2026-12-11T09:18:43Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

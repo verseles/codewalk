@@ -55,6 +55,21 @@ List<SessionSummary> recentSessionsOf(
       : listed;
 }
 
+/// How long until the first of [listed] leaves Recent by its age, or null
+/// when none is listed for its last update.
+Duration? nextRecentEnd(
+  Iterable<SessionSummary> listed, {
+  required DateTime now,
+}) {
+  Duration? next;
+  for (final row in listed) {
+    final left = row.updatedAt?.add(sessionTabReopenWindow).difference(now);
+    if (left == null || left <= Duration.zero) continue;
+    if (next == null || left < next) next = left;
+  }
+  return next;
+}
+
 /// One quick-access row of Recent: the session title on one line, a running
 /// mark while it works and a chip with its project.
 class RecentSessionRow extends StatelessWidget {

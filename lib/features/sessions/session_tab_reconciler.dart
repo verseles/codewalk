@@ -81,7 +81,9 @@ const sessionTabReopenWindow = Duration(hours: 1);
 ///
 /// Each directory of [reopened] (the project shown as the app starts, one
 /// opened again, or one shown after more than [sessionTabReopenWindow] away)
-/// is listed anew once, when its rows and its tabs' activity are known: it
+/// is listed anew once, when its rows and the activity of the sessions it
+/// would judge are known (an unknown activity is not idle, so the pass
+/// waits; a project without a tab still gets its latest session meanwhile): it
 /// keeps its last opened tab, which counts as opened now, and the sessions
 /// updated or opened within [sessionTabReopenWindow]; the selected tab, a
 /// pinned one and a busy one stay as always. Every other tab of it is closed
@@ -144,15 +146,24 @@ SessionTabReconciliation reconcileSessionTabs({
   // A reopened directory is listed anew only once what keeps a tab is
   // known: an unknown activity is not idle, so the pass waits for it.
   final reopenStart = nowMs - sessionTabReopenWindow.inMilliseconds;
+  final tabbed = {for (final tab in state.tabs) tab.ref};
+  // The sessions the pass would judge: the directory's tabs and its other
+  // sessions of the window, which it would hold back.
+  bool unknownActivity(String directory) => candidates.values.any(
+    (candidate) =>
+        candidate.busy == null &&
+        !candidate.pinned &&
+        directoryOf(candidate) == directory &&
+        isPrimarySummary(candidate.row) &&
+        candidate.row.archivedAt == null &&
+        !frozen.contains(candidate.row.info.ref) &&
+        !children.contains(candidate.row.info.ref) &&
+        (tabbed.contains(candidate.row.info.ref) ||
+            (candidate.updatedAtMs ?? 0) > windowStart),
+  );
   final reopening = <String>{
     for (final directory in reopened)
-      if (knownDirectories.contains(directory) &&
-          !state.tabs.any(
-            (tab) =>
-                listable(tab) &&
-                directoryOf(candidates[tab.ref]!) == directory &&
-                candidates[tab.ref]!.busy == null,
-          ))
+      if (knownDirectories.contains(directory) && !unknownActivity(directory))
         directory,
   };
   // The last opened tab of each such directory: the selected one, else the
@@ -217,15 +228,15 @@ SessionTabReconciliation reconcileSessionTabs({
       changed = true;
       continue;
     }
-    // The last tab of a reopened project stays its window from now.
-    final reopenedNow = isLast && !held && recent <= reopenStart;
-    if (!held) expiresAt(reopenedNow ? nowMs : recent);
-    if (reopenedNow || updated != tab.updatedAtMs) {
+    // The last tab of a reopened project stays its window from now, also
+    // once it stops being selected, pinned or busy.
+    if (!held) expiresAt(isLast ? nowMs : recent);
+    if (isLast || updated != tab.updatedAtMs) {
       changed = true;
       tabs.add(
         tab.copyWith(
           updatedAtMs: updated,
-          lastOpenedAtMs: reopenedNow ? nowMs : null,
+          lastOpenedAtMs: isLast ? nowMs : null,
         ),
       );
     } else {
@@ -285,10 +296,18 @@ SessionTabReconciliation reconcileSessionTabs({
   // The recent sessions a reopened project does not list: held back after
   // the project's one fallback is chosen, so it can still be one of them.
   final heldBack = <SessionTabCandidate>[];
+  // A project whose pass still waits adds nothing by recency meanwhile, so
+  // no tab shows only to leave when the pass settles.
+  final waiting = reopened.difference(reopening);
   for (final candidate in fresh) {
     if (!released(candidate)) continue;
     final updated = candidate.updatedAtMs;
     final relisted = reopening.contains(directoryOf(candidate));
+    if (waiting.contains(directoryOf(candidate)) &&
+        !candidate.pinned &&
+        candidate.busy != true) {
+      continue;
+    }
     final eligible =
         candidate.pinned ||
         candidate.busy == true ||
@@ -307,8 +326,9 @@ SessionTabReconciliation reconcileSessionTabs({
   }
 
   final consumed = <String>{};
-  // A reopened project without a tab gets its latest session as well.
-  for (final directory in {...fallbacks, ...reopening}) {
+  // A reopened project without a tab gets its latest session as well, also
+  // while its pass still waits for the activity.
+  for (final directory in {...fallbacks, ...reopened}) {
     if (!knownDirectories.contains(directory)) continue;
     if (fallbacks.contains(directory)) consumed.add(directory);
     bool inDirectory(SessionTabCandidate c) =>

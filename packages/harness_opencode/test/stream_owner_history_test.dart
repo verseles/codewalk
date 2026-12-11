@@ -445,4 +445,84 @@ void main() {
       expect(reconciled.snapshot.nextHistoryCursor, same(nextCursor));
     },
   );
+
+  test('an overlapping tail that cannot place the plan keeps the resident one '
+      '(#606)', () {
+    final ref = refOf('ses_plan_overlap');
+    final source = SourceProvenance(
+      harness: historyHarness,
+      version: '2.0.22',
+      nativeType: 'test',
+    );
+    final t = DateTime.utc(2026, 12, 11);
+    SnapshotBoundary boundary(String gen) => SnapshotBoundary(
+      owner: SessionOwner(ref),
+      hydrationGeneration: gen,
+      readStart: StreamPosition(id: 'stream', epoch: gen, seq: BigInt.zero),
+      readStartedAt: t,
+      readCompletedAt: t,
+      source: source,
+    );
+    UserInput item(String id) => UserInput(
+      meta: ItemMeta(
+        id: ItemId(id),
+        status: OpenValue.known(ItemStatus.completed),
+        generation: 'g1',
+        source: source,
+      ),
+      text: id,
+      delivery: OpenValue.unknown('test'),
+      confirmed: true,
+    );
+    PlanSnapshot plan(List<PlanEntry> entries, {MessageAnchor? anchor}) =>
+        PlanSnapshot(
+          owner: SessionOwner(ref),
+          entries: entries,
+          source: source,
+          anchor: anchor,
+        );
+    var prior = SessionState(ref);
+    for (final (seq, id) in ['msg_0', 'msg_2'].indexed) {
+      prior = reduce(
+        prior,
+        ItemUpserted(
+          meta: EventMeta(
+            owner: SessionOwner(ref),
+            position: StreamPosition(
+              id: 'stream',
+              epoch: '1',
+              seq: BigInt.from(seq + 1),
+            ),
+            receivedAt: t,
+            source: source,
+          ),
+          item: item(id),
+        ),
+      ).state;
+    }
+    expect(prior.timeline, hasLength(2));
+    SessionSnapshot tail(PlanSnapshot value) => SessionSnapshot(
+      ref: ref,
+      hydrationGeneration: 'h2',
+      timeline: SnapshotCollection(
+        values: [item('msg_2'), item('msg_3')],
+        boundary: boundary('h2'),
+        complete: false,
+      ),
+      plan: SnapshotValue(value: value, boundary: boundary('h2')),
+      hasMoreHistory: true,
+    );
+    // The tail holds prompts and no list: its anchorless clear is dropped.
+    final kept = openCodeReconcileTailSnapshot(prior, tail(plan(const [])));
+    expect(kept.preservedPrefix, isTrue);
+    expect(kept.snapshot.plan, isNull);
+    // A plan the tail did place replaces the resident one as before.
+    final placed = plan(
+      const [],
+      anchor: MessageAnchor(message: MessageRef('msg_3'), orderKey: 'msg_3'),
+    );
+    final replaced = openCodeReconcileTailSnapshot(prior, tail(placed));
+    expect(replaced.preservedPrefix, isTrue);
+    expect(replaced.snapshot.plan?.value, placed);
+  });
 }

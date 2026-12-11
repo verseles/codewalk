@@ -109,7 +109,9 @@ bool openCodeIsNoOpToolInputFrame(Map<String, Object?> value) {
 /// - When [prior] holds contiguous older rows in front of an overlapping
 ///   partial tail (`complete == false`), preserves [prior]'s older
 ///   `nextHistoryCursor` and front-coverage state so a re-hydration never
-///   rewinds pagination or falsely flags the window as trimmed.
+///   rewinds pagination or falsely flags the window as trimmed; a tail plan
+///   that only clears for want of a list (anchorless and empty) is dropped,
+///   so the resident plan of the retained prefix stays.
 /// - When [prior] has non-empty pre-hydration rows that do not overlap the new
 ///   tail at all (e.g., >20 messages arrived while disconnected) and no pending
 ///   inputs require admission checks, marks the tail `complete: true` so the
@@ -140,6 +142,12 @@ openCodeReconcileTailSnapshot(SessionState? prior, SessionSnapshot snapshot) {
     (item) => incomingIds.contains(item.id),
   );
   if (firstOverlap > 0) {
+    // A tail with a newer prompt and no list cannot place the plan by itself
+    // and clears it, anchorless. The retained prefix is contiguous with the
+    // tail, so the resident plan is still the latest one and stays (#606).
+    final tailPlan = snapshot.plan?.value;
+    final unplaced =
+        tailPlan != null && tailPlan.entries.isEmpty && tailPlan.anchor == null;
     return (
       snapshot: SessionSnapshot(
         ref: snapshot.ref,
@@ -149,7 +157,7 @@ openCodeReconcileTailSnapshot(SessionState? prior, SessionSnapshot snapshot) {
         execution: snapshot.execution,
         work: snapshot.work,
         shells: snapshot.shells,
-        plan: snapshot.plan,
+        plan: unplaced ? null : snapshot.plan,
         timeline: timeline,
         pending: snapshot.pending,
         interactions: snapshot.interactions,

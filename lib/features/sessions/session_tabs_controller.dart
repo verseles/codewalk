@@ -17,7 +17,7 @@ import 'sessions_controller.dart';
 ///
 /// [subagent] opens nothing: a session the endpoint attributes to a parent
 /// is visited from its parent, never tabbed.
-enum SessionTabOpen { opened, focused, full, unsaved, subagent }
+enum SessionTabOpen { opened, focused, full, unsaved, subagent, archived }
 
 typedef ClosedSessionTab = ({SessionTab tab, int index});
 typedef SessionTabBulkCloseResult = ({
@@ -231,6 +231,13 @@ class SessionTabsController extends ChangeNotifier {
         await _remove({ref}, keepWarm: true);
       }
       return SessionTabOpen.subagent;
+    }
+    // An archived session is visited without a tab, as a child is (#609).
+    if (summary.archivedAt != null) {
+      if (_store.state.tabs.any((tab) => tab.ref == ref)) {
+        await _remove({ref}, keepWarm: true);
+      }
+      return SessionTabOpen.archived;
     }
     _childParents.remove(ref);
     var result = SessionTabOpen.unsaved;

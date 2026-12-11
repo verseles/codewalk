@@ -11,6 +11,7 @@ import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_terminal.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -390,6 +391,41 @@ void main() {
       expect(controller.opening, isFalse);
     },
   );
+
+  for (final (platform, type, deletes) in [
+    (TargetPlatform.android, TextInputType.visiblePassword, true),
+    (TargetPlatform.iOS, TextInputType.emailAddress, true),
+    (TargetPlatform.linux, TextInputType.emailAddress, false),
+  ]) {
+    testWidgets('the terminal keyboard on ${platform.name} has no suggestions '
+        'to fight and deletes reach the shell (#591)', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      final port = _FakeTerminalPort();
+      final controller = SessionTerminalController(portProvider: () => port);
+      addTearDown(controller.dispose);
+      final preferences = AppPreferencesController();
+      addTearDown(preferences.dispose);
+      await tester.pumpWidget(
+        _app(
+          preferences: preferences,
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) =>
+                  TerminalInlinePanel(controller: controller, maxHeight: 400),
+            ),
+          ),
+        ),
+      );
+      await controller.open();
+      await tester.pumpAndSettle();
+      final view = tester.widget<TerminalView>(find.byType(TerminalView));
+      expect(view.keyboardType, type);
+      expect(view.deleteDetection, deletes);
+      await tester.pumpWidget(const SizedBox.shrink());
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
 
   testWidgets(
     'minimize before the persistent terminal attaches detaches the late socket',

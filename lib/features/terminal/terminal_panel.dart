@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -264,6 +265,16 @@ class TerminalSurface extends StatelessWidget {
                   theme: _themeOf(context),
                   padding: const EdgeInsets.all(6),
                   readOnly: controller.phase != SessionTerminalPhase.live,
+                  // Android keyboards keep suggesting words on the default
+                  // email field and a password field has no suggestions;
+                  // delete detection lets a touch keyboard's Backspace
+                  // reach the shell after a committed word (#591).
+                  keyboardType: defaultTargetPlatform == TargetPlatform.android
+                      ? TextInputType.visiblePassword
+                      : TextInputType.emailAddress,
+                  deleteDetection:
+                      defaultTargetPlatform == TargetPlatform.android ||
+                      defaultTargetPlatform == TargetPlatform.iOS,
                   onKeyEvent: _handleTerminalKey,
                   onRawTextInput: controller.handleRawTextInput,
                 ),
