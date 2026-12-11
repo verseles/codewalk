@@ -1136,24 +1136,24 @@
       "depends": [],
       "id": "CONT20",
       "label": "Commit de fronteira, gate local e revisão independente, aplicando correções",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Review R1-R3 converged (round cap); fixes 69f8bf11, 900e6f68, 6e0af63d, bcc1f775; CI split 57fc3ddf",
+      "status": "done",
+      "validation": "focused suites green; sessions 1913 pass; packages 782/367; goldens regenerated"
     },
     {
       "depends": [],
       "id": "CONT21",
       "label": "Atualizar BEHAVIOR.md, Issues e #602; consolidar e publicar no main",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "BEHAVIOR.md + v2-plan §17; history C1 57fc3ddf + C2 b536505e pushed; 7 Issues closed; #602 Group 4 checked; goldens 4990e617",
+      "status": "done",
+      "validation": "tree 82296ec0 == pre-squash; goldens RGB diff only 4 popin"
     },
     {
       "depends": [],
       "id": "CONT22",
       "label": "Publicar release minor e iniciar o watcher",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     }
   ],
@@ -1437,10 +1437,14 @@
     {
       "at": "2026-12-11T06:31:42Z",
       "text": "Owner order 'roda logo pra adiantar': cut v2.24.0 now without waiting for the local gate on bcc1f775 (gate stopped to avoid running release in parallel). Risk accepted by owner: controller 95% coverage floor and native check not run on exact SHA; CI + watch-release are the net; gate re-run on release commit afterwards."
+    },
+    {
+      "at": "2026-12-11T06:38:10Z",
+      "text": "Owner approved AGENTS.md item 1 (architecture guard 1,500-line pitfall); item 2 dropped as unnecessary."
     }
   ],
-  "generation": 230,
-  "next_action": "make release V=stable; make watch-release; post-release gate on release SHA",
+  "generation": 233,
+  "next_action": "Commit+push AGENTS.md; await post-release gate (tester ses_d9c32f042ffeZSbuKK60LfEQOJ)",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1471,7 +1475,7 @@
   "status": "in_progress",
   "task_id": "tm_20261207T211447Z_4ef6a951",
   "title": "Flow Grupo 1 da #602 (Badges, Chips e Ações Rápidas)",
-  "updated_at": "2026-12-11T06:31:42Z",
+  "updated_at": "2026-12-11T06:38:10Z",
   "validations": [
     {
       "at": "2026-12-07T22:57:37Z",

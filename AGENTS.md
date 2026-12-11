@@ -177,6 +177,7 @@ CodeWalk 2 serves many harnesses. OpenCode is only the first adapter; Codex, Cla
 - When a release job fails with "The job was not acquired by Runner", it is GitHub runner capacity, not code (v2.12.0's macOS build). First offer `gh run rerun <id> --failed` on the same tag, which publishes that version without a new one; cut a patch only if the owner prefers it or the rerun fails again.
 - In widget tests, never `await` a scroll animation such as `position.moveTo` or `animateTo`: test time advances only while pumping, so the test hangs until its timeout. Start it unawaited, then `pumpAndSettle`.
 - On ARM64 hosts (`mercury`), pass `TEST_TIMEOUT=20m` alongside `TEST_JOBS=$(nproc)` when running `make check`: the default 10-minute `Makefile` timeout can expire before all 2,900+ Flutter tests finish.
+- The architecture guard (`tool/ci/import_rules.dart`, CI `make v2-architecture`) rejects any authored file above 1,500 lines. `make check` never runs it, and `make v2-native-check` runs it only after `test-v2-tools`, so an ARM64 OCR flake there hides it (v2.23.0 shipped `session_live_controller.dart` at 1,509 lines and left CI red). Before pushing, check `wc -l` on the touched `lib/` and `packages/` files and extract a cohesive part when one passes the limit.
 
 ## Keeping this file current
 
