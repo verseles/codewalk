@@ -263,9 +263,16 @@
       "text": "ART-REVIEW-JUDGMENT round 2 (e900abfc) FINAL: 3 relatórios (Opus-F, GPT-F, Muse-ember; luna cortado pela regra de 5 min). ACEITOS e corrigidos no working tree: (1) reopen pass espera atividade conhecida também dos candidatos que suprimiria; sem aba ganha só a sessão mais recente enquanto espera, e nada entra por recência nesse intervalo (3 helpers); (2) GPT-F: cauda sobreposta com plano 'não localizado' (vazio sem âncora) mantém o plano residente (openCodeReconcileTailSnapshot); (3) GPT-F: sessão arquivada aberta por link não vira aba (SessionTabOpen.archived); (4) GPT-F: último tab sempre carimbado na reabertura; (5) GPT-F: handover do close reabre o sucessor ausente >1 h; (6) GPT-F: Recentes usa _lastViews separado do mapa de retomada; (7) GPT-F: rebuild no próximo prazo de Recentes (nextRecentEnd). REJEITADO parte de (6): cache de summaries de leitura direta — dissent GPT-F: agree, sem objeção. Gate B: make check OK em e900abfc. Sem hey por rodada."
     }
   ],
-  "generation": 35,
+  "generation": 36,
   "next_action": "Commit C, gate C em worktree + round 3 (segunda re-review, última salvo crítico); release v2.25.0",
-  "pending_operation": null,
+  "pending_operation": {
+    "expected_bytes": 15000,
+    "expected_seconds": 900,
+    "id": "op_8df5f45f2f00",
+    "kind": "subagent",
+    "prepared_at": "2026-12-11T09:19:09Z",
+    "purpose": "Review round 3 (commit C: fixes round 2 + #591), continue wave"
+  },
   "queued_followups": [],
   "request": {
     "bytes": 307,
@@ -278,7 +285,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-11T09:18:43Z",
+  "updated_at": "2026-12-11T09:19:09Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
