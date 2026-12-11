@@ -223,6 +223,28 @@ void main() {
     expect(rig.ids, isEmpty);
   });
 
+  test('a tab of a project not shown leaves on time, not when shown', () async {
+    // #608: an idle tab of a project in the background lingered past its
+    // window and then left with the others the moment its project showed.
+    List<SessionSummary> rows() => [
+      _at(rig.source.row('p1', directory: '/p'), 1),
+      _at(rig.source.row('r1', directory: '/r'), 2),
+    ];
+    await rig.open((_) => rows());
+    expect(await rig.contexts.openContext('/r'), isTrue);
+    await settle();
+    expect(await rig.contexts.activate('/p'), isTrue);
+    await settle();
+    expect(rig.ids, containsAll(['p1', 'r1']));
+
+    rig.clock = rig.clock.add(const Duration(hours: 1, minutes: 30));
+    await rig.reread(rows());
+    expect(rig.ids, ['p1']);
+    expect(await rig.contexts.activate('/r'), isTrue);
+    await settle();
+    expect(rig.ids, ['p1']);
+  });
+
   test('a project opened with only old sessions gets its latest', () async {
     await rig.open(
       (source) => [

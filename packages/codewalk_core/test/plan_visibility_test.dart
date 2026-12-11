@@ -280,6 +280,60 @@ void main() {
       },
     );
 
+    test('a superseded plan stays while it still has an open task (#606)', () {
+      for (final status in [PlanStatus.pending, PlanStatus.inProgress]) {
+        final plan = PlanSnapshot(
+          owner: _owner,
+          anchor: _anchor('msg_002'),
+          entries: [
+            _entry('0', 'Done', PlanStatus.completed),
+            _entry('1', 'Open', status),
+          ],
+        );
+        final sent = stateWith(
+          plan: plan,
+          items: [
+            _user('u1', 'msg_001', confirmed: true),
+            _user('u2', 'msg_003'),
+          ],
+        );
+        expect(visiblePlan(sent), equals(plan), reason: 'status=$status');
+        final queued = stateWith(
+          plan: plan,
+          pending: [
+            PendingInput(
+              id: const ItemId('p1'),
+              text: 'next prompt',
+              delivery: const OpenValue.known(Delivery.queue),
+              anchor: _anchor('msg_003'),
+            ),
+          ],
+        );
+        expect(visiblePlan(queued), equals(plan), reason: 'status=$status');
+      }
+
+      // Finished (completed or cancelled) and unknown-only lists still clear.
+      for (final status in [
+        PlanStatus.completed,
+        PlanStatus.cancelled,
+        PlanStatus.unknown,
+      ]) {
+        final plan = PlanSnapshot(
+          owner: _owner,
+          anchor: _anchor('msg_002'),
+          entries: [_entry('0', 'Step', status)],
+        );
+        final sent = stateWith(
+          plan: plan,
+          items: [
+            _user('u1', 'msg_001', confirmed: true),
+            _user('u2', 'msg_003'),
+          ],
+        );
+        expect(visiblePlan(sent), isNull, reason: 'status=$status');
+      }
+    });
+
     test(
       'respects staged revert cut and ignores committed revert as visual cut',
       () {
@@ -447,6 +501,53 @@ void main() {
         expect(visiblePlan(s), isNull);
       },
     );
+
+    test('limitTimeline keeps a superseded plan with an open task (#606)', () {
+      var s = SessionState(_session, limits: const ReducerLimits(maxItems: 4));
+      var seq = 1;
+      EventMeta meta() => _meta(seq++);
+      final plan = PlanSnapshot(
+        owner: _owner,
+        anchor: _anchor('msg_002'),
+        entries: [_entry('0', 'Open task', PlanStatus.inProgress)],
+      );
+      s = reduce(
+        s,
+        ItemUpserted(
+          meta: meta(),
+          item: _user('u1', 'msg_001', confirmed: true),
+        ),
+      ).state;
+      s = reduce(s, PlanChanged(meta: meta(), plan: plan)).state;
+      s = reduce(
+        s,
+        ItemUpserted(
+          meta: meta(),
+          item: _user('u2', 'msg_003', confirmed: true),
+        ),
+      ).state;
+      for (var i = 0; i < 4; i++) {
+        s = reduce(
+          s,
+          ItemUpserted(
+            meta: meta(),
+            item: AssistantText(
+              meta: ItemMeta(
+                id: ItemId('a_$i'),
+                generation: 'g1',
+                status: const OpenValue.known(ItemStatus.completed),
+                source: _source,
+                anchor: _anchor('msg_00${4 + i}'),
+              ),
+              text: 'Turn 2 item $i',
+              complete: true,
+            ),
+          ),
+        ).state;
+      }
+      expect(s.plan, equals(plan));
+      expect(visiblePlan(s), equals(plan));
+    });
 
     test(
       'limitTimeline clears superseded plan when plan message is evicted before smaller-ID promoted prompt',

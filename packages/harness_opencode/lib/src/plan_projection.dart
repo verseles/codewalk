@@ -187,22 +187,37 @@ SourceProvenance _withPlanTruncated(SourceProvenance source) {
   );
 }
 
-/// Scans chronological [items] backwards to derive the latest current-turn plan.
+/// Scans chronological [items] backwards to derive the latest visible plan.
 ///
-/// - When a completed `todowrite` with a valid `todos` list is found before
-///   reaching an active [UserInput], returns `(snapshot, authoritative: true)`.
-/// - When an active [UserInput] is reached first, proves the current turn has
-///   no plan and returns an empty authoritative [PlanSnapshot] (clearing any
-///   stale resident plan on rehydration).
-/// - When neither is present and [hasMoreHistory] is true, returns
+/// - The newest completed `todowrite` with a valid `todos` list wins. When no
+///   active [UserInput] follows it, returns `(snapshot, authoritative: true)`.
+/// - When an active [UserInput] follows it (a newer message superseded it),
+///   the list stays while it still has an open task (#606) and returns
+///   `(snapshot, authoritative: true)`; a finished superseded list returns an
+///   empty authoritative [PlanSnapshot] anchored at that newest message,
+///   clearing any stale resident plan on rehydration.
+/// - When no `todowrite` is present and [hasMoreHistory] is true, returns
 ///   `(snapshot: null, authoritative: false)` so an older page can still fill
-///   the plan without wiping an existing one.
+///   the plan without wiping an existing one; without more history it returns
+///   an empty authoritative snapshot, anchored at the newest active message
+///   when there is one.
 ({PlanSnapshot? snapshot, bool authoritative}) openCodeLatestPlan(
   List<TimelineItem> items, {
   required SessionRef ref,
   required String sourceVersion,
   bool hasMoreHistory = false,
 }) {
+  PlanSnapshot empty(MessageAnchor? anchor) => PlanSnapshot(
+    owner: SessionOwner(ref),
+    entries: const [],
+    source: SourceProvenance(
+      harness: ref.harnessRef,
+      version: sourceVersion,
+      nativeType: 'session.message.list',
+    ),
+    anchor: anchor,
+  );
+  UserInput? superseding;
   for (var i = items.length - 1; i >= 0; i--) {
     final item = items[i];
     if (item is ToolCall &&
@@ -213,36 +228,17 @@ SourceProvenance _withPlanTruncated(SourceProvenance source) {
         ref: ref,
         source: item.source,
       );
-      if (plan != null) return (snapshot: plan, authoritative: true);
+      if (plan == null) continue;
+      if (superseding != null && !planHasOpenTasks(plan.entries)) {
+        return (snapshot: empty(superseding.meta.anchor), authoritative: true);
+      }
+      return (snapshot: plan, authoritative: true);
     } else if (item is UserInput && isActivePlanUserInput(item)) {
-      return (
-        snapshot: PlanSnapshot(
-          owner: SessionOwner(ref),
-          entries: const [],
-          source: SourceProvenance(
-            harness: ref.harnessRef,
-            version: sourceVersion,
-            nativeType: 'session.message.list',
-          ),
-          anchor: item.meta.anchor,
-        ),
-        authoritative: true,
-      );
+      superseding ??= item;
     }
   }
   if (!hasMoreHistory) {
-    return (
-      snapshot: PlanSnapshot(
-        owner: SessionOwner(ref),
-        entries: const [],
-        source: SourceProvenance(
-          harness: ref.harnessRef,
-          version: sourceVersion,
-          nativeType: 'session.message.list',
-        ),
-      ),
-      authoritative: true,
-    );
+    return (snapshot: empty(superseding?.meta.anchor), authoritative: true);
   }
   return (snapshot: null, authoritative: false);
 }

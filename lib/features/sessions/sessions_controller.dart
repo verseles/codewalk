@@ -363,20 +363,26 @@ class SessionsController extends ChangeNotifier {
     ];
   }
 
+  bool get _activityCurrent =>
+      !(stale ||
+          behind ||
+          loading ||
+          _livePending ||
+          _quietRefreshing ||
+          _activityPending ||
+          _activity.reading);
+
   /// Whether [row] runs or waits for the user, or null while the endpoint's
   /// relevant activity is not known: an unknown activity is not idle.
-  bool? busy(SessionSummary row) {
-    if (stale ||
-        behind ||
-        loading ||
-        _livePending ||
-        _quietRefreshing ||
-        _activityPending ||
-        _activity.reading) {
-      return null;
-    }
-    return _activity.activity.busy(row);
-  }
+  bool? busy(SessionSummary row) =>
+      _activityCurrent ? _activity.activity.busy(row) : null;
+
+  /// Whether the endpoint runs [row], or null while that is not known. The
+  /// running set covers every project; waiting is read only for the shown one.
+  bool? runs(SessionSummary row) =>
+      _activityCurrent && _activity.activity.running != null
+      ? _activity.activity.runs(row)
+      : null;
 
   /// The live pane shows [ref] while the app is in the foreground: its
   /// unread mark is cleared through the endpoint's own view command.

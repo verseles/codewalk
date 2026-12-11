@@ -74,11 +74,12 @@ class SessionTabsFrame extends StatefulWidget {
   final SessionTabsController tabs;
 
   /// The desktop window band that holds the strip, or `null` for the strip
-  /// alone; it still shows, with no strip, when no tab is.
-  final Widget Function(Widget? strip)? band;
+  /// alone; it still shows, with no strip, when no tab is. With the tabs
+  /// turned off it holds [header] instead (#607).
+  final Widget Function(Widget? strip, PreferredSizeWidget? header)? band;
 
   /// What sits between the band and the session, the workspace toolbar.
-  final Widget? header;
+  final PreferredSizeWidget? header;
 
   /// The session of the route.
   final SessionRef? current;
@@ -548,14 +549,22 @@ class _SessionTabsFrameState extends State<SessionTabsFrame>
 
   /// The strip, or the window band holding it, then the header and [body].
   /// The column stays while the strip comes and goes, so the session under
-  /// it keeps its state.
+  /// it keeps its state. With the tabs turned off the band holds the header
+  /// itself; the preference decides, not an empty strip, so the toolbar does
+  /// not jump when the last tab closes (#607).
   Widget _framed(Widget? strip, Widget body, {bool column = true}) {
     final band = widget.band;
-    if (!column && band == null && widget.header == null) return body;
+    final header = widget.header;
+    if (!column && band == null && header == null) return body;
+    final headerInBand =
+        band != null &&
+        header != null &&
+        !(context.read<AppPreferencesController?>()?.showSessionTabs ?? true);
     return Column(
       children: [
-        if (band != null) band(strip) else ?strip,
-        ?widget.header,
+        if (band != null) band(strip, headerInBand ? header : null) else ?strip,
+        if (header != null && !headerInBand)
+          SizedBox(height: header.preferredSize.height, child: header),
         Expanded(child: body),
       ],
     );

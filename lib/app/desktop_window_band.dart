@@ -16,11 +16,22 @@ import 'desktop_window_controller.dart';
 /// The free area lies behind the tabs rather than around them, so the tabs'
 /// own taps, menus and double tap keep working and never wait for a double
 /// click.
+///
+/// With the tabs turned off the band holds the workspace toolbar, [header],
+/// at the toolbar's height instead of a second row under an empty band
+/// (#607). A toolbar absorbs its own taps, so its free space drags the window
+/// through a [DesktopWindowDragArea] of its own.
 class DesktopWindowBand extends StatelessWidget {
-  const DesktopWindowBand({super.key, required this.window, this.strip});
+  const DesktopWindowBand({
+    super.key,
+    required this.window,
+    this.strip,
+    this.header,
+  });
 
   final DesktopWindowController window;
   final Widget? strip;
+  final PreferredSizeWidget? header;
 
   /// The free band a full strip still leaves, so the window can always be
   /// dragged and maximized.
@@ -41,11 +52,16 @@ class DesktopWindowBand extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.v2L10n;
     final strip = this.strip;
+    final header = this.header;
+    final theme = Theme.of(context);
     return Material(
       key: const ValueKey('desktop-window-band'),
-      color: Theme.of(context).colorScheme.surfaceContainer,
+      // One surface with the toolbar it holds.
+      color: header == null
+          ? theme.colorScheme.surfaceContainer
+          : theme.appBarTheme.backgroundColor ?? theme.colorScheme.surface,
       child: SizedBox(
-        height: sessionTabStripHeight(context),
+        height: header?.preferredSize.height ?? sessionTabStripHeight(context),
         // The controls keep the right edge, as the system title bar does,
         // in every language.
         child: Row(
@@ -56,14 +72,19 @@ class DesktopWindowBand extends StatelessWidget {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: GestureDetector(
+                    child: DesktopWindowDragArea(
                       key: const ValueKey('desktop-window-drag'),
-                      behavior: HitTestBehavior.opaque,
-                      onPanStart: (_) => window.startDragging(),
-                      onDoubleTap: window.toggleMaximize,
+                      window: window,
                     ),
                   ),
-                  if (strip != null)
+                  if (header != null)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        end: dragReserve,
+                      ),
+                      child: header,
+                    )
+                  else if (strip != null)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(
                         end: dragReserve,
@@ -105,6 +126,21 @@ class DesktopWindowBand extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Free space that drags the window and maximizes or restores it on a
+/// double click.
+class DesktopWindowDragArea extends StatelessWidget {
+  const DesktopWindowDragArea({super.key, required this.window});
+
+  final DesktopWindowController window;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onPanStart: (_) => window.startDragging(),
+    onDoubleTap: window.toggleMaximize,
+  );
 }
 
 class _WindowButton extends StatelessWidget {

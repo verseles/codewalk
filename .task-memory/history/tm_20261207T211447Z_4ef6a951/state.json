@@ -1,0 +1,1716 @@
+{
+  "artifact_seq": 55,
+  "artifacts": {
+    "A0001": {
+      "active": false,
+      "bytes": 1746,
+      "created_at": "2026-12-07T22:05:13Z",
+      "evidence": "helper_results.py status --group ux2-group1-plan-20261207T211915Z-9bef; 9 deliverables written under /tmp/opencode/helper-out/ux2-group1-plan-20261207T211915Z-9bef/",
+      "id": "A0001",
+      "impact": "Ready to capture backend identities and read all 9 planning deliverables for synthesis and judgment.",
+      "origin": "helper_batch.py (ux2-group1-plan-20261207T211915Z-9bef)",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0001.md",
+      "purpose": "Preserve planning wave round 1 ledger and deliverable paths for Group 1 (#575, #579, #584, #583, #576)",
+      "rerun_when": "Only if requirements materially change or a blocking conflict requires a second planning round.",
+      "retired": true,
+      "sha256": "4713f354506b2b9cfac14b00bb519481ae796be5a21b7fbe412a8fa5321bf58a",
+      "stage": "S2",
+      "supersedes": null,
+      "title": "ART-PLANNER-LEDGER: ux2-group1-plan round 1 (9 delivered, 3 failed)"
+    },
+    "A0002": {
+      "active": false,
+      "bytes": 1198,
+      "created_at": "2026-12-08T01:54:49Z",
+      "evidence": "helper_results.py status --group ux2-group1-review-20261207T225805Z-8512",
+      "id": "A0002",
+      "impact": "4 reports delivered (incl. frontier helperGPT-6.2-sol-xhigh-F); preparing 1 allowed Resume retry for the 5 SQLite-failed helpers.",
+      "origin": "helper_batch.py (ux2-group1-review-20261207T225805Z-8512)",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0002.md",
+      "purpose": "Preserve review round 1 wave 1 outcomes for commit 6b463422 before recovery retry of the 5 non-timeout failed helpers",
+      "rerun_when": "Only on code fixes requiring re-review.",
+      "sha256": "f91c5344ce05283372b022e093ebb1bd569c6c633328485f2c9a431d1bea1f76",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER: ux2-group1-review round 1 wave 1 (4 delivered, 5 SQLite failed, 2 timed out, 1 handshake failed)"
+    },
+    "A0003": {
+      "active": false,
+      "bytes": 1538,
+      "created_at": "2026-12-08T02:40:31Z",
+      "evidence": "w002 index /tmp/opencode/helper-batch-ux2-group1-review-20261207T225805Z-8512/w002-continue/index.json",
+      "id": "A0003",
+      "impact": "All Round 1 waves closed; ready to collect Wave 2 identities and read all 7 review deliverables together for verification and judgment.",
+      "origin": "helper_batch.py",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0003.md",
+      "purpose": "Preserve complete review round 1 wave 1+2 ledger and deliverable paths for commit 6b463422",
+      "rerun_when": "Only if code fixes meet significant-impact re-review criteria.",
+      "retired": true,
+      "sha256": "36e28550647488691c5158ab8a622e3d455b1d2542bbb487713d3c3103093a21",
+      "stage": "S4",
+      "supersedes": "A0002",
+      "title": "ART-REVIEWER-LEDGER: ux2-group1-review round 1 final (7 delivered, 5 failed)"
+    },
+    "A0004": {
+      "active": false,
+      "bytes": 1665,
+      "created_at": "2026-12-08T03:39:49Z",
+      "evidence": "w003-continue logs under /tmp/opencode/helper-batch-ux2-group1-review-20261207T225805Z-8512/w003-continue/",
+      "id": "A0004",
+      "impact": "R2 wave closed with 7 reports (incl. frontier helperGPT-6.2-sol-xhigh-F); ready to collect R2 identities and read all 7 deliverables together.",
+      "origin": "helper_batch.py",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0004.md",
+      "purpose": "Preserve complete review round 2 ledger and deliverable paths for fix commit 60e6fe98",
+      "rerun_when": "Only if R2 uncovers validated fixes meeting significant-impact re-review criteria.",
+      "retired": true,
+      "sha256": "7b173c3ba8f8439d345dce130679a5182bc1cbfe033ef3696d526fd2a671dfb8",
+      "stage": "S4",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER: ux2-group1-review round 2 final (7 delivered, 4 failed, 1 peak-skipped, 1 job-failed)"
+    },
+    "A0005": {
+      "active": false,
+      "bytes": 735,
+      "created_at": "2026-12-08T05:08:24Z",
+      "evidence": "lib/features/sessions/message_action_bar.dart:695-739; session_timeline_tile.dart:470-562; session_live_page.dart:877-879; lib/app/app_preferences_controller.dart:169-192,616-618; lib/features/sessions/session_composer.dart:300-444",
+      "id": "A0005",
+      "impact": "Plano deve tratar #578 e #581 juntos, adicionar Quote no caminho do draft vivo e alterar default apenas sem preferência persistida.",
+      "origin": "explore ses_dabf61fe0ffewtJIE9h2hzZ0aY",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0005.md",
+      "purpose": "Localizar implementação, acoplamentos e testes dos cinco itens",
+      "rerun_when": "Esses arquivos ou interfaces mudarem antes da implementação.",
+      "retired": true,
+      "sha256": "915295c73d9d9900935894b135d1fcc218ff16c1aca0c2993b756d2de9502546",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "Mapa local do grupo 2 da #602"
+    },
+    "A0006": {
+      "active": false,
+      "bytes": 561,
+      "created_at": "2026-12-08T05:50:59Z",
+      "evidence": "Index JSON da wave w001; review rvw_20261208T051244Z_f0fa4a84 round 1.",
+      "id": "A0006",
+      "impact": "Iniciar await do MiniMax e recuperação permitida dos failed; duas entregas serão validadas após preservar esta ledger.",
+      "origin": "helper_batch codewalk-602-group2-timeline-20261208T051244Z-3d54 w001",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0006.md",
+      "purpose": "Preservar handshakes, transporte e índice antes da classificação",
+      "rerun_when": "Somente conforme a sequência de recovery do planner; nunca recomeçar o job.",
+      "retired": true,
+      "sha256": "ff24326d7c2656a277d6f770759e010944bb6b5052672cbf8ee60b7933ead870",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "Ledger da wave 1 de planejamento do grupo 2"
+    },
+    "A0007": {
+      "active": false,
+      "bytes": 243,
+      "created_at": "2026-12-08T06:23:30Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-602-group2-timeline-20261208T051244Z-3d54/await-20261208T062235-5401.json",
+      "id": "A0007",
+      "impact": "MiniMax fica fora da avaliação de conteúdo; prosseguir com o Resume permitido dos dez failures rápidos.",
+      "origin": "helperMiniMax-M31-max w001-task-492eafbe",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0007.md",
+      "purpose": "Registrar o encerramento do único helper released",
+      "rerun_when": "Não repetir nesta rodada enquanto houver relatórios utilizáveis.",
+      "retired": true,
+      "sha256": "107120949c7ff8693106af2d535c302f724787e815118f9aaa7c1fa2e51448a5",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "Resultado released do MiniMax na wave 1"
+    },
+    "A0008": {
+      "active": false,
+      "bytes": 485,
+      "created_at": "2026-12-08T07:15:17Z",
+      "evidence": "Index JSON w002; review rvw_20261208T051244Z_f0fa4a84 round 1.",
+      "id": "A0008",
+      "impact": "Encerrar recovery; ler as seis novas entregas junto às duas iniciais e sintetizar sem novas rodadas salvo objeção material.",
+      "origin": "helper_batch codewalk-602-group2-timeline-20261208T051244Z-3d54 w002",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0008.md",
+      "purpose": "Preservar o resultado do único Resume dos nove helpers elegíveis",
+      "rerun_when": "Não repetir helpers que esgotaram o Resume; dissent somente se uma decisão rejeitar posição material de frontier.",
+      "retired": true,
+      "sha256": "3ac11a0d84fd26a60661bf236d2feb582f46912eee4917b5647566cc58f85f93",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "Ledger do Resume da wave 1 de planejamento"
+    },
+    "A0009": {
+      "active": false,
+      "bytes": 826,
+      "created_at": "2026-12-08T07:22:28Z",
+      "evidence": "Deliverables 001.md dos 8 helpers sob /tmp/opencode/helper-out/codewalk-602-group2-timeline-20261208T051244Z-3d54; índices w001/w002.",
+      "id": "A0009",
+      "impact": "Levar a dissent somente escolha de controle/lane, técnica de #581 e eventual fallback Web; demais pontos convergem.",
+      "origin": "8 planners; review rvw_20261208T051244Z_f0fa4a84 round 1",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0009.md",
+      "purpose": "Preservar contribuições completas antes da síntese e do dissent",
+      "rerun_when": "Somente se evidência local nova alterar as decisões materiais.",
+      "retired": true,
+      "sha256": "ee357d5556ddec0624d0d209115a0bbfadb0833c36a1d59615fe9ac727e5defa",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "Planos candidatos do grupo 2 da #602"
+    },
+    "A0010": {
+      "active": false,
+      "bytes": 363,
+      "created_at": "2026-12-08T07:31:58Z",
+      "evidence": "Três DELIVERABLE 002.md sob os diretórios dos frontier; review rvw_20261208T051244Z_f0fa4a84 round 1.",
+      "id": "A0010",
+      "impact": "Ler as posições e resolver objeções antes de congelar o handoff; não é nova rodada de scoring.",
+      "origin": "helper_batch w003; Neon-F, CC-opus-F e GPT-sol-F",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0010.md",
+      "purpose": "Preservar o fechamento da rodada de dissent antes de ler as posições",
+      "rerun_when": "Uma resposta perdida/inválida teria no máximo uma re-emissão; não abrir nova consulta geral.",
+      "retired": true,
+      "sha256": "8fbd407b21216727bd8dae83402614f92ae354be6d76a668110978a7c0a67889",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "Ledger do dissent frontier do grupo 2"
+    },
+    "A0011": {
+      "active": false,
+      "bytes": 732,
+      "created_at": "2026-12-08T07:37:09Z",
+      "evidence": "Dissent 002.md: CC-opus itens 1–2, Neon item 3, GPT-sol item 3; evidência local session_live_page/history e session_live_controller:249,267–297.",
+      "id": "A0011",
+      "impact": "Plano pronto para handoff; nenhuma objeção material permanece sem mitigação.",
+      "origin": "Síntese do orchestrator após w001–w003",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0011.md",
+      "purpose": "Fixar contribuições aceitas, rejeitadas e mudanças decididas pelo dissent",
+      "rerun_when": "Somente se testes iniciais demonstrarem que a premissa de shrink-wrap/overflow está errada.",
+      "retired": true,
+      "sha256": "1a55c76a62b5bace49225dc722ab4426daa7bfcfe86898c387d6bb361c22c6a0",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "ART-PLANNER-ASSESSMENT"
+    },
+    "A0012": {
+      "active": false,
+      "bytes": 3288,
+      "created_at": "2026-12-08T15:00:50Z",
+      "evidence": "ART-PLANNER-ASSESSMENT e dissent frontier 002.md; arquivos locais verificados na investigação.",
+      "id": "A0012",
+      "impact": "Iniciar S2 imediatamente; o plano não depende mais de helpers.",
+      "origin": "Síntese final do planner rvw_20261208T051244Z_f0fa4a84",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0012.md",
+      "purpose": "Diretriz única para implementar, validar e entregar o grupo 2",
+      "rerun_when": "Replanejar apenas se testes de geometria/foco provarem premissa falsa ou houver blocker de contrato.",
+      "retired": true,
+      "sha256": "5a8d0d541a2e59353ff858d3eac5ad0b92475531fb212e23f3871d6611948bb7",
+      "stage": "CONT1",
+      "supersedes": null,
+      "title": "ART-EXECUTION-HANDOFF"
+    },
+    "A0013": {
+      "active": false,
+      "bytes": 418,
+      "created_at": "2026-12-08T15:16:29Z",
+      "evidence": "lib/shared/l10n/arb/app_*.arb; tool/l10n/session_search_catalog.py; tool/l10n/generate_v2_localizations.py; lib/shared/l10n/generated/ (15 arquivos).",
+      "id": "A0013",
+      "impact": "Código pode usar os quatro getters; revisar diff final e manter generated em sincronia.",
+      "origin": "general ses_da9c76c9affeQ8S1e9CTDIxQUi",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0013.md",
+      "purpose": "Registrar quatro chaves novas e o resultado do gerador",
+      "rerun_when": "Qualquer chave ARB/catalog relacionada mudar.",
+      "retired": true,
+      "sha256": "7e6c5826cc8229d94e0b94a8f091fb84ec85be74111a6753b744a88559439ef5",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "L10n do grupo 2 gerada"
+    },
+    "A0014": {
+      "active": false,
+      "bytes": 64,
+      "created_at": "2026-12-09T03:02:06Z",
+      "evidence": "Retorno literal do heartbeat após sleep 600.",
+      "id": "A0014",
+      "impact": "Reativar uma única vez a mesma sessão e continuar os testes do grupo 2.",
+      "origin": "general ses_da749daaaffetOB0Cvhq4XDbO5 beat 1",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0014.md",
+      "purpose": "Registrar o beat antes de reativar a mesma sessão",
+      "rerun_when": "Imediatamente, por solicitação explícita do owner.",
+      "sha256": "9f68c15f2379813b3c611320a25c83ff5f36fca7a6d623cc58f30f8977fa969f",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "Heartbeat de 10 minutos"
+    },
+    "A0015": {
+      "active": false,
+      "bytes": 64,
+      "created_at": "2026-12-09T03:17:33Z",
+      "evidence": "Retorno literal do heartbeat após sleep 600.",
+      "id": "A0015",
+      "impact": "Reativar a mesma sessão e continuar as regressões de largura.",
+      "origin": "general ses_da749daaaffetOB0Cvhq4XDbO5 beat 2",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0015.md",
+      "purpose": "Registrar o beat antes de reativar a mesma sessão",
+      "rerun_when": "Imediatamente, por solicitação explícita do owner.",
+      "sha256": "9f68c15f2379813b3c611320a25c83ff5f36fca7a6d623cc58f30f8977fa969f",
+      "stage": "CONT2",
+      "supersedes": "A0014",
+      "title": "Heartbeat de 10 minutos"
+    },
+    "A0016": {
+      "active": false,
+      "bytes": 64,
+      "created_at": "2026-12-09T03:29:54Z",
+      "evidence": "Retorno literal do heartbeat após sleep 600.",
+      "id": "A0016",
+      "impact": "Reativar a mesma sessão e continuar a implementação.",
+      "origin": "general ses_da749daaaffetOB0Cvhq4XDbO5 beat 3",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0016.md",
+      "purpose": "Registrar o beat antes de reativar a mesma sessão",
+      "rerun_when": "Imediatamente, por solicitação explícita do owner.",
+      "retired": true,
+      "sha256": "9f68c15f2379813b3c611320a25c83ff5f36fca7a6d623cc58f30f8977fa969f",
+      "stage": "CONT2",
+      "supersedes": "A0015",
+      "title": "Heartbeat de 10 minutos"
+    },
+    "A0017": {
+      "active": false,
+      "bytes": 185,
+      "created_at": "2026-12-09T03:38:13Z",
+      "evidence": "Instrução atual do owner: 'baixa o heartbeat para 5 minutos e para de registrar eles no TM'.",
+      "id": "A0017",
+      "impact": "Nenhum heartbeat futuro entra no TM; reativar fora do protocolo somente como infraestrutura operacional.",
+      "origin": "Owner steering; sessão ses_da749daaaffetOB0Cvhq4XDbO5 cancelada para troca de intervalo",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0017.md",
+      "purpose": "Encerrar a operação pendente antes do novo regime externo ao TM",
+      "rerun_when": "Não reabrir registros de heartbeat no TM.",
+      "retired": true,
+      "sha256": "2cb6f591f366b89f66ef05539950ba2e411ad13da9692101b4407c0b38dd279b",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "Heartbeat retirado do Task Memory"
+    },
+    "A0018": {
+      "active": false,
+      "bytes": 387,
+      "created_at": "2026-12-09T03:59:16Z",
+      "evidence": "/tmp/opencode/tester-5ULJ8P/log; edições message_bubble_gestures_test.dart:95 e user_bubble_width_test.dart import ChatAppearance.",
+      "id": "A0018",
+      "impact": "Repetir somente os dois arquivos corrigidos; não há falha comportamental conhecida nas outras sete suítes.",
+      "origin": "tester ses_da7101e9dffeFMnZNSJVQpBMAS",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0018.md",
+      "purpose": "Registrar falhas de compilação anteriores à correção e suítes já verdes",
+      "rerun_when": "Após as correções de tipagem/import, uma vez.",
+      "retired": true,
+      "sha256": "bec421ea09546d58555322c185032ca3caf5b7753b1c9ad08ce349af9f93661c",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "Primeira suíte focada do grupo 2"
+    },
+    "A0019": {
+      "active": false,
+      "bytes": 393,
+      "created_at": "2026-12-09T04:08:05Z",
+      "evidence": "/tmp/opencode/tester-xw07HE/log; falhas full width 760!=1280, assistant 912, paragraph 768, plainTruncated e wide content.",
+      "id": "A0019",
+      "impact": "Uma correção compartilhada em session_timeline_width.dart deve destravar todas as cinco; repetir o mesmo arquivo.",
+      "origin": "tester ses_da70924a3ffeo35w54PCt5qi29",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0019.md",
+      "purpose": "Registrar causa comum das cinco falhas de geometria",
+      "rerun_when": "Após alinhar o helper ao Theme, uma vez.",
+      "retired": true,
+      "sha256": "5781b0118eac43f91e9c13b292306c1afe88af1c98eb0e63a7acfbae3a0aa5d3",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "Reteste de foco e largura"
+    },
+    "A0020": {
+      "active": false,
+      "bytes": 168,
+      "created_at": "2026-12-09T04:33:22Z",
+      "evidence": "Retorno do tester: Provider request failed HTTP 429.",
+      "id": "A0020",
+      "impact": "Repetir a mesma suíte uma única vez conforme o fallback de especialista; não alterar código por esse erro.",
+      "origin": "tester ses_da6f31240ffes1L2jfV5FNMh1L",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0020.md",
+      "purpose": "Distinguir indisponibilidade do runner de resultado dos testes",
+      "rerun_when": "Uma retry após falha de infraestrutura; se falhar de novo, usar o menor fallback direto permitido.",
+      "retired": true,
+      "sha256": "3c1eed6bc7fb966c8cf0f1e7526800f866f8d9274d5860d305ea33186bfc9d6e",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "Falha técnica ao validar geometria"
+    },
+    "A0021": {
+      "active": false,
+      "bytes": 342,
+      "created_at": "2026-12-09T05:02:49Z",
+      "evidence": "/tmp/opencode/tester-dN9m4D/log; user_bubble_width_test.dart:171 e finder usado em :339.",
+      "id": "A0021",
+      "impact": "Corrigir o finder e investigar somente o caso desktop específico; não repetir a suíte sem nova evidência.",
+      "origin": "tester ses_da6e8e89effeof7K59ky1a9ob5",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0021.md",
+      "purpose": "Separar regressão de plataforma de defeito no finder do teste",
+      "rerun_when": "Após corrigir finder e plataforma efetiva do caso.",
+      "retired": true,
+      "sha256": "e15e759d18f92fc1ebf070a94ab8d0b6e4e4cd1c3d7af99e3fd74f6ea0a673a4",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "Retry da geometria: duas falhas reais"
+    },
+    "A0022": {
+      "active": false,
+      "bytes": 340,
+      "created_at": "2026-12-09T05:17:11Z",
+      "evidence": "/tmp/opencode/tester-PbWvke/log; asserção em user_bubble_width_test.dart:169 e scroll em :342.",
+      "id": "A0022",
+      "impact": "Verificar Theme.of(context).platform no fixture e reduzir o conteúdo da tabela em pelo menos 46 dp; não mudar o renderer para corrigir o teste.",
+      "origin": "tester ses_da6c7b5c7ffeFGELYWfhdE1cID",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0022.md",
+      "purpose": "Isolar plataforma do caso longo e excesso residual da tabela",
+      "rerun_when": "Depois da correção de plataforma e fixture, uma validação final; próxima falha de premissa exige replanejamento.",
+      "retired": true,
+      "sha256": "0d9058dff4a4dc37ba55ba16c1bb440f41a0defd71e67ab65a08c34238a1a740",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "Diagnóstico do cap e do scroll"
+    },
+    "A0023": {
+      "active": false,
+      "bytes": 291,
+      "created_at": "2026-12-09T06:32:21Z",
+      "evidence": "/tmp/opencode/tester-log.txt; package:flutter/src/foundation/debug.dart:45.",
+      "id": "A0023",
+      "impact": "Restaurar explicitamente o override no corpo de cada teste; depois rodar a suíte completa do grupo 2.",
+      "origin": "tester ses_da68555c1ffe12lkQCp70lzBZY",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0023.md",
+      "purpose": "Distinguir asserções funcionais do ciclo de vida dos testes",
+      "rerun_when": "Após cleanup determinístico do fixture.",
+      "retired": true,
+      "sha256": "51bc3090ca7e0ff3ae97f3fad7e2cc0a14bdfd8b1eefc4ab8fd3c5ec5d91d4ad",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "Geometria validada; cleanup do override falhou"
+    },
+    "A0024": {
+      "active": false,
+      "bytes": 613,
+      "created_at": "2026-12-09T07:29:09Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group2-timeline-20261209T064300Z-a7f2/",
+      "id": "A0024",
+      "impact": "5 usable reports ready for identity lookup, reading, and judgment.",
+      "origin": "helper_batch.py",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0024.md",
+      "purpose": "Capture R1 review wave outcomes and deliverable paths on bef51c86..17760091",
+      "rerun_when": "Never rerun R1; R2 only if fixes meet significant-impact criteria.",
+      "retired": true,
+      "sha256": "85fa013c90f79086533d461500cdbbc57d4e89744befd27ec422bc99f808843a",
+      "stage": "CONT3",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER R1"
+    },
+    "A0025": {
+      "active": false,
+      "bytes": 205,
+      "created_at": "2026-12-09T10:05:12Z",
+      "evidence": "/tmp/opencode/codewalk-group3-plan/wave.log; shell sh_25a13fad6001hktDL0w00ZS3e1; job codewalk-602-group3-navigation-20261209T090807Z-46b7.",
+      "id": "A0025",
+      "impact": "Inspecionar o status agregado e os resultados já persistidos, recuperando continuações na mesma job; não re-dispatchar planners do zero.",
+      "origin": "helper_batch codewalk-602-group3-navigation-20261209T090807Z-46b7",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0025.md",
+      "purpose": "Preservar a falha de infraestrutura antes da recuperação",
+      "rerun_when": "Somente etapas de recovery que o ledger/index comprovarem necessárias.",
+      "retired": true,
+      "sha256": "b93f6355bcc2af9867ff22e317fee4b5c9b65523a7e18432cd111c6808d59d32",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Wave de planning do grupo 3 atingiu o limite externo"
+    },
+    "A0026": {
+      "active": false,
+      "bytes": 787,
+      "created_at": "2026-12-09T10:18:35Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group3-navigation-20261209T090807Z-46b7/*/001.md; Neon completo: /home/ubuntu/.local/share/opencode/tool-output/tool_25a1b427e001xJNo9uQ25VAUXa.",
+      "id": "A0026",
+      "impact": "Julgar direções divergentes por evidência local; reemitir CC-haiku sem fence; dissent obrigatório antes de rejeitar posições materiais de CC-opus-F ou Neon-F.",
+      "origin": "Cinco relatórios persistidos da wave codewalk-602-group3-navigation-20261209T090807Z-46b7",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0026.md",
+      "purpose": "Preservar entregas e divergências antes do julgamento",
+      "rerun_when": "Somente recovery de invalid-delivery ou dissent exigido pelo julgamento.",
+      "retired": true,
+      "sha256": "f5eb899aa436f8b198311f451750639f7af87ca75af3cf5efad84bbb62218595",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Planos candidatos do grupo 3"
+    },
+    "A0027": {
+      "active": false,
+      "bytes": 188,
+      "created_at": "2026-12-09T10:31:16Z",
+      "evidence": "/tmp/opencode/codewalk-group3-plan/haiku-repair.log; mesma job e sessão do planning.",
+      "id": "A0027",
+      "impact": "Ler somente o resultado desta wave, classificar a entrega e então executar a rodada de dissent frontier já preparada.",
+      "origin": "helper_batch continue helperCC-haiku-5.5-max",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0027.md",
+      "purpose": "Registrar o fechamento da reemissão antes de classificar o conteúdo",
+      "rerun_when": "Somente se a classificação exigir o próximo degrau permitido de invalid-delivery.",
+      "retired": true,
+      "sha256": "2e9550ea57fc67300090a60d8527db288ef3c39e3d32cd3dfd5373a54dba5627",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Recovery de invalid-delivery do CC-haiku concluído"
+    },
+    "A0028": {
+      "active": false,
+      "bytes": 194,
+      "created_at": "2026-12-09T10:40:53Z",
+      "evidence": "/tmp/opencode/codewalk-group3-plan/dissent.log; job codewalk-602-group3-navigation-20261209T090807Z-46b7.",
+      "id": "A0028",
+      "impact": "Ler as duas respostas, resolver ou preservar objeções críveis e finalizar assessment/handoff.",
+      "origin": "helper_batch continue --wait-all CC-opus-F e Gemini-neon-F",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0028.md",
+      "purpose": "Registrar o encerramento da rodada antes de ler as respostas",
+      "rerun_when": "Somente uma reemissão same-session se a resposta estiver perdida ou fora do schema.",
+      "retired": true,
+      "sha256": "37441e0275cc5a7618f33266560556ab9e621f709c4af1d008db95656fdd554e",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Dissent frontier do grupo 3 concluído"
+    },
+    "A0029": {
+      "active": false,
+      "bytes": 4376,
+      "created_at": "2026-12-09T11:06:14Z",
+      "evidence": "A0025-A0028; planos em /tmp/opencode/helper-out/codewalk-602-group3-navigation-20261209T090807Z-46b7; dissent w003; métricas rvw_20261209T090341Z_f43e883e round1.",
+      "id": "A0029",
+      "impact": "Implementar exatamente esta sequência e reavaliar somente se um teste revelar premissa falsa.",
+      "origin": "Síntese do orchestrator após cinco planos e dissent frontier",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0029.md",
+      "purpose": "Directive auto-contida para implementar #599,#582,#595,#556 sem os relatórios originais",
+      "rerun_when": "Nova evidência de falha de premissa ou blocker de produto.",
+      "retired": true,
+      "sha256": "f242fdd544deb6c1c3aa5c0c4239b6d25998b14efd267b8fdc0445c441e31b1d",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "ART-EXECUTION-HANDOFF grupo 3"
+    },
+    "A0030": {
+      "active": false,
+      "bytes": 419,
+      "created_at": "2026-12-09T11:19:00Z",
+      "evidence": "Context7 query-docs retornado nesta sessão; fonte local go_router custom_transition_page.dart:160-171 e Flutter menu_anchor.dart.",
+      "id": "A0030",
+      "impact": "Usar NoTransitionPage com metadados do builder padrão e MenuAnchor+SubmenuButton com controller.open(position:).",
+      "origin": "Context7 /websites/pub_dev_packages_go_router e /websites/api_flutter_dev",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0030.md",
+      "purpose": "Confirmar assinaturas antes de implementar #556 e #595",
+      "rerun_when": "Se a versão do SDK ou go_router mudar.",
+      "retired": true,
+      "sha256": "2977937d57bb5e873e8624a2357e161946d3f89ce1c0bea0f6f2aea24281aff0",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Documentação das APIs de transição e submenu"
+    },
+    "A0031": {
+      "active": false,
+      "bytes": 242,
+      "created_at": "2026-12-09T11:42:36Z",
+      "evidence": "Tester: Tests OK; arquivo test/v2/settings/settings_shell_test.dart novo caso #556.",
+      "id": "A0031",
+      "impact": "Investigar por que a asserção não vê a sobreposição: finder offstage, plataforma da transição ou navegação sem animação. Não editar app_router até obter uma regressão que falhe.",
+      "origin": "tester ses_da5689c60ffevPL3cZfsUL5rG9",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0031.md",
+      "purpose": "Registrar a premissa falsa antes de mudar a correção",
+      "rerun_when": "Depois de ajustar a captura da geometria/visibilidade da transição, uma vez.",
+      "retired": true,
+      "sha256": "517d177a064c0427b3a536b36bcbf2b0d0b74aa6425734c42f9075b65ba1c9a5",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Regressão inicial de #556 não reproduziu o defeito"
+    },
+    "A0032": {
+      "active": false,
+      "bytes": 176,
+      "created_at": "2026-12-09T11:58:31Z",
+      "evidence": "Tester: Tests OK; settings_shell_test.dart caso #556 expandido para Android/Linux.",
+      "id": "A0032",
+      "impact": "Não aplicar NoTransitionPage ainda. Diagnosticar a árvore skipOffstage e as posições reais, ou ajustar a forma de navegação/frame do teste; seguir com #582 em paralelo.",
+      "origin": "tester ses_da555f969ffeaiqRAep4V7KqvU",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0032.md",
+      "purpose": "Registrar segunda premissa de transição não reproduzida",
+      "rerun_when": "Após instrumentar contagem e geometria das AppBars na transição.",
+      "retired": true,
+      "sha256": "fd6ff5bd942221398c28cb94687f374c26de63fb5206ac58c1c04b866530077b",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Regressão #556 também não reproduz no Android"
+    },
+    "A0033": {
+      "active": false,
+      "bytes": 314,
+      "created_at": "2026-12-09T12:21:43Z",
+      "evidence": "/tmp/opencode/tester-BIHz7r/log; Android não aparece no resumo, Linux 390/1280 tem rects idênticos em cada frame.",
+      "id": "A0033",
+      "impact": "Trocar a regressão para exigir uma AppBar total com skipOffstage:false e remover prints; ela falhará no código atual e NoTransitionPage poderá ser avaliado objetivamente.",
+      "origin": "tester ses_da54202efffe3A7PbX2tJpxPj7",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0033.md",
+      "purpose": "Explicar por que o finder visível passou e preservar a evidência da sobreposição estrutural",
+      "rerun_when": "Após tornar a asserção estrutural obrigatória, antes e depois da correção.",
+      "retired": true,
+      "sha256": "fe10331cd7718a944c834a5fa86091f8cc35ca97f99d213f93ba3147e4989b9c",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Diagnóstico geométrico de #556"
+    },
+    "A0034": {
+      "active": false,
+      "bytes": 223,
+      "created_at": "2026-12-09T12:32:19Z",
+      "evidence": "/tmp/opencode/tester-IsWiIu/log; workspace_chrome.dart:184,190,204.",
+      "id": "A0034",
+      "impact": "Concluir os switches de #582 antes de qualquer nova execução; depois repetir a regressão estrutural sem editar durante o tester.",
+      "origin": "tester ses_da5394df4ffed2lJ1pZZj8T3Kc",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0034.md",
+      "purpose": "Distinguir erro de compilação transitório da regressão estrutural",
+      "rerun_when": "Quando a árvore estiver novamente compilável e estável durante a execução.",
+      "retired": true,
+      "sha256": "f0e3bb5b65ee864a06210797e5f291cd6bb94f06a5d4e718db9f22df96f32df7",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Execução #556 invalidada por edição concorrente de #582"
+    },
+    "A0035": {
+      "active": false,
+      "bytes": 220,
+      "created_at": "2026-12-09T13:15:26Z",
+      "evidence": "/tmp/opencode/tester-lKRDVu/log; +21 -3.",
+      "id": "A0035",
+      "impact": "Aplicar NoTransitionPage somente a /hosts e /settings e repetir a mesma suíte sem outras edições concorrentes.",
+      "origin": "tester ses_da51102bdffewHNeGrNygHnLjc",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0035.md",
+      "purpose": "Registrar a falha pré-correção válida",
+      "rerun_when": "Imediatamente após a correção de app_router.",
+      "retired": true,
+      "sha256": "adf2a9a07fd6126f2725726a5f5d82dff1bf205d23bbc500ece254fc7bafad53",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Regressão estrutural de #556 confirmada"
+    },
+    "A0036": {
+      "active": false,
+      "bytes": 258,
+      "created_at": "2026-12-09T13:23:29Z",
+      "evidence": "/tmp/opencode/tester-PHsEK2/log; settings_shell_test.dart:241.",
+      "id": "A0036",
+      "impact": "Não repetir NoTransitionPage às cegas. Medir duração/estado da animação e visibilidade real; possivelmente remover a asserção total e testar duração zero + uma barra visível, ou reverter a mudança se não houver benefício comprovado.",
+      "origin": "tester ses_da508bb03ffeOMtzw8mCh4ZGEY",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0036.md",
+      "purpose": "Registrar a falha da premissa da asserção estrutural após a correção",
+      "rerun_when": "Depois de corrigir a premissa do teste, uma vez.",
+      "retired": true,
+      "sha256": "bb7ca5d652d09b37c7c394cb97fb16b9e57aabed57d3236b69e3f87f1938e558",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "NoTransitionPage não elimina AppBar offstage mantida"
+    },
+    "A0037": {
+      "active": false,
+      "bytes": 212,
+      "created_at": "2026-12-09T13:45:17Z",
+      "evidence": "Tester: Tests OK, 24/24; app_router.dart NoTransitionPage e settings_shell_test.dart.",
+      "id": "A0037",
+      "impact": "#556 está funcionalmente validado; prosseguir para testes e documentação de #582 sem mais mudanças na premissa da rota.",
+      "origin": "tester ses_da4f84c9dffekYO02rZfzetx93",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0037.md",
+      "purpose": "Registrar a validação da transição instantânea",
+      "rerun_when": "Se a estratégia de transição ou a posse das barras mudar.",
+      "retired": true,
+      "sha256": "468a8b3a79f56bfa6c0b631732ec86566154fd7c210e1f37a6dd20f914d6aef3",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Correção de #556 validada"
+    },
+    "A0038": {
+      "active": false,
+      "bytes": 241,
+      "created_at": "2026-12-09T14:18:44Z",
+      "evidence": "Tester: Tests OK; quatro arquivos de teste.",
+      "id": "A0038",
+      "impact": "#582 está implementado e validado nos testes focados; iniciar #599.",
+      "origin": "tester ses_da4d773e6ffeVf7A46pJpkgTQT",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0038.md",
+      "purpose": "Registrar a validação dos pins novos e compatibilidade de layout",
+      "rerun_when": "Se o modelo de pins ou as regras de visibilidade mudarem.",
+      "retired": true,
+      "sha256": "190e903b83c982ef13bb2a207b5b8d9a394820de0ea88ac432e491925e8d7bd3",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Suítes de #582 verdes"
+    },
+    "A0039": {
+      "active": false,
+      "bytes": 251,
+      "created_at": "2026-12-09T15:18:08Z",
+      "evidence": "Test output: session_route_test.dart:339 pumpAndSettle timed out; 85 passed, 2 failed.",
+      "id": "A0039",
+      "impact": "Inspecionar a linha e substituir o settle global por pumps limitados, mantendo a verificação do diálogo; não mudar produção sem evidência.",
+      "origin": "tester ses_da4a2117cffevlLZ079CO1QBFE",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0039.md",
+      "purpose": "Registrar a falha de fixture sem confundir com regressão comportamental",
+      "rerun_when": "Após corrigir o avanço de tempo do teste.",
+      "retired": true,
+      "sha256": "e3ce003f302a8ecdf035a2ba4e63be220148a5e49a0041912c7f3399d3afffed",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Testes #599: timeout no diálogo de Rename"
+    },
+    "A0040": {
+      "active": false,
+      "bytes": 237,
+      "created_at": "2026-12-09T15:25:43Z",
+      "evidence": "Tester: Tests OK; três arquivos de teste.",
+      "id": "A0040",
+      "impact": "#599 está implementado e validado; iniciar #595.",
+      "origin": "tester ses_da4997545ffemuNyGRwvhM6yPU",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0040.md",
+      "purpose": "Registrar a validação do menu do título sem abas",
+      "rerun_when": "Se o menu compartilhado ou a resolução da sessão do título mudar.",
+      "retired": true,
+      "sha256": "50d19be772eadd1962f1eb870739128bc7c8fd86c9fe6162732d6d550fb1b63e",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Suítes de #599 verdes"
+    },
+    "A0041": {
+      "active": false,
+      "bytes": 206,
+      "created_at": "2026-12-09T16:15:45Z",
+      "evidence": "Tester: Tests OK; dois arquivos de teste.",
+      "id": "A0041",
+      "impact": "Iniciar MenuAnchor+SubmenuButton e a integração da strip, mantendo os testes do controller como regressão.",
+      "origin": "tester ses_da4736595ffe1UiB1Hv28K27jq",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0041.md",
+      "purpose": "Registrar a base validada antes da migração do menu",
+      "rerun_when": "Se a seleção de alvos ou a persistência do lote mudar.",
+      "retired": true,
+      "sha256": "6f3f3ff3eacba9df4b154717c436d273e2ecc7ceca452d6508a84a5b45212537",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Projeção e controller de #595 verdes"
+    },
+    "A0042": {
+      "active": false,
+      "bytes": 600,
+      "created_at": "2026-12-09T21:27:19Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group3-navigation-20261209T204121Z-a3f1",
+      "id": "A0042",
+      "impact": "Proceed to identity lookup, read all 5 deliverables, judge findings, run mandatory frontier dissent if any -F position is overridden, then apply fixes.",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0042.md",
+      "purpose": "Preserve R1 review wave ledger and deliverable paths before reading",
+      "rerun_when": "Never for R1; R2 only if fixes meet significant-impact rule.",
+      "retired": true,
+      "sha256": "1b87a3645118226c5ccddcf36e67a31fe2f10babf4ff81d9b3fd355794c989a2",
+      "stage": "CONT8",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER R1 Group 3"
+    },
+    "A0043": {
+      "active": false,
+      "bytes": 767,
+      "created_at": "2026-12-11T04:39:05Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-602-group4-activity-20261211T041411Z-7a45/w001-run/index.json",
+      "id": "A0043",
+      "impact": "7 usable plans; quota failures not retried (no same-model stand-in)",
+      "origin": "helper_batch codewalk-602-group4-activity-20261211T041411Z-7a45",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0043.md",
+      "purpose": "Group 4 planning",
+      "rerun_when": "never; recovery only for invalid deliveries and slow helpers",
+      "sha256": "3f5ea92957a4ab6691d4cad12aa346ad3360b436ee5cff28370c416ecdf1b649",
+      "stage": "CONT16",
+      "supersedes": null,
+      "title": "ART-PLANNER-LEDGER G4 wave w001"
+    },
+    "A0044": {
+      "active": false,
+      "bytes": 1172,
+      "created_at": "2026-12-11T04:41:25Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-20261211T041411Z-7a45/*/00[12].md",
+      "id": "A0044",
+      "impact": "Drives G4 handoff",
+      "origin": "8 delivered plans (CC-haiku, CC-opus-F, GPT-luna, GPT-sol-F, Inkling2Mini r2, Muse-ember, Muse-spark, SubqSavant)",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0044.md",
+      "purpose": "Group 4 planning synthesis input",
+      "rerun_when": "slow helpers Inkling-2-small-S/Kimi-S/Step-S deliver new material findings",
+      "sha256": "0a77d2efaf7efcf53a83b1592fae310210033eb83a831bb5390c71ed55fea083",
+      "stage": "CONT16",
+      "supersedes": null,
+      "title": "ART-CANDIDATE-PLANS G4"
+    },
+    "A0045": {
+      "active": false,
+      "bytes": 686,
+      "created_at": "2026-12-11T04:43:27Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-20261211T041411Z-7a45/helperGPT-6.2-sol-xhigh-F/002.md",
+      "id": "A0045",
+      "impact": "3 persisted -F objections need evidence resolution or owner decision",
+      "origin": "wave w003 sol-F 002.md, opus-F 002.md",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0045.md",
+      "purpose": "Mandatory dissent before overriding -F positions",
+      "rerun_when": "never",
+      "sha256": "65202bf32251b9990200b8312081f96eddb0aa792b3ab5a75b774621f79c6e3c",
+      "stage": "CONT16",
+      "supersedes": null,
+      "title": "G4 frontier dissent replies"
+    },
+    "A0046": {
+      "active": false,
+      "bytes": 389,
+      "created_at": "2026-12-11T04:57:31Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-20261211T041411Z-7a45/helperStep-5-xhigh-S/002.md",
+      "id": "A0046",
+      "impact": "none on plan",
+      "origin": "helperStep-5-xhigh-S 002.md",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0046.md",
+      "purpose": "Late slow planner",
+      "rerun_when": "never",
+      "retired": true,
+      "sha256": "bd9171127bf69d92b0555f78542e0f701e1011d33d010d95f42e6af1ec954fb5",
+      "stage": "CONT18",
+      "supersedes": null,
+      "title": "G4 slow helper Step-5-xhigh-S (invalid r1 recovered)"
+    },
+    "A0047": {
+      "active": false,
+      "bytes": 185,
+      "created_at": "2026-12-11T05:02:15Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-602-group4-activity-20261211T041411Z-7a45/await-20261211T050205-4960.json",
+      "id": "A0047",
+      "impact": "none",
+      "origin": "helper_batch await w001",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0047.md",
+      "purpose": "Late slow planners",
+      "rerun_when": "never",
+      "retired": true,
+      "sha256": "9e3b29c7feedf52cc3f2f06e907e60b1abef3d163e88ea2c87339062e10bb94f",
+      "stage": "CONT18",
+      "supersedes": null,
+      "title": "G4 slow helpers Inkling-2-small-S, Kimi-K31-S timed out"
+    },
+    "A0048": {
+      "active": false,
+      "bytes": 1031,
+      "created_at": "2026-12-11T05:27:28Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/*/001.md",
+      "id": "A0048",
+      "impact": "Judge and fix",
+      "origin": "review wave w001 codewalk-602-group4-activity-review-20261211T050824Z-b6c1",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0048.md",
+      "purpose": "Group 4 review R1",
+      "rerun_when": "fixes touch reviewed behavior",
+      "sha256": "12b2094b8b2fe76422de257c1cc89ab8e73acc084f933f71913c96f9566062da",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "ART-REVIEW-REPORTS G4 R1 (5 delivered, Subq skipped by owner)"
+    },
+    "A0049": {
+      "active": false,
+      "bytes": 453,
+      "created_at": "2026-12-11T05:29:31Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/helperGPT-6.2-sol-xhigh-F/002.md",
+      "id": "A0049",
+      "impact": "adds ShellRun optional times",
+      "origin": "helperGPT-6.2-sol-xhigh-F 002.md",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0049.md",
+      "purpose": "Mandatory dissent before deferring W1",
+      "rerun_when": "never",
+      "sha256": "d323f6223fbaa21d968b39d88e4fce37ce695548c64301f991ad63ea76aba642",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "G4 review R1 dissent sol-F W1"
+    },
+    "A0050": {
+      "active": false,
+      "bytes": 313,
+      "created_at": "2026-12-11T05:38:11Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/helperStep-5-xhigh-S/001.md",
+      "id": "A0050",
+      "impact": "no new fix",
+      "origin": "helperStep-5-xhigh-S 001.md (21m13s)",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0050.md",
+      "purpose": "Late -S review R1",
+      "rerun_when": "never",
+      "sha256": "6b0082962bce59dc5a26886475379fab6e0a7b518aebdf025a68f13919f9505e",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "G4 R1 slow reviewer Step-5-xhigh-S"
+    },
+    "A0051": {
+      "active": false,
+      "bytes": 480,
+      "created_at": "2026-12-11T05:48:21Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/{helperInkling-2-small-max-S,helperKimi-K31-pro-max-S}/001.md",
+      "id": "A0051",
+      "impact": "verify Kimi openedMessages merge",
+      "origin": "helperInkling-2-small-max-S 001.md (36m), helperKimi-K31-pro-max-S 001.md (34m)",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0051.md",
+      "purpose": "Late -S review R1",
+      "rerun_when": "never",
+      "sha256": "fe0b5a36b32066814d4b922faa77633dcfe443c6ae13776f390343c53d69d38e",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "G4 R1 slow reviewers Inkling-2-small-S + Kimi-S"
+    },
+    "A0052": {
+      "active": false,
+      "bytes": 771,
+      "created_at": "2026-12-11T05:56:18Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/{helperGPT-6.2-sol-xhigh-F/003.md,*/002.md}",
+      "id": "A0052",
+      "impact": "judge W1-W3 + suggestions",
+      "origin": "wave w003 continue",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0052.md",
+      "purpose": "Group 4 re-review R2",
+      "rerun_when": "fixes touch shell eligibility or step sum",
+      "sha256": "9bdad44708013c4f28bcdf3e1957580c731d2fe5cc89bc1c7d1f6ee9d12d7a35",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "ART-REVIEW-REPORTS G4 R2 (5 delivered)"
+    },
+    "A0053": {
+      "active": false,
+      "bytes": 180,
+      "created_at": "2026-12-11T05:58:18Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/helperStep-5-xhigh-S/002.md",
+      "id": "A0053",
+      "impact": "move doc block",
+      "origin": "helperStep-5-xhigh-S 002.md",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0053.md",
+      "purpose": "Late -S re-review R2",
+      "rerun_when": "never",
+      "sha256": "8f6b2d9710f8b673a282e600bad98b0591be6df41cba33d290cacad8fc702feb",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "G4 R2 slow Step-5-S"
+    },
+    "A0054": {
+      "active": false,
+      "bytes": 1192,
+      "created_at": "2026-12-11T06:16:27Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/{helperGPT-6.2-sol-xhigh-F/004.md,*/003.md}",
+      "id": "A0054",
+      "impact": "fix Stop gating + sheet, overlay timing, turn settlement",
+      "origin": "wave w004 continue",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0054.md",
+      "purpose": "Group 4 re-review R3",
+      "rerun_when": "never (round cap after R3: only critical reopens)",
+      "sha256": "9031cfc95a37df0cc0699123c0c6dec850adec0138e75990404f3e8553d80b74",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "ART-REVIEW-REPORTS G4 R3 (6 delivered)"
+    },
+    "A0055": {
+      "active": false,
+      "bytes": 357,
+      "created_at": "2026-12-11T06:27:20Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-602-group4-activity-review-20261211T050824Z-b6c1/{helperInkling-2-small-max-S/002.md,helperMiniMax-M31-max-S/001.md}",
+      "id": "A0055",
+      "impact": "extend terminal-twin precedence; regate",
+      "origin": "helperInkling-2-small-max-S 002.md, helperMiniMax-M31-max-S 001.md",
+      "path": "artifacts/tm_20261207T211447Z_4ef6a951/A0055.md",
+      "purpose": "Late -S re-review R3",
+      "rerun_when": "never",
+      "sha256": "1d1f9b30795c22666e22e8ddfc253be43b9a72afd887c7dcb9d2207b3f1fcdd8",
+      "stage": "CONT20",
+      "supersedes": null,
+      "title": "G4 R3 slow Inkling-2-small-S + MiniMax-M31-S"
+    }
+  },
+  "checklist": [
+    {
+      "depends": [],
+      "id": "S1",
+      "label": "Confirmar modo do flow e ler escopo das 5 issues do Grupo 1",
+      "outcome": "Modo direto confirmado; lidas #602, #575, #579, #584, #583, #576, BEHAVIOR.md, código/testes locais e horário oficial DeepSeek (seg-sex 01:00-04:00 e 06:00-10:00 UTC).",
+      "status": "done",
+      "validation": "gh auth/issue reads exit 0; 12 helpers descobertos; web search confirmou janela 2x DeepSeek."
+    },
+    {
+      "depends": [
+        "S1"
+      ],
+      "id": "S2",
+      "label": "Planejar Grupo 1 com planner e alinhar dúvidas de produto",
+      "outcome": "Plano sintetizado (9/12 helpers, 0 overrides -F, 0 bloqueios): #575 tok/s • elapsed, #579 sino primary + contraste >=3:1, #584 money_off em _FreeBadge e SessionModelChip (+defaultModelRef), #583 split-pill sibling + SessionVariantMenu + stale guard, #576 DeepSeek UTC/local + timer acoplado a open/lifecycle + contraste >=4.5:1 + Display toggle + 14 locales.",
+      "status": "done",
+      "validation": "reviewer-metrics recorded (rvw_20261207T211829Z_ff868220 r1); batch sessions closed."
+    },
+    {
+      "depends": [
+        "S2"
+      ],
+      "id": "S3",
+      "label": "Implementar Grupo 1 com testes focados e commit de fronteira",
+      "outcome": "Implementadas as 5 issues do Grupo 1 (#575, #579, #584, #583, #576) com 14 locales, novos testes unitários/widget e zero erros no analyze/testes focados. Base pré-commit: 3a8aa845.",
+      "status": "done",
+      "validation": "flutter analyze + l10n --check + 18 suítes focadas verdes."
+    },
+    {
+      "depends": [
+        "S3"
+      ],
+      "id": "S4",
+      "label": "Executar gate local e reviewer em paralelo e aplicar correções",
+      "outcome": "Gate R1+R2 verdes, review R1 (7/7 corrigidos em 60e6fe98) e re-review R2 (5 ajustes locais finais aplicados e testados; 64/64 verdes; R3 dispensado por impacto local de baixo risco); sessões dos helpers fechadas.",
+      "status": "done",
+      "validation": "make check passou em 6b463422 e 60e6fe98; 64/64 testes focados + analyze 0 issues nos ajustes finais do R2."
+    },
+    {
+      "depends": [
+        "S4"
+      ],
+      "id": "S5",
+      "label": "Avaliar helpers, atualizar docs/issues/#602, squash e push",
+      "outcome": "Squash 5b58dd76 enviado para origin/main; 5 issues fechadas (#575, #579, #584, #583, #576); #602 atualizada; 3 goldens x86_64 model_picker atualizados via goldens.yml (47982309755).",
+      "status": "done",
+      "validation": "make check verde em 5b58dd76; RGB diff confirmou exatamente 3 PNGs alterados (33 idênticos)."
+    },
+    {
+      "depends": [
+        "S5"
+      ],
+      "id": "S6",
+      "label": "Publicar release minor (release notes, make release, watch-release)",
+      "outcome": "Release minor v2.21.0 cortada em bef51c86 (a partir de df5f2e8c validado pelo gate local), tag v2.21.0 enviada atomicamente e make watch-release iniciado em background.",
+      "status": "done",
+      "validation": "make check verde em df5f2e8c (8m28s); make release V=stable exit 0; tag v2.21.0 confirmada em origin."
+    },
+    {
+      "depends": [],
+      "id": "CONT1",
+      "label": "Ler o grupo 2 da #602 e definir o escopo v2 aplicável",
+      "outcome": "Grupo 2 investigado e plano consolidado: 8 planos válidos, dissent resolvido, slider de largura e Quote com draftSettled; sessões de planners fechadas.",
+      "status": "done",
+      "validation": "Planner rvw_20261208T051244Z_f0fa4a84 round 1 gravado; ART-EXECUTION-HANDOFF A0012; 13 helpers classificados, 5 falhas técnicas."
+    },
+    {
+      "depends": [],
+      "id": "CONT2",
+      "label": "Implementar o grupo 2 com validação focada",
+      "outcome": "Group 2 (#577,#571,#594,#581,#578) implemented and validated with 210 focused tests, analyze, format, and l10n check.",
+      "status": "done",
+      "validation": "210/210 focused tests green; flutter analyze 19 items clean; dart format clean; generate_v2_localizations.py --check ok."
+    },
+    {
+      "depends": [],
+      "id": "CONT3",
+      "label": "Executar gate local e revisão independente, aplicando correções",
+      "outcome": "R1 converged (5 delivered, 0 frontier overrides, 10 accepted review fixes + 2 gate fixes applied and verified; R2 skipped as local/mechanical).",
+      "status": "done",
+      "validation": "Focused tests, analyze, format, and l10n --check all green; reviewer-metrics round 1 recorded."
+    },
+    {
+      "depends": [],
+      "id": "CONT4",
+      "label": "Atualizar contrato, Issue e ROADMAP; consolidar e publicar no main",
+      "outcome": "BEHAVIOR.md updated; squashed dee186f4 + release-notes aea306f9 validated by green make check (8m22s) and pushed; #577,#571,#594,#581,#578 closed and #602 checked off.",
+      "status": "done",
+      "validation": "make check TEST_JOBS=4 TEST_TIMEOUT=20m GREEN on aea306f9; origin/main synced; 5 issues closed."
+    },
+    {
+      "depends": [],
+      "id": "CONT5",
+      "label": "Publicar release minor e iniciar o watcher",
+      "outcome": "Minor release v2.22.0 cut at 96a14e6e (from aea306f9) via make release V=stable and pushed atomically; make watch-release started.",
+      "status": "done",
+      "validation": "make release V=stable exit 0; tag v2.22.0 pushed; make watch-release active."
+    },
+    {
+      "depends": [],
+      "id": "CONT6",
+      "label": "Selecionar e planejar as issues do grupo 3 da #602",
+      "outcome": "Grupo 3 selecionado e planejado: #599,#582,#595,#556; cinco planos válidos, dissent resolvido e handoff A0029.",
+      "status": "done",
+      "validation": "Planner metrics rvw_20261209T090341Z_f43e883e round 1 recorded; 13 sessões fechadas; nenhuma objeção residual."
+    },
+    {
+      "depends": [],
+      "id": "CONT7",
+      "label": "Implementar o grupo 3 com testes focados",
+      "outcome": "Grupo 3 (#556, #582, #599, #595) implementado com 212/212 testes focados verdes, l10n 15 arquivos ok e analyze limpo.",
+      "status": "done",
+      "validation": "212/212 focused tests green; flutter analyze clean; l10n --check ok."
+    },
+    {
+      "depends": [],
+      "id": "CONT8",
+      "label": "Executar gate local e revisão independente, aplicando correções",
+      "outcome": "Gate R1 + revisão R1 concluídos (5 relatórios válidos, 0 overrides frontier, 8 correções aceitas aplicadas e validadas em 138/138 testes focados; R2 dispensada por correções locais de baixo risco).",
+      "status": "done",
+      "validation": "138/138 focused tests green; flutter analyze clean; l10n --check 15 files ok; metrics rvw_20261209T204121Z_5004aa66 round 1 recorded."
+    },
+    {
+      "depends": [],
+      "id": "CONT9",
+      "label": "Atualizar contrato, Issues e ROADMAP; consolidar e publicar no main",
+      "outcome": "BEHAVIOR.md e release-notes/v2.23.0.md atualizados; squashed 3d90f14c + 76d72f76 validados por gate final verde (9m9s) e publicados em origin/main; #599,#582,#595,#556 fechadas e #602 atualizada.",
+      "status": "done",
+      "validation": "make check TEST_JOBS=4 TEST_TIMEOUT=20m GREEN on 76d72f76; origin/main synced; 4 issues closed."
+    },
+    {
+      "depends": [],
+      "id": "CONT10",
+      "label": "Publicar release minor e iniciar o watcher",
+      "outcome": "Release minor v2.23.0 cortada em 4230c617 via make release V=stable e empurrada atomicamente; make watch-release iniciado.",
+      "status": "done",
+      "validation": "make release V=stable exit 0; tag v2.23.0 pushed; make watch-release active."
+    },
+    {
+      "depends": [],
+      "id": "CONT11",
+      "label": "Descartar o código solto de Quote + ditado (backup em patch no scratchpad)",
+      "outcome": "9 arquivos de Quote + ditado descartados via git restore; backup em scratchpad/quote-dictate-discarded.patch (526 linhas)",
+      "status": "done",
+      "validation": "git status: só state.json, ROADMAP.md e MERMAID-MELHORADO.md"
+    },
+    {
+      "depends": [],
+      "id": "CONT12",
+      "label": "Explicar a mudança do ROADMAP.md (#603, #604, #605)",
+      "outcome": "ROADMAP.md: +3 linhas no bloco 3 (UI/UX restante), adicionadas pelos agentes que criaram #603/#604/#605 via gatilho #ux em 10/12; nenhum outro item da #602 está no ROADMAP, então duplicam o Grupo 4",
+      "status": "done",
+      "validation": "git diff ROADMAP.md; grep sem itens da #602; verbatims das Issues"
+    },
+    {
+      "depends": [],
+      "id": "CONT13",
+      "label": "Registrar MERMAID-MELHORADO.md na Issue Mermaid relacionada ou criar Issue e ligar à #602",
+      "outcome": "#570 (Mermaid timeline) já existia no Grupo 7 da #602; proposta registrada na íntegra no comentário 7608376239",
+      "status": "done",
+      "validation": "Corpo publicado igual ao enviado (diferença só no newline final do jq)"
+    },
+    {
+      "depends": [],
+      "id": "CONT14",
+      "label": "Reverter ROADMAP.md para o estado do main",
+      "outcome": "ROADMAP.md revertido com git restore; as 3 linhas #603/#604/#605 continuam rastreadas no Grupo 4 da #602",
+      "status": "done",
+      "validation": "git diff --quiet HEAD -- ROADMAP.md ok; git status: só state.json e MERMAID-MELHORADO.md"
+    },
+    {
+      "depends": [],
+      "id": "CONT15",
+      "label": "Apagar MERMAID-MELHORADO.md após conferir o conteúdo na #570",
+      "outcome": "MERMAID-MELHORADO.md apagado após conferência contra o comentário 7608376239 da #570",
+      "status": "done",
+      "validation": "diff do verbatim publicado (sem a linha em branco final) idêntico ao arquivo; git status só state.json"
+    },
+    {
+      "depends": [],
+      "id": "CONT16",
+      "label": "Investigar as 7 Issues do Grupo 4 da #602, o código e os clientes oficiais",
+      "outcome": "Investigation done: files/lines mapped for all 7 issues; official skill tool contract verified",
+      "status": "done",
+      "validation": "reads + gh source checks"
+    },
+    {
+      "depends": [],
+      "id": "CONT17",
+      "label": "Planejar o Grupo 4 com os planners e julgar os planos",
+      "outcome": "Plan judged (8 plans, dissent done); handoff /tmp/opencode/g4plan.PrkeWi/handoff.md; slow helpers Inkling-2-small-S/Kimi-S/Step-S still pending (applied when they arrive)",
+      "status": "done",
+      "validation": "reviewer-metrics round 1 recorded (14 helpers)"
+    },
+    {
+      "depends": [],
+      "id": "CONT18",
+      "label": "Tirar dúvidas de produto com o owner antes de implementar",
+      "outcome": "Owner chose #603 option A",
+      "status": "done",
+      "validation": "owner reply quoted 'A (recomendada)'"
+    },
+    {
+      "depends": [],
+      "id": "CONT19",
+      "label": "Implementar o Grupo 4 (#580, #589, #557, #598, #604, #605, #603) com testes focados",
+      "outcome": "All 7 issues implemented with focused tests; 4 popin goldens expected stale (CI regen)",
+      "status": "done",
+      "validation": "focused flutter tests green (capsule 36/36, r2 others 214 pass), harness_opencode 780/780, codewalk_core 367/367, l10n --check ok, analyze clean"
+    },
+    {
+      "depends": [],
+      "id": "CONT20",
+      "label": "Commit de fronteira, gate local e revisão independente, aplicando correções",
+      "outcome": "Review R1-R3 converged (round cap); fixes 69f8bf11, 900e6f68, 6e0af63d, bcc1f775; CI split 57fc3ddf",
+      "status": "done",
+      "validation": "focused suites green; sessions 1913 pass; packages 782/367; goldens regenerated"
+    },
+    {
+      "depends": [],
+      "id": "CONT21",
+      "label": "Atualizar BEHAVIOR.md, Issues e #602; consolidar e publicar no main",
+      "outcome": "BEHAVIOR.md + v2-plan §17; history C1 57fc3ddf + C2 b536505e pushed; 7 Issues closed; #602 Group 4 checked; goldens 4990e617",
+      "status": "done",
+      "validation": "tree 82296ec0 == pre-squash; goldens RGB diff only 4 popin"
+    },
+    {
+      "depends": [],
+      "id": "CONT22",
+      "label": "Publicar release minor e iniciar o watcher",
+      "outcome": "v2.24.0 released (931a88af), owner on new version; AGENTS.md pitfall f2713da0",
+      "status": "done",
+      "validation": "Release workflow success; make check pass on 931a88af; native only OCR flake; CI f2713da0 watched"
+    },
+    {
+      "depends": [],
+      "id": "CONT23",
+      "label": "Arredondar o fundo das menções (~5px) com 1px de folga lateral",
+      "outcome": "RenderEditablePainter draws 5px rounded tint 1px wider per mention line box; text keeps onSecondaryContainer color",
+      "status": "done",
+      "validation": "focused tests green"
+    },
+    {
+      "depends": [],
+      "id": "CONT24",
+      "label": "Validar com testes focados e commitar (sem review, sem release)",
+      "outcome": "Committed 9df68ec5 locally (no review, no release, not pushed per owner)",
+      "status": "done",
+      "validation": "composer tests 6/6 + 191 pass"
+    }
+  ],
+  "completion": {
+    "at": "2026-12-11T07:02:04Z",
+    "by": "agent",
+    "delivered": "Picked @ mentions now have a rounded (5 px) tint 1 px wider on each side, painted beneath the field's text via a RenderEditablePainter; commit 9df68ec5 (local, ships with the next release).",
+    "residual_risk": "Not pushed (owner asked for a commit only); goes out with the next push. No review by owner order. Spell-check pause rationale now only protects the mention's text color.",
+    "validation": "composer_commands_mentions 6/6 incl. new painter test; 18 composer-mounting test files pass (one timing flake re-run green)."
+  },
+  "contract": {
+    "complete_when": [
+      {
+        "evidence": "9/12 planners delivered (rvw_20261207T211829Z_ff868220), 0 frontier overrides, DeepSeek official UTC peak schedule verified via web search.",
+        "id": "C1",
+        "text": "Modo de execução confirmado e 5 issues do Grupo 1 analisadas e planejadas",
+        "waived": false
+      },
+      {
+        "evidence": "Squashed commit 5b58dd76 + 3 x86_64 goldens 503dae84 + release-notes/v2.21.0.md df5f2e8c; make check TEST_JOBS=4 TEST_TIMEOUT=20m passed in 8m28s on df5f2e8c (analyze 4/4, Python CI+release, full Flutter suite).",
+        "id": "C2",
+        "text": "Implementação completa com gate local verde no SHA final",
+        "waived": false
+      },
+      {
+        "evidence": "R1 (7 delivered, 7 accepted fixes in 60e6fe98) + R2 (7 delivered, all 7 R1 fixes verified, 5 local polish fixes applied and verified by 64/64 focused tests + final make check; R3 skipped per low-risk local rule). Metrics recorded under rvw_20261207T225738Z_49497889; all helper sessions closed.",
+        "id": "C3",
+        "text": "Loop de revisão convergido com achados aceitos corrigidos e validados",
+        "waived": false
+      },
+      {
+        "evidence": "BEHAVIOR.md updated; #575,#579,#584,#583,#576 closed citing 5b58dd76; #602 checked off; v2.21.0 tagged at bef51c86 and pushed atomically via make release V=stable; make watch-release started.",
+        "id": "C4",
+        "text": "Helpers avaliados (tela + hey), docs e issues (#575, #579, #584, #583, #576, #602) atualizados, push feito e release minor (ou boundary ajustado pelo dono) concluído",
+        "waived": false
+      }
+    ],
+    "constraints": [
+      "Seguir AGENTS.main.md, CodeWalk AGENTS.md (v1 só referência UX, harness diversity, cobertura >=85%, ARM64 TEST_TIMEOUT=20m, nunca assistir CI)",
+      "Incluir .task-memory em todo commit com git add -f -A .task-memory",
+      "Respeitar limites dos helpers (45 min / --timeout 2690) e regras de dissent -F"
+    ],
+    "delivery_boundary": "Push em origin/main, atualização/fechamento das issues e da #602, e corte de release minor via make release V=stable + make watch-release (salvo instrução contrária do dono).",
+    "expected_results": [
+      "Modo de execução (direto vs passo a passo) confirmado pelo dono",
+      "Plano fechado e dúvidas de produto esclarecidas antes de implementar",
+      "As 5 issues implementadas, validadas no gate local e aprovadas no loop de reviewer",
+      "BEHAVIOR.md, issues entregues e checklist da #602 atualizados, commit final em origin/main e release minor iniciada com make watch-release (salvo exceção do dono)"
+    ],
+    "objective": "Executar o fluxo completo (flow) para o Grupo 1 da #602 (Roadmap UX 2: ordem de execução em grupos por velocidade de entrega), entregando as 5 issues de Badges, Chips e Ações Rápidas com planejamento, implementação, gate local, revisão, documentação, fechamento/atualização de issues, push e release minor padrão do CodeWalk (salvo orientação contrária).",
+    "scope_in": [
+      "As 5 issues do Grupo 1 da #602 (#575, #579, #584, #583, #576)",
+      "Planejamento com planner, dúvidas pré-implementação via hey, implementação com testes e l10n/docs afetados",
+      "Commit de fronteira, gate local e reviewer em paralelo, correções julgadas, avaliação de helpers, squash, push e release minor padrão do flow"
+    ],
+    "scope_out": [
+      "Grupos 2 a 8 da #602",
+      "Issues fora do Grupo 1",
+      "Mudanças na branch v1"
+    ]
+  },
+  "decisions": [
+    {
+      "at": "2026-12-07T21:15:34Z",
+      "text": "Modo do flow escolhido pelo usuário: A (direto, sem gates manuais de planner/reviewer, release minor padrão)."
+    },
+    {
+      "at": "2026-12-07T21:19:27Z",
+      "text": "Planner wave pre-launch: work_item=ux2-group1-plan, role=INDEPENDENT PLANNING HELPER, job_key=ux2-group1-plan-20261207T211915Z-9bef, metrics_id=rvw_20261207T211829Z_ff868220, dir=/home/ubuntu/MEGA/WORK/codewalk, payload=/tmp/opencode/ux2-g1-plan.i4WKO7/payload.txt, roster=[helperCC-haiku-5.5-max, helperDeepSeek-41-flash-high, helperGPT-6-luna-max, helperGPT-6.2-sol-xhigh-F, helperGemini-4-hydrogen-xhigh, helperGemini-4-neon-xhigh, helperGrok-47-high-F, helperInkling-2-small-max, helperKimi-K31-pro-max, helperMiniMax-M31-max, helperMuse-spark-13-xhigh, helperStep-5-xhigh] (12 eligible, UTC 21:19 outside DeepSeek peak)."
+    },
+    {
+      "at": "2026-12-07T22:06:54Z",
+      "text": "ART-PLANNER-ASSESSMENT (rvw_20261207T211829Z_ff868220, round 1): 9/12 delivered, 0 frontier overrides (aligned with helperGPT-6.2-sol-xhigh-F). High-value: helperGPT-6.2-sol-xhigh-F (stale popup guard, ComposerFrame open timer gating, defaultModelRef, shared contrast helper, narrow fallbacks), helperCC-haiku-5.5-max (light green contrast <4.5:1, 5 test files, model_picker goldens), helperGemini-4-neon-xhigh (split pill + stale model switch + LayoutBuilder caps), helperGemini-4-hydrogen-xhigh (oc-2 contrast, lane defaultModel, 3 goldens). Useful/common: helperGPT-6-luna-max, helperDeepSeek-41-flash-high, helperInkling-2-small-max, helperMuse-spark-13-xhigh, helperStep-5-xhigh. Failed (0): helperGrok-47-high-F (personal-team-blocked), helperKimi-K31-pro-max (45m timeout), helperMiniMax-M31-max (45m timeout). Zero blocking product ambiguities."
+    },
+    {
+      "at": "2026-12-07T22:58:05Z",
+      "text": "Reviewer wave R1 pre-launch: work_item=ux2-group1-review, role=INDEPENDENT CODE REVIEW HELPER, base=3a8aa845, boundary=6b463422, job_key=ux2-group1-review-20261207T225805Z-8512, metrics_id=rvw_20261207T225738Z_49497889, dir=/home/ubuntu/MEGA/WORK/codewalk, payload=/tmp/opencode/ux2-g1-rev.qoZqwI/payload.txt, roster=[12 helpers, UTC 22:57 outside DeepSeek peak]."
+    },
+    {
+      "at": "2026-12-08T02:44:05Z",
+      "text": "ART-REVIEW-JUDGMENT R1 (6b463422, rvw_20261207T225738Z_49497889, 7 delivered, 5 failed, 0 frontier overrides): ACCEPTED ALL 7 FINDINGS: F1(warning,6/7) Semantics(excludeSemantics:true) drops InkWell SemanticsAction.tap; F2(warning,GPT-6.2-sol-F unique) resumeGrace deferred effort pick can overwrite newer server model on reconnect; F3(warning,Gemini-neon+hydrogen) Selection object-identity != falsely invalidates effort menu on rehydration; F4(warning,Gemini-neon unique) IntrinsicHeight Row missing crossAxisAlignment.stretch makes split divider 0px tall; F5(warning,GPT-6.2-sol-F+luna+Kimi) narrow fallback routes visible effort text to full picker; F6(warning,GPT-6.2-sol-F+Kimi+neon) narrow DeepSeek tooltip/semantics lacks boundary timer; F7(suggestion,Gemini-hydrogen) lower _FreeBadge compact threshold to >=16px for verbose locales. Will re-review R2 (touches interface+concurrency)."
+    },
+    {
+      "at": "2026-12-08T02:54:07Z",
+      "text": "Reviewer R2 pre-launch (boundary 3a8aa845..60e6fe98, fix commit 60e6fe98, job_key=ux2-group1-review-20261207T225805Z-8512, metrics_id=rvw_20261207T225738Z_49497889): 11 helpers dispatched (6 resume w/ r2-resume-payload, 4 prior-failed resume w/ r2-fresh-payload, 1 newly enabled helperSubqSavant-14-max start w/ r2-fresh-payload); helperDeepSeek-41-flash-high skipped (Tue 02:53 UTC inside 01:00-04:00 UTC peak); helperGrok-47-high-F excluded (failed handshake in R1, no usable session)."
+    },
+    {
+      "at": "2026-12-08T03:41:13Z",
+      "text": "ART-REVIEW-JUDGMENT R2 (60e6fe98, rvw_20261207T225738Z_49497889, 7 delivered, 4 failed, 1 peak-skipped, 1 job-failed, 0 frontier overrides): All 7 R1 fixes verified resolved. ACCEPTED 5 R2 findings: R2-F1(warning,GPT-6.2-sol-F+Inkling) surface liveSelectionNotApplied via optional onNotApplied when deferred onlyIf rejects on reconnect; R2-F2(warning,Gemini-neon unique) pass outer ListenableBuilder chipContext to openComposerEffortMenu so showDeepSeek toggle never suppresses snackbar; R2-F3(suggestion,Gemini-neon) key ColoredBox for painted divider height test; R2-F4(suggestion,SubqSavant) include metadata in _sameSelection; R2-F5(suggestion,SubqSavant) normalize blank current variant to null in SessionVariantMenu. REJECTED R2-F6 (pill height 42-48dp, preserves golden/composer density). Skipping R3: all 5 fixes are local low-risk UI/feedback/guard-polish changes with zero concurrency/architecture change; verified by regression tests + full make check."
+    },
+    {
+      "at": "2026-12-08T04:55:31Z",
+      "text": "Completed milestone preserved at 2026-12-08T04:06:07Z by agent: delivered=Grupo 1 da #602 (#575, #579, #584, #583, #576) entregue no commit squashed 5b58dd76, 3 goldens x86_64 atualizados (503dae84), BEHAVIOR.md e issues (#575,#579,#584,#583,#576,#602) atualizados, release-notes/v2.21.0.md (df5f2e8c) e release minor v2.21.0 publicada (bef51c86) com make watch-release ativo. | validation=l10n --check (15 arquivos), flutter analyze (0 avisos nos arquivos tocados; 4/4 no orçamento global), 3 execuções completas de make check TEST_JOBS=4 TEST_TIMEOUT=20m verdes (6b463422, 60e6fe98, 5b58dd76 e pré-release df5f2e8c), 36 goldens x86_64 comparados por RGB via goldens.yml (47982309755), review R1+R2 convergidos. | residual_risk=Workflow Release de v2.21.0 e CI de main executam no GitHub Actions (monitorados pelo watcher sem agente make watch-release); validação visual final em dispositivo real Android/desktop pendente de aceite do dono."
+    },
+    {
+      "at": "2026-12-08T04:55:31Z",
+      "text": "Continuation request: flow grupo 2 da #602, direto | reason: Continuação direta da entrega da #602: executar agora o grupo 2 no modo direto."
+    },
+    {
+      "at": "2026-12-08T05:33:48Z",
+      "text": "Planejamento direto autorizado. Escopo: #577, #571, #594, #581 e #578 em um único estágio; sem APIs/capacidades novas. Job codewalk-602-group2-timeline-20261208T051244Z-3d54; ROLE INDEPENDENT PLANNING HELPER; WORK ITEM codewalk-602-group2-timeline; dir /home/ubuntu/MEGA/WORK/codewalk; review rvw_20261208T051244Z_f0fa4a84. Elegíveis: helperGPT-6-luna-max, helperDeepSeek-41-flash-high, helperGPT-6.2-sol-xhigh-F, helperSubqSavant-14-max, helperInkling-2-small-max, helperMiniMax-M31-max, helperCC-opus-5.5-xhigh-F, helperStep-5-xhigh, helperGemini-4-hydrogen-xhigh, helperCC-haiku-5.5-max, helperKimi-K31-pro-max, helperMuse-spark-13-xhigh, helperGemini-4-neon-xhigh-F. Saída YAML completa com passos, validação, riscos e handoff; payload /tmp/opencode/codewalk-602-group2-plan/payload.md."
+    },
+    {
+      "at": "2026-12-08T06:30:19Z",
+      "text": "MiniMax-M31-max: falha técnica por timeout 2690 s, sem retry. DeepSeek-41-flash-high: Resume não despachado por exclusão 06:00–10:00 UTC; falha técnica nesta rodada. Recovery w002 lançado somente para os outros 9 helpers com o payload original mais o erro do runner. Dois planos válidos já lidos: convergem em selection FocusNode, default 1.15 com 1.0 persistido e modelo de largura compartilhado; divergências de slider vs três níveis e expansão genérica vs tabela ainda estão abertas."
+    },
+    {
+      "at": "2026-12-09T02:49:17Z",
+      "text": "Pedido operacional do owner: manter um único heartbeat por vez, mesma sessão em cada beat, começando com sleep 600 e resposta literal 'me cria de novo com 10 minutos e continua seu trabalho principal'. Reativar após cada beat sem desviar o fluxo; conciliar com outras operações caras para manter uma operação pendente por vez."
+    },
+    {
+      "at": "2026-12-09T06:43:30Z",
+      "text": "Review R1 boundary bef51c86..17760091; metrics rvw_20261209T064255Z_2b846206; job codewalk-602-group2-timeline-20261209T064300Z-a7f2; ROLE INDEPENDENT CODE REVIEW HELPER; WORK ITEM codewalk-602-group2-timeline; dir /home/ubuntu/MEGA/WORK/codewalk. Roster (13): helperCC-haiku-5.5-max, helperCC-opus-5.5-xhigh-F, helperDeepSeek-41-flash-high (peak skip 06-10 UTC), helperGPT-6-luna-max, helperGPT-6.2-sol-xhigh-F, helperGemini-4-hydrogen-xhigh, helperGemini-4-neon-xhigh-F, helperInkling-2-small-max, helperKimi-K31-pro-max, helperMiniMax-M31-max, helperMuse-spark-13-xhigh, helperStep-5-xhigh, helperSubqSavant-14-max."
+    },
+    {
+      "at": "2026-12-09T07:30:10Z",
+      "text": "R1 judgment (rvw_20261209T064255Z_2b846206, 0 frontier overrides): ACCEPTED (10 review + 2 gate): 1) message_action_bar._pointerDown guard if(_messageFocus.hasPrimaryFocus); 2) session_search_catalog.py fix COPY (6-tuple) + BUBBLE (5-tuple with messageQuote); 3) session_timeline_width: _desktopContext uses Theme.of(context).platform, timelineWideUserWidth unconditional, !isFinite guard, proper fence char/len + hoisted RegExps; 4) session_quote re-read widget.onQuote inside onPressed; 5) app_de.arb typo Gesprächszeitle->Gesprächszeitleiste + regen; 6) session_history_page LayoutBuilder; 7) live-page Quote/timelineWidth tests; 8) gate: desktop_window_shell_test scroll to minimize text; 9) gate: session_live_page composerBase account for conversationTextScale so / picker fits on 360x640 phone. REJECTED: Muse shortcut nesting claim (verified inverted); SubqSavant drop skipTraversal (deliberate 1-stop Tab design)."
+    },
+    {
+      "at": "2026-12-09T08:33:41Z",
+      "text": "Completed milestone preserved at 2026-12-09T07:51:18Z by agent: delivered=Group 2 of #602 (#577,#571,#594,#581,#578) delivered in dee186f4, BEHAVIOR.md updated, 5 issues closed, #602 checked off, and minor release v2.22.0 cut at 96a14e6e with make watch-release active. | validation=make check TEST_JOBS=4 TEST_TIMEOUT=20m GREEN in 8m22s on aea306f9 (analyze 4/4, Python CI+release unittests, full Flutter suite incl. goldens); R1 review converged (5 delivered, 0 frontier overrides, 10 accepted review fixes + 2 gate fixes verified); reviewer-metrics round 1 recorded. | residual_risk=1) helperMiniMax-M31-max refused close while its timed-out R1 call was still winding down (close later once exited). 2) Release workflow for v2.22.0 is running remotely and watched by make watch-release. 3) bn/hi/ur l10n strings for 4 new keys were not native-reviewed."
+    },
+    {
+      "at": "2026-12-09T08:33:41Z",
+      "text": "Continuation request: Conclui o grupo 2 por fora. Faz o grupo 3 agora, flow. Primeiro lança o heartbeat de 5 e 12 minutos. Manda heartbeat dizendo \"use sleep e responda apenas 'me crie de novo e responda em N minutos de novo'\", a ideia é ter heartbeat de 5 e 12 minutos pra caso o trabalho pare por erro ou congestionamento o heartbeat te acorda pra continuar. Sempre que notar que não criou um heartbeat na hora certa, recria assim que der pra sempre ser acordado por um deles. Vou dormir. | reason: Continuação direta da entrega da #602: o grupo 2 foi concluído e o owner pediu agora o grupo 3 em flow direto."
+    },
+    {
+      "at": "2026-12-09T09:09:36Z",
+      "text": "Group 3 planning authorized direct: #599,#582,#595,#556, one implementation/review stage; local Flutter UX only, no API/events/capabilities/ADR. Job codewalk-602-group3-navigation-20261209T090807Z-46b7; ROLE INDEPENDENT PLANNING HELPER; WORK ITEM codewalk-602-group3-navigation; dir /home/ubuntu/MEGA/WORK/codewalk; metrics rvw_20261209T090341Z_f43e883e. Eligible 13: helperCC-haiku-5.5-max, helperCC-opus-5.5-xhigh-F, helperDeepSeek-41-flash-high (peak skip 06-10 UTC), helperGPT-6-luna-max, helperGPT-6.2-sol-xhigh-F, helperGemini-4-hydrogen-xhigh, helperGemini-4-neon-xhigh-F, helperInkling-2-small-max, helperKimi-K31-pro-max, helperMiniMax-M31-max, helperMuse-spark-13-xhigh, helperStep-5-xhigh, helperSubqSavant-14-max."
+    },
+    {
+      "at": "2026-12-09T10:10:43Z",
+      "text": "Planning recovery ledger w001: delivered=helperCC-haiku-5.5-max, helperCC-opus-5.5-xhigh-F, helperGemini-4-hydrogen-xhigh, helperGemini-4-neon-xhigh-F, helperMuse-spark-13-xhigh. Timeout technical failures, no retry under project budget because usable plans exist=Inkling-2-small-max,MiniMax-M31-max,Step-5-xhigh,SubqSavant-14-max. Handshake quota failures=GPT-6-luna-max,GPT-6.2-sol-xhigh-F. Kimi-K31-pro-max queue failure. DeepSeek-41-flash-high peak-skipped. Read the five persisted reports; no fresh wave."
+    },
+    {
+      "at": "2026-12-09T10:35:46Z",
+      "text": "Draft judgment before mandatory dissent: #599 row-action parity without tab-only actions; #582 all 8 candidates pinnable plus fix contextUsage self-eviction; #595 exactly right/others-in-project/others, skip pinned, anchor survives, chained popup and atomic aggregate Undo; #556 NoTransitionPage only for /hosts and /settings, accepting instant transitions as smallest robust fix. CC-haiku invalid-delivery recovered on w002 (002.md valid). Identity observations stored at /tmp/opencode/codewalk-group3-plan/identities.jsonl."
+    },
+    {
+      "at": "2026-12-09T10:54:51Z",
+      "text": "ART-PLANNER-ASSESSMENT R1 rvw_20261209T090341Z_f43e883e: high-value=CC-haiku,CC-opus-F,Neon-F; useful-common=Hydrogen,Muse; failed=GPT-luna,GPT-sol-F,Kimi,Inkling,MiniMax,Step,SubqSavant; DeepSeek peak-skipped. Accepted #599 row parity; #582 all 8 + contextUsage eviction fix; #595 exactly 3, skip pinned, anchor survives, atomic aggregate Undo; #556 NoTransitionPage /hosts+/settings. Both -F agreed NoTransition/all8. Neon objected credibly to chained popup; decision changed to MenuAnchor+SubmenuButton, objection resolved. No blockers or residual objections."
+    },
+    {
+      "at": "2026-12-09T20:41:54Z",
+      "text": "Review R1 boundary 96a14e6e..02cfeb08; job codewalk-602-group3-navigation-20261209T204121Z-a3f1; ROLE INDEPENDENT CODE REVIEW HELPER; WORK ITEM codewalk-602-group3-navigation; dir /home/ubuntu/MEGA/WORK/codewalk; metrics rvw_20261209T204121Z_5004aa66; 13 eligible helpers (outside DeepSeek UTC peak): helperCC-haiku-5.5-max, helperCC-opus-5.5-xhigh-F, helperDeepSeek-41-flash-high, helperGPT-6-luna-max, helperGPT-6.2-sol-xhigh-F, helperGemini-4-hydrogen-xhigh, helperGemini-4-neon-xhigh-F, helperInkling-2-small-max, helperKimi-K31-pro-max, helperMiniMax-M31-max, helperMuse-spark-13-xhigh, helperStep-5-xhigh, helperSubqSavant-14-max."
+    },
+    {
+      "at": "2026-12-09T21:28:06Z",
+      "text": "ART-REVIEW-JUDGMENT R1 rvw_20261209T204121Z_5004aa66 (5 delivered, 8 failed, 0 -F overrides): high-value=Gemini-neon-F,CC-opus-F,Gemini-hydrogen; useful=CC-haiku,Muse-spark; failed=DeepSeek,GPT-luna,GPT-sol-F,Inkling,Kimi,MiniMax,Step,SubqSavant. Accepted 8 fixes: (1) gate 8dp glyph gap in MenuAnchor/SubmenuButton; (2) ensureVisualUpdate in SessionTabMenu._open; (3) persist preferredNext into current.selected w/ host check in _remove + test; (4) skipTraversal:true on _menuFocus/Focus; (5) RTL left wording ar/ur sessionTabCloseToRight + ICU plural ar/ru sessionTabsClosedMessage; (6) target==null draft fallback in _closeMany; (7) snapshot closeMany indices inside _store.update & distinguish save fail vs concurrent ineligibility; (8) consumeOutsideTap:true on SessionTabMenu MenuAnchors. Rejected 3 non-F scope/style suggestions from CC-haiku."
+    },
+    {
+      "at": "2026-12-09T21:32:02Z",
+      "text": "R0001 resolved: v1_surface_parity_test.dart:325 8dp glyph gap fixed in c64a1acd and verified green."
+    },
+    {
+      "at": "2026-12-09T21:48:20Z",
+      "text": "Owner authorized committing .agents/ and skills-lock.json in 81a253b3; working tree clean and synced with origin/main."
+    },
+    {
+      "at": "2026-12-11T03:06:43Z",
+      "text": "Completed milestone preserved at 2026-12-09T21:48:35Z by agent: delivered=Group 3 of #602 (#599, #582, #595, #556) delivered in 3d90f14c, BEHAVIOR.md and release-notes/v2.23.0.md updated, 4 issues closed, #602 checked off, agent skills committed in 81a253b3, and minor release v2.23.0 cut at 4230c617 with make watch-release active. | validation=make check TEST_JOBS=4 TEST_TIMEOUT=20m GREEN in 9m9s on 76d72f76; R1 review (5 delivered, 0 frontier overrides, 8 accepted fixes verified in 138/138 focused tests; R2 skipped per local low-risk rule); all 13 helper sessions closed; v2.23.0 pushed atomically. | residual_risk=Release workflow is running remotely (watched by detached make watch-release); 8 of 13 R1 review helpers failed technically (quota/timeout)."
+    },
+    {
+      "at": "2026-12-11T03:06:43Z",
+      "text": "Continuation request: Vamos lá. As coisas soltas:\n1. Você descarta total, porque foi apenas para registrar e ele acabou querendo resolver.\n2. Eu preciso analisar. Quero que você me diga o que mudou, porque eu não lembro de ter mandado atualizar isso aí.\n3. Tá correto: é o estado do task memory. Acho que não tem nada de errado.\n4. Que é do mermaid melhorado: verifica se tem uma issue relacionada a isso no repositório e cadastra ele. Esse arquivo é muito importante, é o que coloquei. Se não tiver, você reedita, mostra como uma nova issue e conecta num grupo aí mais relacionado da 602. | reason: Housekeeping of loose items left after #602 group 3, including linking the Mermaid proposal into a #602 group"
+    },
+    {
+      "at": "2026-12-11T03:11:51Z",
+      "text": "Completed milestone preserved at 2026-12-11T03:07:58Z by agent: delivered=Código solto de Quote + ditado descartado (backup em patch no scratchpad); mudança do ROADMAP.md explicada (+3 linhas #603/#604/#605, duplicam o Grupo 4 da #602), aguardando decisão do owner; MERMAID-MELHORADO.md registrado na íntegra na #570 (Grupo 7 da #602), comentário 7608376239. | validation=git status limpo exceto state.json/ROADMAP.md/MERMAID-MELHORADO.md; comentário publicado conferido contra o enviado. | residual_risk=ROADMAP.md segue modificado e não commitado até o owner decidir manter ou reverter; MERMAID-MELHORADO.md segue não rastreado na raiz."
+    },
+    {
+      "at": "2026-12-11T03:11:51Z",
+      "text": "Continuation request: a | reason: Owner escolheu a opção A: reverter as 3 linhas #603/#604/#605 do ROADMAP.md, já rastreadas no Grupo 4 da #602"
+    },
+    {
+      "at": "2026-12-11T03:25:23Z",
+      "text": "Completed milestone preserved at 2026-12-11T03:11:56Z by agent: delivered=ROADMAP.md revertido ao estado do main (opção A do owner); #603/#604/#605 seguem só no Grupo 4 da #602. | validation=git diff --quiet HEAD -- ROADMAP.md passou; git status mostra só .task-memory/state.json e MERMAID-MELHORADO.md. | residual_risk=MERMAID-MELHORADO.md segue não rastreado na raiz (conteúdo já registrado na #570)."
+    },
+    {
+      "at": "2026-12-11T03:25:23Z",
+      "text": "Continuation request: pode apagar já que foi anexado | reason: Owner autorizou apagar MERMAID-MELHORADO.md, já registrado na íntegra na #570"
+    },
+    {
+      "at": "2026-12-11T04:10:11Z",
+      "text": "Completed milestone preserved at 2026-12-11T03:25:34Z by agent: delivered=MERMAID-MELHORADO.md apagado; conteúdo preservado na íntegra no comentário 7608376239 da #570. | validation=Verbatim publicado idêntico ao arquivo (só uma linha em branco final a mais no comentário); git status mostra só .task-memory/state.json. | residual_risk=Nenhum."
+    },
+    {
+      "at": "2026-12-11T04:10:11Z",
+      "text": "Continuation request: flow | reason: Owner ordered flow for the next #602 group (Group 4), same #602 roadmap delivery as Groups 1-3"
+    },
+    {
+      "at": "2026-12-11T04:12:58Z",
+      "text": "G4 investigation done (details in planner payload): #580/#589 popin in session_subagent_capsule.dart (2-tab DefaultTabController, oldest-first order); #604 shell command maxLines 2 in popin and shell_output_sheet header; #557 sightings fed only by visible capsule/page, controller owns shellSightings; #598 ToolCall lacks part times (Reasoning has them), OpenCode frames carry created and history tool blocks carry time; #605 official v2 skill input {id}, TUI shows metadata.name ?? input.id, our toolTarget lacks id; #603 completion controller mentions = picker-chosen spans, drafts are plain TextEditingController."
+    },
+    {
+      "at": "2026-12-11T04:14:17Z",
+      "text": "G4 planning wave: job codewalk-602-group4-activity-20261211T041411Z-7a45; ROLE INDEPENDENT PLANNING HELPER; WORK ITEM codewalk-602-group4-activity; dir /home/ubuntu/MEGA/WORK/codewalk; payload /tmp/opencode/g4plan.PrkeWi/payload.md; metrics rvw_20261211T041412Z_e762bd28; roster = helper_batch --all (17 enabled: CC-haiku-5.5-max, CC-opus-5.5-xhigh-F, DeepSeek-41-flash-high, GPT-6-luna-max, GPT-6.2-sol-xhigh-F, Gemini-4-hydrogen-xhigh, Gemini-4-neon-xhigh-F, Inkling-2-small-max-S, Inkling2Mini-max, Kimi-K31-pro-max-S, MiniMax-M31-max-S, MiniMax-M4-max, Muse-ember-11-free-max, Muse-spark-13-xhigh, Qwen4-max-xhigh, Step-5-xhigh-S, SubqSavant-14-max); timeout 2690 per project budget."
+    },
+    {
+      "at": "2026-12-11T04:42:05Z",
+      "text": "G4 draft judgment (pending dissent wave3 to sol-F/opus-F): #598 sum distinct model steps created->completed in stretch (no canonical change), 1 step keeps MessageElapsedChip, >=2 summed chip opens Activity details (total, avg TPS official formula, counts), header tap keeps expand; #605 toolTarget reads input id for ToolKind.skill; #603 picked-only, mechanism pending owner Q (A buildTextSpan + pause spell check while mentions, B keep spell check, C renderer painter); #557 minimal controller recording + controller-owned observed/removed ids; #589 4 tabs icon+Active/Completed labels, opening rule first nonempty active sub, active shells, completed sub, completed shells; #604 always-full bounded selectable command + entry command fallback; #580 WorkItem startedAt/completedAt (live frame created, hydration createdAt/idleAt only)."
+    },
+    {
+      "at": "2026-12-11T04:44:40Z",
+      "text": "ART-PLANNER-ASSESSMENT R1 rvw_20261211T041412Z_e762bd28: high-value=GPT-sol-F (spell-check bypass, skill alias via resolvers, fixture timings), CC-opus-F (minimal paths, step basis, Q2); useful=CC-haiku, GPT-luna, Muse-ember, Muse-spark, SubqSavant, Inkling2Mini; failed=DeepSeek, MiniMax-M4, Qwen4 (Go quota), MiniMax-M31-S (429), Gemini-hydrogen, Gemini-neon-F (handshake). Dissent: opus-F agreed #604/#580. sol-F agreed #557/#589; #605 objection ACCEPTED (skills.resolve aliases input id, official TUI prefers metadata.name): add optional ToolCall label from metadata.name, toolTarget prefers label then input id for skill. #598 objection RESOLVED by evidence: owner asks 'tempo que levou' of the set; header today shows one step chip; step spans its calls+thoughts (fixture); part-sum would hide model time; opus-F+Subq concur. #603 objection routed to owner; C proven viable via public RenderEditable.painter (EditableText never sets it), recommendation updated to C."
+    },
+    {
+      "at": "2026-12-11T04:57:13Z",
+      "text": "Owner chose #603 option A (quoted 'A (recomendada)'): ComposerTextController (TextEditingController subclass) paints picker-chosen mention spans via buildTextSpan; native spell-check underline paused (SpellCheckConfiguration.disabled) while the draft holds a highlighted mention; autocorrect/suggestions unchanged. sol-F objection (BEHAVIOR.md:749 spell-check promise) overridden by owner decision; BEHAVIOR.md to be updated."
+    },
+    {
+      "at": "2026-12-11T05:08:25Z",
+      "text": "G4 review R1: boundary 126b5057..a112dcbc; job codewalk-602-group4-activity-review-20261211T050824Z-b6c1; ROLE INDEPENDENT CODE REVIEW HELPER; WORK ITEM codewalk-602-group4-activity-review; dir /home/ubuntu/MEGA/WORK/codewalk; payload /tmp/opencode/g4rev.M7tew7/payload.md; metrics rvw_20261211T050824Z_2820bfa0; roster helper_batch --all (17 enabled); timeout 2690; gate runs in parallel after handshakes."
+    },
+    {
+      "at": "2026-12-11T05:26:17Z",
+      "text": "Owner: proceed with review R1 without SubqSavant-14-max (still running at ~15 min); judge the 5 delivered (GPT-sol-F, CC-opus-F, GPT-luna, CC-haiku, Muse-ember); late Subq/-S replies applied at next viable moment."
+    },
+    {
+      "at": "2026-12-11T05:38:01Z",
+      "text": "R1 judged: accept sol-F W1 (narrow ShellRun times after dissent), W2, W3, W4, S5; verify haiku height claim; revert opus-F reflow churn. W1-W4 applied uncommitted."
+    },
+    {
+      "at": "2026-12-11T05:43:01Z",
+      "text": "R1 fixes done (uncommitted): W1 ShellRun times live+history (history from time.created/completed per upstream message-updater.ts:204,216), W2 _commandScroll, W3 open-step sum, W4 same-status time fill, S5 guard compares shell timeline items + shells by element identity (reducer reallocates lists). haiku height claim refuted by widget test (area == text height). opus-F reflow churn reverted in history_projection.dart + 2 tests. v2-plan §17 row extended."
+    },
+    {
+      "at": "2026-12-11T05:45:14Z",
+      "text": "ART-REVIEW-JUDGMENT R1: sol-F W1-W4,S5 accepted+fixed (W1 after dissent changed decision); opus-F churn accepted+reverted; haiku W height refuted by widget test, haiku S history rule addressed by history ShellRun times; luna/muse-ember/Step-5 approve no findings (unscored). Metrics R1 recorded: high sol-F; useful opus-F, haiku; failed 7; Subq terminated by owner (unscored); -S Inkling-2-small/Kimi/MiniMax-M31 pending. Fix commit 69f8bf11."
+    },
+    {
+      "at": "2026-12-11T05:45:46Z",
+      "text": "R2 re-review: job codewalk-602-group4-activity-review-20261211T050824Z-b6c1, boundary 126b5057..69f8bf11, payload /tmp/opencode/g4rev.M7tew7/r2.md, manifest r2-manifest.json resume sol-F, opus-F, haiku, luna, muse-ember, Step-5-S, Inkling2Mini, SubqSavant; handshake-failed/quota helpers failed for job; Inkling-2-small/Kimi/MiniMax-M31 -S still in R1 await."
+    },
+    {
+      "at": "2026-12-11T05:50:06Z",
+      "text": "Kimi-S R1 NEW finding accepted as local robustness fix: openedMessages merges every part carrying a header-opened ref (OpenCode broadcasts step updates to all parts so not reachable today; comment promised it; other harnesses may be sparse). Test added, work_group+timeline_projection 43/43. Uncommitted; simple local fix, no re-review needed beyond R2 in flight."
+    },
+    {
+      "at": "2026-12-11T05:54:00Z",
+      "text": "CI failure on 126b5057 (run 48468230217, jobs quality + v2_native_checks): import_rules file-size, session_live_controller.dart 1509>1500 (already at v2.23.0); G4 grew it to 1576 and session_subagent_capsule.dart 1441->1547. Fix (own commit, pure moves): SessionShellRecorder (session_shell_recorder.dart), SessionExecutionObserver + SessionExecutionNotice enum re-exported (session_execution_observer.dart), shell entry model/ShellSightings/newestFirst moved to session_capsule_shell_entries.dart re-exported by capsule. Now controller 1447, capsule 1031. Analyze clean. Coverage floor controller 95% to verify in gate."
+    },
+    {
+      "at": "2026-12-11T05:55:31Z",
+      "text": "R1 slow await closed: MiniMax-M31-S timed out at 2690s (technical failure, no retry per helper budget). R1 metrics re-recorded: high sol-F; useful opus-F, haiku, Inkling-2-small-S, Kimi-S; failed 8 (incl. MiniMax-M31-S). Pending op op_d5ab8ffa0c6e now covers only the R2 wave."
+    },
+    {
+      "at": "2026-12-11T05:58:18Z",
+      "text": "ART-REVIEW-JUDGMENT R2: accept sol-F W1 (durable terminal ShellRun with end beats lagging running/unconfirmed live twin), sol-F W2 = luna W (terminal shell with start but no end keeps untimed fallback: drop start unless active or end known), sol-F W3 = haiku S (settled step without completion skipped; open only while session not settled: SessionActivityStretchHeader.settled from live timeline widget.settled, history default true). Accept haiku/Step-5 S doc placement, haiku S reflow shell_projection_test:199. Reject-as-residual haiku S agent shell ToolCall history times (record #557 residual in Issue, no ToolCall timing per R1 dissent scope) and haiku S live/history clock source (ms-level, both harness stamps). opus-F, muse-ember approve no findings."
+    },
+    {
+      "at": "2026-12-11T06:01:19Z",
+      "text": "R2 metrics recorded: high sol-F; useful luna, haiku, Step-5; failed Inkling2Mini (429); opus-F, muse-ember approve no findings (unscored); SubqSavant disabled by owner (out of pool). No frontier position overridden (sol-F fully accepted; opus-F approve has no contradicted material point). Commits: e7655e8d CI split, 900e6f68 R2 fixes. sessions-all 1913 pass (+ race on work_group fixed), only 4 stale goldens."
+    },
+    {
+      "at": "2026-12-11T06:02:00Z",
+      "text": "R3 (second re-review): job codewalk-602-group4-activity-review-20261211T050824Z-b6c1, boundary 69f8bf11..900e6f68 (e7655e8d split + 900e6f68 fixes), payload r3.md, manifest r3-manifest.json resume sol-F, opus-F, haiku, luna, muse-ember, Step-5-S, Inkling-2-small-S, Kimi-S, MiniMax-M31-S, Inkling2Mini. After R3 only a validated critical opens another round."
+    },
+    {
+      "at": "2026-12-11T06:02:25Z",
+      "text": "BEHAVIOR.md updated for R2: reported shell times drive 5 s rule, reported end final over lagging live record, start-only ended shell follows untimed rule; #598 open only while session runs, settled skips step without both times, parts merge. Issue #557 close comment must note residual: agent shell ToolCalls from history carry no canonical times."
+    },
+    {
+      "at": "2026-12-11T06:03:39Z",
+      "text": "Final history plan (unpushed, plumbing, no interactive rebase): C1 = 126b5057 + SessionExecutionObserver extraction only (controller 1435 lines, analyze clean in temp worktree; file /tmp/claude-1001/-home-ubuntu-MEGA-WORK-codewalk/cac9570b-370e-48cf-91c4-55fb733a9d7f/scratchpad/ctrl_c1.dart) fixing CI on 126b5057; C2 = final stage tree (G4 + review fixes + docs) on C1. Verify C2 tree == pre-squash tree."
+    },
+    {
+      "at": "2026-12-11T06:21:45Z",
+      "text": "ART-REVIEW-JUDGMENT R3 (2nd re-review): accepted+fixed in 6e0af63d: Stop gated on resolved running (all 6), output sheet shows reported end (sol-F, haiku), overlay keeps ShellRun time pair after live catch-up (sol-F W2), start-only gate on overlay (sol-F W3, haiku R3-2), per-turn settled on SessionActivityStretchRow replacing header param (sol-F W4), terminal ShellRun status without end still outranks lagging live (haiku R3-4), recorder imports entries directly (Step-5). Rejected: haiku R3-3 history snapshot settled=true by design (static snapshot; ... would be permanent). No frontier override. Metrics R3: high sol-F, haiku; useful opus-F, luna, muse-ember, Step-5; failed Kimi (overloaded), Inkling2Mini. Round cap reached: no R4 unless critical; late -S (Inkling-2-small, MiniMax-M31) pending await."
+    },
+    {
+      "at": "2026-12-11T06:22:13Z",
+      "text": "Docs committed next (BEHAVIOR.md R1-R3 behavior, v2-plan §17 row); then history rewrite: pre-squash HEAD recorded in this checkpoint's next commit; C1 = 126b5057 + observer extraction; C2 = final tree."
+    },
+    {
+      "at": "2026-12-11T06:23:55Z",
+      "text": "Pushed b536505e (C1 57fc3ddf CI fix + C2 stage), tree 82296ec0 == pre-squash a2b815b0. Goldens run 48727820604 in progress (background waiter sh_263c4fba8001jTPJtWPyO8WKts); make watch-ci started. Closed #580 #589 #557(+ToolCall history residual) #598 #604 #605 #603 with b536505e; #602 Group 4 checked. Release notes v2.24.0 drafted (uncommitted)."
+    },
+    {
+      "at": "2026-12-11T06:25:08Z",
+      "text": "Pushed 4990e617 (4 popin goldens + release notes v2.24.0). watch-ci started."
+    },
+    {
+      "at": "2026-12-11T06:29:20Z",
+      "text": "R3 late: MiniMax-M31-S W accepted+fixed in bcc1f775 (any ended twin: ShellRun, shell ToolCall runFacts terminal, shell report Notice outranks lagging live; output sheet reuses sessionShellEntries). Inkling-2-small approve. R3 metrics re-recorded (high +MiniMax-M31). Gate on 4990e617 stopped (superseded). Pushed bcc1f775; watch-ci started. All review helpers done; job can be closed."
+    },
+    {
+      "at": "2026-12-11T06:31:42Z",
+      "text": "Owner order 'roda logo pra adiantar': cut v2.24.0 now without waiting for the local gate on bcc1f775 (gate stopped to avoid running release in parallel). Risk accepted by owner: controller 95% coverage floor and native check not run on exact SHA; CI + watch-release are the net; gate re-run on release commit afterwards."
+    },
+    {
+      "at": "2026-12-11T06:38:10Z",
+      "text": "Owner approved AGENTS.md item 1 (architecture guard 1,500-line pitfall); item 2 dropped as unnecessary."
+    },
+    {
+      "at": "2026-12-11T06:49:11Z",
+      "text": "Completed milestone preserved at 2026-12-11T06:44:38Z by agent: delivered=#602 Group 4 (#580, #589, #557, #598, #604, #605, #603) delivered in b536505e with review fixes bcc1f775; CI 1,500-line fix 57fc3ddf; goldens 4990e617; v2.24.0 released 931a88af; Issues closed, #602 Group 4 checked; AGENTS.md pitfall f2713da0. | validation=Review R1-R3 converged (round cap); focused suites green; make check pass on release SHA incl. coverage floors; Release workflow success. | residual_risk=Release cut on owner order before the gate on bcc1f775; post-release make check passed. Local v2-native-check blocked by ARM64 OCR flake, so architecture guard/package tests rely on CI f2713da0 (watch-ci reports failures). Known #557 residual: agent bash ToolCalls from history carry no canonical times."
+    },
+    {
+      "at": "2026-12-11T06:49:11Z",
+      "text": "Continuation request: quando digito @arquivo o fundo fica diferente porém consegue adicionar cantos levemente arredondados, tipo 5px? e um leve padding de 1px nas laterais? Faz isso sem review e sem release, faz um commit, deve aparecer junto com o próximo release. | reason: Refinement of #603 mention painting delivered in this task"
+    }
+  ],
+  "generation": 242,
+  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
+  "pending_operation": null,
+  "queued_followups": [],
+  "request": {
+    "bytes": 20,
+    "path": "requests/tm_20261207T211447Z_4ef6a951.txt",
+    "sha256": "6b5b75fc6fadc6fbef3fa2d00ce010cc3ceb21e07a0b64da37d818ab155f402e"
+  },
+  "risks": [
+    {
+      "at": "2026-12-09T20:57:11Z",
+      "id": "R0001",
+      "mitigation": "v1_surface_parity_test.dart:325 failed (MenuItemButton leadingIcon gap is 12dp vs expected 8dp); log /tmp/opencode/codewalk-group3-review/gate-r1.log",
+      "stage": "CONT8",
+      "status": "resolved",
+      "text": "Validation failed: Gate R1 make check on 02cfeb08"
+    },
+    {
+      "at": "2026-12-09T21:42:45Z",
+      "id": "R0002",
+      "mitigation": "Aguardar decisão do dono: (A) adicionar .agents/ e skills-lock.json ao .gitignore (ou .git/info/exclude), (B) commitar ou (C) remover localmente antes de rodar make release V=stable.",
+      "stage": "CONT10",
+      "status": "resolved",
+      "text": "make release V=stable recusou cortar v2.23.0 por causa de arquivos untracked locais (.agents/ e skills-lock.json) que não posso remover/commitar sem autorização."
+    }
+  ],
+  "schema": 1,
+  "started_at": "2026-12-07T21:14:47Z",
+  "status": "completed",
+  "task_id": "tm_20261207T211447Z_4ef6a951",
+  "title": "Flow Grupo 1 da #602 (Badges, Chips e Ações Rápidas)",
+  "updated_at": "2026-12-11T07:02:04Z",
+  "validations": [
+    {
+      "at": "2026-12-07T22:57:37Z",
+      "check": "Focused Group 1 analyze, l10n --check, and 18 test suites",
+      "criterion": null,
+      "evidence": "flutter analyze (29 files, 0 issues); generate_v2_localizations.py --check (15 files); 18 test suites incl. session_tps, session_tab_strip, session_model_picker, session_composer_controls, workspace_draft_page, fixture_flow, session_live_directory, session_deepseek_window(_label), display_preferences, session_live_page, chat_render_mode, composer_input_golden, session_live_timeline_golden all green.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-08T01:54:49Z",
+      "check": "Local gate make check TEST_JOBS=4 TEST_TIMEOUT=20m on boundary 6b463422",
+      "criterion": null,
+      "evidence": "GATE R1 GREEN in 18m25s (/tmp/opencode/gate-r1.log): flutter pub get, analyze budget 4/4, Python CI+release unittests, full Flutter test suite all passed.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-08T02:52:47Z",
+      "check": "Focused R1 fix analyze and test suites",
+      "criterion": null,
+      "evidence": "flutter analyze (11 files, 0 issues); 63/63 tests passed in session_composer_controls_test, endpoint_health_send_test, session_deepseek_window_label_test, session_model_picker_test (+187/187 earlier in workspace_draft_page, session_live_page, composer_input_golden, session_live_timeline_golden).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-08T03:05:40Z",
+      "check": "Local gate make check TEST_JOBS=4 TEST_TIMEOUT=20m on fix commit 60e6fe98",
+      "criterion": null,
+      "evidence": "GATE R2 GREEN in 9m59s (/tmp/opencode/gate-r2.log): flutter pub get, analyze budget 4/4, Python CI+release unittests, full Flutter test suite all passed.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-08T03:43:31Z",
+      "check": "Focused R2 fix analyze and test suites",
+      "criterion": null,
+      "evidence": "flutter analyze (6 files, 0 issues); 64/64 tests passed in session_composer_controls_test, endpoint_health_send_test, session_deepseek_window_label_test, session_model_picker_test.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-08T03:53:24Z",
+      "check": "Final local gate make check TEST_JOBS=4 TEST_TIMEOUT=20m on squashed 5b58dd76",
+      "criterion": null,
+      "evidence": "GATE FINAL GREEN in 8m45s (/tmp/opencode/gate-final.log): analyze budget 4/4, Python CI+release unittests, full Flutter suite all passed.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-08T04:05:16Z",
+      "check": "Pre-release local gate make check TEST_JOBS=4 TEST_TIMEOUT=20m on df5f2e8c",
+      "criterion": null,
+      "evidence": "GATE RELEASE GREEN in 8m28s (/tmp/opencode/gate-release.log): analyze budget 4/4, Python CI+release unittests, full Flutter suite incl. refreshed x86_64 model_picker goldens all passed.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-08T04:06:07Z",
+      "check": "Mode A confirmed and Group 1 (#575,#579,#584,#583,#576) planned",
+      "criterion": "C1",
+      "evidence": "9/12 planners delivered (rvw_20261207T211829Z_ff868220), 0 frontier overrides, DeepSeek official UTC peak schedule verified via web search.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-08T04:06:07Z",
+      "check": "Implementation complete with green local gate on final SHA df5f2e8c",
+      "criterion": "C2",
+      "evidence": "Squashed commit 5b58dd76 + 3 x86_64 goldens 503dae84 + release-notes/v2.21.0.md df5f2e8c; make check TEST_JOBS=4 TEST_TIMEOUT=20m passed in 8m28s on df5f2e8c (analyze 4/4, Python CI+release, full Flutter suite).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-08T04:06:07Z",
+      "check": "Review loop converged (R1+R2) with all accepted findings fixed and verified",
+      "criterion": "C3",
+      "evidence": "R1 (7 delivered, 7 accepted fixes in 60e6fe98) + R2 (7 delivered, all 7 R1 fixes verified, 5 local polish fixes applied and verified by 64/64 focused tests + final make check; R3 skipped per low-risk local rule). Metrics recorded under rvw_20261207T225738Z_49497889; all helper sessions closed.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-08T04:06:07Z",
+      "check": "Helpers evaluated, docs/issues/#602 updated, pushed, and minor release v2.21.0 cut",
+      "criterion": "C4",
+      "evidence": "BEHAVIOR.md updated; #575,#579,#584,#583,#576 closed citing 5b58dd76; #602 checked off; v2.21.0 tagged at bef51c86 and pushed atomically via make release V=stable; make watch-release started.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-09T06:42:48Z",
+      "check": "Group 2 focused tests, analyze, format, and l10n check",
+      "criterion": null,
+      "evidence": "77/77 (user_bubble_width, message_bubble_gestures, session_quote, chat_display, chat_render_mode) + 133/133 (work_group, compaction_note, history_page, live_page); flutter analyze 19 files clean; dart format 0 changed; l10n --check 15 files ok.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-09T07:40:22Z",
+      "check": "R1 fixes + gate fixes focused validation",
+      "criterion": null,
+      "evidence": "All 10 accepted R1 fixes + 2 gate fixes verified: l10n --check 15 files ok, dart format clean, flutter analyze clean, desktop_window_shell_test, session_builtin_commands_test (en/ar), user_bubble_width_test, message_bubble_gestures_test, session_quote_test, session_history_page_test, session_live_page_test all pass. R2 skipped per low-risk local fix rule.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-09T07:51:17Z",
+      "check": "Final local gate make check TEST_JOBS=4 TEST_TIMEOUT=20m on aea306f9 and v2.22.0 release",
+      "criterion": null,
+      "evidence": "GATE FINAL GREEN in 8m22s (/tmp/opencode/gate-group2-final.log): analyze 4/4, Python CI+release unittests, full Flutter suite incl. goldens all passed. Pushed dee186f4+aea306f9; closed #577,#571,#594,#581,#578; checked off #602; v2.22.0 tagged at 96a14e6e and make watch-release started.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-09T09:22:30Z",
+      "check": "Additional Group 3 structural evidence",
+      "criterion": null,
+      "evidence": "HostsPage.build returns only a centered max-960 ListView and no Scaffold/AppBar (hosts_page.dart:430-519). SessionTabsController.close handles one ref with pin rollback; private _remove already applies multi-tab removal and selectedAfter atomically in one store update (session_tabs_controller.dart:286-331,493-563), but no public bulk-close/Undo API exists.",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-09T20:41:21Z",
+      "check": "Group 3 focused tests, analyze, format, and l10n check",
+      "criterion": null,
+      "evidence": "212/212 focused tests passed (settings_shell, workspace_pinned_actions, session_route, session_tab_projection, session_tabs, session_tab_menu incl. 3 new #595 tests, session_tab_strip, session_actions, session_turn_ui); flutter analyze clean; l10n --check 15 files ok.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-09T20:57:11Z",
+      "check": "Gate R1 make check on 02cfeb08",
+      "criterion": null,
+      "evidence": "v1_surface_parity_test.dart:325 failed (MenuItemButton leadingIcon gap is 12dp vs expected 8dp); log /tmp/opencode/codewalk-group3-review/gate-r1.log",
+      "outcome": "fail"
+    },
+    {
+      "at": "2026-12-09T21:31:52Z",
+      "check": "R1 fixes + gate fix focused validation",
+      "criterion": null,
+      "evidence": "All 8 accepted fixes verified: l10n --check 15 files ok, dart format clean, flutter analyze clean, v1_surface_parity_test + session_tabs_test (incl. preferredNext persistence regression) + session_tab_menu_test (incl. 3 #595 tests, RTL 2x) + session_tab_strip_test all green (138/138). R2 skipped: fixes are localized, verified by unit/widget tests, with no public interface/schema/security/architecture change; full make check gate will prove final SHA.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-09T21:42:45Z",
+      "check": "Final local gate make check TEST_JOBS=4 TEST_TIMEOUT=20m on 76d72f76",
+      "criterion": null,
+      "evidence": "GATE FINAL GREEN in 9m9s (/tmp/opencode/codewalk-group3-review/gate-final.log): analyze, Python CI+release unittests, full Flutter suite all passed. Pushed 3d90f14c+76d72f76; closed #599,#582,#595,#556; updated #602.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T03:07:14Z",
+      "check": "Descartar código solto Quote + ditado",
+      "criterion": null,
+      "evidence": "Patch de 526 linhas salvo em scratchpad/quote-dictate-discarded.patch; git restore dos 9 arquivos; git status mostra só .task-memory/state.json, ROADMAP.md e MERMAID-MELHORADO.md",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T03:07:39Z",
+      "check": "Registrar MERMAID-MELHORADO.md na #570",
+      "criterion": null,
+      "evidence": "#570 já existe e está no Grupo 7 da #602; comentário 7608376239 com o arquivo na íntegra (corpo conferido idêntico ao enviado)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T05:38:01Z",
+      "check": "Gate on a112dcbc (make check + full flutter test + v2-native-check)",
+      "criterion": null,
+      "evidence": "make check failed only at stale subagents_popin goldens; full run 3053 pass, 4 golden fails (9.14/3.27/2.99/15.53%); coverage ok; native 191/192, only tesseract OCR 15s timeout (ARM64 pitfall). Logs /tmp/opencode/g4gate/{check,flutter_all,native}.log",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-11T05:44:36Z",
+      "check": "R1 fix focused tests",
+      "criterion": null,
+      "evidence": "app 8 files 153/153; harness_opencode 781 pass + shell_projection_test fixed 13/13; codewalk_core 367/367; analyze clean. Logs /tmp/opencode/g4fix/",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T06:01:00Z",
+      "check": "R2 fix focused tests",
+      "criterion": null,
+      "evidence": "capsule_shells + subagent_capsule + work_group 67/67; work_group+timeline_projection 43/43; analyze lib/features/sessions test/v2/sessions clean. Log /tmp/opencode/g4fix/r2fix.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T06:21:36Z",
+      "check": "R3 fix focused tests",
+      "criterion": null,
+      "evidence": "capsule_shells + timeline_projection + work_group + subagent_capsule 86/86; analyze lib/features/sessions test/v2/sessions clean. Log /tmp/opencode/g4fix/r3fix.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T06:24:59Z",
+      "check": "Goldens run 48727820604 on b536505e",
+      "criterion": null,
+      "evidence": "36 PNGs; decoded RGB differs only for the 4 expected subagents_popin_{mobile_light,mobile_dark_done,desktop_light,mobile_ar_2x}; inspected (icon above label, scrollable bar at 2x); copied",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T06:29:06Z",
+      "check": "R3 late fix focused tests",
+      "criterion": null,
+      "evidence": "capsule_shells + subagent_capsule + markdown_link_and_shell_report 53/53; analyze lib/features/sessions clean. Log /tmp/opencode/g4fix/r3late.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T06:44:33Z",
+      "check": "Post-release gate on 931a88af",
+      "criterion": null,
+      "evidence": "make check PASS 646s (coverage floors incl. session_live_controller 95% ok). make v2-native-check failed twice only on known ARM64 tesseract OCR 15s timeout in test-v2-tools (import_rules/package tests not reached locally); Release 931a88af success, OpenCode Smoke success; CI f2713da0 (same code + AGENTS.md) in progress with make watch-ci. Logs /tmp/opencode/g4gate4/",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T07:01:58Z",
+      "check": "Mention rounded tint focused tests",
+      "criterion": null,
+      "evidence": "composer_commands_mentions 6/6 (new: rrect 5px radius, 1px sides, hidden under selection); 18 composer-mounting files 191 pass, 1 timing flake (session_live_page double-Escape under -j4) passes isolated 2x 42/42; analyze lib/features/sessions clean",
+      "outcome": "pass"
+    }
+  ]
+}

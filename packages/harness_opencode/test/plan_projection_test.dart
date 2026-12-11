@@ -674,6 +674,101 @@ void main() {
     );
 
     test(
+      'a newer message keeps an open list and clears a finished one (#606)',
+      () {
+        List<TimelineItem> history(String status, {bool more = false}) =>
+            projectOpenCodeHistory(
+              [
+                {
+                  'id': 'msg_001',
+                  'type': 'user',
+                  'text': 'Turn 1',
+                  'time': {'created': 1000},
+                },
+                {
+                  'id': 'msg_002',
+                  'type': 'assistant',
+                  'time': {'created': 2000, 'completed': 2500},
+                  'content': [
+                    {
+                      'type': 'tool',
+                      'id': 'call_1',
+                      'name': 'todowrite',
+                      'time': {'created': 2100, 'ran': 2200},
+                      'state': {
+                        'status': 'completed',
+                        'input': {
+                          'todos': [
+                            {'content': 'Done task', 'status': 'completed'},
+                            {'content': 'Last task', 'status': status},
+                          ],
+                        },
+                        'content': [
+                          {'type': 'text', 'text': 'Todos updated'},
+                        ],
+                      },
+                    },
+                  ],
+                },
+                {
+                  'id': 'msg_003',
+                  'type': 'user',
+                  'text': 'Turn 2',
+                  'time': {'created': 3000},
+                },
+                {
+                  'id': 'msg_004',
+                  'type': 'user',
+                  'text': 'Turn 3',
+                  'time': {'created': 4000},
+                },
+              ],
+              _session,
+              sourceVersion: _version,
+            );
+
+        for (final status in ['pending', 'in_progress']) {
+          final kept = openCodeLatestPlan(
+            history(status),
+            ref: _session,
+            sourceVersion: _version,
+          );
+          expect(kept.authoritative, isTrue);
+          expect(kept.snapshot?.entries.map((e) => e.title), [
+            'Done task',
+            'Last task',
+          ], reason: 'status=$status');
+        }
+
+        for (final status in ['completed', 'cancelled']) {
+          final cleared = openCodeLatestPlan(
+            history(status),
+            ref: _session,
+            sourceVersion: _version,
+          );
+          expect(cleared.authoritative, isTrue);
+          expect(cleared.snapshot?.entries, isEmpty, reason: 'status=$status');
+          expect(
+            cleared.snapshot?.anchor?.message.value,
+            'msg_004',
+            reason: 'status=$status',
+          );
+        }
+
+        // Only user prompts in this page: older pages may still hold the list.
+        final userOnly = history('pending').whereType<UserInput>().toList();
+        final unknown = openCodeLatestPlan(
+          userOnly,
+          ref: _session,
+          sourceVersion: _version,
+          hasMoreHistory: true,
+        );
+        expect(unknown.authoritative, isFalse);
+        expect(unknown.snapshot, isNull);
+      },
+    );
+
+    test(
       'staged revert restores surviving plan, blocks post-cut updates, cleared restores post-cut, and hydration filters staged cut',
       () {
         final items = projectOpenCodeHistory(

@@ -1,0 +1,15 @@
+Abre umas issues no github:
+
+#ux a lista de tarefas está sumindo, aparentemente depois que o usuário envia uma mensagem, mesmo que a lista de tarefas não esteja concluída ainda.
+
+#ux no desktop, quando a barra de abas estão desligadas o barra que fica deve subir para fica na altura do minimizar, maximizar e fechar. Similar ao que acontece no mobile (sem o 3 botões, é obvio...) 
+
+#ux pelo menos no desktop (pode ser geral) abrir um projeto tem feito as abas dos outros projetos abertos sumir, o que estraga boa parte da utilidade das abas
+
+#ux com barra de abas, ao reabrir projetos, deve listar apenas a última aba aberta, ou as abas cujo teve atividade na última hora.
+
+#ux vamos voltar a seção "Recentes" na barra lateral, acima dos projetos. Ela deve poder ser desativada no menu "Display". Nela, deve seguir a mesma regras das abas, ultima sessão dos projetos abertos ou que tiveram interação na última hora.
+
+Observação nessa duas últimas: 
+- arquivados ou subagentes nunca devem aparecer.
+- projeto aberto significa o mais recente ao abrir o app (como já é), ou projetos abertos na última hora.

@@ -115,11 +115,12 @@ int planCurrentIndex(List<PlanEntry> entries) {
 ///   [useStateRevert] is true and `RevertKind.staged`): hides an anchorless
 ///   plan or any plan with `plan.anchor >= cut`, and ignores user prompts
 ///   inside the cut. `RevertKind.committed` is never treated as a visual cut.
-/// - When `plan.anchor` is set, returns `null` as soon as an active timeline
-///   [UserInput] (either ordered after `plan.anchor` or appearing after the
-///   plan's message in timeline delivery order, as with promoted queued
-///   prompts) or a [PendingInput] orders strictly after `plan.anchor`,
-///   clearing the prior turn's task list when the user sends a new message.
+/// - When `plan.anchor` is set and an active timeline [UserInput] (either
+///   ordered after `plan.anchor` or appearing after the plan's message in
+///   timeline delivery order, as with promoted queued prompts) or a
+///   [PendingInput] orders strictly after `plan.anchor`, the plan is
+///   superseded: it stays visible while it still has an open task
+///   ([planHasOpenTasks]) and returns `null` once every task finished (#606).
 /// - When `plan.anchor` is null (a harness that emits unanchored `PlanChanged`
 ///   snapshots), stays visible until the next `PlanChanged` (unless hidden by
 ///   a staged revert cut).
@@ -140,7 +141,7 @@ PlanSnapshot? visiblePlan(
   if (cut != null) {
     if (anchor == null || anchor.compareTo(cut) >= 0) return null;
   }
-  if (anchor != null) {
+  if (anchor != null && !planHasOpenTasks(plan.entries)) {
     if (planSupersedingUserInput(state.timeline, anchor, stagedCut: cut) !=
         null) {
       return null;

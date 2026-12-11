@@ -1076,7 +1076,10 @@ class SessionTabsController extends ChangeNotifier {
           () => SessionTabCandidate(
             row: row,
             pinned: contexts.isPinned(directory, ref.storageKey),
-            busy: catalog.busy(row),
+            // A project not shown has no waiting read; its running state
+            // still lets its tabs leave on time instead of all at once when
+            // it is shown (#608).
+            busy: catalog.busy(row) ?? catalog.runs(row),
           ),
         );
       }

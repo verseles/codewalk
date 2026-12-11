@@ -224,19 +224,44 @@ void main() {
     await _end(tester);
   });
 
-  testWidgets('without tabs the band keeps the drag area and controls', (
+  testWidgets('without tabs the toolbar rides in the band and drags it', (
     tester,
   ) async {
     _linux();
     final window = FakeDesktopWindowPort();
     final app = await launchWorkspace(tester, desktopWindow: window);
     await openLiveSession(tester, app);
+    const toggle = ValueKey('workspace-pane-toggle');
+    const toolbarDrag = ValueKey('workspace-toolbar-window-drag');
+    expect(_inBand(toggle), findsNothing);
+    expect(find.byKey(toolbarDrag), findsNothing);
+
     app.dependencies.preferences.setShowSessionTabs(false);
     await settleWorkspace(tester);
     expect(find.byKey(_band), findsOneWidget);
     expect(find.byKey(_tabs), findsNothing);
     expect(_inBand(_drag), findsOneWidget);
     expect(_inBand(_close), findsOneWidget);
+    // One row: the toolbar sits in the band, not under it (#607).
+    expect(_inBand(toggle), findsOneWidget);
+    expect(find.byKey(toggle), findsOneWidget);
+    expect(_inBand(toolbarDrag), findsOneWidget);
+
+    final drags = window.drags;
+    await tester.drag(find.byKey(toolbarDrag), const Offset(40, 0));
+    await tester.pump();
+    expect(window.drags, drags + 1);
+    final toggled = window.toggled;
+    await tester.tap(find.byKey(toolbarDrag));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byKey(toolbarDrag));
+    await tester.pumpAndSettle();
+    expect(window.toggled, toggled + 1);
+
+    app.dependencies.preferences.setShowSessionTabs(true);
+    await settleWorkspace(tester);
+    expect(_inBand(toggle), findsNothing);
+    expect(find.byKey(toggle), findsOneWidget);
     await _end(tester);
   });
 

@@ -86,6 +86,16 @@ final class PlanEntry {
   int get hashCode => Object.hash(id, title, status, metadata);
 }
 
+/// True while [entries] still hold a pending or in-progress task. Entries with
+/// [PlanStatus.unknown] never count as open, so they cannot pin a list that a
+/// newer user message superseded (#606).
+bool planHasOpenTasks(List<PlanEntry> entries) => entries.any(
+  (entry) => switch (entry.status.known) {
+    PlanStatus.pending || PlanStatus.inProgress => true,
+    _ => false,
+  },
+);
+
 /// A complete structured level-set; replacing it does not merge old entries.
 final class PlanSnapshot {
   PlanSnapshot({

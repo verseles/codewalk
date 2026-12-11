@@ -840,9 +840,12 @@ final class _Draft {
       final excess = timeline.length - limits.maxItems;
       final activePlan = plan;
       final planAnchor = activePlan?.anchor;
+      // A superseded plan with an open task stays resident (#606); only a
+      // finished one is cleared when its proof leaves the window.
       if (activePlan != null &&
           activePlan.entries.isNotEmpty &&
-          planAnchor != null) {
+          planAnchor != null &&
+          !planHasOpenTasks(activePlan.entries)) {
         final stagedCut = revert?.kind.known == RevertKind.staged
             ? revert?.anchor
             : null;

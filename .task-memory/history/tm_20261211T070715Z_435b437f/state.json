@@ -1,0 +1,143 @@
+{
+  "artifact_seq": 0,
+  "artifacts": {},
+  "checklist": [
+    {
+      "depends": [],
+      "id": "S1",
+      "label": "Investigar no código as causas prováveis dos 5 itens",
+      "outcome": "Achados: plan_visibility.dart:126 limpa plano ao novo prompt; desktop_window_band.dart sem strip mantém faixa vazia + header abaixo; reconciler sessionTabWindow=3h derruba abas antigas de outros projetos; #534 removeu Recentes; label ux existe; sem duplicatas",
+      "status": "done",
+      "validation": "gh auth OK; busca de duplicatas vazia"
+    },
+    {
+      "depends": [
+        "S1"
+      ],
+      "id": "S2",
+      "label": "Criar as 5 issues com label ux no GitHub",
+      "outcome": "Issues #606 #607 #608 #609 #610 criadas com label ux; refs cruzadas 608/609/610 preenchidas",
+      "status": "done",
+      "validation": "gh issue view: 5 com label ux, sem placeholders"
+    },
+    {
+      "depends": [
+        "S2"
+      ],
+      "id": "S3",
+      "label": "Adicionar as 5 linhas no ROADMAP.md",
+      "outcome": "ROADMAP.md com #606-#610 no bloco 3, sem commit",
+      "status": "done",
+      "validation": "git diff +5 linhas"
+    },
+    {
+      "depends": [],
+      "id": "CONT1",
+      "label": "Adicionar Grupo 9 com #606-#610 na #602 e ajustar regras 6 e 7",
+      "outcome": "#602 editada: Grupo 9 (9.1 #606 #607; 9.2 #608 #609 #610), deps 608→609→610, total 36",
+      "status": "done",
+      "validation": "gh issue view 602 mostra #606-#610"
+    },
+    {
+      "depends": [],
+      "id": "CONT2",
+      "label": "Tirar do ROADMAP.md as 5 linhas duplicadas (itens ux vivem só na #602)",
+      "outcome": "ROADMAP.md voltou a HEAD; itens ux só na #602",
+      "status": "done",
+      "validation": "git diff vazio"
+    }
+  ],
+  "completion": {
+    "at": "2026-12-11T07:13:25Z",
+    "by": "agent",
+    "delivered": "#606-#610 no novo Grupo 9 da #602 (9.1 #606 #607; 9.2 #608 #609 #610), deps 608→609→610, total 36; ROADMAP.md sem as linhas duplicadas",
+    "residual_risk": "Grupo 9 vem depois do Grupo 8 na numeração, apesar de ser mais leve",
+    "validation": "gh issue view 602 e git diff vazio de ROADMAP.md"
+  },
+  "contract": {
+    "complete_when": [
+      {
+        "evidence": "gh issue view 606-610: label ux, sem placeholders",
+        "id": "C1",
+        "text": "5 issues criadas com label ux",
+        "waived": false
+      },
+      {
+        "evidence": "git diff: +5 linhas #606-#610 no bloco 3 UI/UX (linhas 24-28)",
+        "id": "C2",
+        "text": "ROADMAP.md lista as 5 issues",
+        "waived": false
+      }
+    ],
+    "constraints": [
+      "body com seção verbatim",
+      "achados breves com disclaimer",
+      "ROADMAP só via subagente roadmap"
+    ],
+    "delivery_boundary": "issues publicadas e ROADMAP.md editado localmente sem commit",
+    "expected_results": [
+      "5 issues abertas",
+      "ROADMAP.md com 5 linhas novas"
+    ],
+    "objective": "Cinco issues GitHub com label ux criadas, cada uma com verbatim e achados preliminares, e linhas no ROADMAP.md",
+    "scope_in": [
+      "investigação preliminar no código",
+      "criar 5 issues com label ux",
+      "adicionar linhas no ROADMAP.md via subagente roadmap"
+    ],
+    "scope_out": [
+      "implementação",
+      "commit/push",
+      "release"
+    ]
+  },
+  "decisions": [
+    {
+      "at": "2026-12-11T07:12:40Z",
+      "text": "Completed milestone preserved at 2026-12-11T07:10:42Z by agent: delivered=Issues #606 #607 #608 #609 #610 (label ux) e 5 linhas no ROADMAP.md bloco 3, sem commit | validation=gh issue view e git diff conferidos | residual_risk=ROADMAP.md não commitado; achados das issues são preliminares"
+    },
+    {
+      "at": "2026-12-11T07:12:40Z",
+      "text": "Continuation request: coloca essas novas issues dentro de algum grupo da #602 que ainda não foi feito (grupo 5 ou maior), ou cria uma grupo novo caso não haja grupo similar | reason: Mesmas issues #606-#610 criadas nesta tarefa, agora agrupadas no roadmap UX #602"
+    }
+  ],
+  "generation": 12,
+  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
+  "pending_operation": null,
+  "queued_followups": [],
+  "request": {
+    "bytes": 1124,
+    "path": "requests/tm_20261211T070715Z_435b437f.txt",
+    "sha256": "57c1fad30363799f5cc39270b02515dabd1b101d4356a006b0e2dd0b94be70f2"
+  },
+  "risks": [],
+  "schema": 1,
+  "started_at": "2026-12-11T07:07:15Z",
+  "status": "completed",
+  "task_id": "tm_20261211T070715Z_435b437f",
+  "title": "Abrir 5 issues #ux (tarefas, barra desktop, abas, Recentes)",
+  "updated_at": "2026-12-11T07:13:25Z",
+  "validations": [
+    {
+      "at": "2026-12-11T07:10:41Z",
+      "check": "ROADMAP.md diff",
+      "criterion": "C2",
+      "evidence": "git diff: +5 linhas #606-#610 no bloco 3 UI/UX (linhas 24-28)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T07:10:41Z",
+      "check": "Issues criadas",
+      "criterion": "C1",
+      "evidence": "gh issue view 606-610: label ux, sem placeholders",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T07:13:24Z",
+      "check": "ROADMAP.md sem #606-#610",
+      "criterion": null,
+      "evidence": "git status/diff de ROADMAP.md vazios: arquivo igual a HEAD",
+      "outcome": "pass"
+    }
+  ]
+}

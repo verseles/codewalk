@@ -177,8 +177,18 @@ class AppShell extends StatelessWidget {
             final preferences = context.watch<AppPreferencesController?>();
             final hidden = preferences?.sessionPaneHidden ?? false;
             final chat = _WorkspaceBack(child: child);
+            // With the tabs turned off the toolbar rides in the window band,
+            // and its free space drags the window (#607).
+            final barInBand =
+                band != null && !(preferences?.showSessionTabs ?? true);
             final bar = _WorkspaceAppBar(
               bar: AppBar(
+                flexibleSpace: barInBand
+                    ? DesktopWindowDragArea(
+                        key: const ValueKey('workspace-toolbar-window-drag'),
+                        window: band,
+                      )
+                    : null,
                 toolbarHeight: _toolbarHeight(density, compact: false),
                 titleSpacing: AppDensitySpacing.appBarTitleSpacing(density),
                 leading: IconButton(
@@ -223,10 +233,8 @@ class AppShell extends StatelessWidget {
                         location,
                         body,
                         band: band,
-                        header: SizedBox(
-                          height: bar.preferredSize.height,
-                          child: bar,
-                        ),
+                        header: bar,
+                        headerInBand: barInBand,
                       ),
                     ),
             );
@@ -252,14 +260,16 @@ class AppShell extends StatelessWidget {
     String location,
     Widget workspace, {
     DesktopWindowController? band,
-    Widget? header,
+    PreferredSizeWidget? header,
+    bool headerInBand = false,
   }) {
     if (tabs == null) {
       if (band == null) return workspace;
       return Column(
         children: [
-          DesktopWindowBand(window: band),
-          ?header,
+          DesktopWindowBand(window: band, header: headerInBand ? header : null),
+          if (header != null && !headerInBand)
+            SizedBox(height: header.preferredSize.height, child: header),
           Expanded(child: workspace),
         ],
       );
@@ -272,7 +282,8 @@ class AppShell extends StatelessWidget {
         project: catalog?.selectedProject?.project,
         band: band == null
             ? null
-            : (strip) => DesktopWindowBand(window: band, strip: strip),
+            : (strip, header) =>
+                  DesktopWindowBand(window: band, strip: strip, header: header),
         header: header,
         child: workspace,
       ),
