@@ -700,10 +700,22 @@
     {
       "at": "2026-12-12T00:11:55Z",
       "text": "Squash 36b50625..dc9878d3 em 290b8977 (árvore idêntica verificada). Sessões do job de review fechadas (close=0). Gate final no SHA 290b8977 em gate-4.log antes do push/release."
+    },
+    {
+      "at": "2026-12-12T00:21:02Z",
+      "text": "v2.27.0 PUBLICADA (#588): squash 290b8977, gate 3113 OK, push, release commit 71552c2b, tag v2.27.0, make watch-release desacoplado. #588 fechada, #602 em 32/37. v2.26.0 rerun do macOS pedido antes, sem acompanhar."
+    },
+    {
+      "at": "2026-12-12T01:22:54Z",
+      "text": "Dono escolheu A: rerun --failed do Release 48905039039 e do CI 48905037928; em paralelo preparar fix do unzip no Windows (release.yml e ci.yml se aplicável). Se o rerun do Windows falhar de novo: v2.27.1 com o fix após dry run."
+    },
+    {
+      "at": "2026-12-12T01:24:29Z",
+      "text": "Rerun do Windows falhou de novo (imagem 20261207.335 sem unzip; runner-images#15504, flutter-action#408, fix #409 não lançado). Fix: passo pwsh 'choco install unzip --version 6.0.0.20250209' antes do flutter-action em release.yml build-windows (workaround sentry-dart#4296). release-notes/v2.27.1.md no padrão da v2.12.1. Plano: commit, push, dry run release.yml (dry_run_version=2.27.1) em background, depois cut_stable --bump patch."
     }
   ],
-  "generation": 125,
-  "next_action": "Gate verde → git push origin main → make release V=stable → make watch-release → G7 (#570 desenho, depois #593).",
+  "generation": 130,
+  "next_action": "Commit e push; disparar dry run e esperar em um único comando em background.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -711,13 +723,22 @@
     "path": "requests/tm_20261211T072002Z_79dfc129.txt",
     "sha256": "57918ba6e075ac51ea845e0a6c2a484488731770cd81717adfcc3007f72295ba"
   },
-  "risks": [],
+  "risks": [
+    {
+      "at": "2026-12-12T01:10:11Z",
+      "id": "R0001",
+      "mitigation": "A: gh run rerun 48905039039 --failed (rollout de imagem pode ser parcial). B: fixar runner ou instalar unzip antes do flutter-action no release.yml e cortar v2.27.1 após dry run. Rerun do CI resolve o 429.",
+      "stage": "CONT6",
+      "status": "open",
+      "text": "Release v2.27.0 (run 48905039039) falhou só em Build Windows (x64): imagem nova windows-2025-vs2026 20261207.335.1 sem unzip no Git Bash, subosito/flutter-action setup.sh:54 exit 127. CI 48905037928 falhou em v2_native_builds (android) por HTTP 429 do Maven Central (transitório). v2.27.0 não publicada; v2.26.0 é a latest."
+    }
+  ],
   "schema": 1,
   "started_at": "2026-12-11T07:20:02Z",
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-12T00:20:39Z",
+  "updated_at": "2026-12-12T01:24:29Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -753,6 +774,13 @@
       "criterion": null,
       "evidence": "3113 passaram, 4 ignorados; /tmp/opencode/codewalk-review-588.EGOq0A/gate-4.log",
       "outcome": "pass"
+    },
+    {
+      "at": "2026-12-12T00:53:46Z",
+      "check": "Releases publicadas",
+      "criterion": null,
+      "evidence": "gh release list: v2.26.0 latest (21:27:58Z, rerun do macOS deu certo); v2.27.0 ainda não listada (workflow em andamento, watcher avisa).",
+      "outcome": "info"
     }
   ]
 }
