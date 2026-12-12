@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 29,
+  "artifact_seq": 31,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -484,6 +484,38 @@
       "stage": "CONT6",
       "supersedes": null,
       "title": "G7 R1 fixes verified"
+    },
+    "A0030": {
+      "active": true,
+      "bytes": 181,
+      "created_at": "2026-12-12T04:33:10Z",
+      "evidence": "https://github.com/verseles/codewalk/actions/runs/48931246709",
+      "id": "A0030",
+      "impact": "Download artifact after generation",
+      "origin": "gh workflow run goldens.yml --ref main",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0030.md",
+      "purpose": "Regenerate G7 x86 refs",
+      "rerun_when": "artifact ready",
+      "sha256": "36afaa33a524b7c9b0c381f85297cc77b1d68ca859e764204b6c7348711119bd",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "X86 Goldens request"
+    },
+    "A0031": {
+      "active": true,
+      "bytes": 132,
+      "created_at": "2026-12-12T04:33:33Z",
+      "evidence": "/tmp/opencode/codewalk-g7.aZkwoc/inspection.png",
+      "id": "A0031",
+      "impact": "Inspect then commit seven",
+      "origin": "Goldens 48931246709 successful",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0031.md",
+      "purpose": "Decoded RGB comparison",
+      "rerun_when": "diagram changes",
+      "sha256": "012529b16b612f8d87eba7cd7cc1ba3612ad2a3d4f3459b8e9bf456d2c230ddd",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "X86 reference diff"
     }
   },
   "checklist": [
@@ -933,10 +965,18 @@
     {
       "at": "2026-12-12T04:31:28Z",
       "text": "Fix commit a4440177 above 3828d50c. Metrics R1 stored after excluding pending identity. BEHAVIOR and release-notes/v2.28.0.md ready. No G7 ROADMAP.md entries. Eligible squash all local commits from 2ef15ff9. Owner cutoff elapsed, later reports handled separately."
+    },
+    {
+      "at": "2026-12-12T04:32:17Z",
+      "text": "Squash 45d07ebe tree 50a5e42e identical to 20a262fb, pushed main. Goldens 48931246709 dispatched for exact SHA. No monitoring CI/release."
+    },
+    {
+      "at": "2026-12-12T04:33:44Z",
+      "text": "Visually inspected 7 x86 changes from Goldens 48931246709: numbered, rounded steps and labelled branch diagram in light/dark, RTL intact. No unrelated pixel changes."
     }
   ],
-  "generation": 169,
-  "next_action": "Squash, push and dispatch goldens.yml; compare artifact via /tmp/opencode/codewalk-g7.aZkwoc/compare.py; gate final SHA.",
+  "generation": 175,
+  "next_action": "Commit and push x86 references and verify make check TEST_JOBS=$(nproc) TEST_TIMEOUT=20m on exact pre-release SHA.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -967,7 +1007,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-12T04:31:28Z",
+  "updated_at": "2026-12-12T04:33:44Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
