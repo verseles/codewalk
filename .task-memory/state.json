@@ -696,10 +696,14 @@
     {
       "at": "2026-12-12T00:11:27Z",
       "text": "ART-REVIEW-JUDGMENT R3 (segunda re-review, sem crítico → sem nova rodada): ACEITOS e corrigidos: pasta fechada durante Reload reaproveitava listagem antiga/leitura em voo (Opus-F, Haiku, Muse, Inkling, MiniMax) → _forget cancela leitura e descarta cache em refresh() e ao fechar pasta pendente, + teste; writer mantido após evicted (Haiku) → closed inclui evicted. REJEITADO: teste de widget do Reload (Step-5), coberto pelos testes do controlador. Subq aprovou sem achados. Falhas: GPT Sol-F e Luna (limite de uso ChatGPT), 6 handshakes. Testes focados 152 OK."
+    },
+    {
+      "at": "2026-12-12T00:11:55Z",
+      "text": "Squash 36b50625..dc9878d3 em 290b8977 (árvore idêntica verificada). Sessões do job de review fechadas (close=0). Gate final no SHA 290b8977 em gate-4.log antes do push/release."
     }
   ],
-  "generation": 123,
-  "next_action": "Métricas R3, commit, squash 36b50625..HEAD, gate no SHA final, push, make release V=stable, make watch-release.",
+  "generation": 125,
+  "next_action": "Gate verde → git push origin main → make release V=stable → make watch-release → G7 (#570 desenho, depois #593).",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -713,7 +717,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-12T00:11:27Z",
+  "updated_at": "2026-12-12T00:20:39Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -741,6 +745,13 @@
       "check": "make check em 17e4b64e",
       "criterion": null,
       "evidence": "3112 passaram, 4 ignorados; /tmp/opencode/codewalk-review-588.EGOq0A/gate-3.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-12T00:20:39Z",
+      "check": "make check em 290b8977",
+      "criterion": null,
+      "evidence": "3113 passaram, 4 ignorados; /tmp/opencode/codewalk-review-588.EGOq0A/gate-4.log",
       "outcome": "pass"
     }
   ]

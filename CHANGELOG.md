@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.27.0 - 2026-12-12
+
+> 📣 CodeWalk 2.27.0 brings the file sidebar back on wide windows: the project's file tree sits beside the chat, resizable and hideable, with a Reload button.
+
+### Files
+
+- **File sidebar on wide windows (#588):** On a window at least 1100 pixels wide (desktop and Samsung DeX), a Files sidebar now shows the project's tree between the conversations and the chat. Folders open in place and a file opens in Files, already shown in its tree. Drag the sidebar's edge to resize it (double-tap resets), and hide it from its header or bring it back with the new toolbar button; both choices are remembered.
+- **Reload:** The sidebar's header has **Reload**, which reads the open folders again so files the agent just created, renamed or deleted show up.
+- Narrower windows and phones are unchanged: Files still opens as before.
+
 ## v2.26.0 - 2026-12-11
 
 > 📣 CodeWalk 2.26.0 gives every file its own icon in Files and in tool rows, and shows a file opened from the conversation right where it lives in the file tree.
