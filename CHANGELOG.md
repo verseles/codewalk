@@ -2,6 +2,20 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.27.1 - 2026-12-12
+
+> 📣 CodeWalk 2.27.1 publishes everything from 2.27.0, which never shipped because GitHub's new Windows build machine lacks a tool the release needs: the file sidebar is back on wide windows, resizable and hideable, with a Reload button.
+
+### Build & release
+
+- GitHub's Windows runner image from December 7 no longer includes `unzip`, which the Flutter setup step needs, so the 2.27.0 Windows build stopped and 2.27.0 was never published. The release now installs `unzip` first when it is missing. No app code changed for this release.
+
+### Included from 2.27.0
+
+- **File sidebar on wide windows (#588):** On a window at least 1100 pixels wide (desktop and Samsung DeX), a Files sidebar now shows the project's tree between the conversations and the chat. Folders open in place and a file opens in Files, already shown in its tree. Drag the sidebar's edge to resize it (double-tap resets), and hide it from its header or bring it back with the new toolbar button; both choices are remembered.
+- **Reload:** The sidebar's header has **Reload**, which reads the open folders again so files the agent just created, renamed or deleted show up.
+- Narrower windows and phones are unchanged: Files still opens as before.
+
 ## v2.27.0 - 2026-12-12
 
 > 📣 CodeWalk 2.27.0 brings the file sidebar back on wide windows: the project's file tree sits beside the chat, resizable and hideable, with a Reload button.

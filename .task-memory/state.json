@@ -712,10 +712,14 @@
     {
       "at": "2026-12-12T01:24:29Z",
       "text": "Rerun do Windows falhou de novo (imagem 20261207.335 sem unzip; runner-images#15504, flutter-action#408, fix #409 não lançado). Fix: passo pwsh 'choco install unzip --version 6.0.0.20250209' antes do flutter-action em release.yml build-windows (workaround sentry-dart#4296). release-notes/v2.27.1.md no padrão da v2.12.1. Plano: commit, push, dry run release.yml (dry_run_version=2.27.1) em background, depois cut_stable --bump patch."
+    },
+    {
+      "at": "2026-12-12T01:24:48Z",
+      "text": "f6b5ba19 pushado; dry run release.yml 48912594974 (dry_run_version=2.27.1) em andamento; espera única em background (exceção do AGENTS para dry run)."
     }
   ],
-  "generation": 130,
-  "next_action": "Commit e push; disparar dry run e esperar em um único comando em background.",
+  "generation": 132,
+  "next_action": "Dry run verde → python3 tool/release/cut_stable.py --bump patch + make watch-release; vermelho → ler job falho.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -738,7 +742,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-12T01:24:29Z",
+  "updated_at": "2026-12-12T01:35:14Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -781,6 +785,13 @@
       "criterion": null,
       "evidence": "gh release list: v2.26.0 latest (21:27:58Z, rerun do macOS deu certo); v2.27.0 ainda não listada (workflow em andamento, watcher avisa).",
       "outcome": "info"
+    },
+    {
+      "at": "2026-12-12T01:35:14Z",
+      "check": "Dry run release.yml 48912594974 em f6b5ba19",
+      "criterion": null,
+      "evidence": "plan, android, macOS, Linux x64/arm64, Windows x64 (com unzip), verify: success; publish skipped (dry run).",
+      "outcome": "pass"
     }
   ]
 }
