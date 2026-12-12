@@ -2591,6 +2591,34 @@
   "@providerQuotaConsentUnavailable": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
+  "mermaidSaveImage": "Bild speichern",
+  "@mermaidSaveImage": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidShareImage": "Bild teilen",
+  "@mermaidShareImage": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidZoomIn": "Vergrößern",
+  "@mermaidZoomIn": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidZoomOut": "Verkleinern",
+  "@mermaidZoomOut": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidFit": "Diagramm einpassen",
+  "@mermaidFit": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidLock": "Verschieben und Zoomen sperren",
+  "@mermaidLock": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidUnlock": "Verschieben und Zoomen aktivieren",
+  "@mermaidUnlock": {
+    "description": "Mermaid diagram controls and image export"
+  },
   "mermaidFullscreen": "Vollbild",
   "@mermaidFullscreen": {
     "description": "Mermaid diagram full-screen view (#563)"

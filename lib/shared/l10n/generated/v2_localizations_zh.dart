@@ -3229,6 +3229,27 @@ class V2LocalizationsZh extends V2Localizations {
   String get providerQuotaConsentUnavailable => '无法确认你对此服务的选择，因此未查询';
 
   @override
+  String get mermaidSaveImage => '保存图片';
+
+  @override
+  String get mermaidShareImage => '分享图片';
+
+  @override
+  String get mermaidZoomIn => '放大';
+
+  @override
+  String get mermaidZoomOut => '缩小';
+
+  @override
+  String get mermaidFit => '适应屏幕';
+
+  @override
+  String get mermaidLock => '锁定平移和缩放';
+
+  @override
+  String get mermaidUnlock => '启用平移和缩放';
+
+  @override
   String get mermaidFullscreen => '全屏';
 
   @override

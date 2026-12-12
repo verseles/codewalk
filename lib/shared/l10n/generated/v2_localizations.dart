@@ -5980,6 +5980,48 @@ abstract class V2Localizations {
   /// **'Could not check your choice for this service; it was not asked'**
   String get providerQuotaConsentUnavailable;
 
+  /// Mermaid diagram controls and image export
+  ///
+  /// In en, this message translates to:
+  /// **'Save image'**
+  String get mermaidSaveImage;
+
+  /// Mermaid diagram controls and image export
+  ///
+  /// In en, this message translates to:
+  /// **'Share image'**
+  String get mermaidShareImage;
+
+  /// Mermaid diagram controls and image export
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get mermaidZoomIn;
+
+  /// Mermaid diagram controls and image export
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get mermaidZoomOut;
+
+  /// Mermaid diagram controls and image export
+  ///
+  /// In en, this message translates to:
+  /// **'Fit diagram'**
+  String get mermaidFit;
+
+  /// Mermaid diagram controls and image export
+  ///
+  /// In en, this message translates to:
+  /// **'Lock pan and zoom'**
+  String get mermaidLock;
+
+  /// Mermaid diagram controls and image export
+  ///
+  /// In en, this message translates to:
+  /// **'Enable pan and zoom'**
+  String get mermaidUnlock;
+
   /// Mermaid diagram full-screen view (#563)
   ///
   /// In en, this message translates to:

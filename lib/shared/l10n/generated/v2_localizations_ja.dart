@@ -3281,6 +3281,27 @@ class V2LocalizationsJa extends V2Localizations {
       'このサービスの選択を確認できなかったため、問い合わせませんでした';
 
   @override
+  String get mermaidSaveImage => '画像を保存';
+
+  @override
+  String get mermaidShareImage => '画像を共有';
+
+  @override
+  String get mermaidZoomIn => '拡大';
+
+  @override
+  String get mermaidZoomOut => '縮小';
+
+  @override
+  String get mermaidFit => '図を画面に合わせる';
+
+  @override
+  String get mermaidLock => '移動とズームをロック';
+
+  @override
+  String get mermaidUnlock => '移動とズームを有効にする';
+
+  @override
   String get mermaidFullscreen => '全画面表示';
 
   @override

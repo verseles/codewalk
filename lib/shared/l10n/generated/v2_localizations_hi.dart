@@ -3429,6 +3429,27 @@ class V2LocalizationsHi extends V2Localizations {
       'इस सेवा के लिए आपकी पसंद जाँची नहीं जा सकी; इससे पूछा नहीं गया';
 
   @override
+  String get mermaidSaveImage => 'इमेज सेव करें';
+
+  @override
+  String get mermaidShareImage => 'इमेज शेयर करें';
+
+  @override
+  String get mermaidZoomIn => 'ज़ूम इन करें';
+
+  @override
+  String get mermaidZoomOut => 'ज़ूम आउट करें';
+
+  @override
+  String get mermaidFit => 'डायग्राम फ़िट करें';
+
+  @override
+  String get mermaidLock => 'पैन और ज़ूम लॉक करें';
+
+  @override
+  String get mermaidUnlock => 'पैन और ज़ूम चालू करें';
+
+  @override
   String get mermaidFullscreen => 'पूर्ण स्क्रीन';
 
   @override

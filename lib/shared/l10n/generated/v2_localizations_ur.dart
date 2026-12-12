@@ -3424,6 +3424,27 @@ class V2LocalizationsUr extends V2Localizations {
       'اس سروس کے لیے آپ کا انتخاب جانچا نہیں جا سکا؛ اس سے پوچھا نہیں گیا';
 
   @override
+  String get mermaidSaveImage => 'تصویر محفوظ کریں';
+
+  @override
+  String get mermaidShareImage => 'تصویر شیئر کریں';
+
+  @override
+  String get mermaidZoomIn => 'بڑا کریں';
+
+  @override
+  String get mermaidZoomOut => 'چھوٹا کریں';
+
+  @override
+  String get mermaidFit => 'خاکہ اسکرین پر فٹ کریں';
+
+  @override
+  String get mermaidLock => 'حرکت اور زوم مقفل کریں';
+
+  @override
+  String get mermaidUnlock => 'حرکت اور زوم فعال کریں';
+
+  @override
   String get mermaidFullscreen => 'پوری اسکرین';
 
   @override

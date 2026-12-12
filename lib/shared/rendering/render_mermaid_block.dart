@@ -6,7 +6,11 @@ import 'package:mermaid_core/mermaid_core.dart' as core;
 import 'package:mermaid_flutter/mermaid_flutter.dart';
 
 import '../l10n/l10n_context.dart';
+import '../layout/window_size_class.dart';
 import '../theme/app_shapes.dart';
+import 'mermaid_flowchart_scene.dart';
+import 'mermaid_flowchart_view.dart';
+import 'mermaid_image_export.dart';
 import 'message_render_budget.dart';
 
 /// Renders Mermaid diagram source as a visual diagram (#560).
@@ -14,17 +18,49 @@ import 'message_render_budget.dart';
 /// `mermaid_flutter` is a pure Dart port of mermaid.js painted on a canvas,
 /// so every platform, the Web included, draws the same diagram types. The
 /// source shows, selectable, whenever the diagram cannot be drawn.
-class RenderMermaidBlock extends StatelessWidget {
+class RenderMermaidBlock extends StatefulWidget {
   const RenderMermaidBlock({super.key, required this.code, this.onCopySource});
 
   final String code;
   final VoidCallback? onCopySource;
 
   @override
-  Widget build(BuildContext context) {
+  State<RenderMermaidBlock> createState() => _RenderMermaidBlockState();
+}
+
+class _RenderMermaidBlockState extends State<RenderMermaidBlock> {
+  (String, core.MermaidTheme, double)? _input;
+  core.RenderScene? _flow;
+  core.RenderScene? _current;
+  core.RenderScene? _previous;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: _card);
+
+  Widget _card(BuildContext context, BoxConstraints constraints) {
+    final code = widget.code;
+    final onCopySource = widget.onCopySource;
     final colorScheme = Theme.of(context).colorScheme;
     // A source too long to lay out in a frame stays text, as long code does.
     final drawable = mermaidDrawable(code);
+    final theme = mermaidThemeFor(context);
+    final width = context.windowSizeClass.isCompact
+        ? constraints.maxWidth - 24
+        : double.infinity;
+    final input = (code, theme, width);
+    if (_input != input) {
+      final reusable =
+          _input?.$1 == code && _input?.$2 == theme && _flow == null;
+      _previous = drawable && _input?.$2 == theme
+          ? _current ?? _previous
+          : null;
+      _input = input;
+      _flow = drawable
+          ? flowchartScene(code, theme, availableWidth: width)
+          : null;
+      _current = _flow ?? (reusable ? _current : null);
+    }
+    final flow = _flow;
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),
       elevation: 0,
@@ -40,6 +76,7 @@ class RenderMermaidBlock extends StatelessWidget {
         children: [
           _MermaidHeader(
             code: code,
+            scene: _current,
             onCopySource: onCopySource,
             onFullscreen: !drawable
                 ? null
@@ -49,6 +86,9 @@ class RenderMermaidBlock extends StatelessWidget {
                       builder: (_) => MermaidFullscreenPage(
                         code: code,
                         onCopySource: onCopySource,
+                        flow: flow,
+                        flowTheme: theme,
+                        layoutWidth: width,
                       ),
                     ),
                   ),
@@ -73,18 +113,31 @@ class RenderMermaidBlock extends StatelessWidget {
                             image: true,
                             label: context.v2L10n.mermaidDiagramLabel,
                             child: RepaintBoundary(
-                              child: MermaidDiagram(
-                                source: code,
-                                theme: mermaidThemeFor(context),
-                                // While an answer streams, the last diagram
-                                // that drew stays, dimmed, instead of
-                                // flashing the source; a finished answer
-                                // is built anew and shows its source if it
-                                // does not draw.
-                                keepLastGoodSceneOnError: true,
-                                errorBuilder: (_, _) =>
-                                    _CappedSource(code: code),
-                              ),
+                              child: _flow != null
+                                  ? FlowchartCanvas(scene: _flow!)
+                                  : MermaidDiagram(
+                                      source: code,
+                                      theme: theme,
+                                      onSceneChanged: (scene) {
+                                        if (mounted && _input == input) {
+                                          setState(() => _current = scene);
+                                        }
+                                      },
+                                      // While an answer streams, the last diagram
+                                      // that drew stays, dimmed, instead of
+                                      // flashing the source; a finished answer
+                                      // is built anew and shows its source if it
+                                      // does not draw.
+                                      keepLastGoodSceneOnError: true,
+                                      errorBuilder: (_, _) => _previous == null
+                                          ? _CappedSource(code: code)
+                                          : Opacity(
+                                              opacity: 0.5,
+                                              child: FlowchartCanvas(
+                                                scene: _previous!,
+                                              ),
+                                            ),
+                                    ),
                             ),
                           ),
                   ),
@@ -104,10 +157,16 @@ class MermaidFullscreenPage extends StatefulWidget {
     super.key,
     required this.code,
     this.onCopySource,
+    this.flow,
+    this.flowTheme,
+    this.layoutWidth = double.infinity,
   });
 
   final String code;
   final VoidCallback? onCopySource;
+  final core.RenderScene? flow;
+  final core.MermaidTheme? flowTheme;
+  final double layoutWidth;
 
   @override
   State<MermaidFullscreenPage> createState() => _MermaidFullscreenPageState();
@@ -117,6 +176,9 @@ class _MermaidFullscreenPageState extends State<MermaidFullscreenPage> {
   /// Set once the diagram failed to draw: its source then reads as text,
   /// outside the pan and zoom view that would shrink it.
   bool _failed = false;
+  (String, core.MermaidTheme, double)? _input;
+  core.RenderScene? _flow;
+  core.RenderScene? _current;
 
   @override
   Widget build(BuildContext context) {
@@ -124,6 +186,18 @@ class _MermaidFullscreenPageState extends State<MermaidFullscreenPage> {
     final onCopySource = widget.onCopySource;
     final l10n = context.v2L10n;
     final colorScheme = Theme.of(context).colorScheme;
+    final theme = mermaidThemeFor(context);
+    final input = (code, theme, widget.layoutWidth);
+    if (_input != input) {
+      _input = input;
+      _failed = !mermaidDrawable(code);
+      _flow = _failed
+          ? null
+          : widget.flowTheme == theme
+          ? widget.flow
+          : flowchartScene(code, theme, availableWidth: widget.layoutWidth);
+      _current = _flow;
+    }
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
@@ -143,6 +217,8 @@ class _MermaidFullscreenPageState extends State<MermaidFullscreenPage> {
             ),
             title: Text(l10n.mermaidDiagramLabel),
             actions: [
+              if (!_failed && _current != null)
+                MermaidImageButton(scene: _current!),
               IconButton(
                 icon: const Icon(Symbols.content_copy),
                 tooltip: l10n.mermaidCopySourceTooltip,
@@ -159,15 +235,25 @@ class _MermaidFullscreenPageState extends State<MermaidFullscreenPage> {
                     padding: const EdgeInsets.all(16),
                     child: MermaidSourceView(code: code),
                   )
+                : _flow != null
+                ? MermaidFlowchartView(scene: _flow!)
                 : MermaidView(
                     source: code,
-                    theme: mermaidThemeFor(context),
+                    theme: theme,
+                    keepLastGoodSceneOnError: false,
+                    onSceneChanged: (scene) {
+                      if (mounted && _input == input) {
+                        setState(() => _current = scene);
+                      }
+                    },
                     // This page is already the full screen.
                     allowFullscreen: false,
                     backgroundColor: colorScheme.surfaceContainerLowest,
                     errorBuilder: (_, _) {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (mounted) setState(() => _failed = true);
+                        if (mounted && _input == input) {
+                          setState(() => _failed = true);
+                        }
                       });
                       return const SizedBox.shrink();
                     },
@@ -182,11 +268,13 @@ class _MermaidFullscreenPageState extends State<MermaidFullscreenPage> {
 class _MermaidHeader extends StatelessWidget {
   const _MermaidHeader({
     required this.code,
+    required this.scene,
     required this.onCopySource,
     required this.onFullscreen,
   });
 
   final String code;
+  final core.RenderScene? scene;
   final VoidCallback? onCopySource;
   final VoidCallback? onFullscreen;
 
@@ -223,6 +311,7 @@ class _MermaidHeader extends StatelessWidget {
               tooltip: l10n.mermaidFullscreen,
               visualDensity: VisualDensity.compact,
             ),
+          if (scene != null) MermaidImageButton(scene: scene!, compact: true),
           IconButton(
             icon: Icon(
               Symbols.content_copy,

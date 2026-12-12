@@ -214,12 +214,13 @@ class MacosBuildConfigTests(unittest.TestCase):
                 self.assertIn("12.0", text)
                 self.assertNotRegex(text, r"(?:platform :osx,\s*'11\.0'|MACOSX_DEPLOYMENT_TARGET\s*=\s*'?11\.0'?)")
 
-    def test_macos_entitlements_enable_outbound_network_and_user_selected_reads(self):
+    def test_macos_entitlements_enable_outbound_network_and_user_selected_saves(self):
         for rel in ("macos/Runner/Release.entitlements", "macos/Runner/DebugProfile.entitlements"):
             with self.subTest(path=rel):
                 entitlements = plistlib.loads((ROOT / rel).read_bytes())
                 self.assertTrue(entitlements.get("com.apple.security.network.client"))
-                self.assertTrue(entitlements.get("com.apple.security.files.user-selected.read-only"))
+                self.assertTrue(entitlements.get("com.apple.security.files.user-selected.read-write"))
+                self.assertNotIn("com.apple.security.files.user-selected.read-only", entitlements)
 
 
 if __name__ == "__main__":

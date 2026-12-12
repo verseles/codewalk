@@ -2591,6 +2591,34 @@
   "@providerQuotaConsentUnavailable": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
+  "mermaidSaveImage": "保存图片",
+  "@mermaidSaveImage": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidShareImage": "分享图片",
+  "@mermaidShareImage": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidZoomIn": "放大",
+  "@mermaidZoomIn": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidZoomOut": "缩小",
+  "@mermaidZoomOut": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidFit": "适应屏幕",
+  "@mermaidFit": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidLock": "锁定平移和缩放",
+  "@mermaidLock": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidUnlock": "启用平移和缩放",
+  "@mermaidUnlock": {
+    "description": "Mermaid diagram controls and image export"
+  },
   "mermaidFullscreen": "全屏",
   "@mermaidFullscreen": {
     "description": "Mermaid diagram full-screen view (#563)"

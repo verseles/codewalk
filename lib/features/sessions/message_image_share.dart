@@ -11,37 +11,6 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/media/message_image.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 
-/// The margin around a message in its image, on the theme's surface: the
-/// agent's text has no card of its own (#540).
-const messageImagePadding = 16.0;
-
-/// The tallest and widest image, in pixels; a message too tall for them at
-/// half its size is refused rather than cut.
-const messageImageMaxHeight = 8192.0;
-const messageImageMaxWidth = 4096.0;
-
-/// The most pixels one image holds, so a long answer at a high density
-/// never needs hundreds of megabytes on a small phone.
-const messageImageMaxPixels = 12000000.0;
-
-/// The scale a message of [content] logical size is drawn at: the screen's,
-/// up to 3, then smaller so the image fits; null when it cannot fit at half
-/// size.
-@visibleForTesting
-double? messageImageRatio(Size content, {required double devicePixelRatio}) {
-  final width = content.width + 2 * messageImagePadding;
-  final height = content.height + 2 * messageImagePadding;
-  final ratio = [
-    min(devicePixelRatio, 3.0),
-    messageImageMaxHeight / height,
-    messageImageMaxWidth / width,
-    // With room for the capture's rounding up, so the image stays within
-    // the bound in whole pixels.
-    sqrt(0.99 * messageImageMaxPixels / (width * height)),
-  ].reduce(min);
-  return ratio < 0.5 ? null : ratio;
-}
-
 /// Draws [boundary] at [ratio] on [background], with the margin.
 @visibleForTesting
 Future<Uint8List?> captureMessageImage(
@@ -167,13 +136,4 @@ Future<void> shareMessageImage(BuildContext context) async {
     case MessageImageOutcome.shared || MessageImageOutcome.cancelled:
       break;
   }
-}
-
-/// `codewalk-message-YYYYMMDD-HHMMSS.png`, in local time.
-@visibleForTesting
-String messageImageFileName(DateTime at) {
-  String two(int value) => value.toString().padLeft(2, '0');
-  final local = at.toLocal();
-  return 'codewalk-message-${local.year}${two(local.month)}${two(local.day)}'
-      '-${two(local.hour)}${two(local.minute)}${two(local.second)}.png';
 }

@@ -3281,6 +3281,27 @@ class V2LocalizationsKo extends V2Localizations {
       '이 서비스에 대한 선택을 확인할 수 없어 문의하지 않았습니다';
 
   @override
+  String get mermaidSaveImage => '이미지 저장';
+
+  @override
+  String get mermaidShareImage => '이미지 공유';
+
+  @override
+  String get mermaidZoomIn => '확대';
+
+  @override
+  String get mermaidZoomOut => '축소';
+
+  @override
+  String get mermaidFit => '다이어그램 맞춤';
+
+  @override
+  String get mermaidLock => '이동 및 확대/축소 잠금';
+
+  @override
+  String get mermaidUnlock => '이동 및 확대/축소 사용';
+
+  @override
   String get mermaidFullscreen => '전체 화면';
 
   @override

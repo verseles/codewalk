@@ -2591,6 +2591,34 @@
   "@providerQuotaConsentUnavailable": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
+  "mermaidSaveImage": "تصویر محفوظ کریں",
+  "@mermaidSaveImage": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidShareImage": "تصویر شیئر کریں",
+  "@mermaidShareImage": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidZoomIn": "بڑا کریں",
+  "@mermaidZoomIn": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidZoomOut": "چھوٹا کریں",
+  "@mermaidZoomOut": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidFit": "خاکہ اسکرین پر فٹ کریں",
+  "@mermaidFit": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidLock": "حرکت اور زوم مقفل کریں",
+  "@mermaidLock": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidUnlock": "حرکت اور زوم فعال کریں",
+  "@mermaidUnlock": {
+    "description": "Mermaid diagram controls and image export"
+  },
   "mermaidFullscreen": "پوری اسکرین",
   "@mermaidFullscreen": {
     "description": "Mermaid diagram full-screen view (#563)"

@@ -3420,6 +3420,27 @@ class V2LocalizationsBn extends V2Localizations {
       'এই সেবার জন্য আপনার পছন্দ যাচাই করা যায়নি; একে জিজ্ঞাসা করা হয়নি';
 
   @override
+  String get mermaidSaveImage => 'ছবি সংরক্ষণ করুন';
+
+  @override
+  String get mermaidShareImage => 'ছবি শেয়ার করুন';
+
+  @override
+  String get mermaidZoomIn => 'বড় করুন';
+
+  @override
+  String get mermaidZoomOut => 'ছোট করুন';
+
+  @override
+  String get mermaidFit => 'চিত্রটি পর্দায় আঁটান';
+
+  @override
+  String get mermaidLock => 'সরানো ও জুম লক করুন';
+
+  @override
+  String get mermaidUnlock => 'সরানো ও জুম চালু করুন';
+
+  @override
   String get mermaidFullscreen => 'পূর্ণ স্ক্রিন';
 
   @override

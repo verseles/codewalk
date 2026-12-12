@@ -3397,6 +3397,27 @@ class V2LocalizationsAr extends V2Localizations {
       'تعذّر التحقق من اختيارك لهذه الخدمة؛ لم يُستعلم منها';
 
   @override
+  String get mermaidSaveImage => 'حفظ الصورة';
+
+  @override
+  String get mermaidShareImage => 'مشاركة الصورة';
+
+  @override
+  String get mermaidZoomIn => 'تكبير';
+
+  @override
+  String get mermaidZoomOut => 'تصغير';
+
+  @override
+  String get mermaidFit => 'ملاءمة المخطط';
+
+  @override
+  String get mermaidLock => 'قفل التحريك والتكبير';
+
+  @override
+  String get mermaidUnlock => 'تفعيل التحريك والتكبير';
+
+  @override
   String get mermaidFullscreen => 'ملء الشاشة';
 
   @override

@@ -28,9 +28,10 @@ final class _PlatformMessageImages implements MessageImageSink {
     Uint8List png, {
     required String fileName,
     Rect? origin,
+    bool save = false,
   }) async {
     try {
-      if (Platform.isLinux) {
+      if (Platform.isLinux || save) {
         final saved = await FilePicker.saveFile(
           fileName: fileName,
           bytes: png,

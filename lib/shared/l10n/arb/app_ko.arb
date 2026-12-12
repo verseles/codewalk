@@ -2629,6 +2629,34 @@
   "@providerQuotaConsentUnavailable": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
+  "mermaidSaveImage": "이미지 저장",
+  "@mermaidSaveImage": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidShareImage": "이미지 공유",
+  "@mermaidShareImage": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidZoomIn": "확대",
+  "@mermaidZoomIn": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidZoomOut": "축소",
+  "@mermaidZoomOut": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidFit": "다이어그램 맞춤",
+  "@mermaidFit": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidLock": "이동 및 확대/축소 잠금",
+  "@mermaidLock": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidUnlock": "이동 및 확대/축소 사용",
+  "@mermaidUnlock": {
+    "description": "Mermaid diagram controls and image export"
+  },
   "mermaidFullscreen": "전체 화면",
   "@mermaidFullscreen": {
     "description": "Mermaid diagram full-screen view (#563)"

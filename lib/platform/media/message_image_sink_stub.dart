@@ -16,5 +16,6 @@ final class _NoMessageImages implements MessageImageSink {
     Uint8List png, {
     required String fileName,
     Rect? origin,
+    bool save = false,
   }) async => MessageImageOutcome.failed;
 }

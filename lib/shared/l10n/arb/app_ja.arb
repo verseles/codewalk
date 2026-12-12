@@ -2591,6 +2591,34 @@
   "@providerQuotaConsentUnavailable": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
+  "mermaidSaveImage": "画像を保存",
+  "@mermaidSaveImage": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidShareImage": "画像を共有",
+  "@mermaidShareImage": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidZoomIn": "拡大",
+  "@mermaidZoomIn": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidZoomOut": "縮小",
+  "@mermaidZoomOut": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidFit": "図を画面に合わせる",
+  "@mermaidFit": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidLock": "移動とズームをロック",
+  "@mermaidLock": {
+    "description": "Mermaid diagram controls and image export"
+  },
+  "mermaidUnlock": "移動とズームを有効にする",
+  "@mermaidUnlock": {
+    "description": "Mermaid diagram controls and image export"
+  },
   "mermaidFullscreen": "全画面表示",
   "@mermaidFullscreen": {
     "description": "Mermaid diagram full-screen view (#563)"

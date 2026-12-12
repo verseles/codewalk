@@ -3455,6 +3455,27 @@ class V2LocalizationsRu extends V2Localizations {
       'Не удалось проверить ваш выбор для этого сервиса; запрос не отправлен';
 
   @override
+  String get mermaidSaveImage => 'Сохранить изображение';
+
+  @override
+  String get mermaidShareImage => 'Поделиться изображением';
+
+  @override
+  String get mermaidZoomIn => 'Увеличить';
+
+  @override
+  String get mermaidZoomOut => 'Уменьшить';
+
+  @override
+  String get mermaidFit => 'Вписать диаграмму';
+
+  @override
+  String get mermaidLock => 'Заблокировать перемещение и масштабирование';
+
+  @override
+  String get mermaidUnlock => 'Разрешить перемещение и масштабирование';
+
+  @override
   String get mermaidFullscreen => 'Во весь экран';
 
   @override

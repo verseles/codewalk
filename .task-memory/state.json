@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 20,
+  "artifact_seq": 29,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -121,7 +121,7 @@
       "title": "ART-REVIEWER-LEDGER review G6.1 round 2 (541c9947)"
     },
     "A0008": {
-      "active": true,
+      "active": false,
       "bytes": 220,
       "created_at": "2026-12-11T21:03:27Z",
       "evidence": "/tmp/opencode/macos-149916702608-annotations.json; .github/workflows/release.yml:245,382,424",
@@ -131,13 +131,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0008.md",
       "purpose": "Diagnosticar falha relatada",
       "rerun_when": "Nova tentativa autorizada ou mudança de status",
+      "retired": true,
       "sha256": "797482add389975c52528310398c0956ebd7ae6afca9ab4697a0907a7c7d80a6",
       "stage": "CONT6",
       "supersedes": null,
       "title": "v2.26.0 sem runner macOS"
     },
     "A0009": {
-      "active": true,
+      "active": false,
       "bytes": 232,
       "created_at": "2026-12-11T21:04:14Z",
       "evidence": "/tmp/opencode/tester-Yh6wcI/log e /tmp/codewalk-make.log:1700",
@@ -147,13 +148,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0009.md",
       "purpose": "Verificar se o erro é constante",
       "rerun_when": "Após correção",
+      "retired": true,
       "sha256": "a9d92dbadce7f6df3baf8a28143c64982827b9909555fdfa817cba6bbb1eee6f",
       "stage": "CONT6",
       "supersedes": null,
       "title": "Compositor isolado verde"
     },
     "A0010": {
-      "active": true,
+      "active": false,
       "bytes": 130,
       "created_at": "2026-12-11T21:05:11Z",
       "evidence": "test/v2/sessions/session_live_page_test.dart:761; /tmp/opencode/tester-pMlDi0/log",
@@ -163,13 +165,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0010.md",
       "purpose": "Reproduzir dependência do relógio de execução",
       "rerun_when": "Após correção",
+      "retired": true,
       "sha256": "99f5f999921028b1268c8a6ea8ee3bcb4dc1135227100a1731a94827a30db35a",
       "stage": "CONT6",
       "supersedes": null,
       "title": "Escape: falha determinística antes da correção"
     },
     "A0011": {
-      "active": true,
+      "active": false,
       "bytes": 206,
       "created_at": "2026-12-11T21:20:48Z",
       "evidence": "flutter test --no-pub -j 2 test/v2/sessions/session_live_page_test.dart test/v2/files/project_files_sidebar_test.dart",
@@ -179,13 +182,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0011.md",
       "purpose": "Confirmar correções",
       "rerun_when": "Alteração de sidebar/compositor",
+      "retired": true,
       "sha256": "899f49447992d897b92150c379b092e2e902f7fd4e6473fe1e97911c48da14d2",
       "stage": "CONT6",
       "supersedes": null,
       "title": "Sidebar e compositor passaram após ajustes"
     },
     "A0012": {
-      "active": true,
+      "active": false,
       "bytes": 88,
       "created_at": "2026-12-11T21:23:33Z",
       "evidence": "ses_d9902cf81ffe1ejd6WtYl2EkcS",
@@ -195,13 +199,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0012.md",
       "purpose": "Checar pré-condição ARM64",
       "rerun_when": "Mudança da fase do lote",
+      "retired": true,
       "sha256": "f8c6017017addd6fb88ac028f9a2d9bbe79e0b8aa10f1450ccdb855622a1e497",
       "stage": "CONT6",
       "supersedes": null,
       "title": "Gate protegido do pico de inicialização"
     },
     "A0013": {
-      "active": true,
+      "active": false,
       "bytes": 215,
       "created_at": "2026-12-11T21:32:11Z",
       "evidence": "/tmp/opencode/codewalk-review-588.EGOq0A/gate.log:989",
@@ -211,13 +216,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0013.md",
       "purpose": "Gate completo",
       "rerun_when": "Depois do ajuste da fixture ou código",
+      "retired": true,
       "sha256": "707c3671024107721e431040421549d4b654fbcce4fc1b95beefccfb90967065",
       "stage": "CONT6",
       "supersedes": null,
       "title": "Gate 4c2d903f falha nas rotas do workspace integrado"
     },
     "A0014": {
-      "active": true,
+      "active": false,
       "bytes": 220,
       "created_at": "2026-12-11T21:33:48Z",
       "evidence": "flutter test --no-pub -j 2 test/v2/sessions/fixture_flow_widget_test.dart test/v2/sessions/fixture_flow_test.dart; analyze e format verdes",
@@ -227,13 +233,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0014.md",
       "purpose": "Confirmar motivo dos quatro requests sem cobertura",
       "rerun_when": "Mudança no fluxo integrado",
+      "retired": true,
       "sha256": "8bb98f16128ad1dc2489dd2025cde826fd62cb63b412874390d330d380b3a6e5",
       "stage": "CONT6",
       "supersedes": null,
       "title": "Rotas integradas da sidebar validadas"
     },
     "A0015": {
-      "active": true,
+      "active": false,
       "bytes": 151,
       "created_at": "2026-12-11T21:44:58Z",
       "evidence": "/tmp/opencode/codewalk-review-588.EGOq0A/gate-2.log",
@@ -243,13 +250,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0015.md",
       "purpose": "Validar o conjunto completo após correção da fixture",
       "rerun_when": "Mudança material que exija novo gate",
+      "retired": true,
       "sha256": "24d2468424d58ec171bf04c6a0db8801ccb6f994097ea66f4bd0d04311dd1c3a",
       "stage": "CONT6",
       "supersedes": null,
       "title": "Gate local aprovado em d749f572"
     },
     "A0016": {
-      "active": true,
+      "active": false,
       "bytes": 165,
       "created_at": "2026-12-11T21:45:26Z",
       "evidence": "codewalk-ux2-g588-file-sidebar-20261211T101618Z-3962; rvw_20261211T101618Z_fa27a49c rodada 2",
@@ -259,13 +267,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0016.md",
       "purpose": "Re-review da barra lateral e do duplo Escape",
       "rerun_when": "Somente recuperação ou nova mudança de impacto significativo",
+      "retired": true,
       "sha256": "32a048cc22971be64391eaf1a01455e1669c603bc743fc9745c523549886e5ec",
       "stage": "CONT6",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER R2 w002 encerrada"
     },
     "A0017": {
-      "active": true,
+      "active": false,
       "bytes": 124,
       "created_at": "2026-12-11T21:57:55Z",
       "evidence": "/tmp/opencode/codewalk-review-588.EGOq0A/replacements.out",
@@ -275,13 +284,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0017.md",
       "purpose": "Recuperar sessões perdidas do R1",
       "rerun_when": "Só em caso de falha recuperável",
+      "retired": true,
       "sha256": "4103c9bc9f8b0b28fda64ca00e522e1b02ddf6bfc600188079ddf7457dc39fbf",
       "stage": "CONT6",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER R2 w003 reposições concluídas"
     },
     "A0018": {
-      "active": true,
+      "active": false,
       "bytes": 120,
       "created_at": "2026-12-11T22:03:08Z",
       "evidence": "R2 codewalk-ux2-g588-file-sidebar-20261211T101618Z-3962",
@@ -291,13 +301,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0018.md",
       "purpose": "Confirmar se sugestão pode aguardar",
       "rerun_when": "Apenas entrega inválida ou perdida",
+      "retired": true,
       "sha256": "781aafea785574d91588077de188150a26997ebb6e81d44ab643bab6370de064",
       "stage": "CONT6",
       "supersedes": null,
       "title": "Dissent R2 do Opus sobre estado entre conversas"
     },
     "A0019": {
-      "active": true,
+      "active": false,
       "bytes": 88,
       "created_at": "2026-12-11T23:52:58Z",
       "evidence": "codewalk-ux2-g588-file-sidebar-20261211T101618Z-3962 w002",
@@ -307,13 +318,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0019.md",
       "purpose": "Coletar revisores lentos da R2",
       "rerun_when": "Entrega perdida ou inválida",
+      "retired": true,
       "sha256": "13a4b72662cf9150e7528658d490774ee5e73cf7bdcb90121678b87c8a1bcf27",
       "stage": "CONT6",
       "supersedes": null,
       "title": "R2 await dos quatro -S encerrado"
     },
     "A0020": {
-      "active": true,
+      "active": false,
       "bytes": 162,
       "created_at": "2026-12-12T00:09:23Z",
       "evidence": "/tmp/opencode/codewalk-review-588.EGOq0A/round3.out; gate-3.log",
@@ -323,10 +335,155 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0020.md",
       "purpose": "Segunda re-review e gate",
       "rerun_when": "crítico validado",
+      "retired": true,
       "sha256": "014a207f4535c55538237d6ae9c2b143b59630945d2fa4b4639e6779354f4e1f",
       "stage": "CONT6",
       "supersedes": null,
       "title": "R3 encerrada e gate verde em 17e4b64e"
+    },
+    "A0021": {
+      "active": true,
+      "bytes": 203,
+      "created_at": "2026-12-12T03:58:47Z",
+      "evidence": "/tmp/opencode/helper-batch-g7-mermaid-plan-20261212T034914Z-2c91/w001-run/index.json",
+      "id": "A0021",
+      "impact": "Synthesize delivered plans now",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0021.md",
+      "purpose": "G7 plan",
+      "rerun_when": "scope changes",
+      "sha256": "f1dd31aa18583a79c15d57aa1703f2b673808a591d9f36480dcd2f6224f338e9",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "ART-PLANNER-LEDGER g7-mermaid-plan"
+    },
+    "A0022": {
+      "active": true,
+      "bytes": 47,
+      "created_at": "2026-12-12T04:00:47Z",
+      "evidence": "/tmp/opencode/helper-batch-g7-mermaid-plan-20261212T034914Z-2c91/w002-continue/index.json",
+      "id": "A0022",
+      "impact": "Apply before handoff",
+      "origin": "Opus/Sol",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0022.md",
+      "purpose": "Orientation and badges",
+      "rerun_when": "scope changes",
+      "sha256": "fa18a6b2abf3a3b1810674527ad64660d26932ddf7b790c83bf8a65c020ee9d5",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "G7 planner dissent"
+    },
+    "A0023": {
+      "active": true,
+      "bytes": 24,
+      "created_at": "2026-12-12T04:02:07Z",
+      "evidence": "/tmp/opencode/helper-out/g7-mermaid-plan-20261212T034914Z-2c91/helperInkling2Mini-max/002.md",
+      "id": "A0023",
+      "impact": "Check shape and assumptions",
+      "origin": "Inkling2Mini",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0023.md",
+      "purpose": "Schema repair",
+      "rerun_when": "invalid only",
+      "sha256": "ac69f168bf4288f5b46d3baed2b4cc16df330a57fec22ee512691168480ffad4",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "G7 re-emission"
+    },
+    "A0024": {
+      "active": true,
+      "bytes": 100,
+      "created_at": "2026-12-12T04:07:30Z",
+      "evidence": "/tmp/opencode/codewalk-g7.aZkwoc/initial.log",
+      "id": "A0024",
+      "impact": "Regenerate x86 refs after review/push",
+      "origin": "tester ses_d9791e19dffeXolcFWbz1v9Wcb",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0024.md",
+      "purpose": "Existing render and macOS checks",
+      "rerun_when": "code changes",
+      "sha256": "b4a24ffe083d2ff6562a60b692f8761dc9597d2aa90d5eb08e7f9c54c16e9a5b",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Initial G7 checks"
+    },
+    "A0025": {
+      "active": true,
+      "bytes": 156,
+      "created_at": "2026-12-12T04:08:23Z",
+      "evidence": "/tmp/opencode/codewalk-g7.aZkwoc/flow.log",
+      "id": "A0025",
+      "impact": "rerun with fixes",
+      "origin": "tester ses_d97907b51ffdqRwoawgSxIY9Mv",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0025.md",
+      "purpose": "Scene and PNG checks",
+      "rerun_when": "now",
+      "sha256": "a9900f4bfbf739967dc790ca93d1cfc65bdf432f89283ba98d25668310762866",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "G7 first focused tests"
+    },
+    "A0026": {
+      "active": true,
+      "bytes": 66,
+      "created_at": "2026-12-12T04:09:27Z",
+      "evidence": "/tmp/opencode/codewalk-g7.aZkwoc/focused.log",
+      "id": "A0026",
+      "impact": "Review boundary; x86 golden workflow after push",
+      "origin": "tester ses_d978f8f63ffeyfdb9p2f0E27AN",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0026.md",
+      "purpose": "Scene tests",
+      "rerun_when": "after fixes",
+      "sha256": "beace18e3ead17f398e573d18722b04766042ef02b6937068c9f520118c08157",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "G7 focused green except expected refs"
+    },
+    "A0027": {
+      "active": true,
+      "bytes": 157,
+      "created_at": "2026-12-12T04:23:59Z",
+      "evidence": "/tmp/opencode/codewalk-g7.aZkwoc/all.log",
+      "id": "A0027",
+      "impact": "Ready for review findings and post-push refs.",
+      "origin": "tester ses_d978e195effeBUlfVFCsoEZJ3N",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0027.md",
+      "purpose": "ARM validation at 3828d50c",
+      "rerun_when": "final reference SHA",
+      "sha256": "f5a15ec39876759f6e0cdd11f67a910d47774fb9c4b6981b5939ef6600a70640",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "G7 full suite before visual references"
+    },
+    "A0028": {
+      "active": true,
+      "bytes": 157,
+      "created_at": "2026-12-12T04:27:35Z",
+      "evidence": "/tmp/opencode/helper-batch-g7-mermaid-review-20261212T040921Z-f08b/w001-run/index.json",
+      "id": "A0028",
+      "impact": "Read R1; collect late reports concurrently",
+      "origin": "g7-mermaid-review-20261212T040921Z-f08b",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0028.md",
+      "purpose": "Assess 3828d50c",
+      "rerun_when": "significant fixes",
+      "sha256": "44165565acdd68e56d60404d832a3f048b88c11de2e4528c7d1aff69b057224b",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "G7 R1 review ledger"
+    },
+    "A0029": {
+      "active": true,
+      "bytes": 234,
+      "created_at": "2026-12-12T04:30:24Z",
+      "evidence": "/tmp/opencode/codewalk-g7.aZkwoc/fixes.log",
+      "id": "A0029",
+      "impact": "Finalize fixes, late reports when delivered",
+      "origin": "tester ses_d977c23feffeQL5XWpsMjHlj1y",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0029.md",
+      "purpose": "Regression verification",
+      "rerun_when": "new fixes",
+      "sha256": "d8730a64d347334bdc040afddcccd6809e3ea6b77cde2cb521547cef44b1da9b",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "G7 R1 fixes verified"
     }
   },
   "checklist": [
@@ -716,10 +873,70 @@
     {
       "at": "2026-12-12T01:24:48Z",
       "text": "f6b5ba19 pushado; dry run release.yml 48912594974 (dry_run_version=2.27.1) em andamento; espera única em background (exceção do AGENTS para dry run)."
+    },
+    {
+      "at": "2026-12-12T01:35:23Z",
+      "text": "v2.27.1 CORTADA (patch sobre f6b5ba19, tag v2.27.1, push atômico) após dry run verde; make watch-release desacoplado. v2.27.0 fica como tag sem release (como v2.12.0). CI do 71552c2b com 429 do Maven foi reexecutado."
+    },
+    {
+      "at": "2026-12-12T03:48:07Z",
+      "text": "Dono: Grupo 7, flow direto. Autorizado G7 completo incluindo testes e review do rascunho, push e release minor. R0001 mitigado com dry run e tag v2.27.1; sem monitorar publicação. R0002 é manutenção futura documentada no workflow."
+    },
+    {
+      "at": "2026-12-12T03:49:24Z",
+      "text": "ART-PLANNER-LEDGER INDEPENDENT PLANNING HELPER g7-mermaid-plan-20261212T034914Z-2c91 /home/ubuntu/MEGA/WORK/codewalk rvw_20261212T034914Z_4cb8b787. helper{Step-5-xhigh-S,GPT-6-luna-max,SubqSavant-14-max-S,DeepSeek-41-flash-high,GPT-6.2-sol-xhigh-F,Kimi-K31-pro-max-S,Inkling-2-small-max-S,Inkling2Mini-max,MiniMax-M31-max-S,Muse-ember-11-free-max,CC-opus-5.5-xhigh-F,Gemini-4-hydrogen-xhigh,CC-haiku-5.5-max,Muse-spark-13-xhigh,Gemini-4-neon-xhigh-F}. Plan C flowcharts and full PNG; preserve all other diagrams, guards and platform contracts."
+    },
+    {
+      "at": "2026-12-12T03:52:57Z",
+      "text": "Confirmed public flowchart geometry, text measurement, layered Dagre config in pinned 0.5.0 source; UX/viability recorded on verseles/codewalk comments 7643825601 and 7643825608. macOS sandbox needs user-selected.read-write in both profiles and test_release_scripts.py:222 per installed file_picker_darwin README. G7 tracked only in Issue 602, no ROADMAP lines. Reuse existing messageSaveImage/ShareImage translations when appropriate."
+    },
+    {
+      "at": "2026-12-12T03:59:29Z",
+      "text": "ART-CANDIDATE-PLANS: Opus+Sol confirm production sceneRenderer unsupported, use public Dagre + styled scene, macOS write entitlement, preserve fallback; Sol internal badge, order, rounded dimensions; Opus compact LR+RL, controls. Ember/Subq/Haiku agree cache, goldens/guards, Luna same; MiniMax ELK unnecessary, InklingMini fallback unsupported by geometry evidence (invalid envelope). Identity map /tmp/opencode/codewalk-g7.aZkwoc/pids. Late and dissent form remainder op_c957157eeb31; same session Opus/Sol on orientation, numbering and device coverage."
+    },
+    {
+      "at": "2026-12-12T04:01:03Z",
+      "text": "ART-PLANNER-ASSESSMENT: Opus/Sol agree all dissent items, chain only on overflow if narrower, declaration order, gutter check, preserve styles/metadata, signed Mac test deferred. ART-EXECUTION-HANDOFF Ready: #570 lib/shared/rendering/mermaid_flowchart_scene.dart parseFlowchart + Dagre linear, bold measure, typed scene rounded bends, pills, badge and group tint; default package fallback custom syntax/errors. Memoize with width/code/theme, retain dim preview only, fullscreen InteractiveViewer. #593 adapt WIP full scene PNG shared limits, desktop save incl both entitlements and test, mobile share, Web none; l10n. Test graph invariants, compact, fallback, PNG bounds/fake sinks, analyze, full Flutter except stale goldens; review, push, x86 goldens, gate, minor. No harness, new deps or v1. First verify tree, implement scene."
+    },
+    {
+      "at": "2026-12-12T04:06:08Z",
+      "text": "G7 first implementation: 3 new files (scene, viewport, export), card and fullscreen, ARB/catalog/generated, macOS entitlement and test, shared media limits. Aggregate pending op_cceb3afb9f53 includes initial tester (rich rendering, golden parity, message export, macOS) alongside inactive late plans. InklingMini schema outcome recovered attempts=2 relay_bytes=6394; dismiss unsupported theme-only restriction."
+    },
+    {
+      "at": "2026-12-12T04:09:01Z",
+      "text": "Planning merit R1: high Opus/Sol (macOS, geometry and gutter, viewer, stale export), Ember useful edge fixtures, Haiku/Subq/Luna useful tradeoffs, MiniMax useful guard; Inkling2Mini useful export tests but rejected theme-only. 4 handshake failures (Gemini x2, Spark, DeepSeek); released Kimi/Step/Inkling-small scored on arrival. Focused analyze clean, verifier running."
+    },
+    {
+      "at": "2026-12-12T04:09:38Z",
+      "text": "G7 code boundary based on 2ef15ff9: flow scene, fullscreen controls and export, 14 locales, macOS sandbox user-selected saves; tests focused pass except expected goldens. Prepare G7 review and parallel local checks per stale-goldens rule."
+    },
+    {
+      "at": "2026-12-12T04:10:10Z",
+      "text": "ART-REVIEWER-LEDGER INDEPENDENT CODE REVIEW HELPER g7-mermaid-review-20261212T040921Z-f08b /home/ubuntu/MEGA/WORK/codewalk rvw_20261212T040921Z_018e5331. All 15 helper{Step-5-xhigh-S,GPT-6-luna-max,SubqSavant-14-max-S,DeepSeek-41-flash-high,GPT-6.2-sol-xhigh-F,Kimi-K31-pro-max-S,Inkling-2-small-max-S,Inkling2Mini-max,MiniMax-M31-max-S,Muse-ember-11-free-max,CC-opus-5.5-xhigh-F,Gemini-4-hydrogen-xhigh,CC-haiku-5.5-max,Muse-spark-13-xhigh,Gemini-4-neon-xhigh-F}. R1 2ef15ff9..3828d50 G7 visual and PNG correctness, actionable YAML reports; parallel tester and late planners."
+    },
+    {
+      "at": "2026-12-12T04:24:54Z",
+      "text": "G7 ARM 3119 pass / 4 skipped / 7 expected references only, make analyze + Python suites green. Last available F at ~04:23 UTC; 5min user cutoff ~04:28. Use /tmp/opencode/codewalk-g7.aZkwoc/reports.py on review index and compare.py on downloaded x86 PNGs."
+    },
+    {
+      "at": "2026-12-12T04:28:25Z",
+      "text": "R1 verified Opus/Sol/Haiku: layout rounded lacks space; normalize unstyled rounded before layout, number eligible boxes only. Opus pan signs and fit max 8 match package. Sol Z scales with XY per matrix4.dart, preserve invisible links and authored emphasis. Ember: package refits on resize and buttons intentionally stay usable under gesture lock; preserve lock on resize. Luna approved. No frontier disagreement. rids in /tmp/opencode/codewalk-g7.aZkwoc."
+    },
+    {
+      "at": "2026-12-12T04:29:54Z",
+      "text": "R1 local fixes and tests drafted as planned. op_768441a1e26e includes focused validation and delayed deliveries."
+    },
+    {
+      "at": "2026-12-12T04:30:39Z",
+      "text": "ART-REVIEW-JUDGMENT R1 accepted Opus and Sol high (zoom, pan, fit, step gutter, invisible links and bold emphasis), Haiku common (number gaps), Ember common (retain lock but follow package fit on resize and allow explicit buttons), Luna clean. Both Gemini, DeepSeek/Spark/Kimi technical; InklingMini invalid recovery unscored past owner cutoff, -S late applies later. All accepted fixes covered by 39 passing tests; no re-review per project local UI only. Commit fix and docs then squash and push."
+    },
+    {
+      "at": "2026-12-12T04:31:28Z",
+      "text": "Fix commit a4440177 above 3828d50c. Metrics R1 stored after excluding pending identity. BEHAVIOR and release-notes/v2.28.0.md ready. No G7 ROADMAP.md entries. Eligible squash all local commits from 2ef15ff9. Owner cutoff elapsed, later reports handled separately."
     }
   ],
-  "generation": 132,
-  "next_action": "Dry run verde → python3 tool/release/cut_stable.py --bump patch + make watch-release; vermelho → ler job falho.",
+  "generation": 169,
+  "next_action": "Squash, push and dispatch goldens.yml; compare artifact via /tmp/opencode/codewalk-g7.aZkwoc/compare.py; gate final SHA.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -733,8 +950,16 @@
       "id": "R0001",
       "mitigation": "A: gh run rerun 48905039039 --failed (rollout de imagem pode ser parcial). B: fixar runner ou instalar unzip antes do flutter-action no release.yml e cortar v2.27.1 após dry run. Rerun do CI resolve o 429.",
       "stage": "CONT6",
-      "status": "open",
+      "status": "resolved",
       "text": "Release v2.27.0 (run 48905039039) falhou só em Build Windows (x64): imagem nova windows-2025-vs2026 20261207.335.1 sem unzip no Git Bash, subosito/flutter-action setup.sh:54 exit 127. CI 48905037928 falhou em v2_native_builds (android) por HTTP 429 do Maven Central (transitório). v2.27.0 não publicada; v2.26.0 é a latest."
+    },
+    {
+      "at": "2026-12-12T01:35:23Z",
+      "id": "R0002",
+      "mitigation": "Comentário no workflow aponta a issue; sem impacto até lá.",
+      "stage": "CONT6",
+      "status": "accepted",
+      "text": "Follow-up: remover o passo 'Install unzip' do release.yml quando subosito/flutter-action#409 sair em release."
     }
   ],
   "schema": 1,
@@ -742,7 +967,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-12T01:35:14Z",
+  "updated_at": "2026-12-12T04:31:28Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -791,6 +1016,13 @@
       "check": "Dry run release.yml 48912594974 em f6b5ba19",
       "criterion": null,
       "evidence": "plan, android, macOS, Linux x64/arm64, Windows x64 (com unzip), verify: success; publish skipped (dry run).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-12T04:05:44Z",
+      "check": "G7 l10n",
+      "criterion": null,
+      "evidence": "generate_v2_localizations.py + --check succeeded, 7 keys x 14 ARB.",
       "outcome": "pass"
     }
   ]

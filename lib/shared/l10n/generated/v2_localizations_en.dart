@@ -3431,6 +3431,27 @@ class V2LocalizationsEn extends V2Localizations {
       'Could not check your choice for this service; it was not asked';
 
   @override
+  String get mermaidSaveImage => 'Save image';
+
+  @override
+  String get mermaidShareImage => 'Share image';
+
+  @override
+  String get mermaidZoomIn => 'Zoom in';
+
+  @override
+  String get mermaidZoomOut => 'Zoom out';
+
+  @override
+  String get mermaidFit => 'Fit diagram';
+
+  @override
+  String get mermaidLock => 'Lock pan and zoom';
+
+  @override
+  String get mermaidUnlock => 'Enable pan and zoom';
+
+  @override
   String get mermaidFullscreen => 'Full screen';
 
   @override

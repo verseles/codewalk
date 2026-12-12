@@ -45,6 +45,7 @@ final class _Sink implements MessageImageSink {
     Uint8List png, {
     required String fileName,
     Rect? origin,
+    bool save = false,
   }) async {
     delivered.complete((png, fileName, origin));
     return outcome;

@@ -3,6 +3,7 @@ library;
 
 import 'package:codewalk/features/sessions/session_timeline_tile.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
+import 'package:codewalk/shared/rendering/render_mermaid_block.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -84,6 +85,38 @@ Future<void> _pumpGolden(
 }
 
 void main() {
+  for (final brightness in Brightness.values) {
+    testWidgets('grouped Mermaid flowchart ${brightness.name}', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          theme: ThemeData(
+            brightness: brightness,
+            colorSchemeSeed: Colors.teal,
+          ),
+          home: const Scaffold(
+            body: RepaintBoundary(
+              key: ValueKey('grouped-flow'),
+              child: RenderMermaidBlock(
+                code:
+                    'flowchart TD\nsubgraph Plan\nA[Start] -->|ready| B[Review]\nend\nB --> C[Save]\nB --> D[Retry]',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byKey(const ValueKey('grouped-flow')),
+        matchesGoldenFile('goldens/mermaid_${brightness.name}.png'),
+      );
+    });
+  }
   final cases = [
     (
       'mobile_light',

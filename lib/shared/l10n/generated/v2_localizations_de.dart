@@ -3492,6 +3492,27 @@ class V2LocalizationsDe extends V2Localizations {
       'Deine Auswahl für diesen Dienst ließ sich nicht prüfen; er wurde nicht abgefragt';
 
   @override
+  String get mermaidSaveImage => 'Bild speichern';
+
+  @override
+  String get mermaidShareImage => 'Bild teilen';
+
+  @override
+  String get mermaidZoomIn => 'Vergrößern';
+
+  @override
+  String get mermaidZoomOut => 'Verkleinern';
+
+  @override
+  String get mermaidFit => 'Diagramm einpassen';
+
+  @override
+  String get mermaidLock => 'Verschieben und Zoomen sperren';
+
+  @override
+  String get mermaidUnlock => 'Verschieben und Zoomen aktivieren';
+
+  @override
   String get mermaidFullscreen => 'Vollbild';
 
   @override

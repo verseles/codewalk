@@ -3485,6 +3485,27 @@ class V2LocalizationsFr extends V2Localizations {
       'Impossible de vérifier votre choix pour ce service ; il n’a pas été interrogé';
 
   @override
+  String get mermaidSaveImage => 'Enregistrer l’image';
+
+  @override
+  String get mermaidShareImage => 'Partager l’image';
+
+  @override
+  String get mermaidZoomIn => 'Zoom avant';
+
+  @override
+  String get mermaidZoomOut => 'Zoom arrière';
+
+  @override
+  String get mermaidFit => 'Ajuster le diagramme';
+
+  @override
+  String get mermaidLock => 'Verrouiller le déplacement et le zoom';
+
+  @override
+  String get mermaidUnlock => 'Activer le déplacement et le zoom';
+
+  @override
   String get mermaidFullscreen => 'Plein écran';
 
   @override
