@@ -2705,6 +2705,14 @@
   "@filesStale": {
     "description": "Read-only project files browser (#289)"
   },
+  "filesSidebarShow": "파일 사이드바 표시",
+  "@filesSidebarShow": {
+    "description": "Project files sidebar of a wide workspace (#588)"
+  },
+  "filesSidebarHide": "파일 사이드바 숨기기",
+  "@filesSidebarHide": {
+    "description": "Project files sidebar of a wide workspace (#588)"
+  },
   "markdownImageLoadFailed": "이미지를 불러올 수 없습니다",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

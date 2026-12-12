@@ -6094,6 +6094,18 @@ abstract class V2Localizations {
   /// **'This conversation moved; open Files again'**
   String get filesStale;
 
+  /// Project files sidebar of a wide workspace (#588)
+  ///
+  /// In en, this message translates to:
+  /// **'Show Files sidebar'**
+  String get filesSidebarShow;
+
+  /// Project files sidebar of a wide workspace (#588)
+  ///
+  /// In en, this message translates to:
+  /// **'Hide Files sidebar'**
+  String get filesSidebarHide;
+
   /// Markdown images in timeline (#561)
   ///
   /// In en, this message translates to:

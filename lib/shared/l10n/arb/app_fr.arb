@@ -2667,6 +2667,14 @@
   "@filesStale": {
     "description": "Read-only project files browser (#289)"
   },
+  "filesSidebarShow": "Afficher la barre latérale des fichiers",
+  "@filesSidebarShow": {
+    "description": "Project files sidebar of a wide workspace (#588)"
+  },
+  "filesSidebarHide": "Masquer la barre latérale des fichiers",
+  "@filesSidebarHide": {
+    "description": "Project files sidebar of a wide workspace (#588)"
+  },
   "markdownImageLoadFailed": "Impossible de charger l’image",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

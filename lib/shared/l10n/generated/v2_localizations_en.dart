@@ -3490,6 +3490,12 @@ class V2LocalizationsEn extends V2Localizations {
   String get filesStale => 'This conversation moved; open Files again';
 
   @override
+  String get filesSidebarShow => 'Show Files sidebar';
+
+  @override
+  String get filesSidebarHide => 'Hide Files sidebar';
+
+  @override
   String get markdownImageLoadFailed => 'Couldn’t load image';
 
   @override

@@ -2667,6 +2667,14 @@
   "@filesStale": {
     "description": "Read-only project files browser (#289)"
   },
+  "filesSidebarShow": "फ़ाइल साइडबार दिखाएं",
+  "@filesSidebarShow": {
+    "description": "Project files sidebar of a wide workspace (#588)"
+  },
+  "filesSidebarHide": "फ़ाइल साइडबार छुपाएं",
+  "@filesSidebarHide": {
+    "description": "Project files sidebar of a wide workspace (#588)"
+  },
   "markdownImageLoadFailed": "इमेज लोड नहीं हो सकी",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

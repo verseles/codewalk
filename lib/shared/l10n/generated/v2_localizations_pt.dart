@@ -3523,6 +3523,12 @@ class V2LocalizationsPt extends V2Localizations {
   String get filesStale => 'Esta conversa mudou; abra Arquivos de novo';
 
   @override
+  String get filesSidebarShow => 'Mostrar barra de Arquivos';
+
+  @override
+  String get filesSidebarHide => 'Ocultar barra de Arquivos';
+
+  @override
   String get markdownImageLoadFailed => 'Não foi possível carregar a imagem';
 
   @override

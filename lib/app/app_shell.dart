@@ -37,6 +37,7 @@ import 'app_keyboard_shortcuts.dart';
 import 'app_preferences_controller.dart';
 import 'desktop_window_band.dart';
 import 'desktop_window_controller.dart';
+import 'project_files_sidebar.dart';
 import 'resizable_session_pane.dart';
 import 'workspace_actions.dart';
 import 'workspace_chrome.dart';
@@ -51,7 +52,8 @@ import 'workspace_controller.dart';
 /// beside the chat in a pane that can be hidden, its project and settings
 /// then reached from the bar. A medium window keeps the pane at 260 dp; from
 /// 840 dp it is resizable (160–500 dp, 300 by default) and leaves the chat
-/// at least 320 dp. Servers, settings and pairing are
+/// at least 320 dp. From 1100 dp the shown conversation's project files can
+/// sit between them (#588). Servers, settings and pairing are
 /// secondary pages with a way back to the workspace.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.location, required this.child});
@@ -176,7 +178,12 @@ class AppShell extends StatelessWidget {
             }
             final preferences = context.watch<AppPreferencesController?>();
             final hidden = preferences?.sessionPaneHidden ?? false;
-            final chat = _WorkspaceBack(child: child);
+            // From 1100 dp the project files sit beside the chat (#588).
+            final files = ProjectFilesSidebarFrame.fits(width);
+            final chat = ProjectFilesSidebarFrame(
+              enabled: files,
+              chat: _WorkspaceBack(child: child),
+            );
             // With the tabs turned off the toolbar rides in the window band,
             // and its free space drags the window (#607).
             // A narrower workspace keeps the toolbar's own row: beside the
@@ -210,6 +217,7 @@ class AppShell extends StatelessWidget {
                     : const Text('CodeWalk'),
                 actions: [
                   if (hidden) ..._hiddenPaneActions(context, preferences),
+                  if (files) const ProjectFilesSidebarToggle(),
                   const WorkspaceAppBarActions(compact: false),
                 ],
               ),

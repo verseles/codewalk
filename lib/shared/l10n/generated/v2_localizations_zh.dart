@@ -3286,6 +3286,12 @@ class V2LocalizationsZh extends V2Localizations {
   String get filesStale => '此对话已变更；请重新打开“文件”';
 
   @override
+  String get filesSidebarShow => '显示文件侧边栏';
+
+  @override
+  String get filesSidebarHide => '隐藏文件侧边栏';
+
+  @override
   String get markdownImageLoadFailed => '无法加载图片';
 
   @override

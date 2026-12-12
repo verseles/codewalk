@@ -2667,6 +2667,14 @@
   "@filesStale": {
     "description": "Read-only project files browser (#289)"
   },
+  "filesSidebarShow": "ファイルサイドバーを表示",
+  "@filesSidebarShow": {
+    "description": "Project files sidebar of a wide workspace (#588)"
+  },
+  "filesSidebarHide": "ファイルサイドバーを非表示",
+  "@filesSidebarHide": {
+    "description": "Project files sidebar of a wide workspace (#588)"
+  },
   "markdownImageLoadFailed": "画像を読み込めませんでした",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../shared/l10n/l10n_context.dart';
 import 'app_preferences_controller.dart';
+import 'pane_resize_handle.dart';
 
 /// The conversations [pane] beside the [chat]. A [resizable] pane (expanded
 /// windows and wider) has a handle that resizes it at once within 160–500;
@@ -32,7 +32,6 @@ class ResizableSessionPane extends StatefulWidget {
 
   /// The pane of a medium window.
   static const fixedWidth = 260.0;
-  static const _handle = 8.0;
 
   @override
   State<ResizableSessionPane> createState() => _ResizableSessionPaneState();
@@ -53,9 +52,7 @@ class _ResizableSessionPaneState extends State<ResizableSessionPane> {
       widget.preferences?.sessionPaneWidth ??
       AppPreferencesController.sessionPaneDefault;
 
-  void _drag(DragUpdateDetails details) {
-    final rtl = Directionality.of(context) == TextDirection.rtl;
-    final delta = rtl ? -details.delta.dx : details.delta.dx;
+  void _drag(double delta) {
     setState(() {
       _dragging = ((_dragging ?? _saved) + delta).clamp(
         AppPreferencesController.sessionPaneMin,
@@ -76,11 +73,6 @@ class _ResizableSessionPaneState extends State<ResizableSessionPane> {
     widget.preferences?.setSessionPaneWidth(null);
   }
 
-  static double _bounded(double width) => width.clamp(
-    AppPreferencesController.sessionPaneMin,
-    AppPreferencesController.sessionPaneMax,
-  );
-
   void _step(double delta) {
     widget.preferences?.setSessionPaneWidth(_saved + delta);
   }
@@ -89,7 +81,7 @@ class _ResizableSessionPaneState extends State<ResizableSessionPane> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final resizable = widget.resizable;
-      final divider = resizable ? ResizableSessionPane._handle : 1.0;
+      final divider = resizable ? PaneResizeHandle.thickness : 1.0;
       final room = box.maxWidth - ResizableSessionPane.chatMin - divider;
       final width = min(
         resizable ? _dragging ?? _saved : ResizableSessionPane.fixedWidth,
@@ -112,36 +104,17 @@ class _ResizableSessionPaneState extends State<ResizableSessionPane> {
     },
   );
 
-  Widget _handleFor(BuildContext context, double width) => Semantics(
+  Widget _handleFor(BuildContext context, double width) => PaneResizeHandle(
+    key: const ValueKey('workspace-sidebar-handle'),
     label: context.v2L10n.chatConversationsPane,
-    value: '${width.round()}',
-    increasedValue: '${_bounded(_saved + 16).round()}',
-    decreasedValue: '${_bounded(_saved - 16).round()}',
-    onIncrease: () => _step(16),
-    onDecrease: () => _step(-16),
-    child: MouseRegion(
-      cursor: SystemMouseCursors.resizeColumn,
-      child: GestureDetector(
-        key: const ValueKey('workspace-sidebar-handle'),
-        behavior: HitTestBehavior.opaque,
-        // The handle follows the pointer from where it went down.
-        dragStartBehavior: DragStartBehavior.down,
-        onHorizontalDragUpdate: _drag,
-        onHorizontalDragEnd: (_) => _end(),
-        onHorizontalDragCancel: _end,
-        onDoubleTap: _reset,
-        child: SizedBox(
-          width: ResizableSessionPane._handle,
-          child: Center(
-            child: VerticalDivider(
-              width: 1,
-              color: _dragging == null
-                  ? null
-                  : Theme.of(context).colorScheme.primary,
-            ),
-          ),
-        ),
-      ),
-    ),
+    shown: width,
+    saved: _saved,
+    min: AppPreferencesController.sessionPaneMin,
+    max: AppPreferencesController.sessionPaneMax,
+    dragging: _dragging != null,
+    onDrag: _drag,
+    onEnd: _end,
+    onReset: _reset,
+    onStep: _step,
   );
 }

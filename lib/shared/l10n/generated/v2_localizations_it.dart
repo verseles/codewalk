@@ -3544,6 +3544,12 @@ class V2LocalizationsIt extends V2Localizations {
   String get filesStale => 'Questa conversazione è cambiata; riapri File';
 
   @override
+  String get filesSidebarShow => 'Mostra barra laterale File';
+
+  @override
+  String get filesSidebarHide => 'Nascondi barra laterale File';
+
+  @override
   String get markdownImageLoadFailed => 'Impossibile caricare l’immagine';
 
   @override

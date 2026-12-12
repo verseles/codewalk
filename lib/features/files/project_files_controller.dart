@@ -69,7 +69,10 @@ class ProjectFilesController extends ChangeNotifier {
   /// Opens or closes [path]; its children are read the first time.
   void toggle(String path) {
     final key = _key(path)!;
-    if (!_expanded.remove(key)) {
+    if (_expanded.remove(key)) {
+      // Closed before a refresh read it again: read it when it next opens.
+      if (_stale.remove(key)) _forget(key);
+    } else {
       _expanded.add(key);
       final known = _folders[key];
       if (known == null || known.failure != null) _load(key);
@@ -85,9 +88,14 @@ class ProjectFilesController extends ChangeNotifier {
 
   void _load(String? key) {
     _folderReads.remove(key)?.cancel();
+    _stale.remove(key);
     final read = files.list(path: key);
     _folderReads[key] = read;
-    _folders[key] = const ProjectFolder(loading: true);
+    // A folder read again keeps its rows on screen until the answer.
+    _folders[key] = ProjectFolder(
+      loading: true,
+      entries: _folders[key]?.entries,
+    );
     _notify();
     unawaited(
       read.result.then(
@@ -214,6 +222,36 @@ class ProjectFilesController extends ChangeNotifier {
       ..addAll(expanded);
   }
 
+  /// Reads again the root and every open folder already read, keeping what
+  /// is open: files the agent created, renamed or deleted show up.
+  /// The rows already shown stay until each answer arrives, the reads go
+  /// one at a time from the root, and a closed folder is read again only
+  /// when it is opened.
+  void refresh() {
+    final closed = {
+      ..._folders.keys,
+      ..._folderReads.keys,
+    }.whereType<String>().where((key) => !_expanded.contains(key)).toList();
+    closed.forEach(_forget);
+    _stale
+      ..clear()
+      ..addAll([
+        for (final folder in _expanded)
+          if (_folders.containsKey(folder)) folder,
+      ]);
+    _load(null);
+  }
+
+  /// Open folders a refresh still has to read again.
+  final _stale = <String>{};
+
+  /// Drops what is known of a closed folder, and its read, so it is read
+  /// again when it opens.
+  void _forget(String key) {
+    _folderReads.remove(key)?.cancel();
+    _folders.remove(key);
+  }
+
   /// Drops the mark of a file revealed from outside once another file is
   /// opened from the list, so one file row stays marked.
   void forgetRevealedFile() {
@@ -235,6 +273,21 @@ class ProjectFilesController extends ChangeNotifier {
       if (_folders[parent]?.entries == null) continue;
       if (onRevealPath(folder)) return _load(folder);
       next ??= folder;
+    }
+    // Then the open folders a refresh reads again, below a folder read.
+    if (next == null) {
+      _stale.removeWhere((folder) => !_expanded.contains(folder));
+      for (final folder in _stale) {
+        final cut = folder.lastIndexOf('/');
+        final parent = cut < 0 ? null : folder.substring(0, cut);
+        if (_folderReads.containsKey(folder) ||
+            _folders[parent]?.entries == null ||
+            _folders[parent]!.loading) {
+          continue;
+        }
+        next = folder;
+        break;
+      }
     }
     if (next != null) _load(next);
   }

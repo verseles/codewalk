@@ -3338,6 +3338,12 @@ class V2LocalizationsJa extends V2Localizations {
   String get filesStale => 'この会話は変更されました。ファイルを開き直してください';
 
   @override
+  String get filesSidebarShow => 'ファイルサイドバーを表示';
+
+  @override
+  String get filesSidebarHide => 'ファイルサイドバーを非表示';
+
+  @override
   String get markdownImageLoadFailed => '画像を読み込めませんでした';
 
   @override

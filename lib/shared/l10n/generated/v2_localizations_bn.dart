@@ -3478,6 +3478,12 @@ class V2LocalizationsBn extends V2Localizations {
   String get filesStale => 'এই কথোপকথন বদলে গেছে; আবার ফাইল খুলুন';
 
   @override
+  String get filesSidebarShow => 'ফাইল সাইডবার দেখান';
+
+  @override
+  String get filesSidebarHide => 'ফাইল সাইডবার লুকান';
+
+  @override
   String get markdownImageLoadFailed => 'ছবি লোড করা যায়নি';
 
   @override

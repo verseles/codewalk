@@ -3531,6 +3531,12 @@ class V2LocalizationsEs extends V2Localizations {
   String get filesStale => 'Esta conversación cambió; vuelve a abrir Archivos';
 
   @override
+  String get filesSidebarShow => 'Mostrar barra de Archivos';
+
+  @override
+  String get filesSidebarHide => 'Ocultar barra de Archivos';
+
+  @override
   String get markdownImageLoadFailed => 'No se pudo cargar la imagen';
 
   @override

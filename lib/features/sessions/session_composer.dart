@@ -36,6 +36,15 @@ import 'session_input_history.dart';
 import 'session_shell_mode.dart';
 import 'session_stop_button.dart';
 
+/// When [event] happened, on one clock for all key events. Flutter 3.50's
+/// Android embedder sends `KeyEvent.getEventTime()` (milliseconds) where
+/// dart:ui reads microseconds, so a native Android time is scaled back.
+@visibleForTesting
+Duration composerKeyTime(KeyEvent event) =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+    ? event.timeStamp * Duration.microsecondsPerMillisecond
+    : event.timeStamp;
+
 /// The live screen's composer: this device's sends that still need the user
 /// (prompts the harness holds wait in the timeline, #502) and the text
 /// field, whose Send button, held, chooses steer or queue (#470). It edits
@@ -70,7 +79,7 @@ class SessionComposer extends StatefulWidget {
 class _SessionComposerState extends State<SessionComposer> {
   final _voice = GlobalKey<ComposerVoiceButtonState>();
   TextEditingController get _text => widget.text;
-  DateTime? _escapeAt;
+  Duration? _escapeAt;
   late ComposerCompletionController _completion;
   late SessionCommandMenu _commands;
   late SessionComposerShellMode _shellMode;
@@ -151,11 +160,13 @@ class _SessionComposerState extends State<SessionComposer> {
         widget.controller.live.search.open) {
       return KeyEventResult.ignored;
     }
-    final now = DateTime.now();
+    // Measure the presses, not how long the UI took to process them.
+    final now = composerKeyTime(event);
     final previous = _escapeAt;
     _escapeAt = now;
     if (previous != null &&
-        now.difference(previous) <= const Duration(milliseconds: 500)) {
+        now >= previous &&
+        now - previous <= const Duration(milliseconds: 500)) {
       _escapeAt = null;
       ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
       widget.controller.live.stopCurrentTurn();

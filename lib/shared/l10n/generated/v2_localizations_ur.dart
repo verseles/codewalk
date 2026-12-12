@@ -3482,6 +3482,12 @@ class V2LocalizationsUr extends V2Localizations {
   String get filesStale => 'یہ گفتگو بدل گئی ہے؛ فائلیں دوبارہ کھولیں';
 
   @override
+  String get filesSidebarShow => 'فائلوں کا سائڈبار دکھائیں';
+
+  @override
+  String get filesSidebarHide => 'فائلوں کا سائڈبار چھپائیں';
+
+  @override
   String get markdownImageLoadFailed => 'تصویر لوڈ نہیں ہو سکی';
 
   @override

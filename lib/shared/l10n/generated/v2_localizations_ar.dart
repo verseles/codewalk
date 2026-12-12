@@ -3455,6 +3455,12 @@ class V2LocalizationsAr extends V2Localizations {
   String get filesStale => 'تغيّرت هذه المحادثة؛ افتح الملفات مرة أخرى';
 
   @override
+  String get filesSidebarShow => 'إظهار شريط الملفات الجانبي';
+
+  @override
+  String get filesSidebarHide => 'إخفاء شريط الملفات الجانبي';
+
+  @override
   String get markdownImageLoadFailed => 'تعذّر تحميل الصورة';
 
   @override

@@ -3552,6 +3552,12 @@ class V2LocalizationsDe extends V2Localizations {
       'Diese Unterhaltung hat sich geändert; öffne Dateien erneut';
 
   @override
+  String get filesSidebarShow => 'Datei-Seitenleiste einblenden';
+
+  @override
+  String get filesSidebarHide => 'Datei-Seitenleiste ausblenden';
+
+  @override
   String get markdownImageLoadFailed => 'Bild konnte nicht geladen werden';
 
   @override

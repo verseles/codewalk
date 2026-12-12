@@ -491,6 +491,7 @@ List<FixtureRoute> sessionRoutes({
   List<Map<String, Object?>> Function()? formRowsFn,
   List<Map<String, Object?>> inboxRows = const [],
   List<Map<String, Object?>> extraSessionRows = const [],
+  List<Map<String, Object?>>? rootEntries,
   Map<String, Object?> Function()? sessionRowFn,
   bool activeRunning = false,
   int times = 10,
@@ -547,6 +548,7 @@ List<FixtureRoute> sessionRoutes({
       times: times,
     ),
     if (directory != null) ...[
+      if (rootEntries != null) located('/api/fs/list', rootEntries),
       located('/api/permission/request'),
       located('/api/form'),
       located('/api/shell'),

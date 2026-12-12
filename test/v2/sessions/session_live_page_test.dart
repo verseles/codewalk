@@ -13,6 +13,7 @@ import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk/shared/sessions/session_stop.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -740,6 +741,32 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         expect(handle.stops, hasLength(2));
+        expect(find.text('Keep'), findsOneWidget);
+        // Dispatch a backlog of presses together. Only the last pair was
+        // actually typed within 500 ms; sendKeyEvent can't set timestamps.
+        final focus = Focus.of(tester.element(find.byType(TextField)));
+        void escapeAt(int milliseconds) {
+          focus.onKeyEvent!(
+            focus,
+            KeyDownEvent(
+              physicalKey: PhysicalKeyboardKey.escape,
+              logicalKey: LogicalKeyboardKey.escape,
+              // As the engine sends it: Android puts milliseconds where
+              // dart:ui reads microseconds.
+              timeStamp: defaultTargetPlatform == TargetPlatform.android
+                  ? Duration(microseconds: milliseconds)
+                  : Duration(milliseconds: milliseconds),
+            ),
+          );
+        }
+
+        escapeAt(1000);
+        escapeAt(1501);
+        await tester.pump();
+        expect(handle.stops, hasLength(2));
+        escapeAt(2001);
+        await tester.pumpAndSettle();
+        expect(handle.stops, hasLength(3));
         expect(find.text('Keep'), findsOneWidget);
         // A draft survives a reopened lease.
         await tester.enterText(find.byType(TextField), 'Draft');

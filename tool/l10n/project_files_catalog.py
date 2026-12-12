@@ -18,6 +18,8 @@ NEW_KEYS = (
     "filesBack",
     "filesClose",
     "filesStale",
+    "filesSidebarShow",
+    "filesSidebarHide",
 )
 
 COPY = {
@@ -39,6 +41,8 @@ COPY = {
         "Back to files",
         "Close files",
         "This conversation moved; open Files again",
+        "Show Files sidebar",
+        "Hide Files sidebar",
     ),
     "pt": (
         "Arquivos",
@@ -58,6 +62,8 @@ COPY = {
         "Voltar aos arquivos",
         "Fechar arquivos",
         "Esta conversa mudou; abra Arquivos de novo",
+        "Mostrar barra de Arquivos",
+        "Ocultar barra de Arquivos",
     ),
     "es": (
         "Archivos",
@@ -77,6 +83,8 @@ COPY = {
         "Volver a los archivos",
         "Cerrar archivos",
         "Esta conversación cambió; vuelve a abrir Archivos",
+        "Mostrar barra de Archivos",
+        "Ocultar barra de Archivos",
     ),
     "fr": (
         "Fichiers",
@@ -96,6 +104,8 @@ COPY = {
         "Retour aux fichiers",
         "Fermer les fichiers",
         "Cette conversation a changé ; rouvrez Fichiers",
+        "Afficher la barre latérale des fichiers",
+        "Masquer la barre latérale des fichiers",
     ),
     "de": (
         "Dateien",
@@ -115,6 +125,8 @@ COPY = {
         "Zurück zu den Dateien",
         "Dateien schließen",
         "Diese Unterhaltung hat sich geändert; öffne Dateien erneut",
+        "Datei-Seitenleiste einblenden",
+        "Datei-Seitenleiste ausblenden",
     ),
     "it": (
         "File",
@@ -134,6 +146,8 @@ COPY = {
         "Torna ai file",
         "Chiudi i file",
         "Questa conversazione è cambiata; riapri File",
+        "Mostra barra laterale File",
+        "Nascondi barra laterale File",
     ),
     "ru": (
         "Файлы",
@@ -153,6 +167,8 @@ COPY = {
         "Назад к файлам",
         "Закрыть файлы",
         "Этот разговор изменился; откройте «Файлы» снова",
+        "Показать боковую панель файлов",
+        "Скрыть боковую панель файлов",
     ),
     "ja": (
         "ファイル",
@@ -172,6 +188,8 @@ COPY = {
         "ファイル一覧に戻る",
         "ファイルを閉じる",
         "この会話は変更されました。ファイルを開き直してください",
+        "ファイルサイドバーを表示",
+        "ファイルサイドバーを非表示",
     ),
     "ko": (
         "파일",
@@ -191,6 +209,8 @@ COPY = {
         "파일로 돌아가기",
         "파일 닫기",
         "이 대화가 바뀌었습니다. 파일을 다시 여세요",
+        "파일 사이드바 표시",
+        "파일 사이드바 숨기기",
     ),
     "zh": (
         "文件",
@@ -210,6 +230,8 @@ COPY = {
         "返回文件",
         "关闭文件",
         "此对话已变更；请重新打开“文件”",
+        "显示文件侧边栏",
+        "隐藏文件侧边栏",
     ),
     "ar": (
         "الملفات",
@@ -229,6 +251,8 @@ COPY = {
         "العودة إلى الملفات",
         "إغلاق الملفات",
         "تغيّرت هذه المحادثة؛ افتح الملفات مرة أخرى",
+        "إظهار شريط الملفات الجانبي",
+        "إخفاء شريط الملفات الجانبي",
     ),
     "ur": (
         "فائلیں",
@@ -248,6 +272,8 @@ COPY = {
         "فائلوں پر واپس جائیں",
         "فائلیں بند کریں",
         "یہ گفتگو بدل گئی ہے؛ فائلیں دوبارہ کھولیں",
+        "فائلوں کا سائڈبار دکھائیں",
+        "فائلوں کا سائڈبار چھپائیں",
     ),
     "hi": (
         "फ़ाइलें",
@@ -267,6 +293,8 @@ COPY = {
         "फ़ाइलों पर वापस जाएँ",
         "फ़ाइलें बंद करें",
         "यह बातचीत बदल गई है; फ़ाइलें फिर से खोलें",
+        "फ़ाइल साइडबार दिखाएं",
+        "फ़ाइल साइडबार छुपाएं",
     ),
     "bn": (
         "ফাইল",
@@ -286,6 +314,8 @@ COPY = {
         "ফাইলে ফিরে যান",
         "ফাইল বন্ধ করুন",
         "এই কথোপকথন বদলে গেছে; আবার ফাইল খুলুন",
+        "ফাইল সাইডবার দেখান",
+        "ফাইল সাইডবার লুকান",
     ),
 }
 

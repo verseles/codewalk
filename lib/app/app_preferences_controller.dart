@@ -159,6 +159,34 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('sessionPaneHidden');
   }
 
+  /// The project files sidebar on a wide workspace (#588): its width stays
+  /// within [filePaneMin]..[filePaneMax]; null is [filePaneDefault].
+  static const filePaneMin = 160.0;
+  static const filePaneMax = 500.0;
+  static const filePaneDefault = 280.0;
+  double? _filePaneWidth;
+  bool _filePaneHidden = false;
+  double? get filePaneWidth => _filePaneWidth;
+  bool get filePaneHidden => _filePaneHidden;
+
+  void setFilePaneWidth(double? value) {
+    if (value != null) {
+      if (!value.isFinite) return;
+      value = value.clamp(filePaneMin, filePaneMax).toDouble();
+      // Only a width other than the default is stored.
+      if (value == filePaneDefault) value = null;
+    }
+    if (_disposed || _filePaneWidth == value) return;
+    _filePaneWidth = value;
+    _changed('filePaneWidth');
+  }
+
+  void setFilePaneHidden(bool value) {
+    if (_disposed || _filePaneHidden == value) return;
+    _filePaneHidden = value;
+    _changed('filePaneHidden');
+  }
+
   /// Inline terminal panel height (#291): persisted only on drag end (never on
   /// temporary keyboard-inset shrink).
   static const terminalPanelHeightMin = 120.0;
@@ -498,6 +526,8 @@ class AppPreferencesController extends ChangeNotifier {
     }),
     'sessionPaneWidth': _sessionPaneWidth,
     'sessionPaneHidden': _sessionPaneHidden ? true : null,
+    'filePaneWidth': _filePaneWidth,
+    'filePaneHidden': _filePaneHidden ? true : null,
     'terminalPanelHeight': _terminalPanelHeight,
     'timelineWidth': _timelineWidth == 0 ? null : _timelineWidth,
     'systemTextScale': _systemTextScale == 1 ? null : _systemTextScale,
@@ -644,6 +674,15 @@ class AppPreferencesController extends ChangeNotifier {
       }
       final paneHidden = value('sessionPaneHidden');
       if (paneHidden is bool) _sessionPaneHidden = paneHidden;
+      final filePaneWidth = value('filePaneWidth');
+      if (filePaneWidth is num && filePaneWidth.isFinite) {
+        _filePaneWidth = filePaneWidth.toDouble().clamp(
+          filePaneMin,
+          filePaneMax,
+        );
+      }
+      final filePaneHidden = value('filePaneHidden');
+      if (filePaneHidden is bool) _filePaneHidden = filePaneHidden;
       final terminalHeight = value('terminalPanelHeight');
       if (terminalHeight is num && terminalHeight.isFinite) {
         _terminalPanelHeight = terminalHeight.toDouble().clamp(

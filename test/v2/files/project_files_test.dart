@@ -349,6 +349,88 @@ void main() {
       controller.dispose();
     });
 
+    test('a refresh reads the root and the open folders again', () async {
+      final files = FakeFiles()
+        ..folders[null] = [('a/', FileKind.directory)]
+        ..folders['a'] = [('a/x.dart', FileKind.file)];
+      final controller = ProjectFilesController(files)..start();
+      await pumpEventQueue();
+      controller.toggle('a/');
+      await pumpEventQueue();
+      files.folders['a'] = [
+        ('a/x.dart', FileKind.file),
+        ('a/y.dart', FileKind.file),
+      ];
+      controller.refresh();
+      await pumpEventQueue();
+      expect(files.lists, [null, 'a', null, 'a']);
+      expect(controller.expanded('a'), isTrue);
+      expect(controller.folder('a').entries, hasLength(2));
+      controller.dispose();
+    });
+
+    test('a refresh keeps the rows and reads one folder at a time', () async {
+      final files = FakeFiles()
+        ..folders[null] = [('a/', FileKind.directory)]
+        ..folders['a'] = [('a/x.dart', FileKind.file)];
+      final controller = ProjectFilesController(files)..start();
+      await pumpEventQueue();
+      controller.toggle('a/');
+      await pumpEventQueue();
+      controller.refresh();
+      // The root goes first, and every row stays on screen meanwhile.
+      expect(files.lists, [null, 'a', null]);
+      expect(controller.folder(null).loading, isTrue);
+      expect(controller.folder(null).entries, hasLength(1));
+      expect(controller.folder('a').entries, hasLength(1));
+      await pumpEventQueue();
+      expect(files.lists, [null, 'a', null, 'a']);
+      controller.dispose();
+    });
+
+    test('a refresh reads a closed folder again when it opens', () async {
+      final files = FakeFiles()
+        ..folders[null] = [('a/', FileKind.directory)]
+        ..folders['a'] = [('a/x.dart', FileKind.file)];
+      final controller = ProjectFilesController(files)..start();
+      await pumpEventQueue();
+      controller
+        ..toggle('a/')
+        ..toggle('a/');
+      await pumpEventQueue();
+      files.folders['a'] = [('a/y.dart', FileKind.file)];
+      controller.refresh();
+      await pumpEventQueue();
+      expect(files.lists, [null, 'a', null]);
+      controller.toggle('a/');
+      await pumpEventQueue();
+      expect(files.lists, [null, 'a', null, 'a']);
+      expect(controller.folder('a').entries!.single.ref.path, 'a/y.dart');
+      controller.dispose();
+    });
+
+    test('a folder closed during a refresh is read when it reopens', () async {
+      final files = FakeFiles()
+        ..folders[null] = [('a/', FileKind.directory)]
+        ..folders['a'] = [('a/x.dart', FileKind.file)];
+      final controller = ProjectFilesController(files)..start();
+      await pumpEventQueue();
+      controller.toggle('a/');
+      await pumpEventQueue();
+      files.folders['a'] = [('a/y.dart', FileKind.file)];
+      controller
+        ..refresh()
+        // Closed before the refresh reached it.
+        ..toggle('a/');
+      await pumpEventQueue();
+      expect(files.lists, [null, 'a', null]);
+      controller.toggle('a/');
+      await pumpEventQueue();
+      expect(files.lists, [null, 'a', null, 'a']);
+      expect(controller.folder('a').entries!.single.ref.path, 'a/y.dart');
+      controller.dispose();
+    });
+
     test('a file under more folders than any tree is not revealed', () async {
       final files = FakeFiles()..folders[null] = [];
       final controller = ProjectFilesController(files)..start();

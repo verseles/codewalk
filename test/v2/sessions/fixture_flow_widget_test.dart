@@ -563,6 +563,9 @@ void main() {
             descRows: servedDescRows,
             ascRows: servedRows,
             extraSessionRows: [secondRow],
+            rootEntries: const [
+              {'path': 'README.md', 'type': 'file'},
+            ],
             permissionRowsFn: () => activePermissions,
             formRowsFn: () => activeForms,
             activeRunning: true,
@@ -810,6 +813,14 @@ void main() {
             .evaluate()
             .isNotEmpty,
         reason: 'primary session streamed text',
+      );
+      await pumpSpin(
+        tester,
+        () => find
+            .byKey(const ValueKey('files-sidebar-entry-README.md'))
+            .evaluate()
+            .isNotEmpty,
+        reason: 'project files loaded after switching tabs',
       );
       await tester.enterText(
         find.byKey(const ValueKey('live-composer-input')),

@@ -3488,6 +3488,12 @@ class V2LocalizationsHi extends V2Localizations {
   String get filesStale => 'यह बातचीत बदल गई है; फ़ाइलें फिर से खोलें';
 
   @override
+  String get filesSidebarShow => 'फ़ाइल साइडबार दिखाएं';
+
+  @override
+  String get filesSidebarHide => 'फ़ाइल साइडबार छुपाएं';
+
+  @override
   String get markdownImageLoadFailed => 'इमेज लोड नहीं हो सकी';
 
   @override

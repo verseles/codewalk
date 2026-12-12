@@ -131,10 +131,13 @@ class SessionLiveController extends ChangeNotifier
 
   /// The files [projectFiles] reads, kept while a reconnect takes the lease
   /// down so file links neither flicker nor go dead (their reads fail until
-  /// it is back); null until files were readable or once the session closed.
+  /// it is back); null until files were readable, once the session closed,
+  /// or while the server reports it gone (no reconnect brings it back).
   ProjectFiles? get keptProjectFiles {
     projectFiles;
-    if (phase == SessionLivePhase.closed) return null;
+    if (phase == SessionLivePhase.closed || phase == SessionLivePhase.evicted) {
+      return null;
+    }
     final known = _files;
     return known != null && known.root == _project ? known : null;
   }
@@ -153,7 +156,8 @@ class SessionLiveController extends ChangeNotifier
   ProjectFileWriter? get keptProjectFileWriter => _fileWriters.kept(
     project: () => _project,
     handle: () => _handle,
-    closed: phase == SessionLivePhase.closed,
+    closed:
+        phase == SessionLivePhase.closed || phase == SessionLivePhase.evicted,
   );
 
   /// Canonical interactive terminal and `!` shell capabilities (#291).

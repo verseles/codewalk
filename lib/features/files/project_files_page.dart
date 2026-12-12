@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
@@ -11,13 +10,12 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../app/app_preferences_controller.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/layout/window_size_class.dart';
-import '../../shared/rendering/file_type_icon.dart';
 import '../../shared/sessions/session_project_files.dart';
-import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'project_file_editor.dart';
 import 'project_file_editor_controller.dart';
 import 'project_file_editor_pane.dart';
+import 'project_file_tree.dart';
 import 'project_files_controller.dart';
 
 /// Opens the files of a session's project (#289, #290): full screen on a
@@ -764,7 +762,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
           builder: (context, constraints) {
             final wide = _wide = constraints.maxWidth >= 720;
             final active = _editor.activeTab;
-            final list = _FileList(
+            final list = ProjectFileTree(
               controller: _controller,
               activePath: active?.path,
               onActivate: _activate,
@@ -802,7 +800,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
             final staleOnlyNotice = _stale && !_editor.hasDirtyTabs;
             final Widget body;
             if (staleOnlyNotice) {
-              body = _Notice(text: l.filesStale);
+              body = ProjectFilesNotice(text: l.filesStale);
             } else if (_stale && pane != null) {
               body = pane;
             } else if (wide) {
@@ -886,205 +884,4 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
       ),
     );
   }
-}
-
-/// Quick Open results when a name is searched, the folder tree otherwise.
-class _FileList extends StatelessWidget {
-  const _FileList({
-    required this.controller,
-    required this.activePath,
-    required this.onActivate,
-    required this.revealKey,
-    required this.scroll,
-    required this.onRows,
-    required this.onRetry,
-  });
-  final ProjectFilesController controller;
-  final String? activePath;
-  final ValueChanged<FileEntry> onActivate;
-  final GlobalKey revealKey;
-  final ScrollController scroll;
-  final void Function(int? reveal, int count) onRows;
-  final ValueChanged<String?> onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.v2L10n;
-    if (controller.query.isNotEmpty) {
-      if (controller.searching) {
-        return const Center(child: AppIndeterminateRing());
-      }
-      if (controller.searchFailure != null) {
-        return _Notice(text: l.filesSearchFailed);
-      }
-      final results = controller.results ?? const <FileEntry>[];
-      if (results.isEmpty) return _Notice(text: l.filesNoResults);
-      return ListView(
-        key: PageStorageKey<String>('files-results-${controller.query}'),
-        children: [
-          for (final entry in results)
-            _EntryTile(
-              entry: entry,
-              depth: 0,
-              label: entry.ref.path,
-              selected: activePath == entry.ref.path,
-              onTap: () => onActivate(entry),
-            ),
-        ],
-      );
-    }
-    final rows = <Widget>[];
-    int? revealIndex;
-    void addFolder(String? path, int depth) {
-      final folder = controller.folder(path);
-      final indent = _EntryTile.indent(depth);
-      if (folder.loading) {
-        rows.add(
-          Center(
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(start: 8 + indent),
-              child: const AppIndeterminateBar(),
-            ),
-          ),
-        );
-        return;
-      }
-      if (folder.failure != null) {
-        rows.add(
-          ListTile(
-            dense: true,
-            contentPadding: EdgeInsetsDirectional.only(
-              start: 8 + indent,
-              end: 8,
-            ),
-            title: Text(
-              l.filesFolderFailed,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: IconButton(
-              icon: const Icon(Symbols.refresh, size: 20),
-              tooltip: l.filesRetry,
-              onPressed: () => onRetry(path),
-            ),
-          ),
-        );
-        return;
-      }
-      final entries = folder.entries;
-      if (entries == null) return;
-      if (entries.isEmpty) {
-        rows.add(
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(start: 16 + indent, end: 16),
-              child: Text(
-                l.filesEmptyFolder,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          ),
-        );
-        return;
-      }
-      for (final entry in entries) {
-        final directory = entry.kind.known == FileKind.directory;
-        final open = directory && controller.expanded(entry.ref.path);
-        // A folder now standing where the linked file was is not that file.
-        final revealed =
-            controller.revealed(entry.ref.path) &&
-            directory != controller.revealedIsFile;
-        final tile = _EntryTile(
-          entry: entry,
-          depth: depth,
-          label: projectFileName(entry.ref.path, windows: controller.windows),
-          expanded: open,
-          selected: revealed || activePath == entry.ref.path,
-          onTap: () => onActivate(entry),
-        );
-        if (revealed) revealIndex = rows.length;
-        rows.add(revealed ? KeyedSubtree(key: revealKey, child: tile) : tile);
-        if (open) addFolder(entry.ref.path, depth + 1);
-      }
-    }
-
-    addFolder(null, 0);
-    onRows(revealIndex, rows.length);
-    return ListView(
-      key: const PageStorageKey<String>('files-tree'),
-      controller: scroll,
-      prototypeItem: const ListTile(
-        dense: true,
-        leading: Icon(Symbols.folder, size: 20),
-        title: Text('x'),
-      ),
-      children: rows,
-    );
-  }
-}
-
-class _EntryTile extends StatelessWidget {
-  const _EntryTile({
-    required this.entry,
-    required this.depth,
-    required this.label,
-    required this.onTap,
-    this.expanded = false,
-    this.selected = false,
-  });
-
-  final FileEntry entry;
-  final int depth;
-  final String label;
-  final bool expanded;
-  final bool selected;
-  final VoidCallback onTap;
-
-  static double indent(int depth) => math.min(depth, 8) * 16.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final directory = entry.kind.known == FileKind.directory;
-    return Semantics(
-      container: true,
-      expanded: directory ? expanded : null,
-      child: ListTile(
-        key: ValueKey('files-entry-${entry.ref.path}'),
-        dense: true,
-        selected: selected,
-        contentPadding: EdgeInsetsDirectional.only(
-          start: 8 + indent(depth),
-          end: 8,
-        ),
-        leading: Icon(
-          directory
-              ? (expanded ? Symbols.folder_open : Symbols.folder)
-              : fileTypeIcon(entry.ref.path) ?? Symbols.description,
-          size: 20,
-        ),
-        title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-        onTap: onTap,
-      ),
-    );
-  }
-}
-
-class _Notice extends StatelessWidget {
-  const _Notice({required this.text});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
-    ),
-  );
 }

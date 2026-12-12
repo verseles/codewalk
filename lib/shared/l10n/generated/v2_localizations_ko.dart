@@ -3338,6 +3338,12 @@ class V2LocalizationsKo extends V2Localizations {
   String get filesStale => '이 대화가 바뀌었습니다. 파일을 다시 여세요';
 
   @override
+  String get filesSidebarShow => '파일 사이드바 표시';
+
+  @override
+  String get filesSidebarHide => '파일 사이드바 숨기기';
+
+  @override
   String get markdownImageLoadFailed => '이미지를 불러올 수 없습니다';
 
   @override

@@ -1,8 +1,8 @@
 {
-  "artifact_seq": 7,
+  "artifact_seq": 20,
   "artifacts": {
     "A0001": {
-      "active": true,
+      "active": false,
       "bytes": 433,
       "created_at": "2026-12-11T07:41:36Z",
       "evidence": "journal: /home/ubuntu/.claude-conta2/projects/-home-ubuntu-MEGA-WORK-codewalk/6a9d6563-2bbf-42eb-9175-1dca47e1f80e/subagents/workflows/wf_dd54cc1d-4b7/journal.jsonl",
@@ -12,13 +12,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0001.md",
       "purpose": "Mapear código, abordagem, bloqueios e dúvidas de produto dos 15 itens pendentes",
       "rerun_when": "Código das áreas afetadas mudar antes do flow",
+      "retired": true,
       "sha256": "396657f8ef8caf1783c3333d2a35699f78ffc1125c52fd40e55742c9eee7debc",
       "stage": "S1",
       "supersedes": null,
       "title": "Investigação preliminar G5-G9 da #602"
     },
     "A0002": {
-      "active": true,
+      "active": false,
       "bytes": 662,
       "created_at": "2026-12-11T08:19:22Z",
       "evidence": "links no relatório do researcher",
@@ -28,13 +29,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0002.md",
       "purpose": "Achar causa/fix provável para letras do teclado físico não chegarem ao composer no DeX",
       "rerun_when": "Flutter atualizado ou dono reproduzir com log",
+      "retired": true,
       "sha256": "757acdd6aa84cea08bd138f7a635c60e6408a16a4e3cef2d55875db6c7a565cb",
       "stage": "CONT1",
       "supersedes": null,
       "title": "Pesquisa #601 teclado físico DeX"
     },
     "A0003": {
-      "active": true,
+      "active": false,
       "bytes": 655,
       "created_at": "2026-12-11T08:51:20Z",
       "evidence": "status do watcher em tasks/bic2jl38f.output",
@@ -44,13 +46,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0003.md",
       "purpose": "Review A #606/#607/#608",
       "rerun_when": "fixes materiais",
+      "retired": true,
       "sha256": "c850986de52eea1ba2bdb30236f384c8d81b400965102d1166109fd8c1299058",
       "stage": "CONT2",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER review A (G9a a9f7a0b2) round 1"
     },
     "A0004": {
-      "active": true,
+      "active": false,
       "bytes": 306,
       "created_at": "2026-12-11T09:09:15Z",
       "evidence": "tasks/b5rbkn480.output",
@@ -60,13 +63,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0004.md",
       "purpose": "Re-review fixes A + review #609/#610",
       "rerun_when": "fixes materiais",
+      "retired": true,
       "sha256": "aeb09e2de0b9e2ff3a2527a309ef1613c4a66f5fd74f92bb553499b8ee589214",
       "stage": "CONT2",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER review round 2 (e900abfc)"
     },
     "A0005": {
-      "active": true,
+      "active": false,
       "bytes": 193,
       "created_at": "2026-12-11T09:22:25Z",
       "evidence": "helper_results status batch=done",
@@ -76,13 +80,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0005.md",
       "purpose": "Segunda re-review: fixes round 2 + #591",
       "rerun_when": "crítico validado",
+      "retired": true,
       "sha256": "d738f495a44a0b01a9ce9e0feec88b36f2e8bc5ac880ef98a4ed0eeff408c835",
       "stage": "CONT2",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER review round 3 (d896251d)"
     },
     "A0006": {
-      "active": true,
+      "active": false,
       "bytes": 216,
       "created_at": "2026-12-11T09:44:23Z",
       "evidence": "tasks/b944lkjfq.output",
@@ -92,13 +97,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0006.md",
       "purpose": "Review #587/#586/#592",
       "rerun_when": "fixes materiais",
+      "retired": true,
       "sha256": "69f3e75c3ae64bf5851a8b5d744ab569280ee541714634791f9ab8d6f3aa8e2a",
       "stage": "CONT2",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER review G6.1 round 1 (93aa5ee9)"
     },
     "A0007": {
-      "active": true,
+      "active": false,
       "bytes": 101,
       "created_at": "2026-12-11T10:19:11Z",
       "evidence": "tasks/bfvdnsybt.output",
@@ -108,10 +114,219 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0007.md",
       "purpose": "Re-review das correções do G6.1",
       "rerun_when": "crítico validado",
+      "retired": true,
       "sha256": "cfc1126c0902fae3a4d00881ca1d5bf725734e78e28ae66bf79e3308217d7eb2",
       "stage": "CONT4",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER review G6.1 round 2 (541c9947)"
+    },
+    "A0008": {
+      "active": true,
+      "bytes": 220,
+      "created_at": "2026-12-11T21:03:27Z",
+      "evidence": "/tmp/opencode/macos-149916702608-annotations.json; .github/workflows/release.yml:245,382,424",
+      "id": "A0008",
+      "impact": "Oferecer gh run rerun 48765350822 --failed na tag atual; sem modificar código de release.",
+      "origin": "general ses_d99159d5bffeczdn12dm5ej2cn",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0008.md",
+      "purpose": "Diagnosticar falha relatada",
+      "rerun_when": "Nova tentativa autorizada ou mudança de status",
+      "sha256": "797482add389975c52528310398c0956ebd7ae6afca9ab4697a0907a7c7d80a6",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "v2.26.0 sem runner macOS"
+    },
+    "A0009": {
+      "active": true,
+      "bytes": 232,
+      "created_at": "2026-12-11T21:04:14Z",
+      "evidence": "/tmp/opencode/tester-Yh6wcI/log e /tmp/codewalk-make.log:1700",
+      "id": "A0009",
+      "impact": "Testar limite de 500 ms deterministicamente com horários de teclas distintos.",
+      "origin": "tester ses_d99159d3affemhJv6qofneEERO",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0009.md",
+      "purpose": "Verificar se o erro é constante",
+      "rerun_when": "Após correção",
+      "sha256": "a9d92dbadce7f6df3baf8a28143c64982827b9909555fdfa817cba6bbb1eee6f",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Compositor isolado verde"
+    },
+    "A0010": {
+      "active": true,
+      "bytes": 130,
+      "created_at": "2026-12-11T21:05:11Z",
+      "evidence": "test/v2/sessions/session_live_page_test.dart:761; /tmp/opencode/tester-pMlDi0/log",
+      "id": "A0010",
+      "impact": "Usar event.timeStamp para o duplo Escape; não é necessário alterar envio ou tempo limite.",
+      "origin": "tester",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0010.md",
+      "purpose": "Reproduzir dependência do relógio de execução",
+      "rerun_when": "Após correção",
+      "sha256": "99f5f999921028b1268c8a6ea8ee3bcb4dc1135227100a1731a94827a30db35a",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Escape: falha determinística antes da correção"
+    },
+    "A0011": {
+      "active": true,
+      "bytes": 206,
+      "created_at": "2026-12-11T21:20:48Z",
+      "evidence": "flutter test --no-pub -j 2 test/v2/sessions/session_live_page_test.dart test/v2/files/project_files_sidebar_test.dart",
+      "id": "A0011",
+      "impact": "Pronto para commit local e gate/re-review.",
+      "origin": "tester ses_d9912dd2effeeKLvsIegx2Rb15",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0011.md",
+      "purpose": "Confirmar correções",
+      "rerun_when": "Alteração de sidebar/compositor",
+      "sha256": "899f49447992d897b92150c379b092e2e902f7fd4e6473fe1e97911c48da14d2",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Sidebar e compositor passaram após ajustes"
+    },
+    "A0012": {
+      "active": true,
+      "bytes": 88,
+      "created_at": "2026-12-11T21:23:33Z",
+      "evidence": "ses_d9902cf81ffe1ejd6WtYl2EkcS",
+      "id": "A0012",
+      "impact": "Disparar gate ao terminar handshake via notificação de arquivo.",
+      "origin": "tester",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0012.md",
+      "purpose": "Checar pré-condição ARM64",
+      "rerun_when": "Mudança da fase do lote",
+      "sha256": "f8c6017017addd6fb88ac028f9a2d9bbe79e0b8aa10f1450ccdb855622a1e497",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Gate protegido do pico de inicialização"
+    },
+    "A0013": {
+      "active": true,
+      "bytes": 215,
+      "created_at": "2026-12-11T21:32:11Z",
+      "evidence": "/tmp/opencode/codewalk-review-588.EGOq0A/gate.log:989",
+      "id": "A0013",
+      "impact": "Identificar requisições esperadas, corrigir e repetir gate.",
+      "origin": "tester ses_d9902cf81ffe1ejd6WtYl2EkcS",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0013.md",
+      "purpose": "Gate completo",
+      "rerun_when": "Depois do ajuste da fixture ou código",
+      "sha256": "707c3671024107721e431040421549d4b654fbcce4fc1b95beefccfb90967065",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Gate 4c2d903f falha nas rotas do workspace integrado"
+    },
+    "A0014": {
+      "active": true,
+      "bytes": 220,
+      "created_at": "2026-12-11T21:33:48Z",
+      "evidence": "flutter test --no-pub -j 2 test/v2/sessions/fixture_flow_widget_test.dart test/v2/sessions/fixture_flow_test.dart; analyze e format verdes",
+      "id": "A0014",
+      "impact": "Corrigida a falha primária de 4c2d903f; repetir gate",
+      "origin": "tester ses_d98f9d5eaffeGP3s0awHnJnzSq",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0014.md",
+      "purpose": "Confirmar motivo dos quatro requests sem cobertura",
+      "rerun_when": "Mudança no fluxo integrado",
+      "sha256": "8bb98f16128ad1dc2489dd2025cde826fd62cb63b412874390d330d380b3a6e5",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Rotas integradas da sidebar validadas"
+    },
+    "A0015": {
+      "active": true,
+      "bytes": 151,
+      "created_at": "2026-12-11T21:44:58Z",
+      "evidence": "/tmp/opencode/codewalk-review-588.EGOq0A/gate-2.log",
+      "id": "A0015",
+      "impact": "Gate local satisfeito; falta a re-review de 36b50625..4c2d903f antes do push.",
+      "origin": "tester ses_d98f8de84ffe8qpve51j6MjW2l",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0015.md",
+      "purpose": "Validar o conjunto completo após correção da fixture",
+      "rerun_when": "Mudança material que exija novo gate",
+      "sha256": "24d2468424d58ec171bf04c6a0db8801ccb6f994097ea66f4bd0d04311dd1c3a",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Gate local aprovado em d749f572"
+    },
+    "A0016": {
+      "active": true,
+      "bytes": 165,
+      "created_at": "2026-12-11T21:45:26Z",
+      "evidence": "codewalk-ux2-g588-file-sidebar-20261211T101618Z-3962; rvw_20261211T101618Z_fa27a49c rodada 2",
+      "id": "A0016",
+      "impact": "Conferir índice, identidades e recuperação; pedir autorização para ler relatórios.",
+      "origin": "helper_batch continue sh_266fcd4110010Vgn8nuGc11FaQ",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0016.md",
+      "purpose": "Re-review da barra lateral e do duplo Escape",
+      "rerun_when": "Somente recuperação ou nova mudança de impacto significativo",
+      "sha256": "32a048cc22971be64391eaf1a01455e1669c603bc743fc9745c523549886e5ec",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER R2 w002 encerrada"
+    },
+    "A0017": {
+      "active": true,
+      "bytes": 124,
+      "created_at": "2026-12-11T21:57:55Z",
+      "evidence": "/tmp/opencode/codewalk-review-588.EGOq0A/replacements.out",
+      "id": "A0017",
+      "impact": "Registrar identidades antes de autorização de leitura. Os quatro lentos da w002 seguem independentes.",
+      "origin": "helper_batch continue sh_267120dfa001gwm6WHb4UEzQZG",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0017.md",
+      "purpose": "Recuperar sessões perdidas do R1",
+      "rerun_when": "Só em caso de falha recuperável",
+      "sha256": "4103c9bc9f8b0b28fda64ca00e522e1b02ddf6bfc600188079ddf7457dc39fbf",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER R2 w003 reposições concluídas"
+    },
+    "A0018": {
+      "active": true,
+      "bytes": 120,
+      "created_at": "2026-12-11T22:03:08Z",
+      "evidence": "R2 codewalk-ux2-g588-file-sidebar-20261211T101618Z-3962",
+      "id": "A0018",
+      "impact": "Julgar antes de editar",
+      "origin": "helper_batch continue sh_2672159dc001xBHJASUXh4rlLv",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0018.md",
+      "purpose": "Confirmar se sugestão pode aguardar",
+      "rerun_when": "Apenas entrega inválida ou perdida",
+      "sha256": "781aafea785574d91588077de188150a26997ebb6e81d44ab643bab6370de064",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Dissent R2 do Opus sobre estado entre conversas"
+    },
+    "A0019": {
+      "active": true,
+      "bytes": 88,
+      "created_at": "2026-12-11T23:52:58Z",
+      "evidence": "codewalk-ux2-g588-file-sidebar-20261211T101618Z-3962 w002",
+      "id": "A0019",
+      "impact": "Julgar entregas tardias junto das correções da R2",
+      "origin": "helper_batch await sh_26711f365001N3TpwONmxl1bI8",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0019.md",
+      "purpose": "Coletar revisores lentos da R2",
+      "rerun_when": "Entrega perdida ou inválida",
+      "sha256": "13a4b72662cf9150e7528658d490774ee5e73cf7bdcb90121678b87c8a1bcf27",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "R2 await dos quatro -S encerrado"
+    },
+    "A0020": {
+      "active": true,
+      "bytes": 162,
+      "created_at": "2026-12-12T00:09:23Z",
+      "evidence": "/tmp/opencode/codewalk-review-588.EGOq0A/round3.out; gate-3.log",
+      "id": "A0020",
+      "impact": "Julgar; só abre nova rodada com crítico validado",
+      "origin": "helper_batch w005 + make check",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0020.md",
+      "purpose": "Segunda re-review e gate",
+      "rerun_when": "crítico validado",
+      "sha256": "014a207f4535c55538237d6ae9c2b143b59630945d2fa4b4639e6779354f4e1f",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "R3 encerrada e gate verde em 17e4b64e"
     }
   },
   "checklist": [
@@ -161,24 +376,24 @@
       "depends": [],
       "id": "CONT4",
       "label": "G5: #591 teclado do terminal e #601 DeX (pesquisa + fix seguro), review e release",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "G5: #591 publicado na v2.25.0; #601 sem fix (pesquisa não achou ajuste seguro; hipóteses e teste de 2 min no DeX registrados na issue, que segue aberta)",
+      "status": "done",
+      "validation": "issue #591 fechada; comentário na #601"
     },
     {
       "depends": [],
       "id": "CONT5",
       "label": "G6: #587, #586, #592, #588 arquivos e sidebar, review e release",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "G6: #587/#586/#592 publicados na v2.26.0 (541c9947 + 887373b4, release 36b50625). #588 (sidebar) em commit LOCAL 2cdcdaf6 na main (1 à frente de origin/main, NÃO pushado), com review round 1 aplicada e release-notes/v2.27.0.md; gate make check FALHOU em 1 teste: test/v2/sessions/session_live_page_test.dart 'live composer Size(1280.0, 800.0)/en' (esperava 2 comandos, viu 1) — provável interferência da sidebar (>=1100 px) no envio pelo composer. Não publicado.",
+      "status": "done",
+      "validation": "v2.26.0: make check verde em 887373b4. #588: gate vermelho, log /tmp/codewalk-make.log"
     },
     {
       "depends": [],
       "id": "CONT6",
       "label": "G7: #570 Mermaid (C se viável, senão B) e #593 exportar, review e release",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -349,10 +564,142 @@
     {
       "at": "2026-12-11T10:34:19Z",
       "text": "ART-REVIEW-JUDGMENT #588 round 1 (5e4d4a3b; helpers: Opus-F, GPT-F, luna, Muse-ember entregaram; haiku cortado; pool reduzido a 5 por causa do prazo): ACEITOS e corrigidos na worktree /tmp/opencode/cw-588-wt (HEAD em /tmp/opencode/cw-588/sha3, refs/tmp/g588, patch completo sobre 887373b4 em /tmp/opencode/cw-588/g588-final.patch): rebuild a cada evento (context.select do activeLive, 3 helpers); arrasto órfão quando a alça some (Opus-F); lista desatualizada → botão Reload + ProjectFilesController.refresh() (GPT-F); recuo em painel estreito limitado (GPT-F). PENDENTE (não feito por prazo, registrar na issue): arrasto invisível quando a largura mostrada é limitada pelo espaço (Muse-ember, suggestion). Verificado na worktree: analyze limpo, 70 testes de test/v2/files. NÃO passou por gate completo nem re-review."
+    },
+    {
+      "at": "2026-12-11T10:37:34Z",
+      "text": "v2.26.0 PUBLICADA (G6.1: #587/#586/#592): gate make check verde em 887373b4, push, release commit 36b50625, tag v2.26.0, issues fechadas, #602 atualizada (30/36). #588 (sidebar) commitado LOCALMENTE em main como 2cdcdaf6 (sobre 36b50625, com release-notes/v2.27.0.md), NÃO pushado; gate make check rodando em /tmp/opencode/cw-gate-g (resultado em /tmp/opencode/cw-588/gg-done). Só publicar a v2.27.0 se o gate ficar verde antes de ~10:56 UTC; senão fica local."
+    },
+    {
+      "at": "2026-12-11T10:39:43Z",
+      "text": "Dono (10:39 UTC): propôs gerar o código inicial das tarefas restantes agora e deixar review e testes para depois das 08:00 BRT, mediante permissão dele. Aceito: agentes Opus xhigh em worktrees isoladas, só código (sem testes), base 2cdcdaf6, parada às 10:54 UTC; resultado fica como WIP local (refs/wip/*), sem push, sem entrar na main. Itens: #593 (exportar Mermaid), #555 (encaminhar: seleção estilo WhatsApp, uma mensagem combinada, busca em outros projetos ao digitar, sem arquivadas, anexos), #554 (voz do aparelho só Android, bridge nativo, Edge padrão, emenda ADR-063), #570 (spike de viabilidade: geometria do RenderScene + licença do elk)."
+    },
+    {
+      "at": "2026-12-11T10:44:55Z",
+      "text": "#554 código inicial salvo em refs/wip/issue-554 (4cb45e9d, sobre 2cdcdaf6; 13 arquivos, +447): SpeechBridge.kt (canal com.verseles.codewalk/v2-speech, só vozes offline, frase a frase), native_speech_io.dart, fábrica createNativeSpeechEngine, Settings (aviso de privacidade + tom), ação 'Use the device voice' na falha do Edge. NÃO compilado (Kotlin), NÃO testado, sem review; analyze acusa só 3 getters de l10n faltando (chaves só no app_en.arb: readAloudSystemNotice, readAloudPitch, readAloudUseDeviceVoice). Pendências: l10n nos 13 idiomas + geração, compilar sob AGP 9.3.3 (atenção a setVoice, onError de 1 argumento, função init), testes com motor falso, BEHAVIOR.md, emenda da decisão 6 do ADR-063 (texto no relatório do agente: Android via bridge Kotlin próprio, só vozes sem rede, Edge padrão, outras plataformas adiadas), validar em aparelho Android/DeX."
+    },
+    {
+      "at": "2026-12-11T10:45:32Z",
+      "text": "#593 código inicial em refs/wip/issue-593 (e6270ae9, sobre 2cdcdaf6; 8 arquivos, +262): mermaid_image_export.dart (Save no desktop, Share no Android/iOS), botão no card e na tela cheia, deliver(save:) nos sinks. NÃO compila: faltam getters de l10n mermaidSaveImage / mermaidShareImage (só no app_en.arb). Pendências: l10n + geração, mover limites para shared/media (TODO), fundo da imagem (usou surfaceContainerLowest; #540 usa surface), testes com sink falso, BEHAVIOR.md, goldens x86_64."
+    },
+    {
+      "at": "2026-12-11T10:45:33Z",
+      "text": "Viabilidade #570 no pacote FIXADO (mermaid_core/mermaid_flutter 0.5.0): RenderScene é público e traz primitivas (SceneGroup com id/role/edge fromId-toId, SceneShape com RectGeometry/PathGeometry, SceneText) via onSceneChanged; dá para pintar com pintor próprio, mas sem mudar tamanho/posição. Layout padrão = dagre vendorizado (Apache-2.0); ELK só com 'layout: elk' (elk 0.3.0, LICENSE MIT, portes citam 'MIT-compatible EPL-2.0'; nenhum GPL achado). MermaidTheme não expõe raio, sombra, peso de fonte nem borda de rótulo. Conclusão: opção C (desenho próprio do fluxograma sobre a cena) é viável sem fork e sem bloqueio de licença aparente."
+    },
+    {
+      "at": "2026-12-11T10:46:39Z",
+      "text": "#555 código inicial em refs/wip/issue-555 (sobre 2cdcdaf6): modo de seleção estilo WhatsApp (message_selection_controller.dart, message_selection_bar.dart; composer vira barra 'N selected' + Forward/Cancel; um prompt combinado com linha de origem e rótulos You/Agent) e busca no servidor inteiro ao digitar (message_forward_search.dart; nova capability sessions.search e campo search na query; OpenCode manda search=…&archived=false; grupo 'Other projects'). NÃO feito: anexos, atalhos (Ctrl+Shift+F, Escape), marca 'Forwarded' no destino, cursor de paginação com busca. NÃO compila: faltam getters messageForwardOtherProjects ('Other projects') e messageSelectionCancel ('Cancel selection'), só no app_en.arb. Atenção: session_reader.dart foi a 1.481 linhas (limite 1.500). Pendências: l10n, testes, BEHAVIOR.md, v2-plan §17 (capability nova), decidir se a capability depende da versão do servidor."
+    },
+    {
+      "at": "2026-12-11T10:50:55Z",
+      "text": "STATUS FINAL 08:00 BRT (2026-12-11 ~10:51 UTC) — PUBLICADO: v2.25.0 (G9 #606 #607 #608 #609 #610 + G5 #591; gate completo verde em ee9264ce; release e783f8ba) e v2.26.0 (G6.1 #587 #586 #592 + ADR-068; make check verde em 887373b4; release 36b50625). 9 issues fechadas; #602 em 30/36. origin/main = 36b50625. Reviews: G9 3 rodadas (17 achados corrigidos, 3 rejeitados com acordo do GPT-F), G6.1 2 rodadas, #588 1 rodada. make watch-release disparado para as duas (desacoplado)."
+    },
+    {
+      "at": "2026-12-11T10:50:55Z",
+      "text": "STATUS FINAL — NÃO PUBLICADO (tudo local, sem push): main local = 2cdcdaf6 (#588 sidebar, gate vermelho em 1 teste do composer a 1280 px). Rascunhos sem teste/review, fora da main, sobre 2cdcdaf6: refs/wip/issue-555 (47d6ede4), refs/wip/issue-554 (4cb45e9d), refs/wip/issue-593 (e6270ae9); nenhum compila até gerar l10n. #601 sem fix (pesquisa na issue). #570 não iniciado: opção C viável (cena RenderScene exposta, dagre Apache-2.0). Stashes meus já aplicados e descartáveis: 'adr-068', 'g61-pending'; refs/tmp/g61 e refs/tmp/g588 idem. Pendência menor: reviewer-metrics round 2 do G6.1 não gravou (mapa de identidades); helper close do job G6.1 teve 1 recusa. Dono combinou: review e testes dos rascunhos só após 08:00 BRT e com permissão dele."
+    },
+    {
+      "at": "2026-12-11T10:54:23Z",
+      "text": "GUIA DE RETOMADA (nova sessão): ler `tm records --kind decisions --last 80` (40 registros: 10 respostas do dono + julgamentos de review + STATUS FINAL). Regras do dono ainda válidas: release minor por grupo sem observar; pode cortar antes do native check e corrigir depois; hey só em conclusão/impeditivo severo; helpers: 5 min após os -F e segue, matar -S se segurarem; código delegado só em Opus xhigh, mecânico em Haiku max, sempre bg; rascunhos (#555 #554 #593) só recebem testes/review com permissão dele. Onde está o trabalho: main local 2cdcdaf6 = #588 (1 teste vermelho: session_live_page_test 'live composer Size(1280.0, 800.0)/en'); refs/wip/issue-555, -554, -593 sobre 2cdcdaf6; origin/main = 36b50625 (v2.26.0). Arquivos de apoio em /tmp (scratchpad, /tmp/opencode/cw-*) são temporários e podem sumir: o essencial está nas issues (#588 #555 #554 #593 #570 #601) e aqui."
+    },
+    {
+      "at": "2026-12-11T21:02:21Z",
+      "text": "Dono: Verifica onde paramos e continua. Com um subagente investiga porque o último release falhou no CI. Retomar primeiro o teste da sidebar, diagnosticar release em paralelo, sem novo release por ordem continuar."
+    },
+    {
+      "at": "2026-12-11T21:04:24Z",
+      "text": "Anotação oficial confirma indisponibilidade de macos-15; não repetir a publicação sem autorização do dono. Teste isolado verde; :742 conta stops, relógio de parede varia com a carga. Validar o intervalo inclusivo em 500 e 501 ms com timestamps de teclas, preservando teste de integração real."
+    },
+    {
+      "at": "2026-12-11T21:06:12Z",
+      "text": "Correções locais: event.timeStamp no duplo Esc com teste 500/501 ms e arrasto da sidebar a partir da borda visível (sugestão da rodada anterior) com teste. Flutter analyze focado e diff --check verdes. Review anterior rvw_20261211T101618Z_fa27a49c (codewalk-ux2-g588-file-sidebar-20261211T101618Z-3962)."
+    },
+    {
+      "at": "2026-12-11T21:21:03Z",
+      "text": "Dono escolheu A: repetir jobs com falha do release v2.26.0 usando gh run rerun 48765350822 --failed em verseles/codewalk; mesma tag, sem nova versão."
+    },
+    {
+      "at": "2026-12-11T21:21:11Z",
+      "text": "GitHub aceitou gh run rerun 48765350822 --failed (exit 0). Sem monitoramento ou confirmação de publicação. Dono reiterou: vamos continuar o trabalho que ficou pendente. Retomar pelo fechamento da sidebar, depois G7 e G8 seguindo decisões do fluxo anterior."
+    },
+    {
+      "at": "2026-12-11T21:21:40Z",
+      "text": "Fronteira de re-review local: 36b50625..4c2d903f (2cdcdaf6 + ajustes focados 4c2d903f), árvore limpa antes de atualizar TM. Após pausa das 08h, retomada atual por continuar: sem nova release, modo por etapas."
+    },
+    {
+      "at": "2026-12-11T21:21:48Z",
+      "text": "Dono prefere continuar sem esperar sucesso do release. Rerun solicitado; seguir sem monitorar. Worktree original /tmp/opencode/cw-588-wt já removida; confirmar vínculos da rodada anterior antes de despachar."
+    },
+    {
+      "at": "2026-12-11T21:22:27Z",
+      "text": "Dono autorizou despacho A. ART-REVIEWER-LEDGER rvw_20261211T101618Z_fa27a49c R2: ROLE: INDEPENDENT CODE REVIEW HELPER; WORK ITEM: codewalk-ux2-g588-file-sidebar; key codewalk-ux2-g588-file-sidebar-20261211T101618Z-3962; dir /home/ubuntu/MEGA/WORK/codewalk. Reavaliar 36b50625..4c2d903f, achados e regressões em YAML. Roster: helperCC-haiku-5.5-max,helperCC-opus-5.5-xhigh-F,helperDeepSeek-41-flash-high,helperGPT-6-luna-max,helperGPT-6.2-sol-xhigh-F,helperGemini-4-hydrogen-xhigh,helperGemini-4-neon-xhigh-F,helperInkling-2-small-max-S,helperInkling2Mini-max,helperKimi-K31-pro-max-S,helperMiniMax-M31-max-S,helperMuse-ember-11-free-max,helperMuse-spark-13-xhigh,helperStep-5-xhigh-S,helperSubqSavant-14-max-S."
+    },
+    {
+      "at": "2026-12-11T21:23:28Z",
+      "text": "R2 iniciada (shell sh_266fcd4110010Vgn8nuGc11FaQ) em /tmp/opencode/codewalk-review-588.EGOq0A/wave.out, 5 resume + 10 start, teto 2690s. Gate pedido a tester ses_d9902cf81ffe1ejd6WtYl2EkcS em 4c2d903f. Preparação op_074ae5b24336 inclui ambos. G7: refs/wip/issue-593 confirmado, l10n, migração de limites e testes ainda pendentes, não misturar na fronteira."
+    },
+    {
+      "at": "2026-12-11T21:24:10Z",
+      "text": "Gate delegado novamente em ses_d9902cf81ffe1ejd6WtYl2EkcS, com espera por evento da fase de trabalho caso a inicialização ainda esteja em curso (inotifywait verificado pelo help local)."
+    },
+    {
+      "at": "2026-12-11T21:28:18Z",
+      "text": "Após pergunta do dono, reli A0001–A0007 via tm show-artifact e os registros de decisão (10 respostas + julgamentos + guia). Conferi as notas/correções em wf_result.json referenciado em A0001. A sugestão final de fila divergia da dependência de G7: validar desenho Mermaid antes de finalizar exportação para que a imagem use o mesmo estilo/tema; reaproveitar WIP. G8: encaminhamento combinado com anexos disponíveis, voz offline só Android opt-in e Edge padrão; DeX sem fix especulativo. Hey só conclusões/impeditivos severos. O release foi reexecutado, sem monitoramento."
+    },
+    {
+      "at": "2026-12-11T21:33:20Z",
+      "text": "Gate falhou em fixture_flow_widget_test (1200dp, 4 aberturas de árvore). Adicionei rootEntries opcional em sessionRoutes para ativar GET /api/fs/list com location[directory] exato só no cenário integrado, mais verificação de README.md na sidebar após troca de abas. Analyze e format limpos nos 2 arquivos. Tester ses_d98f9d5eaffeGP3s0awHnJnzSq."
+    },
+    {
+      "at": "2026-12-11T21:34:16Z",
+      "text": "d749f572 sobre 4c2d903f: só cenários de teste e snapshot TM; não exige re-review adicional pois é rota opcional de fake só no fluxo integrado, sem mudança de produção ou interface pública. Gate 2 tester ses_d98f8de84ffe8qpve51j6MjW2l com /tmp/opencode/codewalk-review-588.EGOq0A/gate-2.log."
+    },
+    {
+      "at": "2026-12-11T21:45:12Z",
+      "text": "Gate local completo aprovado no commit d749f572. Resta a rodada de revisão iniciada em 4c2d903f e seus eventuais ajustes. Nenhum outro arquivo de produto mudou."
+    },
+    {
+      "at": "2026-12-11T21:45:59Z",
+      "text": "ART-REVIEWER-LEDGER R2 w002: cinco sessões de R1 já encerradas (No stored helper session for this key) → única reposição via manifest de replace com contrato completo para CC-haiku, CC-opus-F, GPT-luna, GPT-sol-F, Muse-ember. Handshake falhou: DeepSeek, Gemini x2, Inkling2Mini, Kimi, Muse-spark. 11 identidades indisponíveis (no stored runner session); sem relatório desses até aqui. Aguardar assíncrono Inkling-2, MiniMax, Step, SubqSavant (-S). ROLE/WORK ITEM, key, dir, review id e fronteira inalterados, evidências em /tmp/opencode/codewalk-review-588.EGOq0A/."
+    },
+    {
+      "at": "2026-12-11T21:58:12Z",
+      "text": "ART-REVIEWER-LEDGER R2 w003: 5/5 reposições ok, incluindo Haiku. Identidades salvas em /tmp/opencode/codewalk-review-588.EGOq0A/identities-w003.json; índice replacements.out. Sem leitura até autorização. Restante não bloqueante: op_64c37998b844, await sh_26711f365001N3TpwONmxl1bI8."
+    },
+    {
+      "at": "2026-12-11T22:01:23Z",
+      "text": "Dono explicitou: pode ler, julgar e corrigir. Ler os 5 pareceres da R2 w003, registrar recebimento e aplicar verificações do reviewer incluindo dissent obrigatório antes de qualquer rejeição material -F."
+    },
+    {
+      "at": "2026-12-11T22:01:47Z",
+      "text": "ART-REVIEW-REPORTS R2 w003 todos YAML: CC Opus-F alerta unidade do timestamp Android, sugere manter posição no reload e estado entre abas; GPT Sol-F alerta pastas recolhidas obsoletas e sessão evicted; CC Haiku sugere evitar apagamento/burst de leitura e ajustar release notes; GPT Luna e Muse Ember aprovam. Dono já pediu expressamente julgar e corrigir. Sem pareceres dos lentos ainda."
+    },
+    {
+      "at": "2026-12-11T22:02:42Z",
+      "text": "ART-REVIEWER-LEDGER R2 operação agregada op_64c37998b844: incluir dissent do Opus-F sobre adiar cache entre conversas; mesma key, sessão, papel e diretório, manifest dissent.json, saída dissent.out. Evitar aplicar cache de caminhos entre servidores com o mesmo host/root; verificar se há objeção material. Outros pontos materialmente confirmados no SDK e código."
+    },
+    {
+      "at": "2026-12-11T22:03:29Z",
+      "text": "ART-REVIEW-JUDGMENT R2 (5 entregues): aceitar Opus-F (Flutter 3.50.1 KeyEmbedderResponder.java:372/KeyData.java:171 envia getEventTime em ms e platform_dispatcher.dart:594 lê µs, normalizar somente Android nativo); aceitar Sol-F (invalidar fechadas e descartar capability na evicção), Opus + Haiku (preservar entradas e evitar rajada ao recarregar), Haiku (remover repetição dos ícones nas notas). Adiar cache entre abas: precisa de regras de invalidação por binding, não é requisito, dissent Opus-F agree, sem objeção residual. Luna e Muse aprovam. Re-review significativa pela concorrência dos reads e correção Android. Seis falhas técnicas, quatro -S não bloqueantes."
+    },
+    {
+      "at": "2026-12-11T23:53:31Z",
+      "text": "R2 tardios (-S): Step-5 reforça Reload apagando a árvore (já aceito); Subq/Haiku: notas v2.27.0; Inkling/MiniMax: estado perdido ao ocultar/trocar (mesmo item adiado, dissent Opus-F agree). Step-5 pede teste de troca de sessão: rejeitado, coberto pelo fluxo integrado (troca de abas e README.md na sidebar, d749f572). Métricas R2 registradas."
+    },
+    {
+      "at": "2026-12-11T23:59:18Z",
+      "text": "Fronteira R3 (segunda re-review, última salvo crítico): 17e4b64e sobre d749f572. Manifest round3.json: resume dos 9 helpers com sessão (5 + 4 -S); 6 falhas técnicas de handshake ficam fora. Gate make check em 17e4b64e em paralelo."
+    },
+    {
+      "at": "2026-12-12T00:04:14Z",
+      "text": "Dono (2026-12-12): não esperar os lentos (-S). R3 segue sem --wait-all: a onda libera os -S e o julgamento parte só com os não lentos; entregas tardias aplicadas depois se trouxerem algo. Release v2.27.0 confirmada pela Resposta 1/9 após gate verde."
+    },
+    {
+      "at": "2026-12-12T00:11:27Z",
+      "text": "ART-REVIEW-JUDGMENT R3 (segunda re-review, sem crítico → sem nova rodada): ACEITOS e corrigidos: pasta fechada durante Reload reaproveitava listagem antiga/leitura em voo (Opus-F, Haiku, Muse, Inkling, MiniMax) → _forget cancela leitura e descarta cache em refresh() e ao fechar pasta pendente, + teste; writer mantido após evicted (Haiku) → closed inclui evicted. REJEITADO: teste de widget do Reload (Step-5), coberto pelos testes do controlador. Subq aprovou sem achados. Falhas: GPT Sol-F e Luna (limite de uso ChatGPT), 6 handshakes. Testes focados 152 OK."
     }
   ],
-  "generation": 53,
-  "next_action": "gate G6.1 (gf-done) → release v2.26.0; depois aplicar g588-final.patch na main como commit local (sem push); wrap-up 10:50 UTC",
+  "generation": 123,
+  "next_action": "Métricas R3, commit, squash 36b50625..HEAD, gate no SHA final, push, make release V=stable, make watch-release.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -366,13 +713,34 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-11T10:34:19Z",
+  "updated_at": "2026-12-12T00:11:27Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
       "check": "Perguntas respondidas",
       "criterion": "C1",
       "evidence": "10 decisões de resposta registradas (FL-release, G9-609-1, G7-570-1, G8-554-1, G8-555-3, G8-555-2, G5-601-2, FL-device, prioridade, G5-601-1)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-11T21:52:31Z",
+      "check": "Status solicitado dos revisores às 21:52:25 UTC",
+      "criterion": null,
+      "evidence": "w003: somente CC-haiku-5.5-max retém lote (6m01s). CC-opus-5.5-xhigh-F 5m13s, GPT-6.2-sol-xhigh-F 3m54s, GPT-6-luna-max 5m49s e Muse-ember-11-free-max 3m30s entregaram. Quatro -S liberados sem bloquear, seis falhas de inicialização. Sem abrir pareceres.",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-11T23:59:01Z",
+      "check": "Testes focados após correções R2",
+      "criterion": null,
+      "evidence": "flutter test composer_key_time_test, test/v2/files, session_live_page_test, fixture_flow_widget_test: 153 OK; analyze limpo. Log /tmp/opencode/codewalk-review-588.EGOq0A/r2fix.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-12T00:09:16Z",
+      "check": "make check em 17e4b64e",
+      "criterion": null,
+      "evidence": "3112 passaram, 4 ignorados; /tmp/opencode/codewalk-review-588.EGOq0A/gate-3.log",
       "outcome": "pass"
     }
   ]

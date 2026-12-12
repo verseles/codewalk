@@ -3513,6 +3513,12 @@ class V2LocalizationsRu extends V2Localizations {
   String get filesStale => 'Этот разговор изменился; откройте «Файлы» снова';
 
   @override
+  String get filesSidebarShow => 'Показать боковую панель файлов';
+
+  @override
+  String get filesSidebarHide => 'Скрыть боковую панель файлов';
+
+  @override
   String get markdownImageLoadFailed => 'Не удалось загрузить изображение';
 
   @override
