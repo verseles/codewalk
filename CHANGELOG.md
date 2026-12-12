@@ -2,6 +2,20 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.28.0 - 2026-12-12
+
+> 📣 Mermaid flowcharts now have numbered steps and clearer connections. Save a full diagram as a PNG on desktop or share it from your phone, even when you’re zoomed in.
+
+### Easier-to-read flowcharts
+
+- Follow numbered steps through rounded boxes, tinted groups and clearly outlined arrow labels in both light and dark themes.
+- Short horizontal chains can stack vertically to fit a narrow phone screen. Open full screen to explore the same layout with pan, zoom and fit controls.
+
+### Save and share diagrams
+
+- Save a PNG on Linux, macOS or Windows, or open the system share sheet on mobile. Both the diagram card and full-screen view offer the action.
+- The image includes the entire diagram, with its theme and a small margin. While a reply is streaming, export waits for the drawing to match the latest source.
+
 ## v2.27.1 - 2026-12-12
 
 > 📣 CodeWalk 2.27.1 publishes everything from 2.27.0, which never shipped because GitHub's new Windows build machine lacks a tool the release needs: the file sidebar is back on wide windows, resizable and hideable, with a Reload button.

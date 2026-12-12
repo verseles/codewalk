@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 31,
+  "artifact_seq": 34,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -516,6 +516,54 @@
       "stage": "CONT6",
       "supersedes": null,
       "title": "X86 reference diff"
+    },
+    "A0032": {
+      "active": true,
+      "bytes": 103,
+      "created_at": "2026-12-12T04:35:55Z",
+      "evidence": "/tmp/opencode/helper-batch-g7-mermaid-plan-20261212T034914Z-2c91/await-20261212T043548-cd4f.json",
+      "id": "A0032",
+      "impact": "Judge, update metrics, close planner",
+      "origin": "g7-mermaid-plan-20261212T034914Z-2c91",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0032.md",
+      "purpose": "Capture late plans, gate still in background",
+      "rerun_when": "no retry for late timeouts",
+      "sha256": "6ffa24080aa4474b5976e625eb3b7dc57c1381f2ba5f476b1e54fb3d480a984a",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "G7 late planning reports"
+    },
+    "A0033": {
+      "active": true,
+      "bytes": 52,
+      "created_at": "2026-12-12T04:38:41Z",
+      "evidence": "/tmp/opencode/helper-batch-g7-mermaid-review-20261212T040921Z-f08b/w002-continue/index.json",
+      "id": "A0033",
+      "impact": "Assess late report",
+      "origin": "Inkling2Mini",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0033.md",
+      "purpose": "Recover R1 YAML",
+      "rerun_when": "invalid delivery",
+      "sha256": "91a9d47dc4e6812b85c4f8155c34320a613a9838d3374348ac60a0b050b07199",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "G7 review re-emission"
+    },
+    "A0034": {
+      "active": true,
+      "bytes": 119,
+      "created_at": "2026-12-12T04:43:55Z",
+      "evidence": "/tmp/opencode/codewalk-g7.aZkwoc/gate.log",
+      "id": "A0034",
+      "impact": "Close 570 and 593, update 602 and release 2.28.0",
+      "origin": "tester ses_d97787672ffeJ9rsnpNEdR5dYl",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0034.md",
+      "purpose": "Release validation on exact pre-release SHA",
+      "rerun_when": "source changes",
+      "sha256": "05a292998916bf7017ff0df2973cef0f7ffc8fbf2c0d32932d04986784679479",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Final gate G7 PASS"
     }
   },
   "checklist": [
@@ -973,11 +1021,26 @@
     {
       "at": "2026-12-12T04:33:44Z",
       "text": "Visually inspected 7 x86 changes from Goldens 48931246709: numbered, rounded steps and labelled branch diagram in light/dark, RTL intact. No unrelated pixel changes."
+    },
+    {
+      "at": "2026-12-12T04:36:13Z",
+      "text": "Late G7 planners Kimi and Step useful-common (entitlements, public APIs, 14 locales). No new issue. Reject Step header rewrite to ELK per accepted direction and public Dagre evidence; Inkling-small technical failure. pids-late + pids. Retire all G7 records after final gate/outcome."
+    },
+    {
+      "at": "2026-12-12T04:44:16Z",
+      "text": "G7 stage code and x86 references verified on main==origin/main==8e1c5b47 (gate exit 0). Only current TM snapshot modified as expected by cut_stable.py. No release monitoring by owner order."
     }
   ],
-  "generation": 175,
-  "next_action": "Commit and push x86 references and verify make check TEST_JOBS=$(nproc) TEST_TIMEOUT=20m on exact pre-release SHA.",
-  "pending_operation": null,
+  "generation": 184,
+  "next_action": "Close 570/593, mark 602 and delegate exact make release V=stable (2.28.0) to releaser.",
+  "pending_operation": {
+    "expected_bytes": 2400,
+    "expected_seconds": 120,
+    "id": "op_56ba15e04dca",
+    "kind": "subagent",
+    "prepared_at": "2026-12-12T04:44:23Z",
+    "purpose": "Cut G7 minor v2.28.0 via releaser, verified pre-release SHA 8e1c5b47. Late reviewers detached."
+  },
   "queued_followups": [],
   "request": {
     "bytes": 307,
@@ -1007,7 +1070,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-12T04:33:44Z",
+  "updated_at": "2026-12-12T04:44:23Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
