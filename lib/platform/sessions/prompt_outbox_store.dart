@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
@@ -173,6 +174,7 @@ final class OpenCodePromptOutbox implements PromptOutbox {
     required PromptDraft draft,
     required Delivery delivery,
     bool Function()? isCurrent,
+    Future<void>? cancellation,
   }) {
     final key = keyFor(session);
     return _queue.run(key, () async {
@@ -213,14 +215,19 @@ final class OpenCodePromptOutbox implements PromptOutbox {
         if (preparer == null) {
           return const OutboxSubmission.refused('unsupportedDraft');
         }
+        final token = RequestCancellation();
+        unawaited(cancellation?.then((_) => token.cancel()) ?? Future.value());
+        final lifetime = _cancellation.onCancel.listen((_) => token.cancel());
         try {
           preparedAttachments = await preparer(
             session: session,
             draft: draft,
-            cancellation: _cancellation,
+            cancellation: token,
           );
         } on OpenCodeAttachmentPrepareException catch (error) {
           return OutboxSubmission.refused(error.reason);
+        } finally {
+          await lifetime.cancel();
         }
         if (!_current || isCurrent?.call() == false) {
           return OutboxSubmission.refused(
@@ -305,6 +312,7 @@ final class OpenCodePromptOutbox implements PromptOutbox {
         updatedAt: now,
         endpoint: client.transport.endpoint,
         bindingRevision: profile!.bindingRevision,
+        forwarded: draft.forwarded,
       );
       if (!await _pinAttachments(commandId, record.attachments)) {
         if (payloadBlob != null) await payloadBlobs?.release(commandId);
@@ -1175,6 +1183,7 @@ final class _Record {
     this.endpoint,
     this.bindingRevision,
     this.takenBack = false,
+    this.forwarded = false,
   });
 
   factory _Record.fromJson(Object? value, SessionRef session) {
@@ -1251,8 +1260,9 @@ final class _Record {
       notBefore: notBefore == null ? null : DateTime.parse(notBefore),
       endpoint: endpoint,
       bindingRevision: revision,
-      // Absent in ledgers written before #486.
+      // Absent in ledgers written before #486 and #555.
       takenBack: json['takenBack'] as bool? ?? false,
+      forwarded: json['forwarded'] as bool? ?? false,
     );
   }
 
@@ -1285,6 +1295,9 @@ final class _Record {
   /// Cancelled to be edited (#486).
   final bool takenBack;
 
+  /// Forwarded through CodeWalk, not typed in this conversation (#555).
+  final bool forwarded;
+
   OutboxEntry entry(OutboxSource source) => OutboxEntry(
     session: session,
     commandId: commandId,
@@ -1302,6 +1315,7 @@ final class _Record {
     fence: fence,
     source: source,
     takenBack: takenBack,
+    forwarded: forwarded,
   );
 
   /// [reason] is replaced, even by null; the replay fields and the delivery
@@ -1338,6 +1352,7 @@ final class _Record {
     endpoint: endpoint,
     bindingRevision: bindingRevision,
     takenBack: takenBack ?? this.takenBack,
+    forwarded: forwarded,
   );
 
   Map<String, Object?> toJson() => {
@@ -1367,5 +1382,6 @@ final class _Record {
     if (endpoint != null) 'endpoint': endpoint.toString(),
     if (bindingRevision != null) 'bindingRevision': bindingRevision,
     if (takenBack) 'takenBack': true,
+    if (forwarded) 'forwarded': true,
   };
 }

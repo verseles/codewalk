@@ -64,6 +64,7 @@ bool openFence(CancellationFence fence) => const {
 }.contains(fence);
 
 bool canCancel(OutboxEntry entry) =>
+    !entry.forwarded &&
     entry.source == OutboxSource.current &&
     entry.state == SubmissionKind.admitted &&
     entry.fence == CancellationFence.none;
@@ -821,6 +822,7 @@ class SessionComposerController extends ChangeNotifier {
   }
 
   Future<bool> _cancel(CommandId id, {required bool takeBack}) async {
+    if (_entry(id)?.forwarded == true) return false;
     var cancelled = false;
     await _run(id, (outbox) async {
       final result = await outbox.cancel(session, id, takeBack: takeBack);
@@ -839,24 +841,26 @@ class SessionComposerController extends ChangeNotifier {
     return cancelled;
   }
 
-  Future<void> switchDelivery(CommandId id, Delivery target) =>
-      _run(id, (outbox) async {
-        final result = await outbox.switchDelivery(session, id, target);
-        final entry = result.entry;
-        notice = switch (entry?.state) {
-          null => mutationRefusal(result.refusal),
-          SubmissionKind.delivered => ComposerNotice.switchNotApplied,
-          SubmissionKind.cancelled => ComposerNotice.cancelled,
-          SubmissionKind.admitted
-              when entry!.delivery == target && entry.reason == null =>
-            ComposerNotice.switched,
-          _
-              when entry!.reason == 'switchNotApplied' ||
-                  entry.reason == 'ConflictError' =>
-            ComposerNotice.switchNotApplied,
-          _ => ComposerNotice.changeFailed,
-        };
-      });
+  Future<void> switchDelivery(CommandId id, Delivery target) {
+    if (_entry(id)?.forwarded == true) return Future.value();
+    return _run(id, (outbox) async {
+      final result = await outbox.switchDelivery(session, id, target);
+      final entry = result.entry;
+      notice = switch (entry?.state) {
+        null => mutationRefusal(result.refusal),
+        SubmissionKind.delivered => ComposerNotice.switchNotApplied,
+        SubmissionKind.cancelled => ComposerNotice.cancelled,
+        SubmissionKind.admitted
+            when entry!.delivery == target && entry.reason == null =>
+          ComposerNotice.switched,
+        _
+            when entry!.reason == 'switchNotApplied' ||
+                entry.reason == 'ConflictError' =>
+          ComposerNotice.switchNotApplied,
+        _ => ComposerNotice.changeFailed,
+      };
+    });
+  }
 
   /// A new command with the recorded text: the old one is forgotten first,
   /// so it is never posted again, and this may duplicate the prompt. Returns
@@ -864,7 +868,11 @@ class SessionComposerController extends ChangeNotifier {
   Future<String?> sendAgain(CommandId id) async {
     final outbox = _outbox;
     final old = _entry(id);
-    if (!canSend || outbox == null || old == null || !busy.add(id)) {
+    if (!canSend ||
+        outbox == null ||
+        old == null ||
+        old.forwarded ||
+        !busy.add(id)) {
       return null;
     }
     // Sending from the start: the field stays untouched until the text is

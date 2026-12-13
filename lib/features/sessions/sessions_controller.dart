@@ -282,7 +282,7 @@ class SessionsController extends ChangeNotifier {
     return source.draftDefaults(directory: directory);
   }
 
-  SessionCatalogSource? get directorySource {
+  SessionCatalogSource? _catalogSource({required bool createSource}) {
     if (_disposed ||
         hosts.loading ||
         hosts.storageError ||
@@ -290,20 +290,20 @@ class SessionsController extends ChangeNotifier {
         hosts.pendingBindingChange == _profile!.id) {
       return null;
     }
-    return _ready() ? _source : null;
+    return _ready(createSource: createSource) ? _source : null;
   }
+
+  SessionCatalogSource? get directorySource =>
+      _catalogSource(createSource: true);
+
+  /// No source creation or action probes during widget builds (#555).
+  SessionCatalogSource? get directorySourceForBuild =>
+      _catalogSource(createSource: false);
 
   /// Read-only access to the active composer catalog without triggering
   /// source creation or action re-probes during widget builds (#292).
   SessionComposerCatalog? get composerCatalog {
-    if (_disposed ||
-        hosts.loading ||
-        hosts.storageError ||
-        _profile == null ||
-        hosts.pendingBindingChange == _profile!.id) {
-      return null;
-    }
-    final source = _ready(createSource: false) ? _source : null;
+    final source = _catalogSource(createSource: false);
     return source is SessionComposerCatalogSource
         ? (source as SessionComposerCatalogSource).composerCatalog
         : null;

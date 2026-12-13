@@ -4,3 +4,6 @@ import '../../shared/voice/read_aloud.dart';
 SpeechSynthesizer? createSpeechSynthesizer(SpeechProvider provider) => null;
 
 SpeechKeyStore createSpeechKeyStore() => MemorySpeechKeys();
+
+NativeSpeechEngine? createNativeSpeechEngine({void Function()? onAvailable}) =>
+    null;

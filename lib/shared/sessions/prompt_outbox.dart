@@ -20,6 +20,7 @@ final class OutboxEntry {
     this.fence = CancellationFence.none,
     this.source = OutboxSource.unknown,
     this.takenBack = false,
+    this.forwarded = false,
     this.displayText,
     this.attachments = const [],
     this.mentions = const [],
@@ -57,6 +58,10 @@ final class OutboxEntry {
 
   /// Anything but `none` stops every replay of this entry.
   final CancellationFence fence;
+
+  /// Forwarded by CodeWalk, rather than typed in this conversation (#555).
+  /// Local UI provenance only; it is not presented as harness metadata.
+  final bool forwarded;
 
   /// Whether this record belongs to the current confirmed server binding.
   final OutboxSource source;
@@ -116,6 +121,7 @@ abstract interface class PromptOutbox {
     required PromptDraft draft,
     required Delivery delivery,
     bool Function()? isCurrent,
+    Future<void>? cancellation,
   });
 
   /// Entries of [session], oldest first, without network access.

@@ -975,6 +975,19 @@ class V2LocalizationsDe extends V2Localizations {
       'Experimentell: nutzt den inoffiziellen Vorlesedienst von Microsoft Edge. Der Nachrichtentext geht an Microsoft.';
 
   @override
+  String get readAloudSystemNotice =>
+      'Offline: Es werden nur auf diesem Gerät installierte Stimmen angeboten, damit der Nachrichtentext es nie verlässt.';
+
+  @override
+  String get readAloudPitch => 'Tonhöhe';
+
+  @override
+  String get readAloudUseDeviceVoice => 'Gerätestimme verwenden';
+
+  @override
+  String get readAloudDeviceSettings => 'Android-Spracheinstellungen öffnen';
+
+  @override
   String readAloudCloudNotice(String service) {
     return 'Der Nachrichtentext geht an $service.';
   }
@@ -1004,6 +1017,24 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get messageForward => 'Weiterleiten';
+
+  @override
+  String get messageForwardOtherProjects => 'Andere Projekte';
+
+  @override
+  String get messageSelectionCancel => 'Auswahl abbrechen';
+
+  @override
+  String get messageForwardSearchScope =>
+      'Nur Unterhaltungen in geöffneten Projekten werden durchsucht.';
+
+  @override
+  String messageForwardAttachmentsOmitted(Object count) {
+    return 'Nicht weitergeleitete Anhänge: $count';
+  }
+
+  @override
+  String get messageForwarded => 'Weitergeleitet';
 
   @override
   String get messageForwardTitle => 'Weiterleiten an…';
@@ -1221,6 +1252,13 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get liveSearchClose => 'Suche schließen';
+
+  @override
+  String get shortcutForwardMessages => 'Ausgewählte Nachrichten weiterleiten';
+
+  @override
+  String get shortcutForwardMessagesDesc =>
+      'Ausgewählte Nachrichten als eine gemeinsame Eingabe weiterleiten';
 
   @override
   String get shortcutSearchConversation => 'Im Gespräch suchen';

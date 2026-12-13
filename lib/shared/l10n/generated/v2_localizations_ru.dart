@@ -964,6 +964,19 @@ class V2LocalizationsRu extends V2Localizations {
       'Экспериментально: использует неофициальный сервис чтения Microsoft Edge. Текст сообщения отправляется в Microsoft.';
 
   @override
+  String get readAloudSystemNotice =>
+      'Офлайн: предлагаются только голоса, установленные на этом устройстве, поэтому текст сообщения никогда его не покидает.';
+
+  @override
+  String get readAloudPitch => 'Высота тона';
+
+  @override
+  String get readAloudUseDeviceVoice => 'Использовать голос устройства';
+
+  @override
+  String get readAloudDeviceSettings => 'Открыть настройки речи Android';
+
+  @override
   String readAloudCloudNotice(String service) {
     return 'Текст сообщения отправляется в $service.';
   }
@@ -992,6 +1005,24 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get messageForward => 'Переслать';
+
+  @override
+  String get messageForwardOtherProjects => 'Другие проекты';
+
+  @override
+  String get messageSelectionCancel => 'Отменить выбор';
+
+  @override
+  String get messageForwardSearchScope =>
+      'Поиск выполняется только в беседах открытых проектов.';
+
+  @override
+  String messageForwardAttachmentsOmitted(Object count) {
+    return 'Вложения не пересланы: $count';
+  }
+
+  @override
+  String get messageForwarded => 'Переслано';
 
   @override
   String get messageForwardTitle => 'Переслать в…';
@@ -1205,6 +1236,13 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get liveSearchClose => 'Закрыть поиск';
+
+  @override
+  String get shortcutForwardMessages => 'Переслать выбранные сообщения';
+
+  @override
+  String get shortcutForwardMessagesDesc =>
+      'Переслать выбранные сообщения одним общим запросом';
 
   @override
   String get shortcutSearchConversation => 'Поиск в разговоре';

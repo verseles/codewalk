@@ -956,6 +956,19 @@ class V2LocalizationsUr extends V2Localizations {
       'تجرباتی: Microsoft Edge کی غیر سرکاری پڑھنے کی سروس استعمال کرتا ہے۔ پیغام کا متن Microsoft کو جاتا ہے۔';
 
   @override
+  String get readAloudSystemNotice =>
+      'آف لائن: صرف اس ڈیوائس پر نصب آوازیں پیش کی جاتی ہیں، اس لیے پیغام کا متن ڈیوائس سے باہر نہیں جاتا۔';
+
+  @override
+  String get readAloudPitch => 'پچ';
+
+  @override
+  String get readAloudUseDeviceVoice => 'ڈیوائس کی آواز استعمال کریں';
+
+  @override
+  String get readAloudDeviceSettings => 'Android کی تقریر کی ترتیبات کھولیں';
+
+  @override
   String readAloudCloudNotice(String service) {
     return 'پیغام کا متن $service کو جاتا ہے۔';
   }
@@ -984,6 +997,24 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get messageForward => 'آگے بھیجیں';
+
+  @override
+  String get messageForwardOtherProjects => 'دیگر پروجیکٹس';
+
+  @override
+  String get messageSelectionCancel => 'انتخاب منسوخ کریں';
+
+  @override
+  String get messageForwardSearchScope =>
+      'صرف کھلے پروجیکٹس کی گفتگو تلاش کی جاتی ہے۔';
+
+  @override
+  String messageForwardAttachmentsOmitted(Object count) {
+    return 'منسلکات جنہیں آگے نہیں بھیجا گیا: $count';
+  }
+
+  @override
+  String get messageForwarded => 'آگے بھیجی گئی';
 
   @override
   String get messageForwardTitle => 'اس میں آگے بھیجیں…';
@@ -1194,6 +1225,13 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get liveSearchClose => 'تلاش بند کریں';
+
+  @override
+  String get shortcutForwardMessages => 'منتخب پیغامات آگے بھیجیں';
+
+  @override
+  String get shortcutForwardMessagesDesc =>
+      'منتخب پیغامات کو ایک مشترکہ پرامپٹ کے طور پر آگے بھیجیں';
 
   @override
   String get shortcutSearchConversation => 'گفتگو میں تلاش کریں';

@@ -45,6 +45,14 @@ abstract final class FileCapabilities {
   static const keys = <String>[write];
 }
 
+/// Canonical capability keys for server-wide session listing and search (#555).
+abstract final class SessionListCapabilities {
+  /// Searching unarchived top-level conversations across the whole server.
+  static const search = 'sessions.search';
+
+  static const keys = <String>[search];
+}
+
 /// Canonical capability keys for interactive terminals and one-shot composer
 /// shell execution (v2-plan §6.7, #291).
 abstract final class TerminalCapabilities {

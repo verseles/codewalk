@@ -918,6 +918,19 @@ class V2LocalizationsKo extends V2Localizations {
       '실험적: Microsoft Edge의 비공식 읽기 서비스를 사용합니다. 메시지 텍스트가 Microsoft로 전송됩니다.';
 
   @override
+  String get readAloudSystemNotice =>
+      '오프라인: 이 기기에 설치된 음성만 제공되므로 메시지 텍스트가 기기를 떠나지 않습니다.';
+
+  @override
+  String get readAloudPitch => '음높이';
+
+  @override
+  String get readAloudUseDeviceVoice => '기기 음성 사용';
+
+  @override
+  String get readAloudDeviceSettings => 'Android 음성 설정 열기';
+
+  @override
   String readAloudCloudNotice(String service) {
     return '메시지 텍스트가 $service(으)로 전송됩니다.';
   }
@@ -945,6 +958,23 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get messageForward => '전달';
+
+  @override
+  String get messageForwardOtherProjects => '기타 프로젝트';
+
+  @override
+  String get messageSelectionCancel => '선택 취소';
+
+  @override
+  String get messageForwardSearchScope => '열린 프로젝트의 대화만 검색합니다.';
+
+  @override
+  String messageForwardAttachmentsOmitted(Object count) {
+    return '전달되지 않은 첨부 파일: $count';
+  }
+
+  @override
+  String get messageForwarded => '전달됨';
 
   @override
   String get messageForwardTitle => '전달 대상…';
@@ -1148,6 +1178,12 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get liveSearchClose => '검색 닫기';
+
+  @override
+  String get shortcutForwardMessages => '선택한 메시지 전달';
+
+  @override
+  String get shortcutForwardMessagesDesc => '선택한 메시지를 하나의 프롬프트로 전달';
 
   @override
   String get shortcutSearchConversation => '대화에서 검색';

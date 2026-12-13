@@ -16,8 +16,8 @@ enum ReadAloudPhase { idle, preparing, playing, paused }
 /// Generated audio (Edge and the cloud providers) plays through the shared
 /// audio player, so it and an audio attachment stop each other, and is kept
 /// in memory for a replay (16 entries, 32 MiB). The device's engine speaks
-/// by itself; it cannot resume, so Resume reads the message again. A
-/// failure is reported and never read by another provider instead.
+/// by itself and resumes from the sentence it stopped at. A failure is
+/// reported and never read by another provider instead.
 class ReadAloudController extends ChangeNotifier {
   ReadAloudController({
     required V2MetadataStore? metadata,
@@ -85,6 +85,11 @@ class ReadAloudController extends ChangeNotifier {
   /// Whether the device's engine can speak here.
   bool get nativeAvailable => native?.available ?? false;
 
+  /// The native bridge finished starting: [providers] may now list it.
+  void nativeChanged() {
+    if (!_disposed) notifyListeners();
+  }
+
   /// Whether the chosen provider can run on this device at all.
   bool get providerAvailable => _settings.provider == SpeechProvider.system
       ? nativeAvailable
@@ -101,6 +106,10 @@ class ReadAloudController extends ChangeNotifier {
           : synthesizer(provider) != null)
         provider,
   ];
+
+  /// Opens native speech settings when the device engine offers a destination.
+  Future<bool> openNativeSettings() async =>
+      await native?.openSettings() ?? false;
 
   /// The chosen provider's voices; empty where it lists none.
   Future<List<SpeechVoice>> voices() async {
@@ -159,8 +168,12 @@ class ReadAloudController extends ChangeNotifier {
 
   /// Reads [text] as message [key]; a reading of another message stops
   /// first. Resolves with the failure, if any.
-  Future<SpeechFailure?> read(String key, String text) async {
-    final speech = speakableText(text);
+  Future<SpeechFailure?> read(
+    String key,
+    String text, {
+    bool resume = false,
+  }) async {
+    final speech = resume ? text : speakableText(text);
     if (speech.isEmpty) return SpeechFailure.noAudio;
     // This reading is the current one at once: a stop or another reading
     // from here on supersedes it, whatever it still awaits.
@@ -198,8 +211,10 @@ class ReadAloudController extends ChangeNotifier {
         await engine.speak(
           speech,
           voice: settings.voice,
+          language: locale(),
           rate: settings.rate,
           pitch: settings.pitch,
+          resume: resume,
         );
         // Ended, unless paused or replaced meanwhile.
         if (generation == _generation && _phase == ReadAloudPhase.playing) {
@@ -325,8 +340,8 @@ class ReadAloudController extends ChangeNotifier {
     final key = _active;
     if (key == null || _phase != ReadAloudPhase.paused) return null;
     if (_activeNative) {
-      // The engine cannot resume: the message starts again.
-      return read(key, _activeText ?? '');
+      // The engine continues from the sentence it stopped at.
+      return read(key, _activeText ?? '', resume: true);
     }
     final id = _playing;
     await _toggle(AudioPlaybackStatus.paused);
@@ -362,7 +377,18 @@ class ReadAloudController extends ChangeNotifier {
 
   void _playerChanged(AudioPlaybackState state) {
     final id = _playing;
-    if (_active == null || id == null || _activeNative) return;
+    if (_active == null || id == null) return;
+    if (_activeNative) {
+      final other =
+          state.activeId != null &&
+          !state.activeId!.startsWith('read-aloud:') &&
+          (state.status == AudioPlaybackStatus.loading ||
+              state.status == AudioPlaybackStatus.playing);
+      // Native speech bypasses the shared player, but it follows the same
+      // interruption policy: an attachment never plays over it.
+      if (other) unawaited(stop());
+      return;
+    }
     // An attachment that was playing as the reading started and then paused,
     // stopped or gave way loses its pass: starting it again claims the
     // player.

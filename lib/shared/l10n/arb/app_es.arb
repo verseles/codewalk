@@ -640,6 +640,22 @@
   "@readAloudEdgeNotice": {
     "description": "V2 read aloud (#541)"
   },
+  "readAloudSystemNotice": "Sin conexión: solo se ofrecen voces instaladas en este dispositivo, para que el texto del mensaje no salga de él.",
+  "@readAloudSystemNotice": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "readAloudPitch": "Tono",
+  "@readAloudPitch": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "readAloudUseDeviceVoice": "Usar la voz del dispositivo",
+  "@readAloudUseDeviceVoice": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "readAloudDeviceSettings": "Abrir la configuración de voz de Android",
+  "@readAloudDeviceSettings": {
+    "description": "V2 Group 8 #555/#554"
+  },
   "readAloudCloudNotice": "El texto del mensaje va a {service}.",
   "@readAloudCloudNotice": {
     "description": "V2 read aloud (#541)",
@@ -680,6 +696,26 @@
   "messageForward": "Reenviar",
   "@messageForward": {
     "description": "V2 forward a message (#542)"
+  },
+  "messageForwardOtherProjects": "Otros proyectos",
+  "@messageForwardOtherProjects": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageSelectionCancel": "Cancelar selección",
+  "@messageSelectionCancel": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageForwardSearchScope": "Solo se busca en conversaciones de proyectos abiertos.",
+  "@messageForwardSearchScope": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageForwardAttachmentsOmitted": "Adjuntos no reenviados: {count}",
+  "@messageForwardAttachmentsOmitted": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageForwarded": "Reenviado",
+  "@messageForwarded": {
+    "description": "V2 Group 8 #555/#554"
   },
   "messageForwardTitle": "Reenviar a…",
   "@messageForwardTitle": {
@@ -972,6 +1008,14 @@
   "liveSearchClose": "Cerrar búsqueda",
   "@liveSearchClose": {
     "description": "V2 conversation search (#462)"
+  },
+  "shortcutForwardMessages": "Reenviar mensajes seleccionados",
+  "@shortcutForwardMessages": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "shortcutForwardMessagesDesc": "Reenviar los mensajes seleccionados como un único prompt",
+  "@shortcutForwardMessagesDesc": {
+    "description": "V2 Group 8 #555/#554"
   },
   "shortcutSearchConversation": "Buscar en la conversación",
   "@shortcutSearchConversation": {

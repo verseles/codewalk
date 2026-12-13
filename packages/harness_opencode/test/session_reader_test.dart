@@ -127,6 +127,54 @@ void main() {
   );
 
   test(
+    'server-wide search sends root filters and revalidates every row',
+    () async {
+      var calls = 0;
+      final transport = TestTransport((request, _) {
+        final query = Uri.parse(request.path).queryParameters;
+        if (calls++ == 0) {
+          expect(query, {
+            'limit': '30',
+            'order': 'desc',
+            'search': 'Needle',
+            'parentID': 'null',
+          });
+          return response(
+            page([
+              row('ses_ok', title: 'A Needle here'),
+              {
+                ...row('ses_child', title: 'Needle child'),
+                'parentID': 'ses_ok',
+              },
+              {
+                ...row('ses_archived', title: 'Needle archived'),
+                'time': {'created': 1000, 'updated': 2000, 'archived': 3000},
+              },
+              row('ses_other', title: 'Unrelated'),
+            ], next: 'next-search'),
+          );
+        }
+        // The native cursor carries the original filters; it never repeats them.
+        expect(query, {'limit': '30', 'cursor': 'next-search'});
+        return response(page([]));
+      });
+      final reader = OpenCodeSessionReader(transport, harness: harness);
+      final first = await reader.listSessions(
+        SessionQuery(search: ' Needle ', limit: 30),
+      );
+      expect(first.items.map((row) => row.info.ref.nativeId), ['ses_ok']);
+      expect(
+        (await reader.listSessions(
+          SessionQuery(search: 'Needle', cursor: first.nextCursor, limit: 30),
+        )).items,
+        isEmpty,
+      );
+      expect(calls, 2);
+      reader.dispose();
+    },
+  );
+
+  test(
     'unsupported filters, foreign refs and foreign cursors never send',
     () async {
       final transport = TestTransport(

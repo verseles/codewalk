@@ -639,6 +639,22 @@
   "@readAloudEdgeNotice": {
     "description": "V2 read aloud (#541)"
   },
+  "readAloudSystemNotice": "دون اتصال: تُعرض فقط الأصوات المثبتة على هذا الجهاز، لذا لا يغادر نص الرسالة الجهاز أبدًا.",
+  "@readAloudSystemNotice": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "readAloudPitch": "طبقة الصوت",
+  "@readAloudPitch": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "readAloudUseDeviceVoice": "استخدام صوت الجهاز",
+  "@readAloudUseDeviceVoice": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "readAloudDeviceSettings": "فتح إعدادات الكلام في Android",
+  "@readAloudDeviceSettings": {
+    "description": "V2 Group 8 #555/#554"
+  },
   "readAloudCloudNotice": "يُرسل نص الرسالة إلى {service}.",
   "@readAloudCloudNotice": {
     "description": "V2 read aloud (#541)",
@@ -679,6 +695,26 @@
   "messageForward": "إعادة توجيه",
   "@messageForward": {
     "description": "V2 forward a message (#542)"
+  },
+  "messageForwardOtherProjects": "مشاريع أخرى",
+  "@messageForwardOtherProjects": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageSelectionCancel": "إلغاء التحديد",
+  "@messageSelectionCancel": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageForwardSearchScope": "يتم البحث فقط في محادثات المشاريع المفتوحة.",
+  "@messageForwardSearchScope": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageForwardAttachmentsOmitted": "مرفقات لم تتم إعادة توجيهها: {count}",
+  "@messageForwardAttachmentsOmitted": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageForwarded": "تمت إعادة التوجيه",
+  "@messageForwarded": {
+    "description": "V2 Group 8 #555/#554"
   },
   "messageForwardTitle": "إعادة توجيه إلى…",
   "@messageForwardTitle": {
@@ -971,6 +1007,14 @@
   "liveSearchClose": "إغلاق البحث",
   "@liveSearchClose": {
     "description": "V2 conversation search (#462)"
+  },
+  "shortcutForwardMessages": "إعادة توجيه الرسائل المحددة",
+  "@shortcutForwardMessages": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "shortcutForwardMessagesDesc": "إعادة توجيه الرسائل المحددة كطلب واحد مدمج",
+  "@shortcutForwardMessagesDesc": {
+    "description": "V2 Group 8 #555/#554"
   },
   "shortcutSearchConversation": "البحث في المحادثة",
   "@shortcutSearchConversation": {

@@ -136,6 +136,7 @@ final class SessionQuery {
     this.cursor,
     this.limit = 50,
     this.activeOnly = false,
+    this.search,
   }) {
     if (limit <= 0) throw ArgumentError('Session page limit must be positive');
   }
@@ -146,6 +147,9 @@ final class SessionQuery {
   final String? cursor;
   final int limit;
   final bool activeOnly;
+
+  /// Server-wide text search over root sessions; null keeps the scoped list.
+  final String? search;
 }
 
 /// These intents observe only. Continuing inactive work is LifecycleFacet.resume
@@ -201,6 +205,7 @@ final class PromptDraft {
     Iterable<MentionRef> mentions = const [],
     this.selection,
     this.metadata,
+    this.forwarded = false,
   }) : attachments = immutableList(attachments),
        mentions = immutableList(mentions);
   final String text;
@@ -208,6 +213,10 @@ final class PromptDraft {
   final List<MentionRef> mentions;
   final Selection? selection;
   final CanonicalValue? metadata;
+
+  /// A local forwarding marker for the outbox, not a claim of harness support.
+  /// Adapters need not transmit it; composers must not offer typed-prompt edits.
+  final bool forwarded;
 }
 
 final class CreateSession {

@@ -915,6 +915,19 @@ class V2LocalizationsJa extends V2Localizations {
       '試験的：Microsoft Edge の非公式な読み上げサービスを使います。メッセージの本文は Microsoft に送られます。';
 
   @override
+  String get readAloudSystemNotice =>
+      'オフライン: このデバイスにインストールされた音声のみを使用するため、メッセージ本文が外部に送信されることはありません。';
+
+  @override
+  String get readAloudPitch => 'ピッチ';
+
+  @override
+  String get readAloudUseDeviceVoice => 'デバイスの音声を使用';
+
+  @override
+  String get readAloudDeviceSettings => 'Androidの音声設定を開く';
+
+  @override
   String readAloudCloudNotice(String service) {
     return 'メッセージの本文は $service に送られます。';
   }
@@ -943,6 +956,23 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get messageForward => '転送';
+
+  @override
+  String get messageForwardOtherProjects => 'その他のプロジェクト';
+
+  @override
+  String get messageSelectionCancel => '選択をキャンセル';
+
+  @override
+  String get messageForwardSearchScope => '開いているプロジェクトの会話のみを検索します。';
+
+  @override
+  String messageForwardAttachmentsOmitted(Object count) {
+    return '転送されなかった添付ファイル: $count';
+  }
+
+  @override
+  String get messageForwarded => '転送済み';
 
   @override
   String get messageForwardTitle => '転送先…';
@@ -1145,6 +1175,12 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get liveSearchClose => '検索を閉じる';
+
+  @override
+  String get shortcutForwardMessages => '選択したメッセージを転送';
+
+  @override
+  String get shortcutForwardMessagesDesc => '選択したメッセージを1つのプロンプトとして転送';
 
   @override
   String get shortcutSearchConversation => '会話内を検索';

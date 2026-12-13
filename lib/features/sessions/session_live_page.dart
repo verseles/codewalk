@@ -37,6 +37,8 @@ import '../voice/read_aloud_actions.dart';
 import '../voice/read_aloud_controller.dart';
 import 'message_action_bar.dart';
 import 'message_forward_dialog.dart';
+import 'message_selection_bar.dart';
+import 'message_selection_controller.dart';
 import 'session_attachment_scope.dart';
 import 'session_composer.dart';
 import 'session_composer_status.dart';
@@ -98,6 +100,12 @@ class _SessionLivePageState extends State<SessionLivePage>
   SessionsController? _catalog;
   ReadAloudController? _readAloud;
 
+  /// The messages picked to forward together (#555).
+  final _selection = MessageSelectionController();
+  final _selectionFocus = FocusNode();
+  var _selectionWasActive = false;
+  var _forwardOpening = false;
+
   /// The composer field, which mod+L and a single Escape focus from anywhere
   /// in the workspace while this page is shown.
   final _composerFocus = FocusNode();
@@ -128,6 +136,12 @@ class _SessionLivePageState extends State<SessionLivePage>
   Set<ItemId> _searchHeld = const {};
 
   KeyEventResult _searchKey(FocusNode node, KeyEvent event) {
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape &&
+        _selection.active) {
+      _selection.clear();
+      return KeyEventResult.handled;
+    }
     final search = widget.controller.search;
     if (!search.open || event is KeyUpEvent) return KeyEventResult.ignored;
     switch (event.logicalKey) {
@@ -189,6 +203,7 @@ class _SessionLivePageState extends State<SessionLivePage>
     _terminal = SessionTerminalController(
       portProvider: () => widget.controller.terminal,
     );
+    _selection.addListener(_selectionChanged);
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -247,6 +262,7 @@ class _SessionLivePageState extends State<SessionLivePage>
     super.didUpdateWidget(old);
     final session = widget.controller.session;
     if (old.controller.session == session) return;
+    _selection.clear();
     _terminal.dispose();
     _terminal = SessionTerminalController(
       portProvider: () => widget.controller.terminal,
@@ -294,6 +310,18 @@ class _SessionLivePageState extends State<SessionLivePage>
     }
   }
 
+  void _selectionChanged() {
+    if (!mounted) return;
+    final active = _selection.active;
+    if (active && !_selectionWasActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _selection.active) _selectionFocus.requestFocus();
+      });
+    }
+    _selectionWasActive = active;
+    setState(() {});
+  }
+
   @override
   void dispose() {
     // Leaving the conversation ends its reading (#541).
@@ -306,6 +334,10 @@ class _SessionLivePageState extends State<SessionLivePage>
     _shown?.releaseTerminal(_toggleTerminal);
     _terminal.dispose();
     _composerFocus.dispose();
+    _selection
+      ..removeListener(_selectionChanged)
+      ..dispose();
+    _selectionFocus.dispose();
     _catalog?.leave(widget.controller.session);
     widget.controller.leave();
     if (widget.ownsController) widget.controller.dispose();
@@ -445,6 +477,26 @@ class _SessionLivePageState extends State<SessionLivePage>
     }
   }
 
+  /// Forwards the selected messages of [items] as one block (#555), then
+  /// leaves the selection.
+  void _forwardSelection(SessionLiveController c, List<TimelineItem> items) {
+    if (_forwardOpening) return;
+    final picked = _selection.pick(items);
+    if (picked.isEmpty) return;
+    _forwardOpening = true;
+    _selection.clear();
+    unawaited(
+      showForwardMessageDialog(
+        context,
+        source: c.summary,
+        profile: c.profile,
+        items: picked,
+        attachmentFacet: c.attachmentFacet,
+        current: () => mounted && identical(widget.controller, c),
+      ).whenComplete(() => _forwardOpening = false),
+    );
+  }
+
   Widget _frameBody(BuildContext context, Widget body) =>
       widget.bodyFrame?.call(context, body) ?? body;
 
@@ -469,6 +521,14 @@ class _SessionLivePageState extends State<SessionLivePage>
       source: c.summary,
       profile: c.profile,
       item: item,
+      onSelect: (selected) {
+        if (_selection.active) {
+          _selection.start(selected);
+          _forwardSelection(c, _searchItems);
+        } else {
+          _selection.start(selected);
+        }
+      },
     );
     if (!settled || owner == null) return [?read, ?forward];
     final catalog = context.read<SessionsController?>();
@@ -577,8 +637,12 @@ class _SessionLivePageState extends State<SessionLivePage>
             ShortcutAction.cycleAgentBackward: () =>
                 unawaited(c.cycleAgent(reverse: true)),
           },
+          if (_selection.active) ShortcutAction.escape: _selection.clear,
           // Any harness: the search reads the items it already gives (#462).
           ShortcutAction.searchConversation: c.search.show,
+          ShortcutAction.forwardMessages: () {
+            if (_selection.active) _forwardSelection(c, _searchItems);
+          },
         },
         // While the search is open, F3 and Shift+F3 step through it and
         // Escape closes it from anywhere in the conversation.
@@ -595,6 +659,10 @@ class _SessionLivePageState extends State<SessionLivePage>
 
   bool _handleTerminalBack() {
     if (!mounted) return false;
+    if (_selection.active) {
+      _selection.clear();
+      return true;
+    }
     if (_terminal.panelOpen && _terminal.maximized) {
       _terminal.setMaximized(false);
       return true;
@@ -731,9 +799,16 @@ class _SessionLivePageState extends State<SessionLivePage>
           (_terminal.panelOpen && _terminal.maximized) ||
           _terminal.requiresLeaveConfirmation;
       return PopScope(
-        canPop: widget.workspaceChrome || !blockBackForTerminal,
+        canPop:
+            widget.workspaceChrome ||
+            (!_selection.active && !blockBackForTerminal),
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && !widget.workspaceChrome) _handleTerminalBack();
+          if (didPop || widget.workspaceChrome) return;
+          if (_selection.active) {
+            _selection.clear();
+          } else {
+            _handleTerminalBack();
+          }
         },
         child: TerminalFullscreenHost(
           controller: _terminal,
@@ -976,6 +1051,12 @@ class _SessionLivePageState extends State<SessionLivePage>
                                       waiting: pinned,
                                       messageActions: (item, turn) =>
                                           _messageActions(c, l10n, item, turn),
+                                      wrapMessage: (item, tile) =>
+                                          SelectableMessage(
+                                            selection: _selection,
+                                            item: item,
+                                            tile: tile,
+                                          ),
                                       onQuote:
                                           c.outbox != null &&
                                               !hideComposerForTerminal &&
@@ -1073,41 +1154,63 @@ class _SessionLivePageState extends State<SessionLivePage>
                                       child: Text(l10n.liveRetry),
                                     ),
                                   ),
-                                if (!hideComposerForTerminal)
-                                  c.outbox == null
-                                      ? Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            SessionComposerStatus(
-                                              activity: liveStatus(c, l10n),
-                                              retryAt: liveRetryAt(c),
-                                              now: c.clock,
+                                if (!hideComposerForTerminal ||
+                                    _selection.active)
+                                  ListenableBuilder(
+                                    listenable: _selection,
+                                    builder: (context, composer) => Stack(
+                                      children: [
+                                        Visibility(
+                                          visible: !_selection.active,
+                                          maintainState: true,
+                                          child: composer!,
+                                        ),
+                                        if (_selection.active)
+                                          MessageSelectionBar(
+                                            selection: _selection,
+                                            onForward: () => _forwardSelection(
+                                              c,
+                                              _searchItems,
                                             ),
-                                            ConstrainedBox(
-                                              constraints: BoxConstraints(
-                                                maxHeight: composerBudget,
+                                            focusNode: _selectionFocus,
+                                          ),
+                                      ],
+                                    ),
+                                    child: c.outbox == null
+                                        ? Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              SessionComposerStatus(
+                                                activity: liveStatus(c, l10n),
+                                                retryAt: liveRetryAt(c),
+                                                now: c.clock,
                                               ),
-                                              child: SingleChildScrollView(
-                                                child: Text(
-                                                  l10n.liveSendUnavailable,
-                                                  key: const ValueKey(
-                                                    'live-composer',
+                                              ConstrainedBox(
+                                                constraints: BoxConstraints(
+                                                  maxHeight: composerBudget,
+                                                ),
+                                                child: SingleChildScrollView(
+                                                  child: Text(
+                                                    l10n.liveSendUnavailable,
+                                                    key: const ValueKey(
+                                                      'live-composer',
+                                                    ),
                                                   ),
                                                 ),
                                               ),
-                                            ),
-                                            if (c.canStop || c.stopping)
-                                              SessionStopButton(live: c),
-                                            SessionStopNotice(live: c),
-                                          ],
-                                        )
-                                      : SessionComposer(
-                                          controller:
-                                              widget.controller.composer,
-                                          text: widget.controller.draft,
-                                          focusNode: _composerFocus,
-                                          maxHeight: composerBudget,
-                                        ),
+                                              if (c.canStop || c.stopping)
+                                                SessionStopButton(live: c),
+                                              SessionStopNotice(live: c),
+                                            ],
+                                          )
+                                        : SessionComposer(
+                                            controller:
+                                                widget.controller.composer,
+                                            text: widget.controller.draft,
+                                            focusNode: _composerFocus,
+                                            maxHeight: composerBudget,
+                                          ),
+                                  ),
                               ],
                             ),
                           ),

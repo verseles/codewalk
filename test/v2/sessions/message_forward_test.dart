@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:codewalk/features/sessions/message_forward.dart';
+import 'package:codewalk/features/sessions/message_selection_controller.dart';
+import 'package:codewalk/features/sessions/session_composer_controller.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
@@ -100,6 +102,24 @@ void main() {
     );
     expect(
       forwardableText(
+        UserInput(
+          meta: _meta('attachment'),
+          text: '',
+          delivery: const OpenValue.known(DeliveryState.delivered),
+          confirmed: true,
+          attachments: [
+            AttachmentRef(
+              id: 'image',
+              mimeType: 'image/png',
+              content: OutputRef(id: 'local:${'a' * 64}'),
+            ),
+          ],
+        ),
+      ),
+      '',
+    );
+    expect(
+      forwardableText(
         AssistantText(meta: _meta('a'), text: 'still', complete: false),
       ),
       isNull,
@@ -121,6 +141,35 @@ void main() {
       ),
       isNull,
     );
+  });
+
+  test('selection combines only whole messages in timeline order', () {
+    final user = UserInput(
+      meta: _meta('u'),
+      text: 'question',
+      delivery: const OpenValue.known(DeliveryState.delivered),
+      confirmed: true,
+    );
+    final agent = AssistantText(
+      meta: _meta('a'),
+      text: 'answer',
+      complete: true,
+    );
+    final controller = MessageSelectionController()
+      ..start(agent)
+      ..start(user);
+    expect(controller.active, isTrue);
+    expect(controller.count, 2);
+    expect(controller.pick([user, agent]), [user, agent]);
+    expect(
+      forwardedBlock(items: [user, agent], user: 'You', agent: 'Agent'),
+      'You:\nquestion\n\nAgent:\nanswer',
+    );
+    controller.toggle(user);
+    expect(controller.pick([user, agent]), [agent]);
+    controller.clear();
+    expect(controller.active, isFalse);
+    controller.dispose();
   });
 
   test('the forwarded text names where it came from', () {
@@ -219,8 +268,10 @@ void main() {
       bool Function()? offline,
       Future<bool> Function(SessionRef session, Future<void> ended)? confirm,
       Duration timeout = const Duration(seconds: 20),
+      List<AttachmentRef> attachments = const [],
     }) => MessageForwardRun(
       text: 'Forwarded from: app / Src\n\nhello',
+      attachments: attachments,
       targets: [for (final id in ids) _row(id)],
       open: open,
       available: (ref) => !gone.contains(ref),
@@ -241,6 +292,33 @@ void main() {
       expect(handles.values.every((handle) => handle.closes == 1), isTrue);
       expect(forward.allDone, isTrue);
       expect(forward.targets.first.status, ForwardStatus.queued);
+    });
+
+    test('stop cancels attachment preparation before the post', () async {
+      outbox.holdSubmit = Completer<void>();
+      final forward = run(['a']);
+      final running = forward.run();
+      await pumpEventQueue();
+      expect(outbox.cancellations, hasLength(1));
+      forward.stop();
+      await expectLater(outbox.cancellations.single, completes);
+      outbox.holdSubmit!.complete();
+      await running;
+      expect(forward.targets.single.status, ForwardStatus.stopped);
+    });
+
+    test('the outbox keeps attachments and the forwarded marker', () async {
+      final attachment = AttachmentRef(
+        id: 'image',
+        mimeType: 'image/png',
+        kind: const OpenValue.known(AttachmentKind.image),
+        content: OutputRef(id: 'local:${'a' * 64}', sizeBytes: 3),
+      );
+      await run(['a'], attachments: [attachment]).run();
+      expect(outbox.drafts.single.forwarded, isTrue);
+      expect(outbox.drafts.single.attachments, [attachment]);
+      expect(outbox.list.single.forwarded, isTrue);
+      expect(canCancel(outbox.list.single), isFalse);
     });
 
     test('outcomes: delivered, rejected, uncertain, refused', () async {

@@ -14,8 +14,8 @@ import 'session_list_projection.dart';
 /// What a message forwards (#542): the text of a sent prompt or of a whole
 /// answer, as Copy all copies it; null when there is nothing whole to send.
 String? forwardableText(TimelineItem item) => switch (item) {
-  UserInput(:final text, :final confirmed)
-      when confirmed && text.trim().isNotEmpty =>
+  UserInput(:final text, :final confirmed, :final attachments)
+      when confirmed && (text.trim().isNotEmpty || attachments.isNotEmpty) =>
     text,
   AssistantText(:final text, :final complete, :final prefixMissing)
       when complete && !prefixMissing && text.trim().isNotEmpty =>
@@ -124,6 +124,7 @@ final class ForwardTarget {
 class MessageForwardRun extends ChangeNotifier {
   MessageForwardRun({
     required this.text,
+    this.attachments = const [],
     required List<SessionSummary> targets,
     required this.open,
     required this.available,
@@ -133,6 +134,7 @@ class MessageForwardRun extends ChangeNotifier {
   }) : targets = [for (final row in targets) ForwardTarget(row)];
 
   final String text;
+  final List<AttachmentRef> attachments;
   final List<ForwardTarget> targets;
 
   /// Opens a lease of the target session.
@@ -287,8 +289,13 @@ class MessageForwardRun extends ChangeNotifier {
         submission = await outbox.submit(
           session: target.ref,
           commandId: mintCommandId(),
-          draft: PromptDraft(text: text),
+          draft: PromptDraft(
+            text: text,
+            attachments: attachments,
+            forwarded: true,
+          ),
           delivery: Delivery.queue,
+          cancellation: _halt.future,
           // Checked again right before the post: a stop, a staged undo, a
           // hold (a model change, a stop of its turn) or an archive meanwhile
           // keeps the prompt from going.

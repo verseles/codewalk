@@ -151,7 +151,7 @@ for name in (
     "NewConversation", "RefreshData", "FocusInput", "ToggleVoiceInput",
     "QuickOpenFiles", "OpenSettings", "NextRecentModel", "NextVariant",
     "FocusCloseDrawer", "NextAgent", "PreviousAgent", "NextTab",
-    "PreviousTab", "CloseApp", "QuitApp", "SearchConversation",
+    "PreviousTab", "CloseApp", "QuitApp", "SearchConversation", "ForwardMessages",
 ):
     SETTINGS_KEYS |= {f"shortcut{name}", f"shortcut{name}Desc"}
 SETTINGS_NEW_KEYS = (

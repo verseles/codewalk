@@ -970,6 +970,20 @@ class V2LocalizationsEs extends V2Localizations {
       'Experimental: usa el servicio no oficial de lectura de Microsoft Edge. El texto del mensaje va a Microsoft.';
 
   @override
+  String get readAloudSystemNotice =>
+      'Sin conexión: solo se ofrecen voces instaladas en este dispositivo, para que el texto del mensaje no salga de él.';
+
+  @override
+  String get readAloudPitch => 'Tono';
+
+  @override
+  String get readAloudUseDeviceVoice => 'Usar la voz del dispositivo';
+
+  @override
+  String get readAloudDeviceSettings =>
+      'Abrir la configuración de voz de Android';
+
+  @override
   String readAloudCloudNotice(String service) {
     return 'El texto del mensaje va a $service.';
   }
@@ -998,6 +1012,24 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get messageForward => 'Reenviar';
+
+  @override
+  String get messageForwardOtherProjects => 'Otros proyectos';
+
+  @override
+  String get messageSelectionCancel => 'Cancelar selección';
+
+  @override
+  String get messageForwardSearchScope =>
+      'Solo se busca en conversaciones de proyectos abiertos.';
+
+  @override
+  String messageForwardAttachmentsOmitted(Object count) {
+    return 'Adjuntos no reenviados: $count';
+  }
+
+  @override
+  String get messageForwarded => 'Reenviado';
 
   @override
   String get messageForwardTitle => 'Reenviar a…';
@@ -1214,6 +1246,13 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get liveSearchClose => 'Cerrar búsqueda';
+
+  @override
+  String get shortcutForwardMessages => 'Reenviar mensajes seleccionados';
+
+  @override
+  String get shortcutForwardMessagesDesc =>
+      'Reenviar los mensajes seleccionados como un único prompt';
 
   @override
   String get shortcutSearchConversation => 'Buscar en la conversación';

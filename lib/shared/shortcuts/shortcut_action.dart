@@ -17,7 +17,8 @@ enum ShortcutAction {
   cycleTabsBackward('cycle_tabs_backward', 'ctrl+shift+tab'),
   closeApp('close_app', 'mod+w'),
   quitApp('quit_app', 'mod+q'),
-  searchConversation('search_conversation', 'mod+f');
+  searchConversation('search_conversation', 'mod+f'),
+  forwardMessages('forward_messages', 'mod+shift+f');
 
   const ShortcutAction(this.key, this.defaultBinding);
 
@@ -41,6 +42,7 @@ enum ShortcutAction {
     closeApp => l.shortcutCloseApp,
     quitApp => l.shortcutQuitApp,
     searchConversation => l.shortcutSearchConversation,
+    forwardMessages => l.shortcutForwardMessages,
   };
 
   String description(V2Localizations l) => switch (this) {
@@ -60,6 +62,7 @@ enum ShortcutAction {
     closeApp => l.shortcutCloseAppDesc,
     quitApp => l.shortcutQuitAppDesc,
     searchConversation => l.shortcutSearchConversationDesc,
+    forwardMessages => l.shortcutForwardMessagesDesc,
   };
 
   String group(V2Localizations l) => switch (this) {
@@ -69,7 +72,8 @@ enum ShortcutAction {
     quickOpen ||
     openSettings ||
     escape ||
-    searchConversation => l.shortcutGroupNavigation,
+    searchConversation ||
+    forwardMessages => l.shortcutGroupNavigation,
     cycleRecentModels ||
     cycleVariant ||
     cycleAgentForward ||

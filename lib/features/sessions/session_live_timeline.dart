@@ -93,6 +93,7 @@ class SessionLiveTimeline extends StatefulWidget {
     this.bottomStartOverlay,
     this.emptyBuilder,
     this.messageActions,
+    this.wrapMessage,
     this.onQuote,
     this.highlight,
     this.reveals = 0,
@@ -165,6 +166,10 @@ class SessionLiveTimeline extends StatefulWidget {
   /// user turn the message belongs to. Null offers none.
   final List<MessageAction> Function(TimelineItem item, MessageTurn turn)?
   messageActions;
+
+  /// Wraps a message's tile, as the forward selection does with its
+  /// checkbox (#555); null leaves the tile as is.
+  final Widget Function(TimelineItem item, Widget tile)? wrapMessage;
 
   /// Receives selected text for the live composer; null in read-only views.
   final ValueChanged<String>? onQuote;
@@ -1020,7 +1025,8 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
                 )
               : const BoxDecoration(),
           child: switch (row) {
-            SessionItemRow(:final item, :final messageHeader) =>
+            SessionItemRow(:final item, :final messageHeader) => _wrap(
+              item,
               SessionTimelineTile(
                 item: item,
                 onTapLink:
@@ -1039,6 +1045,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
                     widget.messageActions?.call(item, _turnOf(rows, item)) ??
                     const [],
               ),
+            ),
             SessionSubagentCallsRow() => SessionSubagentCalls(
               row: row,
               inlineStats: inlineStats,
@@ -1068,6 +1075,9 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       },
     );
   }
+
+  Widget _wrap(TimelineItem item, Widget tile) =>
+      widget.wrapMessage?.call(item, tile) ?? tile;
 
   /// The pill shown while an older page is read, like the retained
   /// reference's.

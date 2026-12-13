@@ -121,7 +121,11 @@ READ_ALOUD_KEYS = (
     'readAloudProviderElevenLabs',
     'readAloudProviderNim',
     'readAloudEdgeNotice',
+    'readAloudSystemNotice',
     'readAloudCloudNotice',
+    'readAloudPitch',
+    'readAloudUseDeviceVoice',
+    'readAloudDeviceSettings',
     'readAloudVoice',
     'readAloudVoiceDefault',
     'readAloudVoicesFailed',
@@ -156,6 +160,11 @@ READ_ALOUD_KEYS = (
 # #542: forward a message to other conversations.
 FORWARD_KEYS = (
     'messageForward',
+    'messageForwarded',
+    'messageForwardOtherProjects',
+    'messageSelectionCancel',
+    'messageForwardSearchScope',
+    'messageForwardAttachmentsOmitted',
     'messageForwardTitle',
     'messageForwardFrom',
     'messageForwardSearch',

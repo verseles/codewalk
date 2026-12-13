@@ -951,6 +951,19 @@ class V2LocalizationsBn extends V2Localizations {
       'পরীক্ষামূলক: Microsoft Edge-এর অনানুষ্ঠানিক পড়ার পরিষেবা ব্যবহার করে। বার্তার লেখা Microsoft-এ যায়।';
 
   @override
+  String get readAloudSystemNotice =>
+      'অফলাইন: শুধুমাত্র এই ডিভাইসে ইনস্টল করা ভয়েসগুলি দেওয়া হয়, তাই বার্তার লেখা ডিভাইসের বাইরে যায় না।';
+
+  @override
+  String get readAloudPitch => 'পিচ';
+
+  @override
+  String get readAloudUseDeviceVoice => 'ডিভাইসের ভয়েস ব্যবহার করুন';
+
+  @override
+  String get readAloudDeviceSettings => 'Android ভয়েস সেটিংস খুলুন';
+
+  @override
   String readAloudCloudNotice(String service) {
     return 'বার্তার লেখা $service-এ যায়।';
   }
@@ -979,6 +992,24 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get messageForward => 'ফরওয়ার্ড';
+
+  @override
+  String get messageForwardOtherProjects => 'অন্যান্য প্রকল্প';
+
+  @override
+  String get messageSelectionCancel => 'নির্বাচন বাতিল করুন';
+
+  @override
+  String get messageForwardSearchScope =>
+      'শুধুমাত্র খোলা প্রকল্পের কথোপকথন অনুসন্ধান করা হয়।';
+
+  @override
+  String messageForwardAttachmentsOmitted(Object count) {
+    return 'ফরওয়ার্ড করা হয়নি এমন সংযুক্তি: $count';
+  }
+
+  @override
+  String get messageForwarded => 'ফরওয়ার্ড করা';
 
   @override
   String get messageForwardTitle => 'এতে ফরওয়ার্ড…';
@@ -1189,6 +1220,13 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get liveSearchClose => 'খোঁজা বন্ধ করুন';
+
+  @override
+  String get shortcutForwardMessages => 'নির্বাচিত বার্তা ফরওয়ার্ড করুন';
+
+  @override
+  String get shortcutForwardMessagesDesc =>
+      'নির্বাচিত বার্তাগুলি একটি সম্মিলিত প্রম্পট হিসেবে ফরওয়ার্ড করুন';
 
   @override
   String get shortcutSearchConversation => 'কথোপকথনে খুঁজুন';

@@ -949,6 +949,19 @@ class V2LocalizationsAr extends V2Localizations {
       'تجريبي: يستخدم خدمة القراءة غير الرسمية في Microsoft Edge. يُرسل نص الرسالة إلى Microsoft.';
 
   @override
+  String get readAloudSystemNotice =>
+      'دون اتصال: تُعرض فقط الأصوات المثبتة على هذا الجهاز، لذا لا يغادر نص الرسالة الجهاز أبدًا.';
+
+  @override
+  String get readAloudPitch => 'طبقة الصوت';
+
+  @override
+  String get readAloudUseDeviceVoice => 'استخدام صوت الجهاز';
+
+  @override
+  String get readAloudDeviceSettings => 'فتح إعدادات الكلام في Android';
+
+  @override
   String readAloudCloudNotice(String service) {
     return 'يُرسل نص الرسالة إلى $service.';
   }
@@ -977,6 +990,24 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get messageForward => 'إعادة توجيه';
+
+  @override
+  String get messageForwardOtherProjects => 'مشاريع أخرى';
+
+  @override
+  String get messageSelectionCancel => 'إلغاء التحديد';
+
+  @override
+  String get messageForwardSearchScope =>
+      'يتم البحث فقط في محادثات المشاريع المفتوحة.';
+
+  @override
+  String messageForwardAttachmentsOmitted(Object count) {
+    return 'مرفقات لم تتم إعادة توجيهها: $count';
+  }
+
+  @override
+  String get messageForwarded => 'تمت إعادة التوجيه';
 
   @override
   String get messageForwardTitle => 'إعادة توجيه إلى…';
@@ -1185,6 +1216,13 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get liveSearchClose => 'إغلاق البحث';
+
+  @override
+  String get shortcutForwardMessages => 'إعادة توجيه الرسائل المحددة';
+
+  @override
+  String get shortcutForwardMessagesDesc =>
+      'إعادة توجيه الرسائل المحددة كطلب واحد مدمج';
 
   @override
   String get shortcutSearchConversation => 'البحث في المحادثة';

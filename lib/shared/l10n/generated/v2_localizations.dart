@@ -1841,6 +1841,30 @@ abstract class V2Localizations {
   /// **'Experimental: uses Microsoft Edge\'\'s unofficial read-aloud service. The message text goes to Microsoft.'**
   String get readAloudEdgeNotice;
 
+  /// V2 read aloud with the device's own voice (#554)
+  ///
+  /// In en, this message translates to:
+  /// **'Offline: only voices installed on this device are offered, so the message text never leaves it.'**
+  String get readAloudSystemNotice;
+
+  /// V2 read aloud: pitch slider, device voice only (#554)
+  ///
+  /// In en, this message translates to:
+  /// **'Pitch'**
+  String get readAloudPitch;
+
+  /// V2 read aloud: snackbar action when Edge is unreachable and the device voice is available (#554)
+  ///
+  /// In en, this message translates to:
+  /// **'Use the device voice'**
+  String get readAloudUseDeviceVoice;
+
+  /// V2 Group 8 #555/#554
+  ///
+  /// In en, this message translates to:
+  /// **'Open Android speech settings'**
+  String get readAloudDeviceSettings;
+
   /// V2 read aloud (#541)
   ///
   /// In en, this message translates to:
@@ -1894,6 +1918,36 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Forward'**
   String get messageForward;
+
+  /// V2 forward a message: server-wide search group (#555)
+  ///
+  /// In en, this message translates to:
+  /// **'Other projects'**
+  String get messageForwardOtherProjects;
+
+  /// V2 forward a message: leave the multi-message selection (#555)
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel selection'**
+  String get messageSelectionCancel;
+
+  /// V2 Group 8 #555/#554
+  ///
+  /// In en, this message translates to:
+  /// **'Only conversations in open projects are searched.'**
+  String get messageForwardSearchScope;
+
+  /// V2 Group 8 #555/#554
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments not forwarded: {count}'**
+  String messageForwardAttachmentsOmitted(Object count);
+
+  /// V2 Group 8 #555/#554
+  ///
+  /// In en, this message translates to:
+  /// **'Forwarded'**
+  String get messageForwarded;
 
   /// V2 forward a message (#542)
   ///
@@ -2248,6 +2302,18 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Close search'**
   String get liveSearchClose;
+
+  /// V2 Group 8 #555/#554
+  ///
+  /// In en, this message translates to:
+  /// **'Forward selected messages'**
+  String get shortcutForwardMessages;
+
+  /// V2 Group 8 #555/#554
+  ///
+  /// In en, this message translates to:
+  /// **'Forward the selected messages as one combined prompt'**
+  String get shortcutForwardMessagesDesc;
 
   /// V2 conversation search (#462)
   ///

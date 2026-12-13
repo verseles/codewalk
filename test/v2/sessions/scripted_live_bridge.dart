@@ -452,6 +452,7 @@ final class ScriptedPromptOutbox implements PromptOutbox {
     required PromptDraft draft,
     required Delivery delivery,
     bool Function()? isCurrent,
+    Future<void>? cancellation,
   }) async {
     if (isCurrent?.call() == false) {
       return const OutboxSubmission.refused('cancelledBeforeSend');

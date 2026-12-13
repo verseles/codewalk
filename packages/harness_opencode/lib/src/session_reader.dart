@@ -20,6 +20,7 @@ import 'plan_projection.dart';
 import 'revert_projection.dart';
 import 'session_projection.dart';
 import 'session_rules.dart';
+import 'session_search.dart';
 import 'shell_client.dart';
 import 'usage_series.dart';
 import 'version_policy.dart';
@@ -180,8 +181,19 @@ final class OpenCodeSessionReader {
     // the directory the endpoint records for each session.
     final directory = query.project?.canonicalDirectory;
     // A parent scopes the list to its direct children across its whole
-    // family, whatever their directory.
+    // family, whatever their directory. A search is deliberately unscoped:
+    // the official API's parentID=null selects only top-level conversations.
     final parent = query.parent;
+    final search = query.search?.trim();
+    if (search != null &&
+        (query.project != null ||
+            parent != null ||
+            search.isEmpty ||
+            utf8.encode(search).length > 512)) {
+      throw const OpenCodeSessionReadException(
+        OpenCodeSessionReadFailure.invalidRequest,
+      );
+    }
     if ((query.project != null && query.project!.host != harness.host) ||
         (parent != null &&
             (parent.harnessRef != harness || query.project != null))) {
@@ -198,7 +210,11 @@ final class OpenCodeSessionReader {
         );
       }
     }
-    final scope = parent == null ? directory : 'parent:${parent.nativeId}';
+    final scope = search != null
+        ? 'search:$search'
+        : parent == null
+        ? directory
+        : 'parent:${parent.nativeId}';
     if (directory != null &&
         (directory.isEmpty || utf8.encode(directory).length > 4096)) {
       throw const OpenCodeSessionReadException(
@@ -207,7 +223,11 @@ final class OpenCodeSessionReader {
     }
     final cursor = query.cursor == null
         ? null
-        : _decodeCursor(query.cursor!, scope);
+        : decodeOpenCodeListCursor(
+            query.cursor!,
+            scope: _cursorScope,
+            directory: scope,
+          );
     // The native cursor carries its original filters, so a continuation
     // sends the cursor and the page size only, never the order or directory.
     final path = Uri(
@@ -218,8 +238,13 @@ final class OpenCodeSessionReader {
           'cursor': cursor
         else ...{
           'order': 'desc',
-          'directory': ?directory,
-          'parentID': ?parent?.nativeId,
+          if (search != null) ...{
+            'search': search,
+            'parentID': 'null',
+          } else ...{
+            'directory': ?directory,
+            'parentID': ?parent?.nativeId,
+          },
         },
       },
     ).toString();
@@ -252,6 +277,11 @@ final class OpenCodeSessionReader {
           )) {
         throw const FormatException('Child row names another parent.');
       }
+      // Never trust a search response to enforce the destination contract.
+      // Older or incompatible servers may ignore one of the query filters.
+      final visible = search == null
+          ? items
+          : filterOpenCodeSessionSearch(items, search);
       final cursors = value['cursor'] as Map<String, Object?>;
       _nativeCursor(cursors['previous']);
       final next = _nativeCursor(cursors['next']);
@@ -259,8 +289,14 @@ final class OpenCodeSessionReader {
         throw const FormatException('Session cursor did not advance.');
       }
       return Page(
-        items: items,
-        nextCursor: next == null ? null : _encodeCursor(next, scope),
+        items: visible,
+        nextCursor: next == null
+            ? null
+            : encodeOpenCodeListCursor(
+                next,
+                scope: _cursorScope,
+                directory: scope,
+              ),
       );
     }, cancellation);
   }
@@ -1456,22 +1492,6 @@ final class OpenCodeSessionReader {
       return result;
     }
   }
-
-  /// A list cursor names its reader and the directory it pages, so it never
-  /// continues another reader's list or another directory's.
-  String _encodeCursor(String native, String? directory) =>
-      encodeOpenCodeListCursor(
-        native,
-        scope: _cursorScope,
-        directory: directory,
-      );
-
-  String _decodeCursor(String value, String? directory) =>
-      decodeOpenCodeListCursor(
-        value,
-        scope: _cursorScope,
-        directory: directory,
-      );
 
   String? _nativeCursor(Object? value) => parseOpenCodeNativeCursor(value);
 }

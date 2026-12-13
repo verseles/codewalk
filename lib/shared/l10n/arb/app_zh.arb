@@ -640,6 +640,22 @@
   "@readAloudEdgeNotice": {
     "description": "V2 read aloud (#541)"
   },
+  "readAloudSystemNotice": "离线：仅提供此设备上已安装的语音，因此消息文本不会离开设备。",
+  "@readAloudSystemNotice": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "readAloudPitch": "音调",
+  "@readAloudPitch": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "readAloudUseDeviceVoice": "使用设备语音",
+  "@readAloudUseDeviceVoice": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "readAloudDeviceSettings": "打开 Android 语音设置",
+  "@readAloudDeviceSettings": {
+    "description": "V2 Group 8 #555/#554"
+  },
   "readAloudCloudNotice": "消息文本会发送给 {service}。",
   "@readAloudCloudNotice": {
     "description": "V2 read aloud (#541)",
@@ -680,6 +696,26 @@
   "messageForward": "转发",
   "@messageForward": {
     "description": "V2 forward a message (#542)"
+  },
+  "messageForwardOtherProjects": "其他项目",
+  "@messageForwardOtherProjects": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageSelectionCancel": "取消选择",
+  "@messageSelectionCancel": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageForwardSearchScope": "仅搜索已打开项目中的会话。",
+  "@messageForwardSearchScope": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageForwardAttachmentsOmitted": "未转发的附件：{count}",
+  "@messageForwardAttachmentsOmitted": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageForwarded": "已转发",
+  "@messageForwarded": {
+    "description": "V2 Group 8 #555/#554"
   },
   "messageForwardTitle": "转发到…",
   "@messageForwardTitle": {
@@ -972,6 +1008,14 @@
   "liveSearchClose": "关闭搜索",
   "@liveSearchClose": {
     "description": "V2 conversation search (#462)"
+  },
+  "shortcutForwardMessages": "转发所选消息",
+  "@shortcutForwardMessages": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "shortcutForwardMessagesDesc": "将所选消息合并为一个提示转发",
+  "@shortcutForwardMessagesDesc": {
+    "description": "V2 Group 8 #555/#554"
   },
   "shortcutSearchConversation": "在对话中搜索",
   "@shortcutSearchConversation": {

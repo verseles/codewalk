@@ -187,10 +187,10 @@ void main() {
     await settle(tester);
     expect(find.text('Sent to 1 of 2'), findsOneWidget);
     expect(
-      find.text('Not sent: the conversation is gone or archived'),
+      find.textContaining('Not sent: the conversation is gone or archived'),
       findsOneWidget,
     );
-    expect(find.text('Queued'), findsOneWidget);
+    expect(find.textContaining('Queued'), findsOneWidget);
     gone.clear();
     await tester.tap(find.byKey(const ValueKey('forward_retry')));
     await settle(tester);
@@ -229,7 +229,7 @@ void main() {
     await settle(tester);
     expect(find.text('Sent to 1 of 2'), findsOneWidget);
     expect(
-      find.text('Not sent: the conversation is gone or archived'),
+      find.textContaining('Not sent: the conversation is gone or archived'),
       findsOneWidget,
     );
   });
@@ -245,7 +245,7 @@ void main() {
     await settle(tester, deleted: {source.row('one').info.ref.nativeId});
     expect(find.text('Sent to 1 of 2'), findsOneWidget);
     expect(
-      find.text('Not sent: the conversation is gone or archived'),
+      find.textContaining('Not sent: the conversation is gone or archived'),
       findsOneWidget,
     );
     expect(

@@ -349,6 +349,22 @@ AppDependencies createAppDependencies({
       draftStore ?? SessionDraftStore(payloads: payloads, index: metadata);
   final playback = audioPlayback ?? createAudioPlaybackPort();
   final preferences = locator<AppPreferencesController>();
+  late final ReadAloudController readAloud;
+  readAloud = ReadAloudController(
+    metadata: metadata,
+    keys: createSpeechKeyStore(),
+    synthesizer: createSpeechSynthesizer,
+    // Its availability comes from the native bridge, never from the platform
+    // name; the settings list it once the bridge says it can speak.
+    native: createNativeSpeechEngine(
+      onAvailable: () => readAloud.nativeChanged(),
+    ),
+    player: playback,
+    locale: () =>
+        (preferences.locale ??
+                WidgetsBinding.instance.platformDispatcher.locale)
+            .toLanguageTag(),
+  );
   return AppDependencies(
     preferences: locator<AppPreferencesController>(),
     navigation: navigation,
@@ -397,16 +413,7 @@ AppDependencies createAppDependencies({
     attachmentFileOpener: attachmentFileOpener ?? createAttachmentFileOpener(),
     mapUriLauncher: mapUriLauncher ?? createMapUriLauncher(),
     audioPlayback: playback,
-    readAloud: ReadAloudController(
-      metadata: metadata,
-      keys: createSpeechKeyStore(),
-      synthesizer: createSpeechSynthesizer,
-      player: playback,
-      locale: () =>
-          (preferences.locale ??
-                  WidgetsBinding.instance.platformDispatcher.locale)
-              .toLanguageTag(),
-    ),
+    readAloud: readAloud,
     providerQuotas: ProviderQuotaController(
       hosts: locator<HostsController>(),
       store: metadata,

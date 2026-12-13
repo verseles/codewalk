@@ -640,6 +640,22 @@
   "@readAloudEdgeNotice": {
     "description": "V2 read aloud (#541)"
   },
+  "readAloudSystemNotice": "آف لائن: صرف اس ڈیوائس پر نصب آوازیں پیش کی جاتی ہیں، اس لیے پیغام کا متن ڈیوائس سے باہر نہیں جاتا۔",
+  "@readAloudSystemNotice": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "readAloudPitch": "پچ",
+  "@readAloudPitch": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "readAloudUseDeviceVoice": "ڈیوائس کی آواز استعمال کریں",
+  "@readAloudUseDeviceVoice": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "readAloudDeviceSettings": "Android کی تقریر کی ترتیبات کھولیں",
+  "@readAloudDeviceSettings": {
+    "description": "V2 Group 8 #555/#554"
+  },
   "readAloudCloudNotice": "پیغام کا متن {service} کو جاتا ہے۔",
   "@readAloudCloudNotice": {
     "description": "V2 read aloud (#541)",
@@ -680,6 +696,26 @@
   "messageForward": "آگے بھیجیں",
   "@messageForward": {
     "description": "V2 forward a message (#542)"
+  },
+  "messageForwardOtherProjects": "دیگر پروجیکٹس",
+  "@messageForwardOtherProjects": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageSelectionCancel": "انتخاب منسوخ کریں",
+  "@messageSelectionCancel": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageForwardSearchScope": "صرف کھلے پروجیکٹس کی گفتگو تلاش کی جاتی ہے۔",
+  "@messageForwardSearchScope": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageForwardAttachmentsOmitted": "منسلکات جنہیں آگے نہیں بھیجا گیا: {count}",
+  "@messageForwardAttachmentsOmitted": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageForwarded": "آگے بھیجی گئی",
+  "@messageForwarded": {
+    "description": "V2 Group 8 #555/#554"
   },
   "messageForwardTitle": "اس میں آگے بھیجیں…",
   "@messageForwardTitle": {
@@ -972,6 +1008,14 @@
   "liveSearchClose": "تلاش بند کریں",
   "@liveSearchClose": {
     "description": "V2 conversation search (#462)"
+  },
+  "shortcutForwardMessages": "منتخب پیغامات آگے بھیجیں",
+  "@shortcutForwardMessages": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "shortcutForwardMessagesDesc": "منتخب پیغامات کو ایک مشترکہ پرامپٹ کے طور پر آگے بھیجیں",
+  "@shortcutForwardMessagesDesc": {
+    "description": "V2 Group 8 #555/#554"
   },
   "shortcutSearchConversation": "گفتگو میں تلاش کریں",
   "@shortcutSearchConversation": {

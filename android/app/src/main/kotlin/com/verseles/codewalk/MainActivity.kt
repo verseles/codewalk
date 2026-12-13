@@ -51,6 +51,13 @@ class MainActivity : FlutterActivity() {
                 ApkInstallBridge.CHANNEL_NAME,
             ),
         )
+        SpeechBridge.attach(
+            this,
+            MethodChannel(
+                flutterEngine.dartExecutor.binaryMessenger,
+                SpeechBridge.CHANNEL_NAME,
+            ),
+        )
     }
 
     override fun onResume() {
@@ -78,6 +85,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         ApkInstallBridge.detach(this)
+        SpeechBridge.detach(this)
         super.onDestroy()
     }
 

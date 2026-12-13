@@ -83,8 +83,34 @@ Future<void> _read(
   final messenger = ScaffoldMessenger.maybeOf(context);
   final l10n = context.v2L10n;
   final router = GoRouter.maybeOf(context);
+  final provider = controller.settings.provider;
   final failure = await controller.read(key, text);
   if (failure == null) return;
+  // Edge unreachable and the device's voice can speak: offer it, never
+  // switch by itself (#554).
+  if (failure == SpeechFailure.offline &&
+      provider == SpeechProvider.edge &&
+      controller.nativeAvailable) {
+    messenger?.hideCurrentSnackBar();
+    showAppSnackBar(
+      messenger,
+      readAloudFailureText(l10n, failure),
+      action: SnackBarAction(
+        label: l10n.readAloudUseDeviceVoice,
+        onPressed: () => unawaited(
+          controller.update(
+            controller.settings.copyWith(
+              provider: SpeechProvider.system,
+              clearVoice: true,
+              clearModel: true,
+              clearBaseUrl: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    return;
+  }
   showReadAloudFailure(messenger, l10n, failure, router);
 }
 

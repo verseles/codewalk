@@ -13,7 +13,10 @@ SessionCatalogSource createSessionCatalogSource(
 ) => _NativeSource(profile, credential);
 
 final class _NativeSource
-    implements SessionCatalogSource, SessionComposerCatalogSource {
+    implements
+        SessionCatalogSource,
+        SessionComposerCatalogSource,
+        SessionListCapabilitySource {
   _NativeSource(EndpointProfile profile, EndpointCredential credential)
     : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
     _transport = createEndpointTransport(
@@ -34,6 +37,20 @@ final class _NativeSource
   }
   @override
   final HarnessRef harness;
+
+  /// The pinned OpenCode v2 contract filters root sessions by `search` and
+  /// `parentID=null`; the adapter also rechecks title/project, root and archive.
+  @override
+  Map<String, Capability> get listCapabilities => {
+    SessionListCapabilities.search: Capability(
+      support: const OpenValue.known(Support.native),
+      verified: true,
+      semantics:
+          'GET /api/session search + parentID=null; one bounded page with '
+          'client title/project, root and archive revalidation',
+    ),
+  };
+
   late final EndpointHttpTransport _transport;
   late final OpenCodeSessionReader _reader;
   late final OpenCodeLocationReader _locations;

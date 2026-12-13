@@ -4048,9 +4048,9 @@ Related: #510, #511, #509, #525; supersedes ADR-056.
 
 ## ADR-063: CodeWalk v2 Read Aloud with Microsoft Edge as the Keyless Default (2026-11-28)
 
-**Status**: Accepted (replaces ADR-048 for CodeWalk v2 only; v1 keeps ADR-047 and ADR-048)
+**Status**: Accepted (replaces ADR-048 for CodeWalk v2 only; v1 keeps ADR-047 and ADR-048); amended 2026-12-13 for the Android device voice (#554, commit `496402bd`)
 
-**Related**: ADR-023 (Official OpenCode Contract-First Compatibility Policy), ADR-047 (Experimental Direct Microsoft Edge/Bing Read Aloud TTS via Client WebSocket), ADR-048 (Adaptive First-Run Read-Aloud TTS Defaults), ADR-058 (CodeWalk v2 Harness-Neutral Architecture), ADR-060 (CodeWalk v1 to v2 Transition). Issue #541; follow-up for the device voice.
+**Related**: ADR-023 (Official OpenCode Contract-First Compatibility Policy), ADR-047 (Experimental Direct Microsoft Edge/Bing Read Aloud TTS via Client WebSocket), ADR-048 (Adaptive First-Run Read-Aloud TTS Defaults), ADR-058 (CodeWalk v2 Harness-Neutral Architecture), ADR-060 (CodeWalk v1 to v2 Transition). Issues #541 (Read aloud, Edge default) and #554 (Android device voice; commit `496402bd`).
 
 ### Context
 
@@ -4061,6 +4061,7 @@ CodeWalk v2 adds Read aloud to the message action bar (#539, #541). v1 code is a
 3. The device voice (`flutter_tts`) cannot ship now: on Windows it crashed before `main` (#640), it requires NuGet during the build, and it breaks the Android build under AGP 9's built-in Kotlin.
 4. Message text is user data. Sending it to a third party must be visible, and API keys must never reach settings JSON or logs.
 5. Read aloud is client-owned. It must not change the OpenCode server contract (ADR-023) and must stay harness-neutral (ADR-058).
+6. **Amendment context (2026-12-13, #554).** The owner approved shipping the device voice on Android only, through CodeWalk's own bridge instead of `flutter_tts`, while Edge stays the default. The "device voice deferred on every platform" clause (Decision §6, original) is superseded for Android only; Windows and macOS remain deferred for the prior reasons in §3 above, and every other platform has no bridge and hides the provider.
 
 ### Decision
 
@@ -4075,7 +4076,13 @@ CodeWalk v2 adds Read aloud to the message action bar (#539, #541). v1 code is a
    - Requests have timeouts, no redirects, and audio and text limits.
 4. **No silent provider fallback.** A failure is reported with a link to Settings and is never retried with another provider. The only fallback is Edge retrying once with its default voice for the language when a chosen voice returns no audio.
 5. **Privacy notice.** Settings state, for every cloud choice, that the message text goes to that service. For Edge, it also states that the service is unofficial.
-6. **Device voice deferred.** The device voice is modeled (`SpeechProvider.system`, `NativeSpeechEngine`) but not offered until a follow-up can ship it safely on every platform.
+6. **Device voice: Android only, opt-in, own bridge (amended 2026-12-13, #554; commit `496402bd`).** The original "device voice deferred on every platform" decision is superseded for Android only. Windows and macOS remain deferred for the prior reasons in Context §3; other platforms have no bridge.
+   - **Own `MethodChannel`/`TextToSpeech` bridge, no `flutter_tts`.** The Kotlin `SpeechBridge` owns Android's `TextToSpeech` on channel `com.verseles.codewalk/v2-speech`, attached from `MainActivity`; Dart reaches it through `MethodChannelNativeSpeech` (`NativeSpeechEngine`). Edge remains the default provider (§1); the device voice is opt-in only, and §4 stands: no silent provider fallback.
+   - **Installed offline voices only.** A voice is usable only when it needs no network (`!isNetworkConnectionRequired` and no `KEY_FEATURE_NETWORK_SYNTHESIS`) and is installed (no `KEY_FEATURE_NOT_INSTALLED`). Voice listing and speaking both filter to usable voices (a language match chooses among installed voices only). Before speaking, `setVoice` must return `TextToSpeech.SUCCESS` and the engine's current voice must still be usable; otherwise the reading fails visibly as `noVoice` — never a network voice, never another provider.
+   - **Bounded sentence queue.** Dart splits the text into sentences — including after CJK terminators (`…。！？`) with no following space — bounds each part to 3500 UTF-16 code units (surrogate pairs counted as 2), and queues each sentence as its own utterance (`QUEUE_ADD`).
+   - **Pause/resume from the stopped sentence; stop/init races handled.** Pausing stops the engine but keeps the sentence it stopped at (reported back via utterance progress/errors), so Resume continues there instead of from the start. Dart generation/stop-epoch guards plus bridge session/init tokens (a 10 s init timeout, pending-init completion, stale-callback drops on detach) keep a stop during init or a superseded `speak` from resurrecting or moving a reading.
+   - **Interruption policy, pitch/rate, Android settings.** Generated audio still plays through the shared `AudioPlaybackPort`. Native speech bypasses that player but follows the same policy: a foreign (attachment) audio loading/playing in the shared player stops the native reading, so the two never play over each other (hardened in `496402bd`). The settings speed/pitch map to the engine (rate 0.5–2.0, pitch clamped 0.5–2.0). For the system provider, Settings offers Android's TTS settings (`TTS_SETTINGS` intents, generic Settings fallback).
+   - **Hidden where there is no bridge.** Without a handler the channel throws `MissingPluginException`, `available` stays false, and `SpeechProvider.system` is hidden from the provider list and settings — no fake capability and no platform branching in widgets (ADR-058).
 7. **Playback.** Audio plays through the app's shared `AudioPlaybackPort`.
    - One reading plays at a time.
    - Readings are cached in memory: 16 entries, 32 MiB.
@@ -4087,26 +4094,33 @@ CodeWalk v2 adds Read aloud to the message action bar (#539, #541). v1 code is a
 - Porting the token algorithm keeps the app dependency-free for Edge and auditable. Keeping the attribution header satisfies LGPLv3.
 - Never swapping providers on failure means message text only ever goes to the service the user chose.
 - Keeping keys only in secure storage follows the existing v2 secrets boundary.
+- A thin bridge of our own avoids the `flutter_tts` blockers in Context §3 (the Windows crash, the NuGet build step, and the Android build break under AGP 9's built-in Kotlin) and adds no package. Scoping it to Android — the one platform where the bridge is safe to ship — while Windows/macOS stay deferred and the provider stays hidden elsewhere keeps the capability honest (ADR-058) instead of shipping a known-broken path.
+- Offering only installed offline voices keeps the message text on the device, so the device voice needs no cloud privacy notice beyond the platform's own TTS service; a missing/unusable voice fails visibly (`noVoice`) rather than silently swapping provider.
+- Queuing one utterance per bounded sentence and reporting the stopped sentence back is what makes pause/resume honest: Android's `TextToSpeech` has no true pause, so Resume re-speaks from the stopped sentence.
 
 ### Consequences
 
 - ✅ Read aloud works on Android, iOS, macOS, Windows and Linux with no setup. Users who prefer a paid voice can pick one.
+- ✅ On Android, users can opt into the device's own offline voice: no key, no network, and the text never leaves the device. Edge remains the default everywhere.
 - ✅ No OpenCode contract change. The feature is harness-neutral and client-owned.
 - ⚠️ Edge's protocol is unofficial. Microsoft may change the token, version string or endpoint, or apply rate limits, and the Edge path would then fail until it is updated. Failures are reported, never hidden.
 - ⚠️ With Edge as the default, message text goes to Microsoft unless the user switches provider or turns Read aloud off. The settings page states this.
-- ❌ No offline or device voice for now. The Web offers no read aloud.
+- ⚠️ Android device voices vary by device/engine: a device whose voices all need the network (or are not installed) offers no device voice, and `setVoice` can still reject a listed voice — both fail visibly, never silently.
+- ❌ No device voice on Windows or macOS (still deferred for the prior reasons), and none on platforms without a bridge, where the provider is hidden. `flutter_tts` is not a dependency. The Web offers no read aloud.
 
 ### ADR-023 Compatibility
 
-Fully compliant, not an exception. Read aloud is a client-side feature with no endpoint, schema, event, or lifecycle change on the harness server.
+Fully compliant, not an exception. Read aloud is a client-side feature with no endpoint, schema, event, or lifecycle change on the harness server. The Android device-voice bridge is likewise client-only (ADR-058 compliant): no harness API change, and the provider is hidden wherever no bridge exists.
 
 ### Key Files
 
 - `lib/shared/voice/read_aloud.dart`, `lib/shared/voice/speakable_text.dart` — settings, provider model, failures and spoken text.
 - `lib/platform/voice/edge_token.dart`, `lib/platform/voice/edge_speech_io.dart` — the Edge token and websocket synthesis.
 - `lib/platform/voice/cloud_speech_io.dart`, `lib/platform/voice/speech_key_store_io.dart` — cloud providers and secure keys.
-- `lib/features/voice/read_aloud_controller.dart`, `lib/features/voice/read_aloud_actions.dart`, `lib/features/settings/read_aloud_settings_page.dart` — playback, bar action, pill and settings.
-- `test/v2/voice/` — token vectors, protocol helpers, controller and UI tests.
+- `lib/platform/voice/native_speech_io.dart`, `lib/platform/voice/speech_factory_io.dart` — the `MethodChannel` device voice (sentence splitting/bounds, pause/resume index, stop/init race guards); `SpeechProvider.system` has no cloud synthesizer.
+- `android/app/src/main/kotlin/com/verseles/codewalk/SpeechBridge.kt`, `MainActivity.kt` — the Android `TextToSpeech` bridge (offline-voice filtering, `setVoice` check, utterance queue, TTS settings intent), attached/detached with the activity.
+- `lib/features/voice/read_aloud_controller.dart`, `lib/features/voice/read_aloud_actions.dart`, `lib/features/settings/read_aloud_settings_page.dart` — playback (including native interruption policy), bar action, pill and settings.
+- `test/v2/voice/` — token vectors, protocol helpers, controller, UI and native-speech tests.
 
 ## ADR-064: CodeWalk 2 Web Takes the Production Domain; v1 Web Retired (2026-11-28)
 

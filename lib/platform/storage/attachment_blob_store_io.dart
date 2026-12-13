@@ -19,6 +19,17 @@ AttachmentBlobRepository createAttachmentBlobStore() =>
 /// Content-addressed local disk cache under `<appSupportDir>/cw2_blobs/` with
 /// atomic writes, `pins.json` protection for active drafts & unsettled outbox
 /// records, and bounded 256 MiB LRU eviction for unpinned cached media.
+bool _staleForwardOwner(String key, Set<String> active) {
+  if (!key.startsWith('forward:') || active.contains(key)) return false;
+  final parts = key.split(':');
+  final created = parts.length > 2 ? int.tryParse(parts[1]) : null;
+  // Opaque owners from another app instance are preserved. Only our dated
+  // forward pins older than a day are known not to belong to a live picker.
+  return created != null &&
+      DateTime.now().difference(DateTime.fromMicrosecondsSinceEpoch(created)) >
+          const Duration(hours: 24);
+}
+
 final class FileAttachmentBlobStore implements AttachmentBlobRepository {
   FileAttachmentBlobStore({
     Future<Directory> Function()? directory,
@@ -29,6 +40,7 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
   final int maxBytes;
   final _queue = KeySerialExecutor();
   final _rng = Random.secure();
+  final _activeForwardOwners = <String>{};
   Map<String, Set<String>>? _pinsCache;
 
   static Future<Directory> _defaultDirectory() async {
@@ -64,6 +76,12 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
         final raw = jsonDecode(await file.readAsString());
         if (raw is Map<String, Object?>) {
           for (final entry in raw.entries) {
+            // A forward dialog cannot survive a process restart. Reap only
+            // owners not created by this store instance; draft/outbox pins
+            // remain durable and unchanged.
+            if (_staleForwardOwner(entry.key, _activeForwardOwners)) {
+              continue;
+            }
             if (entry.value is List<Object?>) {
               final digests = <String>{};
               for (final item in entry.value! as List<Object?>) {
@@ -107,7 +125,9 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
     required int maxBytes,
   }) async {
     final dir = await _ensureDir();
-    final tmp = File('${dir.path}${Platform.pathSeparator}upload.tmp.${_tmpSuffix()}');
+    final tmp = File(
+      '${dir.path}${Platform.pathSeparator}upload.tmp.${_tmpSuffix()}',
+    );
     final headBuilder = BytesBuilder(copy: false);
     final digestSink = _DigestAccumulator();
     final hashSink = sha256.startChunkedConversion(digestSink);
@@ -150,11 +170,7 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
         }
         await _evictLocked(dir, keepDigest: digest);
       });
-      return (
-        sha256: digest,
-        byteSize: total,
-        head: headBuilder.takeBytes(),
-      );
+      return (sha256: digest, byteSize: total, head: headBuilder.takeBytes());
     } catch (error) {
       if (sink != null) {
         try {
@@ -167,7 +183,9 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
         } catch (_) {}
       }
       if (error is AttachmentStageException) rethrow;
-      throw const AttachmentStageException(AttachmentStageFailure.storageFailed);
+      throw const AttachmentStageException(
+        AttachmentStageFailure.storageFailed,
+      );
     }
   }
 
@@ -250,6 +268,7 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
   @override
   Future<void> pin(String ownerId, Iterable<String> digests) async {
     final valid = {for (final d in digests) requireBlobDigest(d)};
+    if (ownerId.startsWith('forward:')) _activeForwardOwners.add(ownerId);
     final dir = await _ensureDir();
     await _queue.run('blobs', () async {
       final pins = await _loadPins(dir);
@@ -272,6 +291,7 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
 
   @override
   Future<void> unpin(String ownerId) async {
+    _activeForwardOwners.remove(ownerId);
     final dir = await _ensureDir();
     await _queue.run('blobs', () async {
       final pins = await _loadPins(dir);

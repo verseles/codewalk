@@ -331,16 +331,26 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                provider == SpeechProvider.edge
-                    ? l10n.readAloudEdgeNotice
-                    : l10n.readAloudCloudNotice(
-                        readAloudProviderName(l10n, provider),
-                      ),
+                switch (provider) {
+                  SpeechProvider.edge => l10n.readAloudEdgeNotice,
+                  // Only offline voices are offered, so this holds (#554).
+                  SpeechProvider.system => l10n.readAloudSystemNotice,
+                  _ => l10n.readAloudCloudNotice(
+                    readAloudProviderName(l10n, provider),
+                  ),
+                },
                 key: const ValueKey('read_aloud_privacy'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
+              if (provider == SpeechProvider.system)
+                TextButton.icon(
+                  key: const ValueKey('read_aloud_device_settings'),
+                  onPressed: () => unawaited(controller.openNativeSettings()),
+                  icon: const Icon(Icons.settings_outlined),
+                  label: Text(l10n.readAloudDeviceSettings),
+                ),
             ]),
             const SizedBox(height: 12),
             card([
@@ -456,6 +466,22 @@ class _ReadAloudSettingsPageState extends State<ReadAloudSettingsPage> {
                       readAloudSpeed(provider, value),
                   onChanged: (value) => unawaited(
                     controller.update(settings.copyWith(rate: value)),
+                  ),
+                ),
+              ],
+              // Only the device's engine takes a pitch (#554).
+              if (provider == SpeechProvider.system) ...[
+                const SizedBox(height: 8),
+                Text(l10n.readAloudPitch, style: theme.textTheme.titleSmall),
+                Slider(
+                  key: const ValueKey('read_aloud_pitch'),
+                  value: settings.pitch.clamp(0.5, 2.0),
+                  min: 0.5,
+                  max: 2.0,
+                  divisions: 15,
+                  label: '${settings.pitch.toStringAsFixed(1)}×',
+                  onChanged: (value) => unawaited(
+                    controller.update(settings.copyWith(pitch: value)),
                   ),
                 ),
               ],

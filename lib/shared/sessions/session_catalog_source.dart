@@ -30,6 +30,13 @@ final class SessionCatalogException implements Exception {
   String toString() => failure.name;
 }
 
+/// A catalog source that says what its session list can do (#555), keyed
+/// by [SessionListCapabilities]; one that is not keeps the loaded rows as
+/// the only search.
+abstract interface class SessionListCapabilitySource {
+  Map<String, Capability> get listCapabilities;
+}
+
 abstract interface class SessionCatalogSource {
   HarnessRef get harness;
   SessionCatalogTask list(SessionQuery query);

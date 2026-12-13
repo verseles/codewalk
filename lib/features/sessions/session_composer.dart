@@ -626,7 +626,9 @@ class _SessionComposerState extends State<SessionComposer> {
                     : text.isEmpty
                     ? l10n.attachmentCountLabel(entry.attachments.length)
                     : '$text · ${l10n.attachmentCountLabel(entry.attachments.length)}';
-                return '$summary · $status';
+                return entry.forwarded
+                    ? '${l10n.messageForwarded} · $summary · $status'
+                    : '$summary · $status';
               }(),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -640,7 +642,11 @@ class _SessionComposerState extends State<SessionComposer> {
             ),
           // A prompt the harness lists as waiting went: sending it again
           // would only duplicate it.
-          if (idle && uncertain && !fenced && !c.waiting(c.live.state, entry))
+          if (idle &&
+              uncertain &&
+              !entry.forwarded &&
+              !fenced &&
+              !c.waiting(c.live.state, entry))
             TextButton(
               key: ValueKey('live-row-again-$id'),
               // Enabled only with an empty field, which gets the text back

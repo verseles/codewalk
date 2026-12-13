@@ -8,6 +8,8 @@ import 'package:codewalk_core/codewalk_core.dart';
 /// Records every call; each answer can be scripted.
 final class FakeOutbox implements PromptOutbox {
   final calls = <String>[];
+  final drafts = <PromptDraft>[];
+  final cancellations = <Future<void>?>[];
   final list = <OutboxEntry>[];
   Object? entriesError;
   SubmissionKind submitState = SubmissionKind.admitted;
@@ -44,8 +46,11 @@ final class FakeOutbox implements PromptOutbox {
     required PromptDraft draft,
     required Delivery delivery,
     bool Function()? isCurrent,
+    Future<void>? cancellation,
   }) async {
     calls.add('submit ${commandId.value} ${delivery.name} ${draft.text}');
+    drafts.add(draft);
+    cancellations.add(cancellation);
     await holdSubmit?.future;
     if (isCurrent?.call() == false) {
       return const OutboxSubmission.refused('cancelledBeforeSend');
@@ -66,6 +71,7 @@ final class FakeOutbox implements PromptOutbox {
       updatedAt: DateTime.utc(2026, 10, 15),
       reason: submitReason,
       source: OutboxSource.current,
+      forwarded: draft.forwarded,
     );
     _put(entry);
     await holdAfterRecord?.future;
@@ -168,6 +174,7 @@ OutboxEntry withTakenBack(OutboxEntry entry) => OutboxEntry(
   fence: entry.fence,
   source: entry.source,
   takenBack: true,
+  forwarded: entry.forwarded,
 );
 
 /// A pending inbox row as the live projection shapes it.

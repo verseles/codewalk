@@ -900,6 +900,18 @@ class V2LocalizationsZh extends V2Localizations {
       '实验性：使用 Microsoft Edge 的非官方朗读服务。消息文本会发送给 Microsoft。';
 
   @override
+  String get readAloudSystemNotice => '离线：仅提供此设备上已安装的语音，因此消息文本不会离开设备。';
+
+  @override
+  String get readAloudPitch => '音调';
+
+  @override
+  String get readAloudUseDeviceVoice => '使用设备语音';
+
+  @override
+  String get readAloudDeviceSettings => '打开 Android 语音设置';
+
+  @override
   String readAloudCloudNotice(String service) {
     return '消息文本会发送给 $service。';
   }
@@ -927,6 +939,23 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get messageForward => '转发';
+
+  @override
+  String get messageForwardOtherProjects => '其他项目';
+
+  @override
+  String get messageSelectionCancel => '取消选择';
+
+  @override
+  String get messageForwardSearchScope => '仅搜索已打开项目中的会话。';
+
+  @override
+  String messageForwardAttachmentsOmitted(Object count) {
+    return '未转发的附件：$count';
+  }
+
+  @override
+  String get messageForwarded => '已转发';
 
   @override
   String get messageForwardTitle => '转发到…';
@@ -1129,6 +1158,12 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get liveSearchClose => '关闭搜索';
+
+  @override
+  String get shortcutForwardMessages => '转发所选消息';
+
+  @override
+  String get shortcutForwardMessagesDesc => '将所选消息合并为一个提示转发';
 
   @override
   String get shortcutSearchConversation => '在对话中搜索';

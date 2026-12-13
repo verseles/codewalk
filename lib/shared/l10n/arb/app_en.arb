@@ -1164,6 +1164,22 @@
   "@readAloudEdgeNotice": {
     "description": "V2 read aloud (#541)"
   },
+  "readAloudSystemNotice": "Offline: only voices installed on this device are offered, so the message text never leaves it.",
+  "@readAloudSystemNotice": {
+    "description": "V2 read aloud with the device's own voice (#554)"
+  },
+  "readAloudPitch": "Pitch",
+  "@readAloudPitch": {
+    "description": "V2 read aloud: pitch slider, device voice only (#554)"
+  },
+  "readAloudUseDeviceVoice": "Use the device voice",
+  "@readAloudUseDeviceVoice": {
+    "description": "V2 read aloud: snackbar action when Edge is unreachable and the device voice is available (#554)"
+  },
+  "readAloudDeviceSettings": "Open Android speech settings",
+  "@readAloudDeviceSettings": {
+    "description": "V2 Group 8 #555/#554"
+  },
   "readAloudCloudNotice": "The message text goes to {service}.",
   "@readAloudCloudNotice": {
     "description": "V2 read aloud (#541)",
@@ -1204,6 +1220,26 @@
   "messageForward": "Forward",
   "@messageForward": {
     "description": "V2 forward a message (#542)"
+  },
+  "messageForwardOtherProjects": "Other projects",
+  "@messageForwardOtherProjects": {
+    "description": "V2 forward a message: server-wide search group (#555)"
+  },
+  "messageSelectionCancel": "Cancel selection",
+  "@messageSelectionCancel": {
+    "description": "V2 forward a message: leave the multi-message selection (#555)"
+  },
+  "messageForwardSearchScope": "Only conversations in open projects are searched.",
+  "@messageForwardSearchScope": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageForwardAttachmentsOmitted": "Attachments not forwarded: {count}",
+  "@messageForwardAttachmentsOmitted": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "messageForwarded": "Forwarded",
+  "@messageForwarded": {
+    "description": "V2 Group 8 #555/#554"
   },
   "messageForwardTitle": "Forward to…",
   "@messageForwardTitle": {
@@ -1496,6 +1532,14 @@
   "liveSearchClose": "Close search",
   "@liveSearchClose": {
     "description": "V2 conversation search (#462)"
+  },
+  "shortcutForwardMessages": "Forward selected messages",
+  "@shortcutForwardMessages": {
+    "description": "V2 Group 8 #555/#554"
+  },
+  "shortcutForwardMessagesDesc": "Forward the selected messages as one combined prompt",
+  "@shortcutForwardMessagesDesc": {
+    "description": "V2 Group 8 #555/#554"
   },
   "shortcutSearchConversation": "Search conversation",
   "@shortcutSearchConversation": {

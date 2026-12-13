@@ -277,17 +277,24 @@ abstract interface class SpeechSynthesizer {
   Future<List<SpeechVoice>> voices(SpeechRequest request);
 }
 
-/// The device's own speech engine; it speaks itself.
+/// The device's own speech engine; it speaks itself, offline voices only.
 abstract interface class NativeSpeechEngine {
   bool get available;
   Future<List<SpeechVoice>> voices();
 
-  /// Speaks [text] and completes when it ends, is stopped or fails.
+  /// Opens the platform's speech settings; false when there is no destination.
+  Future<bool> openSettings();
+
+  /// Speaks [text] sentence by sentence and completes when it ends, is
+  /// stopped or fails. [language] picks a voice when [voice] is null; with
+  /// [resume], the same [text] continues from the sentence it stopped at.
   Future<void> speak(
     String text, {
     String? voice,
+    String? language,
     required double rate,
     required double pitch,
+    bool resume = false,
   });
   Future<void> stop();
 }

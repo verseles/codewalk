@@ -957,6 +957,19 @@ class V2LocalizationsEn extends V2Localizations {
       'Experimental: uses Microsoft Edge\'s unofficial read-aloud service. The message text goes to Microsoft.';
 
   @override
+  String get readAloudSystemNotice =>
+      'Offline: only voices installed on this device are offered, so the message text never leaves it.';
+
+  @override
+  String get readAloudPitch => 'Pitch';
+
+  @override
+  String get readAloudUseDeviceVoice => 'Use the device voice';
+
+  @override
+  String get readAloudDeviceSettings => 'Open Android speech settings';
+
+  @override
   String readAloudCloudNotice(String service) {
     return 'The message text goes to $service.';
   }
@@ -985,6 +998,24 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get messageForward => 'Forward';
+
+  @override
+  String get messageForwardOtherProjects => 'Other projects';
+
+  @override
+  String get messageSelectionCancel => 'Cancel selection';
+
+  @override
+  String get messageForwardSearchScope =>
+      'Only conversations in open projects are searched.';
+
+  @override
+  String messageForwardAttachmentsOmitted(Object count) {
+    return 'Attachments not forwarded: $count';
+  }
+
+  @override
+  String get messageForwarded => 'Forwarded';
 
   @override
   String get messageForwardTitle => 'Forward to…';
@@ -1196,6 +1227,13 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get liveSearchClose => 'Close search';
+
+  @override
+  String get shortcutForwardMessages => 'Forward selected messages';
+
+  @override
+  String get shortcutForwardMessagesDesc =>
+      'Forward the selected messages as one combined prompt';
 
   @override
   String get shortcutSearchConversation => 'Search conversation';
