@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 53,
+  "artifact_seq": 56,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -884,6 +884,54 @@
       "stage": "CONT7",
       "supersedes": null,
       "title": "Gate inicial G8"
+    },
+    "A0054": {
+      "active": true,
+      "bytes": 117,
+      "created_at": "2026-12-13T06:00:34Z",
+      "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/final-gate.log",
+      "id": "A0054",
+      "impact": "Localizar JDK e repetir só compileDebugKotlin",
+      "origin": "tester ses_d92240075ffeWKBdk2l0hdial0",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0054.md",
+      "purpose": "Validar c1b254d8",
+      "rerun_when": "JDK configurado",
+      "sha256": "2b0d39c71d8206eb30e741a6d8ffa44ed388c6898ffde1ab5c1b4d0bf7f9c00b",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Gate final quase verde"
+    },
+    "A0055": {
+      "active": true,
+      "bytes": 101,
+      "created_at": "2026-12-13T06:15:20Z",
+      "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/jdk-install.log",
+      "id": "A0055",
+      "impact": "Repetir compileDebugKotlin com JAVA_HOME",
+      "origin": "general ses_d91f8afc8ffe3HX8jTI0790BIu",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0055.md",
+      "purpose": "Compilar bridge Android",
+      "rerun_when": "mudança de ambiente",
+      "sha256": "d966e3ab59d2d44e36d545988736dd1add473c64315fef3ba9319f99d4e9f91b",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "JDK 17 instalado"
+    },
+    "A0056": {
+      "active": true,
+      "bytes": 120,
+      "created_at": "2026-12-13T06:20:05Z",
+      "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/kotlin.log",
+      "id": "A0056",
+      "impact": "Verificar SDK existente; se ausente registrar limitação de ambiente",
+      "origin": "tester ses_d91f479d3ffeJWDIP0aQ4r3wnw",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0056.md",
+      "purpose": "compileDebugKotlin",
+      "rerun_when": "SDK instalado",
+      "sha256": "44fdd279bcd39fcacf88fb042a93990ee3e655fba5370aeae6dd21d42b479927",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "Kotlin: JDK ok, SDK ausente"
     }
   },
   "checklist": [
@@ -1421,11 +1469,22 @@
     {
       "at": "2026-12-13T05:08:01Z",
       "text": "G8 converged R1-R3 and squashed to 683ae0cb with docs ADR-063/BEHAVIOR/v2-plan §17 and release notes. Gate initially running on 496402bd (same code except docs/commit consolidation); exact final SHA gate still required."
+    },
+    {
+      "at": "2026-12-13T06:27:57Z",
+      "text": "G8 pushed c1b254d8; #555/#554 closed and #602 updated. make check 3133/4 and v2-native-check green. Kotlin compile skipped because host has no Android SDK (JDK17 installed); native device validation left to owner per rule. No CI/release watch."
     }
   ],
-  "generation": 242,
-  "next_action": "Capture initial gate, rerun exact final gate 683ae0cb if needed, push, close #555/#554, update #602 and release minor without watching.",
-  "pending_operation": null,
+  "generation": 250,
+  "next_action": "Cut v2.29.0 via releaser make release V=stable, verify tag/main remote, report and finish G8.",
+  "pending_operation": {
+    "expected_bytes": 2400,
+    "expected_seconds": 120,
+    "id": "op_1191287bb63a",
+    "kind": "subagent",
+    "prepared_at": "2026-12-13T06:27:57Z",
+    "purpose": "Cut G8 minor v2.29.0, validated c1b254d8, no watch"
+  },
   "queued_followups": [],
   "request": {
     "bytes": 307,
@@ -1455,7 +1514,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-13T05:17:18Z",
+  "updated_at": "2026-12-13T06:27:57Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
