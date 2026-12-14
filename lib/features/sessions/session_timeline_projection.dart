@@ -661,10 +661,12 @@ class SessionTimelineScope extends InheritedWidget {
 
 /// Whether [input] is a prompt the harness admitted and has not delivered:
 /// it waits, pinned after the conversation, until it enters it (#502).
-bool sessionPromptWaits(UserInput input) => switch (input.delivery.known) {
-  DeliveryState.accepted || DeliveryState.queued => true,
-  _ => false,
-};
+bool sessionPromptWaits(UserInput input) =>
+    !input.confirmed &&
+    switch (input.delivery.known) {
+      DeliveryState.accepted || DeliveryState.queued => true,
+      _ => false,
+    };
 
 /// Splits a live timeline into what the conversation holds and the prompts
 /// still waiting for the harness (#502).

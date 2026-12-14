@@ -505,7 +505,8 @@ final class UserInput extends TimelineItem {
   final OpenValue<DeliveryState> delivery;
 
   /// A persisted harness user message, rather than a local or queued echo.
-  /// This does not establish execution completion or exclude pending input.
+  /// It settles an admission or pending entry of the same id, and does not
+  /// establish execution completion.
   final bool confirmed;
 }
 

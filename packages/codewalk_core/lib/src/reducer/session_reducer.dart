@@ -410,7 +410,15 @@ Reduction hydrate(SessionState state, SessionSnapshot snapshot) {
     draft.changed = true;
   }
   final timeline = snapshot.timeline;
-  if (timeline != null && draft.hydrateTimeline(timeline)) {
+  // What this same read leaves pending: its own list, plus the resident one
+  // when the read cannot replace it.
+  final listed = <ItemId>{
+    for (final input in snapshot.pending?.values ?? const <PendingInput>[])
+      input.id,
+    if (snapshot.pending?.complete != true)
+      for (final input in draft.pending) input.id,
+  };
+  if (timeline != null && draft.hydrateTimeline(timeline, listed)) {
     draft.nextHistoryCursor = snapshot.nextHistoryCursor;
     draft.hasMoreHistory =
         snapshot.hasMoreHistory ||
@@ -439,6 +447,7 @@ Reduction hydrate(SessionState state, SessionSnapshot snapshot) {
       .whereType<UserInput>()
       .where(
         (item) =>
+            item.confirmed ||
             item.delivery.known == DeliveryState.delivered ||
             item.delivery.known == DeliveryState.cancelled ||
             item.delivery.known == DeliveryState.rejected,
@@ -796,7 +805,8 @@ final class _Draft {
       // Only input not yet in history needs protection from a racing read;
       // delivered input is ordered against snapshots by its position, so a
       // later complete history without it means the server removed it.
-      if (item.delivery.known == DeliveryState.cancelled ||
+      if (item.confirmed ||
+          item.delivery.known == DeliveryState.cancelled ||
           item.delivery.known == DeliveryState.rejected ||
           item.delivery.known == DeliveryState.delivered) {
         admissions.remove(item.id);
@@ -985,7 +995,10 @@ final class _Draft {
     changed = true;
   }
 
-  bool hydrateTimeline(SnapshotCollection<TimelineItem> collection) {
+  bool hydrateTimeline(
+    SnapshotCollection<TimelineItem> collection,
+    Set<ItemId> listed,
+  ) {
     if (!acceptSnapshot(
       SessionCollection.timeline,
       collection.boundary,
@@ -1019,7 +1032,16 @@ final class _Draft {
         itemPositions[incoming.id],
         collection.boundary.readStart,
       );
+      final promoted =
+          current is UserInput &&
+          !current.confirmed &&
+          incoming is UserInput &&
+          incoming.confirmed &&
+          !newer &&
+          (current.delivery.known == DeliveryState.accepted ||
+              current.delivery.known == DeliveryState.queued);
       if (current != null &&
+          !promoted &&
           (newer ||
               retiredGenerations.contains(_generationKey(incoming)) ||
               (current.generation == incoming.generation &&
@@ -1033,11 +1055,14 @@ final class _Draft {
         merged.add(incoming);
         itemPositions[incoming.id] = collection.boundary.readStart;
         itemOrder.remove(incoming.id);
-      }
-      // A positive history row settles protection against absent racing reads.
-      if (incoming is UserInput &&
-          incoming.delivery.known == DeliveryState.delivered) {
-        admissions.remove(incoming.id);
+        // A positive history row settles protection against absent racing
+        // reads, but only once it is the row kept: a read older than the
+        // admission proves nothing about it.
+        if (incoming is UserInput &&
+            (incoming.confirmed ||
+                incoming.delivery.known == DeliveryState.delivered)) {
+          admissions.remove(incoming.id);
+        }
       }
     }
     for (var index = 0; index < timeline.length; index++) {
@@ -1068,7 +1093,8 @@ final class _Draft {
         // Only a read that may replace the timeline proves an admission is
         // missing; a partial older page simply does not cover the tail.
         if (admissions.contains(current.id) &&
-            canReplace(collection.boundary, collection.complete)) {
+            canReplace(collection.boundary, collection.complete) &&
+            !listed.contains(current.id)) {
           refetch(SessionCollection.timeline, 'admissionMissingFromHistory');
         }
       }

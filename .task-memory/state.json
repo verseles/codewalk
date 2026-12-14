@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 56,
+  "artifact_seq": 68,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -614,7 +614,7 @@
       "title": "Late G7 review delivered"
     },
     "A0037": {
-      "active": true,
+      "active": false,
       "bytes": 170,
       "created_at": "2026-12-12T06:21:54Z",
       "evidence": "/tmp/opencode/helper-batch-g8-forward-device-voice-plan-20261212T055800Z-9441/w001-run/index.json",
@@ -624,13 +624,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0037.md",
       "purpose": "Plan forward and device voice",
       "rerun_when": "new architecture evidence",
+      "retired": true,
       "sha256": "e6c9a96ab0e440533d2c721640bfc4cec5554e27da5e867af4882ddc401b5341",
       "stage": "CONT7",
       "supersedes": null,
       "title": "G8 plan wave 1 ledger"
     },
     "A0038": {
-      "active": true,
+      "active": false,
       "bytes": 54,
       "created_at": "2026-12-12T06:54:47Z",
       "evidence": "/tmp/opencode/helper-batch-g8-forward-device-voice-plan-20261212T055800Z-9441/await-20261212T065315-299a.json",
@@ -640,13 +641,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0038.md",
       "purpose": "Collect delayed plans",
       "rerun_when": "new issue required",
+      "retired": true,
       "sha256": "4b10711022610f3d6f4dd59f0902944db57fe28649b64579c8e76a0c4aff0c78",
       "stage": "CONT7",
       "supersedes": null,
       "title": "G8 plan late failures"
     },
     "A0039": {
-      "active": true,
+      "active": false,
       "bytes": 159,
       "created_at": "2026-12-12T22:59:49Z",
       "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/forward-tests.log",
@@ -656,13 +658,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0039.md",
       "purpose": "Busca/seleção/anexos/outbox",
       "rerun_when": "após a correção do construtor",
+      "retired": true,
       "sha256": "2a1a5b50b811950aa7d2ba91d8f6ddd00a9c7213cdadab76fbadc84755f0c8e5",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Validação inicial #555"
     },
     "A0040": {
-      "active": true,
+      "active": false,
       "bytes": 170,
       "created_at": "2026-12-12T23:32:40Z",
       "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/focused-tests.log",
@@ -672,13 +675,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0040.md",
       "purpose": "Forwarding e voz nativa",
       "rerun_when": "após fake assíncrono",
+      "retired": true,
       "sha256": "bc94c409bda6ab1329d0f7ca05b4e92b10a321b9176504618e623ca6b9865ff5",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Validação focada G8"
     },
     "A0041": {
-      "active": true,
+      "active": false,
       "bytes": 118,
       "created_at": "2026-12-12T23:44:47Z",
       "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/focused-tests-2.log",
@@ -688,13 +692,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0041.md",
       "purpose": "Aceitar implementação antes da revisão",
       "rerun_when": "mudanças de código",
+      "retired": true,
       "sha256": "b63783a0326e233476107185f9f6d804ac8322acd3659d75ec9230871ebbff72",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Testes focados G8 verdes"
     },
     "A0042": {
-      "active": true,
+      "active": false,
       "bytes": 153,
       "created_at": "2026-12-13T00:11:21Z",
       "evidence": "/tmp/opencode/helper-batch-g8-forward-device-voice-review-20261212T234837Z-9b97/w001-run/index.json",
@@ -704,13 +709,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0042.md",
       "purpose": "Revisão do boundary 7bf4619",
       "rerun_when": "correções materiais",
+      "retired": true,
       "sha256": "0d01cf7540f8131a7d2cf951cf1837e3b7b33cc137f40b0258f2b801ed7f05da",
       "stage": "CONT7",
       "supersedes": null,
       "title": "G8 R1 ledger"
     },
     "A0043": {
-      "active": true,
+      "active": false,
       "bytes": 131,
       "created_at": "2026-12-13T00:44:30Z",
       "evidence": "/tmp/opencode/helper-batch-g8-forward-device-voice-review-20261212T234837Z-9b97/await-20261213T004103-1400.json",
@@ -720,13 +726,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0043.md",
       "purpose": "Coletar relatórios lentos antes do gate",
       "rerun_when": "novas correções",
+      "retired": true,
       "sha256": "225c00d0df89027ff7fc0df9c682dead5ddfc810226fd3e742d0653aed593994",
       "stage": "CONT7",
       "supersedes": null,
       "title": "G8 R1 slow ledger"
     },
     "A0044": {
-      "active": true,
+      "active": false,
       "bytes": 166,
       "created_at": "2026-12-13T02:11:30Z",
       "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/fix-r1-tests.log",
@@ -736,13 +743,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0044.md",
       "purpose": "Verificar correções de revisão",
       "rerun_when": "após correções",
+      "retired": true,
       "sha256": "ac01906e9e26f739f2aa6ec2ca0f1f264c0532c686e36bbe7989359d33664b56",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Testes das correções R1"
     },
     "A0045": {
-      "active": true,
+      "active": false,
       "bytes": 120,
       "created_at": "2026-12-13T02:23:41Z",
       "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/fix-r1-tests-2.log",
@@ -752,13 +760,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0045.md",
       "purpose": "Verificar picks e native concurrency",
       "rerun_when": "após ajuste",
+      "retired": true,
       "sha256": "c3b882ec036a0cbf9d39e848fa88a54010a41388df8ecd213c464d262a6a327c",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Repetição R1 com regressões"
     },
     "A0046": {
-      "active": true,
+      "active": false,
       "bytes": 132,
       "created_at": "2026-12-13T02:38:39Z",
       "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/fix-r1-tests-3.log",
@@ -768,13 +777,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0046.md",
       "purpose": "Confirmar fixes R1",
       "rerun_when": "após assert",
+      "retired": true,
       "sha256": "dbdc6f63d4df3154f7ccd03ac5ca785366cecc30c127395f1b7adaf6cad83ba7",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Regressões R1 quase verdes"
     },
     "A0047": {
-      "active": true,
+      "active": false,
       "bytes": 85,
       "created_at": "2026-12-13T02:45:43Z",
       "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/fix-r1-tests-4.log",
@@ -784,13 +794,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0047.md",
       "purpose": "Aceitar fix R1 antes de re-review",
       "rerun_when": "mudanças posteriores",
+      "retired": true,
       "sha256": "1f0645b6a38e461f4447c6660f1459bffd572887469b93011e4d12010cc8901f",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Correções R1 verdes"
     },
     "A0048": {
-      "active": true,
+      "active": false,
       "bytes": 163,
       "created_at": "2026-12-13T03:06:17Z",
       "evidence": "/tmp/opencode/helper-batch-g8-forward-device-voice-review-20261212T234837Z-9b97/w002-continue/index.json",
@@ -800,13 +811,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0048.md",
       "purpose": "Revisar fixes R1",
       "rerun_when": "novas correções",
+      "retired": true,
       "sha256": "7e31355e8f7a4ccbdf74e6be83124a67322280831ba5b3db5fc18199af35f013",
       "stage": "CONT7",
       "supersedes": null,
       "title": "G8 R2 ledger"
     },
     "A0049": {
-      "active": true,
+      "active": false,
       "bytes": 94,
       "created_at": "2026-12-13T03:44:11Z",
       "evidence": "/tmp/opencode/helper-batch-g8-forward-device-voice-review-20261212T234837Z-9b97/await-20261213T033956-3ae5.json",
@@ -816,13 +828,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0049.md",
       "purpose": "Coletar Subq antes do gate",
       "rerun_when": "novas correções",
+      "retired": true,
       "sha256": "79757b54995f5b59262acec65778943571de4cc7d3f0be4d47c3f0a35ea53bfa",
       "stage": "CONT7",
       "supersedes": null,
       "title": "G8 R2 slow remainder"
     },
     "A0050": {
-      "active": true,
+      "active": false,
       "bytes": 142,
       "created_at": "2026-12-13T03:54:04Z",
       "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/fix-r2-tests.log",
@@ -832,13 +845,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0050.md",
       "purpose": "Aceitar fixes R2",
       "rerun_when": "mudanças posteriores",
+      "retired": true,
       "sha256": "02588cd81628b4a5f6be7e86b72880908f33f39a7188c6f6c84f8a4f9dd4d750",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Correções R2 verdes"
     },
     "A0051": {
-      "active": true,
+      "active": false,
       "bytes": 137,
       "created_at": "2026-12-13T04:08:09Z",
       "evidence": "/tmp/opencode/helper-batch-g8-forward-device-voice-review-20261212T234837Z-9b97/w003-continue/index.json",
@@ -848,13 +862,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0051.md",
       "purpose": "Revisão após regressão crítica",
       "rerun_when": "novas correções",
+      "retired": true,
       "sha256": "8032a4c1bc35e7cdf17b7132e8245ee10af5720c89586c2595400a5af0c619ae",
       "stage": "CONT7",
       "supersedes": null,
       "title": "G8 R3 ledger"
     },
     "A0052": {
-      "active": true,
+      "active": false,
       "bytes": 141,
       "created_at": "2026-12-13T04:53:06Z",
       "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/fix-r3-tests.log",
@@ -864,13 +879,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0052.md",
       "purpose": "Aceitar fixes R3 sem R4 pelo cap",
       "rerun_when": "mudanças posteriores",
+      "retired": true,
       "sha256": "19e2476ae5b1ef0f146323f2706257b3e20365bf742b5c3c018637d8a3af6850",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Correções R3 verdes"
     },
     "A0053": {
-      "active": true,
+      "active": false,
       "bytes": 165,
       "created_at": "2026-12-13T05:17:18Z",
       "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/gate.log",
@@ -880,13 +896,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0053.md",
       "purpose": "Gate 496402bd antes da consolidação",
       "rerun_when": "após redução",
+      "retired": true,
       "sha256": "63bfb09c28b47d4778c410209610667d54ad61680179981a374fbcc2a45ff167",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Gate inicial G8"
     },
     "A0054": {
-      "active": true,
+      "active": false,
       "bytes": 117,
       "created_at": "2026-12-13T06:00:34Z",
       "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/final-gate.log",
@@ -896,13 +913,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0054.md",
       "purpose": "Validar c1b254d8",
       "rerun_when": "JDK configurado",
+      "retired": true,
       "sha256": "2b0d39c71d8206eb30e741a6d8ffa44ed388c6898ffde1ab5c1b4d0bf7f9c00b",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Gate final quase verde"
     },
     "A0055": {
-      "active": true,
+      "active": false,
       "bytes": 101,
       "created_at": "2026-12-13T06:15:20Z",
       "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/jdk-install.log",
@@ -912,13 +930,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0055.md",
       "purpose": "Compilar bridge Android",
       "rerun_when": "mudança de ambiente",
+      "retired": true,
       "sha256": "d966e3ab59d2d44e36d545988736dd1add473c64315fef3ba9319f99d4e9f91b",
       "stage": "CONT7",
       "supersedes": null,
       "title": "JDK 17 instalado"
     },
     "A0056": {
-      "active": true,
+      "active": false,
       "bytes": 120,
       "created_at": "2026-12-13T06:20:05Z",
       "evidence": "/tmp/opencode/codewalk-g8.kz1q7K/kotlin.log",
@@ -928,10 +947,204 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0056.md",
       "purpose": "compileDebugKotlin",
       "rerun_when": "SDK instalado",
+      "retired": true,
       "sha256": "44fdd279bcd39fcacf88fb042a93990ee3e655fba5370aeae6dd21d42b479927",
       "stage": "CONT7",
       "supersedes": null,
       "title": "Kotlin: JDK ok, SDK ausente"
+    },
+    "A0057": {
+      "active": false,
+      "bytes": 132,
+      "created_at": "2026-12-13T06:33:36Z",
+      "evidence": "verseles/codewalk v2.29.0",
+      "id": "A0057",
+      "impact": "G8 concluído; resta apenas DeX #601",
+      "origin": "releaser ses_d91e799d0ffeRVFOkPY9y3tBX8",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0057.md",
+      "purpose": "Publicar minor G8",
+      "rerun_when": "nunca mover tag publicada",
+      "retired": true,
+      "sha256": "7ddb94ac3e5bea7471cf4e8e4236ed7ba1399a57a2f4a4f09f00a23a6fb9d19d",
+      "stage": "CONT7",
+      "supersedes": null,
+      "title": "G8 release v2.29.0"
+    },
+    "A0058": {
+      "active": true,
+      "bytes": 134,
+      "created_at": "2026-12-14T20:15:00Z",
+      "evidence": "/tmp/opencode/helper-batch-issue597-waiting-prompt-20261214T194119Z-e458/w001-run/index.json",
+      "id": "A0058",
+      "impact": "Sintetizar fix e testes",
+      "origin": "issue597-waiting-prompt-20261214T194119Z-e458",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0058.md",
+      "purpose": "Escolher prova segura de entrega",
+      "rerun_when": "nova evidência",
+      "sha256": "acec2df24ac5cac26bb22620cf9b433ce43912192eb739a1cbe537d87bb59bda",
+      "stage": null,
+      "supersedes": null,
+      "title": "Planos #597 primeira onda"
+    },
+    "A0059": {
+      "active": true,
+      "bytes": 153,
+      "created_at": "2026-12-14T20:43:11Z",
+      "evidence": "/tmp/opencode/helper-batch-issue597-waiting-prompt-20261214T194119Z-e458/await-20261214T203929-f0f1.json",
+      "id": "A0059",
+      "impact": "Implementação mínima sem OutboxLocation",
+      "origin": "await issue597-waiting-prompt",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0059.md",
+      "purpose": "Fechar avaliação dos planos",
+      "rerun_when": "nova evidência",
+      "sha256": "f834f3a5eb5911a696187e2bca74bd6d858c1df504ed587f078bab9ae4dd35d4",
+      "stage": null,
+      "supersedes": null,
+      "title": "Subq plano tardio #597"
+    },
+    "A0060": {
+      "active": true,
+      "bytes": 132,
+      "created_at": "2026-12-14T21:13:59Z",
+      "evidence": "/tmp/opencode/issue597-red-before.log",
+      "id": "A0060",
+      "impact": "Aplicar confirmed/reducer/settlement refresh e repetir",
+      "origin": "tester ses_d89ab5666ffejT4imwbemiL13J",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0060.md",
+      "purpose": "Confirmar reprodução antes do fix",
+      "rerun_when": "após implementação",
+      "sha256": "d4c63b371ab4e7da8983346b438b4034fcaae5008ae3469bb2a38a356e03ea4e",
+      "stage": null,
+      "supersedes": null,
+      "title": "Teste #597 inicial"
+    },
+    "A0061": {
+      "active": true,
+      "bytes": 131,
+      "created_at": "2026-12-14T21:51:51Z",
+      "evidence": "/tmp/opencode/issue597-focused.log",
+      "id": "A0061",
+      "impact": "Repetir suítes focadas",
+      "origin": "tester ses_d8977d836ffeCyiJy5oBtN4aAu",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0061.md",
+      "purpose": "Compilar correção",
+      "rerun_when": "após correção",
+      "sha256": "357fcdbe98de81b4dfa46111eae35a2dd4fe96f24ba1fad0ed824ef50c4ed7c6",
+      "stage": null,
+      "supersedes": null,
+      "title": "Primeira validação #597"
+    },
+    "A0062": {
+      "active": true,
+      "bytes": 123,
+      "created_at": "2026-12-14T22:06:40Z",
+      "evidence": "/tmp/opencode/issue597-focused-2.log",
+      "id": "A0062",
+      "impact": "Repetir validação focada",
+      "origin": "tester ses_d8977d836ffeCyiJy5oBtN4aAu",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0062.md",
+      "purpose": "Diagnosticar falhas",
+      "rerun_when": "após fixtures",
+      "sha256": "f0bd1a2e66ede36d868796e73a02c84e031b84b6dc883a1c0c70fe3fd8566afa",
+      "stage": null,
+      "supersedes": null,
+      "title": "Validação #597 fixtures"
+    },
+    "A0063": {
+      "active": true,
+      "bytes": 151,
+      "created_at": "2026-12-14T22:16:26Z",
+      "evidence": "/tmp/opencode/issue597-focused-3.log",
+      "id": "A0063",
+      "impact": "Repetir suítes focadas",
+      "origin": "tester ses_d8977d836ffeCyiJy5oBtN4aAu",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0063.md",
+      "purpose": "Diagnóstico de fixtures e escopo",
+      "rerun_when": "após ajustes",
+      "sha256": "e455841860856890715513b11fbaf925934aac61e841e308bd8cfca9779101d8",
+      "stage": null,
+      "supersedes": null,
+      "title": "Validação #597 terceira"
+    },
+    "A0064": {
+      "active": true,
+      "bytes": 118,
+      "created_at": "2026-12-14T22:23:47Z",
+      "evidence": "/tmp/opencode/issue597-focused-4.log",
+      "id": "A0064",
+      "impact": "Repetir adapter test",
+      "origin": "tester ses_d8977d836ffeCyiJy5oBtN4aAu",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0064.md",
+      "purpose": "Diagnosticar adapter fixture",
+      "rerun_when": "após watch",
+      "sha256": "5054dfad8e9a7771c4868a1f97c794dfeed3f1ee55a3c7e4f7f276bd2e2c52f8",
+      "stage": null,
+      "supersedes": null,
+      "title": "Fixture #597 sem watch"
+    },
+    "A0065": {
+      "active": true,
+      "bytes": 100,
+      "created_at": "2026-12-14T22:35:36Z",
+      "evidence": "/tmp/opencode/issue597-owner.log",
+      "id": "A0065",
+      "impact": "Distinguir refresh ausente vs merge",
+      "origin": "tester ses_d8977d836ffeCyiJy5oBtN4aAu",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0065.md",
+      "purpose": "Diagnosticar pending pós refresh",
+      "rerun_when": "após diagnóstico",
+      "sha256": "cd3019a904cdbc454add4d04018f0474209c148ba7692a48cc75bb81753ab8af",
+      "stage": null,
+      "supersedes": null,
+      "title": "Adapter #597 com watch"
+    },
+    "A0066": {
+      "active": true,
+      "bytes": 108,
+      "created_at": "2026-12-14T22:46:13Z",
+      "evidence": "/tmp/opencode/issue597-owner-2.log",
+      "id": "A0066",
+      "impact": "Inspecionar snapshot consolidado",
+      "origin": "tester ses_d8977d836ffeCyiJy5oBtN4aAu",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0066.md",
+      "purpose": "Diagnosticar merge",
+      "rerun_when": "após diagnóstico",
+      "sha256": "6fccfaabce5e08f817a53ed13c4ecac509442181a780c775c0a870a7c71a0750",
+      "stage": null,
+      "supersedes": null,
+      "title": "Refresh #597 ocorre, pending persiste"
+    },
+    "A0067": {
+      "active": true,
+      "bytes": 110,
+      "created_at": "2026-12-14T22:48:46Z",
+      "evidence": "/tmp/opencode/issue597-merge.log",
+      "id": "A0067",
+      "impact": "Identificar se pending foi reintroduzido ou não removido",
+      "origin": "tester ses_d8977d836ffeCyiJy5oBtN4aAu",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0067.md",
+      "purpose": "Diagnosticar pending pós refresh",
+      "rerun_when": "após diagnóstico",
+      "sha256": "8beed4f8eff9c5d5e2c88af5c83fabfccb8f5b5d9a2714a94ac604b524f14114",
+      "stage": null,
+      "supersedes": null,
+      "title": "Snapshot #597: timeline confirmed, pending aberto"
+    },
+    "A0068": {
+      "active": true,
+      "bytes": 278,
+      "created_at": "2026-12-14T22:57:15Z",
+      "evidence": "/tmp/opencode/issue597-owner-4.log",
+      "id": "A0068",
+      "impact": "Pronto para commit de fronteira e revisão",
+      "origin": "main",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0068.md",
+      "purpose": "Fechar diagnóstico do adaptador",
+      "rerun_when": "após fixes de revisão",
+      "sha256": "3e27819ceb65ee42b08d44bbceba4e08a8b58fbc9252b8650b3e855f0898021d",
+      "stage": null,
+      "supersedes": null,
+      "title": "#597 testes focados verdes"
     }
   },
   "checklist": [
@@ -1005,9 +1218,9 @@
       "depends": [],
       "id": "CONT7",
       "label": "G8: #555 encaminhar e #554 voz do aparelho Android, review e release",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "G8 entregue em c1b254d8 e publicado v2.29.0 02052dea; #555/#554 fechadas, #602 atualizada; tag/main confirmadas. Sem acompanhar release.",
+      "status": "done",
+      "validation": "3133 testes, 4 ignorados; v2-native-check verde; 3 revisões. Kotlin local não executado por falta de Android SDK; aparelho valida."
     }
   ],
   "completion": null,
@@ -1473,17 +1686,49 @@
     {
       "at": "2026-12-13T06:27:57Z",
       "text": "G8 pushed c1b254d8; #555/#554 closed and #602 updated. make check 3133/4 and v2-native-check green. Kotlin compile skipped because host has no Android SDK (JDK17 installed); native device validation left to owner per rule. No CI/release watch."
+    },
+    {
+      "at": "2026-12-13T06:33:57Z",
+      "text": "G8 concluído e publicado: c1b254d8, release v2.29.0 02052dea, tag e main remotas confirmadas. Issues #555/#554 fechadas e #602 atualizada. Gate 3133/4 + native-check verde; Kotlin não compilado localmente por ausência de Android SDK; validação nativa fica no aparelho. Revisões R1-R3 concluídas e helpers encerrados."
+    },
+    {
+      "at": "2026-12-14T19:24:02Z",
+      "text": "Owner pediu #597 flow direto: mensagem enviada presa como recém-enviada. Trabalho novo de implementação após verificação das 20. Manter heartbeats 11/50/120."
+    },
+    {
+      "at": "2026-12-14T19:45:44Z",
+      "text": "ART-PLANNER-LEDGER INDEPENDENT PLANNING HELPER issue597-waiting-prompt-20261214T194119Z-e458 /home/ubuntu/MEGA/WORK/codewalk rvw_20261214T194119Z_e18a5508. All 15 helper{Step-5-xhigh-S,GPT-6-luna-max,SubqSavant-14-max-S,DeepSeek-41-flash-high,GPT-6.2-sol-xhigh-F,Kimi-K31-pro-max-S,Inkling-2-small-max-S,Inkling2Mini-max,MiniMax-M31-max-S,Muse-ember-11-free-max,CC-opus-5.5-xhigh-F,Gemini-4-hydrogen-xhigh,CC-haiku-5.5-max,Muse-spark-13-xhigh,Gemini-4-neon-xhigh-F}. Planning #597 waiting race, no preferred fix imposed, flow direto minor no watch."
+    },
+    {
+      "at": "2026-12-14T20:43:56Z",
+      "text": "ART-EXECUTION-HANDOFF READY #597. (1) sessionPromptWaits exige !confirmed. (2) confirmed/terminal prova settle: remove pending/admissions, incoming confirmed vence accepted/queued local e evita admissionMissingFromHistory. (3) settlement com open admission chama _refresh coalesced sem strikes; stuckTool/requestedRepair mantêm prioridade. Queue stays. Sem OutboxLocation/timers/heurística."
+    },
+    {
+      "at": "2026-12-14T22:57:55Z",
+      "text": "Revisão #597 rodada 1 (rvw_20261214T225748Z_5a9f0966): fronteira 02052dea..003d01bf; helper_batch run --all; job key issue597-waiting-prompt-settlement-20261214T225747Z-06da; WORK ITEM issue597-waiting-prompt-settlement; dir /home/ubuntu/MEGA/WORK/codewalk; payload /tmp/opencode/rev597/payload.txt"
+    },
+    {
+      "at": "2026-12-14T23:27:56Z",
+      "text": "Dono mandou desligar todos os heartbeats (2026-12-14): não recriar 11/50/120; ignorar retornos tardios pedindo recriação."
+    },
+    {
+      "at": "2026-12-14T23:28:18Z",
+      "text": "Revisão #597 r1 índice /tmp/opencode/helper-batch-issue597-waiting-prompt-settlement-20261214T225747Z-06da/w001-run/index.json: 10 entregues (Haiku, Opus-F, DeepSeek, Hydrogen, Neon-F, InklingMini, Ember, Spark, Step-S, Subq-S); Luna falhou na task; Sol-F handshake falhou (limite de uso ChatGPT); Inkling-small-S, Kimi-S, MiniMax-S liberados (await em background)."
+    },
+    {
+      "at": "2026-12-14T23:30:50Z",
+      "text": "Julgamento revisão #597 r1: ACEITOS (a) guarda admissionMissingFromHistory lia pending pré-snapshot -> usa lista do próprio snapshot (DeepSeek, Hydrogen, Neon-F, Ember, Haiku, Subq, InklingMini-inválido de formato); (b) admissions.remove só quando a linha histórica é adotada (DeepSeek, Hydrogen, Neon-F, Ember); (c) testes que travam guarda/promoted/queued e !confirmed (Opus-F, Neon-F, Subq, Step); (d) doc de UserInput.confirmed (Haiku). REJEITADOS: fase hydrating e set-aside do refresh (Haiku) = comportamento já existente de _refresh, tradeoff aceito; reset #424 (Haiku) aceito como está. FOLLOW-UP: janela de cauda de 20 mensagens (Neon-F) vira issue. Sem dissent: nenhuma posição material de -F rejeitada. Sem re-review: correções locais, exatamente as sugeridas, com testes; core 375, harness 787, UI 7 verdes. Falhas técnicas: Sol-F (limite de uso), Luna (limite de uso); InklingMini entrega inválida (prosa); S liberados: Inkling-small, Kimi, MiniMax."
     }
   ],
-  "generation": 250,
-  "next_action": "Cut v2.29.0 via releaser make release V=stable, verify tag/main remote, report and finish G8.",
+  "generation": 284,
+  "next_action": "Aguardar índice do batch; gate após handshakes; julgar",
   "pending_operation": {
-    "expected_bytes": 2400,
-    "expected_seconds": 120,
-    "id": "op_1191287bb63a",
+    "expected_bytes": 6000,
+    "expected_seconds": 2400,
+    "id": "op_b0fcfb97ffc3",
     "kind": "subagent",
-    "prepared_at": "2026-12-13T06:27:57Z",
-    "purpose": "Cut G8 minor v2.29.0, validated c1b254d8, no watch"
+    "prepared_at": "2026-12-14T22:58:04Z",
+    "purpose": "Gate local #597 em 003d01bf (make check + v2-native-check)"
   },
   "queued_followups": [],
   "request": {
@@ -1514,7 +1759,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-13T06:27:57Z",
+  "updated_at": "2026-12-14T23:30:50Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

@@ -1383,13 +1383,18 @@ final class OpenCodeStreamOwner {
       if (stuckTool) {
         _repair(ref);
       } else if (!frameRequestedRepair) {
-        final watch = _watched[ref];
-        if (watch != null &&
-            watch.ready &&
-            !watch.hydrating &&
-            !watch.dirty &&
-            watch.lastHealthyHydrationAt != null) {
-          watch.repairs = 0;
+        if (after != null && openCodeHasOpenAdmission(after)) {
+          // A settled turn is only a hint to re-read, never delivery proof.
+          _refresh(ref);
+        } else {
+          final watch = _watched[ref];
+          if (watch != null &&
+              watch.ready &&
+              !watch.hydrating &&
+              !watch.dirty &&
+              watch.lastHealthyHydrationAt != null) {
+            watch.repairs = 0;
+          }
         }
       }
     }

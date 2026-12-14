@@ -220,6 +220,29 @@ void main() {
       );
     });
 
+    test('a confirmed history prompt is not waiting', () {
+      final row = UserInput(
+        meta: _meta('confirmed', ItemStatus.completed),
+        text: 'already in history',
+        delivery: OpenValue.unknown('nativeHistoryDeliveryUnverified'),
+        confirmed: true,
+      );
+      expect(sessionPromptWaits(row), isFalse);
+      for (final state in [DeliveryState.accepted, DeliveryState.queued]) {
+        expect(
+          sessionPromptWaits(
+            UserInput(
+              meta: _meta('confirmed', ItemStatus.completed),
+              text: 'already in history',
+              delivery: OpenValue.known(state),
+              confirmed: true,
+            ),
+          ),
+          isFalse,
+        );
+      }
+    });
+
     test('an admitted prompt the pending list lacks still waits', () {
       final (:items, :waiting) = sessionWaitingPrompts(
         [_prompt('steer', DeliveryState.accepted), _answer('a1', 'x')],

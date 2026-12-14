@@ -130,8 +130,184 @@ SessionSnapshot history(
   hasMoreHistory: hasMore,
 );
 
+SessionSnapshot withPending(
+  Iterable<TimelineItem> timeline,
+  Iterable<PendingInput> pending,
+  int seq,
+) => SessionSnapshot(
+  ref: ref,
+  hydrationGeneration: 'hydration',
+  timeline: SnapshotCollection(
+    values: timeline,
+    boundary: boundary(seq),
+    complete: true,
+  ),
+  pending: SnapshotCollection(
+    values: pending,
+    boundary: boundary(seq),
+    complete: true,
+  ),
+);
+
+UserInput confirmedUser(String id) => UserInput(
+  meta: itemMeta(id, status: ItemStatus.completed),
+  text: 'admitted $id',
+  delivery: OpenValue.unknown('nativeHistoryDeliveryUnverified'),
+  confirmed: true,
+);
+
 void main() {
   group('synthetic ordering and identity cases', () {
+    test(
+      'confirmed history settles an open admission after assistant and idle',
+      () {
+        var state = upsert(initial(), user('steer'), 1);
+        state = upsert(state, text('answer', 'answered'), 2);
+        state = reduce(
+          state,
+          ExecutionChanged(
+            meta: meta(3),
+            state: const ExecutionState(
+              kind: OpenValue.known(ExecutionKind.idle),
+            ),
+          ),
+        ).state;
+        final historyRow = confirmedUser('steer');
+        state = hydrating(state, seq: 4);
+        state = hydrate(
+          state,
+          withPending([historyRow], const <PendingInput>[], 4),
+        ).state;
+        final row = state.timeline.whereType<UserInput>().single;
+        expect(row.id, historyRow.id);
+        expect(row.confirmed, isTrue);
+        expect(row.delivery.known, isNot(DeliveryState.accepted));
+        expect(state.pending, isEmpty);
+        expect(
+          state.timeline.any(
+            (item) =>
+                item is UserInput &&
+                item.delivery.known == DeliveryState.accepted,
+          ),
+          isFalse,
+        );
+      },
+    );
+
+    test('a queued prompt still listed stays waiting after a settled turn', () {
+      var state = upsert(
+        initial(),
+        user('queued', delivery: DeliveryState.queued),
+        1,
+      );
+      state = upsert(state, text('answer', 'previous turn answered'), 2);
+      state = hydrating(state, seq: 4);
+      final result = hydrate(
+        state,
+        withPending(const <TimelineItem>[], [
+          PendingInput(
+            id: const ItemId('queued'),
+            text: 'admitted queued',
+            delivery: const OpenValue.known(Delivery.queue),
+          ),
+        ], 4),
+      );
+      state = result.state;
+      // The read's own pending list vouches for it: no repair is asked.
+      expect(result.effects.whereType<Refetch>(), isEmpty);
+      expect(state.pending.map((item) => item.id.value), ['queued']);
+      expect(
+        state.timeline.whereType<UserInput>().single.delivery.known,
+        DeliveryState.queued,
+      );
+    });
+
+    test('a read started before the admission cannot settle it', () {
+      var state = upsert(initial(), user('steer'), 4);
+      state = hydrating(state, seq: 2);
+      state = hydrate(
+        state,
+        withPending([confirmedUser('steer')], const <PendingInput>[], 2),
+      ).state;
+      expect(
+        state.timeline.whereType<UserInput>().single.delivery.known,
+        DeliveryState.accepted,
+      );
+      // It keeps its protection too: a later complete read without it still
+      // holds the row and asks again.
+      state = hydrating(state, seq: 6);
+      final later = hydrate(
+        state,
+        withPending(const <TimelineItem>[], const <PendingInput>[], 6),
+      );
+      expect(
+        later.state.timeline.whereType<UserInput>().single.delivery.known,
+        DeliveryState.accepted,
+      );
+      expect(
+        later.effects.whereType<Refetch>().map((effect) => effect.reason),
+        contains('admissionMissingFromHistory'),
+      );
+    });
+
+    test('a prompt gone from both history and pending asks to be re-read', () {
+      var state = upsert(initial(), user('steer'), 1);
+      state = reduce(
+        state,
+        PendingInputChanged(
+          meta: meta(2),
+          items: [
+            PendingInput(
+              id: const ItemId('steer'),
+              text: 'admitted steer',
+              delivery: const OpenValue.known(Delivery.steer),
+            ),
+          ],
+        ),
+      ).state;
+      state = hydrating(state, seq: 4);
+      final result = hydrate(
+        state,
+        withPending(const <TimelineItem>[], const <PendingInput>[], 4),
+      );
+      expect(
+        result.effects.whereType<Refetch>().map((effect) => effect.reason),
+        contains('admissionMissingFromHistory'),
+      );
+    });
+
+    test('confirmed history settles a locally queued prompt', () {
+      var state = upsert(
+        initial(),
+        user('queued', delivery: DeliveryState.queued),
+        1,
+      );
+      state = hydrating(state, seq: 4);
+      final result = hydrate(
+        state,
+        withPending([confirmedUser('queued')], const <PendingInput>[], 4),
+      );
+      final row = result.state.timeline.whereType<UserInput>().single;
+      expect(row.confirmed, isTrue);
+      expect(row.delivery.known, isNot(DeliveryState.queued));
+      expect(result.effects.whereType<Refetch>(), isEmpty);
+    });
+
+    test('confirmed history wins over an admission that replaced it', () {
+      var state = hydrating(initial(), seq: 5);
+      state = hydrate(
+        state,
+        withPending([confirmedUser('steer')], const <PendingInput>[], 5),
+      ).state;
+      state = upsert(state, user('steer'), 8);
+      state = hydrating(state, seq: 10);
+      state = hydrate(
+        state,
+        withPending([confirmedUser('steer')], const <PendingInput>[], 10),
+      ).state;
+      expect(state.timeline.whereType<UserInput>().single.confirmed, isTrue);
+    });
+
     test('what belongs to a delivered prompt\'s message moves with it', () {
       List<String> ids(SessionState state) => [
         for (final item in state.timeline) item.id.value,

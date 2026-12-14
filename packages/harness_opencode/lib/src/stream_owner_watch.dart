@@ -10,6 +10,19 @@ import 'stream_owner.dart';
 /// error repair resets the per-generation repair strike counter (`#424`).
 const openCodeRepairCooldown = Duration(seconds: 30);
 
+/// Whether an OpenCode turn settled with an undelivered prompt still held.
+/// Assistant output and idle are not proof: only an authoritative re-read may
+/// settle it. A queue still listed by the server remains open.
+bool openCodeHasOpenAdmission(SessionState state) =>
+    state.pending.isNotEmpty ||
+    state.timeline.any(
+      (item) =>
+          item is UserInput &&
+          !item.confirmed &&
+          (item.delivery.known == DeliveryState.accepted ||
+              item.delivery.known == DeliveryState.queued),
+    );
+
 /// Per-session mutable watch state for one connection generation.
 final class OpenCodeWatch {
   bool ready = false;

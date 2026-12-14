@@ -10,6 +10,7 @@ import 'package:test/test.dart';
 import 'execution_replay_test.dart' show refOf;
 import 'execution_test_data.dart' show executionFrame;
 import 'history_test_data.dart';
+import 'inbox_test_data.dart';
 import 'interaction_test_data.dart' show formData, interactionFrame;
 import 'session_reader_test.dart' show TestTransport, response;
 import 'support/fixture_replay.dart';
@@ -477,6 +478,72 @@ void main() {
         expect(h.state.pending, hasLength(1));
       },
     );
+  });
+
+  group('waiting prompt reconciliation (#597)', () {
+    test(
+      'settlement re-reads a prompt whose delivered frame was lost',
+      () async {
+        final h = Harness('ses_a');
+        h.owner.watch(h.ref);
+        await h.connect(1);
+        h.reads.history = [
+          message('in', 'user', {'text': 'hello'}),
+        ];
+        await h.send([
+          inboxFrame('enqueued', seq: 1.0),
+          executionFrame('succeeded', seq: 2.0),
+        ]);
+        expect(
+          h.reads.paths.where((path) => path.contains('/message')).length,
+          greaterThanOrEqualTo(2),
+        );
+        final row = h.state.timeline.whereType<UserInput>().single;
+        expect(row.confirmed, isTrue);
+        expect(row.delivery.known, isNot(DeliveryState.accepted));
+        expect(h.state.pending, isEmpty);
+        await h.owner.close();
+      },
+    );
+
+    test('a queue still listed by the server remains waiting', () async {
+      final h = Harness('ses_a');
+      h.owner.watch(h.ref);
+      await h.connect(1);
+      h.reads.inbox = {
+        'data': [
+          {
+            'id': 'msg_in',
+            'sessionID': 'ses_a',
+            'type': 'user',
+            'payload': {'text': 'hello'},
+            'delivery': 'queue',
+            'time': {'created': 1000},
+          },
+        ],
+      };
+      await h.send([
+        inboxFrame(
+          'enqueued',
+          item: userItem('hello', delivery: 'queue'),
+          seq: 1.0,
+        ),
+        executionFrame('succeeded', seq: 2.0),
+      ]);
+      expect(
+        h.state.pending.any(
+          (item) => openCodeMessageIdOf(item.id, h.ref) == 'msg_in',
+        ),
+        isTrue,
+      );
+      // The re-read ran and the server's own listing kept the queue open.
+      expect(
+        h.reads.paths.where((path) => path.endsWith('/inbox')).length,
+        greaterThanOrEqualTo(2),
+      );
+      expect(h.state.connection.kind.known, ConnectionKind.live);
+      await h.owner.close();
+    });
   });
 
   group('races', () {
