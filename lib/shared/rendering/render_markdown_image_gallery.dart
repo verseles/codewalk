@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -93,9 +94,17 @@ class ImageGallerySyntax extends md.BlockSyntax {
 
 /// Builds a gallery from its element.
 class ImageGalleryBuilder extends MarkdownElementBuilder {
-  ImageGalleryBuilder({required this.autoLoad, this.onOpenExternalHref});
+  ImageGalleryBuilder({
+    required this.autoLoad,
+    this.onOpenExternalHref,
+    this.partId = '',
+  });
 
   final bool autoLoad;
+
+  /// The message part, so each gallery keeps its own choice.
+  final String partId;
+  int _next = 0;
   final void Function(String text, String href, String? title)?
   onOpenExternalHref;
 
@@ -122,6 +131,7 @@ class ImageGalleryBuilder extends MarkdownElementBuilder {
     ];
     if (images.isEmpty) return null;
     return MarkdownImageGallery(
+      storageId: '$partId#${_next++}',
       images: images,
       autoLoad: autoLoad,
       onOpenExternalHref: onOpenExternalHref,
@@ -137,11 +147,15 @@ class MarkdownImageGallery extends StatefulWidget {
   const MarkdownImageGallery({
     super.key,
     required this.images,
+    this.storageId = '',
     this.autoLoad = true,
     this.onOpenExternalHref,
   });
 
   final List<GalleryImage> images;
+
+  /// The message part and the gallery's place in it.
+  final String storageId;
   final bool autoLoad;
   final void Function(String text, String href, String? title)?
   onOpenExternalHref;
@@ -156,18 +170,35 @@ class MarkdownImageGallery extends StatefulWidget {
 class _MarkdownImageGalleryState extends State<MarkdownImageGallery> {
   /// The main image, by its place: a group that grows keeps it, and so does
   /// the body built again when the answer completes (kept in the page's
-  /// storage under the gallery's first image).
+  /// storage under the message part and the gallery's place in it).
   int _chosen = 0;
+  final _strip = ScrollController();
 
-  Object get _storageKey => ('markdown-gallery', widget.images.first.src);
+  Object get _storageKey => ('markdown-gallery', widget.storageId);
+
+  void _restore() {
+    final kept = PageStorage.maybeOf(
+      context,
+    )?.readState(context, identifier: _storageKey);
+    _chosen = kept is int ? kept : 0;
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final kept = PageStorage.maybeOf(
-      context,
-    )?.readState(context, identifier: _storageKey);
-    if (kept is int) _chosen = kept;
+    _restore();
+  }
+
+  @override
+  void didUpdateWidget(MarkdownImageGallery old) {
+    super.didUpdateWidget(old);
+    if (old.storageId != widget.storageId) _restore();
+  }
+
+  @override
+  void dispose() {
+    _strip.dispose();
+    super.dispose();
   }
 
   int get _index => _chosen < widget.images.length ? _chosen : 0;
@@ -178,6 +209,21 @@ class _MarkdownImageGalleryState extends State<MarkdownImageGallery> {
     PageStorage.maybeOf(
       context,
     )?.writeState(context, index, identifier: _storageKey);
+    // The chosen thumbnail scrolls into view, as the arrows can move past.
+    if (_strip.hasClients) {
+      final position = _strip.position;
+      const step = MarkdownImageGallery.thumbnail + 8;
+      final target =
+          index * step -
+          (position.viewportDimension - MarkdownImageGallery.thumbnail) / 2;
+      unawaited(
+        _strip.animateTo(
+          target.clamp(0.0, position.maxScrollExtent),
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        ),
+      );
+    }
   }
 
   @override
@@ -223,6 +269,7 @@ class _MarkdownImageGalleryState extends State<MarkdownImageGallery> {
                       constraints.maxWidth,
                     ),
                     child: ListView.separated(
+                      controller: _strip,
                       scrollDirection: Axis.horizontal,
                       primary: false,
                       itemCount: widget.images.length,

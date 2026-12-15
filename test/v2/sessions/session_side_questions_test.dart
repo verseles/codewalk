@@ -9,6 +9,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _Port implements SessionSideQuestionPort {
+  @override
+  final Object scope = Object();
+
   final asked = <String>[];
   final pending = <Completer<SessionSideAnswer>>[];
 

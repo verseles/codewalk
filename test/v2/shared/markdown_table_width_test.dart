@@ -100,6 +100,8 @@ void main() {
   ) async {
     for (final source in [
       '| A | B |\n| - | - |\n| $_long | $_long |\n',
+      // Spaces after the last pipe of the delimiter row.
+      '| A | B |\n| --- | --- |   \n| $_long | $_long |\n',
       '> | A | B |\n> | --- | --- |\n> | $_long | $_long |\n',
     ]) {
       await _pump(tester, source, 330);

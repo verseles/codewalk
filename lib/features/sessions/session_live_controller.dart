@@ -15,6 +15,7 @@ import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_selection.dart';
 import '../../shared/sessions/session_shells.dart';
+import '../../shared/sessions/session_side_question.dart';
 import '../../shared/sessions/session_stop.dart';
 import '../../shared/sessions/session_terminal.dart';
 import '../../shared/sessions/session_turn_actions.dart';

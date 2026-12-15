@@ -160,6 +160,17 @@ class LeafWindPainter extends CustomPainter {
   /// The leaf's bounds, the same for every frame.
   static final _bounds = _body.getBounds();
 
+  /// Each leaf's gradient, made once for this painter's colors.
+  late final List<Shader> _shaders = [
+    for (var leaf = 0; leaf < 3; leaf++)
+      LinearGradient(
+        begin: _gradients[leaf].$1,
+        end: _gradients[leaf].$2,
+        colors: colors.sublist(leaf * 3, leaf * 3 + 3),
+        stops: _gradients[leaf].$3,
+      ).createShader(_bounds),
+  ];
+
   @override
   void paint(Canvas canvas, Size size) {
     final frame = clock.value * (leafWindFrames - 1);
@@ -172,22 +183,20 @@ class LeafWindPainter extends CustomPainter {
     for (var leaf = 0; leaf < 3; leaf++) {
       final opacity = value(leaf, 0, frame).clamp(0.0, 1.0);
       if (opacity <= 0) continue;
-      final (begin, end, stops) = _gradients[leaf];
+      // A layer only to fade a leaf, bounded to the drawing.
+      if (opacity >= 1) {
+        canvas.save();
+      } else {
+        canvas.saveLayer(
+          const Rect.fromLTWH(-16, -16, 32, 32),
+          Paint()..color = Color.fromRGBO(0, 0, 0, opacity),
+        );
+      }
       canvas
-        ..saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, opacity))
         ..translate(value(leaf, 1, frame), value(leaf, 2, frame))
         ..rotate(value(leaf, 3, frame) * 3.141592653589793 / 180)
         ..scale(value(leaf, 4, frame), value(leaf, 5, frame))
-        ..drawPath(
-          _body,
-          Paint()
-            ..shader = LinearGradient(
-              begin: begin,
-              end: end,
-              colors: colors.sublist(leaf * 3, leaf * 3 + 3),
-              stops: stops,
-            ).createShader(_bounds),
-        )
+        ..drawPath(_body, Paint()..shader = _shaders[leaf])
         ..drawPath(_shadow, Paint()..color = colors[9].withValues(alpha: .23))
         ..drawPath(
           _highlight,

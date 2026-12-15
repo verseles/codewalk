@@ -14,13 +14,14 @@ import '../l10n/l10n_context.dart';
 /// copy button: their `pre` builder draws them from the element's text.
 class InlineCodeCopyBuilder extends MarkdownElementBuilder {
   InlineCodeCopyBuilder({
-    required this.recognizerFor,
+    this.recognizerFor,
     required this.linked,
     this.replyFor,
   });
 
   /// The tap recognizer for one code text, owned by the caller.
-  final GestureRecognizer Function(String code) recognizerFor;
+  /// Copies a code span on a tap; code stays plain when null.
+  final GestureRecognizer Function(String code)? recognizerFor;
 
   /// For each `code` element of the parsed body, in document order, whether
   /// it sits inside a link's text; such code keeps the link's tap.
@@ -66,11 +67,13 @@ class InlineCodeCopyBuilder extends MarkdownElementBuilder {
         ),
       );
     }
+    final copy = recognizerFor;
+    if (copy == null) return null;
     return Text.rich(
       TextSpan(
         text: code,
         style: parentStyle?.merge(preferredStyle) ?? preferredStyle,
-        recognizer: recognizerFor(code),
+        recognizer: copy(code),
         mouseCursor: SystemMouseCursors.click,
       ),
     );

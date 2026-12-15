@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 79,
+  "artifact_seq": 80,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1338,6 +1338,22 @@
       "stage": "CONT11",
       "supersedes": null,
       "title": "Review B4-B10 r1 (303fa352)"
+    },
+    "A0080": {
+      "active": true,
+      "bytes": 908,
+      "created_at": "2026-12-15T10:25:45Z",
+      "evidence": "/tmp/opencode/codewalk-636.rUYJhv/review-b410/r2.txt",
+      "id": "A0080",
+      "impact": "Rodada 2 de correções; depois só crítico abre nova rodada",
+      "origin": "helper_batch b410 w002",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0080.md",
+      "purpose": "Re-review B4-B10",
+      "rerun_when": "commit de correção",
+      "sha256": "909a5cf4d2eab1120c2349ddcb77f665c13fdf7929fe55db6f26661b9733df2a",
+      "stage": "CONT11",
+      "supersedes": null,
+      "title": "Review B4-B10 r2 (5229eb1f)"
     }
   },
   "checklist": [
@@ -2279,9 +2295,13 @@
     {
       "at": "2026-12-15T10:09:37Z",
       "text": "B4-B10 r1 julgado (A0079 + hydrogen): aceitos os 3 críticos e todos os avisos/sugestões procedentes (SVG: recusa style=, &#, DOCTYPE, proporção >20 e tamanhos fora de 1e-3..1e6, altura máx 480, placa só no desenho; regex sem retrocesso; tabela medida uma vez por varredura, largura em passos de 16; marca U+2063 fora da cópia e da leitura; resposta com proteção de duplo toque; /btw vazio/erro => sem resposta, porto relido, folha acima do teclado, log por SessionRef; generate descarta resposta tardia; galeria por índice com PageStorage, chave estável, lista preguiçosa, teto 30, linha validada pelo parser; listras no segmento arredondado; folhas repintam a 25 fps; Mermaid mistura preenchimento translúcido e badge sem contorno; slot <1500 linhas; teste do core). Rejeitado: nada material. Conflitos do Syncthing nos ARB (cópias antigas, subconjunto) removidos."
+    },
+    {
+      "at": "2026-12-15T10:47:53Z",
+      "text": "B4-B10 r2 julgado (A0080): aceitos e corrigidos todos os avisos/sugestões, exceto tabelas em citação/lista (adiado; Sol-F concordou na divergência) e >49 linhas em branco na galeria (luna, sugestão). Sol-F discordou de manter o log do /btw só por SessionRef: aceito, log agora por (SessionRef, transporte do slot) com LRU 20 logs e 30 entradas. Windows do #625 reaproveita windows_microphone_plugin do runner (v1, #478) em vez de remover. Próximo: commit r2, re-review final (round cap) em paralelo com gate no neo, depois release v2.33.0."
     }
   ],
-  "generation": 379,
+  "generation": 384,
   "next_action": "Corrigir os achados de A0079 (B4-B10), commit de correção sem os arquivos do #625, re-review (sem CC-opus e CC-sonnet), goldens no neo, gate, release v2.33.0.",
   "pending_operation": null,
   "queued_followups": [],
@@ -2321,7 +2341,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T10:09:37Z",
+  "updated_at": "2026-12-15T10:47:53Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -2419,6 +2439,20 @@
       "check": "Release v2.32.0 workflow",
       "criterion": null,
       "evidence": "run 49508008211 success, 8 jobs green, 7 assets (junior). Aviso não bloqueante: Node 20 em actions/checkout@v4 e download-artifact@v4.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T10:12:50Z",
+      "check": "Gate neo make check 121fa910 (B4-B10 + goldens)",
+      "criterion": null,
+      "evidence": "neo-gate.sh rel233a: make check exit=0 em 129s",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T10:45:49Z",
+      "check": "make v2-native-check em 121fa910 (worktree)",
+      "criterion": null,
+      "evidence": "3278 testes, V2 native checks passed; log /tmp/opencode/codewalk-636.rUYJhv/native-check.log",
       "outcome": "pass"
     }
   ]

@@ -150,23 +150,26 @@ class _SessionLivePageState extends State<SessionLivePage>
     bool settled,
   ) {
     final c = widget.controller;
-    String? eligible() {
-      if (!settled || pinned.isNotEmpty || !c.composer.canSend) return null;
-      for (final item in items.reversed) {
-        if (item is UserInput) return null;
-        if (item is AssistantText) {
-          return item.complete && item.text.contains(replyCodeMark)
-              ? item.id.value
-              : null;
-        }
+    AssistantText? last;
+    for (final item in items.reversed) {
+      if (item is UserInput) break;
+      if (item is AssistantText) {
+        last = item;
+        break;
       }
-      return null;
     }
-
-    final id = eligible();
-    // An answer replied to stays done until another one is last.
-    if (id != _repliedTo) _repliedTo = null;
-    _replyFor = id == null || id == _repliedTo ? null : id;
+    // An answer replied to stays done, through any pause in the session,
+    // until another one is last.
+    if (last?.id.value != _repliedTo) _repliedTo = null;
+    final eligible =
+        settled &&
+        pinned.isEmpty &&
+        c.composer.canSend &&
+        last != null &&
+        last.complete &&
+        last.text.contains(replyCodeMark) &&
+        last.id.value != _repliedTo;
+    _replyFor = eligible ? last.id.value : null;
     return _replyFor;
   }
 
@@ -184,7 +187,12 @@ class _SessionLivePageState extends State<SessionLivePage>
   Future<void> _reply(String text) async {
     final c = widget.controller;
     final answer = _replyFor;
-    if (_replying || answer == null || !c.composer.canSend) return;
+    if (_replying ||
+        answer == null ||
+        answer == _repliedTo ||
+        !c.composer.canSend) {
+      return;
+    }
     _replying = true;
     try {
       // A new prompt ends the conversation's reading (#541).
@@ -196,7 +204,12 @@ class _SessionLivePageState extends State<SessionLivePage>
         fromDraft: false,
         delivery: queue == true ? Delivery.queue : Delivery.steer,
       );
-      if (sent && mounted) setState(() => _repliedTo = answer);
+      if (sent && mounted && identical(c, widget.controller)) {
+        setState(() {
+          _repliedTo = answer;
+          _replyFor = null;
+        });
+      }
     } finally {
       _replying = false;
     }

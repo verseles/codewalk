@@ -11,6 +11,7 @@ import '../../shared/sessions/session_plan.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_selection.dart';
 import '../../shared/sessions/session_shells.dart';
+import '../../shared/sessions/session_side_question.dart';
 import '../../shared/sessions/session_stop.dart';
 import '../../shared/sessions/session_terminal.dart';
 import '../../shared/sessions/session_turn_actions.dart';
@@ -125,7 +126,7 @@ final class OpenCodeLiveHandle
         true) {
       return null;
     }
-    return _slot.shellRunPort(
+    return _slot.runtimeLanes?.shellRunPort(
       session,
       () => !_closed && _slot.view(session).phase != SessionLivePhase.evicted,
     );
@@ -138,7 +139,7 @@ final class OpenCodeLiveHandle
     if (caps[ComposerCapabilities.sideQuestion]?.isAvailable != true) {
       return null;
     }
-    return _slot.sideQuestionPort(
+    return _slot.runtimeLanes?.sideQuestionPort(
       session,
       () => !_closed && _slot.view(session).phase != SessionLivePhase.evicted,
     );

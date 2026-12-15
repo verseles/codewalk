@@ -31,13 +31,23 @@ final class SideQuestionLog extends ChangeNotifier {
   @visibleForTesting
   factory SideQuestionLog.forTest() => SideQuestionLog._();
 
-  /// Per conversation, for as long as the app runs, whatever happens to
-  /// the conversation's live view meanwhile.
-  static final _logs = <SessionRef, SideQuestionLog>{};
+  /// Per conversation and server binding, for as long as the app runs,
+  /// whatever happens to the conversation's live view meanwhile; the 20
+  /// used last are kept.
+  static final _logs = <(SessionRef, Object), SideQuestionLog>{};
+  static const _maxLogs = 20;
 
-  /// The log of [live]'s conversation.
-  static SideQuestionLog of(SessionLiveController live) =>
-      _logs[live.session] ??= SideQuestionLog._();
+  /// The most side questions one log keeps; older ones leave first.
+  static const maxEntries = 30;
+
+  /// The log of [session]'s side questions asked through [scope].
+  static SideQuestionLog of(SessionRef session, Object scope) {
+    final key = (session, scope);
+    final log = _logs.remove(key) ?? SideQuestionLog._();
+    _logs[key] = log;
+    if (_logs.length > _maxLogs) _logs.remove(_logs.keys.first);
+    return log;
+  }
 
   final entries = <SideQuestion>[];
 
@@ -46,6 +56,7 @@ final class SideQuestionLog extends ChangeNotifier {
   Future<void> ask(SessionSideQuestionPort? port, String question) async {
     final entry = SideQuestion(question);
     entries.add(entry);
+    if (entries.length > maxEntries) entries.removeAt(0);
     notifyListeners();
     try {
       final answer = await port?.ask(question);
@@ -71,8 +82,9 @@ void showSideQuestions(
   SessionLiveController live, {
   String? question,
 }) {
-  if (live.sideQuestions == null) return;
-  final log = SideQuestionLog.of(live);
+  final port = live.sideQuestions;
+  if (port == null) return;
+  final log = SideQuestionLog.of(live.session, port.scope);
   if (question != null && question.trim().isNotEmpty) {
     unawaited(log.ask(live.sideQuestions, question.trim()));
   }
@@ -94,7 +106,15 @@ void showSideQuestions(
             child: SizedBox(
               width: 420,
               height: double.infinity,
-              child: SafeArea(child: panel),
+              // A keyboard on a large tablet leaves the field above it.
+              child: Builder(
+                builder: (context) => Padding(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.viewInsetsOf(context).bottom,
+                  ),
+                  child: SafeArea(child: panel),
+                ),
+              ),
             ),
           ),
         ),
@@ -114,10 +134,7 @@ void showSideQuestions(
         return Padding(
           padding: EdgeInsets.only(bottom: keyboard),
           child: SizedBox(
-            height: math.max(
-              160,
-              math.min(height * 0.7, height - keyboard - 64),
-            ),
+            height: math.max(0, math.min(height * 0.7, height - keyboard - 64)),
             child: panel,
           ),
         );
@@ -158,6 +175,18 @@ class _SideQuestionsPanelState extends State<SideQuestionsPanel> {
 
   @override
   Widget build(BuildContext context) {
+    // Too short for the header, the list and the field together, it
+    // scrolls as a whole instead.
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxHeight >= 240
+          ? _content(context)
+          : SingleChildScrollView(
+              child: SizedBox(height: 240, child: _content(context)),
+            ),
+    );
+  }
+
+  Widget _content(BuildContext context) {
     final l10n = context.v2L10n;
     final theme = Theme.of(context);
     return Column(

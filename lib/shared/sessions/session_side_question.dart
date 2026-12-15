@@ -20,6 +20,10 @@ typedef SessionSideAnswer = ({
 abstract interface class SessionSideQuestionPort {
   bool get canAsk;
 
+  /// The server binding it asks, so side questions kept for a conversation
+  /// never show under another server reached at the same address.
+  Object get scope;
+
   Future<SessionSideAnswer> ask(String question);
 }
 

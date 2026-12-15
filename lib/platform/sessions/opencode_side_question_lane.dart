@@ -11,6 +11,7 @@ final class OpenCodeSideQuestionPort implements SessionSideQuestionPort {
     required SessionRef session,
     required bool Function() usable,
     required bool Function() currentBinding,
+    required this.scope,
   }) : _client = client,
        _session = session,
        _usable = usable,
@@ -20,6 +21,9 @@ final class OpenCodeSideQuestionPort implements SessionSideQuestionPort {
   final SessionRef _session;
   final bool Function() _usable;
   final bool Function() _currentBinding;
+
+  @override
+  final Object scope;
 
   @override
   bool get canAsk => _currentBinding() && _usable();

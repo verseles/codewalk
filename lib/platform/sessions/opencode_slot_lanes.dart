@@ -5,6 +5,7 @@ import 'package:harness_opencode/harness_opencode.dart';
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_live_source.dart';
+import '../../shared/sessions/session_side_question.dart';
 import '../../shared/sessions/session_terminal.dart';
 import '../endpoints/endpoint_transport.dart';
 import '../storage/payload_store.dart';
@@ -78,7 +79,8 @@ final class OpenCodeSlotRuntimeLanes {
     required String? Function(String) shellDirectory,
     required bool Function() currentBinding,
     required PayloadStore? payloads,
-  }) : _webSocket = webSocket,
+  }) : _http = http,
+       _webSocket = webSocket,
        _messageIds = messageIds,
        _currentBinding = currentBinding,
        attachments = OpenCodeAttachmentLane(
@@ -129,6 +131,7 @@ final class OpenCodeSlotRuntimeLanes {
          connectedVersion: connectedVersion,
        );
 
+  final EndpointHttpTransport _http;
   final EndpointWebSocketTransport? _webSocket;
   final OpenCodeMessageIds _messageIds;
   final bool Function() _currentBinding;
@@ -147,6 +150,9 @@ final class OpenCodeSlotRuntimeLanes {
     session: session,
     usable: usable,
     currentBinding: _currentBinding,
+    // One transport per saved server and address: a repointed server gets
+    // another (#617).
+    scope: _http,
   );
 
   SessionShellRunPort shellRunPort(

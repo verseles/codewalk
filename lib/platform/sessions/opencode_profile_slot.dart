@@ -12,7 +12,6 @@ import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_stop.dart';
-import '../../shared/sessions/session_terminal.dart';
 import '../../shared/sessions/session_unrestricted.dart';
 import '../endpoints/endpoint_transport.dart';
 import '../storage/attachment_blob_store.dart';
@@ -386,10 +385,9 @@ final class OpenCodeProfileSlot {
   OpenCodeTerminalLane? get terminals =>
       _activeBinding ? _lanes?.terminals : null;
   bool get ptySupported => _lanes?.terminals.ptySupported ?? false;
-  SessionShellRunPort? shellRunPort(SessionRef ref, bool Function() usable) =>
-      _activeBinding ? _lanes?.shellRunPort(ref, usable) : null;
-  SessionSideQuestionPort? sideQuestionPort(SessionRef r, bool Function() u) =>
-      _activeBinding ? _lanes?.sideQuestionPort(r, u) : null;
+
+  /// The connection's lanes, for the ports that need no more of the slot.
+  OpenCodeSlotRuntimeLanes? get runtimeLanes => _activeBinding ? _lanes : null;
   SessionCommandPort? commandPort(SessionRef ref, bool Function() usable) =>
       _activeBinding
       ? _lanes?.commandPort(ref, usable, () => _sessionDirectory(ref))

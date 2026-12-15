@@ -184,8 +184,19 @@ class _MarkdownContentState extends State<MarkdownContent> {
   /// A reply's tap: sends it, through the latest [MarkdownContent.onReply].
   final _replyTaps = <String, TapGestureRecognizer>{};
 
+  /// The replies and code spans the last parse used; the others are
+  /// disposed after the frame.
+  final _repliesInUse = <String>{};
+
+  void _schedulePrune() {
+    if (_pruneScheduled) return;
+    _pruneScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _pruneCodeTaps());
+  }
+
   GestureRecognizer _replyTap(String text) {
-    _codesInUse.add(text);
+    _repliesInUse.add(text);
+    _schedulePrune();
     return _replyTaps.putIfAbsent(
       text,
       () => TapGestureRecognizer()..onTap = () => widget.onReply?.call(text),
@@ -194,10 +205,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
 
   GestureRecognizer _codeTap(String code) {
     _codesInUse.add(code);
-    if (!_pruneScheduled) {
-      _pruneScheduled = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _pruneCodeTaps());
-    }
+    _schedulePrune();
     return _codeTaps.putIfAbsent(
       code,
       () =>
@@ -215,11 +223,12 @@ class _MarkdownContentState extends State<MarkdownContent> {
       return true;
     });
     _replyTaps.removeWhere((text, recognizer) {
-      if (_codesInUse.contains(text)) return false;
+      if (_repliesInUse.contains(text)) return false;
       recognizer.dispose();
       return true;
     });
     _codesInUse.clear();
+    _repliesInUse.clear();
   }
 
   /// The latest [MarkdownContent.onTapTrailing]: the trailing button built
@@ -267,7 +276,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
       return Text(
         String.fromCharCodes(
           widget.source.runes.take(widget.maxRichCharsForRender),
-        ),
+        ).replaceAll(replyCodeMark, ''),
         style: widget.bodyStyle,
         maxLines: MessageRenderBudget.plainFallbackMaxLines,
         overflow: TextOverflow.ellipsis,
@@ -371,6 +380,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
       builders[imageGalleryTag] = ImageGalleryBuilder(
         autoLoad: widget.autoLoadStandaloneImages,
         onOpenExternalHref: widget.onLink,
+        partId: partId,
       );
     }
     var extensionSet = md.ExtensionSet(
@@ -407,9 +417,9 @@ class _MarkdownContentState extends State<MarkdownContent> {
         ...extensionSet.inlineSyntaxes,
       ]);
     }
-    if (widget.onCopyInlineCode != null) {
+    if (widget.onCopyInlineCode != null || widget.onReply != null) {
       builders['code'] = InlineCodeCopyBuilder(
-        recognizerFor: _codeTap,
+        recognizerFor: widget.onCopyInlineCode == null ? null : _codeTap,
         linked: _linkFlags(extensionSet, paths),
         replyFor: widget.onReply == null ? null : _replyTap,
       );
@@ -470,10 +480,12 @@ class _MarkdownContentState extends State<MarkdownContent> {
 }
 
 /// A Markdown table's delimiter row, such as `| --- | :-: |`.
-/// As the parser reads one: any quote prefix, at least one pipe, cells of
-/// one or more dashes; no part can overlap another, so it never backtracks.
+/// As the parser reads one: any quote prefix, cells of one or more dashes
+/// with or without outer pipes, spaces after the last; each run of spaces
+/// has one place to go, so a long one cannot make it backtrack. A lone `---`
+/// matches too and only costs a layout pass.
 final _tableRow = RegExp(
-  r'^[ \t]*(?:>[ \t]*)*\|?(?:[ \t]*:?-+:?[ \t]*\|)+(?:[ \t]*:?-+:?[ \t]*)?$',
+  r'^[ \t]*(?:>[ \t]*)*(?:\|[ \t]*)?:?-+:?(?:[ \t]*\|[ \t]*:?-+:?)*(?:[ \t]*\|)?[ \t\r]*$',
   multiLine: true,
 );
 

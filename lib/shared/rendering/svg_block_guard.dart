@@ -27,15 +27,18 @@ library;
   final source = code.trim();
   if (source.runes.length > 32000) return null;
   if (!source.endsWith('</svg>')) return null;
-  if ('<'.allMatches(source).length > 1500) return null;
+  final elements = '<'.allMatches(source).length;
+  if (elements > 1500) return null;
+  // Each `<use>` copies what it points at, so uses times elements bounds
+  // the drawing's real size.
+  if ('<use'.allMatches(source).length * elements > 20000) return null;
   final lower = source.toLowerCase();
   for (final refused in _refused) {
     if (lower.contains(refused)) return null;
   }
   if (_styleAttribute.hasMatch(source)) return null;
-  final root = _root.firstMatch(source);
-  if (root == null) return null;
-  final attributes = root.group(1)!;
+  final attributes = _rootAttributes(source);
+  if (attributes == null) return null;
   ({double width, double height})? sized(double width, double height) {
     if (width < 1e-3 || height < 1e-3 || width > 1e6 || height > 1e6) {
       return null;
@@ -81,11 +84,36 @@ const _refused = [
 /// An inline `style` attribute, with any prefix (`svg:style=`).
 final _styleAttribute = RegExp(r'[\s:]style\s*=', caseSensitive: false);
 
-/// The root element, after an XML declaration and comments: nothing else
-/// may come before it.
-final _root = RegExp(
-  r'^(?:<\?xml[^>]*\?>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg\b([^>]*)>',
-);
+/// The root element's attributes, after an XML declaration and comments:
+/// nothing else may come first. Read by hand, one pass, so malformed input
+/// cannot make it backtrack.
+String? _rootAttributes(String source) {
+  int skip(int i) {
+    while (i < source.length && ' \t\r\n'.contains(source[i])) {
+      i++;
+    }
+    return i;
+  }
+
+  var i = 0;
+  if (source.startsWith('<?xml', i)) {
+    final end = source.indexOf('?>', i);
+    if (end < 0 || source.substring(i, end).contains('>')) return null;
+    i = skip(end + 2);
+  }
+  while (source.startsWith('<!--', i)) {
+    final end = source.indexOf('-->', i + 4);
+    if (end < 0) return null;
+    i = skip(end + 3);
+  }
+  if (!source.startsWith('<svg', i)) return null;
+  final start = i + 4;
+  final close = source.indexOf('>', start);
+  if (close < 0) return null;
+  // `<svg` itself, not `<svgfoo`.
+  if (start < close && !' \t\r\n/'.contains(source[start])) return null;
+  return source.substring(start, close);
+}
 
 String? _attribute(String attributes, String name) {
   final match = RegExp(
