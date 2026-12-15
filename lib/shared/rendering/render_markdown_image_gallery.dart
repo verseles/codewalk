@@ -47,6 +47,8 @@ const _maxGallery = 30;
 class ImageGallerySyntax extends md.BlockSyntax {
   const ImageGallerySyntax();
 
+  static final _places = Expando<int>('gallery places');
+
   @override
   RegExp get pattern => _imageLine;
 
@@ -84,7 +86,12 @@ class ImageGallerySyntax extends md.BlockSyntax {
         parser.advance();
       }
     }
+    // Numbered per parse, so a body parsed again (a theme change) gives
+    // each gallery the same place and it keeps its choice.
+    final place = _places[parser.document] ?? 0;
+    _places[parser.document] = place + 1;
     return md.Element.empty(imageGalleryTag)
+      ..attributes['place'] = '$place'
       ..attributes['images'] = jsonEncode([
         for (final image in images)
           {'src': image.src, 'alt': image.alt, 'title': image.title},
@@ -104,7 +111,6 @@ class ImageGalleryBuilder extends MarkdownElementBuilder {
 
   /// The message part, so each gallery keeps its own choice.
   final String partId;
-  int _next = 0;
   final void Function(String text, String href, String? title)?
   onOpenExternalHref;
 
@@ -131,7 +137,7 @@ class ImageGalleryBuilder extends MarkdownElementBuilder {
     ];
     if (images.isEmpty) return null;
     return MarkdownImageGallery(
-      storageId: '$partId#${_next++}',
+      storageId: '$partId#${element.attributes['place'] ?? ''}',
       images: images,
       autoLoad: autoLoad,
       onOpenExternalHref: onOpenExternalHref,

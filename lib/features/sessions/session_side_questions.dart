@@ -134,7 +134,11 @@ void showSideQuestions(
         return Padding(
           padding: EdgeInsets.only(bottom: keyboard),
           child: SizedBox(
-            height: math.max(0, math.min(height * 0.7, height - keyboard - 64)),
+            // Never so short the field cannot show; the panel scrolls.
+            height: math.max(
+              120,
+              math.min(height * 0.7, height - keyboard - 64),
+            ),
             child: panel,
           ),
         );
