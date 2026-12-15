@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 72,
+  "artifact_seq": 73,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1209,6 +1209,22 @@
       "stage": null,
       "supersedes": null,
       "title": "Planejamento #620 r1: índice"
+    },
+    "A0073": {
+      "active": true,
+      "bytes": 187,
+      "created_at": "2026-12-15T03:41:30Z",
+      "evidence": "/tmp/opencode/helper-batch-issue620-quick-replies-review-20261215T032110Z-8bf7/w001-run/index.json /tmp/opencode/issue612-gate-tests.log",
+      "id": "A0073",
+      "impact": "Julgar achados",
+      "origin": "helper_batch issue620-quick-replies-review-20261215T032110Z-8bf7; gate local",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0073.md",
+      "purpose": "Ledger da revisão #620",
+      "rerun_when": "após correções: gate no novo SHA",
+      "sha256": "4d890cf5816c88f91e901923e4b7783b9fdc411018b045862916cd2e8689eb3f",
+      "stage": null,
+      "supersedes": null,
+      "title": "Revisão #620 r1 e gate"
     }
   },
   "checklist": [
@@ -1832,16 +1848,9 @@
       "text": "#620 planejadores tardios: MiniMax, Step e Subq confirmam o desenho; aceito: README.md:40 tirar 'v2 soon' das respostas rápidas (entra com as correções da revisão). Rejeitado: projeto primeiro/ordem por updatedAt, auto-envio sem anexos e sem comandos (já decididos no dissenso). Kimi e Inkling-small: timeout 2690s. Sessão de planejamento fechada."
     }
   ],
-  "generation": 304,
+  "generation": 305,
   "next_action": "Receber revisão e gate do #620, julgar, corrigir, commitar, push sem release",
-  "pending_operation": {
-    "expected_bytes": 60000,
-    "expected_seconds": 2700,
-    "id": "op_23bd921facdf",
-    "kind": "subagent",
-    "prepared_at": "2026-12-15T03:21:10Z",
-    "purpose": "Revisão #620 r1 + gate local em paralelo"
-  },
+  "pending_operation": null,
   "queued_followups": [],
   "request": {
     "bytes": 307,
@@ -1871,7 +1880,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T03:27:34Z",
+  "updated_at": "2026-12-15T03:41:30Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

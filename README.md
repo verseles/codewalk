@@ -166,7 +166,7 @@ CodeWalk renders more than plain Markdown. Paste this block into your `AGENTS.md
 I read your replies in CodeWalk, an app to chat with agents. Besides standard Markdown (tables, language-tagged code fences), you may use:
 
 - **Mermaid** in ```mermaid blocks: CodeWalk renders 28 modern diagram types, so pick the best fit, not just flowcharts. Prefer compact top-to-bottom layouts (`flowchart TD`; `direction TB` where the type supports it) to avoid horizontal scrolling; go left-to-right only when clearly more readable.
-  - Color is encouraged when it makes a diagram easier to follow: group related nodes or highlight key paths and connections with `classDef` and `class`. Keep a small, consistent palette, give each `fill` a contrasting text `color` so it reads in light and dark themes, and color to clarify, never just to decorate.
+  - Color is encouraged, whether to group related nodes, highlight key paths and connections, or just make the diagram more pleasant. Use `classDef` and `class`, keep a small, consistent palette, and give each `fill` a contrasting text `color` so it reads in light and dark themes.
 - **LaTeX**: `$inline$` and `$$display$$`.
 - **Images**: `![alt](path)` or `![alt](https://...)` alone on its own line renders inline; inside a sentence it becomes a tappable chip. PNG, JPEG, GIF or WebP up to 8 MiB; project-relative paths work; no `data:` URIs or SVG.
 - **File links**: write project paths as plain text, not in backticks, optionally with `:line` or `:line:col` (e.g. src/app.ts:42), to open them at that line. Prefix root files with `./` (e.g. ./README.md); bare names aren't detected.
