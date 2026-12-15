@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:codewalk_core/codewalk_core.dart';
 
 /// One request to a service's usage endpoint. The login travels only as the
@@ -70,24 +72,22 @@ final class _ChatGptReader implements ProviderQuotaReader {
   );
   @override
   QuotaRequestPlan? fallback(int status, ProviderLogin login) => null;
+
+  /// Each part of the answer stands alone (#585): a window or block it
+  /// cannot read is left out and the rest still shows; only an answer with
+  /// nothing readable is unknown.
   @override
   List<ProviderQuotaWindow> parse(Object? json, {bool fromFallback = false}) {
     final body = _map(json);
-    if (body['rate_limit'] == null && body['credits'] == null) {
-      throw const FormatException('usage');
-    }
     final limits = body['rate_limit'];
     final windows = <ProviderQuotaWindow>[];
     if (limits is Map) {
       for (final key in const ['primary_window', 'secondary_window']) {
         final window = limits[key];
-        if (window == null) continue;
-        if (window is! Map) throw const FormatException('window');
+        if (window is! Map) continue;
         final used = _percent(window['used_percent']);
         final seconds = _count(window['limit_window_seconds']);
-        if (used == null || seconds == null || seconds <= 0) {
-          throw const FormatException('window fields');
-        }
+        if (used == null || seconds == null || seconds <= 0) continue;
         final length = Duration(seconds: seconds.toInt());
         windows.add(
           ProviderQuotaWindow(
@@ -100,8 +100,32 @@ final class _ChatGptReader implements ProviderQuotaReader {
           ),
         );
       }
-    } else if (limits != null) {
-      throw const FormatException('rate_limit');
+    }
+    // A spending cap the workspace set for this member.
+    final spend = body['spend_control'];
+    if (spend is Map && spend['individual_limit'] is Map) {
+      final cap = spend['individual_limit'] as Map;
+      final used = _decimal(cap['used']);
+      final limit = _decimal(cap['limit']);
+      final percent =
+          _percent(cap['used_percent']) ??
+          (used != null && limit != null && limit > 0
+              ? used / limit * 100
+              : null);
+      if (percent != null) {
+        windows.add(
+          ProviderQuotaWindow(
+            kind: QuotaWindowKind.balance,
+            scope: 'spend',
+            usedPercent: percent,
+            remaining: used != null && limit != null
+                ? (limit - used).clamp(0, limit)
+                : null,
+            limit: used != null ? limit : null,
+            currency: '${cap['unit']}'.toLowerCase() == 'usd' ? 'USD' : null,
+          ),
+        );
+      }
     }
     final credits = body['credits'];
     if (credits is Map) {
@@ -124,6 +148,7 @@ final class _ChatGptReader implements ProviderQuotaReader {
         );
       }
     }
+    if (windows.isEmpty) throw const FormatException('usage');
     return windows;
   }
 
@@ -355,10 +380,10 @@ final class _AnthropicReader implements ProviderQuotaReader {
       ('seven_day_sonnet', QuotaWindowKind.weekly, null, 'Sonnet'),
     ]) {
       final window = body[key];
-      if (window == null) continue;
-      if (window is! Map) throw const FormatException('window');
+      // A window without a reading is left out; the others still show.
+      if (window is! Map) continue;
       final used = _percent(window['utilization']);
-      if (used == null) throw const FormatException('utilization');
+      if (used == null) continue;
       windows.add(
         ProviderQuotaWindow(
           kind: kind,
@@ -369,6 +394,7 @@ final class _AnthropicReader implements ProviderQuotaReader {
         ),
       );
     }
+    if (windows.isEmpty) throw const FormatException('usage');
     return windows;
   }
 
@@ -478,6 +504,86 @@ final class _OpenCodeZenReader implements ProviderQuotaReader {
   @override
   ProviderQuotaStatus? emptyStatus(Object? json, {bool fromFallback = false}) =>
       null;
+}
+
+/// What Claude Code's `/usage` reported on the server (#616): its plan's
+/// windows, or the state to show when it reported none. [output] is the
+/// command's stream-json lines; only the usage report is read.
+({ProviderQuotaStatus status, List<ProviderQuotaWindow> windows})
+readClaudeUsage(String output, int? exit) {
+  Map<Object?, Object?>? report;
+  var failed = false;
+  for (final line in const LineSplitter().convert(output)) {
+    final text = line.trim();
+    if (!text.startsWith('{')) continue;
+    final Object? json;
+    try {
+      json = jsonDecode(text);
+    } on FormatException {
+      continue;
+    }
+    if (json is! Map) continue;
+    if (json['type'] == 'assistant' && json['usage_report'] is Map) {
+      report = json['usage_report'] as Map;
+    } else if (json['type'] == 'result' && json['is_error'] == true) {
+      failed = true;
+    }
+  }
+  const none = <ProviderQuotaWindow>[];
+  if (report == null) {
+    // A shell without the command answers 127; any other failure is a
+    // Claude Code that is not signed in.
+    if (exit == 127) {
+      return (status: ProviderQuotaStatus.unsupportedLogin, windows: none);
+    }
+    return (
+      status: failed || (exit != null && exit != 0)
+          ? ProviderQuotaStatus.loginExpired
+          : ProviderQuotaStatus.unknownAnswer,
+      windows: none,
+    );
+  }
+  final limits = switch (report['rate_limits']) {
+    {'limits': final List<Object?> limits} => limits,
+    _ => null,
+  };
+  // A login without plan limits, such as an API key's, has none to show.
+  if (limits == null) {
+    return (status: ProviderQuotaStatus.unsupportedLogin, windows: none);
+  }
+  final windows = <ProviderQuotaWindow>[];
+  for (final limit in limits) {
+    if (limit is! Map) continue;
+    final used = _percent(limit['percent']);
+    if (used == null) continue;
+    final group = '${limit['group']}';
+    final kind = '${limit['kind']}';
+    final session =
+        group == 'session' ||
+        kind.contains('session') ||
+        kind.contains('five_hour');
+    final scope = switch (limit['scope']) {
+      {'model': {'display_name': final String name}} when name.isNotEmpty =>
+        name,
+      _ => null,
+    };
+    windows.add(
+      ProviderQuotaWindow(
+        kind: group == 'weekly'
+            ? QuotaWindowKind.weekly
+            : group == 'monthly'
+            ? QuotaWindowKind.monthly
+            : QuotaWindowKind.rolling,
+        length: session ? const Duration(hours: 5) : null,
+        scope: scope,
+        usedPercent: used,
+        resetsAt: _instant(limit['resets_at']),
+      ),
+    );
+  }
+  return windows.isEmpty
+      ? (status: ProviderQuotaStatus.unknownAnswer, windows: none)
+      : (status: ProviderQuotaStatus.ok, windows: windows);
 }
 
 Map<Object?, Object?> _map(Object? value) {

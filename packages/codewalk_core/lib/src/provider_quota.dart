@@ -273,12 +273,19 @@ final class ProviderLogins {
     required this.availability,
     Iterable<ProviderLogin> logins = const [],
     Map<QuotaProvider, ProviderQuotaStatus> skipped = const {},
+    Iterable<QuotaProvider> onServer = const [],
   }) : logins = List.unmodifiable(logins),
-       skipped = Map.unmodifiable(skipped);
+       skipped = Map.unmodifiable(skipped),
+       onServer = Set.unmodifiable(onServer);
 
   final ProviderLoginAvailability availability;
   final List<ProviderLogin> logins;
   final Map<QuotaProvider, ProviderQuotaStatus> skipped;
+
+  /// Services whose login stays on the server, with no token to hand out:
+  /// the harness asks their usage there itself (#616), or they stay
+  /// unsupported where it cannot.
+  final Set<QuotaProvider> onServer;
 }
 
 /// One read of the enabled services of a server.

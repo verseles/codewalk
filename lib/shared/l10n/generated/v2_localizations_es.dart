@@ -3496,6 +3496,9 @@ class V2LocalizationsEs extends V2Localizations {
   String get providerQuotaWindowKeyBudget => 'Presupuesto de la clave';
 
   @override
+  String get providerQuotaWindowSpendLimit => 'Límite de gasto';
+
+  @override
   String get providerQuotaScopePremium => 'Solicitudes premium';
 
   @override

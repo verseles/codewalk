@@ -20,6 +20,7 @@ import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
+import 'package:codewalk/shared/theme/app_surface_tokens.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -560,6 +561,7 @@ void main() {
                 body: Column(
                   children: [
                     WorkspaceMenuButton(openDrawer: () {}),
+                    const WorkspaceUpdateButton(),
                     const WorkspaceDrawerNotice(),
                   ],
                 ),
@@ -572,6 +574,17 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Update downloaded. Tap to install.'), findsOneWidget);
+        // The sidebar's green icon offers it too (#631).
+        final icon = find.byKey(const ValueKey('sidebar_update_icon_button'));
+        expect(icon, findsOneWidget);
+        expect(
+          tester
+              .widget<Icon>(
+                find.descendant(of: icon, matching: find.byType(Icon)),
+              )
+              .color,
+          Theme.of(tester.element(icon)).surfaceTokens.statusOnline,
+        );
         final opensBefore = installer.opens;
         await tester.tap(find.byKey(const ValueKey('workspace-drawer-notice')));
         await tester.pump();

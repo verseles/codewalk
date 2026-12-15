@@ -2615,6 +2615,10 @@
   "@providerQuotaWindowKeyBudget": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
+  "providerQuotaWindowSpendLimit": "খরচের সীমা",
+  "@providerQuotaWindowSpendLimit": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
   "providerQuotaScopePremium": "প্রিমিয়াম অনুরোধ",
   "@providerQuotaScopePremium": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"

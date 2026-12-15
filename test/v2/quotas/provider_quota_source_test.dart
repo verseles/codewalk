@@ -721,6 +721,78 @@ void main() {
     );
   });
 
+  test(
+    'ChatGPT: an unreadable part is left out, the rest shows (#585)',
+    () async {
+      final h = Harness(
+        [oauth('openai', 'chatgpt-browser', expires: future)],
+        services: {
+          'chatgpt.com': (_, _) => json({
+            'rate_limit': {
+              'primary_window': {'used_percent': null},
+              'secondary_window': {
+                'used_percent': 30,
+                'limit_window_seconds': 604800,
+              },
+            },
+            'spend_control': {
+              'individual_limit': {'used': 15, 'limit': 60, 'unit': 'usd'},
+            },
+            'credits': 'odd',
+          }),
+        },
+      );
+      final report = only(await h.read({QuotaProvider.chatGpt}));
+      expect(report.status, ProviderQuotaStatus.ok);
+      expect(report.windows.map((w) => (w.kind, w.scope, w.usedPercent)), [
+        (QuotaWindowKind.weekly, null, 30),
+        (QuotaWindowKind.balance, 'spend', 25),
+      ]);
+      final spend = report.windows.last;
+      expect((spend.remaining, spend.limit, spend.currency), (45, 60, 'USD'));
+    },
+  );
+
+  test(
+    'ChatGPT: a login that reads usage only on the website (#585)',
+    () async {
+      Future<ProviderQuotaStatus> answer(Object body) async {
+        final h = Harness(
+          [oauth('openai', 'chatgpt-browser', expires: future)],
+          services: {'chatgpt.com': (_, _) => json(body, status: 401)},
+        );
+        return only(await h.read({QuotaProvider.chatGpt})).status;
+      }
+
+      expect(
+        await answer({
+          'error': {'type': 'rejected_by_access_enforcement'},
+        }),
+        ProviderQuotaStatus.unsupportedLogin,
+      );
+      expect(
+        await answer({'error': 'expired'}),
+        ProviderQuotaStatus.loginExpired,
+      );
+      expect(await answer('not json'), ProviderQuotaStatus.loginExpired);
+    },
+  );
+
+  test('Anthropic: a window without a reading is left out (#616)', () async {
+    final h = Harness(
+      [oauth('anthropic', 'oauth', access: 'sk-ant', expires: future)],
+      services: {
+        'api.anthropic.com': (_, _) => json({
+          'five_hour': {'utilization': null},
+          'seven_day': {'utilization': 40},
+        }),
+      },
+    );
+    final report = only(await h.read({QuotaProvider.anthropic}));
+    expect(report.status, ProviderQuotaStatus.ok);
+    expect(report.windows.single.kind, QuotaWindowKind.weekly);
+  });
+
   test('states without a login still name their model provider', () async {
     final h = Harness([oauth('openai', 'chatgpt-browser')], browser: true);
     final fetch = await h.read({QuotaProvider.chatGpt, QuotaProvider.deepSeek});

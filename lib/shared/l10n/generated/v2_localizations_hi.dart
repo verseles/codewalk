@@ -3451,6 +3451,9 @@ class V2LocalizationsHi extends V2Localizations {
   String get providerQuotaWindowKeyBudget => 'कुंजी का बजट';
 
   @override
+  String get providerQuotaWindowSpendLimit => 'ख़र्च सीमा';
+
+  @override
   String get providerQuotaScopePremium => 'प्रीमियम अनुरोध';
 
   @override

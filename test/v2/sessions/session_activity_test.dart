@@ -407,13 +407,14 @@ void main() {
       final (_, l10n, _) = await open(tester, activity: all);
       final one = _ref('one').storageKey;
       final two = _ref('two').storageKey;
+      // One icon before the title, for the mark that asks most (#614).
       expect(find.byKey(ValueKey('session-needs-you-$one')), findsOneWidget);
-      expect(find.byKey(ValueKey('session-running-$one')), findsOneWidget);
-      expect(find.byKey(ValueKey('session-unread-$one')), findsOneWidget);
+      expect(find.byKey(ValueKey('session-running-$one')), findsNothing);
+      expect(find.byKey(ValueKey('session-unread-$one')), findsNothing);
       for (final mark in ['needs-you', 'running', 'unread']) {
         expect(find.byKey(ValueKey('session-$mark-$two')), findsNothing);
       }
-      // The labels are what a screen reader announces.
+      // A screen reader hears every mark.
       for (final label in [
         l10n.liveNeedsYou,
         l10n.liveRunning,
@@ -457,12 +458,10 @@ void main() {
               )
               .first,
         );
-        for (final mark in ['needs-you', 'running', 'unread']) {
-          expect(
-            find.byKey(ValueKey('session-$mark-$one'), skipOffstage: false),
-            findsOneWidget,
-          );
-        }
+        expect(
+          find.byKey(ValueKey('session-needs-you-$one'), skipOffstage: false),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       });

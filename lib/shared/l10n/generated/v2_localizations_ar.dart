@@ -3419,6 +3419,9 @@ class V2LocalizationsAr extends V2Localizations {
   String get providerQuotaWindowKeyBudget => 'ميزانية المفتاح';
 
   @override
+  String get providerQuotaWindowSpendLimit => 'حد الإنفاق';
+
+  @override
   String get providerQuotaScopePremium => 'طلبات مميزة';
 
   @override

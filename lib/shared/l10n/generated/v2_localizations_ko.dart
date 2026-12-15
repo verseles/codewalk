@@ -3301,6 +3301,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get providerQuotaWindowKeyBudget => '키 예산';
 
   @override
+  String get providerQuotaWindowSpendLimit => '지출 한도';
+
+  @override
   String get providerQuotaScopePremium => '프리미엄 요청';
 
   @override

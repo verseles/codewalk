@@ -106,7 +106,10 @@ final class OpenCodeCredentialClient {
         // service on; any other still can be turned on by hand.
         if (connection is Map &&
             connection['type'] == 'credential' &&
-            connection['method'] == _readableMethods[provider]) {
+            (connection['method'] == _readableMethods[provider] ||
+                // Claude Agent's login is read on the server (#616).
+                (raw['id'] == _claudeAgent &&
+                    connection['method'] == 'external'))) {
           connected.add(provider);
         }
       }
@@ -155,6 +158,7 @@ final class OpenCodeCredentialClient {
     }
     final logins = <ProviderLogin>[];
     final skipped = <QuotaProvider, ProviderQuotaStatus>{};
+    final onServer = <QuotaProvider>{};
     for (final provider in wanted) {
       final active = [
         for (final candidate in found[provider] ?? const <_Candidate>[])
@@ -169,6 +173,8 @@ final class OpenCodeCredentialClient {
         skipped[provider] = ProviderQuotaStatus.ambiguousLogin;
       } else if (usable.length == 1) {
         logins.add(usable.single);
+      } else if (active.any((candidate) => candidate.onServer)) {
+        onServer.add(provider);
       } else {
         skipped[provider] = ProviderQuotaStatus.unsupportedLogin;
       }
@@ -177,6 +183,7 @@ final class OpenCodeCredentialClient {
       availability: ProviderLoginAvailability.available,
       logins: logins,
       skipped: skipped,
+      onServer: onServer,
     );
   }
 
@@ -243,7 +250,10 @@ final class OpenCodeCredentialClient {
       ),
       _ => null,
     };
-    return _Candidate(provider, active, result);
+    // Claude Agent keeps its login with Claude Code on the server: no token
+    // to hand out, but its usage can be asked there.
+    final onServer = integration == _claudeAgent && type == 'external';
+    return _Candidate(provider, active, result, onServer: onServer);
   }
 
   ProviderSecret? _secret(String? value) {
@@ -268,8 +278,14 @@ const openCodeQuotaIntegrations = <QuotaProvider, String>{
   QuotaProvider.openCodeZen: 'opencode',
 };
 
+/// OpenCode's Claude Agent integration: a Claude plan through Claude Code,
+/// and the model provider of its models.
+const openCodeClaudeAgentIntegration = 'claude-agent';
+const _claudeAgent = openCodeClaudeAgentIntegration;
+
 const _providers = <String, QuotaProvider>{
   'openai': QuotaProvider.chatGpt,
+  _claudeAgent: QuotaProvider.anthropic,
   'github-copilot': QuotaProvider.githubCopilot,
   'openrouter': QuotaProvider.openRouter,
   'deepseek': QuotaProvider.deepSeek,
@@ -319,8 +335,9 @@ DateTime? _expires(Object? value) {
 }
 
 final class _Candidate {
-  _Candidate(this.provider, this.active, this.login);
+  _Candidate(this.provider, this.active, this.login, {this.onServer = false});
   final QuotaProvider provider;
   final bool active;
   final ProviderLogin? login;
+  final bool onServer;
 }

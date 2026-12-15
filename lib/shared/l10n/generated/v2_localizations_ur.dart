@@ -3446,6 +3446,9 @@ class V2LocalizationsUr extends V2Localizations {
   String get providerQuotaWindowKeyBudget => 'کلید کا بجٹ';
 
   @override
+  String get providerQuotaWindowSpendLimit => 'خرچ کی حد';
+
+  @override
   String get providerQuotaScopePremium => 'پریمیم درخواستیں';
 
   @override

@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/server_path.dart';
 import '../../shared/sessions/session_visibility.dart';
+import 'project_icon_view.dart';
 import 'session_tab_reconciler.dart';
 
 /// The most rows the Recent section lists.
@@ -79,10 +80,14 @@ class RecentSessionRow extends StatelessWidget {
     required this.running,
     required this.emphasized,
     required this.onTap,
+    this.projectIcon,
   });
 
   final SessionSummary row;
   final bool running;
+
+  /// The project's icon, shown in place of its name's chip (#613).
+  final Uri? projectIcon;
 
   /// A completed reply not seen yet, within its hour of emphasis.
   final bool emphasized;
@@ -132,7 +137,22 @@ class RecentSessionRow extends StatelessWidget {
                     semanticLabel: l10n.liveRunning,
                   ),
                 ),
-              if (directory != null)
+              if (directory != null && projectIcon != null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 6),
+                  child: Semantics(
+                    // The icon stands for the project's name.
+                    label: serverPathName(directory),
+                    child: ProjectIconView(
+                      key: ValueKey(
+                        'recent-project-icon-${row.info.ref.storageKey}',
+                      ),
+                      source: projectIcon,
+                      size: 18,
+                    ),
+                  ),
+                )
+              else if (directory != null)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 6),
                   child: ConstrainedBox(

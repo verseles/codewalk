@@ -6019,6 +6019,12 @@ abstract class V2Localizations {
   /// Provider quotas read from the OpenCode server's stored logins (#558)
   ///
   /// In en, this message translates to:
+  /// **'Spending limit'**
+  String get providerQuotaWindowSpendLimit;
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
   /// **'Premium requests'**
   String get providerQuotaScopePremium;
 

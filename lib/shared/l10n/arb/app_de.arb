@@ -2615,6 +2615,10 @@
   "@providerQuotaWindowKeyBudget": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
+  "providerQuotaWindowSpendLimit": "Ausgabenlimit",
+  "@providerQuotaWindowSpendLimit": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
   "providerQuotaScopePremium": "Premium-Anfragen",
   "@providerQuotaScopePremium": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"

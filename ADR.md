@@ -4255,6 +4255,8 @@ On 2026-11-29 the owner chose to read quotas in the app:
 
 **Amendment (2026-12-01, owner decisions; commits d372863e, 3f369ddf).** Items 2 (OpenCode Go/Zen readers), 3 (consent) and 8 (consent per server) are amended in place and read as current truth; items 1, 4–7 stand unchanged.
 
+**Amendment (2026-12-15, owner decision; issue #616).** Amends items 1 (no shell) and 3 (detection) for the Claude Agent login only; the rest stands. OpenCode 2.5 connects a Claude plan through the Claude Agent integration (`claude-agent`, credential `{type: external, methodID: claude-login}`): the server runs the installed Claude Code and stores no token, so `GET /api/credential` has nothing to read and Anthropic showed as not connected. *Exception to item 1:* for this login the app runs ONE fixed command through OpenCode's documented `POST /api/shell` (outside any session, never sent to a model): `claude -p /usage --output-format stream-json --verbose --no-session-persistence --strict-mcp-config`, with nothing from the app or server interpolated. It polls `GET /api/shell/:id`, reads `GET /api/shell/:id/output` (bounded to 256 KiB), parses only `usage_report.rate_limits.limits` of the stream-json report, and always removes the run with `DELETE /api/shell/:id`, also after a failure or the 30 s timeout. No token crosses the connection; nothing is refreshed, written or read from files. Mapping: exit 127 or no shell route → unsupported login; Claude Code signed out (error result or non-zero exit) → login expired; no plan limits (API key) → unsupported; timeout → network; unreadable → unknown answer. *Item 3:* a `claude-agent` connection of method `external` turns Anthropic on like a stored login; its reports name `claude-agent` as model provider so the model picker's bar matches Claude Agent models. Measured on a disposable OpenCode 2.5.1 server (2026-12-15): about 3.6 s and 13 KB per read, exit 0; `/usage` in print mode costs no model call but is undocumented, so it may change (the failure stays visible per service). Same change (#585, no ADR impact): ChatGPT and Anthropic answers are read leniently per window, ChatGPT's `spend_control.individual_limit` shows as a spending limit, and a 401 with `error.type = rejected_by_access_enforcement` shows as an unsupported login instead of an expired one.
+
 ### Rationale
 
 - The route is official and documented, so the app no longer scrapes files or hides shell sessions; the D06 risks of fragility and hidden side effects go away.
@@ -4271,15 +4273,17 @@ On 2026-11-29 the owner chose to read quotas in the app:
 - ⚠️ In the browser, providers that refuse cross-origin requests show no quota until server-side readers exist.
 - ⚠️ `/api/credential` still returns every secret once any read runs; unasked ones are dropped while parsing (unchanged).
 - ❌ `GET /api/experimental/usage/limits` (official client path for Go meters + Console budgets, server-side, no device token) was evaluated and NOT adopted now: experimental, absent from the pinned v2 docs, needs Console OAuth with orgID, does not see an opencode-go key; it remains the preferred future path behind a capability.
+- ⚠️ (2026-12-15) The Claude Agent read runs a fixed server command per refresh (about 3.6 s) and depends on undocumented `/usage` print-mode output. The Web still shows Anthropic as unavailable in the browser (the descriptor gate runs before the login kind is known), and a server shared by several people shows the server's Claude account to all of them.
 - ❌ Partially reverses D06's "only on the host, never in the app" for OpenCode quotas.
 
 ### Key Files
 
 - `packages/codewalk_core/lib/src/provider_quota.dart` (services, descriptors, states, windows, reports, redacted logins).
 - `packages/harness_opencode/lib/src/credential_client.dart` (`GET /api/credential`, `detect()`, per-service mapping, bounds).
-- `lib/shared/quotas/provider_quota_source.dart` (port), `lib/platform/quotas/provider_quota_readers.dart` (per-service requests and parsing; Go/Zen readers), `provider_quota_factory.dart` (transports, limits, browser gate).
+- `packages/harness_opencode/lib/src/claude_usage_client.dart` (`OpenCodeClaudeUsageClient`: fixed `/api/shell` run, bounded output, cleanup); `ProviderLogins.onServer` in `provider_quota.dart`.
+- `lib/shared/quotas/provider_quota_source.dart` (port), `lib/platform/quotas/provider_quota_readers.dart` (per-service requests and parsing; Go/Zen readers; `readClaudeUsage`), `provider_quota_factory.dart` (transports, limits, browser gate).
 - `lib/features/quotas/provider_quota_controller.dart` (consent per server, cache, leases) and `provider_quota_widgets.dart` (context section, model-picker bar, settings page).
-- `tool/l10n/provider_quota_catalog.py`; tests in `packages/codewalk_core/test/provider_quota_test.dart`, `packages/harness_opencode/test/credential_client_test.dart`, `test/v2/quotas/`.
+- `tool/l10n/provider_quota_catalog.py`; tests in `packages/codewalk_core/test/provider_quota_test.dart`, `packages/harness_opencode/test/credential_client_test.dart`, `test/v2/quotas/` (Claude Agent: `claude_usage_source_test.dart`).
 
 ## ADR-067: Guarded Experimental File Writes on OpenCode with Client Pre-Check (2026-12-01)
 

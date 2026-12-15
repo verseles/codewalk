@@ -384,6 +384,23 @@ void main() {
         // Open second file in a second tab, tap gutter line 2, Add to chat.
         await tester.tap(find.byKey(const ValueKey('files-entry-main.dart')));
         await tester.pumpAndSettle();
+        // The cursor's line has a faint band behind it (#630).
+        final field = find.byKey(const ValueKey('files-editor-field'));
+        final controller = tester.widget<TextField>(field).controller!;
+        final band = find.byKey(const ValueKey('files-current-line'));
+        controller.selection = const TextSelection.collapsed(offset: 8);
+        await tester.pump();
+        final lineTwo = tester.getTopLeft(band).dy;
+        controller.selection = const TextSelection.collapsed(offset: 0);
+        await tester.pump();
+        final lineOne = tester.getTopLeft(band).dy;
+        expect(lineTwo, greaterThan(lineOne));
+        expect(
+          tester.getSize(band).height,
+          tester
+              .getSize(find.byKey(const ValueKey('files-gutter-line-1')))
+              .height,
+        );
         expect(
           find.byKey(const ValueKey('files-tab-empty.dart')),
           findsOneWidget,

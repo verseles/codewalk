@@ -233,6 +233,7 @@ class _SessionsPageState extends State<SessionsPage> {
         Row(
           children: [
             const Expanded(child: ServerSwitcher()),
+            const WorkspaceUpdateButton(),
             IconButton(
               key: const ValueKey('sidebar_settings_icon_button'),
               tooltip: l10n.settingsTitle,
@@ -362,6 +363,7 @@ class _SessionsPageState extends State<SessionsPage> {
                 .contains(SessionActivityMark.running),
             emphasized: unreadEmphasized(row, now: now, current: current),
             onTap: available ? () => _openLive(context, controller, row) : null,
+            projectIcon: controller.projects.iconFor(row.info.project),
           ),
       ],
     ];
@@ -728,73 +730,70 @@ class _SessionsPageState extends State<SessionsPage> {
     SessionActionReason.noIdleMarker => l10n.sessionsActionUnavailableMarker,
   };
 
-  /// The row's marks, each from its own observed source: a pending
-  /// permission request or form, the endpoint's active map and its unread
-  /// marker (the session went idle and that transition was not seen yet).
-  /// They are compact foreground badges that wrap in the narrow pane
-  /// instead of overflowing it, and the label is what a screen reader
-  /// announces.
-  Widget _activityMarks(
+  /// The row's state as one icon before its title (#614): of the marks,
+  /// each from its own observed source (a pending permission request or
+  /// form, the endpoint's active map, its unread marker), the one that asks
+  /// most of the user shows, and a screen reader hears them all.
+  Widget? _stateIcon(
     BuildContext context,
     SessionSummary row,
     List<SessionActivityMark> marks,
   ) {
+    if (marks.isEmpty) return null;
     final l10n = context.v2L10n;
     final scheme = Theme.of(context).colorScheme;
-    final key = row.info.ref.storageKey;
-    Widget mark(
-      IconData icon,
-      double size,
-      Color color,
-      String text,
-      String id,
-    ) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: size, color: color),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            text,
-            key: ValueKey('$id-$key'),
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+    final shown = [
+      for (final kind in const [
+        SessionActivityMark.needsYou,
+        SessionActivityMark.running,
+        SessionActivityMark.unread,
+      ])
+        if (marks.contains(kind)) kind,
+    ].first;
+    final (icon, size, color, id) = switch (shown) {
+      SessionActivityMark.needsYou => (
+        Symbols.help_outline,
+        14.0,
+        scheme.tertiary,
+        'needs-you',
+      ),
+      SessionActivityMark.running => (
+        Symbols.sync,
+        14.0,
+        scheme.secondary,
+        'running',
+      ),
+      SessionActivityMark.unread => (
+        Symbols.circle,
+        10.0,
+        scheme.primary,
+        'unread',
+      ),
+    };
+    final label = [
+      for (final kind in marks)
+        switch (kind) {
+          SessionActivityMark.needsYou => l10n.liveNeedsYou,
+          SessionActivityMark.running => l10n.liveRunning,
+          SessionActivityMark.unread => l10n.sessionsActionUnread,
+        },
+    ].join(', ');
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 6),
+      child: Semantics(
+        label: label,
+        child: SizedBox.square(
+          dimension: 14,
+          child: Center(
+            child: Icon(
+              icon,
+              key: ValueKey('session-$id-${row.info.ref.storageKey}'),
+              size: size,
+              fill: shown == SessionActivityMark.unread ? 1 : 0,
+              color: color,
+            ),
           ),
         ),
-      ],
-    );
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Wrap(
-        spacing: 12,
-        runSpacing: 4,
-        children: [
-          for (final kind in marks)
-            switch (kind) {
-              SessionActivityMark.needsYou => mark(
-                Symbols.help_outline,
-                14,
-                scheme.tertiary,
-                l10n.liveNeedsYou,
-                'session-needs-you',
-              ),
-              SessionActivityMark.running => mark(
-                Symbols.sync,
-                14,
-                scheme.secondary,
-                l10n.liveRunning,
-                'session-running',
-              ),
-              SessionActivityMark.unread => mark(
-                Symbols.circle,
-                10,
-                scheme.primary,
-                l10n.sessionsActionUnread,
-                'session-unread',
-              ),
-            },
-        ],
       ),
     );
   }
@@ -893,7 +892,7 @@ class _SessionsPageState extends State<SessionsPage> {
                 onLongPress: openMenu,
                 child: Padding(
                   // Denser than before #534: the menu's button no longer sets
-                  // the height, and a title wraps to two lines at most.
+                  // the height, and a title takes one line (#615).
                   padding: EdgeInsetsDirectional.fromSTEB(
                     12,
                     compact ? 8 : 4,
@@ -908,6 +907,11 @@ class _SessionsPageState extends State<SessionsPage> {
                           children: [
                             Row(
                               children: [
+                                ?_stateIcon(
+                                  context,
+                                  row,
+                                  controller.activityMarks(row),
+                                ),
                                 if (pinned)
                                   Padding(
                                     padding: const EdgeInsetsDirectional.only(
@@ -928,7 +932,7 @@ class _SessionsPageState extends State<SessionsPage> {
                                     row.info.title.trim().isEmpty
                                         ? l10n.sessionExportUntitled
                                         : row.info.title,
-                                    maxLines: 2,
+                                    maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style:
                                         (compact
@@ -963,9 +967,6 @@ class _SessionsPageState extends State<SessionsPage> {
                                   ),
                                 ),
                               ),
-                            if (controller.activityMarks(row) case final marks
-                                when marks.isNotEmpty)
-                              _activityMarks(context, row, marks),
                           ],
                         ),
                       ),

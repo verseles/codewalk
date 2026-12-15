@@ -518,6 +518,14 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
     super.dispose();
   }
 
+  /// The 1-based line of [value]'s cursor, or null without a cursor.
+  static int? _cursorLine(TextEditingValue value) {
+    final selection = value.selection;
+    if (!selection.isValid || selection.extentOffset < 0) return null;
+    final at = selection.extentOffset.clamp(0, value.text.length);
+    return '\n'.allMatches(value.text.substring(0, at)).length + 1;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -602,8 +610,13 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
                             ),
                           ),
                           child: AnimatedBuilder(
-                            animation: _verticalScroll,
+                            // The cursor's line number stands out (#630).
+                            animation: Listenable.merge([
+                              _verticalScroll,
+                              _controller,
+                            ]),
                             builder: (context, _) {
+                              final current = _cursorLine(_controller.value);
                               final offset = _verticalScroll.hasClients
                                   ? _verticalScroll.offset
                                   : 0.0;
@@ -650,7 +663,14 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
                                           alignment: Alignment.centerRight,
                                           child: Text(
                                             '$line',
-                                            style: gutterStyle,
+                                            style: line == current
+                                                ? gutterStyle.copyWith(
+                                                    color: theme
+                                                        .colorScheme
+                                                        .onSurface,
+                                                    fontWeight: FontWeight.w600,
+                                                  )
+                                                : gutterStyle,
                                           ),
                                         ),
                                       ),
@@ -672,56 +692,86 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             child: SizedBox(
                               width: contentWidth,
-                              child: TextField(
-                                key: const ValueKey('files-editor-field'),
-                                groupId: _menuTapGroup,
-                                controller: _controller,
-                                focusNode: _focusNode,
-                                undoController: widget.undoController,
-                                readOnly: !widget.writable,
-                                maxLines: null,
-                                keyboardType: TextInputType.multiline,
-                                autocorrect: false,
-                                enableSuggestions: false,
-                                smartDashesType: SmartDashesType.disabled,
-                                smartQuotesType: SmartQuotesType.disabled,
-                                textCapitalization: TextCapitalization.none,
-                                spellCheckConfiguration:
-                                    const SpellCheckConfiguration.disabled(),
-                                style: style,
-                                decoration: const InputDecoration(
-                                  isCollapsed: true,
-                                  border: InputBorder.none,
-                                  contentPadding: EdgeInsets.zero,
-                                ),
-                                onChanged: (value) {
-                                  if (!widget.writable) return;
-                                  setState(() {});
-                                  widget.onChanged(value);
-                                },
-                                contextMenuBuilder: (ctx, editableState) {
-                                  if (_isDesktopSurface) {
-                                    return const SizedBox.shrink();
-                                  }
-                                  final items = editableState
-                                      .contextMenuButtonItems
-                                      .where((item) {
-                                        if (!widget.writable &&
-                                            (item.type ==
-                                                    ContextMenuButtonType.cut ||
-                                                item.type ==
-                                                    ContextMenuButtonType
-                                                        .paste)) {
-                                          return false;
-                                        }
-                                        return true;
-                                      })
-                                      .toList();
-                                  return AdaptiveTextSelectionToolbar.buttonItems(
-                                    anchors: editableState.contextMenuAnchors,
-                                    buttonItems: items,
-                                  );
-                                },
+                              child: Stack(
+                                children: [
+                                  // A faint band behind the cursor's line,
+                                  // across the whole width (#630).
+                                  ValueListenableBuilder<TextEditingValue>(
+                                    valueListenable: _controller,
+                                    builder: (context, value, _) {
+                                      final line = _cursorLine(value);
+                                      if (line == null) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return Positioned(
+                                        top: (line - 1) * lineHeight,
+                                        left: 0,
+                                        right: 0,
+                                        height: lineHeight,
+                                        child: ColoredBox(
+                                          key: const ValueKey(
+                                            'files-current-line',
+                                          ),
+                                          color: theme.colorScheme.onSurface
+                                              .withValues(alpha: 0.06),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  TextField(
+                                    key: const ValueKey('files-editor-field'),
+                                    groupId: _menuTapGroup,
+                                    controller: _controller,
+                                    focusNode: _focusNode,
+                                    undoController: widget.undoController,
+                                    readOnly: !widget.writable,
+                                    maxLines: null,
+                                    keyboardType: TextInputType.multiline,
+                                    autocorrect: false,
+                                    enableSuggestions: false,
+                                    smartDashesType: SmartDashesType.disabled,
+                                    smartQuotesType: SmartQuotesType.disabled,
+                                    textCapitalization: TextCapitalization.none,
+                                    spellCheckConfiguration:
+                                        const SpellCheckConfiguration.disabled(),
+                                    style: style,
+                                    decoration: const InputDecoration(
+                                      isCollapsed: true,
+                                      border: InputBorder.none,
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                    onChanged: (value) {
+                                      if (!widget.writable) return;
+                                      setState(() {});
+                                      widget.onChanged(value);
+                                    },
+                                    contextMenuBuilder: (ctx, editableState) {
+                                      if (_isDesktopSurface) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      final items = editableState
+                                          .contextMenuButtonItems
+                                          .where((item) {
+                                            if (!widget.writable &&
+                                                (item.type ==
+                                                        ContextMenuButtonType
+                                                            .cut ||
+                                                    item.type ==
+                                                        ContextMenuButtonType
+                                                            .paste)) {
+                                              return false;
+                                            }
+                                            return true;
+                                          })
+                                          .toList();
+                                      return AdaptiveTextSelectionToolbar.buttonItems(
+                                        anchors:
+                                            editableState.contextMenuAnchors,
+                                        buttonItems: items,
+                                      );
+                                    },
+                                  ),
+                                ],
                               ),
                             ),
                           ),

@@ -631,6 +631,7 @@ String providerQuotaWindowLabel(
     'completions' => l10n.providerQuotaScopeCompletions,
     'credits' => l10n.providerQuotaWindowCredits,
     'key' => l10n.providerQuotaWindowKeyBudget,
+    'spend' => l10n.providerQuotaWindowSpendLimit,
     final other => other,
   };
   final period = switch (window.kind) {

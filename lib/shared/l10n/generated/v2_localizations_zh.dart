@@ -3249,6 +3249,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get providerQuotaWindowKeyBudget => '密钥预算';
 
   @override
+  String get providerQuotaWindowSpendLimit => '支出上限';
+
+  @override
   String get providerQuotaScopePremium => '高级请求';
 
   @override

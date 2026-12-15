@@ -3477,6 +3477,9 @@ class V2LocalizationsRu extends V2Localizations {
   String get providerQuotaWindowKeyBudget => 'Бюджет ключа';
 
   @override
+  String get providerQuotaWindowSpendLimit => 'Лимит расходов';
+
+  @override
   String get providerQuotaScopePremium => 'Премиум-запросы';
 
   @override

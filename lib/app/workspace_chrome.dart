@@ -15,6 +15,7 @@ import '../features/sessions/sessions_controller.dart';
 import '../features/sessions/workspace_draft_page.dart';
 import '../shared/l10n/generated/v2_localizations.dart';
 import '../shared/l10n/l10n_context.dart';
+import '../shared/theme/app_surface_tokens.dart';
 import '../shared/widgets/app_snack_bar.dart';
 import 'app_preferences_controller.dart';
 import 'workspace_actions.dart';
@@ -84,6 +85,53 @@ class WorkspaceMenuButton extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// A green download icon beside the sidebar's Settings (#631), shown while
+/// an update is ready to install or available: a ready one opens the
+/// installer, an available one Settings > Version and updates. Only the
+/// platforms that find updates by themselves (Android, Linux) show it.
+class WorkspaceUpdateButton extends StatelessWidget {
+  const WorkspaceUpdateButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // Only the update decides; the rest of the chrome does not rebuild it.
+    final (ready, available) = context
+        .select<WorkspaceChromeController?, (String?, String?)>(
+          (chrome) => (
+            chrome?.pendingCachedCandidate?.version.toString(),
+            chrome?.availableUpdateCandidate?.version.toString(),
+          ),
+        );
+    final version = ready ?? available;
+    if (version == null) return const SizedBox.shrink();
+    final l = context.v2L10n;
+    final label = ready != null
+        ? l.updatesCachedInstall
+        : l.settingsAboutUpdateAvailable(version);
+    return IconButton(
+      key: const ValueKey('sidebar_update_icon_button'),
+      tooltip: label,
+      onPressed: () {
+        Scaffold.maybeOf(context)?.closeDrawer();
+        if (ready != null) {
+          unawaited(
+            context
+                .read<WorkspaceChromeController?>()
+                ?.installPendingCachedUpdate(),
+          );
+        } else {
+          context.push('/settings?section=updates');
+        }
+      },
+      icon: Icon(
+        Symbols.download,
+        size: 20,
+        color: Theme.of(context).surfaceTokens.statusOnline,
       ),
     );
   }

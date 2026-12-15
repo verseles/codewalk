@@ -45,6 +45,7 @@ NEW_KEYS = (
     "providerQuotaScopeCompletions",
     "providerQuotaSaveFailed",
     "providerQuotaConsentUnavailable",
+    "providerQuotaWindowSpendLimit",
 )
 
 PLACEHOLDERS = {
@@ -112,6 +113,7 @@ COPY = {
         "Plain HTTP server",
         "This server is reached over plain HTTP. To read quotas, OpenCode sends every login it stores, including services left off, and anyone on the network path could read them unless a tunnel such as Tailscale or SSH encrypts it.",
         "Could not check your choice for this service; it was not asked",
+        "Spending limit",
     ),
     "pt": (
         "Cotas dos provedores",
@@ -164,6 +166,7 @@ COPY = {
         "Servidor em HTTP simples",
         "Este servidor é acessado por HTTP sem criptografia. Para ler as cotas, o OpenCode envia todos os logins que guarda, inclusive de serviços desligados, e qualquer um no caminho da rede poderia lê-los, a menos que um túnel como Tailscale ou SSH os criptografe.",
         "Não foi possível conferir sua escolha para este serviço; ele não foi consultado",
+        "Limite de gastos",
     ),
     "es": (
         "Cuotas de proveedores",
@@ -216,6 +219,7 @@ COPY = {
         "Servidor en HTTP simple",
         "Este servidor se alcanza por HTTP sin cifrar. Para leer las cuotas, OpenCode envía todos los inicios de sesión que guarda, incluidos los de servicios desactivados, y cualquiera en la ruta de red podría leerlos, salvo que un túnel como Tailscale o SSH los cifre.",
         "No se pudo comprobar tu elección para este servicio; no se consultó",
+        "Límite de gasto",
     ),
     "fr": (
         "Quotas des fournisseurs",
@@ -268,6 +272,7 @@ COPY = {
         "Serveur en HTTP simple",
         "Ce serveur est joint en HTTP non chiffré. Pour lire les quotas, OpenCode envoie tous les identifiants qu’il conserve, y compris ceux des services désactivés, et toute personne sur le chemin réseau pourrait les lire, sauf si un tunnel comme Tailscale ou SSH les chiffre.",
         "Impossible de vérifier votre choix pour ce service ; il n’a pas été interrogé",
+        "Plafond de dépenses",
     ),
     "de": (
         "Anbieter-Kontingente",
@@ -320,6 +325,7 @@ COPY = {
         "Server mit einfachem HTTP",
         "Dieser Server wird über unverschlüsseltes HTTP erreicht. Zum Lesen der Kontingente sendet OpenCode alle gespeicherten Anmeldungen, auch die ausgeschalteter Dienste, und jeder auf dem Netzwerkpfad könnte sie lesen, sofern kein Tunnel wie Tailscale oder SSH sie verschlüsselt.",
         "Deine Auswahl für diesen Dienst ließ sich nicht prüfen; er wurde nicht abgefragt",
+        "Ausgabenlimit",
     ),
     "it": (
         "Quote dei provider",
@@ -372,6 +378,7 @@ COPY = {
         "Server in HTTP semplice",
         "Questo server è raggiunto tramite HTTP non cifrato. Per leggere le quote, OpenCode invia tutti gli accessi che conserva, anche quelli dei servizi disattivati, e chiunque sul percorso di rete potrebbe leggerli, a meno che un tunnel come Tailscale o SSH non li cifri.",
         "Impossibile verificare la tua scelta per questo servizio; non è stato interrogato",
+        "Limite di spesa",
     ),
     "ru": (
         "Квоты провайдеров",
@@ -424,6 +431,7 @@ COPY = {
         "Сервер по обычному HTTP",
         "Этот сервер доступен по незашифрованному HTTP. Чтобы прочитать квоты, OpenCode отправляет все сохранённые входы, включая выключенные сервисы, и любой на сетевом пути сможет их прочитать, если их не шифрует туннель вроде Tailscale или SSH.",
         "Не удалось проверить ваш выбор для этого сервиса; запрос не отправлен",
+        "Лимит расходов",
     ),
     "ja": (
         "プロバイダーのクォータ",
@@ -476,6 +484,7 @@ COPY = {
         "暗号化されていない HTTP サーバー",
         "このサーバーには暗号化されていない HTTP で接続しています。クォータを読み取るために OpenCode は保存しているすべてのログイン（オフのサービスを含む）を送信します。Tailscale や SSH などのトンネルで暗号化しない限り、ネットワーク経路上の誰でもそれを読み取れます。",
         "このサービスの選択を確認できなかったため、問い合わせませんでした",
+        "利用上限額",
     ),
     "ko": (
         "제공자 할당량",
@@ -528,6 +537,7 @@ COPY = {
         "암호화되지 않은 HTTP 서버",
         "이 서버는 암호화되지 않은 HTTP로 연결됩니다. 할당량을 읽기 위해 OpenCode는 꺼 둔 서비스를 포함해 저장된 모든 로그인을 보내며, Tailscale이나 SSH 같은 터널로 암호화하지 않으면 네트워크 경로의 누구나 이를 읽을 수 있습니다.",
         "이 서비스에 대한 선택을 확인할 수 없어 문의하지 않았습니다",
+        "지출 한도",
     ),
     "zh": (
         "提供商配额",
@@ -580,6 +590,7 @@ COPY = {
         "未加密的 HTTP 服务器",
         "此服务器通过未加密的 HTTP 访问。为读取配额，OpenCode 会发送它保存的所有登录信息（包括已关闭的服务），除非使用 Tailscale 或 SSH 等隧道加密，否则网络路径上的任何人都可能读取它们。",
         "无法确认你对此服务的选择，因此未查询",
+        "支出上限",
     ),
     "ar": (
         "حصص مقدمي الخدمة",
@@ -632,6 +643,7 @@ COPY = {
         "خادم عبر HTTP غير مشفّر",
         "يُوصَل إلى هذا الخادم عبر HTTP غير مشفّر. لقراءة الحصص، يرسل OpenCode كل بيانات تسجيل الدخول التي يحفظها، بما فيها الخدمات المتوقفة، ويمكن لأي أحد على مسار الشبكة قراءتها ما لم يشفّرها نفق مثل Tailscale أو SSH.",
         "تعذّر التحقق من اختيارك لهذه الخدمة؛ لم يُستعلم منها",
+        "حد الإنفاق",
     ),
     "ur": (
         "فراہم کنندگان کا کوٹا",
@@ -684,6 +696,7 @@ COPY = {
         "سادہ HTTP سرور",
         "اس سرور تک غیر خفیہ کردہ HTTP کے ذریعے رسائی ہوتی ہے۔ کوٹا پڑھنے کے لیے OpenCode اپنے تمام محفوظ لاگ ان بھیجتا ہے، بند سروسز سمیت، اور نیٹ ورک کے راستے پر کوئی بھی انہیں پڑھ سکتا ہے جب تک Tailscale یا SSH جیسی سرنگ انہیں خفیہ نہ کرے۔",
         "اس سروس کے لیے آپ کا انتخاب جانچا نہیں جا سکا؛ اس سے پوچھا نہیں گیا",
+        "خرچ کی حد",
     ),
     "hi": (
         "प्रदाता कोटा",
@@ -736,6 +749,7 @@ COPY = {
         "सादा HTTP सर्वर",
         "यह सर्वर बिना एन्क्रिप्शन वाले HTTP से जुड़ता है। कोटा पढ़ने के लिए OpenCode अपने सभी सहेजे गए लॉगिन भेजता है, बंद सेवाओं सहित, और जब तक Tailscale या SSH जैसी सुरंग उन्हें एन्क्रिप्ट न करे, नेटवर्क पथ पर कोई भी उन्हें पढ़ सकता है।",
         "इस सेवा के लिए आपकी पसंद जाँची नहीं जा सकी; इससे पूछा नहीं गया",
+        "ख़र्च सीमा",
     ),
     "bn": (
         "প্রদানকারীর কোটা",
@@ -788,5 +802,6 @@ COPY = {
         "সাধারণ HTTP সার্ভার",
         "এই সার্ভারে এনক্রিপশনহীন HTTP দিয়ে পৌঁছানো হয়। কোটা পড়তে OpenCode তার সংরক্ষিত সব লগইন পাঠায়, বন্ধ সেবাগুলোরও, এবং Tailscale বা SSH-এর মতো টানেল এনক্রিপ্ট না করলে নেটওয়ার্ক পথের যে কেউ সেগুলো পড়তে পারে।",
         "এই সেবার জন্য আপনার পছন্দ যাচাই করা যায়নি; একে জিজ্ঞাসা করা হয়নি",
+        "খরচের সীমা",
     ),
 }

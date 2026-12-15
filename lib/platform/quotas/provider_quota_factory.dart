@@ -162,6 +162,8 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
       (await Future.wait([
         for (final login in logins.logins)
           _ask(login, cancellation, stillEnabled),
+        for (final provider in logins.onServer)
+          _askOnServer(provider, cancellation, stillEnabled),
       ])).nonNulls,
     );
     if (cancellation.isCancelled) throw const ProviderQuotaCancelled();
@@ -266,6 +268,9 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
       final override = providerQuotaStatusOverrides[login.provider]?[status];
       if (override != null) return report(override);
       return report(switch (status) {
+        // ChatGPT refuses a login whose usage only shows on its website.
+        401 when _errorType(answer.json) == 'rejected_by_access_enforcement' =>
+          ProviderQuotaStatus.unsupportedLogin,
         401 => ProviderQuotaStatus.loginExpired,
         403 => ProviderQuotaStatus.accessDenied,
         429 => ProviderQuotaStatus.rateLimited,
@@ -276,6 +281,62 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
         >= 500 => ProviderQuotaStatus.providerError,
         _ => ProviderQuotaStatus.unknownAnswer,
       }, retryAfter: status == 429 ? _retryAfter(answer.retryAfter) : null);
+    }
+  }
+
+  /// A login the server keeps (#616): Claude Code on the server reports its
+  /// plan's usage through one fixed command, so no token leaves the server.
+  Future<ProviderQuotaReport?> _askOnServer(
+    QuotaProvider provider,
+    RequestCancellation cancellation,
+    Future<bool?> Function(QuotaProvider provider)? stillEnabled,
+  ) async {
+    ProviderQuotaReport report(
+      ProviderQuotaStatus status, {
+      List<ProviderQuotaWindow> windows = const [],
+    }) => ProviderQuotaReport(
+      provider: provider,
+      status: status,
+      observedAt: _now(),
+      windows: windows,
+      modelProviderIds: const [openCodeClaudeAgentIntegration],
+    );
+
+    if (cancellation.isCancelled) return null;
+    if (stillEnabled != null) {
+      final still = await stillEnabled(provider);
+      if (still == null) return report(ProviderQuotaStatus.consentUnavailable);
+      if (!still || cancellation.isCancelled) return null;
+    }
+    // Only Claude Code reports a usage this way.
+    if (provider != QuotaProvider.anthropic) {
+      return report(ProviderQuotaStatus.unsupportedLogin);
+    }
+    try {
+      final run = await OpenCodeClaudeUsageClient(
+        _server,
+      ).run(cancellation: cancellation);
+      final read = readClaudeUsage(run.output, run.exit);
+      return report(read.status, windows: read.windows);
+    } on OpenCodeClaudeUsageException catch (error) {
+      return switch (error.failure) {
+        OpenCodeClaudeUsageFailure.cancelled => null,
+        OpenCodeClaudeUsageFailure.notOffered => report(
+          ProviderQuotaStatus.unsupportedLogin,
+        ),
+        OpenCodeClaudeUsageFailure.unauthorized => report(
+          ProviderQuotaStatus.accessDenied,
+        ),
+        OpenCodeClaudeUsageFailure.timedOut => report(
+          ProviderQuotaStatus.network,
+        ),
+        OpenCodeClaudeUsageFailure.tooLarge => report(
+          ProviderQuotaStatus.unknownAnswer,
+        ),
+        OpenCodeClaudeUsageFailure.failed => report(
+          ProviderQuotaStatus.providerError,
+        ),
+      };
     }
   }
 
@@ -307,24 +368,30 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
           cancellation: local,
         );
         final current = response!;
-        if (current.statusCode != 200) {
+        // A refused login says why in a short body (#585).
+        final readsBody =
+            current.statusCode == 200 || current.statusCode == 401;
+        if (!readsBody) {
           return _Answer(
             current.statusCode,
             null,
             current.header('retry-after'),
           );
         }
-        final bytes = await current.readBytes(
-          maxBytes: maxBodyBytes,
-          inactivityTimeout: requestDeadline,
-        );
         Object? json;
         try {
+          final bytes = await current.readBytes(
+            maxBytes: current.statusCode == 200 ? maxBodyBytes : 16 * 1024,
+            inactivityTimeout: requestDeadline,
+          );
           json = jsonDecode(utf8.decode(bytes));
         } on FormatException {
           json = null;
+        } on TransportException {
+          if (current.statusCode == 200) rethrow;
+          json = null;
         }
-        return _Answer(200, json, null);
+        return _Answer(current.statusCode, json, null);
       }().timeout(requestDeadline);
     } finally {
       local.cancel();
@@ -337,6 +404,11 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
       transport.close();
     }
   }
+
+  static String? _errorType(Object? json) => switch (json) {
+    {'error': {'type': final String type}} => type,
+    _ => null,
+  };
 
   DateTime? _retryAfter(String? header) {
     final seconds = int.tryParse(header?.trim() ?? '');

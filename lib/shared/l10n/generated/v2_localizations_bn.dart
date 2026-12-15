@@ -3442,6 +3442,9 @@ class V2LocalizationsBn extends V2Localizations {
   String get providerQuotaWindowKeyBudget => 'কী-এর বাজেট';
 
   @override
+  String get providerQuotaWindowSpendLimit => 'খরচের সীমা';
+
+  @override
   String get providerQuotaScopePremium => 'প্রিমিয়াম অনুরোধ';
 
   @override

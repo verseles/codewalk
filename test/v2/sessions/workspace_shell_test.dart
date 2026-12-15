@@ -333,10 +333,25 @@ void main() {
           )
           .first,
     );
+    // The unread mark is one icon before the title (#614), and a screen
+    // reader still hears its label.
+    final semantics = tester.ensureSemantics();
     expect(
-      find.textContaining('прочитано', skipOffstage: false),
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Icon &&
+            '${(widget.key as ValueKey<String>?)?.value}'.startsWith(
+              'session-unread-',
+            ),
+        skipOffstage: false,
+      ),
       findsOneWidget,
     );
+    expect(
+      find.bySemanticsLabel(RegExp('прочитано'), skipOffstage: false),
+      findsWidgets,
+    );
+    semantics.dispose();
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
