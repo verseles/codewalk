@@ -21,14 +21,20 @@ final class LocalSttEngine {
   Future<SendPort>? _worker;
   Isolate? _isolate;
   Completer<void>? _exited;
-  final _pending = <Completer<Object?>>{};
+
+  /// The current worker's decodes; each worker fails only its own.
+  Set<Completer<Object?>> _pending = {};
+
+  /// A worker was killed with the model still loaded: its memory, and on
+  /// Windows the lock on its files, last until the app quits.
+  bool _leaked = false;
 
   /// The text of 16 kHz mono [samples] from -1 to 1.
   Future<String> transcribe(Float32List samples) async {
     final worker = await (_worker ??= _spawn());
     final reply = ReceivePort();
     final done = Completer<Object?>();
-    _pending.add(done);
+    final pending = _pending..add(done);
     reply.listen((message) {
       if (!done.isCompleted) done.complete(message);
     });
@@ -47,7 +53,7 @@ final class LocalSttEngine {
       // A failure comes as (false, why).
       throw StateError('$result');
     } finally {
-      _pending.remove(done);
+      pending.remove(done);
       reply.close();
     }
   }
@@ -63,7 +69,7 @@ final class LocalSttEngine {
   Future<bool> dispose() async {
     final worker = _worker;
     final exited = _exited;
-    if (worker == null) return true;
+    if (worker == null) return !_leaked;
     var freed = false;
     try {
       (await worker).send(null);
@@ -76,14 +82,16 @@ final class LocalSttEngine {
     } on Object {
       // A worker that failed to start, or will not stop, is killed below.
     }
-    _kill();
-    return freed;
+    _kill(freed: freed);
+    return freed && !_leaked;
   }
 
-  void _kill() {
+  void _kill({bool freed = false}) {
     final isolate = _isolate;
+    if (isolate != null && !freed) _leaked = true;
     _worker = null;
     _isolate = null;
+    _pending = {};
     isolate?.kill(priority: Isolate.immediate);
   }
 
@@ -91,6 +99,7 @@ final class LocalSttEngine {
     final ready = ReceivePort();
     final exit = ReceivePort();
     final exited = _exited = Completer<void>();
+    final pending = _pending = {};
     final sep = directory.contains('\\') ? '\\' : '/';
     String file(String name) => '$directory$sep$name';
     // An isolate that dies fails what it was asked, and the next decode
@@ -98,9 +107,9 @@ final class LocalSttEngine {
     exit.listen((_) {
       exit.close();
       if (!exited.isCompleted) exited.complete();
-      for (final pending in [..._pending]) {
-        if (!pending.isCompleted) {
-          pending.complete((false, 'the recognizer stopped'));
+      for (final decode in [...pending]) {
+        if (!decode.isCompleted) {
+          decode.complete((false, 'the recognizer stopped'));
         }
       }
       if (identical(_exited, exited)) {

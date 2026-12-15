@@ -35,6 +35,7 @@ final class SttModelInstaller {
   final HttpClient _client;
   final int maxRedirects;
   HttpClientRequest? _request;
+  void Function()? _stopBody;
   bool _cancelled = false;
 
   static const _headerTimeout = Duration(seconds: 30);
@@ -92,6 +93,7 @@ final class SttModelInstaller {
   void cancel() {
     _cancelled = true;
     _request?.abort();
+    _stopBody?.call();
   }
 
   /// Removes [model] and anything it left behind.
@@ -168,29 +170,59 @@ final class SttModelInstaller {
       final sink = archive.openWrite(
         mode: have == 0 ? FileMode.write : FileMode.append,
       );
-      try {
-        await for (final chunk in response.timeout(
-          const Duration(seconds: 30),
-        )) {
-          _checkCancelled();
-          have += chunk.length;
-          if (have > model.bytes) {
-            // Longer than the model: the next try starts over.
-            await sink.close();
-            if (archive.existsSync()) archive.deleteSync();
-            throw const SttInstallException(SttInstallFailure.digest);
+      // Read by hand, so a cancel ends it at once, even mid-stall.
+      final body = Completer<void>();
+      var overshot = false;
+      final subscription = response
+          .timeout(const Duration(seconds: 30))
+          .listen(
+            null,
+            onError: (Object error) {
+              if (!body.isCompleted) body.completeError(error);
+            },
+            onDone: () {
+              if (!body.isCompleted) body.complete();
+            },
+            cancelOnError: true,
+          );
+      subscription.onData((chunk) {
+        have += chunk.length;
+        if (have > model.bytes) {
+          overshot = true;
+          unawaited(subscription.cancel());
+          if (!body.isCompleted) {
+            body.completeError(
+              const SttInstallException(SttInstallFailure.digest),
+            );
           }
-          sink.add(chunk);
-          onProgress?.call(have, model.bytes);
+          return;
         }
+        sink.add(chunk);
+        onProgress?.call(have, model.bytes);
+      });
+      _stopBody = () {
+        unawaited(subscription.cancel());
+        if (!body.isCompleted) {
+          body.completeError(
+            const SttInstallException(SttInstallFailure.cancelled),
+          );
+        }
+      };
+      try {
+        await body.future;
+      } on SttInstallException {
+        rethrow;
       } on TimeoutException {
         throw const SttInstallException(SttInstallFailure.network);
       } on IOException {
         _checkCancelled();
         throw const SttInstallException(SttInstallFailure.network);
       } finally {
+        _stopBody = null;
         await sink.close();
         _request = null;
+        // Longer than the model: the next try starts over.
+        if (overshot && archive.existsSync()) archive.deleteSync();
       }
       return;
     }

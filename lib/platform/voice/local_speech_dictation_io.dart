@@ -248,6 +248,7 @@ abstract class SttRecorder {
 Future<SttCapture> flowingCapture(
   Stream<Uint8List> source, {
   Future<void> Function()? onClose,
+  bool Function()? abandoned,
   Duration wait = const Duration(seconds: 3),
   SpeechDictationEnd Function(Object error)? classify,
 }) async {
@@ -284,12 +285,24 @@ Future<SttCapture> flowingCapture(
     await onClose?.call();
   }
 
+  // A dictation that ends while it waits stops waiting.
+  final watch = abandoned == null
+      ? null
+      : Timer.periodic(const Duration(milliseconds: 100), (_) {
+          if (abandoned() && !first.isCompleted) {
+            first.completeError(
+              const SttCaptureException(SpeechDictationEnd.finished),
+            );
+          }
+        });
   try {
     await first.future.timeout(wait);
   } on Object catch (error) {
     await close();
     if (error is SttCaptureException) rethrow;
     throw const SttCaptureException(SpeechDictationEnd.failed);
+  } finally {
+    watch?.cancel();
   }
   return SttCapture(out.stream, close);
 }
@@ -340,15 +353,16 @@ final class _ProcessRecorder implements SttRecorder {
         return await flowingCapture(
           process.stdout.map(Uint8List.fromList),
           onClose: () => _stop(process),
+          abandoned: abandoned,
         );
       } on SttCaptureException {
         await _stop(process);
       }
     }
-    // No recorder installed at all is lasting; one that ran and gave
-    // nothing may work on the next try.
+    // With no recorder installed, Settings > Voice input says which to
+    // install; one that ran and gave nothing may work on the next try.
     throw SttCaptureException(
-      started ? SpeechDictationEnd.failed : SpeechDictationEnd.unavailable,
+      started ? SpeechDictationEnd.failed : SpeechDictationEnd.needsSetup,
     );
   }
 
@@ -379,24 +393,45 @@ final class _WindowsRecorder implements SttRecorder {
     _ => SpeechDictationEnd.failed,
   };
 
+  /// The channel's listen and cancel are global, so one capture at a time:
+  /// a new one starts only after the previous one stopped, or its cancel
+  /// would stop the new one.
+  static Future<void> _idle = Future.value();
+
   @override
   Future<SttCapture> open({required bool Function() abandoned}) async {
-    // A refusal at listen time never reaches the stream, so ask first.
-    final String? status;
+    final previous = _idle;
+    final done = Completer<void>();
+    _idle = done.future;
+    await previous;
+    var handedOver = false;
     try {
-      status = await _control.invokeMethod<String>('probe');
-    } on Object {
-      throw const SttCaptureException(SpeechDictationEnd.failed);
+      // A refusal at listen time never reaches the stream, so ask first.
+      final String? status;
+      try {
+        status = await _control.invokeMethod<String>('probe');
+      } on Object {
+        throw const SttCaptureException(SpeechDictationEnd.failed);
+      }
+      if (status != 'allowed') throw SttCaptureException(_endFor(status));
+      if (abandoned()) {
+        throw const SttCaptureException(SpeechDictationEnd.finished);
+      }
+      // Cancelling the listen stops the capture; then the next may start.
+      final capture = await flowingCapture(
+        _audio.receiveBroadcastStream().map((chunk) => chunk as Uint8List),
+        onClose: () async {
+          if (!done.isCompleted) done.complete();
+        },
+        abandoned: abandoned,
+        classify: (error) =>
+            _endFor(error is PlatformException ? error.code : null),
+      );
+      handedOver = true;
+      return capture;
+    } finally {
+      // flowingCapture closed on failure already; this covers the rest.
+      if (!handedOver && !done.isCompleted) done.complete();
     }
-    if (status != 'allowed') throw SttCaptureException(_endFor(status));
-    if (abandoned()) {
-      throw const SttCaptureException(SpeechDictationEnd.finished);
-    }
-    // Cancelling the listen stops the capture.
-    return flowingCapture(
-      _audio.receiveBroadcastStream().map((chunk) => chunk as Uint8List),
-      classify: (error) =>
-          _endFor(error is PlatformException ? error.code : null),
-    );
   }
 }

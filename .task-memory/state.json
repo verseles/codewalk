@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 83,
+  "artifact_seq": 84,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1402,6 +1402,22 @@
       "stage": "CONT11",
       "supersedes": null,
       "title": "Review #625 r2 (f15f53a6)"
+    },
+    "A0084": {
+      "active": true,
+      "bytes": 577,
+      "created_at": "2026-12-15T12:32:32Z",
+      "evidence": "/tmp/opencode/codewalk-636.rUYJhv/review-625/r3.txt",
+      "id": "A0084",
+      "impact": "Correções finais sem nova rodada",
+      "origin": "helper_batch stt-local-625 w004",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0084.md",
+      "purpose": "Re-review final #625",
+      "rerun_when": "nunca (limite)",
+      "sha256": "6a4fd3f5e6891a8528795f3fa224fc163f8ea2cc50bf1710a3bd5c98d19f5862",
+      "stage": "CONT11",
+      "supersedes": null,
+      "title": "Review #625 r3 final (9c569c0b)"
     }
   },
   "checklist": [
@@ -2371,9 +2387,13 @@
     {
       "at": "2026-12-15T12:21:03Z",
       "text": "#625 r2 (A0083) julgado e corrigido em 9c569c0b: capturas por sessão (Windows cancela o listen, Linux para de tentar), sessão nova antes de encerrar a anterior, gravação interrompida = escreve e failed, sem áudio/dispositivo = failed (só Linux sem gravador = unavailable), silêncio = 0, página por cima cancela, remove cancela/bloqueia/só apaga se liberou, worker recriado após timeout ou morte ao carregar, stream liberado sempre, instalador mais robusto. Rejeitados (não frontier): reamostragem do plugin v1, DI do controlador, mover chaves l10n."
+    },
+    {
+      "at": "2026-12-15T12:36:32Z",
+      "text": "#625 r3 final (A0084) julgado: sem críticos; aceitos sem nova rodada: worker morto sem liberar marca vazamento e dispose devolve false (Remove mantém o modelo); decodificações por worker; captura do Windows serializada (_idle); abandono durante a espera do 1º áudio; Linux sem gravador => needsSetup (abre a seção, mic não trava); cancel corta o corpo na hora (testado real: 7 ms, parcial mantido, retomada por Range e sha256 ok); contrato e ADR atualizados. Rejeitados (não frontier): recorder() do Windows via probe, testes com worker/processo falsos (dependem do nativo)."
     }
   ],
-  "generation": 403,
+  "generation": 407,
   "next_action": "Commit #625 em main, revisão do #625 (sem CC-opus e CC-sonnet), gate no neo, release v2.34.0",
   "pending_operation": null,
   "queued_followups": [],
@@ -2413,7 +2433,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T12:21:03Z",
+  "updated_at": "2026-12-15T12:36:32Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -2574,6 +2594,13 @@
       "check": "Gate neo make check f15f53a6 (#625 r1 fixes)",
       "criterion": null,
       "evidence": "neo-gate.sh rel234b exit 0",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T12:24:43Z",
+      "check": "Gate neo ac226872 + e2e x86_64 (#625)",
+      "criterion": null,
+      "evidence": "make check exit=0 em 120s; e2e neo: download real do GitHub + sha256 + extração 63 s, en/es transcritos corretamente, dispose/reload ok",
       "outcome": "pass"
     }
   ]
