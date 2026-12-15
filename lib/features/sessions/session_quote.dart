@@ -152,10 +152,15 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
     if (!_mouseSelecting) return;
     _mouseSelecting = false;
     final turn = _showTurn;
+    // A scroll before the toolbar opens takes it away too.
+    final offset = Scrollable.maybeOf(context)?.position.pixels;
     scheduleMicrotask(() {
       if (!mounted) return;
       WidgetsBinding.instance
-        ..addPostFrameCallback((_) => _showForMouse(turn))
+        ..addPostFrameCallback((_) {
+          if (Scrollable.maybeOf(context)?.position.pixels != offset) return;
+          _showForMouse(turn);
+        })
         ..ensureVisualUpdate();
     });
   }
@@ -233,10 +238,12 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
           // No position and no selection to measure: nothing was kept.
         }
       }
+      final turn = _showTurn;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        // The mouse toolbar, or the platform's, goes with the selection.
+        // The mouse toolbar, or the platform's, goes with the selection; a
+        // newer one queued meanwhile stays.
         if (anchors != null) {
-          if (mounted) _close();
+          if (mounted && turn == _showTurn) _close();
         } else if (state.mounted && _copyItem(state) == null) {
           state.hideToolbar();
         }
@@ -303,10 +310,11 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
         skipTraversal: true,
         onKeyEvent: (_, event) {
           if (event is KeyDownEvent &&
-              event.logicalKey == LogicalKeyboardKey.escape &&
-              _menu.isShown) {
+              event.logicalKey == LogicalKeyboardKey.escape) {
+            final shown = _menu.isShown;
+            // Also a toolbar queued at a release never opens.
             _close();
-            return KeyEventResult.handled;
+            if (shown) return KeyEventResult.handled;
           }
           return KeyEventResult.ignored;
         },

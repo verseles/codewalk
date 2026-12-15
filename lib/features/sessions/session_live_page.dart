@@ -165,7 +165,17 @@ class _SessionLivePageState extends State<SessionLivePage>
     // A dictation already running ends first, so the quote is not taken for
     // the user's own edit and the new one listens after it.
     final running = _voice.currentState;
-    if (running != null && running.listening) await running.cancelAndWait();
+    if (running != null && running.busy) {
+      final before = widget.controller.draft.text;
+      await running.cancelAndWait();
+      // A send, an edit or a sheet meanwhile takes the quote's place.
+      if (!mounted ||
+          !current() ||
+          routeCovered(context) ||
+          widget.controller.draft.text != before) {
+        return;
+      }
+    }
     if (!current()) return;
     if (!insertQuoteIntoDraft(widget.controller.draft, selected)) return;
     final voice = _voice.currentState;
@@ -313,6 +323,8 @@ class _SessionLivePageState extends State<SessionLivePage>
     super.didUpdateWidget(old);
     final session = widget.controller.session;
     if (old.controller.session == session) return;
+    // A quote waiting on the old conversation's mic does nothing more.
+    _quoteTurn++;
     _selection.clear();
     _terminal.dispose();
     _terminal = SessionTerminalController(

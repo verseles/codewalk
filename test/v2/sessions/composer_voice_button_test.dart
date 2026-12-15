@@ -418,4 +418,61 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     expect(dictation.cancels, 1);
   });
+
+  testWidgets('a refusal falls back once; a stop never does (#621)', (
+    tester,
+  ) async {
+    final dictation = FakeDictation();
+    final key = GlobalKey<ComposerVoiceButtonState>();
+    await _pump(tester, dictation, key: key, still: true);
+    var refused = 0;
+    expect(await key.currentState!.start(onRefused: () => refused++), isTrue);
+    await tester.pump();
+    // The user stops; an error while it finishes its words is not a refusal.
+    await tester.tap(_mic);
+    await tester.pump();
+    dictation.end!(SpeechDictationEnd.failed);
+    await tester.pump();
+    expect(refused, 0);
+    await _clearMessages(tester);
+    // A refusal after the start falls back, once.
+    expect(await key.currentState!.start(onRefused: () => refused++), isTrue);
+    dictation.end!(SpeechDictationEnd.denied);
+    await tester.pump();
+    expect(refused, 1);
+    await _clearMessages(tester);
+  });
+
+  testWidgets('another draft ends the dictation instead of taking it', (
+    tester,
+  ) async {
+    final dictation = FakeDictation();
+    final key = GlobalKey<ComposerVoiceButtonState>();
+    final first = TextEditingController(text: 'A');
+    final second = TextEditingController(text: 'B');
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    Widget app(TextEditingController text) => Provider<SpeechDictation?>.value(
+      value: dictation,
+      child: MaterialApp(
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        supportedLocales: V2Localizations.supportedLocales,
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: ComposerVoiceButton(key: key, text: text, enabled: true),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(app(first));
+    expect(await key.currentState!.start(), isTrue);
+    await tester.pumpWidget(app(second));
+    await tester.pump();
+    expect(dictation.cancels, 1);
+    dictation.words!('late words', true);
+    await tester.pump();
+    expect(second.text, 'B');
+    expect(first.text, 'A');
+  });
 }

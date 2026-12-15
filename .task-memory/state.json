@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 77,
+  "artifact_seq": 78,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1306,6 +1306,22 @@
       "stage": "CONT11",
       "supersedes": null,
       "title": "Review B1 r2 (868a4f6a): achados"
+    },
+    "A0078": {
+      "active": true,
+      "bytes": 1264,
+      "created_at": "2026-12-15T09:09:39Z",
+      "evidence": "/tmp/opencode/helper-out/<keys b1,b23>",
+      "id": "A0078",
+      "impact": "B1 r3: fixes sem nova rodada (teto). B23: correções locais",
+      "origin": "helper_batch b1 w003 + b23 w002",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0078.md",
+      "purpose": "Re-review",
+      "rerun_when": "novo commit",
+      "sha256": "fc0b8ba0e579c7e69ce042c2065eebb2536f27dc6084156a3be177f5791e9da0",
+      "stage": "CONT11",
+      "supersedes": null,
+      "title": "Re-reviews B1 r3 (d543093c) e B23 r2 (cd6d4adf)"
     }
   },
   "checklist": [
@@ -2207,9 +2223,13 @@
     {
       "at": "2026-12-15T08:50:09Z",
       "text": "B1 r2 julgado (A0077): aceitos 1-10. cancelAndWait espera o cancel da plataforma (2 s); start(onRefused) cobre recusa imediata e tardia; contador _quoteTurn e foco só em recusa; troca de texto do campo cancela o ditado; barra: _showTurn, consome âncora do clique direito, fecha _menu se a geometria some, onPointerCancel; reveal pede quadro; BEHAVIOR:654. Nenhum achado de frontier rejeitado. Rodada 3 não necessária salvo crítico (cap após 2ª re-review)."
+    },
+    {
+      "at": "2026-12-15T09:11:45Z",
+      "text": "B1 r3 (2ª re-review) julgado (A0078): sem crítico; aceitos todos os avisos e sugestões (stop desarma recusa; palavras ouvidas desarmam recusa; cancel pendente é barreira de todo start; NativeSpeechDictation.cancel espera o done do reconhecedor até 1 s; envio/edição/folha durante a espera cancelam a citação; troca de sessão avança _quoteTurn; Escape e rolagem antes da barra abrir; fechamento pós-quadro só do próprio turno; BEHAVIOR 'a press'; testes do Sonnet). Nenhuma posição frontier rejeitada. Teto atingido: sem nova rodada (skill passo 7)."
     }
   ],
-  "generation": 362,
+  "generation": 366,
   "next_action": "B1: commit, gate no neo (push do commit por SSH), review com reviewer (timeout 1500 s, sem esperar -S), push, fechar #634/#621, marcar #636, release minor",
   "pending_operation": null,
   "queued_followups": [],
@@ -2249,7 +2269,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T08:50:09Z",
+  "updated_at": "2026-12-15T09:11:45Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -2326,6 +2346,13 @@
       "check": "Gate B1 r2 no neo (make check)",
       "criterion": null,
       "evidence": "SHA 868a4f6a exit 0; log /tmp/opencode/codewalk-636.rUYJhv/gate-b1r2.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T08:55:14Z",
+      "check": "Gate B1-B3 no neo (make check)",
+      "criterion": null,
+      "evidence": "SHA cd6d4adf exit 0; log /tmp/opencode/codewalk-636.rUYJhv/gate-b23r2.log",
       "outcome": "pass"
     }
   ]

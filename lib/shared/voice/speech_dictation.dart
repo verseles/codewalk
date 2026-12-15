@@ -180,6 +180,13 @@ class NativeSpeechDictation implements SpeechDictation {
   }
 
   void _status(String status) {
+    if (status == SpeechToText.doneStatus ||
+        status == SpeechToText.notListeningStatus) {
+      final letGo = _letGo;
+      if (letGo != null && !letGo.isCompleted && _session == null) {
+        letGo.complete();
+      }
+    }
     final session = _session;
     // A stop keeps its own wait for the final words, which Android may send
     // after `done`.
@@ -249,8 +256,18 @@ class NativeSpeechDictation implements SpeechDictation {
     _session = null;
     if (session == null || session.ended) return;
     session.end(SpeechDictationEnd.finished);
-    if (session.listening) await _quietly(_speech.cancel);
+    if (!session.listening) return;
+    // The recognizer reports its end after the cancel returns (the browser's
+    // above all): the next session starts once it has, so that report
+    // cannot end it (#621).
+    final ended = _letGo = Completer<void>();
+    await _quietly(_speech.cancel);
+    await ended.future.timeout(const Duration(seconds: 1), onTimeout: () {});
+    if (identical(_letGo, ended)) _letGo = null;
   }
+
+  /// Completed when the recognizer reports the end of a cancelled session.
+  Completer<void>? _letGo;
 }
 
 class _Session {
