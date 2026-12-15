@@ -2367,9 +2367,13 @@
     {
       "at": "2026-12-15T12:01:07Z",
       "text": "#625 r1 (A0082) julgado: aceitos sessão registrada antes de qualquer await (stop/cancel durante o início), captura só aceita com áudio em 3 s (Linux tenta o próximo gravador; Windows consulta probe: denied/noInputDevice/deviceBusy), fim espontâneo curto = failed, motor com onExit/onError (pendências falham, respawn) e limite de 2 min, dispose libera o modelo (free) antes de remover, controlador com turnos contra corrida, cancel => missing, remove com releasers e erro tolerado, instalador com timeout de cabeçalho, checagem de cancel após getUrl e limpeza da pasta parcial, `command -v` no lugar de which, link para Voice input ignorado fora de Linux/Windows. Rejeitado (DeepSeek, não frontier): memória do tar inteiro (archive 4.2 lê entradas de InputFileStream sob demanda); espaço em disco documentado no ADR. Haiku: reentrega em andamento."
+    },
+    {
+      "at": "2026-12-15T12:21:03Z",
+      "text": "#625 r2 (A0083) julgado e corrigido em 9c569c0b: capturas por sessão (Windows cancela o listen, Linux para de tentar), sessão nova antes de encerrar a anterior, gravação interrompida = escreve e failed, sem áudio/dispositivo = failed (só Linux sem gravador = unavailable), silêncio = 0, página por cima cancela, remove cancela/bloqueia/só apaga se liberou, worker recriado após timeout ou morte ao carregar, stream liberado sempre, instalador mais robusto. Rejeitados (não frontier): reamostragem do plugin v1, DI do controlador, mover chaves l10n."
     }
   ],
-  "generation": 402,
+  "generation": 403,
   "next_action": "Commit #625 em main, revisão do #625 (sem CC-opus e CC-sonnet), gate no neo, release v2.34.0",
   "pending_operation": null,
   "queued_followups": [],
@@ -2409,7 +2413,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T12:16:53Z",
+  "updated_at": "2026-12-15T12:21:03Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
