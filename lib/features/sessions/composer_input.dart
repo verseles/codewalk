@@ -100,8 +100,14 @@ void composerRevealCaret(FocusNode field, TextEditingController text) {
     final context = field.context;
     if (context == null || !context.mounted) return;
     final editable = context.findAncestorStateOfType<EditableTextState>();
+    // The field may have moved to another conversation's text meanwhile.
+    if (editable == null ||
+        !editable.mounted ||
+        !identical(editable.widget.controller, text)) {
+      return;
+    }
     final selection = text.selection;
-    if (editable == null || !editable.mounted || !selection.isValid) return;
+    if (!selection.isValid) return;
     editable.bringIntoView(selection.extent);
   });
 }

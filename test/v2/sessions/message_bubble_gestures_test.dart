@@ -363,6 +363,76 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets(
+    'a right click without a selection shows no toolbar to copy nothing',
+    (tester) async {
+      final copied = await _pump(tester, [
+        SessionTimelineTile(item: _agent('no selection here'), onQuote: (_) {}),
+      ]);
+      final mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      addTearDown(mouse.removePointer);
+      await mouse.down(tester.getCenter(find.text('no selection here')));
+      await tester.pump();
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('timeline-selection-copy')),
+        findsNothing,
+      );
+      expect(copied, isEmpty);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
+  testWidgets(
+    'a mouse toolbar leaves when the keyboard changes the selection',
+    (tester) async {
+      await _pump(tester, [
+        SessionTimelineTile(
+          item: _agent('drag over these words'),
+          onQuote: (_) {},
+        ),
+      ]);
+      final words = find.text('drag over these words');
+      final mouse = await tester.startGesture(
+        tester.getTopLeft(words) + const Offset(2, 6),
+        kind: PointerDeviceKind.mouse,
+      );
+      addTearDown(mouse.removePointer);
+      await tester.pump();
+      await mouse.moveTo(tester.getCenter(words));
+      await tester.pump();
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(_selectionToolbar, findsOneWidget);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      // It would offer the old text; the next mouse selection opens it again.
+      expect(_selectionToolbar, findsNothing);
+      // Escape takes a reopened one away.
+      final again = await tester.startGesture(
+        tester.getTopLeft(words) + const Offset(2, 6),
+        kind: PointerDeviceKind.mouse,
+      );
+      addTearDown(again.removePointer);
+      await tester.pump();
+      await again.moveTo(tester.getCenter(words));
+      await tester.pump();
+      await again.up();
+      await tester.pumpAndSettle();
+      expect(_selectionToolbar, findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_selectionToolbar, findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
+  testWidgets(
     'tapping beside a bubble does not steal focus from another field',
     (tester) async {
       final composerFocus = FocusNode();

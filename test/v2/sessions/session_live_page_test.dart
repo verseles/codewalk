@@ -12,6 +12,7 @@ import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk/shared/sessions/session_stop.dart';
+import 'package:codewalk/shared/voice/speech_dictation.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 // ignore: deprecated_member_use
@@ -955,13 +956,21 @@ void main() {
     },
   );
 
-  for (final speaking in [false, true]) {
+  for (final (speaking, refused) in [
+    (false, false),
+    (true, false),
+    (true, true),
+  ]) {
     testWidgets(
-      speaking
+      refused
+          ? 'live timeline Quote speaking falls back to focus when refused'
+          : speaking
           ? 'live timeline Quote speaking quotes, then dictates (#621)'
           : 'live timeline Quote inserts blockquote into composer draft',
       (tester) async {
-        final dictation = FakeDictation();
+        final dictation = FakeDictation(
+          startsWith: refused ? SpeechDictationEnd.denied : null,
+        );
         final rig = CatalogRig();
         await rig.save('a');
         final directory = LiveDirectory();
@@ -1046,10 +1055,12 @@ void main() {
         );
         expect(field.controller?.text, startsWith('> Quotable\n\n'));
         // Quote focuses the field for typing; Quote speaking listens instead,
-        // the keyboard left closed, and the words go after the quote.
-        expect(field.focusNode?.hasFocus, !speaking);
+        // the keyboard left closed, and the words go after the quote; a mic
+        // the device refuses falls back to the field's focus.
+        await tester.pump();
+        expect(field.focusNode?.hasFocus, !speaking || refused);
         expect(dictation.starts, speaking ? 1 : 0);
-        if (speaking) {
+        if (speaking && !refused) {
           dictation.words!('my answer', false);
           await tester.pump();
           expect(field.controller?.text, '> Quotable\n\nmy answer');

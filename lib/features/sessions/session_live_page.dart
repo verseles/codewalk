@@ -36,6 +36,7 @@ import '../terminal/terminal_fullscreen.dart';
 import '../terminal/terminal_panel.dart';
 import '../voice/read_aloud_actions.dart';
 import '../voice/read_aloud_controller.dart';
+import 'composer_input.dart';
 import 'composer_voice_button.dart';
 import 'message_action_bar.dart';
 import 'message_forward_dialog.dart';
@@ -138,12 +139,31 @@ class _SessionLivePageState extends State<SessionLivePage>
     }
   }
 
+  void _quoteSpeakingTap(String selected) =>
+      unawaited(_quoteSpeaking(selected));
+
   /// Quotes, then dictates after the quote with the keyboard left closed;
-  /// where the mic cannot listen now, it falls back to a plain Quote.
-  void _quoteSpeaking(String selected) {
+  /// where the mic cannot listen, or the device refuses, it falls back to a
+  /// plain Quote's focus.
+  Future<void> _quoteSpeaking(String selected) async {
     if (!_quotable()) return;
+    final session = widget.controller.session;
+    bool stillHere() =>
+        mounted && widget.controller.session == session && _quotable();
+    // A dictation already running ends first, so the quote is not taken for
+    // the user's own edit and the new one listens after it.
+    final running = _voice.currentState;
+    if (running != null && running.listening) await running.cancelAndWait();
+    if (!stillHere()) return;
     if (!insertQuoteIntoDraft(widget.controller.draft, selected)) return;
-    if (!(_voice.currentState?.start() ?? false)) _focusComposer();
+    final started = await (_voice.currentState?.start() ?? Future.value(false));
+    if (!stillHere() || !mounted) return;
+    if (started) {
+      // The field keeps no focus, so it shows where the words will go.
+      composerRevealCaret(_composerFocus, widget.controller.draft);
+    } else if (!routeCovered(context)) {
+      _focusComposer();
+    }
   }
 
   void _toggleTerminal() => _terminal.toggle();
@@ -1046,7 +1066,7 @@ class _SessionLivePageState extends State<SessionLivePage>
                                                   .read<SpeechDictation?>()
                                                   ?.supported ??
                                               false)
-                                      ? _quoteSpeaking
+                                      ? _quoteSpeakingTap
                                       : null,
                                   child: FileLinkScope(
                                     root: c.keptProjectFiles?.root,

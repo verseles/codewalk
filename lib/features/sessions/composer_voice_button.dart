@@ -106,14 +106,29 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     unawaited(_dictation?.cancel());
   }
 
+  /// Whether a dictation runs now.
+  bool get listening => _listening;
+
+  /// Ends a running dictation, dropping what it would still write, and
+  /// completes once it has ended (#621).
+  Future<void> cancelAndWait() async {
+    if (!_listening) return;
+    final ended = _end ??= Completer<void>();
+    cancel();
+    await ended.future;
+  }
+
   /// Starts a dictation at the field's cursor, as a tap on the mic does
   /// (#621): Quote speaking puts its quote in the field, then listens after
-  /// it without the keyboard. False when the mic cannot listen now.
-  bool start() {
+  /// it without the keyboard. Completes with whether the recognizer started:
+  /// false when the mic cannot listen now, or the device refused.
+  Future<bool> start() async {
     if (_listening || !_available) return false;
-    unawaited(_toggle());
-    return true;
+    return _toggle();
   }
+
+  /// Completed when the running dictation ends.
+  Completer<void>? _end;
 
   @override
   void dispose() {
@@ -130,15 +145,15 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
 
   bool get _available => _supported && widget.enabled;
 
-  Future<void> _toggle() async {
+  Future<bool> _toggle() async {
     final dictation = _dictation;
-    if (dictation == null) return;
+    if (dictation == null) return false;
     if (_listening) {
       unawaited(HapticFeedback.selectionClick());
       setState(() => _stopping = true);
       _breath.stop();
       await dictation.stop();
-      return;
+      return false;
     }
     final value = widget.text.value;
     final at = value.selection.isValid
@@ -158,7 +173,11 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
       unawaited(_breath.repeat(reverse: true));
     }
     unawaited(HapticFeedback.selectionClick());
-    await dictation.start(onWords: _heard, onLevel: _heardLevel, onEnd: _ended);
+    return dictation.start(
+      onWords: _heard,
+      onLevel: _heardLevel,
+      onEnd: _ended,
+    );
   }
 
   /// The words heard so far take the place of the previous ones, at the
@@ -220,6 +239,9 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
 
   void _ended(SpeechDictationEnd end) {
     widget.text.removeListener(_edited);
+    final ended = _end;
+    _end = null;
+    ended?.complete();
     // Words after the end, or after the user's own edit, never land.
     _written = null;
     if (_closing) return;

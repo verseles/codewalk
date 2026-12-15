@@ -102,6 +102,9 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
   bool _mouseSelecting = false;
   ScrollPosition? _scroll;
 
+  /// The selection the mouse toolbar was opened for.
+  String? _shownFor;
+
   @override
   void dispose() {
     _close();
@@ -113,13 +116,19 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
     if (_selectedText != text && mounted) {
       setState(() => _selectedText = text);
     }
-    if (text.trim().isEmpty) _close();
+    // A selection that clears, or changes without the mouse (the keyboard,
+    // a handle), takes the mouse toolbar away rather than leave it offering
+    // the old text.
+    if (text.trim().isEmpty || (_shownFor != null && _shownFor != text)) {
+      _close();
+    }
     widget.onSelectionChanged?.call(content);
   }
 
   void _close() {
     _scroll?.removeListener(_close);
     _scroll = null;
+    _shownFor = null;
     if (_menu.isShown) _menu.remove();
   }
 
@@ -127,6 +136,9 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
     _mouseSelecting =
         event.kind == PointerDeviceKind.mouse &&
         event.buttons == kPrimaryMouseButton;
+    // A new press starts over: a right click opens the platform's menu (on
+    // the Web the browser's, which would not close this one).
+    if (event.kind == PointerDeviceKind.mouse) _close();
   }
 
   /// A mouse selection opens the toolbar once the region has taken the
@@ -146,6 +158,9 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
     final region = _area.currentState;
     if (!mounted || region == null || _selectedText.trim().isEmpty) return;
     final state = region.selectableRegion;
+    // Anchored above the selection itself, never at an older right click.
+    final anchors = _selectionAnchors(state);
+    if (anchors == null) return;
     final text = _selectedText;
     final speaking = QuoteSpeaking.of(context);
     _menu.show(
@@ -153,49 +168,77 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
       contextMenuBuilder: (menuContext) => TapRegion(
         // A click on the toolbar is not a click away from the selection.
         groupId: SelectableRegion,
-        child: _toolbar(menuContext, state, text, speaking),
+        onTapOutside: (_) => _close(),
+        child: _toolbar(menuContext, state, text, speaking, anchors: anchors),
       ),
     );
+    _shownFor = text;
     // The toolbar stays where the selection was; a scroll takes it away.
     _scroll?.removeListener(_close);
     _scroll = Scrollable.maybeOf(context)?.position?..addListener(_close);
   }
 
+  /// Where a toolbar for [state]'s selection goes; null without a selected
+  /// range (a collapsed one has no points to anchor to).
+  static TextSelectionToolbarAnchors? _selectionAnchors(
+    SelectableRegionState state,
+  ) {
+    if (!state.mounted || _copyItem(state) == null) return null;
+    final box = state.context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return TextSelectionToolbarAnchors.fromSelection(
+      renderBox: box,
+      startGlyphHeight: state.startGlyphHeight,
+      endGlyphHeight: state.endGlyphHeight,
+      selectionEndpoints: state.selectionEndpoints,
+    );
+  }
+
+  /// The platform's Copy, offered only for a selected range.
+  static ContextMenuButtonItem? _copyItem(SelectableRegionState state) => state
+      .contextMenuButtonItems
+      .where((item) => item.type == ContextMenuButtonType.copy)
+      .firstOrNull;
+
   Widget _toolbar(
     BuildContext context,
     SelectableRegionState state,
     String text,
-    ValueChanged<String>? speaking,
-  ) {
+    ValueChanged<String>? speaking, {
+    TextSelectionToolbarAnchors? anchors,
+  }) {
     final l10n = context.v2L10n;
     final quote = widget.onQuote;
-    final copyItem = state.contextMenuButtonItems
-        .where((item) => item.type == ContextMenuButtonType.copy)
-        .firstOrNull;
+    final copyItem = _copyItem(state);
+    // Nothing selected (a right click beside a selection collapses it): no
+    // toolbar, so nothing can copy an empty text over the clipboard.
+    if (copyItem == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (state.mounted) state.hideToolbar();
+      });
+      return const SizedBox.shrink();
+    }
     void copy() {
       _close();
-      if (copyItem?.onPressed case final onPressed?) {
-        onPressed();
-      } else {
-        unawaited(Clipboard.setData(ClipboardData(text: text)));
-        state.hideToolbar();
-      }
+      copyItem.onPressed?.call();
     }
 
     void quoteWith(ValueChanged<String>? callback) {
-      if (!mounted || callback == null || text.trim().isEmpty) return;
+      // The selection as it is now, which a keyboard may have changed.
+      final picked = _selectedText.trim().isNotEmpty ? _selectedText : text;
+      if (!mounted || callback == null || picked.trim().isEmpty) return;
       _close();
       state.hideToolbar();
       state.clearSelection();
-      callback(text);
+      callback(picked);
     }
 
-    final anchors = state.contextMenuAnchors;
+    final at = anchors ?? state.contextMenuAnchors;
     final quotes = quote != null && text.trim().isNotEmpty;
     return TextSelectionToolbar(
       key: const ValueKey('timeline-selection-toolbar'),
-      anchorAbove: anchors.primaryAnchor,
-      anchorBelow: anchors.secondaryAnchor ?? anchors.primaryAnchor,
+      anchorAbove: at.primaryAnchor,
+      anchorBelow: at.secondaryAnchor ?? at.primaryAnchor,
       children: [
         _ToolbarIcon(
           key: const ValueKey('timeline-selection-copy'),
@@ -226,18 +269,33 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
   @override
   Widget build(BuildContext context) {
     final speaking = QuoteSpeaking.of(context);
-    return Listener(
-      onPointerDown: _pointerDown,
-      onPointerUp: _pointerUp,
-      child: SelectionArea(
-        key: _area,
-        focusNode: widget.focusNode,
-        onSelectionChanged: _selectionChanged,
-        // The platform's own toolbar (touch, a right click) takes the
-        // place of a mouse's, which it closes.
-        contextMenuBuilder: (context, state) =>
-            _toolbar(context, state, _selectedText, speaking),
-        child: widget.child,
+    return Focus(
+      // Escape closes the mouse toolbar first, and only then does what it
+      // does elsewhere.
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: (_, event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.escape &&
+            _menu.isShown) {
+          _close();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Listener(
+        onPointerDown: _pointerDown,
+        onPointerUp: _pointerUp,
+        child: SelectionArea(
+          key: _area,
+          focusNode: widget.focusNode,
+          onSelectionChanged: _selectionChanged,
+          // The platform's own toolbar (touch, a right click) takes the
+          // place of a mouse's, which it closes.
+          contextMenuBuilder: (context, state) =>
+              _toolbar(context, state, _selectedText, speaking),
+          child: widget.child,
+        ),
       ),
     );
   }
@@ -266,8 +324,9 @@ class _ToolbarDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SizedBox(
-    height: 24,
-    child: VerticalDivider(width: 9, thickness: 1),
+    // As tall as the bar's buttons, so the line sits centered beside them.
+    height: 44,
+    child: VerticalDivider(width: 9, thickness: 1, indent: 10, endIndent: 10),
   );
 }
 

@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 75,
+  "artifact_seq": 76,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1274,6 +1274,22 @@
       "stage": "CONT8",
       "supersedes": null,
       "title": "Investigação #636: grupos, abordagem e padrões por issue"
+    },
+    "A0076": {
+      "active": true,
+      "bytes": 1064,
+      "created_at": "2026-12-15T08:25:39Z",
+      "evidence": "/tmp/opencode/codewalk-636.rUYJhv/review-b1/all.txt",
+      "id": "A0076",
+      "impact": "Correções em session_quote.dart, composer_voice_button.dart, session_live_page.dart, composer_input.dart",
+      "origin": "helper_batch b1-voice-selection-20261215T080536Z-fe3d",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0076.md",
+      "purpose": "Review do B1 (#634, #621)",
+      "rerun_when": "novo commit de correção",
+      "sha256": "e802f807b2f7521fba607a7ea8de01cb9b170ae741a71e83fb820855c8c5a383",
+      "stage": "CONT11",
+      "supersedes": null,
+      "title": "Review B1 r1 (1cb7755a): achados"
     }
   },
   "checklist": [
@@ -2155,9 +2171,21 @@
     {
       "at": "2026-12-15T08:04:31Z",
       "text": "#621 implementada: barra própria (TextSelectionToolbar com ícones) no contextMenuBuilder e, para mouse, ContextMenuController após o pointer up (abre só com seleção não vazia; fecha ao limpar, rolar ou abrir o menu da plataforma). Itens do sistema (Compartilhar, Traduzir) saem (padrão aceito pelo dono). Citar falando via InheritedWidget QuoteSpeaking (sem passar callback por 4 arquivos) + ComposerVoiceButtonState.start() com voiceKey do SessionComposer; sem ditado disponível, cai no Citar comum."
+    },
+    {
+      "at": "2026-12-15T08:05:37Z",
+      "text": "Review B1 r1: base 249254ad, boundary 1cb7755a; job key b1-voice-selection-20261215T080536Z-fe3d; roster = 16 helpers de opencode_helper.py list (DeepSeek pulado: pico 06-10 UTC); ROLE INDEPENDENT CODE REVIEW HELPER; WORK ITEM b1-voice-selection; dir /home/ubuntu/MEGA/WORK/codewalk; payload /tmp/opencode/codewalk-636.rUYJhv/review-b1/payload.md; timeout 1500 s (dono: não esperar >25 min); -S liberados; metrics rvw_20261215T080536Z_0331a586"
+    },
+    {
+      "at": "2026-12-15T08:21:13Z",
+      "text": "B2+B3 juntos (ajustes pequenos seguidos, regra do dono): commit temporário 549ddc5e em refs/cw/b23 (pai 1cb7755a, fora da main até o release do B1). Review job key b23-quotas-sidebar-20261215T082023Z-3de2, WORK ITEM b23-quotas-sidebar, timeout 1500 s, metrics rvw_20261215T082023Z_f6812d0c. Teste manual do /usage via POST /api/shell num OpenCode 2.5.1 descartável: 3,6 s, 13 KB, exit 0; ausente = 127."
+    },
+    {
+      "at": "2026-12-15T08:29:50Z",
+      "text": "Review B1 r1 julgado: aceitos e corrigidos 1-11 de A0076 (barra some sem seleção e sem clipboard vazio; texto atual e fecha se a seleção muda; âncora pela seleção; divisor centrado; fecha em clique fora, nova pressão do mouse e Escape; start() aguarda o reconhecedor e cai no foco se recusado; ditado em curso termina antes; revela o cursor após Citar falando; checagem do controller no reveal; teste do fallback). Nenhum achado de frontier rejeitado: sem dissent. Re-review necessária (mexe em async e interface)."
     }
   ],
-  "generation": 351,
+  "generation": 357,
   "next_action": "B1: commit, gate no neo (push do commit por SSH), review com reviewer (timeout 1500 s, sem esperar -S), push, fechar #634/#621, marcar #636, release minor",
   "pending_operation": null,
   "queued_followups": [],
@@ -2197,7 +2225,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T08:04:31Z",
+  "updated_at": "2026-12-15T08:29:50Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -2260,6 +2288,13 @@
       "check": "Release v2.31.0 publicada",
       "criterion": null,
       "evidence": "Run 49470817855 em 249254ad: 8 jobs success; release publicada 2026-12-15T05:33:13Z, não draft/prerelease, 7 assets (via cimonitor).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T08:08:18Z",
+      "check": "Gate B1 no neo (make check, TEST_JOBS=20)",
+      "criterion": null,
+      "evidence": "SHA 1cb7755a, exit 0 em 180 s; log /tmp/opencode/codewalk-636.rUYJhv/gate-b1.log",
       "outcome": "pass"
     }
   ]
