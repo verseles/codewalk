@@ -1822,11 +1822,26 @@
     {
       "at": "2026-12-15T02:59:35Z",
       "text": "#620 plano FECHADO após dissenso (Opus-F, Sol-F, Neon-F). Mudou: Undo de Replace cobre também auto-envio e restaura menções; _send/outbox recebem isCurrent do runner; no desktop, abrir + com foco fora do composer foca um FocusNode não-texto do painel. Sol A resolvido: servidor oficial (dev ce949a59, core/session.ts create + projector) grava agent/model atômico no evento Created. Desfazer de exclusão volta ao índice original. Sem objeção pendente."
+    },
+    {
+      "at": "2026-12-15T03:21:10Z",
+      "text": "#620 implementado e commitado em d4838481 (base 450666b1). 2045 testes de test/v2/sessions verdes, analyze limpo, l10n --check ok. Cantos do painel 10/8 por pedido do dono. Revisão r1: helper_batch run --all; job key issue620-quick-replies-review-20261215T032110Z-8bf7; id rvw_20261215T032110Z_7aabef26; WORK ITEM issue620-quick-replies-review; payload /tmp/opencode/rev612/payload.txt. Gate em paralelo. Planejadores -S ainda em await (sh_277a00f85001xLa4MGJAFjgXKx)."
+    },
+    {
+      "at": "2026-12-15T03:27:34Z",
+      "text": "#620 planejadores tardios: MiniMax, Step e Subq confirmam o desenho; aceito: README.md:40 tirar 'v2 soon' das respostas rápidas (entra com as correções da revisão). Rejeitado: projeto primeiro/ordem por updatedAt, auto-envio sem anexos e sem comandos (já decididos no dissenso). Kimi e Inkling-small: timeout 2690s. Sessão de planejamento fechada."
     }
   ],
-  "generation": 301,
-  "next_action": "Implementar #620: quick_reply.dart, quick_reply_store.dart, host(selectionSettled, restoreModel), runner, composer_extras, editor, wiring, l10n, testes, docs",
-  "pending_operation": null,
+  "generation": 304,
+  "next_action": "Receber revisão e gate do #620, julgar, corrigir, commitar, push sem release",
+  "pending_operation": {
+    "expected_bytes": 60000,
+    "expected_seconds": 2700,
+    "id": "op_23bd921facdf",
+    "kind": "subagent",
+    "prepared_at": "2026-12-15T03:21:10Z",
+    "purpose": "Revisão #620 r1 + gate local em paralelo"
+  },
   "queued_followups": [],
   "request": {
     "bytes": 307,
@@ -1856,7 +1871,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T02:59:35Z",
+  "updated_at": "2026-12-15T03:27:34Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
