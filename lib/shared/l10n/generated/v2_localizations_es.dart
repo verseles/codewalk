@@ -3357,7 +3357,7 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk lee los inicios de sesión guardados en el servidor OpenCode y consulta cada servicio desde este dispositivo. Los tokens nunca se guardan ni se registran. Un servicio está activado cuando el servidor guarda un inicio de sesión suyo, hasta que lo desactives para ese servidor.';
+      'CodeWalk lee los inicios de sesión guardados en el servidor OpenCode y consulta cada servicio desde este dispositivo. Los tokens nunca se guardan ni se registran. Un servicio está activado cuando el servidor guarda un inicio de sesión suyo, hasta que lo desactives para ese servidor. Para un inicio de sesión de Claude Agent, el propio servidor ejecuta el /usage de Claude Code.';
 
   @override
   String get providerQuotaSettingsNoServers =>

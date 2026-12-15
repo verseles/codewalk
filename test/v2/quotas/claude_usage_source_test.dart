@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:codewalk/platform/quotas/provider_quota_factory.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_net/codewalk_net.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 
@@ -228,6 +229,104 @@ void main() {
     );
     await pumpEventQueue();
     expect(removed, isTrue);
+  });
+
+  test('a cancelled read removes its run before it returns (#616)', () async {
+    var removed = false;
+    final cancellation = RequestCancellation();
+    final transport = FakeTransport(Uri.parse('http://127.0.0.1:4096/'), (
+      request,
+      _,
+    ) {
+      if (request.method == 'DELETE') {
+        removed = true;
+        return json('', status: 204);
+      }
+      cancellation.cancel();
+      return json({
+        'data': {'id': 'sh_3', 'status': 'running'},
+      });
+    });
+    final client = OpenCodeClaudeUsageClient(
+      transport,
+      poll: const Duration(seconds: 5),
+    );
+    await expectLater(
+      client.run(cancellation: cancellation),
+      throwsA(
+        isA<OpenCodeClaudeUsageException>().having(
+          (e) => e.failure,
+          'failure',
+          OpenCodeClaudeUsageFailure.cancelled,
+        ),
+      ),
+    );
+    expect(removed, isTrue);
+  });
+
+  test('a source closed during a read removes the run first (#616)', () async {
+    final server = _Server(output: _usage);
+    final source = OpenCodeProviderQuotaSource(
+      server.transport,
+      providerTransport: (origin, _) => fail('no token leaves the server'),
+    );
+    final task = source.read({QuotaProvider.anthropic});
+    while (!server.requests.contains('POST api/shell')) {
+      await pumpEventQueue();
+    }
+    source.close();
+    expect(server.transport.isClosed, isFalse);
+    await task.result.then((_) {}, onError: (Object _) {});
+    await pumpEventQueue();
+    expect(server.removed, isTrue);
+    expect(server.transport.isClosed, isTrue);
+  });
+
+  test('two Claude logins, or another kind, are not guessed (#616)', () async {
+    Future<ProviderQuotaReport> read(List<Object?> credentials) async {
+      final transport = FakeTransport(Uri.parse('http://127.0.0.1:4096/'), (
+        request,
+        _,
+      ) {
+        if (request.path == 'api/credential') {
+          return json({'data': credentials});
+        }
+        fail('nothing runs on the server: ${request.path}');
+      });
+      final source = OpenCodeProviderQuotaSource(
+        transport,
+        providerTransport: (origin, _) => fail('no token is used'),
+      );
+      return (await source.read({
+        QuotaProvider.anthropic,
+      }).result).reports.single;
+    }
+
+    final oauth = {
+      'id': 'c_oauth',
+      'integrationID': 'anthropic',
+      'label': 'Claude Pro',
+      'active': true,
+      'value': {
+        'type': 'oauth',
+        'access': 'sk-ant-oat01-abcdef',
+        'refresh': 'r',
+        'expires': 4102444800000,
+      },
+    };
+    expect(
+      (await read([oauth, _claudeAgent])).status,
+      ProviderQuotaStatus.ambiguousLogin,
+    );
+    expect(
+      (await read([
+        {
+          ..._claudeAgent,
+          'value': {'type': 'external', 'methodID': 'other'},
+        },
+      ])).status,
+      ProviderQuotaStatus.unsupportedLogin,
+    );
   });
 
   test(

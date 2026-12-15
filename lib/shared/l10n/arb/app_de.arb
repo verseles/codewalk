@@ -2462,7 +2462,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk liest die auf dem OpenCode-Server gespeicherten Anmeldungen und fragt jeden Dienst von diesem Gerät aus ab. Tokens werden nie gespeichert oder protokolliert. Ein Dienst ist an, wenn der Server eine Anmeldung dafür hat, bis du ihn für diesen Server ausschaltest.",
+  "providerQuotaSettingsIntro": "CodeWalk liest die auf dem OpenCode-Server gespeicherten Anmeldungen und fragt jeden Dienst von diesem Gerät aus ab. Tokens werden nie gespeichert oder protokolliert. Ein Dienst ist an, wenn der Server eine Anmeldung dafür hat, bis du ihn für diesen Server ausschaltest. Bei einer Claude-Agent-Anmeldung führt der Server selbst /usage von Claude Code aus.",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },

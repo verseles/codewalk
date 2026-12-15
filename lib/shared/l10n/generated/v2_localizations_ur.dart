@@ -3311,7 +3311,7 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ جس سروس کا لاگ اِن سرور پر محفوظ ہو وہ آن رہتی ہے، جب تک آپ اسے اس سرور کے لیے بند نہ کریں۔';
+      'CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ جس سروس کا لاگ اِن سرور پر محفوظ ہو وہ آن رہتی ہے، جب تک آپ اسے اس سرور کے لیے بند نہ کریں۔ Claude Agent لاگ اِن کے لیے سرور خود Claude Code کا ‎/usage چلاتا ہے۔';
 
   @override
   String get providerQuotaSettingsNoServers =>

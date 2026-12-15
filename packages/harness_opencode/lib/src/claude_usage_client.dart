@@ -14,6 +14,9 @@ enum OpenCodeClaudeUsageFailure {
   /// The command did not end within the deadline; it was stopped.
   timedOut,
 
+  /// The server could not be reached, or the connection dropped.
+  unreachable,
+
   /// The output passed the bound.
   tooLarge,
 
@@ -74,15 +77,25 @@ final class OpenCodeClaudeUsageClient {
   static final _shellId = RegExp(r'^sh_[A-Za-z0-9]{1,128}$');
 
   /// Runs the command and returns its output, or throws
-  /// [OpenCodeClaudeUsageException].
+  /// [OpenCodeClaudeUsageException]. One deadline bounds the whole read;
+  /// the run is removed from the server before this returns, also after a
+  /// failure or a cancellation.
   Future<OpenCodeClaudeUsageRun> run({
     RequestCancellation? cancellation,
   }) async {
+    if (cancellation?.isCancelled ?? false) throw _cancelled;
     final local = RequestCancellation();
-    final parent = cancellation?.onCancel.listen((_) => local.cancel());
+    // Wakes a poll's wait as soon as the caller cancels.
+    final stopped = Completer<void>();
+    final parent = cancellation?.onCancel.listen((_) {
+      local.cancel();
+      if (!stopped.isCompleted) stopped.complete();
+    });
     final ends = DateTime.now().add(deadline);
     String? id;
     try {
+      // The creation is not cancelled midway: a run the server started
+      // without telling its id could not be removed.
       final created = await _json(
         TransportRequest(
           method: 'POST',
@@ -99,29 +112,27 @@ final class OpenCodeClaudeUsageClient {
             }),
           ),
         ),
-        local,
+        RequestCancellation(),
+        ends,
+        creating: true,
       );
       id = _id(created);
       var info = _data(created);
       while (info['status'] == 'running') {
-        if (DateTime.now().isAfter(ends)) {
-          throw const OpenCodeClaudeUsageException(
-            OpenCodeClaudeUsageFailure.timedOut,
-          );
-        }
-        await Future<void>.delayed(poll);
-        _checkCancelled(local, cancellation);
+        _checkCancelled(cancellation);
+        if (!DateTime.now().isBefore(ends)) throw _timedOut;
+        await Future.any([Future<void>.delayed(poll), stopped.future]);
+        _checkCancelled(cancellation);
         info = _data(
           await _json(
             TransportRequest(method: 'GET', path: 'api/shell/$id'),
             local,
+            ends,
           ),
         );
       }
       if (info['status'] != 'exited') {
-        throw const OpenCodeClaudeUsageException(
-          OpenCodeClaudeUsageFailure.timedOut,
-        );
+        throw info['status'] == 'timeout' ? _timedOut : _failed;
       }
       final exit = info['exit'];
       final page = _data(
@@ -134,6 +145,9 @@ final class OpenCodeClaudeUsageClient {
             ).toString(),
           ),
           local,
+          ends,
+          // JSON escapes some characters in more bytes than they take.
+          maxBytes: maxOutputBytes * 2 + 64 * 1024,
         ),
       );
       final output = page['output'];
@@ -144,40 +158,53 @@ final class OpenCodeClaudeUsageClient {
           OpenCodeClaudeUsageFailure.tooLarge,
         );
       }
+      _checkCancelled(cancellation);
       return OpenCodeClaudeUsageRun(
         exit: exit is num ? exit.toInt() : null,
         output: output,
       );
-    } on TransportException {
-      _checkCancelled(local, cancellation);
-      throw _failed;
+    } on TransportException catch (error) {
+      _checkCancelled(cancellation);
+      throw switch (error.failure) {
+        TransportFailure.timeout => _timedOut,
+        TransportFailure.connection ||
+        TransportFailure.closed => const OpenCodeClaudeUsageException(
+          OpenCodeClaudeUsageFailure.unreachable,
+        ),
+        TransportFailure.bodyTooLarge ||
+        TransportFailure.bufferOverflow => const OpenCodeClaudeUsageException(
+          OpenCodeClaudeUsageFailure.tooLarge,
+        ),
+        _ => _failed,
+      };
     } finally {
-      // The run and its output leave the server, even after a failure.
-      if (id != null) unawaited(_remove(id));
+      local.cancel();
       await parent?.cancel();
+      // The run and its output leave the server, even after a failure.
+      if (id != null) await _remove(id);
     }
   }
 
   static const _failed = OpenCodeClaudeUsageException(
     OpenCodeClaudeUsageFailure.failed,
   );
+  static const _timedOut = OpenCodeClaudeUsageException(
+    OpenCodeClaudeUsageFailure.timedOut,
+  );
+  static const _cancelled = OpenCodeClaudeUsageException(
+    OpenCodeClaudeUsageFailure.cancelled,
+  );
 
-  void _checkCancelled(
-    RequestCancellation local,
-    RequestCancellation? cancellation,
-  ) {
-    if (cancellation?.isCancelled ?? false) {
-      throw const OpenCodeClaudeUsageException(
-        OpenCodeClaudeUsageFailure.cancelled,
-      );
-    }
+  void _checkCancelled(RequestCancellation? cancellation) {
+    if (cancellation?.isCancelled ?? false) throw _cancelled;
   }
 
+  /// Bounded on its own, apart from the read's deadline.
   Future<void> _remove(String id) async {
     try {
       final response = await transport
           .send(TransportRequest(method: 'DELETE', path: 'api/shell/$id'))
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 5));
       response.cancel();
     } on Object {
       // Kept by the server for a while; nothing else reads it.
@@ -196,10 +223,37 @@ final class OpenCodeClaudeUsageClient {
     return data;
   }
 
+  /// One request and its JSON answer within what is left of [ends].
   Future<Map<Object?, Object?>> _json(
     TransportRequest request,
     RequestCancellation cancellation,
-  ) async {
+    DateTime ends, {
+    bool creating = false,
+    int? maxBytes,
+  }) async {
+    final left = ends.difference(DateTime.now());
+    if (left <= Duration.zero) throw _timedOut;
+    try {
+      return await _answer(
+        request,
+        cancellation,
+        left,
+        creating: creating,
+        maxBytes: maxBytes ?? 64 * 1024,
+      ).timeout(left);
+    } on TimeoutException {
+      cancellation.cancel();
+      throw _timedOut;
+    }
+  }
+
+  Future<Map<Object?, Object?>> _answer(
+    TransportRequest request,
+    RequestCancellation cancellation,
+    Duration left, {
+    required bool creating,
+    required int maxBytes,
+  }) async {
     final response = await transport.send(request, cancellation: cancellation);
     try {
       switch (response.statusCode) {
@@ -209,7 +263,9 @@ final class OpenCodeClaudeUsageClient {
           throw const OpenCodeClaudeUsageException(
             OpenCodeClaudeUsageFailure.unauthorized,
           );
-        case 404 || 405:
+        // Only a server without the route says so when asked to start; a run
+        // gone afterwards is a failure.
+        case 404 || 405 when creating:
           throw const OpenCodeClaudeUsageException(
             OpenCodeClaudeUsageFailure.notOffered,
           );
@@ -217,8 +273,8 @@ final class OpenCodeClaudeUsageClient {
           throw _failed;
       }
       final bytes = await response.readBytes(
-        maxBytes: maxOutputBytes + 64 * 1024,
-        inactivityTimeout: deadline,
+        maxBytes: maxBytes,
+        inactivityTimeout: left,
       );
       final Object? json;
       try {

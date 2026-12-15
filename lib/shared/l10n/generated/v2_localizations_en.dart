@@ -3317,7 +3317,7 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. A service is on when the server holds a login for it, until you turn it off for that server.';
+      'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. A service is on when the server holds a login for it, until you turn it off for that server. For a Claude Agent login, the server itself runs /usage in Claude Code.';
 
   @override
   String get providerQuotaSettingsNoServers =>

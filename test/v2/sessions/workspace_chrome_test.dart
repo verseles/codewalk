@@ -585,10 +585,18 @@ void main() {
               .color,
           Theme.of(tester.element(icon)).surfaceTokens.statusOnline,
         );
+        // Its tooltip names the version it installs.
+        expect(tester.widget<IconButton>(icon).tooltip, contains('2.2.0'));
         final opensBefore = installer.opens;
         await tester.tap(find.byKey(const ValueKey('workspace-drawer-notice')));
         await tester.pump();
         expect(installer.opens, opensBefore + 1);
+        // The icon installs it the same way.
+        installer.signalsController.add(ApkInstallSignal.aborted);
+        await tester.pump();
+        await tester.tap(icon);
+        await tester.pump();
+        expect(installer.opens, opensBefore + 2);
       } finally {
         rig.dispose();
       }

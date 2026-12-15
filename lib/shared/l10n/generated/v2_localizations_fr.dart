@@ -3368,7 +3368,7 @@ class V2LocalizationsFr extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk lit les identifiants enregistrés sur le serveur OpenCode et interroge chaque service depuis cet appareil. Les jetons ne sont jamais enregistrés ni journalisés. Un service est activé quand le serveur conserve une connexion pour lui, jusqu’à ce que vous le désactiviez pour ce serveur.';
+      'CodeWalk lit les identifiants enregistrés sur le serveur OpenCode et interroge chaque service depuis cet appareil. Les jetons ne sont jamais enregistrés ni journalisés. Un service est activé quand le serveur conserve une connexion pour lui, jusqu’à ce que vous le désactiviez pour ce serveur. Pour une connexion Claude Agent, le serveur exécute lui-même le /usage de Claude Code.';
 
   @override
   String get providerQuotaSettingsNoServers =>

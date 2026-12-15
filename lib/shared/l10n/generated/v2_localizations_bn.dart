@@ -3308,7 +3308,7 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। সার্ভারে যে সেবার লগইন রাখা আছে, সেই সার্ভারের জন্য বন্ধ না করা পর্যন্ত সেটি চালু থাকে।';
+      'CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। সার্ভারে যে সেবার লগইন রাখা আছে, সেই সার্ভারের জন্য বন্ধ না করা পর্যন্ত সেটি চালু থাকে। Claude Agent লগইনের জন্য সার্ভার নিজেই Claude Code-এর /usage চালায়।';
 
   @override
   String get providerQuotaSettingsNoServers =>

@@ -2462,7 +2462,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ جس سروس کا لاگ اِن سرور پر محفوظ ہو وہ آن رہتی ہے، جب تک آپ اسے اس سرور کے لیے بند نہ کریں۔",
+  "providerQuotaSettingsIntro": "CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ جس سروس کا لاگ اِن سرور پر محفوظ ہو وہ آن رہتی ہے، جب تک آپ اسے اس سرور کے لیے بند نہ کریں۔ Claude Agent لاگ اِن کے لیے سرور خود Claude Code کا ‎/usage چلاتا ہے۔",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },

@@ -3373,7 +3373,7 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk liest die auf dem OpenCode-Server gespeicherten Anmeldungen und fragt jeden Dienst von diesem Gerät aus ab. Tokens werden nie gespeichert oder protokolliert. Ein Dienst ist an, wenn der Server eine Anmeldung dafür hat, bis du ihn für diesen Server ausschaltest.';
+      'CodeWalk liest die auf dem OpenCode-Server gespeicherten Anmeldungen und fragt jeden Dienst von diesem Gerät aus ab. Tokens werden nie gespeichert oder protokolliert. Ein Dienst ist an, wenn der Server eine Anmeldung dafür hat, bis du ihn für diesen Server ausschaltest. Bei einer Claude-Agent-Anmeldung führt der Server selbst /usage von Claude Code aus.';
 
   @override
   String get providerQuotaSettingsNoServers =>

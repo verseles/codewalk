@@ -3349,7 +3349,7 @@ class V2LocalizationsPt extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'O CodeWalk lê os logins guardados no servidor OpenCode e consulta cada serviço a partir deste aparelho. Os tokens nunca são salvos nem registrados. Um serviço fica ligado quando o servidor tem um login dele, até você desligá-lo para aquele servidor.';
+      'O CodeWalk lê os logins guardados no servidor OpenCode e consulta cada serviço a partir deste aparelho. Os tokens nunca são salvos nem registrados. Um serviço fica ligado quando o servidor tem um login dele, até você desligá-lo para aquele servidor. Para um login do Claude Agent, o próprio servidor executa o /usage do Claude Code.';
 
   @override
   String get providerQuotaSettingsNoServers =>

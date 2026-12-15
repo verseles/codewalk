@@ -140,15 +140,20 @@ class RecentSessionRow extends StatelessWidget {
               if (directory != null && projectIcon != null)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 6),
+                  // The icon stands for the project's name, which a hover
+                  // or long press shows.
                   child: Semantics(
-                    // The icon stands for the project's name.
                     label: serverPathName(directory),
-                    child: ProjectIconView(
-                      key: ValueKey(
-                        'recent-project-icon-${row.info.ref.storageKey}',
+                    child: Tooltip(
+                      message: serverPathName(directory),
+                      excludeFromSemantics: true,
+                      child: ProjectIconView(
+                        key: ValueKey(
+                          'recent-project-icon-${row.info.ref.storageKey}',
+                        ),
+                        source: projectIcon,
+                        size: 18,
                       ),
-                      source: projectIcon,
-                      size: 18,
                     ),
                   ),
                 )

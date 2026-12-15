@@ -37,6 +37,13 @@ ProviderQuotaSource? createProviderQuotaSource(
         ),
       );
 
+/// The model providers a report without a login speaks for: Anthropic's
+/// also covers Claude Agent's models.
+List<String> _modelProviders(QuotaProvider provider) => [
+  ?openCodeQuotaIntegrations[provider],
+  if (provider == QuotaProvider.anthropic) openCodeClaudeAgentIntegration,
+];
+
 final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
   OpenCodeProviderQuotaSource(
     this._server, {
@@ -58,6 +65,13 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
   final int maxBodyBytes;
   late final OpenCodeCredentialClient _credentials;
   bool _closed = false;
+
+  /// Cancels the Claude usage runs still going when the source closes.
+  final _closing = RequestCancellation();
+
+  /// Those runs, which remove themselves from the server before the
+  /// connection to it closes.
+  final _shellRuns = <Future<void>>{};
 
   static EndpointHttpTransport _defaultTransport(
     Uri origin,
@@ -100,7 +114,16 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
     if (_closed) return;
     _closed = true;
     _credentials.dispose();
-    _server.close();
+    _closing.cancel();
+    if (_shellRuns.isEmpty) {
+      _server.close();
+      return;
+    }
+    unawaited(
+      Future.wait(_shellRuns)
+          .timeout(const Duration(seconds: 6), onTimeout: () => const [])
+          .whenComplete(_server.close),
+    );
   }
 
   Future<ProviderQuotaFetch> _fetch(
@@ -118,7 +141,7 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
             provider: provider,
             status: ProviderQuotaStatus.unavailableInBrowser,
             observedAt: _now(),
-            modelProviderIds: [?openCodeQuotaIntegrations[provider]],
+            modelProviderIds: _modelProviders(provider),
           ),
         );
       } else {
@@ -154,7 +177,7 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
           provider: provider,
           status: status,
           observedAt: _now(),
-          modelProviderIds: [?openCodeQuotaIntegrations[provider]],
+          modelProviderIds: _modelProviders(provider),
         ),
       );
     }
@@ -312,10 +335,15 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
     if (provider != QuotaProvider.anthropic) {
       return report(ProviderQuotaStatus.unsupportedLogin);
     }
+    if (_closed) return null;
+    final local = RequestCancellation();
+    final parent = cancellation.onCancel.listen((_) => local.cancel());
+    final closing = _closing.onCancel.listen((_) => local.cancel());
+    final running = OpenCodeClaudeUsageClient(_server).run(cancellation: local);
+    final settled = running.then<void>((_) {}, onError: (Object _) {});
+    _shellRuns.add(settled);
     try {
-      final run = await OpenCodeClaudeUsageClient(
-        _server,
-      ).run(cancellation: cancellation);
+      final run = await running;
       final read = readClaudeUsage(run.output, run.exit);
       return report(read.status, windows: read.windows);
     } on OpenCodeClaudeUsageException catch (error) {
@@ -327,7 +355,8 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
         OpenCodeClaudeUsageFailure.unauthorized => report(
           ProviderQuotaStatus.accessDenied,
         ),
-        OpenCodeClaudeUsageFailure.timedOut => report(
+        OpenCodeClaudeUsageFailure.timedOut ||
+        OpenCodeClaudeUsageFailure.unreachable => report(
           ProviderQuotaStatus.network,
         ),
         OpenCodeClaudeUsageFailure.tooLarge => report(
@@ -337,6 +366,10 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
           ProviderQuotaStatus.providerError,
         ),
       };
+    } finally {
+      _shellRuns.remove(settled);
+      await parent.cancel();
+      await closing.cancel();
     }
   }
 
@@ -379,16 +412,23 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
           );
         }
         Object? json;
+        final refused = current.statusCode == 401;
         try {
-          final bytes = await current.readBytes(
-            maxBytes: current.statusCode == 200 ? maxBodyBytes : 16 * 1024,
+          final read = current.readBytes(
+            maxBytes: refused ? 16 * 1024 : maxBodyBytes,
             inactivityTimeout: requestDeadline,
           );
+          // A refusal whose reason does not come in time stays a refusal.
+          final bytes = refused
+              ? await read.timeout(const Duration(seconds: 3))
+              : await read;
           json = jsonDecode(utf8.decode(bytes));
         } on FormatException {
           json = null;
+        } on TimeoutException {
+          json = null;
         } on TransportException {
-          if (current.statusCode == 200) rethrow;
+          if (!refused) rethrow;
           json = null;
         }
         return _Answer(current.statusCode, json, null);

@@ -3171,7 +3171,7 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk は OpenCode サーバーに保存されたログインを読み取り、このデバイスから各サービスに問い合わせます。トークンが保存・記録されることはありません。サーバーにログインが保存されているサービスは、そのサーバーでオフにするまでオンになります。';
+      'CodeWalk は OpenCode サーバーに保存されたログインを読み取り、このデバイスから各サービスに問い合わせます。トークンが保存・記録されることはありません。サーバーにログインが保存されているサービスは、そのサーバーでオフにするまでオンになります。Claude Agent のログインでは、サーバー自身が Claude Code の /usage を実行します。';
 
   @override
   String get providerQuotaSettingsNoServers => 'サービスを選ぶにはサーバーを追加してください。';

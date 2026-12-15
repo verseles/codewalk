@@ -753,6 +753,50 @@ void main() {
     },
   );
 
+  test('ChatGPT: a well-formed answer with no window yet (#585)', () async {
+    for (final body in [
+      {
+        'rate_limit': null,
+        'credits': {'balance': '0'},
+      },
+      {
+        'rate_limit': {'primary_window': null, 'secondary_window': null},
+      },
+      {
+        'rate_limit': {
+          // A window longer than any the app shows is left out.
+          'primary_window': {'used_percent': 5, 'limit_window_seconds': 1e18},
+        },
+        'spend_control': {
+          'individual_limit': {'used': 1e308, 'limit': 1e-10, 'unit': 'eur'},
+        },
+      },
+    ]) {
+      final h = Harness(
+        [oauth('openai', 'chatgpt-browser', expires: future)],
+        services: {'chatgpt.com': (_, _) => json(body)},
+      );
+      final report = only(await h.read({QuotaProvider.chatGpt}));
+      expect(report.status, ProviderQuotaStatus.ok, reason: '$body');
+      expect(report.windows, isEmpty, reason: '$body');
+    }
+  });
+
+  test('ChatGPT: a spending cap in another currency keeps its code', () async {
+    final h = Harness(
+      [oauth('openai', 'chatgpt-browser', expires: future)],
+      services: {
+        'chatgpt.com': (_, _) => json({
+          'spend_control': {
+            'individual_limit': {'used': 10, 'limit': 40, 'unit': 'eur'},
+          },
+        }),
+      },
+    );
+    final report = only(await h.read({QuotaProvider.chatGpt}));
+    expect(report.windows.single.currency, 'EUR');
+  });
+
   test(
     'ChatGPT: a login that reads usage only on the website (#585)',
     () async {

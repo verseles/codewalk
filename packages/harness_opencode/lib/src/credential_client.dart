@@ -165,15 +165,17 @@ final class OpenCodeCredentialClient {
           if (candidate.active) candidate,
       ];
       // Only logins the usage endpoint takes compete; an unusable one beside
-      // a usable one is ignored.
+      // a usable one is ignored. A login on the server competes too: beside
+      // a token, the two may be different accounts.
       final usable = [for (final candidate in active) ?candidate.login];
+      final server = active.any((candidate) => candidate.onServer);
       if (active.isEmpty) {
         skipped[provider] = ProviderQuotaStatus.notConnected;
-      } else if (usable.length > 1) {
+      } else if (usable.length + (server ? 1 : 0) > 1) {
         skipped[provider] = ProviderQuotaStatus.ambiguousLogin;
       } else if (usable.length == 1) {
         logins.add(usable.single);
-      } else if (active.any((candidate) => candidate.onServer)) {
+      } else if (server) {
         onServer.add(provider);
       } else {
         skipped[provider] = ProviderQuotaStatus.unsupportedLogin;
@@ -252,7 +254,10 @@ final class OpenCodeCredentialClient {
     };
     // Claude Agent keeps its login with Claude Code on the server: no token
     // to hand out, but its usage can be asked there.
-    final onServer = integration == _claudeAgent && type == 'external';
+    final onServer =
+        integration == _claudeAgent &&
+        type == 'external' &&
+        value['methodID'] == 'claude-login';
     return _Candidate(provider, active, result, onServer: onServer);
   }
 

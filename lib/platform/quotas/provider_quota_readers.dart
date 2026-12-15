@@ -87,7 +87,13 @@ final class _ChatGptReader implements ProviderQuotaReader {
         if (window is! Map) continue;
         final used = _percent(window['used_percent']);
         final seconds = _count(window['limit_window_seconds']);
-        if (used == null || seconds == null || seconds <= 0) continue;
+        // A length past a year is not a window this app can show.
+        if (used == null ||
+            seconds == null ||
+            seconds <= 0 ||
+            seconds > 366 * 24 * 3600) {
+          continue;
+        }
         final length = Duration(seconds: seconds.toInt());
         windows.add(
           ProviderQuotaWindow(
@@ -110,8 +116,9 @@ final class _ChatGptReader implements ProviderQuotaReader {
       final percent =
           _percent(cap['used_percent']) ??
           (used != null && limit != null && limit > 0
-              ? used / limit * 100
+              ? _percent(used / limit * 100)
               : null);
+      final unit = '${cap['unit']}';
       if (percent != null) {
         windows.add(
           ProviderQuotaWindow(
@@ -122,7 +129,10 @@ final class _ChatGptReader implements ProviderQuotaReader {
                 ? (limit - used).clamp(0, limit)
                 : null,
             limit: used != null ? limit : null,
-            currency: '${cap['unit']}'.toLowerCase() == 'usd' ? 'USD' : null,
+            // An ISO currency code; any other unit shows no symbol.
+            currency: RegExp(r'^[A-Za-z]{3}$').hasMatch(unit)
+                ? unit.toUpperCase()
+                : null,
           ),
         );
       }
@@ -148,7 +158,11 @@ final class _ChatGptReader implements ProviderQuotaReader {
         );
       }
     }
-    if (windows.isEmpty) throw const FormatException('usage');
+    // A well-formed answer with nothing to show yet is No limits; only an
+    // answer with none of its parts is unknown.
+    if (windows.isEmpty && limits is! Map && spend is! Map && credits is! Map) {
+      throw const FormatException('usage');
+    }
     return windows;
   }
 

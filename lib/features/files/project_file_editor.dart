@@ -694,30 +694,6 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
                               width: contentWidth,
                               child: Stack(
                                 children: [
-                                  // A faint band behind the cursor's line,
-                                  // across the whole width (#630).
-                                  ValueListenableBuilder<TextEditingValue>(
-                                    valueListenable: _controller,
-                                    builder: (context, value, _) {
-                                      final line = _cursorLine(value);
-                                      if (line == null) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      return Positioned(
-                                        top: (line - 1) * lineHeight,
-                                        left: 0,
-                                        right: 0,
-                                        height: lineHeight,
-                                        child: ColoredBox(
-                                          key: const ValueKey(
-                                            'files-current-line',
-                                          ),
-                                          color: theme.colorScheme.onSurface
-                                              .withValues(alpha: 0.06),
-                                        ),
-                                      );
-                                    },
-                                  ),
                                   TextField(
                                     key: const ValueKey('files-editor-field'),
                                     groupId: _menuTapGroup,
@@ -768,6 +744,33 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
                                         anchors:
                                             editableState.contextMenuAnchors,
                                         buttonItems: items,
+                                      );
+                                    },
+                                  ),
+                                  // A faint band on the cursor's line, across the whole
+                                  // width (#630): above the field, whose themed fill
+                                  // would hide it, and never in the way of a tap.
+                                  ValueListenableBuilder<TextEditingValue>(
+                                    valueListenable: _controller,
+                                    builder: (context, value, _) {
+                                      final line = _cursorLine(value);
+                                      if (line == null) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return Positioned(
+                                        top: (line - 1) * lineHeight,
+                                        left: 0,
+                                        right: 0,
+                                        height: lineHeight,
+                                        child: IgnorePointer(
+                                          child: ColoredBox(
+                                            key: const ValueKey(
+                                              'files-current-line',
+                                            ),
+                                            color: theme.colorScheme.onSurface
+                                                .withValues(alpha: 0.06),
+                                          ),
+                                        ),
                                       );
                                     },
                                   ),

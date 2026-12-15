@@ -110,8 +110,9 @@ class WorkspaceUpdateButton extends StatelessWidget {
     final version = ready ?? available;
     if (version == null) return const SizedBox.shrink();
     final l = context.v2L10n;
+    // Both name the version they bring.
     final label = ready != null
-        ? l.updatesCachedInstall
+        ? '${l.updatesCachedInstall} ($version)'
         : l.settingsAboutUpdateAvailable(version);
     return IconButton(
       key: const ValueKey('sidebar_update_icon_button'),

@@ -3122,7 +3122,7 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk 读取 OpenCode 服务器上保存的登录信息，并从本设备查询各个服务。令牌从不保存或记录。服务器保存了登录信息的服务会处于开启状态，直到你为该服务器关闭它。';
+      'CodeWalk 读取 OpenCode 服务器上保存的登录信息，并从本设备查询各个服务。令牌从不保存或记录。服务器保存了登录信息的服务会处于开启状态，直到你为该服务器关闭它。对于 Claude Agent 登录，服务器会自行运行 Claude Code 的 /usage。';
 
   @override
   String get providerQuotaSettingsNoServers => '添加服务器后即可选择其服务。';
