@@ -36,6 +36,7 @@ final class ComposerQuickReplies {
     this.writing = _write,
     this.place = _nowhere,
     this.interrupted = _never,
+    this.staged = _nowhere,
   });
 
   static bool _never() => false;
@@ -62,6 +63,7 @@ final class ComposerQuickReplies {
   /// See [QuickReplyRunner.place] and [QuickReplyRunner.interrupted].
   final Object? Function() place;
   final bool Function() interrupted;
+  final Object? Function() staged;
 
   final extras = ComposerExtrasController();
 
@@ -77,19 +79,44 @@ final class ComposerQuickReplies {
     send: send,
     place: place,
     interrupted: interrupted,
-    covered: () {
-      final context = this.context();
-      return context == null || routeCovered(context);
-    },
+    staged: staged,
+    covered: () => _left || _covered,
     choose: (wanted) async {
       final context = this.context();
-      return context == null
-          ? null
-          : showQuickReplyChooser(context, wanted: wanted, host: host());
+      if (context == null) return null;
+      _choosing = true;
+      try {
+        return await showQuickReplyChooser(
+          context,
+          wanted: wanted,
+          host: host(),
+        );
+      } finally {
+        _choosing = false;
+      }
     },
     remember: (reply, server, choice) async =>
         await _store?.remember(reply, server, choice) ?? false,
   );
+
+  /// The user went to another page during the run in hand, so the send is
+  /// theirs also once they are back. The reply's own question is no such page.
+  bool _left = false;
+  bool _choosing = false;
+
+  bool get _covered {
+    final context = this.context();
+    return context == null || routeCovered(context);
+  }
+
+  /// A page comes and goes with frames, and a run at rest asks for none.
+  void _watchPage() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!runner.running) return;
+      _left |= !_choosing && _covered;
+      _watchPage();
+    });
+  }
 
   /// The composer shows another conversation or draft now.
   void reset() {
@@ -117,10 +144,15 @@ final class ComposerQuickReplies {
 
   Future<void> _use(QuickReply reply) async {
     extras.close();
+    // The keys reach a reply the pointer cannot while another one runs.
+    if (runner.running) return;
     final field = text();
     final from = place();
     _before = null;
-    final outcome = await runner.run(reply);
+    _left = false;
+    final run = runner.run(reply);
+    _watchPage();
+    final outcome = await run;
     final context = this.context();
     if (context == null || !context.mounted || place() != from) return;
     final l10n = context.v2L10n;

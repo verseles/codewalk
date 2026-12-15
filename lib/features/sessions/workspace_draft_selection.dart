@@ -83,9 +83,10 @@ final class WorkspaceDraftSelection extends ChangeNotifier
   bool get canChangeSelection =>
       !_loading && _defaults.agents.isNotEmpty && _canChange();
 
-  /// A draft's pick is local, so it holds at once.
+  /// A draft's pick is local, so it holds at once, also while the first send
+  /// keeps it from changing.
   @override
-  bool get selectionSettled => canChangeSelection;
+  bool get selectionSettled => !_loading && _defaults.agents.isNotEmpty;
 
   @override
   SessionSelectionState get selectionState => SessionSelectionState(

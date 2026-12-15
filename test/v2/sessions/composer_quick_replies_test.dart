@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:codewalk/features/sessions/composer_attach_button.dart';
+import 'package:codewalk/features/sessions/composer_attachments_controller.dart';
 import 'package:codewalk/features/sessions/composer_extras_panel.dart';
 import 'package:codewalk/features/sessions/session_composer.dart';
 import 'package:codewalk/features/sessions/session_live_controller.dart';
@@ -372,6 +375,11 @@ void main() {
     final panel = tester.getRect(find.byKey(_panel));
     expect(panel.height, greaterThan(120));
     expect(panel.bottom, lessThanOrEqualTo(390 - 220));
+    // It covers the composer but not the +, which still closes it.
+    expect(panel.overlaps(tester.getRect(find.byKey(_plus))), isFalse);
+    await plus(tester);
+    expect(find.byKey(_panel), findsNothing);
+    await plus(tester);
     await tester.scrollUntilVisible(
       row('12'),
       40,
@@ -386,6 +394,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(live.draft.text, 'Reply 12');
     expect(tester.testTextInput.isVisible, isTrue);
+  });
+
+  testWidgets('the search keeps its text and keyboard as the room shrinks', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      size: const Size(360, 480),
+      shown: true,
+      replies: [
+        for (var i = 1; i <= 12; i++) QuickReply(id: '$i', text: 'Reply $i'),
+      ],
+    );
+    await plus(tester);
+    final search = find.byKey(const ValueKey('quick-replies-search'));
+    await tester.tap(search);
+    await tester.pumpAndSettle();
+    final tall = tester.getSize(find.byKey(_panel)).height;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 220);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byKey(_panel)).height, lessThan(tall));
+    expect(tester.testTextInput.isVisible, isTrue);
+    tester.testTextInput.enterText('12');
+    await tester.pumpAndSettle();
+    expect(row('12'), findsOneWidget);
+    expect(row('1'), findsNothing);
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, '12');
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a button high on a short screen keeps its panel in view', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 300);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 90);
+    addTearDown(tester.view.reset);
+    final attachments = ComposerAttachmentsController();
+    addTearDown(attachments.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        home: Scaffold(
+          body: Align(
+            alignment: const Alignment(-1, -0.5),
+            child: ComposerAttachButton(attachments: attachments),
+          ),
+        ),
+      ),
+    );
+    await plus(tester);
+    final panel = tester.getRect(find.byKey(_panel));
+    expect(panel.top, greaterThanOrEqualTo(0));
+    expect(panel.bottom, lessThanOrEqualTo(300 - 90));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a phone composer stays open while its replies are searched', (
@@ -688,6 +754,89 @@ void main() {
     expect(handle.selectionCalls, ['agent:plan', 'model:p/three']);
     expect(outbox.drafts, hasLength(1));
   });
+
+  testWidgets('a page opened and closed during the switch leaves the send to '
+      'the user', (tester) async {
+    await open(
+      tester,
+      shown: true,
+      selection: offered,
+      replies: [
+        const QuickReply(
+          id: 'a',
+          text: 'Plan it',
+          sendsItself: true,
+          selection: QuickReplySelection(agentId: 'plan'),
+        ),
+      ],
+    );
+    final answer = Completer<void>();
+    handle.selectionAction = (change) async {
+      await answer.future;
+      return after(change, handle.selectionState);
+    };
+    await plus(tester);
+    await tester.tap(row('a'));
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byKey(_field));
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (_) => const AlertDialog(title: Text('Elsewhere')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Navigator.of(context, rootNavigator: true).pop();
+    await tester.pumpAndSettle();
+    answer.complete();
+    await tester.pumpAndSettle();
+    expect(outbox.drafts, isEmpty);
+    expect(live.draft.text, 'Plan it');
+    expect(find.textContaining('cannot be sent right now'), findsOneWidget);
+  });
+
+  testWidgets(
+    'keys on another reply do not lose what the one in hand replaced',
+    (tester) async {
+      await open(
+        tester,
+        size: const Size(1200, 800),
+        shown: true,
+        selection: offered,
+        replies: [
+          const QuickReply(
+            id: 'a',
+            text: 'Plan it',
+            insert: QuickReplyInsert.replace,
+            selection: QuickReplySelection(agentId: 'plan'),
+          ),
+          const QuickReply(id: 'b', text: 'Other'),
+        ],
+      );
+      final answer = Completer<void>();
+      handle.selectionAction = (change) async {
+        await answer.future;
+        return after(change, handle.selectionState);
+      };
+      await tester.enterText(find.byKey(_field), 'A long draft');
+      await plus(tester);
+      await tester.tap(row('a'));
+      await tester.pumpAndSettle();
+      await plus(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(live.draft.text, 'Plan it');
+      answer.complete();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(live.draft.text, 'A long draft');
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
 
   testWidgets('a refused switch keeps the text and says so', (tester) async {
     await open(

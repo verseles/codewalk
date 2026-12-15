@@ -81,6 +81,8 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
     server: () => widget.controller.currentKey?.profileId,
     canSend: () => _canSend(widget.controller),
     place: () => widget.controller.currentKey,
+    staged: () =>
+        widget.controller.attachments.items.map((item) => item.id).join(' '),
     send: (isCurrent) => _send(widget.controller, isCurrent: isCurrent),
     endDictation: () => _voice.currentState?.cancel(),
   );
@@ -191,8 +193,8 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
   /// Sends the first prompt, then opens the session it created. A dictation
   /// in flight ends first, so nothing it hears lands after the prompt is
   /// read.
-  /// [isCurrent] withdraws a send nobody pressed Send for; once the first
-  /// prompt is on its way the draft's agent and model no longer change.
+  /// [isCurrent] withdraws a send nobody pressed Send for, up to the moment
+  /// its session is created.
   Future<void> _send(
     WorkspaceDraftController c, {
     bool Function()? isCurrent,
@@ -237,6 +239,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
       }
       return _sendPrompt(
         c,
+        isCurrent: isCurrent,
         mentions: _completion.mentions,
         serverCommand: (
           name: serverCmd.name,
@@ -245,14 +248,16 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
         ),
       );
     }
-    return _sendPrompt(c, mentions: _completion.mentions);
+    return _sendPrompt(c, isCurrent: isCurrent, mentions: _completion.mentions);
   }
 
   Future<void> _sendPrompt(
     WorkspaceDraftController c, {
+    bool Function()? isCurrent,
     List<MentionRef>? mentions,
     ({String name, String arguments, int argumentsOffset})? serverCommand,
   }) => c.sendFirstPrompt(
+    isCurrent: isCurrent,
     mentions: mentions,
     serverCommand: serverCommand,
     onBound: (ref, _, _) {

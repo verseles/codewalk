@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart'
-    show TextEditingValue, TextSelection;
+import 'package:flutter/widgets.dart' show TextEditingValue, TextSelection;
 
 import '../../platform/sessions/attachment_staging_store.dart';
 import '../../platform/sessions/model_preference_store.dart';
@@ -504,6 +503,7 @@ class WorkspaceDraftController extends ChangeNotifier {
     onBound,
     List<MentionRef>? mentions,
     ({String name, String arguments, int argumentsOffset})? serverCommand,
+    bool Function()? isCurrent,
   }) async {
     final key = _currentKey;
     final profile = _catalog.selectedProfile;
@@ -520,6 +520,9 @@ class WorkspaceDraftController extends ChangeNotifier {
         _catalog.hosts.pendingBindingChange != profile.id &&
         !_catalog.hosts.loading &&
         credential?.matches(_catalog.hosts.credentialFor(profile)) == true;
+    // Until the session is created a send its caller withdraws is dropped
+    // whole, and the draft stays as it was.
+    bool going() => wanted() && (isCurrent?.call() ?? true);
     final text = draft.text;
     final id = _commandIds();
     _sending = true;
@@ -536,18 +539,18 @@ class WorkspaceDraftController extends ChangeNotifier {
         if (wanted()) _notice = WorkspaceDraftNotice.fenceFailed;
         return false;
       }
-      if (!wanted()) {
+      if (!going()) {
         await _store.updateStatus(key, WorkspaceDraftStatus.ready);
         return false;
       }
       _entry = await _store.read(key);
       _notify();
-      if (!wanted()) {
+      if (!going()) {
         await _store.updateStatus(key, WorkspaceDraftStatus.ready);
         return false;
       }
       await _loadDefaults(key);
-      if (!wanted()) {
+      if (!going()) {
         await _store.updateStatus(key, WorkspaceDraftStatus.ready);
         return false;
       }

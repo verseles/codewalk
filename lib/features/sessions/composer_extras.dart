@@ -152,6 +152,9 @@ class _ComposerExtrasState extends State<ComposerExtras> {
   static const _maxHeight = 420.0;
   static const _least = 200.0;
 
+  /// The room the + takes at the composer's start.
+  static const _plus = 56.0;
+
   final _portal = OverlayPortalController();
   String? _textBefore;
   bool _fieldHadFocus = false;
@@ -252,15 +255,21 @@ class _ComposerExtrasState extends State<ComposerExtras> {
     final above = anchor.top - _gap - top;
     final below = end - anchor.bottom - _gap;
     final up = above >= _least || above >= below;
+    final least = min(_least, end - top);
     // Under an open keyboard on a short screen the panel covers part of the
     // composer rather than shrink out of use.
-    final room = max(up ? above : below, min(_least, end - top));
-    final lowest = min(max(anchor.top - _gap, top + room), end);
+    final room = max(up ? above : below, least);
+    final lowest = min(max(anchor.top - _gap, top + least), end);
+    final highest = max(top, min(anchor.bottom + _gap, end - least));
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final start = rtl ? info.overlaySize.width - anchor.right : anchor.left;
+    // Then it leaves the + beside it, which still closes it.
+    final covers = up ? lowest > anchor.top : highest < anchor.bottom;
+    final start =
+        (rtl ? info.overlaySize.width - anchor.right : anchor.left) +
+        (covers ? _plus : 0);
     // The bubble's width; alone, the button has the rest of the screen.
     final width = max(
-      anchor.width,
+      anchor.width - (covers ? _plus : 0),
       min(360.0, info.overlaySize.width - start - _gap),
     );
     final Widget panel = TapRegion(
@@ -281,7 +290,7 @@ class _ComposerExtrasState extends State<ComposerExtras> {
       children: [
         PositionedDirectional(
           start: start,
-          top: up ? null : anchor.bottom + _gap,
+          top: up ? null : highest,
           bottom: up ? height - lowest : null,
           child: Router.maybeOf(context)?.backButtonDispatcher == null
               ? panel

@@ -35,6 +35,9 @@ final class _Host extends ChangeNotifier implements SessionSelectionHost {
 
   /// Leaves a switch waiting for the server's report.
   bool hold = false;
+
+  /// Keeps the request itself from being answered.
+  Completer<void>? stuck;
   Object? failure;
 
   @override
@@ -76,6 +79,7 @@ final class _Host extends ChangeNotifier implements SessionSelectionHost {
   }) async {
     calls.add('agent ${agent.id} restore $restoreModel');
     if (failure case final error?) throw error;
+    if (stuck case final stuck?) return stuck.future;
     if (hold) return tell(() => settled = false);
     selection = Selection(
       agentId: agent.id,
@@ -120,6 +124,7 @@ void main() {
   var lost = false;
   var covered = false;
   Object place = 'one';
+  Object staged = '';
 
   setUp(() {
     host = _Host();
@@ -132,6 +137,7 @@ void main() {
     canSend = true;
     lost = covered = false;
     place = 'one';
+    staged = '';
     runner = QuickReplyRunner(
       host: () => host,
       server: () => 'server-a',
@@ -141,6 +147,7 @@ void main() {
       interrupted: () => lost,
       covered: () => covered,
       place: () => place,
+      staged: () => staged,
       canSend: () => canSend,
       send: (isCurrent) async {
         if (isCurrent()) sent.add(text.text);
@@ -354,6 +361,77 @@ void main() {
     expect(sent, isEmpty);
   });
 
+  test('a plain reply needs the connection too', () async {
+    const plain = QuickReply(id: 'a', text: 'go', sendsItself: true);
+    lost = true;
+    expect(await runner.run(plain), QuickReplyOutcome.notSent);
+    expect(text.text, 'go');
+    expect(sent, isEmpty);
+  });
+
+  test('a reply tapped without the connection stays, also once it is '
+      'back', () async {
+    lost = true;
+    host.hold = true;
+    final run = runner.run(auto);
+    await pumpEventQueue();
+    lost = false;
+    report();
+    expect(await run, QuickReplyOutcome.notSent);
+    expect(sent, isEmpty);
+  });
+
+  test('what is attached meanwhile leaves the send to the user', () async {
+    host.hold = true;
+    final run = runner.run(auto);
+    await pumpEventQueue();
+    staged = 'photo';
+    report();
+    expect(await run, QuickReplyOutcome.inserted);
+    expect(sent, isEmpty);
+  });
+
+  test('a shell entered after the agent switch starts no other', () async {
+    host.hold = true;
+    final run = runner.run(auto);
+    await pumpEventQueue();
+    insertOnly = true;
+    host
+      ..hold = false
+      ..selection = const Selection(
+        agentId: 'plan',
+        modelProviderId: 'p',
+        modelId: 'one',
+      )
+      ..tell(() => host.settled = true);
+    expect(await run, QuickReplyOutcome.inserted);
+    expect(host.calls, ['agent plan restore false']);
+    expect(sent, isEmpty);
+  });
+
+  test('a cancelled run does not wait for the request', () async {
+    host.stuck = Completer<void>();
+    final run = runner.run(auto);
+    await pumpEventQueue();
+    runner.cancel();
+    expect(
+      await run.timeout(const Duration(milliseconds: 20)),
+      QuickReplyOutcome.cancelled,
+    );
+  });
+
+  test(
+    'a list read and found empty asks, like one without the model',
+    () async {
+      host
+        ..listed = false
+        ..unavailable = SessionSelectionUnavailable.emptyCatalog;
+      expect(await runner.run(auto), QuickReplyOutcome.cancelled);
+      expect(asked, [both]);
+      expect(text.text, isEmpty);
+    },
+  );
+
   test('another draft in the same field ends the run untouched', () async {
     host
       ..loading = true
@@ -403,12 +481,13 @@ void main() {
       remember: (_, _, _) async => true,
     );
     addTearDown(held.dispose);
-    unawaited(held.run(auto));
+    final run = held.run(auto);
     await pumpEventQueue();
     expect(current!(), isTrue);
     host.selection = const Selection(agentId: 'build');
     expect(current!(), isFalse);
     hold.complete();
+    expect(await run, QuickReplyOutcome.notSent);
   });
 
   test('a sub-conversation, a harness without switches and the shell only '

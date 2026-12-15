@@ -50,6 +50,7 @@ final class QuickReplyRunner extends ChangeNotifier {
     this.place = _nowhere,
     this.covered = _never,
     this.interrupted = _never,
+    this.staged = _nowhere,
     this.timeout = const Duration(seconds: 10),
   });
 
@@ -90,6 +91,9 @@ final class QuickReplyRunner extends ChangeNotifier {
   /// send to the user, also when it came back meanwhile.
   final bool Function() interrupted;
 
+  /// What is attached; a reply sends itself only with what was there.
+  final Object? Function() staged;
+
   /// The most to wait for the catalog, and for each switch.
   final Duration timeout;
 
@@ -123,7 +127,8 @@ final class QuickReplyRunner extends ChangeNotifier {
     var expected = field.text;
     var touched = false;
     void changed() => touched |= field.text != expected;
-    var lost = false;
+    final attached = staged();
+    var lost = interrupted();
     void watch() => lost |= interrupted();
     field.addListener(changed);
     host.addListener(watch);
@@ -132,7 +137,7 @@ final class QuickReplyRunner extends ChangeNotifier {
         reply,
         host,
         alive: alive,
-        untouched: () => !touched,
+        untouched: () => !touched && staged() == attached,
         connected: () => !lost && !interrupted(),
         put: () {
           field.removeListener(changed);
@@ -197,9 +202,11 @@ final class QuickReplyRunner extends ChangeNotifier {
     put();
     if (insertOnly()) return QuickReplyOutcome.inserted;
     if (target != null && !await _switch(host, target, alive)) {
-      return alive()
-          ? QuickReplyOutcome.switchFailed
-          : QuickReplyOutcome.cancelled;
+      return !alive()
+          ? QuickReplyOutcome.cancelled
+          : insertOnly()
+          ? QuickReplyOutcome.inserted
+          : QuickReplyOutcome.switchFailed;
     }
     if (!alive()) return QuickReplyOutcome.cancelled;
     if (!reply.sendsItself || !untouched() || insertOnly()) {
@@ -210,13 +217,18 @@ final class QuickReplyRunner extends ChangeNotifier {
         untouched() &&
         !insertOnly() &&
         !covered() &&
+        connected() &&
         (target == null ||
-            (connected() &&
-                host.selectionSettled &&
+            (host.selectionSettled &&
                 target.matches(host.selectionState.selection)));
     if (!current() || !canSend()) return QuickReplyOutcome.notSent;
-    await send(current);
-    return QuickReplyOutcome.sent;
+    var withdrawn = false;
+    await send(() {
+      final still = current();
+      withdrawn |= !still;
+      return still;
+    });
+    return withdrawn ? QuickReplyOutcome.notSent : QuickReplyOutcome.sent;
   }
 
   /// Null while the lists [wanted] needs may still come.
@@ -225,13 +237,31 @@ final class QuickReplyRunner extends ChangeNotifier {
     QuickReplySelection wanted,
   ) {
     if (state.loading) return null;
-    if (wanted.agentId != null && state.agents.isEmpty) {
-      return state.agentUnavailable == null ? null : false;
-    }
-    if (wanted.hasModel && state.models.isEmpty) {
-      return state.modelUnavailable == null ? null : false;
-    }
-    return true;
+    // A list read and found empty lacks what the reply asks for, like any
+    // other that does not offer it.
+    bool? ready(
+      bool needed,
+      List<Object> list,
+      SessionSelectionUnavailable? why,
+    ) =>
+        !needed ||
+            list.isNotEmpty ||
+            why == SessionSelectionUnavailable.emptyCatalog
+        ? true
+        : why == null
+        ? null
+        : false;
+    final agents = ready(
+      wanted.agentId != null,
+      state.agents,
+      state.agentUnavailable,
+    );
+    final models = ready(wanted.hasModel, state.models, state.modelUnavailable);
+    return agents == false || models == false
+        ? false
+        : agents == null || models == null
+        ? null
+        : true;
   }
 
   /// The agent first, then the model, so the model asked for is the last
@@ -256,11 +286,21 @@ final class QuickReplyRunner extends ChangeNotifier {
           return false;
         }
         if (done()) return true;
+        // In the shell no switch begins; one under way is left to settle.
+        if (insertOnly()) return false;
+        final ended = Completer<void>();
+        void look() {
+          if (!alive() && !ended.isCompleted) ended.complete();
+        }
+
+        _waiting.add(look);
         try {
-          await Future.any([pick(), limit.passed]);
+          await Future.any([pick(), limit.passed, ended.future]);
         } on Object {
           // The text is in the field, and the caller says what failed.
           return false;
+        } finally {
+          _waiting.remove(look);
         }
         return await _until(host, limit, alive, () {
           final state = host.selectionState;

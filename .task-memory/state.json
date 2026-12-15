@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 73,
+  "artifact_seq": 74,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1225,6 +1225,22 @@
       "stage": null,
       "supersedes": null,
       "title": "Revisão #620 r1 e gate"
+    },
+    "A0074": {
+      "active": true,
+      "bytes": 153,
+      "created_at": "2026-12-15T03:59:33Z",
+      "evidence": "/tmp/opencode/helper-batch-issue620-quick-replies-review-20261215T032110Z-8bf7/w002-continue/index.json",
+      "id": "A0074",
+      "impact": "Julgar r2",
+      "origin": "helper_batch issue620-quick-replies-review-20261215T032110Z-8bf7 w002",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0074.md",
+      "purpose": "Ledger da re-revisão",
+      "rerun_when": "achado crítico",
+      "sha256": "110fe7a83ff1fe5bd430381fc12d3a4e33b63f4039706113d764885322340acf",
+      "stage": null,
+      "supersedes": null,
+      "title": "Re-revisão #620 r2: índice"
     }
   },
   "checklist": [
@@ -1854,18 +1870,15 @@
     {
       "at": "2026-12-15T03:48:06Z",
       "text": "Outra sessão commitou README (528f92be, 0e034a08) e AGENTS (c0f001d9) entre os commits do #620: sem squash (nem todos os commits são do estágio); publicar d4838481 e bffedabb como estão."
+    },
+    {
+      "at": "2026-12-15T04:02:57Z",
+      "text": "Julgamento #620 r2: nenhum crítico. ACEITOS e corrigidos: conexão exigida para toda resposta que se envia e amostrada no toque; visita a outra página e mudança de anexos deixam o envio ao usuário; isCurrent até a criação no New Chat; Undo não se perde com Enter em outra resposta; shell não inicia nova troca; painel preso à área visível e sem cobrir o +; foco por teclas rola até o item; catálogo vazio pergunta; cancel não espera o pedido; busca mantém texto e teclado. Nenhuma posição de frontier rejeitada, sem dissenso. Sem r3: correções locais, só tornam o envio mais restrito, com testes (128 verdes nas suítes tocadas)."
     }
   ],
-  "generation": 308,
-  "next_action": "Receber re-revisão r2 e gate2 do #620, julgar, push sem release, fechar #620",
-  "pending_operation": {
-    "expected_bytes": 50000,
-    "expected_seconds": 2700,
-    "id": "op_f52bde32821a",
-    "kind": "subagent",
-    "prepared_at": "2026-12-15T03:47:52Z",
-    "purpose": "Re-revisão #620 r2 + gate"
-  },
+  "generation": 310,
+  "next_action": "Gate final do #620 no novo SHA; push sem release; fechar #620",
+  "pending_operation": null,
   "queued_followups": [],
   "request": {
     "bytes": 307,
@@ -1895,7 +1908,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T03:48:06Z",
+  "updated_at": "2026-12-15T04:02:57Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

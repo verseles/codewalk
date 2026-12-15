@@ -105,6 +105,9 @@ class _SessionComposerState extends State<SessionComposer> {
     insertOnly: () => _shellMode.active,
     writing: (change) => _shellMode.writing(change),
     place: () => widget.controller.live,
+    staged: () => widget.controller.live.attachments.items
+        .map((item) => item.id)
+        .join(' '),
     interrupted: () {
       final live = widget.controller.live;
       return live.phase != SessionLivePhase.live || (live.view?.stale ?? true);

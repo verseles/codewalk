@@ -187,6 +187,8 @@ class ComposerExtrasPanel extends StatelessWidget {
                   child: _Ends(
                     // Whole, or scrolled with its end on a short screen.
                     tight: height < left,
+                    active: controller.byKey ? controller.active : null,
+                    before: tiles,
                     end: replies == null
                         ? null
                         : Padding(
@@ -240,29 +242,83 @@ class ComposerExtrasPanel extends StatelessWidget {
 }
 
 /// Rows with [end] kept below them, or all in one scroll when [tight].
-class _Ends extends StatelessWidget {
-  const _Ends({required this.tight, required this.end, required this.children});
+class _Ends extends StatefulWidget {
+  const _Ends({
+    required this.tight,
+    required this.active,
+    required this.before,
+    required this.end,
+    required this.children,
+  });
 
   final bool tight;
+
+  /// What the keys are on, counted from the [before] entries listed first.
+  final int? active;
+  final int before;
   final Widget? end;
   final List<Widget> children;
 
   @override
+  State<_Ends> createState() => _EndsState();
+}
+
+class _EndsState extends State<_Ends> {
+  final _scroll = ScrollController();
+
+  @override
+  void didUpdateWidget(_Ends old) {
+    super.didUpdateWidget(old);
+    final index = (widget.active ?? -1) - widget.before;
+    if (index < 0 || !widget.tight) return;
+    _reveal(
+      this,
+      _scroll,
+      index * ComposerExtrasPanel._row +
+          (index < widget.children.length ? 0 : 9),
+    );
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final last = [
-      if (end case final end?) ...[
+    final rows = [
+      ...widget.children,
+      if (!widget.tight) const Spacer(),
+      if (widget.end case final end?) ...[
         const Divider(height: 9, indent: 10, endIndent: 10),
         end,
       ],
     ];
-    return tight
-        ? ListView(padding: EdgeInsets.zero, children: [...children, ...last])
+    return widget.tight
+        ? ListView(
+            controller: _scroll,
+            padding: EdgeInsets.zero,
+            children: rows,
+          )
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [...children, const Spacer(), ...last],
+            children: rows,
           );
   }
 }
+
+/// Scrolls, once laid out, only as far as the row at [top] needs to be whole
+/// in view.
+void _reveal(State state, ScrollController scroll, double top) =>
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!state.mounted || !scroll.hasClients) return;
+      final position = scroll.position;
+      final lowest =
+          top + ComposerExtrasPanel._row - position.viewportDimension;
+      final wanted = min(top, max(position.pixels, lowest));
+      scroll.jumpTo(min(max(0.0, wanted), position.maxScrollExtent));
+    });
 
 /// One thing to attach, or the switch of the list.
 class _Tile extends StatelessWidget {
@@ -371,30 +427,32 @@ class _Replies extends StatefulWidget {
 class _RepliesState extends State<_Replies> {
   final _scroll = ScrollController();
 
+  // The search keeps its text, its keyboard and its place as the keyboard it
+  // opens takes the room of the list.
+  final _searchKey = GlobalKey();
+  late final _search = TextEditingController(text: widget.controller.query);
+
   @override
   void didUpdateWidget(_Replies old) {
     super.didUpdateWidget(old);
     final active = widget.controller.active;
-    if (!widget.controller.byKey ||
-        active == null ||
-        active >= widget.matches.length) {
-      return;
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
-      final position = _scroll.position;
-      // Only as far as the row needs to be whole in view.
-      const row = ComposerExtrasPanel._row;
-      final top = active * row + (widget.tight && widget.searches ? 56 : 0);
-      final lowest = top + row - position.viewportDimension;
-      final wanted = min(top, max(position.pixels, lowest));
-      _scroll.jumpTo(min(max(0.0, wanted), position.maxScrollExtent));
-    });
+    if (!widget.controller.byKey || active == null) return;
+    final count = widget.matches.length;
+    // New reply is below the rows; it scrolls only where they all do.
+    if (active > count || (active == count && !widget.tight)) return;
+    _reveal(
+      this,
+      _scroll,
+      active * ComposerExtrasPanel._row +
+          (widget.tight && widget.searches ? 56 : 0) +
+          (active == count ? 9 : 0),
+    );
   }
 
   @override
   void dispose() {
     _scroll.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -415,11 +473,13 @@ class _RepliesState extends State<_Replies> {
     final search = !widget.searches
         ? null
         : Padding(
+            key: _searchKey,
             padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
             child: SizedBox(
               height: 48,
               child: TextField(
                 key: const ValueKey('quick-replies-search'),
+                controller: _search,
                 focusNode: controller.search,
                 onChanged: controller.searchFor,
                 decoration: InputDecoration(
@@ -509,22 +569,24 @@ class _RepliesState extends State<_Replies> {
     const inset = EdgeInsets.symmetric(horizontal: ComposerExtrasPanel._pad);
     const extent = ComposerExtrasPanel._row;
     if (widget.tight) {
-      return ListView(
+      return SingleChildScrollView(
         controller: _scroll,
-        padding: EdgeInsets.zero,
-        children: [
-          ?search,
-          if (message != null)
-            SizedBox(height: extent, child: message)
-          else
-            for (var i = 0; i < matches.length; i++)
-              Padding(
-                padding: inset,
-                child: SizedBox(height: extent, child: rowAt(i)),
-              ),
-          divider,
-          add,
-        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ?search,
+            if (message != null)
+              SizedBox(height: extent, child: message)
+            else
+              for (var i = 0; i < matches.length; i++)
+                Padding(
+                  padding: inset,
+                  child: SizedBox(height: extent, child: rowAt(i)),
+                ),
+            divider,
+            add,
+          ],
+        ),
       );
     }
     return Column(
