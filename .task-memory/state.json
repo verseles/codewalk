@@ -2319,9 +2319,13 @@
     {
       "at": "2026-12-15T11:20:35Z",
       "text": "B4-B10 r3 (final, A0081) julgado: sem críticos; aceitos e corrigidos sem nova rodada (limite): galeria com chave por mensagem (corpo da timeline dá ValueKey '<id>/body' ao MarkdownContent), oferta rechecada no toque contra o estado do controller, larguras de tabela calculadas uma vez por varredura, escopo do /btw = (profile.id, endpoint sem userinfo), painel com árvore única, shaders das folhas compartilhados por paleta, comentário do <use> como heurística. Neon-F falhou (SESSION_GEMINI_ERROR, sem retry: rodada final); Haiku entregou fora do formato, reentrega pedida."
+    },
+    {
+      "at": "2026-12-15T11:31:49Z",
+      "text": "Haiku r3 (reentrega válida após 1 pedido; transport invalid-delivery outcome=recovered): galeria numerada por builder perde escolha ao re-parsear (aceito, numerada por parse via Expando no documento) e folha sem piso (aceito, 120 dp); demais já corrigidos em e798bd9b. Commit ccfd6e47; gate neo em andamento; release v2.33.0 em seguida. Rodada 3 registrada."
     }
   ],
-  "generation": 389,
+  "generation": 391,
   "next_action": "Corrigir os achados de A0079 (B4-B10), commit de correção sem os arquivos do #625, re-review (sem CC-opus e CC-sonnet), goldens no neo, gate, release v2.33.0.",
   "pending_operation": null,
   "queued_followups": [],
@@ -2361,7 +2365,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T11:20:35Z",
+  "updated_at": "2026-12-15T11:33:54Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -2487,6 +2491,13 @@
       "check": "#625 suíte completa local (working tree com STT local)",
       "criterion": null,
       "evidence": "flutter test --concurrency=4 test/: +3298 ~4 All tests passed; e2e arm64: instalador real (sha256 ok, 121 s de extração) e transcrição en/es corretas",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T11:33:54Z",
+      "check": "Gate neo make check ccfd6e47 (candidato v2.33.0)",
+      "criterion": null,
+      "evidence": "neo-gate.sh rel233d: make check exit=0 em 120s",
       "outcome": "pass"
     }
   ]
