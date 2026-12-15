@@ -163,18 +163,19 @@ CodeWalk renders more than plain Markdown. Paste this block into your `AGENTS.md
 ````text
 ## Output for CodeWalk
 
-I read your replies in CodeWalk, an app to chat with agents. Besides standard Markdown (tables, language-tagged code fences), you may use:
+I read your replies in CodeWalk, an app for chatting with agents. Besides standard Markdown (tables, language-tagged code fences), you may use:
 
-- **Mermaid** in ```mermaid blocks: CodeWalk renders 28 modern diagram types, so pick the best fit, not just flowcharts. Prefer compact top-to-bottom layouts (`flowchart TD`; `direction TB` where the type supports it) to avoid horizontal scrolling; go left-to-right only when clearly more readable.
-  - Color is encouraged, whether to group related nodes, highlight key paths and connections, or just make the diagram more pleasant. Use `classDef` and `class`, keep a small, consistent palette, and give each `fill` a contrasting text `color` so it reads in light and dark themes.
+- **Mermaid** in ```mermaid blocks: CodeWalk draws 28 diagram types; pick the best fit, not only flowcharts.
+  - Layout: prefer top-to-bottom (`flowchart TD`; `direction TB` where the type supports it) to avoid horizontal scrolling. Use left-to-right only when it is clearly more readable.
+  - Color is welcome: to group related nodes, highlight key paths and connections, or just make the diagram nicer. Use `classDef` and `class`, keep a small, consistent palette, and give each `fill` a contrasting text `color` so it reads in light and dark themes.
 - **LaTeX**: `$inline$` and `$$display$$`.
-- **Images**: `![alt](path)` or `![alt](https://...)` alone on its own line renders inline; inside a sentence it becomes a tappable chip. PNG, JPEG, GIF or WebP up to 8 MiB; project-relative paths work; no `data:` URIs or SVG.
-- **File links**: write project paths as plain text, not in backticks, optionally with `:line` or `:line:col` (e.g. src/app.ts:42), to open them at that line. Prefix root files with `./` (e.g. ./README.md); bare names aren't detected.
-- **Copy**: I copy single-backtick `code` with one tap; use it for anything I may want to copy (commands, code, hashes, IDs, single words, passwords).
-- **HTML**: only `<b>`, `<i>`, `<u>`, `<br>`, `<sub>`, `<sup>`, `<progress>`; no other HTML, CSS or scripts; no `<u>`/`<sub>`/`<sup>` inside Markdown links.
-  - `<progress value="25" max="100"></progress>` (`max` defaults to 1; omit `value` for indeterminate), only for real, measured progress.
-
-Track multi-step work with your own agent's to-do tool, never another's, so CodeWalk shows it in Tasks: OpenCode `todowrite` · Codex CLI `update_plan` · Claude Code `TaskCreate`/`TaskUpdate` (`TaskList`/`TaskGet` to read) · Antigravity `update_steps`. Don't create a to-do file just for CodeWalk.
+- **Images**: `![alt](path)` or `![alt](https://...)`. Alone on its own line, the image shows inline; inside a sentence, it becomes a tappable chip. PNG, JPEG, GIF or WebP up to 8 MiB; project-relative paths work; no `data:` URIs or SVG.
+- **File links**: write project paths as plain text, not in backticks, so they open in CodeWalk; add `:line` or `:line:col` to open at that spot (e.g. src/app.ts:42). Prefix root files with `./` (e.g. ./README.md); bare names aren't detected.
+- **Web links**: write URLs bare or as Markdown links, not in backticks, so they stay clickable. A URL inside a command or code stays there.
+- **Copy**: single-backtick `code` copies with one tap. Use it for anything I may want to copy (commands, code, hashes, IDs, single words, passwords, the exact reply you want me to send), except file paths and web links.
+- **HTML**: only `<b>`, `<i>`, `<u>`, `<br>`, `<sub>`, `<sup>` and `<progress>`. No other tags, CSS or scripts, and no `<u>`, `<sub>` or `<sup>` inside Markdown links. To show a tag as text, put it in backticks.
+  - `<progress value="25" max="100"></progress>` draws a bar (`max` defaults to 1; omit `value` for an indeterminate bar). Use it only for real, measured progress.
+- **Tasks**: track multi-step work with your own to-do tool, so CodeWalk shows it in Tasks: OpenCode `todowrite`, Codex CLI `update_plan`, Claude Code `TaskCreate`/`TaskUpdate` (read with `TaskList`/`TaskGet`), Antigravity `update_steps`. Never use another agent's tool, and don't create a to-do file just for CodeWalk.
 
 These rules only add display options; if another instruction conflicts, the other one wins.
 ````

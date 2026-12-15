@@ -1846,11 +1846,26 @@
     {
       "at": "2026-12-15T03:27:34Z",
       "text": "#620 planejadores tardios: MiniMax, Step e Subq confirmam o desenho; aceito: README.md:40 tirar 'v2 soon' das respostas rápidas (entra com as correções da revisão). Rejeitado: projeto primeiro/ordem por updatedAt, auto-envio sem anexos e sem comandos (já decididos no dissenso). Kimi e Inkling-small: timeout 2690s. Sessão de planejamento fechada."
+    },
+    {
+      "at": "2026-12-15T03:47:52Z",
+      "text": "Julgamento #620 r1 (rvw_20261215T032110Z_7aabef26): ACEITOS e corrigidos em bffedabb: shell reavaliado até o envio; edição vigiada desde o toque; snapshot do Undo na inserção e preso à conversa; isCurrent no New Chat + espera do primeiro envio; reconexão/página coberta não envia; prazo único por troca; exceção vira switchFailed; place síncrono; Enter não aciona Enviar; tela baixa rola; busca limpa ao reabrir; remember compara seleção; caracteres x UTF-16; ! não abre shell; ícones apagados; setas alcançam anexos; DraftDefaults.supportsSelection. REJEITADO: bloquear Enviar manual na espera (Haiku; gesto explícito do usuário). Não-defeitos: foco da busca, EditableText consumir setas (testes provam)."
+    },
+    {
+      "at": "2026-12-15T03:48:06Z",
+      "text": "Outra sessão commitou README (528f92be, 0e034a08) e AGENTS (c0f001d9) entre os commits do #620: sem squash (nem todos os commits são do estágio); publicar d4838481 e bffedabb como estão."
     }
   ],
-  "generation": 305,
-  "next_action": "Receber revisão e gate do #620, julgar, corrigir, commitar, push sem release",
-  "pending_operation": null,
+  "generation": 308,
+  "next_action": "Receber re-revisão r2 e gate2 do #620, julgar, push sem release, fechar #620",
+  "pending_operation": {
+    "expected_bytes": 50000,
+    "expected_seconds": 2700,
+    "id": "op_f52bde32821a",
+    "kind": "subagent",
+    "prepared_at": "2026-12-15T03:47:52Z",
+    "purpose": "Re-revisão #620 r2 + gate"
+  },
   "queued_followups": [],
   "request": {
     "bytes": 307,
@@ -1880,7 +1895,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T03:41:30Z",
+  "updated_at": "2026-12-15T03:48:06Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
