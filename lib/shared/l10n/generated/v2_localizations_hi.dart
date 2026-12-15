@@ -4014,4 +4014,41 @@ class V2LocalizationsHi extends V2Localizations {
   @override
   String get sideQuestionUnavailable =>
       'यह सर्वर अलग सवालों के जवाब नहीं देता।';
+
+  @override
+  String get voiceInputTitle => 'वॉइस इनपुट';
+
+  @override
+  String get voiceInputDescription =>
+      'इस कंप्यूटर पर यहीं चलने वाले स्पीच मॉडल से बोलकर लिखें';
+
+  @override
+  String voiceInputModelInfo(String size) {
+    return '$size डाउनलोड, इसी डिवाइस पर रखा जाता है';
+  }
+
+  @override
+  String get voiceInputDownload => 'डाउनलोड करें';
+
+  @override
+  String get voiceInputRemove => 'हटाएँ';
+
+  @override
+  String get voiceInputInstalled => 'तैयार: माइक इस मॉडल से लिखता है।';
+
+  @override
+  String voiceInputDownloading(int percent) {
+    return 'डाउनलोड हो रहा है… $percent%';
+  }
+
+  @override
+  String get voiceInputFailed =>
+      'डाउनलोड विफल हुआ या रुक गया। फिर से कोशिश करें।';
+
+  @override
+  String get voiceInputNoRecorder =>
+      'कोई रिकॉर्डर नहीं मिला: PipeWire (pw-record), PulseAudio (parecord) या ALSA (arecord) इंस्टॉल करें।';
+
+  @override
+  String get voiceInputUnpacking => 'मॉडल अनपैक हो रहा है…';
 }

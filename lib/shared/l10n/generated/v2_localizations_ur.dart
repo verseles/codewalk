@@ -4005,4 +4005,41 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get sideQuestionUnavailable =>
       'یہ سرور ضمنی سوالات کا جواب نہیں دیتا۔';
+
+  @override
+  String get voiceInputTitle => 'صوتی اندراج';
+
+  @override
+  String get voiceInputDescription =>
+      'اس کمپیوٹر پر یہیں چلنے والے اسپیچ ماڈل سے بول کر لکھیں';
+
+  @override
+  String voiceInputModelInfo(String size) {
+    return '$size ڈاؤن لوڈ، اسی آلے پر محفوظ';
+  }
+
+  @override
+  String get voiceInputDownload => 'ڈاؤن لوڈ';
+
+  @override
+  String get voiceInputRemove => 'ہٹائیں';
+
+  @override
+  String get voiceInputInstalled => 'تیار: مائیک اس ماڈل سے لکھتا ہے۔';
+
+  @override
+  String voiceInputDownloading(int percent) {
+    return 'ڈاؤن لوڈ ہو رہا ہے… $percent%';
+  }
+
+  @override
+  String get voiceInputFailed =>
+      'ڈاؤن لوڈ ناکام ہوا یا رک گیا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get voiceInputNoRecorder =>
+      'کوئی ریکارڈر نہیں ملا: PipeWire (pw-record)، PulseAudio (parecord) یا ALSA (arecord) انسٹال کریں۔';
+
+  @override
+  String get voiceInputUnpacking => 'ماڈل کھولا جا رہا ہے…';
 }

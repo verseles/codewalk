@@ -4003,4 +4003,41 @@ class V2LocalizationsBn extends V2Localizations {
   @override
   String get sideQuestionUnavailable =>
       'এই সার্ভার পার্শ্ব প্রশ্নের উত্তর দেয় না।';
+
+  @override
+  String get voiceInputTitle => 'ভয়েস ইনপুট';
+
+  @override
+  String get voiceInputDescription =>
+      'এই কম্পিউটারে চলা একটি কথার মডেল দিয়ে বলে লিখুন';
+
+  @override
+  String voiceInputModelInfo(String size) {
+    return '$size ডাউনলোড, এই ডিভাইসে রাখা হয়';
+  }
+
+  @override
+  String get voiceInputDownload => 'ডাউনলোড';
+
+  @override
+  String get voiceInputRemove => 'সরান';
+
+  @override
+  String get voiceInputInstalled => 'প্রস্তুত: মাইক এই মডেল দিয়ে লেখে।';
+
+  @override
+  String voiceInputDownloading(int percent) {
+    return 'ডাউনলোড হচ্ছে… $percent%';
+  }
+
+  @override
+  String get voiceInputFailed =>
+      'ডাউনলোড ব্যর্থ বা বন্ধ হয়েছে। আবার চেষ্টা করুন।';
+
+  @override
+  String get voiceInputNoRecorder =>
+      'কোনো রেকর্ডার পাওয়া যায়নি: PipeWire (pw-record), PulseAudio (parecord) বা ALSA (arecord) ইনস্টল করুন।';
+
+  @override
+  String get voiceInputUnpacking => 'মডেল আনপ্যাক হচ্ছে…';
 }

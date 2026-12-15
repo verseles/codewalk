@@ -4016,4 +4016,41 @@ class V2LocalizationsEn extends V2Localizations {
   @override
   String get sideQuestionUnavailable =>
       'This server does not answer side questions.';
+
+  @override
+  String get voiceInputTitle => 'Voice input';
+
+  @override
+  String get voiceInputDescription =>
+      'Dictate on this computer with a speech model that runs here';
+
+  @override
+  String voiceInputModelInfo(String size) {
+    return '$size download, kept on this device';
+  }
+
+  @override
+  String get voiceInputDownload => 'Download';
+
+  @override
+  String get voiceInputRemove => 'Remove';
+
+  @override
+  String get voiceInputInstalled => 'Ready: the mic dictates with this model.';
+
+  @override
+  String voiceInputDownloading(int percent) {
+    return 'Downloading… $percent%';
+  }
+
+  @override
+  String get voiceInputFailed =>
+      'The download failed or was stopped. Try again.';
+
+  @override
+  String get voiceInputNoRecorder =>
+      'No recorder found: install PipeWire (pw-record), PulseAudio (parecord) or ALSA (arecord).';
+
+  @override
+  String get voiceInputUnpacking => 'Unpacking the model…';
 }

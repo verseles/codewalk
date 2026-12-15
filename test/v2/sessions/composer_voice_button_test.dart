@@ -304,6 +304,18 @@ void main() {
     await _clearMessages(tester);
   });
 
+  testWidgets('a mic whose model is not downloaded stays on, quietly (#625)', (
+    tester,
+  ) async {
+    final dictation = FakeDictation(startsWith: SpeechDictationEnd.needsSetup);
+    await _pump(tester, dictation);
+    await tester.tap(_mic);
+    await tester.pump();
+    // Settings > Voice input opens instead; no message, and the mic stays.
+    expect(find.byType(SnackBar), findsNothing);
+    expect(tester.widget<IconButton>(_mic).onPressed, isNotNull);
+  });
+
   testWidgets('a dictation goes on while the composer opens', (tester) async {
     final dictation = FakeDictation();
     final text = TextEditingController();

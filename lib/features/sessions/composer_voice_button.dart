@@ -4,6 +4,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
@@ -289,7 +290,8 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     _onRefused = null;
     if (end == SpeechDictationEnd.denied ||
         end == SpeechDictationEnd.unavailable ||
-        end == SpeechDictationEnd.failed) {
+        end == SpeechDictationEnd.failed ||
+        end == SpeechDictationEnd.needsSetup) {
       refused?.call();
     }
     // Words after the end, or after the user's own edit, never land.
@@ -313,7 +315,14 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
       SpeechDictationEnd.denied => l10n.composerVoiceDenied,
       SpeechDictationEnd.unavailable => l10n.composerVoiceUnavailable,
       SpeechDictationEnd.failed => l10n.composerVoiceFailed,
+      SpeechDictationEnd.needsSetup => null,
     };
+    // The local model is downloaded there first (#625).
+    if (end == SpeechDictationEnd.needsSetup) {
+      unawaited(
+        GoRouter.maybeOf(context)?.push('/settings?section=voiceInput'),
+      );
+    }
     if (message != null) {
       showAppSnackBar(ScaffoldMessenger.maybeOf(context), message);
     }

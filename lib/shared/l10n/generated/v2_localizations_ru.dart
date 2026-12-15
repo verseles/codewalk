@@ -4047,4 +4047,41 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get sideQuestionUnavailable =>
       'Этот сервер не отвечает на побочные вопросы.';
+
+  @override
+  String get voiceInputTitle => 'Голосовой ввод';
+
+  @override
+  String get voiceInputDescription =>
+      'Диктуйте на этом компьютере с речевой моделью, работающей здесь';
+
+  @override
+  String voiceInputModelInfo(String size) {
+    return 'Загрузка $size, хранится на этом устройстве';
+  }
+
+  @override
+  String get voiceInputDownload => 'Скачать';
+
+  @override
+  String get voiceInputRemove => 'Удалить';
+
+  @override
+  String get voiceInputInstalled => 'Готово: микрофон диктует с этой моделью.';
+
+  @override
+  String voiceInputDownloading(int percent) {
+    return 'Загрузка… $percent%';
+  }
+
+  @override
+  String get voiceInputFailed =>
+      'Загрузка не удалась или была остановлена. Попробуйте снова.';
+
+  @override
+  String get voiceInputNoRecorder =>
+      'Рекордер не найден: установите PipeWire (pw-record), PulseAudio (parecord) или ALSA (arecord).';
+
+  @override
+  String get voiceInputUnpacking => 'Распаковка модели…';
 }

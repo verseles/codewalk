@@ -2323,10 +2323,14 @@
     {
       "at": "2026-12-15T11:31:49Z",
       "text": "Haiku r3 (reentrega válida após 1 pedido; transport invalid-delivery outcome=recovered): galeria numerada por builder perde escolha ao re-parsear (aceito, numerada por parse via Expando no documento) e folha sem piso (aceito, 120 dp); demais já corrigidos em e798bd9b. Commit ccfd6e47; gate neo em andamento; release v2.33.0 em seguida. Rodada 3 registrada."
+    },
+    {
+      "at": "2026-12-15T11:35:43Z",
+      "text": "v2.33.0 lançada (tag v2.33.0, 0491b74b; gate ccfd6e47 verde); junior monitora o workflow. 12 issues fechadas e marcadas na #636. Branch remoto goldens-636 apagado. #625 trazido de volta à main por cherry-pick -n do branch local stt-625 (f7aff23f); stash 625-stt-local-wip mantido como backup."
     }
   ],
-  "generation": 391,
-  "next_action": "Corrigir os achados de A0079 (B4-B10), commit de correção sem os arquivos do #625, re-review (sem CC-opus e CC-sonnet), goldens no neo, gate, release v2.33.0.",
+  "generation": 392,
+  "next_action": "Commit #625 em main, revisão do #625 (sem CC-opus e CC-sonnet), gate no neo, release v2.34.0",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -2365,7 +2369,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T11:33:54Z",
+  "updated_at": "2026-12-15T11:35:43Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

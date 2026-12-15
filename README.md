@@ -149,7 +149,7 @@ These rules only add display options; if another instruction conflicts, the othe
 - 🌍 **Web app** — [codewalk.verseles.com](https://codewalk.verseles.com) runs CodeWalk 2 and talks to your server straight from the browser, with saved passwords kept encrypted in that browser; the server must allow the site (see [Connect from the browser](#connect-from-the-browser)).
 - 🖧 **Multi-server profiles & QR pairing** — switch between multiple OpenCode 2 servers, check connection status, and pair in seconds via QR code or pairing link *(one-click local OpenCode install/launch: v2 soon)*.
 - 🌐 **14 languages** — English, Português (Brasil), Español, Deutsch, Français, Italiano, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, and اردو, with right-to-left layout support.
-- 🎙 **Voice dictation & read aloud** — built-in speech-to-text on Android and macOS, plus read-aloud TTS via Microsoft Edge voices (no key needed), OpenAI-compatible, ElevenLabs, or NVIDIA NIM *(Linux/Windows voice input: v2 soon)*.
+- 🎙 **Voice dictation & read aloud** — built-in speech-to-text on Android and macOS, and on Linux and Windows with a speech model you download once in Settings > Voice input (Parakeet, recognized on your device), plus read-aloud TTS via Microsoft Edge voices (no key needed), OpenAI-compatible, ElevenLabs, or NVIDIA NIM.
 - 🔄 **Seamless updates** — automatic update checks and verified in-app installs on Android and managed Linux installs (Windows and macOS update via the one-command scripts in [Install](#install)).
 
 ### Coming from v1 *(v2 soon)*

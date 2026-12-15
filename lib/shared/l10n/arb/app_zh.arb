@@ -2914,5 +2914,15 @@
   "sideQuestionHint": "就此对话提问",
   "sideQuestionFailed": "没有回答。请重试。",
   "sideQuestionNeedsText": "请在 /btw 后写下问题。",
-  "sideQuestionUnavailable": "此服务器不回答附带问题。"
+  "sideQuestionUnavailable": "此服务器不回答附带问题。",
+  "voiceInputTitle": "语音输入",
+  "voiceInputDescription": "用在本机运行的语音模型听写",
+  "voiceInputModelInfo": "下载 {size}，保存在此设备",
+  "voiceInputDownload": "下载",
+  "voiceInputRemove": "移除",
+  "voiceInputInstalled": "就绪：麦克风使用此模型听写。",
+  "voiceInputDownloading": "正在下载… {percent}%",
+  "voiceInputFailed": "下载失败或已停止。请重试。",
+  "voiceInputNoRecorder": "未找到录音工具：请安装 PipeWire (pw-record)、PulseAudio (parecord) 或 ALSA (arecord)。",
+  "voiceInputUnpacking": "正在解压模型…"
 }

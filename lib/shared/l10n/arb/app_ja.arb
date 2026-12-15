@@ -2914,5 +2914,15 @@
   "sideQuestionHint": "この会話について質問",
   "sideQuestionFailed": "回答がありません。もう一度お試しください。",
   "sideQuestionNeedsText": "/btw の後に質問を書いてください。",
-  "sideQuestionUnavailable": "このサーバーはサイド質問に回答しません。"
+  "sideQuestionUnavailable": "このサーバーはサイド質問に回答しません。",
+  "voiceInputTitle": "音声入力",
+  "voiceInputDescription": "このコンピューター上で動く音声モデルで口述します",
+  "voiceInputModelInfo": "{size} のダウンロード、この端末に保存",
+  "voiceInputDownload": "ダウンロード",
+  "voiceInputRemove": "削除",
+  "voiceInputInstalled": "準備完了: マイクはこのモデルで口述します。",
+  "voiceInputDownloading": "ダウンロード中… {percent}%",
+  "voiceInputFailed": "ダウンロードに失敗したか停止しました。もう一度お試しください。",
+  "voiceInputNoRecorder": "録音ツールが見つかりません: PipeWire (pw-record)、PulseAudio (parecord) または ALSA (arecord) を入れてください。",
+  "voiceInputUnpacking": "モデルを展開中…"
 }

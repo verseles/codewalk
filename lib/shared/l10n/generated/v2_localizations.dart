@@ -7041,6 +7041,66 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'This server does not answer side questions.'**
   String get sideQuestionUnavailable;
+
+  /// Settings > Voice input, the local speech model (#625)
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input'**
+  String get voiceInputTitle;
+
+  /// Settings > Voice input, the local speech model (#625)
+  ///
+  /// In en, this message translates to:
+  /// **'Dictate on this computer with a speech model that runs here'**
+  String get voiceInputDescription;
+
+  /// Settings > Voice input, the local speech model (#625)
+  ///
+  /// In en, this message translates to:
+  /// **'{size} download, kept on this device'**
+  String voiceInputModelInfo(String size);
+
+  /// Settings > Voice input, the local speech model (#625)
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get voiceInputDownload;
+
+  /// Settings > Voice input, the local speech model (#625)
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get voiceInputRemove;
+
+  /// Settings > Voice input, the local speech model (#625)
+  ///
+  /// In en, this message translates to:
+  /// **'Ready: the mic dictates with this model.'**
+  String get voiceInputInstalled;
+
+  /// Settings > Voice input, the local speech model (#625)
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {percent}%'**
+  String voiceInputDownloading(int percent);
+
+  /// Settings > Voice input, the local speech model (#625)
+  ///
+  /// In en, this message translates to:
+  /// **'The download failed or was stopped. Try again.'**
+  String get voiceInputFailed;
+
+  /// Settings > Voice input, the local speech model (#625)
+  ///
+  /// In en, this message translates to:
+  /// **'No recorder found: install PipeWire (pw-record), PulseAudio (parecord) or ALSA (arecord).'**
+  String get voiceInputNoRecorder;
+
+  /// Settings > Voice input, after the download, while the archive unpacks (#625)
+  ///
+  /// In en, this message translates to:
+  /// **'Unpacking the model…'**
+  String get voiceInputUnpacking;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

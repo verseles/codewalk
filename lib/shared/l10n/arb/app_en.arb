@@ -4837,5 +4837,55 @@
   "sideQuestionUnavailable": "This server does not answer side questions.",
   "@sideQuestionUnavailable": {
     "description": "Side questions answered outside the conversation (#617)"
+  },
+  "voiceInputTitle": "Voice input",
+  "@voiceInputTitle": {
+    "description": "Settings > Voice input, the local speech model (#625)"
+  },
+  "voiceInputDescription": "Dictate on this computer with a speech model that runs here",
+  "@voiceInputDescription": {
+    "description": "Settings > Voice input, the local speech model (#625)"
+  },
+  "voiceInputModelInfo": "{size} download, kept on this device",
+  "@voiceInputModelInfo": {
+    "description": "Settings > Voice input, the local speech model (#625)",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceInputDownload": "Download",
+  "@voiceInputDownload": {
+    "description": "Settings > Voice input, the local speech model (#625)"
+  },
+  "voiceInputRemove": "Remove",
+  "@voiceInputRemove": {
+    "description": "Settings > Voice input, the local speech model (#625)"
+  },
+  "voiceInputInstalled": "Ready: the mic dictates with this model.",
+  "@voiceInputInstalled": {
+    "description": "Settings > Voice input, the local speech model (#625)"
+  },
+  "voiceInputDownloading": "Downloading… {percent}%",
+  "@voiceInputDownloading": {
+    "description": "Settings > Voice input, the local speech model (#625)",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceInputFailed": "The download failed or was stopped. Try again.",
+  "@voiceInputFailed": {
+    "description": "Settings > Voice input, the local speech model (#625)"
+  },
+  "voiceInputNoRecorder": "No recorder found: install PipeWire (pw-record), PulseAudio (parecord) or ALSA (arecord).",
+  "@voiceInputNoRecorder": {
+    "description": "Settings > Voice input, the local speech model (#625)"
+  },
+  "voiceInputUnpacking": "Unpacking the model…",
+  "@voiceInputUnpacking": {
+    "description": "Settings > Voice input, after the download, while the archive unpacks (#625)"
   }
 }

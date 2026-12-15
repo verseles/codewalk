@@ -2914,5 +2914,15 @@
   "sideQuestionHint": "اس گفتگو کے بارے میں پوچھیں",
   "sideQuestionFailed": "کوئی جواب نہیں۔ دوبارہ کوشش کریں۔",
   "sideQuestionNeedsText": "‎/btw کے بعد سوال لکھیں۔",
-  "sideQuestionUnavailable": "یہ سرور ضمنی سوالات کا جواب نہیں دیتا۔"
+  "sideQuestionUnavailable": "یہ سرور ضمنی سوالات کا جواب نہیں دیتا۔",
+  "voiceInputTitle": "صوتی اندراج",
+  "voiceInputDescription": "اس کمپیوٹر پر یہیں چلنے والے اسپیچ ماڈل سے بول کر لکھیں",
+  "voiceInputModelInfo": "{size} ڈاؤن لوڈ، اسی آلے پر محفوظ",
+  "voiceInputDownload": "ڈاؤن لوڈ",
+  "voiceInputRemove": "ہٹائیں",
+  "voiceInputInstalled": "تیار: مائیک اس ماڈل سے لکھتا ہے۔",
+  "voiceInputDownloading": "ڈاؤن لوڈ ہو رہا ہے… {percent}%",
+  "voiceInputFailed": "ڈاؤن لوڈ ناکام ہوا یا رک گیا۔ دوبارہ کوشش کریں۔",
+  "voiceInputNoRecorder": "کوئی ریکارڈر نہیں ملا: PipeWire (pw-record)، PulseAudio (parecord) یا ALSA (arecord) انسٹال کریں۔",
+  "voiceInputUnpacking": "ماڈل کھولا جا رہا ہے…"
 }

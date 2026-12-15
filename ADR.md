@@ -4377,3 +4377,35 @@ ADR-012 made Material Symbols (`material_symbols_icons`) the app's icon set, and
 - `lib/shared/rendering/file_type_icon.dart` (`fileTypeIcon(path)`).
 - `pubspec.yaml` (`simple_icons`).
 - `test/v2/shared/file_type_icon_test.dart`.
+
+## ADR-069: Local Speech-to-Text on Linux and Windows with sherpa-onnx and Parakeet (2026-12-15)
+
+**Status**: Accepted
+
+**Related**: ADR-063 (voice), #307 (voice umbrella), #625, #546 and #634 (dictation in the composer), #478 (Windows microphone plugin).
+
+### Context
+
+Dictation uses the platform recognizer through `speech_to_text` (`NativeSpeechDictation`), which exists on Android, iOS, macOS and the Web only. On Linux and Windows the mic shows disabled. The owner chose (2026-12-15, #625 option B) a local model the user downloads on demand, with Linux dictation, Windows included without testing on Windows hardware, and no suggestion on the other platforms yet.
+
+### Decision
+
+1. **Runtime.** `sherpa_onnx` (pinned `2.0.4`) with an offline NeMo transducer (`modelType: 'nemo_transducer'`), decoding once when the user stops; no words while speaking in this slice.
+2. **Model.** Parakeet TDT 0.6B v3 int8 from the k2-fsa `asr-models` release, one `tar.bz2` of 488,251,891 bytes pinned by SHA-256 `a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1`. It is never bundled: Settings > Voice input downloads it on request, verifies the digest before extracting, extracts in an isolate with a guard against paths leaving the target, stages in `<id>.partial` and renames atomically; cancel and remove are offered. Its CC-BY-4.0 attribution (NVIDIA) shows in that section.
+3. **Capture.** Linux runs the first available of `pw-record`, `parecord` or `arecord`, reading raw s16le 16 kHz mono from stdout; none available is reported in the section. Windows captures through the WASAPI plugin the runner kept from v1 (`windows/runner/windows_microphone_plugin.cpp`, #478), which already resamples to 16 kHz mono s16le on an event channel; it is built in CI but not tested on Windows hardware in this change.
+4. **Scope.** Linux (x64, arm64) and Windows x64 only; Android, iOS, macOS and the Web keep their native recognizer. The mic on Linux or Windows without a model opens the Voice input section instead of saying it is unavailable.
+5. **Size.** The plugin ships native libraries for every platform; the Android package excludes them, since Android does not use them.
+
+### Rationale
+
+- One archive with a pinned digest is simpler and safer to install than several loose files, and it is the reference build sherpa-onnx itself publishes.
+- Decoding once on stop keeps the first slice small; streaming can follow on the same engine.
+- Shelling out to the sound server's own recorder avoids a new native audio plugin on Linux.
+
+### Consequences
+
+- ✅ Linux and Windows users can dictate without a cloud service once the model is downloaded.
+- ⚠️ The download is about 466 MiB and the model needs about 700 MB on disk.
+- ⚠️ Windows capture is untested on hardware; release notes say so.
+- ⚠️ Linux needs PipeWire, PulseAudio or ALSA tools installed.
+- ❌ Desktop builds grow by the plugin's native libraries (Linux about 30 MB, Windows and macOS similar); the Web build carries its unused WASM asset (about 16 MB, never loaded); Android excludes them.

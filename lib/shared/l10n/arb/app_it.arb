@@ -2914,5 +2914,15 @@
   "sideQuestionHint": "Chiedi di questa conversazione",
   "sideQuestionFailed": "Nessuna risposta. Riprova.",
   "sideQuestionNeedsText": "Scrivi la domanda dopo /btw.",
-  "sideQuestionUnavailable": "Questo server non risponde alle domande a margine."
+  "sideQuestionUnavailable": "Questo server non risponde alle domande a margine.",
+  "voiceInputTitle": "Input vocale",
+  "voiceInputDescription": "Detta su questo computer con un modello vocale che gira qui",
+  "voiceInputModelInfo": "Download di {size}, salvato su questo dispositivo",
+  "voiceInputDownload": "Scarica",
+  "voiceInputRemove": "Rimuovi",
+  "voiceInputInstalled": "Pronto: il microfono detta con questo modello.",
+  "voiceInputDownloading": "Download… {percent}%",
+  "voiceInputFailed": "Il download non è riuscito o è stato interrotto. Riprova.",
+  "voiceInputNoRecorder": "Nessun registratore trovato: installa PipeWire (pw-record), PulseAudio (parecord) o ALSA (arecord).",
+  "voiceInputUnpacking": "Decompressione del modello…"
 }

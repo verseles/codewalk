@@ -2952,5 +2952,15 @@
   "sideQuestionHint": "이 대화에 대해 질문하기",
   "sideQuestionFailed": "답변이 없습니다. 다시 시도하세요.",
   "sideQuestionNeedsText": "/btw 뒤에 질문을 적으세요.",
-  "sideQuestionUnavailable": "이 서버는 곁가지 질문에 답하지 않습니다."
+  "sideQuestionUnavailable": "이 서버는 곁가지 질문에 답하지 않습니다.",
+  "voiceInputTitle": "음성 입력",
+  "voiceInputDescription": "이 컴퓨터에서 실행되는 음성 모델로 받아쓰기",
+  "voiceInputModelInfo": "{size} 다운로드, 이 기기에 보관",
+  "voiceInputDownload": "다운로드",
+  "voiceInputRemove": "제거",
+  "voiceInputInstalled": "준비됨: 마이크가 이 모델로 받아씁니다.",
+  "voiceInputDownloading": "다운로드 중… {percent}%",
+  "voiceInputFailed": "다운로드에 실패했거나 중지되었습니다. 다시 시도하세요.",
+  "voiceInputNoRecorder": "녹음 도구가 없습니다: PipeWire (pw-record), PulseAudio (parecord) 또는 ALSA (arecord)를 설치하세요.",
+  "voiceInputUnpacking": "모델 압축을 푸는 중…"
 }

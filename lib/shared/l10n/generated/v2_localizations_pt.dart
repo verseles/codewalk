@@ -4053,4 +4053,41 @@ class V2LocalizationsPt extends V2Localizations {
   @override
   String get sideQuestionUnavailable =>
       'Este servidor não responde perguntas paralelas.';
+
+  @override
+  String get voiceInputTitle => 'Entrada de voz';
+
+  @override
+  String get voiceInputDescription =>
+      'Dite neste computador com um modelo de fala que roda aqui';
+
+  @override
+  String voiceInputModelInfo(String size) {
+    return 'Download de $size, guardado neste aparelho';
+  }
+
+  @override
+  String get voiceInputDownload => 'Baixar';
+
+  @override
+  String get voiceInputRemove => 'Remover';
+
+  @override
+  String get voiceInputInstalled => 'Pronto: o microfone dita com este modelo.';
+
+  @override
+  String voiceInputDownloading(int percent) {
+    return 'Baixando… $percent%';
+  }
+
+  @override
+  String get voiceInputFailed =>
+      'O download falhou ou foi interrompido. Tente de novo.';
+
+  @override
+  String get voiceInputNoRecorder =>
+      'Nenhum gravador encontrado: instale PipeWire (pw-record), PulseAudio (parecord) ou ALSA (arecord).';
+
+  @override
+  String get voiceInputUnpacking => 'Descompactando o modelo…';
 }

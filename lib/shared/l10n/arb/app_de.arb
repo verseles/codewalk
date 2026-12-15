@@ -2914,5 +2914,15 @@
   "sideQuestionHint": "Frage zu dieser Unterhaltung",
   "sideQuestionFailed": "Keine Antwort. Erneut versuchen.",
   "sideQuestionNeedsText": "Schreibe die Frage nach /btw.",
-  "sideQuestionUnavailable": "Dieser Server beantwortet keine Nebenfragen."
+  "sideQuestionUnavailable": "Dieser Server beantwortet keine Nebenfragen.",
+  "voiceInputTitle": "Spracheingabe",
+  "voiceInputDescription": "Auf diesem Computer mit einem lokal laufenden Sprachmodell diktieren",
+  "voiceInputModelInfo": "{size} Download, auf diesem Gerät gespeichert",
+  "voiceInputDownload": "Herunterladen",
+  "voiceInputRemove": "Entfernen",
+  "voiceInputInstalled": "Bereit: Das Mikrofon diktiert mit diesem Modell.",
+  "voiceInputDownloading": "Wird heruntergeladen… {percent} %",
+  "voiceInputFailed": "Der Download ist fehlgeschlagen oder wurde gestoppt. Erneut versuchen.",
+  "voiceInputNoRecorder": "Kein Rekorder gefunden: PipeWire (pw-record), PulseAudio (parecord) oder ALSA (arecord) installieren.",
+  "voiceInputUnpacking": "Modell wird entpackt…"
 }

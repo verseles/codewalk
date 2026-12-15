@@ -3983,4 +3983,40 @@ class V2LocalizationsAr extends V2Localizations {
   @override
   String get sideQuestionUnavailable =>
       'هذا الخادم لا يجيب عن الأسئلة الجانبية.';
+
+  @override
+  String get voiceInputTitle => 'الإدخال الصوتي';
+
+  @override
+  String get voiceInputDescription =>
+      'أملِ على هذا الحاسوب بنموذج كلام يعمل هنا';
+
+  @override
+  String voiceInputModelInfo(String size) {
+    return 'تنزيل $size، يُحفظ على هذا الجهاز';
+  }
+
+  @override
+  String get voiceInputDownload => 'تنزيل';
+
+  @override
+  String get voiceInputRemove => 'إزالة';
+
+  @override
+  String get voiceInputInstalled => 'جاهز: يملي الميكروفون بهذا النموذج.';
+
+  @override
+  String voiceInputDownloading(int percent) {
+    return 'جارٍ التنزيل… $percent%';
+  }
+
+  @override
+  String get voiceInputFailed => 'فشل التنزيل أو توقف. حاول مرة أخرى.';
+
+  @override
+  String get voiceInputNoRecorder =>
+      'لا يوجد مسجّل: ثبّت PipeWire (pw-record) أو PulseAudio (parecord) أو ALSA (arecord).';
+
+  @override
+  String get voiceInputUnpacking => 'جارٍ فك ضغط النموذج…';
 }

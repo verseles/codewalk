@@ -107,6 +107,19 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
+    // The local speech model runs on Linux and Windows only (#625, ADR-069);
+    // Android keeps its own recognizer, so sherpa-onnx's libraries stay out
+    // of the package.
+    packaging {
+        jniLibs {
+            excludes += setOf(
+                "**/libonnxruntime.so",
+                "**/libsherpa-onnx-c-api.so",
+                "**/libsherpa-onnx-cxx-api.so",
+            )
+        }
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.verseles.codewalk"

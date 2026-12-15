@@ -2913,5 +2913,15 @@
   "sideQuestionHint": "اسأل عن هذه المحادثة",
   "sideQuestionFailed": "لا توجد إجابة. حاول مرة أخرى.",
   "sideQuestionNeedsText": "اكتب السؤال بعد ‎/btw.",
-  "sideQuestionUnavailable": "هذا الخادم لا يجيب عن الأسئلة الجانبية."
+  "sideQuestionUnavailable": "هذا الخادم لا يجيب عن الأسئلة الجانبية.",
+  "voiceInputTitle": "الإدخال الصوتي",
+  "voiceInputDescription": "أملِ على هذا الحاسوب بنموذج كلام يعمل هنا",
+  "voiceInputModelInfo": "تنزيل {size}، يُحفظ على هذا الجهاز",
+  "voiceInputDownload": "تنزيل",
+  "voiceInputRemove": "إزالة",
+  "voiceInputInstalled": "جاهز: يملي الميكروفون بهذا النموذج.",
+  "voiceInputDownloading": "جارٍ التنزيل… {percent}%",
+  "voiceInputFailed": "فشل التنزيل أو توقف. حاول مرة أخرى.",
+  "voiceInputNoRecorder": "لا يوجد مسجّل: ثبّت PipeWire (pw-record) أو PulseAudio (parecord) أو ALSA (arecord).",
+  "voiceInputUnpacking": "جارٍ فك ضغط النموذج…"
 }

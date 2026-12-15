@@ -87,6 +87,10 @@ dependencies:
   web: ^1.1.1
   material_symbols_icons: ^4.2928.1
   open_filex: ^4.6.0
+  # Unpacks the local speech model's tar.bz2 (#625, ADR-069).
+  archive: ^4.2.0
+  # Local speech-to-text on Linux and Windows (#625, ADR-069), pinned.
+  sherpa_onnx: 2.0.4
   crypto: ^3.0.6
   mermaid_core: 0.5.0
   mermaid_flutter: 0.5.0

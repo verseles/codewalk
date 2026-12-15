@@ -20,6 +20,10 @@ enum SpeechDictationEnd {
 
   /// The recognizer failed while listening.
   failed,
+
+  /// The recognizer needs setting up first: the local model is not
+  /// downloaded (#625); Settings > Voice input opens instead.
+  needsSetup,
 }
 
 /// Dictation into the composer through the platform's own speech recognizer

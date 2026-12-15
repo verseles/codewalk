@@ -3783,4 +3783,39 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get sideQuestionUnavailable => '此服务器不回答附带问题。';
+
+  @override
+  String get voiceInputTitle => '语音输入';
+
+  @override
+  String get voiceInputDescription => '用在本机运行的语音模型听写';
+
+  @override
+  String voiceInputModelInfo(String size) {
+    return '下载 $size，保存在此设备';
+  }
+
+  @override
+  String get voiceInputDownload => '下载';
+
+  @override
+  String get voiceInputRemove => '移除';
+
+  @override
+  String get voiceInputInstalled => '就绪：麦克风使用此模型听写。';
+
+  @override
+  String voiceInputDownloading(int percent) {
+    return '正在下载… $percent%';
+  }
+
+  @override
+  String get voiceInputFailed => '下载失败或已停止。请重试。';
+
+  @override
+  String get voiceInputNoRecorder =>
+      '未找到录音工具：请安装 PipeWire (pw-record)、PulseAudio (parecord) 或 ALSA (arecord)。';
+
+  @override
+  String get voiceInputUnpacking => '正在解压模型…';
 }

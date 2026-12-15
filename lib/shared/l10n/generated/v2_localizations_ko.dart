@@ -3843,4 +3843,39 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get sideQuestionUnavailable => '이 서버는 곁가지 질문에 답하지 않습니다.';
+
+  @override
+  String get voiceInputTitle => '음성 입력';
+
+  @override
+  String get voiceInputDescription => '이 컴퓨터에서 실행되는 음성 모델로 받아쓰기';
+
+  @override
+  String voiceInputModelInfo(String size) {
+    return '$size 다운로드, 이 기기에 보관';
+  }
+
+  @override
+  String get voiceInputDownload => '다운로드';
+
+  @override
+  String get voiceInputRemove => '제거';
+
+  @override
+  String get voiceInputInstalled => '준비됨: 마이크가 이 모델로 받아씁니다.';
+
+  @override
+  String voiceInputDownloading(int percent) {
+    return '다운로드 중… $percent%';
+  }
+
+  @override
+  String get voiceInputFailed => '다운로드에 실패했거나 중지되었습니다. 다시 시도하세요.';
+
+  @override
+  String get voiceInputNoRecorder =>
+      '녹음 도구가 없습니다: PipeWire (pw-record), PulseAudio (parecord) 또는 ALSA (arecord)를 설치하세요.';
+
+  @override
+  String get voiceInputUnpacking => '모델 압축을 푸는 중…';
 }

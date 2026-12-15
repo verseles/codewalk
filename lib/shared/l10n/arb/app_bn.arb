@@ -2914,5 +2914,15 @@
   "sideQuestionHint": "এই কথোপকথন নিয়ে জিজ্ঞাসা করুন",
   "sideQuestionFailed": "কোনো উত্তর নেই। আবার চেষ্টা করুন।",
   "sideQuestionNeedsText": "/btw-এর পরে প্রশ্নটি লিখুন।",
-  "sideQuestionUnavailable": "এই সার্ভার পার্শ্ব প্রশ্নের উত্তর দেয় না।"
+  "sideQuestionUnavailable": "এই সার্ভার পার্শ্ব প্রশ্নের উত্তর দেয় না।",
+  "voiceInputTitle": "ভয়েস ইনপুট",
+  "voiceInputDescription": "এই কম্পিউটারে চলা একটি কথার মডেল দিয়ে বলে লিখুন",
+  "voiceInputModelInfo": "{size} ডাউনলোড, এই ডিভাইসে রাখা হয়",
+  "voiceInputDownload": "ডাউনলোড",
+  "voiceInputRemove": "সরান",
+  "voiceInputInstalled": "প্রস্তুত: মাইক এই মডেল দিয়ে লেখে।",
+  "voiceInputDownloading": "ডাউনলোড হচ্ছে… {percent}%",
+  "voiceInputFailed": "ডাউনলোড ব্যর্থ বা বন্ধ হয়েছে। আবার চেষ্টা করুন।",
+  "voiceInputNoRecorder": "কোনো রেকর্ডার পাওয়া যায়নি: PipeWire (pw-record), PulseAudio (parecord) বা ALSA (arecord) ইনস্টল করুন।",
+  "voiceInputUnpacking": "মডেল আনপ্যাক হচ্ছে…"
 }

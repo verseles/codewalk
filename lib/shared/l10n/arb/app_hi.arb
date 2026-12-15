@@ -2914,5 +2914,15 @@
   "sideQuestionHint": "इस बातचीत के बारे में पूछें",
   "sideQuestionFailed": "कोई जवाब नहीं। फिर से कोशिश करें।",
   "sideQuestionNeedsText": "/btw के बाद सवाल लिखें।",
-  "sideQuestionUnavailable": "यह सर्वर अलग सवालों के जवाब नहीं देता।"
+  "sideQuestionUnavailable": "यह सर्वर अलग सवालों के जवाब नहीं देता।",
+  "voiceInputTitle": "वॉइस इनपुट",
+  "voiceInputDescription": "इस कंप्यूटर पर यहीं चलने वाले स्पीच मॉडल से बोलकर लिखें",
+  "voiceInputModelInfo": "{size} डाउनलोड, इसी डिवाइस पर रखा जाता है",
+  "voiceInputDownload": "डाउनलोड करें",
+  "voiceInputRemove": "हटाएँ",
+  "voiceInputInstalled": "तैयार: माइक इस मॉडल से लिखता है।",
+  "voiceInputDownloading": "डाउनलोड हो रहा है… {percent}%",
+  "voiceInputFailed": "डाउनलोड विफल हुआ या रुक गया। फिर से कोशिश करें।",
+  "voiceInputNoRecorder": "कोई रिकॉर्डर नहीं मिला: PipeWire (pw-record), PulseAudio (parecord) या ALSA (arecord) इंस्टॉल करें।",
+  "voiceInputUnpacking": "मॉडल अनपैक हो रहा है…"
 }

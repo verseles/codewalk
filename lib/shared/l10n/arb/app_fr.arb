@@ -2914,5 +2914,15 @@
   "sideQuestionHint": "Posez une question sur cette conversation",
   "sideQuestionFailed": "Pas de réponse. Réessayez.",
   "sideQuestionNeedsText": "Écrivez la question après /btw.",
-  "sideQuestionUnavailable": "Ce serveur ne répond pas aux questions annexes."
+  "sideQuestionUnavailable": "Ce serveur ne répond pas aux questions annexes.",
+  "voiceInputTitle": "Saisie vocale",
+  "voiceInputDescription": "Dictez sur cet ordinateur avec un modèle vocal qui s’exécute ici",
+  "voiceInputModelInfo": "Téléchargement de {size}, conservé sur cet appareil",
+  "voiceInputDownload": "Télécharger",
+  "voiceInputRemove": "Supprimer",
+  "voiceInputInstalled": "Prêt : le micro dicte avec ce modèle.",
+  "voiceInputDownloading": "Téléchargement… {percent} %",
+  "voiceInputFailed": "Le téléchargement a échoué ou a été arrêté. Réessayez.",
+  "voiceInputNoRecorder": "Aucun enregistreur : installez PipeWire (pw-record), PulseAudio (parecord) ou ALSA (arecord).",
+  "voiceInputUnpacking": "Décompression du modèle…"
 }

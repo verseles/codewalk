@@ -4088,4 +4088,42 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String get sideQuestionUnavailable =>
       'Dieser Server beantwortet keine Nebenfragen.';
+
+  @override
+  String get voiceInputTitle => 'Spracheingabe';
+
+  @override
+  String get voiceInputDescription =>
+      'Auf diesem Computer mit einem lokal laufenden Sprachmodell diktieren';
+
+  @override
+  String voiceInputModelInfo(String size) {
+    return '$size Download, auf diesem Gerät gespeichert';
+  }
+
+  @override
+  String get voiceInputDownload => 'Herunterladen';
+
+  @override
+  String get voiceInputRemove => 'Entfernen';
+
+  @override
+  String get voiceInputInstalled =>
+      'Bereit: Das Mikrofon diktiert mit diesem Modell.';
+
+  @override
+  String voiceInputDownloading(int percent) {
+    return 'Wird heruntergeladen… $percent %';
+  }
+
+  @override
+  String get voiceInputFailed =>
+      'Der Download ist fehlgeschlagen oder wurde gestoppt. Erneut versuchen.';
+
+  @override
+  String get voiceInputNoRecorder =>
+      'Kein Rekorder gefunden: PipeWire (pw-record), PulseAudio (parecord) oder ALSA (arecord) installieren.';
+
+  @override
+  String get voiceInputUnpacking => 'Modell wird entpackt…';
 }

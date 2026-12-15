@@ -58,6 +58,7 @@ import '../platform/storage/credential_factory.dart';
 import '../platform/storage/metadata_store.dart';
 import '../platform/storage/payload_factory.dart';
 import '../platform/storage/preferences_backend.dart';
+import '../platform/voice/local_speech_dictation.dart';
 import '../platform/voice/speech_factory.dart';
 import '../platform/window/desktop_window_port.dart';
 import '../shared/diagnostics/diagnostics_controller.dart';
@@ -409,7 +410,11 @@ AppDependencies createAppDependencies({
     sessionDrafts: sessionDrafts,
     modelPreferences: modelPreferences,
     quickReplies: quickReplyStore ?? QuickReplyStore(store: metadata),
-    speechDictation: speechDictation ?? NativeSpeechDictation(),
+    // The local model where the platform has no recognizer (#625).
+    speechDictation:
+        speechDictation ??
+        createLocalSpeechDictation() ??
+        NativeSpeechDictation(),
     attachmentBlobs: blobs,
     attachmentStaging: staging,
     attachmentPicker: attachmentPicker ?? createAttachmentPickerPort(),

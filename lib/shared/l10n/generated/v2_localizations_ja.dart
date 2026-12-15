@@ -3842,4 +3842,39 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get sideQuestionUnavailable => 'このサーバーはサイド質問に回答しません。';
+
+  @override
+  String get voiceInputTitle => '音声入力';
+
+  @override
+  String get voiceInputDescription => 'このコンピューター上で動く音声モデルで口述します';
+
+  @override
+  String voiceInputModelInfo(String size) {
+    return '$size のダウンロード、この端末に保存';
+  }
+
+  @override
+  String get voiceInputDownload => 'ダウンロード';
+
+  @override
+  String get voiceInputRemove => '削除';
+
+  @override
+  String get voiceInputInstalled => '準備完了: マイクはこのモデルで口述します。';
+
+  @override
+  String voiceInputDownloading(int percent) {
+    return 'ダウンロード中… $percent%';
+  }
+
+  @override
+  String get voiceInputFailed => 'ダウンロードに失敗したか停止しました。もう一度お試しください。';
+
+  @override
+  String get voiceInputNoRecorder =>
+      '録音ツールが見つかりません: PipeWire (pw-record)、PulseAudio (parecord) または ALSA (arecord) を入れてください。';
+
+  @override
+  String get voiceInputUnpacking => 'モデルを展開中…';
 }

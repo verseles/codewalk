@@ -15,6 +15,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/layout/window_size_class.dart';
 import '../../shared/releases/apk_update.dart';
 import '../../shared/shortcuts/shortcut_action.dart';
+import '../../shared/voice/local_stt.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../hosts/hosts_filter_target.dart';
 import '../quotas/provider_quota_controller.dart';
@@ -33,6 +34,7 @@ import 'shortcuts_settings_page.dart';
 import 'update_check_controller.dart';
 import 'update_scheduler.dart';
 import 'updates_settings_page.dart';
+import 'voice_input_settings_page.dart';
 
 enum SettingsSection {
   appearance,
@@ -43,6 +45,7 @@ enum SettingsSection {
   updates,
   about,
   providerQuotas,
+  voiceInput,
   experimental,
 }
 
@@ -189,6 +192,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
         ),
         SettingsSection.about => AboutSettingsPage(onHistory: _showHistory),
         SettingsSection.experimental => const ExperimentalSettingsPage(),
+        SettingsSection.voiceInput => const VoiceInputSettingsPage(),
         _ => const AppearanceSettingsPage(),
       },
     );
@@ -276,6 +280,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
         SettingsSection.updates => l.settingsGroupVersionUpdates,
         SettingsSection.about => l.settingsAboutTitle,
         SettingsSection.experimental => l.settingsExperimentalTitle,
+        SettingsSection.voiceInput => l.voiceInputTitle,
       };
 
   Widget _master(BuildContext context, bool supportsShortcuts) {
@@ -334,6 +339,14 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
           '${l.readAloudProviderOpenAi} ${l.readAloudProviderElevenLabs} '
           '${l.readAloudProviderNim}',
           l.settingsNavigationGroupExperience,
+        );
+    // Only where the mic uses the local model (#625).
+    final voiceInput =
+        localSttPlatform &&
+        matches(
+          l.voiceInputTitle,
+          l.voiceInputDescription,
+          l.settingsNavigationGroupInput,
         );
     final shortcuts =
         supportsShortcuts &&
@@ -460,8 +473,16 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             l.readAloudEnableDescription,
             Symbols.record_voice_over,
           ),
-        if (shortcuts) ...[
+        if (shortcuts || voiceInput)
           _group(context, l.settingsNavigationGroupInput),
+        if (voiceInput)
+          _destination(
+            SettingsSection.voiceInput,
+            l.voiceInputTitle,
+            l.voiceInputDescription,
+            Symbols.mic,
+          ),
+        if (shortcuts) ...[
           _destination(
             SettingsSection.shortcuts,
             l.settingsShortcutsTitle,

@@ -2914,5 +2914,15 @@
   "sideQuestionHint": "Спросите об этой беседе",
   "sideQuestionFailed": "Нет ответа. Попробуйте снова.",
   "sideQuestionNeedsText": "Напишите вопрос после /btw.",
-  "sideQuestionUnavailable": "Этот сервер не отвечает на побочные вопросы."
+  "sideQuestionUnavailable": "Этот сервер не отвечает на побочные вопросы.",
+  "voiceInputTitle": "Голосовой ввод",
+  "voiceInputDescription": "Диктуйте на этом компьютере с речевой моделью, работающей здесь",
+  "voiceInputModelInfo": "Загрузка {size}, хранится на этом устройстве",
+  "voiceInputDownload": "Скачать",
+  "voiceInputRemove": "Удалить",
+  "voiceInputInstalled": "Готово: микрофон диктует с этой моделью.",
+  "voiceInputDownloading": "Загрузка… {percent}%",
+  "voiceInputFailed": "Загрузка не удалась или была остановлена. Попробуйте снова.",
+  "voiceInputNoRecorder": "Рекордер не найден: установите PipeWire (pw-record), PulseAudio (parecord) или ALSA (arecord).",
+  "voiceInputUnpacking": "Распаковка модели…"
 }
