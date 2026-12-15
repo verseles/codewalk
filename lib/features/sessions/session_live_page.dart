@@ -133,6 +133,7 @@ class _SessionLivePageState extends State<SessionLivePage>
   }
 
   void _quote(String selected) {
+    _quoteTurn++;
     if (!_quotable()) return;
     if (insertQuoteIntoDraft(widget.controller.draft, selected)) {
       _focusComposer();
@@ -142,27 +143,37 @@ class _SessionLivePageState extends State<SessionLivePage>
   void _quoteSpeakingTap(String selected) =>
       unawaited(_quoteSpeaking(selected));
 
+  /// Counts quotes, so one superseded while it waited does nothing more.
+  int _quoteTurn = 0;
+
   /// Quotes, then dictates after the quote with the keyboard left closed;
   /// where the mic cannot listen, or the device refuses, it falls back to a
-  /// plain Quote's focus.
+  /// plain Quote's focus. A stop or a send meanwhile opens no keyboard.
   Future<void> _quoteSpeaking(String selected) async {
     if (!_quotable()) return;
+    final turn = ++_quoteTurn;
     final session = widget.controller.session;
-    bool stillHere() =>
-        mounted && widget.controller.session == session && _quotable();
+    bool current() =>
+        mounted &&
+        turn == _quoteTurn &&
+        widget.controller.session == session &&
+        _quotable();
+    void typeInstead() {
+      if (current() && !routeCovered(context)) _focusComposer();
+    }
+
     // A dictation already running ends first, so the quote is not taken for
     // the user's own edit and the new one listens after it.
     final running = _voice.currentState;
     if (running != null && running.listening) await running.cancelAndWait();
-    if (!stillHere()) return;
+    if (!current()) return;
     if (!insertQuoteIntoDraft(widget.controller.draft, selected)) return;
-    final started = await (_voice.currentState?.start() ?? Future.value(false));
-    if (!stillHere() || !mounted) return;
-    if (started) {
-      // The field keeps no focus, so it shows where the words will go.
+    final voice = _voice.currentState;
+    if (voice == null || !voice.canStart) return typeInstead();
+    final started = await voice.start(onRefused: typeInstead);
+    // The field keeps no focus, so it shows where the words will go.
+    if (started && current()) {
       composerRevealCaret(_composerFocus, widget.controller.draft);
-    } else if (!routeCovered(context)) {
-      _focusComposer();
     }
   }
 

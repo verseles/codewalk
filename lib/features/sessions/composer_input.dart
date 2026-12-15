@@ -96,20 +96,23 @@ bool composerVoiceMayTakeAction(BuildContext context) =>
 /// never scroll a field by themselves, focused or not, so without this the
 /// end of what is being said falls below a field that stopped growing.
 void composerRevealCaret(FocusNode field, TextEditingController text) {
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    final context = field.context;
-    if (context == null || !context.mounted) return;
-    final editable = context.findAncestorStateOfType<EditableTextState>();
-    // The field may have moved to another conversation's text meanwhile.
-    if (editable == null ||
-        !editable.mounted ||
-        !identical(editable.widget.controller, text)) {
-      return;
-    }
-    final selection = text.selection;
-    if (!selection.isValid) return;
-    editable.bringIntoView(selection.extent);
-  });
+  // A frame comes even when nothing else asks for one (reduced motion).
+  WidgetsBinding.instance
+    ..ensureVisualUpdate()
+    ..addPostFrameCallback((_) {
+      final context = field.context;
+      if (context == null || !context.mounted) return;
+      final editable = context.findAncestorStateOfType<EditableTextState>();
+      // The field may have moved to another conversation's text meanwhile.
+      if (editable == null ||
+          !editable.mounted ||
+          !identical(editable.widget.controller, text)) {
+        return;
+      }
+      final selection = text.selection;
+      if (!selection.isValid) return;
+      editable.bringIntoView(selection.extent);
+    });
 }
 
 /// The rounded bubble the field and its controls sit in, without an outline.

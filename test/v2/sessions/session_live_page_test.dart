@@ -1064,7 +1064,24 @@ void main() {
           dictation.words!('my answer', false);
           await tester.pump();
           expect(field.controller?.text, '> Quotable\n\nmy answer');
-          await dictation.cancel();
+          // Quote speaking while dictating ends that dictation first and
+          // starts a new one after the new quote, the keyboard still closed.
+          await tester.longPress(find.text('Quotable'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+          await tester.tap(quote);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(dictation.cancels, 1);
+          expect(dictation.starts, 2);
+          expect('> Quotable'.allMatches(field.controller!.text).length, 2);
+          expect(field.focusNode?.hasFocus, isFalse);
+          // A browser that refuses the mic after it began falls back to the
+          // field's focus.
+          dictation.end!(SpeechDictationEnd.denied);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(field.focusNode?.hasFocus, isTrue);
           await tester.pumpAndSettle();
         }
       },

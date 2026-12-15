@@ -105,6 +105,10 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
   /// The selection the mouse toolbar was opened for.
   String? _shownFor;
 
+  /// Advances on every close and press, so a toolbar queued at a release
+  /// opens only if nothing happened since.
+  int _showTurn = 0;
+
   @override
   void dispose() {
     _close();
@@ -126,6 +130,7 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
   }
 
   void _close() {
+    _showTurn++;
     _scroll?.removeListener(_close);
     _scroll = null;
     _shownFor = null;
@@ -138,7 +143,7 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
         event.buttons == kPrimaryMouseButton;
     // A new press starts over: a right click opens the platform's menu (on
     // the Web the browser's, which would not close this one).
-    if (event.kind == PointerDeviceKind.mouse) _close();
+    _close();
   }
 
   /// A mouse selection opens the toolbar once the region has taken the
@@ -146,17 +151,23 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
   void _pointerUp(PointerUpEvent event) {
     if (!_mouseSelecting) return;
     _mouseSelecting = false;
+    final turn = _showTurn;
     scheduleMicrotask(() {
       if (!mounted) return;
       WidgetsBinding.instance
-        ..addPostFrameCallback((_) => _showForMouse())
+        ..addPostFrameCallback((_) => _showForMouse(turn))
         ..ensureVisualUpdate();
     });
   }
 
-  void _showForMouse() {
+  void _showForMouse(int turn) {
     final region = _area.currentState;
-    if (!mounted || region == null || _selectedText.trim().isEmpty) return;
+    if (!mounted ||
+        turn != _showTurn ||
+        region == null ||
+        _selectedText.trim().isEmpty) {
+      return;
+    }
     final state = region.selectableRegion;
     // Anchored above the selection itself, never at an older right click.
     final anchors = _selectionAnchors(state);
@@ -213,8 +224,22 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
     // Nothing selected (a right click beside a selection collapses it): no
     // toolbar, so nothing can copy an empty text over the clipboard.
     if (copyItem == null) {
+      if (anchors == null) {
+        // The platform's own toolbar: its right click's position is spent
+        // here, so a later toolbar does not open there.
+        try {
+          state.contextMenuAnchors;
+        } on Object {
+          // No position and no selection to measure: nothing was kept.
+        }
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (state.mounted) state.hideToolbar();
+        // The mouse toolbar, or the platform's, goes with the selection.
+        if (anchors != null) {
+          if (mounted) _close();
+        } else if (state.mounted && _copyItem(state) == null) {
+          state.hideToolbar();
+        }
       });
       return const SizedBox.shrink();
     }
@@ -269,32 +294,35 @@ class _TimelineSelectionAreaState extends State<TimelineSelectionArea> {
   @override
   Widget build(BuildContext context) {
     final speaking = QuoteSpeaking.of(context);
-    return Focus(
-      // Escape closes the mouse toolbar first, and only then does what it
-      // does elsewhere.
-      canRequestFocus: false,
-      skipTraversal: true,
-      onKeyEvent: (_, event) {
-        if (event is KeyDownEvent &&
-            event.logicalKey == LogicalKeyboardKey.escape &&
-            _menu.isShown) {
-          _close();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: Listener(
-        onPointerDown: _pointerDown,
-        onPointerUp: _pointerUp,
-        child: SelectionArea(
-          key: _area,
-          focusNode: widget.focusNode,
-          onSelectionChanged: _selectionChanged,
-          // The platform's own toolbar (touch, a right click) takes the
-          // place of a mouse's, which it closes.
-          contextMenuBuilder: (context, state) =>
-              _toolbar(context, state, _selectedText, speaking),
-          child: widget.child,
+    return Listener(
+      onPointerCancel: (_) => _mouseSelecting = false,
+      child: Focus(
+        // Escape closes the mouse toolbar first, and only then does what it
+        // does elsewhere.
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.escape &&
+              _menu.isShown) {
+            _close();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: Listener(
+          onPointerDown: _pointerDown,
+          onPointerUp: _pointerUp,
+          child: SelectionArea(
+            key: _area,
+            focusNode: widget.focusNode,
+            onSelectionChanged: _selectionChanged,
+            // The platform's own toolbar (touch, a right click) takes the
+            // place of a mouse's, which it closes.
+            contextMenuBuilder: (context, state) =>
+                _toolbar(context, state, _selectedText, speaking),
+            child: widget.child,
+          ),
         ),
       ),
     );

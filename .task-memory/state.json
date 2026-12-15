@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 76,
+  "artifact_seq": 77,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1290,6 +1290,22 @@
       "stage": "CONT11",
       "supersedes": null,
       "title": "Review B1 r1 (1cb7755a): achados"
+    },
+    "A0077": {
+      "active": true,
+      "bytes": 1019,
+      "created_at": "2026-12-15T08:46:22Z",
+      "evidence": "/tmp/opencode/helper-batch-b1-voice-selection-20261215T080536Z-fe3d/w002-continue/index.json",
+      "id": "A0077",
+      "impact": "Rodada de correções 2 em composer_voice_button, session_live_page, session_quote, composer_input, BEHAVIOR",
+      "origin": "helper_batch b1 w002",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0077.md",
+      "purpose": "Re-review B1",
+      "rerun_when": "novo commit de correção",
+      "sha256": "32d2499450599ee0c5c212d77592668a80ae8f0c45409aae6e7727022d9784f7",
+      "stage": "CONT11",
+      "supersedes": null,
+      "title": "Review B1 r2 (868a4f6a): achados"
     }
   },
   "checklist": [
@@ -2183,9 +2199,17 @@
     {
       "at": "2026-12-15T08:29:50Z",
       "text": "Review B1 r1 julgado: aceitos e corrigidos 1-11 de A0076 (barra some sem seleção e sem clipboard vazio; texto atual e fecha se a seleção muda; âncora pela seleção; divisor centrado; fecha em clique fora, nova pressão do mouse e Escape; start() aguarda o reconhecedor e cai no foco se recusado; ditado em curso termina antes; revela o cursor após Citar falando; checagem do controller no reveal; teste do fallback). Nenhum achado de frontier rejeitado: sem dissent. Re-review necessária (mexe em async e interface)."
+    },
+    {
+      "at": "2026-12-15T08:40:00Z",
+      "text": "Review B2+B3 r1 (549ddc5e; prepare bloqueado pelo op pendente do B1, resumo aqui). Entregues: opus-F, sonnet, luna, sol-F, hydrogen, neon-F, ember, spark; inválidos: haiku, Inkling2Mini; -S liberados: Inkling-small, Kimi, MiniMax, Step, Subq. Achados a corrigir: ChatGPT válido sem janela vira erro; DELETE do shell abortado ao fechar a fonte; prazo de 30 s não cobre poll/output parados e falhas de transporte mal mapeadas; OAuth+Claude Agent ativos devem dar ambiguousLogin; exigir methodID claude-login; 401 com corpo parado deve manter loginExpired; faixa do editor coberta pelo fill do TextField; folga de escape JSON no output; claude-agent nos modelProviderIds quando Anthropic skip; spend com moeda ISO e _percent; tooltip com nome no ícone de projeto; README below→above; texto da intro sobre o comando no servidor; testes de toque do botão de update. Gate workspace_shell_test já corrigido."
+    },
+    {
+      "at": "2026-12-15T08:50:09Z",
+      "text": "B1 r2 julgado (A0077): aceitos 1-10. cancelAndWait espera o cancel da plataforma (2 s); start(onRefused) cobre recusa imediata e tardia; contador _quoteTurn e foco só em recusa; troca de texto do campo cancela o ditado; barra: _showTurn, consome âncora do clique direito, fecha _menu se a geometria some, onPointerCancel; reveal pede quadro; BEHAVIOR:654. Nenhum achado de frontier rejeitado. Rodada 3 não necessária salvo crítico (cap após 2ª re-review)."
     }
   ],
-  "generation": 357,
+  "generation": 362,
   "next_action": "B1: commit, gate no neo (push do commit por SSH), review com reviewer (timeout 1500 s, sem esperar -S), push, fechar #634/#621, marcar #636, release minor",
   "pending_operation": null,
   "queued_followups": [],
@@ -2225,7 +2249,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T08:29:50Z",
+  "updated_at": "2026-12-15T08:50:09Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -2295,6 +2319,13 @@
       "check": "Gate B1 no neo (make check, TEST_JOBS=20)",
       "criterion": null,
       "evidence": "SHA 1cb7755a, exit 0 em 180 s; log /tmp/opencode/codewalk-636.rUYJhv/gate-b1.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T08:33:04Z",
+      "check": "Gate B1 r2 no neo (make check)",
+      "criterion": null,
+      "evidence": "SHA 868a4f6a exit 0; log /tmp/opencode/codewalk-636.rUYJhv/gate-b1r2.log",
       "outcome": "pass"
     }
   ]

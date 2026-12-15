@@ -90,9 +90,14 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
   @override
   void didUpdateWidget(covariant ComposerVoiceButton oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // A dictation belongs to its field's text: another conversation's draft
+    // ends it rather than take its words.
     if (oldWidget.text != widget.text) {
       oldWidget.text.removeListener(_edited);
-      if (_listening) widget.text.addListener(_edited);
+      if (_listening) {
+        _written = null;
+        _cancelling = _dictation?.cancel();
+      }
     }
     // A field that stops taking edits (a send, the server offline) ends the
     // dictation into it.
@@ -103,36 +108,56 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
   void cancel() {
     if (!_listening) return;
     _written = null;
-    unawaited(_dictation?.cancel());
+    _cancelling = _dictation?.cancel();
   }
 
   /// Whether a dictation runs now.
   bool get listening => _listening;
 
+  /// Whether [start] can begin a dictation now.
+  bool get canStart => !_listening && _available;
+
   /// Ends a running dictation, dropping what it would still write, and
-  /// completes once it has ended (#621).
+  /// completes once it has ended and the recognizer has let go (#621), so
+  /// a dictation started next gets none of its late reports.
   Future<void> cancelAndWait() async {
     if (!_listening) return;
     final ended = _end ??= Completer<void>();
     cancel();
-    await ended.future;
+    await Future.wait([
+      ended.future,
+      ?_cancelling,
+    ]).timeout(const Duration(seconds: 2), onTimeout: () => const []);
   }
 
   /// Starts a dictation at the field's cursor, as a tap on the mic does
   /// (#621): Quote speaking puts its quote in the field, then listens after
-  /// it without the keyboard. Completes with whether the recognizer started:
-  /// false when the mic cannot listen now, or the device refused.
-  Future<bool> start() async {
-    if (_listening || !_available) return false;
+  /// it without the keyboard. Completes with whether the recognizer started.
+  /// [onRefused] runs if the device refuses this dictation, at once or once
+  /// it has begun (a browser asks for the microphone then), never after a
+  /// stop or a send.
+  Future<bool> start({VoidCallback? onRefused}) async {
+    if (!canStart) return false;
+    _onRefused = onRefused;
     return _toggle();
   }
 
   /// Completed when the running dictation ends.
   Completer<void>? _end;
 
+  /// The plugin's own cancel, until it returns.
+  Future<void>? _cancelling;
+
+  /// Runs once if the dictation [start] began is refused.
+  VoidCallback? _onRefused;
+
   @override
   void dispose() {
     _closing = true;
+    _onRefused = null;
+    final ended = _end;
+    _end = null;
+    if (ended != null && !ended.isCompleted) ended.complete();
     widget.text.removeListener(_edited);
     if (_listening) unawaited(_dictation?.cancel());
     _breath.dispose();
@@ -233,7 +258,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
   void _edited() {
     if (_listening && widget.text.text != _written) {
       _written = null;
-      unawaited(_dictation?.cancel());
+      _cancelling = _dictation?.cancel();
     }
   }
 
@@ -241,7 +266,14 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     widget.text.removeListener(_edited);
     final ended = _end;
     _end = null;
-    ended?.complete();
+    if (ended != null && !ended.isCompleted) ended.complete();
+    final refused = _onRefused;
+    _onRefused = null;
+    if (end == SpeechDictationEnd.denied ||
+        end == SpeechDictationEnd.unavailable ||
+        end == SpeechDictationEnd.failed) {
+      refused?.call();
+    }
     // Words after the end, or after the user's own edit, never land.
     _written = null;
     if (_closing) return;
