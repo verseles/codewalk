@@ -1226,8 +1226,9 @@ final class OpenCodeProfileSlot {
     });
   }
 
-  /// The complete gate for answering [request] without the user. Where the
-  /// session's own rules hold the switch, only their rule in effect opens it;
+  /// The complete gate for answering [request] without the user. Where
+  /// session rules hold the switch, only a rule in effect opens it: the
+  /// session's own, or for a sub-conversation its top conversation's (#495);
   /// otherwise only the policy's acknowledged Allow all does. Every other
   /// value keeps the manual card, and the request must still be answerable
   /// right now.
@@ -1245,24 +1246,22 @@ final class OpenCodeProfileSlot {
     } else {
       state = policy.effectiveForChild(child: owning, parent: ref);
     }
-    // Where the session's own rules hold the switch (ADR-059, amended for
-    // #494), the word of the session that asked decides: its rule in effect
-    // answers, its absence answers nothing. Nothing is answered while the
-    // rules are unread or being read again. A child whose rules are not read
-    // here is not answered: the server asked because they do not allow the
-    // request. Only rules that cannot be read leave the local mode.
     if (supportsUnrestricted) {
       final shown = unrestrictedState(ref);
-      final own = owning == ref ? shown : unrestrictedState(owning);
-      if (shown.phase == SessionUnrestrictedPhase.unknown) return false;
-      if (own.busy || shown.busy) return false;
-      if (openCodeUnrestrictedDecided(own)) {
-        if (!own.inEffect) return false;
-      } else if (openCodeUnrestrictedDecided(shown)) {
-        return false;
-      } else if (!state.answering) {
-        return false;
-      }
+      final root = openCodeTreeRoot(
+        ref,
+        (at) => _views[at]?.state?.info?.lineage.parent,
+      );
+      SessionUnrestrictedState other(SessionRef at) => at == ref
+          ? shown
+          : openCodeTrustedRules(_views[at], _unrestricted[at]);
+      final answers = openCodeRulesAnswer(
+        shown: shown,
+        own: other(owning),
+        top: root == owning ? null : other(root),
+        localAnswering: state.answering,
+      );
+      if (!answers) return false;
     } else if (!state.answering) {
       return false;
     }

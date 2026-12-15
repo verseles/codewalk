@@ -2671,7 +2671,7 @@ void main() {
     });
 
     test(
-      'a child request follows the child\'s own rules once read (#494)',
+      'a parent that is ON answers its child over the child\'s own OFF (#495)',
       () async {
         server.children['ses_one'] = ['ses_child'];
         server.sessionRules['ses_one'] = [wildcard];
@@ -2682,26 +2682,26 @@ void main() {
         expect((await settled(child)).phase, SessionUnrestrictedPhase.off);
         final parent = await watch(directory, 'ses_one');
         expect((await settled(parent)).inEffect, isTrue);
+        await answered();
         await Future<void>.delayed(const Duration(milliseconds: 300));
-        // The parent is ON, but the child's own rules say OFF.
-        expect(server.replies, isEmpty);
+        // Both screens saw it; the shared fence sends one reply.
+        expect(server.replies.single, '{"decision":"once"}');
       },
     );
 
-    test('an unread child\'s request waits for its own rules (#494)', () async {
+    test('a parent that is ON answers a child nobody opened (#495)', () async {
       server.children['ses_one'] = ['ses_child'];
       server.sessionRules['ses_one'] = [wildcard];
       server.permissions.add(waiting('per_c1', 'ses_child'));
       final (_, directory) = await responder();
       final parent = await watch(directory, 'ses_one');
       expect((await settled(parent)).inEffect, isTrue);
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      // The child asked, so its own rules do not allow it: the parent's ON
-      // does not answer for it.
-      expect(server.replies, isEmpty);
+      await answered();
+      expect(server.replies.single, '{"decision":"once"}');
     });
 
-    test('closing the child keeps its requests manual (#494)', () async {
+    test('a parent that is ON keeps answering after the child closes '
+        '(#495)', () async {
       server.children['ses_one'] = ['ses_child'];
       server.sessionRules['ses_one'] = [wildcard];
       server.sessionRules['ses_child'] = [ask];
@@ -2712,6 +2712,53 @@ void main() {
       expect((await settled(parent)).inEffect, isTrue);
       child.close();
       await server.emit('permission.asked', waiting('per_c2', 'ses_child'));
+      await answered();
+      expect(server.replies.single, '{"decision":"once"}');
+    });
+
+    test('a parent that is OFF answers no child, whatever the child\'s own '
+        'rules say (#495)', () async {
+      server.children['ses_one'] = ['ses_child'];
+      server.sessionRules['ses_one'] = [ask];
+      server.sessionRules['ses_child'] = [wildcard];
+      server.permissions.add(waiting('per_c1', 'ses_child'));
+      final (_, directory) = await responder();
+      final parent = await watch(directory, 'ses_one');
+      expect((await settled(parent)).phase, SessionUnrestrictedPhase.off);
+      final child = await watch(directory, 'ses_child');
+      expect((await settled(child)).inEffect, isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(server.replies, isEmpty);
+    });
+
+    test('a child opened without its parent keeps its own rules '
+        '(#495)', () async {
+      server.children['ses_one'] = ['ses_child'];
+      server.sessionRules['ses_one'] = [ask];
+      server.sessionRules['ses_child'] = [wildcard];
+      server.permissions.add(waiting('per_c1', 'ses_child'));
+      final (_, directory) = await responder();
+      final child = await watch(directory, 'ses_child');
+      expect((await settled(child)).inEffect, isTrue);
+      await answered();
+      expect(server.replies.single, '{"decision":"once"}');
+    });
+
+    test('a request its policy marks as required is never answered '
+        '(#495)', () async {
+      server.children['ses_one'] = ['ses_child'];
+      server.sessionRules['ses_one'] = [wildcard];
+      server.permissions.add({
+        ...waiting('per_c1', 'ses_child'),
+        'metadata': {'required': true},
+      });
+      server.permissions.add({
+        ...waiting('per_1', 'ses_one'),
+        'metadata': {'required': true},
+      });
+      final (_, directory) = await responder();
+      final parent = await watch(directory, 'ses_one');
+      expect((await settled(parent)).inEffect, isTrue);
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(server.replies, isEmpty);
     });

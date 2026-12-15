@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 69,
+  "artifact_seq": 70,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1161,6 +1161,22 @@
       "stage": null,
       "supersedes": null,
       "title": "Gate final #597 verde"
+    },
+    "A0070": {
+      "active": true,
+      "bytes": 179,
+      "created_at": "2026-12-15T01:53:34Z",
+      "evidence": "/tmp/opencode/helper-batch-issue495-child-permission-switch-20261215T013854Z-bc37/w001-run/index.json",
+      "id": "A0070",
+      "impact": "Ler e julgar relatórios",
+      "origin": "helper_batch issue495-child-permission-switch-20261215T013854Z-bc37",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0070.md",
+      "purpose": "Ledger da revisão #495",
+      "rerun_when": "re-review",
+      "sha256": "0ef9842619abb0bef06ca83150e9806f8e0819ac98fbc9a4318a25a410d43abf",
+      "stage": null,
+      "supersedes": null,
+      "title": "Revisão #495 r1: índice"
     }
   },
   "checklist": [
@@ -1742,10 +1758,22 @@
     {
       "at": "2026-12-15T00:06:17Z",
       "text": "#597 entregue: 5e759190 em origin/main, v2.30.0 cortada (9b9d3114, tag remota confirmada), issue fechada. Follow-up #611 criado e adicionado ao ROADMAP bloco 4. Sem watch de CI/release por ordem do dono."
+    },
+    {
+      "at": "2026-12-15T01:33:12Z",
+      "text": "Dono decidiu #495 opção B (2026-12-15): interruptor do pai em aprovar automático vale para subagentes, sem controle próprio na sub-conversa; required/formulários/perguntas seguem manuais. Entrega: commit sem release; review excluindo helpers lentos (-S); ler, julgar, aplicar e commitar sem gates. Referência oficial: anomalyco/opencode dev 6b214183 features/timeline-extras/src/auto_accept.rs."
+    },
+    {
+      "at": "2026-12-15T01:38:54Z",
+      "text": "#495 B implementado e commitado em 11a1385e (base 0b5842a3): openCodeRulesAnswer/openCodeTreeRoot em opencode_slot_requests.dart; metadata.required -> autoApprovable false; BEHAVIOR e v2-plan §17 atualizados. Testes focados verdes (directory 101, projection 15). Revisão r1: helper_batch run --helpers (sem -S por ordem do dono; DeepSeek em pico), job key issue495-child-permission-switch-20261215T013854Z-bc37, review id rvw_20261215T013854Z_c34bcd4b, payload /tmp/opencode/rev495/payload.txt."
+    },
+    {
+      "at": "2026-12-15T01:57:35Z",
+      "text": "Julgamento revisão #495 r1 (rvw_20261215T013854Z_c34bcd4b). ACEITOS: (1) topo/own com view não live/atual ou regras não lidas nunca aprova (openCodeTrustedRules -> busy) [Neon-F crítico, Opus-F, Sol-F, Haiku, Sonnet, Hydrogen]; (2) topo decidido avaliado antes da guarda do shown [Sol-F, Luna, Hydrogen]; (3) testes puros de openCodeRulesAnswer/TrustedRules/TreeRoot [Opus-F, Neon-F]; (4) doc: BEHAVIOR escopo/frescor, v2-plan above, comentário do gate [Haiku, Opus-F]; (5) emenda ADR-059 #495 [Haiku, Sonnet, Neon-F] via subagente adr. Teste de diretório com pai degradado não feito: fake server sem degradação por sessão; coberto por testes puros. Sem dissent: nenhuma posição material de -F rejeitada. Sem re-review por ordem do dono (uma passada). Testes: 156 verdes (/tmp/opencode/i495-fix.log). Falha técnica: InklingMini (429). Ember e Spark aprovaram sem achados."
     }
   ],
-  "generation": 287,
-  "next_action": "Aguardar índice do batch; gate após handshakes; julgar",
+  "generation": 292,
+  "next_action": "Commit da rodada de correções, emenda ADR-059, squash, gate, push sem release",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1776,7 +1804,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T00:06:17Z",
+  "updated_at": "2026-12-15T01:57:35Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

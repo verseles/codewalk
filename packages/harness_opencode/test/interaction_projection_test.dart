@@ -88,6 +88,27 @@ void main() {
     }
   });
 
+  test('a request marked as required is never automatic (#495)', () {
+    for (final (metadata, automatic) in [
+      ({'required': true}, false),
+      ({'required': false}, true),
+      ({'required': 'true'}, true),
+    ]) {
+      final request = requestOf(
+        projectInteraction(
+          interactionFrame(
+            'permission.asked',
+            askData(fields: {'metadata': metadata}),
+          ),
+        ),
+      );
+      expect(request.autoApprovable, automatic);
+      expect(request.automaticChoice?.id, automatic ? 'once' : null);
+      // Its manual choices are untouched.
+      expect(request.choices.map((c) => c.id), ['once', 'always', 'reject']);
+    }
+  });
+
   test('replies resolve with an unknown origin and the native choice', () {
     for (final reply in ['once', 'always', 'reject']) {
       final resolution = resolutionOf(

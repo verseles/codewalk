@@ -107,6 +107,76 @@ bool openCodeUnrestrictedDecided(SessionUnrestrictedState state) =>
     state.phase != SessionUnrestrictedPhase.unknown &&
     state.phase != SessionUnrestrictedPhase.unavailable;
 
+/// The highest conversation known above [ref]: itself when it has no parent.
+/// An ancestor [parentOf] knows nothing about ends the walk and is returned.
+SessionRef openCodeTreeRoot(
+  SessionRef ref,
+  SessionRef? Function(SessionRef) parentOf,
+) {
+  final seen = {ref};
+  var at = ref;
+  while (true) {
+    final parent = parentOf(at);
+    if (parent == null || !seen.add(parent)) return at;
+    at = parent;
+  }
+}
+
+/// What the gate may trust of the rules of a session other than the watched
+/// one (#495). A session this slot holds no view of is unknown. One it holds
+/// is trusted only while that view is live and current and its rules were
+/// read for this live period: otherwise it reports busy, so nothing is
+/// answered from a word that may have changed since.
+SessionUnrestrictedState openCodeTrustedRules(
+  SessionLiveView? view,
+  OpenCodeUnrestrictedEntry? entry,
+) {
+  if (view == null) return const SessionUnrestrictedState();
+  final state = entry?.state ?? const SessionUnrestrictedState();
+  final current = view.phase == SessionLivePhase.live && !view.stale;
+  if (current &&
+      entry != null &&
+      !entry.needsRead &&
+      state.phase != SessionUnrestrictedPhase.unknown) {
+    return state;
+  }
+  return SessionUnrestrictedState(
+    phase: state.phase,
+    inEffect: state.inEffect,
+    busy: true,
+  );
+}
+
+/// Whether readable session rules let a request be answered without the user
+/// (ADR-059, amended for #494 and #495). [shown] is the watched session, [own]
+/// the one that asked and [top] the conversation at the top of its tree, null
+/// when the asking session is that top.
+///
+/// A rule in effect answers and its absence answers nothing; nothing is
+/// answered while the rules are unread or being read again. A sub-conversation
+/// has no switch of its own: the top of its tree decides for it, on or off,
+/// whatever the sub-conversation's own rules say or while they are read. Only
+/// while the top's rules are not known (no view of it, or they cannot be
+/// read) does the child's own word decide, and only rules that cannot be read
+/// leave the local mode ([localAnswering]).
+bool openCodeRulesAnswer({
+  required SessionUnrestrictedState shown,
+  required SessionUnrestrictedState own,
+  required SessionUnrestrictedState? top,
+  required bool localAnswering,
+}) {
+  if (top != null && (top.busy || openCodeUnrestrictedDecided(top))) {
+    return !top.busy && top.inEffect;
+  }
+  if (shown.phase == SessionUnrestrictedPhase.unknown || shown.busy) {
+    return false;
+  }
+  if (own.busy) return false;
+  if (openCodeUnrestrictedDecided(own)) return own.inEffect;
+  if (openCodeUnrestrictedDecided(shown)) return false;
+  return localAnswering;
+}
+
 bool openCodeStateLive(SessionState? state) =>
     state?.connection.kind.known == ConnectionKind.live;
 

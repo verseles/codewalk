@@ -210,8 +210,11 @@ InteractionRequest _permissionRequest(
       'id': _text(raw['id']),
     };
   }
+  // A request its policy marks as needing a person is never answered for the
+  // user (official clients: `metadata.required === true`).
+  var required = false;
   if (data.containsKey('metadata')) {
-    _object(data['metadata']);
+    required = _object(data['metadata'])['required'] == true;
     notProjected['metadataNotProjected'] = true;
   }
   if (data.containsKey('message')) {
@@ -261,7 +264,7 @@ InteractionRequest _permissionRequest(
       ),
     ],
     // Eligibility only; the reply policy belongs to the reply flow.
-    autoApprovable: true,
+    autoApprovable: !required,
   );
 }
 
