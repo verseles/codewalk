@@ -2,6 +2,24 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.31.0 - 2026-12-15
+
+> 📣 Save the replies you type all the time and use them from the composer's + menu, with their own agent and model if you want. Sub-agents now follow the main conversation's automatic permission switch.
+
+### Quick replies
+
+- Tap **+**, then **Quick replies**, to show your saved replies beside the attachments. The panel opens the way you last left it and does not close the keyboard.
+- Insert at the cursor or replace the whole text, with Undo. Keep each reply for this project or for any project.
+- A reply can send itself. If you edit the text, attach something, open another page or lose the connection meanwhile, the text stays in the field and sending is up to you.
+- Under **Advanced**, choose an agent, model and variant. CodeWalk switches, waits for the confirmation and only then sends; the conversation stays on the new choice.
+- If a server does not offer the saved agent or model, you pick another one, remembered for that server only.
+- Long-press a reply to edit it, or use the pencil on desktop. Replies stay on this device.
+
+### Permissions for sub-agents
+
+- Where the server's session rules hold the automatic permission switch, the one in the main conversation now also decides for its sub-agents: on answers their requests, off leaves them to you.
+- Questions, forms and requests the server marks as required always wait for you.
+
 ## v2.30.0 - 2026-12-15
 
 > 📣 A sent prompt no longer stays looking "just sent" after the agent has already answered it: CodeWalk now settles it from the conversation's own history.
