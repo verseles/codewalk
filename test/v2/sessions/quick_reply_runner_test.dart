@@ -123,6 +123,7 @@ void main() {
   var canSend = true;
   var lost = false;
   var covered = false;
+  var refused = false;
   Object place = 'one';
   Object staged = '';
 
@@ -135,7 +136,7 @@ void main() {
     choice = null;
     insertOnly = false;
     canSend = true;
-    lost = covered = false;
+    lost = covered = refused = false;
     place = 'one';
     staged = '';
     runner = QuickReplyRunner(
@@ -150,7 +151,9 @@ void main() {
       staged: () => staged,
       canSend: () => canSend,
       send: (isCurrent) async {
-        if (isCurrent()) sent.add(text.text);
+        if (!isCurrent() || refused) return;
+        sent.add(text.text);
+        text.clear();
       },
       choose: (wanted) async {
         asked.add(wanted);
@@ -576,6 +579,12 @@ void main() {
       expect(await runner.run(auto), QuickReplyOutcome.selectionUnavailable);
     },
   );
+
+  test('a send the composer did not take is not called sent', () async {
+    refused = true;
+    expect(await runner.run(auto), QuickReplyOutcome.notSent);
+    expect(text.text, 'go');
+  });
 
   test('a composer that cannot send now keeps the text', () async {
     canSend = false;

@@ -139,6 +139,7 @@ final class QuickReplyRunner extends ChangeNotifier {
         alive: alive,
         untouched: () => !touched && staged() == attached,
         connected: () => !lost && !interrupted(),
+        kept: () => field.text.isNotEmpty && field.text == expected,
         put: () {
           field.removeListener(changed);
           insert(reply);
@@ -160,6 +161,7 @@ final class QuickReplyRunner extends ChangeNotifier {
     required bool Function() untouched,
     required bool Function() connected,
     required VoidCallback put,
+    required bool Function() kept,
   }) async {
     var target = reply.selection;
     if (insertOnly()) {
@@ -228,7 +230,11 @@ final class QuickReplyRunner extends ChangeNotifier {
       withdrawn |= !still;
       return still;
     });
-    return withdrawn ? QuickReplyOutcome.notSent : QuickReplyOutcome.sent;
+    // A composer that took the text cleared it; one that did not, for any
+    // reason of its own, left it there.
+    return withdrawn || kept()
+        ? QuickReplyOutcome.notSent
+        : QuickReplyOutcome.sent;
   }
 
   /// Null while the lists [wanted] needs may still come.

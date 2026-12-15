@@ -1874,10 +1874,14 @@
     {
       "at": "2026-12-15T04:02:57Z",
       "text": "Julgamento #620 r2: nenhum crítico. ACEITOS e corrigidos: conexão exigida para toda resposta que se envia e amostrada no toque; visita a outra página e mudança de anexos deixam o envio ao usuário; isCurrent até a criação no New Chat; Undo não se perde com Enter em outra resposta; shell não inicia nova troca; painel preso à área visível e sem cobrir o +; foco por teclas rola até o item; catálogo vazio pergunta; cancel não espera o pedido; busca mantém texto e teclado. Nenhuma posição de frontier rejeitada, sem dissenso. Sem r3: correções locais, só tornam o envio mais restrito, com testes (128 verdes nas suítes tocadas)."
+    },
+    {
+      "at": "2026-12-15T04:11:47Z",
+      "text": "#620 r1 tardios: MiniMax, Step, Subq repetem achados já corrigidos; novo e aceito (Step): envio recusado em silêncio pelo composer era dado como enviado -> notSent quando o texto fica no campo. Kimi e Inkling-small: timeout. Gate3 interrompido por mim (5498a4a2, 2397 ok, 0 falhas). Linha #620 removida do ROADMAP."
     }
   ],
-  "generation": 310,
-  "next_action": "Gate final do #620 no novo SHA; push sem release; fechar #620",
+  "generation": 311,
+  "next_action": "Gate4 no SHA final; push sem release; fechar #620",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1908,7 +1912,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T04:02:57Z",
+  "updated_at": "2026-12-15T04:11:47Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

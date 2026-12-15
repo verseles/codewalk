@@ -15,7 +15,6 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 - [ ] #447 Onboarding e tour de primeiro uso
 - [ ] #451 Cores de abas por projeto (ícones implementados; cores pendentes)
 - [ ] #452 Sessões e catálogo instantâneos após reiniciar
-- [ ] #620 Respostas rápidas no menu **+** (fatia de #301)
 - [ ] #448 Data saver no celular
 - [ ] #449 Diagnósticos com tags e performance
 - [ ] #444 Aviso quando o navegador não abre o link de atualização
