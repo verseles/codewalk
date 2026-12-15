@@ -182,3 +182,4 @@ CodeWalk 2 serves many harnesses. OpenCode is only the first adapter; Codex, Cla
 ## Keeping this file current
 
 - At the end of a unit, when something changed or must be known by every later session (a new rule, a removed or moved fact, a recurring pitfall), recommend the exact update to this file in the final message, and add it only after the owner approves.
+- When a change alters what users should tell their agents about CodeWalk (what it renders or shows, such as Markdown, diagrams, images, file links, HTML tags or Tasks), ask at the end of its implementation whether to update the block users paste into their own `AGENTS.md` (`README.md`, "Tell Your Agent What CodeWalk Shows"), proposing the exact new text; change it only after the owner agrees.

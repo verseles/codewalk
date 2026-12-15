@@ -1800,9 +1800,16 @@
       "text": "Issue #620 (Respostas rápidas no menu + do composer) criada, linha #301 do ROADMAP trocada. Planejamento r1: helper_batch run --all; job key issue620-quick-replies-20261215T023826Z-244c; id rvw_20261215T023826Z_0f139af2; ROLE INDEPENDENT PLANNING HELPER; WORK ITEM issue620-quick-replies; payload /tmp/opencode/plan612/payload.txt; DeepSeek pulado por pico."
     }
   ],
-  "generation": 297,
+  "generation": 298,
   "next_action": "Aguardar índice dos planejadores, capturar, sintetizar o plano do #620",
-  "pending_operation": null,
+  "pending_operation": {
+    "expected_bytes": 150000,
+    "expected_seconds": 2700,
+    "id": "op_87726d7e9015",
+    "kind": "subagent",
+    "prepared_at": "2026-12-15T02:38:28Z",
+    "purpose": "Planejamento #620 r1 (todos os helpers)"
+  },
   "queued_followups": [],
   "request": {
     "bytes": 307,
@@ -1832,7 +1839,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T02:38:27Z",
+  "updated_at": "2026-12-15T02:38:28Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
