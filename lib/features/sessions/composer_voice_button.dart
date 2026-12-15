@@ -253,6 +253,12 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
   void _heardLevel(double level) {
     // A silent buffer may report minus infinity; it moves nothing.
     if (!level.isFinite) return;
+    // A recognizer that writes only at the end (#625) still stops when a
+    // page covers the composer.
+    if (mounted && _written != null && routeCovered(context)) {
+      cancel();
+      return;
+    }
     final floor = _floor = math.min(_floor ?? level, level);
     // The peak follows the voice up at once and settles back slowly, never
     // closer to the floor than a few decibels, so silence stays still.

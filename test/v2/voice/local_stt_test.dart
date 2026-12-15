@@ -14,6 +14,7 @@ import 'package:codewalk/shared/voice/stt_model_catalog.dart';
 import 'package:crypto/crypto.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 SttModel _model(Uint8List archive) => SttModel(
@@ -74,25 +75,25 @@ final class _Store implements SttModelStore {
 }
 
 final class _Recorder implements SttRecorder {
-  Completer<Stream<Uint8List>>? opening;
+  Completer<SttCapture>? opening;
   Object? refuse;
   // Closed by the test, or left to the dictation's cancel.
   // ignore: close_sinks
   StreamController<Uint8List>? audio;
   int closes = 0;
 
+  SttCapture capture(Stream<Uint8List> stream) =>
+      SttCapture(stream, () async => closes++);
+
   @override
-  Future<Stream<Uint8List>> open() async {
+  Future<SttCapture> open({required bool Function() abandoned}) async {
     if (refuse case final error?) throw error;
     final pending = opening;
     if (pending != null) return pending.future;
     // ignore: close_sinks
     final controller = audio = StreamController<Uint8List>();
-    return controller.stream;
+    return capture(controller.stream);
   }
-
-  @override
-  Future<void> close() async => closes++;
 }
 
 ({List<SpeechDictationEnd> ends, List<String> words}) _heard() =>
@@ -294,7 +295,7 @@ void main() {
     test(
       'a stop while it starts ends it, and the late recorder closes',
       () async {
-        final opening = Completer<Stream<Uint8List>>();
+        final opening = Completer<SttCapture>();
         final recorder = _Recorder()..opening = opening;
         final dictation = LocalSpeechDictation(
           LocalSttController(_Store()..has = true),
@@ -305,7 +306,7 @@ void main() {
         await Future<void>.delayed(Duration.zero);
         await dictation.stop();
         expect(heard.ends, [SpeechDictationEnd.finished]);
-        opening.complete(const Stream<Uint8List>.empty());
+        opening.complete(recorder.capture(const Stream<Uint8List>.empty()));
         expect(await started, isFalse);
         expect(recorder.closes, 1);
         expect(heard.ends, [SpeechDictationEnd.finished]);
@@ -339,7 +340,10 @@ void main() {
         final store = _Store()..has = true;
         final c = LocalSttController(store);
         final order = <String>[];
-        c.addReleaser(() async => order.add('released'));
+        c.addReleaser(() async {
+          order.add('released');
+          return true;
+        });
         await c.refresh();
         await c.remove();
         expect(order, ['released']);
@@ -352,5 +356,68 @@ void main() {
         expect(c.state, LocalSttState.missing);
       },
     );
+  });
+
+  group('capture (#625)', () {
+    test('audio that never comes fails, and the source stops', () async {
+      var cancelled = false;
+      final source = StreamController<Uint8List>(
+        onCancel: () => cancelled = true,
+      );
+      await expectLater(
+        flowingCapture(source.stream, wait: const Duration(milliseconds: 20)),
+        throwsA(
+          isA<SttCaptureException>().having(
+            (e) => e.end,
+            'end',
+            SpeechDictationEnd.failed,
+          ),
+        ),
+      );
+      expect(cancelled, isTrue);
+      await source.close();
+    });
+
+    test('a capture closes its source even when nobody listened', () async {
+      var cancelled = false;
+      var closed = false;
+      final source = StreamController<Uint8List>(
+        onCancel: () => cancelled = true,
+      );
+      source.add(Uint8List(4));
+      final capture = await flowingCapture(
+        source.stream,
+        onClose: () async => closed = true,
+      );
+      await capture.close();
+      expect(cancelled, isTrue);
+      expect(closed, isTrue);
+      await source.close();
+    });
+
+    testWidgets('Windows asks first and reports a blocked microphone', (
+      tester,
+    ) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('codewalk/windows_microphone'),
+        (call) async => call.method == 'probe' ? 'denied' : null,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          const MethodChannel('codewalk/windows_microphone'),
+          null,
+        ),
+      );
+      await expectLater(
+        SttRecorder.windows().open(abandoned: () => false),
+        throwsA(
+          isA<SttCaptureException>().having(
+            (e) => e.end,
+            'end',
+            SpeechDictationEnd.denied,
+          ),
+        ),
+      );
+    });
   });
 }

@@ -162,7 +162,7 @@ final class SttModelInstaller {
       if (response.statusCode == 200) {
         have = 0;
       } else if (response.statusCode != 206) {
-        await response.drain<void>();
+        await response.drain<void>().timeout(_headerTimeout, onTimeout: () {});
         throw const SttInstallException(SttInstallFailure.http);
       }
       final sink = archive.openWrite(
@@ -175,6 +175,9 @@ final class SttModelInstaller {
           _checkCancelled();
           have += chunk.length;
           if (have > model.bytes) {
+            // Longer than the model: the next try starts over.
+            await sink.close();
+            if (archive.existsSync()) archive.deleteSync();
             throw const SttInstallException(SttInstallFailure.digest);
           }
           sink.add(chunk);
@@ -202,14 +205,17 @@ final class SttModelInstaller {
 bool _extract(String archivePath, String target, List<String> keep) {
   final tarPath = _join(target, 'model.tar');
   final input = InputFileStream(archivePath);
-  final output = OutputFileStream(tarPath);
   try {
-    BZip2Decoder().decodeStream(input, output);
+    final output = OutputFileStream(tarPath);
+    try {
+      BZip2Decoder().decodeStream(input, output);
+    } finally {
+      output.closeSync();
+    }
   } on Object {
     return false;
   } finally {
     input.closeSync();
-    output.closeSync();
   }
   final tar = InputFileStream(tarPath);
   final found = <String>{};

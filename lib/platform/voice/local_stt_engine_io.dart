@@ -34,7 +34,15 @@ final class LocalSttEngine {
     });
     try {
       worker.send((samples, reply.sendPort));
-      final result = await done.future.timeout(decodeLimit);
+      final Object? result;
+      try {
+        result = await done.future.timeout(decodeLimit);
+      } on TimeoutException {
+        // A stuck worker would hold every later decode: the next one starts
+        // a fresh isolate.
+        _kill();
+        rethrow;
+      }
       if (result is String) return result.trim();
       // A failure comes as (false, why).
       throw StateError('$result');
@@ -50,21 +58,32 @@ final class LocalSttEngine {
   }
 
   /// Frees the model and ends its isolate; a later decode loads it again.
-  Future<void> dispose() async {
+  /// True when the worker freed it itself (Windows keeps a loaded model file
+  /// locked); it waits for a decode in progress to end first.
+  Future<bool> dispose() async {
     final worker = _worker;
-    final isolate = _isolate;
     final exited = _exited;
-    _worker = null;
-    _isolate = null;
-    if (worker == null) return;
+    if (worker == null) return true;
+    var freed = false;
     try {
-      // The worker frees the recognizer first: Windows keeps a loaded model
-      // file locked.
       (await worker).send(null);
-      await exited?.future.timeout(const Duration(seconds: 3));
+      await exited?.future.timeout(
+        _pending.isEmpty
+            ? const Duration(seconds: 3)
+            : decodeLimit + const Duration(seconds: 3),
+      );
+      freed = true;
     } on Object {
       // A worker that failed to start, or will not stop, is killed below.
     }
+    _kill();
+    return freed;
+  }
+
+  void _kill() {
+    final isolate = _isolate;
+    _worker = null;
+    _isolate = null;
     isolate?.kill(priority: Isolate.immediate);
   }
 
@@ -103,7 +122,12 @@ final class LocalSttEngine {
         onExit: exit.sendPort,
         onError: exit.sendPort,
       );
-      final first = await ready.first;
+      // A worker that dies while it loads never answers, so its exit ends
+      // the wait too.
+      final first = await Future.any<Object?>([
+        ready.first,
+        exited.future.then((_) => 'the recognizer stopped while loading'),
+      ]).timeout(decodeLimit);
       if (first is SendPort) return first;
       throw StateError('$first');
     } catch (_) {
@@ -151,15 +175,16 @@ void _serve((SendPort, String, String, String, String) setup) {
       return;
     }
     final (samples, reply) = message as (Float32List, SendPort);
+    sherpa.OfflineStream? stream;
     try {
-      final stream = recognizer.createStream();
+      stream = recognizer.createStream();
       stream.acceptWaveform(samples: samples, sampleRate: 16000);
       recognizer.decode(stream);
-      final text = recognizer.getResult(stream).text;
-      stream.free();
-      reply.send(text);
+      reply.send(recognizer.getResult(stream).text);
     } on Object catch (error) {
       reply.send((false, '$error'));
+    } finally {
+      stream?.free();
     }
   });
 }

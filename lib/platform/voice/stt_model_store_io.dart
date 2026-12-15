@@ -11,16 +11,21 @@ SttModelStore? createSttModelStore() => _IoSttModelStore();
 
 final class _IoSttModelStore implements SttModelStore {
   SttModelInstaller? _installer;
+  Future<SttModelInstaller>? _opening;
   String? _root;
 
-  Future<SttModelInstaller> _open() async {
-    final existing = _installer;
-    if (existing != null) return existing;
-    final support = await getApplicationSupportDirectory();
-    final root = '${support.path}${Platform.pathSeparator}stt';
-    _root = root;
-    return _installer = SttModelInstaller(Directory(root));
-  }
+  /// One installer, even for calls that overlap while it is made, so a
+  /// cancel always reaches the one installing.
+  Future<SttModelInstaller> _open() => _opening ??=
+      () async {
+        final support = await getApplicationSupportDirectory();
+        final root = '${support.path}${Platform.pathSeparator}stt';
+        _root = root;
+        return _installer = SttModelInstaller(Directory(root));
+      }().catchError((Object error) {
+        _opening = null;
+        throw error;
+      });
 
   @override
   Future<bool> installed(SttModel model) async =>

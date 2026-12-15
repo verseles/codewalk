@@ -61,11 +61,14 @@ final class LocalSttController extends ChangeNotifier {
   /// Counts refreshes and installs, so only the newest one sets the state.
   int _turn = 0;
   bool _cancelled = false;
-  final _releasers = <Future<void> Function()>[];
+  final _releasers = <Future<bool> Function()>[];
+
+  /// True while the model is being removed: no dictation starts meanwhile.
+  bool removing = false;
 
   /// Runs [release] before the model is removed: whatever holds it loaded
-  /// lets it go first.
-  void addReleaser(Future<void> Function() release) => _releasers.add(release);
+  /// lets it go first, answering false when it could not.
+  void addReleaser(Future<bool> Function() release) => _releasers.add(release);
 
   Future<void> refresh() async {
     final turn = ++_turn;
@@ -126,18 +129,21 @@ final class LocalSttController extends ChangeNotifier {
   }
 
   Future<void> remove() async {
-    if (state == LocalSttState.downloading) return;
+    if (state == LocalSttState.downloading || removing) return;
     ++_turn;
-    for (final release in _releasers) {
-      await release();
-    }
+    removing = true;
     try {
-      await store.remove(model);
+      var released = true;
+      for (final release in _releasers) {
+        released = await release() && released;
+      }
+      // A model still held stays installed; Remove can be tried again.
+      if (released) await store.remove(model);
     } on Object {
       // What could not be deleted is found by the refresh below.
+    } finally {
+      removing = false;
     }
-    state = LocalSttState.missing;
-    notifyListeners();
     await refresh();
   }
 }

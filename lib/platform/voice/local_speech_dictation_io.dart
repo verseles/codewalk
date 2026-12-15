@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../shared/voice/local_stt.dart';
@@ -20,8 +21,9 @@ SpeechDictation? createLocalSpeechDictation() {
 final class LocalSpeechDictation implements SpeechDictation {
   LocalSpeechDictation(this.controller, {SttRecorder? recorder})
     : _recorder = recorder ?? SttRecorder.platform() {
-    // A removed model leaves memory, and its files unlocked, first.
-    controller.addReleaser(_releaseEngine);
+    // A model being removed ends the dictation and leaves memory, and its
+    // files unlocked, first.
+    controller.addReleaser(_releaseModel);
   }
 
   final LocalSttController controller;
@@ -44,19 +46,24 @@ final class LocalSpeechDictation implements SpeechDictation {
     required void Function(double level) onLevel,
     required void Function(SpeechDictationEnd end) onEnd,
   }) async {
-    await cancel();
-    // The session exists from the first moment, so a stop or a cancel while
-    // it starts ends it.
+    // The session exists from the tap, so a stop or a cancel at any point
+    // while it starts ends it.
+    final previous = _session;
     final session = _session = _Session(onWords, onEnd);
+    if (previous != null) {
+      _end(previous, SpeechDictationEnd.finished);
+      await _release(previous);
+    }
+    if (session.ended) return false;
     await controller.refresh();
     if (session.ended) return false;
-    if (controller.state != LocalSttState.installed) {
+    if (controller.removing || controller.state != LocalSttState.installed) {
       _end(session, SpeechDictationEnd.needsSetup);
       return false;
     }
-    final Stream<Uint8List> audio;
+    final SttCapture capture;
     try {
-      audio = await _recorder.open();
+      capture = await _recorder.open(abandoned: () => session.ended);
     } on SttCaptureException catch (error) {
       _end(session, error.end);
       return false;
@@ -64,8 +71,9 @@ final class LocalSpeechDictation implements SpeechDictation {
       _end(session, SpeechDictationEnd.failed);
       return false;
     }
+    session.capture = capture;
     if (session.ended) {
-      await _recorder.close();
+      await _release(session);
       return false;
     }
     final directory = controller.store.directory(controller.model);
@@ -74,7 +82,7 @@ final class LocalSpeechDictation implements SpeechDictation {
         : (_engine = LocalSttEngine(directory, controller.model));
     // The model loads while the user speaks.
     unawaited(engine.warmUp().catchError((Object _) {}));
-    session.subscription = audio.listen(
+    session.subscription = capture.audio.listen(
       (chunk) {
         session.bytes.add(chunk);
         onLevel(_level(chunk));
@@ -90,7 +98,7 @@ final class LocalSpeechDictation implements SpeechDictation {
   Future<void> stop() async {
     final session = _session;
     if (session == null) return;
-    // Still starting: nothing was heard.
+    // Still starting: nothing was heard, and whatever opens is closed.
     if (session.subscription == null) {
       _end(session, SpeechDictationEnd.finished);
       return;
@@ -114,46 +122,54 @@ final class LocalSpeechDictation implements SpeechDictation {
     session.onEnd(end);
   }
 
+  /// Stops [session]'s own capture, never another one's.
   Future<void> _release(_Session session) async {
-    if (session.released) return;
+    final capture = session.capture;
+    if (session.released || capture == null) return;
     session.released = true;
     session.limit?.cancel();
     await session.subscription?.cancel();
-    await _recorder.close();
+    await capture.close();
   }
 
   /// Ends the recording and writes what it heard; [broken] when the audio
-  /// stopped by itself rather than by a stop.
+  /// stopped by itself rather than by a stop, which then ends as a failure
+  /// after writing what was heard.
   Future<void> _finish(_Session session, {bool broken = false}) async {
     if (session.stopping || session.ended) return;
     session.stopping = true;
     await _release(session);
+    if (session.ended) return;
     final bytes = session.bytes.takeBytes();
     final engine = session.engine;
+    final end = broken
+        ? SpeechDictationEnd.failed
+        : SpeechDictationEnd.finished;
     if (bytes.length < minBytes || engine == null) {
-      _end(
-        session,
-        broken ? SpeechDictationEnd.failed : SpeechDictationEnd.finished,
-      );
+      _end(session, end);
       return;
     }
     try {
       final words = await engine.transcribe(pcm16ToFloat(bytes));
       if (session.ended) return;
       if (words.isNotEmpty) session.onWords(words, true);
-      _end(session, SpeechDictationEnd.finished);
+      _end(session, end);
     } on Object {
       _end(session, SpeechDictationEnd.failed);
     }
   }
 
-  Future<void> _releaseEngine() async {
+  /// Before the model is removed: the dictation ends without writing, and
+  /// the recognizer frees it. False when it would not let go in time.
+  Future<bool> _releaseModel() async {
+    await cancel();
     final engine = _engine;
     _engine = null;
-    await engine?.dispose();
+    return engine?.dispose() ?? Future.value(true);
   }
 
-  /// The chunk's loudness in decibels; the mic scales it to the room.
+  /// The chunk's loudness in decibels above a floor of -50 dB, so silence
+  /// is 0 like any quiet room.
   static double _level(Uint8List chunk) {
     final data = ByteData.sublistView(chunk, 0, chunk.length & ~1);
     final count = data.lengthInBytes ~/ 2;
@@ -164,7 +180,8 @@ final class LocalSpeechDictation implements SpeechDictation {
       sum += s * s;
     }
     final rms = math.sqrt(sum / count);
-    return rms <= 0 ? -50 : math.max(-50, 20 * math.log(rms) / math.ln10) + 50;
+    if (rms <= 0) return 0;
+    return math.max(-50, 20 * math.log(rms) / math.ln10) + 50;
   }
 }
 
@@ -175,6 +192,7 @@ final class _Session {
   final void Function(SpeechDictationEnd end) onEnd;
   final bytes = BytesBuilder(copy: false);
   LocalSttEngine? engine;
+  SttCapture? capture;
   // Cancelled by LocalSpeechDictation._release, the one way a recording
   // ends.
   // ignore: cancel_subscriptions
@@ -191,20 +209,45 @@ final class SttCaptureException implements Exception {
   final SpeechDictationEnd end;
 }
 
-/// Raw 16 kHz mono s16le audio from the microphone. [open] returns once
-/// audio flows, or throws [SttCaptureException].
-abstract class SttRecorder {
-  factory SttRecorder.platform() =>
-      Platform.isWindows ? _WindowsRecorder() : _ProcessRecorder();
+/// One recording: its audio, and how to stop exactly it.
+final class SttCapture {
+  SttCapture(this.audio, this._close);
 
-  Future<Stream<Uint8List>> open();
-  Future<void> close();
+  final Stream<Uint8List> audio;
+  final Future<void> Function() _close;
+  bool _closed = false;
+
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    await _close();
+  }
 }
 
-/// [source] once its first chunk arrives, with that chunk first; throws
-/// when it ends, fails or stays silent for [wait] before that.
-Future<Stream<Uint8List>> _flowing(
+/// Raw 16 kHz mono s16le audio from the microphone. [open] returns once
+/// audio flows, or throws [SttCaptureException]; it gives up early when
+/// [abandoned] turns true.
+abstract class SttRecorder {
+  factory SttRecorder.platform() =>
+      Platform.isWindows ? SttRecorder.windows() : SttRecorder.linux();
+
+  /// The sound server's own recorder, on stdout.
+  factory SttRecorder.linux() = _ProcessRecorder;
+
+  /// The runner's WASAPI capture.
+  factory SttRecorder.windows() = _WindowsRecorder;
+
+  Future<SttCapture> open({required bool Function() abandoned});
+}
+
+/// [source]'s audio once its first chunk arrives, with that chunk first.
+/// It throws when [source] ends, fails or stays silent for [wait] before
+/// that; capture that started and gave nothing can be retried, so it fails
+/// rather than counting as unavailable.
+@visibleForTesting
+Future<SttCapture> flowingCapture(
   Stream<Uint8List> source, {
+  Future<void> Function()? onClose,
   Duration wait = const Duration(seconds: 3),
   SpeechDictationEnd Function(Object error)? classify,
 }) async {
@@ -229,28 +272,31 @@ Future<Stream<Uint8List>> _flowing(
     onDone: () {
       if (!first.isCompleted) {
         first.completeError(
-          const SttCaptureException(SpeechDictationEnd.unavailable),
+          const SttCaptureException(SpeechDictationEnd.failed),
         );
       }
       unawaited(out.close());
     },
   );
-  out.onCancel = subscription.cancel;
+  // The source stops when the capture closes, listened to or not.
+  Future<void> close() async {
+    await subscription.cancel();
+    await onClose?.call();
+  }
+
   try {
     await first.future.timeout(wait);
   } on Object catch (error) {
-    await subscription.cancel();
+    await close();
     if (error is SttCaptureException) rethrow;
-    throw const SttCaptureException(SpeechDictationEnd.unavailable);
+    throw const SttCaptureException(SpeechDictationEnd.failed);
   }
-  return out.stream;
+  return SttCapture(out.stream, close);
 }
 
-/// Linux: the sound server's own recorder, on stdout; one that cannot
-/// record gives way to the next.
+/// Linux: the first of the sound server's recorders that delivers audio;
+/// one that cannot record gives way to the next.
 final class _ProcessRecorder implements SttRecorder {
-  Process? _process;
-
   static const _tools = <String, List<String>>{
     'pw-record': [
       '--raw',
@@ -278,31 +324,35 @@ final class _ProcessRecorder implements SttRecorder {
   };
 
   @override
-  Future<Stream<Uint8List>> open() async {
+  Future<SttCapture> open({required bool Function() abandoned}) async {
+    var started = false;
     for (final MapEntry(key: tool, value: args) in _tools.entries) {
+      if (abandoned()) break;
       final Process process;
       try {
         process = await Process.start(tool, args);
       } on ProcessException {
         continue;
       }
+      started = true;
       unawaited(process.stderr.drain<void>());
-      _process = process;
       try {
-        return await _flowing(process.stdout.map(Uint8List.fromList));
+        return await flowingCapture(
+          process.stdout.map(Uint8List.fromList),
+          onClose: () => _stop(process),
+        );
       } on SttCaptureException {
-        process.kill(ProcessSignal.sigkill);
-        _process = null;
+        await _stop(process);
       }
     }
-    throw const SttCaptureException(SpeechDictationEnd.unavailable);
+    // No recorder installed at all is lasting; one that ran and gave
+    // nothing may work on the next try.
+    throw SttCaptureException(
+      started ? SpeechDictationEnd.failed : SpeechDictationEnd.unavailable,
+    );
   }
 
-  @override
-  Future<void> close() async {
-    final process = _process;
-    _process = null;
-    if (process == null) return;
+  static Future<void> _stop(Process process) async {
     process.kill(ProcessSignal.sigint);
     await process.exitCode.timeout(
       const Duration(seconds: 2),
@@ -322,14 +372,15 @@ final class _WindowsRecorder implements SttRecorder {
   static const _control = MethodChannel('codewalk/windows_microphone');
   static const _audio = EventChannel('codewalk/windows_microphone_stream');
 
+  /// A refusal is the user's to lift; anything else may pass, so the mic
+  /// stays on to try again.
   static SpeechDictationEnd _endFor(String? status) => switch (status) {
     'denied' => SpeechDictationEnd.denied,
-    'noInputDevice' => SpeechDictationEnd.unavailable,
     _ => SpeechDictationEnd.failed,
   };
 
   @override
-  Future<Stream<Uint8List>> open() async {
+  Future<SttCapture> open({required bool Function() abandoned}) async {
     // A refusal at listen time never reaches the stream, so ask first.
     final String? status;
     try {
@@ -338,14 +389,14 @@ final class _WindowsRecorder implements SttRecorder {
       throw const SttCaptureException(SpeechDictationEnd.failed);
     }
     if (status != 'allowed') throw SttCaptureException(_endFor(status));
-    return _flowing(
+    if (abandoned()) {
+      throw const SttCaptureException(SpeechDictationEnd.finished);
+    }
+    // Cancelling the listen stops the capture.
+    return flowingCapture(
       _audio.receiveBroadcastStream().map((chunk) => chunk as Uint8List),
       classify: (error) =>
           _endFor(error is PlatformException ? error.code : null),
     );
   }
-
-  /// Cancelling the listen stops the capture.
-  @override
-  Future<void> close() async {}
 }
