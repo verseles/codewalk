@@ -42,6 +42,7 @@ import '../platform/sessions/attachment_staging_store.dart';
 import '../platform/sessions/model_preference_store.dart';
 import '../platform/sessions/permission_mode_store.dart';
 import '../platform/sessions/project_workspace_store.dart';
+import '../platform/sessions/quick_reply_store.dart';
 import '../platform/sessions/session_action_source.dart';
 import '../platform/sessions/session_catalog_factory.dart';
 import '../platform/sessions/session_draft_store.dart';
@@ -108,6 +109,7 @@ AppDependencies createAppDependencies({
   SessionTabsStore? tabsStore,
   SessionDraftStore? draftStore,
   ModelPreferenceStore? modelPreferenceStore,
+  QuickReplyStore? quickReplyStore,
   WorkspaceStore? workspaceStore,
   ProjectWorkspaceStore? projectWorkspaceStore,
   WorkspaceDraftStore? workspaceDraftStore,
@@ -406,6 +408,7 @@ AppDependencies createAppDependencies({
           ),
     sessionDrafts: sessionDrafts,
     modelPreferences: modelPreferences,
+    quickReplies: quickReplyStore ?? QuickReplyStore(store: metadata),
     speechDictation: speechDictation ?? NativeSpeechDictation(),
     attachmentBlobs: blobs,
     attachmentStaging: staging,
@@ -480,6 +483,7 @@ Future<AppDependencies> loadAppDependencies({
   await dependencies.permissionModes?.initialize();
   await dependencies.unrestrictedOwnership?.initialize();
   await dependencies.modelPreferences?.initialize();
+  await dependencies.quickReplies?.initialize();
   await dependencies.readAloud?.load();
   await dependencies.sessionTabs?.initialize();
   await dependencies.workspace?.initialize();

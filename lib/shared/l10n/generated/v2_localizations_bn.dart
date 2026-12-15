@@ -3866,4 +3866,96 @@ class V2LocalizationsBn extends V2Localizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get quickReplies => 'দ্রুত উত্তর';
+
+  @override
+  String get quickRepliesNew => 'নতুন উত্তর';
+
+  @override
+  String get quickRepliesSearch => 'উত্তর খুঁজুন';
+
+  @override
+  String get quickRepliesEmpty => 'এখনও কোনো দ্রুত উত্তর নেই';
+
+  @override
+  String get quickRepliesUnreadable => 'এই ডিভাইসে দ্রুত উত্তর পড়া যায়নি।';
+
+  @override
+  String get quickRepliesFull =>
+      'তালিকা পূর্ণ। আরেকটি যোগ করতে একটি উত্তর মুছুন।';
+
+  @override
+  String get quickRepliesNotSaved => 'দ্রুত উত্তর সংরক্ষণ করা যায়নি।';
+
+  @override
+  String get quickReplyDeleted => 'দ্রুত উত্তর মুছে ফেলা হয়েছে';
+
+  @override
+  String get quickReplyReplaced => 'লেখা প্রতিস্থাপিত হয়েছে';
+
+  @override
+  String get quickReplyEdit => 'দ্রুত উত্তর সম্পাদনা করুন';
+
+  @override
+  String get quickReplyName => 'নাম (ঐচ্ছিক)';
+
+  @override
+  String get quickReplyText => 'লেখা';
+
+  @override
+  String get quickReplyAtCursor => 'কার্সরে';
+
+  @override
+  String get quickReplyReplace => 'লেখা প্রতিস্থাপন';
+
+  @override
+  String get quickReplyThisProject => 'এই প্রকল্প';
+
+  @override
+  String get quickReplyAllProjects => 'সব প্রকল্প';
+
+  @override
+  String get quickReplySendsItself => 'স্বয়ংক্রিয়ভাবে পাঠান';
+
+  @override
+  String get quickReplyAdvanced => 'উন্নত';
+
+  @override
+  String get quickReplyVariant => 'ভ্যারিয়েন্ট';
+
+  @override
+  String get quickReplyKeepCurrent => 'বর্তমানটি রাখুন';
+
+  @override
+  String get quickReplySwitches => 'এজেন্ট বা মডেল বদলায়';
+
+  @override
+  String get quickReplyInsertsOnly => 'এখানে শুধু লেখা যোগ করে';
+
+  @override
+  String get quickReplyMissingTitle => 'এখানে কী ব্যবহার করবেন বেছে নিন';
+
+  @override
+  String get quickReplyMissingBody =>
+      'এই উত্তর যা চায় তা এই সার্ভারে নেই। আপনার পছন্দ এই সার্ভারের জন্য মনে রাখা হবে।';
+
+  @override
+  String get quickReplyUse => 'ব্যবহার করুন';
+
+  @override
+  String get quickReplySwitchFailed =>
+      'এজেন্ট বা মডেল বদলানো হয়নি। লেখা ঘরেই আছে।';
+
+  @override
+  String get quickReplySelectionUnavailable =>
+      'এজেন্ট ও মডেল পড়া যায়নি। লেখা ঘরেই আছে।';
+
+  @override
+  String get quickReplySelectionLocked =>
+      'এখানে এজেন্ট ও মডেল বদলানো যায় না, তাই লেখা পাঠানো হয়নি।';
+
+  @override
+  String get quickReplyNotSent => 'এখন পাঠানো যাচ্ছে না। লেখা ঘরেই আছে।';
 }

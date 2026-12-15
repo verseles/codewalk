@@ -4647,5 +4647,121 @@
         "type": "int"
       }
     }
+  },
+  "quickReplies": "Quick replies",
+  "@quickReplies": {
+    "description": "Quick replies (#620)"
+  },
+  "quickRepliesNew": "New reply",
+  "@quickRepliesNew": {
+    "description": "Quick replies (#620)"
+  },
+  "quickRepliesSearch": "Search replies",
+  "@quickRepliesSearch": {
+    "description": "Quick replies (#620)"
+  },
+  "quickRepliesEmpty": "No quick replies yet",
+  "@quickRepliesEmpty": {
+    "description": "Quick replies (#620)"
+  },
+  "quickRepliesUnreadable": "Quick replies could not be read on this device.",
+  "@quickRepliesUnreadable": {
+    "description": "Quick replies (#620)"
+  },
+  "quickRepliesFull": "The list is full. Delete a reply to add another.",
+  "@quickRepliesFull": {
+    "description": "Quick replies (#620)"
+  },
+  "quickRepliesNotSaved": "The quick reply could not be saved.",
+  "@quickRepliesNotSaved": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyDeleted": "Quick reply deleted",
+  "@quickReplyDeleted": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyReplaced": "Text replaced",
+  "@quickReplyReplaced": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyEdit": "Edit quick reply",
+  "@quickReplyEdit": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyName": "Name (optional)",
+  "@quickReplyName": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyText": "Text",
+  "@quickReplyText": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyAtCursor": "At cursor",
+  "@quickReplyAtCursor": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyReplace": "Replace text",
+  "@quickReplyReplace": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyThisProject": "This project",
+  "@quickReplyThisProject": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyAllProjects": "All projects",
+  "@quickReplyAllProjects": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplySendsItself": "Send automatically",
+  "@quickReplySendsItself": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyAdvanced": "Advanced",
+  "@quickReplyAdvanced": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyVariant": "Variant",
+  "@quickReplyVariant": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyKeepCurrent": "Keep current",
+  "@quickReplyKeepCurrent": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplySwitches": "Switches agent or model",
+  "@quickReplySwitches": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyInsertsOnly": "Only inserts the text here",
+  "@quickReplyInsertsOnly": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyMissingTitle": "Choose what to use here",
+  "@quickReplyMissingTitle": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyMissingBody": "This server does not offer what this reply asks for. Your choice is remembered for this server.",
+  "@quickReplyMissingBody": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyUse": "Use",
+  "@quickReplyUse": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplySwitchFailed": "The agent or model was not switched. The text stays in the field.",
+  "@quickReplySwitchFailed": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplySelectionUnavailable": "Agents and models could not be read. The text stays in the field.",
+  "@quickReplySelectionUnavailable": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplySelectionLocked": "The agent and model cannot change here, so the text was not sent.",
+  "@quickReplySelectionLocked": {
+    "description": "Quick replies (#620)"
+  },
+  "quickReplyNotSent": "It cannot be sent right now. The text stays in the field.",
+  "@quickReplyNotSent": {
+    "description": "Quick replies (#620)"
   }
 }

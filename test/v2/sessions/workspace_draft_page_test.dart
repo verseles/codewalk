@@ -12,6 +12,7 @@ import 'package:codewalk/platform/sessions/workspace_draft_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/platform/storage/payload_store.dart';
 import 'package:codewalk/shared/l10n/l10n_context.dart';
+import 'package:codewalk/shared/sessions/quick_reply.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
@@ -401,6 +402,50 @@ void main() {
     expect(applied.agentId, 'plan');
     expect(applied.modelId, 'model_2');
     expect(applied.modelVariant, 'max');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a quick reply takes its agent and model to the session the '
+      'first send creates (#620)', (tester) async {
+    await open(tester, defaults: pickable());
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
+    if (!source.tasks.last.completion.isCompleted) {
+      source.respond([source.row('old', directory: '/work/alpha')]);
+      await tester.pumpAndSettle();
+    }
+    actions.createdSessionRef = source
+        .row('created', directory: '/work/alpha')
+        .info
+        .ref;
+    await app.quickReplies!.initialize();
+    await app.quickReplies!.save(
+      QuickReply(
+        id: 'a',
+        text: 'Plan the release',
+        sendsItself: true,
+        project: (
+          server: app.workspaceDrafts!.currentKey!.profileId,
+          directory: '/work/alpha',
+        ),
+        selection: const QuickReplySelection(
+          agentId: 'plan',
+          providerId: 'p',
+          modelId: 'model_1',
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('composer-attach')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('composer-quick-replies')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quick-reply-a')));
+    await waitFor(tester, () => actions.created.isNotEmpty);
+    final applied = actions.createdSelections.single!;
+    expect(applied.agentId, 'plan');
+    // The model named wins over the agent's own.
+    expect(applied.modelId, 'model_1');
+    expect(applied.modelVariant, isNull);
     await tester.pumpWidget(const SizedBox());
   });
 

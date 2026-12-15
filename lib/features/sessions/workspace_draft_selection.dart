@@ -83,6 +83,10 @@ final class WorkspaceDraftSelection extends ChangeNotifier
   bool get canChangeSelection =>
       !_loading && _defaults.agents.isNotEmpty && _canChange();
 
+  /// A draft's pick is local, so it holds at once.
+  @override
+  bool get selectionSettled => canChangeSelection;
+
   @override
   SessionSelectionState get selectionState => SessionSelectionState(
     selection: _loading ? null : selection,
@@ -139,9 +143,13 @@ final class WorkspaceDraftSelection extends ChangeNotifier
     _notify();
   }
 
-  /// An agent brings the model it runs with, as the server would apply it.
+  /// An agent brings the model it runs with, as the server would apply it; a
+  /// model picked after it replaces that one.
   @override
-  Future<void> selectAgent(CatalogEntry agent) async {
+  Future<void> selectAgent(
+    CatalogEntry agent, {
+    bool restoreModel = true,
+  }) async {
     if (!canChangeSelection) return;
     _picked = _defaults.agentModels[agent.id] ?? Selection(agentId: agent.id);
     _notify();

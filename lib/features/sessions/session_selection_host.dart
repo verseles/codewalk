@@ -12,6 +12,10 @@ import '../../shared/sessions/session_unrestricted.dart';
 abstract interface class SessionSelectionHost implements Listenable {
   bool get supportsSelection;
   bool get canChangeSelection;
+
+  /// A change can be sent now, and none before it is still being sent,
+  /// reported, or followed by the model its agent last used.
+  bool get selectionSettled;
   SessionSelectionState get selectionState;
 
   /// A sub-conversation shows its parent's choice and changes nothing.
@@ -28,7 +32,10 @@ abstract interface class SessionSelectionHost implements Listenable {
     bool Function(SessionSelectionState state)? onlyIf,
     VoidCallback? onNotApplied,
   });
-  Future<void> selectAgent(CatalogEntry agent);
+
+  /// [restoreModel] brings back the model the agent last used; false when
+  /// the caller names the model next.
+  Future<void> selectAgent(CatalogEntry agent, {bool restoreModel = true});
 
   ModelPreferenceStore? get modelPreferences;
   List<String> get favoriteModels;

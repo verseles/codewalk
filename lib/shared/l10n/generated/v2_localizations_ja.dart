@@ -3708,4 +3708,95 @@ class V2LocalizationsJa extends V2Localizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get quickReplies => 'クイック返信';
+
+  @override
+  String get quickRepliesNew => '新しい返信';
+
+  @override
+  String get quickRepliesSearch => '返信を検索';
+
+  @override
+  String get quickRepliesEmpty => 'クイック返信はまだありません';
+
+  @override
+  String get quickRepliesUnreadable => 'このデバイスでクイック返信を読み込めませんでした。';
+
+  @override
+  String get quickRepliesFull => 'リストがいっぱいです。追加するには返信を削除してください。';
+
+  @override
+  String get quickRepliesNotSaved => 'クイック返信を保存できませんでした。';
+
+  @override
+  String get quickReplyDeleted => 'クイック返信を削除しました';
+
+  @override
+  String get quickReplyReplaced => 'テキストを置き換えました';
+
+  @override
+  String get quickReplyEdit => 'クイック返信を編集';
+
+  @override
+  String get quickReplyName => '名前（任意）';
+
+  @override
+  String get quickReplyText => 'テキスト';
+
+  @override
+  String get quickReplyAtCursor => 'カーソル位置';
+
+  @override
+  String get quickReplyReplace => 'テキストを置換';
+
+  @override
+  String get quickReplyThisProject => 'このプロジェクト';
+
+  @override
+  String get quickReplyAllProjects => 'すべてのプロジェクト';
+
+  @override
+  String get quickReplySendsItself => '自動的に送信';
+
+  @override
+  String get quickReplyAdvanced => '詳細設定';
+
+  @override
+  String get quickReplyVariant => 'バリアント';
+
+  @override
+  String get quickReplyKeepCurrent => '現在のまま';
+
+  @override
+  String get quickReplySwitches => 'エージェントまたはモデルを切り替えます';
+
+  @override
+  String get quickReplyInsertsOnly => 'ここではテキストの挿入のみ';
+
+  @override
+  String get quickReplyMissingTitle => 'ここで使うものを選択';
+
+  @override
+  String get quickReplyMissingBody =>
+      'このサーバーでは、この返信が求めるものが提供されていません。選択はこのサーバー用に記憶されます。';
+
+  @override
+  String get quickReplyUse => '使用';
+
+  @override
+  String get quickReplySwitchFailed =>
+      'エージェントまたはモデルは切り替わりませんでした。テキストは入力欄に残っています。';
+
+  @override
+  String get quickReplySelectionUnavailable =>
+      'エージェントとモデルを読み込めませんでした。テキストは入力欄に残っています。';
+
+  @override
+  String get quickReplySelectionLocked =>
+      'ここではエージェントとモデルを変更できないため、テキストは送信されませんでした。';
+
+  @override
+  String get quickReplyNotSent => '現在は送信できません。テキストは入力欄に残っています。';
 }

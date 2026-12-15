@@ -3653,4 +3653,91 @@ class V2LocalizationsZh extends V2Localizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get quickReplies => '快捷回复';
+
+  @override
+  String get quickRepliesNew => '新建回复';
+
+  @override
+  String get quickRepliesSearch => '搜索回复';
+
+  @override
+  String get quickRepliesEmpty => '还没有快捷回复';
+
+  @override
+  String get quickRepliesUnreadable => '无法在此设备上读取快捷回复。';
+
+  @override
+  String get quickRepliesFull => '列表已满。请删除一条回复后再添加。';
+
+  @override
+  String get quickRepliesNotSaved => '无法保存快捷回复。';
+
+  @override
+  String get quickReplyDeleted => '已删除快捷回复';
+
+  @override
+  String get quickReplyReplaced => '已替换文本';
+
+  @override
+  String get quickReplyEdit => '编辑快捷回复';
+
+  @override
+  String get quickReplyName => '名称（可选）';
+
+  @override
+  String get quickReplyText => '文本';
+
+  @override
+  String get quickReplyAtCursor => '在光标处';
+
+  @override
+  String get quickReplyReplace => '替换文本';
+
+  @override
+  String get quickReplyThisProject => '此项目';
+
+  @override
+  String get quickReplyAllProjects => '所有项目';
+
+  @override
+  String get quickReplySendsItself => '自动发送';
+
+  @override
+  String get quickReplyAdvanced => '高级';
+
+  @override
+  String get quickReplyVariant => '变体';
+
+  @override
+  String get quickReplyKeepCurrent => '保持当前';
+
+  @override
+  String get quickReplySwitches => '切换代理或模型';
+
+  @override
+  String get quickReplyInsertsOnly => '此处仅插入文本';
+
+  @override
+  String get quickReplyMissingTitle => '选择此处要使用的选项';
+
+  @override
+  String get quickReplyMissingBody => '此服务器不提供该回复所需的选项。你的选择将为此服务器记住。';
+
+  @override
+  String get quickReplyUse => '使用';
+
+  @override
+  String get quickReplySwitchFailed => '未切换代理或模型。文本仍在输入框中。';
+
+  @override
+  String get quickReplySelectionUnavailable => '无法读取代理和模型。文本仍在输入框中。';
+
+  @override
+  String get quickReplySelectionLocked => '此处无法更改代理和模型，因此文本未发送。';
+
+  @override
+  String get quickReplyNotSent => '暂时无法发送。文本仍在输入框中。';
 }

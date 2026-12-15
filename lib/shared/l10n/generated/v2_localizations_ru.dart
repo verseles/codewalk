@@ -3908,4 +3908,98 @@ class V2LocalizationsRu extends V2Localizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get quickReplies => 'Быстрые ответы';
+
+  @override
+  String get quickRepliesNew => 'Новый ответ';
+
+  @override
+  String get quickRepliesSearch => 'Поиск ответов';
+
+  @override
+  String get quickRepliesEmpty => 'Быстрых ответов пока нет';
+
+  @override
+  String get quickRepliesUnreadable =>
+      'Не удалось прочитать быстрые ответы на этом устройстве.';
+
+  @override
+  String get quickRepliesFull =>
+      'Список заполнен. Удалите ответ, чтобы добавить другой.';
+
+  @override
+  String get quickRepliesNotSaved => 'Не удалось сохранить быстрый ответ.';
+
+  @override
+  String get quickReplyDeleted => 'Быстрый ответ удалён';
+
+  @override
+  String get quickReplyReplaced => 'Текст заменён';
+
+  @override
+  String get quickReplyEdit => 'Изменить быстрый ответ';
+
+  @override
+  String get quickReplyName => 'Название (необязательно)';
+
+  @override
+  String get quickReplyText => 'Текст';
+
+  @override
+  String get quickReplyAtCursor => 'У курсора';
+
+  @override
+  String get quickReplyReplace => 'Заменить текст';
+
+  @override
+  String get quickReplyThisProject => 'Этот проект';
+
+  @override
+  String get quickReplyAllProjects => 'Все проекты';
+
+  @override
+  String get quickReplySendsItself => 'Отправлять автоматически';
+
+  @override
+  String get quickReplyAdvanced => 'Дополнительно';
+
+  @override
+  String get quickReplyVariant => 'Вариант';
+
+  @override
+  String get quickReplyKeepCurrent => 'Оставить текущее';
+
+  @override
+  String get quickReplySwitches => 'Меняет агента или модель';
+
+  @override
+  String get quickReplyInsertsOnly => 'Здесь только вставляет текст';
+
+  @override
+  String get quickReplyMissingTitle => 'Выберите, что использовать здесь';
+
+  @override
+  String get quickReplyMissingBody =>
+      'Этот сервер не предлагает то, что нужно ответу. Ваш выбор запомнится для этого сервера.';
+
+  @override
+  String get quickReplyUse => 'Использовать';
+
+  @override
+  String get quickReplySwitchFailed =>
+      'Агент или модель не переключены. Текст остался в поле.';
+
+  @override
+  String get quickReplySelectionUnavailable =>
+      'Не удалось прочитать агентов и модели. Текст остался в поле.';
+
+  @override
+  String get quickReplySelectionLocked =>
+      'Здесь нельзя сменить агента и модель, поэтому текст не отправлен.';
+
+  @override
+  String get quickReplyNotSent =>
+      'Сейчас отправить нельзя. Текст остался в поле.';
 }

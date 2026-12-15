@@ -14,157 +14,162 @@ import '../../shared/sessions/session_attachments.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'composer_attachments_controller.dart';
+import 'composer_extras.dart';
+import 'composer_extras_panel.dart';
 import 'composer_input.dart';
 import 'location_picker_dialog.dart';
 
-enum _AttachChoice { image, file, audio, location }
-
-/// The composer's dedicated `+` attach button (#473). Opens a compact menu for
-/// image, file, audio, and geographic location attachments, streaming selected
-/// files into [AttachmentBlobRepository] via [ComposerAttachmentsController].
-class ComposerAttachButton extends StatelessWidget {
+/// The composer's + (#473): opens what can be attached and, where the page
+/// gives its [extras], the quick replies (#620). The panel it opens takes no
+/// focus, so a phone's keyboard stays as it is and nothing moves.
+class ComposerAttachButton extends StatefulWidget {
   const ComposerAttachButton({
     super.key,
     required this.attachments,
     this.enabled = true,
     this.supportsAudio = true,
+    this.extras,
   });
 
   final ComposerAttachmentsController attachments;
   final bool enabled;
   final bool supportsAudio;
 
-  void _showFailure(BuildContext context, AttachmentStageFailure failure) {
-    final l10n = context.v2L10n;
-    final message = switch (failure) {
-      AttachmentStageFailure.tooMany => l10n.composerAttachTooMany(
-        maxComposerAttachments,
-      ),
-      AttachmentStageFailure.tooLarge => l10n.composerAttachTooLarge,
-      AttachmentStageFailure.emptyFile => l10n.composerAttachEmpty,
-      AttachmentStageFailure.readFailed ||
-      AttachmentStageFailure.storageFailed => l10n.composerAttachReadFailed,
-    };
-    showAppSnackBar(ScaffoldMessenger.maybeOf(context), message);
-  }
+  /// The panel the page floats over its composer; alone, the button floats
+  /// one of its own.
+  final ComposerExtrasController? extras;
 
-  Future<void> _handleChoice(BuildContext context, _AttachChoice choice) async {
-    final staging = context.read<AttachmentStagingStore?>();
-    if (choice == _AttachChoice.location) {
-      final locationSource = context.read<LocationFixSource?>();
-      final point = await showLocationPickerDialog(
-        context,
-        locationSource: locationSource,
-      );
-      if (point == null || !context.mounted) return;
-      final failure = await attachments.addLocation(
-        point,
-        storeOverride: staging,
-      );
-      if (failure != null && context.mounted) {
-        _showFailure(context, failure);
-      }
-      return;
-    }
+  @override
+  State<ComposerAttachButton> createState() => _ComposerAttachButtonState();
+}
 
-    final picker = context.read<AttachmentPickerPort?>();
-    final blobs = context.read<AttachmentBlobRepository?>();
-    if (picker == null || blobs == null) {
-      if (context.mounted) {
-        _showFailure(context, AttachmentStageFailure.readFailed);
-      }
-      return;
-    }
-    final category = switch (choice) {
-      _AttachChoice.image => AttachmentPickCategory.image,
-      _AttachChoice.file => AttachmentPickCategory.file,
-      _AttachChoice.audio => AttachmentPickCategory.audio,
-      _AttachChoice.location => AttachmentPickCategory.file,
-    };
-    List<PickedAttachmentFile> picked;
-    try {
-      picked = await picker.pick(category, maxBytes: maxAttachmentFileBytes);
-    } on Object {
-      if (context.mounted) {
-        _showFailure(context, AttachmentStageFailure.readFailed);
-      }
-      return;
-    }
-    if (picked.isEmpty || !context.mounted) return;
-    final failure = await attachments.stagePickedFiles(
-      picked,
-      blobs,
-      storeOverride: staging,
-    );
-    if (failure != null && context.mounted) {
-      _showFailure(context, failure);
-    }
+class _ComposerAttachButtonState extends State<ComposerAttachButton> {
+  ComposerExtrasController? _own;
+  ComposerExtrasController get _extras =>
+      widget.extras ?? (_own ??= ComposerExtrasController());
+
+  @override
+  void dispose() {
+    _own?.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.v2L10n;
-    return ListenableBuilder(
-      listenable: attachments,
+    final extras = _extras;
+    final button = ListenableBuilder(
+      listenable: Listenable.merge([widget.attachments, extras]),
       builder: (context, _) {
-        final active = enabled && !attachments.picking;
+        final picking = widget.attachments.picking;
+        final active = widget.enabled && !picking;
+        if (!active && extras.open) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => extras.close());
+        }
         return SizedBox.square(
           key: const ValueKey('composer-attach'),
           dimension: composerActionSize,
-          child: PopupMenuButton<_AttachChoice>(
-            tooltip: l10n.composerAttach,
-            enabled: active,
-            padding: EdgeInsets.zero,
-            icon: attachments.picking
-                ? const AppIndeterminateRing(size: 18, strokeWidth: 2)
-                : const Icon(Symbols.add, size: 22),
-            onSelected: (choice) => unawaited(_handleChoice(context, choice)),
-            itemBuilder: (context) => [
-              PopupMenuItem<_AttachChoice>(
-                key: const ValueKey('composer-attach-image'),
-                value: _AttachChoice.image,
-                child: ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Symbols.image),
-                  title: Text(l10n.composerAttachImage),
-                ),
-              ),
-              PopupMenuItem<_AttachChoice>(
-                key: const ValueKey('composer-attach-file'),
-                value: _AttachChoice.file,
-                child: ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Symbols.description),
-                  title: Text(l10n.composerAttachFile),
-                ),
-              ),
-              if (supportsAudio)
-                PopupMenuItem<_AttachChoice>(
-                  key: const ValueKey('composer-attach-audio'),
-                  value: _AttachChoice.audio,
-                  child: ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Symbols.audio_file),
-                    title: Text(l10n.composerAttachAudio),
-                  ),
-                ),
-              PopupMenuItem<_AttachChoice>(
-                key: const ValueKey('composer-attach-location'),
-                value: _AttachChoice.location,
-                child: ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Symbols.location_on),
-                  title: Text(l10n.composerAttachLocation),
-                ),
-              ),
-            ],
+          child: TapRegion(
+            groupId: extras,
+            child: IconButton(
+              tooltip: l10n.composerAttach,
+              padding: EdgeInsets.zero,
+              isSelected: extras.open,
+              onPressed: active ? extras.toggle : null,
+              icon: picking
+                  ? const AppIndeterminateRing(size: 18, strokeWidth: 2)
+                  : const Icon(Symbols.add, size: 22),
+            ),
           ),
         );
       },
     );
+    if (widget.extras != null) return button;
+    return ComposerExtras(
+      controller: extras,
+      panel: (_, room) => ComposerExtrasPanel(
+        controller: extras,
+        room: room,
+        supportsAudio: widget.supportsAudio,
+        onAttach: (choice) {
+          extras.close();
+          unawaited(attachToComposer(context, widget.attachments, choice));
+        },
+      ),
+      child: button,
+    );
   }
+}
+
+/// Asks for the file or place of [choice] and stages it in [attachments].
+/// [context] is the page's: the panel is gone by then.
+Future<void> attachToComposer(
+  BuildContext context,
+  ComposerAttachmentsController attachments,
+  ComposerAttachChoice choice,
+) async {
+  final staging = context.read<AttachmentStagingStore?>();
+  if (choice == ComposerAttachChoice.location) {
+    final locationSource = context.read<LocationFixSource?>();
+    final point = await showLocationPickerDialog(
+      context,
+      locationSource: locationSource,
+    );
+    if (point == null || !context.mounted) return;
+    final failure = await attachments.addLocation(
+      point,
+      storeOverride: staging,
+    );
+    if (failure != null && context.mounted) {
+      _showFailure(context, failure);
+    }
+    return;
+  }
+
+  final picker = context.read<AttachmentPickerPort?>();
+  final blobs = context.read<AttachmentBlobRepository?>();
+  if (picker == null || blobs == null) {
+    if (context.mounted) {
+      _showFailure(context, AttachmentStageFailure.readFailed);
+    }
+    return;
+  }
+  final category = switch (choice) {
+    ComposerAttachChoice.image => AttachmentPickCategory.image,
+    ComposerAttachChoice.file => AttachmentPickCategory.file,
+    ComposerAttachChoice.audio => AttachmentPickCategory.audio,
+    ComposerAttachChoice.location => AttachmentPickCategory.file,
+  };
+  List<PickedAttachmentFile> picked;
+  try {
+    picked = await picker.pick(category, maxBytes: maxAttachmentFileBytes);
+  } on Object {
+    if (context.mounted) {
+      _showFailure(context, AttachmentStageFailure.readFailed);
+    }
+    return;
+  }
+  if (picked.isEmpty || !context.mounted) return;
+  final failure = await attachments.stagePickedFiles(
+    picked,
+    blobs,
+    storeOverride: staging,
+  );
+  if (failure != null && context.mounted) {
+    _showFailure(context, failure);
+  }
+}
+
+void _showFailure(BuildContext context, AttachmentStageFailure failure) {
+  final l10n = context.v2L10n;
+  final message = switch (failure) {
+    AttachmentStageFailure.tooMany => l10n.composerAttachTooMany(
+      maxComposerAttachments,
+    ),
+    AttachmentStageFailure.tooLarge => l10n.composerAttachTooLarge,
+    AttachmentStageFailure.emptyFile => l10n.composerAttachEmpty,
+    AttachmentStageFailure.readFailed ||
+    AttachmentStageFailure.storageFailed => l10n.composerAttachReadFailed,
+  };
+  showAppSnackBar(ScaffoldMessenger.maybeOf(context), message);
 }

@@ -21,6 +21,7 @@ import '../platform/pairing/native_pairing_links.dart';
 import '../platform/sessions/attachment_staging_store.dart';
 import '../platform/sessions/model_preference_store.dart';
 import '../platform/sessions/permission_mode_store.dart';
+import '../platform/sessions/quick_reply_store.dart';
 import '../platform/sessions/session_draft_store.dart';
 import '../platform/sessions/unrestricted_ownership_store.dart';
 import '../shared/diagnostics/diagnostics_controller.dart';
@@ -71,6 +72,7 @@ class AppDependencies {
     this.workspace,
     this.sessionDrafts,
     this.modelPreferences,
+    this.quickReplies,
     this.speechDictation,
     this.attachmentBlobs,
     this.attachmentStaging,
@@ -168,6 +170,9 @@ class AppDependencies {
   /// The favorite and recent models, kept on this device.
   final ModelPreferenceStore? modelPreferences;
 
+  /// The user's saved texts for the composer (#620).
+  final QuickReplyStore? quickReplies;
+
   /// Dictation through the platform's own speech recognizer (#307).
   final SpeechDictation? speechDictation;
   final AttachmentBlobRepository? attachmentBlobs;
@@ -244,6 +249,7 @@ class AppDependencies {
     preferences.dispose();
     permissionModes?.dispose();
     modelPreferences?.dispose();
+    quickReplies?.dispose();
     releaseHistory?.dispose();
     releaseAnnouncements?.dispose();
     updateScheduler?.dispose();

@@ -657,6 +657,15 @@ class SessionLiveController extends ChangeNotifier
   /// stream: the next prompt waits for it, as for any switch (#503).
   bool get selectionDeferred => _deferredPick != null;
 
+  @override
+  bool get selectionSettled =>
+      _liveCurrent &&
+      canChangeSelection &&
+      !selectionDeferred &&
+      !selectionState.holdsSend &&
+      !selectionState.awaitingReport &&
+      _restore == null;
+
   /// Whether this lease could change the selection when it was last live.
   bool _pickedLive = false;
 
@@ -779,10 +788,10 @@ class SessionLiveController extends ChangeNotifier
   /// the switch began (by the server with the agent, or by another client),
   /// a refusal, another lease or a newer pick cancels it.
   @override
-  Future<void> selectAgent(CatalogEntry agent) =>
-      _pick(() => _selectAgent(agent));
+  Future<void> selectAgent(CatalogEntry agent, {bool restoreModel = true}) =>
+      _pick(() => _selectAgent(agent, restoreModel));
 
-  Future<void> _selectAgent(CatalogEntry agent) async {
+  Future<void> _selectAgent(CatalogEntry agent, bool restoreModel) async {
     final before = selectionState.selection;
     final revision = _modelRevision;
     final generation = _generation;
@@ -791,7 +800,8 @@ class SessionLiveController extends ChangeNotifier
           PendingSelectionSwitch.agent(agent, project: project, before: before),
       (handle) => handle.selectAgent(agentId: agent.id, id: _commandIds()),
     );
-    if (attempt == null ||
+    if (!restoreModel ||
+        attempt == null ||
         attempt != _switchAttempt ||
         generation != _generation) {
       return;
@@ -1010,6 +1020,9 @@ class SessionLiveController extends ChangeNotifier
   String? get _project =>
       state?.info?.project?.canonicalDirectory ??
       _summary.info.project?.canonicalDirectory;
+
+  /// The session's project directory, as the server names it.
+  String? get projectDirectory => _project;
 
   /// This server's favorite models, in the order they were starred.
   @override

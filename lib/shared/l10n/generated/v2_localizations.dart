@@ -6789,6 +6789,180 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 model step} other{{count} model steps}}'**
   String activityDetailsSteps(int count);
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Quick replies'**
+  String get quickReplies;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'New reply'**
+  String get quickRepliesNew;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Search replies'**
+  String get quickRepliesSearch;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'No quick replies yet'**
+  String get quickRepliesEmpty;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Quick replies could not be read on this device.'**
+  String get quickRepliesUnreadable;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'The list is full. Delete a reply to add another.'**
+  String get quickRepliesFull;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'The quick reply could not be saved.'**
+  String get quickRepliesNotSaved;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Quick reply deleted'**
+  String get quickReplyDeleted;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Text replaced'**
+  String get quickReplyReplaced;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Edit quick reply'**
+  String get quickReplyEdit;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get quickReplyName;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get quickReplyText;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'At cursor'**
+  String get quickReplyAtCursor;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Replace text'**
+  String get quickReplyReplace;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'This project'**
+  String get quickReplyThisProject;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'All projects'**
+  String get quickReplyAllProjects;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Send automatically'**
+  String get quickReplySendsItself;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get quickReplyAdvanced;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Variant'**
+  String get quickReplyVariant;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Keep current'**
+  String get quickReplyKeepCurrent;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Switches agent or model'**
+  String get quickReplySwitches;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Only inserts the text here'**
+  String get quickReplyInsertsOnly;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to use here'**
+  String get quickReplyMissingTitle;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not offer what this reply asks for. Your choice is remembered for this server.'**
+  String get quickReplyMissingBody;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get quickReplyUse;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'The agent or model was not switched. The text stays in the field.'**
+  String get quickReplySwitchFailed;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'Agents and models could not be read. The text stays in the field.'**
+  String get quickReplySelectionUnavailable;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'The agent and model cannot change here, so the text was not sent.'**
+  String get quickReplySelectionLocked;
+
+  /// Quick replies (#620)
+  ///
+  /// In en, this message translates to:
+  /// **'It cannot be sent right now. The text stays in the field.'**
+  String get quickReplyNotSent;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

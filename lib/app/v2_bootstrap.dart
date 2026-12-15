@@ -20,6 +20,7 @@ import '../features/voice/read_aloud_controller.dart';
 import '../platform/appearance/dynamic_color_adapter.dart';
 import '../platform/sessions/attachment_staging_store.dart';
 import '../platform/sessions/model_preference_store.dart';
+import '../platform/sessions/quick_reply_store.dart';
 import '../platform/sessions/session_draft_store.dart';
 import '../shared/diagnostics/diagnostics_controller.dart';
 import '../shared/l10n/generated/v2_localizations.dart';
@@ -169,6 +170,9 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         ),
         ListenableProvider<ModelPreferenceStore?>.value(
           value: dependencies.modelPreferences,
+        ),
+        ListenableProvider<QuickReplyStore?>.value(
+          value: dependencies.quickReplies,
         ),
         if (dependencies.permissionModes case final modes?)
           ChangeNotifierProvider<EditablePermissionModePolicy>.value(

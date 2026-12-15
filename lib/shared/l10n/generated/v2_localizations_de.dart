@@ -3948,4 +3948,99 @@ class V2LocalizationsDe extends V2Localizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get quickReplies => 'Schnellantworten';
+
+  @override
+  String get quickRepliesNew => 'Neue Antwort';
+
+  @override
+  String get quickRepliesSearch => 'Antworten suchen';
+
+  @override
+  String get quickRepliesEmpty => 'Noch keine Schnellantworten';
+
+  @override
+  String get quickRepliesUnreadable =>
+      'Die Schnellantworten konnten auf diesem Gerät nicht gelesen werden.';
+
+  @override
+  String get quickRepliesFull =>
+      'Die Liste ist voll. Lösche eine Antwort, um eine weitere hinzuzufügen.';
+
+  @override
+  String get quickRepliesNotSaved =>
+      'Die Schnellantwort konnte nicht gespeichert werden.';
+
+  @override
+  String get quickReplyDeleted => 'Schnellantwort gelöscht';
+
+  @override
+  String get quickReplyReplaced => 'Text ersetzt';
+
+  @override
+  String get quickReplyEdit => 'Schnellantwort bearbeiten';
+
+  @override
+  String get quickReplyName => 'Name (optional)';
+
+  @override
+  String get quickReplyText => 'Text';
+
+  @override
+  String get quickReplyAtCursor => 'Am Cursor';
+
+  @override
+  String get quickReplyReplace => 'Text ersetzen';
+
+  @override
+  String get quickReplyThisProject => 'Dieses Projekt';
+
+  @override
+  String get quickReplyAllProjects => 'Alle Projekte';
+
+  @override
+  String get quickReplySendsItself => 'Automatisch senden';
+
+  @override
+  String get quickReplyAdvanced => 'Erweitert';
+
+  @override
+  String get quickReplyVariant => 'Variante';
+
+  @override
+  String get quickReplyKeepCurrent => 'Aktuelles behalten';
+
+  @override
+  String get quickReplySwitches => 'Wechselt Agent oder Modell';
+
+  @override
+  String get quickReplyInsertsOnly => 'Fügt hier nur den Text ein';
+
+  @override
+  String get quickReplyMissingTitle => 'Wähle, was hier verwendet wird';
+
+  @override
+  String get quickReplyMissingBody =>
+      'Dieser Server bietet nicht an, was diese Antwort verlangt. Deine Wahl wird für diesen Server gemerkt.';
+
+  @override
+  String get quickReplyUse => 'Verwenden';
+
+  @override
+  String get quickReplySwitchFailed =>
+      'Agent oder Modell wurde nicht gewechselt. Der Text bleibt im Feld.';
+
+  @override
+  String get quickReplySelectionUnavailable =>
+      'Agenten und Modelle konnten nicht gelesen werden. Der Text bleibt im Feld.';
+
+  @override
+  String get quickReplySelectionLocked =>
+      'Agent und Modell können hier nicht wechseln, daher wurde der Text nicht gesendet.';
+
+  @override
+  String get quickReplyNotSent =>
+      'Senden ist gerade nicht möglich. Der Text bleibt im Feld.';
 }

@@ -25,6 +25,7 @@ import 'composer_attachment_strip.dart';
 import 'composer_completion_controller.dart';
 import 'composer_input.dart';
 import 'composer_mention_picker.dart';
+import 'composer_quick_replies.dart';
 import 'composer_text_controller.dart';
 import 'composer_voice_button.dart';
 import 'session_builtin_commands.dart';
@@ -84,6 +85,25 @@ class _SessionComposerState extends State<SessionComposer> {
   late SessionCommandMenu _commands;
   late SessionComposerShellMode _shellMode;
 
+  late final _quick = ComposerQuickReplies(
+    context: () => mounted ? context : null,
+    host: () => widget.controller.live,
+    text: () => _text,
+    completion: () => _completion,
+    project: () => switch (widget.controller.live.projectDirectory) {
+      final directory? => (
+        server: widget.controller.live.profile.id,
+        directory: directory,
+      ),
+      null => null,
+    },
+    server: () => widget.controller.live.profile.id,
+    canSend: () => _canSend,
+    send: (isCurrent) => _send(isCurrent: isCurrent),
+    endDictation: () => _voice.currentState?.cancel(),
+    insertOnly: () => _shellMode.active,
+  );
+
   /// The field's focus: the page's, or the composer's own.
   FocusNode? _ownFocus;
   FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
@@ -113,6 +133,9 @@ class _SessionComposerState extends State<SessionComposer> {
       }.contains(defaultTargetPlatform);
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
+    if (_quick.extras.handleKey(event) == KeyEventResult.handled) {
+      return KeyEventResult.handled;
+    }
     if (_shellMode.handleKey(event, _text.value) == KeyEventResult.handled) {
       return KeyEventResult.handled;
     }
@@ -266,6 +289,9 @@ class _SessionComposerState extends State<SessionComposer> {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.controller.live, widget.controller.live) ||
         !identical(oldWidget.text, widget.text)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _quick.reset();
+      });
       _completion
         ..removeListener(_completionChanged)
         ..dispose();
@@ -296,6 +322,7 @@ class _SessionComposerState extends State<SessionComposer> {
 
   @override
   void dispose() {
+    _quick.dispose();
     _shellMode
       ..removeListener(_textChanged)
       ..dispose();
@@ -385,7 +412,9 @@ class _SessionComposerState extends State<SessionComposer> {
     }
   }
 
-  Future<void> _send() async {
+  /// [isCurrent] withdraws a send nobody pressed Send for, up to the moment
+  /// the prompt is recorded (#620).
+  Future<void> _send({bool Function()? isCurrent}) async {
     // A dictation in flight ends first, so nothing it hears lands after the
     // text is read.
     _voice.currentState?.cancel();
@@ -421,6 +450,7 @@ class _SessionComposerState extends State<SessionComposer> {
       }
       if (!mounted ||
           draft.text != sent ||
+          !(isCurrent?.call() ?? true) ||
           widget.controller.session != sessionRef) {
         return;
       }
@@ -466,6 +496,7 @@ class _SessionComposerState extends State<SessionComposer> {
       attachments: sentRefs,
       mentions: sentMentions,
       delivery: delivery,
+      isCurrent: isCurrent,
     );
     // Text or attachments added while the send was pending stay untouched.
     if (clear) {
@@ -826,7 +857,14 @@ class _SessionComposerState extends State<SessionComposer> {
                   },
                   child: ComposerFrame(
                     attachTooltip: l10n.composerAttach,
+                    anchor: (bubble) => _quick.anchor(
+                      bubble,
+                      attachments: c.live.attachments,
+                      fieldFocus: _focus,
+                      supportsAudio: c.live.supportsStageUpload,
+                    ),
                     attach: ComposerAttachButton(
+                      extras: _quick.extras,
                       attachments: c.live.attachments,
                       enabled:
                           !(c.sending && !_continuing) &&

@@ -3846,4 +3846,96 @@ class V2LocalizationsAr extends V2Localizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get quickReplies => 'الردود السريعة';
+
+  @override
+  String get quickRepliesNew => 'رد جديد';
+
+  @override
+  String get quickRepliesSearch => 'البحث في الردود';
+
+  @override
+  String get quickRepliesEmpty => 'لا توجد ردود سريعة بعد';
+
+  @override
+  String get quickRepliesUnreadable =>
+      'تعذرت قراءة الردود السريعة على هذا الجهاز.';
+
+  @override
+  String get quickRepliesFull => 'القائمة ممتلئة. احذف ردًا لإضافة آخر.';
+
+  @override
+  String get quickRepliesNotSaved => 'تعذر حفظ الرد السريع.';
+
+  @override
+  String get quickReplyDeleted => 'تم حذف الرد السريع';
+
+  @override
+  String get quickReplyReplaced => 'تم استبدال النص';
+
+  @override
+  String get quickReplyEdit => 'تعديل الرد السريع';
+
+  @override
+  String get quickReplyName => 'الاسم (اختياري)';
+
+  @override
+  String get quickReplyText => 'النص';
+
+  @override
+  String get quickReplyAtCursor => 'عند المؤشر';
+
+  @override
+  String get quickReplyReplace => 'استبدال النص';
+
+  @override
+  String get quickReplyThisProject => 'هذا المشروع';
+
+  @override
+  String get quickReplyAllProjects => 'كل المشاريع';
+
+  @override
+  String get quickReplySendsItself => 'إرسال تلقائي';
+
+  @override
+  String get quickReplyAdvanced => 'متقدم';
+
+  @override
+  String get quickReplyVariant => 'المتغير';
+
+  @override
+  String get quickReplyKeepCurrent => 'إبقاء الحالي';
+
+  @override
+  String get quickReplySwitches => 'يبدّل الوكيل أو النموذج';
+
+  @override
+  String get quickReplyInsertsOnly => 'يُدرج النص فقط هنا';
+
+  @override
+  String get quickReplyMissingTitle => 'اختر ما تريد استخدامه هنا';
+
+  @override
+  String get quickReplyMissingBody =>
+      'لا يوفر هذا الخادم ما يطلبه هذا الرد. سيُحفظ اختيارك لهذا الخادم.';
+
+  @override
+  String get quickReplyUse => 'استخدام';
+
+  @override
+  String get quickReplySwitchFailed =>
+      'لم يتم تبديل الوكيل أو النموذج. يبقى النص في الحقل.';
+
+  @override
+  String get quickReplySelectionUnavailable =>
+      'تعذرت قراءة الوكلاء والنماذج. يبقى النص في الحقل.';
+
+  @override
+  String get quickReplySelectionLocked =>
+      'لا يمكن تغيير الوكيل والنموذج هنا، لذلك لم يُرسل النص.';
+
+  @override
+  String get quickReplyNotSent => 'لا يمكن الإرسال الآن. يبقى النص في الحقل.';
 }

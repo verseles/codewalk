@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 71,
+  "artifact_seq": 72,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1193,6 +1193,22 @@
       "stage": null,
       "supersedes": null,
       "title": "Gate final #495 verde"
+    },
+    "A0072": {
+      "active": true,
+      "bytes": 209,
+      "created_at": "2026-12-15T02:55:11Z",
+      "evidence": "/tmp/opencode/helper-batch-issue620-quick-replies-20261215T023826Z-244c/w001-run/index.json",
+      "id": "A0072",
+      "impact": "Ler e sintetizar",
+      "origin": "helper_batch issue620-quick-replies-20261215T023826Z-244c",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0072.md",
+      "purpose": "Ledger do planejamento #620",
+      "rerun_when": "mudança de escopo do #620",
+      "sha256": "fc5c6b2176f3fcaf9a886de5bad0d30fd3f4eb12d263a2fa0fc624aea85701f8",
+      "stage": null,
+      "supersedes": null,
+      "title": "Planejamento #620 r1: índice"
     }
   },
   "checklist": [
@@ -1798,18 +1814,19 @@
     {
       "at": "2026-12-15T02:38:27Z",
       "text": "Issue #620 (Respostas rápidas no menu + do composer) criada, linha #301 do ROADMAP trocada. Planejamento r1: helper_batch run --all; job key issue620-quick-replies-20261215T023826Z-244c; id rvw_20261215T023826Z_0f139af2; ROLE INDEPENDENT PLANNING HELPER; WORK ITEM issue620-quick-replies; payload /tmp/opencode/plan612/payload.txt; DeepSeek pulado por pico."
+    },
+    {
+      "at": "2026-12-15T02:56:10Z",
+      "text": "#620 síntese preliminar (9 planos lidos): OverlayPortal ancorado na bolha, sem rota/foco; ordem de criação; store JSON único cw2.composer.quickReplies + bool de painel; escopo profileId+diretório canônico; runner por composer; selectAgent(restoreModel:false) + getter selectionSettled; auto-envio pelo _send normal (anexos e / inclusos); shell mode só insere; New Chat usa initialSelection sem gate extra; excluir com Desfazer; substituir com Desfazer quando não auto-envia; limite 10 s por troca. Consulta de dissenso a Opus-F, Sol-F, Neon-F: /tmp/opencode/plan612/dissent.json; ids em ids.json."
+    },
+    {
+      "at": "2026-12-15T02:59:35Z",
+      "text": "#620 plano FECHADO após dissenso (Opus-F, Sol-F, Neon-F). Mudou: Undo de Replace cobre também auto-envio e restaura menções; _send/outbox recebem isCurrent do runner; no desktop, abrir + com foco fora do composer foca um FocusNode não-texto do painel. Sol A resolvido: servidor oficial (dev ce949a59, core/session.ts create + projector) grava agent/model atômico no evento Created. Desfazer de exclusão volta ao índice original. Sem objeção pendente."
     }
   ],
-  "generation": 298,
-  "next_action": "Aguardar índice dos planejadores, capturar, sintetizar o plano do #620",
-  "pending_operation": {
-    "expected_bytes": 150000,
-    "expected_seconds": 2700,
-    "id": "op_87726d7e9015",
-    "kind": "subagent",
-    "prepared_at": "2026-12-15T02:38:28Z",
-    "purpose": "Planejamento #620 r1 (todos os helpers)"
-  },
+  "generation": 301,
+  "next_action": "Implementar #620: quick_reply.dart, quick_reply_store.dart, host(selectionSettled, restoreModel), runner, composer_extras, editor, wiring, l10n, testes, docs",
+  "pending_operation": null,
   "queued_followups": [],
   "request": {
     "bytes": 307,
@@ -1839,7 +1856,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T02:38:28Z",
+  "updated_at": "2026-12-15T02:59:35Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

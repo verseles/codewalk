@@ -143,7 +143,12 @@ class ComposerFrame extends StatefulWidget {
     this.chipBuilder,
     this.voiceTakesAction = false,
     this.listening = false,
+    this.anchor,
   });
+
+  /// Wraps the bubble, so what floats over the composer follows its edge and
+  /// counts as part of it: the focus inside keeps a phone's composer open.
+  final Widget Function(Widget bubble)? anchor;
 
   /// The field, given whether the composer is open.
   final Widget Function(BuildContext context, bool open) field;
@@ -329,47 +334,46 @@ class _ComposerFrameState extends State<ComposerFrame> {
         ),
       ),
     );
+    final bubble = ComposerBubble(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ?widget.attachmentsStrip,
+          Row(children: [if (!open) attach, field, if (!open) trailing]),
+          // The second row stays in the tree, hidden, while the composer
+          // is closed: a pick opened from the chip moves the focus away,
+          // and the chip must outlive that to apply the pick.
+          Visibility(
+            visible: open,
+            maintainState: true,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  if (open) ...[attach, gap],
+                  // The chip may use the whole gap; what it leaves stays
+                  // after it, so the mic and Send keep to the end.
+                  Expanded(
+                    key: const ValueKey('composer-chip'),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: chip ?? const SizedBox.shrink(),
+                    ),
+                  ),
+                  if (open) trailing,
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
     // The controls are part of the field's region, so pressing one keeps a
     // desktop field's focus (#174).
     return Focus(
       focusNode: _frame,
-      child: TextFieldTapRegion(
-        child: ComposerBubble(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ?widget.attachmentsStrip,
-              Row(children: [if (!open) attach, field, if (!open) trailing]),
-              // The second row stays in the tree, hidden, while the composer
-              // is closed: a pick opened from the chip moves the focus away,
-              // and the chip must outlive that to apply the pick.
-              Visibility(
-                visible: open,
-                maintainState: true,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Row(
-                    children: [
-                      if (open) ...[attach, gap],
-                      // The chip may use the whole gap; what it leaves stays
-                      // after it, so the mic and Send keep to the end.
-                      Expanded(
-                        key: const ValueKey('composer-chip'),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: chip ?? const SizedBox.shrink(),
-                        ),
-                      ),
-                      if (open) trailing,
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      child: TextFieldTapRegion(child: widget.anchor?.call(bubble) ?? bubble),
     );
   }
 }

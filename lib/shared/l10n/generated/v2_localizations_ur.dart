@@ -3866,4 +3866,98 @@ class V2LocalizationsUr extends V2Localizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get quickReplies => 'فوری جوابات';
+
+  @override
+  String get quickRepliesNew => 'نیا جواب';
+
+  @override
+  String get quickRepliesSearch => 'جوابات تلاش کریں';
+
+  @override
+  String get quickRepliesEmpty => 'ابھی کوئی فوری جواب نہیں';
+
+  @override
+  String get quickRepliesUnreadable =>
+      'اس ڈیوائس پر فوری جوابات پڑھے نہیں جا سکے۔';
+
+  @override
+  String get quickRepliesFull =>
+      'فہرست بھر گئی ہے۔ نیا شامل کرنے کے لیے کوئی جواب حذف کریں۔';
+
+  @override
+  String get quickRepliesNotSaved => 'فوری جواب محفوظ نہیں ہو سکا۔';
+
+  @override
+  String get quickReplyDeleted => 'فوری جواب حذف ہو گیا';
+
+  @override
+  String get quickReplyReplaced => 'متن بدل دیا گیا';
+
+  @override
+  String get quickReplyEdit => 'فوری جواب میں ترمیم کریں';
+
+  @override
+  String get quickReplyName => 'نام (اختیاری)';
+
+  @override
+  String get quickReplyText => 'متن';
+
+  @override
+  String get quickReplyAtCursor => 'کرسر پر';
+
+  @override
+  String get quickReplyReplace => 'متن بدلیں';
+
+  @override
+  String get quickReplyThisProject => 'یہ پروجیکٹ';
+
+  @override
+  String get quickReplyAllProjects => 'تمام پروجیکٹس';
+
+  @override
+  String get quickReplySendsItself => 'خودکار طور پر بھیجیں';
+
+  @override
+  String get quickReplyAdvanced => 'اعلیٰ اختیارات';
+
+  @override
+  String get quickReplyVariant => 'ویرینٹ';
+
+  @override
+  String get quickReplyKeepCurrent => 'موجودہ رکھیں';
+
+  @override
+  String get quickReplySwitches => 'ایجنٹ یا ماڈل بدلتا ہے';
+
+  @override
+  String get quickReplyInsertsOnly => 'یہاں صرف متن شامل کرتا ہے';
+
+  @override
+  String get quickReplyMissingTitle => 'منتخب کریں کہ یہاں کیا استعمال ہو';
+
+  @override
+  String get quickReplyMissingBody =>
+      'یہ سرور وہ پیش نہیں کرتا جو یہ جواب مانگتا ہے۔ آپ کا انتخاب اس سرور کے لیے یاد رکھا جائے گا۔';
+
+  @override
+  String get quickReplyUse => 'استعمال کریں';
+
+  @override
+  String get quickReplySwitchFailed =>
+      'ایجنٹ یا ماڈل تبدیل نہیں ہوا۔ متن خانے میں موجود ہے۔';
+
+  @override
+  String get quickReplySelectionUnavailable =>
+      'ایجنٹس اور ماڈلز پڑھے نہیں جا سکے۔ متن خانے میں موجود ہے۔';
+
+  @override
+  String get quickReplySelectionLocked =>
+      'یہاں ایجنٹ اور ماڈل تبدیل نہیں ہو سکتے، اس لیے متن نہیں بھیجا گیا۔';
+
+  @override
+  String get quickReplyNotSent =>
+      'ابھی بھیجا نہیں جا سکتا۔ متن خانے میں موجود ہے۔';
 }

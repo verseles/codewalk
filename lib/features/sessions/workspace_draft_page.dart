@@ -19,6 +19,7 @@ import 'composer_attachment_strip.dart';
 import 'composer_completion_controller.dart';
 import 'composer_input.dart';
 import 'composer_mention_picker.dart';
+import 'composer_quick_replies.dart';
 import 'composer_text_controller.dart';
 import 'composer_voice_button.dart';
 import 'session_builtin_commands.dart';
@@ -67,6 +68,25 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
     widget.controller.draft,
     serverCommands: () => _completion.serverCommands,
   );
+
+  late final _quick = ComposerQuickReplies(
+    context: () => mounted ? context : null,
+    host: () => widget.controller.selection,
+    text: () => widget.controller.draft,
+    completion: () => _completion,
+    project: () => switch (widget.controller.currentKey) {
+      final key? => (server: key.profileId, directory: key.canonicalDirectory),
+      null => null,
+    },
+    server: () => widget.controller.currentKey?.profileId,
+    canSend: () => _canSend(widget.controller),
+    // The first send has its own checks that the draft is still wanted.
+    send: (_) => _send(widget.controller),
+    endDictation: () => _voice.currentState?.cancel(),
+  );
+
+  /// The draft the quick reply in hand, if any, was tapped in.
+  WorkspaceDraftKey? _quickKey;
 
   void _completionChanged() {
     _commands.catalogChanged();
@@ -125,6 +145,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
     _composerFocus.removeListener(_composerFocusChanged);
     _directory.dispose();
     _composerFocus.dispose();
+    _quick.dispose();
     _completion
       ..removeListener(_completionChanged)
       ..dispose();
@@ -253,6 +274,12 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
       builder: (context, _) {
         final c = widget.controller;
         _bindCompletion(notify: false);
+        if (_quickKey != c.currentKey) {
+          _quickKey = c.currentKey;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _quick.reset();
+          });
+        }
         if (!c.loading &&
             !c.sending &&
             !c.needsDirectory &&
@@ -461,7 +488,13 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                 onHeight: _fieldMeasured,
                                 child: ComposerFrame(
                                   attachTooltip: l10n.composerAttach,
+                                  anchor: (bubble) => _quick.anchor(
+                                    bubble,
+                                    attachments: c.attachments,
+                                    fieldFocus: _composerFocus,
+                                  ),
                                   attach: ComposerAttachButton(
+                                    extras: _quick.extras,
                                     attachments: c.attachments,
                                     enabled: !c.sending && !c.endpointOffline,
                                   ),
@@ -485,6 +518,10 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                     // A physical Enter sends; Shift+Enter
                                     // breaks the line (#174).
                                     onKeyEvent: (_, event) {
+                                      if (_quick.extras.handleKey(event) ==
+                                          KeyEventResult.handled) {
+                                        return KeyEventResult.handled;
+                                      }
                                       if (_commands.handleKey(
                                             event,
                                             l10n,

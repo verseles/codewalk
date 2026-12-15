@@ -3709,4 +3709,95 @@ class V2LocalizationsKo extends V2Localizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get quickReplies => '빠른 답장';
+
+  @override
+  String get quickRepliesNew => '새 답장';
+
+  @override
+  String get quickRepliesSearch => '답장 검색';
+
+  @override
+  String get quickRepliesEmpty => '아직 빠른 답장이 없습니다';
+
+  @override
+  String get quickRepliesUnreadable => '이 기기에서 빠른 답장을 읽을 수 없습니다.';
+
+  @override
+  String get quickRepliesFull => '목록이 가득 찼습니다. 추가하려면 답장을 삭제하세요.';
+
+  @override
+  String get quickRepliesNotSaved => '빠른 답장을 저장할 수 없습니다.';
+
+  @override
+  String get quickReplyDeleted => '빠른 답장을 삭제했습니다';
+
+  @override
+  String get quickReplyReplaced => '텍스트를 바꿨습니다';
+
+  @override
+  String get quickReplyEdit => '빠른 답장 편집';
+
+  @override
+  String get quickReplyName => '이름(선택 사항)';
+
+  @override
+  String get quickReplyText => '텍스트';
+
+  @override
+  String get quickReplyAtCursor => '커서 위치';
+
+  @override
+  String get quickReplyReplace => '텍스트 바꾸기';
+
+  @override
+  String get quickReplyThisProject => '이 프로젝트';
+
+  @override
+  String get quickReplyAllProjects => '모든 프로젝트';
+
+  @override
+  String get quickReplySendsItself => '자동으로 보내기';
+
+  @override
+  String get quickReplyAdvanced => '고급';
+
+  @override
+  String get quickReplyVariant => '변형';
+
+  @override
+  String get quickReplyKeepCurrent => '현재 유지';
+
+  @override
+  String get quickReplySwitches => '에이전트 또는 모델을 전환합니다';
+
+  @override
+  String get quickReplyInsertsOnly => '여기서는 텍스트만 삽입합니다';
+
+  @override
+  String get quickReplyMissingTitle => '여기서 사용할 항목 선택';
+
+  @override
+  String get quickReplyMissingBody =>
+      '이 서버는 이 답장이 요구하는 항목을 제공하지 않습니다. 선택은 이 서버에 기억됩니다.';
+
+  @override
+  String get quickReplyUse => '사용';
+
+  @override
+  String get quickReplySwitchFailed =>
+      '에이전트 또는 모델이 전환되지 않았습니다. 텍스트는 입력란에 남아 있습니다.';
+
+  @override
+  String get quickReplySelectionUnavailable =>
+      '에이전트와 모델을 읽을 수 없습니다. 텍스트는 입력란에 남아 있습니다.';
+
+  @override
+  String get quickReplySelectionLocked =>
+      '여기서는 에이전트와 모델을 바꿀 수 없어 텍스트를 보내지 않았습니다.';
+
+  @override
+  String get quickReplyNotSent => '지금은 보낼 수 없습니다. 텍스트는 입력란에 남아 있습니다.';
 }

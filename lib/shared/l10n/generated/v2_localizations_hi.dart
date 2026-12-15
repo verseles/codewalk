@@ -3875,4 +3875,98 @@ class V2LocalizationsHi extends V2Localizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get quickReplies => 'त्वरित उत्तर';
+
+  @override
+  String get quickRepliesNew => 'नया उत्तर';
+
+  @override
+  String get quickRepliesSearch => 'उत्तर खोजें';
+
+  @override
+  String get quickRepliesEmpty => 'अभी कोई त्वरित उत्तर नहीं';
+
+  @override
+  String get quickRepliesUnreadable =>
+      'इस डिवाइस पर त्वरित उत्तर पढ़े नहीं जा सके।';
+
+  @override
+  String get quickRepliesFull =>
+      'सूची भर गई है। नया जोड़ने के लिए कोई उत्तर हटाएँ।';
+
+  @override
+  String get quickRepliesNotSaved => 'त्वरित उत्तर सहेजा नहीं जा सका।';
+
+  @override
+  String get quickReplyDeleted => 'त्वरित उत्तर हटाया गया';
+
+  @override
+  String get quickReplyReplaced => 'टेक्स्ट बदला गया';
+
+  @override
+  String get quickReplyEdit => 'त्वरित उत्तर संपादित करें';
+
+  @override
+  String get quickReplyName => 'नाम (वैकल्पिक)';
+
+  @override
+  String get quickReplyText => 'टेक्स्ट';
+
+  @override
+  String get quickReplyAtCursor => 'कर्सर पर';
+
+  @override
+  String get quickReplyReplace => 'टेक्स्ट बदलें';
+
+  @override
+  String get quickReplyThisProject => 'यह प्रोजेक्ट';
+
+  @override
+  String get quickReplyAllProjects => 'सभी प्रोजेक्ट';
+
+  @override
+  String get quickReplySendsItself => 'अपने आप भेजें';
+
+  @override
+  String get quickReplyAdvanced => 'उन्नत';
+
+  @override
+  String get quickReplyVariant => 'वैरिएंट';
+
+  @override
+  String get quickReplyKeepCurrent => 'वर्तमान रखें';
+
+  @override
+  String get quickReplySwitches => 'एजेंट या मॉडल बदलता है';
+
+  @override
+  String get quickReplyInsertsOnly => 'यहाँ केवल टेक्स्ट डालता है';
+
+  @override
+  String get quickReplyMissingTitle => 'चुनें कि यहाँ क्या उपयोग करना है';
+
+  @override
+  String get quickReplyMissingBody =>
+      'यह सर्वर वह नहीं देता जो यह उत्तर माँगता है। आपकी पसंद इस सर्वर के लिए याद रखी जाएगी।';
+
+  @override
+  String get quickReplyUse => 'उपयोग करें';
+
+  @override
+  String get quickReplySwitchFailed =>
+      'एजेंट या मॉडल नहीं बदला गया। टेक्स्ट फ़ील्ड में है।';
+
+  @override
+  String get quickReplySelectionUnavailable =>
+      'एजेंट और मॉडल पढ़े नहीं जा सके। टेक्स्ट फ़ील्ड में है।';
+
+  @override
+  String get quickReplySelectionLocked =>
+      'यहाँ एजेंट और मॉडल नहीं बदले जा सकते, इसलिए टेक्स्ट नहीं भेजा गया।';
+
+  @override
+  String get quickReplyNotSent =>
+      'अभी भेजा नहीं जा सकता। टेक्स्ट फ़ील्ड में है।';
 }
