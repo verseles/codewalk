@@ -2,6 +2,22 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.34.0 - 2026-12-15
+
+> 📣 Dictate on Linux and Windows: download a speech model once in Settings and the mic recognizes your voice on your own computer.
+
+### Voice input on Linux and Windows
+
+- **Settings > Voice input** downloads Parakeet TDT 0.6B v3 (about 466 MB), a multilingual speech model from NVIDIA that runs on your computer. The download can be cancelled and resumes where it stopped; the file is checked before it is unpacked.
+- With the model, the mic records until you tap it again, then writes what you said at once. Nothing is sent anywhere.
+- Without the model, the mic opens Voice input instead.
+- Linux records through PipeWire (`pw-record`), PulseAudio (`parecord`) or ALSA (`arecord`), whichever is installed.
+
+### Known limits
+
+- ⚠️ Windows dictation and live microphone capture were not tested on real hardware for this release: only model download, unpacking and recognition from recorded audio were checked, on Linux x64 and arm64. Please report what you see.
+- Recognition starts when you stop, so longer dictations take a few seconds to appear; a dictation stops by itself after 3 minutes.
+
 ## v2.33.0 - 2026-12-15
 
 > 📣 Ask a quick side question with /btw without adding it to the conversation, tap a reply the agent offers to send it, and see several images as a gallery. Diagrams, tables, progress bars and SVG drawings look cleaner, and Thinking now shows leaves in the wind.

@@ -2393,7 +2393,7 @@
       "text": "#625 r3 final (A0084) julgado: sem críticos; aceitos sem nova rodada: worker morto sem liberar marca vazamento e dispose devolve false (Remove mantém o modelo); decodificações por worker; captura do Windows serializada (_idle); abandono durante a espera do 1º áudio; Linux sem gravador => needsSetup (abre a seção, mic não trava); cancel corta o corpo na hora (testado real: 7 ms, parcial mantido, retomada por Range e sha256 ok); contrato e ADR atualizados. Rejeitados (não frontier): recorder() do Windows via probe, testes com worker/processo falsos (dependem do nativo)."
     }
   ],
-  "generation": 407,
+  "generation": 408,
   "next_action": "Commit #625 em main, revisão do #625 (sem CC-opus e CC-sonnet), gate no neo, release v2.34.0",
   "pending_operation": null,
   "queued_followups": [],
@@ -2433,7 +2433,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T12:36:32Z",
+  "updated_at": "2026-12-15T12:38:44Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -2601,6 +2601,13 @@
       "check": "Gate neo ac226872 + e2e x86_64 (#625)",
       "criterion": null,
       "evidence": "make check exit=0 em 120s; e2e neo: download real do GitHub + sha256 + extração 63 s, en/es transcritos corretamente, dispose/reload ok",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T12:38:44Z",
+      "check": "Gate neo eb781deb (candidato v2.34.0)",
+      "criterion": null,
+      "evidence": "neo-gate.sh rel234d: make check exit=0 em 118s",
       "outcome": "pass"
     }
   ]
