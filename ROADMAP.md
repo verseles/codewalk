@@ -28,6 +28,7 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 - [ ] #414 Bloco do topo da timeline desloca as linhas
 - [ ] #415 Teste do caminho de erro na leitura de histórico antigo
 - [ ] #421 Reler atividade da sessão ao mudar o filtro
+- [ ] #611 Prompt com entrega perdida fica aguardando quando sai da página recente do histórico
 - [ ] #429 Segurar replays durante troca de modelo ou agente
 - [ ] #428 Política única para IDs de seleção
 - [ ] #434 Acordar streams em toda troca de rede

@@ -1738,9 +1738,13 @@
     {
       "at": "2026-12-14T23:43:53Z",
       "text": "Revisão #597 r1 tardios (-S): Kimi e MiniMax repetem os 2 achados já corrigidos em 5e759190; Inkling-small leu a árvore já corrigida, aprova, sugere predicado canônico compartilhado (rejeitado: opcional, fora do escopo). Nenhuma mudança nova. Aguardando gate final em 5e759190 (tester ses_d891a70acffetfRBCzSe5qP0MR)."
+    },
+    {
+      "at": "2026-12-15T00:06:17Z",
+      "text": "#597 entregue: 5e759190 em origin/main, v2.30.0 cortada (9b9d3114, tag remota confirmada), issue fechada. Follow-up #611 criado e adicionado ao ROADMAP bloco 4. Sem watch de CI/release por ordem do dono."
     }
   ],
-  "generation": 286,
+  "generation": 287,
   "next_action": "Aguardar índice do batch; gate após handshakes; julgar",
   "pending_operation": null,
   "queued_followups": [],
@@ -1772,7 +1776,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T00:05:30Z",
+  "updated_at": "2026-12-15T00:06:17Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
