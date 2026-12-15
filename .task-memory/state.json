@@ -2227,9 +2227,13 @@
     {
       "at": "2026-12-15T09:11:45Z",
       "text": "B1 r3 (2ª re-review) julgado (A0078): sem crítico; aceitos todos os avisos e sugestões (stop desarma recusa; palavras ouvidas desarmam recusa; cancel pendente é barreira de todo start; NativeSpeechDictation.cancel espera o done do reconhecedor até 1 s; envio/edição/folha durante a espera cancelam a citação; troca de sessão avança _quoteTurn; Escape e rolagem antes da barra abrir; fechamento pós-quadro só do próprio turno; BEHAVIOR 'a press'; testes do Sonnet). Nenhuma posição frontier rejeitada. Teto atingido: sem nova rodada (skill passo 7)."
+    },
+    {
+      "at": "2026-12-15T09:13:54Z",
+      "text": "B23 r2 julgado (A0078): aceitos todos (parte ilegível => unknownAnswer; largura do editor pelo avanço real; teste da ordem da faixa; DELETE com cancelamento próprio e resposta tardia descartada; cancel durante POST => cancelled; poll limitado ao prazo; fonte espera até 40 s sem atrasar a troca; duração <1 s pulada; 401 mantido no prazo externo; fonte fechada => ProviderQuotaCancelled; finder robusto; unidade só se String). Rejeitado só o 'NULL' do ember (não ocorre: 'null' tem 4 letras) mas tipado mesmo assim. Correções locais e testadas: sem nova rodada."
     }
   ],
-  "generation": 366,
+  "generation": 367,
   "next_action": "B1: commit, gate no neo (push do commit por SSH), review com reviewer (timeout 1500 s, sem esperar -S), push, fechar #634/#621, marcar #636, release minor",
   "pending_operation": null,
   "queued_followups": [],
@@ -2269,7 +2273,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T09:11:45Z",
+  "updated_at": "2026-12-15T09:13:54Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

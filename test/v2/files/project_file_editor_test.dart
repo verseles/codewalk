@@ -395,6 +395,11 @@ void main() {
         await tester.pump();
         final lineOne = tester.getTopLeft(band).dy;
         expect(lineTwo, greaterThan(lineOne));
+        // The band paints after the field, whose themed fill would hide it.
+        final stack = tester.widget<Stack>(
+          find.ancestor(of: field, matching: find.byType(Stack)).first,
+        );
+        expect(stack.children.first, isA<TextField>());
         expect(
           tester.getSize(band).height,
           tester

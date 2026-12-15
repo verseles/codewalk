@@ -340,7 +340,8 @@ void main() {
       find.byWidgetPredicate(
         (widget) =>
             widget is Icon &&
-            '${(widget.key as ValueKey<String>?)?.value}'.startsWith(
+            widget.key is ValueKey<String> &&
+            (widget.key! as ValueKey<String>).value.startsWith(
               'session-unread-',
             ),
         skipOffstage: false,

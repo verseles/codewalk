@@ -762,15 +762,6 @@ void main() {
       {
         'rate_limit': {'primary_window': null, 'secondary_window': null},
       },
-      {
-        'rate_limit': {
-          // A window longer than any the app shows is left out.
-          'primary_window': {'used_percent': 5, 'limit_window_seconds': 1e18},
-        },
-        'spend_control': {
-          'individual_limit': {'used': 1e308, 'limit': 1e-10, 'unit': 'eur'},
-        },
-      },
     ]) {
       final h = Harness(
         [oauth('openai', 'chatgpt-browser', expires: future)],
@@ -781,6 +772,63 @@ void main() {
       expect(report.windows, isEmpty, reason: '$body');
     }
   });
+
+  test(
+    'ChatGPT: parts there but unreadable are unknown, not no limits',
+    () async {
+      for (final body in [
+        {
+          'rate_limit': {
+            // A window longer than any the app shows, or under a second.
+            'primary_window': {'used_percent': 5, 'limit_window_seconds': 1e18},
+            'secondary_window': {
+              'used_percent': 5,
+              'limit_window_seconds': 0.5,
+            },
+          },
+        },
+        {
+          'spend_control': {
+            'individual_limit': {'used': 1e308, 'limit': 1e-10, 'unit': 'eur'},
+          },
+        },
+        {
+          'rate_limit': {'primary_window': 'odd'},
+        },
+      ]) {
+        final h = Harness(
+          [oauth('openai', 'chatgpt-browser', expires: future)],
+          services: {'chatgpt.com': (_, _) => json(body)},
+        );
+        final report = only(await h.read({QuotaProvider.chatGpt}));
+        expect(
+          report.status,
+          ProviderQuotaStatus.unknownAnswer,
+          reason: '$body',
+        );
+      }
+      // One readable window beside an unreadable one still shows.
+      final h = Harness(
+        [oauth('openai', 'chatgpt-browser', expires: future)],
+        services: {
+          'chatgpt.com': (_, _) => json({
+            'rate_limit': {
+              'primary_window': {
+                'used_percent': 5,
+                'limit_window_seconds': 0.5,
+              },
+              'secondary_window': {
+                'used_percent': 30,
+                'limit_window_seconds': 604800,
+              },
+            },
+          }),
+        },
+      );
+      final report = only(await h.read({QuotaProvider.chatGpt}));
+      expect(report.windows.single.kind, QuotaWindowKind.weekly);
+    },
+  );
 
   test('ChatGPT: a spending cap in another currency keeps its code', () async {
     final h = Harness(

@@ -117,11 +117,17 @@ final class OpenCodeClaudeUsageClient {
         creating: true,
       );
       id = _id(created);
+      // A cancel during the creation ends the read here; the run goes.
+      _checkCancelled(cancellation);
       var info = _data(created);
       while (info['status'] == 'running') {
         _checkCancelled(cancellation);
         if (!DateTime.now().isBefore(ends)) throw _timedOut;
-        await Future.any([Future<void>.delayed(poll), stopped.future]);
+        final left = ends.difference(DateTime.now());
+        await Future.any([
+          Future<void>.delayed(left < poll ? left : poll),
+          stopped.future,
+        ]);
         _checkCancelled(cancellation);
         info = _data(
           await _json(
@@ -163,6 +169,10 @@ final class OpenCodeClaudeUsageClient {
         exit: exit is num ? exit.toInt() : null,
         output: output,
       );
+    } on OpenCodeClaudeUsageException {
+      // A cancel says so, whatever else went wrong after it.
+      _checkCancelled(cancellation);
+      rethrow;
     } on TransportException catch (error) {
       _checkCancelled(cancellation);
       throw switch (error.failure) {
@@ -201,11 +211,26 @@ final class OpenCodeClaudeUsageClient {
 
   /// Bounded on its own, apart from the read's deadline.
   Future<void> _remove(String id) async {
+    // Its own cancellation: a removal that takes too long is let go, and an
+    // answer that comes after that is dropped at once.
+    final cancellation = RequestCancellation();
+    final sent = transport.send(
+      TransportRequest(method: 'DELETE', path: 'api/shell/$id'),
+      cancellation: cancellation,
+    );
     try {
-      final response = await transport
-          .send(TransportRequest(method: 'DELETE', path: 'api/shell/$id'))
-          .timeout(const Duration(seconds: 5));
+      final response = await sent.timeout(const Duration(seconds: 5));
       response.cancel();
+    } on TimeoutException {
+      cancellation.cancel();
+      unawaited(
+        sent.then(
+          (late) => late.cancel(),
+          onError: (Object _) {
+            // Already gone.
+          },
+        ),
+      );
     } on Object {
       // Kept by the server for a while; nothing else reads it.
     }

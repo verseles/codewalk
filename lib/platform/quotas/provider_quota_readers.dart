@@ -81,17 +81,25 @@ final class _ChatGptReader implements ProviderQuotaReader {
     final body = _map(json);
     final limits = body['rate_limit'];
     final windows = <ProviderQuotaWindow>[];
+    // A part that is there but cannot be read: with nothing else to show, the
+    // answer is unknown, not "no limits".
+    var unread = false;
     if (limits is Map) {
       for (final key in const ['primary_window', 'secondary_window']) {
         final window = limits[key];
-        if (window is! Map) continue;
+        if (window == null) continue;
+        if (window is! Map) {
+          unread = true;
+          continue;
+        }
         final used = _percent(window['used_percent']);
         final seconds = _count(window['limit_window_seconds']);
         // A length past a year is not a window this app can show.
         if (used == null ||
             seconds == null ||
-            seconds <= 0 ||
+            seconds < 1 ||
             seconds > 366 * 24 * 3600) {
+          unread = true;
           continue;
         }
         final length = Duration(seconds: seconds.toInt());
@@ -118,7 +126,8 @@ final class _ChatGptReader implements ProviderQuotaReader {
           (used != null && limit != null && limit > 0
               ? _percent(used / limit * 100)
               : null);
-      final unit = '${cap['unit']}';
+      final unit = cap['unit'];
+      if (percent == null) unread = true;
       if (percent != null) {
         windows.add(
           ProviderQuotaWindow(
@@ -130,7 +139,7 @@ final class _ChatGptReader implements ProviderQuotaReader {
                 : null,
             limit: used != null ? limit : null,
             // An ISO currency code; any other unit shows no symbol.
-            currency: RegExp(r'^[A-Za-z]{3}$').hasMatch(unit)
+            currency: unit is String && RegExp(r'^[A-Za-z]{3}$').hasMatch(unit)
                 ? unit.toUpperCase()
                 : null,
           ),
@@ -160,7 +169,8 @@ final class _ChatGptReader implements ProviderQuotaReader {
     }
     // A well-formed answer with nothing to show yet is No limits; only an
     // answer with none of its parts is unknown.
-    if (windows.isEmpty && limits is! Map && spend is! Map && credits is! Map) {
+    if (windows.isEmpty &&
+        (unread || (limits is! Map && spend is! Map && credits is! Map))) {
       throw const FormatException('usage');
     }
     return windows;

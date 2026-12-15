@@ -576,7 +576,17 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
                 for (final line in lines) {
                   if (line.length > longestChars) longestChars = line.length;
                 }
-                final charAdvance = (style.fontSize ?? 13.0) * 0.66;
+                final scaler = MediaQuery.textScalerOf(context);
+                // The field's own advance at the text size in use, so a long
+                // line never wraps and the cursor's band stays on its row,
+                // also with large text (#630).
+                final advancePainter = TextPainter(
+                  text: TextSpan(text: '0', style: style),
+                  textDirection: TextDirection.ltr,
+                  textScaler: scaler,
+                )..layout();
+                final charAdvance = advancePainter.width;
+                advancePainter.dispose();
                 final contentWidth = math.max(
                   editorMinWidth,
                   longestChars * charAdvance + 48.0,
@@ -584,7 +594,7 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
                 final linePainter = TextPainter(
                   text: TextSpan(text: '0', style: gutterStyle),
                   textDirection: TextDirection.ltr,
-                  textScaler: MediaQuery.textScalerOf(context),
+                  textScaler: scaler,
                 )..layout();
                 final lineHeight = math.max(12.0, linePainter.height);
                 final viewportHeight = constraints.maxHeight.isFinite

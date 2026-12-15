@@ -120,8 +120,10 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
       return;
     }
     unawaited(
+      // As long as a read and its removal can take: the switch does not
+      // wait, only the old connection stays meanwhile.
       Future.wait(_shellRuns)
-          .timeout(const Duration(seconds: 6), onTimeout: () => const [])
+          .timeout(const Duration(seconds: 40), onTimeout: () => const [])
           .whenComplete(_server.close),
     );
   }
@@ -189,7 +191,11 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
           _askOnServer(provider, cancellation, stillEnabled),
       ])).nonNulls,
     );
-    if (cancellation.isCancelled) throw const ProviderQuotaCancelled();
+    // A source closed meanwhile is a cancelled read, not one missing a
+    // service.
+    if (cancellation.isCancelled || _closed) {
+      throw const ProviderQuotaCancelled();
+    }
     reports.sort((a, b) => a.provider.index - b.provider.index);
     return ProviderQuotaFetch(
       availability: ProviderLoginAvailability.available,
@@ -433,6 +439,10 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
         }
         return _Answer(current.statusCode, json, null);
       }().timeout(requestDeadline);
+    } on TimeoutException {
+      // A refusal whose headers came in time stays a refusal.
+      if (response?.statusCode == 401) return _Answer(401, null, null);
+      rethrow;
     } finally {
       local.cancel();
       try {
