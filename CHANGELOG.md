@@ -2,6 +2,39 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.33.0 - 2026-12-15
+
+> 📣 Ask a quick side question with /btw without adding it to the conversation, tap a reply the agent offers to send it, and see several images as a gallery. Diagrams, tables, progress bars and SVG drawings look cleaner, and Thinking now shows leaves in the wind.
+
+### Side questions
+
+- Type `/btw` and your question to ask about the conversation without adding anything to it. The answer opens in a sheet on phones and in a panel on the right on wide windows, where you can ask more.
+- Side questions are kept only while the app is open. They need a server that answers them (OpenCode v2).
+
+### Replies you can tap
+
+- When the agent offers an exact reply, it shows as a highlighted button in its last answer. A tap sends it as your next message and leaves your draft alone.
+- Anywhere else, the same text is ordinary code that copies with a tap.
+
+### Images and drawings
+
+- Two or more images on consecutive lines become a gallery: one main image above a strip of thumbnails. Tap a thumbnail to show it, tap the main image or double tap a thumbnail to open it full screen.
+- SVG drawings in ```svg blocks now show as pictures, on a light plate in dark themes, with full screen. A drawing that uses CSS or embedded images stays as code.
+- A single image is centered.
+
+### Diagrams, tables and progress
+
+- Mermaid diagrams sit on the message without a card and are centered when narrower than it.
+- Boxes the author colored keep their colors, with the same rounded corners. A diagram whose steps are already numbered gets no second numbering.
+- Table text wraps to fit the message; only a table with many columns still scrolls sideways.
+- Progress bars are thicker, rounded, and striped along the filled part.
+
+### Composer and toolbar
+
+- While the agent thinks or reasons, three leaves drift in the wind, in colors that follow your theme. With reduced motion they hold still.
+- The collapsed task list names the next task when none is in progress.
+- **Reorder actions** at the end of the More actions menu sets one order for the menu and the pinned toolbar buttons.
+
 ## v2.32.0 - 2026-12-15
 
 > 📣 Selecting text in a reply now shows a bar of icons at once, including Quote speaking, which quotes and starts the mic. Claude plans connected through Claude Agent now show their limits, and the sidebar is lighter: one activity icon per conversation and a green icon when an update is ready.
