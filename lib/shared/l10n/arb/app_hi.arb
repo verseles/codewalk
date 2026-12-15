@@ -2903,5 +2903,16 @@
   "quickReplySwitchFailed": "एजेंट या मॉडल नहीं बदला गया। टेक्स्ट फ़ील्ड में है।",
   "quickReplySelectionUnavailable": "एजेंट और मॉडल पढ़े नहीं जा सके। टेक्स्ट फ़ील्ड में है।",
   "quickReplySelectionLocked": "यहाँ एजेंट और मॉडल नहीं बदले जा सकते, इसलिए टेक्स्ट नहीं भेजा गया।",
-  "quickReplyNotSent": "अभी भेजा नहीं जा सकता। टेक्स्ट फ़ील्ड में है।"
+  "quickReplyNotSent": "अभी भेजा नहीं जा सकता। टेक्स्ट फ़ील्ड में है।",
+  "svgImageLabel": "SVG छवि",
+  "replySendLabel": "जवाब भेजें",
+  "sessionTodoNextCompact": "{count}/{total} · अगला: {content}",
+  "sessionTodoCompletedNext": "कार्य {count}/{total} पूरे · अगला: {content}",
+  "chatAppBarReorderActions": "कार्यों का क्रम बदलें",
+  "chatSlashCommandBtw": "एक छोटा अलग सवाल पूछें जो बातचीत में नहीं जुड़ता",
+  "sideQuestionTitle": "अलग सवाल",
+  "sideQuestionHint": "इस बातचीत के बारे में पूछें",
+  "sideQuestionFailed": "कोई जवाब नहीं। फिर से कोशिश करें।",
+  "sideQuestionNeedsText": "/btw के बाद सवाल लिखें।",
+  "sideQuestionUnavailable": "यह सर्वर अलग सवालों के जवाब नहीं देता।"
 }

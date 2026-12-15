@@ -3805,4 +3805,41 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get quickReplyNotSent => '現在は送信できません。テキストは入力欄に残っています。';
+
+  @override
+  String get svgImageLabel => 'SVG 画像';
+
+  @override
+  String get replySendLabel => '返信を送信';
+
+  @override
+  String sessionTodoNextCompact(int count, int total, String content) {
+    return '$count/$total · 次: $content';
+  }
+
+  @override
+  String sessionTodoCompletedNext(int count, int total, String content) {
+    return 'タスク $count/$total 完了 · 次: $content';
+  }
+
+  @override
+  String get chatAppBarReorderActions => 'アクションの並べ替え';
+
+  @override
+  String get chatSlashCommandBtw => '会話に残らない簡単な質問をする';
+
+  @override
+  String get sideQuestionTitle => 'サイド質問';
+
+  @override
+  String get sideQuestionHint => 'この会話について質問';
+
+  @override
+  String get sideQuestionFailed => '回答がありません。もう一度お試しください。';
+
+  @override
+  String get sideQuestionNeedsText => '/btw の後に質問を書いてください。';
+
+  @override
+  String get sideQuestionUnavailable => 'このサーバーはサイド質問に回答しません。';
 }

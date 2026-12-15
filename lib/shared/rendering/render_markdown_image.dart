@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -76,6 +77,8 @@ class MarkdownTimelineImage extends StatefulWidget {
     required this.layout,
     this.autoLoadStandalone = true,
     this.onOpenExternalHref,
+    this.selected = false,
+    this.onSelect,
   });
 
   final String rawSrc;
@@ -85,6 +88,11 @@ class MarkdownTimelineImage extends StatefulWidget {
   final bool autoLoadStandalone;
   final void Function(String text, String href, String? title)?
   onOpenExternalHref;
+
+  /// A thumbnail's: whether it is the gallery's main image, and what a tap
+  /// on it does.
+  final bool selected;
+  final VoidCallback? onSelect;
 
   @override
   State<MarkdownTimelineImage> createState() => _MarkdownTimelineImageState();
@@ -148,7 +156,7 @@ class _MarkdownTimelineImageState extends State<MarkdownTimelineImage> {
       _data = cached;
       return;
     }
-    if (widget.layout == MarkdownImageLayout.standalone &&
+    if (widget.layout != MarkdownImageLayout.inline &&
         widget.autoLoadStandalone &&
         _canFetch(target, scope)) {
       _startLoad(forceReload: false);
@@ -291,9 +299,98 @@ class _MarkdownTimelineImageState extends State<MarkdownTimelineImage> {
     if (widget.layout == MarkdownImageLayout.inline) {
       return _buildInlineChip(context, target, label);
     }
+    if (widget.layout == MarkdownImageLayout.thumbnail) {
+      return _buildThumbnail(context, target, label);
+    }
     return _wrapStandalone(
       context,
       _buildStandaloneContent(context, target, label),
+    );
+  }
+
+  /// When the last tap on this thumbnail came, to tell a double tap without
+  /// delaying a single one.
+  DateTime? _lastTap;
+
+  Widget _buildThumbnail(
+    BuildContext context,
+    MarkdownImageTarget target,
+    String label,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    const edge = 64.0;
+    final data = _data;
+    void tap() {
+      final now = DateTime.now();
+      final last = _lastTap;
+      _lastTap = now;
+      if (last != null && now.difference(last) < kDoubleTapTimeout) {
+        _lastTap = null;
+        if (data != null) {
+          _openLoadedLightbox(context, data, target);
+        } else if (target is! UnavailableMarkdownImage) {
+          _openAsyncLightbox(context, target);
+        }
+        return;
+      }
+      widget.onSelect?.call();
+    }
+
+    final Widget picture;
+    if (data != null) {
+      final bounds = imageDecodeBounds((
+        width: data.width,
+        height: data.height,
+      ), maxDimension: 128);
+      picture = Image.memory(
+        data.bytes,
+        cacheWidth: bounds.cacheWidth,
+        cacheHeight: bounds.cacheHeight,
+        fit: BoxFit.cover,
+        width: edge,
+        height: edge,
+        errorBuilder: (_, _, _) =>
+            Icon(Symbols.broken_image, color: scheme.onSurfaceVariant),
+      );
+    } else if (_loading) {
+      picture = const Center(
+        child: AppIndeterminateRing(size: 16, strokeWidth: 2),
+      );
+    } else {
+      picture = Icon(
+        _failure == null && target is! UnavailableMarkdownImage
+            ? Symbols.image
+            : Symbols.broken_image,
+        color: scheme.onSurfaceVariant,
+      );
+    }
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      image: true,
+      label: label,
+      child: Material(
+        key: ValueKey(
+          'markdown-image-thumbnail-${widget.rawSrc}'
+          '${widget.selected ? '-selected' : ''}',
+        ),
+        color: scheme.surfaceContainerHighest,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppShapes.borderSmall,
+          side: BorderSide(
+            color: widget.selected ? scheme.primary : scheme.outlineVariant,
+            width: widget.selected ? 2 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: tap,
+          child: SizedBox.square(
+            dimension: edge,
+            child: Center(child: picture),
+          ),
+        ),
+      ),
     );
   }
 
@@ -302,7 +399,8 @@ class _MarkdownTimelineImageState extends State<MarkdownTimelineImage> {
       width: constraints.hasBoundedWidth ? constraints.maxWidth : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Align(alignment: AlignmentDirectional.centerStart, child: child),
+        // An image alone on its line is centered in every state (#622).
+        child: Align(child: child),
       ),
     ),
   );

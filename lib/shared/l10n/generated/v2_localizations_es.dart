@@ -4023,4 +4023,43 @@ class V2LocalizationsEs extends V2Localizations {
   @override
   String get quickReplyNotSent =>
       'No se puede enviar ahora. El texto sigue en el campo.';
+
+  @override
+  String get svgImageLabel => 'Imagen SVG';
+
+  @override
+  String get replySendLabel => 'Enviar respuesta';
+
+  @override
+  String sessionTodoNextCompact(int count, int total, String content) {
+    return '$count/$total · Siguiente: $content';
+  }
+
+  @override
+  String sessionTodoCompletedNext(int count, int total, String content) {
+    return 'Tareas $count/$total completadas · Siguiente: $content';
+  }
+
+  @override
+  String get chatAppBarReorderActions => 'Reordenar acciones';
+
+  @override
+  String get chatSlashCommandBtw =>
+      'Haz una pregunta rápida que queda fuera de la conversación';
+
+  @override
+  String get sideQuestionTitle => 'Preguntas paralelas';
+
+  @override
+  String get sideQuestionHint => 'Pregunta sobre esta conversación';
+
+  @override
+  String get sideQuestionFailed => 'Sin respuesta. Inténtalo de nuevo.';
+
+  @override
+  String get sideQuestionNeedsText => 'Escribe la pregunta después de /btw.';
+
+  @override
+  String get sideQuestionUnavailable =>
+      'Este servidor no responde preguntas paralelas.';
 }

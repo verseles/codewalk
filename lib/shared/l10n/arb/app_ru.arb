@@ -2903,5 +2903,16 @@
   "quickReplySwitchFailed": "Агент или модель не переключены. Текст остался в поле.",
   "quickReplySelectionUnavailable": "Не удалось прочитать агентов и модели. Текст остался в поле.",
   "quickReplySelectionLocked": "Здесь нельзя сменить агента и модель, поэтому текст не отправлен.",
-  "quickReplyNotSent": "Сейчас отправить нельзя. Текст остался в поле."
+  "quickReplyNotSent": "Сейчас отправить нельзя. Текст остался в поле.",
+  "svgImageLabel": "Изображение SVG",
+  "replySendLabel": "Отправить ответ",
+  "sessionTodoNextCompact": "{count}/{total} · Далее: {content}",
+  "sessionTodoCompletedNext": "Задачи {count}/{total} выполнено · Далее: {content}",
+  "chatAppBarReorderActions": "Изменить порядок действий",
+  "chatSlashCommandBtw": "Задать быстрый побочный вопрос, который не попадёт в беседу",
+  "sideQuestionTitle": "Побочные вопросы",
+  "sideQuestionHint": "Спросите об этой беседе",
+  "sideQuestionFailed": "Нет ответа. Попробуйте снова.",
+  "sideQuestionNeedsText": "Напишите вопрос после /btw.",
+  "sideQuestionUnavailable": "Этот сервер не отвечает на побочные вопросы."
 }

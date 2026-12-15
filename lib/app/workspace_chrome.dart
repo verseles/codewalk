@@ -371,6 +371,54 @@ class WorkspaceAppBarActions extends StatelessWidget {
     );
   }
 
+  /// The keys tests and the smoke run find each menu item by.
+  static ValueKey<String>? _menuKey(
+    WorkspacePinnedAction action,
+  ) => switch (action) {
+    WorkspacePinnedAction.contextUsage => const ValueKey(
+      'workspace-menu-contextUsage',
+    ),
+    WorkspacePinnedAction.files => const ValueKey('workspace-files'),
+    WorkspacePinnedAction.terminal => const ValueKey('workspace-terminal'),
+    WorkspacePinnedAction.display => const ValueKey('workspace-display-menu'),
+    WorkspacePinnedAction.search => const ValueKey('workspace-search'),
+    WorkspacePinnedAction.undo => const ValueKey('turn-menu-undo'),
+    WorkspacePinnedAction.redoNext => const ValueKey('turn-menu-redo-next'),
+    WorkspacePinnedAction.redoAll => const ValueKey('turn-menu-redo-all'),
+    WorkspacePinnedAction.compactContext => const ValueKey('turn-menu-compact'),
+    _ => null,
+  };
+
+  /// Opens the editor for the actions this layout lists; the others keep
+  /// their places in the one order (#612).
+  void _reorder(
+    BuildContext context,
+    AppPreferencesController preferences,
+    List<WorkspacePinnedAction> shown,
+  ) {
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (sheetContext) => WorkspaceActionsOrderSheet(
+          actions: shown,
+          label: (action) => _label(sheetContext.v2L10n, action),
+          icon: _icon,
+          onChanged: (next) {
+            final full = preferences.appBarOrder;
+            final slots = full.where(shown.contains).toList();
+            var i = 0;
+            preferences.setAppBarOrder([
+              for (final action in full)
+                if (slots.contains(action)) next[i++] else action,
+            ]);
+          },
+        ),
+      ),
+    );
+  }
+
   bool _showPinned(WorkspacePinnedAction action, SessionLiveController? live) =>
       switch (action) {
         WorkspacePinnedAction.files => live?.projectFiles != null,
@@ -391,29 +439,38 @@ class WorkspaceAppBarActions extends StatelessWidget {
     final wide = !compact;
     final pins =
         preferences?.appBarPins ?? AppPreferencesController.defaultAppBarPins;
+    // One order for the menu and the toolbar's pins (#612).
+    final order =
+        preferences?.appBarOrder ?? AppPreferencesController.defaultAppBarOrder;
     // A Settings pin saved on a wide layout must not duplicate the fixed
     // drawer-header action when the compact bar renders.
-    final shownPins = wide
-        ? [
-            for (final action in pins)
-              if (!_fixedOnWide.contains(action)) action,
-          ]
-        : [
-            for (final action in pins)
-              if (action != WorkspacePinnedAction.settings) action,
-          ];
-    const order = [
-      WorkspacePinnedAction.contextUsage,
-      WorkspacePinnedAction.newChat,
-      WorkspacePinnedAction.settings,
-      WorkspacePinnedAction.servers,
+    final shownPins = [
+      for (final action in order)
+        if (pins.contains(action) &&
+            (wide
+                ? !_fixedOnWide.contains(action)
+                : action != WorkspacePinnedAction.settings))
+          action,
     ];
-    final menuOrder = wide
-        ? order
-        : [
-            for (final action in order)
-              if (action != WorkspacePinnedAction.settings) action,
-          ];
+    // What the menu lists here: gated actions show while available or
+    // pinned; a wide window has search, undo and the rest on its toolbar.
+    bool listed(WorkspacePinnedAction action) => switch (action) {
+      WorkspacePinnedAction.settings => wide,
+      WorkspacePinnedAction.files =>
+        live?.projectFiles != null || pins.contains(action),
+      WorkspacePinnedAction.terminal =>
+        !wide && (live?.terminal?.canOpen == true || pins.contains(action)),
+      WorkspacePinnedAction.search || WorkspacePinnedAction.undo => !wide,
+      WorkspacePinnedAction.redoNext ||
+      WorkspacePinnedAction.redoAll ||
+      WorkspacePinnedAction.compactContext =>
+        !wide && (live != null || pins.contains(action)),
+      _ => true,
+    };
+    final menuOrder = [
+      for (final action in order)
+        if (listed(action)) action,
+    ];
     Widget menu(bool showUsageControl) {
       final firstEnabled = menuOrder.firstWhere(
         (action) =>
@@ -434,145 +491,33 @@ class WorkspaceAppBarActions extends StatelessWidget {
           onPressed: controller.isOpen ? controller.close : controller.open,
         ),
         menuChildren: [
-          // v1: chat_page_mobile_overflow.dart:230-265 (items and dividers).
-          for (final action in order)
-            if (wide || action != WorkspacePinnedAction.settings) ...[
-              MenuItemButton(
-                key: action == WorkspacePinnedAction.contextUsage
-                    ? const ValueKey('workspace-menu-contextUsage')
-                    : null,
-                // Pointer opening must also transfer keyboard focus into the menu.
-                autofocus: action == firstEnabled,
-                leadingIcon: Icon(_icon(action)),
-                onPressed: _run(
-                  context,
-                  action,
-                  showUsageControl: showUsageControl,
-                  chrome: chrome,
-                ),
-                trailingIcon: _pinTrailing(preferences, l, action),
-                child: Text(_label(l, action)),
-              ),
-              if (action != WorkspacePinnedAction.servers || !wide)
-                const Divider(height: 1),
-            ],
-          const Divider(height: 1),
-          // The shown session's project files, when its harness reads them
-          // (#289).
-          if (live?.projectFiles != null ||
-              pins.contains(WorkspacePinnedAction.files)) ...[
+          for (final (index, action) in menuOrder.indexed) ...[
+            if (index > 0) const Divider(height: 1),
             MenuItemButton(
-              key: const ValueKey('workspace-files'),
-              leadingIcon: Icon(_icon(WorkspacePinnedAction.files)),
+              key: _menuKey(action),
+              // Pointer opening must also transfer keyboard focus into the menu.
+              autofocus: action == firstEnabled,
+              leadingIcon: Icon(_icon(action)),
               onPressed: _run(
                 context,
-                WorkspacePinnedAction.files,
+                action,
                 showUsageControl: showUsageControl,
                 chrome: chrome,
               ),
-              trailingIcon: _pinTrailing(
-                preferences,
-                l,
-                WorkspacePinnedAction.files,
-              ),
-              child: Text(_label(l, WorkspacePinnedAction.files)),
+              trailingIcon: _pinTrailing(preferences, l, action),
+              child: Text(_label(l, action)),
             ),
-            const Divider(height: 1),
           ],
-          // Interactive project terminal on compact layouts, gated on
-          // `terminal.pty` (#291); wide layouts show it on the toolbar.
-          if (!wide &&
-              (live?.terminal?.canOpen == true ||
-                  pins.contains(WorkspacePinnedAction.terminal))) ...[
-            MenuItemButton(
-              key: const ValueKey('workspace-terminal'),
-              leadingIcon: Icon(_icon(WorkspacePinnedAction.terminal)),
-              onPressed: _run(
-                context,
-                WorkspacePinnedAction.terminal,
-                showUsageControl: showUsageControl,
-                chrome: chrome,
-              ),
-              trailingIcon: _pinTrailing(
-                preferences,
-                l,
-                WorkspacePinnedAction.terminal,
-              ),
-              child: Text(_label(l, WorkspacePinnedAction.terminal)),
-            ),
-            const Divider(height: 1),
-          ],
-          MenuItemButton(
-            key: const ValueKey('workspace-display-menu'),
-            leadingIcon: Icon(_icon(WorkspacePinnedAction.display)),
-            onPressed: _run(
-              context,
-              WorkspacePinnedAction.display,
-              showUsageControl: showUsageControl,
-              chrome: chrome,
-            ),
-            trailingIcon: _pinTrailing(
-              preferences,
-              l,
-              WorkspacePinnedAction.display,
-            ),
-            child: Text(_label(l, WorkspacePinnedAction.display)),
-          ),
-          // v1: chat_page_mobile_overflow.dart:140, the search (#462); a wide
-          // window has it on the toolbar.
-          if (!wide) ...[
+          if (preferences != null) ...[
             const Divider(height: 1),
             MenuItemButton(
-              key: const ValueKey('workspace-search'),
-              leadingIcon: Icon(_icon(WorkspacePinnedAction.search)),
-              onPressed: _run(
-                context,
-                WorkspacePinnedAction.search,
-                showUsageControl: showUsageControl,
-                chrome: chrome,
-              ),
-              trailingIcon: _pinTrailing(
-                preferences,
-                l,
-                WorkspacePinnedAction.search,
-              ),
-              child: Text(_label(l, WorkspacePinnedAction.search)),
+              key: const ValueKey('workspace-menu-reorder'),
+              leadingIcon: const Icon(Symbols.reorder),
+              onPressed: preferences.canEditAppBarPins
+                  ? () => _reorder(context, preferences, menuOrder)
+                  : null,
+              child: Text(l.chatAppBarReorderActions),
             ),
-            const Divider(height: 1),
-          ],
-          // v1: chat_page_mobile_overflow.dart:112-123. Undo is always listed and
-          // disabled without a turn to undo; redo and compact need a live session.
-          if (!wide) ...[
-            for (final action in [
-              WorkspacePinnedAction.undo,
-              WorkspacePinnedAction.redoNext,
-              WorkspacePinnedAction.redoAll,
-              WorkspacePinnedAction.compactContext,
-            ]) ...[
-              if (action == WorkspacePinnedAction.undo ||
-                  live != null ||
-                  pins.contains(action)) ...[
-                if (action != WorkspacePinnedAction.undo)
-                  const Divider(height: 1),
-                MenuItemButton(
-                  key: ValueKey(switch (action) {
-                    WorkspacePinnedAction.undo => 'turn-menu-undo',
-                    WorkspacePinnedAction.redoNext => 'turn-menu-redo-next',
-                    WorkspacePinnedAction.redoAll => 'turn-menu-redo-all',
-                    _ => 'turn-menu-compact',
-                  }),
-                  leadingIcon: Icon(_icon(action)),
-                  onPressed: _run(
-                    context,
-                    action,
-                    showUsageControl: showUsageControl,
-                    chrome: chrome,
-                  ),
-                  trailingIcon: _pinTrailing(preferences, l, action),
-                  child: Text(_label(l, action)),
-                ),
-              ],
-            ],
           ],
         ],
       );
@@ -814,6 +759,110 @@ class _WorkspaceDisplaySheet extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Reorders the "More actions" menu (#612): drag a row, or move it with its
+/// buttons from a keyboard or a screen reader.
+class WorkspaceActionsOrderSheet extends StatefulWidget {
+  const WorkspaceActionsOrderSheet({
+    super.key,
+    required this.actions,
+    required this.label,
+    required this.icon,
+    required this.onChanged,
+  });
+
+  final List<WorkspacePinnedAction> actions;
+  final String Function(WorkspacePinnedAction action) label;
+  final IconData Function(WorkspacePinnedAction action) icon;
+  final ValueChanged<List<WorkspacePinnedAction>> onChanged;
+
+  @override
+  State<WorkspaceActionsOrderSheet> createState() =>
+      _WorkspaceActionsOrderSheetState();
+}
+
+class _WorkspaceActionsOrderSheetState
+    extends State<WorkspaceActionsOrderSheet> {
+  late final _order = [...widget.actions];
+
+  void _move(int from, int to) {
+    if (from == to || to < 0 || to >= _order.length) return;
+    setState(() => _order.insert(to, _order.removeAt(from)));
+    widget.onChanged(List.of(_order));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final material = WidgetsLocalizations.of(context);
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(
+                context.v2L10n.chatAppBarReorderActions,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            Flexible(
+              child: ReorderableListView.builder(
+                key: const ValueKey('workspace-actions-order'),
+                shrinkWrap: true,
+                buildDefaultDragHandles: false,
+                itemCount: _order.length,
+                onReorderItem: _move,
+                itemBuilder: (context, index) {
+                  final action = _order[index];
+                  return ListTile(
+                    key: ValueKey('workspace-order-${action.name}'),
+                    leading: ReorderableDragStartListener(
+                      index: index,
+                      child: const Icon(Symbols.drag_indicator),
+                    ),
+                    title: Row(
+                      children: [
+                        Icon(widget.icon(action), size: 20),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(widget.label(action))),
+                      ],
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          key: ValueKey('workspace-order-up-${action.name}'),
+                          tooltip: material.reorderItemUp,
+                          icon: const Icon(Symbols.arrow_upward),
+                          onPressed: index == 0
+                              ? null
+                              : () => _move(index, index - 1),
+                        ),
+                        IconButton(
+                          key: ValueKey('workspace-order-down-${action.name}'),
+                          tooltip: material.reorderItemDown,
+                          icon: const Icon(Symbols.arrow_downward),
+                          onPressed: index == _order.length - 1
+                              ? null
+                              : () => _move(index, index + 1),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );

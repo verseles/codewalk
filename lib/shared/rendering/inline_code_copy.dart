@@ -6,12 +6,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 
+import '../l10n/l10n_context.dart';
+
 /// Inline code (`like this`) that copies itself on a tap (#492). It returns
 /// a plain `Text.rich`, which the Markdown builder merges into the paragraph
 /// so the code flows with the words around it. Fenced blocks keep their own
 /// copy button: their `pre` builder draws them from the element's text.
 class InlineCodeCopyBuilder extends MarkdownElementBuilder {
-  InlineCodeCopyBuilder({required this.recognizerFor, required this.linked});
+  InlineCodeCopyBuilder({
+    required this.recognizerFor,
+    required this.linked,
+    this.replyFor,
+  });
 
   /// The tap recognizer for one code text, owned by the caller.
   final GestureRecognizer Function(String code) recognizerFor;
@@ -19,6 +25,10 @@ class InlineCodeCopyBuilder extends MarkdownElementBuilder {
   /// For each `code` element of the parsed body, in document order, whether
   /// it sits inside a link's text; such code keeps the link's tap.
   final List<bool> linked;
+
+  /// The tap that sends an offered reply (#635); null where replies copy
+  /// like any other code.
+  final GestureRecognizer Function(String text)? replyFor;
   var _next = 0;
 
   @override
@@ -35,6 +45,27 @@ class InlineCodeCopyBuilder extends MarkdownElementBuilder {
     _next++;
     final code = element.textContent;
     if (code.isEmpty || inLink) return null;
+    final reply = replyFor;
+    if (reply != null && element.attributes['reply'] == '1') {
+      final scheme = Theme.of(context).colorScheme;
+      final base = parentStyle?.merge(preferredStyle) ?? preferredStyle;
+      // A button in the text: the reply in the body's font, on a tint.
+      return Text.rich(
+        TextSpan(
+          text: code,
+          style: base?.copyWith(
+            fontFamily: parentStyle?.fontFamily,
+            fontFamilyFallback: parentStyle?.fontFamilyFallback,
+            color: scheme.onSecondaryContainer,
+            backgroundColor: scheme.secondaryContainer,
+            fontWeight: FontWeight.w600,
+          ),
+          recognizer: reply(code),
+          mouseCursor: SystemMouseCursors.click,
+          semanticsLabel: '${context.v2L10n.replySendLabel}: $code',
+        ),
+      );
+    }
     return Text.rich(
       TextSpan(
         text: code,

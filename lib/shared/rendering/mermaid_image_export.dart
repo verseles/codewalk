@@ -116,7 +116,8 @@ class _MermaidImageButtonState extends State<MermaidImageButton> {
     }
     final box = context.findRenderObject() as RenderBox;
     final origin = box.localToGlobal(Offset.zero) & box.size;
-    final surface = Theme.of(context).colorScheme.surfaceContainerLowest;
+    // The surface the diagram's colors were chosen for (#624).
+    final surface = Theme.of(context).colorScheme.surface;
     setState(() => _busy = true);
     var outcome = MessageImageOutcome.failed;
     try {

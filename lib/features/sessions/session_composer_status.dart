@@ -18,6 +18,7 @@ import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_stop.dart';
 import '../../shared/theme/chat_appearance.dart';
 import '../voice/read_aloud_controller.dart';
+import 'leaf_wind_icon.dart';
 import 'session_live_controller.dart';
 import 'session_timeline_projection.dart';
 import 'session_tool_details_dialog.dart';
@@ -570,6 +571,7 @@ class _SessionComposerStatusState extends State<SessionComposerStatus> {
       ComposerStatusKind.retrying => Symbols.sync_rounded,
       ComposerStatusKind.failed => Symbols.error,
       ComposerStatusKind.idle => Symbols.edit_note,
+      // Drawn as the leaves in the wind instead (#632).
       ComposerStatusKind.reasoning ||
       ComposerStatusKind.working => Symbols.auto_awesome,
     };
@@ -648,11 +650,17 @@ class _SessionComposerStatusState extends State<SessionComposerStatus> {
                       return Row(
                         mainAxisSize: cut ? MainAxisSize.max : MainAxisSize.min,
                         children: [
-                          Icon(
-                            icon,
-                            size: 15,
-                            color: alert ? scheme.error : scheme.primary,
-                          ),
+                          // Thinking and reasoning show the leaves in the
+                          // wind (#632); the rest keep their glyph.
+                          if (shown.kind == ComposerStatusKind.reasoning ||
+                              shown.kind == ComposerStatusKind.working)
+                            const LeafWindIcon()
+                          else
+                            Icon(
+                              icon,
+                              size: 15,
+                              color: alert ? scheme.error : scheme.primary,
+                            ),
                           const SizedBox(width: 6),
                           if (cut)
                             Expanded(child: label)

@@ -29,6 +29,7 @@ class CanonicalMessageBody extends StatelessWidget {
     this.onCopyCode,
     this.bodyStyle,
     this.onCopyInlineCode,
+    this.onReply,
     this.trailingText,
     this.trailingStyle,
     this.onTapTrailing,
@@ -49,6 +50,9 @@ class CanonicalMessageBody extends StatelessWidget {
   /// See [MarkdownContent.onCopyInlineCode].
   final ValueChanged<String>? onCopyInlineCode;
 
+  /// Sends a reply the agent offered (#635); null where replies copy.
+  final ValueChanged<String>? onReply;
+
   /// See [MarkdownContent.trailingText]; a source over the rich budget does
   /// not show it.
   final String? trailingText;
@@ -62,6 +66,7 @@ class CanonicalMessageBody extends StatelessWidget {
       allowBasicHtml: allowBasicHtml,
       enableMath: ChatAppearance.mathRenderingOf(context),
       enableMermaid: true,
+      enableSvg: true,
       enableCodeHighlight: true,
       enableImages: true,
       autoLoadStandaloneImages: complete,
@@ -75,6 +80,7 @@ class CanonicalMessageBody extends StatelessWidget {
       onCopyCode: onCopyCode,
       bodyStyle: bodyStyle,
       onCopyInlineCode: onCopyInlineCode,
+      onReply: onReply,
       trailingText: trailingText,
       trailingStyle: trailingStyle,
       onTapTrailing: onTapTrailing,

@@ -2903,5 +2903,16 @@
   "quickReplySwitchFailed": "ایجنٹ یا ماڈل تبدیل نہیں ہوا۔ متن خانے میں موجود ہے۔",
   "quickReplySelectionUnavailable": "ایجنٹس اور ماڈلز پڑھے نہیں جا سکے۔ متن خانے میں موجود ہے۔",
   "quickReplySelectionLocked": "یہاں ایجنٹ اور ماڈل تبدیل نہیں ہو سکتے، اس لیے متن نہیں بھیجا گیا۔",
-  "quickReplyNotSent": "ابھی بھیجا نہیں جا سکتا۔ متن خانے میں موجود ہے۔"
+  "quickReplyNotSent": "ابھی بھیجا نہیں جا سکتا۔ متن خانے میں موجود ہے۔",
+  "svgImageLabel": "SVG تصویر",
+  "replySendLabel": "جواب بھیجیں",
+  "sessionTodoNextCompact": "{count}/{total} · اگلا: {content}",
+  "sessionTodoCompletedNext": "کام {count}/{total} مکمل · اگلا: {content}",
+  "chatAppBarReorderActions": "کارروائیوں کی ترتیب بدلیں",
+  "chatSlashCommandBtw": "ایک فوری ضمنی سوال پوچھیں جو گفتگو میں شامل نہیں ہوتا",
+  "sideQuestionTitle": "ضمنی سوالات",
+  "sideQuestionHint": "اس گفتگو کے بارے میں پوچھیں",
+  "sideQuestionFailed": "کوئی جواب نہیں۔ دوبارہ کوشش کریں۔",
+  "sideQuestionNeedsText": "‎/btw کے بعد سوال لکھیں۔",
+  "sideQuestionUnavailable": "یہ سرور ضمنی سوالات کا جواب نہیں دیتا۔"
 }

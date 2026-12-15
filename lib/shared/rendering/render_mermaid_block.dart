@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -40,13 +42,16 @@ class _RenderMermaidBlockState extends State<RenderMermaidBlock> {
   Widget _card(BuildContext context, BoxConstraints constraints) {
     final code = widget.code;
     final onCopySource = widget.onCopySource;
-    final colorScheme = Theme.of(context).colorScheme;
     // A source too long to lay out in a frame stays text, as long code does.
     final drawable = mermaidDrawable(code);
     final theme = mermaidThemeFor(context);
+    // Without a card or padding the drawing takes the whole width (#624).
     final width = context.windowSizeClass.isCompact
-        ? constraints.maxWidth - 24
+        ? constraints.maxWidth
         : double.infinity;
+    final visible = constraints.hasBoundedWidth
+        ? math.max(200.0, constraints.maxWidth)
+        : 200.0;
     final input = (code, theme, width);
     if (_input != input) {
       final reusable =
@@ -61,15 +66,10 @@ class _RenderMermaidBlockState extends State<RenderMermaidBlock> {
       _current = _flow ?? (reusable ? _current : null);
     }
     final flow = _flow;
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppShapes.borderMedium,
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-      ),
+    // The diagram sits on the message itself, without a card, a border or
+    // padding (#624), its actions on a thin row above it.
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -93,57 +93,51 @@ class _RenderMermaidBlockState extends State<RenderMermaidBlock> {
                     ),
                   ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: ClipRRect(
-              borderRadius: AppShapes.borderSmall,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 100),
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerLowest,
-                  borderRadius: AppShapes.borderSmall,
-                ),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minWidth: 200),
-                    child: !drawable
-                        ? _CappedSource(code: code)
-                        : Semantics(
-                            image: true,
-                            label: context.v2L10n.mermaidDiagramLabel,
-                            child: RepaintBoundary(
-                              child: _flow != null
-                                  ? FlowchartCanvas(scene: _flow!)
-                                  : MermaidDiagram(
-                                      source: code,
-                                      theme: theme,
-                                      onSceneChanged: (scene) {
-                                        if (mounted && _input == input) {
-                                          setState(() => _current = scene);
-                                        }
-                                      },
-                                      // While an answer streams, the last diagram
-                                      // that drew stays, dimmed, instead of
-                                      // flashing the source; a finished answer
-                                      // is built anew and shows its source if it
-                                      // does not draw.
-                                      keepLastGoodSceneOnError: true,
-                                      errorBuilder: (_, _) => _previous == null
-                                          ? _CappedSource(code: code)
-                                          : Opacity(
-                                              opacity: 0.5,
-                                              child: FlowchartCanvas(
-                                                scene: _previous!,
-                                              ),
-                                            ),
-                                    ),
-                            ),
-                          ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: !drawable
+                ? ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: visible),
+                    child: _CappedSource(code: code),
+                  )
+                // A diagram narrower than the message is centered; a wider
+                // one scrolls from its start (#622).
+                : ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: visible),
+                    child: Center(
+                      child: Semantics(
+                        image: true,
+                        label: context.v2L10n.mermaidDiagramLabel,
+                        child: RepaintBoundary(
+                          child: _flow != null
+                              ? FlowchartCanvas(scene: _flow!)
+                              : MermaidDiagram(
+                                  source: code,
+                                  theme: theme,
+                                  onSceneChanged: (scene) {
+                                    if (mounted && _input == input) {
+                                      setState(() => _current = scene);
+                                    }
+                                  },
+                                  // While an answer streams, the last diagram
+                                  // that drew stays, dimmed, instead of
+                                  // flashing the source; a finished answer
+                                  // is built anew and shows its source if it
+                                  // does not draw.
+                                  keepLastGoodSceneOnError: true,
+                                  errorBuilder: (_, _) => _previous == null
+                                      ? _CappedSource(code: code)
+                                      : Opacity(
+                                          opacity: 0.5,
+                                          child: FlowchartCanvas(
+                                            scene: _previous!,
+                                          ),
+                                        ),
+                                ),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ),
           ),
         ],
       ),
@@ -207,7 +201,8 @@ class _MermaidFullscreenPageState extends State<MermaidFullscreenPage> {
         autofocus: true,
         child: Scaffold(
           key: const ValueKey('mermaid-fullscreen'),
-          backgroundColor: colorScheme.surfaceContainerLowest,
+          // The surface the diagram's colors were chosen for (#624).
+          backgroundColor: colorScheme.surface,
           appBar: AppBar(
             leading: IconButton(
               key: const ValueKey('mermaid-fullscreen-exit'),
@@ -248,7 +243,7 @@ class _MermaidFullscreenPageState extends State<MermaidFullscreenPage> {
                     },
                     // This page is already the full screen.
                     allowFullscreen: false,
-                    backgroundColor: colorScheme.surfaceContainerLowest,
+                    backgroundColor: colorScheme.surface,
                     errorBuilder: (_, _) {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
                         if (mounted && _input == input) {
@@ -383,8 +378,9 @@ class MermaidSourceView extends StatelessWidget {
 core.MermaidTheme mermaidThemeFor(BuildContext context) {
   final theme = Theme.of(context);
   final scheme = theme.colorScheme;
-  final surface = scheme.surfaceContainerLowest;
-  // Labels sit on node fills and on the card; edges on the card. Some
+  // The diagram sits on the message's own surface (#624).
+  final surface = scheme.surface;
+  // Labels sit on node fills and on the message; edges on the message. Some
   // presets leave the Material roles below 4.5:1 for text and 3:1 for
   // strokes there, so the stronger role is taken when needed.
   final text = _readable(

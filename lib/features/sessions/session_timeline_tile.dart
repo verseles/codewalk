@@ -9,6 +9,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/media/message_image.dart';
 import '../../shared/rendering/canonical_message_body.dart';
 import '../../shared/rendering/message_render_budget.dart';
+import '../../shared/rendering/reply_code.dart';
 import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'message_action_bar.dart';
@@ -631,6 +632,8 @@ class SessionTimelineTile extends StatelessWidget {
           key: ValueKey('timeline-content-${item.id.value}'),
           source: text,
           complete: complete,
+          // The last answer's offered replies send themselves (#635).
+          onReply: ReplyCodeScope.of(context, item.id.value),
           prefixMissing: prefixMissing,
           allowBasicHtml: true,
           bodyStyle: conversationBodyStyle(context),

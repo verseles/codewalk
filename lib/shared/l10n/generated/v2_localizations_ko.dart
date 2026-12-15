@@ -3806,4 +3806,41 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get quickReplyNotSent => '지금은 보낼 수 없습니다. 텍스트는 입력란에 남아 있습니다.';
+
+  @override
+  String get svgImageLabel => 'SVG 이미지';
+
+  @override
+  String get replySendLabel => '답장 보내기';
+
+  @override
+  String sessionTodoNextCompact(int count, int total, String content) {
+    return '$count/$total · 다음: $content';
+  }
+
+  @override
+  String sessionTodoCompletedNext(int count, int total, String content) {
+    return '작업 $count/$total 완료 · 다음: $content';
+  }
+
+  @override
+  String get chatAppBarReorderActions => '작업 순서 변경';
+
+  @override
+  String get chatSlashCommandBtw => '대화에 남지 않는 짧은 질문하기';
+
+  @override
+  String get sideQuestionTitle => '곁가지 질문';
+
+  @override
+  String get sideQuestionHint => '이 대화에 대해 질문하기';
+
+  @override
+  String get sideQuestionFailed => '답변이 없습니다. 다시 시도하세요.';
+
+  @override
+  String get sideQuestionNeedsText => '/btw 뒤에 질문을 적으세요.';
+
+  @override
+  String get sideQuestionUnavailable => '이 서버는 곁가지 질문에 답하지 않습니다.';
 }

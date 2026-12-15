@@ -15,6 +15,8 @@ import '../theme/opencode_theme_presets.dart';
 import 'message_render_budget.dart';
 import 'render_highlight_theme.dart';
 import 'render_mermaid_block.dart';
+import 'render_svg_block.dart';
+import 'svg_block_guard.dart';
 
 /// Fenced code block builder with Mermaid routing and syntax highlighting.
 ///
@@ -30,6 +32,7 @@ class RenderCodeBlockBuilder extends MarkdownElementBuilder {
     this.onMermaidCode,
     this.enableMermaid = true,
     this.enableHighlight = true,
+    this.enableSvg = false,
   });
 
   final OpenCodeThemeTokens themeTokens;
@@ -39,6 +42,9 @@ class RenderCodeBlockBuilder extends MarkdownElementBuilder {
   final Widget Function(String code)? onMermaidCode;
   final bool enableMermaid;
   final bool enableHighlight;
+
+  /// Draws a ```svg block the guard accepts as its picture (#619).
+  final bool enableSvg;
 
   @override
   bool isBlockElement() => true;
@@ -81,6 +87,7 @@ class RenderCodeBlockBuilder extends MarkdownElementBuilder {
         enableHighlight &&
         language != null &&
         code.runes.length <= MessageRenderBudget.codeHighlightMaxChars;
+    final svg = enableSvg && language == 'svg' ? svgBlockSize(code) : null;
     final highlightTheme = useHighlight
         ? buildV2HighlightTheme(
             tokens: themeTokens,
@@ -88,7 +95,7 @@ class RenderCodeBlockBuilder extends MarkdownElementBuilder {
             baseStyle: style,
           )
         : null;
-    return RenderScrollableCodeBlock(
+    final block = RenderScrollableCodeBlock(
       key: ValueKey<String>('markdown_code_${partId}_$blockIndex'),
       themeTokens: themeTokens,
       language: language,
@@ -102,6 +109,15 @@ class RenderCodeBlockBuilder extends MarkdownElementBuilder {
               style: style,
             )
           : Text(code, style: style),
+    );
+    if (svg == null) return block;
+    // The code block stays as what a drawing that fails shows.
+    return RenderSvgBlock(
+      key: ValueKey<String>('svg_${partId}_$blockIndex'),
+      code: code,
+      size: svg,
+      fallback: block,
+      onCopySource: () => onCopyCode(code),
     );
   }
 

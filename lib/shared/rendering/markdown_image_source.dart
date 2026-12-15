@@ -19,6 +19,11 @@ enum MarkdownImageLayout {
   /// Shares a line with text, links, headings, tables, or sibling images;
   /// renders as a compact chip that loads and expands on tap.
   inline,
+
+  /// One of a gallery's thumbnails (#623): a small square that loads like a
+  /// standalone image and decodes small; a tap chooses it, a double tap
+  /// opens it full screen.
+  thumbnail,
 }
 
 /// Why a Markdown image destination cannot be fetched.
@@ -308,6 +313,8 @@ bool endsWithStandaloneImage(List<md.Node> nodes) {
   if (nodes.isEmpty) return false;
   var current = nodes.last;
   while (current is md.Element) {
+    // A gallery is a block of images of its own (#623).
+    if (current.tag == 'cwImageGallery') return true;
     final children = current.children;
     if (children == null || children.isEmpty) return false;
     var index = children.length - 1;

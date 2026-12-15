@@ -11,6 +11,7 @@ import '../../shared/sessions/session_plan.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_selection.dart';
 import '../../shared/sessions/session_shells.dart';
+import '../../shared/sessions/session_side_question.dart';
 import '../../shared/sessions/session_stop.dart';
 import '../../shared/sessions/session_terminal.dart';
 import '../../shared/sessions/session_turn_actions.dart';
@@ -30,6 +31,7 @@ final class OpenCodeLiveHandle
         SessionTerminalSource,
         SessionShellRunSource,
         SessionCommandSource,
+        SessionSideQuestionSource,
         SessionComposerCatalogSource,
         SessionAttachmentSource,
         SessionProjectFilesSource,
@@ -125,6 +127,19 @@ final class OpenCodeLiveHandle
       return null;
     }
     return _slot.shellRunPort(
+      session,
+      () => !_closed && _slot.view(session).phase != SessionLivePhase.evicted,
+    );
+  }
+
+  @override
+  SessionSideQuestionPort? get sideQuestions {
+    if (_closed) return null;
+    final caps = openCodeComposerCapabilities(_slot.version);
+    if (caps[ComposerCapabilities.sideQuestion]?.isAvailable != true) {
+      return null;
+    }
+    return _slot.sideQuestionPort(
       session,
       () => !_closed && _slot.view(session).phase != SessionLivePhase.evicted,
     );

@@ -125,6 +125,22 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      // 8 dp, rounded ends, still stripes painted over the bar (#628).
+      final bar = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(bar.minHeight, 8);
+      expect(bar.borderRadius, const BorderRadius.all(Radius.circular(4)));
+      expect(
+        find.ancestor(
+          of: find.byType(LinearProgressIndicator),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is CustomPaint && widget.foregroundPainter != null,
+          ),
+        ),
+        findsWidgets,
+      );
       expect(tester.takeException(), isNull);
     });
 

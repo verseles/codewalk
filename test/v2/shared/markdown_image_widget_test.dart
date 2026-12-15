@@ -381,10 +381,11 @@ void main() {
       });
 
       const source =
-          '![data](data:image/png;base64,abc)\n\n'
-          '![escape](../secret.png)\n\n'
-          '![svg](svg.svg)\n\n'
-          '![huge](huge.png)\n\n'
+          // Text between them, so each stays alone instead of a gallery.
+          '![data](data:image/png;base64,abc)\n\na\n\n'
+          '![escape](../secret.png)\n\nb\n\n'
+          '![svg](svg.svg)\n\nc\n\n'
+          '![huge](huge.png)\n\nd\n\n'
           '![big](big.png)';
 
       await tester.pumpWidget(
@@ -624,4 +625,103 @@ void main() {
       expect(opened, ['v2:https://example.test/fail.png']);
     },
   );
+
+  testWidgets('images on consecutive lines become a gallery (#623)', (
+    tester,
+  ) async {
+    final cache = MarkdownImageCache();
+    addTearDown(cache.dispose);
+    final requested = <String>[];
+    final files = _FakeProjectFiles('/repo', (path, maxBytes) {
+      requested.add(path);
+      final read = _ManualFileRead();
+      read.completer.complete(ProjectFileBytes(bytes: _png1x1));
+      return read;
+    });
+    await tester.pumpWidget(
+      _app(
+        cache: cache,
+        projectFiles: files,
+        child: const CanonicalMessageBody(
+          source:
+              'Screens:\n![One](a.png)\n\n![Two](b.png)\n![Three](c.png)\n\nDone.',
+          complete: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('markdown-image-gallery')),
+      findsOneWidget,
+    );
+    expect(find.text('Done.', findRichText: true), findsOneWidget);
+    // The first is the main image; every thumbnail loads, decoded small.
+    expect(
+      find.byKey(const ValueKey('markdown-gallery-main-a.png')),
+      findsOneWidget,
+    );
+    expect(requested.toSet(), {'a.png', 'b.png', 'c.png'});
+    expect(
+      find.byKey(const ValueKey('markdown-image-thumbnail-a.png-selected')),
+      findsOneWidget,
+    );
+    // A tap on a thumbnail makes it the main image at once.
+    await tester.tap(
+      find.byKey(const ValueKey('markdown-image-thumbnail-c.png')),
+    );
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('markdown-gallery-main-c.png')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('markdown-image-thumbnail-c.png-selected')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('markdown-image-lightbox')), findsNothing);
+    // A double tap on a thumbnail opens it full screen.
+    await tester.pump(const Duration(milliseconds: 400));
+    final two = find.byKey(const ValueKey('markdown-image-thumbnail-b.png'));
+    await tester.tap(two);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(
+      find.byKey(const ValueKey('markdown-image-thumbnail-b.png-selected')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('markdown-image-lightbox')),
+      findsOneWidget,
+    );
+    expect(find.text('Two'), findsWidgets);
+  });
+
+  testWidgets('one image alone stays a single image', (tester) async {
+    final cache = MarkdownImageCache();
+    addTearDown(cache.dispose);
+    final files = _FakeProjectFiles('/repo', (path, maxBytes) {
+      final read = _ManualFileRead();
+      read.completer.complete(ProjectFileBytes(bytes: _png1x1));
+      return read;
+    });
+    await tester.pumpWidget(
+      _app(
+        cache: cache,
+        projectFiles: files,
+        child: const CanonicalMessageBody(
+          source: '![One](a.png)\n\nText between.\n\n![Two](b.png)',
+          complete: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('markdown-image-gallery')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('markdown-image-loaded-a.png')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('markdown-image-loaded-b.png')),
+      findsOneWidget,
+    );
+  });
 }

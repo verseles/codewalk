@@ -12,11 +12,14 @@ import 'file_path_detector.dart';
 import 'file_path_markdown.dart';
 import 'inline_code_copy.dart';
 import 'markdown_image_source.dart';
+import 'markdown_table_width.dart';
 import 'message_render_budget.dart';
 import 'render_basic_html.dart';
 import 'render_code_block.dart';
 import 'render_markdown_image.dart';
+import 'render_markdown_image_gallery.dart';
 import 'render_math_syntax.dart';
+import 'reply_code.dart';
 
 typedef MarkdownLinkCallback =
     void Function(String text, String href, String? title);
@@ -42,12 +45,14 @@ class MarkdownContent extends StatefulWidget {
     this.allowBasicHtml = false,
     this.enableMath = false,
     this.enableMermaid = false,
+    this.enableSvg = false,
     this.enableCodeHighlight = false,
     this.enableImages = false,
     this.autoLoadStandaloneImages = true,
     this.maxRichCharsForRender = MessageRenderBudget.richRenderMaxChars,
     this.bodyStyle,
     this.onCopyInlineCode,
+    this.onReply,
     this.trailingText,
     this.trailingStyle,
     this.onTapTrailing,
@@ -61,6 +66,9 @@ class MarkdownContent extends StatefulWidget {
   final bool allowBasicHtml;
   final bool enableMath;
   final bool enableMermaid;
+
+  /// Draws ```svg blocks as pictures (#619); a message's own text only.
+  final bool enableSvg;
   final bool enableCodeHighlight;
   final bool enableImages;
   final bool autoLoadStandaloneImages;
@@ -74,6 +82,10 @@ class MarkdownContent extends StatefulWidget {
 
   /// Copies an inline code span on a tap; inline code is plain when null.
   final ValueChanged<String>? onCopyInlineCode;
+
+  /// Sends a reply the agent offered (#635); null where no reply is a
+  /// button and such code copies like any other.
+  final ValueChanged<String>? onReply;
 
   /// A short text right after the last word, in [trailingStyle], that runs
   /// [onTapTrailing] when tapped or activated from the keyboard: the turn's
@@ -169,6 +181,14 @@ class _MarkdownContentState extends State<MarkdownContent> {
     return _linked;
   }
 
+  /// A reply's tap: sends it, through the latest [MarkdownContent.onReply].
+  final _replyTaps = <String, TapGestureRecognizer>{};
+
+  GestureRecognizer _replyTap(String text) => _replyTaps.putIfAbsent(
+    text,
+    () => TapGestureRecognizer()..onTap = () => widget.onReply?.call(text),
+  );
+
   GestureRecognizer _codeTap(String code) {
     _codesInUse.add(code);
     if (!_pruneScheduled) {
@@ -203,11 +223,27 @@ class _MarkdownContentState extends State<MarkdownContent> {
     for (final recognizer in _codeTaps.values) {
       recognizer.dispose();
     }
+    for (final recognizer in _replyTaps.values) {
+      recognizer.dispose();
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    // Only a source with a table needs the message's width (#633).
+    if (!_tableRow.hasMatch(widget.source)) return _body(context, null);
+    return LayoutBuilder(
+      builder: (context, constraints) => _body(
+        context,
+        constraints.hasBoundedWidth
+            ? constraints.maxWidth.floorToDouble()
+            : null,
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context, double? tableWidth) {
     final theme = Theme.of(context);
     final tokens =
         theme.extension<OpenCodeThemeTokens>() ??
@@ -248,9 +284,16 @@ class _MarkdownContentState extends State<MarkdownContent> {
       tableHeadCellsDecoration: BoxDecoration(color: tokens.surfaceRaised),
       tableBorder: TableBorder.all(
         color: tokens.border.withValues(alpha: 0.7),
-        borderRadius: AppShapes.borderExtraSmall,
+        borderRadius: AppShapes.borderSmall,
       ),
-      tableColumnWidth: const IntrinsicColumnWidth(),
+      // Text wraps inside the cells to fit the message; a table with too
+      // many columns for that still scrolls, its bar showing while it
+      // overflows (#633).
+      tableColumnWidth: tableWidth == null
+          ? const IntrinsicColumnWidth()
+          : WrappingColumnWidth(available: tableWidth),
+      tableScrollbarThumbVisibility: true,
+      tablePadding: const EdgeInsets.only(bottom: 8),
     );
 
     final builders = <String, MarkdownElementBuilder>{
@@ -269,6 +312,8 @@ class _MarkdownContentState extends State<MarkdownContent> {
         : (String path) => opens && links.canOpen(path);
     final paths = links == null ? null : (links.root, opens);
     final inlineSyntaxes = <md.InlineSyntax>[
+      // Before the usual code syntax, which would leave its mark in the text.
+      ReplyCodeSyntax(),
       InlineFilePathSyntax(canOpen: canOpen),
       FilePathSyntax(canOpen: canOpen),
     ];
@@ -299,10 +344,20 @@ class _MarkdownContentState extends State<MarkdownContent> {
           if (mounted) widget.onCopyCode?.call(code);
         },
         enableMermaid: widget.enableMermaid,
+        enableSvg: widget.enableSvg,
         enableHighlight: widget.enableCodeHighlight,
       );
     }
 
+    if (widget.enableImages) {
+      // Before the extension set, so the images' layouts count the same
+      // images the builders see.
+      blockSyntaxes.add(const ImageGallerySyntax());
+      builders[imageGalleryTag] = ImageGalleryBuilder(
+        autoLoad: widget.autoLoadStandaloneImages,
+        onOpenExternalHref: widget.onLink,
+      );
+    }
     var extensionSet = md.ExtensionSet(
       [...blockSyntaxes, ...md.ExtensionSet.gitHubFlavored.blockSyntaxes],
       [...inlineSyntaxes, ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes],
@@ -341,17 +396,23 @@ class _MarkdownContentState extends State<MarkdownContent> {
       builders['code'] = InlineCodeCopyBuilder(
         recognizerFor: _codeTap,
         linked: _linkFlags(extensionSet, paths),
+        replyFor: widget.onReply == null ? null : _replyTap,
       );
     }
 
-    final imagesKey = widget.enableImages
-        ? (widget.enableImages, widget.autoLoadStandaloneImages)
-        : null;
+    // Spans keep their taps until the body parses again: a message whose
+    // replies turn into buttons, or back, parses again (#635).
+    final imagesKey = (
+      widget.enableImages
+          ? (widget.enableImages, widget.autoLoadStandaloneImages)
+          : null,
+      widget.onReply != null && widget.source.contains(replyCodeMark),
+    );
     final markdown = MarkdownBody(
       // A new trailing text, image auto-load flag or link scope parses again:
       // the body keeps its spans until its data changes.
       key: trailing == null
-          ? (paths == null && imagesKey == null
+          ? (paths == null && imagesKey == (null, false)
                 ? null
                 : ValueKey((paths, imagesKey)))
           : ValueKey((
@@ -392,6 +453,12 @@ class _MarkdownContentState extends State<MarkdownContent> {
     );
   }
 }
+
+/// A Markdown table's delimiter row, such as `| --- | :-: |`.
+final _tableRow = RegExp(
+  r'^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$',
+  multiLine: true,
+);
 
 /// The private-use character that marks where [MarkdownContent.trailingText]
 /// goes; a model's answer has no business using it.

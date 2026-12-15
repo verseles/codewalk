@@ -2903,5 +2903,16 @@
   "quickReplySwitchFailed": "এজেন্ট বা মডেল বদলানো হয়নি। লেখা ঘরেই আছে।",
   "quickReplySelectionUnavailable": "এজেন্ট ও মডেল পড়া যায়নি। লেখা ঘরেই আছে।",
   "quickReplySelectionLocked": "এখানে এজেন্ট ও মডেল বদলানো যায় না, তাই লেখা পাঠানো হয়নি।",
-  "quickReplyNotSent": "এখন পাঠানো যাচ্ছে না। লেখা ঘরেই আছে।"
+  "quickReplyNotSent": "এখন পাঠানো যাচ্ছে না। লেখা ঘরেই আছে।",
+  "svgImageLabel": "SVG ছবি",
+  "replySendLabel": "উত্তর পাঠান",
+  "sessionTodoNextCompact": "{count}/{total} · পরেরটি: {content}",
+  "sessionTodoCompletedNext": "কাজ {count}/{total} সম্পন্ন · পরেরটি: {content}",
+  "chatAppBarReorderActions": "কাজের ক্রম বদলান",
+  "chatSlashCommandBtw": "একটি দ্রুত পার্শ্ব প্রশ্ন করুন যা কথোপকথনে যোগ হয় না",
+  "sideQuestionTitle": "পার্শ্ব প্রশ্ন",
+  "sideQuestionHint": "এই কথোপকথন নিয়ে জিজ্ঞাসা করুন",
+  "sideQuestionFailed": "কোনো উত্তর নেই। আবার চেষ্টা করুন।",
+  "sideQuestionNeedsText": "/btw-এর পরে প্রশ্নটি লিখুন।",
+  "sideQuestionUnavailable": "এই সার্ভার পার্শ্ব প্রশ্নের উত্তর দেয় না।"
 }

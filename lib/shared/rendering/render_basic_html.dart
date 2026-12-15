@@ -404,24 +404,38 @@ class BasicHtmlProgressBuilder extends MarkdownElementBuilder {
           // A progress without a value routes through AppIndeterminateBar so
           // reduced-motion fallback and loading semantics stay consistent
           // (ADR-062).
+          // 8 dp with rounded ends; a bar with a value is striped along
+          // its filled part, standing still (#628).
           child: value == null
               ? AppIndeterminateBar(
-                  minHeight: 6,
+                  minHeight: _barHeight,
                   color: colors.primary,
                   backgroundColor: colors.surfaceContainerHighest,
                   semanticsLabel: label.isEmpty ? null : label,
+                  borderRadius: _barRadius,
                 )
-              : LinearProgressIndicator(
-                  value: value,
-                  minHeight: 6,
-                  color: colors.primary,
-                  backgroundColor: colors.surfaceContainerHighest,
-                  semanticsLabel: label.isEmpty ? null : label,
+              : CustomPaint(
+                  foregroundPainter: _ProgressStripes(
+                    value: value,
+                    color: colors.onPrimary.withValues(alpha: 0.22),
+                    rtl: Directionality.of(context) == TextDirection.rtl,
+                  ),
+                  child: LinearProgressIndicator(
+                    value: value,
+                    minHeight: _barHeight,
+                    color: colors.primary,
+                    backgroundColor: colors.surfaceContainerHighest,
+                    borderRadius: _barRadius,
+                    semanticsLabel: label.isEmpty ? null : label,
+                  ),
                 ),
         ),
       ),
     );
   }
+
+  static const _barHeight = 8.0;
+  static const _barRadius = BorderRadius.all(Radius.circular(_barHeight / 2));
 
   String _inProgressLabel(BuildContext context) {
     try {
@@ -430,4 +444,54 @@ class BasicHtmlProgressBuilder extends MarkdownElementBuilder {
       return '';
     }
   }
+}
+
+/// Diagonal stripes over a progress bar's filled part (#628), clipped to it
+/// and to the bar's rounded ends; they stand still, so the bar spends no
+/// frames and needs no reduced-motion rule.
+class _ProgressStripes extends CustomPainter {
+  _ProgressStripes({
+    required this.value,
+    required this.color,
+    required this.rtl,
+  });
+
+  final double value;
+  final Color color;
+  final bool rtl;
+
+  static const _stripe = 6.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final filled = size.width * value.clamp(0.0, 1.0);
+    if (filled <= 0 || size.height <= 0) return;
+    final left = rtl ? size.width - filled : 0.0;
+    final bar = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(size.height / 2),
+    );
+    canvas
+      ..save()
+      ..clipRRect(bar)
+      ..clipRect(Rect.fromLTWH(left, 0, filled, size.height));
+    final paint = Paint()..color = color;
+    final h = size.height;
+    for (var x = left - h; x < left + filled; x += _stripe * 2) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, h)
+          ..lineTo(x + h, 0)
+          ..lineTo(x + h + _stripe, 0)
+          ..lineTo(x + _stripe, h)
+          ..close(),
+        paint,
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ProgressStripes old) =>
+      old.value != value || old.color != color || old.rtl != rtl;
 }

@@ -1,4 +1,4 @@
-"""Rendering extras localization catalog (#563 Mermaid full screen, #561 images)."""
+"""Rendering extras localization catalog (#563 Mermaid full screen, #561 images, #619 SVG)."""
 
 NEW_KEYS = (
     "mermaidFullscreen",
@@ -14,6 +14,9 @@ NEW_KEYS = (
     "mermaidFit",
     "mermaidLock",
     "mermaidUnlock",
+    "svgImageLabel",
+    "replySendLabel",
+    "chatAppBarReorderActions",
 )
 
 COPY = {
@@ -31,6 +34,9 @@ COPY = {
         "Fit diagram",
         "Lock pan and zoom",
         "Enable pan and zoom",
+        "SVG image",
+        "Send reply",
+        "Reorder actions",
     ),
     "pt": (
         "Tela cheia",
@@ -46,6 +52,9 @@ COPY = {
         "Ajustar diagrama",
         "Bloquear movimento e zoom",
         "Ativar movimento e zoom",
+        "Imagem SVG",
+        "Enviar resposta",
+        "Reordenar ações",
     ),
     "es": (
         "Pantalla completa",
@@ -61,6 +70,9 @@ COPY = {
         "Ajustar diagrama",
         "Bloquear desplazamiento y zoom",
         "Activar desplazamiento y zoom",
+        "Imagen SVG",
+        "Enviar respuesta",
+        "Reordenar acciones",
     ),
     "fr": (
         "Plein écran",
@@ -76,6 +88,9 @@ COPY = {
         "Ajuster le diagramme",
         "Verrouiller le déplacement et le zoom",
         "Activer le déplacement et le zoom",
+        "Image SVG",
+        "Envoyer la réponse",
+        "Réorganiser les actions",
     ),
     "de": (
         "Vollbild",
@@ -91,6 +106,9 @@ COPY = {
         "Diagramm einpassen",
         "Verschieben und Zoomen sperren",
         "Verschieben und Zoomen aktivieren",
+        "SVG-Bild",
+        "Antwort senden",
+        "Aktionen neu anordnen",
     ),
     "it": (
         "Schermo intero",
@@ -106,6 +124,9 @@ COPY = {
         "Adatta diagramma",
         "Blocca spostamento e zoom",
         "Attiva spostamento e zoom",
+        "Immagine SVG",
+        "Invia risposta",
+        "Riordina azioni",
     ),
     "ru": (
         "Во весь экран",
@@ -121,6 +142,9 @@ COPY = {
         "Вписать диаграмму",
         "Заблокировать перемещение и масштабирование",
         "Разрешить перемещение и масштабирование",
+        "Изображение SVG",
+        "Отправить ответ",
+        "Изменить порядок действий",
     ),
     "ja": (
         "全画面表示",
@@ -136,6 +160,9 @@ COPY = {
         "図を画面に合わせる",
         "移動とズームをロック",
         "移動とズームを有効にする",
+        "SVG 画像",
+        "返信を送信",
+        "アクションの並べ替え",
     ),
     "ko": (
         "전체 화면",
@@ -151,6 +178,9 @@ COPY = {
         "다이어그램 맞춤",
         "이동 및 확대/축소 잠금",
         "이동 및 확대/축소 사용",
+        "SVG 이미지",
+        "답장 보내기",
+        "작업 순서 변경",
     ),
     "zh": (
         "全屏",
@@ -166,6 +196,9 @@ COPY = {
         "适应屏幕",
         "锁定平移和缩放",
         "启用平移和缩放",
+        "SVG 图像",
+        "发送回复",
+        "调整操作顺序",
     ),
     "ar": (
         "ملء الشاشة",
@@ -181,6 +214,9 @@ COPY = {
         "ملاءمة المخطط",
         "قفل التحريك والتكبير",
         "تفعيل التحريك والتكبير",
+        "صورة SVG",
+        "إرسال الرد",
+        "إعادة ترتيب الإجراءات",
     ),
     "ur": (
         "پوری اسکرین",
@@ -196,6 +232,9 @@ COPY = {
         "خاکہ اسکرین پر فٹ کریں",
         "حرکت اور زوم مقفل کریں",
         "حرکت اور زوم فعال کریں",
+        "SVG تصویر",
+        "جواب بھیجیں",
+        "کارروائیوں کی ترتیب بدلیں",
     ),
     "hi": (
         "पूर्ण स्क्रीन",
@@ -211,6 +250,9 @@ COPY = {
         "डायग्राम फ़िट करें",
         "पैन और ज़ूम लॉक करें",
         "पैन और ज़ूम चालू करें",
+        "SVG छवि",
+        "जवाब भेजें",
+        "कार्यों का क्रम बदलें",
     ),
     "bn": (
         "পূর্ণ স্ক্রিন",
@@ -226,5 +268,8 @@ COPY = {
         "চিত্রটি পর্দায় আঁটান",
         "সরানো ও জুম লক করুন",
         "সরানো ও জুম চালু করুন",
+        "SVG ছবি",
+        "উত্তর পাঠান",
+        "কাজের ক্রম বদলান",
     ),
 }

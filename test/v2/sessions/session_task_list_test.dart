@@ -407,6 +407,30 @@ void main() {
     );
 
     testWidgets(
+      'with nothing in progress the summary names the next task (#629)',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            Scaffold(
+              body: SessionTaskListPanel(
+                plan: _plan([
+                  _entry('0', 'First', PlanStatus.completed),
+                  _entry('1', 'Second', PlanStatus.pending),
+                  _entry('2', 'Third', PlanStatus.pending),
+                ]),
+                collapsed: true,
+                onToggleCollapsed: () {},
+              ),
+            ),
+            disableAnimations: true,
+          ),
+        );
+        expect(find.text('Tasks 1/3 completed · Next: Second'), findsOneWidget);
+        expect(find.byIcon(Symbols.hourglass_top), findsOneWidget);
+      },
+    );
+
+    testWidgets(
       'mobile keyboard inset auto-collapses without mutating preference and restores',
       (tester) async {
         tester.view.physicalSize = const Size(400, 800);

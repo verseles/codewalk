@@ -2902,5 +2902,16 @@
   "quickReplySwitchFailed": "لم يتم تبديل الوكيل أو النموذج. يبقى النص في الحقل.",
   "quickReplySelectionUnavailable": "تعذرت قراءة الوكلاء والنماذج. يبقى النص في الحقل.",
   "quickReplySelectionLocked": "لا يمكن تغيير الوكيل والنموذج هنا، لذلك لم يُرسل النص.",
-  "quickReplyNotSent": "لا يمكن الإرسال الآن. يبقى النص في الحقل."
+  "quickReplyNotSent": "لا يمكن الإرسال الآن. يبقى النص في الحقل.",
+  "svgImageLabel": "صورة SVG",
+  "replySendLabel": "إرسال الرد",
+  "sessionTodoNextCompact": "{count}/{total} · التالية: {content}",
+  "sessionTodoCompletedNext": "المهام {count}/{total} مكتملة · التالية: {content}",
+  "chatAppBarReorderActions": "إعادة ترتيب الإجراءات",
+  "chatSlashCommandBtw": "اطرح سؤالًا جانبيًا سريعًا يبقى خارج المحادثة",
+  "sideQuestionTitle": "أسئلة جانبية",
+  "sideQuestionHint": "اسأل عن هذه المحادثة",
+  "sideQuestionFailed": "لا توجد إجابة. حاول مرة أخرى.",
+  "sideQuestionNeedsText": "اكتب السؤال بعد ‎/btw.",
+  "sideQuestionUnavailable": "هذا الخادم لا يجيب عن الأسئلة الجانبية."
 }

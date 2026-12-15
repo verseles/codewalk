@@ -215,6 +215,30 @@ void main() {
       );
       expect((a.children.first as m.SceneShape).fill!.color.value, 0xff123456);
       expect(a.semanticLabel, 'Olá 世界');
+      // The author's colors stay, with our rounded corners (#626).
+      final body = a.children.first as m.SceneShape;
+      expect((body.geometry as m.RectGeometry).rx, 11);
+      // Text in the theme's color on a dark fill turns readable.
+      final label = a.children.whereType<m.SceneText>().first;
+      expect(label.color.value, 0xffffffff);
+      // An author who numbered the steps keeps the only numbering.
+      final own = scene(
+        'graph TD\nA["1 · Edital"] --> B["2 · Fontes"]\nclassDef x fill:#1d4ed8,color:#ffffff\nclass A,B x',
+        300,
+      );
+      final ownA = own.nodes.whereType<m.SceneGroup>().singleWhere(
+        (g) => g.id == 'A',
+      );
+      expect(
+        (ownA.children.first as m.SceneShape).fill!.color.value,
+        0xff1d4ed8,
+      );
+      expect(
+        ownA.children.whereType<m.SceneShape>().any(
+          (shape) => shape.geometry is m.CircleGeometry,
+        ),
+        isFalse,
+      );
       final mixed = scene('graph TD\nA(Start) --> B{OK?} --> C[Save]', 300);
       for (final (id, number) in [('A', '1'), ('C', '2')]) {
         final node = mixed.nodes.whereType<m.SceneGroup>().singleWhere(

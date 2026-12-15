@@ -3944,4 +3944,43 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get quickReplyNotSent => 'لا يمكن الإرسال الآن. يبقى النص في الحقل.';
+
+  @override
+  String get svgImageLabel => 'صورة SVG';
+
+  @override
+  String get replySendLabel => 'إرسال الرد';
+
+  @override
+  String sessionTodoNextCompact(int count, int total, String content) {
+    return '$count/$total · التالية: $content';
+  }
+
+  @override
+  String sessionTodoCompletedNext(int count, int total, String content) {
+    return 'المهام $count/$total مكتملة · التالية: $content';
+  }
+
+  @override
+  String get chatAppBarReorderActions => 'إعادة ترتيب الإجراءات';
+
+  @override
+  String get chatSlashCommandBtw =>
+      'اطرح سؤالًا جانبيًا سريعًا يبقى خارج المحادثة';
+
+  @override
+  String get sideQuestionTitle => 'أسئلة جانبية';
+
+  @override
+  String get sideQuestionHint => 'اسأل عن هذه المحادثة';
+
+  @override
+  String get sideQuestionFailed => 'لا توجد إجابة. حاول مرة أخرى.';
+
+  @override
+  String get sideQuestionNeedsText => 'اكتب السؤال بعد ‎/btw.';
+
+  @override
+  String get sideQuestionUnavailable =>
+      'هذا الخادم لا يجيب عن الأسئلة الجانبية.';
 }

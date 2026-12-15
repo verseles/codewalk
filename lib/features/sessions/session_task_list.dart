@@ -242,7 +242,25 @@ class _SessionTaskListPanelState extends State<SessionTaskListPanel>
               task.title,
             );
     }
-    final base = compact
+    // Nothing in progress: the next task waiting, if any (#629).
+    final next =
+        currentIndex >= 0 &&
+            entries[currentIndex].status.known == PlanStatus.pending
+        ? entries[currentIndex].title
+        : null;
+    final base = next != null
+        ? (compact
+              ? l10n.sessionTodoNextCompact(
+                  progress.completed,
+                  displayTotal,
+                  next,
+                )
+              : l10n.sessionTodoCompletedNext(
+                  progress.completed,
+                  displayTotal,
+                  next,
+                ))
+        : compact
         ? l10n.sessionTodoDoneCompact(progress.completed, displayTotal)
         : l10n.sessionTodoCompletedCount(progress.completed, displayTotal);
     if (progress.cancelled > 0) {
@@ -553,6 +571,14 @@ class _SessionTaskListPanelState extends State<SessionTaskListPanel>
     }
     if (progress.allCancelled) {
       return Icon(Symbols.cancel, size: 16, color: scheme.onSurfaceVariant);
+    }
+    // Tasks wait for their turn (#629).
+    if (progress.pending > 0) {
+      return Icon(
+        Symbols.hourglass_top,
+        size: 16,
+        color: scheme.onSurfaceVariant,
+      );
     }
     return Icon(Symbols.checklist, size: 16, color: scheme.onSurfaceVariant);
   }

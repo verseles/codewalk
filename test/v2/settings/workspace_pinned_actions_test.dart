@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:codewalk/app/app_preferences_controller.dart';
 import 'package:codewalk/app/workspace_chrome.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
+import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -363,4 +364,83 @@ void main() {
       );
     },
   );
+
+  test(
+    'one order serves the menu and the pins, and survives a restart (#612)',
+    () async {
+      final backend = FakeMetadataBackend();
+      final preferences = AppPreferencesController(
+        store: V2MetadataStore(backend: backend),
+      );
+      addTearDown(preferences.dispose);
+      await preferences.initialize();
+      // Before any reordering: the pins as pinned, then the menu's own order.
+      expect(preferences.appBarOrder.take(2), preferences.appBarPins.take(2));
+      expect(
+        preferences.appBarOrder.toSet(),
+        WorkspacePinnedAction.values.toSet(),
+      );
+      final moved = [
+        WorkspacePinnedAction.display,
+        ...preferences.appBarOrder.where(
+          (action) => action != WorkspacePinnedAction.display,
+        ),
+      ];
+      preferences.setAppBarOrder(moved);
+      await preferences.flush();
+      expect(preferences.appBarOrder, moved);
+      // Pins stay as they were; only their order on the toolbar follows.
+      expect(
+        preferences.appBarPins,
+        AppPreferencesController.defaultAppBarPins,
+      );
+      final next = AppPreferencesController(
+        store: V2MetadataStore(backend: backend),
+      );
+      addTearDown(next.dispose);
+      await next.initialize();
+      expect(next.appBarOrder, moved);
+    },
+  );
+
+  testWidgets('the menu follows the order and the editor moves an action', (
+    tester,
+  ) async {
+    final preferences = AppPreferencesController();
+    addTearDown(preferences.dispose);
+    preferences.setAppBarOrder([
+      WorkspacePinnedAction.display,
+      ...AppPreferencesController.defaultAppBarOrder,
+    ]);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppPreferencesController?>.value(
+        value: preferences,
+        child: MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          home: Scaffold(
+            appBar: AppBar(
+              actions: const [WorkspaceAppBarActions(compact: true)],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('workspace-actions')));
+    await tester.pumpAndSettle();
+    final display = tester.getTopLeft(
+      find.byKey(const ValueKey('workspace-display-menu')),
+    );
+    final usage = tester.getTopLeft(
+      find.byKey(const ValueKey('workspace-menu-contextUsage')),
+    );
+    expect(display.dy, lessThan(usage.dy));
+    await tester.tap(find.byKey(const ValueKey('workspace-menu-reorder')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('workspace-order-down-display')),
+    );
+    await tester.pump();
+    expect(preferences.appBarOrder.indexOf(WorkspacePinnedAction.display), 1);
+  });
 }

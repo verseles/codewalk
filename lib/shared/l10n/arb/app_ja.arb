@@ -2903,5 +2903,16 @@
   "quickReplySwitchFailed": "エージェントまたはモデルは切り替わりませんでした。テキストは入力欄に残っています。",
   "quickReplySelectionUnavailable": "エージェントとモデルを読み込めませんでした。テキストは入力欄に残っています。",
   "quickReplySelectionLocked": "ここではエージェントとモデルを変更できないため、テキストは送信されませんでした。",
-  "quickReplyNotSent": "現在は送信できません。テキストは入力欄に残っています。"
+  "quickReplyNotSent": "現在は送信できません。テキストは入力欄に残っています。",
+  "svgImageLabel": "SVG 画像",
+  "replySendLabel": "返信を送信",
+  "sessionTodoNextCompact": "{count}/{total} · 次: {content}",
+  "sessionTodoCompletedNext": "タスク {count}/{total} 完了 · 次: {content}",
+  "chatAppBarReorderActions": "アクションの並べ替え",
+  "chatSlashCommandBtw": "会話に残らない簡単な質問をする",
+  "sideQuestionTitle": "サイド質問",
+  "sideQuestionHint": "この会話について質問",
+  "sideQuestionFailed": "回答がありません。もう一度お試しください。",
+  "sideQuestionNeedsText": "/btw の後に質問を書いてください。",
+  "sideQuestionUnavailable": "このサーバーはサイド質問に回答しません。"
 }

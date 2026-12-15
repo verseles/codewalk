@@ -3977,4 +3977,43 @@ class V2LocalizationsEn extends V2Localizations {
   @override
   String get quickReplyNotSent =>
       'It cannot be sent right now. The text stays in the field.';
+
+  @override
+  String get svgImageLabel => 'SVG image';
+
+  @override
+  String get replySendLabel => 'Send reply';
+
+  @override
+  String sessionTodoNextCompact(int count, int total, String content) {
+    return '$count/$total · Next: $content';
+  }
+
+  @override
+  String sessionTodoCompletedNext(int count, int total, String content) {
+    return 'Tasks $count/$total completed · Next: $content';
+  }
+
+  @override
+  String get chatAppBarReorderActions => 'Reorder actions';
+
+  @override
+  String get chatSlashCommandBtw =>
+      'Ask a quick side question that stays out of the conversation';
+
+  @override
+  String get sideQuestionTitle => 'Side questions';
+
+  @override
+  String get sideQuestionHint => 'Ask about this conversation';
+
+  @override
+  String get sideQuestionFailed => 'No answer. Try again.';
+
+  @override
+  String get sideQuestionNeedsText => 'Write the question after /btw.';
+
+  @override
+  String get sideQuestionUnavailable =>
+      'This server does not answer side questions.';
 }

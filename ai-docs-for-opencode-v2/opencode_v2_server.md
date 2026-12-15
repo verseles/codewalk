@@ -43,6 +43,7 @@ Location-scoped calls use `location[directory]` or the URI-encoded `x-opencode-d
 | `PATCH /api/session/{id}` | Optional `title`, `metadata`, `permissions` and `archived`; repeating the archived state is a no-op |
 | `POST /api/session/{id}/fork` | Child session copying projected history before a message, or the full history when `before` is omitted |
 | `POST /api/session/{id}/prompt` | Durably admit input into the inbox and schedule execution; admission is not turn completion |
+| `POST /api/session/{id}/generate` | One answer to `{prompt}` with the session as context, outside its history (since v2.0.0; pinned on v2.5.1): `{data: {text}}`, plus `tokens` and `cost` since v2.3.0, which still add to the session's totals; 404 for an unknown session, 503 for any other failure; the session's tools are offered without a loop, so `text` may be empty |
 | Session `/model` and `/agent` POST routes | No-content selection for subsequent provider turns; see [model/agent anchor](opencode_v2_models.md) |
 | Session `/inbox` and message routes | Reconcile admitted/queued input and projected history after uncertainty or disconnection |
 | Session `/shell`, `/compact`, `/synthetic` | Separate admission paths: one shell command with `shell.started`/`shell.ended` events, a steering compaction request, and synthetic input |

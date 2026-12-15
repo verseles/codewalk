@@ -2903,5 +2903,16 @@
   "quickReplySwitchFailed": "Agent oder Modell wurde nicht gewechselt. Der Text bleibt im Feld.",
   "quickReplySelectionUnavailable": "Agenten und Modelle konnten nicht gelesen werden. Der Text bleibt im Feld.",
   "quickReplySelectionLocked": "Agent und Modell können hier nicht wechseln, daher wurde der Text nicht gesendet.",
-  "quickReplyNotSent": "Senden ist gerade nicht möglich. Der Text bleibt im Feld."
+  "quickReplyNotSent": "Senden ist gerade nicht möglich. Der Text bleibt im Feld.",
+  "svgImageLabel": "SVG-Bild",
+  "replySendLabel": "Antwort senden",
+  "sessionTodoNextCompact": "{count}/{total} · Als Nächstes: {content}",
+  "sessionTodoCompletedNext": "Aufgaben {count}/{total} erledigt · Als Nächstes: {content}",
+  "chatAppBarReorderActions": "Aktionen neu anordnen",
+  "chatSlashCommandBtw": "Eine kurze Nebenfrage stellen, die nicht in die Unterhaltung kommt",
+  "sideQuestionTitle": "Nebenfragen",
+  "sideQuestionHint": "Frage zu dieser Unterhaltung",
+  "sideQuestionFailed": "Keine Antwort. Erneut versuchen.",
+  "sideQuestionNeedsText": "Schreibe die Frage nach /btw.",
+  "sideQuestionUnavailable": "Dieser Server beantwortet keine Nebenfragen."
 }

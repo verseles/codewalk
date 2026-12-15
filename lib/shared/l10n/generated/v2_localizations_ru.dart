@@ -4008,4 +4008,43 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get quickReplyNotSent =>
       'Сейчас отправить нельзя. Текст остался в поле.';
+
+  @override
+  String get svgImageLabel => 'Изображение SVG';
+
+  @override
+  String get replySendLabel => 'Отправить ответ';
+
+  @override
+  String sessionTodoNextCompact(int count, int total, String content) {
+    return '$count/$total · Далее: $content';
+  }
+
+  @override
+  String sessionTodoCompletedNext(int count, int total, String content) {
+    return 'Задачи $count/$total выполнено · Далее: $content';
+  }
+
+  @override
+  String get chatAppBarReorderActions => 'Изменить порядок действий';
+
+  @override
+  String get chatSlashCommandBtw =>
+      'Задать быстрый побочный вопрос, который не попадёт в беседу';
+
+  @override
+  String get sideQuestionTitle => 'Побочные вопросы';
+
+  @override
+  String get sideQuestionHint => 'Спросите об этой беседе';
+
+  @override
+  String get sideQuestionFailed => 'Нет ответа. Попробуйте снова.';
+
+  @override
+  String get sideQuestionNeedsText => 'Напишите вопрос после /btw.';
+
+  @override
+  String get sideQuestionUnavailable =>
+      'Этот сервер не отвечает на побочные вопросы.';
 }

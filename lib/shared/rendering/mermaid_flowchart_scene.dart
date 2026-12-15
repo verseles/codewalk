@@ -98,30 +98,47 @@ class _FlowStyle {
       }
     }
     for (final node in graph.nodes.values) {
-      final eligible =
+      // Every box gets our radius and a step number, also one the author
+      // colored with `class`, `:::` or `style` (#626); only an uncolored one
+      // takes the theme's colors.
+      final box =
+          node.shape == m.FlowNodeShape.plain ||
+          node.shape == m.FlowNodeShape.rect ||
+          node.shape == m.FlowNodeShape.rounded;
+      if (box) boxes.add(node.id);
+      if (box &&
           node.styles.isEmpty &&
           node.classes.isEmpty &&
-          !graph.classDefs.containsKey('default') &&
-          (node.shape == m.FlowNodeShape.plain ||
-              node.shape == m.FlowNodeShape.rect ||
-              node.shape == m.FlowNodeShape.rounded);
-      if (eligible) boxes.add(node.id);
+          !graph.classDefs.containsKey('default')) {
+        tinted.add(node.id);
+      }
       // Both kinds get our radius. Reserve the full rectangular gutter for
       // the badge before Dagre routes edges to the final perimeter.
-      layoutNodes[node.id] = eligible && node.shape == m.FlowNodeShape.rounded
+      layoutNodes[node.id] = box && node.shape == m.FlowNodeShape.rounded
           ? node.copyWith(shape: m.FlowNodeShape.rect)
           : node;
     }
+    // An author who numbered a step numbers the diagram: no second scheme.
+    numbered = graph.nodes.values.any(
+      (node) => _leadingNumber.hasMatch(node.label.text),
+    );
   }
+
+  static final _leadingNumber = RegExp(r'^\s*(<[^>]+>\s*)*\d');
 
   final m.FlowGraph graph;
   final m.MermaidTheme theme;
   final accents = <String, m.Color>{};
   final layoutNodes = <String, m.FlowNode>{};
   final boxes = <String>{};
+
+  /// Boxes without the author's colors, drawn in the theme's.
+  final tinted = <String>{};
   final numbers = <String, int>{};
+  late final bool numbered;
 
   void numberSteps(m.RenderScene scene) {
+    if (numbered) return;
     final simple = {
       for (final node in scene.nodes.whereType<m.SceneGroup>())
         if (node.role == m.SceneGroupRole.node &&
@@ -166,13 +183,25 @@ class _FlowStyle {
           stroke: m.Stroke(color: accent),
         );
       } else if (box && child.paintRole == m.ScenePaintRole.nodeBody) {
+        if (tinted.contains(node.id)) {
+          children[i] = child.copyWith(
+            geometry: m.RectGeometry(rect, rx: 11, ry: 11),
+            fill: m.Fill(_tint(accent, 0.12)),
+            stroke: m.Stroke(color: accent, width: 1.5),
+          );
+          if (numbers[node.id] case final number?) {
+            _number(children, rect, number, accent);
+          }
+          break;
+        }
+        // The author's fill, stroke and dashes stay; only the corners round.
         children[i] = child.copyWith(
           geometry: m.RectGeometry(rect, rx: 11, ry: 11),
-          fill: m.Fill(_tint(accent, 0.12)),
-          stroke: m.Stroke(color: accent, width: 1.5),
         );
+        final fill = child.fill?.color;
+        if (fill != null) _readableText(children, fill);
         if (numbers[node.id] case final number?) {
-          _number(children, rect, number, accent);
+          _number(children, rect, number, child.stroke?.color ?? accent);
         }
         break;
       }
@@ -200,6 +229,22 @@ class _FlowStyle {
   m.Color _accent(m.Color color) {
     final fill = _tint(color, 0.12);
     return _contrast(color, fill) >= 3 ? color : theme.textColor;
+  }
+
+  /// A label the author left in the theme's text color is made readable on
+  /// the author's fill, white or black.
+  void _readableText(List<m.SceneNode> children, m.Color fill) {
+    for (final (i, child) in children.indexed) {
+      if (child is! m.SceneText || child.color != theme.textColor) continue;
+      if (_contrast(child.color, fill) >= 4.5) continue;
+      const white = m.Color(0xffffffff);
+      children[i] = child.copyWith(
+        color:
+            _contrast(white, fill) >= _contrast(const m.Color(0xff000000), fill)
+            ? white
+            : const m.Color(0xff000000),
+      );
+    }
   }
 
   void _number(

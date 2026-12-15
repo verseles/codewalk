@@ -6975,6 +6975,72 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'It cannot be sent right now. The text stays in the field.'**
   String get quickReplyNotSent;
+
+  /// A ```svg block drawn in a message (#619)
+  ///
+  /// In en, this message translates to:
+  /// **'SVG image'**
+  String get svgImageLabel;
+
+  /// Spoken label of a reply the agent offered as a button (#635)
+  ///
+  /// In en, this message translates to:
+  /// **'Send reply'**
+  String get replySendLabel;
+
+  /// Compact collapsed task list summary when nothing is in progress: completed count, total and the next pending task (#629)
+  ///
+  /// In en, this message translates to:
+  /// **'{count}/{total} · Next: {content}'**
+  String sessionTodoNextCompact(int count, int total, String content);
+
+  /// Wide collapsed task list summary when nothing is in progress: completed count, total and the next pending task (#629)
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks {count}/{total} completed · Next: {content}'**
+  String sessionTodoCompletedNext(int count, int total, String content);
+
+  /// More actions menu item and sheet title to reorder the menu and pinned actions (#612)
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder actions'**
+  String get chatAppBarReorderActions;
+
+  /// Side questions answered outside the conversation (#617)
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a quick side question that stays out of the conversation'**
+  String get chatSlashCommandBtw;
+
+  /// Side questions answered outside the conversation (#617)
+  ///
+  /// In en, this message translates to:
+  /// **'Side questions'**
+  String get sideQuestionTitle;
+
+  /// Side questions answered outside the conversation (#617)
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this conversation'**
+  String get sideQuestionHint;
+
+  /// Side questions answered outside the conversation (#617)
+  ///
+  /// In en, this message translates to:
+  /// **'No answer. Try again.'**
+  String get sideQuestionFailed;
+
+  /// Side questions answered outside the conversation (#617)
+  ///
+  /// In en, this message translates to:
+  /// **'Write the question after /btw.'**
+  String get sideQuestionNeedsText;
+
+  /// Side questions answered outside the conversation (#617)
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not answer side questions.'**
+  String get sideQuestionUnavailable;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

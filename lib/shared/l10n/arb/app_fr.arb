@@ -2903,5 +2903,16 @@
   "quickReplySwitchFailed": "L’agent ou le modèle n’a pas été changé. Le texte reste dans le champ.",
   "quickReplySelectionUnavailable": "Impossible de lire les agents et les modèles. Le texte reste dans le champ.",
   "quickReplySelectionLocked": "L’agent et le modèle ne peuvent pas changer ici, le texte n’a donc pas été envoyé.",
-  "quickReplyNotSent": "Envoi impossible pour le moment. Le texte reste dans le champ."
+  "quickReplyNotSent": "Envoi impossible pour le moment. Le texte reste dans le champ.",
+  "svgImageLabel": "Image SVG",
+  "replySendLabel": "Envoyer la réponse",
+  "sessionTodoNextCompact": "{count}/{total} · Suivante : {content}",
+  "sessionTodoCompletedNext": "Tâches {count}/{total} terminées · Suivante : {content}",
+  "chatAppBarReorderActions": "Réorganiser les actions",
+  "chatSlashCommandBtw": "Posez une question rapide qui reste hors de la conversation",
+  "sideQuestionTitle": "Questions annexes",
+  "sideQuestionHint": "Posez une question sur cette conversation",
+  "sideQuestionFailed": "Pas de réponse. Réessayez.",
+  "sideQuestionNeedsText": "Écrivez la question après /btw.",
+  "sideQuestionUnavailable": "Ce serveur ne répond pas aux questions annexes."
 }

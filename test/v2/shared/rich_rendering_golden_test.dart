@@ -20,14 +20,14 @@ ItemMeta _meta(String id) => ItemMeta(
   ),
 );
 
-/// The fixture lays out 610 logical px tall, but the shrink-wrapped height can
+/// The fixture lays out 604 logical px tall, but the shrink-wrapped height can
 /// be reported a float sliver above it on some architectures. The golden capture
 /// rounds with `ceil`, so that sliver becomes a 1px taller image on one host
 /// and an exact one on another, and `matchesGoldenFile` rejects any size
 /// mismatch before comparing pixels. Pinning the golden canvas to an integral height
 /// keeps the captured image size identical everywhere; the sub-pixel sliver is
 /// clipped, not lost.
-const double _goldenCanvasHeight = 610;
+const double _goldenCanvasHeight = 604;
 
 Widget _goldenBody() => SessionTimelineTile(
   item: AssistantText(

@@ -12,6 +12,7 @@ import '../../shared/widgets/modal_primary_action_shortcuts.dart';
 import 'session_live_controller.dart';
 import 'session_selection_chip.dart';
 import 'session_selection_host.dart';
+import 'session_side_questions.dart';
 import 'sessions_controller.dart';
 import 'workspace_draft_page.dart';
 
@@ -27,7 +28,11 @@ enum SessionBuiltinCommand {
   thinking('thinking'),
   undo('undo'),
   redo('redo'),
-  compact('compact');
+  compact('compact'),
+
+  /// A quick question answered outside the conversation (#617); the only
+  /// command that reads the words after its name.
+  btw('btw');
 
   const SessionBuiltinCommand(this.name, {this.aliases = const {}});
 
@@ -47,6 +52,7 @@ enum SessionBuiltinCommand {
     undo => l.chatSlashCommandUndo,
     redo => l.chatSlashCommandRedo,
     compact => l.chatSlashCommandCompact,
+    btw => l.chatSlashCommandBtw,
   };
 
   /// The command [name] names, ignoring case, or null.
@@ -60,7 +66,8 @@ enum SessionBuiltinCommand {
 }
 
 /// The command [text] runs when sent: a leading `/` and a builtin's name.
-/// As in v1, words after the name are ignored rather than sent.
+/// As in v1, words after the name are ignored rather than sent, except by
+/// `/btw`, which asks them (#617).
 SessionBuiltinCommand? parseSessionBuiltinCommand(String text) {
   final match = RegExp(r'^/(\S+)').firstMatch(text.trim());
   return match == null ? null : SessionBuiltinCommand.named(match.group(1)!);
@@ -70,6 +77,11 @@ SessionBuiltinCommand? parseSessionBuiltinCommand(String text) {
 /// in v1; null otherwise. Remains active while a mobile IME keeps the typed
 /// word in `composing` for autocorrect/prediction (hardware key interception
 /// stays guarded during composition in `SessionCommandMenu.handleKey`).
+/// The words after a command's name in [text].
+String sessionBuiltinArguments(String text) =>
+    RegExp(r'^/\S+\s*([\s\S]*)$').firstMatch(text.trim())?.group(1)?.trim() ??
+    '';
+
 String? sessionCommandQuery(TextEditingValue value) =>
     RegExp(r'^/(\S*)$').firstMatch(value.text.trimLeft())?.group(1);
 
@@ -133,6 +145,7 @@ Future<void> runSessionBuiltinCommand(
   SessionLiveController? live,
   SessionSelectionHost? selection,
   SessionTurnActions turnActions = unboundSessionTurnActions,
+  String arguments = '',
 }) async {
   final l10n = context.v2L10n;
   final messenger = ScaffoldMessenger.maybeOf(context);
@@ -164,6 +177,13 @@ Future<void> runSessionBuiltinCommand(
       await showSessionSelection(context, host);
     case SessionBuiltinCommand.sessions:
       openSessionList(context);
+    case SessionBuiltinCommand.btw:
+      if (live == null) return tell(l10n.commandNeedsConversation);
+      if (live.sideQuestions == null) {
+        return tell(l10n.sideQuestionUnavailable);
+      }
+      if (arguments.isEmpty) return tell(l10n.sideQuestionNeedsText);
+      showSideQuestions(context, live, question: arguments);
     case SessionBuiltinCommand.help:
       await _showCommandHelp(context);
     case SessionBuiltinCommand.thinking:

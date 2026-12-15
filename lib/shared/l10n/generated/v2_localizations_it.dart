@@ -4036,4 +4036,43 @@ class V2LocalizationsIt extends V2Localizations {
   @override
   String get quickReplyNotSent =>
       'Impossibile inviare ora. Il testo resta nel campo.';
+
+  @override
+  String get svgImageLabel => 'Immagine SVG';
+
+  @override
+  String get replySendLabel => 'Invia risposta';
+
+  @override
+  String sessionTodoNextCompact(int count, int total, String content) {
+    return '$count/$total · Prossima: $content';
+  }
+
+  @override
+  String sessionTodoCompletedNext(int count, int total, String content) {
+    return 'Attività $count/$total completate · Prossima: $content';
+  }
+
+  @override
+  String get chatAppBarReorderActions => 'Riordina azioni';
+
+  @override
+  String get chatSlashCommandBtw =>
+      'Fai una domanda veloce che resta fuori dalla conversazione';
+
+  @override
+  String get sideQuestionTitle => 'Domande a margine';
+
+  @override
+  String get sideQuestionHint => 'Chiedi di questa conversazione';
+
+  @override
+  String get sideQuestionFailed => 'Nessuna risposta. Riprova.';
+
+  @override
+  String get sideQuestionNeedsText => 'Scrivi la domanda dopo /btw.';
+
+  @override
+  String get sideQuestionUnavailable =>
+      'Questo server non risponde alle domande a margine.';
 }

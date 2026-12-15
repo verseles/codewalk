@@ -12,9 +12,27 @@ NEW_KEYS = (
     "sessionTodoMoreInProgressSemantic",
     "sessionTodoStatusPending",
     "sessionTodoProgressSemantic",
+    "sessionTodoNextCompact",
+    "sessionTodoCompletedNext",
 )
 
 METADATA = {
+    "sessionTodoNextCompact": {
+        "description": "Compact collapsed task list summary when nothing is in progress: completed count, total and the next pending task (#629)",
+        "placeholders": {
+            "count": {"type": "int"},
+            "total": {"type": "int"},
+            "content": {"type": "String"},
+        },
+    },
+    "sessionTodoCompletedNext": {
+        "description": "Wide collapsed task list summary when nothing is in progress: completed count, total and the next pending task (#629)",
+        "placeholders": {
+            "count": {"type": "int"},
+            "total": {"type": "int"},
+            "content": {"type": "String"},
+        },
+    },
     "settingsAppearanceTaskList": {
         "description": "Display menu toggle label for showing or hiding the session task list panel",
     },
@@ -94,6 +112,8 @@ COPY = {
         "{count} more in progress",
         "Pending",
         "{completed} of {total} tasks completed",
+        "{count}/{total} · Next: {content}",
+        "Tasks {count}/{total} completed · Next: {content}",
     ),
     "pt": (
         "Lista de tarefas",
@@ -107,6 +127,8 @@ COPY = {
         "mais {count} em andamento",
         "Pendente",
         "{completed} de {total} tarefas concluídas",
+        "{count}/{total} · Próxima: {content}",
+        "Tarefas {count}/{total} concluídas · Próxima: {content}",
     ),
     "es": (
         "Lista de tareas",
@@ -120,6 +142,8 @@ COPY = {
         "{count} más en curso",
         "Pendiente",
         "{completed} de {total} tareas completadas",
+        "{count}/{total} · Siguiente: {content}",
+        "Tareas {count}/{total} completadas · Siguiente: {content}",
     ),
     "fr": (
         "Liste des tâches",
@@ -133,6 +157,8 @@ COPY = {
         "{count} autres en cours",
         "En attente",
         "{completed} tâches sur {total} terminées",
+        "{count}/{total} · Suivante : {content}",
+        "Tâches {count}/{total} terminées · Suivante : {content}",
     ),
     "de": (
         "Aufgabenliste",
@@ -146,6 +172,8 @@ COPY = {
         "{count} weitere in Bearbeitung",
         "Ausstehend",
         "{completed} von {total} Aufgaben abgeschlossen",
+        "{count}/{total} · Als Nächstes: {content}",
+        "Aufgaben {count}/{total} erledigt · Als Nächstes: {content}",
     ),
     "it": (
         "Elenco attività",
@@ -159,6 +187,8 @@ COPY = {
         "altre {count} in corso",
         "In attesa",
         "{completed} attività su {total} completate",
+        "{count}/{total} · Prossima: {content}",
+        "Attività {count}/{total} completate · Prossima: {content}",
     ),
     "ru": (
         "Список задач",
@@ -172,6 +202,8 @@ COPY = {
         "ещё {count} в работе",
         "Ожидает",
         "Выполнено {completed} из {total} задач",
+        "{count}/{total} · Далее: {content}",
+        "Задачи {count}/{total} выполнено · Далее: {content}",
     ),
     "ja": (
         "タスクリスト",
@@ -185,6 +217,8 @@ COPY = {
         "他に {count} 件進行中",
         "保留中",
         "{total} 件中 {completed} 件のタスクが完了",
+        "{count}/{total} · 次: {content}",
+        "タスク {count}/{total} 完了 · 次: {content}",
     ),
     "ko": (
         "작업 목록",
@@ -198,6 +232,8 @@ COPY = {
         "{count}개 더 진행 중",
         "대기 중",
         "작업 {total}개 중 {completed}개 완료",
+        "{count}/{total} · 다음: {content}",
+        "작업 {count}/{total} 완료 · 다음: {content}",
     ),
     "zh": (
         "任务列表",
@@ -211,6 +247,8 @@ COPY = {
         "另有 {count} 项进行中",
         "待处理",
         "已完成 {completed}/{total} 项任务",
+        "{count}/{total} · 下一项：{content}",
+        "任务 {count}/{total} 已完成 · 下一项：{content}",
     ),
     "hi": (
         "कार्य सूची",
@@ -224,6 +262,8 @@ COPY = {
         "{count} और प्रगति पर",
         "लंबित",
         "{total} में से {completed} कार्य पूर्ण",
+        "{count}/{total} · अगला: {content}",
+        "कार्य {count}/{total} पूरे · अगला: {content}",
     ),
     "bn": (
         "কাজের তালিকা",
@@ -237,6 +277,8 @@ COPY = {
         "আরও {count}টি চলছে",
         "অপেক্ষমাণ",
         "{total}টি কাজের মধ্যে {completed}টি সম্পন্ন",
+        "{count}/{total} · পরেরটি: {content}",
+        "কাজ {count}/{total} সম্পন্ন · পরেরটি: {content}",
     ),
     "ar": (
         "قائمة المهام",
@@ -250,6 +292,8 @@ COPY = {
         "{count} أخرى قيد التنفيذ",
         "قيد الانتظار",
         "تم إنجاز {completed} من {total} مهام",
+        "{count}/{total} · التالية: {content}",
+        "المهام {count}/{total} مكتملة · التالية: {content}",
     ),
     "ur": (
         "کاموں کی فہرست",
@@ -263,5 +307,7 @@ COPY = {
         "مزید {count} جاری ہیں",
         "زیر التوا",
         "{total} میں سے {completed} کام مکمل",
+        "{count}/{total} · اگلا: {content}",
+        "کام {count}/{total} مکمل · اگلا: {content}",
     ),
 }

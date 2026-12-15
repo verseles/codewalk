@@ -15,6 +15,7 @@ import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_selection.dart';
 import '../../shared/sessions/session_shells.dart';
+import '../../shared/sessions/session_side_question.dart';
 import '../../shared/sessions/session_stop.dart';
 import '../../shared/sessions/session_terminal.dart';
 import '../../shared/sessions/session_turn_actions.dart';
@@ -186,6 +187,12 @@ class SessionLiveController extends ChangeNotifier
     if (handle is! SessionShellRunSource) return null;
     return (handle as SessionShellRunSource).shellRun;
   }
+
+  /// Quick questions answered outside the history (#617).
+  SessionSideQuestionPort? get sideQuestions =>
+      phase != SessionLivePhase.closed && _handle is SessionSideQuestionSource
+      ? (_handle! as SessionSideQuestionSource).sideQuestions
+      : null;
 
   SessionCommandPort? get commands =>
       phase != SessionLivePhase.closed && _handle is SessionCommandSource

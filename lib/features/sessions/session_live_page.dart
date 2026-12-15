@@ -19,6 +19,7 @@ import '../../shared/rendering/file_path_markdown.dart';
 import '../../shared/rendering/markdown_image_loader.dart';
 import '../../shared/rendering/markdown_image_scope.dart';
 import '../../shared/rendering/markdown_link_opener.dart';
+import '../../shared/rendering/reply_code.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_history_source.dart';
 import '../../shared/sessions/session_project_files.dart';
@@ -137,6 +138,52 @@ class _SessionLivePageState extends State<SessionLivePage>
     if (!_quotable()) return;
     if (insertQuoteIntoDraft(widget.controller.draft, selected)) {
       _focusComposer();
+    }
+  }
+
+  /// The answer whose offered replies are buttons (#635): the last one,
+  /// complete, with nothing from the user after it, while the session rests
+  /// and the composer can send.
+  String? _replyItem(
+    List<TimelineItem> items,
+    List<Object?> pinned,
+    bool settled,
+  ) {
+    final c = widget.controller;
+    if (!settled || pinned.isNotEmpty || !c.composer.canSend) return null;
+    for (final item in items.reversed) {
+      if (item is UserInput) return null;
+      if (item is AssistantText) {
+        return item.complete && item.text.contains(replyCodeMark)
+            ? item.id.value
+            : null;
+      }
+    }
+    return null;
+  }
+
+  /// Sends a reply the agent offered, once, as the user's next message; the
+  /// draft stays as it is.
+  void _replyTap(String text) => unawaited(_reply(text));
+
+  bool _replying = false;
+
+  Future<void> _reply(String text) async {
+    final c = widget.controller;
+    if (_replying || !c.composer.canSend) return;
+    _replying = true;
+    try {
+      // A new prompt ends the conversation's reading (#541).
+      stopReadingIn(context, c.session);
+      unawaited(HapticFeedback.selectionClick());
+      final queue = context.read<AppPreferencesController?>()?.composerQueue;
+      await c.composer.send(
+        text,
+        fromDraft: false,
+        delivery: queue == true ? Delivery.queue : Delivery.steer,
+      );
+    } finally {
+      _replying = false;
     }
   }
 
@@ -1080,104 +1127,109 @@ class _SessionLivePageState extends State<SessionLivePage>
                               child: SessionSwitchLabels(
                                 models: c.selectionState.models,
                                 agents: c.selectionState.agents,
-                                child: QuoteSpeaking(
-                                  onQuote:
-                                      c.outbox != null &&
-                                          !hideComposerForTerminal &&
-                                          c.draftSettled &&
-                                          (context
-                                                  .read<SpeechDictation?>()
-                                                  ?.supported ??
-                                              false)
-                                      ? _quoteSpeakingTap
-                                      : null,
-                                  child: FileLinkScope(
-                                    root: c.keptProjectFiles?.root,
-                                    child: MarkdownImageScope(
-                                      projectFiles: c.keptProjectFiles,
-                                      cache: _imageCacheFor(context),
-                                      externalFetcher: context
-                                          .read<ExternalImageFetcher?>(),
-                                      onOpenExternal: _openExternalImage,
-                                      child: SessionLiveTimeline(
-                                        bottomStartOverlay: ReadAloudPill(
-                                          session: c.session,
-                                        ),
-                                        bottomEndOverlay: hasCapsule
-                                            ? SessionSubagentCapsule(
-                                                live: c,
-                                                onOpen: _openRosterChild,
-                                              )
-                                            : null,
-                                        bottomEndOverlayShown: c.capsuleShown,
-                                        highlight: search.open
-                                            ? search.current
-                                            : null,
-                                        reveals: search.reveals,
-                                        onOpenChild: _openChild,
-                                        onTapFilePath:
-                                            c.keptProjectFiles == null
-                                            ? null
-                                            : _openFile,
-                                        onOpenReportChild: canReadChild
-                                            ? _openRosterChild
-                                            : null,
-                                        items: items,
-                                        waiting: pinned,
-                                        messageActions: (item, turn) =>
-                                            _messageActions(
-                                              c,
-                                              l10n,
-                                              item,
-                                              turn,
-                                            ),
-                                        wrapMessage: (item, tile) =>
-                                            SelectableMessage(
-                                              selection: _selection,
-                                              item: item,
-                                              tile: tile,
-                                            ),
-                                        onQuote:
-                                            c.outbox != null &&
-                                                !hideComposerForTerminal &&
-                                                c.draftSettled
-                                            ? _quote
-                                            : null,
-                                        emptyBuilder: _empty(c, l10n),
-                                        scroll: widget.controller.scroll,
-                                        settled: settled,
-                                        olderLoading: c.olderHistory.loading,
-                                        topBuilder: _top(c, l10n),
-                                        onLoadOlder: c.canLoadOlderHistory
-                                            ? c.loadOlderHistory
-                                            : null,
-                                        onFillOlder:
-                                            c.canLoadOlderHistory &&
-                                                c.olderHistory.failure ==
-                                                    null &&
-                                                !c.olderHistory.loading
-                                            ? c.loadOlderHistory
-                                            : null,
-                                        errorRecovery: (error) =>
-                                            sessionErrorRecovery(
-                                              l10n,
-                                              error,
-                                              chooseModel:
-                                                  canShowSessionSelection(c)
-                                                  ? () => showSessionSelection(
-                                                      context,
-                                                      c,
-                                                    )
-                                                  : null,
-                                              openServers: () =>
-                                                  context.push('/hosts'),
-                                            ),
-                                        headerBuilder: (context) => _header(
-                                          context,
-                                          c,
-                                          l10n,
-                                          textTheme,
-                                          canAct: canAct,
+                                child: ReplyCodeScope(
+                                  itemId: _replyItem(items, pinned, settled),
+                                  onReply: _replyTap,
+                                  child: QuoteSpeaking(
+                                    onQuote:
+                                        c.outbox != null &&
+                                            !hideComposerForTerminal &&
+                                            c.draftSettled &&
+                                            (context
+                                                    .read<SpeechDictation?>()
+                                                    ?.supported ??
+                                                false)
+                                        ? _quoteSpeakingTap
+                                        : null,
+                                    child: FileLinkScope(
+                                      root: c.keptProjectFiles?.root,
+                                      child: MarkdownImageScope(
+                                        projectFiles: c.keptProjectFiles,
+                                        cache: _imageCacheFor(context),
+                                        externalFetcher: context
+                                            .read<ExternalImageFetcher?>(),
+                                        onOpenExternal: _openExternalImage,
+                                        child: SessionLiveTimeline(
+                                          bottomStartOverlay: ReadAloudPill(
+                                            session: c.session,
+                                          ),
+                                          bottomEndOverlay: hasCapsule
+                                              ? SessionSubagentCapsule(
+                                                  live: c,
+                                                  onOpen: _openRosterChild,
+                                                )
+                                              : null,
+                                          bottomEndOverlayShown: c.capsuleShown,
+                                          highlight: search.open
+                                              ? search.current
+                                              : null,
+                                          reveals: search.reveals,
+                                          onOpenChild: _openChild,
+                                          onTapFilePath:
+                                              c.keptProjectFiles == null
+                                              ? null
+                                              : _openFile,
+                                          onOpenReportChild: canReadChild
+                                              ? _openRosterChild
+                                              : null,
+                                          items: items,
+                                          waiting: pinned,
+                                          messageActions: (item, turn) =>
+                                              _messageActions(
+                                                c,
+                                                l10n,
+                                                item,
+                                                turn,
+                                              ),
+                                          wrapMessage: (item, tile) =>
+                                              SelectableMessage(
+                                                selection: _selection,
+                                                item: item,
+                                                tile: tile,
+                                              ),
+                                          onQuote:
+                                              c.outbox != null &&
+                                                  !hideComposerForTerminal &&
+                                                  c.draftSettled
+                                              ? _quote
+                                              : null,
+                                          emptyBuilder: _empty(c, l10n),
+                                          scroll: widget.controller.scroll,
+                                          settled: settled,
+                                          olderLoading: c.olderHistory.loading,
+                                          topBuilder: _top(c, l10n),
+                                          onLoadOlder: c.canLoadOlderHistory
+                                              ? c.loadOlderHistory
+                                              : null,
+                                          onFillOlder:
+                                              c.canLoadOlderHistory &&
+                                                  c.olderHistory.failure ==
+                                                      null &&
+                                                  !c.olderHistory.loading
+                                              ? c.loadOlderHistory
+                                              : null,
+                                          errorRecovery: (error) =>
+                                              sessionErrorRecovery(
+                                                l10n,
+                                                error,
+                                                chooseModel:
+                                                    canShowSessionSelection(c)
+                                                    ? () =>
+                                                          showSessionSelection(
+                                                            context,
+                                                            c,
+                                                          )
+                                                    : null,
+                                                openServers: () =>
+                                                    context.push('/hosts'),
+                                              ),
+                                          headerBuilder: (context) => _header(
+                                            context,
+                                            c,
+                                            l10n,
+                                            textTheme,
+                                            canAct: canAct,
+                                          ),
                                         ),
                                       ),
                                     ),

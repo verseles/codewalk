@@ -4771,5 +4771,71 @@
   "quickReplyNotSent": "It cannot be sent right now. The text stays in the field.",
   "@quickReplyNotSent": {
     "description": "Quick replies (#620)"
+  },
+  "svgImageLabel": "SVG image",
+  "@svgImageLabel": {
+    "description": "A ```svg block drawn in a message (#619)"
+  },
+  "replySendLabel": "Send reply",
+  "@replySendLabel": {
+    "description": "Spoken label of a reply the agent offered as a button (#635)"
+  },
+  "sessionTodoNextCompact": "{count}/{total} · Next: {content}",
+  "@sessionTodoNextCompact": {
+    "description": "Compact collapsed task list summary when nothing is in progress: completed count, total and the next pending task (#629)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "content": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionTodoCompletedNext": "Tasks {count}/{total} completed · Next: {content}",
+  "@sessionTodoCompletedNext": {
+    "description": "Wide collapsed task list summary when nothing is in progress: completed count, total and the next pending task (#629)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "content": {
+        "type": "String"
+      }
+    }
+  },
+  "chatAppBarReorderActions": "Reorder actions",
+  "@chatAppBarReorderActions": {
+    "description": "More actions menu item and sheet title to reorder the menu and pinned actions (#612)"
+  },
+  "chatSlashCommandBtw": "Ask a quick side question that stays out of the conversation",
+  "@chatSlashCommandBtw": {
+    "description": "Side questions answered outside the conversation (#617)"
+  },
+  "sideQuestionTitle": "Side questions",
+  "@sideQuestionTitle": {
+    "description": "Side questions answered outside the conversation (#617)"
+  },
+  "sideQuestionHint": "Ask about this conversation",
+  "@sideQuestionHint": {
+    "description": "Side questions answered outside the conversation (#617)"
+  },
+  "sideQuestionFailed": "No answer. Try again.",
+  "@sideQuestionFailed": {
+    "description": "Side questions answered outside the conversation (#617)"
+  },
+  "sideQuestionNeedsText": "Write the question after /btw.",
+  "@sideQuestionNeedsText": {
+    "description": "Side questions answered outside the conversation (#617)"
+  },
+  "sideQuestionUnavailable": "This server does not answer side questions.",
+  "@sideQuestionUnavailable": {
+    "description": "Side questions answered outside the conversation (#617)"
   }
 }

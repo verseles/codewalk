@@ -2243,10 +2243,14 @@
     {
       "at": "2026-12-15T09:25:26Z",
       "text": "Dono (2026-12-15): ficam fora dos próximos planos e reviews helperCC-opus-5.5-xhigh-F e helperCC-sonnet-5.5-max (exclusões explícitas do usuário)."
+    },
+    {
+      "at": "2026-12-15T09:28:57Z",
+      "text": "v2.32.0 publicado (tag v2.32.0, release commit 59307948; main antes 69ddf6a9): #634 #621 #616 #585 #615 #614 #613 #631 #630 #627 fechadas e marcadas no #636 com SHAs. Junior vigiando o workflow Release só para falhas de código. Trabalho B4-B10 restaurado do stash (não commitado)."
     }
   ],
-  "generation": 371,
-  "next_action": "Gate local de fe05a786 (worktree /tmp/opencode/codewalk-636.rUYJhv/wt-gate, neo caiu: ssh timeout) → push main, release v2.32.0 (notas prontas e não commitadas em release-notes/v2.32.0.md), junior observa; depois review único de B4+B5+B6+B7+B8+B9 (árvore local não commitada), goldens via goldens.yml, e #617 (U1+U2) e #625.",
+  "generation": 373,
+  "next_action": "Gate completo local da árvore B4-B10 (temp commit) para medir quebras (folhas x pumpAndSettle, galeria, reply, ordem do menu, SVG); depois review único B4-B10 (sem CC-opus e CC-sonnet) e goldens via goldens.yml (neo fora do ar).",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -2285,7 +2289,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T09:28:05Z",
+  "updated_at": "2026-12-15T09:37:57Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -2376,6 +2380,13 @@
       "check": "Gate release v2.32.0 (make check local, neo fora do ar)",
       "criterion": null,
       "evidence": "SHA fe05a786: 2766 testes passaram; 1 falha de carga do flutter_tools ('Cannot close sink while adding stream') em test/v2/pairing/pairing_page_test.dart, arquivo sem mudanças no intervalo; rodado sozinho: +9 passou. Log /tmp/opencode/codewalk-636.rUYJhv/gate-rel232-local.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T09:37:57Z",
+      "check": "Release v2.32.0 workflow",
+      "criterion": null,
+      "evidence": "run 49508008211 success, 8 jobs green, 7 assets (junior). Aviso não bloqueante: Node 20 em actions/checkout@v4 e download-artifact@v4.",
       "outcome": "pass"
     }
   ]

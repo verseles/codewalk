@@ -4037,4 +4037,43 @@ class V2LocalizationsFr extends V2Localizations {
   @override
   String get quickReplyNotSent =>
       'Envoi impossible pour le moment. Le texte reste dans le champ.';
+
+  @override
+  String get svgImageLabel => 'Image SVG';
+
+  @override
+  String get replySendLabel => 'Envoyer la réponse';
+
+  @override
+  String sessionTodoNextCompact(int count, int total, String content) {
+    return '$count/$total · Suivante : $content';
+  }
+
+  @override
+  String sessionTodoCompletedNext(int count, int total, String content) {
+    return 'Tâches $count/$total terminées · Suivante : $content';
+  }
+
+  @override
+  String get chatAppBarReorderActions => 'Réorganiser les actions';
+
+  @override
+  String get chatSlashCommandBtw =>
+      'Posez une question rapide qui reste hors de la conversation';
+
+  @override
+  String get sideQuestionTitle => 'Questions annexes';
+
+  @override
+  String get sideQuestionHint => 'Posez une question sur cette conversation';
+
+  @override
+  String get sideQuestionFailed => 'Pas de réponse. Réessayez.';
+
+  @override
+  String get sideQuestionNeedsText => 'Écrivez la question après /btw.';
+
+  @override
+  String get sideQuestionUnavailable =>
+      'Ce serveur ne répond pas aux questions annexes.';
 }

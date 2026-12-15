@@ -2903,5 +2903,16 @@
   "quickReplySwitchFailed": "未切换代理或模型。文本仍在输入框中。",
   "quickReplySelectionUnavailable": "无法读取代理和模型。文本仍在输入框中。",
   "quickReplySelectionLocked": "此处无法更改代理和模型，因此文本未发送。",
-  "quickReplyNotSent": "暂时无法发送。文本仍在输入框中。"
+  "quickReplyNotSent": "暂时无法发送。文本仍在输入框中。",
+  "svgImageLabel": "SVG 图像",
+  "replySendLabel": "发送回复",
+  "sessionTodoNextCompact": "{count}/{total} · 下一项：{content}",
+  "sessionTodoCompletedNext": "任务 {count}/{total} 已完成 · 下一项：{content}",
+  "chatAppBarReorderActions": "调整操作顺序",
+  "chatSlashCommandBtw": "提一个不进入对话的快速问题",
+  "sideQuestionTitle": "附带问题",
+  "sideQuestionHint": "就此对话提问",
+  "sideQuestionFailed": "没有回答。请重试。",
+  "sideQuestionNeedsText": "请在 /btw 后写下问题。",
+  "sideQuestionUnavailable": "此服务器不回答附带问题。"
 }

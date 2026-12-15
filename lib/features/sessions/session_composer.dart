@@ -373,7 +373,18 @@ class _SessionComposerState extends State<SessionComposer> {
             (_text.text.trim().isNotEmpty ||
                 widget.controller.live.attachments.isNotEmpty);
 
-  void _pick(SessionBuiltinCommand command) => unawaited(_run(command));
+  void _pick(SessionBuiltinCommand command) {
+    // `/btw` needs its question first (#617).
+    if (command == SessionBuiltinCommand.btw) {
+      _text.value = const TextEditingValue(
+        text: '/btw ',
+        selection: TextSelection.collapsed(offset: 5),
+      );
+      _focus.requestFocus();
+      return;
+    }
+    unawaited(_run(command));
+  }
 
   void _pickServerCommand(CatalogEntry command) {
     _completion.insertServerCommand(command);
@@ -384,12 +395,22 @@ class _SessionComposerState extends State<SessionComposer> {
   /// Runs a local `/` command in place of a send; the command leaves the
   /// field, as in v1 (#137).
   Future<void> _run(SessionBuiltinCommand command) {
+    final arguments = sessionBuiltinArguments(_text.text);
+    // A side question without its words stays in the field to finish.
+    if (command == SessionBuiltinCommand.btw && arguments.isEmpty) {
+      return runSessionBuiltinCommand(
+        context,
+        command,
+        live: widget.controller.live,
+      );
+    }
     _text.clear();
     return runSessionBuiltinCommand(
       context,
       command,
       live: widget.controller.live,
       turnActions: widget.controller.live.turn,
+      arguments: arguments,
     );
   }
 

@@ -307,7 +307,8 @@ void main() {
       label: l10n.chatReasoning,
     ), tips: false);
     await tester.pump(SessionComposerStatus.showDelay);
-    await tester.pumpAndSettle();
+    // The leaves keep moving while it reasons (#632): time moves by hand.
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text(l10n.chatReasoning), findsOneWidget);
     for (final tip in composerTips(l10n)) {
       expect(find.text(tip.text), findsNothing);

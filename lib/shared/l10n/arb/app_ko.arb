@@ -2941,5 +2941,16 @@
   "quickReplySwitchFailed": "에이전트 또는 모델이 전환되지 않았습니다. 텍스트는 입력란에 남아 있습니다.",
   "quickReplySelectionUnavailable": "에이전트와 모델을 읽을 수 없습니다. 텍스트는 입력란에 남아 있습니다.",
   "quickReplySelectionLocked": "여기서는 에이전트와 모델을 바꿀 수 없어 텍스트를 보내지 않았습니다.",
-  "quickReplyNotSent": "지금은 보낼 수 없습니다. 텍스트는 입력란에 남아 있습니다."
+  "quickReplyNotSent": "지금은 보낼 수 없습니다. 텍스트는 입력란에 남아 있습니다.",
+  "svgImageLabel": "SVG 이미지",
+  "replySendLabel": "답장 보내기",
+  "sessionTodoNextCompact": "{count}/{total} · 다음: {content}",
+  "sessionTodoCompletedNext": "작업 {count}/{total} 완료 · 다음: {content}",
+  "chatAppBarReorderActions": "작업 순서 변경",
+  "chatSlashCommandBtw": "대화에 남지 않는 짧은 질문하기",
+  "sideQuestionTitle": "곁가지 질문",
+  "sideQuestionHint": "이 대화에 대해 질문하기",
+  "sideQuestionFailed": "답변이 없습니다. 다시 시도하세요.",
+  "sideQuestionNeedsText": "/btw 뒤에 질문을 적으세요.",
+  "sideQuestionUnavailable": "이 서버는 곁가지 질문에 답하지 않습니다."
 }

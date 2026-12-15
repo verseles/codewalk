@@ -3746,4 +3746,41 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get quickReplyNotSent => '暂时无法发送。文本仍在输入框中。';
+
+  @override
+  String get svgImageLabel => 'SVG 图像';
+
+  @override
+  String get replySendLabel => '发送回复';
+
+  @override
+  String sessionTodoNextCompact(int count, int total, String content) {
+    return '$count/$total · 下一项：$content';
+  }
+
+  @override
+  String sessionTodoCompletedNext(int count, int total, String content) {
+    return '任务 $count/$total 已完成 · 下一项：$content';
+  }
+
+  @override
+  String get chatAppBarReorderActions => '调整操作顺序';
+
+  @override
+  String get chatSlashCommandBtw => '提一个不进入对话的快速问题';
+
+  @override
+  String get sideQuestionTitle => '附带问题';
+
+  @override
+  String get sideQuestionHint => '就此对话提问';
+
+  @override
+  String get sideQuestionFailed => '没有回答。请重试。';
+
+  @override
+  String get sideQuestionNeedsText => '请在 /btw 后写下问题。';
+
+  @override
+  String get sideQuestionUnavailable => '此服务器不回答附带问题。';
 }

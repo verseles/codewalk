@@ -3964,4 +3964,43 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get quickReplyNotSent => 'এখন পাঠানো যাচ্ছে না। লেখা ঘরেই আছে।';
+
+  @override
+  String get svgImageLabel => 'SVG ছবি';
+
+  @override
+  String get replySendLabel => 'উত্তর পাঠান';
+
+  @override
+  String sessionTodoNextCompact(int count, int total, String content) {
+    return '$count/$total · পরেরটি: $content';
+  }
+
+  @override
+  String sessionTodoCompletedNext(int count, int total, String content) {
+    return 'কাজ $count/$total সম্পন্ন · পরেরটি: $content';
+  }
+
+  @override
+  String get chatAppBarReorderActions => 'কাজের ক্রম বদলান';
+
+  @override
+  String get chatSlashCommandBtw =>
+      'একটি দ্রুত পার্শ্ব প্রশ্ন করুন যা কথোপকথনে যোগ হয় না';
+
+  @override
+  String get sideQuestionTitle => 'পার্শ্ব প্রশ্ন';
+
+  @override
+  String get sideQuestionHint => 'এই কথোপকথন নিয়ে জিজ্ঞাসা করুন';
+
+  @override
+  String get sideQuestionFailed => 'কোনো উত্তর নেই। আবার চেষ্টা করুন।';
+
+  @override
+  String get sideQuestionNeedsText => '/btw-এর পরে প্রশ্নটি লিখুন।';
+
+  @override
+  String get sideQuestionUnavailable =>
+      'এই সার্ভার পার্শ্ব প্রশ্নের উত্তর দেয় না।';
 }

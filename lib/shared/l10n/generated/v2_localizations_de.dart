@@ -4049,4 +4049,43 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String get quickReplyNotSent =>
       'Senden ist gerade nicht möglich. Der Text bleibt im Feld.';
+
+  @override
+  String get svgImageLabel => 'SVG-Bild';
+
+  @override
+  String get replySendLabel => 'Antwort senden';
+
+  @override
+  String sessionTodoNextCompact(int count, int total, String content) {
+    return '$count/$total · Als Nächstes: $content';
+  }
+
+  @override
+  String sessionTodoCompletedNext(int count, int total, String content) {
+    return 'Aufgaben $count/$total erledigt · Als Nächstes: $content';
+  }
+
+  @override
+  String get chatAppBarReorderActions => 'Aktionen neu anordnen';
+
+  @override
+  String get chatSlashCommandBtw =>
+      'Eine kurze Nebenfrage stellen, die nicht in die Unterhaltung kommt';
+
+  @override
+  String get sideQuestionTitle => 'Nebenfragen';
+
+  @override
+  String get sideQuestionHint => 'Frage zu dieser Unterhaltung';
+
+  @override
+  String get sideQuestionFailed => 'Keine Antwort. Erneut versuchen.';
+
+  @override
+  String get sideQuestionNeedsText => 'Schreibe die Frage nach /btw.';
+
+  @override
+  String get sideQuestionUnavailable =>
+      'Dieser Server beantwortet keine Nebenfragen.';
 }

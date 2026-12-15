@@ -33,7 +33,7 @@ void main() {
     expect(find.byType(Table), findsOneWidget);
     // v1 parity: a rounded border and a raised header row.
     final table = tester.widget<Table>(find.byType(Table));
-    expect(table.border?.borderRadius, AppShapes.borderExtraSmall);
+    expect(table.border?.borderRadius, AppShapes.borderSmall);
     final tokens = classicThemeTokensFrom(
       Theme.of(tester.element(find.byType(MarkdownContent))).colorScheme,
     );

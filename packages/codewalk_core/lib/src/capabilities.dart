@@ -85,7 +85,17 @@ abstract final class ComposerCapabilities {
   /// Structured subagent `@` mentions without switching the active agent.
   static const mentionAgents = 'composer.mentions.agents';
 
-  static const keys = <String>[commands, skills, mentionFiles, mentionAgents];
+  /// A quick side question answered once, outside the conversation's
+  /// history (#617).
+  static const sideQuestion = 'composer.sideQuestion';
+
+  static const keys = <String>[
+    commands,
+    skills,
+    mentionFiles,
+    mentionAgents,
+    sideQuestion,
+  ];
 }
 
 enum Support { native, host, extension, experimental, unavailable, unknown }

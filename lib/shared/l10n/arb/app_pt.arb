@@ -2903,5 +2903,16 @@
   "quickReplySwitchFailed": "O agente ou modelo não foi trocado. O texto continua no campo.",
   "quickReplySelectionUnavailable": "Não foi possível ler agentes e modelos. O texto continua no campo.",
   "quickReplySelectionLocked": "O agente e o modelo não podem mudar aqui, então o texto não foi enviado.",
-  "quickReplyNotSent": "Não é possível enviar agora. O texto continua no campo."
+  "quickReplyNotSent": "Não é possível enviar agora. O texto continua no campo.",
+  "svgImageLabel": "Imagem SVG",
+  "replySendLabel": "Enviar resposta",
+  "sessionTodoNextCompact": "{count}/{total} · Próxima: {content}",
+  "sessionTodoCompletedNext": "Tarefas {count}/{total} concluídas · Próxima: {content}",
+  "chatAppBarReorderActions": "Reordenar ações",
+  "chatSlashCommandBtw": "Faça uma pergunta rápida que fica fora da conversa",
+  "sideQuestionTitle": "Perguntas paralelas",
+  "sideQuestionHint": "Pergunte sobre esta conversa",
+  "sideQuestionFailed": "Sem resposta. Tente de novo.",
+  "sideQuestionNeedsText": "Escreva a pergunta depois de /btw.",
+  "sideQuestionUnavailable": "Este servidor não responde perguntas paralelas."
 }

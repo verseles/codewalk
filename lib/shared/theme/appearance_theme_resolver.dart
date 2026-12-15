@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import 'leaf_palette.dart';
 import 'opencode_theme_preferences.dart';
 import 'opencode_theme_presets.dart';
 import 'theme_preferences.dart';
@@ -51,6 +52,18 @@ import 'theme_preferences.dart';
       themeExtensions: [
         openCodeThemeTokensFor(preset, Brightness.light) ??
             classicThemeTokensFrom(light),
+        LeafPaletteTheme(
+          leafPaletteFor(
+            brightness: Brightness.light,
+            preset: preset,
+            customColorSeed: _seedPalette(
+              light,
+              lightDynamic,
+              useDynamicColor,
+              customColorSeed,
+            ),
+          ),
+        ),
       ],
     ),
     dark: AppTheme.darkFrom(
@@ -59,7 +72,28 @@ import 'theme_preferences.dart';
       themeExtensions: [
         openCodeThemeTokensFor(preset, Brightness.dark) ??
             classicThemeTokensFrom(dark),
+        LeafPaletteTheme(
+          leafPaletteFor(
+            brightness: Brightness.dark,
+            preset: preset,
+            customColorSeed: _seedPalette(
+              dark,
+              darkDynamic,
+              useDynamicColor,
+              customColorSeed,
+            ),
+          ),
+        ),
       ],
     ),
   );
 }
+
+/// The chosen color the leaves follow (#632): none for a preset's scheme or
+/// the wallpaper's (Material You), which take their own or Jade.
+int? _seedPalette(
+  ColorScheme scheme,
+  ColorScheme? dynamic,
+  bool useDynamicColor,
+  int? customColorSeed,
+) => useDynamicColor && dynamic != null ? null : customColorSeed;

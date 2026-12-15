@@ -3966,4 +3966,43 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get quickReplyNotSent =>
       'ابھی بھیجا نہیں جا سکتا۔ متن خانے میں موجود ہے۔';
+
+  @override
+  String get svgImageLabel => 'SVG تصویر';
+
+  @override
+  String get replySendLabel => 'جواب بھیجیں';
+
+  @override
+  String sessionTodoNextCompact(int count, int total, String content) {
+    return '$count/$total · اگلا: $content';
+  }
+
+  @override
+  String sessionTodoCompletedNext(int count, int total, String content) {
+    return 'کام $count/$total مکمل · اگلا: $content';
+  }
+
+  @override
+  String get chatAppBarReorderActions => 'کارروائیوں کی ترتیب بدلیں';
+
+  @override
+  String get chatSlashCommandBtw =>
+      'ایک فوری ضمنی سوال پوچھیں جو گفتگو میں شامل نہیں ہوتا';
+
+  @override
+  String get sideQuestionTitle => 'ضمنی سوالات';
+
+  @override
+  String get sideQuestionHint => 'اس گفتگو کے بارے میں پوچھیں';
+
+  @override
+  String get sideQuestionFailed => 'کوئی جواب نہیں۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get sideQuestionNeedsText => '‎/btw کے بعد سوال لکھیں۔';
+
+  @override
+  String get sideQuestionUnavailable =>
+      'یہ سرور ضمنی سوالات کا جواب نہیں دیتا۔';
 }

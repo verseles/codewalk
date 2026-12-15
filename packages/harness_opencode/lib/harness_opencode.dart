@@ -14,6 +14,7 @@ export 'src/prompt_client.dart';
 export 'src/composer_capabilities.dart';
 export 'src/mention_encoding.dart';
 export 'src/session_command_client.dart';
+export 'src/session_generate_client.dart';
 export 'src/attachment_encoding.dart';
 export 'src/attachment_prompt.dart';
 export 'src/attachment_projection.dart';

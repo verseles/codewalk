@@ -3975,4 +3975,43 @@ class V2LocalizationsHi extends V2Localizations {
   @override
   String get quickReplyNotSent =>
       'अभी भेजा नहीं जा सकता। टेक्स्ट फ़ील्ड में है।';
+
+  @override
+  String get svgImageLabel => 'SVG छवि';
+
+  @override
+  String get replySendLabel => 'जवाब भेजें';
+
+  @override
+  String sessionTodoNextCompact(int count, int total, String content) {
+    return '$count/$total · अगला: $content';
+  }
+
+  @override
+  String sessionTodoCompletedNext(int count, int total, String content) {
+    return 'कार्य $count/$total पूरे · अगला: $content';
+  }
+
+  @override
+  String get chatAppBarReorderActions => 'कार्यों का क्रम बदलें';
+
+  @override
+  String get chatSlashCommandBtw =>
+      'एक छोटा अलग सवाल पूछें जो बातचीत में नहीं जुड़ता';
+
+  @override
+  String get sideQuestionTitle => 'अलग सवाल';
+
+  @override
+  String get sideQuestionHint => 'इस बातचीत के बारे में पूछें';
+
+  @override
+  String get sideQuestionFailed => 'कोई जवाब नहीं। फिर से कोशिश करें।';
+
+  @override
+  String get sideQuestionNeedsText => '/btw के बाद सवाल लिखें।';
+
+  @override
+  String get sideQuestionUnavailable =>
+      'यह सर्वर अलग सवालों के जवाब नहीं देता।';
 }

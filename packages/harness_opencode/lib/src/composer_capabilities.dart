@@ -31,5 +31,9 @@ Map<String, Capability> openCodeComposerCapabilities(String? connectedVersion) {
     ComposerCapabilities.mentionAgents: native(
       'OpenCode subagent mentions via GET /api/agent and agents[] prompt input',
     ),
+    ComposerCapabilities.sideQuestion: native(
+      'OpenCode side questions via POST /api/session/:id/generate {prompt}, '
+      'answered once and kept out of the session history (#617)',
+    ),
   };
 }

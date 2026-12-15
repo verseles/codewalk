@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, listEquals;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -123,6 +123,50 @@ class AppPreferencesController extends ChangeNotifier {
     }
     _appBarPins = next;
     _changed('appBarPins');
+  }
+
+  /// The order of the "More actions" menu and of the pins on the toolbar
+  /// (#612): one order for both layouts. Until the user reorders, the pins
+  /// come first as they were pinned, then the rest in the menu's own order.
+  List<WorkspacePinnedAction> get appBarOrder {
+    final saved = _appBarOrder;
+    final order = saved ?? [..._appBarPins];
+    return List.unmodifiable([
+      ...order,
+      for (final action in defaultAppBarOrder)
+        if (!order.contains(action)) action,
+    ]);
+  }
+
+  /// The menu's order before any reordering.
+  static const defaultAppBarOrder = [
+    WorkspacePinnedAction.contextUsage,
+    WorkspacePinnedAction.newChat,
+    WorkspacePinnedAction.settings,
+    WorkspacePinnedAction.servers,
+    WorkspacePinnedAction.files,
+    WorkspacePinnedAction.terminal,
+    WorkspacePinnedAction.display,
+    WorkspacePinnedAction.search,
+    WorkspacePinnedAction.undo,
+    WorkspacePinnedAction.redoNext,
+    WorkspacePinnedAction.redoAll,
+    WorkspacePinnedAction.compactContext,
+  ];
+
+  List<WorkspacePinnedAction>? _appBarOrder;
+
+  /// Sets the whole order; missing actions keep the end in their default
+  /// order. Pins and the oldest-first eviction do not change.
+  void setAppBarOrder(List<WorkspacePinnedAction> order) {
+    if (_disposed || !canEditAppBarPins) return;
+    final next = {
+      for (final action in order)
+        if (WorkspacePinnedAction.values.contains(action)) action,
+    }.toList();
+    if (listEquals(next, _appBarOrder)) return;
+    _appBarOrder = next;
+    _changed('appBarOrder');
   }
 
   static void _insertContextUsagePin(List<WorkspacePinnedAction> pins) {
@@ -524,6 +568,13 @@ class AppPreferencesController extends ChangeNotifier {
       'v': 1,
       'pins': _appBarPins.map((action) => action.name).toList(),
     }),
+    // Its own key, so a build without it keeps reading the pins (#612).
+    'appBarOrder': _appBarOrder == null
+        ? null
+        : jsonEncode({
+            'v': 1,
+            'order': _appBarOrder!.map((action) => action.name).toList(),
+          }),
     'sessionPaneWidth': _sessionPaneWidth,
     'sessionPaneHidden': _sessionPaneHidden ? true : null,
     'filePaneWidth': _filePaneWidth,
@@ -740,6 +791,20 @@ class AppPreferencesController extends ChangeNotifier {
       if (tips is bool) _composerTips = tips;
       final queue = value('composerQueue');
       if (queue is bool) _composerQueue = queue;
+      // Unknown names are skipped; new actions take their default place.
+      if (value('appBarOrder') case final String raw) {
+        try {
+          if (jsonDecode(raw) case {'v': 1, 'order': final List names}) {
+            _appBarOrder = {
+              for (final name in names)
+                for (final action in WorkspacePinnedAction.values)
+                  if (action.name == name) action,
+            }.toList();
+          }
+        } on FormatException {
+          // An unreadable order falls back to the default.
+        }
+      }
       final tabs = value('showSessionTabs');
       if (tabs is bool) _showSessionTabs = tabs;
       final recent = value('showRecentSessions');

@@ -66,12 +66,16 @@ class AppIndeterminateBar extends StatelessWidget {
     this.color,
     this.backgroundColor,
     this.semanticsLabel,
+    this.borderRadius,
   });
 
   final double? minHeight;
   final Color? color;
   final Color? backgroundColor;
   final String? semanticsLabel;
+
+  /// Rounds the bar's ends; square by default.
+  final BorderRadiusGeometry? borderRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +89,7 @@ class AppIndeterminateBar extends StatelessWidget {
           minHeight: minHeight,
           color: color,
           backgroundColor: backgroundColor,
+          borderRadius: borderRadius ?? BorderRadius.zero,
         ),
       ),
     );
