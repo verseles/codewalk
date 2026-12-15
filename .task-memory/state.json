@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 68,
+  "artifact_seq": 69,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1145,6 +1145,22 @@
       "stage": null,
       "supersedes": null,
       "title": "#597 testes focados verdes"
+    },
+    "A0069": {
+      "active": true,
+      "bytes": 136,
+      "created_at": "2026-12-15T00:05:30Z",
+      "evidence": "/tmp/opencode/issue597-final-check.log /tmp/opencode/issue597-final-native.log",
+      "id": "A0069",
+      "impact": "Liberado push e release v2.30.0",
+      "origin": "tester ses_d891a70acffetfRBCzSe5qP0MR",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0069.md",
+      "purpose": "Gate no SHA final",
+      "rerun_when": "se o SHA mudar antes do corte",
+      "sha256": "80d4e2cc576318867fa8a1040c22445803acce8e9faefb4836871420243bf7c6",
+      "stage": null,
+      "supersedes": null,
+      "title": "Gate final #597 verde"
     }
   },
   "checklist": [
@@ -1718,18 +1734,15 @@
     {
       "at": "2026-12-14T23:30:50Z",
       "text": "Julgamento revisão #597 r1: ACEITOS (a) guarda admissionMissingFromHistory lia pending pré-snapshot -> usa lista do próprio snapshot (DeepSeek, Hydrogen, Neon-F, Ember, Haiku, Subq, InklingMini-inválido de formato); (b) admissions.remove só quando a linha histórica é adotada (DeepSeek, Hydrogen, Neon-F, Ember); (c) testes que travam guarda/promoted/queued e !confirmed (Opus-F, Neon-F, Subq, Step); (d) doc de UserInput.confirmed (Haiku). REJEITADOS: fase hydrating e set-aside do refresh (Haiku) = comportamento já existente de _refresh, tradeoff aceito; reset #424 (Haiku) aceito como está. FOLLOW-UP: janela de cauda de 20 mensagens (Neon-F) vira issue. Sem dissent: nenhuma posição material de -F rejeitada. Sem re-review: correções locais, exatamente as sugeridas, com testes; core 375, harness 787, UI 7 verdes. Falhas técnicas: Sol-F (limite de uso), Luna (limite de uso); InklingMini entrega inválida (prosa); S liberados: Inkling-small, Kimi, MiniMax."
+    },
+    {
+      "at": "2026-12-14T23:43:53Z",
+      "text": "Revisão #597 r1 tardios (-S): Kimi e MiniMax repetem os 2 achados já corrigidos em 5e759190; Inkling-small leu a árvore já corrigida, aprova, sugere predicado canônico compartilhado (rejeitado: opcional, fora do escopo). Nenhuma mudança nova. Aguardando gate final em 5e759190 (tester ses_d891a70acffetfRBCzSe5qP0MR)."
     }
   ],
-  "generation": 284,
+  "generation": 286,
   "next_action": "Aguardar índice do batch; gate após handshakes; julgar",
-  "pending_operation": {
-    "expected_bytes": 6000,
-    "expected_seconds": 2400,
-    "id": "op_b0fcfb97ffc3",
-    "kind": "subagent",
-    "prepared_at": "2026-12-14T22:58:04Z",
-    "purpose": "Gate local #597 em 003d01bf (make check + v2-native-check)"
-  },
+  "pending_operation": null,
   "queued_followups": [],
   "request": {
     "bytes": 307,
@@ -1759,7 +1772,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-14T23:30:50Z",
+  "updated_at": "2026-12-15T00:05:30Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

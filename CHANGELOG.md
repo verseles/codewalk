@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.30.0 - 2026-12-15
+
+> 📣 A sent prompt no longer stays looking "just sent" after the agent has already answered it: CodeWalk now settles it from the conversation's own history.
+
+### Sent prompts settle on their own
+
+- A prompt that the agent already received stops showing as waiting as soon as the conversation's history shows it, without closing and reopening the session.
+- When a turn ends with a prompt still waiting, CodeWalk reads the session again once to confirm what really happened.
+- A prompt that is truly still queued keeps waiting: an answer, an idle session or elapsed time is never taken as delivery.
+
 ## v2.29.0 - 2026-12-13
 
 > 📣 Forward several messages as one, find destinations across the whole server, and read messages aloud with an offline voice installed on your Android device.
