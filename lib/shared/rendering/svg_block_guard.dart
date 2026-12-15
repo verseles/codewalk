@@ -29,8 +29,9 @@ library;
   if (!source.endsWith('</svg>')) return null;
   final elements = '<'.allMatches(source).length;
   if (elements > 1500) return null;
-  // Each `<use>` copies what it points at, so uses times elements bounds
-  // the drawing's real size.
+  // Each `<use>` copies what it points at: uses times elements is a rough
+  // estimate of the drawing's real size, enough to turn away blocks built
+  // to multiply their work, not an exact bound.
   if ('<use'.allMatches(source).length * elements > 20000) return null;
   final lower = source.toLowerCase();
   for (final refused in _refused) {

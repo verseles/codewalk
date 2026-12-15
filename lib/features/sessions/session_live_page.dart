@@ -173,6 +173,21 @@ class _SessionLivePageState extends State<SessionLivePage>
     return _replyFor;
   }
 
+  /// Whether [answer] is still the last thing in a resting session, read
+  /// from the controller at the tap: a prompt or a turn that began since the
+  /// last build ends the offer.
+  bool _stillOffered(SessionLiveController c, String answer) {
+    final state = c.state;
+    if (state?.execution?.kind.known != ExecutionKind.idle) return false;
+    if ((state?.pending ?? const []).isNotEmpty) return false;
+    if (c.composer.unseenPrompts(state).isNotEmpty) return false;
+    for (final item in (state?.timeline ?? const <TimelineItem>[]).reversed) {
+      if (item is UserInput) return false;
+      if (item is AssistantText) return item.id.value == answer;
+    }
+    return false;
+  }
+
   /// The answer whose replies are buttons as last built, and the one a reply
   /// was sent to, so a second tap before the timeline shows it sends nothing.
   String? _replyFor;
@@ -190,7 +205,8 @@ class _SessionLivePageState extends State<SessionLivePage>
     if (_replying ||
         answer == null ||
         answer == _repliedTo ||
-        !c.composer.canSend) {
+        !c.composer.canSend ||
+        !_stillOffered(c, answer)) {
       return;
     }
     _replying = true;

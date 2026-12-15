@@ -39,6 +39,9 @@ final class OpenCodeSlotRuntimeLanes {
   }) {
     final socket = createSocket(endpoint: profile.endpoint);
     return OpenCodeSlotRuntimeLanes._(
+      // The saved server and its address, without any credentials: the
+      // same across reconnections, another for a repointed server (#617).
+      scope: (profile.id, profile.endpoint.replace(userInfo: '').toString()),
       http: http,
       webSocket: socket,
       ptySupported: socket != null,
@@ -61,6 +64,7 @@ final class OpenCodeSlotRuntimeLanes {
   }
 
   OpenCodeSlotRuntimeLanes._({
+    required Object scope,
     required EndpointHttpTransport http,
     required EndpointWebSocketTransport? webSocket,
     required bool ptySupported,
@@ -79,7 +83,7 @@ final class OpenCodeSlotRuntimeLanes {
     required String? Function(String) shellDirectory,
     required bool Function() currentBinding,
     required PayloadStore? payloads,
-  }) : _http = http,
+  }) : _scope = scope,
        _webSocket = webSocket,
        _messageIds = messageIds,
        _currentBinding = currentBinding,
@@ -131,7 +135,7 @@ final class OpenCodeSlotRuntimeLanes {
          connectedVersion: connectedVersion,
        );
 
-  final EndpointHttpTransport _http;
+  final Object _scope;
   final EndpointWebSocketTransport? _webSocket;
   final OpenCodeMessageIds _messageIds;
   final bool Function() _currentBinding;
@@ -150,9 +154,7 @@ final class OpenCodeSlotRuntimeLanes {
     session: session,
     usable: usable,
     currentBinding: _currentBinding,
-    // One transport per saved server and address: a repointed server gets
-    // another (#617).
-    scope: _http,
+    scope: _scope,
   );
 
   SessionShellRunPort shellRunPort(

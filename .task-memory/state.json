@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 80,
+  "artifact_seq": 81,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1354,6 +1354,22 @@
       "stage": "CONT11",
       "supersedes": null,
       "title": "Review B4-B10 r2 (5229eb1f)"
+    },
+    "A0081": {
+      "active": true,
+      "bytes": 582,
+      "created_at": "2026-12-15T11:20:21Z",
+      "evidence": "/tmp/opencode/helper-out/b410-render-replies-20261215T094041Z-2bb1",
+      "id": "A0081",
+      "impact": "Fecha a revisão dos blocos 4 a 10",
+      "origin": "helper_batch b410 w004",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0081.md",
+      "purpose": "Re-review final B4-B10",
+      "rerun_when": "nunca (limite de rodadas)",
+      "sha256": "2c6b9606e1d2e4fa03e91673618087e4319289dc8b23ad74035800fe138f8732",
+      "stage": "CONT11",
+      "supersedes": null,
+      "title": "Review B4-B10 r3 final (cbb1a260)"
     }
   },
   "checklist": [
@@ -2299,9 +2315,13 @@
     {
       "at": "2026-12-15T10:47:53Z",
       "text": "B4-B10 r2 julgado (A0080): aceitos e corrigidos todos os avisos/sugestões, exceto tabelas em citação/lista (adiado; Sol-F concordou na divergência) e >49 linhas em branco na galeria (luna, sugestão). Sol-F discordou de manter o log do /btw só por SessionRef: aceito, log agora por (SessionRef, transporte do slot) com LRU 20 logs e 30 entradas. Windows do #625 reaproveita windows_microphone_plugin do runner (v1, #478) em vez de remover. Próximo: commit r2, re-review final (round cap) em paralelo com gate no neo, depois release v2.33.0."
+    },
+    {
+      "at": "2026-12-15T11:20:35Z",
+      "text": "B4-B10 r3 (final, A0081) julgado: sem críticos; aceitos e corrigidos sem nova rodada (limite): galeria com chave por mensagem (corpo da timeline dá ValueKey '<id>/body' ao MarkdownContent), oferta rechecada no toque contra o estado do controller, larguras de tabela calculadas uma vez por varredura, escopo do /btw = (profile.id, endpoint sem userinfo), painel com árvore única, shaders das folhas compartilhados por paleta, comentário do <use> como heurística. Neon-F falhou (SESSION_GEMINI_ERROR, sem retry: rodada final); Haiku entregou fora do formato, reentrega pedida."
     }
   ],
-  "generation": 384,
+  "generation": 389,
   "next_action": "Corrigir os achados de A0079 (B4-B10), commit de correção sem os arquivos do #625, re-review (sem CC-opus e CC-sonnet), goldens no neo, gate, release v2.33.0.",
   "pending_operation": null,
   "queued_followups": [],
@@ -2341,7 +2361,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T10:47:53Z",
+  "updated_at": "2026-12-15T11:20:35Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -2453,6 +2473,20 @@
       "check": "make v2-native-check em 121fa910 (worktree)",
       "criterion": null,
       "evidence": "3278 testes, V2 native checks passed; log /tmp/opencode/codewalk-636.rUYJhv/native-check.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T10:50:48Z",
+      "check": "Gate neo make check cbb1a260 (B4-B10 r2)",
+      "criterion": null,
+      "evidence": "neo-gate.sh rel233b: make check exit=0 em 123s",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T11:00:12Z",
+      "check": "#625 suíte completa local (working tree com STT local)",
+      "criterion": null,
+      "evidence": "flutter test --concurrency=4 test/: +3298 ~4 All tests passed; e2e arm64: instalador real (sha256 ok, 121 s de extração) e transcrição en/es corretas",
       "outcome": "pass"
     }
   ]

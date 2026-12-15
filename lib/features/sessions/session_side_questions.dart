@@ -177,12 +177,17 @@ class _SideQuestionsPanelState extends State<SideQuestionsPanel> {
   Widget build(BuildContext context) {
     // Too short for the header, the list and the field together, it
     // scrolls as a whole instead.
+    // One tree at any height, so the field keeps its focus (and the
+    // keyboard stays) as the room changes.
     return LayoutBuilder(
-      builder: (context, constraints) => constraints.maxHeight >= 240
-          ? _content(context)
-          : SingleChildScrollView(
-              child: SizedBox(height: 240, child: _content(context)),
-            ),
+      builder: (context, constraints) {
+        final room = constraints.maxHeight;
+        final short = !room.isFinite || room < 240;
+        return SingleChildScrollView(
+          physics: short ? null : const NeverScrollableScrollPhysics(),
+          child: SizedBox(height: short ? 240 : room, child: _content(context)),
+        );
+      },
     );
   }
 

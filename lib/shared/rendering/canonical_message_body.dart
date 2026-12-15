@@ -63,6 +63,12 @@ class CanonicalMessageBody extends StatelessWidget {
 
   Widget _rich(BuildContext context, String verbatimSource) {
     return MarkdownContent(
+      // Named after the body's key, the message part, so the code blocks
+      // and galleries of each message keep their own state (#623).
+      key: switch (key) {
+        ValueKey(:final value) => ValueKey('$value/body'),
+        _ => null,
+      },
       source: verbatimSource,
       allowBasicHtml: allowBasicHtml,
       enableMath: ChatAppearance.mathRenderingOf(context),

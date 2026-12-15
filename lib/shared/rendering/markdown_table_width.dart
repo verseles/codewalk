@@ -25,9 +25,7 @@ class WrappingColumnWidth extends IntrinsicColumnWidth {
   /// the table asks for its columns in order, so one measure serves all of
   /// them instead of one per column.
   static final _measures =
-      Expando<
-        ({List<double> mins, List<double> maxs, Map<RenderBox, int> firsts})
-      >();
+      Expando<({List<double> widths, Map<RenderBox, int> firsts})>();
 
   @override
   double maxIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) {
@@ -57,25 +55,37 @@ class WrappingColumnWidth extends IntrinsicColumnWidth {
         mins.add(low);
         maxs.add(high);
       }
-      measures = _measures[table] = (mins: mins, maxs: maxs, firsts: firsts);
+      measures = _measures[table] = (
+        widths: _widths(mins, maxs),
+        firsts: firsts,
+      );
       self = firsts[cells.first];
       if (self == null) return super.maxIntrinsicWidth(cells, containerWidth);
     }
-    final (:mins, :maxs, firsts: _) = measures;
+    return measures.widths[self];
+  }
+
+  /// Each column's width for [available]: as wide as it wants when all fit,
+  /// otherwise its floor plus a share of the room left by how much more it
+  /// wants.
+  List<double> _widths(List<double> mins, List<double> maxs) {
     double sum(List<double> values) => values.fold(0, (a, b) => a + b);
-    if (sum(maxs) <= available) return maxs[self];
+    if (sum(maxs) <= available) return maxs;
     final floors = [
       for (var x = 0; x < maxs.length; x++)
         math.min(math.max(mins[x], minColumn), math.max(maxs[x], mins[x])),
     ];
     final floorSum = sum(floors);
-    if (floorSum >= available) return floors[self];
+    if (floorSum >= available) return floors;
     final wants = [
       for (var x = 0; x < maxs.length; x++) math.max(0.0, maxs[x] - floors[x]),
     ];
     final wantSum = sum(wants);
-    if (wantSum <= 0) return floors[self];
-    return floors[self] + (available - floorSum) * wants[self] / wantSum;
+    if (wantSum <= 0) return floors;
+    return [
+      for (var x = 0; x < maxs.length; x++)
+        floors[x] + (available - floorSum) * wants[x] / wantSum,
+    ];
   }
 
   // The style sheet holding this compares by value; an equal width must not

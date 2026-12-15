@@ -160,8 +160,10 @@ class LeafWindPainter extends CustomPainter {
   /// The leaf's bounds, the same for every frame.
   static final _bounds = _body.getBounds();
 
-  /// Each leaf's gradient, made once for this painter's colors.
-  late final List<Shader> _shaders = [
+  /// Each leaf's gradient, made once per palette and shared by painters.
+  static final _shaderCache = Expando<List<Shader>>('leaf shaders');
+
+  List<Shader> get _shaders => _shaderCache[colors] ??= [
     for (var leaf = 0; leaf < 3; leaf++)
       LinearGradient(
         begin: _gradients[leaf].$1,
