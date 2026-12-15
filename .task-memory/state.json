@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 70,
+  "artifact_seq": 71,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1177,6 +1177,22 @@
       "stage": null,
       "supersedes": null,
       "title": "Revisão #495 r1: índice"
+    },
+    "A0071": {
+      "active": true,
+      "bytes": 135,
+      "created_at": "2026-12-15T02:31:52Z",
+      "evidence": "/tmp/opencode/issue495-final-check-tests.log /tmp/opencode/issue495-final-native.log",
+      "id": "A0071",
+      "impact": "Liberado push sem release",
+      "origin": "tester ses_d8893bfbeffe3FMdKzMz32arRA",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0071.md",
+      "purpose": "Gate no SHA final",
+      "rerun_when": "SHA mudar",
+      "sha256": "67ce3811a6fb6971a3125c273f8f438c2c5158167ebbcd9f42660e0702fda3dc",
+      "stage": null,
+      "supersedes": null,
+      "title": "Gate final #495 verde"
     }
   },
   "checklist": [
@@ -1770,10 +1786,22 @@
     {
       "at": "2026-12-15T01:57:35Z",
       "text": "Julgamento revisão #495 r1 (rvw_20261215T013854Z_c34bcd4b). ACEITOS: (1) topo/own com view não live/atual ou regras não lidas nunca aprova (openCodeTrustedRules -> busy) [Neon-F crítico, Opus-F, Sol-F, Haiku, Sonnet, Hydrogen]; (2) topo decidido avaliado antes da guarda do shown [Sol-F, Luna, Hydrogen]; (3) testes puros de openCodeRulesAnswer/TrustedRules/TreeRoot [Opus-F, Neon-F]; (4) doc: BEHAVIOR escopo/frescor, v2-plan above, comentário do gate [Haiku, Opus-F]; (5) emenda ADR-059 #495 [Haiku, Sonnet, Neon-F] via subagente adr. Teste de diretório com pai degradado não feito: fake server sem degradação por sessão; coberto por testes puros. Sem dissent: nenhuma posição material de -F rejeitada. Sem re-review por ordem do dono (uma passada). Testes: 156 verdes (/tmp/opencode/i495-fix.log). Falha técnica: InklingMini (429). Ember e Spark aprovaram sem achados."
+    },
+    {
+      "at": "2026-12-15T02:31:56Z",
+      "text": "#495 publicado em origin/main (ee2285c0), issue fechada, sem release. Próximo: respostas rápidas (canned answers, fatia de #301): mockups em build/mock301; decidido: botão Respostas rápidas abaixo de Localização com estado persistido, lista à direita (celular: anexos viram ícones; desktop max 560), sem roubar foco, ícone de envio automático, lápis no hover, busca >8, Avançado colapsável com Selection canônica gated por supportsSelection; modelo inexistente obriga escolher outro (proposta: guardar por servidor)."
+    },
+    {
+      "at": "2026-12-15T02:37:26Z",
+      "text": "Respostas rápidas: dono escolheu A (2026-12-15): após usar resposta com Avançado, a sessão fica no modelo/agente novo. Desenho de build/mock301 aceito sem ajustes."
+    },
+    {
+      "at": "2026-12-15T02:38:27Z",
+      "text": "Issue #620 (Respostas rápidas no menu + do composer) criada, linha #301 do ROADMAP trocada. Planejamento r1: helper_batch run --all; job key issue620-quick-replies-20261215T023826Z-244c; id rvw_20261215T023826Z_0f139af2; ROLE INDEPENDENT PLANNING HELPER; WORK ITEM issue620-quick-replies; payload /tmp/opencode/plan612/payload.txt; DeepSeek pulado por pico."
     }
   ],
-  "generation": 292,
-  "next_action": "Commit da rodada de correções, emenda ADR-059, squash, gate, push sem release",
+  "generation": 297,
+  "next_action": "Aguardar índice dos planejadores, capturar, sintetizar o plano do #620",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1804,7 +1832,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T01:57:35Z",
+  "updated_at": "2026-12-15T02:38:27Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
