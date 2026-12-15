@@ -3986,7 +3986,7 @@ class V2LocalizationsFr extends V2Localizations {
   String get quickReplyThisProject => 'Ce projet';
 
   @override
-  String get quickReplyAllProjects => 'Tous les projets';
+  String get quickReplyAllProjects => 'N’importe quel projet';
 
   @override
   String get quickReplySendsItself => 'Envoyer automatiquement';

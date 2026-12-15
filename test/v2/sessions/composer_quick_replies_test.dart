@@ -585,7 +585,7 @@ void main() {
       find.byKey(const ValueKey('quick-reply-name')),
       'Tests',
     );
-    await tester.tap(find.text('All projects'));
+    await tester.tap(find.text('Any project'));
     await tester.pump();
     backend.failWrite = QuickReplyStore.key;
     await tester.tap(find.byKey(save));
@@ -961,6 +961,35 @@ void main() {
       directory: _directory,
     )).single;
     expect(saved.selection, const QuickReplySelection(agentId: 'plan'));
+  });
+
+  testWidgets('on a phone the editor keeps its buttons at the bottom', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      shown: true,
+      selection: offered,
+      replies: [const QuickReply(id: 'a', text: 'Go on')],
+    );
+    await plus(tester);
+    await tester.longPress(row('a'));
+    await tester.pumpAndSettle();
+    List<Rect> buttons() => [
+      for (final name in ['delete', 'cancel', 'save'])
+        tester.getRect(find.byKey(ValueKey('quick-reply-$name'))),
+    ];
+    final at = buttons();
+    expect(at.last.bottom, greaterThan(844 - 40));
+    await tester.tap(find.byKey(const ValueKey('quick-reply-advanced')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('quick-reply-agent')), findsOneWidget);
+    expect(buttons(), at);
+    // An open keyboard takes them up with it.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+    expect(buttons().last.bottom, closeTo(at.last.bottom - 300, 1));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a record that cannot be read says so and takes no reply', (

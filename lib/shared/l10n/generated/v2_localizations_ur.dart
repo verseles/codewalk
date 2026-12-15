@@ -3915,7 +3915,7 @@ class V2LocalizationsUr extends V2Localizations {
   String get quickReplyThisProject => 'یہ پروجیکٹ';
 
   @override
-  String get quickReplyAllProjects => 'تمام پروجیکٹس';
+  String get quickReplyAllProjects => 'کوئی بھی پروجیکٹ';
 
   @override
   String get quickReplySendsItself => 'خودکار طور پر بھیجیں';

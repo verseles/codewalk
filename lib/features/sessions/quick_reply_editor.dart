@@ -27,14 +27,16 @@ Future<void> showQuickReplyEditor(
   context: context,
   barrierDismissible: false,
   builder: (context) {
+    final compact = context.windowSizeClass.isCompact;
     final editor = _QuickReplyEditor(
+      fills: compact,
       reply: reply,
       project: project,
       host: host,
       onSave: onSave,
       onDelete: onDelete,
     );
-    return context.windowSizeClass.isCompact
+    return compact
         ? Dialog.fullscreen(child: SafeArea(child: editor))
         : Dialog(
             child: ConstrainedBox(
@@ -58,6 +60,7 @@ Future<QuickReplySelection?> showQuickReplyChooser(
 
 class _QuickReplyEditor extends StatefulWidget {
   const _QuickReplyEditor({
+    required this.fills,
     required this.reply,
     required this.project,
     required this.host,
@@ -65,6 +68,9 @@ class _QuickReplyEditor extends StatefulWidget {
     required this.onDelete,
   });
 
+  /// It has the whole screen: its buttons stay at the bottom, however long
+  /// the fields are.
+  final bool fills;
   final QuickReply? reply;
   final QuickReplyProject? project;
   final SessionSelectionHost host;
@@ -197,6 +203,7 @@ class _QuickReplyEditorState extends State<_QuickReplyEditor> {
           ),
         ),
         Flexible(
+          fit: widget.fills ? FlexFit.tight : FlexFit.loose,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
             child: Column(

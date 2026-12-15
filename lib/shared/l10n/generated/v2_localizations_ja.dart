@@ -3755,7 +3755,7 @@ class V2LocalizationsJa extends V2Localizations {
   String get quickReplyThisProject => 'このプロジェクト';
 
   @override
-  String get quickReplyAllProjects => 'すべてのプロジェクト';
+  String get quickReplyAllProjects => 'どのプロジェクトでも';
 
   @override
   String get quickReplySendsItself => '自動的に送信';

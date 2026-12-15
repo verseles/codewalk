@@ -3914,7 +3914,7 @@ class V2LocalizationsBn extends V2Localizations {
   String get quickReplyThisProject => 'এই প্রকল্প';
 
   @override
-  String get quickReplyAllProjects => 'সব প্রকল্প';
+  String get quickReplyAllProjects => 'যেকোনো প্রকল্প';
 
   @override
   String get quickReplySendsItself => 'স্বয়ংক্রিয়ভাবে পাঠান';

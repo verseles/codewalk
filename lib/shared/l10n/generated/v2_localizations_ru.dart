@@ -3957,7 +3957,7 @@ class V2LocalizationsRu extends V2Localizations {
   String get quickReplyThisProject => 'Этот проект';
 
   @override
-  String get quickReplyAllProjects => 'Все проекты';
+  String get quickReplyAllProjects => 'Любой проект';
 
   @override
   String get quickReplySendsItself => 'Отправлять автоматически';

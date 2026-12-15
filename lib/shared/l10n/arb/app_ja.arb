@@ -2882,7 +2882,7 @@
   "quickReplyAtCursor": "カーソル位置",
   "quickReplyReplace": "テキストを置換",
   "quickReplyThisProject": "このプロジェクト",
-  "quickReplyAllProjects": "すべてのプロジェクト",
+  "quickReplyAllProjects": "どのプロジェクトでも",
   "quickReplySendsItself": "自動的に送信",
   "quickReplyAdvanced": "詳細設定",
   "quickReplyVariant": "バリアント",

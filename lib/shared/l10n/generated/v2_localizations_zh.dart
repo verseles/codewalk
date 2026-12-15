@@ -3700,7 +3700,7 @@ class V2LocalizationsZh extends V2Localizations {
   String get quickReplyThisProject => '此项目';
 
   @override
-  String get quickReplyAllProjects => '所有项目';
+  String get quickReplyAllProjects => '任意项目';
 
   @override
   String get quickReplySendsItself => '自动发送';

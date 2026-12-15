@@ -6883,7 +6883,7 @@ abstract class V2Localizations {
   /// Quick replies (#620)
   ///
   /// In en, this message translates to:
-  /// **'All projects'**
+  /// **'Any project'**
   String get quickReplyAllProjects;
 
   /// Quick replies (#620)

@@ -1878,10 +1878,26 @@
     {
       "at": "2026-12-15T04:11:47Z",
       "text": "#620 r1 tardios: MiniMax, Step, Subq repetem achados já corrigidos; novo e aceito (Step): envio recusado em silêncio pelo composer era dado como enviado -> notSent quando o texto fica no campo. Kimi e Inkling-small: timeout. Gate3 interrompido por mim (5498a4a2, 2397 ok, 0 falhas). Linha #620 removida do ROADMAP."
+    },
+    {
+      "at": "2026-12-15T04:20:50Z",
+      "text": "#620 publicado: origin/main em 245dbeca, issue fechada, sem release. Gate4: exit 0, 3239 ok, 4 skip (conteúdo de 245dbeca; começou instantes antes do commit). Pendentes do dono: testar teclado do + no celular; #601 no DeX; re-review #495 opcional."
+    },
+    {
+      "at": "2026-12-15T04:44:50Z",
+      "text": "Dono pediu APK de teste (sem release). mercury é ARM; compilando no neo em ~/.cache/codewalk-apk-build (clone limpo de 245dbeca + Flutter 3.50.1 próprio), sem tocar no repo sincronizado nem no Flutter dele; git do repo do neo com 'bad object HEAD'."
+    },
+    {
+      "at": "2026-12-15T04:52:17Z",
+      "text": "APK de teste 245dbeca enviado ao @VerselesBot (msg 1192260) pelo tdl do neo; sessão tdl do mercury está expirada (not authorized). Assinatura 7361852522a3c5ba…b846c9, versionCode 1797311966, 2.30.0, 43,8 MB (= tamanho oficial). Pasta de build no neo: ~/.cache/codewalk-apk-build (2,2 GB) mantida; key.properties temporário removido. Syncthing substitui MEGA e mercury tem prioridade (dono, 2026-12-15); neo e mercury em paridade."
+    },
+    {
+      "at": "2026-12-15T05:00:44Z",
+      "text": "Retorno do dono sobre o APK 245dbeca: ficou bom. Dois ajustes simples da #620, sem review por ordem dele: no celular os botões excluir/cancelar/salvar do editor ficam fixos embaixo (FlexFit.tight quando compacto) e 'Todos os projetos' virou 'Qualquer projeto' nos 14 idiomas. Testes focados: 42 ok; analyze limpo."
     }
   ],
-  "generation": 311,
-  "next_action": "Gate4 no SHA final; push sem release; fechar #620",
+  "generation": 315,
+  "next_action": "Gate completo no SHA do ajuste (mudou l10n); push sem release; comentar na #620",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1912,7 +1928,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T04:11:47Z",
+  "updated_at": "2026-12-15T05:00:44Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

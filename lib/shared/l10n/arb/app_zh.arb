@@ -2882,7 +2882,7 @@
   "quickReplyAtCursor": "在光标处",
   "quickReplyReplace": "替换文本",
   "quickReplyThisProject": "此项目",
-  "quickReplyAllProjects": "所有项目",
+  "quickReplyAllProjects": "任意项目",
   "quickReplySendsItself": "自动发送",
   "quickReplyAdvanced": "高级",
   "quickReplyVariant": "变体",

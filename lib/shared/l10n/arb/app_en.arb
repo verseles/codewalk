@@ -4708,7 +4708,7 @@
   "@quickReplyThisProject": {
     "description": "Quick replies (#620)"
   },
-  "quickReplyAllProjects": "All projects",
+  "quickReplyAllProjects": "Any project",
   "@quickReplyAllProjects": {
     "description": "Quick replies (#620)"
   },

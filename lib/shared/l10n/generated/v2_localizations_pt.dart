@@ -3963,7 +3963,7 @@ class V2LocalizationsPt extends V2Localizations {
   String get quickReplyThisProject => 'Este projeto';
 
   @override
-  String get quickReplyAllProjects => 'Todos os projetos';
+  String get quickReplyAllProjects => 'Qualquer projeto';
 
   @override
   String get quickReplySendsItself => 'Enviar automaticamente';

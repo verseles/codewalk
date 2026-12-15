@@ -3756,7 +3756,7 @@ class V2LocalizationsKo extends V2Localizations {
   String get quickReplyThisProject => '이 프로젝트';
 
   @override
-  String get quickReplyAllProjects => '모든 프로젝트';
+  String get quickReplyAllProjects => '아무 프로젝트';
 
   @override
   String get quickReplySendsItself => '자동으로 보내기';
