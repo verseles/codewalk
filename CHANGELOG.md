@@ -2,6 +2,41 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.32.0 - 2026-12-15
+
+> 📣 Selecting text in a reply now shows a bar of icons at once, including Quote speaking, which quotes and starts the mic. Claude plans connected through Claude Agent now show their limits, and the sidebar is lighter: one activity icon per conversation and a green icon when an update is ready.
+
+### Selection bar
+
+- Select text inside a reply and a bar of icons appears above it, with a mouse too: no right click or long press needed.
+- **Copy** copies the selection. **Quote** puts it in the message as a quote and opens the keyboard. **Quote speaking** puts in the same quote and starts the mic, with the keyboard closed.
+- Quote speaking shows only where the device can dictate. If the mic is refused, the field opens for typing instead. Select all is gone: the message's own Copy already copies everything.
+- With a mouse, the bar closes when you click away, press Escape, scroll or change the selection.
+
+### Dictation
+
+- When the text you dictate passes the field's three lines, the field now scrolls to show the end of what you are saying.
+
+### Provider quotas
+
+- A Claude plan connected through OpenCode's **Claude Agent** now shows its five-hour, weekly and per-model limits. The server runs Claude Code's `/usage` once per refresh and removes the run afterwards. If the server also has an Anthropic login, CodeWalk says there is more than one login instead of guessing.
+- ChatGPT shows every window it can read even when another part of the answer is odd. It also shows a workspace **spending limit**, and an account with no limits yet shows "No limits" instead of an error.
+- A ChatGPT login whose usage only the website shows now says "login not supported" instead of "expired".
+
+### Sidebar
+
+- Each conversation shows a single activity icon: needs you, then running, then unread. Titles stay on one line.
+- Recent conversations show their project's icon; hover or long-press it to see the name.
+- A green download icon appears next to the server switcher when an update is ready to install or available.
+
+### Files
+
+- The editor marks the line the cursor is on and bolds its number.
+
+### README
+
+- Install and connect come first, then the feature list.
+
 ## v2.31.0 - 2026-12-15
 
 > 📣 Save the replies you type all the time and use them from the composer's + menu, with their own agent and model if you want. Sub-agents now follow the main conversation's automatic permission switch.
