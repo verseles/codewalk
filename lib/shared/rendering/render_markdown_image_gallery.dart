@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -16,20 +17,28 @@ const imageGalleryTag = 'cwImageGallery';
 typedef GalleryImage = ({String src, String? alt, String? title});
 
 /// An image alone on its line: `![alt](src)` or `![alt](src "title")`.
-final _imageLine = RegExp(
-  r'''^ {0,3}!\[([^\]]*)\]\(\s*<?([^\s>)]+)>?(?:\s+(?:"([^"]*)"|'([^']*)'))?\s*\)\s*$''',
-);
+final _imageLine = RegExp(r'^ {0,3}!\[[^\n]*\)\s*$');
 
+/// The image [line] holds alone, as the Markdown parser itself reads it:
+/// the quick pattern only spares the parser the lines that cannot be one.
 GalleryImage? _image(String line) {
-  final match = _imageLine.firstMatch(line);
-  if (match == null) return null;
-  final alt = match[1]!.trim();
-  return (
-    src: match[2]!,
-    alt: alt.isEmpty ? null : alt,
-    title: match[3] ?? match[4],
-  );
+  if (!_imageLine.hasMatch(line)) return null;
+  final nodes = md.Document(encodeHtml: false).parseInline(line.trim());
+  if (nodes case [md.Element(tag: 'img', :final attributes)]) {
+    final src = attributes['src'];
+    if (src == null || src.isEmpty) return null;
+    final alt = attributes['alt']?.trim();
+    return (
+      src: src,
+      alt: alt == null || alt.isEmpty ? null : alt,
+      title: attributes['title'],
+    );
+  }
+  return null;
 }
+
+/// The most images one gallery holds; more start another one.
+const _maxGallery = 30;
 
 /// Two or more images alone on consecutive lines, blank lines between them
 /// allowed, in the same container, become one gallery (#623): a main image
@@ -55,7 +64,7 @@ class ImageGallerySyntax extends md.BlockSyntax {
   @override
   md.Node? parse(md.BlockParser parser) {
     final images = <GalleryImage>[];
-    while (!parser.isDone) {
+    while (!parser.isDone && images.length < _maxGallery) {
       final image = _image(parser.current.content);
       if (image != null) {
         images.add(image);
@@ -145,17 +154,30 @@ class MarkdownImageGallery extends StatefulWidget {
 }
 
 class _MarkdownImageGalleryState extends State<MarkdownImageGallery> {
-  /// The main image, by its source, so a group that grows keeps it.
-  String? _chosen;
+  /// The main image, by its place: a group that grows keeps it, and so does
+  /// the body built again when the answer completes (kept in the page's
+  /// storage under the gallery's first image).
+  int _chosen = 0;
 
-  int get _index {
-    final index = widget.images.indexWhere((image) => image.src == _chosen);
-    return index < 0 ? 0 : index;
+  Object get _storageKey => ('markdown-gallery', widget.images.first.src);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final kept = PageStorage.maybeOf(
+      context,
+    )?.readState(context, identifier: _storageKey);
+    if (kept is int) _chosen = kept;
   }
+
+  int get _index => _chosen < widget.images.length ? _chosen : 0;
 
   void _choose(int index) {
     if (index < 0 || index >= widget.images.length) return;
-    setState(() => _chosen = widget.images[index].src);
+    setState(() => _chosen = index);
+    PageStorage.maybeOf(
+      context,
+    )?.writeState(context, index, identifier: _storageKey);
   }
 
   @override
@@ -189,27 +211,40 @@ class _MarkdownImageGalleryState extends State<MarkdownImageGallery> {
             const SizedBox(height: 8),
             SizedBox(
               height: MarkdownImageGallery.thumbnail,
-              child: Center(
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  shrinkWrap: true,
-                  primary: false,
-                  itemCount: widget.images.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, i) {
-                    final image = widget.images[i];
-                    return MarkdownTimelineImage(
-                      key: ValueKey('markdown-gallery-thumb-$i-${image.src}'),
-                      rawSrc: image.src,
-                      alt: image.alt,
-                      title: image.title,
-                      layout: MarkdownImageLayout.thumbnail,
-                      autoLoadStandalone: widget.autoLoad,
-                      onOpenExternalHref: widget.onOpenExternalHref,
-                      selected: i == index,
-                      onSelect: () => _choose(i),
-                    );
-                  },
+              // As wide as the thumbnails, centered; a longer strip scrolls
+              // and builds, so loads, only what shows.
+              child: LayoutBuilder(
+                builder: (context, constraints) => Center(
+                  child: SizedBox(
+                    width: math.min(
+                      widget.images.length *
+                              (MarkdownImageGallery.thumbnail + 8) -
+                          8,
+                      constraints.maxWidth,
+                    ),
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      primary: false,
+                      itemCount: widget.images.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, i) {
+                        final image = widget.images[i];
+                        return MarkdownTimelineImage(
+                          key: ValueKey(
+                            'markdown-gallery-thumb-$i-${image.src}',
+                          ),
+                          rawSrc: image.src,
+                          alt: image.alt,
+                          title: image.title,
+                          layout: MarkdownImageLayout.thumbnail,
+                          autoLoadStandalone: widget.autoLoad,
+                          onOpenExternalHref: widget.onOpenExternalHref,
+                          selected: i == index,
+                          onSelect: () => _choose(i),
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -83,6 +83,7 @@ final class OpenCodeSessionGenerateClient {
     final local = RequestCancellation();
     final parent = cancellation?.onCancel.listen((_) => local.cancel());
     TransportResponse? response;
+    var timedOut = false;
     try {
       return await () async {
         response = await transport.send(
@@ -100,6 +101,11 @@ final class OpenCodeSessionGenerateClient {
           cancellation: local,
         );
         final current = response!;
+        // An answer that comes after the deadline is dropped unread.
+        if (timedOut) {
+          current.cancel();
+          return only(OpenCodeSideQuestionOutcome.failed);
+        }
         switch (current.statusCode) {
           case 200:
             break;
@@ -128,6 +134,7 @@ final class OpenCodeSessionGenerateClient {
         return only(OpenCodeSideQuestionOutcome.failed);
       }().timeout(deadline);
     } on TimeoutException {
+      timedOut = true;
       local.cancel();
       return only(OpenCodeSideQuestionOutcome.failed);
     } on TransportException {

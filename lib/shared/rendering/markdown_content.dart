@@ -184,10 +184,13 @@ class _MarkdownContentState extends State<MarkdownContent> {
   /// A reply's tap: sends it, through the latest [MarkdownContent.onReply].
   final _replyTaps = <String, TapGestureRecognizer>{};
 
-  GestureRecognizer _replyTap(String text) => _replyTaps.putIfAbsent(
-    text,
-    () => TapGestureRecognizer()..onTap = () => widget.onReply?.call(text),
-  );
+  GestureRecognizer _replyTap(String text) {
+    _codesInUse.add(text);
+    return _replyTaps.putIfAbsent(
+      text,
+      () => TapGestureRecognizer()..onTap = () => widget.onReply?.call(text),
+    );
+  }
 
   GestureRecognizer _codeTap(String code) {
     _codesInUse.add(code);
@@ -208,6 +211,11 @@ class _MarkdownContentState extends State<MarkdownContent> {
     if (!mounted) return;
     _codeTaps.removeWhere((code, recognizer) {
       if (_codesInUse.contains(code)) return false;
+      recognizer.dispose();
+      return true;
+    });
+    _replyTaps.removeWhere((text, recognizer) {
+      if (_codesInUse.contains(text)) return false;
       recognizer.dispose();
       return true;
     });
@@ -237,7 +245,8 @@ class _MarkdownContentState extends State<MarkdownContent> {
       builder: (context, constraints) => _body(
         context,
         constraints.hasBoundedWidth
-            ? constraints.maxWidth.floorToDouble()
+            // In steps of 16, so resizing a window parses again rarely.
+            ? (constraints.maxWidth / 16).floorToDouble() * 16
             : null,
       ),
     );
@@ -293,6 +302,10 @@ class _MarkdownContentState extends State<MarkdownContent> {
           ? const IntrinsicColumnWidth()
           : WrappingColumnWidth(available: tableWidth),
       tableScrollbarThumbVisibility: true,
+      // Code draws its own box; a diagram or a drawing sits on the message
+      // without one (#624, #619), so the package's card around `pre` stays
+      // clear.
+      codeblockDecoration: const BoxDecoration(),
       tablePadding: const EdgeInsets.only(bottom: 8),
     );
 
@@ -334,7 +347,9 @@ class _MarkdownContentState extends State<MarkdownContent> {
       builders['blockMath'] = BlockMathBuilder();
       builders['cwHtmlMath'] = BasicHtmlMathBuilder();
     }
-    if (widget.enableCodeHighlight || widget.enableMermaid) {
+    if (widget.enableCodeHighlight ||
+        widget.enableMermaid ||
+        widget.enableSvg) {
       builders['pre'] = RenderCodeBlockBuilder(
         themeTokens: tokens,
         partId: partId,
@@ -455,8 +470,10 @@ class _MarkdownContentState extends State<MarkdownContent> {
 }
 
 /// A Markdown table's delimiter row, such as `| --- | :-: |`.
+/// As the parser reads one: any quote prefix, at least one pipe, cells of
+/// one or more dashes; no part can overlap another, so it never backtracks.
 final _tableRow = RegExp(
-  r'^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$',
+  r'^[ \t]*(?:>[ \t]*)*\|?(?:[ \t]*:?-+:?[ \t]*\|)+(?:[ \t]*:?-+:?[ \t]*)?$',
   multiLine: true,
 );
 

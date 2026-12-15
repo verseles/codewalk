@@ -198,10 +198,17 @@ class _FlowStyle {
         children[i] = child.copyWith(
           geometry: m.RectGeometry(rect, rx: 11, ry: 11),
         );
+        // A see-through fill shows the theme's background under it.
         final fill = child.fill?.color;
-        if (fill != null) _readableText(children, fill);
+        if (fill != null) _readableText(children, _over(fill));
+        final stroke = child.stroke?.color;
         if (numbers[node.id] case final number?) {
-          _number(children, rect, number, child.stroke?.color ?? accent);
+          _number(
+            children,
+            rect,
+            number,
+            stroke == null || stroke.alpha == 0 ? accent : stroke,
+          );
         }
         break;
       }
@@ -230,6 +237,14 @@ class _FlowStyle {
     final fill = _tint(color, 0.12);
     return _contrast(color, fill) >= 3 ? color : theme.textColor;
   }
+
+  /// [color] as it shows over the theme's background.
+  m.Color _over(m.Color color) => m.Color(
+    ui.Color.alphaBlend(
+      ui.Color(color.value),
+      ui.Color(theme.background.value),
+    ).toARGB32(),
+  );
 
   /// A label the author left in the theme's text color is made readable on
   /// the author's fill, white or black.

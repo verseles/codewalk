@@ -467,14 +467,15 @@ class _ProgressStripes extends CustomPainter {
     final filled = size.width * value.clamp(0.0, 1.0);
     if (filled <= 0 || size.height <= 0) return;
     final left = rtl ? size.width - filled : 0.0;
-    final bar = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(size.height / 2),
-    );
+    // The filled part is rounded at both ends, as the bar draws it.
     canvas
       ..save()
-      ..clipRRect(bar)
-      ..clipRect(Rect.fromLTWH(left, 0, filled, size.height));
+      ..clipRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(left, 0, filled, size.height),
+          Radius.circular(size.height / 2),
+        ),
+      );
     final paint = Paint()..color = color;
     final h = size.height;
     for (var x = left - h; x < left + filled; x += _stripe * 2) {

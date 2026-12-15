@@ -534,7 +534,11 @@ class SessionTimelineTile extends StatelessWidget {
                   id: MessageActionId.copy,
                   label: l10n.messageCopyAll,
                   icon: Symbols.content_copy,
-                  onSelected: (context) => copyConversationText(context, text),
+                  // Without the invisible mark of an offered reply (#635).
+                  onSelected: (context) => copyConversationText(
+                    context,
+                    text.replaceAll(replyCodeMark, ''),
+                  ),
                 ),
               // The whole message only: never a streaming answer, one whose
               // start history lost, one shown only in part for its length,

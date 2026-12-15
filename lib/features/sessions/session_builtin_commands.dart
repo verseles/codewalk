@@ -73,14 +73,15 @@ SessionBuiltinCommand? parseSessionBuiltinCommand(String text) {
   return match == null ? null : SessionBuiltinCommand.named(match.group(1)!);
 }
 
-/// What the picker filters by while the field holds only `/` and a word, as
-/// in v1; null otherwise. Remains active while a mobile IME keeps the typed
-/// word in `composing` for autocorrect/prediction (hardware key interception
-/// stays guarded during composition in `SessionCommandMenu.handleKey`).
 /// The words after a command's name in [text].
 String sessionBuiltinArguments(String text) =>
     RegExp(r'^/\S+\s*([\s\S]*)$').firstMatch(text.trim())?.group(1)?.trim() ??
     '';
+
+/// What the picker filters by while the field holds only `/` and a word, as
+/// in v1; null otherwise. Remains active while a mobile IME keeps the typed
+/// word in `composing` for autocorrect/prediction (hardware key interception
+/// stays guarded during composition in `SessionCommandMenu.handleKey`).
 
 String? sessionCommandQuery(TextEditingValue value) =>
     RegExp(r'^/(\S*)$').firstMatch(value.text.trimLeft())?.group(1);

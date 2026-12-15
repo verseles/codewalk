@@ -369,11 +369,9 @@ class _MarkdownTimelineImageState extends State<MarkdownTimelineImage> {
       selected: widget.selected,
       image: true,
       label: label,
+      // One key whatever the selection, so choosing keeps its focus.
       child: Material(
-        key: ValueKey(
-          'markdown-image-thumbnail-${widget.rawSrc}'
-          '${widget.selected ? '-selected' : ''}',
-        ),
+        key: ValueKey('markdown-image-thumbnail-${widget.rawSrc}'),
         color: scheme.surfaceContainerHighest,
         shape: RoundedRectangleBorder(
           borderRadius: AppShapes.borderSmall,
@@ -386,6 +384,9 @@ class _MarkdownTimelineImageState extends State<MarkdownTimelineImage> {
         child: InkWell(
           onTap: tap,
           child: SizedBox.square(
+            key: widget.selected
+                ? ValueKey('markdown-image-thumbnail-selected-${widget.rawSrc}')
+                : null,
             dimension: edge,
             child: Center(child: picture),
           ),

@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 78,
+  "artifact_seq": 79,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1322,6 +1322,22 @@
       "stage": "CONT11",
       "supersedes": null,
       "title": "Re-reviews B1 r3 (d543093c) e B23 r2 (cd6d4adf)"
+    },
+    "A0079": {
+      "active": true,
+      "bytes": 1417,
+      "created_at": "2026-12-15T10:00:58Z",
+      "evidence": "/tmp/opencode/helper-out/b410-render-replies-20261215T094041Z-2bb1",
+      "id": "A0079",
+      "impact": "Rodada de correções ampla; re-review necessária",
+      "origin": "helper_batch b410",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0079.md",
+      "purpose": "Review B4-B10",
+      "rerun_when": "commit de correção",
+      "sha256": "024ce863c5198a2be1920a8378e99438a39855c113de72d11faabd6b5d49a0f2",
+      "stage": "CONT11",
+      "supersedes": null,
+      "title": "Review B4-B10 r1 (303fa352)"
     }
   },
   "checklist": [
@@ -2247,10 +2263,26 @@
     {
       "at": "2026-12-15T09:28:57Z",
       "text": "v2.32.0 publicado (tag v2.32.0, release commit 59307948; main antes 69ddf6a9): #634 #621 #616 #585 #615 #614 #613 #631 #630 #627 fechadas e marcadas no #636 com SHAs. Junior vigiando o workflow Release só para falhas de código. Trabalho B4-B10 restaurado do stash (não commitado)."
+    },
+    {
+      "at": "2026-12-15T09:40:41Z",
+      "text": "Review B4-B10: boundary 303fa352 (parent 59307948); job b410-render-replies-20261215T094041Z-2bb1; roster sem CC-opus e CC-sonnet (exclusão do dono); DeepSeek pulado no pico; metrics rvw_20261215T094041Z_0542b605."
+    },
+    {
+      "at": "2026-12-15T09:58:06Z",
+      "text": "#625 dados (junior): modelo k2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2, 488251891 B, sha256 a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1 (encoder/decoder/joiner .int8.onnx + tokens.txt); Parakeet Ultra (marmalade v1) são 4 arquivos soltos CC-BY-4.0 (Moondream+NVIDIA). sherpa_onnx 2.0.4: initBindings, OfflineRecognizer(OfflineRecognizerConfig(model: OfflineModelConfig(transducer: OfflineTransducerModelConfig(encoder,decoder,joiner), tokens, modelType 'nemo_transducer'))), createStream, acceptWaveform(Float32List,16000), decode, getResult.text. Captura Linux: pw-record --raw --format s16 --rate 16000 --channels 1 - | parecord --raw --format=s16le --rate=16000 --channels=1 | arecord -q -t raw -f S16_LE -r 16000 -c 1 -."
+    },
+    {
+      "at": "2026-12-15T10:01:32Z",
+      "text": "#625 pausado (o dono lembrou que é a última tarefa): ADR-069, linha do v2-plan, archive no pubspec, stt_model_catalog.dart e stt_model_installer_io.dart ficam locais, fora dos commits, até B4-B10 sair no v2.33.0."
+    },
+    {
+      "at": "2026-12-15T10:09:37Z",
+      "text": "B4-B10 r1 julgado (A0079 + hydrogen): aceitos os 3 críticos e todos os avisos/sugestões procedentes (SVG: recusa style=, &#, DOCTYPE, proporção >20 e tamanhos fora de 1e-3..1e6, altura máx 480, placa só no desenho; regex sem retrocesso; tabela medida uma vez por varredura, largura em passos de 16; marca U+2063 fora da cópia e da leitura; resposta com proteção de duplo toque; /btw vazio/erro => sem resposta, porto relido, folha acima do teclado, log por SessionRef; generate descarta resposta tardia; galeria por índice com PageStorage, chave estável, lista preguiçosa, teto 30, linha validada pelo parser; listras no segmento arredondado; folhas repintam a 25 fps; Mermaid mistura preenchimento translúcido e badge sem contorno; slot <1500 linhas; teste do core). Rejeitado: nada material. Conflitos do Syncthing nos ARB (cópias antigas, subconjunto) removidos."
     }
   ],
-  "generation": 373,
-  "next_action": "Gate completo local da árvore B4-B10 (temp commit) para medir quebras (folhas x pumpAndSettle, galeria, reply, ordem do menu, SVG); depois review único B4-B10 (sem CC-opus e CC-sonnet) e goldens via goldens.yml (neo fora do ar).",
+  "generation": 379,
+  "next_action": "Corrigir os achados de A0079 (B4-B10), commit de correção sem os arquivos do #625, re-review (sem CC-opus e CC-sonnet), goldens no neo, gate, release v2.33.0.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -2289,7 +2321,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T09:37:57Z",
+  "updated_at": "2026-12-15T10:09:37Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

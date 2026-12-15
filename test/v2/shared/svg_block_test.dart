@@ -63,6 +63,15 @@ void main() {
       '<svg viewBox="0 0 10 10"><style>.a{fill:red}</style></svg>',
       '<svg viewBox="0 0 10 10"><path d="M0 0H9" stroke-dasharray="0.001"/></svg>',
       '<svg viewBox="0 0 10 10"><path style="stroke-dasharray: 1"/></svg>',
+      // CSS and character references could hide a refused property.
+      '<svg viewBox="0 0 10 10"><path style="fill:red"/></svg>',
+      '<svg viewBox="0 0 10 10"><path d="M0 0H9" '
+          'stroke&#45;dasharray="0.001"/></svg>',
+      '<!DOCTYPE svg><svg viewBox="0 0 10 10"></svg>',
+      // Far taller than wide, or sized beyond a screen.
+      '<svg viewBox="0 0 1 1e307"><circle r="4"/></svg>',
+      '<svg viewBox="0 0 10 500"><circle r="4"/></svg>',
+      '<svg width="9999999" height="10"><circle r="4"/></svg>',
     ]) {
       expect(svgBlockSize(refused), isNull, reason: refused);
     }

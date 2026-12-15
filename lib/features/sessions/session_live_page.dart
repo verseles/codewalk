@@ -150,17 +150,30 @@ class _SessionLivePageState extends State<SessionLivePage>
     bool settled,
   ) {
     final c = widget.controller;
-    if (!settled || pinned.isNotEmpty || !c.composer.canSend) return null;
-    for (final item in items.reversed) {
-      if (item is UserInput) return null;
-      if (item is AssistantText) {
-        return item.complete && item.text.contains(replyCodeMark)
-            ? item.id.value
-            : null;
+    String? eligible() {
+      if (!settled || pinned.isNotEmpty || !c.composer.canSend) return null;
+      for (final item in items.reversed) {
+        if (item is UserInput) return null;
+        if (item is AssistantText) {
+          return item.complete && item.text.contains(replyCodeMark)
+              ? item.id.value
+              : null;
+        }
       }
+      return null;
     }
-    return null;
+
+    final id = eligible();
+    // An answer replied to stays done until another one is last.
+    if (id != _repliedTo) _repliedTo = null;
+    _replyFor = id == null || id == _repliedTo ? null : id;
+    return _replyFor;
   }
+
+  /// The answer whose replies are buttons as last built, and the one a reply
+  /// was sent to, so a second tap before the timeline shows it sends nothing.
+  String? _replyFor;
+  String? _repliedTo;
 
   /// Sends a reply the agent offered, once, as the user's next message; the
   /// draft stays as it is.
@@ -170,18 +183,20 @@ class _SessionLivePageState extends State<SessionLivePage>
 
   Future<void> _reply(String text) async {
     final c = widget.controller;
-    if (_replying || !c.composer.canSend) return;
+    final answer = _replyFor;
+    if (_replying || answer == null || !c.composer.canSend) return;
     _replying = true;
     try {
       // A new prompt ends the conversation's reading (#541).
       stopReadingIn(context, c.session);
       unawaited(HapticFeedback.selectionClick());
       final queue = context.read<AppPreferencesController?>()?.composerQueue;
-      await c.composer.send(
+      final sent = await c.composer.send(
         text,
         fromDraft: false,
         delivery: queue == true ? Delivery.queue : Delivery.steer,
       );
+      if (sent && mounted) setState(() => _repliedTo = answer);
     } finally {
       _replying = false;
     }

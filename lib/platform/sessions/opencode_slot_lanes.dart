@@ -5,7 +5,6 @@ import 'package:harness_opencode/harness_opencode.dart';
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_live_source.dart';
-import '../../shared/sessions/session_side_question.dart';
 import '../../shared/sessions/session_terminal.dart';
 import '../endpoints/endpoint_transport.dart';
 import '../storage/payload_store.dart';

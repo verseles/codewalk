@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:codewalk_core/codewalk_core.dart' show SessionRef;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -29,23 +31,32 @@ final class SideQuestionLog extends ChangeNotifier {
   @visibleForTesting
   factory SideQuestionLog.forTest() => SideQuestionLog._();
 
-  static final _logs = Expando<SideQuestionLog>('side questions');
+  /// Per conversation, for as long as the app runs, whatever happens to
+  /// the conversation's live view meanwhile.
+  static final _logs = <SessionRef, SideQuestionLog>{};
 
   /// The log of [live]'s conversation.
   static SideQuestionLog of(SessionLiveController live) =>
-      _logs[live] ??= SideQuestionLog._();
+      _logs[live.session] ??= SideQuestionLog._();
 
   final entries = <SideQuestion>[];
 
-  /// Asks [question] through [port] and keeps its answer.
-  Future<void> ask(SessionSideQuestionPort port, String question) async {
+  /// Asks [question] through [port] and keeps its answer; no port, an empty
+  /// answer or any failure is "no answer".
+  Future<void> ask(SessionSideQuestionPort? port, String question) async {
     final entry = SideQuestion(question);
     entries.add(entry);
     notifyListeners();
-    final answer = await port.ask(question);
-    if (answer.outcome == SessionSideQuestionOutcome.answered) {
-      entry.answer = answer.text ?? '';
-    } else {
+    try {
+      final answer = await port?.ask(question);
+      final text = answer?.text?.trim() ?? '';
+      if (answer?.outcome == SessionSideQuestionOutcome.answered &&
+          text.isNotEmpty) {
+        entry.answer = text;
+      } else {
+        entry.failed = true;
+      }
+    } on Object {
       entry.failed = true;
     }
     notifyListeners();
@@ -60,13 +71,13 @@ void showSideQuestions(
   SessionLiveController live, {
   String? question,
 }) {
-  final port = live.sideQuestions;
-  if (port == null) return;
+  if (live.sideQuestions == null) return;
   final log = SideQuestionLog.of(live);
   if (question != null && question.trim().isNotEmpty) {
-    unawaited(log.ask(port, question.trim()));
+    unawaited(log.ask(live.sideQuestions, question.trim()));
   }
-  final panel = SideQuestionsPanel(log: log, port: port);
+  // The port is read at each question: a reconnection replaces it.
+  final panel = SideQuestionsPanel(log: log, port: () => live.sideQuestions);
   if (MediaQuery.sizeOf(context).width >= 1100) {
     unawaited(
       showGeneralDialog<void>(
@@ -96,15 +107,21 @@ void showSideQuestions(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (context) => SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.7,
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
+      // The keyboard takes its room first; the panel fits what is left.
+      builder: (context) {
+        final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+        final height = MediaQuery.sizeOf(context).height;
+        return Padding(
+          padding: EdgeInsets.only(bottom: keyboard),
+          child: SizedBox(
+            height: math.max(
+              160,
+              math.min(height * 0.7, height - keyboard - 64),
+            ),
+            child: panel,
           ),
-          child: panel,
-        ),
-      ),
+        );
+      },
     ),
   );
 }
@@ -115,7 +132,9 @@ class SideQuestionsPanel extends StatefulWidget {
   const SideQuestionsPanel({super.key, required this.log, required this.port});
 
   final SideQuestionLog log;
-  final SessionSideQuestionPort port;
+
+  /// The conversation's side questions as they are now.
+  final SessionSideQuestionPort? Function() port;
 
   @override
   State<SideQuestionsPanel> createState() => _SideQuestionsPanelState();
@@ -134,7 +153,7 @@ class _SideQuestionsPanelState extends State<SideQuestionsPanel> {
     final question = _field.text.trim();
     if (question.isEmpty) return;
     _field.clear();
-    unawaited(widget.log.ask(widget.port, question));
+    unawaited(widget.log.ask(widget.port(), question));
   }
 
   @override

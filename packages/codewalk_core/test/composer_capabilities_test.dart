@@ -7,11 +7,13 @@ void main() {
     expect(ComposerCapabilities.skills, 'composer.skills');
     expect(ComposerCapabilities.mentionFiles, 'composer.mentions.files');
     expect(ComposerCapabilities.mentionAgents, 'composer.mentions.agents');
+    expect(ComposerCapabilities.sideQuestion, 'composer.sideQuestion');
     expect(ComposerCapabilities.keys, const [
       'composer.commands',
       'composer.skills',
       'composer.mentions.files',
       'composer.mentions.agents',
+      'composer.sideQuestion',
     ]);
   });
 

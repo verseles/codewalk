@@ -21,27 +21,44 @@ class WrappingColumnWidth extends IntrinsicColumnWidth {
   /// word per line.
   final double minColumn;
 
+  /// Each table's column measures, taken when its first column is asked:
+  /// the table asks for its columns in order, so one measure serves all of
+  /// them instead of one per column.
+  static final _measures = Expando<({List<double> mins, List<double> maxs})>();
+
   @override
   double maxIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) {
-    final own = super.maxIntrinsicWidth(cells, containerWidth);
-    if (cells.isEmpty || !available.isFinite || available <= 0) return own;
-    final table = cells.first.parent;
-    if (table is! RenderTable) return own;
-    final mins = <double>[];
-    final maxs = <double>[];
-    int? self;
-    for (var x = 0; x < table.columns; x++) {
-      var low = 0.0;
-      var high = 0.0;
-      for (final cell in table.column(x)) {
-        if (identical(cell, cells.first)) self = x;
-        low = math.max(low, cell.getMinIntrinsicWidth(double.infinity));
-        high = math.max(high, cell.getMaxIntrinsicWidth(double.infinity));
-      }
-      mins.add(low);
-      maxs.add(high);
+    if (cells.isEmpty || !available.isFinite || available <= 0) {
+      return super.maxIntrinsicWidth(cells, containerWidth);
     }
-    if (self == null) return own;
+    final table = cells.first.parent;
+    if (table is! RenderTable) {
+      return super.maxIntrinsicWidth(cells, containerWidth);
+    }
+    var self = -1;
+    for (var x = 0; x < table.columns && self < 0; x++) {
+      if (table.column(x).contains(cells.first)) self = x;
+    }
+    if (self < 0) return super.maxIntrinsicWidth(cells, containerWidth);
+    var measures = _measures[table];
+    if (self == 0 ||
+        measures == null ||
+        measures.maxs.length != table.columns) {
+      final mins = <double>[];
+      final maxs = <double>[];
+      for (var x = 0; x < table.columns; x++) {
+        var low = 0.0;
+        var high = 0.0;
+        for (final cell in table.column(x)) {
+          low = math.max(low, cell.getMinIntrinsicWidth(double.infinity));
+          high = math.max(high, cell.getMaxIntrinsicWidth(double.infinity));
+        }
+        mins.add(low);
+        maxs.add(high);
+      }
+      measures = _measures[table] = (mins: mins, maxs: maxs);
+    }
+    final (:mins, :maxs) = measures;
     double sum(List<double> values) => values.fold(0, (a, b) => a + b);
     if (sum(maxs) <= available) return maxs[self];
     final floors = [

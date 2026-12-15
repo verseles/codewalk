@@ -45,7 +45,7 @@ void main() {
         localizationsDelegates: V2Localizations.localizationsDelegates,
         supportedLocales: V2Localizations.supportedLocales,
         home: Scaffold(
-          body: SideQuestionsPanel(log: log, port: port),
+          body: SideQuestionsPanel(log: log, port: () => port),
         ),
       ),
     );
@@ -75,5 +75,18 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('No answer. Try again.'), findsOneWidget);
+    // An empty answer is no answer too.
+    await tester.enterText(
+      find.byKey(const ValueKey('side-questions-field')),
+      'Empty?',
+    );
+    await tester.tap(find.byKey(const ValueKey('side-questions-send')));
+    await tester.pump();
+    port.pending.last.complete((
+      outcome: SessionSideQuestionOutcome.answered,
+      text: '  ',
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('No answer. Try again.'), findsNWidgets(2));
   });
 }

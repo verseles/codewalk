@@ -662,7 +662,7 @@ void main() {
     );
     expect(requested.toSet(), {'a.png', 'b.png', 'c.png'});
     expect(
-      find.byKey(const ValueKey('markdown-image-thumbnail-a.png-selected')),
+      find.byKey(const ValueKey('markdown-image-thumbnail-selected-a.png')),
       findsOneWidget,
     );
     // A tap on a thumbnail makes it the main image at once.
@@ -675,7 +675,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.byKey(const ValueKey('markdown-image-thumbnail-c.png-selected')),
+      find.byKey(const ValueKey('markdown-image-thumbnail-selected-c.png')),
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('markdown-image-lightbox')), findsNothing);
@@ -684,9 +684,7 @@ void main() {
     final two = find.byKey(const ValueKey('markdown-image-thumbnail-b.png'));
     await tester.tap(two);
     await tester.pump(const Duration(milliseconds: 50));
-    await tester.tap(
-      find.byKey(const ValueKey('markdown-image-thumbnail-b.png-selected')),
-    );
+    await tester.tap(two);
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('markdown-image-lightbox')),

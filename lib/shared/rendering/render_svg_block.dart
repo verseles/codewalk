@@ -31,6 +31,9 @@ class RenderSvgBlock extends StatelessWidget {
   /// The narrowest a small icon is drawn, so it stays visible.
   static const minWidth = 48.0;
 
+  /// The tallest a drawing is in the message; full screen shows it larger.
+  static const maxHeight = 480.0;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.v2L10n;
@@ -97,22 +100,30 @@ class RenderSvgBlock extends StatelessWidget {
           ),
           LayoutBuilder(
             builder: (context, constraints) {
-              final room = constraints.maxWidth.isFinite
-                  ? constraints.maxWidth
-                  : size.width;
-              final width = math.min(room, math.max(size.width, minWidth));
+              final dark = Theme.of(context).brightness == Brightness.dark;
+              // The plate's padding comes out of the room it has.
+              final room =
+                  (constraints.maxWidth.isFinite
+                      ? constraints.maxWidth
+                      : size.width) -
+                  (dark ? 16 : 0);
+              final ratio = size.height / size.width;
+              var width = math.max(
+                0.0,
+                math.min(room, math.max(size.width, minWidth)),
+              );
+              // A tall drawing fits a screen's height, not more.
+              if (width * ratio > maxHeight) width = maxHeight / ratio;
               return Center(
-                child: SvgPicture(
-                  key: const ValueKey('svg-block-picture'),
-                  SvgStringLoader(code),
+                child: _Drawing(
+                  code: code,
                   width: width,
-                  height: width * size.height / size.width,
-                  semanticsLabel: l10n.svgImageLabel,
-                  allowDrawingOutsideViewBox: false,
-                  // A drawing that fails shows its code instead.
-                  errorBuilder: (_, _, _) => fallback,
+                  height: width * ratio,
+                  label: l10n.svgImageLabel,
+                  plate: dark,
+                  fallback: fallback,
                 ),
-              ).withPlate(context);
+              );
             },
           ),
         ],
@@ -121,20 +132,64 @@ class RenderSvgBlock extends StatelessWidget {
   }
 }
 
-extension on Widget {
-  /// On a dark theme the drawing sits on a light plate, as on the page it
-  /// was made for.
-  Widget withPlate(BuildContext context) {
-    if (Theme.of(context).brightness != Brightness.dark) return this;
-    return Center(
-      child: DecoratedBox(
-        key: const ValueKey('svg-block-plate'),
-        decoration: BoxDecoration(
-          color: const Color(0xfff7f7f7),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Padding(padding: const EdgeInsets.all(8), child: this),
+/// The picture, on its plate on a dark theme; a drawing that fails to draw
+/// shows its code instead, without the plate.
+class _Drawing extends StatefulWidget {
+  const _Drawing({
+    required this.code,
+    required this.width,
+    required this.height,
+    required this.label,
+    required this.plate,
+    required this.fallback,
+  });
+
+  final String code;
+  final double width;
+  final double height;
+  final String label;
+  final bool plate;
+  final Widget fallback;
+
+  @override
+  State<_Drawing> createState() => _DrawingState();
+}
+
+class _DrawingState extends State<_Drawing> {
+  bool _failed = false;
+
+  @override
+  void didUpdateWidget(_Drawing old) {
+    super.didUpdateWidget(old);
+    if (old.code != widget.code) _failed = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) return widget.fallback;
+    final picture = SvgPicture(
+      key: const ValueKey('svg-block-picture'),
+      SvgStringLoader(widget.code),
+      width: widget.width,
+      height: widget.height,
+      semanticsLabel: widget.label,
+      allowDrawingOutsideViewBox: false,
+      errorBuilder: (_, _, _) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_failed) setState(() => _failed = true);
+        });
+        return const SizedBox.shrink();
+      },
+    );
+    if (!widget.plate) return picture;
+    // A drawing is made for a light page.
+    return DecoratedBox(
+      key: const ValueKey('svg-block-plate'),
+      decoration: BoxDecoration(
+        color: const Color(0xfff7f7f7),
+        borderRadius: BorderRadius.circular(8),
       ),
+      child: Padding(padding: const EdgeInsets.all(8), child: picture),
     );
   }
 }

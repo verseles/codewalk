@@ -1,12 +1,15 @@
 import 'package:markdown/markdown.dart' as md;
 
 import '../rendering/render_math_syntax.dart';
+import '../rendering/reply_code.dart';
 
 /// The words of a message as they are read aloud (#541): Markdown and HTML
 /// markers, fenced, indented and HTML code, tables, images and math (as the
 /// timeline finds it) are left out; link text, inline code and list items
 /// stay, one sentence or block per line, with no run of spaces.
 String speakableText(String markdown) {
+  // The mark of an offered reply is never read (#635).
+  markdown = markdown.replaceAll(replyCodeMark, '');
   final document = md.Document(
     extensionSet: md.ExtensionSet.gitHubFlavored,
     encodeHtml: false,

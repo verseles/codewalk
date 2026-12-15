@@ -1,5 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
+export 'session_side_question.dart';
+
 /// Finite outcome of one harness `/` slash command run (#292).
 ///
 /// Separate from `PromptOutbox`: uncertain outcomes are never automatically

@@ -51,9 +51,22 @@ class _LeafWindIconState extends State<LeafWindIcon>
     }
   }
 
+  /// The keyframe shown: the drawing changes 25 times a second, so it
+  /// repaints that often, not on every display frame.
+  late final _keyframe = ValueNotifier<int>(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _clock.addListener(() {
+      _keyframe.value = (_clock.value * (leafWindFrames - 1)).floor();
+    });
+  }
+
   @override
   void dispose() {
     _clock.dispose();
+    _keyframe.dispose();
     super.dispose();
   }
 
@@ -68,6 +81,7 @@ class _LeafWindIconState extends State<LeafWindIcon>
           size: Size.square(widget.size),
           painter: LeafWindPainter(
             clock: _clock,
+            repaint: _keyframe,
             colors: Theme.of(context).brightness == Brightness.light
                 ? colors.light
                 : colors.dark,
@@ -80,8 +94,11 @@ class _LeafWindIconState extends State<LeafWindIcon>
 
 /// Draws the leaves at [clock]'s point of the loop.
 class LeafWindPainter extends CustomPainter {
-  LeafWindPainter({required this.clock, required this.colors})
-    : super(repaint: clock);
+  LeafWindPainter({
+    required this.clock,
+    required this.colors,
+    Listenable? repaint,
+  }) : super(repaint: repaint ?? clock);
 
   final Animation<double> clock;
 
@@ -140,6 +157,9 @@ class LeafWindPainter extends CustomPainter {
     (Alignment(-.4, -1), Alignment(.4, 1), [0.0, .48, 1.0]),
   ];
 
+  /// The leaf's bounds, the same for every frame.
+  static final _bounds = _body.getBounds();
+
   @override
   void paint(Canvas canvas, Size size) {
     final frame = clock.value * (leafWindFrames - 1);
@@ -149,7 +169,6 @@ class LeafWindPainter extends CustomPainter {
       // The drawing's view box is 32 units across, centered on 0.
       ..translate(size.width / 2, size.height / 2)
       ..scale(size.shortestSide / 32);
-    final bounds = _body.getBounds();
     for (var leaf = 0; leaf < 3; leaf++) {
       final opacity = value(leaf, 0, frame).clamp(0.0, 1.0);
       if (opacity <= 0) continue;
@@ -167,7 +186,7 @@ class LeafWindPainter extends CustomPainter {
               end: end,
               colors: colors.sublist(leaf * 3, leaf * 3 + 3),
               stops: stops,
-            ).createShader(bounds),
+            ).createShader(_bounds),
         )
         ..drawPath(_shadow, Paint()..color = colors[9].withValues(alpha: .23))
         ..drawPath(

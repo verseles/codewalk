@@ -13,7 +13,12 @@
 ///   on the UI thread;
 /// - `stroke-dasharray`, whose dashes the parser expands one command each and
 ///   would never finish for a tiny or negative interval;
-/// - `<style>`, whose CSS the parser ignores, drawing everything black.
+/// - `<style>`, whose CSS the parser ignores, drawing everything black, and
+///   inline `style` attributes, where CSS could hide a refused property;
+/// - character references (`&#…;`) and declarations (`<!DOCTYPE`,
+///   `<!ENTITY`), which could spell a refused name the checks above miss;
+/// - a drawing more than 20 times as tall as it is wide, or the reverse, or
+///   sized beyond what a screen shows.
 library;
 
 /// The size of the drawing a ```svg block holds, or null when it shows as
@@ -27,9 +32,18 @@ library;
   for (final refused in _refused) {
     if (lower.contains(refused)) return null;
   }
+  if (_styleAttribute.hasMatch(source)) return null;
   final root = _root.firstMatch(source);
   if (root == null) return null;
   final attributes = root.group(1)!;
+  ({double width, double height})? sized(double width, double height) {
+    if (width < 1e-3 || height < 1e-3 || width > 1e6 || height > 1e6) {
+      return null;
+    }
+    if (width / height > 20 || height / width > 20) return null;
+    return (width: width, height: height);
+  }
+
   final box = _attribute(attributes, 'viewBox');
   if (box != null) {
     final numbers = box
@@ -42,16 +56,18 @@ library;
     }
     final width = numbers[2]!;
     final height = numbers[3]!;
-    if (width <= 0 || height <= 0) return null;
-    return (width: width, height: height);
+    return sized(width, height);
   }
   final width = _length(_attribute(attributes, 'width'));
   final height = _length(_attribute(attributes, 'height'));
   if (width == null || height == null) return null;
-  return (width: width, height: height);
+  return sized(width, height);
 }
 
 const _refused = [
+  '&#',
+  '<!doctype',
+  '<!entity',
   '<image',
   '<pattern',
   '<style',
@@ -61,6 +77,9 @@ const _refused = [
   ':pattern',
   ':style',
 ];
+
+/// An inline `style` attribute, with any prefix (`svg:style=`).
+final _styleAttribute = RegExp(r'[\s:]style\s*=', caseSensitive: false);
 
 /// The root element, after an XML declaration and comments: nothing else
 /// may come before it.
@@ -78,8 +97,9 @@ String? _attribute(String attributes, String name) {
 /// A positive finite length in user units or pixels; a percentage or any
 /// other unit gives no size.
 double? _length(String? value) {
+  // One unambiguous form, so a long run of digits cannot backtrack.
   final match = RegExp(
-    r'^\s*([0-9]*\.?[0-9]+)\s*(px)?\s*$',
+    r'^\s*(\d+(?:\.\d+)?|\.\d+)(?:\s*px)?\s*$',
   ).firstMatch(value ?? '');
   final number = double.tryParse(match?.group(1) ?? '');
   if (number == null || !number.isFinite || number <= 0) return null;
