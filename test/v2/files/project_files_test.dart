@@ -579,6 +579,15 @@ void main() {
     expect(projectRelativePath(r'C:\App', r'.. \x.cs'), isNull);
     expect(projectRelativePath(r'C:\App', r'src\...\x.cs'), isNull);
     expect(projectRelativePath('/app', r'C:\work\app\x.cs'), isNull);
+    // A drive root is a project root like any other (#573): one relative
+    // path per file, with no doubled separator and no repeated drive.
+    for (final root in [r'C:\', 'C:/']) {
+      expect(projectRelativePath(root, r'C:\x.cs'), 'x.cs', reason: root);
+      expect(projectRelativePath(root, 'c:/src/x.cs'), 'src/x.cs');
+      expect(projectRelativePath(root, r'src\x.cs'), 'src/x.cs');
+      expect(projectRelativePath(root, r'D:\x.cs'), isNull);
+      expect(projectRelativePath(root, r'C:\'), isNull);
+    }
     expect(projectRelativePath('/app', r'\\server\share\x.cs'), isNull);
     expect(projectFileLanguage(r'notes\Dockerfile'), isNull);
     expect(projectFileLanguage('Dockerfile'), 'dockerfile');
