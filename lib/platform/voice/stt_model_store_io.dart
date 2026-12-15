@@ -47,7 +47,8 @@ final class _IoSttModelStore implements SttModelStore {
     if (!Platform.isLinux) return Platform.isWindows ? 'wasapi' : null;
     for (final tool in const ['pw-record', 'parecord', 'arecord']) {
       try {
-        final found = await Process.run('which', [tool]);
+        // The shell's own lookup, as `which` may not be installed.
+        final found = await Process.run('sh', ['-c', 'command -v $tool']);
         if (found.exitCode == 0) return tool;
       } on ProcessException {
         return null;

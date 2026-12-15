@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:codewalk/features/settings/voice_input_settings_page.dart';
+import 'package:codewalk/platform/voice/local_speech_dictation_io.dart';
 import 'package:codewalk/platform/voice/local_stt_engine_io.dart';
 import 'package:codewalk/platform/voice/stt_model_installer_io.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/voice/local_stt.dart';
+import 'package:codewalk/shared/voice/speech_dictation.dart';
 import 'package:codewalk/shared/voice/stt_model_catalog.dart';
 import 'package:crypto/crypto.dart';
 // ignore: deprecated_member_use
@@ -69,6 +72,40 @@ final class _Store implements SttModelStore {
   @override
   Future<String?> recorder() async => 'pw-record';
 }
+
+final class _Recorder implements SttRecorder {
+  Completer<Stream<Uint8List>>? opening;
+  Object? refuse;
+  // Closed by the test, or left to the dictation's cancel.
+  // ignore: close_sinks
+  StreamController<Uint8List>? audio;
+  int closes = 0;
+
+  @override
+  Future<Stream<Uint8List>> open() async {
+    if (refuse case final error?) throw error;
+    final pending = opening;
+    if (pending != null) return pending.future;
+    // ignore: close_sinks
+    final controller = audio = StreamController<Uint8List>();
+    return controller.stream;
+  }
+
+  @override
+  Future<void> close() async => closes++;
+}
+
+({List<SpeechDictationEnd> ends, List<String> words}) _heard() =>
+    (ends: <SpeechDictationEnd>[], words: <String>[]);
+
+Future<bool> _start(
+  LocalSpeechDictation dictation,
+  ({List<SpeechDictationEnd> ends, List<String> words}) heard,
+) => dictation.start(
+  onWords: (words, _) => heard.words.add(words),
+  onLevel: (_) {},
+  onEnd: heard.ends.add,
+);
 
 void main() {
   late Directory root;
@@ -228,5 +265,92 @@ void main() {
     await tester.pump();
     expect(store.installs, 1);
     expect(find.byKey(const ValueKey('voice-input-remove')), findsOneWidget);
+  });
+
+  group('local dictation (#625)', () {
+    test('without the model it asks for setup', () async {
+      final recorder = _Recorder();
+      final dictation = LocalSpeechDictation(
+        LocalSttController(_Store()),
+        recorder: recorder,
+      );
+      final heard = _heard();
+      expect(await _start(dictation, heard), isFalse);
+      expect(heard.ends, [SpeechDictationEnd.needsSetup]);
+    });
+
+    test('a refused microphone says why', () async {
+      final recorder = _Recorder()
+        ..refuse = const SttCaptureException(SpeechDictationEnd.denied);
+      final dictation = LocalSpeechDictation(
+        LocalSttController(_Store()..has = true),
+        recorder: recorder,
+      );
+      final heard = _heard();
+      expect(await _start(dictation, heard), isFalse);
+      expect(heard.ends, [SpeechDictationEnd.denied]);
+    });
+
+    test(
+      'a stop while it starts ends it, and the late recorder closes',
+      () async {
+        final opening = Completer<Stream<Uint8List>>();
+        final recorder = _Recorder()..opening = opening;
+        final dictation = LocalSpeechDictation(
+          LocalSttController(_Store()..has = true),
+          recorder: recorder,
+        );
+        final heard = _heard();
+        final started = _start(dictation, heard);
+        await Future<void>.delayed(Duration.zero);
+        await dictation.stop();
+        expect(heard.ends, [SpeechDictationEnd.finished]);
+        opening.complete(const Stream<Uint8List>.empty());
+        expect(await started, isFalse);
+        expect(recorder.closes, 1);
+        expect(heard.ends, [SpeechDictationEnd.finished]);
+      },
+    );
+
+    test('a tap writes nothing; audio that dies by itself fails', () async {
+      final recorder = _Recorder();
+      final dictation = LocalSpeechDictation(
+        LocalSttController(_Store()..has = true),
+        recorder: recorder,
+      );
+      var heard = _heard();
+      expect(await _start(dictation, heard), isTrue);
+      recorder.audio!.add(Uint8List(200));
+      await dictation.stop();
+      expect(heard.ends, [SpeechDictationEnd.finished]);
+      expect(heard.words, isEmpty);
+
+      heard = _heard();
+      expect(await _start(dictation, heard), isTrue);
+      recorder.audio!.add(Uint8List(200));
+      await recorder.audio!.close();
+      await Future<void>.delayed(Duration.zero);
+      expect(heard.ends, [SpeechDictationEnd.failed]);
+    });
+
+    test(
+      'removing the model lets go of it first; a cancel is no failure',
+      () async {
+        final store = _Store()..has = true;
+        final c = LocalSttController(store);
+        final order = <String>[];
+        c.addReleaser(() async => order.add('released'));
+        await c.refresh();
+        await c.remove();
+        expect(order, ['released']);
+        expect(c.state, LocalSttState.missing);
+
+        store.fail = true;
+        final download = c.download();
+        c.cancel();
+        await download;
+        expect(c.state, LocalSttState.missing);
+      },
+    );
   });
 }

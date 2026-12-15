@@ -37,6 +37,8 @@ final class SttModelInstaller {
   HttpClientRequest? _request;
   bool _cancelled = false;
 
+  static const _headerTimeout = Duration(seconds: 30);
+
   /// Where [model] lives once installed.
   Directory directory(SttModel model) => Directory(_join(root.path, model.id));
 
@@ -65,18 +67,24 @@ final class SttModelInstaller {
     }
     _checkCancelled();
     final staging = Directory(_join(root.path, '${model.id}.partial'));
-    if (staging.existsSync()) staging.deleteSync(recursive: true);
-    await staging.create(recursive: true);
-    final ok = await Isolate.run(
-      () => _extract(archive.path, staging.path, model.files),
-    );
-    if (!ok) {
-      await staging.delete(recursive: true);
+    try {
+      if (staging.existsSync()) staging.deleteSync(recursive: true);
+      await staging.create(recursive: true);
+      final ok = await Isolate.run(
+        () => _extract(archive.path, staging.path, model.files),
+      );
+      if (!ok) throw const SttInstallException(SttInstallFailure.extract);
+      final target = directory(model);
+      if (target.existsSync()) target.deleteSync(recursive: true);
+      await staging.rename(target.path);
+    } on SttInstallException {
+      rethrow;
+    } on Object {
+      // A full disk, most likely; the verified archive stays for a retry.
       throw const SttInstallException(SttInstallFailure.extract);
+    } finally {
+      if (staging.existsSync()) staging.deleteSync(recursive: true);
     }
-    final target = directory(model);
-    if (target.existsSync()) target.deleteSync(recursive: true);
-    await staging.rename(target.path);
     await archive.delete();
   }
 
@@ -124,18 +132,25 @@ final class SttModelInstaller {
       }
       final HttpClientResponse response;
       try {
-        final request = _request = await _client.getUrl(uri);
+        final request = _request = await _client
+            .getUrl(uri)
+            .timeout(_headerTimeout);
+        _checkCancelled();
         request.followRedirects = false;
         if (have > 0) {
           request.headers.set(HttpHeaders.rangeHeader, 'bytes=$have-');
         }
-        response = await request.close();
+        response = await request.close().timeout(_headerTimeout);
+      } on TimeoutException {
+        _request?.abort();
+        _checkCancelled();
+        throw const SttInstallException(SttInstallFailure.network);
       } on IOException {
         _checkCancelled();
         throw const SttInstallException(SttInstallFailure.network);
       }
       if (response.isRedirect) {
-        await response.drain<void>();
+        await response.drain<void>().timeout(_headerTimeout, onTimeout: () {});
         final location = response.headers.value(HttpHeaders.locationHeader);
         if (location == null || hop >= maxRedirects) {
           throw const SttInstallException(SttInstallFailure.http);
@@ -205,15 +220,19 @@ bool _extract(String archivePath, String target, List<String> keep) {
       final name = entry.name.split('/').last;
       if (!keep.contains(name) || found.contains(name)) continue;
       final out = OutputFileStream(_join(target, name));
-      entry.writeContent(out);
-      out.closeSync();
+      try {
+        entry.writeContent(out);
+      } finally {
+        out.closeSync();
+      }
       found.add(name);
     }
   } on Object {
     return false;
   } finally {
     tar.closeSync();
-    File(tarPath).deleteSync();
+    final file = File(tarPath);
+    if (file.existsSync()) file.deleteSync();
   }
   return found.length == keep.length;
 }

@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 81,
+  "artifact_seq": 82,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1370,6 +1370,22 @@
       "stage": "CONT11",
       "supersedes": null,
       "title": "Review B4-B10 r3 final (cbb1a260)"
+    },
+    "A0082": {
+      "active": true,
+      "bytes": 206,
+      "created_at": "2026-12-15T11:55:11Z",
+      "evidence": "/tmp/opencode/codewalk-636.rUYJhv/review-625/r1.txt",
+      "id": "A0082",
+      "impact": "Rodada de correções do #625",
+      "origin": "helper_batch stt-local-625 w001",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0082.md",
+      "purpose": "Review #625",
+      "rerun_when": "commit de correção",
+      "sha256": "8f77ac8eaede9b6d02d3625455d7b67a85fd0129fe6f6ef4426c94968aff1bb6",
+      "stage": "CONT11",
+      "supersedes": null,
+      "title": "Review #625 r1 (80f74e9b)"
     }
   },
   "checklist": [
@@ -2327,9 +2343,17 @@
     {
       "at": "2026-12-15T11:35:43Z",
       "text": "v2.33.0 lançada (tag v2.33.0, 0491b74b; gate ccfd6e47 verde); junior monitora o workflow. 12 issues fechadas e marcadas na #636. Branch remoto goldens-636 apagado. #625 trazido de volta à main por cherry-pick -n do branch local stt-625 (f7aff23f); stash 625-stt-local-wip mantido como backup."
+    },
+    {
+      "at": "2026-12-15T11:35:53Z",
+      "text": "Review #625 r1: job stt-local-625-20261215T113553Z-d34c, work item stt-local-625, ROLE INDEPENDENT CODE REVIEW HELPER, dir /home/ubuntu/MEGA/WORK/codewalk, boundary 80f74e9b; roster 14 helpers (excluídos por ordem do dono: helperCC-opus-5.5-xhigh-F, helperCC-sonnet-5.5-max)."
+    },
+    {
+      "at": "2026-12-15T12:01:07Z",
+      "text": "#625 r1 (A0082) julgado: aceitos sessão registrada antes de qualquer await (stop/cancel durante o início), captura só aceita com áudio em 3 s (Linux tenta o próximo gravador; Windows consulta probe: denied/noInputDevice/deviceBusy), fim espontâneo curto = failed, motor com onExit/onError (pendências falham, respawn) e limite de 2 min, dispose libera o modelo (free) antes de remover, controlador com turnos contra corrida, cancel => missing, remove com releasers e erro tolerado, instalador com timeout de cabeçalho, checagem de cancel após getUrl e limpeza da pasta parcial, `command -v` no lugar de which, link para Voice input ignorado fora de Linux/Windows. Rejeitado (DeepSeek, não frontier): memória do tar inteiro (archive 4.2 lê entradas de InputFileStream sob demanda); espaço em disco documentado no ADR. Haiku: reentrega em andamento."
     }
   ],
-  "generation": 392,
+  "generation": 399,
   "next_action": "Commit #625 em main, revisão do #625 (sem CC-opus e CC-sonnet), gate no neo, release v2.34.0",
   "pending_operation": null,
   "queued_followups": [],
@@ -2369,7 +2393,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T11:35:43Z",
+  "updated_at": "2026-12-15T12:01:07Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -2502,6 +2526,27 @@
       "check": "Gate neo make check ccfd6e47 (candidato v2.33.0)",
       "criterion": null,
       "evidence": "neo-gate.sh rel233d: make check exit=0 em 120s",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T11:37:45Z",
+      "check": "#625 build Linux arm64 debug (make v2-linux-debug em worktree limpo, 80f74e9b)",
+      "criterion": null,
+      "evidence": "Built build/linux/arm64/debug/bundle/codewalk; bundle/lib contém libsherpa-onnx-c-api.so e libonnxruntime.so",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T11:38:42Z",
+      "check": "Gate neo make check 80f74e9b (#625)",
+      "criterion": null,
+      "evidence": "neo-gate.sh rel234a: make check exit=0 em 165s",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T11:44:36Z",
+      "check": "Release workflow v2.33.0 (run 49530624979)",
+      "criterion": null,
+      "evidence": "8 jobs success (Windows x64, macOS arm64, Linux x64/arm64, Android, verify, publish); 7 assets; junior monitor",
       "outcome": "pass"
     }
   ]

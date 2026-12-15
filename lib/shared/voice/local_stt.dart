@@ -58,7 +58,17 @@ final class LocalSttController extends ChangeNotifier {
   double progress = 0;
   String? recorder;
 
+  /// Counts refreshes and installs, so only the newest one sets the state.
+  int _turn = 0;
+  bool _cancelled = false;
+  final _releasers = <Future<void> Function()>[];
+
+  /// Runs [release] before the model is removed: whatever holds it loaded
+  /// lets it go first.
+  void addReleaser(Future<void> Function() release) => _releasers.add(release);
+
   Future<void> refresh() async {
+    final turn = ++_turn;
     bool installed;
     try {
       installed = await store.installed(model);
@@ -67,13 +77,15 @@ final class LocalSttController extends ChangeNotifier {
       // No support folder, or no way to look: the model counts as missing.
       installed = false;
     }
-    if (state == LocalSttState.downloading) return;
+    if (turn != _turn || state == LocalSttState.downloading) return;
     state = installed ? LocalSttState.installed : LocalSttState.missing;
     notifyListeners();
   }
 
   Future<void> download() async {
     if (state == LocalSttState.downloading) return;
+    ++_turn;
+    _cancelled = false;
     state = LocalSttState.downloading;
     progress = 0;
     notifyListeners();
@@ -91,18 +103,41 @@ final class LocalSttController extends ChangeNotifier {
       );
       state = LocalSttState.installed;
     } on Object {
-      state = (await store.installed(model))
+      var installed = false;
+      try {
+        installed = await store.installed(model);
+      } on Object {
+        // Counts as not installed.
+      }
+      // A cancel is not a failure: the download resumes next time.
+      state = installed
           ? LocalSttState.installed
+          : _cancelled
+          ? LocalSttState.missing
           : LocalSttState.failed;
     }
+    ++_turn;
     notifyListeners();
   }
 
-  void cancel() => store.cancel();
+  void cancel() {
+    _cancelled = true;
+    store.cancel();
+  }
 
   Future<void> remove() async {
-    await store.remove(model);
+    if (state == LocalSttState.downloading) return;
+    ++_turn;
+    for (final release in _releasers) {
+      await release();
+    }
+    try {
+      await store.remove(model);
+    } on Object {
+      // What could not be deleted is found by the refresh below.
+    }
     state = LocalSttState.missing;
     notifyListeners();
+    await refresh();
   }
 }

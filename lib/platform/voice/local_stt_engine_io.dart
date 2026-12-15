@@ -15,18 +15,33 @@ final class LocalSttEngine {
   final String directory;
   final SttModel model;
 
+  /// The longest one decode may take before it counts as failed.
+  static const decodeLimit = Duration(minutes: 2);
+
   Future<SendPort>? _worker;
   Isolate? _isolate;
+  Completer<void>? _exited;
+  final _pending = <Completer<Object?>>{};
 
   /// The text of 16 kHz mono [samples] from -1 to 1.
   Future<String> transcribe(Float32List samples) async {
     final worker = await (_worker ??= _spawn());
     final reply = ReceivePort();
-    worker.send((samples, reply.sendPort));
-    final result = await reply.first;
-    reply.close();
-    if (result is String) return result.trim();
-    throw StateError('$result');
+    final done = Completer<Object?>();
+    _pending.add(done);
+    reply.listen((message) {
+      if (!done.isCompleted) done.complete(message);
+    });
+    try {
+      worker.send((samples, reply.sendPort));
+      final result = await done.future.timeout(decodeLimit);
+      if (result is String) return result.trim();
+      // A failure comes as (false, why).
+      throw StateError('$result');
+    } finally {
+      _pending.remove(done);
+      reply.close();
+    }
   }
 
   /// Loads the model ahead of the first decode.
@@ -34,30 +49,67 @@ final class LocalSttEngine {
     await (_worker ??= _spawn());
   }
 
-  void dispose() {
-    _isolate?.kill(priority: Isolate.immediate);
-    _isolate = null;
+  /// Frees the model and ends its isolate; a later decode loads it again.
+  Future<void> dispose() async {
+    final worker = _worker;
+    final isolate = _isolate;
+    final exited = _exited;
     _worker = null;
+    _isolate = null;
+    if (worker == null) return;
+    try {
+      // The worker frees the recognizer first: Windows keeps a loaded model
+      // file locked.
+      (await worker).send(null);
+      await exited?.future.timeout(const Duration(seconds: 3));
+    } on Object {
+      // A worker that failed to start, or will not stop, is killed below.
+    }
+    isolate?.kill(priority: Isolate.immediate);
   }
 
   Future<SendPort> _spawn() async {
     final ready = ReceivePort();
+    final exit = ReceivePort();
+    final exited = _exited = Completer<void>();
     final sep = directory.contains('\\') ? '\\' : '/';
     String file(String name) => '$directory$sep$name';
+    // An isolate that dies fails what it was asked, and the next decode
+    // starts another.
+    exit.listen((_) {
+      exit.close();
+      if (!exited.isCompleted) exited.complete();
+      for (final pending in [..._pending]) {
+        if (!pending.isCompleted) {
+          pending.complete((false, 'the recognizer stopped'));
+        }
+      }
+      if (identical(_exited, exited)) {
+        _worker = null;
+        _isolate = null;
+      }
+    });
     try {
-      _isolate = await Isolate.spawn(_serve, (
-        ready.sendPort,
-        file(model.encoder),
-        file(model.decoder),
-        file(model.joiner),
-        file(model.tokens),
-      ), debugName: 'local speech');
+      _isolate = await Isolate.spawn(
+        _serve,
+        (
+          ready.sendPort,
+          file(model.encoder),
+          file(model.decoder),
+          file(model.joiner),
+          file(model.tokens),
+        ),
+        debugName: 'local speech',
+        onExit: exit.sendPort,
+        onError: exit.sendPort,
+      );
       final first = await ready.first;
       if (first is SendPort) return first;
       throw StateError('$first');
     } catch (_) {
       _worker = null;
-      dispose();
+      _isolate?.kill(priority: Isolate.immediate);
+      _isolate = null;
       rethrow;
     } finally {
       ready.close();
@@ -92,6 +144,12 @@ void _serve((SendPort, String, String, String, String) setup) {
   final requests = ReceivePort();
   ready.send(requests.sendPort);
   requests.listen((message) {
+    // Null asks the worker to free the model and end.
+    if (message == null) {
+      recognizer.free();
+      requests.close();
+      return;
+    }
     final (samples, reply) = message as (Float32List, SendPort);
     try {
       final stream = recognizer.createStream();
@@ -101,7 +159,7 @@ void _serve((SendPort, String, String, String, String) setup) {
       stream.free();
       reply.send(text);
     } on Object catch (error) {
-      reply.send(error);
+      reply.send((false, '$error'));
     }
   });
 }

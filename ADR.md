@@ -4405,7 +4405,7 @@ Dictation uses the platform recognizer through `speech_to_text` (`NativeSpeechDi
 ### Consequences
 
 - ✅ Linux and Windows users can dictate without a cloud service once the model is downloaded.
-- ⚠️ The download is about 466 MiB and the model needs about 700 MB on disk.
+- ⚠️ The download is about 466 MiB and the model needs about 700 MB on disk; installing needs about 2 GB free for a while (the archive, its unpacked tar and the staged files).
 - ⚠️ Windows capture is untested on hardware; release notes say so.
 - ⚠️ Linux needs PipeWire, PulseAudio or ALSA tools installed.
 - ❌ Desktop builds grow by the plugin's native libraries (Linux about 30 MB, Windows and macOS similar); the Web build carries its unused WASM asset (about 16 MB, never loaded); Android excludes them.

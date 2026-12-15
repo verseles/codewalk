@@ -92,9 +92,11 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       // A link to Read aloud where no voice service can run opens nothing.
       final readAloud =
           context.read<ReadAloudController?>()?.providers.isNotEmpty ?? false;
-      _selected ??= widget.initial == SettingsSection.readAloud && !readAloud
-          ? null
-          : widget.initial;
+      // Nor does one to Voice input where the mic needs no model (#625).
+      final unavailable =
+          (widget.initial == SettingsSection.readAloud && !readAloud) ||
+          (widget.initial == SettingsSection.voiceInput && !localSttPlatform);
+      _selected ??= unavailable ? null : widget.initial;
     }
     if (wide) {
       _selected ??= SettingsSection.appearance;
