@@ -2231,10 +2231,22 @@
     {
       "at": "2026-12-15T09:13:54Z",
       "text": "B23 r2 julgado (A0078): aceitos todos (parte ilegível => unknownAnswer; largura do editor pelo avanço real; teste da ordem da faixa; DELETE com cancelamento próprio e resposta tardia descartada; cancel durante POST => cancelled; poll limitado ao prazo; fonte espera até 40 s sem atrasar a troca; duração <1 s pulada; 401 mantido no prazo externo; fonte fechada => ProviderQuotaCancelled; finder robusto; unidade só se String). Rejeitado só o 'NULL' do ember (não ocorre: 'null' tem 4 letras) mas tipado mesmo assim. Correções locais e testadas: sem nova rodada."
+    },
+    {
+      "at": "2026-12-15T09:20:36Z",
+      "text": "Release v2.32.0 junta B1+B2+B3 (decisão para economizar um ciclo de CI). B4-B9 implementados localmente sem commit: #624 #622 #626 #628 #633 (render), #619 SVG (svg_block_guard, render_svg_block, svgImageLabel), #623 galeria (render_markdown_image_gallery, layout thumbnail), #635 resposta (reply_code.dart, ReplyCodeScope, replySendLabel), #629 próxima tarefa, #612 ordem única (appBarOrder, WorkspaceActionsOrderSheet, chatAppBarReorderActions), #632 folhas (leaf_wind_icon/keyframes, leaf_palette em HCT). Risco: animação contínua das folhas pode quebrar pumpAndSettle em testes com status Pensando; sondagem no neo não concluiu."
+    },
+    {
+      "at": "2026-12-15T09:23:01Z",
+      "text": "Dono (2026-12-15): excluir helperCC-opus-5.5-xhigh-F dos próximos planos e reviews (exclusão explícita do usuário; vale para todas as próximas rodadas e jobs)."
+    },
+    {
+      "at": "2026-12-15T09:25:26Z",
+      "text": "Dono (2026-12-15): ficam fora dos próximos planos e reviews helperCC-opus-5.5-xhigh-F e helperCC-sonnet-5.5-max (exclusões explícitas do usuário)."
     }
   ],
-  "generation": 367,
-  "next_action": "B1: commit, gate no neo (push do commit por SSH), review com reviewer (timeout 1500 s, sem esperar -S), push, fechar #634/#621, marcar #636, release minor",
+  "generation": 371,
+  "next_action": "Gate local de fe05a786 (worktree /tmp/opencode/codewalk-636.rUYJhv/wt-gate, neo caiu: ssh timeout) → push main, release v2.32.0 (notas prontas e não commitadas em release-notes/v2.32.0.md), junior observa; depois review único de B4+B5+B6+B7+B8+B9 (árvore local não commitada), goldens via goldens.yml, e #617 (U1+U2) e #625.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -2273,7 +2285,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T09:13:54Z",
+  "updated_at": "2026-12-15T09:28:05Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -2357,6 +2369,13 @@
       "check": "Gate B1-B3 no neo (make check)",
       "criterion": null,
       "evidence": "SHA cd6d4adf exit 0; log /tmp/opencode/codewalk-636.rUYJhv/gate-b23r2.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T09:28:05Z",
+      "check": "Gate release v2.32.0 (make check local, neo fora do ar)",
+      "criterion": null,
+      "evidence": "SHA fe05a786: 2766 testes passaram; 1 falha de carga do flutter_tools ('Cannot close sink while adding stream') em test/v2/pairing/pairing_page_test.dart, arquivo sem mudanças no intervalo; rodado sozinho: +9 passou. Log /tmp/opencode/codewalk-636.rUYJhv/gate-rel232-local.log",
       "outcome": "pass"
     }
   ]
