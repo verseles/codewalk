@@ -1894,10 +1894,26 @@
     {
       "at": "2026-12-15T05:00:44Z",
       "text": "Retorno do dono sobre o APK 245dbeca: ficou bom. Dois ajustes simples da #620, sem review por ordem dele: no celular os botões excluir/cancelar/salvar do editor ficam fixos embaixo (FlexFit.tight quando compacto) e 'Todos os projetos' virou 'Qualquer projeto' nos 14 idiomas. Testes focados: 42 ok; analyze limpo."
+    },
+    {
+      "at": "2026-12-15T05:09:50Z",
+      "text": "Ajustes da #620 publicados: origin/main em 0c97270c, sem release. Gate5 no SHA exato: exit 0, 3240 ok, 4 skip. Issue comentada (segue fechada)."
+    },
+    {
+      "at": "2026-12-15T05:11:51Z",
+      "text": "Dono pediu mais proatividade: o APK devia ter sido gerado junto com o push dos ajustes. Compilando 0c97270c no neo e enviando ao @VerselesBot num único comando em segundo plano."
+    },
+    {
+      "at": "2026-12-15T05:14:17Z",
+      "text": "APK de teste 0c97270c enviado ao @VerselesBot (msg 1192263) pelo neo: assinatura 7361852522a3c5ba…b846c9, versionCode 1797313534, 2.30.0, 43,8 MB. Regra proposta ao dono (APK automático após push de mudança visível no celular), aguardando resposta."
+    },
+    {
+      "at": "2026-12-15T05:16:19Z",
+      "text": "Dono ordenou o release: v2.31.0 (minor) com #620 e #495. Notas em release-notes/v2.31.0.md. Sem mudança de toolchain Android desde v2.30.0, logo sem dry run. Corte encadeado: gate verde no SHA exato -> make release V=stable -> make watch-release."
     }
   ],
-  "generation": 315,
-  "next_action": "Gate completo no SHA do ajuste (mudou l10n); push sem release; comentar na #620",
+  "generation": 319,
+  "next_action": "Confirmar tag v2.31.0 publicada e o resultado do workflow Release pelo hey",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1928,7 +1944,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T05:00:44Z",
+  "updated_at": "2026-12-15T05:16:19Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
