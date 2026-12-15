@@ -24,6 +24,7 @@ class ComposerVoiceButton extends StatefulWidget {
     required this.text,
     this.enabled = true,
     this.onListening,
+    this.onHeard,
   });
 
   /// The field the words go into, at its cursor.
@@ -34,6 +35,11 @@ class ComposerVoiceButton extends StatefulWidget {
 
   /// Told when a dictation starts and ends, so the composer opens for it.
   final ValueChanged<bool>? onListening;
+
+  /// Told after each piece of dictated text lands in [text], so the field
+  /// can show where it ends (#634): a change made by code never scrolls a
+  /// field by itself.
+  final VoidCallback? onHeard;
 
   /// One slow breath while listening, in and out.
   static const breath = Duration(milliseconds: 1800);
@@ -98,6 +104,15 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     if (!_listening) return;
     _written = null;
     unawaited(_dictation?.cancel());
+  }
+
+  /// Starts a dictation at the field's cursor, as a tap on the mic does
+  /// (#621): Quote speaking puts its quote in the field, then listens after
+  /// it without the keyboard. False when the mic cannot listen now.
+  bool start() {
+    if (_listening || !_available) return false;
+    unawaited(_toggle());
+    return true;
   }
 
   @override
@@ -167,6 +182,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
       text: text,
       selection: TextSelection.collapsed(offset: head.length),
     );
+    widget.onHeard?.call();
   }
 
   /// Levels arrive in decibels on a scale each platform sets, so the button

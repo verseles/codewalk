@@ -2842,11 +2842,15 @@
   "composerDeepSeekOffPeakTooltip": "DeepSeek fora de pico. Horário fixo: seg–sex 01:00–04:00 e 06:00–10:00 UTC são pico 2x; o preço do provedor pode variar.",
   "composerDeepSeekPeakTooltip": "DeepSeek em horário de pico 2x. Horário fixo: seg–sex 01:00–04:00 e 06:00–10:00 UTC; o preço do provedor pode variar.",
   "messageQuote": "Citar",
+  "messageQuoteSpeak": "Citar falando",
   "settingsBehaviorTimelineWidth": "Largura da linha do tempo",
   "settingsBehaviorTimelineWidthDescription": "Alarga a linha do tempo da conversa da largura de leitura padrão até todo o painel disponível.",
   "settingsBehaviorTimelineWidthDefault": "Padrão",
   "@messageQuote": {
     "description": "V2 message action bar (#539)"
+  },
+  "@messageQuoteSpeak": {
+    "description": "Selection toolbar: quote the selection and start dictating after it (#621)"
   },
   "@settingsBehaviorTimelineWidth": {
     "description": "Settings > Behavior timeline width title"

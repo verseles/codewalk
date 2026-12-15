@@ -2842,11 +2842,15 @@
   "composerDeepSeekOffPeakTooltip": "DeepSeek 非高峰时段。固定时段：周一至周五 01:00–04:00 和 06:00–10:00 UTC 为 2x 高峰；不同提供商价格可能有所不同。",
   "composerDeepSeekPeakTooltip": "DeepSeek 2x 高峰时段。固定时段：周一至周五 01:00–04:00 和 06:00–10:00 UTC；不同提供商价格可能有所不同。",
   "messageQuote": "引用",
+  "messageQuoteSpeak": "引用并语音输入",
   "settingsBehaviorTimelineWidth": "时间线宽度",
   "settingsBehaviorTimelineWidthDescription": "将对话时间线从默认阅读宽度加宽到整个可用窗格。",
   "settingsBehaviorTimelineWidthDefault": "默认",
   "@messageQuote": {
     "description": "V2 message action bar (#539)"
+  },
+  "@messageQuoteSpeak": {
+    "description": "Selection toolbar: quote the selection and start dictating after it (#621)"
   },
   "@settingsBehaviorTimelineWidth": {
     "description": "Settings > Behavior timeline width title"

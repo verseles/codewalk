@@ -1,5 +1,6 @@
 import 'package:codewalk/features/sessions/message_action_bar.dart';
 import 'package:codewalk/features/sessions/session_live_timeline.dart';
+import 'package:codewalk/features/sessions/session_quote.dart';
 import 'package:codewalk/features/sessions/session_timeline_tile.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -67,6 +68,13 @@ Future<List<String>> _pump(WidgetTester tester, List<Widget> tiles) async {
 }
 
 Finder get _bar => find.byKey(const ValueKey('message-action-bar'));
+
+/// The icon toolbar a selection opens (#621), and its buttons.
+Finder get _selectionToolbar =>
+    find.byKey(const ValueKey('timeline-selection-toolbar'));
+Finder get _quote => find.byKey(const ValueKey('timeline-selection-quote'));
+Finder get _quoteSpeaking =>
+    find.byKey(const ValueKey('timeline-selection-quote-speaking'));
 
 /// The list's bounds the bar is clipped to.
 Rect _clip(WidgetTester tester) => tester.getRect(
@@ -163,7 +171,7 @@ void main() {
     await tester.longPress(find.text('select these words please'));
     await tester.pumpAndSettle();
     expect(_bar, findsNothing);
-    expect(find.byType(AdaptiveTextSelectionToolbar), findsOneWidget);
+    expect(_selectionToolbar, findsOneWidget);
   });
 
   testWidgets('a long press on a clean area opens the bar', (tester) async {
@@ -173,7 +181,7 @@ void main() {
     await tester.longPressAt(Offset(card.right - 6, card.bottom - 4));
     await tester.pumpAndSettle();
     expect(_bar, findsOneWidget);
-    expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
+    expect(_selectionToolbar, findsNothing);
   });
 
   testWidgets('a double tap selects a word and copies nothing', (tester) async {
@@ -259,12 +267,100 @@ void main() {
     ]);
     await tester.longPress(find.text('answer'));
     await tester.pumpAndSettle();
-    expect(find.text('Quote'), findsOneWidget);
-    await tester.tap(find.text('Quote'));
+    expect(_quote, findsOneWidget);
+    await tester.tap(_quote);
     await tester.pumpAndSettle();
     expect(quoted, ['answer']);
-    expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
+    expect(_selectionToolbar, findsNothing);
   });
+
+  testWidgets('the selection toolbar is icons: Copy, then the quotes (#621)', (
+    tester,
+  ) async {
+    final quoted = <String>[];
+    final spoken = <String>[];
+    await _pump(tester, [
+      QuoteSpeaking(
+        onQuote: spoken.add,
+        child: SessionTimelineTile(item: _agent('answer'), onQuote: quoted.add),
+      ),
+    ]);
+    await tester.longPress(find.text('answer'));
+    await tester.pumpAndSettle();
+    expect(_selectionToolbar, findsOneWidget);
+    expect(find.byKey(const ValueKey('timeline-selection-copy')), findsOne);
+    expect(_quote, findsOneWidget);
+    // No Select all: Copy all text already copies the whole message.
+    expect(find.text('Select all'), findsNothing);
+    expect(
+      find.descendant(
+        of: _selectionToolbar,
+        matching: find.byType(VerticalDivider),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(_quoteSpeaking);
+    await tester.pumpAndSettle();
+    expect(spoken, ['answer']);
+    expect(quoted, isEmpty);
+    expect(_selectionToolbar, findsNothing);
+  });
+
+  testWidgets('without dictation or a composer the toolbar is smaller (#621)', (
+    tester,
+  ) async {
+    await _pump(tester, [
+      SessionTimelineTile(item: _agent('quote me'), onQuote: (_) {}),
+      const SizedBox(height: 40),
+      SessionTimelineTile(item: _agent('copy me')),
+    ]);
+    await tester.longPress(find.text('quote me'));
+    await tester.pumpAndSettle();
+    expect(_quote, findsOneWidget);
+    expect(_quoteSpeaking, findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('copy me'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('timeline-selection-copy')), findsOne);
+    expect(_quote, findsNothing);
+    expect(
+      find.descendant(
+        of: _selectionToolbar,
+        matching: find.byType(VerticalDivider),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('a mouse selection opens the toolbar by itself (#621)', (
+    tester,
+  ) async {
+    final copied = await _pump(tester, [
+      SessionTimelineTile(
+        item: _agent('drag over these words'),
+        onQuote: (_) {},
+      ),
+    ]);
+    final words = find.text('drag over these words');
+    final mouse = await tester.startGesture(
+      tester.getTopLeft(words) + const Offset(2, 6),
+      kind: PointerDeviceKind.mouse,
+    );
+    addTearDown(mouse.removePointer);
+    await tester.pump();
+    await mouse.moveTo(tester.getTopRight(words) + const Offset(-2, 6));
+    await tester.pump();
+    expect(_selectionToolbar, findsNothing);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(_selectionToolbar, findsOneWidget);
+    expect(_quote, findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('timeline-selection-copy')));
+    await tester.pumpAndSettle();
+    expect(copied.single, contains('these words'));
+    expect(_selectionToolbar, findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets(
     'tapping beside a bubble does not steal focus from another field',
@@ -946,12 +1042,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(_bar, findsNothing);
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AdaptiveTextSelectionToolbar),
-        matching: find.text('Copy'),
-      ),
-    );
+    await tester.tap(find.byKey(const ValueKey('timeline-selection-copy')));
     await tester.pumpAndSettle();
     // The code's own word, not the paragraph's above it.
     expect(copied.single, contains('final'));

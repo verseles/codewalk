@@ -3823,6 +3823,9 @@ class V2LocalizationsHi extends V2Localizations {
   String get messageQuote => 'उद्धृत करें';
 
   @override
+  String get messageQuoteSpeak => 'उद्धृत करें और बोलकर लिखें';
+
+  @override
   String get settingsBehaviorTimelineWidth => 'टाइमलाइन की चौड़ाई';
 
   @override

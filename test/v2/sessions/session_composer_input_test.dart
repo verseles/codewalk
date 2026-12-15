@@ -272,6 +272,34 @@ void main() {
     );
   });
 
+  testWidgets('dictated words keep their end in view (#634)', (tester) async {
+    final dictation = FakeDictation();
+    await _open(tester, FakeOutbox(), dictation: dictation);
+    await tester.tap(find.byKey(const ValueKey('composer-voice-button')));
+    // The mic breathes while it listens, so time moves by hand.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    ScrollPosition position() => tester
+        .state<ScrollableState>(
+          find.descendant(of: _input, matching: find.byType(Scrollable)),
+        )
+        .position;
+    final words = List.filled(120, 'dictated').join(' ');
+    dictation.words!(words, false);
+    await tester.pump();
+    await tester.pump();
+    // The field stopped growing at its dictation limit, and still shows
+    // where the words end: code that writes a field never scrolls it.
+    expect(tester.widget<TextField>(_input).maxLines, 3);
+    expect(position().maxScrollExtent, greaterThan(0));
+    expect(position().pixels, position().maxScrollExtent);
+    // Each later piece keeps the end in view as the text grows.
+    dictation.words!('$words ${List.filled(60, 'more').join(' ')}', false);
+    await tester.pump();
+    await tester.pump();
+    expect(position().pixels, position().maxScrollExtent);
+  });
+
   testWidgets('a desktop window keeps the idle check (#501)', (tester) async {
     await _open(tester, FakeOutbox(), dictation: FakeDictation());
     expect(_send.hitTestable(), findsOneWidget);

@@ -518,6 +518,10 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                     text: c.draft,
                                     enabled: !c.sending && !c.endpointOffline,
                                     onListening: _listening,
+                                    onHeard: () => composerRevealCaret(
+                                      _composerFocus,
+                                      c.draft,
+                                    ),
                                   ),
                                   listening: _dictating,
                                   chipBuilder: (_, open) => SessionModelChip(

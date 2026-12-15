@@ -3848,6 +3848,9 @@ class V2LocalizationsRu extends V2Localizations {
   String get messageQuote => 'Цитировать';
 
   @override
+  String get messageQuoteSpeak => 'Цитировать и диктовать';
+
+  @override
   String get settingsBehaviorTimelineWidth => 'Ширина ленты';
 
   @override

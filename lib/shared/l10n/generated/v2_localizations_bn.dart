@@ -3813,6 +3813,9 @@ class V2LocalizationsBn extends V2Localizations {
   String get messageQuote => 'উদ্ধৃতি';
 
   @override
+  String get messageQuoteSpeak => 'উদ্ধৃতি দিয়ে বলে লিখুন';
+
+  @override
   String get settingsBehaviorTimelineWidth => 'টাইমলাইন প্রস্থ';
 
   @override

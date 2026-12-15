@@ -60,6 +60,7 @@ class SessionComposer extends StatefulWidget {
     required this.text,
     required this.maxHeight,
     this.focusNode,
+    this.voiceKey,
   });
   final SessionComposerController controller;
 
@@ -74,12 +75,17 @@ class SessionComposer extends StatefulWidget {
 
   /// The field's focus, so the page's shortcuts can focus it.
   final FocusNode? focusNode;
+
+  /// The mic's key, so the page can start a dictation (#621).
+  final GlobalKey<ComposerVoiceButtonState>? voiceKey;
   @override
   State<SessionComposer> createState() => _SessionComposerState();
 }
 
 class _SessionComposerState extends State<SessionComposer> {
-  final _voice = GlobalKey<ComposerVoiceButtonState>();
+  final _ownVoice = GlobalKey<ComposerVoiceButtonState>();
+  GlobalKey<ComposerVoiceButtonState> get _voice =>
+      widget.voiceKey ?? _ownVoice;
   TextEditingController get _text => widget.text;
   Duration? _escapeAt;
   late ComposerCompletionController _completion;
@@ -893,6 +899,7 @@ class _SessionComposerState extends State<SessionComposer> {
                       key: _voice,
                       text: _text,
                       enabled: voiceEnabled,
+                      onHeard: () => composerRevealCaret(_focus, _text),
                       // Told once the tree is free: a dictation can end
                       // while it builds, as when the server goes offline.
                       onListening: (listening) => scheduleMicrotask(() {

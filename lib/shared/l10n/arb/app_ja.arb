@@ -2842,11 +2842,15 @@
   "composerDeepSeekOffPeakTooltip": "DeepSeek オフピーク時間帯。固定スケジュール：月〜金 01:00–04:00 および 06:00–10:00 UTC がピーク 2x（プロバイダー料金は異なる場合があります）。",
   "composerDeepSeekPeakTooltip": "DeepSeek ピーク 2x 時間帯。固定スケジュール：月〜金 01:00–04:00 および 06:00–10:00 UTC（プロバイダー料金は異なる場合があります）。",
   "messageQuote": "引用",
+  "messageQuoteSpeak": "引用して音声入力",
   "settingsBehaviorTimelineWidth": "タイムラインの幅",
   "settingsBehaviorTimelineWidthDescription": "会話のタイムラインを標準の読み幅から利用可能なペイン全体まで広げます。",
   "settingsBehaviorTimelineWidthDefault": "標準",
   "@messageQuote": {
     "description": "V2 message action bar (#539)"
+  },
+  "@messageQuoteSpeak": {
+    "description": "Selection toolbar: quote the selection and start dictating after it (#621)"
   },
   "@settingsBehaviorTimelineWidth": {
     "description": "Settings > Behavior timeline width title"

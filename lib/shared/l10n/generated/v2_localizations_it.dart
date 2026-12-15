@@ -3884,6 +3884,9 @@ class V2LocalizationsIt extends V2Localizations {
   String get messageQuote => 'Cita';
 
   @override
+  String get messageQuoteSpeak => 'Cita e detta';
+
+  @override
   String get settingsBehaviorTimelineWidth => 'Larghezza della sequenza';
 
   @override

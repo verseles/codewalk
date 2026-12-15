@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 74,
+  "artifact_seq": 75,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -971,7 +971,7 @@
       "title": "G8 release v2.29.0"
     },
     "A0058": {
-      "active": true,
+      "active": false,
       "bytes": 134,
       "created_at": "2026-12-14T20:15:00Z",
       "evidence": "/tmp/opencode/helper-batch-issue597-waiting-prompt-20261214T194119Z-e458/w001-run/index.json",
@@ -981,13 +981,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0058.md",
       "purpose": "Escolher prova segura de entrega",
       "rerun_when": "nova evidência",
+      "retired": true,
       "sha256": "acec2df24ac5cac26bb22620cf9b433ce43912192eb739a1cbe537d87bb59bda",
       "stage": null,
       "supersedes": null,
       "title": "Planos #597 primeira onda"
     },
     "A0059": {
-      "active": true,
+      "active": false,
       "bytes": 153,
       "created_at": "2026-12-14T20:43:11Z",
       "evidence": "/tmp/opencode/helper-batch-issue597-waiting-prompt-20261214T194119Z-e458/await-20261214T203929-f0f1.json",
@@ -997,13 +998,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0059.md",
       "purpose": "Fechar avaliação dos planos",
       "rerun_when": "nova evidência",
+      "retired": true,
       "sha256": "f834f3a5eb5911a696187e2bca74bd6d858c1df504ed587f078bab9ae4dd35d4",
       "stage": null,
       "supersedes": null,
       "title": "Subq plano tardio #597"
     },
     "A0060": {
-      "active": true,
+      "active": false,
       "bytes": 132,
       "created_at": "2026-12-14T21:13:59Z",
       "evidence": "/tmp/opencode/issue597-red-before.log",
@@ -1013,13 +1015,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0060.md",
       "purpose": "Confirmar reprodução antes do fix",
       "rerun_when": "após implementação",
+      "retired": true,
       "sha256": "d4c63b371ab4e7da8983346b438b4034fcaae5008ae3469bb2a38a356e03ea4e",
       "stage": null,
       "supersedes": null,
       "title": "Teste #597 inicial"
     },
     "A0061": {
-      "active": true,
+      "active": false,
       "bytes": 131,
       "created_at": "2026-12-14T21:51:51Z",
       "evidence": "/tmp/opencode/issue597-focused.log",
@@ -1029,13 +1032,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0061.md",
       "purpose": "Compilar correção",
       "rerun_when": "após correção",
+      "retired": true,
       "sha256": "357fcdbe98de81b4dfa46111eae35a2dd4fe96f24ba1fad0ed824ef50c4ed7c6",
       "stage": null,
       "supersedes": null,
       "title": "Primeira validação #597"
     },
     "A0062": {
-      "active": true,
+      "active": false,
       "bytes": 123,
       "created_at": "2026-12-14T22:06:40Z",
       "evidence": "/tmp/opencode/issue597-focused-2.log",
@@ -1045,13 +1049,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0062.md",
       "purpose": "Diagnosticar falhas",
       "rerun_when": "após fixtures",
+      "retired": true,
       "sha256": "f0bd1a2e66ede36d868796e73a02c84e031b84b6dc883a1c0c70fe3fd8566afa",
       "stage": null,
       "supersedes": null,
       "title": "Validação #597 fixtures"
     },
     "A0063": {
-      "active": true,
+      "active": false,
       "bytes": 151,
       "created_at": "2026-12-14T22:16:26Z",
       "evidence": "/tmp/opencode/issue597-focused-3.log",
@@ -1061,13 +1066,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0063.md",
       "purpose": "Diagnóstico de fixtures e escopo",
       "rerun_when": "após ajustes",
+      "retired": true,
       "sha256": "e455841860856890715513b11fbaf925934aac61e841e308bd8cfca9779101d8",
       "stage": null,
       "supersedes": null,
       "title": "Validação #597 terceira"
     },
     "A0064": {
-      "active": true,
+      "active": false,
       "bytes": 118,
       "created_at": "2026-12-14T22:23:47Z",
       "evidence": "/tmp/opencode/issue597-focused-4.log",
@@ -1077,13 +1083,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0064.md",
       "purpose": "Diagnosticar adapter fixture",
       "rerun_when": "após watch",
+      "retired": true,
       "sha256": "5054dfad8e9a7771c4868a1f97c794dfeed3f1ee55a3c7e4f7f276bd2e2c52f8",
       "stage": null,
       "supersedes": null,
       "title": "Fixture #597 sem watch"
     },
     "A0065": {
-      "active": true,
+      "active": false,
       "bytes": 100,
       "created_at": "2026-12-14T22:35:36Z",
       "evidence": "/tmp/opencode/issue597-owner.log",
@@ -1093,13 +1100,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0065.md",
       "purpose": "Diagnosticar pending pós refresh",
       "rerun_when": "após diagnóstico",
+      "retired": true,
       "sha256": "cd3019a904cdbc454add4d04018f0474209c148ba7692a48cc75bb81753ab8af",
       "stage": null,
       "supersedes": null,
       "title": "Adapter #597 com watch"
     },
     "A0066": {
-      "active": true,
+      "active": false,
       "bytes": 108,
       "created_at": "2026-12-14T22:46:13Z",
       "evidence": "/tmp/opencode/issue597-owner-2.log",
@@ -1109,13 +1117,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0066.md",
       "purpose": "Diagnosticar merge",
       "rerun_when": "após diagnóstico",
+      "retired": true,
       "sha256": "6fccfaabce5e08f817a53ed13c4ecac509442181a780c775c0a870a7c71a0750",
       "stage": null,
       "supersedes": null,
       "title": "Refresh #597 ocorre, pending persiste"
     },
     "A0067": {
-      "active": true,
+      "active": false,
       "bytes": 110,
       "created_at": "2026-12-14T22:48:46Z",
       "evidence": "/tmp/opencode/issue597-merge.log",
@@ -1125,13 +1134,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0067.md",
       "purpose": "Diagnosticar pending pós refresh",
       "rerun_when": "após diagnóstico",
+      "retired": true,
       "sha256": "8beed4f8eff9c5d5e2c88af5c83fabfccb8f5b5d9a2714a94ac604b524f14114",
       "stage": null,
       "supersedes": null,
       "title": "Snapshot #597: timeline confirmed, pending aberto"
     },
     "A0068": {
-      "active": true,
+      "active": false,
       "bytes": 278,
       "created_at": "2026-12-14T22:57:15Z",
       "evidence": "/tmp/opencode/issue597-owner-4.log",
@@ -1141,13 +1151,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0068.md",
       "purpose": "Fechar diagnóstico do adaptador",
       "rerun_when": "após fixes de revisão",
+      "retired": true,
       "sha256": "3e27819ceb65ee42b08d44bbceba4e08a8b58fbc9252b8650b3e855f0898021d",
       "stage": null,
       "supersedes": null,
       "title": "#597 testes focados verdes"
     },
     "A0069": {
-      "active": true,
+      "active": false,
       "bytes": 136,
       "created_at": "2026-12-15T00:05:30Z",
       "evidence": "/tmp/opencode/issue597-final-check.log /tmp/opencode/issue597-final-native.log",
@@ -1157,13 +1168,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0069.md",
       "purpose": "Gate no SHA final",
       "rerun_when": "se o SHA mudar antes do corte",
+      "retired": true,
       "sha256": "80d4e2cc576318867fa8a1040c22445803acce8e9faefb4836871420243bf7c6",
       "stage": null,
       "supersedes": null,
       "title": "Gate final #597 verde"
     },
     "A0070": {
-      "active": true,
+      "active": false,
       "bytes": 179,
       "created_at": "2026-12-15T01:53:34Z",
       "evidence": "/tmp/opencode/helper-batch-issue495-child-permission-switch-20261215T013854Z-bc37/w001-run/index.json",
@@ -1173,13 +1185,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0070.md",
       "purpose": "Ledger da revisão #495",
       "rerun_when": "re-review",
+      "retired": true,
       "sha256": "0ef9842619abb0bef06ca83150e9806f8e0819ac98fbc9a4318a25a410d43abf",
       "stage": null,
       "supersedes": null,
       "title": "Revisão #495 r1: índice"
     },
     "A0071": {
-      "active": true,
+      "active": false,
       "bytes": 135,
       "created_at": "2026-12-15T02:31:52Z",
       "evidence": "/tmp/opencode/issue495-final-check-tests.log /tmp/opencode/issue495-final-native.log",
@@ -1189,13 +1202,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0071.md",
       "purpose": "Gate no SHA final",
       "rerun_when": "SHA mudar",
+      "retired": true,
       "sha256": "67ce3811a6fb6971a3125c273f8f438c2c5158167ebbcd9f42660e0702fda3dc",
       "stage": null,
       "supersedes": null,
       "title": "Gate final #495 verde"
     },
     "A0072": {
-      "active": true,
+      "active": false,
       "bytes": 209,
       "created_at": "2026-12-15T02:55:11Z",
       "evidence": "/tmp/opencode/helper-batch-issue620-quick-replies-20261215T023826Z-244c/w001-run/index.json",
@@ -1205,13 +1219,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0072.md",
       "purpose": "Ledger do planejamento #620",
       "rerun_when": "mudança de escopo do #620",
+      "retired": true,
       "sha256": "fc5c6b2176f3fcaf9a886de5bad0d30fd3f4eb12d263a2fa0fc624aea85701f8",
       "stage": null,
       "supersedes": null,
       "title": "Planejamento #620 r1: índice"
     },
     "A0073": {
-      "active": true,
+      "active": false,
       "bytes": 187,
       "created_at": "2026-12-15T03:41:30Z",
       "evidence": "/tmp/opencode/helper-batch-issue620-quick-replies-review-20261215T032110Z-8bf7/w001-run/index.json /tmp/opencode/issue612-gate-tests.log",
@@ -1221,13 +1236,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0073.md",
       "purpose": "Ledger da revisão #620",
       "rerun_when": "após correções: gate no novo SHA",
+      "retired": true,
       "sha256": "4d890cf5816c88f91e901923e4b7783b9fdc411018b045862916cd2e8689eb3f",
       "stage": null,
       "supersedes": null,
       "title": "Revisão #620 r1 e gate"
     },
     "A0074": {
-      "active": true,
+      "active": false,
       "bytes": 153,
       "created_at": "2026-12-15T03:59:33Z",
       "evidence": "/tmp/opencode/helper-batch-issue620-quick-replies-review-20261215T032110Z-8bf7/w002-continue/index.json",
@@ -1237,10 +1253,27 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0074.md",
       "purpose": "Ledger da re-revisão",
       "rerun_when": "achado crítico",
+      "retired": true,
       "sha256": "110fe7a83ff1fe5bd430381fc12d3a4e33b63f4039706113d764885322340acf",
       "stage": null,
       "supersedes": null,
       "title": "Re-revisão #620 r2: índice"
+    },
+    "A0075": {
+      "active": true,
+      "bytes": 39135,
+      "created_at": "2026-12-15T07:46:45Z",
+      "evidence": "/tmp/opencode/codewalk-636.rUYJhv/inv-*.json e critic.md; base 249254ad",
+      "id": "A0075",
+      "impact": "Define grupos, abordagem e padrões do flow",
+      "origin": "4 senior (Sonnet), 6 junior (Haiku)",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0075.md",
+      "purpose": "Base do flow da #636",
+      "rerun_when": "código dos arquivos citados mudar antes do grupo",
+      "sha256": "245bff6c49868ab18c027518d0b659ab0f1803daf7440f9c5637621f3019e1b6",
+      "stage": "CONT8",
+      "supersedes": null,
+      "title": "Investigação #636: grupos, abordagem e padrões por issue"
     }
   },
   "checklist": [
@@ -1317,6 +1350,126 @@
       "outcome": "G8 entregue em c1b254d8 e publicado v2.29.0 02052dea; #555/#554 fechadas, #602 atualizada; tag/main confirmadas. Sem acompanhar release.",
       "status": "done",
       "validation": "3133 testes, 4 ignorados; v2-native-check verde; 3 revisões. Kotlin local não executado por falta de Android SDK; aparelho valida."
+    },
+    {
+      "depends": [],
+      "id": "CONT8",
+      "label": "Investigar as 23 issues da #636 no código (workflow, somente leitura)",
+      "outcome": "22 issues investigadas (A0075), #618 fechada; crítica concluída",
+      "status": "done",
+      "validation": "Relatórios inv-*.json e critic.md; teste real do /usage e da suíte no neo"
+    },
+    {
+      "depends": [],
+      "id": "CONT9",
+      "label": "Definir grupos de execução, planejamento, review e release",
+      "outcome": "11 grupos definidos (A0075), STT por último",
+      "status": "done",
+      "validation": "Dependências e sobreposições conferidas pelo crítico"
+    },
+    {
+      "depends": [],
+      "id": "CONT10",
+      "label": "Levar ao dono as decisões de produto, uma por vez",
+      "outcome": "Todas as perguntas respondidas e registradas (decisões de 2026-12-15)",
+      "status": "done",
+      "validation": "Dono confirmou 1A e 2B; goal colado"
+    },
+    {
+      "depends": [],
+      "id": "CONT11",
+      "label": "B1: #634 ditado e #621 barra de seleção, review e release",
+      "outcome": "",
+      "status": "current",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT12",
+      "label": "B2: #616 e #585 cotas (Claude via /usage, ChatGPT tolerante), review e release",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT13",
+      "label": "B3: #615, #614, #613, #631 sidebar, #630 editor, #627 README, review e release",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT14",
+      "label": "B4: #624, #622, #626, #628, #633 timeline e goldens, review e release",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT15",
+      "label": "B5: #619 SVG inline, review e release",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT16",
+      "label": "B6: #623 galeria de imagens, review e release",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT17",
+      "label": "B7: #635 botões de resposta, planner, review e release",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT18",
+      "label": "B8: #612 Mais ações e #629 Tasks, planner, review e release",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT19",
+      "label": "B9: #632 folhas ao vento, review e release",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT20",
+      "label": "B10: #617 /btw, planner, review e release",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT21",
+      "label": "B11: #625 STT local Linux e Windows, planner, review e release (se sobrar cota)",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT22",
+      "label": "Relatório final e hey",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
     }
   ],
   "completion": null,
@@ -1910,10 +2063,102 @@
     {
       "at": "2026-12-15T05:16:19Z",
       "text": "Dono ordenou o release: v2.31.0 (minor) com #620 e #495. Notas em release-notes/v2.31.0.md. Sem mudança de toolchain Android desde v2.30.0, logo sem dry run. Corte encadeado: gate verde no SHA exato -> make release V=stable -> make watch-release."
+    },
+    {
+      "at": "2026-12-15T05:25:08Z",
+      "text": "v2.31.0 cortada: tag em 249254ad no GitHub, build 1797314303, versionCode 1797316303. Gate no SHA b0e1243b: exit 0, 3240 ok, 4 skip. watch-release disparado; publicação dos pacotes ainda não confirmada."
+    },
+    {
+      "at": "2026-12-15T06:50:38Z",
+      "text": "Completed milestone preserved at 2026-12-15T06:50:38Z by agent: delivered=Roadmap #602 executado (G1 a G8), mais #620 e #495; v2.31.0 publicada em 249254ad | validation=Release run 49470817855 verde, 7 assets; gate b0e1243b exit 0, 3240 ok, 4 skip | residual_risk=Pendente do dono: testar #601 no DeX; regra do APK automático; re-review #495 opcional; #487 adiada em favor da #636"
+    },
+    {
+      "at": "2026-12-15T06:50:38Z",
+      "text": "Continuation request: Na verdade não, quero planejar a execução inteira do #636, de forma que tasks semelhantes sejam feitas juntas pra evitar review de várias separadas. Quando o review for grande talvez faça sentido fazer separado. Bem como o planejamento. A ideia é ganhar tempo no planejamento e no review. Pra cada grupo que você decidir, libera um release e observa via subagente e já parte pra próxima. Antes de eu definir um goal, talvez você queira investigar o código com junior ou senior usando ultracode pra trazer decisões antes de eu definir o goal com flow direto e ir dormir. | reason: #636 sucede a #602: mesmo formato (investigar, perguntar uma por vez, depois flow por grupos)"
+    },
+    {
+      "at": "2026-12-15T06:52:03Z",
+      "text": "#636: dono quer grupos por semelhança (um plano, uma implementação e um review por grupo; separar se o review ficar grande), release por grupo observado via subagente (exceção à regra de nunca observar o CI) e flow direto depois que definir o goal. Nada é implementado antes disso."
+    },
+    {
+      "at": "2026-12-15T07:15:16Z",
+      "text": "Dono mandou: orquestrador em Fable, subagentes não; os ainda não iniciados vão para junior (Haiku) e em paralelo. Os 4 restantes saíram do workflow (limite de 2 por vez) e rodam como Agent direto."
+    },
+    {
+      "at": "2026-12-15T07:16:24Z",
+      "text": "Workflow wf_c0e55b21-0cd encerrado com 4 áreas entregues (sidebar, diagrams, media, composer), salvas em /tmp/opencode/codewalk-636.rUYJhv. O scratchpad antigo não vale mais."
+    },
+    {
+      "at": "2026-12-15T07:17:59Z",
+      "text": "#632, dono 2026-12-15: derivar as 5 paletas da Jade, sem esperar valores dele. Método da issue: trocar só o matiz em HCT, mantendo tom e croma; gerar uma vez por script e gravar os hex em tabela (sem dependência nova). Se Coral/Âmbar escuros saírem marrons, ajustar tom/croma nesses pontos. Tema claro: escurecer um pouco."
+    },
+    {
+      "at": "2026-12-15T07:25:18Z",
+      "text": "#616 conferido por mim: no OpenCode v2.5.1 o plano Claude entra pela integração própria `claude-agent` (external, sem token); nosso mapa só conhece `anthropic`, logo aparece como não conectado. /api/experimental/usage/limits só traz Console/Go, não Claude nem ChatGPT. Login anthropic oauth segue lido. ChatGPT: parse estrito (#585)."
+    },
+    {
+      "at": "2026-12-15T07:30:01Z",
+      "text": "#616, dono 2026-12-15: o painel de cotas mostra 'Anthropic: não conectado neste servidor' (Configurações só tem toggles), logo o login é claude-agent. Ele quer imitar o OpenChamber adaptado, sem daemon, e sugere a execução de shell do OpenCode; isso exigiria emendar a ADR-066, a confirmar com ele depois do relatório. #617 entregue: rota generate existe; decisão dele pendente: resposta única ou conversa lateral."
+    },
+    {
+      "at": "2026-12-15T07:32:42Z",
+      "text": "#618 fechada como não planejada por ordem do dono (Recentes atual é aceitável); linha cancelada na #636. Restam 22 itens. STT (#625): viável com sherpa_onnx e Parakeet Ultra (487 MB), ~4.700 linhas, mic/Windows não validáveis aqui; só ADR+instalador sem UI é seguro no autônomo."
+    },
+    {
+      "at": "2026-12-15T07:33:05Z",
+      "text": "#628, dono 2026-12-15: listras paradas (A), só na barra com valor; 8 dp e cantos arredondados; indeterminada só ganha cantos."
+    },
+    {
+      "at": "2026-12-15T07:33:48Z",
+      "text": "#617, dono 2026-12-15: resposta única via session.generate (A). Compacto em bottom sheet, painel à direita no largo, respostas só em memória, sem fork."
+    },
+    {
+      "at": "2026-12-15T07:34:58Z",
+      "text": "#625, dono 2026-12-15: opção B (S0 a S3: ADR, instalador, Configurações/download, ditado no Linux, com release), como ÚLTIMA tarefa do flow e só se sobrar cota de uso. Windows (S4) e sugestão nas outras plataformas (S5) ficam para depois; a issue segue aberta. Mic no Linux sai sem teste real: dizer isso nas notas."
+    },
+    {
+      "at": "2026-12-15T07:37:26Z",
+      "text": "README, dono 2026-12-15: autorizado atualizar o bloco 'Tell Your Agent' depois que cada item estiver implementado (#619, #623, #635), sem nova aprovação. Texto breve, claro, direto, sem ambiguidade; instruções o menor possível sem perder qualidade. #635: pela issue, a mesma linha vai ao AGENTS.main.md global. Padrões recomendados aceitos salvo veto: tabela mostrada ao dono (#634,#621,#635,#614,#631,#612,#619,#623,#626)."
+    },
+    {
+      "at": "2026-12-15T07:41:08Z",
+      "text": "#635, dono 2026-12-15: NÃO mexer no AGENTS.main.md global (a issue entendeu errado; ele mesmo copia do README). No README, uma regra só: o item Copy é ajustado para cobrir cópia e resposta. Texto: '- **Copy and reply**: single-backtick `code` copies with one tap. Use it for anything I may want to copy (commands, code, hashes, IDs, single words, passwords), except file paths and web links. For an exact reply you want me to send, also put U+2063 (INVISIBLE SEPARATOR) right before the opening backtick: CodeWalk turns it into a button that sends it; other apps show plain code.'"
+    },
+    {
+      "at": "2026-12-15T07:42:14Z",
+      "text": "#616: testei aqui `claude -p \"/usage\" --output-format stream-json --verbose --no-session-persistence` (Claude Code 2.1.347): exit 0, ~2 s, custo 0, 0 turnos; traz usage_report.rate_limits.limits[] com kind, percent, resets_at, scope.model. Desenho: POST /api/shell (sem sessão, sem modelo), ler output, DELETE. Token não aparece. Exige emendar ADR-066 e D06. ~350-500 linhas."
+    },
+    {
+      "at": "2026-12-15T07:46:54Z",
+      "text": "Neo no flow (oferta do dono 2026-12-15): gate e goldens no neo, por git e não por Syncthing: enviar o commit exato por SSH ao clone ~/.cache/codewalk-apk-build/src e conferir o SHA antes de rodar; nice -n 10. Goldens gerados lá (x86_64) antes do push, só PNG com RGB diferente, inspecionados. Se o neo cair: gate aqui e goldens.yml. APK de teste também lá."
+    },
+    {
+      "at": "2026-12-15T07:47:50Z",
+      "text": "Regras do flow da #636 (rascunho do /goal do dono, 2026-12-15; ainda não iniciado): flow direto; minor por grupo sem esperar o release; um junior observa só para bug de código; junior para investigação, principal para código, nunca Fable em subagente; juntar ajustes pequenos seguidos; helpers: não esperar -S nem quem passar de 25 min (timeout 1500 s). Planner completo só em G7, G8, G10 e G11; nos demais, plano curto meu."
+    },
+    {
+      "at": "2026-12-15T07:51:22Z",
+      "text": "Dono 2026-12-15, vale sobre o anterior: quem escreve código é o orquestrador (Opus no flow); `principal` só para alteração pequena, se quiser. Dúvida crucial: tomar a melhor decisão e anotar para o relatório final. #625 inclui Windows (S4, com a parte da #478 que ela exige) sem testar no Windows; segue por último. Notas do release dizem que Windows e mic não foram testados. S5 (sugestão nas outras plataformas) fora por padrão, pois não há motor local nelas. #616: sem resposta contrária, seguir A (só `/usage` via POST /api/shell, emenda da ADR-066), avisado ao dono antes do goal."
+    },
+    {
+      "at": "2026-12-15T07:54:14Z",
+      "text": "Dono 2026-12-15: (1A) AUTORIZADA a emenda da ADR-066/D06 para #616, só para o comando fixo `claude -p \"/usage\"` via POST /api/shell, lendo a saída e apagando o registro; sem ler token nem arquivo. (2B) Sem APK de teste automático: ele usa os releases do GitHub Actions; APK só quando pedir. Todas as perguntas respondidas."
+    },
+    {
+      "at": "2026-12-15T07:56:20Z",
+      "text": "Completed milestone preserved at 2026-12-15T07:56:14Z by agent: delivered=Investigação da #636 (A0075), 11 blocos e decisões do dono | validation=Relatórios e crítica em /tmp/opencode/codewalk-636.rUYJhv; teste real do /usage e da suíte no neo | residual_risk=Cota semanal: total 84% em 2026-12-15 07:42 UTC (R0003 aceito: execução segue em Opus, cada bloco termina publicado)"
+    },
+    {
+      "at": "2026-12-15T07:56:20Z",
+      "text": "Continuation request: /goal Conclua todas as tarefas da #636 de acordo com o planejado na TM para cada bloco planejado. Faça flow direto, libere um minor e siga em frente sem esperar o sucesso do release; observe usando um junior, apenas para o caso de bugs de release causados pelo código. Para investigação de código, subagente junior é suficiente. Ao fazer tasks juntas ou uma após a outra, se o ajuste for pequeno, junte dois ajustes pequenos seguidos para ganhar tempo no planejamento e review. Não espere os lentos ou quem demorar mais de 25 minutos. Em caso de dúvidas cruciais, tome a melhor decisão e anote a decisão tomada para o relatório final. A função de escrever código é do orquestrador; use o subagente principal apenas para alterações pequenas se quiser, se não faça você mesmo. Se algo travar após 3 tentativas, anote o motivo na #636 e siga; isso conta como concluído para este goal. | reason: Execução da #636 planejada neste mesmo task (A0075)"
+    },
+    {
+      "at": "2026-12-15T08:04:31Z",
+      "text": "#621 implementada: barra própria (TextSelectionToolbar com ícones) no contextMenuBuilder e, para mouse, ContextMenuController após o pointer up (abre só com seleção não vazia; fecha ao limpar, rolar ou abrir o menu da plataforma). Itens do sistema (Compartilhar, Traduzir) saem (padrão aceito pelo dono). Citar falando via InheritedWidget QuoteSpeaking (sem passar callback por 4 arquivos) + ComposerVoiceButtonState.start() com voiceKey do SessionComposer; sem ditado disponível, cai no Citar comum."
     }
   ],
-  "generation": 319,
-  "next_action": "Confirmar tag v2.31.0 publicada e o resultado do workflow Release pelo hey",
+  "generation": 351,
+  "next_action": "B1: commit, gate no neo (push do commit por SSH), review com reviewer (timeout 1500 s, sem esperar -S), push, fechar #634/#621, marcar #636, release minor",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -1937,6 +2182,14 @@
       "stage": "CONT6",
       "status": "accepted",
       "text": "Follow-up: remover o passo 'Install unzip' do release.yml quando subosito/flutter-action#409 sair em release."
+    },
+    {
+      "at": "2026-12-15T07:42:14Z",
+      "id": "R0003",
+      "mitigation": null,
+      "stage": "CONT8",
+      "status": "accepted",
+      "text": "Cota semanal desta conta (conta2) em 2026-12-15 07:42 UTC: Fable 97%, todos os modelos 84%, renova 2026-12-18 11:00 UTC. O flow noturno pode parar cedo se seguir em Fable."
     }
   ],
   "schema": 1,
@@ -1944,7 +2197,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T05:16:19Z",
+  "updated_at": "2026-12-15T08:04:31Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -2000,6 +2253,13 @@
       "check": "G7 l10n",
       "criterion": null,
       "evidence": "generate_v2_localizations.py + --check succeeded, 7 keys x 14 ARB.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T06:47:53Z",
+      "check": "Release v2.31.0 publicada",
+      "criterion": null,
+      "evidence": "Run 49470817855 em 249254ad: 8 jobs success; release publicada 2026-12-15T05:33:13Z, não draft/prerelease, 7 assets (via cimonitor).",
       "outcome": "pass"
     }
   ]

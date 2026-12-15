@@ -3658,6 +3658,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get messageQuote => '인용';
 
   @override
+  String get messageQuoteSpeak => '인용하고 음성 입력';
+
+  @override
   String get settingsBehaviorTimelineWidth => '타임라인 너비';
 
   @override

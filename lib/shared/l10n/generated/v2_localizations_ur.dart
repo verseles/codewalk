@@ -3814,6 +3814,9 @@ class V2LocalizationsUr extends V2Localizations {
   String get messageQuote => 'اقتباس';
 
   @override
+  String get messageQuoteSpeak => 'اقتباس کریں اور بول کر لکھیں';
+
+  @override
   String get settingsBehaviorTimelineWidth => 'ٹائم لائن کی چوڑائی';
 
   @override

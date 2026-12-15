@@ -6712,6 +6712,12 @@ abstract class V2Localizations {
   /// **'Quote'**
   String get messageQuote;
 
+  /// Selection toolbar: quote the selection and start dictating after it (#621)
+  ///
+  /// In en, this message translates to:
+  /// **'Quote and dictate'**
+  String get messageQuoteSpeak;
+
   /// Settings > Behavior timeline width title
   ///
   /// In en, this message translates to:

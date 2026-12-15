@@ -3896,6 +3896,9 @@ class V2LocalizationsDe extends V2Localizations {
   String get messageQuote => 'Zitieren';
 
   @override
+  String get messageQuoteSpeak => 'Zitieren und diktieren';
+
+  @override
   String get settingsBehaviorTimelineWidth => 'Breite der Zeitleiste';
 
   @override

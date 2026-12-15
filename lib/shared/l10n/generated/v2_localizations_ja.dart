@@ -3657,6 +3657,9 @@ class V2LocalizationsJa extends V2Localizations {
   String get messageQuote => '引用';
 
   @override
+  String get messageQuoteSpeak => '引用して音声入力';
+
+  @override
   String get settingsBehaviorTimelineWidth => 'タイムラインの幅';
 
   @override

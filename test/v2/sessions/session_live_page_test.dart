@@ -955,81 +955,110 @@ void main() {
     },
   );
 
-  testWidgets('live timeline Quote inserts blockquote into composer draft', (
-    tester,
-  ) async {
-    final rig = CatalogRig();
-    await rig.save('a');
-    final directory = LiveDirectory();
-    final metadata = V2MetadataStore(backend: FakeMetadataBackend());
-    final payloads = PreferencesPayloadStore(metadata);
-    final dependencies = createAppDependencies(
-      initialLink: Uri(path: '/sessions'),
-      metadataStore: metadata,
-      profileRepository: rig.repository,
-      endpointProber: FakeProber(),
-      sessionCatalogFactory: rig.create,
-      sessionLiveDirectory: () => directory,
-      draftStore: SessionDraftStore(payloads: payloads, index: metadata),
-    );
-    addTearDown(dependencies.dispose);
-    await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: dependencies));
-    await showSessionList(tester);
+  for (final speaking in [false, true]) {
+    testWidgets(
+      speaking
+          ? 'live timeline Quote speaking quotes, then dictates (#621)'
+          : 'live timeline Quote inserts blockquote into composer draft',
+      (tester) async {
+        final dictation = FakeDictation();
+        final rig = CatalogRig();
+        await rig.save('a');
+        final directory = LiveDirectory();
+        final metadata = V2MetadataStore(backend: FakeMetadataBackend());
+        final payloads = PreferencesPayloadStore(metadata);
+        final dependencies = createAppDependencies(
+          initialLink: Uri(path: '/sessions'),
+          metadataStore: metadata,
+          profileRepository: rig.repository,
+          endpointProber: FakeProber(),
+          sessionCatalogFactory: rig.create,
+          sessionLiveDirectory: () => directory,
+          speechDictation: dictation,
+          draftStore: SessionDraftStore(payloads: payloads, index: metadata),
+        );
+        addTearDown(dependencies.dispose);
+        await tester.pumpWidget(
+          CodeWalkV2Bootstrap(dependencies: dependencies),
+        );
+        await showSessionList(tester);
 
-    final read = dependencies.sessions!.selectProfile('profile_a');
-    final catalog = rig.sources.single;
-    final row = catalog.row('quote-mobile', directory: '/repo');
-    catalog.respond([row]);
-    await read;
-    await tester.pumpAndSettle();
-    final openButton = find.byKey(
-      ValueKey('live-open-${row.info.ref.storageKey}'),
-    );
-    await tester.ensureVisible(openButton);
-    await tester.tap(openButton);
-    await tester.pump();
-    await tester.pump();
+        final read = dependencies.sessions!.selectProfile('profile_a');
+        final catalog = rig.sources.single;
+        final row = catalog.row('quote-mobile', directory: '/repo');
+        catalog.respond([row]);
+        await read;
+        await tester.pumpAndSettle();
+        final openButton = find.byKey(
+          ValueKey('live-open-${row.info.ref.storageKey}'),
+        );
+        await tester.ensureVisible(openButton);
+        await tester.tap(openButton);
+        await tester.pump();
+        await tester.pump();
 
-    final ref = row.info.ref;
-    final handle = directory.grant(ref, outbox: FakeOutbox());
-    await tester.pump();
-    handle.emit(
-      SessionLiveView(
-        session: ref,
-        phase: SessionLivePhase.live,
-        state: liveState(
-          ref,
-          items: [
-            AssistantText(
-              meta: ItemMeta(
-                id: const ItemId('a-quote-m'),
-                generation: 'live',
-                status: OpenValue.unknown('done'),
-                source: SourceProvenance(
-                  harness: HarnessRef(ref.host, ref.harness),
-                  version: '2.4.2',
-                  nativeType: 'assistant',
+        final ref = row.info.ref;
+        final handle = directory.grant(ref, outbox: FakeOutbox());
+        await tester.pump();
+        handle.emit(
+          SessionLiveView(
+            session: ref,
+            phase: SessionLivePhase.live,
+            state: liveState(
+              ref,
+              items: [
+                AssistantText(
+                  meta: ItemMeta(
+                    id: const ItemId('a-quote-m'),
+                    generation: 'live',
+                    status: OpenValue.unknown('done'),
+                    source: SourceProvenance(
+                      harness: HarnessRef(ref.host, ref.harness),
+                      version: '2.4.2',
+                      nativeType: 'assistant',
+                    ),
+                  ),
+                  text: 'Quotable',
+                  complete: true,
                 ),
-              ),
-              text: 'Quotable',
-              complete: true,
+              ],
             ),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+          ),
+        );
+        await tester.pumpAndSettle();
 
-    await tester.longPress(find.text('Quotable'));
-    await tester.pumpAndSettle();
-    expect(find.text('Quote'), findsOneWidget);
-    await tester.tap(find.text('Quote'));
-    await tester.pumpAndSettle();
-    final field = tester.widget<TextField>(
-      find.byKey(const ValueKey('live-composer-input')),
+        await tester.longPress(find.text('Quotable'));
+        await tester.pumpAndSettle();
+        final quote = find.byKey(
+          ValueKey(
+            speaking
+                ? 'timeline-selection-quote-speaking'
+                : 'timeline-selection-quote',
+          ),
+        );
+        expect(quote, findsOneWidget);
+        await tester.tap(quote);
+        // The mic breathes while it listens, so time moves by hand.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        final field = tester.widget<TextField>(
+          find.byKey(const ValueKey('live-composer-input')),
+        );
+        expect(field.controller?.text, startsWith('> Quotable\n\n'));
+        // Quote focuses the field for typing; Quote speaking listens instead,
+        // the keyboard left closed, and the words go after the quote.
+        expect(field.focusNode?.hasFocus, !speaking);
+        expect(dictation.starts, speaking ? 1 : 0);
+        if (speaking) {
+          dictation.words!('my answer', false);
+          await tester.pump();
+          expect(field.controller?.text, '> Quotable\n\nmy answer');
+          await dictation.cancel();
+          await tester.pumpAndSettle();
+        }
+      },
     );
-    expect(field.controller?.text, startsWith('> Quotable\n\n'));
-  });
+  }
 }
 
 class _StubLiveProjectFiles implements ProjectFiles {

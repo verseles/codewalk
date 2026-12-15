@@ -91,6 +91,21 @@ bool composerVoiceMayTakeAction(BuildContext context) =>
     (!composerAlwaysOpen || context.windowSizeClass.isCompact) &&
     (context.read<SpeechDictation?>()?.supported ?? false);
 
+/// Scrolls the field that owns [field] to [text]'s cursor once the next frame
+/// is laid out (#634). Words written by code, as a dictation writes them,
+/// never scroll a field by themselves, focused or not, so without this the
+/// end of what is being said falls below a field that stopped growing.
+void composerRevealCaret(FocusNode field, TextEditingController text) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final context = field.context;
+    if (context == null || !context.mounted) return;
+    final editable = context.findAncestorStateOfType<EditableTextState>();
+    final selection = text.selection;
+    if (editable == null || !editable.mounted || !selection.isValid) return;
+    editable.bringIntoView(selection.extent);
+  });
+}
+
 /// The rounded bubble the field and its controls sit in, without an outline.
 class ComposerBubble extends StatelessWidget {
   const ComposerBubble({super.key, required this.child});

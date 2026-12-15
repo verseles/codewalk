@@ -3602,6 +3602,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get messageQuote => '引用';
 
   @override
+  String get messageQuoteSpeak => '引用并语音输入';
+
+  @override
   String get settingsBehaviorTimelineWidth => '时间线宽度';
 
   @override

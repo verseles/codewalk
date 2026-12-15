@@ -25,6 +25,7 @@ import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_stop.dart';
 import '../../shared/shortcuts/shortcut_action.dart';
 import '../../shared/theme/chat_appearance.dart';
+import '../../shared/voice/speech_dictation.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/route_covered.dart';
@@ -35,6 +36,7 @@ import '../terminal/terminal_fullscreen.dart';
 import '../terminal/terminal_panel.dart';
 import '../voice/read_aloud_actions.dart';
 import '../voice/read_aloud_controller.dart';
+import 'composer_voice_button.dart';
 import 'message_action_bar.dart';
 import 'message_forward_dialog.dart';
 import 'message_selection_bar.dart';
@@ -115,15 +117,33 @@ class _SessionLivePageState extends State<SessionLivePage>
 
   void _focusComposer() => _composerFocus.requestFocus();
 
-  void _quote(String selected) {
-    if (!mounted) return;
+  /// The composer's mic, which Quote speaking starts (#621).
+  final _voice = GlobalKey<ComposerVoiceButtonState>();
+
+  /// Whether a quote may go into the draft now.
+  bool _quotable() {
+    if (!mounted) return false;
     final c = widget.controller;
     final hidden =
         _terminal.panelOpen &&
         !_terminal.maximized &&
         MediaQuery.sizeOf(context).width < 600;
-    if (c.outbox == null || hidden || !c.draftSettled) return;
-    if (insertQuoteIntoDraft(c.draft, selected)) _focusComposer();
+    return c.outbox != null && !hidden && c.draftSettled;
+  }
+
+  void _quote(String selected) {
+    if (!_quotable()) return;
+    if (insertQuoteIntoDraft(widget.controller.draft, selected)) {
+      _focusComposer();
+    }
+  }
+
+  /// Quotes, then dictates after the quote with the keyboard left closed;
+  /// where the mic cannot listen now, it falls back to a plain Quote.
+  void _quoteSpeaking(String selected) {
+    if (!_quotable()) return;
+    if (!insertQuoteIntoDraft(widget.controller.draft, selected)) return;
+    if (!(_voice.currentState?.start() ?? false)) _focusComposer();
   }
 
   void _toggleTerminal() => _terminal.toggle();
@@ -1017,86 +1037,105 @@ class _SessionLivePageState extends State<SessionLivePage>
                               child: SessionSwitchLabels(
                                 models: c.selectionState.models,
                                 agents: c.selectionState.agents,
-                                child: FileLinkScope(
-                                  root: c.keptProjectFiles?.root,
-                                  child: MarkdownImageScope(
-                                    projectFiles: c.keptProjectFiles,
-                                    cache: _imageCacheFor(context),
-                                    externalFetcher: context
-                                        .read<ExternalImageFetcher?>(),
-                                    onOpenExternal: _openExternalImage,
-                                    child: SessionLiveTimeline(
-                                      bottomStartOverlay: ReadAloudPill(
-                                        session: c.session,
-                                      ),
-                                      bottomEndOverlay: hasCapsule
-                                          ? SessionSubagentCapsule(
-                                              live: c,
-                                              onOpen: _openRosterChild,
-                                            )
-                                          : null,
-                                      bottomEndOverlayShown: c.capsuleShown,
-                                      highlight: search.open
-                                          ? search.current
-                                          : null,
-                                      reveals: search.reveals,
-                                      onOpenChild: _openChild,
-                                      onTapFilePath: c.keptProjectFiles == null
-                                          ? null
-                                          : _openFile,
-                                      onOpenReportChild: canReadChild
-                                          ? _openRosterChild
-                                          : null,
-                                      items: items,
-                                      waiting: pinned,
-                                      messageActions: (item, turn) =>
-                                          _messageActions(c, l10n, item, turn),
-                                      wrapMessage: (item, tile) =>
-                                          SelectableMessage(
-                                            selection: _selection,
-                                            item: item,
-                                            tile: tile,
-                                          ),
-                                      onQuote:
-                                          c.outbox != null &&
-                                              !hideComposerForTerminal &&
-                                              c.draftSettled
-                                          ? _quote
-                                          : null,
-                                      emptyBuilder: _empty(c, l10n),
-                                      scroll: widget.controller.scroll,
-                                      settled: settled,
-                                      olderLoading: c.olderHistory.loading,
-                                      topBuilder: _top(c, l10n),
-                                      onLoadOlder: c.canLoadOlderHistory
-                                          ? c.loadOlderHistory
-                                          : null,
-                                      onFillOlder:
-                                          c.canLoadOlderHistory &&
-                                              c.olderHistory.failure == null &&
-                                              !c.olderHistory.loading
-                                          ? c.loadOlderHistory
-                                          : null,
-                                      errorRecovery: (error) =>
-                                          sessionErrorRecovery(
-                                            l10n,
-                                            error,
-                                            chooseModel:
-                                                canShowSessionSelection(c)
-                                                ? () => showSessionSelection(
-                                                    context,
-                                                    c,
-                                                  )
-                                                : null,
-                                            openServers: () =>
-                                                context.push('/hosts'),
-                                          ),
-                                      headerBuilder: (context) => _header(
-                                        context,
-                                        c,
-                                        l10n,
-                                        textTheme,
-                                        canAct: canAct,
+                                child: QuoteSpeaking(
+                                  onQuote:
+                                      c.outbox != null &&
+                                          !hideComposerForTerminal &&
+                                          c.draftSettled &&
+                                          (context
+                                                  .read<SpeechDictation?>()
+                                                  ?.supported ??
+                                              false)
+                                      ? _quoteSpeaking
+                                      : null,
+                                  child: FileLinkScope(
+                                    root: c.keptProjectFiles?.root,
+                                    child: MarkdownImageScope(
+                                      projectFiles: c.keptProjectFiles,
+                                      cache: _imageCacheFor(context),
+                                      externalFetcher: context
+                                          .read<ExternalImageFetcher?>(),
+                                      onOpenExternal: _openExternalImage,
+                                      child: SessionLiveTimeline(
+                                        bottomStartOverlay: ReadAloudPill(
+                                          session: c.session,
+                                        ),
+                                        bottomEndOverlay: hasCapsule
+                                            ? SessionSubagentCapsule(
+                                                live: c,
+                                                onOpen: _openRosterChild,
+                                              )
+                                            : null,
+                                        bottomEndOverlayShown: c.capsuleShown,
+                                        highlight: search.open
+                                            ? search.current
+                                            : null,
+                                        reveals: search.reveals,
+                                        onOpenChild: _openChild,
+                                        onTapFilePath:
+                                            c.keptProjectFiles == null
+                                            ? null
+                                            : _openFile,
+                                        onOpenReportChild: canReadChild
+                                            ? _openRosterChild
+                                            : null,
+                                        items: items,
+                                        waiting: pinned,
+                                        messageActions: (item, turn) =>
+                                            _messageActions(
+                                              c,
+                                              l10n,
+                                              item,
+                                              turn,
+                                            ),
+                                        wrapMessage: (item, tile) =>
+                                            SelectableMessage(
+                                              selection: _selection,
+                                              item: item,
+                                              tile: tile,
+                                            ),
+                                        onQuote:
+                                            c.outbox != null &&
+                                                !hideComposerForTerminal &&
+                                                c.draftSettled
+                                            ? _quote
+                                            : null,
+                                        emptyBuilder: _empty(c, l10n),
+                                        scroll: widget.controller.scroll,
+                                        settled: settled,
+                                        olderLoading: c.olderHistory.loading,
+                                        topBuilder: _top(c, l10n),
+                                        onLoadOlder: c.canLoadOlderHistory
+                                            ? c.loadOlderHistory
+                                            : null,
+                                        onFillOlder:
+                                            c.canLoadOlderHistory &&
+                                                c.olderHistory.failure ==
+                                                    null &&
+                                                !c.olderHistory.loading
+                                            ? c.loadOlderHistory
+                                            : null,
+                                        errorRecovery: (error) =>
+                                            sessionErrorRecovery(
+                                              l10n,
+                                              error,
+                                              chooseModel:
+                                                  canShowSessionSelection(c)
+                                                  ? () => showSessionSelection(
+                                                      context,
+                                                      c,
+                                                    )
+                                                  : null,
+                                              openServers: () =>
+                                                  context.push('/hosts'),
+                                            ),
+                                        headerBuilder: (context) => _header(
+                                          context,
+                                          c,
+                                          l10n,
+                                          textTheme,
+                                          canAct: canAct,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1208,6 +1247,7 @@ class _SessionLivePageState extends State<SessionLivePage>
                                                 widget.controller.composer,
                                             text: widget.controller.draft,
                                             focusNode: _composerFocus,
+                                            voiceKey: _voice,
                                             maxHeight: composerBudget,
                                           ),
                                   ),

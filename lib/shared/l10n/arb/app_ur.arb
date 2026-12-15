@@ -2842,11 +2842,15 @@
   "composerDeepSeekOffPeakTooltip": "DeepSeek آف پیک وقت۔ مقررہ شیڈول: پیر تا جمعہ 01:00–04:00 اور 06:00–10:00 UTC پیک 2x ہیں؛ فراہم کنندہ کی قیمت مختلف ہو سکتی ہے۔",
   "composerDeepSeekPeakTooltip": "DeepSeek پیک 2x وقت۔ مقررہ شیڈول: پیر تا جمعہ 01:00–04:00 اور 06:00–10:00 UTC؛ فراہم کنندہ کی قیمت مختلف ہو سکتی ہے۔",
   "messageQuote": "اقتباس",
+  "messageQuoteSpeak": "اقتباس کریں اور بول کر لکھیں",
   "settingsBehaviorTimelineWidth": "ٹائم لائن کی چوڑائی",
   "settingsBehaviorTimelineWidthDescription": "گفتگو کی ٹائم لائن کو ڈیفالٹ مطالعاتی چوڑائی سے پورے دستیاب پین تک چوڑا کریں۔",
   "settingsBehaviorTimelineWidthDefault": "طے شدہ",
   "@messageQuote": {
     "description": "V2 message action bar (#539)"
+  },
+  "@messageQuoteSpeak": {
+    "description": "Selection toolbar: quote the selection and start dictating after it (#621)"
   },
   "@settingsBehaviorTimelineWidth": {
     "description": "Settings > Behavior timeline width title"

@@ -4573,11 +4573,15 @@
     "description": "Tooltip and spoken description when DeepSeek is in the 2x peak window"
   },
   "messageQuote": "Quote",
+  "messageQuoteSpeak": "Quote and dictate",
   "settingsBehaviorTimelineWidth": "Timeline width",
   "settingsBehaviorTimelineWidthDescription": "Widen the conversation timeline from its default reading width up to the full available pane.",
   "settingsBehaviorTimelineWidthDefault": "Default",
   "@messageQuote": {
     "description": "V2 message action bar (#539)"
+  },
+  "@messageQuoteSpeak": {
+    "description": "Selection toolbar: quote the selection and start dictating after it (#621)"
   },
   "@settingsBehaviorTimelineWidth": {
     "description": "Settings > Behavior timeline width title"

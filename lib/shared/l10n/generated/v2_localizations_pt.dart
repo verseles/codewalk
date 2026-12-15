@@ -3861,6 +3861,9 @@ class V2LocalizationsPt extends V2Localizations {
   String get messageQuote => 'Citar';
 
   @override
+  String get messageQuoteSpeak => 'Citar falando';
+
+  @override
   String get settingsBehaviorTimelineWidth => 'Largura da linha do tempo';
 
   @override

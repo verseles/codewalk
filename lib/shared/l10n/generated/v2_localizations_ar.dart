@@ -3785,6 +3785,9 @@ class V2LocalizationsAr extends V2Localizations {
   String get messageQuote => 'اقتباس';
 
   @override
+  String get messageQuoteSpeak => 'اقتباس وإملاء';
+
+  @override
   String get settingsBehaviorTimelineWidth => 'عرض الخط الزمني';
 
   @override

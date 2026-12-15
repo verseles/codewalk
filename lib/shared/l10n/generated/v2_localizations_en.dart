@@ -3825,6 +3825,9 @@ class V2LocalizationsEn extends V2Localizations {
   String get messageQuote => 'Quote';
 
   @override
+  String get messageQuoteSpeak => 'Quote and dictate';
+
+  @override
   String get settingsBehaviorTimelineWidth => 'Timeline width';
 
   @override

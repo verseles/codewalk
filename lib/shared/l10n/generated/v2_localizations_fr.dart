@@ -3884,6 +3884,9 @@ class V2LocalizationsFr extends V2Localizations {
   String get messageQuote => 'Citer';
 
   @override
+  String get messageQuoteSpeak => 'Citer et dicter';
+
+  @override
   String get settingsBehaviorTimelineWidth => 'Largeur du fil';
 
   @override
