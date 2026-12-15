@@ -72,6 +72,7 @@ class _ComposerAttachButtonState extends State<ComposerAttachButton> {
           child: TapRegion(
             groupId: extras,
             child: IconButton(
+              focusNode: extras.plus,
               tooltip: l10n.composerAttach,
               padding: EdgeInsets.zero,
               isSelected: extras.open,

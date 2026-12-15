@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +9,7 @@ import '../../platform/sessions/quick_reply_store.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/quick_reply.dart';
 import '../../shared/widgets/app_snack_bar.dart';
+import '../../shared/widgets/route_covered.dart';
 import 'composer_attach_button.dart';
 import 'composer_attachments_controller.dart';
 import 'composer_completion_controller.dart';
@@ -31,9 +33,14 @@ final class ComposerQuickReplies {
     required this.send,
     required this.endDictation,
     this.insertOnly = _never,
+    this.writing = _write,
+    this.place = _nowhere,
+    this.interrupted = _never,
   });
 
   static bool _never() => false;
+  static Object? _nowhere() => null;
+  static void _write(VoidCallback change) => change();
 
   /// The page's context, or null once it is gone.
   final BuildContext? Function() context;
@@ -49,6 +56,13 @@ final class ComposerQuickReplies {
   final VoidCallback endDictation;
   final bool Function() insertOnly;
 
+  /// Runs a change of the field that nobody typed.
+  final void Function(VoidCallback change) writing;
+
+  /// See [QuickReplyRunner.place] and [QuickReplyRunner.interrupted].
+  final Object? Function() place;
+  final bool Function() interrupted;
+
   final extras = ComposerExtrasController();
 
   QuickReplyStore? get _store => context()?.read<QuickReplyStore?>();
@@ -61,6 +75,12 @@ final class ComposerQuickReplies {
     insertOnly: insertOnly,
     canSend: canSend,
     send: send,
+    place: place,
+    interrupted: interrupted,
+    covered: () {
+      final context = this.context();
+      return context == null || routeCovered(context);
+    },
     choose: (wanted) async {
       final context = this.context();
       return context == null
@@ -68,7 +88,7 @@ final class ComposerQuickReplies {
           : showQuickReplyChooser(context, wanted: wanted, host: host());
     },
     remember: (reply, server, choice) async =>
-        await _store?.remember(reply.id, server, choice) ?? false,
+        await _store?.remember(reply, server, choice) ?? false,
   );
 
   /// The composer shows another conversation or draft now.
@@ -82,10 +102,14 @@ final class ComposerQuickReplies {
     extras.dispose();
   }
 
+  /// The field and its mentions as the last reply found them.
+  (TextEditingValue, List<MentionRef>)? _before;
+
   void _insert(QuickReply reply) {
     endDictation();
     final field = text();
-    field.value = insertQuickReply(field.value, reply);
+    _before = (field.value, List.of(completion().mentions));
+    writing(() => field.value = insertQuickReply(field.value, reply));
     if (reply.insert == QuickReplyInsert.replace) {
       completion().clearMentions();
     }
@@ -94,13 +118,11 @@ final class ComposerQuickReplies {
   Future<void> _use(QuickReply reply) async {
     extras.close();
     final field = text();
-    final before = field.value;
-    final mentions = List.of(completion().mentions);
+    final from = place();
+    _before = null;
     final outcome = await runner.run(reply);
     final context = this.context();
-    if (context == null || !context.mounted || !identical(field, text())) {
-      return;
-    }
+    if (context == null || !context.mounted || place() != from) return;
     final l10n = context.v2L10n;
     final message = switch (outcome) {
       QuickReplyOutcome.cancelled || QuickReplyOutcome.busy => null,
@@ -115,10 +137,12 @@ final class ComposerQuickReplies {
     // What a reply replaced comes back while the field is as it left it:
     // holding the reply, or empty once it was sent.
     final left = field.text;
+    final before = _before;
     final replaced =
+        before != null &&
         reply.insert == QuickReplyInsert.replace &&
-        before.text.trim().isNotEmpty &&
-        before.text != reply.text &&
+        before.$1.text.trim().isNotEmpty &&
+        before.$1.text != reply.text &&
         (left == reply.text || left.isEmpty);
     if (message.isEmpty && !replaced) return;
     showAppSnackBar(
@@ -130,13 +154,13 @@ final class ComposerQuickReplies {
               label: l10n.sessionTabUndo,
               onPressed: () {
                 if (this.context() == null ||
-                    !identical(field, text()) ||
+                    place() != from ||
                     field.text != left) {
                   return;
                 }
-                field.value = before;
+                writing(() => field.value = before.$1);
                 completion()
-                  ..replaceMentions(mentions)
+                  ..replaceMentions(before.$2)
                   ..onMentionsChanged?.call();
               },
             ),
@@ -209,10 +233,12 @@ final class ComposerQuickReplies {
                   unreadable: store.unreadable,
                   full: store.full,
                   busy: runner.running,
-                  canSwitch:
-                      host.supportsSelection && !host.isChild && !insertOnly(),
+                  canSwitch: host.supportsSelection && !host.isChild,
+                  insertOnly: insertOnly(),
                   onShown: (shown) {
-                    extras.hover(null);
+                    extras
+                      ..hover(null)
+                      ..searchFor('');
                     unawaited(store.setListShown(shown));
                   },
                   onUse: (reply) => unawaited(_use(reply)),

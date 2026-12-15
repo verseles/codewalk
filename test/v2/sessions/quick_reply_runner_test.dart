@@ -35,6 +35,7 @@ final class _Host extends ChangeNotifier implements SessionSelectionHost {
 
   /// Leaves a switch waiting for the server's report.
   bool hold = false;
+  Object? failure;
 
   @override
   bool get selectionSettled => settled;
@@ -74,6 +75,7 @@ final class _Host extends ChangeNotifier implements SessionSelectionHost {
     bool restoreModel = true,
   }) async {
     calls.add('agent ${agent.id} restore $restoreModel');
+    if (failure case final error?) throw error;
     if (hold) return tell(() => settled = false);
     selection = Selection(
       agentId: agent.id,
@@ -115,6 +117,9 @@ void main() {
   QuickReplySelection? choice;
   var insertOnly = false;
   var canSend = true;
+  var lost = false;
+  var covered = false;
+  Object place = 'one';
 
   setUp(() {
     host = _Host();
@@ -125,12 +130,17 @@ void main() {
     choice = null;
     insertOnly = false;
     canSend = true;
+    lost = covered = false;
+    place = 'one';
     runner = QuickReplyRunner(
       host: () => host,
       server: () => 'server-a',
       text: () => text,
       insert: (reply) => text.value = insertQuickReply(text.value, reply),
       insertOnly: () => insertOnly,
+      interrupted: () => lost,
+      covered: () => covered,
+      place: () => place,
       canSend: () => canSend,
       send: (isCurrent) async {
         if (isCurrent()) sent.add(text.text);
@@ -274,6 +284,95 @@ void main() {
       ..tell(() => host.settled = true);
     expect(await run, QuickReplyOutcome.inserted);
     expect(sent, isEmpty);
+  });
+
+  /// Answers a held run as if every switch had been reported.
+  void report() {
+    host
+      ..hold = false
+      ..loading = false
+      ..listed = true
+      ..selection = const Selection(
+        agentId: 'plan',
+        modelProviderId: 'p',
+        modelId: 'two',
+        modelVariant: 'high',
+      )
+      ..tell(() => host.settled = true);
+  }
+
+  test(
+    'what is typed while the lists load stays, and nothing is sent',
+    () async {
+      host
+        ..loading = true
+        ..listed = false;
+      final run = runner.run(auto);
+      await pumpEventQueue();
+      text.text = 'mine ';
+      report();
+      expect(await run, QuickReplyOutcome.inserted);
+      expect(text.text, 'mine go');
+      expect(sent, isEmpty);
+    },
+  );
+
+  test('a shell entered meanwhile only takes the text', () async {
+    for (final loading in [true, false]) {
+      insertOnly = false;
+      text.clear();
+      host
+        ..loading = loading
+        ..listed = !loading
+        ..selection = const Selection(agentId: 'build')
+        ..hold = true;
+      final run = runner.run(auto);
+      await pumpEventQueue();
+      insertOnly = true;
+      report();
+      expect(await run, QuickReplyOutcome.inserted);
+      expect(text.text, 'go');
+      expect(sent, isEmpty);
+    }
+  });
+
+  test('a lost connection, even one that came back, and a covered page leave '
+      'the send to the user', () async {
+    host.hold = true;
+    var run = runner.run(auto);
+    await pumpEventQueue();
+    lost = true;
+    host.tell();
+    lost = false;
+    report();
+    expect(await run, QuickReplyOutcome.notSent);
+    text.clear();
+    covered = true;
+    run = runner.run(auto);
+    expect(await run, QuickReplyOutcome.notSent);
+    expect(text.text, 'go');
+    expect(sent, isEmpty);
+  });
+
+  test('another draft in the same field ends the run untouched', () async {
+    host
+      ..loading = true
+      ..listed = false;
+    final run = runner.run(auto);
+    await pumpEventQueue();
+    place = 'two';
+    report();
+    expect(await run, QuickReplyOutcome.cancelled);
+    expect(text.text, isEmpty);
+    expect(sent, isEmpty);
+  });
+
+  test('a switch that breaks is a failed one', () async {
+    host.failure = StateError('broken');
+    expect(await runner.run(auto), QuickReplyOutcome.switchFailed);
+    expect(text.text, 'go');
+    expect(sent, isEmpty);
+    expect(runner.running, isFalse);
   });
 
   test('another conversation ends the run at once', () async {

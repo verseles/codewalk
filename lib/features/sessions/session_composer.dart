@@ -15,6 +15,7 @@ import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/composer_mentions.dart';
 import '../../shared/sessions/prompt_outbox.dart';
+import '../../shared/sessions/session_live_source.dart';
 import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
@@ -102,6 +103,12 @@ class _SessionComposerState extends State<SessionComposer> {
     send: (isCurrent) => _send(isCurrent: isCurrent),
     endDictation: () => _voice.currentState?.cancel(),
     insertOnly: () => _shellMode.active,
+    writing: (change) => _shellMode.writing(change),
+    place: () => widget.controller.live,
+    interrupted: () {
+      final live = widget.controller.live;
+      return live.phase != SessionLivePhase.live || (live.view?.stale ?? true);
+    },
   );
 
   /// The field's focus: the page's, or the composer's own.
@@ -423,6 +430,7 @@ class _SessionComposerState extends State<SessionComposer> {
     final draft = _text;
     final sent = draft.text;
     if (_shellMode.active) {
+      if (!(isCurrent?.call() ?? true)) return;
       final accepted = await widget.controller.sendShell(sent);
       if (accepted) {
         if (draft.text == sent) {

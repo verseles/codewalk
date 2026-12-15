@@ -182,7 +182,7 @@ void main() {
       await store.save(full);
       await store.save(const QuickReply(id: 'plain', text: 'Go on'));
       const choice = QuickReplySelection(agentId: 'build');
-      expect(await store.remember('full', 'server-b', choice), isTrue);
+      expect(await store.remember(full, 'server-b', choice), isTrue);
       expect(store.byId('full')!.substitutes, {'server-b': choice});
 
       await store.save(
@@ -199,6 +199,9 @@ void main() {
         ),
       );
       expect(store.byId('full')!.substitutes, isEmpty);
+      // A choice made for what the reply asked before comes too late.
+      expect(await store.remember(full, 'server-b', choice), isFalse);
+      expect(store.byId('full')!.substitutes, isEmpty);
     });
 
     test('an undone deletion goes back to its place', () async {
@@ -213,6 +216,16 @@ void main() {
       await store.save(reply, at: at);
       expect((await load()).visibleIn(null).map((r) => r.id), ['a', 'b', 'c']);
       expect(await store.delete('missing'), isNull);
+    });
+
+    test('counts characters as the editor does', () async {
+      final store = await load();
+      final family = '👩‍👩‍👧‍👦' * QuickReplyStore.maxName;
+      expect(
+        await store.save(QuickReply(id: 'a', name: family, text: family)),
+        QuickReplySave.saved,
+      );
+      expect((await load()).byId('a')!.name, family);
     });
 
     test('refuses past the bounds and changes nothing', () async {

@@ -87,7 +87,12 @@ final class DraftDefaults {
     this.models = const [],
     this.agentModels = const {},
     this.providers = const {},
+    this.supportsSelection = true,
   });
+
+  /// Whether the harness takes an agent and model when it creates a session;
+  /// an adapter whose harness does not says false.
+  final bool supportsSelection;
 
   /// The agent's display name, or its id when the location does not name it.
   final String? agent;

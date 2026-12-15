@@ -75,6 +75,18 @@ final class SessionComposerShellMode extends ChangeNotifier {
     _lastText = value.text;
   }
 
+  /// Runs [change], whose text is the app's: a `!` in it was not typed, so it
+  /// does not enter shell mode (#620).
+  void writing(VoidCallback change) {
+    _updatingText = true;
+    try {
+      change();
+    } finally {
+      _updatingText = false;
+      _lastText = text.text;
+    }
+  }
+
   void enter() {
     if (_disposed || live.shellRun?.canRun != true) return;
     _userTouched = true;

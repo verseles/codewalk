@@ -16,6 +16,9 @@ final class ComposerExtrasController extends ChangeNotifier {
   /// Takes the keys on a desktop when nothing in the composer has them.
   final keys = FocusNode(debugLabel: 'composer extras', skipTraversal: true);
 
+  /// The + button's own focus.
+  final plus = FocusNode(debugLabel: 'composer plus');
+
   bool _open = false;
   int? _active;
   bool _byKey = false;
@@ -95,13 +98,12 @@ final class ComposerExtrasController extends ChangeNotifier {
         if (event is KeyDownEvent) entries[index]();
         return KeyEventResult.handled;
       }
-      // With nothing chosen, Enter never sends the field's text under the
-      // panel; on a button it presses that button.
-      final typing =
-          FocusManager.instance.primaryFocus?.context
-              ?.findAncestorWidgetOfExactType<EditableText>() !=
-          null;
-      return typing ? KeyEventResult.handled : KeyEventResult.ignored;
+      // With nothing chosen, Enter presses what the focus is on in the panel
+      // or +, and nothing under it: not the composer's Send.
+      final own =
+          plus.hasFocus ||
+          (keys.hasFocus && !keys.hasPrimaryFocus && !search.hasFocus);
+      return own ? KeyEventResult.ignored : KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
   }
@@ -115,6 +117,7 @@ final class ComposerExtrasController extends ChangeNotifier {
     _disposed = true;
     search.dispose();
     keys.dispose();
+    plus.dispose();
     super.dispose();
   }
 }
@@ -147,6 +150,7 @@ class ComposerExtras extends StatefulWidget {
 class _ComposerExtrasState extends State<ComposerExtras> {
   static const _gap = 6.0;
   static const _maxHeight = 420.0;
+  static const _least = 200.0;
 
   final _portal = OverlayPortalController();
   String? _textBefore;
@@ -232,14 +236,26 @@ class _ComposerExtrasState extends State<ComposerExtras> {
       info.childPaintTransform,
       Offset.zero & info.childSize,
     );
+    // The overlay may itself sit under a page's bar or shrink with the
+    // keyboard, so the screen's insets count only where they reach into it.
     final view = View.of(context);
-    final top = view.viewPadding.top / view.devicePixelRatio + _gap;
-    final bottom =
-        max(view.viewPadding.bottom, view.viewInsets.bottom) /
-        view.devicePixelRatio;
+    final ratio = view.devicePixelRatio;
+    final box = Overlay.of(context).context.findRenderObject();
+    final offset = box is RenderBox && box.attached
+        ? box.localToGlobal(Offset.zero).dy
+        : 0.0;
+    final height = info.overlaySize.height;
+    final top = max(0.0, view.viewPadding.top / ratio - offset) + _gap;
+    final hidden = max(view.viewPadding.bottom, view.viewInsets.bottom) / ratio;
+    final end =
+        min(height, view.physicalSize.height / ratio - hidden - offset) - _gap;
     final above = anchor.top - _gap - top;
-    final below = info.overlaySize.height - bottom - anchor.bottom - 2 * _gap;
-    final up = above >= 200 || above >= below;
+    final below = end - anchor.bottom - _gap;
+    final up = above >= _least || above >= below;
+    // Under an open keyboard on a short screen the panel covers part of the
+    // composer rather than shrink out of use.
+    final room = max(up ? above : below, min(_least, end - top));
+    final lowest = min(max(anchor.top - _gap, top + room), end);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final start = rtl ? info.overlaySize.width - anchor.right : anchor.left;
     // The bubble's width; alone, the button has the rest of the screen.
@@ -256,7 +272,7 @@ class _ComposerExtrasState extends State<ComposerExtras> {
           onKeyEvent: (_, event) => controller.handleKey(event),
           child: widget.panel(
             context,
-            Size(width, (up ? above : below).clamp(0.0, _maxHeight)),
+            Size(width, room.clamp(0.0, _maxHeight)),
           ),
         ),
       ),
@@ -266,7 +282,7 @@ class _ComposerExtrasState extends State<ComposerExtras> {
         PositionedDirectional(
           start: start,
           top: up ? null : anchor.bottom + _gap,
-          bottom: up ? info.overlaySize.height - anchor.top + _gap : null,
+          bottom: up ? height - lowest : null,
           child: Router.maybeOf(context)?.backButtonDispatcher == null
               ? panel
               : BackButtonListener(

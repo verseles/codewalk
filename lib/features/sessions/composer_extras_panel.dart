@@ -25,6 +25,7 @@ final class QuickRepliesView {
     this.full = false,
     this.busy = false,
     this.canSwitch = true,
+    this.insertOnly = false,
   });
 
   /// Those of this project and of every project, in the order made.
@@ -40,6 +41,9 @@ final class QuickRepliesView {
 
   /// Whether this conversation can change its agent and model.
   final bool canSwitch;
+
+  /// The field holds a shell command: every reply only adds to it.
+  final bool insertOnly;
 }
 
 /// The + panel (#620): what can be attached and, beside it, the quick
@@ -76,6 +80,10 @@ class ComposerExtrasPanel extends StatelessWidget {
   static const _row = 48.0;
   static const _pad = 6.0;
 
+  /// What the list needs around its rows: the search, New reply and padding.
+  static double _chrome(bool searches) =>
+      (searches ? 56 : 0) + 9 + _row + 2 * _pad;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.v2L10n;
@@ -111,33 +119,48 @@ class ComposerExtrasPanel extends StatelessWidget {
         ? room.width
         : min(maxWidth, room.width);
 
+    final searches = (replies?.replies.length ?? 0) > searchAbove;
     final matches = [
       if (replies != null && shown)
         for (final reply in replies.replies)
-          if (reply.matchesQuery(controller.query)) reply,
+          if (!searches || reply.matchesQuery(controller.query)) reply,
     ];
-    final searches = (replies?.replies.length ?? 0) > searchAbove;
     final canAdd = replies != null && !replies.unreadable && !replies.full;
-    controller.entries = shown
-        ? [
-            for (final reply in matches) () => replies!.onUse(reply),
-            if (canAdd) replies.onNew,
-          ]
-        : [
-            for (final (choice, _, _) in attach) () => onAttach(choice),
-            if (replies != null) () => replies.onShown(true),
-          ];
+    // The replies come first while they show; the rest follows them.
+    final tiles = shown ? matches.length + (canAdd ? 1 : 0) : 0;
+    controller.entries = [
+      if (shown) ...[
+        for (final reply in matches) () => replies!.onUse(reply),
+        if (canAdd) replies.onNew,
+      ],
+      for (final (choice, _, _) in attach) () => onAttach(choice),
+      if (replies != null) () => replies.onShown(!shown),
+    ];
 
     final left =
         attach.length * _row + (replies == null ? 0 : _row + 9) + 2 * _pad;
     final right = !shown
         ? 0.0
-        : (searches ? 56 : 0) +
-              max(1, replies!.replies.length) * _row +
-              9 +
-              _row +
-              2 * _pad;
+        : _chrome(searches) + max(1, replies!.replies.length) * _row;
     final height = min(room.height, max(left, right));
+
+    _Tile tile(
+      int index, {
+      required Key key,
+      required IconData icon,
+      required String label,
+      required VoidCallback onTap,
+      bool? selected,
+    }) => _Tile(
+      key: key,
+      icon: icon,
+      label: label,
+      iconOnly: narrow,
+      selected: selected,
+      active: controller.active == tiles + index,
+      onHover: (over) => controller.hover(over ? tiles + index : null),
+      onTap: onTap,
+    );
 
     return Semantics(
       container: true,
@@ -161,51 +184,36 @@ class ComposerExtrasPanel extends StatelessWidget {
               children: [
                 SizedBox(
                   width: shown ? column : width - 2,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  child: _Ends(
+                    // Whole, or scrolled with its end on a short screen.
+                    tight: height < left,
+                    end: replies == null
+                        ? null
+                        : Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: _pad,
+                            ),
+                            child: tile(
+                              attach.length,
+                              key: const ValueKey('composer-quick-replies'),
+                              icon: Symbols.bolt,
+                              label: l10n.quickReplies,
+                              selected: shown,
+                              onTap: () => replies.onShown(!shown),
+                            ),
+                          ),
                     children: [
-                      Expanded(
-                        child: ListView(
-                          padding: const EdgeInsets.symmetric(horizontal: _pad),
-                          children: [
-                            for (final (i, (choice, icon, label))
-                                in attach.indexed)
-                              _Tile(
-                                key: ValueKey('composer-attach-${choice.name}'),
-                                icon: icon,
-                                label: label,
-                                iconOnly: narrow,
-                                active: !shown && controller.active == i,
-                                onHover: shown
-                                    ? null
-                                    : (over) =>
-                                          controller.hover(over ? i : null),
-                                onTap: () => onAttach(choice),
-                              ),
-                          ],
-                        ),
-                      ),
-                      if (replies != null) ...[
-                        const Divider(height: 9, indent: 10, endIndent: 10),
+                      for (final (i, (choice, icon, label)) in attach.indexed)
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: _pad),
-                          child: _Tile(
-                            key: const ValueKey('composer-quick-replies'),
-                            icon: Symbols.bolt,
-                            label: l10n.quickReplies,
-                            iconOnly: narrow,
-                            selected: shown,
-                            active:
-                                !shown && controller.active == attach.length,
-                            onHover: shown
-                                ? null
-                                : (over) => controller.hover(
-                                    over ? attach.length : null,
-                                  ),
-                            onTap: () => replies.onShown(!shown),
+                          child: tile(
+                            i,
+                            key: ValueKey('composer-attach-${choice.name}'),
+                            icon: icon,
+                            label: label,
+                            onTap: () => onAttach(choice),
                           ),
                         ),
-                      ],
                     ],
                   ),
                 ),
@@ -218,6 +226,7 @@ class ComposerExtrasPanel extends StatelessWidget {
                       matches: matches,
                       searches: searches,
                       canAdd: canAdd,
+                      tight: height < _chrome(searches) + 2 * _row,
                     ),
                   ),
                 ],
@@ -227,6 +236,31 @@ class ComposerExtrasPanel extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Rows with [end] kept below them, or all in one scroll when [tight].
+class _Ends extends StatelessWidget {
+  const _Ends({required this.tight, required this.end, required this.children});
+
+  final bool tight;
+  final Widget? end;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final last = [
+      if (end case final end?) ...[
+        const Divider(height: 9, indent: 10, endIndent: 10),
+        end,
+      ],
+    ];
+    return tight
+        ? ListView(padding: EdgeInsets.zero, children: [...children, ...last])
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [...children, const Spacer(), ...last],
+          );
   }
 }
 
@@ -317,6 +351,7 @@ class _Replies extends StatefulWidget {
     required this.matches,
     required this.searches,
     required this.canAdd,
+    required this.tight,
   });
 
   final ComposerExtrasController controller;
@@ -324,6 +359,10 @@ class _Replies extends StatefulWidget {
   final List<QuickReply> matches;
   final bool searches;
   final bool canAdd;
+
+  /// Too short for the search and New reply to stay in place: everything
+  /// scrolls together.
+  final bool tight;
 
   @override
   State<_Replies> createState() => _RepliesState();
@@ -346,7 +385,7 @@ class _RepliesState extends State<_Replies> {
       final position = _scroll.position;
       // Only as far as the row needs to be whole in view.
       const row = ComposerExtrasPanel._row;
-      final top = active * row;
+      final top = active * row + (widget.tight && widget.searches ? 56 : 0);
       final lowest = top + row - position.viewportDimension;
       final wanted = min(top, max(position.pixels, lowest));
       _scroll.jumpTo(min(max(0.0, wanted), position.maxScrollExtent));
@@ -373,11 +412,9 @@ class _RepliesState extends State<_Replies> {
         : matches.isEmpty
         ? l10n.searchableDropdownEmptyText
         : null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (widget.searches)
-          Padding(
+    final search = !widget.searches
+        ? null
+        : Padding(
             padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
             child: SizedBox(
               height: 48,
@@ -395,90 +432,118 @@ class _RepliesState extends State<_Replies> {
                 ),
               ),
             ),
-          ),
-        Expanded(
-          child: note != null
-              ? Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      note,
-                      key: const ValueKey('quick-replies-note'),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                )
-              : ListView.builder(
-                  controller: _scroll,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: ComposerExtrasPanel._pad,
-                  ),
-                  itemExtent: ComposerExtrasPanel._row,
-                  itemCount: matches.length,
-                  itemBuilder: (context, index) => _ReplyRow(
-                    key: ValueKey('quick-reply-${matches[index].id}'),
-                    reply: matches[index],
-                    active: controller.active == index,
-                    canSwitch: view.canSwitch,
-                    onHover: (over) => controller.hover(over ? index : null),
-                    onTap: view.busy ? null : () => view.onUse(matches[index]),
-                    onEdit: () => view.onEdit(matches[index]),
-                  ),
+          );
+    final message = note == null
+        ? null
+        : Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                note,
+                key: const ValueKey('quick-replies-note'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-        ),
-        const Divider(height: 9, indent: 10, endIndent: 10),
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: ComposerExtrasPanel._pad,
-          ),
-          child: Tooltip(
-            message: view.full ? l10n.quickRepliesFull : '',
-            child: Material(
-              color: widget.canAdd && controller.active == matches.length
-                  ? theme.colorScheme.secondaryContainer
-                  : Colors.transparent,
-              borderRadius: ComposerExtrasPanel.itemRadius,
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: const ValueKey('quick-replies-new'),
-                onTap: widget.canAdd ? view.onNew : null,
-                child: SizedBox(
-                  height: ComposerExtrasPanel._row,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Symbols.add,
-                          size: 20,
+              ),
+            ),
+          );
+    Widget rowAt(int index) => _ReplyRow(
+      key: ValueKey('quick-reply-${matches[index].id}'),
+      reply: matches[index],
+      active: controller.active == index,
+      canSwitch: view.canSwitch,
+      insertOnly: view.insertOnly,
+      onHover: (over) => controller.hover(over ? index : null),
+      onTap: view.busy ? null : () => view.onUse(matches[index]),
+      onEdit: () => view.onEdit(matches[index]),
+    );
+    const divider = Divider(height: 9, indent: 10, endIndent: 10);
+    final add = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: ComposerExtrasPanel._pad),
+      child: Tooltip(
+        message: view.full ? l10n.quickRepliesFull : '',
+        child: Material(
+          color: widget.canAdd && controller.active == matches.length
+              ? theme.colorScheme.secondaryContainer
+              : Colors.transparent,
+          borderRadius: ComposerExtrasPanel.itemRadius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const ValueKey('quick-replies-new'),
+            onTap: widget.canAdd ? view.onNew : null,
+            child: SizedBox(
+              height: ComposerExtrasPanel._row,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  children: [
+                    Icon(
+                      Symbols.add,
+                      size: 20,
+                      color: widget.canAdd
+                          ? theme.colorScheme.primary
+                          : theme.disabledColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.quickRepliesNew,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelLarge?.copyWith(
                           color: widget.canAdd
                               ? theme.colorScheme.primary
                               : theme.disabledColor,
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            l10n.quickRepliesNew,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: widget.canAdd
-                                  ? theme.colorScheme.primary
-                                  : theme.disabledColor,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
           ),
         ),
+      ),
+    );
+    const inset = EdgeInsets.symmetric(horizontal: ComposerExtrasPanel._pad);
+    const extent = ComposerExtrasPanel._row;
+    if (widget.tight) {
+      return ListView(
+        controller: _scroll,
+        padding: EdgeInsets.zero,
+        children: [
+          ?search,
+          if (message != null)
+            SizedBox(height: extent, child: message)
+          else
+            for (var i = 0; i < matches.length; i++)
+              Padding(
+                padding: inset,
+                child: SizedBox(height: extent, child: rowAt(i)),
+              ),
+          divider,
+          add,
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ?search,
+        Expanded(
+          child:
+              message ??
+              ListView.builder(
+                controller: _scroll,
+                padding: inset,
+                itemExtent: extent,
+                itemCount: matches.length,
+                itemBuilder: (context, index) => rowAt(index),
+              ),
+        ),
+        divider,
+        add,
       ],
     );
   }
@@ -491,6 +556,7 @@ class _ReplyRow extends StatelessWidget {
     required this.reply,
     required this.active,
     required this.canSwitch,
+    required this.insertOnly,
     required this.onHover,
     required this.onTap,
     required this.onEdit,
@@ -499,6 +565,7 @@ class _ReplyRow extends StatelessWidget {
   final QuickReply reply;
   final bool active;
   final bool canSwitch;
+  final bool insertOnly;
   final ValueChanged<bool> onHover;
   final VoidCallback? onTap;
   final VoidCallback onEdit;
@@ -509,7 +576,7 @@ class _ReplyRow extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final switches = reply.selection != null;
-    final insertsOnly = switches && !canSwitch;
+    final insertsOnly = insertOnly || (switches && !canSwitch);
     Widget mark(IconData icon, String meaning, {Color? color}) => Padding(
       padding: const EdgeInsetsDirectional.only(start: 8),
       child: Tooltip(
@@ -566,11 +633,13 @@ class _ReplyRow extends StatelessWidget {
                         : l10n.quickReplySwitches,
                     color: insertsOnly ? theme.disabledColor : null,
                   ),
-                if (reply.sendsItself && !insertsOnly)
+                if (reply.sendsItself)
                   mark(
                     Symbols.send,
-                    l10n.quickReplySendsItself,
-                    color: scheme.primary,
+                    insertsOnly
+                        ? l10n.quickReplyInsertsOnly
+                        : l10n.quickReplySendsItself,
+                    color: insertsOnly ? theme.disabledColor : scheme.primary,
                   ),
                 if (active)
                   IconButton(

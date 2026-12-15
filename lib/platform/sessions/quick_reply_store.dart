@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import '../../shared/sessions/quick_reply.dart';
 import '../storage/metadata_store.dart';
@@ -26,6 +26,8 @@ final class QuickReplyStore extends ChangeNotifier {
   static const shownKey = 'cw2.settings.quickRepliesShown';
 
   static const maxReplies = 200;
+
+  /// In characters as the user sees them, like the editor's fields.
   static const maxName = 80;
   static const maxText = 8000;
   static const maxSubstitutes = 32;
@@ -126,15 +128,18 @@ final class QuickReplyStore extends ChangeNotifier {
     return saved == QuickReplySave.saved && index >= 0 ? index : null;
   }
 
-  /// Remembers what the user chose on [server] for a selection it lacks.
+  /// Remembers what the user chose on [server] for what [reply] asks and it
+  /// lacks. A reply that asks for something else by now keeps its own.
   Future<bool> remember(
-    String id,
+    QuickReply reply,
     String server,
     QuickReplySelection choice,
   ) async =>
       await _change((replies) {
-        final index = replies.indexWhere((r) => r.id == id);
-        if (index < 0) return QuickReplySave.failed;
+        final index = replies.indexWhere((r) => r.id == reply.id);
+        if (index < 0 || replies[index].selection != reply.selection) {
+          return QuickReplySave.failed;
+        }
         final next = {...replies[index].substitutes}..remove(server);
         while (next.length >= maxSubstitutes) {
           next.remove(next.keys.first);
@@ -253,10 +258,11 @@ final class QuickReplyStore extends ChangeNotifier {
         .where((value) => value.name == row['insert'])
         .firstOrNull;
     if (!_id(row['id']) ||
-        (name != null && (name is! String || name.length > maxName)) ||
+        (name != null &&
+            (name is! String || name.characters.length > maxName)) ||
         text is! String ||
         text.trim().isEmpty ||
-        text.length > maxText ||
+        text.characters.length > maxText ||
         insert == null ||
         send is! bool ||
         (project != null &&

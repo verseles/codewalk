@@ -47,8 +47,14 @@ final class QuickReplyRunner extends ChangeNotifier {
     required this.send,
     required this.choose,
     required this.remember,
+    this.place = _nowhere,
+    this.covered = _never,
+    this.interrupted = _never,
     this.timeout = const Duration(seconds: 10),
   });
+
+  static Object? _nowhere() => null;
+  static bool _never() => false;
 
   final SessionSelectionHost Function() host;
   final String? Function() server;
@@ -74,6 +80,16 @@ final class QuickReplyRunner extends ChangeNotifier {
   )
   remember;
 
+  /// The conversation or draft shown; a run ends once it is another one.
+  final Object? Function() place;
+
+  /// Another page covers the composer, so nothing is sent on its behalf.
+  final bool Function() covered;
+
+  /// The server's live view is lost. A run that went through that leaves the
+  /// send to the user, also when it came back meanwhile.
+  final bool Function() interrupted;
+
   /// The most to wait for the catalog, and for each switch.
   final Duration timeout;
 
@@ -97,37 +113,73 @@ final class QuickReplyRunner extends ChangeNotifier {
   Future<QuickReplyOutcome> run(QuickReply reply) async {
     if (_running || _disposed) return QuickReplyOutcome.busy;
     final token = ++_token;
+    final start = place();
+    bool alive() => token == _token && place() == start;
     _setRunning(true);
+    final host = this.host();
+    final field = text();
+    // Anything that writes in the field but the reply, even when undone,
+    // leaves the send to the user.
+    var expected = field.text;
+    var touched = false;
+    void changed() => touched |= field.text != expected;
+    var lost = false;
+    void watch() => lost |= interrupted();
+    field.addListener(changed);
+    host.addListener(watch);
     try {
-      return await _run(reply, token);
+      return await _run(
+        reply,
+        host,
+        alive: alive,
+        untouched: () => !touched,
+        connected: () => !lost && !interrupted(),
+        put: () {
+          field.removeListener(changed);
+          insert(reply);
+          expected = field.text;
+          field.addListener(changed);
+        },
+      );
     } finally {
+      field.removeListener(changed);
+      host.removeListener(watch);
       if (token == _token) _setRunning(false);
     }
   }
 
-  Future<QuickReplyOutcome> _run(QuickReply reply, int token) async {
-    final host = this.host();
+  Future<QuickReplyOutcome> _run(
+    QuickReply reply,
+    SessionSelectionHost host, {
+    required bool Function() alive,
+    required bool Function() untouched,
+    required bool Function() connected,
+    required VoidCallback put,
+  }) async {
+    var target = reply.selection;
     if (insertOnly()) {
-      insert(reply);
+      put();
       return QuickReplyOutcome.inserted;
     }
-    var target = reply.selection;
     if (target != null && (!host.supportsSelection || host.isChild)) {
-      insert(reply);
+      put();
       return reply.sendsItself
           ? QuickReplyOutcome.selectionLocked
           : QuickReplyOutcome.inserted;
     }
     if (target != null) {
       final wanted = target;
+      final limit = _Limit(timeout);
       final readable = await _until(
         host,
-        token,
+        limit,
+        alive,
         () => _catalogReady(host.selectionState, wanted),
       );
-      if (token != _token) return QuickReplyOutcome.cancelled;
+      limit.end();
+      if (!alive()) return QuickReplyOutcome.cancelled;
       if (!readable) {
-        insert(reply);
+        put();
         return QuickReplyOutcome.selectionUnavailable;
       }
       final server = this.server();
@@ -137,39 +189,34 @@ final class QuickReplyRunner extends ChangeNotifier {
       );
       if (target.missing(host.selectionState)) {
         final choice = await choose(target);
-        if (token != _token || choice == null) {
-          return QuickReplyOutcome.cancelled;
-        }
+        if (!alive() || choice == null) return QuickReplyOutcome.cancelled;
         target = choice;
         if (server != null) unawaited(remember(reply, server, choice));
       }
     }
-    insert(reply);
-    // Any later change of the text, even one undone, leaves the send to the
-    // user.
-    final field = text();
-    final written = field.text;
-    var touched = false;
-    void changed() => touched |= field.text != written;
-    field.addListener(changed);
-    try {
-      if (target != null && !await _switch(host, target, token)) {
-        return token == _token
-            ? QuickReplyOutcome.switchFailed
-            : QuickReplyOutcome.cancelled;
-      }
-      if (token != _token) return QuickReplyOutcome.cancelled;
-      if (!reply.sendsItself || touched) return QuickReplyOutcome.inserted;
-      bool current() =>
-          token == _token &&
-          (target?.matches(host.selectionState.selection) ?? true);
-      if (!current()) return QuickReplyOutcome.switchFailed;
-      if (!canSend()) return QuickReplyOutcome.notSent;
-      await send(current);
-      return QuickReplyOutcome.sent;
-    } finally {
-      field.removeListener(changed);
+    put();
+    if (insertOnly()) return QuickReplyOutcome.inserted;
+    if (target != null && !await _switch(host, target, alive)) {
+      return alive()
+          ? QuickReplyOutcome.switchFailed
+          : QuickReplyOutcome.cancelled;
     }
+    if (!alive()) return QuickReplyOutcome.cancelled;
+    if (!reply.sendsItself || !untouched() || insertOnly()) {
+      return QuickReplyOutcome.inserted;
+    }
+    bool current() =>
+        alive() &&
+        untouched() &&
+        !insertOnly() &&
+        !covered() &&
+        (target == null ||
+            (connected() &&
+                host.selectionSettled &&
+                target.matches(host.selectionState.selection)));
+    if (!current() || !canSend()) return QuickReplyOutcome.notSent;
+    await send(current);
+    return QuickReplyOutcome.sent;
   }
 
   /// Null while the lists [wanted] needs may still come.
@@ -192,30 +239,40 @@ final class QuickReplyRunner extends ChangeNotifier {
   Future<bool> _switch(
     SessionSelectionHost host,
     QuickReplySelection target,
-    int token,
+    bool Function() alive,
   ) async {
     Future<bool> step(
       bool Function() done,
       Future<void> Function() pick,
     ) async {
-      if (!await _until(
-        host,
-        token,
-        () => host.selectionSettled ? true : null,
-      )) {
-        return false;
-      }
-      if (done()) return true;
-      await pick().timeout(timeout, onTimeout: () {});
-      if (token != _token) return false;
-      return _until(host, token, () {
-        final state = host.selectionState;
-        if (state.notice != SessionSelectionNotice.none ||
-            state.phase == SessionSelectionPhase.unconfirmed) {
+      final limit = _Limit(timeout);
+      try {
+        if (!await _until(
+          host,
+          limit,
+          alive,
+          () => host.selectionSettled ? true : null,
+        )) {
           return false;
         }
-        return host.selectionSettled ? done() : null;
-      });
+        if (done()) return true;
+        try {
+          await Future.any([pick(), limit.passed]);
+        } on Object {
+          // The text is in the field, and the caller says what failed.
+          return false;
+        }
+        return await _until(host, limit, alive, () {
+          final state = host.selectionState;
+          if (state.notice != SessionSelectionNotice.none ||
+              state.phase == SessionSelectionPhase.unconfirmed) {
+            return false;
+          }
+          return host.selectionSettled ? done() : null;
+        });
+      } finally {
+        limit.end();
+      }
     }
 
     final agent = target.agentIn(host.selectionState);
@@ -240,13 +297,17 @@ final class QuickReplyRunner extends ChangeNotifier {
         );
   }
 
-  /// Waits for [check] to answer; false once [timeout] passes or the run is
-  /// cancelled.
-  Future<bool> _until(Listenable on, int token, bool? Function() check) {
+  /// Waits for [check] to answer; false once [limit] passes or the run ends.
+  Future<bool> _until(
+    Listenable on,
+    _Limit limit,
+    bool Function() alive,
+    bool? Function() check,
+  ) {
     final done = Completer<bool>();
     void look() {
       if (done.isCompleted) return;
-      final answer = token == _token ? check() : false;
+      final answer = alive() && !limit.isPassed ? check() : false;
       if (answer != null) done.complete(answer);
     }
 
@@ -254,11 +315,8 @@ final class QuickReplyRunner extends ChangeNotifier {
     if (done.isCompleted) return done.future;
     on.addListener(look);
     _waiting.add(look);
-    final timer = Timer(timeout, () {
-      if (!done.isCompleted) done.complete(false);
-    });
+    unawaited(limit.passed.then((_) => look()));
     return done.future.whenComplete(() {
-      timer.cancel();
       _waiting.remove(look);
       on.removeListener(look);
     });
@@ -279,4 +337,18 @@ final class QuickReplyRunner extends ChangeNotifier {
     _disposed = true;
     super.dispose();
   }
+}
+
+/// One span of time shared by the waits of a step.
+final class _Limit {
+  _Limit(Duration span) {
+    _timer = Timer(span, _passed.complete);
+  }
+
+  final _passed = Completer<void>();
+  late final Timer _timer;
+
+  Future<void> get passed => _passed.future;
+  bool get isPassed => _passed.isCompleted;
+  void end() => _timer.cancel();
 }

@@ -10,6 +10,7 @@ import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/quick_reply.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
+import 'package:codewalk/shared/sessions/session_terminal.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
@@ -35,6 +36,17 @@ CatalogEntry _agent(String id) => CatalogEntry(
   kind: const OpenValue.known(CatalogKind.agent),
   label: id,
 );
+
+final class _Shell implements SessionShellRunPort {
+  final commands = <String>[];
+  @override
+  bool get canRun => true;
+  @override
+  Future<SessionShellRunOutcome> run(String command) async {
+    commands.add(command);
+    return SessionShellRunOutcome.accepted;
+  }
+}
 
 void main() {
   late FakeMetadataBackend backend;
@@ -290,6 +302,148 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
 
+  testWidgets(
+    'Enter under an open panel never presses Send, and the keys work in the '
+    'search',
+    (tester) async {
+      await open(
+        tester,
+        size: const Size(1200, 800),
+        shown: true,
+        replies: [
+          for (var i = 1; i <= 9; i++) QuickReply(id: '$i', text: 'Reply $i'),
+        ],
+      );
+      await tester.enterText(find.byKey(_field), 'A draft');
+      await tester.pump();
+      final send = find.byKey(const ValueKey('live-composer-send'));
+      Focus.of(
+        tester.element(
+          find.descendant(of: send, matching: find.byType(Icon)).first,
+        ),
+      ).requestFocus();
+      await tester.pump();
+      await plus(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(outbox.calls, isEmpty);
+      expect(find.byKey(_panel), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('quick-replies-search')),
+        'reply',
+      );
+      await tester.pump();
+      // Past the nine replies and New reply, the attachments follow; up from
+      // the first goes round to the switch of the list.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(live.draft.text, contains('Reply 2'));
+      expect(outbox.calls, isEmpty);
+      await plus(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(store.listShown, isFalse);
+      expect(find.byKey(_panel), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
+  testWidgets('on a short screen with the keyboard open everything is still '
+      'in reach', (tester) async {
+    await open(
+      tester,
+      size: const Size(844, 390),
+      shown: true,
+      replies: [
+        for (var i = 1; i <= 12; i++) QuickReply(id: '$i', text: 'Reply $i'),
+      ],
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 220);
+    await tester.showKeyboard(find.byKey(_field));
+    await tester.pumpAndSettle();
+    await plus(tester);
+    expect(tester.takeException(), isNull);
+    final panel = tester.getRect(find.byKey(_panel));
+    expect(panel.height, greaterThan(120));
+    expect(panel.bottom, lessThanOrEqualTo(390 - 220));
+    await tester.scrollUntilVisible(
+      row('12'),
+      40,
+      // The attachments' list, then the replies'.
+      scrollable: find
+          .descendant(of: find.byKey(_panel), matching: find.byType(Scrollable))
+          .at(1),
+    );
+    await tester.ensureVisible(row('12'));
+    await tester.pumpAndSettle();
+    await tester.tap(row('12'));
+    await tester.pumpAndSettle();
+    expect(live.draft.text, 'Reply 12');
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
+
+  testWidgets('a phone composer stays open while its replies are searched', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      shown: true,
+      replies: [
+        for (var i = 1; i <= 9; i++) QuickReply(id: '$i', text: 'Reply $i'),
+      ],
+    );
+    await tester.showKeyboard(find.byKey(_field));
+    await tester.pumpAndSettle();
+    final at = tester.getRect(find.byKey(_plus));
+    await plus(tester);
+    await tester.tap(find.byKey(const ValueKey('quick-replies-search')));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(_plus)), at);
+    await tester.tap(row('2'));
+    await tester.pumpAndSettle();
+    expect(live.draft.text, 'Reply 2');
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(tester.getRect(find.byKey(_plus)), at);
+  });
+
+  testWidgets('a reply that is only ! is a text, not the shell', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      shown: true,
+      replies: [const QuickReply(id: 'a', text: '!', sendsItself: true)],
+    );
+    final shell = _Shell();
+    handle
+      ..shellRun = shell
+      ..emit(handle.current);
+    await tester.pumpAndSettle();
+    await plus(tester);
+    await tester.tap(row('a'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('live-composer-shell')), findsNothing);
+    expect(outbox.drafts.single.text, '!');
+
+    // In the shell a reply is only added, and its mark says so.
+    await tester.enterText(find.byKey(_field), '!');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('live-composer-shell')), findsOneWidget);
+    await plus(tester);
+    expect(find.byTooltip('Only inserts the text here'), findsOneWidget);
+    await tester.tap(row('a'));
+    await tester.pumpAndSettle();
+    expect(live.draft.text, '!');
+    expect(shell.commands, isEmpty);
+    expect(outbox.drafts, hasLength(1));
+  });
+
   testWidgets('a tap elsewhere and typing close the panel', (tester) async {
     await open(tester);
     await plus(tester);
@@ -325,6 +479,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('quick-replies-note')), findsOneWidget);
     expect(find.byKey(const ValueKey('quick-replies-new')), findsOneWidget);
+    // Shown again, the list is whole, like its empty search.
+    await tester.tap(find.byKey(_toggle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(_toggle));
+    await tester.pumpAndSettle();
+    expect(row('1'), findsOneWidget);
   });
 
   testWidgets('a reply is written, changed, deleted and brought back', (
@@ -617,7 +777,8 @@ void main() {
       ],
     );
     await plus(tester);
-    expect(find.byTooltip('Only inserts the text here'), findsOneWidget);
+    // Both its marks are dimmed.
+    expect(find.byTooltip('Only inserts the text here'), findsNWidgets(2));
     expect(find.byTooltip('Send automatically'), findsNothing);
     await tester.tap(row('a'));
     await tester.pumpAndSettle();

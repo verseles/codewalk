@@ -22,6 +22,7 @@ A fast, native cross-platform client for [OpenCode](https://github.com/anomalyco
 - ✨ **Rich replies** — Markdown, syntax-highlighted code blocks, native Mermaid diagrams (28 types + fullscreen zoom), LaTeX math, inline and fullscreen lightbox Markdown images (project-local and external), clickable project file links, and [basic HTML formatting](#basic-html-in-assistant-replies).
 - 📁 **Project files & micro editor** — browse a conversation's project tree, jump by filename with Quick Open (`Ctrl/⌘+P`), tap file paths in answers to open at the exact line, and edit/save UTF-8 text files (up to 64 KB) in a multi-tab micro editor with optional autosave *(create/rename/delete & content search: v2 soon)*.
 - 📊 **Context usage & provider quotas** — monitor context window usage and remaining quota for connected ChatGPT, GitHub Copilot, OpenRouter, DeepSeek, Claude, OpenCode Go, and OpenCode Zen accounts (auto-enabled per detected server login; ChatGPT, Claude, and OpenCode Zen are unavailable in the browser).
+- 💬 **Quick replies** — save texts for one project or all of them and insert or send them in one tap from the composer `+` button, optionally switching the agent and model first.
 - 📎 **Attachments** — attach images, files/PDFs, audio, and geographic location from the composer `+` button, with timeline image lightbox previews, file cards, inline audio player, and clickable map cards *(drag-and-drop & clipboard paste: v2 soon)*.
 - ↩️ **Undo, redo, fork & compact** — step back or rewind/edit earlier turns, fork conversations from any message, and compact long sessions *(visual diff view: v2 soon)*.
 
@@ -37,7 +38,6 @@ A fast, native cross-platform client for [OpenCode](https://github.com/anomalyco
 - 🖥 **Embedded terminal** — resize or maximize the OpenCode project shell, use extra keys on mobile, or type `!` in an empty conversation composer to run a single shell command.
 - 🏷 **Skills & `@` mentions** *(v2 soon)* — reference project files, directories, agents, and skills directly in the composer.
 - 📤 **Session export** *(v2 soon)* — export sessions to Markdown or JSON.
-- 💬 **Canned answers** *(v2 soon)* — reusable global or per-project quick replies.
 - 🔔 **Notifications & sounds** *(v2 soon)* — alerts when prompts finish or need your approval.
 - 🔐 **Cloudflare Access & Tailscale** *(v2 soon)* — built-in support for private remote servers.
 - 📶 **Data saver** *(v2 soon)* — reduce background sync on cellular connections.

@@ -80,8 +80,8 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
     },
     server: () => widget.controller.currentKey?.profileId,
     canSend: () => _canSend(widget.controller),
-    // The first send has its own checks that the draft is still wanted.
-    send: (_) => _send(widget.controller),
+    place: () => widget.controller.currentKey,
+    send: (isCurrent) => _send(widget.controller, isCurrent: isCurrent),
     endDictation: () => _voice.currentState?.cancel(),
   );
 
@@ -191,7 +191,12 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
   /// Sends the first prompt, then opens the session it created. A dictation
   /// in flight ends first, so nothing it hears lands after the prompt is
   /// read.
-  Future<void> _send(WorkspaceDraftController c) async {
+  /// [isCurrent] withdraws a send nobody pressed Send for; once the first
+  /// prompt is on its way the draft's agent and model no longer change.
+  Future<void> _send(
+    WorkspaceDraftController c, {
+    bool Function()? isCurrent,
+  }) async {
     _voice.currentState?.cancel();
     final sent = c.draft.text;
     final command = parseSessionBuiltinCommand(sent);
@@ -207,7 +212,12 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
       } finally {
         _resolvingCommand = false;
       }
-      if (!mounted || c.draft.text != sent || c.currentKey != key) return;
+      if (!mounted ||
+          c.draft.text != sent ||
+          !(isCurrent?.call() ?? true) ||
+          c.currentKey != key) {
+        return;
+      }
     }
     if (_completion.isAmbiguousSlashCommand(sent)) {
       showAppSnackBar(
@@ -225,7 +235,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
         );
         return;
       }
-      _sendPrompt(
+      return _sendPrompt(
         c,
         mentions: _completion.mentions,
         serverCommand: (
@@ -234,29 +244,24 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
           argumentsOffset: serverCmd.argumentsOffset,
         ),
       );
-      return;
     }
-    _sendPrompt(c, mentions: _completion.mentions);
+    return _sendPrompt(c, mentions: _completion.mentions);
   }
 
-  void _sendPrompt(
+  Future<void> _sendPrompt(
     WorkspaceDraftController c, {
     List<MentionRef>? mentions,
     ({String name, String arguments, int argumentsOffset})? serverCommand,
-  }) => unawaited(
-    c.sendFirstPrompt(
-      mentions: mentions,
-      serverCommand: serverCommand,
-      onBound: (ref, _, _) {
-        if (mounted) {
-          context.go(
-            Uri(
-              pathSegments: ['', 's', ref.host.value, ref.nativeId],
-            ).toString(),
-          );
-        }
-      },
-    ),
+  }) => c.sendFirstPrompt(
+    mentions: mentions,
+    serverCommand: serverCommand,
+    onBound: (ref, _, _) {
+      if (mounted) {
+        context.go(
+          Uri(pathSegments: ['', 's', ref.host.value, ref.nativeId]).toString(),
+        );
+      }
+    },
   );
 
   /// The greeting steps aside while the field has the focus, so it follows the
