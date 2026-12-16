@@ -6,6 +6,8 @@ import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -403,44 +405,159 @@ void main() {
     },
   );
 
-  testWidgets('the menu follows the order and the editor moves an action', (
-    tester,
-  ) async {
-    final preferences = AppPreferencesController();
-    addTearDown(preferences.dispose);
-    preferences.setAppBarOrder([
-      WorkspacePinnedAction.display,
-      ...AppPreferencesController.defaultAppBarOrder,
-    ]);
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AppPreferencesController?>.value(
-        value: preferences,
-        child: MaterialApp(
-          localizationsDelegates: V2Localizations.localizationsDelegates,
-          supportedLocales: V2Localizations.supportedLocales,
-          home: Scaffold(
-            appBar: AppBar(
-              actions: const [WorkspaceAppBarActions(compact: true)],
+  group('the menu reorders in place (#637)', () {
+    Future<AppPreferencesController> open(
+      WidgetTester tester, {
+      Size size = const Size(390, 844),
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final preferences = AppPreferencesController();
+      addTearDown(preferences.dispose);
+      preferences.setAppBarOrder([
+        WorkspacePinnedAction.display,
+        ...AppPreferencesController.defaultAppBarOrder,
+      ]);
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppPreferencesController?>.value(
+          value: preferences,
+          child: MaterialApp(
+            localizationsDelegates: V2Localizations.localizationsDelegates,
+            supportedLocales: V2Localizations.supportedLocales,
+            home: Scaffold(
+              appBar: AppBar(
+                actions: const [WorkspaceAppBarActions(compact: true)],
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.tap(find.byKey(const ValueKey('workspace-actions')));
-    await tester.pumpAndSettle();
-    final display = tester.getTopLeft(
-      find.byKey(const ValueKey('workspace-display-menu')),
-    );
-    final usage = tester.getTopLeft(
-      find.byKey(const ValueKey('workspace-menu-contextUsage')),
-    );
-    expect(display.dy, lessThan(usage.dy));
-    await tester.tap(find.byKey(const ValueKey('workspace-menu-reorder')));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('workspace-order-down-display')),
-    );
-    await tester.pump();
-    expect(preferences.appBarOrder.indexOf(WorkspacePinnedAction.display), 1);
+      );
+      await tester.tap(find.byKey(const ValueKey('workspace-actions')));
+      await tester.pumpAndSettle();
+      return preferences;
+    }
+
+    final display = find.byKey(const ValueKey('workspace-display-menu'));
+    final usage = find.byKey(const ValueKey('workspace-menu-contextUsage'));
+    Finder grip(WorkspacePinnedAction action) =>
+        find.byKey(ValueKey('workspace-drag-${action.name}'));
+    int place(AppPreferencesController preferences) =>
+        preferences.appBarOrder.indexOf(WorkspacePinnedAction.display);
+
+    testWidgets('dragging a grip moves its row under the finger', (
+      tester,
+    ) async {
+      final preferences = await open(tester);
+      expect(
+        tester.getTopLeft(display).dy,
+        lessThan(tester.getTopLeft(usage).dy),
+      );
+      final step = tester.getSize(usage).height + 1;
+      final gesture = await tester.startGesture(
+        tester.getCenter(grip(WorkspacePinnedAction.display)),
+      );
+      // Held a moment first, as a finger does.
+      await tester.pump(const Duration(milliseconds: 700));
+      await gesture.moveBy(const Offset(0, 20));
+      await tester.pump();
+      expect(place(preferences), 0);
+      await gesture.moveBy(Offset(0, step - 10));
+      await tester.pump();
+      expect(place(preferences), 1);
+      expect(
+        tester.getTopLeft(display).dy,
+        greaterThan(tester.getTopLeft(usage).dy),
+      );
+      // The same gesture goes on across rows, and back.
+      await gesture.moveBy(Offset(0, step));
+      await tester.pump();
+      expect(place(preferences), 2);
+      await gesture.moveBy(Offset(0, -2 * step - 10));
+      await tester.pump();
+      expect(place(preferences), 0);
+      await gesture.moveBy(Offset(0, step));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      // The menu stays open, with nothing run.
+      expect(place(preferences), 1);
+      expect(display, findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a tap on a grip runs nothing and closes nothing', (
+      tester,
+    ) async {
+      final preferences = await open(tester);
+      await tester.tap(grip(WorkspacePinnedAction.display));
+      await tester.pumpAndSettle();
+      expect(display, findsOneWidget);
+      expect(place(preferences), 0);
+    });
+
+    testWidgets('Alt and the arrows move the focused row', (tester) async {
+      final preferences = await open(tester);
+      // The menu opens on its first action.
+      Future<void> press(LogicalKeyboardKey key) async {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+        await tester.sendKeyEvent(key);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+        await tester.pump();
+      }
+
+      await press(LogicalKeyboardKey.arrowDown);
+      expect(place(preferences), 1);
+      await press(LogicalKeyboardKey.arrowDown);
+      expect(place(preferences), 2);
+      await press(LogicalKeyboardKey.arrowUp);
+      expect(place(preferences), 1);
+      expect(display, findsOneWidget);
+    });
+
+    testWidgets('a screen reader moves a row with its actions', (tester) async {
+      final handle = tester.ensureSemantics();
+      final preferences = await open(tester);
+      final node = tester.getSemantics(grip(WorkspacePinnedAction.display));
+      const down = CustomSemanticsAction(label: 'Move down');
+      expect(
+        node.getSemanticsData().customSemanticsActionIds,
+        contains(CustomSemanticsAction.getIdentifier(down)),
+      );
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(down),
+      );
+      await tester.pump();
+      expect(place(preferences), 1);
+      handle.dispose();
+    });
+
+    testWidgets('a menu taller than the window scrolls as a row is dragged', (
+      tester,
+    ) async {
+      final preferences = await open(tester, size: const Size(700, 260));
+      final gesture = await tester.startGesture(
+        tester.getCenter(grip(WorkspacePinnedAction.display)),
+      );
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump();
+      await gesture.moveTo(const Offset(600, 258));
+      for (var i = 0; i < 120; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      // Past what the window shows: last of the rows the menu lists here.
+      expect(
+        preferences.appBarOrder.indexOf(WorkspacePinnedAction.display),
+        greaterThan(
+          preferences.appBarOrder.indexOf(WorkspacePinnedAction.search),
+        ),
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
   });
 }

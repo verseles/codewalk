@@ -7012,7 +7012,7 @@ abstract class V2Localizations {
   /// **'Tasks {count}/{total} completed · Next: {content}'**
   String sessionTodoCompletedNext(int count, int total, String content);
 
-  /// More actions menu item and sheet title to reorder the menu and pinned actions (#612)
+  /// Tooltip of the grip that reorders a More actions menu row, which orders the pinned actions too (#612, #637)
   ///
   /// In en, this message translates to:
   /// **'Reorder actions'**

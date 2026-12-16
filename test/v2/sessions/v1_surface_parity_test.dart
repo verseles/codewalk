@@ -606,19 +606,16 @@ void toolbarGroup() {
     final items = find.byType(MenuItemButton);
     // The v1 actions without Refresh, which v2 no longer needs (#467), plus
     // the v2 Display sheet entry, v1's Search timeline (#462) and Context usage (#294).
-    // Six actions, then Reorder actions (#612).
-    expect(items, findsNWidgets(7));
-    expect(
-      find.byKey(const ValueKey('workspace-menu-reorder')),
-      findsOneWidget,
-    );
+    // Six actions, each with its own grip to reorder it in place (#637).
+    expect(items, findsNWidgets(6));
+    expect(find.byIcon(Symbols.drag_indicator), findsNWidgets(6));
     expect(tester.getTopLeft(items.first).dy, greaterThanOrEqualTo(bottom));
     // v1: chat_page_mobile_overflow.dart:245-250 (18dp pins), :261 (dividers).
     final pin = tester.widget<IconButton>(
       find.byKey(const ValueKey('workspace-pin-newChat')),
     );
     expect(pin.iconSize, 18);
-    expect(find.byType(Divider), findsNWidgets(6));
+    expect(find.byType(Divider), findsNWidgets(5));
     // No conversation is open on home: context usage details stay disabled.
     expect(
       tester

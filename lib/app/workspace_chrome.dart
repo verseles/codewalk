@@ -20,6 +20,7 @@ import '../shared/widgets/app_snack_bar.dart';
 import 'app_preferences_controller.dart';
 import 'workspace_actions.dart';
 import 'workspace_chrome_controller.dart';
+import 'workspace_menu_reorder.dart';
 
 String workspaceBadgeText(V2Localizations l, WorkspaceBadge badge) =>
     switch (badge.kind) {
@@ -225,10 +226,24 @@ class WorkspaceDrawerNotice extends StatelessWidget {
   }
 }
 
-class WorkspaceAppBarActions extends StatelessWidget {
+class WorkspaceAppBarActions extends StatefulWidget {
   const WorkspaceAppBarActions({required this.compact, super.key});
 
   final bool compact;
+
+  @override
+  State<WorkspaceAppBarActions> createState() => _WorkspaceAppBarActionsState();
+}
+
+class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
+  bool get compact => widget.compact;
+
+  /// The menu's rows, so a dragged one knows where the others are and keeps
+  /// its gesture as it moves among them.
+  final _rows = {
+    for (final action in WorkspacePinnedAction.values)
+      action: GlobalKey(debugLabel: 'menu row ${action.name}'),
+  };
 
   static const _fixedOnWide = {
     WorkspacePinnedAction.terminal,
@@ -341,12 +356,11 @@ class WorkspaceAppBarActions extends StatelessWidget {
     );
   }
 
-  Widget? _pinTrailing(
-    AppPreferencesController? preferences,
+  Widget _pinButton(
+    AppPreferencesController preferences,
     V2Localizations l,
     WorkspacePinnedAction action,
   ) {
-    if (preferences == null) return null;
     return ListenableBuilder(
       listenable: preferences,
       builder: (context, _) {
@@ -389,34 +403,24 @@ class WorkspaceAppBarActions extends StatelessWidget {
     _ => null,
   };
 
-  /// Opens the editor for the actions this layout lists; the others keep
-  /// their places in the one order (#612).
-  void _reorder(
-    BuildContext context,
+  /// Moves [action] by [places] among the actions this layout's menu lists;
+  /// the others keep their places in the one order (#612).
+  static void _move(
     AppPreferencesController preferences,
     List<WorkspacePinnedAction> shown,
+    WorkspacePinnedAction action,
+    int places,
   ) {
-    unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        builder: (sheetContext) => WorkspaceActionsOrderSheet(
-          actions: shown,
-          label: (action) => _label(sheetContext.v2L10n, action),
-          icon: _icon,
-          onChanged: (next) {
-            final full = preferences.appBarOrder;
-            final slots = full.where(shown.contains).toList();
-            var i = 0;
-            preferences.setAppBarOrder([
-              for (final action in full)
-                if (slots.contains(action)) next[i++] else action,
-            ]);
-          },
-        ),
-      ),
-    );
+    final from = shown.indexOf(action);
+    final to = from + places;
+    if (from < 0 || places == 0 || to < 0 || to >= shown.length) return;
+    final next = [...shown]..remove(action);
+    next.insert(to, action);
+    var i = 0;
+    preferences.setAppBarOrder([
+      for (final action in preferences.appBarOrder)
+        if (shown.contains(action)) next[i++] else action,
+    ]);
   }
 
   bool _showPinned(WorkspacePinnedAction action, SessionLiveController? live) =>
@@ -471,6 +475,10 @@ class WorkspaceAppBarActions extends StatelessWidget {
       for (final action in order)
         if (listed(action)) action,
     ];
+    ValueChanged<int>? mover(WorkspacePinnedAction action) =>
+        preferences != null && preferences.canEditAppBarPins
+        ? (places) => _move(preferences, menuOrder, action, places)
+        : null;
     Widget menu(bool showUsageControl) {
       final firstEnabled = menuOrder.firstWhere(
         (action) =>
@@ -484,6 +492,8 @@ class WorkspaceAppBarActions extends StatelessWidget {
         orElse: () => WorkspacePinnedAction.servers,
       );
       return MenuAnchor(
+        // Long labels wrap, so the pin and the grip stay in the window.
+        crossAxisUnconstrained: false,
         builder: (context, controller, child) => IconButton(
           key: const ValueKey('workspace-actions'),
           icon: const Icon(Symbols.more_vert),
@@ -491,34 +501,42 @@ class WorkspaceAppBarActions extends StatelessWidget {
           onPressed: controller.isOpen ? controller.close : controller.open,
         ),
         menuChildren: [
-          for (final (index, action) in menuOrder.indexed) ...[
-            if (index > 0) const Divider(height: 1),
-            MenuItemButton(
-              key: _menuKey(action),
-              // Pointer opening must also transfer keyboard focus into the menu.
-              autofocus: action == firstEnabled,
-              leadingIcon: Icon(_icon(action)),
-              onPressed: _run(
-                context,
-                action,
-                showUsageControl: showUsageControl,
-                chrome: chrome,
+          for (final (index, action) in menuOrder.indexed)
+            WorkspaceMenuRow(
+              key: _rows[action]!,
+              divided: index > 0,
+              onMove: mover(action),
+              child: MenuItemButton(
+                key: _menuKey(action),
+                // Pointer opening must also transfer keyboard focus into the
+                // menu.
+                autofocus: action == firstEnabled,
+                leadingIcon: Icon(_icon(action)),
+                onPressed: _run(
+                  context,
+                  action,
+                  showUsageControl: showUsageControl,
+                  chrome: chrome,
+                ),
+                trailingIcon: preferences == null
+                    ? null
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _pinButton(preferences, l, action),
+                          WorkspaceMenuDragHandle(
+                            key: ValueKey('workspace-drag-${action.name}'),
+                            rows: [
+                              for (final action in menuOrder) _rows[action]!,
+                            ],
+                            index: index,
+                            onMove: mover(action),
+                          ),
+                        ],
+                      ),
+                child: Text(_label(l, action)),
               ),
-              trailingIcon: _pinTrailing(preferences, l, action),
-              child: Text(_label(l, action)),
             ),
-          ],
-          if (preferences != null) ...[
-            const Divider(height: 1),
-            MenuItemButton(
-              key: const ValueKey('workspace-menu-reorder'),
-              leadingIcon: const Icon(Symbols.reorder),
-              onPressed: preferences.canEditAppBarPins
-                  ? () => _reorder(context, preferences, menuOrder)
-                  : null,
-              child: Text(l.chatAppBarReorderActions),
-            ),
-          ],
         ],
       );
     }
@@ -759,110 +777,6 @@ class _WorkspaceDisplaySheet extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Reorders the "More actions" menu (#612): drag a row, or move it with its
-/// buttons from a keyboard or a screen reader.
-class WorkspaceActionsOrderSheet extends StatefulWidget {
-  const WorkspaceActionsOrderSheet({
-    super.key,
-    required this.actions,
-    required this.label,
-    required this.icon,
-    required this.onChanged,
-  });
-
-  final List<WorkspacePinnedAction> actions;
-  final String Function(WorkspacePinnedAction action) label;
-  final IconData Function(WorkspacePinnedAction action) icon;
-  final ValueChanged<List<WorkspacePinnedAction>> onChanged;
-
-  @override
-  State<WorkspaceActionsOrderSheet> createState() =>
-      _WorkspaceActionsOrderSheetState();
-}
-
-class _WorkspaceActionsOrderSheetState
-    extends State<WorkspaceActionsOrderSheet> {
-  late final _order = [...widget.actions];
-
-  void _move(int from, int to) {
-    if (from == to || to < 0 || to >= _order.length) return;
-    setState(() => _order.insert(to, _order.removeAt(from)));
-    widget.onChanged(List.of(_order));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final material = WidgetsLocalizations.of(context);
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text(
-                context.v2L10n.chatAppBarReorderActions,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            Flexible(
-              child: ReorderableListView.builder(
-                key: const ValueKey('workspace-actions-order'),
-                shrinkWrap: true,
-                buildDefaultDragHandles: false,
-                itemCount: _order.length,
-                onReorderItem: _move,
-                itemBuilder: (context, index) {
-                  final action = _order[index];
-                  return ListTile(
-                    key: ValueKey('workspace-order-${action.name}'),
-                    leading: ReorderableDragStartListener(
-                      index: index,
-                      child: const Icon(Symbols.drag_indicator),
-                    ),
-                    title: Row(
-                      children: [
-                        Icon(widget.icon(action), size: 20),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(widget.label(action))),
-                      ],
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          key: ValueKey('workspace-order-up-${action.name}'),
-                          tooltip: material.reorderItemUp,
-                          icon: const Icon(Symbols.arrow_upward),
-                          onPressed: index == 0
-                              ? null
-                              : () => _move(index, index - 1),
-                        ),
-                        IconButton(
-                          key: ValueKey('workspace-order-down-${action.name}'),
-                          tooltip: material.reorderItemDown,
-                          icon: const Icon(Symbols.arrow_downward),
-                          onPressed: index == _order.length - 1
-                              ? null
-                              : () => _move(index, index + 1),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
         ),
       ),
     );
