@@ -2,6 +2,38 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.35.0 - 2026-12-16
+
+> 📣 Wide tables read as tidy blocks on phones, image galleries swipe in full screen, and the on-device speech model comes to Android and macOS.
+
+### Conversation
+
+- **Tables on small screens:** a table with headers that does not fit becomes one block per row, each value next to its column's name.
+- **Galleries:** in full screen, swipe to the next image. Arrow keys work too, and wide windows show side buttons. A zoomed image still pans.
+- **Suggested replies** now look like compact buttons.
+- **Mermaid:** decision diamonds, hexagons and the other angular shapes have softly rounded corners, like the boxes.
+- **Composer:** on a phone it stays expanded while it holds text.
+
+### Menu, files and side questions
+
+- **More actions:** drag the grip on any row to reorder the menu in place. The separate reorder sheet is gone.
+- **Side questions:** reopen earlier `/btw` answers from "Side questions" in the More actions menu, or by sending `/btw` alone. They last until the app closes.
+- **File links with a line number** open with that line in the middle of the editor.
+
+### Voice input on Android and macOS
+
+- **Settings > Voice input** now offers the downloadable speech model there too (about 466 MB). Once installed, the mic uses it instead of the system's speech service, and your voice stays on the device.
+- On Android the download is offered only on phones sold with about 6 GB of memory or more.
+
+### Quotas
+
+- Codex quotas now work for ChatGPT logins that share their token with OpenCode: CodeWalk reads them through the Codex CLI installed on the server and names that source.
+
+### Known limits
+
+- ⚠️ The speech model was not tested on a physical Android phone or a Mac for this release. Please report what you see.
+- Unpacking the model can take several minutes on a phone and needs about 2 GB free for a while.
+
 ## v2.34.0 - 2026-12-15
 
 > 📣 Dictate on Linux and Windows: download a speech model once in Settings and the mic recognizes your voice on your own computer.

@@ -3136,10 +3136,18 @@
     {
       "at": "2026-12-16T23:09:37Z",
       "text": "Dono autorizou cortar um minor (v2.35.0) quando puder: depois de gate verde, r3 sem crítico, push, goldens regenerados, dry run do release (plugin nativo Android novo) verde e gate no SHA final."
+    },
+    {
+      "at": "2026-12-16T23:13:03Z",
+      "text": "Dono pediu para não esperar o gate: push feito (main 402cc4a1, com notas v2.35.0). Em paralelo: gate em vis, r3, Goldens 49929103555, dry run do release 49929108080. Só a tag espera."
+    },
+    {
+      "at": "2026-12-16T23:19:46Z",
+      "text": "r3 final do item 9: nada crítico; corrigidos limite do handoff, fila de decode, carga estourada, ADR. Goldens desktop_light/dark atualizados (linha Voice input). main=18d51894; gate nesse SHA em vis rodando. Dry run 49929108080 em andamento."
     }
   ],
-  "generation": 539,
-  "next_action": "Notas em release-notes/v2.35.0.md; julgar r3; push; goldens; dry run; make release V=stable.",
+  "generation": 541,
+  "next_action": "Gate + dry run verdes: cortar v2.35.0 (cut_stable) de árvore limpa.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -3194,7 +3202,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-16T23:09:37Z",
+  "updated_at": "2026-12-16T23:19:46Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
