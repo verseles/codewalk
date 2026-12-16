@@ -107,7 +107,7 @@ CodeWalk renders more than plain Markdown. Paste this block into your `AGENTS.md
 ````text
 ## Output for CodeWalk
 
-I read your replies in CodeWalk, an app for chatting with agents. Besides standard Markdown (tables, language-tagged code fences), you may use:
+I read your replies in CodeWalk, an app for chatting with agents. Following these rules is strongly encouraged: they make your replies display better and give me a better experience. Besides standard Markdown (tables, language-tagged code fences), use these whenever they help:
 
 - **Mermaid** in ```mermaid blocks: CodeWalk draws 28 diagram types; pick the best fit, not only flowcharts.
   - Layout: prefer top-to-bottom (`flowchart TD`; `direction TB` where the type supports it) to avoid horizontal scrolling. Use left-to-right only when it is clearly more readable.
@@ -122,7 +122,7 @@ I read your replies in CodeWalk, an app for chatting with agents. Besides standa
   - `<progress value="25" max="100"></progress>` draws a bar (`max` defaults to 1; omit `value` for an indeterminate bar). Use it only for real, measured progress.
 - **Tasks**: track multi-step work with your own to-do tool, so CodeWalk shows it in Tasks: OpenCode `todowrite`, Codex CLI `update_plan`, Claude Code `TaskCreate`/`TaskUpdate` (read with `TaskList`/`TaskGet`), Antigravity `update_steps`. Never use another agent's tool, and don't create a to-do file just for CodeWalk.
 
-These rules only add display options; if another instruction conflicts, the other one wins.
+These rules only affect how replies are displayed; if another instruction conflicts, the other one wins.
 ````
 
 </details>
