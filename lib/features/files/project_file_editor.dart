@@ -162,6 +162,11 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
   int? _gutterStartLine;
   int? _gutterEndLine;
   int? _lastJumpedLine;
+
+  /// The space above the first line, and a line's height at the text size
+  /// in use, as last laid out.
+  static const _topPadding = 8.0;
+  double _lineHeight = 19;
   bool _suppressChange = false;
   late String _lastText = widget.text;
 
@@ -236,12 +241,12 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
       _controller.selection = TextSelection.collapsed(offset: offset);
       _suppressChange = false;
       if (_verticalScroll.hasClients) {
-        const approxLineHeight = 19.0;
-        final desired =
-            ((clampedLine - 3).clamp(0, lines.length) * approxLineHeight)
-                .toDouble()
-                .clamp(0.0, _verticalScroll.position.maxScrollExtent);
-        _verticalScroll.jumpTo(desired);
+        // The line in the middle of the view, by the height it is drawn at
+        // (#637): a fixed one drifts away with each line of a long file.
+        final position = _verticalScroll.position;
+        final top = _topPadding + (clampedLine - 1) * _lineHeight;
+        final desired = top - (position.viewportDimension - _lineHeight) / 2;
+        _verticalScroll.jumpTo(desired.clamp(0.0, position.maxScrollExtent));
       }
     });
   }
@@ -597,6 +602,7 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
                   textScaler: scaler,
                 )..layout();
                 final lineHeight = math.max(12.0, linePainter.height);
+                _lineHeight = lineHeight;
                 final viewportHeight = constraints.maxHeight.isFinite
                     ? constraints.maxHeight
                     : 800.0;
@@ -605,7 +611,7 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
                   child: SingleChildScrollView(
                     key: const ValueKey('files-text'),
                     controller: _verticalScroll,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.symmetric(vertical: _topPadding),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

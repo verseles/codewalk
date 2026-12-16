@@ -789,6 +789,62 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.linux),
     );
 
+    for (final scale in [1.0, 1.6]) {
+      testWidgets('a link to a line opens it in the middle, text x$scale', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(400, 800);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final files = _FakeProjectFiles()
+          ..contents['long.txt'] = Uint8List.fromList(
+            utf8.encode(List.generate(900, (i) => 'line ${i + 1}').join('\n')),
+          );
+        Future<void> open(int line) async {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(
+            _host(
+              ProjectFilesView(
+                files: files,
+                writer: _FakeWriter(),
+                writesEnabled: true,
+                initialFile: 'long.txt',
+                initialLine: line,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        final text = find.byKey(const ValueKey('files-text'));
+        final current = find.byKey(const ValueKey('files-current-line'));
+        await open(700);
+        expect(
+          tester.getCenter(current).dy,
+          closeTo(tester.getCenter(text).dy, 1),
+        );
+        expect(
+          tester
+              .getCenter(find.byKey(const ValueKey('files-gutter-line-700')))
+              .dy,
+          closeTo(tester.getCenter(current).dy, 1),
+        );
+        // The ends of the file stay as close as the file allows.
+        await open(2);
+        expect(
+          tester.getRect(text).contains(tester.getCenter(current)),
+          isTrue,
+        );
+        await open(900);
+        expect(
+          tester.getRect(text).contains(tester.getCenter(current)),
+          isTrue,
+        );
+      });
+    }
+
     testWidgets('autosave flushes on lifecycle pause and dirty tab close', (
       tester,
     ) async {
