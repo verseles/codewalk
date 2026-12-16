@@ -104,24 +104,59 @@ class ImageLightboxScaffold extends StatelessWidget {
 }
 
 /// Interactive pan/zoom canvas for validated image [bytes].
-class ImageBytesZoomView extends StatelessWidget {
+class ImageBytesZoomView extends StatefulWidget {
   const ImageBytesZoomView({
     super.key,
     required this.bytes,
     required this.mimeType,
     this.probedDimensions,
+    this.onZoomChanged,
   });
 
   final Uint8List bytes;
   final String mimeType;
   final ({int width, int height})? probedDimensions;
 
+  /// Told when the image passes its fitted size, or returns to it: a drag
+  /// then moves the image and not what is around it.
+  final ValueChanged<bool>? onZoomChanged;
+
+  @override
+  State<ImageBytesZoomView> createState() => _ImageBytesZoomViewState();
+}
+
+class _ImageBytesZoomViewState extends State<ImageBytesZoomView> {
+  final _transform = TransformationController();
+  bool _zoomed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _transform.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    _transform.dispose();
+    super.dispose();
+  }
+
+  void _changed() {
+    final zoomed = _transform.value.getMaxScaleOnAxis() > 1.01;
+    if (zoomed == _zoomed) return;
+    _zoomed = zoomed;
+    widget.onZoomChanged?.call(zoomed);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final dims = probedDimensions ?? probeImageDimensions(bytes, mimeType);
+    final bytes = widget.bytes;
+    final dims =
+        widget.probedDimensions ?? probeImageDimensions(bytes, widget.mimeType);
     final bounds = lightboxDecodeBounds(dims);
     return Center(
       child: InteractiveViewer(
+        transformationController: _transform,
         minScale: 0.5,
         maxScale: 5.0,
         child: Image.memory(

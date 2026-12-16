@@ -14,9 +14,6 @@ import 'render_markdown_image.dart';
 /// The element two or more images on consecutive lines become (#623).
 const imageGalleryTag = 'cwImageGallery';
 
-/// One image of a gallery, as its Markdown wrote it.
-typedef GalleryImage = ({String src, String? alt, String? title});
-
 /// An image alone on its line: `![alt](src)` or `![alt](src "title")`.
 final _imageLine = RegExp(r'^ {0,3}!\[[^\n]*\)\s*$');
 
@@ -232,6 +229,19 @@ class _MarkdownImageGalleryState extends State<MarkdownImageGallery> {
     }
   }
 
+  /// The image a swipe leaves full screen on is the main one on return.
+  void _openFullscreen(int index) => unawaited(
+    openMarkdownImageGallery(
+      context,
+      images: widget.images,
+      index: index,
+      onOpenExternalHref: widget.onOpenExternalHref,
+      onChanged: (index) {
+        if (mounted) _choose(index);
+      },
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final index = _index;
@@ -258,6 +268,7 @@ class _MarkdownImageGalleryState extends State<MarkdownImageGallery> {
                 layout: MarkdownImageLayout.standalone,
                 autoLoadStandalone: widget.autoLoad,
                 onOpenExternalHref: widget.onOpenExternalHref,
+                onOpenFullscreen: () => _openFullscreen(index),
               ),
             ),
             const SizedBox(height: 8),
@@ -294,6 +305,7 @@ class _MarkdownImageGalleryState extends State<MarkdownImageGallery> {
                           onOpenExternalHref: widget.onOpenExternalHref,
                           selected: i == index,
                           onSelect: () => _choose(i),
+                          onOpenFullscreen: () => _openFullscreen(i),
                         );
                       },
                     ),

@@ -690,7 +690,47 @@ void main() {
       find.byKey(const ValueKey('markdown-image-lightbox')),
       findsOneWidget,
     );
-    expect(find.text('Two'), findsWidgets);
+    final title = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byType(Text),
+    );
+    Iterable<String?> titles() =>
+        tester.widgetList<Text>(title).map((text) => text.data);
+    expect(titles().first, 'Two');
+    expect(titles().last, startsWith('2/3 · '));
+    // A swipe goes to the next image and stops at the last one (#637).
+    await tester.fling(find.byType(PageView), const Offset(-400, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(titles().first, 'Three');
+    await tester.fling(find.byType(PageView), const Offset(-400, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(titles().last, startsWith('3/3 · '));
+    // So do the arrow keys, and the side buttons of a wide window.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(titles().first, 'Two');
+    await tester.tap(find.byTooltip('Previous page'));
+    await tester.pumpAndSettle();
+    expect(titles().first, 'One');
+    expect(find.byTooltip('Previous page'), findsNothing);
+    // A zoomed image takes the drag for itself.
+    final view = tester.widget<InteractiveViewer>(
+      find.byType(InteractiveViewer),
+    );
+    view.transformationController!.value = Matrix4.diagonal3Values(3, 3, 1);
+    await tester.pumpAndSettle();
+    await tester.fling(find.byType(PageView), const Offset(-400, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(titles().first, 'One');
+    view.transformationController!.value = Matrix4.identity();
+    await tester.pumpAndSettle();
+    // The image left open is the main one on return.
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('markdown-gallery-main-a.png')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('one image alone stays a single image', (tester) async {

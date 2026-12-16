@@ -1,8 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kDoubleTapTimeout;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_symbols_icons/symbols.dart';
@@ -79,6 +81,7 @@ class MarkdownTimelineImage extends StatefulWidget {
     this.onOpenExternalHref,
     this.selected = false,
     this.onSelect,
+    this.onOpenFullscreen,
   });
 
   final String rawSrc;
@@ -93,6 +96,9 @@ class MarkdownTimelineImage extends StatefulWidget {
   /// on it does.
   final bool selected;
   final VoidCallback? onSelect;
+
+  /// Opens the gallery this image belongs to, in place of the image alone.
+  final VoidCallback? onOpenFullscreen;
 
   @override
   State<MarkdownTimelineImage> createState() => _MarkdownTimelineImageState();
@@ -210,37 +216,25 @@ class _MarkdownTimelineImageState extends State<MarkdownTimelineImage> {
     );
   }
 
-  String _displayLabel(BuildContext context, MarkdownImageTarget target) {
-    final alt = widget.alt?.trim();
-    if (alt != null && alt.isNotEmpty) return alt;
-    final title = widget.title?.trim();
-    if (title != null && title.isNotEmpty) return title;
-    final fallback = target.fallbackLabel;
-    if (fallback.isNotEmpty) return fallback;
-    return context.v2L10n.composerAttachImage;
-  }
+  String _displayLabel(BuildContext context, MarkdownImageTarget target) =>
+      _imageLabel(context, target, alt: widget.alt, title: widget.title);
 
-  Future<void> _openExternal(BuildContext context, Uri uri) async {
-    final scopeOpener =
-        MarkdownImageScope.maybeOf(context)?.onOpenExternal ??
-        _scope?.onOpenExternal;
-    if (scopeOpener != null) {
-      await scopeOpener(uri);
-      return;
-    }
-    final hrefHandler = widget.onOpenExternalHref;
-    if (hrefHandler != null) {
-      hrefHandler(widget.alt ?? '', uri.toString(), widget.title);
-      return;
-    }
-    await openExternalMarkdownLink(context, uri.toString());
-  }
+  Future<void> _openExternal(BuildContext context, Uri uri) =>
+      _openImageExternal(
+        context,
+        uri,
+        scope: _scope,
+        alt: widget.alt,
+        title: widget.title,
+        onOpenExternalHref: widget.onOpenExternalHref,
+      );
 
   void _openLoadedLightbox(
     BuildContext context,
     MarkdownImageData data,
     MarkdownImageTarget target,
   ) {
+    if (widget.onOpenFullscreen case final open?) return open();
     final label = _displayLabel(context, target);
     final l10n = context.v2L10n;
     final externalUri = target is ExternalMarkdownImage ? target.uri : null;
@@ -266,6 +260,7 @@ class _MarkdownTimelineImageState extends State<MarkdownTimelineImage> {
   }
 
   void _openAsyncLightbox(BuildContext context, MarkdownImageTarget target) {
+    if (widget.onOpenFullscreen case final open?) return open();
     final label = _displayLabel(context, target);
     final scope = _scope;
     final externalUri = target is ExternalMarkdownImage ? target.uri : null;
@@ -273,14 +268,18 @@ class _MarkdownTimelineImageState extends State<MarkdownTimelineImage> {
       Navigator.of(context, rootNavigator: true).push<void>(
         MaterialPageRoute<void>(
           fullscreenDialog: true,
-          builder: (routeContext) => _MarkdownImageAsyncLightbox(
-            title: label,
-            target: target,
+          builder: (_) => _MarkdownImageLightbox(
             scope: scope,
-            initialData: _data ?? _peek(target, scope),
-            onOpenExternal: externalUri == null
-                ? null
-                : () => _openExternal(routeContext, externalUri),
+            images: [
+              (
+                title: label,
+                target: target,
+                initialData: _data ?? _peek(target, scope),
+                onOpenExternal: externalUri == null
+                    ? null
+                    : (context) => _openExternal(context, externalUri),
+              ),
+            ],
           ),
         ),
       ),
@@ -703,29 +702,268 @@ class _StandaloneFallbackCard extends StatelessWidget {
   }
 }
 
-/// Fullscreen lightbox that lazily loads an inline Markdown image on open.
-class _MarkdownImageAsyncLightbox extends StatefulWidget {
-  const _MarkdownImageAsyncLightbox({
-    required this.title,
-    required this.target,
-    required this.scope,
-    this.initialData,
-    this.onOpenExternal,
-  });
+/// One image of a gallery, as its Markdown wrote it.
+typedef GalleryImage = ({String src, String? alt, String? title});
 
-  final String title;
-  final MarkdownImageTarget target;
-  final MarkdownImageScope? scope;
-  final MarkdownImageData? initialData;
-  final Future<void> Function()? onOpenExternal;
-
-  @override
-  State<_MarkdownImageAsyncLightbox> createState() =>
-      _MarkdownImageAsyncLightboxState();
+/// Opens [images] full screen at [index]. A swipe, the arrow keys or, on a
+/// wide window, the side buttons go to the next one (#637).
+Future<void> openMarkdownImageGallery(
+  BuildContext context, {
+  required List<GalleryImage> images,
+  required int index,
+  required ValueChanged<int> onChanged,
+  void Function(String text, String href, String? title)? onOpenExternalHref,
+}) {
+  final scope = MarkdownImageScope.maybeOf(context);
+  final items = [
+    for (final image in images)
+      if (classifyMarkdownImageSource(
+            image.src,
+            projectRoot: scope?.projectFiles?.root,
+          )
+          case final target)
+        (
+          target: target,
+          title: _imageLabel(
+            context,
+            target,
+            alt: image.alt,
+            title: image.title,
+          ),
+          initialData: _peek(target, scope),
+          onOpenExternal: target is ExternalMarkdownImage
+              ? (context) => _openImageExternal(
+                  context,
+                  target.uri,
+                  scope: scope,
+                  alt: image.alt,
+                  title: image.title,
+                  onOpenExternalHref: onOpenExternalHref,
+                )
+              : null,
+        ),
+  ];
+  return Navigator.of(context, rootNavigator: true).push<void>(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => _MarkdownImageLightbox(
+        images: items,
+        initialIndex: index,
+        scope: scope,
+        onChanged: onChanged,
+      ),
+    ),
+  );
 }
 
-class _MarkdownImageAsyncLightboxState
-    extends State<_MarkdownImageAsyncLightbox> {
+String _imageLabel(
+  BuildContext context,
+  MarkdownImageTarget target, {
+  String? alt,
+  String? title,
+}) {
+  for (final text in [alt?.trim(), title?.trim(), target.fallbackLabel]) {
+    if (text != null && text.isNotEmpty) return text;
+  }
+  return context.v2L10n.composerAttachImage;
+}
+
+Future<void> _openImageExternal(
+  BuildContext context,
+  Uri uri, {
+  MarkdownImageScope? scope,
+  String? alt,
+  String? title,
+  void Function(String text, String href, String? title)? onOpenExternalHref,
+}) async {
+  if (!context.mounted) return;
+  final scopeOpener =
+      MarkdownImageScope.maybeOf(context)?.onOpenExternal ??
+      scope?.onOpenExternal;
+  if (scopeOpener != null) return scopeOpener(uri);
+  if (onOpenExternalHref != null) {
+    return onOpenExternalHref(alt ?? '', uri.toString(), title);
+  }
+  await openExternalMarkdownLink(context, uri.toString());
+}
+
+typedef _LightboxImage = ({
+  String title,
+  MarkdownImageTarget target,
+  MarkdownImageData? initialData,
+  Future<void> Function(BuildContext context)? onOpenExternal,
+});
+
+/// Fullscreen lightbox for one image or a gallery. An image not loaded yet
+/// loads when its page shows.
+class _MarkdownImageLightbox extends StatefulWidget {
+  const _MarkdownImageLightbox({
+    required this.images,
+    required this.scope,
+    this.initialIndex = 0,
+    this.onChanged,
+  });
+
+  final List<_LightboxImage> images;
+  final MarkdownImageScope? scope;
+  final int initialIndex;
+  final ValueChanged<int>? onChanged;
+
+  @override
+  State<_MarkdownImageLightbox> createState() => _MarkdownImageLightboxState();
+}
+
+class _MarkdownImageLightboxState extends State<_MarkdownImageLightbox> {
+  late int _index = widget.initialIndex;
+  late final _pages = PageController(initialPage: _index);
+  final _sizes = <int, int>{};
+
+  /// A zoomed image takes the drag, and so does a pinch from its second
+  /// finger on.
+  bool _zoomed = false;
+  int _fingers = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _move(int by) {
+    final next = _index + by;
+    if (next < 0 || next >= widget.images.length) return;
+    unawaited(
+      _pages.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      ),
+    );
+  }
+
+  void _touch(int by) {
+    final before = _fingers > 1;
+    _fingers = (_fingers + by).clamp(0, 10);
+    if ((_fingers > 1) != before) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.v2L10n;
+    final material = MaterialLocalizations.of(context);
+    final images = widget.images;
+    final image = images[_index];
+    final size = _sizes[_index] ?? image.initialData?.bytes.length;
+    final many = images.length > 1;
+    final right = Directionality.of(context) == TextDirection.ltr ? 1 : -1;
+    final pages = Listener(
+      onPointerDown: (_) => _touch(1),
+      onPointerUp: (_) => _touch(-1),
+      onPointerCancel: (_) => _touch(-1),
+      child: PageView.builder(
+        controller: _pages,
+        physics: !many || _zoomed || _fingers > 1
+            ? const NeverScrollableScrollPhysics()
+            : null,
+        scrollBehavior: ScrollConfiguration.of(
+          context,
+        ).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+        itemCount: images.length,
+        onPageChanged: (index) {
+          setState(() {
+            _index = index;
+            _zoomed = false;
+          });
+          widget.onChanged?.call(index);
+        },
+        itemBuilder: (context, index) => _LightboxPage(
+          key: ValueKey(index),
+          image: images[index],
+          scope: widget.scope,
+          onLoaded: (size) => setState(() => _sizes[index] = size),
+          onZoomChanged: (zoomed) {
+            if (index == _index) setState(() => _zoomed = zoomed);
+          },
+        ),
+      ),
+    );
+    Widget side(int by, IconData icon, String tooltip) => PositionedDirectional(
+      start: by < 0 ? 8 : null,
+      end: by > 0 ? 8 : null,
+      top: 0,
+      bottom: 0,
+      child: Center(
+        child: IconButton.filledTonal(
+          tooltip: tooltip,
+          icon: Icon(icon),
+          onPressed: () => _move(by),
+        ),
+      ),
+    );
+    return CallbackShortcuts(
+      bindings: {
+        if (many) ...{
+          const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+              _move(-right),
+          const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+              _move(right),
+        },
+      },
+      child: ImageLightboxScaffold(
+        key: const ValueKey('markdown-image-lightbox'),
+        title: image.title,
+        subtitle: [
+          if (many) '${_index + 1}/${images.length}',
+          if (size != null) formatAttachmentBytes(size),
+        ].join(' · '),
+        openExternalTooltip: l10n.markdownImageOpenExternal,
+        onOpenExternal: image.onOpenExternal == null
+            ? null
+            : () => unawaited(image.onOpenExternal!(context)),
+        body: !many || MediaQuery.sizeOf(context).width < 600
+            ? pages
+            : Stack(
+                children: [
+                  Positioned.fill(child: pages),
+                  if (_index > 0)
+                    side(
+                      -1,
+                      right > 0 ? Symbols.chevron_left : Symbols.chevron_right,
+                      material.previousPageTooltip,
+                    ),
+                  if (_index < images.length - 1)
+                    side(
+                      1,
+                      right > 0 ? Symbols.chevron_right : Symbols.chevron_left,
+                      material.nextPageTooltip,
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// One image of the lightbox: its pixels, its loading or its failure.
+class _LightboxPage extends StatefulWidget {
+  const _LightboxPage({
+    super.key,
+    required this.image,
+    required this.scope,
+    required this.onLoaded,
+    required this.onZoomChanged,
+  });
+
+  final _LightboxImage image;
+  final MarkdownImageScope? scope;
+  final ValueChanged<int> onLoaded;
+  final ValueChanged<bool> onZoomChanged;
+
+  @override
+  State<_LightboxPage> createState() => _LightboxPageState();
+}
+
+class _LightboxPageState extends State<_LightboxPage> {
   MarkdownImageRead<MarkdownImageData>? _activeRead;
   MarkdownImageData? _data;
   MarkdownImageFailure? _failure;
@@ -734,7 +972,8 @@ class _MarkdownImageAsyncLightboxState
   @override
   void initState() {
     super.initState();
-    _data = widget.initialData;
+    _data =
+        widget.image.initialData ?? _peek(widget.image.target, widget.scope);
     if (_data == null) {
       _startLoad(forceReload: false);
     }
@@ -749,7 +988,7 @@ class _MarkdownImageAsyncLightboxState
 
   void _startLoad({required bool forceReload}) {
     final read = _beginLoad(
-      widget.target,
+      widget.image.target,
       widget.scope,
       forceReload: forceReload,
     );
@@ -772,6 +1011,7 @@ class _MarkdownImageAsyncLightboxState
             _failure = null;
             _data = data;
           });
+          widget.onLoaded(data.bytes.length);
         },
         onError: (Object error) {
           if (!mounted || !identical(_activeRead, read)) return;
@@ -792,74 +1032,60 @@ class _MarkdownImageAsyncLightboxState
   @override
   Widget build(BuildContext context) {
     final l10n = context.v2L10n;
-    final data = _data;
-    return ImageLightboxScaffold(
-      key: const ValueKey('markdown-image-lightbox'),
-      title: widget.title,
-      subtitle: data == null ? null : formatAttachmentBytes(data.bytes.length),
-      openExternalTooltip: l10n.markdownImageOpenExternal,
-      onOpenExternal: widget.onOpenExternal == null
-          ? null
-          : () => unawaited(widget.onOpenExternal!()),
-      body: switch ((data, _loading)) {
-        (final ready?, _) => ImageBytesZoomView(
-          bytes: ready.bytes,
-          mimeType: ready.mimeType,
-          probedDimensions: (width: ready.width, height: ready.height),
-        ),
-        (null, true) => const Center(
-          child: AppIndeterminateRing(size: 28, strokeWidth: 2.5),
-        ),
-        (null, false) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Symbols.broken_image,
-                  color: Colors.white70,
-                  size: 48,
+    final onOpenExternal = widget.image.onOpenExternal;
+    return switch ((_data, _loading)) {
+      (final ready?, _) => ImageBytesZoomView(
+        bytes: ready.bytes,
+        mimeType: ready.mimeType,
+        probedDimensions: (width: ready.width, height: ready.height),
+        onZoomChanged: widget.onZoomChanged,
+      ),
+      (null, true) => const Center(
+        child: AppIndeterminateRing(size: 28, strokeWidth: 2.5),
+      ),
+      (null, false) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Symbols.broken_image, color: Colors.white70, size: 48),
+              const SizedBox(height: 12),
+              Text(
+                _failureMessage(
+                  context,
+                  _failure ?? MarkdownImageFailure.unavailable,
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  _failureMessage(
-                    context,
-                    _failure ?? MarkdownImageFailure.unavailable,
-                  ),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    if (_canFetch(widget.target, widget.scope) &&
-                        _retryable(
-                          _failure ?? MarkdownImageFailure.unavailable,
-                        ))
-                      FilledButton.tonal(
-                        key: const ValueKey('markdown-image-lightbox-retry'),
-                        onPressed: () =>
-                            setState(() => _startLoad(forceReload: true)),
-                        child: Text(l10n.attachmentRetry),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: [
+                  if (_canFetch(widget.image.target, widget.scope) &&
+                      _retryable(_failure ?? MarkdownImageFailure.unavailable))
+                    FilledButton.tonal(
+                      key: const ValueKey('markdown-image-lightbox-retry'),
+                      onPressed: () =>
+                          setState(() => _startLoad(forceReload: true)),
+                      child: Text(l10n.attachmentRetry),
+                    ),
+                  if (onOpenExternal != null)
+                    OutlinedButton(
+                      key: const ValueKey(
+                        'markdown-image-lightbox-open-external',
                       ),
-                    if (widget.onOpenExternal != null)
-                      OutlinedButton(
-                        key: const ValueKey(
-                          'markdown-image-lightbox-open-external',
-                        ),
-                        onPressed: () => unawaited(widget.onOpenExternal!()),
-                        child: Text(l10n.markdownImageOpenExternal),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+                      onPressed: () => unawaited(onOpenExternal(context)),
+                      child: Text(l10n.markdownImageOpenExternal),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
-      },
-    );
+      ),
+    };
   }
 }
 
