@@ -40,9 +40,9 @@ void main() {
   testWidgets('a table of long text wraps inside the message (#633)', (
     tester,
   ) async {
-    await _pump(tester, '| A | B |\n| --- | --- |\n| $_long | $_long |\n', 330);
+    await _pump(tester, '| A | B |\n| --- | --- |\n| $_long | $_long |\n', 640);
     final table = tester.getSize(find.byType(Table));
-    expect(table.width, lessThanOrEqualTo(330));
+    expect(table.width, lessThanOrEqualTo(640));
     // Nothing to scroll: the whole table is in view.
     final scroll = tester.widget<SingleChildScrollView>(
       find
@@ -79,7 +79,7 @@ void main() {
     final head = List.generate(8, (i) => 'Column $i').join(' | ');
     final rule = List.filled(8, '---').join(' | ');
     final row = List.filled(8, _long).join(' | ');
-    await _pump(tester, '| $head |\n| $rule |\n| $row |\n', 330);
+    await _pump(tester, '| $head |\n| $rule |\n| $row |\n', 640);
     final position = tester
         .state<ScrollableState>(
           find
@@ -104,12 +104,85 @@ void main() {
       '| A | B |\n| --- | --- |   \n| $_long | $_long |\n',
       '> | A | B |\n> | --- | --- |\n> | $_long | $_long |\n',
     ]) {
-      await _pump(tester, source, 330);
+      await _pump(tester, source, 640);
       expect(
         tester.getSize(find.byType(Table)).width,
-        lessThanOrEqualTo(330),
+        lessThanOrEqualTo(640),
         reason: source.substring(0, 20),
       );
     }
+  });
+
+  group('on a narrow message (#637)', () {
+    final blocks = find.byKey(const ValueKey('markdown-table-blocks'));
+    final wide =
+        '| Item | Status | Note |\n| --- | --- | --- |\n'
+        '| Login | **ok** | $_long |\n| Logout |  | a \\| b |\n';
+
+    testWidgets('a table that does not fit reads as one block per row', (
+      tester,
+    ) async {
+      await _pump(tester, wide, 330);
+      expect(find.byType(Table), findsNothing);
+      expect(blocks, findsOneWidget);
+      expect(tester.getSize(blocks).width, 330);
+      Finder text(String value) => find.text(value, findRichText: true);
+      expect(text('Item: Login'), findsOneWidget);
+      expect(text('Status: ok'), findsOneWidget);
+      expect(text('Note: $_long'), findsOneWidget);
+      expect(text('Item: Logout'), findsOneWidget);
+      // An empty cell adds no line; an escaped pipe stays one character.
+      expect(
+        find.textContaining('Status:', findRichText: true),
+        findsOneWidget,
+      );
+      expect(text('Note: a | b'), findsOneWidget);
+      // The same table on a wide message is a table.
+      await _pump(tester, wide, 700);
+      expect(blocks, findsNothing);
+      expect(find.byType(Table), findsOneWidget);
+    });
+
+    testWidgets('a table without header text, or that fits, stays a table', (
+      tester,
+    ) async {
+      for (final source in [
+        '|  |  |\n| --- | --- |\n| $_long | $_long |\n',
+        '| A | B |\n| --- | --- |\n| 1 | 2 |\n',
+        '| A | B |\n| --- | --- |\n| $_long | [x][1] |\n\n[1]: http://a.b\n',
+      ]) {
+        await _pump(tester, source, 330);
+        expect(blocks, findsNothing, reason: source);
+        expect(find.byType(Table), findsOneWidget, reason: source);
+      }
+    });
+
+    testWidgets('links and code in a block work as in the answer', (
+      tester,
+    ) async {
+      final opened = <String>[];
+      final copied = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 330,
+              child: MarkdownContent(
+                source:
+                    '| Link | Code | Text |\n| - | - | - |\n'
+                    '| [site](http://a.b) | `run` | $_long |\n',
+                onLink: (_, href, _) => opened.add(href),
+                onCopyInlineCode: copied.add,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tapOnText(find.textRange.ofSubstring('site'));
+      await tester.tapOnText(find.textRange.ofSubstring('run'));
+      expect(opened, ['http://a.b']);
+      expect(copied, ['run']);
+    });
   });
 }

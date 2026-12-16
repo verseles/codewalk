@@ -12,6 +12,7 @@ import 'file_path_detector.dart';
 import 'file_path_markdown.dart';
 import 'inline_code_copy.dart';
 import 'markdown_image_source.dart';
+import 'markdown_table_blocks.dart';
 import 'markdown_table_width.dart';
 import 'message_render_budget.dart';
 import 'render_basic_html.dart';
@@ -261,6 +262,25 @@ class _MarkdownContentState extends State<MarkdownContent> {
     );
   }
 
+  /// Part of a table's block, with this body's own links, code and replies.
+  Widget _cell(String source, {required bool strong}) => MarkdownContent(
+    source: source,
+    onLink: widget.onLink,
+    onFile: widget.onFile,
+    onCopyCode: widget.onCopyCode,
+    allowBasicHtml: widget.allowBasicHtml,
+    enableMath: widget.enableMath,
+    enableImages: widget.enableImages,
+    autoLoadStandaloneImages: widget.autoLoadStandaloneImages,
+    bodyStyle: strong
+        ? (widget.bodyStyle ?? const TextStyle()).copyWith(
+            fontWeight: FontWeight.bold,
+          )
+        : widget.bodyStyle,
+    onCopyInlineCode: widget.onCopyInlineCode,
+    onReply: widget.onReply,
+  );
+
   Widget _body(BuildContext context, double? tableWidth) {
     final theme = Theme.of(context);
     final tokens =
@@ -383,13 +403,30 @@ class _MarkdownContentState extends State<MarkdownContent> {
         partId: partId,
       );
     }
+    // On a narrow message a table that does not fit reads as one block per
+    // row (#637), each drawn by a body like this one.
+    if (tableWidth != null && tableWidth < tableBlocksWidth) {
+      blockSyntaxes.add(
+        TableBlocksSyntax(
+          available: tableWidth,
+          fontSize: MediaQuery.textScalerOf(
+            context,
+          ).scale(sheet.textTheme.bodyMedium?.fontSize ?? 14),
+        ),
+      );
+      builders[tableBlocksTag] = TableBlocksBuilder(
+        border: tokens.border.withValues(alpha: 0.7),
+        raised: tokens.surfaceRaised,
+        body: _cell,
+      );
+    }
     var extensionSet = md.ExtensionSet(
       [...blockSyntaxes, ...md.ExtensionSet.gitHubFlavored.blockSyntaxes],
       [...inlineSyntaxes, ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes],
     );
     if (widget.enableImages) {
       builders['img'] = RenderMarkdownImageBuilder(
-        layouts: _resolvedImageLayouts(extensionSet, paths),
+        layouts: _resolvedImageLayouts(extensionSet, (paths, tableWidth)),
         autoLoadStandalone: widget.autoLoadStandaloneImages,
         onOpenExternalHref: widget.onLink,
       );
@@ -420,7 +457,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
     if (widget.onCopyInlineCode != null || widget.onReply != null) {
       builders['code'] = InlineCodeCopyBuilder(
         recognizerFor: widget.onCopyInlineCode == null ? null : _codeTap,
-        linked: _linkFlags(extensionSet, paths),
+        linked: _linkFlags(extensionSet, (paths, tableWidth)),
         replyFor: widget.onReply == null ? null : _replyTap,
       );
     }
