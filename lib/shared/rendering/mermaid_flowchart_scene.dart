@@ -168,6 +168,21 @@ class _FlowStyle {
           graph.edges[node.edge!.linkIndex].interpolate == null) {
         children[i] = child.copyWith(geometry: _softBends(geometry));
       }
+      // A decision and the other angular shapes keep their outline, with
+      // corners that match the boxes (#637).
+      if (node.role == m.SceneGroupRole.node &&
+          child.paintRole == m.ScenePaintRole.nodeBody &&
+          !box) {
+        if (geometry is m.PolygonGeometry) {
+          children[i] = child.copyWith(geometry: _softCorners(geometry));
+        } else if (geometry is m.RectGeometry && geometry.rx == 0) {
+          final side = math.min(geometry.rect.width, geometry.rect.height);
+          final radius = math.min(6.0, side / 2);
+          children[i] = child.copyWith(
+            geometry: m.RectGeometry(geometry.rect, rx: radius, ry: radius),
+          );
+        }
+      }
       if (geometry is! m.RectGeometry) continue;
       final rect = geometry.rect;
       if (node.role == m.SceneGroupRole.edgeLabel && i == 0) {
@@ -298,6 +313,26 @@ double _contrast(m.Color a, m.Color b) {
   final x = ui.Color(a.value).computeLuminance() + 0.05;
   final y = ui.Color(b.value).computeLuminance() + 0.05;
   return math.max(x, y) / math.min(x, y);
+}
+
+/// Cut short enough that an edge ending on a corner still reads as touching.
+m.ShapeGeometry _softCorners(m.PolygonGeometry polygon) {
+  final points = polygon.points;
+  if (points.length < 3) return polygon;
+  final result = <m.PathCommand>[];
+  for (final (i, p) in points.indexed) {
+    final before = points[(i - 1) % points.length];
+    final after = points[(i + 1) % points.length];
+    final a = p.distanceTo(before);
+    final b = p.distanceTo(after);
+    if (a == 0 || b == 0) return polygon;
+    final cut = math.min(8.0, math.min(a, b) / 3);
+    final start = p + (before - p) * (cut / a);
+    result
+      ..add(i == 0 ? m.MoveTo(start) : m.LineTo(start))
+      ..add(m.QuadTo(p, p + (after - p) * (cut / b)));
+  }
+  return m.PathGeometry(result..add(const m.ClosePath()));
 }
 
 /// Preserve marker tangents and leave pre-curved paths (e.g. loops) alone.

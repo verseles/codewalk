@@ -143,7 +143,11 @@ void main() {
           isA<m.SceneShape>().having(
             (s) => s.geometry,
             'decision',
-            isA<m.PolygonGeometry>(),
+            isA<m.PathGeometry>().having(
+              (path) => path.commands.whereType<m.QuadTo>().length,
+              'rounded corners',
+              4,
+            ),
           ),
         );
         final cluster = groups.firstWhere(
@@ -264,6 +268,38 @@ void main() {
       );
     },
   );
+
+  testWidgets('every angular shape gets soft corners and keeps its colors', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_chain));
+    final theme = mermaidThemeFor(
+      tester.element(find.byType(RenderMermaidBlock)),
+    );
+    final scene = flowchartScene(
+      'graph TD\n A{Ok?} --> B{{Hex}} --> C[/Lean/] --> D[[Sub]]\n'
+      ' D --> E((Round)) --> F@{ shape: fork }\n style A fill:#123456',
+      theme,
+      availableWidth: 300,
+    )!;
+    m.SceneShape body(String id) =>
+        scene.nodes
+                .whereType<m.SceneGroup>()
+                .singleWhere((g) => g.id == id)
+                .children
+                .first
+            as m.SceneShape;
+    for (final (id, corners) in [('A', 4), ('B', 6), ('C', 4)]) {
+      final path = body(id).geometry as m.PathGeometry;
+      expect(path.commands.whereType<m.QuadTo>(), hasLength(corners));
+      expect(path.commands.last, isA<m.ClosePath>());
+    }
+    expect(body('A').fill!.color.value, 0xff123456);
+    expect((body('D').geometry as m.RectGeometry).rx, 6);
+    expect(body('E').geometry, isA<m.CircleGeometry>());
+    final fork = body('F').geometry as m.RectGeometry;
+    expect(fork.rx, inInclusiveRange(0.5, fork.rect.height / 2));
+  });
 
   testWidgets('fit and successive zoom steps work below and above 100%', (
     tester,
