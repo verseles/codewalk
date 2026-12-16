@@ -6,8 +6,8 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/voice/local_stt.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 
-/// Settings > Voice input (#625): the local speech model the mic uses on
-/// Linux and Windows, downloaded here on request.
+/// Settings > Voice input (#625): the local speech model the mic can use,
+/// downloaded here on request.
 class VoiceInputSettingsPage extends StatelessWidget {
   const VoiceInputSettingsPage({super.key, this.controller});
 
@@ -30,6 +30,14 @@ class VoiceInputSettingsPage extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Text(l10n.voiceInputDescription, style: theme.textTheme.bodyMedium),
+            if (localSttOptional) ...[
+              const SizedBox(height: 4),
+              Text(
+                l10n.voiceInputSystemFallback,
+                key: const ValueKey('voice-input-system-fallback'),
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
             const SizedBox(height: 16),
             Card(
               child: Padding(
@@ -108,6 +116,11 @@ class VoiceInputSettingsPage extends StatelessWidget {
                         ],
                       ),
                       LocalSttState.unknown => const AppIndeterminateBar(),
+                      _ when !c.fits => Text(
+                        l10n.voiceInputLowMemory,
+                        key: const ValueKey('voice-input-low-memory'),
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
                       _ => Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:isolate';
-import 'dart:typed_data';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import '../../shared/voice/stt_model_catalog.dart';
@@ -9,14 +10,32 @@ import '../../shared/voice/stt_model_catalog.dart';
 /// The local model, loaded once in an isolate of its own so a decode never
 /// holds the interface (#625, ADR-069).
 final class LocalSttEngine {
-  LocalSttEngine(this.directory, this.model);
+  LocalSttEngine(
+    this.directory,
+    this.model, {
+    @visibleForTesting void Function(LocalSttSetup setup) worker = _serve,
+  }) : _entry = worker;
+
+  final void Function(LocalSttSetup setup) _entry;
 
   /// The installed model's folder.
   final String directory;
   final SttModel model;
 
-  /// The longest one decode may take before it counts as failed.
+  /// The longest a load may take, and one decode of a short take, before it
+  /// counts as failed; a longer take gets twice its own length.
   static const decodeLimit = Duration(minutes: 2);
+
+  static Duration limitFor(int samples, int sampleRate) {
+    final length = Duration(seconds: 2 * samples ~/ math.max(1, sampleRate));
+    return length > decodeLimit ? length : decodeLimit;
+  }
+
+  /// The decodes asked for and not answered yet, and the last release: a
+  /// release waits for the decodes asked before it, and a load for the
+  /// release asked before it, so two copies of the model never overlap.
+  final _decodes = <Future<void>>{};
+  Future<bool>? _release;
 
   Future<SendPort>? _worker;
   Isolate? _isolate;
@@ -29,9 +48,20 @@ final class LocalSttEngine {
   /// Windows the lock on its files, last until the app quits.
   bool _leaked = false;
 
-  /// The text of 16 kHz mono [samples] from -1 to 1.
-  Future<String> transcribe(Float32List samples) async {
-    final worker = await (_worker ??= _spawn());
+  /// The text of mono [samples] from -1 to 1; the engine resamples a rate
+  /// other than the model's 16 kHz.
+  Future<String> transcribe(Float32List samples, {int sampleRate = 16000}) {
+    final words = _transcribe(samples, sampleRate);
+    late final Future<void> decode;
+    decode = words
+        .then<void>((_) {}, onError: (Object _) {})
+        .whenComplete(() => _decodes.remove(decode));
+    _decodes.add(decode);
+    return words;
+  }
+
+  Future<String> _transcribe(Float32List samples, int sampleRate) async {
+    final worker = await _load();
     final reply = ReceivePort();
     final done = Completer<Object?>();
     final pending = _pending..add(done);
@@ -39,10 +69,12 @@ final class LocalSttEngine {
       if (!done.isCompleted) done.complete(message);
     });
     try {
-      worker.send((samples, reply.sendPort));
+      worker.send((samples, sampleRate, reply.sendPort));
       final Object? result;
       try {
-        result = await done.future.timeout(decodeLimit);
+        result = await done.future.timeout(
+          limitFor(samples.length, sampleRate),
+        );
       } on TimeoutException {
         // A stuck worker would hold every later decode: the next one starts
         // a fresh isolate.
@@ -59,31 +91,41 @@ final class LocalSttEngine {
   }
 
   /// Loads the model ahead of the first decode.
-  Future<void> warmUp() async {
-    await (_worker ??= _spawn());
+  Future<void> warmUp() async => _load();
+
+  Future<SendPort> _load() async {
+    await _release;
+    return await (_worker ??= _spawn());
   }
 
-  /// Frees the model and ends its isolate; a later decode loads it again.
-  /// True when the worker freed it itself (Windows keeps a loaded model file
-  /// locked); it waits for a decode in progress to end first.
-  Future<bool> dispose() async {
+  /// Frees the model and ends its isolate, after the decodes asked for so
+  /// far; a later decode loads it again. True when the worker freed it itself
+  /// (Windows keeps a loaded model file locked).
+  Future<bool> dispose() {
+    final before = [..._decodes];
+    final previous = _release;
+    return _release = () async {
+      await previous;
+      // Each ends within its own limit.
+      await Future.wait(before);
+      return _free();
+    }();
+  }
+
+  Future<bool> _free() async {
     final worker = _worker;
-    final exited = _exited;
     if (worker == null) return !_leaked;
     var freed = false;
     try {
       (await worker).send(null);
-      await exited?.future.timeout(
-        _pending.isEmpty
-            ? const Duration(seconds: 3)
-            : decodeLimit + const Duration(seconds: 3),
-      );
+      await _exited?.future.timeout(const Duration(seconds: 3));
       freed = true;
     } on Object {
       // A worker that failed to start, or will not stop, is killed below.
     }
     _kill(freed: freed);
-    return freed && !_leaked;
+    // A load that failed left nothing behind.
+    return !_leaked;
   }
 
   void _kill({bool freed = false}) {
@@ -119,7 +161,7 @@ final class LocalSttEngine {
     });
     try {
       _isolate = await Isolate.spawn(
-        _serve,
+        _entry,
         (
           ready.sendPort,
           file(model.encoder),
@@ -150,7 +192,11 @@ final class LocalSttEngine {
   }
 }
 
-void _serve((SendPort, String, String, String, String) setup) {
+/// What a worker starts with: where to answer, then the encoder, decoder,
+/// joiner and tokens files.
+typedef LocalSttSetup = (SendPort, String, String, String, String);
+
+void _serve(LocalSttSetup setup) {
   final (ready, encoder, decoder, joiner, tokens) = setup;
   final sherpa.OfflineRecognizer recognizer;
   try {
@@ -183,11 +229,11 @@ void _serve((SendPort, String, String, String, String) setup) {
       requests.close();
       return;
     }
-    final (samples, reply) = message as (Float32List, SendPort);
+    final (samples, rate, reply) = message as (Float32List, int, SendPort);
     sherpa.OfflineStream? stream;
     try {
       stream = recognizer.createStream();
-      stream.acceptWaveform(samples: samples, sampleRate: 16000);
+      stream.acceptWaveform(samples: samples, sampleRate: rate);
       recognizer.decode(stream);
       reply.send(recognizer.getResult(stream).text);
     } on Object catch (error) {
@@ -198,13 +244,18 @@ void _serve((SendPort, String, String, String, String) setup) {
   });
 }
 
-/// Raw s16le samples as floats from -1 to 1.
-Float32List pcm16ToFloat(Uint8List bytes) {
-  final count = bytes.length ~/ 2;
-  final data = ByteData.sublistView(bytes, 0, count * 2);
+/// Raw s16le samples as floats from -1 to 1, the interleaved [channels]
+/// averaged into one.
+Float32List pcm16ToFloat(Uint8List bytes, {int channels = 1}) {
+  final count = bytes.length ~/ (2 * channels);
+  final data = ByteData.sublistView(bytes, 0, count * 2 * channels);
   final out = Float32List(count);
   for (var i = 0; i < count; i++) {
-    out[i] = data.getInt16(i * 2, Endian.little) / 32768;
+    var sum = 0;
+    for (var c = 0; c < channels; c++) {
+      sum += data.getInt16((i * channels + c) * 2, Endian.little);
+    }
+    out[i] = sum / (32768 * channels);
   }
   return out;
 }

@@ -107,16 +107,11 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
-    // The local speech model runs on Linux and Windows only (#625, ADR-069);
-    // Android keeps its own recognizer, so sherpa-onnx's libraries stay out
-    // of the package.
+    // The optional local speech model (#637, ADR-069) calls sherpa-onnx's C
+    // library only; its C++ wrapper stays out of the package.
     packaging {
         jniLibs {
-            excludes += setOf(
-                "**/libonnxruntime.so",
-                "**/libsherpa-onnx-c-api.so",
-                "**/libsherpa-onnx-cxx-api.so",
-            )
+            excludes += setOf("**/libsherpa-onnx-cxx-api.so")
         }
     }
 

@@ -20,16 +20,28 @@ abstract interface class SttModelStore {
   String directory(SttModel model);
 
   /// The recorder the platform offers for the mic, or null when none is
-  /// installed; on Windows the app records by itself.
+  /// installed; only Linux depends on one, elsewhere the app records by
+  /// itself.
   Future<String?> recorder();
+
+  /// Whether the device has the memory the model needs.
+  Future<bool> fits();
 }
 
-/// Where the platform has no recognizer of its own and the model is used
-/// instead: Linux and Windows (ADR-069).
+/// Where the model can run: every platform CodeWalk ships but the Web
+/// (ADR-069, #637).
 bool get localSttPlatform =>
     !kIsWeb &&
-    (defaultTargetPlatform == TargetPlatform.linux ||
+    (localSttOptional ||
+        defaultTargetPlatform == TargetPlatform.linux ||
         defaultTargetPlatform == TargetPlatform.windows);
+
+/// Where the platform's own recognizer serves until the model is
+/// downloaded; Linux and Windows have none CodeWalk uses.
+bool get localSttOptional =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.macOS);
 
 enum LocalSttState { unknown, missing, downloading, installed, failed }
 
@@ -58,6 +70,9 @@ final class LocalSttController extends ChangeNotifier {
   double progress = 0;
   String? recorder;
 
+  /// False on a device without the memory for the model: no download then.
+  bool fits = true;
+
   /// Counts refreshes and installs, so only the newest one sets the state.
   int _turn = 0;
   bool _cancelled = false;
@@ -76,6 +91,7 @@ final class LocalSttController extends ChangeNotifier {
     try {
       installed = await store.installed(model);
       recorder = await store.recorder();
+      fits = await store.fits();
     } on Object {
       // No support folder, or no way to look: the model counts as missing.
       installed = false;

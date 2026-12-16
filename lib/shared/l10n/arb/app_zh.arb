@@ -2924,6 +2924,8 @@
   "sideQuestionUnavailable": "此服务器不回答附带问题。",
   "voiceInputTitle": "语音输入",
   "voiceInputDescription": "用在本机运行的语音模型听写",
+  "voiceInputSystemFallback": "没有它时，麦克风使用系统语音服务，该服务可能会使用自己的服务器。",
+  "voiceInputLowMemory": "此设备的内存不足以运行该模型。",
   "voiceInputModelInfo": "下载 {size}，保存在此设备",
   "voiceInputDownload": "下载",
   "voiceInputRemove": "移除",

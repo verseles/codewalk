@@ -126,6 +126,9 @@ void main() {
           )
           .first,
     );
+    // A row only partly in view is found but cannot take the tap.
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
     await tester.tap(row);
     await tester.pumpAndSettle();
   }
@@ -508,6 +511,7 @@ void main() {
       await mount(tester, ImmediateArchive(), locale: locale);
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
       await select(tester, 'updates');
       expect(find.text('Announcement 24'), findsOneWidget);
       expect(tester.takeException(), isNull);

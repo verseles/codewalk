@@ -4073,7 +4073,15 @@ class V2LocalizationsEs extends V2Localizations {
 
   @override
   String get voiceInputDescription =>
-      'Dicta en este equipo con un modelo de voz que se ejecuta aquí';
+      'Dicta en este dispositivo con un modelo de voz que se ejecuta aquí';
+
+  @override
+  String get voiceInputSystemFallback =>
+      'Sin él, el micrófono usa el servicio de voz del sistema, que puede usar sus propios servidores.';
+
+  @override
+  String get voiceInputLowMemory =>
+      'Este dispositivo no tiene memoria suficiente para el modelo.';
 
   @override
   String voiceInputModelInfo(String size) {

@@ -7057,8 +7057,20 @@ abstract class V2Localizations {
   /// Settings > Voice input, the local speech model (#625)
   ///
   /// In en, this message translates to:
-  /// **'Dictate on this computer with a speech model that runs here'**
+  /// **'Dictate on this device with a speech model that runs here'**
   String get voiceInputDescription;
+
+  /// What the mic does on Android and macOS before the local speech model is downloaded
+  ///
+  /// In en, this message translates to:
+  /// **'Without it, the mic uses the system’s speech service, which may use its own servers.'**
+  String get voiceInputSystemFallback;
+
+  /// Shown instead of the download button on a phone without the memory the local speech model needs
+  ///
+  /// In en, this message translates to:
+  /// **'This device does not have enough memory for the model.'**
+  String get voiceInputLowMemory;
 
   /// Settings > Voice input, the local speech model (#625)
   ///

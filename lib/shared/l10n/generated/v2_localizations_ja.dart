@@ -3852,7 +3852,14 @@ class V2LocalizationsJa extends V2Localizations {
   String get voiceInputTitle => '音声入力';
 
   @override
-  String get voiceInputDescription => 'このコンピューター上で動く音声モデルで口述します';
+  String get voiceInputDescription => 'このデバイス上で動く音声モデルで口述します';
+
+  @override
+  String get voiceInputSystemFallback =>
+      'モデルがない間、マイクはシステムの音声サービスを使います。そのサーバーが使われることがあります。';
+
+  @override
+  String get voiceInputLowMemory => 'このデバイスにはモデルに必要なメモリがありません。';
 
   @override
   String voiceInputModelInfo(String size) {

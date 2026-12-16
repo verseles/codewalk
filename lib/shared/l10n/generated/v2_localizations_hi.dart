@@ -4025,7 +4025,15 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get voiceInputDescription =>
-      'इस कंप्यूटर पर यहीं चलने वाले स्पीच मॉडल से बोलकर लिखें';
+      'इस डिवाइस पर यहीं चलने वाले स्पीच मॉडल से बोलकर लिखें';
+
+  @override
+  String get voiceInputSystemFallback =>
+      'इसके बिना माइक सिस्टम की स्पीच सेवा इस्तेमाल करता है, जो अपने सर्वर इस्तेमाल कर सकती है।';
+
+  @override
+  String get voiceInputLowMemory =>
+      'इस मॉडल के लिए डिवाइस में पर्याप्त मेमोरी नहीं है।';
 
   @override
   String voiceInputModelInfo(String size) {

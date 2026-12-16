@@ -4016,7 +4016,15 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get voiceInputDescription =>
-      'اس کمپیوٹر پر یہیں چلنے والے اسپیچ ماڈل سے بول کر لکھیں';
+      'اس ڈیوائس پر یہیں چلنے والے اسپیچ ماڈل سے بول کر لکھیں';
+
+  @override
+  String get voiceInputSystemFallback =>
+      'اس کے بغیر مائیک سسٹم کی اسپیچ سروس استعمال کرتا ہے، جو اپنے سرورز استعمال کر سکتی ہے۔';
+
+  @override
+  String get voiceInputLowMemory =>
+      'اس ماڈل کے لیے ڈیوائس میں کافی میموری نہیں ہے۔';
 
   @override
   String voiceInputModelInfo(String size) {

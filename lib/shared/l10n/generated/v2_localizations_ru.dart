@@ -4058,7 +4058,15 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get voiceInputDescription =>
-      'Диктуйте на этом компьютере с речевой моделью, работающей здесь';
+      'Диктуйте на этом устройстве с речевой моделью, работающей здесь';
+
+  @override
+  String get voiceInputSystemFallback =>
+      'Без неё микрофон использует речевую службу системы, которая может обращаться к своим серверам.';
+
+  @override
+  String get voiceInputLowMemory =>
+      'На этом устройстве недостаточно памяти для модели.';
 
   @override
   String voiceInputModelInfo(String size) {

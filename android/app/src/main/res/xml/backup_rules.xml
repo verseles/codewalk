@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The local speech model (#637) is far over the backup quota, which would
+     stop the backup of everything else; it can be downloaded again. -->
+<full-backup-content>
+    <exclude domain="file" path="stt/" />
+</full-backup-content>

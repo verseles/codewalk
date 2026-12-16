@@ -3796,6 +3796,12 @@ class V2LocalizationsZh extends V2Localizations {
   String get voiceInputDescription => '用在本机运行的语音模型听写';
 
   @override
+  String get voiceInputSystemFallback => '没有它时，麦克风使用系统语音服务，该服务可能会使用自己的服务器。';
+
+  @override
+  String get voiceInputLowMemory => '此设备的内存不足以运行该模型。';
+
+  @override
   String voiceInputModelInfo(String size) {
     return '下载 $size，保存在此设备';
   }

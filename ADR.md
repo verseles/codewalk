@@ -4402,6 +4402,18 @@ Dictation uses the platform recognizer through `speech_to_text` (`NativeSpeechDi
 4. **Scope.** Linux (x64, arm64) and Windows x64 only; Android, iOS, macOS and the Web keep their native recognizer. The mic on Linux or Windows without a model opens the Voice input section instead of saying it is unavailable.
 5. **Size.** The plugin ships native libraries for every platform; the Android package excludes them, since Android does not use them.
 
+**Amendment (2026-12-16, owner decision; issue #637).** The owner asked to extend the local model to Android and the other feasible platforms. This supersedes items 4 (scope) and 5 (Android library exclusions):
+
+- **Scope and fallback.** The local model is now optional on Android and macOS. `ChoosingSpeechDictation` chooses the recognizer at each mic tap: the platform recognizer (`speech_to_text`) serves until the user downloads the model in **Settings > Voice input**, and again after removal. Linux and Windows keep their existing behavior. iOS is not shipped yet; the Web keeps the browser recognizer.
+- **Capture.** Android and macOS use only the platform halves of the `record` plugin, called directly through `RecordPlatform`: `record_android` 2.3.0, `record_macos` 2.1.1 and `record_platform_interface` 2.2.0, all pinned. The umbrella `record` package was rejected because it adds native plugins to Linux and Windows, which already handle their own capture. Hand-written Kotlin and Swift capture were rejected because neither could be compiled or tested on the development host. If the device adjusts the sample rate, capture reports the actual rate and sherpa-onnx resamples the audio.
+- **Android memory and package size.** Android unloads the model one minute after dictation; it holds about 1 GB while loaded. Phones reporting less than 5,000,000 kB in `/proc/meminfo` (roughly the threshold for phones sold with 6 GB of RAM) are not offered the download. The Android package includes `libonnxruntime.so` and `libsherpa-onnx-c-api.so` (about 29 MB uncompressed on arm64). `libsherpa-onnx-cxx-api.so` stays excluded because Dart never calls it.
+- **Recording that breaks off.** Android requests audio focus, pauses for a short sound and follows a lost headset to its own microphone. On both platforms 3 seconds without audio, or a stop by the system, end the recording as broken: `record_macos` does not report a microphone that went away.
+- **Device without a recognizer.** Where the platform has none and the model fits, the mic opens Settings > Voice input instead of turning off.
+- **Memory order.** The engine itself orders loads, decodes and releases, so two copies of the model never overlap and a removal waits for the last release. A decode may take twice the length of its take, at least 2 minutes, on every platform.
+- **Backup.** `files/stt/` stays out of Android's backup and device transfer, since the model alone exceeds the backup quota.
+- **Consequences.** This change was not tested on a physical Android device or a Mac. Unpacking the 466 MiB archive takes minutes on a phone and temporarily needs about 2 GB of free space.
+- **Rollback.** Restrict `localSttPlatform` to Linux and Windows and restore the Android `jniLibs` exclusions.
+
 ### Rationale
 
 - One archive with a pinned digest is simpler and safer to install than several loose files, and it is the reference build sherpa-onnx itself publishes.

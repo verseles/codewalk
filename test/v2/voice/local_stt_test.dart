@@ -1,21 +1,24 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:isolate';
 
 import 'package:archive/archive.dart';
 import 'package:codewalk/features/settings/voice_input_settings_page.dart';
 import 'package:codewalk/platform/voice/local_speech_dictation_io.dart';
 import 'package:codewalk/platform/voice/local_stt_engine_io.dart';
 import 'package:codewalk/platform/voice/stt_model_installer_io.dart';
+import 'package:codewalk/platform/voice/stt_model_store_io.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/voice/local_stt.dart';
 import 'package:codewalk/shared/voice/speech_dictation.dart';
 import 'package:codewalk/shared/voice/stt_model_catalog.dart';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:record_platform_interface/record_platform_interface.dart';
 
 SttModel _model(Uint8List archive) => SttModel(
   id: 'tiny',
@@ -72,6 +75,10 @@ final class _Store implements SttModelStore {
 
   @override
   Future<String?> recorder() async => 'pw-record';
+
+  bool memory = true;
+  @override
+  Future<bool> fits() async => memory;
 }
 
 final class _Recorder implements SttRecorder {
@@ -94,6 +101,97 @@ final class _Recorder implements SttRecorder {
     final controller = audio = StreamController<Uint8List>();
     return capture(controller.stream);
   }
+}
+
+/// A `record` plugin whose microphone the test drives.
+final class _Plugin extends RecordPlatform {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+
+  bool allowed = true;
+  int? adjustedRate;
+  final calls = <String>[];
+  RecordConfig? config;
+  // Left to the capture's close.
+  // ignore: close_sinks
+  final audio = StreamController<Uint8List>();
+  void Function(RecordConfig config)? _adjusted;
+  // ignore: close_sinks
+  final states = StreamController<RecordState>.broadcast();
+  int adjustedChannels = 1;
+  bool silent = false;
+
+  @override
+  Stream<RecordState> onStateChanged(String recorderId) => states.stream;
+
+  @override
+  Future<void> create(String recorderId) async => calls.add('create');
+  @override
+  Future<bool> hasPermission(String recorderId, {bool request = true}) async =>
+      allowed;
+  @override
+  void setOnConfigChanged(
+    String recorderId,
+    void Function(RecordConfig config)? handler,
+  ) => _adjusted = handler;
+  @override
+  Future<Stream<Uint8List>> startStream(
+    String recorderId,
+    RecordConfig config,
+  ) async {
+    calls.add('start');
+    this.config = config;
+    if (adjustedRate case final rate?) {
+      _adjusted?.call(
+        config.copyWith(sampleRate: rate, numChannels: adjustedChannels),
+      );
+    }
+    // Its close completes only once somebody listens.
+    silent ? unawaited(audio.close()) : audio.add(Uint8List(4));
+    return audio.stream;
+  }
+
+  @override
+  Future<void> dispose(String recorderId) async => calls.add('dispose');
+}
+
+final class _Dictation implements SpeechDictation {
+  int starts = 0, stops = 0, cancels = 0;
+  Completer<void>? cancelling;
+  void Function(SpeechDictationEnd end)? end;
+  @override
+  bool get supported => true;
+  @override
+  Future<bool> start({
+    required void Function(String words, bool done) onWords,
+    required void Function(double level) onLevel,
+    required void Function(SpeechDictationEnd end) onEnd,
+  }) async {
+    starts++;
+    end = onEnd;
+    return true;
+  }
+
+  @override
+  Future<void> stop() async => stops++;
+  @override
+  Future<void> cancel() async {
+    cancels++;
+    await cancelling?.future;
+  }
+}
+
+/// A worker without a model, slow enough for calls to pile up.
+void _worker(LocalSttSetup setup) {
+  final requests = ReceivePort();
+  setup.$1.send(requests.sendPort);
+  requests.listen((message) {
+    if (message == null) return requests.close();
+    final (samples, _, reply) = message as (Float32List, int, SendPort);
+    sleep(const Duration(milliseconds: 100));
+    reply.send('heard ${samples.length}');
+  });
 }
 
 ({List<SpeechDictationEnd> ends, List<String> words}) _heard() =>
@@ -419,5 +517,239 @@ void main() {
         ),
       );
     });
+  });
+
+  group('Android and macOS (#637)', () {
+    test('the plugin records 16 kHz mono and disposes on close', () async {
+      final plugin = _Plugin()
+        ..adjustedRate = 48000
+        ..adjustedChannels = 2;
+      final capture = await SttRecorder.plugin(
+        platform: plugin,
+      ).open(abandoned: () => false);
+      expect(plugin.config!.encoder, AudioEncoder.pcm16bits);
+      expect(plugin.config!.sampleRate, 16000);
+      expect(plugin.config!.numChannels, 1);
+      expect(plugin.config!.androidConfig.manageBluetooth, isFalse);
+      // A device that records at another rate says so.
+      expect((capture.sampleRate, capture.channels), (48000, 2));
+      expect(
+        plugin.config!.audioInterruption,
+        AudioInterruptionMode.pauseResume,
+      );
+      expect(plugin.config!.audioRouteChange, AudioRouteChangeMode.follow);
+      await capture.close();
+      expect(plugin.calls, ['create', 'start', 'dispose']);
+    });
+
+    test('a refusal, or a stop meanwhile, records nothing', () async {
+      for (final (allowed, abandoned, end) in [
+        (false, false, SpeechDictationEnd.denied),
+        (true, true, SpeechDictationEnd.finished),
+      ]) {
+        final plugin = _Plugin()..allowed = allowed;
+        await expectLater(
+          SttRecorder.plugin(platform: plugin).open(abandoned: () => abandoned),
+          throwsA(isA<SttCaptureException>().having((e) => e.end, 'end', end)),
+        );
+        expect(plugin.calls, ['create', 'dispose']);
+      }
+    });
+
+    test(
+      'a stream that ends before its first chunk is disposed once',
+      () async {
+        final plugin = _Plugin()..silent = true;
+        await expectLater(
+          SttRecorder.plugin(platform: plugin).open(abandoned: () => false),
+          throwsA(isA<SttCaptureException>()),
+        );
+        expect(plugin.calls, ['create', 'start', 'dispose']);
+      },
+    );
+
+    testWidgets('a pause that lasts, or a stop of its own, ends the audio', (
+      tester,
+    ) async {
+      for (final state in [RecordState.pause, RecordState.stop]) {
+        final plugin = _Plugin();
+        late SttCapture capture;
+        unawaited(
+          SttRecorder.plugin(
+            platform: plugin,
+          ).open(abandoned: () => false).then((opened) => capture = opened),
+        );
+        await tester.pump();
+        await tester.pump();
+        var ended = false;
+        capture.audio.listen((_) {}, onDone: () => ended = true);
+        if (state == RecordState.pause) {
+          // A short one goes on.
+          for (var i = 0; i < 3; i++) {
+            await tester.pump(const Duration(seconds: 2));
+            plugin.audio.add(Uint8List(4));
+            await tester.pump();
+          }
+          expect(ended, isFalse);
+        }
+        // macOS says nothing when the microphone goes: no audio is the sign.
+        if (state == RecordState.stop) plugin.states.add(state);
+        await tester.pump(const Duration(seconds: 4));
+        expect(ended, isTrue, reason: '$state');
+        await tester.runAsync(capture.close);
+        expect(plugin.calls.last, 'dispose');
+      }
+    });
+
+    test('a stop while the recognizers switch starts nothing', () async {
+      final store = _Store();
+      final c = LocalSttController(store);
+      final local = _Dictation();
+      final native = _Dictation();
+      final dictation = ChoosingSpeechDictation(c, local, native);
+      final ends = <SpeechDictationEnd>[];
+      Future<bool> start() =>
+          dictation.start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: ends.add);
+      await start();
+      await c.download();
+      final switching = native.cancelling = Completer<void>();
+      final started = start();
+      await dictation.stop();
+      switching.complete();
+      expect(await started, isFalse);
+      expect(local.starts, 0);
+      expect(ends, [SpeechDictationEnd.finished]);
+    });
+
+    test('a start waits for a handoff an earlier start began', () async {
+      final c = LocalSttController(_Store());
+      final local = _Dictation();
+      final native = _Dictation();
+      final dictation = ChoosingSpeechDictation(c, local, native);
+      Future<bool> start() =>
+          dictation.start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: (_) {});
+      await start();
+      await c.download();
+      final switching = native.cancelling = Completer<void>();
+      final first = start();
+      await Future<void>.delayed(Duration.zero);
+      native.cancelling = null;
+      final second = start();
+      await Future<void>.delayed(Duration.zero);
+      expect(local.starts, 0);
+      switching.complete();
+      expect(await first, isFalse);
+      expect(await second, isTrue);
+      expect(local.starts, 1);
+    });
+
+    test('releases, loads and decodes never overlap', () async {
+      final engine = LocalSttEngine('/m', parakeetTdtV3, worker: _worker);
+      final words = engine.transcribe(Float32List(1));
+      // Asked while it decodes: it waits for the words.
+      final released = engine.dispose();
+      // The next dictation, and its own idle release.
+      final loaded = engine.warmUp();
+      final again = engine.dispose();
+      final later = engine.transcribe(Float32List(2));
+      expect(await words, 'heard 1');
+      expect(await released, isTrue);
+      await loaded;
+      expect(await again, isTrue);
+      expect(await later, 'heard 2');
+      expect(await engine.dispose(), isTrue);
+    });
+
+    test('a device without a recognizer offers the model', () async {
+      final store = _Store();
+      final c = LocalSttController(store);
+      await c.refresh();
+      final native = _Dictation();
+      final dictation = ChoosingSpeechDictation(c, _Dictation(), native);
+      final ends = <SpeechDictationEnd>[];
+      Future<bool> start() =>
+          dictation.start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: ends.add);
+      await start();
+      native.end!(SpeechDictationEnd.unavailable);
+      store.memory = false;
+      await c.refresh();
+      await start();
+      native.end!(SpeechDictationEnd.unavailable);
+      expect(ends, [
+        SpeechDictationEnd.needsSetup,
+        SpeechDictationEnd.unavailable,
+      ]);
+    });
+
+    test('stereo becomes one channel; a long take gets longer to decode', () {
+      final bytes = Uint8List(4);
+      ByteData.sublistView(bytes)
+        ..setInt16(0, 16384, Endian.little)
+        ..setInt16(2, 0, Endian.little);
+      expect(pcm16ToFloat(bytes, channels: 2), [0.25]);
+      expect(LocalSttEngine.limitFor(16000, 16000), LocalSttEngine.decodeLimit);
+      expect(
+        LocalSttEngine.limitFor(180 * 16000, 16000),
+        const Duration(minutes: 6),
+      );
+    });
+
+    test('the model serves once downloaded, the system until then', () async {
+      final store = _Store();
+      final c = LocalSttController(store);
+      final local = _Dictation();
+      final native = _Dictation();
+      final dictation = ChoosingSpeechDictation(c, local, native);
+      Future<void> start() async =>
+          dictation.start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: (_) {});
+      await start();
+      expect((local.starts, native.starts), (0, 1));
+      await c.download();
+      await start();
+      // The other recognizer lets go of the microphone first.
+      expect((local.starts, native.starts, native.cancels), (1, 1, 1));
+      await dictation.stop();
+      expect((local.stops, native.stops), (1, 0));
+      await c.remove();
+      await start();
+      expect((native.starts, local.cancels), (2, 1));
+    });
+
+    test('a phone under 6 GB does not fit the model', () {
+      expect(memoryFits('MemTotal:        5597132 kB\nMemFree: 1 kB'), isTrue);
+      expect(memoryFits('MemTotal:        3870000 kB\n'), isFalse);
+      expect(memoryFits('nothing'), isTrue);
+    });
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.linux]) {
+      testWidgets('Settings says what the mic does meanwhile ($platform)', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = platform;
+        final c = LocalSttController(_Store()..memory = false);
+        await tester.runAsync(c.refresh);
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: V2Localizations.localizationsDelegates,
+            supportedLocales: V2Localizations.supportedLocales,
+            home: Scaffold(body: VoiceInputSettingsPage(controller: c)),
+          ),
+        );
+        await tester.pump();
+        expect(
+          find.byKey(const ValueKey('voice-input-system-fallback')),
+          platform == TargetPlatform.android ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('voice-input-low-memory')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('voice-input-download')),
+          findsNothing,
+        );
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
   });
 }

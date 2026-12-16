@@ -3994,7 +3994,14 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get voiceInputDescription =>
-      'أملِ على هذا الحاسوب بنموذج كلام يعمل هنا';
+      'أملِ على هذا الجهاز بنموذج كلام يعمل هنا';
+
+  @override
+  String get voiceInputSystemFallback =>
+      'بدونه يستخدم الميكروفون خدمة الكلام في النظام، وقد تستخدم خوادمها.';
+
+  @override
+  String get voiceInputLowMemory => 'ذاكرة هذا الجهاز لا تكفي لهذا النموذج.';
 
   @override
   String voiceInputModelInfo(String size) {

@@ -4014,7 +4014,14 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get voiceInputDescription =>
-      'এই কম্পিউটারে চলা একটি কথার মডেল দিয়ে বলে লিখুন';
+      'এই ডিভাইসে চলা একটি কথার মডেল দিয়ে বলে লিখুন';
+
+  @override
+  String get voiceInputSystemFallback =>
+      'এটি ছাড়া মাইক সিস্টেমের স্পিচ সার্ভিস ব্যবহার করে, যা নিজের সার্ভার ব্যবহার করতে পারে।';
+
+  @override
+  String get voiceInputLowMemory => 'এই মডেলের জন্য ডিভাইসে যথেষ্ট মেমরি নেই।';
 
   @override
   String voiceInputModelInfo(String size) {

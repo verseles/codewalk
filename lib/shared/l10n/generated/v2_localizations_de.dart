@@ -4099,7 +4099,15 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get voiceInputDescription =>
-      'Auf diesem Computer mit einem lokal laufenden Sprachmodell diktieren';
+      'Auf diesem Gerät mit einem lokal laufenden Sprachmodell diktieren';
+
+  @override
+  String get voiceInputSystemFallback =>
+      'Ohne das Modell nutzt das Mikrofon den Sprachdienst des Systems, der eigene Server verwenden kann.';
+
+  @override
+  String get voiceInputLowMemory =>
+      'Dieses Gerät hat nicht genug Arbeitsspeicher für das Modell.';
 
   @override
   String voiceInputModelInfo(String size) {

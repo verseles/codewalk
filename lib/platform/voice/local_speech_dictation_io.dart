@@ -5,22 +5,104 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:record_platform_interface/record_platform_interface.dart';
 
 import '../../shared/voice/local_stt.dart';
 import '../../shared/voice/speech_dictation.dart';
 import 'local_stt_engine_io.dart';
 
-/// Dictation with the local model where the platform has no recognizer
-/// CodeWalk uses: Linux and Windows (#625, ADR-069). It records until
-/// stopped, then writes the words heard all at once.
+/// Dictation with the local model (#625, ADR-069): the only one on Linux
+/// and Windows; on Android and macOS it takes the platform recognizer's
+/// place once the model is downloaded (#637). Null where it cannot run.
 SpeechDictation? createLocalSpeechDictation() {
   final controller = LocalSttController.instance;
-  return controller == null ? null : LocalSpeechDictation(controller);
+  if (controller == null) return null;
+  final local = LocalSpeechDictation(controller);
+  return localSttOptional
+      ? ChoosingSpeechDictation(controller, local, NativeSpeechDictation())
+      : local;
 }
 
+/// The local model when it is ready, else the platform's own recognizer.
+final class ChoosingSpeechDictation implements SpeechDictation {
+  ChoosingSpeechDictation(this.controller, this.local, this.native);
+
+  final LocalSttController controller;
+  final SpeechDictation local;
+  final SpeechDictation native;
+  SpeechDictation? _active;
+
+  /// Counts starts, stops and cancels, so one that comes while a start waits
+  /// for the other recognizer ends that start.
+  int _turn = 0;
+
+  /// The other recognizer letting go of the microphone: every start waits
+  /// for it, also one that comes while an earlier start does.
+  Future<void> _handoff = Future.value();
+
+  @override
+  bool get supported => true;
+
+  @override
+  Future<bool> start({
+    required void Function(String words, bool done) onWords,
+    required void Function(double level) onLevel,
+    required void Function(SpeechDictationEnd end) onEnd,
+  }) async {
+    final next =
+        controller.state == LocalSttState.installed && !controller.removing
+        ? local
+        : native;
+    final turn = ++_turn;
+    final previous = _active;
+    // The same one ends its own earlier dictation.
+    if (previous != null && !identical(previous, next)) {
+      _handoff = _handoff
+          .then((_) => previous.cancel())
+          .catchError((Object _) {});
+    }
+    await _handoff;
+    if (turn != _turn) {
+      onEnd(SpeechDictationEnd.finished);
+      return false;
+    }
+    _active = next;
+    return next.start(
+      onWords: onWords,
+      onLevel: onLevel,
+      // A device without a recognizer can still use the model: its page
+      // opens, as on Linux and Windows, and the mic stays on.
+      onEnd: (end) => onEnd(
+        end == SpeechDictationEnd.unavailable && controller.fits
+            ? SpeechDictationEnd.needsSetup
+            : end,
+      ),
+    );
+  }
+
+  @override
+  Future<void> stop() async {
+    _turn++;
+    await _active?.stop();
+  }
+
+  @override
+  Future<void> cancel() async {
+    _turn++;
+    await _active?.cancel();
+  }
+}
+
+/// It records until stopped, then writes the words heard all at once.
 final class LocalSpeechDictation implements SpeechDictation {
-  LocalSpeechDictation(this.controller, {SttRecorder? recorder})
-    : _recorder = recorder ?? SttRecorder.platform() {
+  LocalSpeechDictation(
+    this.controller, {
+    SttRecorder? recorder,
+    Duration? idleRelease,
+  }) : _recorder = recorder ?? SttRecorder.platform(),
+       _idleRelease =
+           idleRelease ??
+           (Platform.isAndroid ? const Duration(minutes: 1) : null) {
     // A model being removed ends the dictation and leaves memory, and its
     // files unlocked, first.
     controller.addReleaser(_releaseModel);
@@ -31,11 +113,13 @@ final class LocalSpeechDictation implements SpeechDictation {
   LocalSttEngine? _engine;
   _Session? _session;
 
+  /// How long the model stays in memory after a dictation, or null to keep
+  /// it: a phone closes an app that holds this much in the background.
+  final Duration? _idleRelease;
+  Timer? _idle;
+
   /// The longest a dictation records before it stops by itself.
   static const maxLength = Duration(minutes: 3);
-
-  /// Under this much audio (a quarter second) is a tap, not speech.
-  static const minBytes = 8000;
 
   @override
   bool get supported => true;
@@ -48,6 +132,7 @@ final class LocalSpeechDictation implements SpeechDictation {
   }) async {
     // The session exists from the tap, so a stop or a cancel at any point
     // while it starts ends it.
+    _idle?.cancel();
     final previous = _session;
     final session = _session = _Session(onWords, onEnd);
     if (previous != null) {
@@ -118,7 +203,11 @@ final class LocalSpeechDictation implements SpeechDictation {
   void _end(_Session session, SpeechDictationEnd end) {
     if (session.ended) return;
     session.ended = true;
-    if (identical(_session, session)) _session = null;
+    if (identical(_session, session)) {
+      _session = null;
+      final wait = _idleRelease;
+      if (wait != null && _engine != null) _idle = Timer(wait, _releaseIdle);
+    }
     session.onEnd(end);
   }
 
@@ -145,12 +234,17 @@ final class LocalSpeechDictation implements SpeechDictation {
     final end = broken
         ? SpeechDictationEnd.failed
         : SpeechDictationEnd.finished;
-    if (bytes.length < minBytes || engine == null) {
+    final capture = session.capture!;
+    final frames = bytes.length ~/ (2 * capture.channels);
+    if (frames * 4 < capture.sampleRate || engine == null) {
       _end(session, end);
       return;
     }
     try {
-      final words = await engine.transcribe(pcm16ToFloat(bytes));
+      final words = await engine.transcribe(
+        pcm16ToFloat(bytes, channels: capture.channels),
+        sampleRate: capture.sampleRate,
+      );
       if (session.ended) return;
       if (words.isNotEmpty) session.onWords(words, true);
       _end(session, end);
@@ -159,10 +253,16 @@ final class LocalSpeechDictation implements SpeechDictation {
     }
   }
 
+  void _releaseIdle() {
+    // The engine itself stays, and loads again for the next dictation.
+    if (_session == null) unawaited(_engine?.dispose());
+  }
+
   /// Before the model is removed: the dictation ends without writing, and
   /// the recognizer frees it. False when it would not let go in time.
   Future<bool> _releaseModel() async {
     await cancel();
+    _idle?.cancel();
     final engine = _engine;
     _engine = null;
     return engine?.dispose() ?? Future.value(true);
@@ -214,6 +314,11 @@ final class SttCapture {
   SttCapture(this.audio, this._close);
 
   final Stream<Uint8List> audio;
+
+  /// The audio's rate and interleaved channels, which a device may set to
+  /// others than asked.
+  int sampleRate = 16000;
+  int channels = 1;
   final Future<void> Function() _close;
   bool _closed = false;
 
@@ -228,14 +333,20 @@ final class SttCapture {
 /// audio flows, or throws [SttCaptureException]; it gives up early when
 /// [abandoned] turns true.
 abstract class SttRecorder {
-  factory SttRecorder.platform() =>
-      Platform.isWindows ? SttRecorder.windows() : SttRecorder.linux();
+  factory SttRecorder.platform() => Platform.isWindows
+      ? SttRecorder.windows()
+      : Platform.isLinux
+      ? SttRecorder.linux()
+      : SttRecorder.plugin();
 
   /// The sound server's own recorder, on stdout.
   factory SttRecorder.linux() = _ProcessRecorder;
 
   /// The runner's WASAPI capture.
   factory SttRecorder.windows() = _WindowsRecorder;
+
+  /// Android and macOS: the `record` plugin's microphone stream.
+  factory SttRecorder.plugin({RecordPlatform? platform}) = _PluginRecorder;
 
   Future<SttCapture> open({required bool Function() abandoned});
 }
@@ -432,6 +543,121 @@ final class _WindowsRecorder implements SttRecorder {
     } finally {
       // flowingCapture closed on failure already; this covers the rest.
       if (!handedOver && !done.isCompleted) done.complete();
+    }
+  }
+}
+
+/// Android and macOS: the platform parts of the `record` plugin (#637),
+/// which ask for the microphone and stream raw 16 kHz mono s16le.
+final class _PluginRecorder implements SttRecorder {
+  _PluginRecorder({RecordPlatform? platform}) : _given = platform;
+
+  final RecordPlatform? _given;
+  static int _next = 0;
+
+  /// How long the plugin may give no audio, silence included, before the
+  /// recording counts as broken off: another app took the audio, or the
+  /// microphone went away, which macOS does not report at all.
+  static const _stallLimit = Duration(seconds: 3);
+
+  @override
+  Future<SttCapture> open({required bool Function() abandoned}) async {
+    final platform = _given ?? RecordPlatform.instance;
+    final id = 'codewalk-stt-${_next++}';
+    final out = StreamController<Uint8List>();
+    StreamSubscription<Uint8List>? audio;
+    StreamSubscription<RecordState>? states;
+    Timer? stall;
+    var closed = false;
+    Future<void> close() async {
+      if (closed) return;
+      closed = true;
+      stall?.cancel();
+      platform.setOnConfigChanged(id, null);
+      await audio?.cancel();
+      await states?.cancel();
+      unawaited(out.close());
+      // Disposing stops it too; a recorder already gone has nothing to stop.
+      try {
+        await platform.dispose(id);
+      } on Object {
+        // Gone.
+      }
+    }
+
+    // The plugin's audio stays open when it pauses or stops by itself, so
+    // its state ends the recording instead of leaving a deaf microphone.
+    void broken() {
+      if (!closed && !out.isClosed) unawaited(out.close());
+    }
+
+    var rate = 16000;
+    var channels = 1;
+    SttCapture? capture;
+    try {
+      await platform.create(id);
+      // The first use asks; a refusal leaves the mic on to ask again.
+      if (!await platform.hasPermission(id)) {
+        throw const SttCaptureException(SpeechDictationEnd.denied);
+      }
+      if (abandoned()) {
+        throw const SttCaptureException(SpeechDictationEnd.finished);
+      }
+      platform.setOnConfigChanged(id, (config) {
+        rate = config.sampleRate;
+        channels = config.numChannels;
+        capture
+          ?..sampleRate = rate
+          ..channels = channels;
+      });
+      states = platform.onStateChanged(id).listen((state) {
+        if (state == RecordState.stop) broken();
+      }, onError: (Object _) {});
+      final stream = await platform.startStream(
+        id,
+        const RecordConfig(
+          encoder: AudioEncoder.pcm16bits,
+          sampleRate: 16000,
+          numChannels: 1,
+          // A tenth of a second at most is lost when the user stops.
+          streamBufferSize: 3200,
+          // Android's: a short sound only pauses it, and a headset unplugged
+          // leaves the device's own microphone.
+          audioInterruption: AudioInterruptionMode.pauseResume,
+          audioRouteChange: AudioRouteChangeMode.follow,
+          androidConfig: AndroidRecordConfig(
+            audioSource: AndroidAudioSource.voiceRecognition,
+            // Only the microphone, as the platform's recognizer does.
+            manageBluetooth: false,
+          ),
+        ),
+      );
+      audio = stream.listen(
+        (chunk) {
+          if (closed || out.isClosed) return;
+          stall?.cancel();
+          stall = Timer(_stallLimit, broken);
+          out.add(chunk);
+        },
+        onError: (Object error) {
+          if (!out.isClosed) out.addError(error);
+        },
+        onDone: broken,
+      );
+      capture = await flowingCapture(
+        out.stream,
+        onClose: close,
+        abandoned: abandoned,
+      );
+      return capture
+        ..sampleRate = rate
+        ..channels = channels;
+    } on SttCaptureException {
+      await close();
+      rethrow;
+    } on Object {
+      await close();
+      throw const SttCaptureException(SpeechDictationEnd.failed);
     }
   }
 }

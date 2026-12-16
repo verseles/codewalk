@@ -3853,7 +3853,14 @@ class V2LocalizationsKo extends V2Localizations {
   String get voiceInputTitle => '음성 입력';
 
   @override
-  String get voiceInputDescription => '이 컴퓨터에서 실행되는 음성 모델로 받아쓰기';
+  String get voiceInputDescription => '이 기기에서 실행되는 음성 모델로 받아쓰기';
+
+  @override
+  String get voiceInputSystemFallback =>
+      '모델이 없으면 마이크는 시스템 음성 서비스를 사용하며, 자체 서버를 쓸 수 있습니다.';
+
+  @override
+  String get voiceInputLowMemory => '이 기기에는 모델에 필요한 메모리가 부족합니다.';
 
   @override
   String voiceInputModelInfo(String size) {
