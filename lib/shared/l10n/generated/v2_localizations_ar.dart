@@ -3986,9 +3986,6 @@ class V2LocalizationsAr extends V2Localizations {
   String get sideQuestionFailed => 'لا توجد إجابة. حاول مرة أخرى.';
 
   @override
-  String get sideQuestionNeedsText => 'اكتب السؤال بعد ‎/btw.';
-
-  @override
   String get sideQuestionUnavailable =>
       'هذا الخادم لا يجيب عن الأسئلة الجانبية.';
 

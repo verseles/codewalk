@@ -3846,9 +3846,6 @@ class V2LocalizationsJa extends V2Localizations {
   String get sideQuestionFailed => '回答がありません。もう一度お試しください。';
 
   @override
-  String get sideQuestionNeedsText => '/btw の後に質問を書いてください。';
-
-  @override
   String get sideQuestionUnavailable => 'このサーバーはサイド質問に回答しません。';
 
   @override

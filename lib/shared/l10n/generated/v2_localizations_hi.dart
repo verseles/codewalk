@@ -4017,9 +4017,6 @@ class V2LocalizationsHi extends V2Localizations {
   String get sideQuestionFailed => 'कोई जवाब नहीं। फिर से कोशिश करें।';
 
   @override
-  String get sideQuestionNeedsText => '/btw के बाद सवाल लिखें।';
-
-  @override
   String get sideQuestionUnavailable =>
       'यह सर्वर अलग सवालों के जवाब नहीं देता।';
 

@@ -183,7 +183,7 @@ Future<void> runSessionBuiltinCommand(
       if (live.sideQuestions == null) {
         return tell(l10n.sideQuestionUnavailable);
       }
-      if (arguments.isEmpty) return tell(l10n.sideQuestionNeedsText);
+      // Alone, it goes back to the questions asked before (#637).
       showSideQuestions(context, live, question: arguments);
     case SessionBuiltinCommand.help:
       await _showCommandHelp(context);

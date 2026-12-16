@@ -4008,9 +4008,6 @@ class V2LocalizationsUr extends V2Localizations {
   String get sideQuestionFailed => 'کوئی جواب نہیں۔ دوبارہ کوشش کریں۔';
 
   @override
-  String get sideQuestionNeedsText => '‎/btw کے بعد سوال لکھیں۔';
-
-  @override
   String get sideQuestionUnavailable =>
       'یہ سرور ضمنی سوالات کا جواب نہیں دیتا۔';
 

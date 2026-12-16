@@ -2921,7 +2921,6 @@
   "sideQuestionTitle": "Nebenfragen",
   "sideQuestionHint": "Frage zu dieser Unterhaltung",
   "sideQuestionFailed": "Keine Antwort. Erneut versuchen.",
-  "sideQuestionNeedsText": "Schreibe die Frage nach /btw.",
   "sideQuestionUnavailable": "Dieser Server beantwortet keine Nebenfragen.",
   "voiceInputTitle": "Spracheingabe",
   "voiceInputDescription": "Auf diesem Computer mit einem lokal laufenden Sprachmodell diktieren",

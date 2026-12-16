@@ -11,6 +11,7 @@ import '../features/files/project_files_page.dart';
 import '../features/hosts/endpoint_health_view.dart';
 import '../features/sessions/session_context_usage.dart';
 import '../features/sessions/session_live_controller.dart';
+import '../features/sessions/session_side_questions.dart';
 import '../features/sessions/sessions_controller.dart';
 import '../features/sessions/workspace_draft_page.dart';
 import '../shared/l10n/generated/v2_localizations.dart';
@@ -268,6 +269,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
         WorkspacePinnedAction.redoNext => l.chatRedoLastTurn,
         WorkspacePinnedAction.redoAll => l.chatRedoAll,
         WorkspacePinnedAction.compactContext => l.chatCompactContext,
+        WorkspacePinnedAction.sideQuestions => l.sideQuestionTitle,
       };
   IconData _icon(WorkspacePinnedAction action) => switch (action) {
     WorkspacePinnedAction.contextUsage => Symbols.donut_large,
@@ -282,6 +284,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
     WorkspacePinnedAction.redoNext => Symbols.redo_rounded,
     WorkspacePinnedAction.redoAll => Symbols.fast_forward,
     WorkspacePinnedAction.compactContext => Symbols.compress,
+    WorkspacePinnedAction.sideQuestions => Symbols.chat_bubble,
   };
   VoidCallback? _run(
     BuildContext context,
@@ -332,6 +335,11 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
         live != null && live.turn.canCompact
             ? () => unawaited(live.turn.compact(context: context))
             : null,
+      // Back to the last /btw answers, or a first question (#637).
+      WorkspacePinnedAction.sideQuestions =>
+        live?.sideQuestions == null
+            ? null
+            : () => showSideQuestions(context, live!),
     };
   }
 
@@ -395,6 +403,9 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
     WorkspacePinnedAction.files => const ValueKey('workspace-files'),
     WorkspacePinnedAction.terminal => const ValueKey('workspace-terminal'),
     WorkspacePinnedAction.display => const ValueKey('workspace-display-menu'),
+    WorkspacePinnedAction.sideQuestions => const ValueKey(
+      'workspace-side-questions',
+    ),
     WorkspacePinnedAction.search => const ValueKey('workspace-search'),
     WorkspacePinnedAction.undo => const ValueKey('turn-menu-undo'),
     WorkspacePinnedAction.redoNext => const ValueKey('turn-menu-redo-next'),
@@ -427,6 +438,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
       switch (action) {
         WorkspacePinnedAction.files => live?.projectFiles != null,
         WorkspacePinnedAction.terminal => live?.terminal?.canOpen == true,
+        WorkspacePinnedAction.sideQuestions => live?.sideQuestions != null,
         WorkspacePinnedAction.redoNext ||
         WorkspacePinnedAction.redoAll ||
         WorkspacePinnedAction.compactContext => live != null,
@@ -462,6 +474,8 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
       WorkspacePinnedAction.settings => wide,
       WorkspacePinnedAction.files =>
         live?.projectFiles != null || pins.contains(action),
+      WorkspacePinnedAction.sideQuestions =>
+        live?.sideQuestions != null || pins.contains(action),
       WorkspacePinnedAction.terminal =>
         !wide && (live?.terminal?.canOpen == true || pins.contains(action)),
       WorkspacePinnedAction.search || WorkspacePinnedAction.undo => !wide,

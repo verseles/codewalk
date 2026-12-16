@@ -374,7 +374,8 @@ class _SessionComposerState extends State<SessionComposer> {
                 widget.controller.live.attachments.isNotEmpty);
 
   void _pick(SessionBuiltinCommand command) {
-    // `/btw` needs its question first (#617).
+    // `/btw` takes its question first; sent alone, it shows the ones asked
+    // before (#617, #637).
     if (command == SessionBuiltinCommand.btw) {
       _text.value = const TextEditingValue(
         text: '/btw ',
@@ -396,14 +397,6 @@ class _SessionComposerState extends State<SessionComposer> {
   /// field, as in v1 (#137).
   Future<void> _run(SessionBuiltinCommand command) {
     final arguments = sessionBuiltinArguments(_text.text);
-    // A side question without its words stays in the field to finish.
-    if (command == SessionBuiltinCommand.btw && arguments.isEmpty) {
-      return runSessionBuiltinCommand(
-        context,
-        command,
-        live: widget.controller.live,
-      );
-    }
     _text.clear();
     return runSessionBuiltinCommand(
       context,

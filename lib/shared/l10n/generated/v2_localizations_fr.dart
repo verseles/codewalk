@@ -4079,9 +4079,6 @@ class V2LocalizationsFr extends V2Localizations {
   String get sideQuestionFailed => 'Pas de réponse. Réessayez.';
 
   @override
-  String get sideQuestionNeedsText => 'Écrivez la question après /btw.';
-
-  @override
   String get sideQuestionUnavailable =>
       'Ce serveur ne répond pas aux questions annexes.';
 

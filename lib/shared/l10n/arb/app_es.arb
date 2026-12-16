@@ -2921,7 +2921,6 @@
   "sideQuestionTitle": "Preguntas paralelas",
   "sideQuestionHint": "Pregunta sobre esta conversación",
   "sideQuestionFailed": "Sin respuesta. Inténtalo de nuevo.",
-  "sideQuestionNeedsText": "Escribe la pregunta después de /btw.",
   "sideQuestionUnavailable": "Este servidor no responde preguntas paralelas.",
   "voiceInputTitle": "Entrada de voz",
   "voiceInputDescription": "Dicta en este equipo con un modelo de voz que se ejecuta aquí",

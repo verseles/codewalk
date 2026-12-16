@@ -4078,9 +4078,6 @@ class V2LocalizationsIt extends V2Localizations {
   String get sideQuestionFailed => 'Nessuna risposta. Riprova.';
 
   @override
-  String get sideQuestionNeedsText => 'Scrivi la domanda dopo /btw.';
-
-  @override
   String get sideQuestionUnavailable =>
       'Questo server non risponde alle domande a margine.';
 

@@ -2959,7 +2959,6 @@
   "sideQuestionTitle": "곁가지 질문",
   "sideQuestionHint": "이 대화에 대해 질문하기",
   "sideQuestionFailed": "답변이 없습니다. 다시 시도하세요.",
-  "sideQuestionNeedsText": "/btw 뒤에 질문을 적으세요.",
   "sideQuestionUnavailable": "이 서버는 곁가지 질문에 답하지 않습니다.",
   "voiceInputTitle": "음성 입력",
   "voiceInputDescription": "이 컴퓨터에서 실행되는 음성 모델로 받아쓰기",

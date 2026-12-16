@@ -4006,9 +4006,6 @@ class V2LocalizationsBn extends V2Localizations {
   String get sideQuestionFailed => 'কোনো উত্তর নেই। আবার চেষ্টা করুন।';
 
   @override
-  String get sideQuestionNeedsText => '/btw-এর পরে প্রশ্নটি লিখুন।';
-
-  @override
   String get sideQuestionUnavailable =>
       'এই সার্ভার পার্শ্ব প্রশ্নের উত্তর দেয় না।';
 

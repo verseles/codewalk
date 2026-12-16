@@ -2921,7 +2921,6 @@
   "sideQuestionTitle": "Questions annexes",
   "sideQuestionHint": "Posez une question sur cette conversation",
   "sideQuestionFailed": "Pas de réponse. Réessayez.",
-  "sideQuestionNeedsText": "Écrivez la question après /btw.",
   "sideQuestionUnavailable": "Ce serveur ne répond pas aux questions annexes.",
   "voiceInputTitle": "Saisie vocale",
   "voiceInputDescription": "Dictez sur cet ordinateur avec un modèle vocal qui s’exécute ici",

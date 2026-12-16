@@ -2921,7 +2921,6 @@
   "sideQuestionTitle": "サイド質問",
   "sideQuestionHint": "この会話について質問",
   "sideQuestionFailed": "回答がありません。もう一度お試しください。",
-  "sideQuestionNeedsText": "/btw の後に質問を書いてください。",
   "sideQuestionUnavailable": "このサーバーはサイド質問に回答しません。",
   "voiceInputTitle": "音声入力",
   "voiceInputDescription": "このコンピューター上で動く音声モデルで口述します",

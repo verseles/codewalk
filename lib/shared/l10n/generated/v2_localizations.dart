@@ -7045,12 +7045,6 @@ abstract class V2Localizations {
   /// Side questions answered outside the conversation (#617)
   ///
   /// In en, this message translates to:
-  /// **'Write the question after /btw.'**
-  String get sideQuestionNeedsText;
-
-  /// Side questions answered outside the conversation (#617)
-  ///
-  /// In en, this message translates to:
   /// **'This server does not answer side questions.'**
   String get sideQuestionUnavailable;
 

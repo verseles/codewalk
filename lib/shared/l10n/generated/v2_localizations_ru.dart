@@ -4050,9 +4050,6 @@ class V2LocalizationsRu extends V2Localizations {
   String get sideQuestionFailed => 'Нет ответа. Попробуйте снова.';
 
   @override
-  String get sideQuestionNeedsText => 'Напишите вопрос после /btw.';
-
-  @override
   String get sideQuestionUnavailable =>
       'Этот сервер не отвечает на побочные вопросы.';
 

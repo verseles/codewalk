@@ -2920,7 +2920,6 @@
   "sideQuestionTitle": "أسئلة جانبية",
   "sideQuestionHint": "اسأل عن هذه المحادثة",
   "sideQuestionFailed": "لا توجد إجابة. حاول مرة أخرى.",
-  "sideQuestionNeedsText": "اكتب السؤال بعد ‎/btw.",
   "sideQuestionUnavailable": "هذا الخادم لا يجيب عن الأسئلة الجانبية.",
   "voiceInputTitle": "الإدخال الصوتي",
   "voiceInputDescription": "أملِ على هذا الحاسوب بنموذج كلام يعمل هنا",

@@ -35,7 +35,6 @@ NEW_KEYS = (
     "sideQuestionTitle",
     "sideQuestionHint",
     "sideQuestionFailed",
-    "sideQuestionNeedsText",
     "sideQuestionUnavailable",
 )
 

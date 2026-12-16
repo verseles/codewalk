@@ -4843,10 +4843,6 @@
   "@sideQuestionFailed": {
     "description": "Side questions answered outside the conversation (#617)"
   },
-  "sideQuestionNeedsText": "Write the question after /btw.",
-  "@sideQuestionNeedsText": {
-    "description": "Side questions answered outside the conversation (#617)"
-  },
   "sideQuestionUnavailable": "This server does not answer side questions.",
   "@sideQuestionUnavailable": {
     "description": "Side questions answered outside the conversation (#617)"

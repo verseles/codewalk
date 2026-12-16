@@ -2921,7 +2921,6 @@
   "sideQuestionTitle": "Побочные вопросы",
   "sideQuestionHint": "Спросите об этой беседе",
   "sideQuestionFailed": "Нет ответа. Попробуйте снова.",
-  "sideQuestionNeedsText": "Напишите вопрос после /btw.",
   "sideQuestionUnavailable": "Этот сервер не отвечает на побочные вопросы.",
   "voiceInputTitle": "Голосовой ввод",
   "voiceInputDescription": "Диктуйте на этом компьютере с речевой моделью, работающей здесь",

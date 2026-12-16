@@ -2921,7 +2921,6 @@
   "sideQuestionTitle": "Domande a margine",
   "sideQuestionHint": "Chiedi di questa conversazione",
   "sideQuestionFailed": "Nessuna risposta. Riprova.",
-  "sideQuestionNeedsText": "Scrivi la domanda dopo /btw.",
   "sideQuestionUnavailable": "Questo server non risponde alle domande a margine.",
   "voiceInputTitle": "Input vocale",
   "voiceInputDescription": "Detta su questo computer con un modello vocale che gira qui",

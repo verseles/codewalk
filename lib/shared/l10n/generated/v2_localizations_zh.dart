@@ -3787,9 +3787,6 @@ class V2LocalizationsZh extends V2Localizations {
   String get sideQuestionFailed => '没有回答。请重试。';
 
   @override
-  String get sideQuestionNeedsText => '请在 /btw 后写下问题。';
-
-  @override
   String get sideQuestionUnavailable => '此服务器不回答附带问题。';
 
   @override

@@ -2921,7 +2921,6 @@
   "sideQuestionTitle": "अलग सवाल",
   "sideQuestionHint": "इस बातचीत के बारे में पूछें",
   "sideQuestionFailed": "कोई जवाब नहीं। फिर से कोशिश करें।",
-  "sideQuestionNeedsText": "/btw के बाद सवाल लिखें।",
   "sideQuestionUnavailable": "यह सर्वर अलग सवालों के जवाब नहीं देता।",
   "voiceInputTitle": "वॉइस इनपुट",
   "voiceInputDescription": "इस कंप्यूटर पर यहीं चलने वाले स्पीच मॉडल से बोलकर लिखें",

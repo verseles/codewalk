@@ -4056,9 +4056,6 @@ class V2LocalizationsPt extends V2Localizations {
   String get sideQuestionFailed => 'Sem resposta. Tente de novo.';
 
   @override
-  String get sideQuestionNeedsText => 'Escreva a pergunta depois de /btw.';
-
-  @override
   String get sideQuestionUnavailable =>
       'Este servidor não responde perguntas paralelas.';
 

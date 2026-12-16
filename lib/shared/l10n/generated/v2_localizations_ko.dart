@@ -3847,9 +3847,6 @@ class V2LocalizationsKo extends V2Localizations {
   String get sideQuestionFailed => '답변이 없습니다. 다시 시도하세요.';
 
   @override
-  String get sideQuestionNeedsText => '/btw 뒤에 질문을 적으세요.';
-
-  @override
   String get sideQuestionUnavailable => '이 서버는 곁가지 질문에 답하지 않습니다.';
 
   @override
