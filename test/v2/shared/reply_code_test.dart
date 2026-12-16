@@ -67,7 +67,12 @@ void main() {
   });
 
   test('a reply that could send other than it shows is only code', () {
-    for (final text in ['safe\u202Etxet', 'zero\u200Bwidth', 'x' * 101, '   ']) {
+    for (final text in [
+      'safe\u202Etxet',
+      'zero\u200Bwidth',
+      'x' * 101,
+      '   ',
+    ]) {
       final code = _code(_parse('$replyCodeMark`$text`'));
       expect(code.attributes['reply'], isNull, reason: text);
       expect(isReplyText(text), isFalse, reason: text);
@@ -95,12 +100,36 @@ void main() {
     await tester.pump();
     expect(sent, ['yes']);
     expect(copied, isEmpty);
-    // Spoken as a link that sends it.
+    // Spoken as a button that sends it.
     expect(
       tester.getSemantics(find.byType(MarkdownContent)).toStringDeep(),
       contains('label: "Send reply: yes"'),
     );
     semantics.dispose();
+  });
+
+  testWidgets('a reply is a compact button that flows and wraps (#637)', (
+    tester,
+  ) async {
+    final long = List.filled(14, 'answer').join(' ');
+    final sent = <String>[];
+    await _pump(
+      tester,
+      'Choose $replyCodeMark`yes` or $replyCodeMark`$long`.\n\n'
+      '| A | B |\n| - | - |\n| one | $replyCodeMark`no` |\n',
+      onReply: sent.add,
+    );
+    final yes = find.byKey(const ValueKey('reply-button-yes'));
+    final size = tester.getSize(yes);
+    expect(size.height, lessThan(36));
+    expect(size.width, greaterThan(size.height));
+    final box = tester.getRect(find.byKey(ValueKey('reply-button-$long')));
+    expect(box.right, lessThanOrEqualTo(800));
+    expect(box.height, greaterThan(size.height));
+    // In a table too.
+    await tester.tap(find.byKey(const ValueKey('reply-button-no')));
+    expect(sent, ['no']);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('elsewhere a reply copies like any code', (tester) async {

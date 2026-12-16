@@ -182,26 +182,10 @@ class _MarkdownContentState extends State<MarkdownContent> {
     return _linked;
   }
 
-  /// A reply's tap: sends it, through the latest [MarkdownContent.onReply].
-  final _replyTaps = <String, TapGestureRecognizer>{};
-
-  /// The replies and code spans the last parse used; the others are
-  /// disposed after the frame.
-  final _repliesInUse = <String>{};
-
   void _schedulePrune() {
     if (_pruneScheduled) return;
     _pruneScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) => _pruneCodeTaps());
-  }
-
-  GestureRecognizer _replyTap(String text) {
-    _repliesInUse.add(text);
-    _schedulePrune();
-    return _replyTaps.putIfAbsent(
-      text,
-      () => TapGestureRecognizer()..onTap = () => widget.onReply?.call(text),
-    );
   }
 
   GestureRecognizer _codeTap(String code) {
@@ -223,13 +207,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
       recognizer.dispose();
       return true;
     });
-    _replyTaps.removeWhere((text, recognizer) {
-      if (_repliesInUse.contains(text)) return false;
-      recognizer.dispose();
-      return true;
-    });
     _codesInUse.clear();
-    _repliesInUse.clear();
   }
 
   /// The latest [MarkdownContent.onTapTrailing]: the trailing button built
@@ -239,9 +217,6 @@ class _MarkdownContentState extends State<MarkdownContent> {
   @override
   void dispose() {
     for (final recognizer in _codeTaps.values) {
-      recognizer.dispose();
-    }
-    for (final recognizer in _replyTaps.values) {
       recognizer.dispose();
     }
     super.dispose();
@@ -458,7 +433,10 @@ class _MarkdownContentState extends State<MarkdownContent> {
       builders['code'] = InlineCodeCopyBuilder(
         recognizerFor: widget.onCopyInlineCode == null ? null : _codeTap,
         linked: _linkFlags(extensionSet, (paths, tableWidth)),
-        replyFor: widget.onReply == null ? null : _replyTap,
+        // Through the latest callback: the button outlives a rebuild.
+        onReply: widget.onReply == null
+            ? null
+            : (text) => widget.onReply?.call(text),
       );
     }
 

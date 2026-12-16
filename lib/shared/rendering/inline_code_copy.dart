@@ -7,6 +7,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import '../l10n/l10n_context.dart';
+import '../theme/app_shapes.dart';
 
 /// Inline code (`like this`) that copies itself on a tap (#492). It returns
 /// a plain `Text.rich`, which the Markdown builder merges into the paragraph
@@ -16,7 +17,7 @@ class InlineCodeCopyBuilder extends MarkdownElementBuilder {
   InlineCodeCopyBuilder({
     this.recognizerFor,
     required this.linked,
-    this.replyFor,
+    this.onReply,
   });
 
   /// The tap recognizer for one code text, owned by the caller.
@@ -27,9 +28,9 @@ class InlineCodeCopyBuilder extends MarkdownElementBuilder {
   /// it sits inside a link's text; such code keeps the link's tap.
   final List<bool> linked;
 
-  /// The tap that sends an offered reply (#635); null where replies copy
-  /// like any other code.
-  final GestureRecognizer Function(String text)? replyFor;
+  /// Sends an offered reply (#635); null where replies copy like any other
+  /// code.
+  final ValueChanged<String>? onReply;
   var _next = 0;
 
   @override
@@ -46,24 +47,26 @@ class InlineCodeCopyBuilder extends MarkdownElementBuilder {
     _next++;
     final code = element.textContent;
     if (code.isEmpty || inLink) return null;
-    final reply = replyFor;
+    final reply = onReply;
     if (reply != null && element.attributes['reply'] == '1') {
-      final scheme = Theme.of(context).colorScheme;
       final base = parentStyle?.merge(preferredStyle) ?? preferredStyle;
-      // A button in the text: the reply in the body's font, on a tint.
       return Text.rich(
         TextSpan(
-          text: code,
-          style: base?.copyWith(
-            fontFamily: parentStyle?.fontFamily,
-            fontFamilyFallback: parentStyle?.fontFamilyFallback,
-            color: scheme.onSecondaryContainer,
-            backgroundColor: scheme.secondaryContainer,
-            fontWeight: FontWeight.w600,
-          ),
-          recognizer: reply(code),
-          mouseCursor: SystemMouseCursors.click,
-          semanticsLabel: '${context.v2L10n.replySendLabel}: $code',
+          children: [
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: _ReplyButton(
+                text: code,
+                // The words around it, not the code's font.
+                style: base?.copyWith(
+                  fontFamily: parentStyle?.fontFamily,
+                  fontFamilyFallback: parentStyle?.fontFamilyFallback,
+                  backgroundColor: Colors.transparent,
+                ),
+                onTap: () => reply(code),
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -75,6 +78,50 @@ class InlineCodeCopyBuilder extends MarkdownElementBuilder {
         style: parentStyle?.merge(preferredStyle) ?? preferredStyle,
         recognizer: copy(code),
         mouseCursor: SystemMouseCursors.click,
+      ),
+    );
+  }
+}
+
+/// An offered reply as a compact tonal button that flows with the text
+/// (#637). A long one wraps inside itself.
+class _ReplyButton extends StatelessWidget {
+  const _ReplyButton({required this.text, this.style, required this.onTap});
+
+  final String text;
+  final TextStyle? style;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+      child: Semantics(
+        container: true,
+        button: true,
+        label: '${context.v2L10n.replySendLabel}: $text',
+        excludeSemantics: true,
+        onTap: onTap,
+        child: Material(
+          color: scheme.secondaryContainer,
+          borderRadius: AppShapes.borderSmall,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: ValueKey('reply-button-$text'),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Text(
+                text,
+                style: (style ?? const TextStyle()).copyWith(
+                  color: scheme.onSecondaryContainer,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
