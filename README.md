@@ -1,108 +1,192 @@
+<div align="center">
+
+<img src="assets/images/logo.256.png" alt="CodeWalk logo" width="112" />
+
 # CodeWalk
 
-<p align="center"><img src="demo-desktop.gif" alt="CodeWalk desktop demo" /></p>
-<center><p align="center">https://github.com/user-attachments/assets/4dfe0228-66b0-42ac-acaf-4e89923d9831</p></center>
+**A native client for [OpenCode](https://github.com/anomalyco/opencode), on your phone, desktop, and browser.**
 
-![CodeWalk Logo](assets/images/logo.256.png)
+[Install](#install) · [Connect](#connect-to-your-server) · [Features](#features) · [Releases](https://github.com/verseles/codewalk/releases) · [Telegram](https://t.me/codewalkapp)
 
-A fast, native cross-platform client for [OpenCode](https://github.com/anomalyco/opencode) servers — built for mobile and desktop.
+<img src="demo-desktop.gif" alt="CodeWalk on the desktop, with projects on the left and a conversation on the right" />
 
-> **CodeWalk 2.0** connects directly to **OpenCode 2** servers on Android, Linux, Windows, macOS (Apple Silicon), and in the browser at [codewalk.verseles.com](https://codewalk.verseles.com). Using OpenCode 1? You can stay on CodeWalk 1 via `CODEWALK_CHANNEL=v1`.
+</div>
 
----
+Your OpenCode server runs the agents; CodeWalk lets you follow and steer them from any device. Start a task at your desk, then read the answer, approve a command, or send the next prompt from your phone.
+
+CodeWalk 2 needs **OpenCode 2.0.20 or later**. Still on OpenCode 1? [Stay on CodeWalk 1](#channels-migration-and-uninstall).
+
+<details>
+<summary>Watch it on a phone</summary>
+
+https://github.com/user-attachments/assets/4dfe0228-66b0-42ac-acaf-4e89923d9831
+
+</details>
 
 ## Install
 
-### Linux & macOS (Apple Silicon)
+| Platform | Builds | Updates |
+| --- | --- | --- |
+| Android | `arm64` | In the app |
+| Linux | `x64`, `arm64` | In the app |
+| macOS | Apple Silicon | Run the install command again |
+| Windows | `x64` (runs on ARM64 under emulation) | Run the install command again |
+| Web | [codewalk.verseles.com](https://codewalk.verseles.com) | Automatic |
+
+**Linux and macOS**
 
 ```bash
-curl -fsSL raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | sh
 ```
 
-### Windows (PowerShell)
+**Windows (PowerShell)**
 
 ```powershell
-irm raw.githubusercontent.com/verseles/codewalk/HEAD/install.ps1 | iex
+irm https://raw.githubusercontent.com/verseles/codewalk/HEAD/install.ps1 | iex
 ```
 
-### Android
+**Android**
 
-Open the [Releases page](https://github.com/verseles/codewalk/releases) in your Android browser to download the signed APK.
+Download the signed APK from the [Releases page](https://github.com/verseles/codewalk/releases), or follow updates with Obtainium:
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.verseles.codewalk%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fverseles%2Fcodewalk%22%2C%22author%22%3A%22verseles%22%2C%22name%22%3A%22CodeWalk%22%7D">
   <img src="assets/images/badge_obtainium.png" alt="Get it on Obtainium" height="72" />
 </a>
 
-> Run the same install command again any time to update. Published desktop builds cover **Linux (`x64`, `arm64`)**, **Windows (`x64`; Windows ARM64 runs `x64` under emulation)**, and **macOS Apple Silicon (`arm64`)**. Unsigned Windows and ad-hoc signed macOS builds may show a SmartScreen or Gatekeeper prompt on first launch (`install.sh` clears macOS quarantine automatically).
+Windows builds are unsigned and macOS builds are ad-hoc signed, so SmartScreen or Gatekeeper may ask for confirmation on first launch.
+
+### Channels, migration, and uninstall
 
 <details>
-<summary>Channels, v1 → v2 migration & uninstall</summary>
+<summary>Stay on CodeWalk 1, move to CodeWalk 2, pick a version, or uninstall</summary>
 
-New installations default to `stable` (CodeWalk 2). Existing CodeWalk 1 installations are protected from accidental upgrades and require explicit consent (`CODEWALK_MIGRATION=accept-v2`).
+New installations get the stable channel (CodeWalk 2). An existing CodeWalk 1 installation is never upgraded without your consent.
 
-**Linux & macOS:**
+**Linux and macOS**
 
 ```bash
 # Stay on CodeWalk 1 (remembered for future updates)
-curl -fsSL raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | CODEWALK_CHANNEL=v1 sh
+curl -fsSL https://raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | CODEWALK_CHANNEL=v1 sh
 
-# Migrate an existing CodeWalk 1 installation to CodeWalk 2
-curl -fsSL raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | CODEWALK_MIGRATION=accept-v2 sh
+# Move an existing CodeWalk 1 installation to CodeWalk 2
+curl -fsSL https://raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | CODEWALK_MIGRATION=accept-v2 sh
 
 # Install one exact release
-curl -fsSL raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | CODEWALK_VERSION=v2.0.0 sh
+curl -fsSL https://raw.githubusercontent.com/verseles/codewalk/HEAD/install.sh | CODEWALK_VERSION=v2.0.0 sh
 
-# Uninstall (preserves user data on Linux)
-curl -fsSL https://raw.githubusercontent.com/verseles/codewalk/main/uninstall.sh | sh
+# Uninstall (keeps user data on Linux)
+curl -fsSL https://raw.githubusercontent.com/verseles/codewalk/HEAD/uninstall.sh | sh
 ```
 
-**Windows (PowerShell):**
+**Windows (PowerShell)**
 
 ```powershell
 # Stay on CodeWalk 1
-$env:CODEWALK_CHANNEL='v1'; irm raw.githubusercontent.com/verseles/codewalk/HEAD/install.ps1 | iex
+$env:CODEWALK_CHANNEL='v1'; irm https://raw.githubusercontent.com/verseles/codewalk/HEAD/install.ps1 | iex
 
-# Migrate an existing CodeWalk 1 installation to CodeWalk 2
-$env:CODEWALK_MIGRATION='accept-v2'; irm raw.githubusercontent.com/verseles/codewalk/HEAD/install.ps1 | iex
+# Move an existing CodeWalk 1 installation to CodeWalk 2
+$env:CODEWALK_MIGRATION='accept-v2'; irm https://raw.githubusercontent.com/verseles/codewalk/HEAD/install.ps1 | iex
 
 # Uninstall
-irm https://raw.githubusercontent.com/verseles/codewalk/main/uninstall.ps1 | iex
+irm https://raw.githubusercontent.com/verseles/codewalk/HEAD/uninstall.ps1 | iex
 ```
 
-On Linux, binaries install to `${XDG_DATA_HOME:-$HOME/.local/share}/codewalk-app`, keeping application files separate from user data (`com.verseles.codewalk` and legacy `codewalk`).
+On Linux, the app is installed in `${XDG_DATA_HOME:-$HOME/.local/share}/codewalk-app`, separate from your user data.
 
 </details>
 
-### Connect to Your Server
+## Connect to your server
 
-1. Launch CodeWalk and open **Settings → Servers**, then tap **Add server** (also offered on first launch).
-2. Keep the harness on OpenCode, then scan your server's QR code or paste a pairing link, or switch to **Manual** and enter your server URL (default `http://127.0.0.1:4096`) and password.
-3. Save: CodeWalk checks the server first. If the check fails, it shows why and offers **Save anyway**, which keeps the server as Offline until it answers.
+1. Open **Settings → Servers** and tap **Add server**. The first launch offers it too.
+2. Scan the server's QR code or paste a pairing link. Or choose **Manual** and enter the URL (default `http://127.0.0.1:4096`) and password.
+3. Save. CodeWalk checks the server first; if it does not answer, you see why and can save it anyway.
 
-### Connect from the browser
+### From the browser
 
-The web app connects from your browser to your server, so the server has to allow the site and the browser has to be able to reach it:
+The web app talks to your server directly from your browser, so the server must allow the site:
 
-1. Allow the site on your server, then start the service again (setting it stops the service):
+```bash
+opencode service set cors https://codewalk.verseles.com
+opencode service start
+```
 
-   ```bash
-   opencode service set cors https://codewalk.verseles.com
-   opencode service start
-   ```
+The first command stops the service and replaces the whole list of allowed sites; separate several with commas. If you use `opencode serve`, pass `--cors https://codewalk.verseles.com` instead.
 
-   The value replaces the whole list; separate several origins with commas. With `opencode serve`, pass `--cors https://codewalk.verseles.com` instead.
-2. Use an address the browser accepts from a secure page:
-   - an `https://` address works anywhere (for example behind a TLS proxy or a tunnel);
-   - plain `http://` works on the same computer (`http://localhost:4096`, `http://127.0.0.1:4096`);
-   - plain `http://` on a private address (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`, Tailscale's `100.64–127.x.x`) works only in Chromium-based browsers, which ask for permission to access your local network; other browsers need `https://`.
-3. Add the server as above. If the browser cannot reach it, CodeWalk shows the CORS command to copy; the browser does not say whether the address, TLS, or CORS was the cause.
+The browser must also accept the server's address:
+
+| Address | Works in |
+| --- | --- |
+| `https://…` | Any browser |
+| `http://localhost` or `http://127.0.0.1` | Any browser, on the same computer |
+| `http://` on a private network or Tailscale IP | Chromium-based browsers, after you allow local network access |
+
+## Features
+
+### Diagrams and rich replies
+
+Ask for a diagram and you see the diagram, not its source code:
+
+- **Mermaid.** 28 diagram types drawn natively on every platform, in your theme's colors. Open one full screen to pan and zoom, or save it as PNG.
+- **Math and drawings.** LaTeX formulas and SVG drawings appear in the conversation.
+- **Images.** Several images in a row become a gallery you can swipe in full screen.
+- **Tables and code.** On narrow screens, wide tables turn into readable blocks. Code is highlighted and copies with a tap.
+
+Agents use these more when they know about them: [tell your agent what CodeWalk shows](#tell-your-agent-what-codewalk-shows).
+
+### Provider quotas
+
+See how much you have left before you start a long task. CodeWalk finds the logins on your OpenCode server and shows usage limits, reset times, or balances next to the models:
+
+- **Subscriptions:** ChatGPT (Codex), Claude, GitHub Copilot, and OpenCode Go.
+- **Balances:** OpenRouter, DeepSeek, and OpenCode Zen.
+
+ChatGPT, Claude, and OpenCode Zen quotas are not available in the browser. Each conversation also shows how full its context is.
+
+### Voice
+
+- **Dictate with your system's speech recognition** on Android, macOS, and in browsers that support it.
+- **Or with a local model** on Android, macOS, Linux, and Windows. Download it once (about 466 MB) and your voice never leaves the device. This is new, so please [report problems](https://github.com/verseles/codewalk/issues).
+- **Listen to answers** with Microsoft Edge voices (no key needed), an offline Android voice, or your own OpenAI-compatible, ElevenLabs, or NVIDIA NIM service. Not available in the browser.
+
+### Conversations
+
+- **Live timeline.** Replies stream in while tool calls, shell commands, and reasoning stay as one-line summaries you can open.
+- **Steer or queue.** Send a message into the running turn, or hold Send to make it wait until the turn ends.
+- **Permissions and questions.** Answer the agent's requests from any device, or turn on auto-approve for a conversation.
+- **Subagents and shells.** See what is running and what finished, read the output, and stop what you don't need.
+- **Undo, rewind, and fork.** Step back, edit an earlier prompt, or branch from any message. Compact long conversations to free context.
+- **Side questions.** Type `/btw` to ask about the conversation without adding to it.
+- **Share and forward.** Share a message as an image, quote part of it, or forward several messages to other conversations.
+
+### Composer
+
+- **Commands and mentions.** `/` runs commands and skills; `@` references files, agents, and skills.
+- **Models and agents.** Switch model, effort, and agent in the composer, and keep favorites on top.
+- **Attachments.** Add images, files, audio, or a location.
+- **Quick replies.** Save the prompts you repeat, each with its own agent and model if you want.
+
+### Projects
+
+- **Files.** Browse the project, find a file by name (`Ctrl/⌘+P`), and open the paths an answer mentions at the right line.
+- **Editor.** Make small edits to text files up to 64 KB, with tabs and syntax highlighting.
+- **Terminal.** Open the project's terminal, with extra keys on phones, or type `!` to run one command.
+- **Several projects and servers.** Conversations are grouped by project, with tabs if you want them, and you can switch servers at any time.
+
+### Made for your device
+
+- **Phone and desktop layouts.** Material 3 themes, and keyboard shortcuts you can change.
+- **14 languages.** English, Português (Brasil), Español, Deutsch, Français, Italiano, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, and اردو, with right-to-left layouts.
+
+### Not available yet
+
+iOS, notifications and sounds, session export, a visual diff, pasting or dropping files into the composer, searching inside files, a cellular data saver, and built-in Cloudflare Access and Tailscale support. Follow or request features in [Issues](https://github.com/verseles/codewalk/issues).
 
 ## Tell Your Agent What CodeWalk Shows
 
-<details>
-<summary>A block to paste into your <code>AGENTS.md</code></summary>
+Agents don't know that CodeWalk draws diagrams, opens file paths, or turns a suggested reply into a button. Paste this block into your `AGENTS.md`, for one project or for all of them:
 
-CodeWalk renders more than plain Markdown. Paste this block into your `AGENTS.md` (project or global) so your agent uses it:
+<details>
+<summary>Show the block to copy</summary>
 
 ````text
 ## Output for CodeWalk
@@ -127,118 +211,29 @@ These rules only affect how replies are displayed; if another instruction confli
 
 </details>
 
----
-
-## Features
-
-### Chat & Workspace
-- 💬 **Realtime AI chat** — streaming responses, quick history loading, and persistent message drafts.
-- 🧩 **Compact activity timeline** — tool calls, shell runs, and reasoning start as clean single lines and collapse neatly once the assistant replies, with tokens-per-second stats and floating message actions (copy, share as themed PNG, read aloud, forward, undo, rewind, and fork).
-- 🤖 **Subagents & live shells capsule** — track active and completed subagents and shell commands from one floating pill, inspect live output, or stop running tasks.
-- 🗂 **Project sidebar & session tabs** — conversations grouped by project with automatic project icons and browser-style tabs on desktop *(per-project tab colors: v2 soon)*.
-- 🧠 **Models, agents & permissions** — switch providers, models, variants, and agents, save favorites, answer permission and question prompts, or toggle auto-approval per session.
-- ✨ **Rich replies** — Markdown, syntax-highlighted code blocks, native Mermaid diagrams (28 types + fullscreen zoom), LaTeX math, inline and fullscreen lightbox Markdown images (project-local and external), clickable project file links, and [basic HTML formatting](#basic-html-in-assistant-replies).
-- 📁 **Project files & micro editor** — browse a conversation's project tree, jump by filename with Quick Open (`Ctrl/⌘+P`), tap file paths in answers to open at the exact line, and edit/save UTF-8 text files (up to 64 KB) in a multi-tab micro editor with optional autosave *(create/rename/delete & content search: v2 soon)*.
-- 📊 **Context usage & provider quotas** — monitor context window usage and remaining quota for connected ChatGPT, GitHub Copilot, OpenRouter, DeepSeek, Claude, OpenCode Go, and OpenCode Zen accounts (auto-enabled per detected server login; ChatGPT, Claude, and OpenCode Zen are unavailable in the browser).
-- 💬 **Quick replies** — save texts for one project or all of them and insert or send them in one tap from the composer `+` button, optionally switching the agent and model first.
-- 📎 **Attachments** — attach images, files/PDFs, audio, and geographic location from the composer `+` button, with timeline image lightbox previews, file cards, inline audio player, and clickable map cards *(drag-and-drop & clipboard paste: v2 soon)*.
-- ↩️ **Undo, redo, fork & compact** — step back or rewind/edit earlier turns, fork conversations from any message, and compact long sessions *(visual diff view: v2 soon)*.
-
-### Platforms & Experience
-- 📱 **Mobile & desktop native** — Material 3 across **Android**, **Linux**, **Windows**, and **macOS (Apple Silicon)** with customizable themes, palettes, and desktop keyboard shortcuts *(iOS: v2 soon)*.
-- 🌍 **Web app** — [codewalk.verseles.com](https://codewalk.verseles.com) runs CodeWalk 2 and talks to your server straight from the browser, with saved passwords kept encrypted in that browser; the server must allow the site (see [Connect from the browser](#connect-from-the-browser)).
-- 🖧 **Multi-server profiles & QR pairing** — switch between multiple OpenCode 2 servers, check connection status, and pair in seconds via QR code or pairing link *(one-click local OpenCode install/launch: v2 soon)*.
-- 🌐 **14 languages** — English, Português (Brasil), Español, Deutsch, Français, Italiano, Русский, 中文, 日本語, 한국어, हिन्दी, বাংলা, العربية, and اردو, with right-to-left layout support.
-- 🎙 **Voice dictation & read aloud** — built-in speech-to-text on Android and macOS, and on Linux and Windows with a speech model you download once in Settings > Voice input (Parakeet, recognized on your device), plus read-aloud TTS via Microsoft Edge voices (no key needed), OpenAI-compatible, ElevenLabs, or NVIDIA NIM.
-- 🔄 **Seamless updates** — automatic update checks and verified in-app installs on Android and managed Linux installs (Windows and macOS update via the one-command scripts in [Install](#install)).
-
-### Coming from v1 *(v2 soon)*
-- 🖥 **Embedded terminal** — resize or maximize the OpenCode project shell, use extra keys on mobile, or type `!` in an empty conversation composer to run a single shell command.
-- 🏷 **Skills & `@` mentions** *(v2 soon)* — reference project files, directories, agents, and skills directly in the composer.
-- 📤 **Session export** *(v2 soon)* — export sessions to Markdown or JSON.
-- 🔔 **Notifications & sounds** *(v2 soon)* — alerts when prompts finish or need your approval.
-- 🔐 **Cloudflare Access & Tailscale** *(v2 soon)* — built-in support for private remote servers.
-- 📶 **Data saver** *(v2 soon)* — reduce background sync on cellular connections.
-
----
-
-## Basic HTML in Assistant Replies
-
-<details>
-<summary>Supported tags and examples</summary>
-
-Assistant replies can mix these case-insensitive HTML tags with Markdown. Formatting and progress bars follow the app theme on mobile and desktop.
-
-| Tag | Effect | Example |
-| --- | --- | --- |
-| `<b>` | Bold | `<b>Important</b>` |
-| `<i>` | Italic | `<i>Note</i>` |
-| `<u>` | Underline | `<u>Highlighted</u>` |
-| `<br>` | Line break; `<br/>` and `<br />` also work | `First line<br>Second line` |
-| `<sub>` | Subscript | `H<sub>2</sub>O` |
-| `<sup>` | Superscript | `x<sup>2</sup>` |
-| `<progress>` | Native progress bar | `<progress value="25" max="100">Loading</progress>` |
-
-Tags inside code blocks stay literal, and copying a message preserves its original markup. Support is limited to the tags above; arbitrary HTML and CSS are not rendered.
-
-</details>
-
----
-
 ## Development
 
-<details>
-<summary>Building, testing & releasing from source</summary>
-
-### Prerequisites
-
-- Flutter SDK (`3.50.1`, Dart `3.14.0`)
-- An OpenCode 2 server instance
-- Platform toolchain:
-  - Linux: `clang`, `cmake`, `ninja`, `pkg-config`, `libgtk-3-dev`, `libsecret-1-dev`
-  - Windows / macOS: native host toolchain
-
-### Run & Build
+You need Flutter `3.50.1` (Dart `3.14.0`), an OpenCode 2 server, and your platform's native toolchain. On Linux, that is `clang`, `cmake`, `ninja`, `pkg-config`, `libgtk-3-dev`, and `libsecret-1-dev`.
 
 ```bash
 flutter pub get
 flutter run -d linux --target lib/main_v2.dart
-flutter build linux --release --target lib/main_v2.dart
+make check              # analysis and the full test suite
+make v2-native-check    # workspace packages and architecture rules
+make v2-web-check       # browser transport and storage, in Chrome
 ```
 
-### Make Targets
+The Flutter app lives in `lib/`. The domain model and the harness adapters are separate Dart packages in `packages/`, so support for agents other than OpenCode can be added without changing the interface. CodeWalk 1 is frozen on the `v1` branch.
 
-```bash
-make check               # deps + analyze + coverage/v2/release tool tests + full test suite
-make check-fast          # fast subset of checks
-make test-release-tools  # release plan, artifact verifier & publication guards
-make v2-native-check     # workspace packages, architecture guard & contract tests
-make v2-web-check        # browser transport, reach rules & encrypted credentials in Chrome
-make coverage            # full tests with 85% coverage floor
-make release V=stable    # cut a stable v2 release on main (DRY_RUN=1 prints plan only)
-```
-
-On `main`, the Release workflow builds and verifies five targets from `lib/main_v2.dart` (Android arm64, Linux x64/ARM64, Windows x64, macOS arm64) and publishes the release via a create-only release script. Manual dispatch from `main` with `dry_run_version` builds and verifies all five targets without publishing. CodeWalk 1 releases stay on the `v1` branch.
-
-### Architecture & Tech Stack
-
-CodeWalk 2 uses a modular Dart workspace (`packages/codewalk_core`, `packages/codewalk_net`, `packages/harness_opencode`, `packages/harness_host`) separating canonical domain models and harness adapters from the Flutter UI (`lib/`).
-
-- **Framework:** Flutter & Dart (Material Design 3)
-- **Routing & State:** GoRouter, Provider, GetIt
-- **Storage:** SharedPreferences & FlutterSecureStorage
-
-</details>
-
----
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## Community
 
-Chat with users, get release news, and send feedback: [Telegram — t.me/codewalkapp](https://t.me/codewalkapp). Release highlights also appear in-app under **Settings → Version and updates**, below the update controls.
+Ask questions, send feedback, and get release news on [Telegram](https://t.me/codewalkapp). Every release is described in the [changelog](CHANGELOG.md).
 
 ## License
 
-This project is dual-licensed:
+CodeWalk is dual-licensed:
 
-- **Open Source:** [GNU Affero General Public License v3.0 (AGPLv3)](LICENSE) — free for everyone.
-- **Commercial:** A [separate commercial license](LICENSE-COMMERCIAL.md) is available for organizations with annual revenue exceeding USD 1M that wish to use the software without AGPLv3 obligations.
+- **[AGPLv3](LICENSE)**, free for everyone.
+- **[Commercial license](LICENSE-COMMERCIAL.md)**, for organizations with annual revenue above USD 1 million that want to use CodeWalk without the AGPLv3 obligations.
