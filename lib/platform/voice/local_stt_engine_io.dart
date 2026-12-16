@@ -51,7 +51,7 @@ final class LocalSttEngine {
   /// The text of mono [samples] from -1 to 1; the engine resamples a rate
   /// other than the model's 16 kHz.
   Future<String> transcribe(Float32List samples, {int sampleRate = 16000}) {
-    final words = _transcribe(samples, sampleRate);
+    final words = _transcribe(samples, sampleRate, [..._decodes], _release);
     late final Future<void> decode;
     decode = words
         .then<void>((_) {}, onError: (Object _) {})
@@ -60,8 +60,16 @@ final class LocalSttEngine {
     return words;
   }
 
-  Future<String> _transcribe(Float32List samples, int sampleRate) async {
-    final worker = await _load();
+  Future<String> _transcribe(
+    Float32List samples,
+    int sampleRate,
+    List<Future<void>> before,
+    Future<bool>? release,
+  ) async {
+    // The worker takes one at a time: the limit counts from its own turn.
+    await Future.wait(before);
+    // Only the release asked before it: a later one waits for this decode.
+    final worker = await _load(release);
     final reply = ReceivePort();
     final done = Completer<Object?>();
     final pending = _pending..add(done);
@@ -91,10 +99,10 @@ final class LocalSttEngine {
   }
 
   /// Loads the model ahead of the first decode.
-  Future<void> warmUp() async => _load();
+  Future<void> warmUp() async => _load(_release);
 
-  Future<SendPort> _load() async {
-    await _release;
+  Future<SendPort> _load(Future<bool>? release) async {
+    await release;
     return await (_worker ??= _spawn());
   }
 
@@ -181,7 +189,9 @@ final class LocalSttEngine {
       ]).timeout(decodeLimit);
       if (first is SendPort) return first;
       throw StateError('$first');
-    } catch (_) {
+    } catch (error) {
+      // Still loading when killed, it may hold the files until the app quits.
+      if (error is TimeoutException) _leaked = true;
       _worker = null;
       _isolate?.kill(priority: Isolate.immediate);
       _isolate = null;

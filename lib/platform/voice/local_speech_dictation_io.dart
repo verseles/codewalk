@@ -59,6 +59,8 @@ final class ChoosingSpeechDictation implements SpeechDictation {
     if (previous != null && !identical(previous, next)) {
       _handoff = _handoff
           .then((_) => previous.cancel())
+          // One that never answers must not hold every later start.
+          .timeout(const Duration(seconds: 3))
           .catchError((Object _) {});
     }
     await _handoff;
