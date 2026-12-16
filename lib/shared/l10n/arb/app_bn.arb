@@ -2462,7 +2462,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। সার্ভারে যে সেবার লগইন রাখা আছে, সেই সার্ভারের জন্য বন্ধ না করা পর্যন্ত সেটি চালু থাকে। Claude Agent লগইনের জন্য সার্ভার নিজেই Claude Code-এর /usage চালায়।",
+  "providerQuotaSettingsIntro": "CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। সার্ভারে যে সেবার লগইন রাখা আছে, সেই সার্ভারের জন্য বন্ধ না করা পর্যন্ত সেটি চালু থাকে। Claude Agent লগইনের জন্য সার্ভার নিজেই Claude Code-এর /usage চালায়। \"Sign in with ChatGPT\" লগইনের জন্য সার্ভারের নিজস্ব Codex CLI-কে জিজ্ঞাসা করা হয়, এবং তার অ্যাকাউন্টের কোটা Codex CLI নামে দেখানো হয়।",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2593,6 +2593,14 @@
   },
   "providerQuotaWindowHours": "{hours} ঘ",
   "@providerQuotaWindowHours": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowMinutes": "{minutes} মি",
+  "@providerQuotaWindowMinutes": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowRolling": "বর্তমান সময়সীমা",
+  "@providerQuotaWindowRolling": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
   "providerQuotaWindowWeekly": "সাপ্তাহিক",

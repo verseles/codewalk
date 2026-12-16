@@ -215,6 +215,29 @@ void main() {
     });
   });
 
+  test('two logins kept on the server are ambiguous too (#637)', () async {
+    Map<String, Object?> sharing({bool active = true}) => entry('openai', {
+      'type': 'oauth',
+      'methodID': 'chatgpt-token-sharing',
+      'access': 'a',
+      'refresh': 'r',
+      'expires': 1,
+    }, active: active);
+    final two = await read(
+      [sharing(), sharing()],
+      wanted: {QuotaProvider.chatGpt},
+    );
+    expect(two.onServer, isEmpty);
+    expect(two.skipped, {
+      QuotaProvider.chatGpt: ProviderQuotaStatus.ambiguousLogin,
+    });
+    final one = await read(
+      [sharing(), sharing(active: false)],
+      wanted: {QuotaProvider.chatGpt},
+    );
+    expect(one.onServer, {QuotaProvider.chatGpt});
+  });
+
   test('only an active login counts; two active ones are ambiguous', () async {
     final logins = await read(
       [

@@ -2461,7 +2461,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "يقرأ CodeWalk بيانات تسجيل الدخول المحفوظة على خادم OpenCode ويستعلم من كل خدمة من هذا الجهاز. لا تُحفظ الرموز ولا تُسجَّل أبدًا. تكون الخدمة مفعّلة عندما يحتفظ الخادم بتسجيل دخول لها، حتى توقفها لذلك الخادم. لتسجيل دخول Claude Agent، يشغّل الخادم نفسه الأمر ‎/usage في Claude Code.",
+  "providerQuotaSettingsIntro": "يقرأ CodeWalk بيانات تسجيل الدخول المحفوظة على خادم OpenCode ويستعلم من كل خدمة من هذا الجهاز. لا تُحفظ الرموز ولا تُسجَّل أبدًا. تكون الخدمة مفعّلة عندما يحتفظ الخادم بتسجيل دخول لها، حتى توقفها لذلك الخادم. لتسجيل دخول Claude Agent، يشغّل الخادم نفسه الأمر ‎/usage في Claude Code. لتسجيل دخول \"Sign in with ChatGPT\"، يُسأل Codex CLI الخاص بالخادم، وتظهر حصة حسابه باسم Codex CLI.",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2592,6 +2592,14 @@
   },
   "providerQuotaWindowHours": "{hours} س",
   "@providerQuotaWindowHours": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowMinutes": "{minutes} د",
+  "@providerQuotaWindowMinutes": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowRolling": "النافذة الحالية",
+  "@providerQuotaWindowRolling": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
   "providerQuotaWindowWeekly": "أسبوعي",

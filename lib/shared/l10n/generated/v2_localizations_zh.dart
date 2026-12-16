@@ -3122,7 +3122,7 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk 读取 OpenCode 服务器上保存的登录信息，并从本设备查询各个服务。令牌从不保存或记录。服务器保存了登录信息的服务会处于开启状态，直到你为该服务器关闭它。对于 Claude Agent 登录，服务器会自行运行 Claude Code 的 /usage。';
+      'CodeWalk 读取 OpenCode 服务器上保存的登录信息，并从本设备查询各个服务。令牌从不保存或记录。服务器保存了登录信息的服务会处于开启状态，直到你为该服务器关闭它。对于 Claude Agent 登录，服务器会自行运行 Claude Code 的 /usage。对于“Sign in with ChatGPT”登录，会查询服务器自身的 Codex CLI，其账户的配额以 Codex CLI 显示。';
 
   @override
   String get providerQuotaSettingsNoServers => '添加服务器后即可选择其服务。';
@@ -3232,6 +3232,14 @@ class V2LocalizationsZh extends V2Localizations {
   String providerQuotaWindowHours(String hours) {
     return '$hours 小时';
   }
+
+  @override
+  String providerQuotaWindowMinutes(String minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get providerQuotaWindowRolling => '当前窗口';
 
   @override
   String get providerQuotaWindowWeekly => '每周';

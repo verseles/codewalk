@@ -3311,7 +3311,7 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ جس سروس کا لاگ اِن سرور پر محفوظ ہو وہ آن رہتی ہے، جب تک آپ اسے اس سرور کے لیے بند نہ کریں۔ Claude Agent لاگ اِن کے لیے سرور خود Claude Code کا ‎/usage چلاتا ہے۔';
+      'CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ جس سروس کا لاگ اِن سرور پر محفوظ ہو وہ آن رہتی ہے، جب تک آپ اسے اس سرور کے لیے بند نہ کریں۔ Claude Agent لاگ اِن کے لیے سرور خود Claude Code کا ‎/usage چلاتا ہے۔ \"Sign in with ChatGPT\" لاگ اِن کے لیے سرور کے اپنے Codex CLI سے پوچھا جاتا ہے، اور اس کے اکاؤنٹ کا کوٹا Codex CLI کے نام سے دکھتا ہے۔';
 
   @override
   String get providerQuotaSettingsNoServers =>
@@ -3429,6 +3429,14 @@ class V2LocalizationsUr extends V2Localizations {
   String providerQuotaWindowHours(String hours) {
     return '$hours گھنٹے';
   }
+
+  @override
+  String providerQuotaWindowMinutes(String minutes) {
+    return '$minutes منٹ';
+  }
+
+  @override
+  String get providerQuotaWindowRolling => 'موجودہ مدت';
 
   @override
   String get providerQuotaWindowWeekly => 'ہفتہ وار';

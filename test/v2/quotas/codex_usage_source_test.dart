@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:codewalk/platform/quotas/provider_quota_factory.dart';
+import 'package:codewalk/platform/quotas/provider_quota_readers.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -221,6 +223,89 @@ void main() {
       ProviderQuotaStatus.providerError,
     );
   });
+
+  test('odd Codex windows never throw nor read as no limits', () async {
+    Future<ProviderQuotaReport> read(Map<String, Object?> limits) => _Server(
+      output: _lines([
+        {
+          'id': 1,
+          'result': {'rateLimits': limits},
+        },
+      ]),
+    ).read();
+
+    for (final minutes in <Object>[0, -5, 0.001, 1e300, 'odd']) {
+      final odd = await read({
+        'primary': {'usedPercent': 5, 'windowDurationMins': minutes},
+      });
+      expect(odd.status, ProviderQuotaStatus.unknownAnswer, reason: '$minutes');
+      // A readable window beside it still shows.
+      final mixed = await read({
+        'primary': {'usedPercent': 5, 'windowDurationMins': minutes},
+        'secondary': {'usedPercent': 30, 'windowDurationMins': 15},
+      });
+      expect(mixed.status, ProviderQuotaStatus.ok, reason: '$minutes');
+      expect(mixed.windows.single.length, const Duration(minutes: 15));
+    }
+    final unstated = await read({
+      'primary': {'usedPercent': 5, 'windowDurationMins': null},
+    });
+    expect(unstated.windows.single.length, isNull);
+    // Nothing used or set yet: no limits, as a direct ChatGPT read says.
+    final empty = await read({
+      'primary': null,
+      'secondary': null,
+      'credits': {'balance': '0', 'unlimited': false},
+    });
+    expect(empty.status, ProviderQuotaStatus.ok);
+    expect(empty.windows, isEmpty);
+    expect((await read({})).status, ProviderQuotaStatus.unknownAnswer);
+    expect(
+      (await read({'primary': null, 'credits': 'odd'})).status,
+      ProviderQuotaStatus.unknownAnswer,
+    );
+  });
+
+  test(
+    'the fixed command runs the exchange, and 127 names a missing CLI',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('codex_command');
+      addTearDown(() => dir.delete(recursive: true));
+      final python = (await Process.run('sh', [
+        '-c',
+        'command -v python3',
+      ])).stdout.toString().trim();
+      await Link('${dir.path}/python3').create(python);
+      Future<ProcessResult> run() => Process.run(
+        '/bin/sh',
+        ['-c', OpenCodeCodexUsageClient.command],
+        environment: {'PATH': dir.path},
+        includeParentEnvironment: false,
+      );
+      expect((await run()).exitCode, 127);
+      // A stand-in that answers only while its input stays open.
+      final codex = File('${dir.path}/codex');
+      await codex.writeAsString('''
+#!$python
+import json, sys
+for line in sys.stdin:
+    message = json.loads(line)
+    if message["method"] == "initialize":
+        print("a log line", flush=True)
+        print(json.dumps({"id": message["id"], "result": {}}), flush=True)
+    elif message["method"] == "account/rateLimits/read":
+        print(json.dumps({"method": "other", "params": {}}), flush=True)
+        print(json.dumps({"id": message["id"], "result": {"rateLimits": {
+            "primary": {"usedPercent": 9, "windowDurationMins": 300}}}}), flush=True)
+''');
+      await Process.run('chmod', ['+x', codex.path]);
+      final answered = await run();
+      expect(answered.exitCode, 0, reason: '${answered.stderr}');
+      final read = readCodexUsage('${answered.stdout}', answered.exitCode);
+      expect(read.windows.single.usedPercent, 9);
+    },
+    testOn: 'linux || mac-os',
+  );
 
   test('a cancelled Codex read removes its run before returning', () async {
     var removed = false;

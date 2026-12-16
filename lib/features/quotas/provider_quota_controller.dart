@@ -705,9 +705,17 @@ class ProviderQuotaController extends ChangeNotifier {
       for (final report in fetch.reports)
         if (enabledNow.contains(report.provider)) report.provider: report,
     };
+    // The last numbers of one account never stand in for another's: a report
+    // from another source drops them (#637).
+    final sources = {
+      for (final report in fetch.reports) report.provider: report.accountSource,
+    };
     final lastOk = <QuotaProvider, ProviderQuotaReport>{
       for (final entry in _view.lastOk.entries)
-        if (enabledNow.contains(entry.key)) entry.key: entry.value,
+        if (enabledNow.contains(entry.key) &&
+            (sources[entry.key] ?? entry.value.accountSource) ==
+                entry.value.accountSource)
+          entry.key: entry.value,
       for (final report in fetch.reports)
         if (report.status == ProviderQuotaStatus.ok &&
             enabledNow.contains(report.provider))

@@ -2462,7 +2462,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk liest die auf dem OpenCode-Server gespeicherten Anmeldungen und fragt jeden Dienst von diesem Gerät aus ab. Tokens werden nie gespeichert oder protokolliert. Ein Dienst ist an, wenn der Server eine Anmeldung dafür hat, bis du ihn für diesen Server ausschaltest. Bei einer Claude-Agent-Anmeldung führt der Server selbst /usage von Claude Code aus.",
+  "providerQuotaSettingsIntro": "CodeWalk liest die auf dem OpenCode-Server gespeicherten Anmeldungen und fragt jeden Dienst von diesem Gerät aus ab. Tokens werden nie gespeichert oder protokolliert. Ein Dienst ist an, wenn der Server eine Anmeldung dafür hat, bis du ihn für diesen Server ausschaltest. Bei einer Claude-Agent-Anmeldung führt der Server selbst /usage von Claude Code aus. Bei einer Anmeldung mit „Sign in with ChatGPT“ wird die Codex CLI des Servers gefragt; das Kontingent ihres Kontos erscheint als Codex CLI.",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2593,6 +2593,14 @@
   },
   "providerQuotaWindowHours": "{hours} Std.",
   "@providerQuotaWindowHours": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowMinutes": "{minutes} Min.",
+  "@providerQuotaWindowMinutes": {
+    "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
+  },
+  "providerQuotaWindowRolling": "Aktuelles Fenster",
+  "@providerQuotaWindowRolling": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
   "providerQuotaWindowWeekly": "Wöchentlich",

@@ -3349,7 +3349,7 @@ class V2LocalizationsPt extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'O CodeWalk lê os logins guardados no servidor OpenCode e consulta cada serviço a partir deste aparelho. Os tokens nunca são salvos nem registrados. Um serviço fica ligado quando o servidor tem um login dele, até você desligá-lo para aquele servidor. Para um login do Claude Agent, o próprio servidor executa o /usage do Claude Code.';
+      'O CodeWalk lê os logins guardados no servidor OpenCode e consulta cada serviço a partir deste aparelho. Os tokens nunca são salvos nem registrados. Um serviço fica ligado quando o servidor tem um login dele, até você desligá-lo para aquele servidor. Para um login do Claude Agent, o próprio servidor executa o /usage do Claude Code. Para um login “Sign in with ChatGPT”, quem responde é o Codex CLI do próprio servidor, e a cota da conta dele aparece como Codex CLI.';
 
   @override
   String get providerQuotaSettingsNoServers =>
@@ -3470,6 +3470,14 @@ class V2LocalizationsPt extends V2Localizations {
   String providerQuotaWindowHours(String hours) {
     return '$hours h';
   }
+
+  @override
+  String providerQuotaWindowMinutes(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get providerQuotaWindowRolling => 'Janela atual';
 
   @override
   String get providerQuotaWindowWeekly => 'Semanal';

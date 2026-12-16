@@ -285,7 +285,105 @@ void main() {
       ),
     );
     expect(find.text('ChatGPT · Codex CLI'), findsOneWidget);
-    expect(find.text('71% · Weekly · Codex CLI'), findsOneWidget);
+    expect(find.text('71% · Weekly'), findsOneWidget);
+    expect(find.text('Codex CLI'), findsOneWidget);
+
+    // The settings name it beside the service that reads that way.
+    await pump(tester, const ProviderQuotaSettingsPage(), scroll: false);
+    expect(
+      find.descendant(
+        of: find.byKey(
+          const ValueKey('provider-quota-switch-$profileId-chatGpt'),
+        ),
+        matching: find.text('Codex CLI'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('unlimited credits alone show in the picker with their source', (
+    tester,
+  ) async {
+    source.answer = (_) => ProviderQuotaFetch(
+      availability: ProviderLoginAvailability.available,
+      fetchedAt: at,
+      reports: [
+        report(
+          QuotaProvider.chatGpt,
+          [
+            ProviderQuotaWindow(
+              kind: QuotaWindowKind.balance,
+              scope: 'credits',
+              unlimited: true,
+            ),
+          ],
+          modelProviderId: 'openai',
+          accountSource: ProviderQuotaAccountSource.codexCli,
+        ),
+      ],
+    );
+    await quotas.setEnabled(profileId, QuotaProvider.chatGpt, true);
+    await pump(
+      tester,
+      const Column(
+        children: [
+          ProviderQuotaWatch(profileId: profileId),
+          ProviderQuotaGroupBar(
+            profileId: profileId,
+            modelProviderId: 'openai',
+          ),
+        ],
+      ),
+    );
+    expect(find.text('Unlimited · Codex CLI'), findsOneWidget);
+  });
+
+  testWidgets('another account drops the last numbers of the first', (
+    tester,
+  ) async {
+    await quotas.setEnabled(profileId, QuotaProvider.chatGpt, true);
+    final lease = quotas.watch(profileId);
+    await tester.pumpAndSettle();
+    expect(quotas.view(profileId)!.lastOk, isNotEmpty);
+    source.answer = (_) => ProviderQuotaFetch(
+      availability: ProviderLoginAvailability.available,
+      fetchedAt: at,
+      reports: [
+        report(
+          QuotaProvider.chatGpt,
+          const [],
+          status: ProviderQuotaStatus.network,
+          accountSource: ProviderQuotaAccountSource.codexCli,
+        ),
+      ],
+    );
+    // A service turned on reads them all again.
+    await quotas.setEnabled(profileId, QuotaProvider.deepSeek, true);
+    await tester.pumpAndSettle();
+    final view = quotas.view(profileId)!;
+    expect(
+      view.reports[QuotaProvider.chatGpt]!.status,
+      ProviderQuotaStatus.network,
+    );
+    expect(view.lastOk, isEmpty);
+    lease.close();
+  });
+
+  test('a window is named by hours, minutes or neither', () {
+    final l10n = V2LocalizationsEn();
+    String label(Duration? length) => providerQuotaWindowLabel(
+      ProviderQuotaWindow(
+        kind: QuotaWindowKind.rolling,
+        length: length,
+        usedPercent: 1,
+      ),
+      l10n,
+    );
+    expect(label(const Duration(hours: 5)), '5 h');
+    expect(label(const Duration(minutes: 15)), '15 min');
+    expect(label(const Duration(minutes: 90)), '90 min');
+    expect(label(const Duration(seconds: 1)), '1 min');
+    expect(label(null), 'Current window');
   });
 
   testWidgets('a group shows nothing while its service is off', (tester) async {

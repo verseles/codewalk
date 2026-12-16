@@ -668,14 +668,28 @@ readCodexUsage(String output, int? exit) {
   }
 
   final windows = <ProviderQuotaWindow>[];
+  // A part that is there but cannot be read: with nothing else to show, the
+  // answer is unknown, not "no limits".
+  var unread = false;
   void addWindow(Object? raw) {
     if (raw == null) return;
-    if (raw is! Map) return;
-    final used = _percent(raw['usedPercent']);
-    final minutes = _count(raw['windowDurationMins']);
-    if (used == null || (minutes != null && minutes <= 0)) return;
-    final seconds = minutes == null ? null : minutes * 60;
-    final length = seconds == null ? null : Duration(seconds: seconds.round());
+    final used = raw is Map ? _percent(raw['usedPercent']) : null;
+    if (raw is! Map || used == null) {
+      unread = true;
+      return;
+    }
+    // The CLI may leave the length out; one it states must be one this app
+    // can show: a second to a year.
+    final minutes = raw['windowDurationMins'];
+    Duration? length;
+    if (minutes != null) {
+      final seconds = (_count(minutes) ?? 0) * 60;
+      if (seconds < 1 || seconds > 366 * 24 * 3600) {
+        unread = true;
+        return;
+      }
+      length = Duration(seconds: seconds.round());
+    }
     windows.add(
       ProviderQuotaWindow(
         kind: length == _week
@@ -702,7 +716,9 @@ readCodexUsage(String output, int? exit) {
         ? _percent(used / limit * 100)
         : null;
     final unit = cap['unit'];
-    if (percent != null) {
+    if (percent == null) {
+      unread = true;
+    } else {
       windows.add(
         ProviderQuotaWindow(
           kind: QuotaWindowKind.balance,
@@ -719,6 +735,8 @@ readCodexUsage(String output, int? exit) {
         ),
       );
     }
+  } else if (cap != null) {
+    unread = true;
   }
 
   final credits = selected['credits'];
@@ -741,9 +759,19 @@ readCodexUsage(String output, int? exit) {
         ),
       );
     }
+  } else if (credits != null) {
+    unread = true;
   }
 
-  return windows.isEmpty
+  // A well-formed answer with nothing to show yet is No limits, as for a
+  // direct ChatGPT read (#585).
+  final known = const [
+    'primary',
+    'secondary',
+    'individualLimit',
+    'credits',
+  ].any(selected.containsKey);
+  return windows.isEmpty && (unread || !known)
       ? (status: ProviderQuotaStatus.unknownAnswer, windows: none)
       : (status: ProviderQuotaStatus.ok, windows: windows);
 }

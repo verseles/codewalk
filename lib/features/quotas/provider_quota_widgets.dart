@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -210,14 +211,14 @@ class _ProviderRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            shown?.accountSource == ProviderQuotaAccountSource.codexCli
-                ? '${descriptor.brandName} · Codex CLI'
-                : descriptor.brandName,
+            [
+              descriptor.brandName,
+              ?_sourceName(shown?.accountSource),
+            ].join(' · '),
+            // It wraps: the source is never cut off.
             style: theme.textTheme.bodySmall?.copyWith(
               fontWeight: FontWeight.w600,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
           if (current != null && !ok)
             Text(
@@ -409,6 +410,7 @@ class _ProviderQuotaGroupBarState extends State<ProviderQuotaGroupBar> {
         ),
       );
     }
+    final source = _sourceName(report.accountSource);
     ProviderQuotaWindow? tightest;
     for (final window in report.windows) {
       final used = window.usedPercent;
@@ -416,17 +418,19 @@ class _ProviderQuotaGroupBarState extends State<ProviderQuotaGroupBar> {
       if (tightest == null || used > tightest.usedPercent!) tightest = window;
     }
     if (tightest == null) {
-      final balance = report.windows
-          .map((w) => providerQuotaAmountText(w, locale, l10n))
-          .nonNulls
-          .firstOrNull;
+      final balance =
+          report.windows
+              .map((w) => providerQuotaAmountText(w, locale, l10n))
+              .nonNulls
+              .firstOrNull ??
+          (report.windows.any((w) => w.unlimited)
+              ? l10n.providerQuotaUnlimited
+              : null);
       if (balance == null) return const SizedBox.shrink();
       return Padding(
         padding: widget.padding,
         child: Text(
-          report.accountSource == ProviderQuotaAccountSource.codexCli
-              ? '$balance · Codex CLI'
-              : balance,
+          [balance, ?source].join(' · '),
           key: const ValueKey('provider-quota-group-balance'),
           style: muted,
         ),
@@ -446,15 +450,32 @@ class _ProviderQuotaGroupBarState extends State<ProviderQuotaGroupBar> {
         ),
         const SizedBox(width: 8),
         Text(
-          '${used.round()}% · ${providerQuotaWindowLabel(tightest, l10n)}'
-          '${report.accountSource == ProviderQuotaAccountSource.codexCli ? ' · Codex CLI' : ''}',
+          '${used.round()}% · ${providerQuotaWindowLabel(tightest, l10n)}',
           style: muted,
         ),
       ],
     );
-    return Padding(padding: widget.padding, child: bar);
+    return Padding(
+      padding: widget.padding,
+      // The source has its own line, so a narrow row never cuts it off.
+      child: source == null
+          ? bar
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                bar,
+                Text(source, style: muted),
+              ],
+            ),
+    );
   }
 }
+
+/// The name of a reading's account when it is not the connected login (#637):
+/// a product name, shown untranslated.
+String? _sourceName(ProviderQuotaAccountSource? source) =>
+    source == ProviderQuotaAccountSource.codexCli ? 'Codex CLI' : null;
 
 /// Turns services on or off per server.
 class ProviderQuotaSettingsPage extends StatefulWidget {
@@ -552,12 +573,24 @@ class _ProviderSwitch extends StatelessWidget {
     final l10n = context.v2L10n;
     final on = controller.enabled(profileId).contains(descriptor.provider);
     final unavailable = kIsWeb && !descriptor.browserReadable;
+    final source = on
+        ? _sourceName(
+            controller
+                .view(profileId)
+                ?.reports[descriptor.provider]
+                ?.accountSource,
+          )
+        : null;
     return SwitchListTile(
       key: ValueKey(
         'provider-quota-switch-$profileId-${descriptor.provider.name}',
       ),
       title: Text(descriptor.brandName),
-      subtitle: unavailable ? Text(l10n.providerQuotaBrowserUnavailable) : null,
+      subtitle: unavailable
+          ? Text(l10n.providerQuotaBrowserUnavailable)
+          : source == null
+          ? null
+          : Text(source),
       value: on,
       onChanged: controller.consentLoaded(profileId)
           ? (value) => unawaited(_change(context, value))
@@ -640,10 +673,14 @@ String providerQuotaWindowLabel(
     final other => other,
   };
   final period = switch (window.kind) {
-    QuotaWindowKind.rolling =>
-      window.length == null
-          ? null
-          : l10n.providerQuotaWindowHours('${window.length!.inHours}'),
+    QuotaWindowKind.rolling => switch (window.length) {
+      null => l10n.providerQuotaWindowRolling,
+      final length when length.inSeconds % 3600 == 0 =>
+        l10n.providerQuotaWindowHours('${length.inHours}'),
+      final length => l10n.providerQuotaWindowMinutes(
+        '${max(1, (length.inSeconds / 60).round())}',
+      ),
+    },
     QuotaWindowKind.weekly => l10n.providerQuotaWindowWeekly,
     QuotaWindowKind.monthly =>
       scope == null ? l10n.providerQuotaWindowMonthly : null,

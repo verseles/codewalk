@@ -3284,7 +3284,7 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'يقرأ CodeWalk بيانات تسجيل الدخول المحفوظة على خادم OpenCode ويستعلم من كل خدمة من هذا الجهاز. لا تُحفظ الرموز ولا تُسجَّل أبدًا. تكون الخدمة مفعّلة عندما يحتفظ الخادم بتسجيل دخول لها، حتى توقفها لذلك الخادم. لتسجيل دخول Claude Agent، يشغّل الخادم نفسه الأمر ‎/usage في Claude Code.';
+      'يقرأ CodeWalk بيانات تسجيل الدخول المحفوظة على خادم OpenCode ويستعلم من كل خدمة من هذا الجهاز. لا تُحفظ الرموز ولا تُسجَّل أبدًا. تكون الخدمة مفعّلة عندما يحتفظ الخادم بتسجيل دخول لها، حتى توقفها لذلك الخادم. لتسجيل دخول Claude Agent، يشغّل الخادم نفسه الأمر ‎/usage في Claude Code. لتسجيل دخول \"Sign in with ChatGPT\"، يُسأل Codex CLI الخاص بالخادم، وتظهر حصة حسابه باسم Codex CLI.';
 
   @override
   String get providerQuotaSettingsNoServers => 'أضف خادمًا لاختيار خدماته.';
@@ -3402,6 +3402,14 @@ class V2LocalizationsAr extends V2Localizations {
   String providerQuotaWindowHours(String hours) {
     return '$hours س';
   }
+
+  @override
+  String providerQuotaWindowMinutes(String minutes) {
+    return '$minutes د';
+  }
+
+  @override
+  String get providerQuotaWindowRolling => 'النافذة الحالية';
 
   @override
   String get providerQuotaWindowWeekly => 'أسبوعي';

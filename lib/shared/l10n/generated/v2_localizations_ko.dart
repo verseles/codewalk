@@ -3172,7 +3172,7 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk는 OpenCode 서버에 저장된 로그인을 읽고 이 기기에서 각 서비스에 문의합니다. 토큰은 저장되거나 기록되지 않습니다. 서버에 로그인이 저장된 서비스는 해당 서버에서 끌 때까지 켜져 있습니다. Claude Agent 로그인은 서버가 직접 Claude Code의 /usage를 실행합니다.';
+      'CodeWalk는 OpenCode 서버에 저장된 로그인을 읽고 이 기기에서 각 서비스에 문의합니다. 토큰은 저장되거나 기록되지 않습니다. 서버에 로그인이 저장된 서비스는 해당 서버에서 끌 때까지 켜져 있습니다. Claude Agent 로그인은 서버가 직접 Claude Code의 /usage를 실행합니다. \"Sign in with ChatGPT\" 로그인은 서버의 Codex CLI에 문의하며, 해당 계정의 할당량이 Codex CLI로 표시됩니다.';
 
   @override
   String get providerQuotaSettingsNoServers => '서비스를 선택하려면 서버를 추가하세요.';
@@ -3284,6 +3284,14 @@ class V2LocalizationsKo extends V2Localizations {
   String providerQuotaWindowHours(String hours) {
     return '$hours시간';
   }
+
+  @override
+  String providerQuotaWindowMinutes(String minutes) {
+    return '$minutes분';
+  }
+
+  @override
+  String get providerQuotaWindowRolling => '현재 기간';
 
   @override
   String get providerQuotaWindowWeekly => '주간';

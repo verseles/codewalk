@@ -168,14 +168,14 @@ final class OpenCodeCredentialClient {
       // a usable one is ignored. A login on the server competes too: beside
       // a token, the two may be different accounts.
       final usable = [for (final candidate in active) ?candidate.login];
-      final server = active.any((candidate) => candidate.onServer);
+      final server = active.where((candidate) => candidate.onServer).length;
       if (active.isEmpty) {
         skipped[provider] = ProviderQuotaStatus.notConnected;
-      } else if (usable.length + (server ? 1 : 0) > 1) {
+      } else if (usable.length + server > 1) {
         skipped[provider] = ProviderQuotaStatus.ambiguousLogin;
       } else if (usable.length == 1) {
         logins.add(usable.single);
-      } else if (server) {
+      } else if (server == 1) {
         onServer.add(provider);
       } else {
         skipped[provider] = ProviderQuotaStatus.unsupportedLogin;

@@ -46,6 +46,8 @@ NEW_KEYS = (
     "providerQuotaSaveFailed",
     "providerQuotaConsentUnavailable",
     "providerQuotaWindowSpendLimit",
+    "providerQuotaWindowMinutes",
+    "providerQuotaWindowRolling",
 )
 
 PLACEHOLDERS = {
@@ -57,6 +59,7 @@ PLACEHOLDERS = {
     "providerQuotaRemaining": ("amount",),
     "providerQuotaRemainingOf": ("remaining", "limit"),
     "providerQuotaWindowHours": ("hours",),
+    "providerQuotaWindowMinutes": ("minutes",),
 }
 
 DESCRIPTION = "Provider quotas read from the OpenCode server's stored logins (#558)"

@@ -5797,7 +5797,7 @@ abstract class V2Localizations {
   /// Provider quotas read from the OpenCode server's stored logins (#558)
   ///
   /// In en, this message translates to:
-  /// **'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. A service is on when the server holds a login for it, until you turn it off for that server. For a Claude Agent login, the server itself runs /usage in Claude Code.'**
+  /// **'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. A service is on when the server holds a login for it, until you turn it off for that server. For a Claude Agent login, the server itself runs /usage in Claude Code. For a Sign in with ChatGPT login, the server’s own Codex CLI is asked, and its account’s quota shows as Codex CLI.'**
   String get providerQuotaSettingsIntro;
 
   /// Provider quotas read from the OpenCode server's stored logins (#558)
@@ -5985,6 +5985,18 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'{hours} h'**
   String providerQuotaWindowHours(String hours);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String providerQuotaWindowMinutes(String minutes);
+
+  /// Provider quotas read from the OpenCode server's stored logins (#558)
+  ///
+  /// In en, this message translates to:
+  /// **'Current window'**
+  String get providerQuotaWindowRolling;
 
   /// Provider quotas read from the OpenCode server's stored logins (#558)
   ///

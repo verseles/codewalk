@@ -27,7 +27,8 @@ final class OpenCodeCodexUsageClient {
   Duration get poll => _shell.poll;
   int get maxOutputBytes => _shell.maxOutputBytes;
 
-  /// The fixed JSON-RPC exchange, with stdin kept open until the reply.
+  /// The fixed JSON-RPC exchange, with stdin kept open until the reply. A
+  /// server without Codex exits 127, as a shell does for a missing command.
   static const command = r"""python3 -c '
 import json
 import subprocess
@@ -94,6 +95,8 @@ try:
         finally:
             process.kill()
     print(json.dumps(response, allow_nan=False))
+except FileNotFoundError:
+    raise SystemExit(127) from None
 except (OSError, ValueError, RecursionError):
     raise SystemExit(1) from None
 '""";

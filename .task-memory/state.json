@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 104,
+  "artifact_seq": 106,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1757,6 +1757,38 @@
       "stage": "CONT24",
       "supersedes": null,
       "title": "Item 2: reteste Codex exit não zero"
+    },
+    "A0105": {
+      "active": true,
+      "bytes": 379,
+      "created_at": "2026-12-16T20:52:32Z",
+      "evidence": "/tmp/opencode/helper-batch-637-item2-codex-cli-quota-20261216T201544Z-de68/w001-run/index.json",
+      "id": "A0105",
+      "impact": "Ler oito relatórios, aguardar slow e retomar apenas os dois trabalhos falhos; julgamento após coleta e gate.",
+      "origin": "helper_batch 637-item2-codex-cli-quota-20261216T201544Z-de68 w001",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0105.md",
+      "purpose": "Preservar ledger e entregas da revisão Codex",
+      "rerun_when": "Slow entregar/expirar ou os dois resumes terminarem.",
+      "sha256": "4a981577ce30d464fe2d2c4438bd548fa4f607f97b62bdd54cb10e2e4eba0639",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Item 2: wave inicial de revisão"
+    },
+    "A0106": {
+      "active": true,
+      "bytes": 440,
+      "created_at": "2026-12-16T21:06:45Z",
+      "evidence": "Processos 3038307/3038308/3038309/3038311/3038312/3163869 parados; sessões de heartbeat 11/53/113 cancelled; tester gate cancelled.",
+      "id": "A0106",
+      "impact": "Retomar somente quando o dono autorizar; então finalizar leitura/juízo dos relatórios disponíveis, aplicar correções aceitas e rodar gates/review necessários.",
+      "origin": "main após ordem do usuário",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0106.md",
+      "purpose": "Preservar o ponto exato da pausa",
+      "rerun_when": "Dono pedir para retomar.",
+      "sha256": "8073ea542cb5ec2c7435fb4ca3654fdee0aa2395f03fd13cfd2e4e33e322a515",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Item 2: revisão e gates interrompidos pelo dono"
     }
   },
   "checklist": [
@@ -2978,10 +3010,34 @@
     {
       "at": "2026-12-16T20:02:51Z",
       "text": "Item 2 pronto para boundary commit sobre base 70f4d9c4: opção A owner, ADR/BEHAVIOR/v2-plan alinhados, token-sharing→Codex CLI app-server, accountSource em todas as superfícies, fixtures+smoke verdes e análise limpa."
+    },
+    {
+      "at": "2026-12-16T20:21:44Z",
+      "text": "Review item 2 job 637-item2-codex-cli-quota-20261216T201544Z-de68; métrica rvw_20261216T201544Z_acd128bd; boundary 53a7a149194bee34f3ececb7dd2627417710e956 sobre 70f4d9c45e08f1cd30f061c2f3eacab4ecd02e12. Elegíveis 16: CC-haiku, CC-opus-medium, CC-sonnet-medium, DeepSeek-low, GPT-luna, GPT-sol-medium, GPT-6.3-astra-low, Gemini-hydrogen, Gemini-neon, Inkling-2-S, Inkling2Mini, Kimi-S, MiniMax-S, Muse-spark, Step-S, SubqSavant-S. Sem pico DeepSeek às 20:15 UTC. Operação cobre revisão e gates."
+    },
+    {
+      "at": "2026-12-16T20:28:28Z",
+      "text": "Review w001 handshake: 12 READY, Gemini-hydrogen/Inkling2Mini/Kimi failed 429, Gemini-neon ainda running. Gates aguardam fim do startup; operação op_9e7db2659d7a cobre revisão e gates. Heartbeat 11 ses_d7f80e2d3ffeZGTqWsOuduIjVu concluído; recriar Qwen."
+    },
+    {
+      "at": "2026-12-16T21:04:15Z",
+      "text": "Findings iniciais item 2 aceitos para correção: FileNotFoundError→127; contar candidatas onServer; descartar lastOk ao mudar accountSource; validar durações 1s..366d; zero credits e no-limits bem formado; fonte sem truncamento em Section/Settings/model picker; Unlimited no picker; intro localizada; labels minutos/rolling. Aguardando slow, mas evidências locais bastam para este round."
+    },
+    {
+      "at": "2026-12-16T21:06:45Z",
+      "text": "Pausa ordenada pelo dono: HB 11/53/113, revisores/await e tester dos gates foram interrompidos. Revisão parcial item 2 preservada em A0105; 8 relatórios disponíveis, slow interrompidos. Boundary 53a7a149 segue local sem push e sem correções pós-boundary."
+    },
+    {
+      "at": "2026-12-16T21:24:40Z",
+      "text": "Dono autorizou a retomada em 2026-12-16 sem heartbeats: não criar nem recriar HB. Item 2 volta ao round de correções sobre 53a7a149, com os findings já aceitos dos 8 relatórios (A0105)."
+    },
+    {
+      "at": "2026-12-16T21:27:06Z",
+      "text": "Julgamento item 2 r1 (8 relatórios válidos; 5 slow interrompidos pelo dono, omitidos): aceitos exit 127, contagem de logins onServer, lastOk por accountSource, durações 1s..366d, no-limits bem formado, fonte sempre visível (detalhes/picker/Settings), Unlimited no picker, intro localizada, minutos e janela sem duração. Rejeitado: mostrar saldo zero como janela (segue o contrato #585 do ChatGPT direto). Sem re-review: correções locais de parser/UI/l10n, sem concorrência, segurança, persistência ou arquitetura."
     }
   ],
-  "generation": 510,
-  "next_action": "Commit do boundary com snapshot TM; em paralelo gate completo/native-check e revisão independente antes do push.",
+  "generation": 521,
+  "next_action": "Commit do round de correções, make check e make v2-native-check, squash e push do item 2.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -3036,7 +3092,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-16T20:02:51Z",
+  "updated_at": "2026-12-16T21:27:06Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -3253,6 +3309,13 @@
       "check": "Item 2: análise estática focada final",
       "criterion": null,
       "evidence": "flutter analyze nos 13 arquivos Dart alterados: No issues found (6.9s); dart format 0 changed; git diff --check limpo.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-16T21:27:06Z",
+      "check": "Item 2: correções da revisão, testes focados",
+      "criterion": null,
+      "evidence": "flutter test test/v2/quotas: 94 passed; credential_client_test: 15 passed; flutter analyze sem issues; l10n --check ok; comando fixo executado com codex falso (exit 0) e ausente (exit 127).",
       "outcome": "pass"
     }
   ]
