@@ -207,9 +207,11 @@ void main() {
       }),
     ]);
     expect(logins.logins, isEmpty);
+    expect(logins.onServer, {QuotaProvider.chatGpt});
     expect(logins.skipped, {
       for (final provider in QuotaProvider.values)
-        provider: ProviderQuotaStatus.unsupportedLogin,
+        if (provider != QuotaProvider.chatGpt)
+          provider: ProviderQuotaStatus.unsupportedLogin,
     });
   });
 

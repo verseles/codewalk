@@ -610,6 +610,144 @@ readClaudeUsage(String output, int? exit) {
       : (status: ProviderQuotaStatus.ok, windows: windows);
 }
 
+/// What the server's Codex CLI reported through `account/rateLimits/read`
+/// (#637): its own account's windows, or an honest failure. [output] contains
+/// only the final JSON-RPC response, never the CLI's credentials.
+({ProviderQuotaStatus status, List<ProviderQuotaWindow> windows})
+readCodexUsage(String output, int? exit) {
+  const none = <ProviderQuotaWindow>[];
+  Map<Object?, Object?>? response;
+  for (final line in const LineSplitter().convert(output)) {
+    final text = line.trim();
+    if (!text.startsWith('{')) continue;
+    final Object? json;
+    try {
+      json = jsonDecode(text);
+    } on FormatException {
+      continue;
+    }
+    if (json is Map && json['id'] == 1) response = json;
+  }
+  if (response == null) {
+    return (
+      status: exit == 127
+          ? ProviderQuotaStatus.unsupportedLogin
+          : exit != null && exit != 0
+          ? ProviderQuotaStatus.providerError
+          : ProviderQuotaStatus.unknownAnswer,
+      windows: none,
+    );
+  }
+  if (exit != null && exit != 0) {
+    return (
+      status: exit == 127
+          ? ProviderQuotaStatus.unsupportedLogin
+          : ProviderQuotaStatus.providerError,
+      windows: none,
+    );
+  }
+  if (response['error'] case final Map error) {
+    final message = error['message'];
+    return (
+      status: message is String && message.contains('authentication required')
+          ? ProviderQuotaStatus.unsupportedLogin
+          : ProviderQuotaStatus.providerError,
+      windows: none,
+    );
+  }
+  final result = response['result'];
+  if (result is! Map) {
+    return (status: ProviderQuotaStatus.unknownAnswer, windows: none);
+  }
+  final buckets = result['rateLimitsByLimitId'];
+  final selected = buckets is Map && buckets['codex'] is Map
+      ? buckets['codex']
+      : result['rateLimits'];
+  if (selected is! Map) {
+    return (status: ProviderQuotaStatus.unknownAnswer, windows: none);
+  }
+
+  final windows = <ProviderQuotaWindow>[];
+  void addWindow(Object? raw) {
+    if (raw == null) return;
+    if (raw is! Map) return;
+    final used = _percent(raw['usedPercent']);
+    final minutes = _count(raw['windowDurationMins']);
+    if (used == null || (minutes != null && minutes <= 0)) return;
+    final seconds = minutes == null ? null : minutes * 60;
+    final length = seconds == null ? null : Duration(seconds: seconds.round());
+    windows.add(
+      ProviderQuotaWindow(
+        kind: length == _week
+            ? QuotaWindowKind.weekly
+            : QuotaWindowKind.rolling,
+        length: length == _week ? null : length,
+        usedPercent: used,
+        resetsAt: _epochSeconds(raw['resetsAt']),
+      ),
+    );
+  }
+
+  addWindow(selected['primary']);
+  addWindow(selected['secondary']);
+
+  final cap = selected['individualLimit'];
+  if (cap is Map) {
+    final used = _decimal(cap['used']);
+    final limit = _decimal(cap['limit']);
+    final remainingPercent = _percent(cap['remainingPercent']);
+    final percent = remainingPercent != null && remainingPercent <= 100
+        ? 100 - remainingPercent
+        : used != null && limit != null && limit > 0
+        ? _percent(used / limit * 100)
+        : null;
+    final unit = cap['unit'];
+    if (percent != null) {
+      windows.add(
+        ProviderQuotaWindow(
+          kind: QuotaWindowKind.balance,
+          scope: 'spend',
+          usedPercent: percent,
+          remaining: used != null && limit != null
+              ? (limit - used).clamp(0, limit)
+              : null,
+          limit: used != null ? limit : null,
+          currency: unit is String && RegExp(r'^[A-Za-z]{3}$').hasMatch(unit)
+              ? unit.toUpperCase()
+              : null,
+          resetsAt: _epochSeconds(cap['resetsAt']),
+        ),
+      );
+    }
+  }
+
+  final credits = selected['credits'];
+  if (credits is Map) {
+    if (credits['unlimited'] == true) {
+      windows.add(
+        ProviderQuotaWindow(
+          kind: QuotaWindowKind.balance,
+          scope: 'credits',
+          unlimited: true,
+        ),
+      );
+    } else if (_decimal(credits['balance']) case final balance?
+        when balance > 0) {
+      windows.add(
+        ProviderQuotaWindow(
+          kind: QuotaWindowKind.balance,
+          scope: 'credits',
+          remaining: balance,
+        ),
+      );
+    }
+  }
+
+  return windows.isEmpty
+      ? (status: ProviderQuotaStatus.unknownAnswer, windows: none)
+      : (status: ProviderQuotaStatus.ok, windows: windows);
+}
+
 Map<Object?, Object?> _map(Object? value) {
   if (value is! Map) throw const FormatException('object');
   return value;

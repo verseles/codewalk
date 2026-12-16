@@ -210,7 +210,9 @@ class _ProviderRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            descriptor.brandName,
+            shown?.accountSource == ProviderQuotaAccountSource.codexCli
+                ? '${descriptor.brandName} · Codex CLI'
+                : descriptor.brandName,
             style: theme.textTheme.bodySmall?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -422,7 +424,9 @@ class _ProviderQuotaGroupBarState extends State<ProviderQuotaGroupBar> {
       return Padding(
         padding: widget.padding,
         child: Text(
-          balance,
+          report.accountSource == ProviderQuotaAccountSource.codexCli
+              ? '$balance · Codex CLI'
+              : balance,
           key: const ValueKey('provider-quota-group-balance'),
           style: muted,
         ),
@@ -442,7 +446,8 @@ class _ProviderQuotaGroupBarState extends State<ProviderQuotaGroupBar> {
         ),
         const SizedBox(width: 8),
         Text(
-          '${used.round()}% · ${providerQuotaWindowLabel(tightest, l10n)}',
+          '${used.round()}% · ${providerQuotaWindowLabel(tightest, l10n)}'
+          '${report.accountSource == ProviderQuotaAccountSource.codexCli ? ' · Codex CLI' : ''}',
           style: muted,
         ),
       ],

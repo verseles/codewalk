@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 93,
+  "artifact_seq": 104,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1430,7 +1430,7 @@
       "title": "Review #625 r3 final (9c569c0b)"
     },
     "A0085": {
-      "active": true,
+      "active": false,
       "bytes": 132,
       "created_at": "2026-12-16T05:43:23Z",
       "evidence": "background-result da sessão ses_d82ab4bf5fferpkzWpwZSdG0Y9",
@@ -1440,13 +1440,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0085.md",
       "purpose": "Manter a execução ativa durante o flow da #637",
       "rerun_when": "O próximo heartbeat de 11 minutos concluir.",
+      "retired": true,
       "sha256": "8b7cabed6e9e6b562a33b1b55daa728a3b20fbfe3dce491a452207aa11bb4f79",
       "stage": "CONT23",
       "supersedes": null,
       "title": "Heartbeat de 11 minutos"
     },
     "A0086": {
-      "active": true,
+      "active": false,
       "bytes": 118,
       "created_at": "2026-12-16T06:00:17Z",
       "evidence": "background-result da sessão ses_d829ca719ffe2uzP8RJoTDHSqP",
@@ -1456,13 +1457,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0086.md",
       "purpose": "Manter a execução ativa durante o flow da #637",
       "rerun_when": "O próximo heartbeat de 11 minutos concluir.",
+      "retired": true,
       "sha256": "c91e068639fd329147cc305ef67ed7a2fb59552eb1b2cb71607b1c0f16c2db94",
       "stage": "CONT23",
       "supersedes": null,
       "title": "Heartbeat de 11 minutos recriado"
     },
     "A0087": {
-      "active": true,
+      "active": false,
       "bytes": 190,
       "created_at": "2026-12-16T06:10:36Z",
       "evidence": "11 min=ses_d828f9b81ffeuZGUOIiDszRbxh; 53 min=ses_d82ab4bf3ffe8J96IXS88co5xV; 113 min=ses_d82ab4bf0ffeyjac5hxYujECKN",
@@ -1472,13 +1474,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0087.md",
       "purpose": "Encerrar o prepare administrativo para permitir operações de teste e revisão",
       "rerun_when": "Não se aplica a lembretes administrativos.",
+      "retired": true,
       "sha256": "196f585ffb3a815c6721c3f65520614820db23a63018b5b99c6114af46ae7a02",
       "stage": "CONT23",
       "supersedes": null,
       "title": "Heartbeats administrativos ativos"
     },
     "A0088": {
-      "active": true,
+      "active": false,
       "bytes": 106,
       "created_at": "2026-12-16T06:16:50Z",
       "evidence": "flutter test --no-pub nos três arquivos; retorno do tester: Tests OK",
@@ -1488,13 +1491,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0088.md",
       "purpose": "Validar texto que abre o composer no frame, live e New Chat",
       "rerun_when": "ComposerFrame, os composers live/draft ou esses testes mudarem.",
+      "retired": true,
       "sha256": "3004a39e82f7702f70ad8737f6207147bc6c64548edff6e4f8e8af67ba59c6f9",
       "stage": "CONT23",
       "supersedes": null,
       "title": "Item 1: testes focados do composer"
     },
     "A0089": {
-      "active": true,
+      "active": false,
       "bytes": 274,
       "created_at": "2026-12-16T06:48:34Z",
       "evidence": "/tmp/opencode/helper-batch-637-item1-composer-expanded-text-20261216T062346Z-d084/w001-run/index.json",
@@ -1504,13 +1508,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0089.md",
       "purpose": "Preservar ledger e entregas da revisão do commit 087293d3",
       "rerun_when": "Uma nova rodada de revisão do item 1 for necessária ou um slow entregar.",
+      "retired": true,
       "sha256": "8d053fca3cba3f24f2b0eb9c4db2f8bf2bc62bb444ec6cf970ab6b607e3cd889",
       "stage": "CONT23",
       "supersedes": null,
       "title": "Item 1: wave inicial de revisão"
     },
     "A0090": {
-      "active": true,
+      "active": false,
       "bytes": 69,
       "created_at": "2026-12-16T06:56:30Z",
       "evidence": "Retorno do tester: Tests OK; comando make check com timeout de testes de 20 minutos.",
@@ -1520,13 +1525,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0090.md",
       "purpose": "Validar o commit 087293d3 com o gate obrigatório do projeto",
       "rerun_when": "Uma correção tocar infraestrutura compartilhada, dependências, arquivos gerados, l10n ou build; correções locais usam checks focados.",
+      "retired": true,
       "sha256": "a22f626707e9a0c03d0a8b8238f1046d2717f884f8a48e64aaba944d4fcbe7b4",
       "stage": "CONT23",
       "supersedes": null,
       "title": "Item 1: gate local completo"
     },
     "A0091": {
-      "active": true,
+      "active": false,
       "bytes": 167,
       "created_at": "2026-12-16T07:00:08Z",
       "evidence": "/tmp/opencode/helper-batch-637-item1-composer-expanded-text-20261216T062346Z-d084/await-20261216T065806-a651.json",
@@ -1536,13 +1542,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0091.md",
       "purpose": "Preservar as três entregas slow antes da leitura e recuperação final",
       "rerun_when": "Uma entrega slow precisar de recuperação ou uma nova rodada for aberta.",
+      "retired": true,
       "sha256": "10b98bdb178e74cbcd387f853f25d47d36b903f2206be98ff07591ab97790abd",
       "stage": "CONT23",
       "supersedes": null,
       "title": "Item 1: relatórios slow coletados"
     },
     "A0092": {
-      "active": true,
+      "active": false,
       "bytes": 139,
       "created_at": "2026-12-16T07:12:54Z",
       "evidence": "/tmp/opencode/helper-batch-637-item1-composer-expanded-text-20261216T062346Z-d084/w002-continue/index.json",
@@ -1552,13 +1559,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0092.md",
       "purpose": "Preservar o rung 1 dos dois relatórios inválidos",
       "rerun_when": "Alguma entrega continuar inválida; aplicar então o próximo rung permitido.",
+      "retired": true,
       "sha256": "a72100bae9a6c8b66985a69cb9842f22f0fa18bf1f90718a644161259f42269d",
       "stage": "CONT23",
       "supersedes": null,
       "title": "Item 1: recuperação estrutural w002"
     },
     "A0093": {
-      "active": true,
+      "active": false,
       "bytes": 153,
       "created_at": "2026-12-16T07:15:20Z",
       "evidence": "/tmp/opencode/helper-batch-637-item1-composer-expanded-text-20261216T062346Z-d084/await-20261216T071320-e90d.json",
@@ -1568,10 +1576,187 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0093.md",
       "purpose": "Preservar a última entrega da rodada de revisão",
       "rerun_when": "A entrega estiver inválida ou uma correção significativa exigir re-review.",
+      "retired": true,
       "sha256": "d9965dfa576c219f8842db2cd6c8797fdaf9f20f8a1f6213ac0aca315ffe0f3c",
       "stage": "CONT23",
       "supersedes": null,
       "title": "Item 1: recuperação slow concluída"
+    },
+    "A0094": {
+      "active": true,
+      "bytes": 258,
+      "created_at": "2026-12-16T09:05:08Z",
+      "evidence": "/tmp/opencode/helper-batch-637-item2-codex-quota-20261216T083625Z-7220/w001-run/index.json",
+      "id": "A0094",
+      "impact": "Ler os seis planos, aguardar slow e retomar cada falha uma vez na mesma sessão com payload completo e contexto 429.",
+      "origin": "helper_batch 637-item2-codex-quota-20261216T083625Z-7220 w001",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0094.md",
+      "purpose": "Preservar ledger e entregas do planejamento",
+      "rerun_when": "Uma segunda rodada for indispensável ou um helper precisar de recuperação adicional permitida.",
+      "sha256": "f656d2f9a9728d5d5a95b897f2732269b0029fd6dc0b92e90dd098e38717fb1b",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Item 2: wave inicial de planning Codex"
+    },
+    "A0095": {
+      "active": true,
+      "bytes": 168,
+      "created_at": "2026-12-16T09:31:43Z",
+      "evidence": "helper_results status: done=9 failed=5 released=1; arquivos 001.md dos três helpers no diretório helper-out do job.",
+      "id": "A0095",
+      "impact": "Ler os três planos e registrar identidades; MiniMax e os cinco retries continuam em nova operação.",
+      "origin": "helper_results 637-item2-codex-quota-20261216T083625Z-7220",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0095.md",
+      "purpose": "Preservar novas entregas slow antes da leitura",
+      "rerun_when": "MiniMax entregar/expirar ou os retries forem concluídos.",
+      "sha256": "86d938538a14a57f6cb4d9e0c22015cd0dc781441d4fb0bce4090bdad2cacbfe",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Item 2: três planners slow entregues"
+    },
+    "A0096": {
+      "active": true,
+      "bytes": 265,
+      "created_at": "2026-12-16T09:33:00Z",
+      "evidence": "/tmp/opencode/helper-batch-637-item2-codex-quota-20261216T083625Z-7220/await-20261216T093139-4d4d.json",
+      "id": "A0096",
+      "impact": "Ler três planos, registrar identidades e retomar apenas os cinco helpers com 429.",
+      "origin": "helper_batch await 637-item2-codex-quota-20261216T083625Z-7220",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0096.md",
+      "purpose": "Preservar resultado terminal dos planners slow",
+      "rerun_when": "Não retomar MiniMax nesta rodada; demais falhas seguem uma única recuperação.",
+      "sha256": "24943acc4f61472b7ccd1665a1a65df98f6b425e1fe5cc49c132cf2eac006f3d",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Item 2: await slow final"
+    },
+    "A0097": {
+      "active": true,
+      "bytes": 290,
+      "created_at": "2026-12-16T10:12:51Z",
+      "evidence": "/tmp/opencode/helper-batch-637-item2-codex-quota-20261216T083625Z-7220/w002-continue/index.json",
+      "id": "A0097",
+      "impact": "Ler os dois planos, aguardar Kimi e sintetizar com 12 planos potenciais; três falhas técnicas ficam explícitas.",
+      "origin": "helper_batch 637-item2-codex-quota-20261216T083625Z-7220 w002",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0097.md",
+      "purpose": "Preservar resultado da única recuperação permitida",
+      "rerun_when": "Somente coleta de Kimi; nenhum novo retry para Inkling2Mini/Muse-ember/MiniMax.",
+      "sha256": "71aa6cb49bfada825bd09051e29e2474054227d9e0a65bd12aa697ba4d7b9c17",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Item 2: retries 429 w002"
+    },
+    "A0098": {
+      "active": true,
+      "bytes": 211,
+      "created_at": "2026-12-16T10:18:31Z",
+      "evidence": "ERROR cannot read index w002-continue/index.json; índice da wave já preservado em A0097.",
+      "id": "A0098",
+      "impact": "Recuperar o estado de Kimi por status/await com um índice válido; não criar novo trabalho.",
+      "origin": "helper_batch await 637-item2-codex-quota-20261216T083625Z-7220 w002",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0098.md",
+      "purpose": "Preservar falha de infraestrutura da coleta antes de recuperar pelo índice original do batch",
+      "rerun_when": "O índice estiver ausente ou Kimi ainda estiver pendente.",
+      "sha256": "d971c57a90025ac987666a5920022e6dec22ddd60f5838207b50fd966a3495e5",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Item 2: erro no await de Kimi"
+    },
+    "A0099": {
+      "active": true,
+      "bytes": 192,
+      "created_at": "2026-12-16T10:38:28Z",
+      "evidence": "/tmp/opencode/helper-batch-637-item2-codex-quota-20261216T083625Z-7220/await-20261216T103621-b1b0.json",
+      "id": "A0099",
+      "impact": "Ler Kimi, registrar identidade e fechar avaliação/handoff com as decisões indispensáveis.",
+      "origin": "helper_batch await 637-item2-codex-quota-20261216T083625Z-7220 w002",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0099.md",
+      "purpose": "Preservar a última entrega válida do planning",
+      "rerun_when": "Somente se a entrega for estruturalmente inválida; aplicar a recuperação permitida.",
+      "sha256": "0aaba4bbd7d8bf89054c87032e28cd0cfb10486850c8f3497f8d4f5296a347a1",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Item 2: Kimi entregue"
+    },
+    "A0100": {
+      "active": true,
+      "bytes": 288,
+      "created_at": "2026-12-16T15:22:17Z",
+      "evidence": "packages/harness_opencode/lib/src/fixed_shell_client.dart; claude_usage_client.dart; codex_usage_client.dart; harness_opencode.dart",
+      "id": "A0100",
+      "impact": "Revisar diff local, integrar parser/factory/credential/source e delegar testes após as demais edições.",
+      "origin": "senior ses_d80996026ffegssoLHLC9QjC9L",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0100.md",
+      "purpose": "Preservar implementação delegada do lifecycle Codex app-server",
+      "rerun_when": "O runner ou o comando Codex mudar antes do boundary commit.",
+      "sha256": "c4da3a1a3f6c4f024a7c8c1756373f72652d0873ee0bac31f08884e0594d19e2",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Item 2: runner fixed-shell e cliente Codex"
+    },
+    "A0101": {
+      "active": true,
+      "bytes": 169,
+      "created_at": "2026-12-16T18:05:24Z",
+      "evidence": "ADR.md ADR-066 Decision/Consequences/Key Files; diff check pelo senior.",
+      "id": "A0101",
+      "impact": "Contrato alinhado à implementação; nenhuma permissão genérica de shell ou refresh.",
+      "origin": "senior adr ses_d80003984ffe64gc0Z8kytweul",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0101.md",
+      "purpose": "Preservar a decisão arquitetural Codex escolhida pelo dono",
+      "rerun_when": "A direção Codex ou a política de credenciais mudar.",
+      "sha256": "d2bed6471115784d760626522ab63824b860cd8788dfa28c99e281df9bc3ff0f",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Item 2: emenda ADR-066"
+    },
+    "A0102": {
+      "active": true,
+      "bytes": 352,
+      "created_at": "2026-12-16T19:38:28Z",
+      "evidence": "Codex command smoke OK; ses_d7fa52e3bffecgMMlMbV2IeCs1 e ses_d7fa52e39ffeA1NVhVqljV9R40 state=error.",
+      "id": "A0102",
+      "impact": "Recriar os mesmos comandos de teste em SubqSavant; nenhum resultado de teste presumido.",
+      "origin": "main smoke + junior testers",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0102.md",
+      "purpose": "Preservar o protocolo real e as falhas de infraestrutura antes do retry",
+      "rerun_when": "Os testers executarem ou o próximo backup falhar.",
+      "sha256": "7feda4f73dbd379f3fd2fafee203a765002d171683456d3fc1b4300b7c0737f8",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Item 2: smoke Codex OK; testers indisponíveis"
+    },
+    "A0103": {
+      "active": true,
+      "bytes": 209,
+      "created_at": "2026-12-16T19:44:55Z",
+      "evidence": "Dois retornos independentes: Tests OK; análise estática No issues; smoke Codex command OK.",
+      "id": "A0103",
+      "impact": "Implementação pronta para boundary commit após revisão final do diff e fixture de exit não zero.",
+      "origin": "testers ses_d7fa107f2ffeONG5mxbqcvr5OF e ses_d7fa107ecffeZ7TUD9s1AUJFwz",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0103.md",
+      "purpose": "Preservar a validação focada antes do boundary commit",
+      "rerun_when": "Qualquer arquivo de quotas, runner ou widget mudar antes do push.",
+      "sha256": "e62777e2208ad1a433b11a23ffc3f706da389a573cc5888ed62fdb2be972d6f1",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Item 2: testes de pacotes e quotas"
+    },
+    "A0104": {
+      "active": true,
+      "bytes": 216,
+      "created_at": "2026-12-16T20:00:13Z",
+      "evidence": "Tester: Tests OK; flutter analyze 2 items No issues.",
+      "id": "A0104",
+      "impact": "Boundary commit autorizado tecnicamente; gate e native-check seguirão com revisores.",
+      "origin": "tester ses_d7f9388d5ffe01ah4uBuIvgV5b",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0104.md",
+      "purpose": "Confirmar a fixture final antes do boundary commit",
+      "rerun_when": "Mudanças posteriores em quotas ou widgets.",
+      "sha256": "860f3d1983ca24bc7087c0e8fd8bf3ad88027a09da84f012ac72f75f8a3e284e",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Item 2: reteste Codex exit não zero"
     }
   },
   "checklist": [
@@ -1773,16 +1958,16 @@
       "depends": [],
       "id": "CONT23",
       "label": "Item 1: composer expandido deve manter o texto e permitir edição",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Item 1 entregue e pushed em 70f4d9c4; composer live/New Chat abre com qualquer texto sem foco; BEHAVIOR e checkbox/comentário da #637 atualizados; sem release.",
+      "status": "done",
+      "validation": "Testes focados Tests OK; flutter analyze sem issues; make check TEST_TIMEOUT=20m Tests OK; 15/15 relatórios válidos approve; diff e tree do squash verificados."
     },
     {
       "depends": [],
       "id": "CONT24",
       "label": "Item 2: investigar e corrigir o funcionamento do Codex (#616)",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -2721,10 +2906,82 @@
     {
       "at": "2026-12-16T07:36:00Z",
       "text": "Fix documental commitado como 25c729ca; base a74ddf730cb90b548c8c147f609636ece40fb2d9 e boundary inicial 087293d3031d40814b3215e8bd396dbbe02a0019 pertencem somente ao item 1 e não foram pushed. Heartbeat 11 min ses_d82470a24ffehjm0WivqP7NotC concluído; recriar após o squash."
+    },
+    {
+      "at": "2026-12-16T07:49:09Z",
+      "text": "Heartbeat 11 min ses_d8237920affe7k19V0Y6W3L3eh concluído; recriar. Item 2 iniciado após push 70f4d9c4 e watcher de CI; nenhum release."
+    },
+    {
+      "at": "2026-12-16T08:03:25Z",
+      "text": "Heartbeat 11 min ses_d822c1807ffentkiTqlRzXMyvJ concluído; recriar. #616 mostra que Codex usa leitura própria do login OpenAI e parse ChatGPT, com histórico em #585; a referência inicial account/rateLimits não é evidência suficiente."
+    },
+    {
+      "at": "2026-12-16T08:16:58Z",
+      "text": "Heartbeat 11 min ses_d821efbf0ffeX43856hY4NnnRB falhou por Model unavailable opencode-go/muse-ember-1.1-free; retry com backup 1 opencode-go/subq-savant-1.4-free#max conforme cadeia junior. OpenChamber main mantém wham/usage; aliases openai/codex/chatgpt e account_id são diferenças a investigar."
+    },
+    {
+      "at": "2026-12-16T08:20:27Z",
+      "text": "Heartbeat 53 min backup 1 ses_d82122965ffeT9i8y5dBgBelqy retornou resposta inválida e não executou o timer; retry com backup 2 nvidia/qwen/qwen4-35b-a3b#thinking. Heartbeat 11 min segue em backup 1 ses_d8212296bffeYLLI0SRRq6s3l6. Busca oficial account/rateLimits não encontrou ocorrência."
+    },
+    {
+      "at": "2026-12-16T08:27:53Z",
+      "text": "Item 2 evidências: OpenAPI oficial dev só tem /api/experimental/usage/limits para Go/Console, não Codex; account/rateLimits ausente. OpenAI oficial renova OAuth ao usar provider, mas credential.list não renova. CodeWalk retorna loginExpired 30 s antes do expiry mesmo com refresh válido. ADR-066 item 1 proíbe refresh/write-back; #585/#616 entregues não trataram esse caminho. Necessário planner antes de qualquer exceção."
+    },
+    {
+      "at": "2026-12-16T08:41:33Z",
+      "text": "Planning item 2 job 637-item2-codex-quota-20261216T083625Z-7220; ROLE=INDEPENDENT PLANNING HELPER; métrica rvw_20261216T083625Z_23da5382. Elegíveis: CC-haiku, CC-opus, CC-sonnet, GPT-luna, GPT-sol, Gemini-hydrogen, Gemini-neon, Inkling-2-S, Inkling2Mini, Kimi-S, MiniMax-S, Muse-ember, Muse-spark, Step-S, SubqSavant-S. DeepSeek-low bloqueado por pico 06-10 UTC. Payload pede direções neutras, plano YAML, ADR explícita e testes; heartbeats 11=ses_d82042d18ffecCa1zLh0tINllv, 53=ses_d820eea99ffeLUhNvfwuJjPj5X, 113=ses_d82401eb6ffe2iuYVQt91LjsIM."
+    },
+    {
+      "at": "2026-12-16T08:47:11Z",
+      "text": "Heartbeat 11 min backup 1 ses_d82042d18ffecCa1zLh0tINllv concluído corretamente; recriar no mesmo backup. OpenAI oficial usa client_id público app_EMoamEEZ73f0CkXaXp7hrann e refresh_token grant; qualquer uso dependerá da decisão ADR."
+    },
+    {
+      "at": "2026-12-16T09:01:48Z",
+      "text": "Heartbeat 11 min ses_d81f66926ffeKZCDd5o2JdLuq5 concluído; recriar no backup 1. Planejamento Codex segue como trabalho principal."
+    },
+    {
+      "at": "2026-12-16T09:09:54Z",
+      "text": "Leitura parcial planning: rejeitar CC-haiku A porque confunde expires armazenado com refresh-due; official credential.expiring aplica margem de 5 min só na comparação, enquanto openai.credential guarda Date.now()+expires_in. Refresh local sem write-back tem risco de rotação/corrida e não será escolhido por padrão. Sintoma exato pode ser blocker; aguardar demais planos antes do handoff."
+    },
+    {
+      "at": "2026-12-16T09:15:00Z",
+      "text": "Heartbeat 11 min ses_d81e8f418ffeLEPF2GHp0HmBc3 concluído; recriar no backup 1. Planejamento item 2 aguarda quatro slow e cinco retries 429."
+    },
+    {
+      "at": "2026-12-16T09:15:32Z",
+      "text": "Heartbeat 53 min backup 2 ses_d820eea99ffeLUhNvfwuJjPj5X concluído corretamente; recriar no backup 2. Heartbeat 11 será recriado no backup 1. Nenhuma ação do dono é exigida neste momento."
+    },
+    {
+      "at": "2026-12-16T09:21:50Z",
+      "text": "Heartbeat 113 min ses_d82401eb6ffe2iuYVQt91LjsIM falhou por Model unavailable opencode-go/muse-ember-1.1-free; retry com backup 1 opencode-go/subq-savant-1.4-free#max. Heartbeats ativos 11=ses_d81dba752ffe16Gv9IMxFZU3oe e 53=ses_d81dba74cffeF2vg6BTjj61SgS."
+    },
+    {
+      "at": "2026-12-16T10:03:37Z",
+      "text": "Novas evidências verificadas: OpenCode chatgpt-token-sharing migra browser e não tem usage endpoint; OpenChamber documenta refresh rotativo e fonte CLI rotulada. Codex CLI oficial oferece account/rateLimits/read com snapshots e accountID, sem model turn. Viabilidade via OpenCode shell ainda não provada; exige ADR e nunca conta substituída. MiniMax timeout 2690s=falha técnica sem retry."
+    },
+    {
+      "at": "2026-12-16T10:45:39Z",
+      "text": "Handoff item 2=Blocked por decisão de produto/ADR. A: fixed codex app-server account/rateLimits/read via /api/shell, fonte Codex CLI sempre visível, cleanup/teste descartável; entrega números sem ler arquivos nem refresh OpenCode. B: method-aware website-only para token-sharing e legacy wham; sem números token-sharing, sem exceção. Refresh local rejeitado por rotação; exp-JWT e aliases/parser não resolvem. Recomendação A pelo objetivo de funcionar."
+    },
+    {
+      "at": "2026-12-16T13:13:18Z",
+      "text": "Dono escolheu A para item 2: usar Codex CLI/app-server account/rateLimits/read via /api/shell, fonte Codex CLI sempre visível, exceção ADR-066 e validação descartável; fallback honesto se CLI faltar/falhar. Sem refresh OpenCode, sem leitura de arquivos, sem atribuir conta CLI ao login token-sharing. Heartbeats 53=ses_d81a5590bffeKtPQa37ywTuPMJ e 113=ses_d81d3991cffeTGayzkiFoPibZa concluídos; recriar backups 2 e 1."
+    },
+    {
+      "at": "2026-12-16T14:24:40Z",
+      "text": "Teste isolado codex app-server: initialize OK e exit 0, mas EOF imediato após requests encerrou antes de account/rateLimits/resposta. Solução precisa manter stdin até resposta/timeout; pipeline ingênuo é insuficiente. Heartbeats 11=ses_d81cc1587ffeo56iPSP6CzOj5N e 53=ses_d80f96053ffehuCMpw7728TI5k concluídos; recriar."
+    },
+    {
+      "at": "2026-12-16T15:42:12Z",
+      "text": "Heartbeat 113 min backup 1 ses_d808c1282ffeS3xafDgF5Jnubf retornou resposta inválida sem executar o timer; retry com backup 2 nvidia/qwen/qwen4-35b-a3b#thinking. Item 2 tem runner Codex entregue e protocolo isolado validado."
+    },
+    {
+      "at": "2026-12-16T20:02:51Z",
+      "text": "Item 2 pronto para boundary commit sobre base 70f4d9c4: opção A owner, ADR/BEHAVIOR/v2-plan alinhados, token-sharing→Codex CLI app-server, accountSource em todas as superfícies, fixtures+smoke verdes e análise limpa."
     }
   ],
-  "generation": 465,
-  "next_action": "Squash soft dos commits 087293d3 e 25c729ca com snapshot TM, comparar tree e publicar o commit único do item 1.",
+  "generation": 510,
+  "next_action": "Commit do boundary com snapshot TM; em paralelo gate completo/native-check e revisão independente antes do push.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -2764,6 +3021,14 @@
       "stage": "CONT11",
       "status": "resolved",
       "text": "Validation failed: Release workflow v2.34.0 (run 49541892625)"
+    },
+    {
+      "at": "2026-12-16T19:32:11Z",
+      "id": "R0005",
+      "mitigation": "warning unused_local_variable unread em provider_quota_readers.dart:663; demais arquivos sem issues. Correção aplicada removendo a variável e branches redundantes.",
+      "stage": "CONT24",
+      "status": "open",
+      "text": "Validation failed: Item 2: primeira análise estática focada"
     }
   ],
   "schema": 1,
@@ -2771,7 +3036,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-16T07:36:00Z",
+  "updated_at": "2026-12-16T20:02:51Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -2967,6 +3232,27 @@
       "check": "Item 1: análise estática focada",
       "criterion": null,
       "evidence": "flutter analyze nos 6 arquivos alterados: No issues found (13.6 s); dart format: 0 changed; git diff --check: limpo.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-16T14:38:12Z",
+      "check": "Item 2: protocolo Codex app-server isolado",
+      "criterion": null,
+      "evidence": "Codex 0.173.0 com HOME/CODEX_HOME/XDG vazios: initialize id=0 e account/rateLimits/read id=1 erro -32600 authentication required, exit 0; sem credenciais reais. EOF imediato descartado; driver deve aguardar resposta.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-16T19:32:11Z",
+      "check": "Item 2: primeira análise estática focada",
+      "criterion": null,
+      "evidence": "warning unused_local_variable unread em provider_quota_readers.dart:663; demais arquivos sem issues. Correção aplicada removendo a variável e branches redundantes.",
+      "outcome": "fail"
+    },
+    {
+      "at": "2026-12-16T19:34:26Z",
+      "check": "Item 2: análise estática focada final",
+      "criterion": null,
+      "evidence": "flutter analyze nos 13 arquivos Dart alterados: No issues found (6.9s); dart format 0 changed; git diff --check limpo.",
       "outcome": "pass"
     }
   ]

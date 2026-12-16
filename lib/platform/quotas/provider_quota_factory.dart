@@ -313,8 +313,9 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
     }
   }
 
-  /// A login the server keeps (#616): Claude Code on the server reports its
-  /// plan's usage through one fixed command, so no token leaves the server.
+  /// A login the server keeps (#616, #637): Claude Code or the server's own
+  /// Codex CLI reports usage through one fixed command, so no token leaves
+  /// the server. The Codex CLI source is always identified in the report.
   Future<ProviderQuotaReport?> _askOnServer(
     QuotaProvider provider,
     RequestCancellation cancellation,
@@ -328,7 +329,12 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
       status: status,
       observedAt: _now(),
       windows: windows,
-      modelProviderIds: const [openCodeClaudeAgentIntegration],
+      modelProviderIds: provider == QuotaProvider.chatGpt
+          ? const ['openai']
+          : const [openCodeClaudeAgentIntegration],
+      accountSource: provider == QuotaProvider.chatGpt
+          ? ProviderQuotaAccountSource.codexCli
+          : ProviderQuotaAccountSource.connectedLogin,
     );
 
     if (cancellation.isCancelled) return null;
@@ -337,41 +343,50 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
       if (still == null) return report(ProviderQuotaStatus.consentUnavailable);
       if (!still || cancellation.isCancelled) return null;
     }
-    // Only Claude Code reports a usage this way.
-    if (provider != QuotaProvider.anthropic) {
+    // Claude Code and the server's own Codex CLI report usage this way.
+    if (provider != QuotaProvider.anthropic &&
+        provider != QuotaProvider.chatGpt) {
       return report(ProviderQuotaStatus.unsupportedLogin);
     }
     if (_closed) return null;
     final local = RequestCancellation();
     final parent = cancellation.onCancel.listen((_) => local.cancel());
     final closing = _closing.onCancel.listen((_) => local.cancel());
-    final running = OpenCodeClaudeUsageClient(_server).run(cancellation: local);
+    final running = provider == QuotaProvider.chatGpt
+        ? OpenCodeCodexUsageClient(_server).run(cancellation: local)
+        : OpenCodeClaudeUsageClient(_server).run(cancellation: local);
     final settled = running.then<void>((_) {}, onError: (Object _) {});
     _shellRuns.add(settled);
+    ProviderQuotaReport? failure(OpenCodeFixedShellFailure failure) =>
+        switch (failure) {
+          OpenCodeFixedShellFailure.cancelled => null,
+          OpenCodeFixedShellFailure.notOffered => report(
+            ProviderQuotaStatus.unsupportedLogin,
+          ),
+          OpenCodeFixedShellFailure.unauthorized => report(
+            ProviderQuotaStatus.accessDenied,
+          ),
+          OpenCodeFixedShellFailure.timedOut ||
+          OpenCodeFixedShellFailure.unreachable => report(
+            ProviderQuotaStatus.network,
+          ),
+          OpenCodeFixedShellFailure.tooLarge => report(
+            ProviderQuotaStatus.unknownAnswer,
+          ),
+          OpenCodeFixedShellFailure.failed => report(
+            ProviderQuotaStatus.providerError,
+          ),
+        };
     try {
       final run = await running;
-      final read = readClaudeUsage(run.output, run.exit);
+      final read = provider == QuotaProvider.chatGpt
+          ? readCodexUsage(run.output, run.exit)
+          : readClaudeUsage(run.output, run.exit);
       return report(read.status, windows: read.windows);
+    } on OpenCodeFixedShellException catch (error) {
+      return failure(error.failure);
     } on OpenCodeClaudeUsageException catch (error) {
-      return switch (error.failure) {
-        OpenCodeClaudeUsageFailure.cancelled => null,
-        OpenCodeClaudeUsageFailure.notOffered => report(
-          ProviderQuotaStatus.unsupportedLogin,
-        ),
-        OpenCodeClaudeUsageFailure.unauthorized => report(
-          ProviderQuotaStatus.accessDenied,
-        ),
-        OpenCodeClaudeUsageFailure.timedOut ||
-        OpenCodeClaudeUsageFailure.unreachable => report(
-          ProviderQuotaStatus.network,
-        ),
-        OpenCodeClaudeUsageFailure.tooLarge => report(
-          ProviderQuotaStatus.unknownAnswer,
-        ),
-        OpenCodeClaudeUsageFailure.failed => report(
-          ProviderQuotaStatus.providerError,
-        ),
-      };
+      return failure(error.failure);
     } finally {
       _shellRuns.remove(settled);
       await parent.cancel();

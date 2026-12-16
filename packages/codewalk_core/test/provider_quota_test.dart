@@ -40,6 +40,14 @@ void main() {
     expect(ok.windows.single.remaining, 0);
     expect(() => ok.windows.add(ok.windows.single), throwsUnsupportedError);
     expect(ok.modelProviderIds, {'deepseek'});
+    expect(ok.accountSource, ProviderQuotaAccountSource.connectedLogin);
+    final cli = ProviderQuotaReport(
+      provider: QuotaProvider.chatGpt,
+      status: ProviderQuotaStatus.ok,
+      observedAt: DateTime.utc(2026),
+      accountSource: ProviderQuotaAccountSource.codexCli,
+    );
+    expect(cli.accountSource, ProviderQuotaAccountSource.codexCli);
   });
 
   test('windows refuse impossible values but keep usage above 100%', () {

@@ -55,12 +55,15 @@ ProviderQuotaReport report(
   List<ProviderQuotaWindow> windows, {
   ProviderQuotaStatus status = ProviderQuotaStatus.ok,
   String? modelProviderId,
+  ProviderQuotaAccountSource accountSource =
+      ProviderQuotaAccountSource.connectedLogin,
 }) => ProviderQuotaReport(
   provider: provider,
   status: status,
   observedAt: at,
   windows: windows,
   modelProviderIds: [?modelProviderId],
+  accountSource: accountSource,
 );
 
 void main() {
@@ -243,6 +246,46 @@ void main() {
     );
     expect(find.text('71% · Weekly'), findsOneWidget);
     expect(find.text('\$12.50 left'), findsOneWidget);
+  });
+
+  testWidgets('Codex CLI readings name their source in every surface', (
+    tester,
+  ) async {
+    source.answer = (_) => ProviderQuotaFetch(
+      availability: ProviderLoginAvailability.available,
+      fetchedAt: at,
+      reports: [
+        report(
+          QuotaProvider.chatGpt,
+          [
+            ProviderQuotaWindow(
+              kind: QuotaWindowKind.rolling,
+              length: const Duration(hours: 5),
+              usedPercent: 42,
+            ),
+            ProviderQuotaWindow(kind: QuotaWindowKind.weekly, usedPercent: 71),
+          ],
+          modelProviderId: 'openai',
+          accountSource: ProviderQuotaAccountSource.codexCli,
+        ),
+      ],
+    );
+    await quotas.setEnabled(profileId, QuotaProvider.chatGpt, true);
+    await pump(
+      tester,
+      const Column(
+        children: [
+          ProviderQuotaSection(profileId: profileId),
+          ProviderQuotaWatch(profileId: profileId),
+          ProviderQuotaGroupBar(
+            profileId: profileId,
+            modelProviderId: 'openai',
+          ),
+        ],
+      ),
+    );
+    expect(find.text('ChatGPT · Codex CLI'), findsOneWidget);
+    expect(find.text('71% · Weekly · Codex CLI'), findsOneWidget);
   });
 
   testWidgets('a group shows nothing while its service is off', (tester) async {

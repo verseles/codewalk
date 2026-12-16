@@ -181,6 +181,10 @@ final class ProviderQuotaWindow {
   final bool unlimited;
 }
 
+/// Which login produced a quota report. A secondary source is always shown
+/// with its own name and is never presented as the connected account.
+enum ProviderQuotaAccountSource { connectedLogin, codexCli }
+
 final class ProviderQuotaReport {
   ProviderQuotaReport({
     required this.provider,
@@ -188,6 +192,7 @@ final class ProviderQuotaReport {
     required this.observedAt,
     Iterable<ProviderQuotaWindow> windows = const [],
     Iterable<String> modelProviderIds = const [],
+    this.accountSource = ProviderQuotaAccountSource.connectedLogin,
     this.retryAfter,
   }) : windows = status == ProviderQuotaStatus.ok
            ? List.unmodifiable(windows)
@@ -202,6 +207,9 @@ final class ProviderQuotaReport {
   /// The model providers of the harness's catalog this service backs, so a
   /// model picker can place the service's quota by its provider group.
   final Set<String> modelProviderIds;
+
+  /// The account that produced the reading, when it is not the connected one.
+  final ProviderQuotaAccountSource accountSource;
 
   /// When a rate-limited service may be asked again.
   final DateTime? retryAfter;

@@ -252,12 +252,17 @@ final class OpenCodeCredentialClient {
       ),
       _ => null,
     };
-    // Claude Agent keeps its login with Claude Code on the server: no token
-    // to hand out, but its usage can be asked there.
+    // Claude Agent keeps its login with Claude Code on the server. ChatGPT's
+    // token-sharing sign-in has no app-readable usage endpoint, so its quota
+    // is read by the server's own Codex CLI instead (#637, ADR-066 amendment).
+    // Neither login hands a token to the app.
     final onServer =
-        integration == _claudeAgent &&
-        type == 'external' &&
-        value['methodID'] == 'claude-login';
+        (integration == _claudeAgent &&
+            type == 'external' &&
+            value['methodID'] == 'claude-login') ||
+        (integration == 'openai' &&
+            type == 'oauth' &&
+            methodID == 'chatgpt-token-sharing');
     return _Candidate(provider, active, result, onServer: onServer);
   }
 

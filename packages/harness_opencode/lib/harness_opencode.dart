@@ -31,6 +31,12 @@ export 'src/project_file_reader.dart';
 export 'src/file_capabilities.dart';
 export 'src/project_file_writer.dart';
 export 'src/claude_usage_client.dart';
+export 'src/codex_usage_client.dart';
+export 'src/fixed_shell_client.dart'
+    show
+        OpenCodeFixedShellException,
+        OpenCodeFixedShellFailure,
+        OpenCodeFixedShellRun;
 export 'src/credential_client.dart';
 export 'src/session_rules.dart';
 export 'src/shell_client.dart';
