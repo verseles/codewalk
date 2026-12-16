@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 106,
+  "artifact_seq": 109,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1583,7 +1583,7 @@
       "title": "Item 1: recuperação slow concluída"
     },
     "A0094": {
-      "active": true,
+      "active": false,
       "bytes": 258,
       "created_at": "2026-12-16T09:05:08Z",
       "evidence": "/tmp/opencode/helper-batch-637-item2-codex-quota-20261216T083625Z-7220/w001-run/index.json",
@@ -1593,13 +1593,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0094.md",
       "purpose": "Preservar ledger e entregas do planejamento",
       "rerun_when": "Uma segunda rodada for indispensável ou um helper precisar de recuperação adicional permitida.",
+      "retired": true,
       "sha256": "f656d2f9a9728d5d5a95b897f2732269b0029fd6dc0b92e90dd098e38717fb1b",
       "stage": "CONT24",
       "supersedes": null,
       "title": "Item 2: wave inicial de planning Codex"
     },
     "A0095": {
-      "active": true,
+      "active": false,
       "bytes": 168,
       "created_at": "2026-12-16T09:31:43Z",
       "evidence": "helper_results status: done=9 failed=5 released=1; arquivos 001.md dos três helpers no diretório helper-out do job.",
@@ -1609,13 +1610,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0095.md",
       "purpose": "Preservar novas entregas slow antes da leitura",
       "rerun_when": "MiniMax entregar/expirar ou os retries forem concluídos.",
+      "retired": true,
       "sha256": "86d938538a14a57f6cb4d9e0c22015cd0dc781441d4fb0bce4090bdad2cacbfe",
       "stage": "CONT24",
       "supersedes": null,
       "title": "Item 2: três planners slow entregues"
     },
     "A0096": {
-      "active": true,
+      "active": false,
       "bytes": 265,
       "created_at": "2026-12-16T09:33:00Z",
       "evidence": "/tmp/opencode/helper-batch-637-item2-codex-quota-20261216T083625Z-7220/await-20261216T093139-4d4d.json",
@@ -1625,13 +1627,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0096.md",
       "purpose": "Preservar resultado terminal dos planners slow",
       "rerun_when": "Não retomar MiniMax nesta rodada; demais falhas seguem uma única recuperação.",
+      "retired": true,
       "sha256": "24943acc4f61472b7ccd1665a1a65df98f6b425e1fe5cc49c132cf2eac006f3d",
       "stage": "CONT24",
       "supersedes": null,
       "title": "Item 2: await slow final"
     },
     "A0097": {
-      "active": true,
+      "active": false,
       "bytes": 290,
       "created_at": "2026-12-16T10:12:51Z",
       "evidence": "/tmp/opencode/helper-batch-637-item2-codex-quota-20261216T083625Z-7220/w002-continue/index.json",
@@ -1641,13 +1644,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0097.md",
       "purpose": "Preservar resultado da única recuperação permitida",
       "rerun_when": "Somente coleta de Kimi; nenhum novo retry para Inkling2Mini/Muse-ember/MiniMax.",
+      "retired": true,
       "sha256": "71aa6cb49bfada825bd09051e29e2474054227d9e0a65bd12aa697ba4d7b9c17",
       "stage": "CONT24",
       "supersedes": null,
       "title": "Item 2: retries 429 w002"
     },
     "A0098": {
-      "active": true,
+      "active": false,
       "bytes": 211,
       "created_at": "2026-12-16T10:18:31Z",
       "evidence": "ERROR cannot read index w002-continue/index.json; índice da wave já preservado em A0097.",
@@ -1657,13 +1661,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0098.md",
       "purpose": "Preservar falha de infraestrutura da coleta antes de recuperar pelo índice original do batch",
       "rerun_when": "O índice estiver ausente ou Kimi ainda estiver pendente.",
+      "retired": true,
       "sha256": "d971c57a90025ac987666a5920022e6dec22ddd60f5838207b50fd966a3495e5",
       "stage": "CONT24",
       "supersedes": null,
       "title": "Item 2: erro no await de Kimi"
     },
     "A0099": {
-      "active": true,
+      "active": false,
       "bytes": 192,
       "created_at": "2026-12-16T10:38:28Z",
       "evidence": "/tmp/opencode/helper-batch-637-item2-codex-quota-20261216T083625Z-7220/await-20261216T103621-b1b0.json",
@@ -1673,13 +1678,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0099.md",
       "purpose": "Preservar a última entrega válida do planning",
       "rerun_when": "Somente se a entrega for estruturalmente inválida; aplicar a recuperação permitida.",
+      "retired": true,
       "sha256": "0aaba4bbd7d8bf89054c87032e28cd0cfb10486850c8f3497f8d4f5296a347a1",
       "stage": "CONT24",
       "supersedes": null,
       "title": "Item 2: Kimi entregue"
     },
     "A0100": {
-      "active": true,
+      "active": false,
       "bytes": 288,
       "created_at": "2026-12-16T15:22:17Z",
       "evidence": "packages/harness_opencode/lib/src/fixed_shell_client.dart; claude_usage_client.dart; codex_usage_client.dart; harness_opencode.dart",
@@ -1689,13 +1695,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0100.md",
       "purpose": "Preservar implementação delegada do lifecycle Codex app-server",
       "rerun_when": "O runner ou o comando Codex mudar antes do boundary commit.",
+      "retired": true,
       "sha256": "c4da3a1a3f6c4f024a7c8c1756373f72652d0873ee0bac31f08884e0594d19e2",
       "stage": "CONT24",
       "supersedes": null,
       "title": "Item 2: runner fixed-shell e cliente Codex"
     },
     "A0101": {
-      "active": true,
+      "active": false,
       "bytes": 169,
       "created_at": "2026-12-16T18:05:24Z",
       "evidence": "ADR.md ADR-066 Decision/Consequences/Key Files; diff check pelo senior.",
@@ -1705,13 +1712,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0101.md",
       "purpose": "Preservar a decisão arquitetural Codex escolhida pelo dono",
       "rerun_when": "A direção Codex ou a política de credenciais mudar.",
+      "retired": true,
       "sha256": "d2bed6471115784d760626522ab63824b860cd8788dfa28c99e281df9bc3ff0f",
       "stage": "CONT24",
       "supersedes": null,
       "title": "Item 2: emenda ADR-066"
     },
     "A0102": {
-      "active": true,
+      "active": false,
       "bytes": 352,
       "created_at": "2026-12-16T19:38:28Z",
       "evidence": "Codex command smoke OK; ses_d7fa52e3bffecgMMlMbV2IeCs1 e ses_d7fa52e39ffeA1NVhVqljV9R40 state=error.",
@@ -1721,13 +1729,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0102.md",
       "purpose": "Preservar o protocolo real e as falhas de infraestrutura antes do retry",
       "rerun_when": "Os testers executarem ou o próximo backup falhar.",
+      "retired": true,
       "sha256": "7feda4f73dbd379f3fd2fafee203a765002d171683456d3fc1b4300b7c0737f8",
       "stage": "CONT24",
       "supersedes": null,
       "title": "Item 2: smoke Codex OK; testers indisponíveis"
     },
     "A0103": {
-      "active": true,
+      "active": false,
       "bytes": 209,
       "created_at": "2026-12-16T19:44:55Z",
       "evidence": "Dois retornos independentes: Tests OK; análise estática No issues; smoke Codex command OK.",
@@ -1737,13 +1746,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0103.md",
       "purpose": "Preservar a validação focada antes do boundary commit",
       "rerun_when": "Qualquer arquivo de quotas, runner ou widget mudar antes do push.",
+      "retired": true,
       "sha256": "e62777e2208ad1a433b11a23ffc3f706da389a573cc5888ed62fdb2be972d6f1",
       "stage": "CONT24",
       "supersedes": null,
       "title": "Item 2: testes de pacotes e quotas"
     },
     "A0104": {
-      "active": true,
+      "active": false,
       "bytes": 216,
       "created_at": "2026-12-16T20:00:13Z",
       "evidence": "Tester: Tests OK; flutter analyze 2 items No issues.",
@@ -1753,13 +1763,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0104.md",
       "purpose": "Confirmar a fixture final antes do boundary commit",
       "rerun_when": "Mudanças posteriores em quotas ou widgets.",
+      "retired": true,
       "sha256": "860f3d1983ca24bc7087c0e8fd8bf3ad88027a09da84f012ac72f75f8a3e284e",
       "stage": "CONT24",
       "supersedes": null,
       "title": "Item 2: reteste Codex exit não zero"
     },
     "A0105": {
-      "active": true,
+      "active": false,
       "bytes": 379,
       "created_at": "2026-12-16T20:52:32Z",
       "evidence": "/tmp/opencode/helper-batch-637-item2-codex-cli-quota-20261216T201544Z-de68/w001-run/index.json",
@@ -1769,13 +1780,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0105.md",
       "purpose": "Preservar ledger e entregas da revisão Codex",
       "rerun_when": "Slow entregar/expirar ou os dois resumes terminarem.",
+      "retired": true,
       "sha256": "4a981577ce30d464fe2d2c4438bd548fa4f607f97b62bdd54cb10e2e4eba0639",
       "stage": "CONT24",
       "supersedes": null,
       "title": "Item 2: wave inicial de revisão"
     },
     "A0106": {
-      "active": true,
+      "active": false,
       "bytes": 440,
       "created_at": "2026-12-16T21:06:45Z",
       "evidence": "Processos 3038307/3038308/3038309/3038311/3038312/3163869 parados; sessões de heartbeat 11/53/113 cancelled; tester gate cancelled.",
@@ -1785,10 +1797,60 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0106.md",
       "purpose": "Preservar o ponto exato da pausa",
       "rerun_when": "Dono pedir para retomar.",
+      "retired": true,
       "sha256": "8073ea542cb5ec2c7435fb4ca3654fdee0aa2395f03fd13cfd2e4e33e322a515",
       "stage": "CONT24",
       "supersedes": null,
       "title": "Item 2: revisão e gates interrompidos pelo dono"
+    },
+    "A0107": {
+      "active": false,
+      "bytes": 137,
+      "created_at": "2026-12-16T22:14:11Z",
+      "evidence": "/tmp/opencode/tester-*/log: V2 native checks passed, 4 packages",
+      "id": "A0107",
+      "impact": "Item 2 liberado para push",
+      "origin": "tester",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0107.md",
+      "purpose": "make check e v2-native-check",
+      "rerun_when": "código mudar",
+      "retired": true,
+      "sha256": "50a600a558eb9e5b9a32206d7335e66c2253730b622cbf535e02a5ae4ecbb4e8",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Gate do item 2"
+    },
+    "A0108": {
+      "active": true,
+      "bytes": 595,
+      "created_at": "2026-12-16T22:20:06Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-637-ui-block-20261216T215559Z-7ac2/*/001.md",
+      "id": "A0108",
+      "impact": "Uma rodada de correções locais, sem re-review",
+      "origin": "helper_batch codewalk-637-ui-block-20261216T215559Z-7ac2",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0108.md",
+      "purpose": "Achados dos 7 relatórios entregues",
+      "rerun_when": "não",
+      "sha256": "c6475e513d692abce1b5527bd142b3edd62e126fc8c0ed6c23c04b63e4f55dbf",
+      "stage": "CONT25",
+      "supersedes": null,
+      "title": "Review r1 bloco UI #637"
+    },
+    "A0109": {
+      "active": true,
+      "bytes": 480,
+      "created_at": "2026-12-16T22:37:07Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-637-local-stt-mobile-20261216T220800Z-8b65/*/001.md",
+      "id": "A0109",
+      "impact": "Rodada de correções no worktree vis",
+      "origin": "helper_batch codewalk-637-local-stt-mobile-20261216T220800Z-8b65",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0109.md",
+      "purpose": "Achados dos 7 relatórios",
+      "rerun_when": "não",
+      "sha256": "bf6105a1ecf2e954b8bc5932a02d50a023dfd5c071628ccd9ec7273d5c4a46a4",
+      "stage": "CONT25",
+      "supersedes": null,
+      "title": "Review r1 item 9 (STT Android/macOS)"
     }
   },
   "checklist": [
@@ -1998,16 +2060,16 @@
       "depends": [],
       "id": "CONT24",
       "label": "Item 2: investigar e corrigir o funcionamento do Codex (#616)",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Item 2 publicado (53a7a149, 5c3d76b1)",
+      "status": "done",
+      "validation": "make check e v2-native-check verdes"
     },
     {
       "depends": [],
       "id": "CONT25",
       "label": "Item 3: reordenar servidores diretamente no menu (#612)",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -3034,10 +3096,50 @@
     {
       "at": "2026-12-16T21:27:06Z",
       "text": "Julgamento item 2 r1 (8 relatórios válidos; 5 slow interrompidos pelo dono, omitidos): aceitos exit 127, contagem de logins onServer, lastOk por accountSource, durações 1s..366d, no-limits bem formado, fonte sempre visível (detalhes/picker/Settings), Unlimited no picker, intro localizada, minutos e janela sem duração. Rejeitado: mostrar saldo zero como janela (segue o contrato #585 do ChatGPT direto). Sem re-review: correções locais de parser/UI/l10n, sem concorrência, segurança, persistência ou arquitetura."
+    },
+    {
+      "at": "2026-12-16T21:41:57Z",
+      "text": "Item 2: correções em 5c3d76b1 (local). Item 3 implementado em worktree /tmp/claude-1001/-home-ubuntu-MEGA-WORK-codewalk/bda305d4-b8fa-4cc0-b26e-0f8f93651df1/scratchpad/wt, commit ea29a767d2444bfaaf8af1bd82e91e063ed941b1: grip por linha no menu, sem sheet, Alt+setas e ações de leitor de tela; 58 testes focados verdes; falta revisão e gate. Plano: itens UI 3-7 e 10 em commits separados no worktree, uma revisão para o bloco, pushes sem release. Sem HB."
+    },
+    {
+      "at": "2026-12-16T21:47:55Z",
+      "text": "Itens 3-6 commitados no worktree /tmp/claude-1001/-home-ubuntu-MEGA-WORK-codewalk/bda305d4-b8fa-4cc0-b26e-0f8f93651df1/scratchpad/wt: 3 ea29a767, 4 32598332, 5 8625c7d0, 6 9d4338e1; testes focados verdes em cada um. Dono: não esperar gates, seguir a próxima tarefa enquanto rodam. Gate do item 2: make check verde, v2-native-check em import_rules. Itens 4 e 6 podem mudar goldens."
+    },
+    {
+      "at": "2026-12-16T21:56:00Z",
+      "text": "Review do bloco UI #637 (itens 3-8,10), r1 em background via helper_batch run --all: job codewalk-637-ui-block-20261216T215559Z-7ac2, dir /tmp/claude-1001/-home-ubuntu-MEGA-WORK-codewalk/bda305d4-b8fa-4cc0-b26e-0f8f93651df1/scratchpad/wt, boundary 5c3d76b1..995064eb, payload /tmp/opencode/rv637ui/payload.txt, métrica em /tmp/opencode/rv637ui/metrics. Itens: 3 ea29a767, 4 32598332, 5 8625c7d0, 6 9d4338e1, 7 f6cd7391, 10 3da23f97, 8 995064eb."
+    },
+    {
+      "at": "2026-12-16T22:07:06Z",
+      "text": "Item 9 implementado em wt9 (ao lado do wt, worktree temporário): Android e macOS com modelo local opcional (ChoosingSpeechDictation), captura por record_android 2.3.0/record_macos 2.1.1/record_platform_interface 2.2.0, engine solta após 1 min no Android, sem download com <5 GB MemTotal, jniLibs liberadas. ADR-069 sendo emendada por senior (ses_d7f1d6009ffevohwAyq8BIlHXQ). Commit alheio 71a7a23e na main preservado: item 2 sobe sem squash."
+    },
+    {
+      "at": "2026-12-16T22:08:00Z",
+      "text": "Review do item 9 r1 em background via helper_batch run --all: ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-637-local-stt-mobile, job codewalk-637-local-stt-mobile-20261216T220800Z-8b65, dir /tmp/claude-1001/-home-ubuntu-MEGA-WORK-codewalk/bda305d4-b8fa-4cc0-b26e-0f8f93651df1/scratchpad/wt9, boundary 995064eb..16fa2185, payload /tmp/opencode/rv637stt/payload.txt, métrica rvw_20261216T220800Z_ab76d475."
+    },
+    {
+      "at": "2026-12-16T22:26:22Z",
+      "text": "Julgamento review bloco UI r1: todos os achados aceitos e corrigidos em e08cb63f (worktree vis, ao lado de wt, linear: ...995064eb, 16fa2185 item 9, e08cb63f). Sem re-review: correções locais de renderização, sem concorrência, segurança, persistência ou interface. 212 testes focados verdes; conferência visual feita. -S ainda em await."
+    },
+    {
+      "at": "2026-12-16T22:49:25Z",
+      "text": "Retomada após queda do shell. Integração linear no worktree vis (irmão de wt): itens 3-8,10, 9 (16fa2185), fixes UI e08cb63f, smoke 6870b2ca (CI vermelho desde v2.34.0), fixes item 9 5d07ff95 (testes pendentes). Suíte 3340 verde em 6870b2ca. Lentos (-S) descartados por queda do shell. Dono: comandos longos só em background."
+    },
+    {
+      "at": "2026-12-16T22:49:39Z",
+      "text": "Re-review r2 do item 9 (fixes tocam concorrência): helper_batch continue, job codewalk-637-local-stt-mobile-20261216T220800Z-8b65, dir wt9 em 5d07ff95, payload /tmp/opencode/rv637stt/r2.txt, só os 7 não lentos que entregaram r1; -S perdidos com o shell ficam fora para não travar o dono."
+    },
+    {
+      "at": "2026-12-16T23:04:31Z",
+      "text": "r2 do item 9 julgada: aceitos stall timer (macOS), ordem de carga/liberação dentro do engine, handoff compartilhado, piso em frames; rejeitado bloquear Remove para sempre após release falho. Sequência final sobre main em vis: HEAD ab07af4b (itens 3-8,10 por commit, fix UI, smoke CI, item 9 único). r3 final (mesmo job, dir wt9 em 5b95f802, /tmp/opencode/rv637stt/r3.txt) e gate make check + v2-native-check em vis rodando em background."
+    },
+    {
+      "at": "2026-12-16T23:09:37Z",
+      "text": "Dono autorizou cortar um minor (v2.35.0) quando puder: depois de gate verde, r3 sem crítico, push, goldens regenerados, dry run do release (plugin nativo Android novo) verde e gate no SHA final."
     }
   ],
-  "generation": 521,
-  "next_action": "Commit do round de correções, make check e make v2-native-check, squash e push do item 2.",
+  "generation": 539,
+  "next_action": "Notas em release-notes/v2.35.0.md; julgar r3; push; goldens; dry run; make release V=stable.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -3092,7 +3194,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-16T21:27:06Z",
+  "updated_at": "2026-12-16T23:09:37Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
