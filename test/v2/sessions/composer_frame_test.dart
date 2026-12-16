@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 Widget _frame({
   required FocusNode field,
   FocusNode? chip,
+  TextEditingController? text,
   String chipLabel = 'Model',
   bool autofocus = false,
   bool voiceTakesAction = false,
@@ -26,6 +27,7 @@ Widget _frame({
           voice: voice,
           voiceTakesAction: voiceTakesAction,
           listening: listening,
+          hasText: text?.text.isNotEmpty ?? false,
           chip: TextButton(
             key: const ValueKey('chip'),
             focusNode: chip,
@@ -34,6 +36,7 @@ Widget _frame({
           ),
           field: (context, open) => TextField(
             key: const ValueKey('field'),
+            controller: text,
             focusNode: field,
             autofocus: autofocus,
             minLines: 1,
@@ -108,6 +111,26 @@ void main() {
     expect(find.byKey(const ValueKey('chip')), findsOneWidget);
     final open = tester.getRect(find.byKey(const ValueKey('composer-bubble')));
     expect(open.height, greaterThan(closed.height));
+  });
+
+  testWidgets('text opens a phone composer without asking for focus (#637)', (
+    tester,
+  ) async {
+    final text = TextEditingController(text: 'kept draft');
+    addTearDown(text.dispose);
+    await tester.pumpWidget(_frame(field: field, chip: chip, text: text));
+    expect(maxLines(tester), 4);
+    expect(field.hasFocus, isFalse);
+    expect(find.byKey(const ValueKey('chip')), findsOneWidget);
+
+    text.clear();
+    await tester.pumpWidget(_frame(field: field, chip: chip, text: text));
+    expect(maxLines(tester), 1);
+
+    text.text = 'programmatic draft';
+    await tester.pumpWidget(_frame(field: field, chip: chip, text: text));
+    expect(maxLines(tester), 4);
+    expect(field.hasFocus, isFalse);
   });
 
   testWidgets('a dictation opens a phone composer, keyboard closed (#546)', (

@@ -147,8 +147,9 @@ class ComposerBubble extends StatelessWidget {
 /// The composer (#484), one bubble for the field and every control. Closed
 /// it is one line: Attach, the field, Voice and [action]. Open, the field
 /// sits on top and one row below holds Attach, [chip], Voice and [action].
-/// It opens while anything inside it has focus on a phone, so Tab can reach
-/// the chip, and stays open elsewhere.
+/// It opens while anything inside it has focus or the draft has text on a
+/// phone, so Tab can reach the chip and an unfocused draft stays visible;
+/// it stays open elsewhere.
 /// Attach names what is coming and stays disabled until it does; [voice] is
 /// the mic, or a disabled one with [voiceTooltip] when none is given.
 /// While [voiceTakesAction] is set, the mic slides into the action's place
@@ -167,6 +168,7 @@ class ComposerFrame extends StatefulWidget {
     this.chipBuilder,
     this.voiceTakesAction = false,
     this.listening = false,
+    this.hasText = false,
     this.anchor,
   });
 
@@ -196,6 +198,10 @@ class ComposerFrame extends StatefulWidget {
   /// A dictation is under way: the composer opens, with its second row and
   /// a field that grows with the words, without the keyboard (#546).
   final bool listening;
+
+  /// The draft has text, so the composer stays open even without focus.
+  /// The owner rebuilds the frame whenever that text changes.
+  final bool hasText;
 
   /// How long the mic takes to slide between its place and the action's.
   static const voiceSlide = Duration(milliseconds: 220);
@@ -281,7 +287,11 @@ class _ComposerFrameState extends State<ComposerFrame> {
 
   @override
   Widget build(BuildContext context) {
-    final open = composerAlwaysOpen || _frame.hasFocus || widget.listening;
+    final open =
+        composerAlwaysOpen ||
+        _frame.hasFocus ||
+        widget.listening ||
+        widget.hasText;
     final attach = KeyedSubtree(
       key: _attach,
       child:

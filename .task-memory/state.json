@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 84,
+  "artifact_seq": 93,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1260,7 +1260,7 @@
       "title": "Re-revisão #620 r2: índice"
     },
     "A0075": {
-      "active": true,
+      "active": false,
       "bytes": 39135,
       "created_at": "2026-12-15T07:46:45Z",
       "evidence": "/tmp/opencode/codewalk-636.rUYJhv/inv-*.json e critic.md; base 249254ad",
@@ -1270,13 +1270,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0075.md",
       "purpose": "Base do flow da #636",
       "rerun_when": "código dos arquivos citados mudar antes do grupo",
+      "retired": true,
       "sha256": "245bff6c49868ab18c027518d0b659ab0f1803daf7440f9c5637621f3019e1b6",
       "stage": "CONT8",
       "supersedes": null,
       "title": "Investigação #636: grupos, abordagem e padrões por issue"
     },
     "A0076": {
-      "active": true,
+      "active": false,
       "bytes": 1064,
       "created_at": "2026-12-15T08:25:39Z",
       "evidence": "/tmp/opencode/codewalk-636.rUYJhv/review-b1/all.txt",
@@ -1286,13 +1287,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0076.md",
       "purpose": "Review do B1 (#634, #621)",
       "rerun_when": "novo commit de correção",
+      "retired": true,
       "sha256": "e802f807b2f7521fba607a7ea8de01cb9b170ae741a71e83fb820855c8c5a383",
       "stage": "CONT11",
       "supersedes": null,
       "title": "Review B1 r1 (1cb7755a): achados"
     },
     "A0077": {
-      "active": true,
+      "active": false,
       "bytes": 1019,
       "created_at": "2026-12-15T08:46:22Z",
       "evidence": "/tmp/opencode/helper-batch-b1-voice-selection-20261215T080536Z-fe3d/w002-continue/index.json",
@@ -1302,13 +1304,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0077.md",
       "purpose": "Re-review B1",
       "rerun_when": "novo commit de correção",
+      "retired": true,
       "sha256": "32d2499450599ee0c5c212d77592668a80ae8f0c45409aae6e7727022d9784f7",
       "stage": "CONT11",
       "supersedes": null,
       "title": "Review B1 r2 (868a4f6a): achados"
     },
     "A0078": {
-      "active": true,
+      "active": false,
       "bytes": 1264,
       "created_at": "2026-12-15T09:09:39Z",
       "evidence": "/tmp/opencode/helper-out/<keys b1,b23>",
@@ -1318,13 +1321,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0078.md",
       "purpose": "Re-review",
       "rerun_when": "novo commit",
+      "retired": true,
       "sha256": "fc0b8ba0e579c7e69ce042c2065eebb2536f27dc6084156a3be177f5791e9da0",
       "stage": "CONT11",
       "supersedes": null,
       "title": "Re-reviews B1 r3 (d543093c) e B23 r2 (cd6d4adf)"
     },
     "A0079": {
-      "active": true,
+      "active": false,
       "bytes": 1417,
       "created_at": "2026-12-15T10:00:58Z",
       "evidence": "/tmp/opencode/helper-out/b410-render-replies-20261215T094041Z-2bb1",
@@ -1334,13 +1338,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0079.md",
       "purpose": "Review B4-B10",
       "rerun_when": "commit de correção",
+      "retired": true,
       "sha256": "024ce863c5198a2be1920a8378e99438a39855c113de72d11faabd6b5d49a0f2",
       "stage": "CONT11",
       "supersedes": null,
       "title": "Review B4-B10 r1 (303fa352)"
     },
     "A0080": {
-      "active": true,
+      "active": false,
       "bytes": 908,
       "created_at": "2026-12-15T10:25:45Z",
       "evidence": "/tmp/opencode/codewalk-636.rUYJhv/review-b410/r2.txt",
@@ -1350,13 +1355,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0080.md",
       "purpose": "Re-review B4-B10",
       "rerun_when": "commit de correção",
+      "retired": true,
       "sha256": "909a5cf4d2eab1120c2349ddcb77f665c13fdf7929fe55db6f26661b9733df2a",
       "stage": "CONT11",
       "supersedes": null,
       "title": "Review B4-B10 r2 (5229eb1f)"
     },
     "A0081": {
-      "active": true,
+      "active": false,
       "bytes": 582,
       "created_at": "2026-12-15T11:20:21Z",
       "evidence": "/tmp/opencode/helper-out/b410-render-replies-20261215T094041Z-2bb1",
@@ -1366,13 +1372,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0081.md",
       "purpose": "Re-review final B4-B10",
       "rerun_when": "nunca (limite de rodadas)",
+      "retired": true,
       "sha256": "2c6b9606e1d2e4fa03e91673618087e4319289dc8b23ad74035800fe138f8732",
       "stage": "CONT11",
       "supersedes": null,
       "title": "Review B4-B10 r3 final (cbb1a260)"
     },
     "A0082": {
-      "active": true,
+      "active": false,
       "bytes": 206,
       "created_at": "2026-12-15T11:55:11Z",
       "evidence": "/tmp/opencode/codewalk-636.rUYJhv/review-625/r1.txt",
@@ -1382,13 +1389,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0082.md",
       "purpose": "Review #625",
       "rerun_when": "commit de correção",
+      "retired": true,
       "sha256": "8f77ac8eaede9b6d02d3625455d7b67a85fd0129fe6f6ef4426c94968aff1bb6",
       "stage": "CONT11",
       "supersedes": null,
       "title": "Review #625 r1 (80f74e9b)"
     },
     "A0083": {
-      "active": true,
+      "active": false,
       "bytes": 693,
       "created_at": "2026-12-15T12:16:53Z",
       "evidence": "/tmp/opencode/codewalk-636.rUYJhv/review-625/r2.txt",
@@ -1398,13 +1406,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0083.md",
       "purpose": "Re-review #625",
       "rerun_when": "commit de correção",
+      "retired": true,
       "sha256": "92345f8b3d9cd84ca971e1f45bc2d4429a8aba9092042498aba8244e35c60ff8",
       "stage": "CONT11",
       "supersedes": null,
       "title": "Review #625 r2 (f15f53a6)"
     },
     "A0084": {
-      "active": true,
+      "active": false,
       "bytes": 577,
       "created_at": "2026-12-15T12:32:32Z",
       "evidence": "/tmp/opencode/codewalk-636.rUYJhv/review-625/r3.txt",
@@ -1414,10 +1423,155 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0084.md",
       "purpose": "Re-review final #625",
       "rerun_when": "nunca (limite)",
+      "retired": true,
       "sha256": "6a4fd3f5e6891a8528795f3fa224fc163f8ea2cc50bf1710a3bd5c98d19f5862",
       "stage": "CONT11",
       "supersedes": null,
       "title": "Review #625 r3 final (9c569c0b)"
+    },
+    "A0085": {
+      "active": true,
+      "bytes": 132,
+      "created_at": "2026-12-16T05:43:23Z",
+      "evidence": "background-result da sessão ses_d82ab4bf5fferpkzWpwZSdG0Y9",
+      "id": "A0085",
+      "impact": "Recriar somente o heartbeat de 11 minutos e continuar o item 1 sem pausa.",
+      "origin": "junior ses_d82ab4bf5fferpkzWpwZSdG0Y9",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0085.md",
+      "purpose": "Manter a execução ativa durante o flow da #637",
+      "rerun_when": "O próximo heartbeat de 11 minutos concluir.",
+      "sha256": "8b7cabed6e9e6b562a33b1b55daa728a3b20fbfe3dce491a452207aa11bb4f79",
+      "stage": "CONT23",
+      "supersedes": null,
+      "title": "Heartbeat de 11 minutos"
+    },
+    "A0086": {
+      "active": true,
+      "bytes": 118,
+      "created_at": "2026-12-16T06:00:17Z",
+      "evidence": "background-result da sessão ses_d829ca719ffe2uzP8RJoTDHSqP",
+      "id": "A0086",
+      "impact": "Recriar o heartbeat de 11 minutos e seguir o item 1.",
+      "origin": "junior ses_d829ca719ffe2uzP8RJoTDHSqP",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0086.md",
+      "purpose": "Manter a execução ativa durante o flow da #637",
+      "rerun_when": "O próximo heartbeat de 11 minutos concluir.",
+      "sha256": "c91e068639fd329147cc305ef67ed7a2fb59552eb1b2cb71607b1c0f16c2db94",
+      "stage": "CONT23",
+      "supersedes": null,
+      "title": "Heartbeat de 11 minutos recriado"
+    },
+    "A0087": {
+      "active": true,
+      "bytes": 190,
+      "created_at": "2026-12-16T06:10:36Z",
+      "evidence": "11 min=ses_d828f9b81ffeuZGUOIiDszRbxh; 53 min=ses_d82ab4bf3ffe8J96IXS88co5xV; 113 min=ses_d82ab4bf0ffeyjac5hxYujECKN",
+      "id": "A0087",
+      "impact": "Nenhuma pausa no item 1; operações TM ficam livres para testes e revisões.",
+      "origin": "main",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0087.md",
+      "purpose": "Encerrar o prepare administrativo para permitir operações de teste e revisão",
+      "rerun_when": "Não se aplica a lembretes administrativos.",
+      "sha256": "196f585ffb3a815c6721c3f65520614820db23a63018b5b99c6114af46ae7a02",
+      "stage": "CONT23",
+      "supersedes": null,
+      "title": "Heartbeats administrativos ativos"
+    },
+    "A0088": {
+      "active": true,
+      "bytes": 106,
+      "created_at": "2026-12-16T06:16:50Z",
+      "evidence": "flutter test --no-pub nos três arquivos; retorno do tester: Tests OK",
+      "id": "A0088",
+      "impact": "Item 1 pronto para gate completo e boundary commit antes da revisão.",
+      "origin": "tester junior ses_d8286063dffeDGiRX6gL4gF3uw",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0088.md",
+      "purpose": "Validar texto que abre o composer no frame, live e New Chat",
+      "rerun_when": "ComposerFrame, os composers live/draft ou esses testes mudarem.",
+      "sha256": "3004a39e82f7702f70ad8737f6207147bc6c64548edff6e4f8e8af67ba59c6f9",
+      "stage": "CONT23",
+      "supersedes": null,
+      "title": "Item 1: testes focados do composer"
+    },
+    "A0089": {
+      "active": true,
+      "bytes": 274,
+      "created_at": "2026-12-16T06:48:34Z",
+      "evidence": "/tmp/opencode/helper-batch-637-item1-composer-expanded-text-20261216T062346Z-d084/w001-run/index.json",
+      "id": "A0089",
+      "impact": "Ler e julgar os 12 relatórios; aguardar os três slow e o gate. Nenhuma posição frontier elegível nesta wave.",
+      "origin": "helper_batch 637-item1-composer-expanded-text-20261216T062346Z-d084 w001",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0089.md",
+      "purpose": "Preservar ledger e entregas da revisão do commit 087293d3",
+      "rerun_when": "Uma nova rodada de revisão do item 1 for necessária ou um slow entregar.",
+      "sha256": "8d053fca3cba3f24f2b0eb9c4db2f8bf2bc62bb444ec6cf970ab6b607e3cd889",
+      "stage": "CONT23",
+      "supersedes": null,
+      "title": "Item 1: wave inicial de revisão"
+    },
+    "A0090": {
+      "active": true,
+      "bytes": 69,
+      "created_at": "2026-12-16T06:56:30Z",
+      "evidence": "Retorno do tester: Tests OK; comando make check com timeout de testes de 20 minutos.",
+      "id": "A0090",
+      "impact": "Gate obrigatório verde; restam somente os três relatórios slow e a recuperação Inkling2Mini antes do julgamento final.",
+      "origin": "tester junior ses_d82668ec7ffekr9hsWecEyac04",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0090.md",
+      "purpose": "Validar o commit 087293d3 com o gate obrigatório do projeto",
+      "rerun_when": "Uma correção tocar infraestrutura compartilhada, dependências, arquivos gerados, l10n ou build; correções locais usam checks focados.",
+      "sha256": "a22f626707e9a0c03d0a8b8238f1046d2717f884f8a48e64aaba944d4fcbe7b4",
+      "stage": "CONT23",
+      "supersedes": null,
+      "title": "Item 1: gate local completo"
+    },
+    "A0091": {
+      "active": true,
+      "bytes": 167,
+      "created_at": "2026-12-16T07:00:08Z",
+      "evidence": "/tmp/opencode/helper-batch-637-item1-composer-expanded-text-20261216T062346Z-d084/await-20261216T065806-a651.json",
+      "id": "A0091",
+      "impact": "Ler os três relatórios, registrar identidades e executar o rung 1 de invalid-delivery de Inkling2Mini.",
+      "origin": "helper_batch await 637-item1-composer-expanded-text-20261216T062346Z-d084",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0091.md",
+      "purpose": "Preservar as três entregas slow antes da leitura e recuperação final",
+      "rerun_when": "Uma entrega slow precisar de recuperação ou uma nova rodada for aberta.",
+      "sha256": "10b98bdb178e74cbcd387f853f25d47d36b903f2206be98ff07591ab97790abd",
+      "stage": "CONT23",
+      "supersedes": null,
+      "title": "Item 1: relatórios slow coletados"
+    },
+    "A0092": {
+      "active": true,
+      "bytes": 139,
+      "created_at": "2026-12-16T07:12:54Z",
+      "evidence": "/tmp/opencode/helper-batch-637-item1-composer-expanded-text-20261216T062346Z-d084/w002-continue/index.json",
+      "id": "A0092",
+      "impact": "Ler Inkling2Mini, aguardar Inkling-2 e concluir a rodada quando a estrutura for válida.",
+      "origin": "helper_batch 637-item1-composer-expanded-text-20261216T062346Z-d084 w002",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0092.md",
+      "purpose": "Preservar o rung 1 dos dois relatórios inválidos",
+      "rerun_when": "Alguma entrega continuar inválida; aplicar então o próximo rung permitido.",
+      "sha256": "a72100bae9a6c8b66985a69cb9842f22f0fa18bf1f90718a644161259f42269d",
+      "stage": "CONT23",
+      "supersedes": null,
+      "title": "Item 1: recuperação estrutural w002"
+    },
+    "A0093": {
+      "active": true,
+      "bytes": 153,
+      "created_at": "2026-12-16T07:15:20Z",
+      "evidence": "/tmp/opencode/helper-batch-637-item1-composer-expanded-text-20261216T062346Z-d084/await-20261216T071320-e90d.json",
+      "id": "A0093",
+      "impact": "Ler o relatório, classificar todos os helpers e aplicar somente correções locais aceitas.",
+      "origin": "helper_batch await 637-item1-composer-expanded-text-20261216T062346Z-d084 w002",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0093.md",
+      "purpose": "Preservar a última entrega da rodada de revisão",
+      "rerun_when": "A entrega estiver inválida ou uma correção significativa exigir re-review.",
+      "sha256": "d9965dfa576c219f8842db2cd6c8797fdaf9f20f8a1f6213ac0aca315ffe0f3c",
+      "stage": "CONT23",
+      "supersedes": null,
+      "title": "Item 1: recuperação slow concluída"
     }
   },
   "checklist": [
@@ -1523,94 +1677,182 @@
       "depends": [],
       "id": "CONT11",
       "label": "B1: #634 ditado e #621 barra de seleção, review e release",
+      "outcome": "B1 entregue: #634 e #621 em v2.32.0",
+      "status": "done",
+      "validation": "Commits 1cb7755a/868a4f6a/d543093c; gate e release v2.32.0 verdes"
+    },
+    {
+      "depends": [],
+      "id": "CONT12",
+      "label": "B2: #616 e #585 cotas (Claude via /usage, ChatGPT tolerante), review e release",
+      "outcome": "B2 entregue: #616 e #585 em v2.32.0",
+      "status": "done",
+      "validation": "Commits 554eb06f/cd6d4adf/fe05a786; gate e release v2.32.0 verdes"
+    },
+    {
+      "depends": [],
+      "id": "CONT13",
+      "label": "B3: #615, #614, #613, #631 sidebar, #630 editor, #627 README, review e release",
+      "outcome": "B3 entregue: #615 #614 #613 #631 #630 #627 em v2.32.0",
+      "status": "done",
+      "validation": "Commit 554eb06f; gate e release v2.32.0 verdes"
+    },
+    {
+      "depends": [],
+      "id": "CONT14",
+      "label": "B4: #624, #622, #626, #628, #633 timeline e goldens, review e release",
+      "outcome": "B4 entregue: #624 #622 #626 #628 #633 em v2.33.0; goldens x86_64 regenerados (121fa910)",
+      "status": "done",
+      "validation": "Gate cbb1a260 e release v2.33.0 verdes"
+    },
+    {
+      "depends": [],
+      "id": "CONT15",
+      "label": "B5: #619 SVG inline, review e release",
+      "outcome": "B5 entregue: #619 SVG inline em v2.33.0",
+      "status": "done",
+      "validation": "Revisoes e release v2.33.0 verdes"
+    },
+    {
+      "depends": [],
+      "id": "CONT16",
+      "label": "B6: #623 galeria de imagens, review e release",
+      "outcome": "B6 entregue: #623 galeria de imagens em v2.33.0",
+      "status": "done",
+      "validation": "Revisoes e release v2.33.0 verdes"
+    },
+    {
+      "depends": [],
+      "id": "CONT17",
+      "label": "B7: #635 botões de resposta, planner, review e release",
+      "outcome": "B7 entregue: #635 botoes de resposta em v2.33.0",
+      "status": "done",
+      "validation": "Revisoes e release v2.33.0 verdes"
+    },
+    {
+      "depends": [],
+      "id": "CONT18",
+      "label": "B8: #612 Mais ações e #629 Tasks, planner, review e release",
+      "outcome": "B8 entregue: #612 Mais acoes e #629 Tasks em v2.33.0",
+      "status": "done",
+      "validation": "Revisoes e release v2.33.0 verdes"
+    },
+    {
+      "depends": [],
+      "id": "CONT19",
+      "label": "B9: #632 folhas ao vento, review e release",
+      "outcome": "B9 entregue: #632 folhas ao vento em v2.33.0",
+      "status": "done",
+      "validation": "Revisoes e release v2.33.0 verdes"
+    },
+    {
+      "depends": [],
+      "id": "CONT20",
+      "label": "B10: #617 /btw, planner, review e release",
+      "outcome": "B10 entregue: #617 /btw em v2.33.0",
+      "status": "done",
+      "validation": "Revisoes e release v2.33.0 verdes"
+    },
+    {
+      "depends": [],
+      "id": "CONT21",
+      "label": "B11: #625 STT local Linux e Windows, planner, review e release (se sobrar cota)",
+      "outcome": "B11 entregue: #625 STT local Linux e Windows em v2.34.0 (tag a74ddf73)",
+      "status": "done",
+      "validation": "Gate eb781deb verde; reviews r1-r3; release run 49541892625 attempt 2 success, 7 assets em 19:56:22Z"
+    },
+    {
+      "depends": [],
+      "id": "CONT22",
+      "label": "Relatório final e hey",
+      "outcome": "Relatorio final e resumo publicado na #636; #625 fechada; v2.34.0 publicado",
+      "status": "done",
+      "validation": "Release v2.34.0 em 2026-12-15T19:56:22Z com 7 assets; 12 issues fechadas e marcadas na #636"
+    },
+    {
+      "depends": [],
+      "id": "CONT23",
+      "label": "Item 1: composer expandido deve manter o texto e permitir edição",
       "outcome": "",
       "status": "current",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT12",
-      "label": "B2: #616 e #585 cotas (Claude via /usage, ChatGPT tolerante), review e release",
+      "id": "CONT24",
+      "label": "Item 2: investigar e corrigir o funcionamento do Codex (#616)",
       "outcome": "",
       "status": "pending",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT13",
-      "label": "B3: #615, #614, #613, #631 sidebar, #630 editor, #627 README, review e release",
+      "id": "CONT25",
+      "label": "Item 3: reordenar servidores diretamente no menu (#612)",
       "outcome": "",
       "status": "pending",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT14",
-      "label": "B4: #624, #622, #626, #628, #633 timeline e goldens, review e release",
+      "id": "CONT26",
+      "label": "Item 4: arredondar cantos de losangos e elementos Mermaid adequados (#626)",
       "outcome": "",
       "status": "pending",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT15",
-      "label": "B5: #619 SVG inline, review e release",
+      "id": "CONT27",
+      "label": "Item 5: permitir trocar imagens por swipe em fullscreen (#623)",
       "outcome": "",
       "status": "pending",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT16",
-      "label": "B6: #623 galeria de imagens, review e release",
+      "id": "CONT28",
+      "label": "Item 6: converter tabelas com cabeçalho em blocos em telas pequenas (#633)",
       "outcome": "",
       "status": "pending",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT17",
-      "label": "B7: #635 botões de resposta, planner, review e release",
+      "id": "CONT29",
+      "label": "Item 7: padronizar botões clicáveis compactos e com preenchimento discreto (#635)",
       "outcome": "",
       "status": "pending",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT18",
-      "label": "B8: #612 Mais ações e #629 Tasks, planner, review e release",
+      "id": "CONT30",
+      "label": "Item 8: permitir retomar conversas /btw e rever a última resposta (#617)",
       "outcome": "",
       "status": "pending",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT19",
-      "label": "B9: #632 folhas ao vento, review e release",
+      "id": "CONT31",
+      "label": "Item 9: viabilizar STT local no Android e demais plataformas possíveis (#625)",
       "outcome": "",
       "status": "pending",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT20",
-      "label": "B10: #617 /btw, planner, review e release",
+      "id": "CONT32",
+      "label": "Item 10: abrir links arquivo:linha rolados e centralizados no alvo (#630)",
       "outcome": "",
       "status": "pending",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT21",
-      "label": "B11: #625 STT local Linux e Windows, planner, review e release (se sobrar cota)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "CONT22",
-      "label": "Relatório final e hey",
+      "id": "CONT33",
+      "label": "Relatório final da #637 e notificação hey",
       "outcome": "",
       "status": "pending",
       "validation": ""
@@ -2391,10 +2633,98 @@
     {
       "at": "2026-12-15T12:36:32Z",
       "text": "#625 r3 final (A0084) julgado: sem críticos; aceitos sem nova rodada: worker morto sem liberar marca vazamento e dispose devolve false (Remove mantém o modelo); decodificações por worker; captura do Windows serializada (_idle); abandono durante a espera do 1º áudio; Linux sem gravador => needsSetup (abre a seção, mic não trava); cancel corta o corpo na hora (testado real: 7 ms, parcial mantido, retomada por Range e sha256 ok); contrato e ADR atualizados. Rejeitados (não frontier): recorder() do Windows via probe, testes com worker/processo falsos (dependem do nativo)."
+    },
+    {
+      "at": "2026-12-15T12:39:41Z",
+      "text": "v2.34.0 lançada (tag v2.34.0, a74ddf73; gate eb781deb verde); junior monitora o workflow. #625 fechada e marcada na #636 (0 itens abertos). Resumo final com decisões publicado na #636. Stash 625-stt-local-wip e branch stt-625 (redundantes) removidos; worktrees temporários e modelo em /tmp limpos."
+    },
+    {
+      "at": "2026-12-15T19:45:19Z",
+      "text": "v2.34.0: tag a74ddf70 pushed e builds Linux x64/arm64, Windows, macOS ok; build-android falhou por 429 transitorio do Maven Central; verify e publish pularam, entao nenhum GitHub Release v2.34.0 foi publicado. B1/CONT11 segue in_progress no tm."
+    },
+    {
+      "at": "2026-12-15T19:47:13Z",
+      "text": "Dono autorizou rerodar o release v2.34.0; gh run rerun 49541892625 --failed executado e make watch-release iniciado. Implementacao entregue: B1-B3 em v2.32.0, B4-B10 em v2.33.0, B11 (#625) em v2.34.0 (tag a74ddf73; publish pendente do rerun). Checklist tm ainda marcava CONT11 B1 como atual e CONT12-CONT22 pendentes."
+    },
+    {
+      "at": "2026-12-16T05:24:53Z",
+      "text": "Completed milestone preserved at 2026-12-15T20:03:14Z by agent: delivered=Todos os grupos B1-B11 entregues, revisados e lancados: v2.32.0 (B1-B3), v2.33.0 (B4-B10), v2.34.0 (B11 #625 STT local, tag a74ddf73, publicado em 2026-12-15T19:56:22Z com 7 assets). 12 issues fechadas e #625 fechada. TM sincronizada. | validation=Gate eb781deb verde; release run 49541892625 attempt 2 success (2026-12-15T19:56:28Z); gh release view v2.34.0 confirma 7 assets uploaded; estagios CONT11-CONT22 concluidos; artefatos A0075-A0084 retirados. | residual_risk=R0002 (remover passo Install unzip do release.yml quando subosito/flutter-action#409 sair) e R0003 (cota semanal da conta2 em 84% em 2026-12-15) seguem aceitos."
+    },
+    {
+      "at": "2026-12-16T05:24:53Z",
+      "text": "Continuation request: pode começar. flow direto, item por item, sem release, apenas commit ou push. Salve tudo no TM. HB padrão. | reason: Continuação direta do roadmap #636: implementar sequencialmente os 10 problemas acompanhados na issue #637, agora sem release."
+    },
+    {
+      "at": "2026-12-16T05:32:21Z",
+      "text": "Flow automático autorizado pelo usuário para os 10 itens da #637, um ciclo de revisão/commit/push por item e nenhum release. HB padrão despachado uma única vez: 11 min=ses_d82ab4bf5fferpkzWpwZSdG0Y9; 53 min=ses_d82ab4bf3ffe8J96IXS88co5xV; 113 min=ses_d82ab4bf0ffeyjac5hxYujECKN; operação op_0f613b79dc9b."
+    },
+    {
+      "at": "2026-12-16T05:40:13Z",
+      "text": "Item 1: causa confirmada em ComposerFrame.build (open = plataforma desktop OU foco OU ditado). Solução mínima: novo hasText, alimentado pelos controllers dos composers live e New Chat; texto não vazio mantém o layout aberto sem solicitar foco. Testes no frame e nas duas integrações; comportamento vazio e envio permanecem inalterados."
+    },
+    {
+      "at": "2026-12-16T05:50:06Z",
+      "text": "Heartbeat de 11 minutos recriado como ses_d829ca719ffe2uzP8RJoTDHSqP; 53 e 113 minutos seguem nas sessões já registradas. Operação ativa op_7e1451ef6f0c."
+    },
+    {
+      "at": "2026-12-16T06:10:36Z",
+      "text": "Correção de protocolo: heartbeats são lembretes administrativos, não resultados de trabalho; novas chegadas usarão checkpoint, evitando manter uma operação TM permanentemente pendente."
+    },
+    {
+      "at": "2026-12-16T06:12:36Z",
+      "text": "Terceiro heartbeat de 11 minutos concluído (ses_d828f9b81ffeuZGUOIiDszRbxh); será recriado. Heartbeats de 53/113 minutos e teste focado ses_d8286063dffeDGiRX6gL4gF3uw seguem pendentes."
+    },
+    {
+      "at": "2026-12-16T06:18:39Z",
+      "text": "Item 1 pronto para boundary commit sobre base a74ddf73: hasText abre live/New Chat sem foco; três arquivos de teste passaram e análise focada está limpa. Novo heartbeat de 11 minutos: ses_d8280797dffejp9sEdpuvFnRmB."
+    },
+    {
+      "at": "2026-12-16T06:25:45Z",
+      "text": "Heartbeat de 53 minutos concluído (ses_d82ab4bf3ffe8J96IXS88co5xV); será recriado. Revisão do item 1: boundary 087293d3031d40814b3215e8bd396dbbe02a0019 sobre a74ddf730cb90b548c8c147f609636ece40fb2d9; métrica rvw_20261216T062346Z_1d2c56e1; job 637-item1-composer-expanded-text-20261216T062346Z-d084."
+    },
+    {
+      "at": "2026-12-16T06:30:42Z",
+      "text": "Heartbeat 11 min ses_d8280797dffejp9sEdpuvFnRmB concluído; recriar. Review item 1 job 637-item1-composer-expanded-text-20261216T062346Z-d084, ROLE=INDEPENDENT CODE REVIEW HELPER, boundary 087293d3 sobre a74ddf73. Elegíveis: CC-haiku-5.5-max, CC-opus-5.5-low, CC-sonnet-5.5-low, GPT-6-luna-max, GPT-6.2-sol-low, Gemini-4-hydrogen-high, Gemini-4-neon-medium, Inkling-2-small-max-S, Inkling2Mini-max, Kimi-K31-pro-max-S, MiniMax-M31-max-S, Muse-ember-11-free-max, Muse-spark-13-xhigh, Step-5-xhigh-S, SubqSavant-14-max-S. DeepSeek-41-flash-low bloqueado por janela de pico 06-10 UTC. Saída exigida: YAML completo por helper."
+    },
+    {
+      "at": "2026-12-16T06:35:07Z",
+      "text": "Wave w001 em handshake: 10 READY, 5 running, DeepSeek skipped por pico. Heartbeats ativos: 11 min=ses_d82735987ffevObcjvS4lTTDLa; 53 min=ses_d8277fdbcffeC2EPbSKt6K2rS2; 113 min=ses_d82ab4bf0ffeyjac5hxYujECKN. Operação op_e92af9908036 passa a cobrir revisão e gate local em paralelo; o primeiro resultado será capturado e novo prepare cobrirá o restante."
+    },
+    {
+      "at": "2026-12-16T06:43:16Z",
+      "text": "Heartbeat 11 min ses_d82735987ffevObcjvS4lTTDLa concluído; recriar novamente. Revisão e gate seguem como trabalho principal, sem pausa."
+    },
+    {
+      "at": "2026-12-16T06:53:19Z",
+      "text": "Leitura parcial da rodada 1: 11 YAML válidos aprovam; CC-haiku sugere documentar que o dono rebuilda ComposerFrame ao mudar o texto (sugestão local aceita em princípio). Inkling2Mini=invalid-delivery por prosa/max steps; conteúdo descartado, rung 1 preparado na mesma sessão. Três slow e gate ainda pendentes; julgamento e métricas só após recuperação e coleta."
+    },
+    {
+      "at": "2026-12-16T06:57:31Z",
+      "text": "Gate completo do item 1 verde. Heartbeat 11 min ses_d8267b436ffeh8EdbL2bctXh2i concluído; recriar. Restam os três slow da revisão e a recuperação Inkling2Mini."
+    },
+    {
+      "at": "2026-12-16T07:05:36Z",
+      "text": "Kimi e MiniMax aprovam sem findings. Inkling-2 também é invalid-delivery por preâmbulo fora do YAML; seu conteúdo não será julgado. Operação op_3963d579328f agora cobre rung 1 dos dois Inklings na mesma wave. Treze relatórios válidos: todos approve, somente CC-haiku com a sugestão documental já verificada."
+    },
+    {
+      "at": "2026-12-16T07:13:55Z",
+      "text": "Heartbeat 11 min ses_d825aad07ffeqROwMjnVykJ3hu concluído; recriar. Recuperação Inkling2Mini entregue e será validada; Inkling-2 slow em await."
+    },
+    {
+      "at": "2026-12-16T07:22:15Z",
+      "text": "Julgamento final item 1 rodada 1: 15/15 relatórios válidos approve. Aceita somente a sugestão CC-haiku de documentar o rebuild do pai; Inkling2Mini propõe teste opcional, rejeitado porque frame isola a API e live/New Chat já cobrem rebuild real. Duas entregas inválidas recuperadas no rung 1; sem frontier elegível, sem dissent. Nenhum fix funcional e nenhum re-review. Heartbeat 53 min ses_d8277fdbcffeC2EPbSKt6K2rS2 concluído; recriar."
+    },
+    {
+      "at": "2026-12-16T07:31:56Z",
+      "text": "Item 1: ajuste pós-review limitado a comentário hasText e BEHAVIOR; sem re-review por ser docs-only, com gate completo verde no código inalterado. Heartbeats ativos: 11 min=ses_d82470a24ffehjm0WivqP7NotC; 53 min=ses_d8243b5fcffeAZZCOgEr3utgTV; 113 min=ses_d82401eb6ffe2iuYVQt91LjsIM."
+    },
+    {
+      "at": "2026-12-16T07:36:00Z",
+      "text": "Fix documental commitado como 25c729ca; base a74ddf730cb90b548c8c147f609636ece40fb2d9 e boundary inicial 087293d3031d40814b3215e8bd396dbbe02a0019 pertencem somente ao item 1 e não foram pushed. Heartbeat 11 min ses_d82470a24ffehjm0WivqP7NotC concluído; recriar após o squash."
     }
   ],
-  "generation": 408,
-  "next_action": "Commit #625 em main, revisão do #625 (sem CC-opus e CC-sonnet), gate no neo, release v2.34.0",
+  "generation": 465,
+  "next_action": "Squash soft dos commits 087293d3 e 25c729ca com snapshot TM, comparar tree e publicar o commit único do item 1.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -2426,6 +2756,14 @@
       "stage": "CONT8",
       "status": "accepted",
       "text": "Cota semanal desta conta (conta2) em 2026-12-15 07:42 UTC: Fable 97%, todos os modelos 84%, renova 2026-12-18 11:00 UTC. O flow noturno pode parar cedo se seguir em Fable."
+    },
+    {
+      "at": "2026-12-15T19:45:19Z",
+      "id": "R0004",
+      "mitigation": "build-android falhou: Gradle nao resolveu org.jetbrains.kotlin:kotlin-stdlib:2.3.20; repo.maven.apache.org retornou 429 Too Many Requests; verify/publish skip; gh release view v2.34.0 => release not found; tag a74ddf73 existe. Log /tmp/opencode/release-234-android-api.log",
+      "stage": "CONT11",
+      "status": "resolved",
+      "text": "Validation failed: Release workflow v2.34.0 (run 49541892625)"
     }
   ],
   "schema": 1,
@@ -2433,7 +2771,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-15T12:38:44Z",
+  "updated_at": "2026-12-16T07:36:00Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -2608,6 +2946,27 @@
       "check": "Gate neo eb781deb (candidato v2.34.0)",
       "criterion": null,
       "evidence": "neo-gate.sh rel234d: make check exit=0 em 118s",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-15T19:45:19Z",
+      "check": "Release workflow v2.34.0 (run 49541892625)",
+      "criterion": null,
+      "evidence": "build-android falhou: Gradle nao resolveu org.jetbrains.kotlin:kotlin-stdlib:2.3.20; repo.maven.apache.org retornou 429 Too Many Requests; verify/publish skip; gh release view v2.34.0 => release not found; tag a74ddf73 existe. Log /tmp/opencode/release-234-android-api.log",
+      "outcome": "fail"
+    },
+    {
+      "at": "2026-12-15T20:02:43Z",
+      "check": "Release workflow v2.34.0 (run 49541892625)",
+      "criterion": null,
+      "evidence": "attempt 2 success 2026-12-15T19:56:28Z; build-android passou; gh release view v2.34.0: publishedAt 2026-12-15T19:56:22Z, isDraft false, 7 assets uploaded",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-16T06:12:07Z",
+      "check": "Item 1: análise estática focada",
+      "criterion": null,
+      "evidence": "flutter analyze nos 6 arquivos alterados: No issues found (13.6 s); dart format: 0 changed; git diff --check: limpo.",
       "outcome": "pass"
     }
   ]

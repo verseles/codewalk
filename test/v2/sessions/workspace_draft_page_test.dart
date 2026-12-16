@@ -355,6 +355,30 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   });
 
+  testWidgets('draft text opens the composer without the keyboard (#637)', (
+    tester,
+  ) async {
+    await open(tester, dictation: FakeDictation(supported: false));
+    final field = find.byKey(const ValueKey('workspace-draft-text'));
+    TextField input() => tester.widget<TextField>(field);
+    expect(input().maxLines, 1);
+
+    app.workspaceDrafts!.draft.text = 'restored draft';
+    await tester.pump();
+    expect(input().maxLines, 6);
+    expect(input().focusNode!.hasFocus, isFalse);
+
+    input().focusNode!.requestFocus();
+    await tester.pump();
+    input().focusNode!.unfocus();
+    await tester.pump();
+    expect(input().maxLines, 6);
+
+    app.workspaceDrafts!.draft.clear();
+    await tester.pump();
+    expect(input().maxLines, 1);
+  });
+
   testWidgets('the draft shows the defaults with the composer chips', (
     tester,
   ) async {

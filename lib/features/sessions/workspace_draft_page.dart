@@ -524,6 +524,7 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
                                     ),
                                   ),
                                   listening: _dictating,
+                                  hasText: c.draft.text.isNotEmpty,
                                   chipBuilder: (_, open) => SessionModelChip(
                                     live: c.selection,
                                     active: open,

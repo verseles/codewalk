@@ -210,6 +210,32 @@ void main() {
     },
   );
 
+  testWidgets(
+    'text keeps a phone composer open after its focus leaves (#637)',
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+    (tester) async {
+      await _open(tester, FakeOutbox(), dictation: _noVoice);
+      TextField field() => tester.widget<TextField>(_input);
+      expect(field().maxLines, 1);
+
+      field().controller!.text = 'restored draft';
+      await tester.pump();
+      expect(field().maxLines, 4);
+      expect(field().focusNode!.hasFocus, isFalse);
+
+      await tester.tap(_input);
+      await tester.enterText(_input, 'edited draft');
+      field().focusNode!.unfocus();
+      await tester.pump();
+      expect(field().maxLines, 4);
+      expect(field().focusNode!.hasFocus, isFalse);
+
+      field().controller!.clear();
+      await tester.pump();
+      expect(field().maxLines, 1);
+    },
+  );
+
   testWidgets('an idle session shows a check on the empty Send (beta.21)', (
     tester,
   ) async {
