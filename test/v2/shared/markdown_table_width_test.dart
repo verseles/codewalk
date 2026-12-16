@@ -1,4 +1,5 @@
 import 'package:codewalk/shared/rendering/markdown_content.dart';
+import 'package:codewalk/shared/rendering/markdown_table_blocks.dart';
 import 'package:codewalk/shared/rendering/markdown_table_width.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -114,7 +115,7 @@ void main() {
   });
 
   group('on a narrow message (#637)', () {
-    final blocks = find.byKey(const ValueKey('markdown-table-blocks'));
+    final blocks = find.byType(TableBlocks);
     final wide =
         '| Item | Status | Note |\n| --- | --- | --- |\n'
         '| Login | **ok** | $_long |\n| Logout |  | a \\| b |\n';
@@ -149,12 +150,85 @@ void main() {
       for (final source in [
         '|  |  |\n| --- | --- |\n| $_long | $_long |\n',
         '| A | B |\n| --- | --- |\n| 1 | 2 |\n',
-        '| A | B |\n| --- | --- |\n| $_long | [x][1] |\n\n[1]: http://a.b\n',
+        '| A | B |\n| --- | --- |\n| $_long | [y][1] |\n\n[1]: http://a.b\n',
+        '| A | B |\n| --- | --- |\n| $_long | [doc] |\n\n[doc]: http://a.b\n',
       ]) {
         await _pump(tester, source, 330);
         expect(blocks, findsNothing, reason: source);
         expect(find.byType(Table), findsOneWidget, reason: source);
       }
+    });
+
+    testWidgets('two tables in one answer, and the limit at 600 dp', (
+      tester,
+    ) async {
+      await _pump(tester, '$wide\n$wide', 330);
+      expect(tester.takeException(), isNull);
+      expect(blocks, findsNWidgets(2));
+      for (final (width, narrow) in [(599.0, true), (600.0, false)]) {
+        await _pump(tester, wide, width);
+        expect(blocks, narrow ? findsOneWidget : findsNothing);
+      }
+    });
+
+    testWidgets('a value under no name stays the text it is', (tester) async {
+      await _pump(
+        tester,
+        '|  | B |\n| --- | --- |\n| > 90% | $_long |\n| - | $_long |\n',
+        330,
+      );
+      expect(find.textContaining('> 90%', findRichText: true), findsOneWidget);
+      expect(find.text('\u200b-', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('fenced code that looks like a table stays code', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        '```\n|-----|\n| box |\n```\n\nAfter the box.\n',
+        330,
+      );
+      expect(find.byType(Table), findsNothing);
+      expect(find.text('After the box.', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('larger text turns a table into blocks and keeps the code '
+        'after it tappable', (tester) async {
+      final copied = <String>[];
+      final opened = <String>[];
+      Future<void> pump(double scale) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: Scaffold(
+                body: SizedBox(
+                  width: 330,
+                  child: MarkdownContent(
+                    source:
+                        '| A | B |\n| - | - |\n'
+                        '| [`one`](http://a.b) | two words here |\n\n'
+                        'Run `later` now.\n',
+                    onLink: (_, href, _) => opened.add(href),
+                    onCopyInlineCode: copied.add,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pump(1);
+      expect(blocks, findsNothing);
+      await pump(2);
+      expect(blocks, findsOneWidget);
+      await tester.tapOnText(find.textRange.ofSubstring('later'));
+      expect(copied, ['later']);
+      await tester.tapOnText(find.textRange.ofSubstring('one'));
+      expect(opened, ['http://a.b']);
     });
 
     testWidgets('links and code in a block work as in the answer', (

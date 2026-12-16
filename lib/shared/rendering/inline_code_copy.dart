@@ -50,24 +50,17 @@ class InlineCodeCopyBuilder extends MarkdownElementBuilder {
     final reply = onReply;
     if (reply != null && element.attributes['reply'] == '1') {
       final base = parentStyle?.merge(preferredStyle) ?? preferredStyle;
-      return Text.rich(
-        TextSpan(
-          children: [
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: _ReplyButton(
-                text: code,
-                // The words around it, not the code's font.
-                style: base?.copyWith(
-                  fontFamily: parentStyle?.fontFamily,
-                  fontFamilyFallback: parentStyle?.fontFamilyFallback,
-                  backgroundColor: Colors.transparent,
-                ),
-                onTap: () => reply(code),
-              ),
-            ),
-          ],
+      // A widget of its own beside the text, not a span in it: the paragraph
+      // forces every line to one height, which a button would overflow.
+      return _ReplyButton(
+        text: code,
+        // The words around it, not the code's font.
+        style: base?.copyWith(
+          fontFamily: parentStyle?.fontFamily,
+          fontFamilyFallback: parentStyle?.fontFamilyFallback,
+          backgroundColor: Colors.transparent,
         ),
+        onTap: () => reply(code),
       );
     }
     final copy = recognizerFor;

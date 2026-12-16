@@ -722,6 +722,20 @@ void main() {
     await tester.fling(find.byType(PageView), const Offset(-400, 0), 1500);
     await tester.pumpAndSettle();
     expect(titles().first, 'One');
+    // A resize across the side buttons' width keeps the image and its zoom.
+    tester.view.physicalSize =
+        const Size(400, 800) * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Next page'), findsNothing);
+    expect(
+      tester
+          .widget<InteractiveViewer>(find.byType(InteractiveViewer))
+          .transformationController!
+          .value
+          .getMaxScaleOnAxis(),
+      3,
+    );
     view.transformationController!.value = Matrix4.identity();
     await tester.pumpAndSettle();
     // The image left open is the main one on return.

@@ -233,6 +233,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
             // In steps of 16, so resizing a window parses again rarely.
             ? (constraints.maxWidth / 16).floorToDouble() * 16
             : null,
+        narrow: constraints.maxWidth < tableBlocksWidth,
       ),
     );
   }
@@ -256,7 +257,11 @@ class _MarkdownContentState extends State<MarkdownContent> {
     onReply: widget.onReply,
   );
 
-  Widget _body(BuildContext context, double? tableWidth) {
+  Widget _body(
+    BuildContext context,
+    double? tableWidth, {
+    bool narrow = false,
+  }) {
     final theme = Theme.of(context);
     final tokens =
         theme.extension<OpenCodeThemeTokens>() ??
@@ -379,29 +384,36 @@ class _MarkdownContentState extends State<MarkdownContent> {
       );
     }
     // On a narrow message a table that does not fit reads as one block per
-    // row (#637), each drawn by a body like this one.
-    if (tableWidth != null && tableWidth < tableBlocksWidth) {
-      blockSyntaxes.add(
-        TableBlocksSyntax(
-          available: tableWidth,
-          fontSize: MediaQuery.textScalerOf(
+    // row (#637), each drawn by a body like this one. It stands in the place
+    // of the table syntax, so fenced code still comes first.
+    final tableFont = tableWidth != null && narrow
+        ? MediaQuery.textScalerOf(
             context,
-          ).scale(sheet.textTheme.bodyMedium?.fontSize ?? 14),
-        ),
-      );
+          ).scale(sheet.textTheme.bodyMedium?.fontSize ?? 14)
+        : null;
+    if (tableFont != null) {
       builders[tableBlocksTag] = TableBlocksBuilder(
         border: tokens.border.withValues(alpha: 0.7),
         raised: tokens.surfaceRaised,
         body: _cell,
       );
     }
+    // All that decides which elements the parse gives.
+    final parseKey = (paths, tableWidth, tableFont);
     var extensionSet = md.ExtensionSet(
-      [...blockSyntaxes, ...md.ExtensionSet.gitHubFlavored.blockSyntaxes],
+      [
+        ...blockSyntaxes,
+        for (final syntax in md.ExtensionSet.gitHubFlavored.blockSyntaxes)
+          if (syntax is md.TableSyntax && tableFont != null)
+            TableBlocksSyntax(available: tableWidth!, fontSize: tableFont)
+          else
+            syntax,
+      ],
       [...inlineSyntaxes, ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes],
     );
     if (widget.enableImages) {
       builders['img'] = RenderMarkdownImageBuilder(
-        layouts: _resolvedImageLayouts(extensionSet, (paths, tableWidth)),
+        layouts: _resolvedImageLayouts(extensionSet, parseKey),
         autoLoadStandalone: widget.autoLoadStandaloneImages,
         onOpenExternalHref: widget.onLink,
       );
@@ -432,7 +444,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
     if (widget.onCopyInlineCode != null || widget.onReply != null) {
       builders['code'] = InlineCodeCopyBuilder(
         recognizerFor: widget.onCopyInlineCode == null ? null : _codeTap,
-        linked: _linkFlags(extensionSet, (paths, tableWidth)),
+        linked: _linkFlags(extensionSet, parseKey),
         // Through the latest callback: the button outlives a rebuild.
         onReply: widget.onReply == null
             ? null
@@ -441,18 +453,20 @@ class _MarkdownContentState extends State<MarkdownContent> {
     }
 
     // Spans keep their taps until the body parses again: a message whose
-    // replies turn into buttons, or back, parses again (#635).
+    // replies turn into buttons, or back, parses again (#635), and so does
+    // one whose tables turn into blocks (#637).
     final imagesKey = (
       widget.enableImages
           ? (widget.enableImages, widget.autoLoadStandaloneImages)
           : null,
       widget.onReply != null && widget.source.contains(replyCodeMark),
+      tableFont,
     );
     final markdown = MarkdownBody(
       // A new trailing text, image auto-load flag or link scope parses again:
       // the body keeps its spans until its data changes.
       key: trailing == null
-          ? (paths == null && imagesKey == (null, false)
+          ? (paths == null && imagesKey == (null, false, null)
                 ? null
                 : ValueKey((paths, imagesKey)))
           : ValueKey((

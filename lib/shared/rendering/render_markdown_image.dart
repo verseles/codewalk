@@ -818,9 +818,9 @@ class _MarkdownImageLightboxState extends State<_MarkdownImageLightbox> {
   late final _pages = PageController(initialPage: _index);
   final _sizes = <int, int>{};
 
-  /// A zoomed image takes the drag, and so does a pinch from its second
-  /// finger on.
-  bool _zoomed = false;
+  /// The pages zoomed now. A zoomed image takes the drag, and so does a
+  /// pinch from its second finger on.
+  final _zoomed = <int>{};
   int _fingers = 0;
 
   @override
@@ -855,6 +855,7 @@ class _MarkdownImageLightboxState extends State<_MarkdownImageLightbox> {
     final image = images[_index];
     final size = _sizes[_index] ?? image.initialData?.bytes.length;
     final many = images.length > 1;
+    final sides = many && MediaQuery.sizeOf(context).width >= 600;
     final right = Directionality.of(context) == TextDirection.ltr ? 1 : -1;
     final pages = Listener(
       onPointerDown: (_) => _touch(1),
@@ -862,7 +863,7 @@ class _MarkdownImageLightboxState extends State<_MarkdownImageLightbox> {
       onPointerCancel: (_) => _touch(-1),
       child: PageView.builder(
         controller: _pages,
-        physics: !many || _zoomed || _fingers > 1
+        physics: !many || _zoomed.contains(_index) || _fingers > 1
             ? const NeverScrollableScrollPhysics()
             : null,
         scrollBehavior: ScrollConfiguration.of(
@@ -870,10 +871,7 @@ class _MarkdownImageLightboxState extends State<_MarkdownImageLightbox> {
         ).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
         itemCount: images.length,
         onPageChanged: (index) {
-          setState(() {
-            _index = index;
-            _zoomed = false;
-          });
+          setState(() => _index = index);
           widget.onChanged?.call(index);
         },
         itemBuilder: (context, index) => _LightboxPage(
@@ -881,9 +879,11 @@ class _MarkdownImageLightboxState extends State<_MarkdownImageLightbox> {
           image: images[index],
           scope: widget.scope,
           onLoaded: (size) => setState(() => _sizes[index] = size),
-          onZoomChanged: (zoomed) {
-            if (index == _index) setState(() => _zoomed = zoomed);
-          },
+          onZoomChanged: (zoomed) => setState(
+            () => zoomed ? _zoomed.add(index) : _zoomed.remove(index),
+          ),
+          // A page built again starts fitted.
+          onGone: () => _zoomed.remove(index),
         ),
       ),
     );
@@ -920,25 +920,24 @@ class _MarkdownImageLightboxState extends State<_MarkdownImageLightbox> {
         onOpenExternal: image.onOpenExternal == null
             ? null
             : () => unawaited(image.onOpenExternal!(context)),
-        body: !many || MediaQuery.sizeOf(context).width < 600
-            ? pages
-            : Stack(
-                children: [
-                  Positioned.fill(child: pages),
-                  if (_index > 0)
-                    side(
-                      -1,
-                      right > 0 ? Symbols.chevron_left : Symbols.chevron_right,
-                      material.previousPageTooltip,
-                    ),
-                  if (_index < images.length - 1)
-                    side(
-                      1,
-                      right > 0 ? Symbols.chevron_right : Symbols.chevron_left,
-                      material.nextPageTooltip,
-                    ),
-                ],
+        // One tree at any width, so a resize keeps the page and its zoom.
+        body: Stack(
+          children: [
+            Positioned.fill(child: pages),
+            if (sides && _index > 0)
+              side(
+                -1,
+                right > 0 ? Symbols.chevron_left : Symbols.chevron_right,
+                material.previousPageTooltip,
               ),
+            if (sides && _index < images.length - 1)
+              side(
+                1,
+                right > 0 ? Symbols.chevron_right : Symbols.chevron_left,
+                material.nextPageTooltip,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -952,12 +951,16 @@ class _LightboxPage extends StatefulWidget {
     required this.scope,
     required this.onLoaded,
     required this.onZoomChanged,
+    required this.onGone,
   });
 
   final _LightboxImage image;
   final MarkdownImageScope? scope;
   final ValueChanged<int> onLoaded;
   final ValueChanged<bool> onZoomChanged;
+
+  /// Called as the page leaves the tree; it must not rebuild anything.
+  final VoidCallback onGone;
 
   @override
   State<_LightboxPage> createState() => _LightboxPageState();
@@ -981,6 +984,7 @@ class _LightboxPageState extends State<_LightboxPage> {
 
   @override
   void dispose() {
+    widget.onGone();
     _activeRead?.cancel();
     _activeRead = null;
     super.dispose();

@@ -126,6 +126,22 @@ void main() {
     final box = tester.getRect(find.byKey(ValueKey('reply-button-$long')));
     expect(box.right, lessThanOrEqualTo(800));
     expect(box.height, greaterThan(size.height));
+    // The text around them starts below the taller button, never under it.
+    final around = find.descendant(
+      of: find.byType(MarkdownContent),
+      matching: find.byType(RichText),
+    );
+    for (final button in [tester.getRect(yes), box]) {
+      for (final element in around.evaluate()) {
+        final text = tester.getRect(
+          find.byElementPredicate((e) => e == element),
+        );
+        final inside =
+            button.contains(text.topLeft) &&
+            button.contains(text.bottomRight - const Offset(1, 1));
+        expect(inside || !button.deflate(1).overlaps(text), isTrue);
+      }
+    }
     // In a table too.
     await tester.tap(find.byKey(const ValueKey('reply-button-no')));
     expect(sent, ['no']);

@@ -17,9 +17,11 @@ const tableBlocksWidth = 600.0;
 /// More rows than this stay a table: each block is a body of its own.
 const _maxRows = 100;
 
-/// A reference link or footnote is defined outside the table, where a block
-/// cannot see it.
-final _reference = RegExp(r'\]\[|\[\^');
+/// What may be a reference link or a footnote, `[text]` alone included: it is
+/// defined outside the table, where a block cannot see it. A task box is not
+/// one.
+final _reference = RegExp(r'\[(?![ xX]?\])[^\]\n]*\](?!\()');
+final _code = RegExp(r'(`+)(?!`).*?[^`]\1(?!`)');
 
 /// Reads a table whose columns do not fit [available] side by side as one
 /// block per row, each value under the name its header gives it. A table
@@ -49,7 +51,11 @@ class TableBlocksSyntax extends md.TableSyntax {
         head.length < 2 ||
         head.every((name) => name.isEmpty) ||
         _fits(rows) ||
-        rows.any((row) => row.any(_reference.hasMatch))) {
+        rows.any(
+          (row) => row.any(
+            (cell) => _reference.hasMatch(cell.replaceAll(_code, '')),
+          ),
+        )) {
       return table;
     }
     return md.Element.empty(tableBlocksTag)
@@ -105,7 +111,9 @@ class TableBlocksBuilder extends MarkdownElementBuilder {
   /// [value] after the name of its column. A name with marks of its own is
   /// left as written instead of made bold.
   static String _field(String name, String value) {
-    if (name.isEmpty) return value;
+    // Alone on its line, a value such as `> 90%` would start a quote or a
+    // list, and an image would load by itself; the mark keeps it inline.
+    if (name.isEmpty) return '\u200b$value';
     final label = name.endsWith(':') ? name : '$name:';
     return name.contains(RegExp(r'[*_`~\[<\\]'))
         ? '$label $value'
@@ -123,17 +131,7 @@ class TableBlocksBuilder extends MarkdownElementBuilder {
       for (final row in jsonDecode(element.attributes['rows']!) as List)
         (row as List).cast<String>(),
     ];
-    return Column(
-      key: const ValueKey('markdown-table-blocks'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (index, row) in rows.indexed) ...[
-          if (index > 0) const SizedBox(height: 8),
-          _block(head, row),
-        ],
-      ],
-    );
+    return TableBlocks(blocks: [for (final row in rows) _block(head, row)]);
   }
 
   Widget _block(List<String> head, List<String> row) {
@@ -170,4 +168,23 @@ class TableBlocksBuilder extends MarkdownElementBuilder {
       ),
     );
   }
+}
+
+/// One table's blocks, one under the other.
+class TableBlocks extends StatelessWidget {
+  const TableBlocks({super.key, required this.blocks});
+
+  final List<Widget> blocks;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (index, block) in blocks.indexed) ...[
+        if (index > 0) const SizedBox(height: 8),
+        block,
+      ],
+    ],
+  );
 }
