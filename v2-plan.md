@@ -978,9 +978,9 @@ Every CodeWalk feature on Codex over SSH (ADR-072): **same** behavior, **differe
 |---|---|---|
 | Server health, reconnect | Same | SSH connection and `initialize`; host key and login are new screens (4) |
 | Managed install, pairing link | Hidden | SSH address and login instead (4) |
-| Projects, project icons | Different | Grouped by the threads' `cwd`; `project/list` *test* (6) |
+| Projects, project icons | Different | Grouped by the threads' `cwd` (6) |
 | Session list, grouping, activity marks | Same | `thread/list` with explicit `sourceKinds`, `thread/status/changed` (6) |
-| Session search, conversation search | Same | `thread/search`, `thread/searchOccurrences` *test* (6) |
+| Session search, conversation search | Same | `thread/search`; inside a conversation, over what is loaded (6) |
 | History, older pages | Same | `thread/turns/list`, `thread/items/list` (6) |
 | Streaming text and reasoning | Different | Joining in the middle of a message shows it from there until it completes (7) |
 | Tool and shell results | Different | Command, state and time live; the output when the item completes, capped (7) |
@@ -989,7 +989,7 @@ Every CodeWalk feature on Codex over SSH (ADR-072): **same** behavior, **differe
 | Prompt without a confirmed answer | Same | Never sent again; found by its client id after a reconnect (7) |
 | Goal | Different | `thread/goal/*`; blocked and limited exist, rounds and reason do not (7) |
 | Compaction | Same | `thread/compact/start` (7) |
-| Quick question (`/btw`) | Same | `thread/sample` or an ephemeral fork *test* (7) |
+| Quick question (`/btw`) | Same | `thread/sample` with a prompt (7) |
 | Approvals | Different | The choices the server offers; reject also stops the turn when it is `cancel` (8) |
 | Allow all | Same | On at first; one `accept` per request, commands and files only (8) |
 | Questions | Same | `item/tool/requestUserInput`, `mcpServer/elicitation/request` *test* (8) |
@@ -1000,19 +1000,19 @@ Every CodeWalk feature on Codex over SSH (ADR-072): **same** behavior, **differe
 | Quotas | Same | `account/rateLimits/read` (11) |
 | Session diff | Different | Per turn, `turn/diff/updated` and file change items (12) |
 | Subagents, sub-conversations | Different | Child threads; some refuse direct messages (12) |
-| Background work | Different | `thread/backgroundTerminals/*` *test*; moving a running command there is hidden (12) |
+| Background work | Different | `thread/backgroundTerminals/*`; moving a running command there is hidden (12) |
 | Task list | Different | `turn/plan/updated`, live only; not recovered from history (12) |
-| Rename, archive, delete, fork | Same | `thread/name/set`, `thread/archive`, `thread/delete`, `thread/fork` (13) |
-| Undo, rewind | Different | `thread/revert` *test*; files are never reverted (13) |
+| Rename, delete, fork | Same | `thread/name/set`, `thread/delete`, `thread/fork`; a thread others were forked from cannot be deleted (13) |
+| Undo, rewind | Different | `thread/revert`, at once and by whole turns; files are never reverted (13) |
 | Redo | Hidden | No equivalent |
 | Images | Same | Data URL or a path on the server (14) |
-| Other attachments | Hidden | No native input |
+| Other attachments | Different | Put under `/tmp` with `fs/writeFile` and named in a text part of the message (14) |
 | `@` files, file browser, file editing | Same | `fuzzyFileSearch`, `fs/*` (14) |
 | Skills | Same | `skills/list` (14) |
 | Server slash commands | Hidden | CodeWalk's own commands stay (15) |
-| Terminal | Different | `process/spawn` or `command/exec` *test*; ends with the connection (15) |
-| Shell mode of the message box | Same | `thread/shellCommand` *test* (15) |
-| Unrestricted | Different | `approvalPolicy: never` and a separate sandbox choice (15) |
+| Terminal | Different | `process/spawn`; ends with the connection (15) |
+| Shell mode of the message box | Same | `thread/shellCommand` (15) |
+| Unrestricted | Hidden | On Codex it would also drop the sandbox (`dangerFullAccess`), through the switch that elsewhere only answers requests; waits for the owner's decision (15) |
 | Drafts, input history, quick replies, dictation, read aloud, forward, message image, render mode, appearance, language, tabs, panes, shortcuts | Same | Local to the app |
 | Web | Hidden | A browser has no SSH; the server type says so (4) |
 
@@ -1581,6 +1581,7 @@ Implementation will contradict some details. When it does:
 | 2026-12-17 | Conversations and lists show at once after a restart (#452): the adapter keeps the newest history page and the head list page as the endpoint answered them (bounded, native only, own folder out of backups) and projects them again on open, under the version that answered. The result is a stale view beside the live one, never the store's state, so no canonical type is serialized, nothing can be answered from it and the first read replaces it whole. Optional seams `SessionSnapshotSource` and `SessionCatalogSnapshotSource`: a harness without them opens as before. On the Web, staged attachments and large prompts persist in IndexedDB (#559) | §6.5, V2-027; `lib/platform/sessions`, `packages/harness_opencode` | Owner requests #452, #559 |
 | 2026-12-17 | Session goals (#641), harness-neutral: canonical `SessionGoal`, `GoalStatus` (active, paused, blocked, limited, complete) and `GoalObservation` in `SessionState.goal` (null = unread or a harness without goals), event `GoalChanged`, `GoalCapabilities` with start, pause, resume and clear apart, because a harness may lack any of them; optional `UserInput.createdAt` and `UserInput.automatic` (sent by the harness in the user's place). OpenCode maps its `opencode.goal` plugin RPC, event and `/goal` commands; Codex's `thread/goal/*` needs only the same event and port. | §6.5, §6.7, §7, BEHAVIOR | Observed on OpenCode 2.5.1 with a free model: set, rounds, met, pause, resume, replace, interrupt, clear, fork, child, files; source `packages/core/src/plugin/goal.ts` |
 | 2026-12-17 | Codex goes straight from the app over SSH (ADR-072), before the Host and without waiting for #246 or #265; G1 and G2 mean OpenCode and Codex for it. "Allow all" starts on. What a harness lacks is hidden, not shown disabled. Build order: decisions, permanent recordings (#245), old builds (#530), SSH, mapping, read, live, approvals, selector, enable; then quotas, subagents, thread actions, files, terminal. | D01, D02, §3.3, §6.12, §6.13, §7 | Owner decision after ten independent plans and tests on Codex 0.166, 0.173 and 0.178 |
+| 2026-12-17 | Harness-neutral additions for Codex: `CatalogKind.mode` and `SessionSelectionState.modes`, picked where agents would be (an adapter without agents says so and nothing of them shows); `HarnessAvailability.notInBrowser`; a conversation shared live carries no ownership remark. Unrestricted stays hidden on Codex: there it would also drop the sandbox. §7.1 says what each feature became. |
 
 ---
 

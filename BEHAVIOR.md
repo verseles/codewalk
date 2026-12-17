@@ -1055,6 +1055,26 @@ A goal is an objective the harness pursues by itself, turn after turn, until it 
 - **Then** nullable preset and seed selections can be cleared without altering unrelated settings
 - **Then** a load/save failure keeps the app usable and shows an appearance-storage error with a retry action
 
+### V2 Codex servers
+
+- **Given** a saved Codex server (ADR-072), on Android, Linux, macOS or Windows
+- **When** the app reaches it
+- **Then** one SSH connection per server goes to the same Codex the terminal on that machine uses, started when it is not running; nothing of CodeWalk is installed there, and conversations begun in either place are the same ones; it reconnects by itself with growing waits, reads every open conversation again, and a refused sign-in or a changed identity stops it until the user acts; Codex 0.166 is the oldest accepted
+- **Then** the list, search, projects (the directories its conversations were held in), history, sending, steering, queueing, stopping, questions, approvals, Auto-approve, goals, quick questions, compacting, renaming, forking, deleting, `@` files, skills, the file browser and editor, the terminal and the `!` shell work as on an OpenCode server, except for what follows
+- **Then** a new conversation starts with the model and effort of the user's own Codex configuration for that directory; without one, with the account's default
+- **Then** there are no agents: where they are picked, Codex's two modes are offered as Build (green) and Plan (pink), and changing the mode keeps the model and effort
+- **Then** a prompt whose answer was lost is looked for in the conversation and its queue, and never sent again
+- **Then** Auto-approve answers each request for a command or a file change once, never a question nor a request for wider permissions; the choices on a request are the ones Codex offers, and one that cancels also stops the turn
+- **Then** stopping also pauses an active goal, and pausing or clearing a goal also stops the turn it runs
+- **Then** undo and rewind cut the conversation at once, at the turn the message is in, and give back everything the user said in that turn; files are not restored and there is no redo
+- **Then** a message opened in the middle of its answer shows it from there until it ends, and a command shows its output when it ends
+- **Then** images travel inside the message, to a model that takes them; any other file is put under `/tmp` on the server and named in the message, up to 20 MiB for the whole message
+- **Then** the terminal belongs to the connection: it ends when the connection does, and leaving it asks first
+- **Then** commands the agent left running are listed and can be stopped; moving a running one there is not offered
+- **Then** the limits of the ChatGPT account Codex is signed in to are read through Codex; no login leaves the server
+- **Then** a conversation that another one was forked from cannot be deleted while that one exists, as Codex refuses it
+- **Then** cost, redo, agents, server commands and Unrestricted are not shown; in a browser a saved Codex server says it needs the installed app
+
 ### V2 endpoint profiles and compatibility
 
 - **Given** the user opens `/hosts` in the explicit v2 app
@@ -1062,10 +1082,10 @@ A goal is an objective the harness pursues by itself, turn after turn, until it 
 - **Then** saved servers retain their labels, authored URLs, proxy paths and ports across restarts; passwords remain in the origin/profile-scoped credential vault, never in profile metadata
 - **Then** each saved server keeps the harness chosen when it was added (OpenCode today); servers saved before that choice read as OpenCode, the kind is fixed when the server is added and never changes its binding (#504)
 - **Then** servers of any harness other than OpenCode are kept in a catalog of their own, which builds before it never read, so none of them opens such a server as OpenCode; it is there again after an update, and records of it that cannot be read stay on the device and hide no OpenCode server (#530)
-- **Given** a harness reached over SSH (ADR-072; none can be chosen yet), the add screen asks for address, port (22), user, and a password or a pasted private key with its passphrase
+- **Given** a harness reached over SSH (ADR-072; Codex today), the add screen asks for address, port (22), user, and a password or a pasted private key with its passphrase
 - **Then** the first check stops before signing in and shows the server's SHA-256 fingerprint once; nothing is saved until the user confirms it, and a change of anything typed asks again; a server whose key later differs is refused, with nothing sent and no way around it
 - **Then** an unreadable key, a wrong passphrase, a refused sign-in, an unreachable address and a machine without the harness each say so; the first two never offer Save anyway, and no failure does before the identity was confirmed; a web server's address cannot become an SSH one, nor the reverse; sign-in and confirmed identity are kept together in the device's secure storage
-- **Then** one Add server action opens a single add screen, the `/pair` route on every width (a full page on compact windows, a dialog over the server list from 600 dp, where a tap beside it closes it, to the server list when a link opened it), which Pair again and Renew also open (#506): a harness picker on top (OpenCode selected; Codex listed but disabled as Coming soon), then a Pairing link | Manual switch that opens on the pairing link; the add screen never shows the server version, and a successful save closes it and returns to where it opened, or to the server list when a link opened it directly, even under a dialog over the app (#504); a pairing link arriving while the Manual form checks drops that check, whose late answer neither saves nor closes the screen, and shows the link mode
+- **Then** one Add server action opens a single add screen, the `/pair` route on every width (a full page on compact windows, a dialog over the server list from 600 dp, where a tap beside it closes it, to the server list when a link opened it), which Pair again and Renew also open (#506): a harness picker on top (OpenCode selected; Codex beside it, listed but disabled in a browser, which opens no SSH connection), then a Pairing link | Manual switch that opens on the pairing link; the add screen never shows the server version, and a successful save closes it and returns to where it opened, or to the server list when a link opened it directly, even under a dialog over the app (#504); a pairing link arriving while the Manual form checks drops that check, whose late answer neither saves nor closes the screen, and shows the link mode
 - **Then** each saved server keeps localized check and delete actions; an in-flight saved-server check shows progress and disables repeated checks
 - **Then** a catalog read failure displays a retry action rather than claiming there are no saved servers; malformed records and future schemas are preserved
 
