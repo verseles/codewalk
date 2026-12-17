@@ -4427,3 +4427,37 @@ Dictation uses the platform recognizer through `speech_to_text` (`NativeSpeechDi
 - ⚠️ Windows capture is untested on hardware; release notes say so.
 - ⚠️ Linux needs PipeWire, PulseAudio or ALSA tools installed.
 - ❌ Desktop builds grow by the plugin's native libraries (Linux about 30 MB, Windows and macOS similar); the Web build carries its unused WASM asset (about 16 MB, never loaded); Android excludes them.
+
+## ADR-070: Local Dictation with tinyasr, Live Words and a Choice of Models (2026-12-17)
+
+**Status**: Accepted
+
+**Related**: #640 (decision and measurements), ADR-069 (local dictation), ADR-063 (voice), #637 (local dictation on more platforms), #639 (API recognizer).
+
+### Context
+
+Parakeet v3 downloads about 466 MiB, is too memory-intensive for some Android phones and writes only when dictation stops. #640 adds a smaller local recognizer that shows words as the user speaks and keeps Parakeet available.
+
+### Decision
+
+1. **Runtime.** Vendor the unmodified crates.io `tinyasr` 0.1.0 crate in `third_party/tinyasr/native`, with hand-written `@Native` bindings. A Dart build hook runs Cargo with Rust pinned by `rust-toolchain.toml` for Android arm64, Linux x64/arm64, Windows x64 and macOS arm64. Those source builds now need Rust; other targets get no tinyasr library.
+2. **Models.** Download one recognizer file per language group plus Silero VAD from `raw.githubusercontent.com`, pinned to the library's commit, with size and SHA-256 for each file. Update the library and models together; the commit is part of the install folder name. tinyasr is recommended; Parakeet v3 keeps its ID, files and digest and remains the more accurate option.
+3. **Language and live words.** Use one language per dictation and validate its code before starting: an unknown code would enable every language. On each event, replace the live text with committed words plus the latest partial. Stopping returns the final text, with the engine-added `...` removed when the last sentence is unfinished.
+4. **Worker and memory.** Both engines use `LocalSttEngine` / `SttTake` and the shared `SttWorker` isolate implementation. It orders loads, requests and releases so a model is freed before its replacement loads. Keep one audio push in flight; audio arriving meanwhile joins the next push. tinyasr uses two threads and `low_cpu` on Android. Android frees the model one minute after dictation. Only Parakeet keeps a memory gate.
+5. **Recognizer choice (next slice of #640).** Settings > Voice input offers one explicit choice: system recognizer, tinyasr or Parakeet. An installed Parakeet stays in use after the update. If a chosen model is missing, the mic opens that page instead of sending audio to another recognizer. #639 adds its API as another choice.
+6. **License.** The library and models are GPL-3.0-or-later, compatible with the app's AGPL-3.0 license and outside the separate commercial grant. The owner accepted this on 2026-12-17; `LICENSE-COMMERCIAL.md` excludes third-party components. Credit YODAS v3 (CC BY 3.0) and Silero VAD (MIT).
+7. **Verification.** `verify_v2_artifacts.py` checks for the library, its target architecture and its `NativeAssetsManifest.json` entry in all five release artifacts. The release workflow transcribes a FLEURS clip with the pinned model and opens the packaged library on Linux x64/arm64, Windows x64 and macOS arm64.
+
+### Rationale
+
+- Building from pinned source keeps prebuilt binaries out of the repository. An environment switch was rejected because Flutter filters the variables its hooks receive.
+- Enabling English alongside Portuguese gave the same text in 15 of 16 prompts and used 60% more CPU on FLEURS. The `low_cpu` mode chosen for Android roughly halved compute in the x86_64 benchmark without increasing word errors.
+
+### Consequences
+
+- ✅ tinyasr shows words live and used 165 MB peak memory versus 1.5 GB for Parakeet v3 in the Portuguese benchmark.
+- ⚠️ Foreign words inside Portuguese are a weak spot. Overall Portuguese word error was 6.0% versus 4.9% for Parakeet v3. tinyasr has not yet run on a physical phone.
+- ⚠️ Upstream changes daily without release tags; updates are manual.
+- ❌ A native panic aborts the app even inside an isolate. Pinning and verifying files and testing that corrupt models are refused reduce the risk. A worker killed before freeing its model may leave its allocation until the app quits.
+
+**Rollback.** Remove `tinyasrModels` from the catalog, leaving Parakeet and the system recognizer, then remove the tinyasr package.

@@ -213,7 +213,7 @@ These rules only affect how replies are displayed; if another instruction confli
 
 ## Development
 
-You need Flutter `3.50.1` (Dart `3.14.0`), an OpenCode 2 server, and your platform's native toolchain. On Linux, that is `clang`, `cmake`, `ninja`, `pkg-config`, `libgtk-3-dev`, and `libsecret-1-dev`.
+You need Flutter `3.50.1` (Dart `3.14.0`), an OpenCode 2 server, and your platform's native toolchain. On Linux, that is `clang`, `cmake`, `ninja`, `pkg-config`, `libgtk-3-dev`, and `libsecret-1-dev`. You also need Rust through [rustup](https://rustup.rs): the first build installs the pinned version and compiles the `tinyasr` dictation library in `third_party/tinyasr`.
 
 ```bash
 flutter pub get

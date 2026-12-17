@@ -9,6 +9,7 @@ import 'package:record_platform_interface/record_platform_interface.dart';
 
 import '../../shared/voice/local_stt.dart';
 import '../../shared/voice/speech_dictation.dart';
+import '../../shared/voice/stt_model_catalog.dart';
 import 'local_stt_engine_io.dart';
 
 /// Dictation with the local model (#625, ADR-069): the only one on Linux
@@ -95,13 +96,23 @@ final class ChoosingSpeechDictation implements SpeechDictation {
   }
 }
 
-/// It records until stopped, then writes the words heard all at once.
+/// It records until stopped; the model writes while the user speaks, or all
+/// at once then, as its engine does.
 final class LocalSpeechDictation implements SpeechDictation {
   LocalSpeechDictation(
     this.controller, {
     SttRecorder? recorder,
     Duration? idleRelease,
-  }) : _recorder = recorder ?? SttRecorder.platform(),
+    @visibleForTesting
+    LocalSttEngine Function(
+          String directory,
+          SttModel model, {
+          Future<bool>? after,
+        })
+        engine =
+        LocalSttEngine.new,
+  }) : _create = engine,
+       _recorder = recorder ?? SttRecorder.platform(),
        _idleRelease =
            idleRelease ??
            (Platform.isAndroid ? const Duration(minutes: 1) : null) {
@@ -112,6 +123,12 @@ final class LocalSpeechDictation implements SpeechDictation {
 
   final LocalSttController controller;
   final SttRecorder _recorder;
+  final LocalSttEngine Function(
+    String directory,
+    SttModel model, {
+    Future<bool>? after,
+  })
+  _create;
   LocalSttEngine? _engine;
   _Session? _session;
 
@@ -138,6 +155,7 @@ final class LocalSpeechDictation implements SpeechDictation {
     final previous = _session;
     final session = _session = _Session(onWords, onEnd);
     if (previous != null) {
+      previous.take?.cancel();
       _end(previous, SpeechDictationEnd.finished);
       await _release(previous);
     }
@@ -164,14 +182,32 @@ final class LocalSpeechDictation implements SpeechDictation {
       return false;
     }
     final directory = controller.store.directory(controller.model);
-    final engine = session.engine = _engine?.directory == directory
-        ? _engine!
-        : (_engine = LocalSttEngine(directory, controller.model));
+    final model = controller.model;
+    var engine = _engine;
+    if (engine == null || engine.model.id != model.id) {
+      // The model before it leaves memory first.
+      engine = _engine = _create(directory, model, after: engine?.dispose());
+    }
     // The model loads while the user speaks.
     unawaited(engine.warmUp().catchError((Object _) {}));
+    final take = session.take = engine.take(
+      language: controller.language,
+      onWords: (words) {
+        if (session.ended || session.stopping || session.tap) return;
+        session.onWords(words, false);
+      },
+      // Deaf from here on: it ends now, keeping what was written.
+      onError: () => _finish(session, broken: true),
+    );
     session.subscription = capture.audio.listen(
       (chunk) {
-        session.bytes.add(chunk);
+        final audio = session.whole(chunk, 2 * capture.channels);
+        session.frames += audio.length ~/ (2 * capture.channels);
+        take.add(
+          audio,
+          sampleRate: capture.sampleRate,
+          channels: capture.channels,
+        );
         onLevel(_level(chunk));
       },
       onError: (Object _) => _finish(session, broken: true),
@@ -198,6 +234,7 @@ final class LocalSpeechDictation implements SpeechDictation {
     final session = _session;
     if (session == null) return;
     // Ends now; words a decode finds later are dropped.
+    session.take?.cancel();
     _end(session, SpeechDictationEnd.finished);
     await _release(session);
   }
@@ -231,22 +268,18 @@ final class LocalSpeechDictation implements SpeechDictation {
     session.stopping = true;
     await _release(session);
     if (session.ended) return;
-    final bytes = session.bytes.takeBytes();
-    final engine = session.engine;
+    final take = session.take!;
     final end = broken
         ? SpeechDictationEnd.failed
         : SpeechDictationEnd.finished;
-    final capture = session.capture!;
-    final frames = bytes.length ~/ (2 * capture.channels);
-    if (frames * 4 < capture.sampleRate || engine == null) {
+    // A tap, not words.
+    if (session.tap) {
+      take.cancel();
       _end(session, end);
       return;
     }
     try {
-      final words = await engine.transcribe(
-        pcm16ToFloat(bytes, channels: capture.channels),
-        sampleRate: capture.sampleRate,
-      );
+      final words = await take.finish();
       if (session.ended) return;
       if (words.isNotEmpty) session.onWords(words, true);
       _end(session, end);
@@ -292,8 +325,31 @@ final class _Session {
 
   final void Function(String words, bool done) onWords;
   final void Function(SpeechDictationEnd end) onEnd;
-  final bytes = BytesBuilder(copy: false);
-  LocalSttEngine? engine;
+
+  /// How much was recorded, per channel.
+  int frames = 0;
+
+  /// Under a quarter second: no words yet.
+  bool get tap => frames * 4 < capture!.sampleRate;
+
+  /// The bytes of a frame whose rest comes in the next chunk: a pipe splits
+  /// the audio anywhere.
+  Uint8List _split = Uint8List(0);
+
+  /// [chunk] in whole frames of [size] bytes.
+  Uint8List whole(Uint8List chunk, int size) {
+    final all = _split.isEmpty
+        ? chunk
+        : (BytesBuilder(copy: false)
+                ..add(_split)
+                ..add(chunk))
+              .takeBytes();
+    final end = all.length - all.length % size;
+    _split = all.sublist(end);
+    return end == all.length ? all : Uint8List.sublistView(all, 0, end);
+  }
+
+  SttTake? take;
   SttCapture? capture;
   // Cancelled by LocalSpeechDictation._release, the one way a recording
   // ends.

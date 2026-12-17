@@ -6,3 +6,14 @@ See LICENSE for the full license text.
 
 A separate commercial license is available for organizations with annual
 revenue exceeding USD 1,000,000. See LICENSE-COMMERCIAL.md for details.
+
+Third-party components keep their own licenses. Among them:
+
+- tinyasr (https://github.com/dkaraush/tinyasr), GPL-3.0-or-later: the speech
+  recognition library in third_party/tinyasr/native, built into the app, and
+  the speech models the app downloads on request. The models were trained with
+  YODAS v3 (CC BY 3.0). Full text: third_party/tinyasr/native/LICENSE.
+- Silero VAD (https://github.com/snakers4/silero-vad), MIT: the voice detector
+  downloaded with those models.
+- Parakeet TDT 0.6B v3 by NVIDIA, CC BY 4.0, converted by sherpa-onnx (k2-fsa,
+  Apache-2.0): the larger speech model the app downloads on request.

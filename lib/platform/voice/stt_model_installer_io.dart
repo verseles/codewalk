@@ -20,11 +20,11 @@ final class SttInstallException implements Exception {
 
 /// Downloads, verifies and unpacks a local speech model (#625, ADR-069).
 ///
-/// The archive streams to `<root>/<id>.download` and resumes from there; its
-/// SHA-256 must match the catalog before anything is extracted; extraction
-/// runs in an isolate and keeps only the model's four files, by name, so no
-/// entry can write outside the target; they are staged in `<id>.partial`
-/// and renamed into `<id>` at once.
+/// Each part streams to `<root>/<id>.download` (`<id>.<n>.download` after the
+/// first) and resumes from there; its SHA-256 must match the catalog before
+/// it is unpacked; that runs in an isolate and keeps only the files the part
+/// names, so no entry can write outside the target; they are staged in
+/// `<id>.partial` and renamed into `<id>` at once.
 final class SttModelInstaller {
   SttModelInstaller(this.root, {HttpClient? client, this.maxRedirects = 3})
     : _client = client ?? HttpClient() {
@@ -59,35 +59,52 @@ final class SttModelInstaller {
   }) async {
     _cancelled = false;
     await root.create(recursive: true);
-    final archive = File(_join(root.path, '${model.id}.download'));
-    await _download(model, archive, onProgress);
-    _checkCancelled();
-    if (await _digest(archive) != model.sha256) {
-      await archive.delete();
-      throw const SttInstallException(SttInstallFailure.digest);
+    final downloads = _downloads(model);
+    var before = 0;
+    for (final (i, part) in model.parts.indexed) {
+      final start = before;
+      await _download(
+        part,
+        downloads[i],
+        (received) => onProgress?.call(start + received, model.bytes),
+      );
+      _checkCancelled();
+      if (await _digest(downloads[i]) != part.sha256) {
+        await downloads[i].delete();
+        throw const SttInstallException(SttInstallFailure.digest);
+      }
+      _checkCancelled();
+      before += part.bytes;
     }
-    _checkCancelled();
     final staging = Directory(_join(root.path, '${model.id}.partial'));
     try {
       if (staging.existsSync()) staging.deleteSync(recursive: true);
       await staging.create(recursive: true);
-      final ok = await Isolate.run(
-        () => _extract(archive.path, staging.path, model.files),
-      );
-      if (!ok) throw const SttInstallException(SttInstallFailure.extract);
+      for (final (i, part) in model.parts.indexed) {
+        final ok = await _unpack(part, downloads[i].path, staging.path);
+        if (!ok) throw const SttInstallException(SttInstallFailure.extract);
+      }
       final target = directory(model);
       if (target.existsSync()) target.deleteSync(recursive: true);
       await staging.rename(target.path);
     } on SttInstallException {
       rethrow;
     } on Object {
-      // A full disk, most likely; the verified archive stays for a retry.
+      // A full disk, most likely; the verified downloads stay for a retry.
       throw const SttInstallException(SttInstallFailure.extract);
     } finally {
       if (staging.existsSync()) staging.deleteSync(recursive: true);
     }
-    await archive.delete();
+    for (final download in downloads) {
+      await download.delete();
+    }
   }
+
+  /// Where each of [model]'s parts downloads to.
+  List<File> _downloads(SttModel model) => [
+    for (var i = 0; i < model.parts.length; i++)
+      File(_join(root.path, '${model.id}${i == 0 ? '' : '.$i'}.download')),
+  ];
 
   /// Stops a running install; what was downloaded stays to resume.
   void cancel() {
@@ -104,8 +121,9 @@ final class SttModelInstaller {
     ]) {
       if (entry.existsSync()) entry.deleteSync(recursive: true);
     }
-    final archive = File(_join(root.path, '${model.id}.download'));
-    if (archive.existsSync()) archive.deleteSync();
+    for (final download in _downloads(model)) {
+      if (download.existsSync()) download.deleteSync();
+    }
   }
 
   void close() => _client.close(force: true);
@@ -117,16 +135,16 @@ final class SttModelInstaller {
   }
 
   Future<void> _download(
-    SttModel model,
+    SttModelPart part,
     File archive,
-    void Function(int received, int total)? onProgress,
+    void Function(int received) onProgress,
   ) async {
     var have = archive.existsSync() ? archive.lengthSync() : 0;
-    if (have >= model.bytes) {
-      onProgress?.call(have, model.bytes);
+    if (have >= part.bytes) {
+      onProgress(part.bytes);
       return;
     }
-    var uri = model.archive;
+    var uri = part.url;
     for (var hop = 0; ; hop++) {
       _checkCancelled();
       if (uri.scheme != 'https' || !sttDownloadHosts.contains(uri.host)) {
@@ -187,7 +205,7 @@ final class SttModelInstaller {
           );
       subscription.onData((chunk) {
         have += chunk.length;
-        if (have > model.bytes) {
+        if (have > part.bytes) {
           overshot = true;
           unawaited(subscription.cancel());
           if (!body.isCompleted) {
@@ -198,7 +216,7 @@ final class SttModelInstaller {
           return;
         }
         sink.add(chunk);
-        onProgress?.call(have, model.bytes);
+        onProgress(have);
       });
       _stopBody = () {
         unawaited(subscription.cancel());
@@ -221,7 +239,7 @@ final class SttModelInstaller {
         _stopBody = null;
         await sink.close();
         _request = null;
-        // Longer than the model: the next try starts over.
+        // Longer than the file: the next try starts over.
         if (overshot && archive.existsSync()) archive.deleteSync();
       }
       return;
@@ -230,6 +248,30 @@ final class SttModelInstaller {
 
   static Future<String> _digest(File file) async =>
       (await sha256.bind(file.openRead()).first).toString();
+}
+
+/// Unpacks [source] as [part] says, in an isolate that gets only these;
+/// true when every file came out.
+Future<bool> _unpack(SttModelPart part, String source, String target) {
+  final SttModelPart(:packing, :files) = part;
+  return Isolate.run(
+    () async => switch (packing) {
+      SttPacking.tarBz2 => _extract(source, target, files),
+      SttPacking.gzip => await _gunzip(source, _join(target, files.single)),
+    },
+  );
+}
+
+/// Unpacks the gzip file at [source] into [target], a piece at a time.
+Future<bool> _gunzip(String source, String target) async {
+  try {
+    await File(
+      source,
+    ).openRead().transform(gzip.decoder).pipe(File(target).openWrite());
+    return true;
+  } on Object {
+    return false;
+  }
 }
 
 /// Unpacks the `.tar.bz2` at [archivePath] into [target], keeping only the

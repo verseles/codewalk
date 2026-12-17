@@ -91,6 +91,9 @@ dependencies:
   archive: ^4.2.0
   # Local speech-to-text (#625, #637, ADR-069), pinned.
   sherpa_onnx: 2.0.4
+  # The small local model with live words (#640, ADR-070); needs Rust to build.
+  tinyasr:
+    path: third_party/tinyasr
   # Its microphone on Android and macOS, pinned: only these two parts of the
   # `record` plugin, since Linux and Windows capture without it.
   record_android: 2.3.0

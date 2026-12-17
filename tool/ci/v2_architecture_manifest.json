@@ -9,7 +9,8 @@
   "retainedLegacy": [],
   "vendored": [
     {"path": "third_party/xterm/", "reason": "Existing vendored terminal package; migration has not moved it yet."},
-    {"path": "third_party/tailscale/", "reason": "Existing vendored tunnel package; migration has not moved it yet."}
+    {"path": "third_party/tailscale/", "reason": "Existing vendored tunnel package; migration has not moved it yet."},
+    {"path": "third_party/tinyasr/", "reason": "Vendored tinyasr crate (GPL-3.0-or-later) with its Dart bindings and build hook (ADR-070)."}
   ],
   "generated": [
     {"path":"lib/shared/theme/opencode_web_theme_registry.dart","reason":"Frozen snapshot of the consolidated 37-preset registry; its generators stayed on the v1 branch."},

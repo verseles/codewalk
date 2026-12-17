@@ -137,11 +137,19 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Dictate with the pinned tinyasr model
+        env:
+          CODEWALK_TINYASR_MODELS: ${{ runner.temp }}/tinyasr-models
+        run: flutter test --no-pub test/v2/voice/tinyasr_native_test.dart
+
       - name: Build the v2 Linux release
         run: >-
           flutter build linux --release --target lib/main_v2.dart
           --build-name "${{ needs.plan.outputs.version }}"
           --build-number "${{ needs.plan.outputs.build_number }}"
+
+      - name: Open the packaged tinyasr library
+        run: python3 tool/release/smoke_tinyasr.py "build/linux/${{ matrix.arch }}/release/bundle/lib/libtinyasr.so"
 
       - name: Package Linux artifact
         run: |
@@ -227,11 +235,19 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Dictate with the pinned tinyasr model
+        env:
+          CODEWALK_TINYASR_MODELS: ${{ runner.temp }}/tinyasr-models
+        run: flutter test --no-pub test/v2/voice/tinyasr_native_test.dart
+
       - name: Build the v2 Windows release
         run: >-
           flutter build windows --release --target lib/main_v2.dart
           --build-name "${{ needs.plan.outputs.version }}"
           --build-number "${{ needs.plan.outputs.build_number }}"
+
+      - name: Open the packaged tinyasr library
+        run: python tool/release/smoke_tinyasr.py "build/windows/x64/runner/Release/tinyasr.dll"
 
       - name: Package Windows artifact
         shell: pwsh
@@ -283,6 +299,11 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Dictate with the pinned tinyasr model
+        env:
+          CODEWALK_TINYASR_MODELS: ${{ runner.temp }}/tinyasr-models
+        run: flutter test --no-pub test/v2/voice/tinyasr_native_test.dart
+
       # CocoaPods path: Flutter 3.47 enables SPM by default, while
       # speech_to_text 7.3.0 declares macOS 10.14 in its SPM manifest.
       - name: Build the v2 macOS release
@@ -293,6 +314,9 @@ jobs:
           flutter build macos --release --target lib/main_v2.dart
           --build-name "${{ needs.plan.outputs.version }}"
           --build-number "${{ needs.plan.outputs.build_number }}"
+
+      - name: Open the packaged tinyasr library
+        run: python3 tool/release/smoke_tinyasr.py "build/macos/Build/Products/Release/codewalk.app/Contents/Frameworks/tinyasr.framework/tinyasr"
 
       - name: Package macOS artifact
         run: |

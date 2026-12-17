@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 109,
+  "artifact_seq": 113,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1821,7 +1821,7 @@
       "title": "Gate do item 2"
     },
     "A0108": {
-      "active": false,
+      "active": true,
       "bytes": 595,
       "created_at": "2026-12-16T22:20:06Z",
       "evidence": "/tmp/opencode/helper-out/codewalk-637-ui-block-20261216T215559Z-7ac2/*/001.md",
@@ -1837,7 +1837,7 @@
       "title": "Review r1 bloco UI #637"
     },
     "A0109": {
-      "active": false,
+      "active": true,
       "bytes": 480,
       "created_at": "2026-12-16T22:37:07Z",
       "evidence": "/tmp/opencode/helper-out/codewalk-637-local-stt-mobile-20261216T220800Z-8b65/*/001.md",
@@ -1851,6 +1851,70 @@
       "stage": "CONT25",
       "supersedes": null,
       "title": "Review r1 item 9 (STT Android/macOS)"
+    },
+    "A0110": {
+      "active": true,
+      "bytes": 686,
+      "created_at": "2026-12-17T01:30:20Z",
+      "evidence": "/tmp/opencode/stt-results.jsonl; github.com/dkaraush/tinyasr",
+      "id": "A0110",
+      "impact": "Recomendação: tinyasr padrão no celular, Parakeet v3 como opção de precisão",
+      "origin": "5 subagentes + medição própria",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0110.md",
+      "purpose": "Escolher modelos de ditado local",
+      "rerun_when": "novo modelo ou versão",
+      "sha256": "dbc389d23d079cc1519f6531712cdf06d0f1a5b75b0f6a10ba4b9ccb8f8b8bdc",
+      "stage": "CONT34",
+      "supersedes": null,
+      "title": "Pesquisa e medição de STT local (2026-12-17)"
+    },
+    "A0111": {
+      "active": true,
+      "bytes": 570,
+      "created_at": "2026-12-17T02:25:19Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-640-tinyasr-plan-20261217T015220Z-4c90/*/001.md",
+      "id": "A0111",
+      "impact": "Base da síntese",
+      "origin": "helper_batch codewalk-640-tinyasr-plan-20261217T015220Z-4c90 w001",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0111.md",
+      "purpose": "Planos independentes para tinyasr e escolha de modelos",
+      "rerun_when": "objetivo mudar",
+      "sha256": "c3326c0dc6c33c37b3d0b710a951507d0bee558e86e2f3424eeb40f9c1b6298b",
+      "stage": "CONT35",
+      "supersedes": null,
+      "title": "Planos da #640 (7 entregues)"
+    },
+    "A0112": {
+      "active": true,
+      "bytes": 4709,
+      "created_at": "2026-12-17T03:05:02Z",
+      "evidence": "issue 640; /tmp/opencode/pl (volátil)",
+      "id": "A0112",
+      "impact": "Base da implementação em 3 blocos",
+      "origin": "main",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0112.md",
+      "purpose": "Retomar após compactação",
+      "rerun_when": "plano mudar",
+      "sha256": "084d728875887f6d4424c4378395fdbf63c141e0b0a128a4e18e2512bfd1766a",
+      "stage": "CONT35",
+      "supersedes": null,
+      "title": "Handoff de execução da #640"
+    },
+    "A0113": {
+      "active": true,
+      "bytes": 766,
+      "created_at": "2026-12-17T04:18:30Z",
+      "evidence": "/tmp/opencode/helper-out/<job>",
+      "id": "A0113",
+      "impact": "Correções em um commit",
+      "origin": "9 helpers (5 -S pendentes; Inkling2Mini 429; DeepSeek pico)",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0113.md",
+      "purpose": "Julgamento r1",
+      "rerun_when": "código mudar",
+      "sha256": "e723c5a9886077a0cdfaa3f3b1eaa60ef29c11073ef1f8ff4e923c6fb7b9217c",
+      "stage": "CONT37",
+      "supersedes": null,
+      "title": "Review r1 do bloco 1 da #640"
     }
   },
   "checklist": [
@@ -2135,15 +2199,81 @@
       "outcome": "Relatório final enviado; #637 fechada",
       "status": "done",
       "validation": "dry run do release verde em todas as plataformas"
+    },
+    {
+      "depends": [],
+      "id": "CONT34",
+      "label": "Investigar modelos de STT local: v1, Handy, Marmalade, Telegram e recentes",
+      "outcome": "Pesquisa e medição concluídas (A0110); dono escolheu tinyasr",
+      "status": "done",
+      "validation": "medição própria pt_br"
+    },
+    {
+      "depends": [],
+      "id": "CONT35",
+      "label": "Recomendar catálogo de modelos e próximo passo",
+      "outcome": "tinyasr escolhido; plano em 3 blocos na #640 (A0112)",
+      "status": "done",
+      "validation": "medição A0110, planos A0111"
+    },
+    {
+      "depends": [],
+      "id": "CONT36",
+      "label": "Bloco 1a: biblioteca tinyasr em todos os builds (#640 fatia 1)",
+      "outcome": "third_party/tinyasr, hook, bindings, verify e smoke de release",
+      "status": "done",
+      "validation": "teste nativo linux-arm64 verde; 102 testes de tool/release"
+    },
+    {
+      "depends": [],
+      "id": "CONT37",
+      "label": "Bloco 1b: motor, installer e transcrição (#640 fatia 2)",
+      "outcome": "",
+      "status": "current",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT38",
+      "label": "Bloco 1: gate, review, push e dry run nos 5 alvos",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT39",
+      "label": "Bloco 2: escolha do modelo e texto ao vivo, 14 idiomas (#640 fatia 3)",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT40",
+      "label": "Bloco 2: gate, review, push e APK de teste ao dono",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT41",
+      "label": "Bloco 3: dicionário e demais 29 grupos de idiomas (#640 fatias 4 e 5)",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT42",
+      "label": "Bloco 3: gate, review, push e preparo do minor único",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
     }
   ],
-  "completion": {
-    "at": "2026-12-16T23:30:28Z",
-    "by": "agent",
-    "delivered": "10 itens da #637 publicados e v2.35.0 cortada",
-    "residual_risk": "Ditado local não testado em aparelho Android nem Mac; publicação da v2.35.0 em andamento",
-    "validation": "make check verde em 18d51894, v2-native-check verde no item 2, dry run do release verde, reviews em 3 rodadas"
-  },
+  "completion": null,
   "contract": {
     "complete_when": [
       {
@@ -3154,10 +3284,66 @@
     {
       "at": "2026-12-16T23:30:28Z",
       "text": "v2.35.0 cortada (1d16c7f9); run 49932055937 publica e avisa por hey. #637 fechada. Worktrees removidos."
+    },
+    {
+      "at": "2026-12-17T00:43:15Z",
+      "text": "Completed milestone preserved at 2026-12-16T23:30:28Z by agent: delivered=10 itens da #637 publicados e v2.35.0 cortada | validation=make check verde em 18d51894, v2-native-check verde no item 2, dry run do release verde, reviews em 3 rodadas | residual_risk=Ditado local não testado em aparelho Android nem Mac; publicação da v2.35.0 em andamento"
+    },
+    {
+      "at": "2026-12-17T00:43:15Z",
+      "text": "Continuation request: porque só tem um modelo? o Marmalade oferece outros modelos, bem como o Handy. Olhe na v1, sem copiar código. Além disso deve ter coisa mais recente (talvez). O Telegram android recentemente adicionou um STT local que baixa um modelo de cada idioma e é incrivelmente bom, com pontuação muito precisa. Poderia investigar? | reason: Extensão direta do ditado local (#625, ADR-069)"
+    },
+    {
+      "at": "2026-12-17T00:44:45Z",
+      "text": "Dono testou o CodeWalk mais recente (ditado local) em Android real: funcionou bem. Testou também Parakeet Ultra e Whisper Large no Android via Marmalade (mesmo runtime sherpa-onnx). Mac segue sem teste em aparelho. v1: Parakeet v3, Nemotron 3.5 streaming, Kroko por idioma (pt), Moonshine en, SenseVoice, API. Marmalade STT (maxwhipw/marmalade-stt-android): Parakeet Ultra padrão 671 MB, Whisper L3 Turbo, Qwen3-ASR, Nemotron, Canary."
+    },
+    {
+      "at": "2026-12-17T00:49:44Z",
+      "text": "Medição própria em ~/.cache/stt-bench (apagar ao fim): 80 áudios FLEURS pt_br, WER, F1 de pontuação, RTF 2 threads, RAM; neo offline, roda em mercury (arm64). Modelos: parakeet v3/ultra/redux, cohere2-nano, rumble2-flash, nemotron3.5-560, whisper-turbo, qwen3-0.6b; depois tinyasr (Telegram, GPL-3, 35 MB, pt, streaming). CodeWalk é AGPL + licença comercial: tinyasr travaria a comercial."
+    },
+    {
+      "at": "2026-12-17T01:17:18Z",
+      "text": "Dono: quer muito o tinyasr (Telegram); não vende o CodeWalk e aceita o impacto na licença comercial. tinyasr vira plano principal; sherpa-onnx segue para os modelos grandes. neo ligado em 2026-12-17."
+    },
+    {
+      "at": "2026-12-17T01:52:20Z",
+      "text": "Planejamento da #640 (tinyasr e escolha de modelos) via helper_batch run --all: ROLE INDEPENDENT PLANNING HELPER, WORK ITEM codewalk-640-tinyasr-plan, job codewalk-640-tinyasr-plan-20261217T015220Z-4c90, dir /home/ubuntu/MEGA/WORK/codewalk, payload /tmp/opencode/pl/payload.txt, métrica rvw_20261217T015220Z_6370463b. DeepSeek pulado por horário de pico. Fonte tinyasr fe093cb em /tmp/opencode/pl/tinyasr. Precedente: third_party/tailscale com hook."
+    },
+    {
+      "at": "2026-12-17T02:17:44Z",
+      "text": "Onda w001 do plano #640 fechou: 7 planos entregues (Haiku, Opus, Sonnet, Luna, Sol, Astra, SubqSavant); Gemini x2 (relay) e Inkling2Mini (429) falharam; DeepSeek pulado; Inkling-2-S, Kimi-S, MiniMax-S, Step-S em await. Nenhum lido: gate de leitura com o dono."
+    },
+    {
+      "at": "2026-12-17T02:37:34Z",
+      "text": "Julgamento dos planos #640 com verificação própria em neo (~/.cache/tinyasr-spike, apagar ao fim). Provado: cdylib por `cargo rustc --crate-type cdylib` no Linux x64 e Android arm64; crate 0.1.0 do crates.io (sha 535bb570...) idêntico a fe093cb; versão em runtime 9; HTTP range e gz crus ok; inglês junto não muda nada (15/16 frases iguais); env extra não chega ao hook (allowlist); macOS build é universal. Rodando: FLEURS pt/en por thread e low_cpu, e app Flutter mínimo com o hook."
+    },
+    {
+      "at": "2026-12-17T02:51:20Z",
+      "text": "Plano final da #640 publicado como comentário na issue (handoff completo, com digests dos 9 grupos). Fatias: 1 biblioteca nativa, 2 motor e instalador, 3 escolha e texto ao vivo (minor), 4 dicionário de trocas (minor), 5 demais idiomas. Rejeitados: versão 8 (Astra), inglês junto (Luna, medido), trava por env (Sonnet, filtrada), gate de memória 2 GB/5 GB para tinyasr, fila que falha (Sol/Astra), crate wrapper (Opus). Spike provou hook em APK arm64 e Linux com Flutter 3.47.9 do neo; neo não tem 3.50.1. neo limpo."
+    },
+    {
+      "at": "2026-12-17T03:01:05Z",
+      "text": "Planos tardios lidos (Kimi, Step; MiniMax e Inkling-2 estouraram 3900 s). Direção mantida. Aproveitado: provar @Native a partir de um isolate em build de release na fatia 1. Rejeitado: binários prontos no repo (Step), pois o hook já foi provado; tinypar na primeira versão (Kimi). Execução proposta em 3 blocos: 1 (fatias 1+2), 2 (fatia 3), 3 (fatias 4+5)."
+    },
+    {
+      "at": "2026-12-17T03:05:03Z",
+      "text": "Estado antes da compactação: v2.35.0 publicada, CI verde, #637 fechada. #640 aberta e planejada; handoff completo no artefato 'Handoff de execução da #640'. Dono perguntou se dá para fazer os 3 blocos em flow direto; respondi sim e pedi a palavra `flow`. Main local tem 3 commits só de AGENTS.md sem push (f5579f7e, fdfb5b0d e a correção das notas): sobem com o próximo push. Nenhum processo em background; neo limpo; sem HB."
+    },
+    {
+      "at": "2026-12-17T03:48:10Z",
+      "text": "Completed milestone preserved at 2026-12-17T03:48:10Z by agent: delivered=#637 entregue na v2.35.0; pesquisa de STT e plano da #640 publicados | validation=suíte verde; plano no comentário 7793290357 | residual_risk=Windows e macOS não provados com tinyasr"
+    },
+    {
+      "at": "2026-12-17T03:48:10Z",
+      "text": "Continuation request: flow direto | reason: Dono autorizou implementar a #640 em 3 blocos seguidos"
+    },
+    {
+      "at": "2026-12-17T03:56:29Z",
+      "text": "Bloco 1 implementado em 4e5e4bf16221f3fd71bc4c32c495cdfa3dd8a649 (third_party/tinyasr, motor, installer). Review r1: job codewalk-640-tinyasr-impl-20261217T035629Z-8280, todos os helpers, payload /tmp/opencode/rv640/p1.md. Gate no neo em ~/.cache/codewalk-640 (Flutter 3.50.1 próprio; apagar no fim)."
     }
   ],
-  "generation": 552,
-  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
+  "generation": 576,
+  "next_action": "Julgar review r1 e gate; corrigir; push; release dry run 5 alvos.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -3209,10 +3395,10 @@
   ],
   "schema": 1,
   "started_at": "2026-12-11T07:20:02Z",
-  "status": "completed",
+  "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-16T23:30:28Z",
+  "updated_at": "2026-12-17T04:18:30Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

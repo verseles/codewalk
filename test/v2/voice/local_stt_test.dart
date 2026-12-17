@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:isolate';
 
 import 'package:archive/archive.dart';
 import 'package:codewalk/features/settings/voice_input_settings_page.dart';
@@ -8,6 +7,7 @@ import 'package:codewalk/platform/voice/local_speech_dictation_io.dart';
 import 'package:codewalk/platform/voice/local_stt_engine_io.dart';
 import 'package:codewalk/platform/voice/stt_model_installer_io.dart';
 import 'package:codewalk/platform/voice/stt_model_store_io.dart';
+import 'package:codewalk/platform/voice/stt_worker_io.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/voice/local_stt.dart';
 import 'package:codewalk/shared/voice/speech_dictation.dart';
@@ -23,13 +23,21 @@ import 'package:record_platform_interface/record_platform_interface.dart';
 SttModel _model(Uint8List archive) => SttModel(
   id: 'tiny',
   name: 'Tiny',
-  archive: Uri.parse('https://github.com/example/tiny.tar.bz2'),
-  sha256: sha256.convert(archive).toString(),
-  bytes: archive.length,
-  encoder: 'encoder.onnx',
-  decoder: 'decoder.onnx',
-  joiner: 'joiner.onnx',
-  tokens: 'tokens.txt',
+  engine: SttEngineKind.sherpa,
+  parts: [
+    SttModelPart(
+      url: Uri.parse('https://github.com/example/tiny.tar.bz2'),
+      sha256: sha256.convert(archive).toString(),
+      bytes: archive.length,
+      packing: SttPacking.tarBz2,
+      files: const [
+        'encoder.onnx',
+        'decoder.onnx',
+        'joiner.onnx',
+        'tokens.txt',
+      ],
+    ),
+  ],
   license: 'test',
   credit: 'test',
 );
@@ -78,7 +86,7 @@ final class _Store implements SttModelStore {
 
   bool memory = true;
   @override
-  Future<bool> fits() async => memory;
+  Future<bool> fits(SttModel model) async => memory;
 }
 
 final class _Recorder implements SttRecorder {
@@ -182,17 +190,54 @@ final class _Dictation implements SpeechDictation {
   }
 }
 
-/// A worker without a model, slow enough for calls to pile up.
-void _worker(LocalSttSetup setup) {
-  final requests = ReceivePort();
-  setup.$1.send(requests.sendPort);
-  requests.listen((message) {
-    if (message == null) return requests.close();
-    final (samples, _, reply) = message as (Float32List, int, SendPort);
-    sleep(const Duration(milliseconds: 100));
-    reply.send('heard ${samples.length}');
-  });
+/// An engine the test speaks for.
+final class _Engine implements LocalSttEngine, SttTake {
+  _Engine(this.model, this.after);
+
+  @override
+  final SttModel model;
+  final Future<bool>? after;
+  late void Function(String words) onWords;
+  late void Function() onError;
+  bool broken = false;
+  int bytes = 0;
+
+  @override
+  Future<void> warmUp() async {}
+  @override
+  SttTake take({
+    String? language,
+    required void Function(String words) onWords,
+    required void Function() onError,
+  }) {
+    this.onWords = onWords;
+    this.onError = onError;
+    bytes = 0;
+    return this;
+  }
+
+  @override
+  Future<bool> dispose() async => true;
+  bool odd = false;
+  @override
+  void add(Uint8List pcm, {required int sampleRate, required int channels}) {
+    bytes += pcm.length;
+    odd |= pcm.length.isOdd;
+  }
+
+  @override
+  Future<String> finish() async =>
+      broken ? throw StateError('broken') : 'final $bytes';
+  @override
+  void cancel() {}
 }
+
+/// A worker without a model, slow enough for calls to pile up.
+void _worker(SttWorkerSetup setup) => serveStt(setup.$1, (request) {
+  final (samples, _) = request as (Float32List, int);
+  sleep(const Duration(milliseconds: 100));
+  return 'heard ${samples.length}';
+}, () {});
 
 ({List<SpeechDictationEnd> ends, List<String> words}) _heard() =>
     (ends: <SpeechDictationEnd>[], words: <String>[]);
@@ -294,13 +339,16 @@ void main() {
     final model = SttModel(
       id: 'elsewhere',
       name: 'x',
-      archive: Uri.parse('https://example.com/model.tar.bz2'),
-      sha256: '0' * 64,
-      bytes: 10,
-      encoder: 'e',
-      decoder: 'd',
-      joiner: 'j',
-      tokens: 't',
+      engine: SttEngineKind.sherpa,
+      parts: [
+        SttModelPart(
+          url: Uri.parse('https://example.com/model.tar.bz2'),
+          sha256: '0' * 64,
+          bytes: 10,
+          packing: SttPacking.tarBz2,
+          files: const ['e'],
+        ),
+      ],
       license: 'x',
       credit: 'x',
     );
@@ -430,6 +478,69 @@ void main() {
       await recorder.audio!.close();
       await Future<void>.delayed(Duration.zero);
       expect(heard.ends, [SpeechDictationEnd.failed]);
+    });
+
+    test('words show while the user speaks; a broken engine ends it', () async {
+      final recorder = _Recorder();
+      final controller = LocalSttController(_Store()..has = true);
+      final engines = <_Engine>[];
+      final dictation = LocalSpeechDictation(
+        controller,
+        recorder: recorder,
+        engine: (directory, model, {after}) {
+          engines.add(_Engine(model, after));
+          return engines.last;
+        },
+      );
+      final heard = <(String, bool)>[];
+      final ends = <SpeechDictationEnd>[];
+      Future<bool> start() => dictation.start(
+        onWords: (words, done) => heard.add((words, done)),
+        onLevel: (_) {},
+        onEnd: ends.add,
+      );
+      expect(await start(), isTrue);
+      recorder.audio!.add(Uint8List(16000));
+      await Future<void>.delayed(Duration.zero);
+      engines.single.onWords('live');
+      await dictation.stop();
+      expect(heard, [('live', false), ('final 16000', true)]);
+      expect(ends, [SpeechDictationEnd.finished]);
+
+      // The engine breaks while it listens: the mic does not stay deaf.
+      expect(await start(), isTrue);
+      expect(engines, hasLength(1));
+      recorder.audio!.add(Uint8List(16000));
+      await Future<void>.delayed(Duration.zero);
+      engines.single
+        ..broken = true
+        ..onError();
+      await Future<void>.delayed(Duration.zero);
+      expect(ends.last, SpeechDictationEnd.failed);
+      expect(recorder.closes, 2);
+
+      // Also before a quarter second of audio, whatever it wrote by then.
+      expect(await start(), isTrue);
+      recorder.audio!.add(Uint8List(3200));
+      await Future<void>.delayed(Duration.zero);
+      engines.single
+        ..onWords('early')
+        ..onError();
+      await Future<void>.delayed(Duration.zero);
+      expect(ends, hasLength(3));
+      expect(ends.last, SpeechDictationEnd.failed);
+      expect(heard, hasLength(2));
+
+      // A frame split between chunks is put together again.
+      engines.single.broken = false;
+      expect(await start(), isTrue);
+      recorder.audio!
+        ..add(Uint8List(3999))
+        ..add(Uint8List(4001));
+      await Future<void>.delayed(Duration.zero);
+      await dictation.stop();
+      expect(engines.single.odd, isFalse);
+      expect(heard.last, ('final 8000', true));
     });
 
     test(
@@ -644,7 +755,7 @@ void main() {
     });
 
     test('releases, loads and decodes never overlap', () async {
-      final engine = LocalSttEngine('/m', parakeetTdtV3, worker: _worker);
+      final engine = SherpaSttEngine(parakeetTdtV3, const [], worker: _worker);
       final words = engine.transcribe(Float32List(1));
       // Asked while it decodes: it waits for the words.
       final released = engine.dispose();
@@ -687,9 +798,9 @@ void main() {
         ..setInt16(0, 16384, Endian.little)
         ..setInt16(2, 0, Endian.little);
       expect(pcm16ToFloat(bytes, channels: 2), [0.25]);
-      expect(LocalSttEngine.limitFor(16000, 16000), LocalSttEngine.decodeLimit);
+      expect(SherpaSttEngine.limitFor(16000, 16000), SttWorker.limit);
       expect(
-        LocalSttEngine.limitFor(180 * 16000, 16000),
+        SherpaSttEngine.limitFor(180 * 16000, 16000),
         const Duration(minutes: 6),
       );
     });
@@ -716,9 +827,13 @@ void main() {
     });
 
     test('a phone under 6 GB does not fit the model', () {
-      expect(memoryFits('MemTotal:        5597132 kB\nMemFree: 1 kB'), isTrue);
-      expect(memoryFits('MemTotal:        3870000 kB\n'), isFalse);
-      expect(memoryFits('nothing'), isTrue);
+      final needed = parakeetTdtV3.minMemoryKb;
+      expect(
+        memoryFits('MemTotal:        5597132 kB\nMemFree: 1 kB', needed),
+        isTrue,
+      );
+      expect(memoryFits('MemTotal:        3870000 kB\n', needed), isFalse);
+      expect(memoryFits('nothing', needed), isTrue);
     });
 
     for (final platform in [TargetPlatform.android, TargetPlatform.linux]) {

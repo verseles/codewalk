@@ -7,7 +7,9 @@ carry the v2 app compiled from lib/main_v2.dart: its AOT library names the v2
 entry library and not the legacy one. The APK must be the production package,
 signed with the production key (never the debug key), arm64-only, with the
 planned versionName and versionCode. Desktop executables must match their
-architectures. The manifest and SHA256SUMS record what was verified, bound to
+architectures. Every asset carries the tinyasr library (#640) for its
+architecture, named by the bundle's native assets manifest. The manifest and
+SHA256SUMS record what was verified, bound to
 each digest.
 
 Usage:
@@ -42,6 +44,7 @@ APPLICATION_ID = "com.verseles.codewalk"
 # package:codewalk/main.dart, a v2 build holds main_v2.dart instead.
 V2_MARKER = b"package:codewalk/main_v2.dart"
 LEGACY_MARKER = b"package:codewalk/main.dart"
+TINYASR_ASSET = "package:tinyasr/src/bindings.dart"
 ASSETS = {
     "apk": "codewalk-android-arm64.apk",
     "linux-x64": "codewalk-linux-x64.tar.gz",
@@ -66,6 +69,34 @@ def require_v2_aot(name: str, libapp: bytes) -> None:
         raise ValueError(f"{name}: AOT library lacks the v2 bootstrap; it was not built from {ENTRY_POINT}")
     if LEGACY_MARKER in libapp:
         raise ValueError(f"{name}: AOT library contains the legacy bootstrap")
+
+
+def require_tinyasr(name: str, library: bytes, machine, native_assets: bytes, target: str, file: str) -> None:
+    """The dictation library Dart opens at run time: without it the build still
+    succeeds, and tinyasr would only be missing on the user's device."""
+    if not library:
+        raise ValueError(f"{name}: the tinyasr library is missing")
+    if not machine(library):
+        raise ValueError(f"{name}: the tinyasr library is for another architecture")
+    try:
+        path = json.loads(native_assets)["native-assets"][target][TINYASR_ASSET][-1]
+    except (ValueError, KeyError, IndexError, TypeError):
+        path = None
+    if not isinstance(path, str) or path.replace("\\", "/").split("/")[-1] != file:
+        raise ValueError(f"{name}: the native assets manifest does not name the tinyasr library for {target}")
+
+
+def _is_elf(data: bytes, machine: int) -> bool:
+    return (len(data) >= 20 and data[:6] == b"\x7fELF\x02\x01"
+            and int.from_bytes(data[18:20], "little") == machine)
+
+
+def _is_pe_amd64(data: bytes) -> bool:
+    if len(data) < 64 or data[:2] != b"MZ":
+        return False
+    pe_offset = int.from_bytes(data[60:64], "little")
+    return (len(data) >= pe_offset + 6 and data[pe_offset:pe_offset + 4] == b"PE\x00\x00"
+            and int.from_bytes(data[pe_offset + 4:pe_offset + 6], "little") == PE_MACHINE_AMD64)
 
 
 def _check_safe_relative(archive_name: str, raw_name: str) -> str:
@@ -122,8 +153,16 @@ def inspect_apk(path: Path, version: str, version_code: int, runner=subprocess.r
         abis = {name.split("/")[1] for name in names if name.startswith("lib/") and name.endswith(".so")}
         if abis != {"arm64-v8a"}:
             raise ValueError(f"APK must hold only arm64-v8a libraries, found {sorted(abis)}")
-        libapp = archive.read("lib/arm64-v8a/libapp.so") if "lib/arm64-v8a/libapp.so" in names else b""
+
+        def read(name: str) -> bytes:
+            return archive.read(name) if name in names else b""
+
+        libapp = read("lib/arm64-v8a/libapp.so")
+        tinyasr = read("lib/arm64-v8a/libtinyasr.so")
+        native_assets = read("assets/flutter_assets/NativeAssetsManifest.json")
     require_v2_aot(path.name, libapp)
+    require_tinyasr(path.name, tinyasr, lambda data: _is_elf(data, ELF_MACHINE["linux-arm64"]), native_assets,
+                    "android_arm64", "libtinyasr.so")
     badging = runner([aapt2(), "dump", "badging", str(path)], check=True, text=True, capture_output=True).stdout
     package = re.search(r"^package: name='([^']*)' versionCode='([0-9]+)' versionName='([^']*)'", badging, re.M)
     if not package:
@@ -163,13 +202,15 @@ def inspect_linux(path: Path, target: str) -> dict:
             return archive.extractfile(member).read()
 
         executable = read("codewalk")
-        if (len(executable) < 20 or executable[:6] != b"\x7fELF\x02\x01"
-                or int.from_bytes(executable[18:20], "little") != ELF_MACHINE[target]):
+        if not _is_elf(executable, ELF_MACHINE[target]):
             raise ValueError(f"{path.name}: executable is not a {target} ELF")
         if "lib/libflutter_linux_gtk.so" not in members or not any(
                 name.startswith("data/flutter_assets/") for name in members):
             raise ValueError(f"{path.name}: incomplete bundle (engine or Flutter assets missing)")
         require_v2_aot(path.name, read("lib/libapp.so"))
+        require_tinyasr(path.name, read("lib/libtinyasr.so"), lambda data: _is_elf(data, ELF_MACHINE[target]),
+                        read("data/flutter_assets/NativeAssetsManifest.json"),
+                        target.replace("-", "_"), "libtinyasr.so")
         if read("updater/install.sh") != (ROOT / "install.sh").read_bytes():
             raise ValueError(f"{path.name}: bundled updater differs from the release source")
     return {"architecture": target.removeprefix("linux-"), "signature": "none (Linux bundles are not signed)"}
@@ -189,15 +230,7 @@ def inspect_windows(path: Path) -> dict:
             info = entries.get(name)
             return archive.read(info) if info is not None else b""
 
-        exe = read("codewalk.exe")
-        if len(exe) < 64 or exe[:2] != b"MZ":
-            raise ValueError(f"{path.name}: codewalk.exe is not a Windows x64 PE executable")
-        pe_offset = int.from_bytes(exe[60:64], "little")
-        if (
-            len(exe) < pe_offset + 6
-            or exe[pe_offset:pe_offset + 4] != b"PE\x00\x00"
-            or int.from_bytes(exe[pe_offset + 4:pe_offset + 6], "little") != PE_MACHINE_AMD64
-        ):
+        if not _is_pe_amd64(read("codewalk.exe")):
             raise ValueError(f"{path.name}: codewalk.exe is not a Windows x64 PE executable")
         if (
             "flutter_windows.dll" not in entries
@@ -206,6 +239,8 @@ def inspect_windows(path: Path) -> dict:
         ):
             raise ValueError(f"{path.name}: incomplete Windows bundle (engine, ICU data, or Flutter assets missing)")
         require_v2_aot(path.name, read("data/app.so"))
+        require_tinyasr(path.name, read("tinyasr.dll"), _is_pe_amd64,
+                        read("data/flutter_assets/NativeAssetsManifest.json"), "windows_x64", "tinyasr.dll")
     return {"architecture": "x64", "signature": "none (Windows bundles are not signed)"}
 
 
@@ -245,6 +280,16 @@ def inspect_macos(path: Path, version: str) -> dict:
         )
         if not has_engine or not has_assets:
             raise ValueError(f"{path.name}: incomplete macOS bundle (engine or Flutter assets missing)")
+        frameworks = "codewalk.app/Contents/Frameworks"
+        require_tinyasr(
+            path.name,
+            read(f"{frameworks}/tinyasr.framework/Versions/A/tinyasr") or read(f"{frameworks}/tinyasr.framework/tinyasr"),
+            lambda data: "arm64" in _macho_architectures(data),
+            read(f"{frameworks}/App.framework/Versions/A/Resources/flutter_assets/NativeAssetsManifest.json")
+            or read(f"{frameworks}/App.framework/Resources/flutter_assets/NativeAssetsManifest.json"),
+            "macos_arm64",
+            "tinyasr",
+        )
         raw_plist = read("codewalk.app/Contents/Info.plist")
         if not raw_plist:
             raise ValueError(f"{path.name}: missing codewalk.app/Contents/Info.plist")

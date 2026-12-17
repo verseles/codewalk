@@ -47,13 +47,14 @@ final class _IoSttModelStore implements SttModelStore {
   String directory(SttModel model) =>
       '${_root ?? ''}${Platform.pathSeparator}${model.id}';
 
-  /// The model takes about 1 GB while it listens: a phone under 6 GB (which
-  /// reports a little less than it has) would close other apps, or this one.
   @override
-  Future<bool> fits() async {
-    if (!Platform.isAndroid) return true;
+  Future<bool> fits(SttModel model) async {
+    if (!Platform.isAndroid || model.minMemoryKb == 0) return true;
     try {
-      return memoryFits(await File('/proc/meminfo').readAsString());
+      return memoryFits(
+        await File('/proc/meminfo').readAsString(),
+        model.minMemoryKb,
+      );
     } on FileSystemException {
       return true;
     }
@@ -75,9 +76,9 @@ final class _IoSttModelStore implements SttModelStore {
   }
 }
 
-/// Whether a `/proc/meminfo` text names at least 5 GB in total; one that
-/// does not say does not stand in the way.
-bool memoryFits(String meminfo) {
+/// Whether a `/proc/meminfo` text names at least [needed] kB in total; one
+/// that does not say does not stand in the way.
+bool memoryFits(String meminfo, int needed) {
   final total = RegExp(r'MemTotal:\s*(\d+) kB').firstMatch(meminfo)?.group(1);
-  return total == null || int.parse(total) >= 5000000;
+  return total == null || int.parse(total) >= needed;
 }

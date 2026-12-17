@@ -14,6 +14,13 @@ V2_AOT = b"\0snapshot package:codewalk/main_v2.dart \0"
 LEGACY_AOT = b"\0snapshot package:codewalk/main.dart \0"
 SIGNER = ("Signer #1 certificate DN: CN=Helio, O=Verseles\n"
           "Signer #1 certificate SHA-256 digest: " + subject.PRODUCTION_SIGNER + "\n")
+NATIVE_ASSETS = json.dumps({"format-version": [1, 0, 0], "native-assets": {
+    target: {"package:tinyasr/src/bindings.dart": ["absolute", path]} for target, path in (
+        ("android_arm64", "libtinyasr.so"), ("linux_x64", "libtinyasr.so"), ("linux_arm64", "libtinyasr.so"),
+        ("windows_x64", "tinyasr.dll"), ("macos_arm64", "tinyasr.framework/tinyasr"))}}).encode()
+WRONG_TARGET = json.dumps({"native-assets": {
+    "linux_riscv64": {"package:tinyasr/src/bindings.dart": ["absolute", "libtinyasr.so"]}}}).encode()
+WRONG_PATH = NATIVE_ASSETS.replace(b"tinyasr.", b"other.").replace(b"/tinyasr", b"/other")
 DEBUG_SIGNER = ("Signer #1 certificate DN: C=US, O=Android, CN=Android Debug\n"
                 "Signer #1 certificate SHA-256 digest: " + "cd" * 32 + "\n")
 VERSION, CODE = "2.0.0-beta.1", 1792802000
@@ -56,7 +63,9 @@ class ArtifactFixture:
 
     def apk(self, libs=None):
         path = self.root / "codewalk-android-arm64.apk"
-        libs = {"lib/arm64-v8a/libapp.so": V2_AOT, "lib/arm64-v8a/libflutter.so": b"engine"} if libs is None else libs
+        libs = {"lib/arm64-v8a/libapp.so": V2_AOT, "lib/arm64-v8a/libflutter.so": b"engine",
+                "lib/arm64-v8a/libtinyasr.so": elf(183),
+                "assets/flutter_assets/NativeAssetsManifest.json": NATIVE_ASSETS} if libs is None else libs
         with zipfile.ZipFile(path, "w") as archive:
             archive.writestr("AndroidManifest.xml", b"manifest")
             for name, data in libs.items():
@@ -68,6 +77,8 @@ class ArtifactFixture:
         files = {"./codewalk": elf(machine or subject.ELF_MACHINE[target]),
                  "./updater/install.sh": (subject.ROOT / "install.sh").read_bytes(),
                  "./lib/libapp.so": libapp, "./lib/libflutter_linux_gtk.so": b"engine",
+                 "./lib/libtinyasr.so": elf(subject.ELF_MACHINE[target]),
+                 "./data/flutter_assets/NativeAssetsManifest.json": NATIVE_ASSETS,
                  "./data/flutter_assets/AssetManifest.bin": b"assets",
                  "./data/flutter_assets/version.json": json.dumps({"version": self.version}).encode(),
                  **(extra or {})}
@@ -84,6 +95,8 @@ class ArtifactFixture:
         files = {
             "codewalk.exe": pe_exe() if exe is None else exe,
             "flutter_windows.dll": b"engine",
+            "tinyasr.dll": pe_exe(),
+            f"data{sep}flutter_assets{sep}NativeAssetsManifest.json": NATIVE_ASSETS,
             f"data{sep}icudtl.dat": b"icu",
             f"data{sep}app.so": app_so,
             f"data{sep}flutter_assets{sep}AssetManifest.bin": b"assets",
@@ -109,6 +122,9 @@ class ArtifactFixture:
             "codewalk.app/Contents/Info.plist": plist_data,
             "codewalk.app/Contents/Frameworks/App.framework/Versions/A/App": aot,
             "codewalk.app/Contents/Frameworks/App.framework/Versions/A/Resources/flutter_assets/AssetManifest.bin": b"a",
+            "codewalk.app/Contents/Frameworks/App.framework/Versions/A/Resources/flutter_assets/NativeAssetsManifest.json":
+                NATIVE_ASSETS,
+            "codewalk.app/Contents/Frameworks/tinyasr.framework/Versions/A/tinyasr": macho_thin(),
             "codewalk.app/Contents/Frameworks/FlutterMacOS.framework/Versions/A/FlutterMacOS": b"engine",
             **(extra or {}),
         }
@@ -199,6 +215,31 @@ class VerifyV2ArtifactsTests(unittest.TestCase):
                     if libapp:
                         libs["lib/arm64-v8a/libapp.so"] = libapp
                     self.verify(self.fixture.paths(apk=self.fixture.apk(libs)))
+
+    def test_a_missing_foreign_or_unnamed_dictation_library_is_refused(self):
+        frameworks = "codewalk.app/Contents/Frameworks"
+        assets = "data/flutter_assets/NativeAssetsManifest.json"
+        x64_mac = macho_thin(cpu=subject.MACHO_CPU_TYPE_X86_64)
+        mac_assets = f"{frameworks}/App.framework/Versions/A/Resources/flutter_assets/NativeAssetsManifest.json"
+        cases = {
+            "linux-x64": (lambda extra: self.fixture.linux("linux-x64", extra=extra),
+                          "./lib/libtinyasr.so", elf(183), f"./{assets}"),
+            "linux-arm64": (lambda extra: self.fixture.linux("linux-arm64", extra=extra),
+                            "./lib/libtinyasr.so", elf(62), f"./{assets}"),
+            "windows-x64": (lambda extra: self.fixture.windows(extra=extra), "tinyasr.dll", pe_exe(0x014C), assets),
+            "macos-arm64": (lambda extra: self.fixture.macos(extra=extra),
+                            f"{frameworks}/tinyasr.framework/Versions/A/tinyasr", x64_mac, mac_assets),
+            "apk": (lambda extra: self.fixture.apk({
+                "lib/arm64-v8a/libapp.so": V2_AOT, "lib/arm64-v8a/libtinyasr.so": elf(183),
+                "assets/flutter_assets/NativeAssetsManifest.json": NATIVE_ASSETS, **extra}),
+                "lib/arm64-v8a/libtinyasr.so", elf(62), "assets/flutter_assets/NativeAssetsManifest.json"),
+        }
+        for key, (make, library, foreign, manifest) in cases.items():
+            for extra, message in (({library: b""}, "missing"), ({library: foreign}, "another architecture"),
+                                   ({manifest: b"{}"}, "does not name"),
+                                   ({manifest: WRONG_TARGET}, "does not name"), ({manifest: WRONG_PATH}, "does not name")):
+                with self.subTest(key=key, message=message), self.assertRaisesRegex(ValueError, message):
+                    self.verify(self.fixture.paths(**{key: make(extra)}))
 
     def test_windows_bundle_accepts_backslash_separators_and_refuses_bad_arch_or_unsafe(self):
         manifest = self.verify(self.fixture.paths(**{"windows-x64": self.fixture.windows(backslash=True)}))

@@ -34,6 +34,8 @@ Subject to the terms of a fully executed commercial license agreement between th
 - **Deploy:** Right to deploy the Software internally without AGPLv3 source disclosure obligations.
 - **No AGPLv3 Copyleft:** The Organization is not required to release source code of modifications under AGPLv3 terms.
 
+**Third-party components are not part of this grant.** The copyright holder can only license CodeWalk's own code. Components by others keep their licenses, including `tinyasr` and its speech models (GPL-3.0-or-later, see [NOTICE](NOTICE)), whose terms apply to any copy of the Software distributed with them.
+
 ## 5. Restrictions
 
 - The Organization **may not** sublicense or redistribute the Software (or derivative works) to third parties under this commercial license.

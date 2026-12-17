@@ -24,8 +24,8 @@ abstract interface class SttModelStore {
   /// itself.
   Future<String?> recorder();
 
-  /// Whether the device has the memory the model needs.
-  Future<bool> fits();
+  /// Whether the device has the memory [model] needs.
+  Future<bool> fits(SttModel model);
 }
 
 /// Where the model can run: every platform CodeWalk ships but the Web
@@ -64,6 +64,9 @@ final class LocalSttController extends ChangeNotifier {
   final SttModelStore store;
   final SttModel model;
 
+  /// The language a dictation is in, for a model that asks for one.
+  String? get language => null;
+
   LocalSttState state = LocalSttState.unknown;
 
   /// From 0 to 1 while downloading.
@@ -91,7 +94,7 @@ final class LocalSttController extends ChangeNotifier {
     try {
       installed = await store.installed(model);
       recorder = await store.recorder();
-      fits = await store.fits();
+      fits = await store.fits(model);
     } on Object {
       // No support folder, or no way to look: the model counts as missing.
       installed = false;

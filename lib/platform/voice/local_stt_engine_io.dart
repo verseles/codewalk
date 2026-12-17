@@ -1,213 +1,137 @@
 import 'dart:async';
-import 'dart:isolate';
+import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import '../../shared/voice/stt_model_catalog.dart';
+import 'stt_worker_io.dart';
+import 'tinyasr_engine_io.dart';
 
-/// The local model, loaded once in an isolate of its own so a decode never
-/// holds the interface (#625, ADR-069).
-final class LocalSttEngine {
-  LocalSttEngine(
-    this.directory,
-    this.model, {
-    @visibleForTesting void Function(LocalSttSetup setup) worker = _serve,
-  }) : _entry = worker;
-
-  final void Function(LocalSttSetup setup) _entry;
-
-  /// The installed model's folder.
-  final String directory;
-  final SttModel model;
-
-  /// The longest a load may take, and one decode of a short take, before it
-  /// counts as failed; a longer take gets twice its own length.
-  static const decodeLimit = Duration(minutes: 2);
-
-  static Duration limitFor(int samples, int sampleRate) {
-    final length = Duration(seconds: 2 * samples ~/ math.max(1, sampleRate));
-    return length > decodeLimit ? length : decodeLimit;
+/// An installed local model, loaded on demand (#625, #640).
+abstract interface class LocalSttEngine {
+  /// [model]'s engine, from its files in [directory]. It loads only after
+  /// [after], the release of the engine before it.
+  factory LocalSttEngine(
+    String directory,
+    SttModel model, {
+    Future<bool>? after,
+  }) {
+    final files = [
+      for (final name in model.files)
+        '$directory${Platform.pathSeparator}$name',
+    ];
+    return switch (model.engine) {
+      SttEngineKind.sherpa => SherpaSttEngine(model, files, after: after),
+      SttEngineKind.tinyasr => TinyAsrEngine(model, files, after: after),
+    };
   }
 
-  /// The decodes asked for and not answered yet, and the last release: a
-  /// release waits for the decodes asked before it, and a load for the
-  /// release asked before it, so two copies of the model never overlap.
-  final _decodes = <Future<void>>{};
-  Future<bool>? _release;
+  SttModel get model;
 
-  Future<SendPort>? _worker;
-  Isolate? _isolate;
-  Completer<void>? _exited;
+  /// Loads the model ahead of the first words.
+  Future<void> warmUp();
 
-  /// The current worker's decodes; each worker fails only its own.
-  Set<Completer<Object?>> _pending = {};
+  /// Starts hearing one dictation, in [language] where the model asks for
+  /// one. [onWords] gets the words so far from an engine that writes while
+  /// the user speaks, and [onError] a failure before the take is finished.
+  SttTake take({
+    String? language,
+    required void Function(String words) onWords,
+    required void Function() onError,
+  });
 
-  /// A worker was killed with the model still loaded: its memory, and on
-  /// Windows the lock on its files, last until the app quits.
-  bool _leaked = false;
+  /// Frees the model; a later take loads it again. False when its memory
+  /// could not be freed.
+  Future<bool> dispose();
+}
+
+/// One dictation's audio on its way to words.
+abstract interface class SttTake {
+  /// Adds raw s16le audio of [channels] interleaved channels.
+  void add(Uint8List pcm, {required int sampleRate, required int channels});
+
+  /// The final words; throws when the engine failed.
+  Future<String> finish();
+
+  /// Drops the take: nothing more is written.
+  void cancel();
+}
+
+/// Parakeet through sherpa-onnx (ADR-069): it records, then writes the words
+/// all at once.
+final class SherpaSttEngine implements LocalSttEngine {
+  SherpaSttEngine(
+    this.model,
+    List<String> files, {
+    Future<bool>? after,
+    @visibleForTesting void Function(SttWorkerSetup setup) worker = _serve,
+  }) : _worker = SttWorker(worker, files, after: after);
+
+  @override
+  final SttModel model;
+  final SttWorker _worker;
+
+  /// A long take gets twice its own length to decode.
+  static Duration limitFor(int samples, int sampleRate) {
+    final length = Duration(seconds: 2 * samples ~/ math.max(1, sampleRate));
+    return length > SttWorker.limit ? length : SttWorker.limit;
+  }
 
   /// The text of mono [samples] from -1 to 1; the engine resamples a rate
   /// other than the model's 16 kHz.
-  Future<String> transcribe(Float32List samples, {int sampleRate = 16000}) {
-    final words = _transcribe(samples, sampleRate, [..._decodes], _release);
-    late final Future<void> decode;
-    decode = words
-        .then<void>((_) {}, onError: (Object _) {})
-        .whenComplete(() => _decodes.remove(decode));
-    _decodes.add(decode);
-    return words;
-  }
+  Future<String> transcribe(
+    Float32List samples, {
+    int sampleRate = 16000,
+  }) async => (await _worker.ask((
+    samples,
+    sampleRate,
+  ), limit: limitFor(samples.length, sampleRate))).toString().trim();
 
-  Future<String> _transcribe(
-    Float32List samples,
-    int sampleRate,
-    List<Future<void>> before,
-    Future<bool>? release,
-  ) async {
-    // The worker takes one at a time: the limit counts from its own turn.
-    await Future.wait(before);
-    // Only the release asked before it: a later one waits for this decode.
-    final worker = await _load(release);
-    final reply = ReceivePort();
-    final done = Completer<Object?>();
-    final pending = _pending..add(done);
-    reply.listen((message) {
-      if (!done.isCompleted) done.complete(message);
-    });
-    try {
-      worker.send((samples, sampleRate, reply.sendPort));
-      final Object? result;
-      try {
-        result = await done.future.timeout(
-          limitFor(samples.length, sampleRate),
-        );
-      } on TimeoutException {
-        // A stuck worker would hold every later decode: the next one starts
-        // a fresh isolate.
-        _kill();
-        rethrow;
-      }
-      if (result is String) return result.trim();
-      // A failure comes as (false, why).
-      throw StateError('$result');
-    } finally {
-      pending.remove(done);
-      reply.close();
-    }
-  }
+  @override
+  Future<void> warmUp() => _worker.warmUp();
 
-  /// Loads the model ahead of the first decode.
-  Future<void> warmUp() async => _load(_release);
+  @override
+  SttTake take({
+    String? language,
+    required void Function(String words) onWords,
+    required void Function() onError,
+  }) => _SherpaTake(this);
 
-  Future<SendPort> _load(Future<bool>? release) async {
-    await release;
-    return await (_worker ??= _spawn());
-  }
-
-  /// Frees the model and ends its isolate, after the decodes asked for so
-  /// far; a later decode loads it again. True when the worker freed it itself
-  /// (Windows keeps a loaded model file locked).
-  Future<bool> dispose() {
-    final before = [..._decodes];
-    final previous = _release;
-    return _release = () async {
-      await previous;
-      // Each ends within its own limit.
-      await Future.wait(before);
-      return _free();
-    }();
-  }
-
-  Future<bool> _free() async {
-    final worker = _worker;
-    if (worker == null) return !_leaked;
-    var freed = false;
-    try {
-      (await worker).send(null);
-      await _exited?.future.timeout(const Duration(seconds: 3));
-      freed = true;
-    } on Object {
-      // A worker that failed to start, or will not stop, is killed below.
-    }
-    _kill(freed: freed);
-    // A load that failed left nothing behind.
-    return !_leaked;
-  }
-
-  void _kill({bool freed = false}) {
-    final isolate = _isolate;
-    if (isolate != null && !freed) _leaked = true;
-    _worker = null;
-    _isolate = null;
-    _pending = {};
-    isolate?.kill(priority: Isolate.immediate);
-  }
-
-  Future<SendPort> _spawn() async {
-    final ready = ReceivePort();
-    final exit = ReceivePort();
-    final exited = _exited = Completer<void>();
-    final pending = _pending = {};
-    final sep = directory.contains('\\') ? '\\' : '/';
-    String file(String name) => '$directory$sep$name';
-    // An isolate that dies fails what it was asked, and the next decode
-    // starts another.
-    exit.listen((_) {
-      exit.close();
-      if (!exited.isCompleted) exited.complete();
-      for (final decode in [...pending]) {
-        if (!decode.isCompleted) {
-          decode.complete((false, 'the recognizer stopped'));
-        }
-      }
-      if (identical(_exited, exited)) {
-        _worker = null;
-        _isolate = null;
-      }
-    });
-    try {
-      _isolate = await Isolate.spawn(
-        _entry,
-        (
-          ready.sendPort,
-          file(model.encoder),
-          file(model.decoder),
-          file(model.joiner),
-          file(model.tokens),
-        ),
-        debugName: 'local speech',
-        onExit: exit.sendPort,
-        onError: exit.sendPort,
-      );
-      // A worker that dies while it loads never answers, so its exit ends
-      // the wait too.
-      final first = await Future.any<Object?>([
-        ready.first,
-        exited.future.then((_) => 'the recognizer stopped while loading'),
-      ]).timeout(decodeLimit);
-      if (first is SendPort) return first;
-      throw StateError('$first');
-    } catch (error) {
-      // Still loading when killed, it may hold the files until the app quits.
-      if (error is TimeoutException) _leaked = true;
-      _worker = null;
-      _isolate?.kill(priority: Isolate.immediate);
-      _isolate = null;
-      rethrow;
-    } finally {
-      ready.close();
-    }
-  }
+  @override
+  Future<bool> dispose() => _worker.dispose();
 }
 
-/// What a worker starts with: where to answer, then the encoder, decoder,
-/// joiner and tokens files.
-typedef LocalSttSetup = (SendPort, String, String, String, String);
+final class _SherpaTake implements SttTake {
+  _SherpaTake(this._engine);
 
-void _serve(LocalSttSetup setup) {
-  final (ready, encoder, decoder, joiner, tokens) = setup;
+  final SherpaSttEngine _engine;
+  final _bytes = BytesBuilder(copy: false);
+  int _sampleRate = 16000;
+  int _channels = 1;
+
+  @override
+  void add(Uint8List pcm, {required int sampleRate, required int channels}) {
+    _sampleRate = sampleRate;
+    _channels = channels;
+    _bytes.add(pcm);
+  }
+
+  @override
+  Future<String> finish() => _engine.transcribe(
+    pcm16ToFloat(_bytes.takeBytes(), channels: _channels),
+    sampleRate: _sampleRate,
+  );
+
+  @override
+  void cancel() => _bytes.clear();
+}
+
+void _serve(SttWorkerSetup setup) {
+  final (ready, files) = setup;
+  final [encoder, decoder, joiner, tokens] = files;
   final sherpa.OfflineRecognizer recognizer;
   try {
     sherpa.initBindings();
@@ -230,28 +154,17 @@ void _serve(LocalSttSetup setup) {
     ready.send('$error');
     return;
   }
-  final requests = ReceivePort();
-  ready.send(requests.sendPort);
-  requests.listen((message) {
-    // Null asks the worker to free the model and end.
-    if (message == null) {
-      recognizer.free();
-      requests.close();
-      return;
-    }
-    final (samples, rate, reply) = message as (Float32List, int, SendPort);
-    sherpa.OfflineStream? stream;
+  serveStt(ready, (request) {
+    final (samples, rate) = request as (Float32List, int);
+    final stream = recognizer.createStream();
     try {
-      stream = recognizer.createStream();
       stream.acceptWaveform(samples: samples, sampleRate: rate);
       recognizer.decode(stream);
-      reply.send(recognizer.getResult(stream).text);
-    } on Object catch (error) {
-      reply.send((false, '$error'));
+      return recognizer.getResult(stream).text;
     } finally {
-      stream?.free();
+      stream.free();
     }
-  });
+  }, recognizer.free);
 }
 
 /// Raw s16le samples as floats from -1 to 1, the interleaved [channels]
