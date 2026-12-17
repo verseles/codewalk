@@ -19,6 +19,7 @@ import 'model_catalog.dart';
 import 'plan_projection.dart';
 import 'revert_projection.dart';
 import 'session_projection.dart';
+import 'session_read_failure.dart';
 import 'session_rules.dart';
 import 'session_search.dart';
 import 'shell_client.dart';
@@ -33,37 +34,7 @@ export 'model_catalog.dart'
         OpenCodePromptOccupied,
         OpenCodePromptPending,
         OpenCodePromptPromoted;
-
-enum OpenCodeSessionReadFailure {
-  closed,
-  cancelled,
-  unsupportedQuery,
-  invalidScope,
-  invalidCursor,
-  invalidRequest,
-  authenticationRequired,
-  notFound,
-  rateLimited,
-  unavailable,
-  incompatibleResponse,
-  timeout,
-  bodyTooLarge,
-  projectionBudget,
-  connection,
-}
-
-/// Contains no native error message, identifier, URL, body or credential.
-final class OpenCodeSessionReadException implements Exception {
-  const OpenCodeSessionReadException(this.failure, {this.statusCode});
-
-  final OpenCodeSessionReadFailure failure;
-  final int? statusCode;
-
-  @override
-  String toString() =>
-      'OpenCodeSessionReadException(${failure.name}'
-      '${statusCode == null ? '' : ', status: $statusCode'})';
-}
+export 'session_read_failure.dart';
 
 /// Read-only metadata and flat history; borrows an authenticated transport.
 /// Continuation tokens belong to this reader and are not durable credentials.

@@ -1021,7 +1021,8 @@ void main() {
       expect(live.stale, isFalse);
       final text = live.state!.timeline.whereType<UserInput>().single.text;
       expect(text, 'hello from ses_one');
-      final other = await until(c, (v) => v.state != null);
+      // Each session is live once it caught up by itself (#567).
+      final other = await until(c, (v) => v.phase == SessionLivePhase.live);
       expect(
         other.state!.timeline.whereType<UserInput>().single.text,
         'hello from ses_two',

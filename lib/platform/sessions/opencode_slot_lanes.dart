@@ -13,6 +13,7 @@ import 'opencode_attachment_lane.dart';
 import 'opencode_command_lane.dart';
 import 'opencode_shell_lane.dart';
 import 'opencode_side_question_lane.dart';
+import 'opencode_steer_background.dart';
 import 'opencode_terminal_lane.dart';
 
 /// Groups attachment, shell-observation, interactive PTY terminal, and composer
@@ -133,7 +134,20 @@ final class OpenCodeSlotRuntimeLanes {
          http,
          harness: harness,
          connectedVersion: connectedVersion,
-       );
+       ),
+       _steerBackground =
+           (openCodeWorkCapabilities(
+                 connectedVersion,
+               )[WorkCapabilities.moveToBackground]?.isAvailable ??
+               false)
+           ? OpenCodeSteerBackground(
+               transport: http,
+               harness: harness,
+               connectedVersion: connectedVersion,
+               view: view,
+               currentBinding: currentBinding,
+             )
+           : null;
 
   final Object _scope;
   final EndpointWebSocketTransport? _webSocket;
@@ -145,6 +159,9 @@ final class OpenCodeSlotRuntimeLanes {
   final OpenCodeSessionShellRunClient _shellRunClient;
   final OpenCodeSessionCommandClient _commandClient;
   final OpenCodeSessionGenerateClient _generateClient;
+  final OpenCodeSteerBackground? _steerBackground;
+
+  void Function(SessionRef)? get steerAdmitted => _steerBackground?.afterSteer;
 
   SessionSideQuestionPort sideQuestionPort(
     SessionRef session,
@@ -184,6 +201,7 @@ final class OpenCodeSlotRuntimeLanes {
     shells.close();
     terminals.close();
     attachments.dispose();
+    _steerBackground?.close();
     _webSocket?.close();
   }
 

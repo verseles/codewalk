@@ -1,6 +1,39 @@
 {
-  "artifact_seq": 0,
-  "artifacts": {},
+  "artifact_seq": 2,
+  "artifacts": {
+    "A0001": {
+      "active": true,
+      "bytes": 5819,
+      "created_at": "2026-12-17T07:09:30Z",
+      "evidence": "issues e código",
+      "id": "A0001",
+      "impact": "Execução dos 4 blocos e do minor",
+      "origin": "main",
+      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0001.md",
+      "purpose": "Retomar após compactação",
+      "rerun_when": "plano mudar",
+      "sha256": "3c92eb7fef3b4ff30f2ede37c3c743d5ad6561a899c082c0f7d8f9da3975095a",
+      "stage": "B1",
+      "supersedes": null,
+      "title": "HANDOFF da noite 2026-12-17"
+    },
+    "A0002": {
+      "active": true,
+      "bytes": 377,
+      "created_at": "2026-12-17T07:40:28Z",
+      "evidence": "index.json",
+      "id": "A0002",
+      "impact": "Base da síntese do bloco 1",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0002.md",
+      "purpose": "Planos independentes #567 #611 #482 #638",
+      "rerun_when": "plano mudar",
+      "sha256": "cda85c1667911d939dcb6d8c4851e82fd5edeed5149d77a3e3f96a1e9b966423",
+      "stage": "B1",
+      "supersedes": null,
+      "title": "Planos do bloco 1 (índice)"
+    }
+  },
   "checklist": [
     {
       "depends": [],
@@ -113,10 +146,46 @@
       "harness Codex"
     ]
   },
-  "decisions": [],
-  "generation": 1,
-  "next_action": "Carregar planner e montar o payload do bloco 1",
-  "pending_operation": null,
+  "decisions": [
+    {
+      "at": "2026-12-17T07:09:03Z",
+      "text": "Bloco 1: planners, job codewalk-night-messages-sync-20261217T070902Z-3613, payload /tmp/opencode/n1/plan.md, todos os helpers. HB 53 e 123 ativos (renovar ao responder)."
+    },
+    {
+      "at": "2026-12-17T07:09:33Z",
+      "text": "Dono foi dormir: pediu cortar um minor no final e salvar tudo. Handoff completo no artefato 'HANDOFF da noite 2026-12-17'. Planners do bloco 1 em andamento (wave em background; índice em /tmp/opencode/helper-batch-<key>/w001-run/index.json)."
+    },
+    {
+      "at": "2026-12-17T07:13:35Z",
+      "text": "Payload dos blocos 2 e 3 (voz por API + cotas, um só plano) pronto em /tmp/opencode/n1/plan2.md; despachar quando a wave do bloco 1 fechar. sol e astra sem cota do ChatGPT; DeepSeek fora por horário de pico. neo sendo preparado (log ~/.cache/codewalk-640-setup.log). gate.sh em /tmp/opencode/n1/gate.sh."
+    },
+    {
+      "at": "2026-12-17T07:42:18Z",
+      "text": "Bloco 1 sintetizado: spec em /tmp/opencode/n1/spec1.md (base Opus; ajustes Fable/Sonnet). Implementação em 2 seniors no mesmo checkout: A = #567+#611+#482 conversas; B = #638+#482 contexto. Main escreve BEHAVIOR/v2-plan."
+    },
+    {
+      "at": "2026-12-17T07:42:37Z",
+      "text": "senior (ChatGPT) sem cota: parte B (#638+#482 contexto) vai ao backup opencode-go/deepseek-v4.1-flash#high; parte A (#567+#611+#482 conversas) o main implementa. Docs BEHAVIOR.md do bloco 1 já escritos; falta v2-plan §17."
+    },
+    {
+      "at": "2026-12-17T07:52:07Z",
+      "text": "Parte A do bloco 1 implementada no working tree (não commitada): stream_owner sem gate, stream_owner_children.dart, session_read_failure.dart, openCodeResumeDelay, settleUnlisted no reducer, openCodeSessionView/ConnectionView; testes novos stream_owner_catch_up_test.dart e opencode_slot_views_test.dart; core, harness_opencode e live_directory verdes. Falta parte B (DeepSeek, ses_d7d0bedf1ffeRf28NBXzQNUDFp)."
+    },
+    {
+      "at": "2026-12-17T07:57:32Z",
+      "text": "Parte B pronta e lida. Commit local do bloco 1 = fronteira de revisão (base 119d4607). Gate no neo: ~/.cache/codewalk-640 com /tmp/opencode/n1/gate.sh."
+    }
+  ],
+  "generation": 15,
+  "next_action": "Reviewer do bloco 1 (skill reviewer) + gate no neo; depois corrigir, squash e push",
+  "pending_operation": {
+    "expected_bytes": 150000,
+    "expected_seconds": 2700,
+    "id": "op_4a702d328d8d",
+    "kind": "subagent",
+    "prepared_at": "2026-12-17T07:40:29Z",
+    "purpose": "Planos dos blocos 2 e 3, job codewalk-night-voice-quotas-20261217T074028Z-e7a0, payload /tmp/opencode/n1/plan2.md"
+  },
   "queued_followups": [],
   "request": {
     "bytes": 25,
@@ -129,6 +198,21 @@
   "status": "in_progress",
   "task_id": "tm_20261217T070812Z_1e49a439",
   "title": "Noite 2026-12-17: mensagens, sincronização, voz por API, cotas, reabrir na hora",
-  "updated_at": "2026-12-17T07:08:12Z",
-  "validations": []
+  "updated_at": "2026-12-17T07:57:32Z",
+  "validations": [
+    {
+      "at": "2026-12-17T07:12:59Z",
+      "check": "Teste real NVIDIA hospedada (gRPC Recognize unário, 16 kHz LINEAR_PCM)",
+      "criterion": null,
+      "evidence": "fleurs_pt_br.wav, language_code pt-BR: parakeet-1.1b-rnnt-multilingual 71203149-d3b7-4460-8231-1be2543a1fca 1.0s texto exato; whisper-large-v3 b702f636-f60c-4a3d-a6f4-f3568c13bd7d 0.5s texto exato; canary-1b b0e8b4a5 NOT_FOUND (detalhe do erro expõe id da conta: nunca mostrar). Só metadata authorization + function-id.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T07:12:59Z",
+      "check": "Teste real cota Gemini com token do Antigravity",
+      "criterion": null,
+      "evidence": "retrieveUserQuotaSummary (daily-cloudcode-pa) 200 com {} ou {project}: só grupo 'Claude and GPT models' (buckets 3p-weekly/3p-5h, remainingFraction), grupo Gemini AUSENTE com Gemini esgotado. retrieveUserQuota (cloudcode-pa) {project} 200: buckets por modelId com remainingFraction e resetTime, gemini-* = 0 reset 2026-12-21. Logo, derivar Gemini de retrieveUserQuota quando o grupo faltar. Projeto vem de loadCodeAssist.cloudaicompanionProject. Token JSON token.access_token/expiry (~1h).",
+      "outcome": "pass"
+    }
+  ]
 }

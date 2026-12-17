@@ -227,6 +227,7 @@ final class OpenCodeProfileSlot {
         cancellation: lifetimeCancellation,
         beforeSubmit: _turns!.beforeSubmit,
         beforeReplay: _turns!.beforeReplay,
+        onSteerAdmitted: _lanes!.steerAdmitted,
         prepareAttachments: _lanes!.attachments.prepareForSubmit,
         payloadBlobs: PromptPayloadStore(blobRepo),
         attachmentBlobs: blobRepo,
@@ -1310,24 +1311,14 @@ final class OpenCodeProfileSlot {
         final previous = _views[ref];
         if (previous == null) return;
         _observe(ref, state);
-        // A disconnect snapshot arrives before the reconnecting update.
-        final live =
-            _phase == SessionLivePhase.live && openCodeStateLive(state);
         _publish(
           ref,
-          SessionLiveView(
-            session: ref,
-            phase: previous.phase == SessionLivePhase.degraded && !live
-                ? SessionLivePhase.degraded
-                : _phase == SessionLivePhase.live && !live
-                ? SessionLivePhase.hydrating
-                : _phase,
-            failure: live ? null : previous.failure,
+          openCodeSessionView(
+            previous,
+            state,
+            stream: _phase,
             version: version,
-            lastSyncedAt: live ? _now() : previous.lastSyncedAt,
-            // Stale means it was current once; a first hydration is not.
-            stale: !live && previous.lastSyncedAt != null,
-            state: state,
+            now: _now(),
           ),
         );
         // After publishing: the gate reads the phase this frame established.
@@ -1354,7 +1345,6 @@ final class OpenCodeProfileSlot {
         unawaited(_settleUnrestricted(ref, entry, rules));
       case OpenCodeConnectionUpdated(:final kind, :final session):
         final phase = openCodeConnectionPhase(kind);
-        final failure = openCodePhaseFailure(phase);
         if (session == null) {
           _phase = phase;
           // A terminal stream never recovers; new leases get a fresh slot
@@ -1368,32 +1358,18 @@ final class OpenCodeProfileSlot {
         for (final MapEntry(key: ref, value: previous)
             in _views.entries.toList()) {
           if (session != null && session != ref) continue;
-          // A session set aside stays aside until a new generation hydrates.
-          final keep =
-              session == null &&
-              previous.phase == SessionLivePhase.degraded &&
-              phase == SessionLivePhase.live;
           if (previous.phase == SessionLivePhase.evicted) continue;
-          final live = phase == SessionLivePhase.live && !keep;
-          _publish(
-            ref,
-            SessionLiveView(
-              session: ref,
-              phase: keep ? SessionLivePhase.degraded : phase,
-              failure: keep ? previous.failure : failure,
-              version: version,
-              lastSyncedAt: live && previous.state != null
-                  ? _now()
-                  : previous.lastSyncedAt,
-              stale: !live && previous.lastSyncedAt != null,
-              state: previous.state,
-            ),
+          final next = openCodeConnectionView(
+            previous,
+            phase,
+            stream: session == null,
+            version: version,
+            now: _now(),
           );
-          // Initial hydration publishes its state before the stream is live,
-          // so its SessionUpdated cannot answer yet. Once live is
-          // established, answer every eligible resident request of the
-          // sessions this update brought live.
-          if (live && previous.state != null) autoCandidates.add(ref);
+          _publish(ref, next);
+          // A state that caught up before this phase was established could
+          // not answer then; now it can.
+          if (next.phase == SessionLivePhase.live) autoCandidates.add(ref);
         }
         for (final ref in autoCandidates) {
           _autoApprove(ref);

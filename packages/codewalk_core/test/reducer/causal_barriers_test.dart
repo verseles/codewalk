@@ -70,6 +70,83 @@ void main() {
     });
   });
 
+  group('a prompt missing from the pending list (#611)', () {
+    SessionSnapshot partial(
+      int seq, {
+      List<TimelineItem> items = const [],
+      List<PendingInput> pending = const [],
+      bool listComplete = true,
+    }) => SessionSnapshot(
+      ref: synthetic.ref,
+      hydrationGeneration: 'hydration',
+      timeline: SnapshotCollection(
+        values: items,
+        boundary: synthetic.boundary(seq),
+        complete: false,
+      ),
+      pending: SnapshotCollection(
+        values: pending,
+        boundary: synthetic.boundary(seq),
+        complete: listComplete,
+      ),
+    );
+    final admitted = synthetic.upsert(
+      synthetic.initial(),
+      synthetic.user('sent'),
+      5,
+    );
+    UserInput rowOf(SessionState state) => state.timeline
+        .whereType<UserInput>()
+        .singleWhere((item) => item.id.value == 'sent');
+
+    test('a list read after its admission ends the wait in place', () {
+      final tail = synthetic.user('tail', delivery: DeliveryState.delivered);
+      final result = hydrate(
+        synthetic.hydrating(admitted, seq: 10),
+        partial(10, items: [tail]),
+      );
+      expect(rowOf(result.state).delivery.known, DeliveryState.uncertain);
+      expect(rowOf(result.state).status.known, ItemStatus.completed);
+      expect(rowOf(result.state).text, 'admitted sent');
+      expect(result.effects.whereType<Refetch>(), isEmpty);
+      // The history row that shows up later takes its place, once.
+      final placed = hydrate(
+        synthetic.hydrating(result.state, seq: 12),
+        partial(12, items: [synthetic.confirmedUser('sent')]),
+      ).state;
+      expect(rowOf(placed).confirmed, isTrue);
+    });
+
+    test('it keeps waiting while nothing proves it left', () {
+      for (final (seq, snapshot) in [
+        // Read before the admission.
+        (3, partial(3)),
+        // Still listed.
+        (
+          10,
+          partial(
+            10,
+            pending: [
+              PendingInput(
+                id: const ItemId('sent'),
+                text: 'admitted sent',
+                delivery: const OpenValue.known(Delivery.steer),
+              ),
+            ],
+          ),
+        ),
+        // A list that says it is not whole.
+        (10, partial(10, listComplete: false)),
+      ]) {
+        final result = hydrate(
+          synthetic.hydrating(admitted, seq: seq),
+          snapshot,
+        );
+        expect(rowOf(result.state).delivery.known, DeliveryState.accepted);
+      }
+    });
+  });
+
   group('synthetic hydration read-start barriers', () {
     test('authoritative idle at 20 rejects buffered running through 20', () {
       var state = _hydrateAt20(

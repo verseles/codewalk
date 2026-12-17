@@ -30,6 +30,17 @@ final class SessionCatalogException implements Exception {
   String toString() => failure.name;
 }
 
+/// Whether a failed catalog read may pass on its own: the server was briefly
+/// unreachable, slow, busy, or unavailable.
+bool sessionCatalogFailurePasses(SessionCatalogFailure? failure) =>
+    switch (failure) {
+      SessionCatalogFailure.connection ||
+      SessionCatalogFailure.timeout ||
+      SessionCatalogFailure.unavailable ||
+      SessionCatalogFailure.rateLimited => true,
+      _ => false,
+    };
+
 /// A catalog source that says what its session list can do (#555), keyed
 /// by [SessionListCapabilities]; one that is not keeps the loaded rows as
 /// the only search.

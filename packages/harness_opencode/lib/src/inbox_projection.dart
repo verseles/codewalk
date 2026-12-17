@@ -209,6 +209,10 @@ List<SessionEvent> projectOpenCodeInboxEvent(
       residentUser != null && open.contains(residentUser.delivery.known);
   final residentCancelled =
       residentUser?.delivery.known == DeliveryState.cancelled;
+  // A prompt that left the inbox unseen (#611) is settled by a late report,
+  // and never opened again.
+  final residentUnsettled =
+      residentOpen || residentUser?.delivery.known == DeliveryState.uncertain;
 
   final items = <TimelineItem>[];
   var pending = List<PendingInput>.of(current.pending);
@@ -306,7 +310,7 @@ List<SessionEvent> projectOpenCodeInboxEvent(
             meta(noticeId, notice.generation, ItemStatus.completed),
           ),
         );
-      } else if (residentOpen) {
+      } else if (residentUnsettled && residentUser != null) {
         items.add(
           userInput(
             residentUser.text,
@@ -327,7 +331,7 @@ List<SessionEvent> projectOpenCodeInboxEvent(
             meta(noticeId, notice.generation, ItemStatus.interrupted),
           ),
         );
-      } else if (residentOpen) {
+      } else if (residentUnsettled && residentUser != null) {
         items.add(
           userInput(
             residentUser.text,
@@ -448,11 +452,7 @@ openCodeInboxRow(
   if (created is! num || !created.isFinite) {
     _fail(OpenCodeInboxProjectionFailure.malformed);
   }
-  final item = _inboxItem(
-    row,
-    inboxId: inboxId,
-    onInlineMedia: onInlineMedia,
-  );
+  final item = _inboxItem(row, inboxId: inboxId, onInlineMedia: onInlineMedia);
   if (item.type == 'compaction' || item.type == 'move') {
     return (pending: null, items: const [], wireText: null);
   }

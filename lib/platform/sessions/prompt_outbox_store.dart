@@ -40,6 +40,7 @@ final class OpenCodePromptOutbox implements PromptOutbox {
     RequestCancellation? cancellation,
     this.beforeSubmit,
     this.beforeReplay,
+    this.onSteerAdmitted,
     this.prepareAttachments,
     this.payloadBlobs,
     this.attachmentBlobs,
@@ -91,6 +92,10 @@ final class OpenCodePromptOutbox implements PromptOutbox {
   /// replay must only check the fence and can never commit one.
   final Future<String?> Function(SessionRef, bool Function())? beforeSubmit;
   final Future<String?> Function(SessionRef)? beforeReplay;
+
+  /// Called after a steer is admitted, or a waiting prompt completes its
+  /// switch to steer. It runs synchronously and never changes the outcome.
+  final void Function(SessionRef)? onSteerAdmitted;
   final OpenCodeAttachmentPreparer? prepareAttachments;
   final PromptPayloadStore? payloadBlobs;
   final AttachmentBlobRepository? attachmentBlobs;
@@ -138,6 +143,16 @@ final class OpenCodePromptOutbox implements PromptOutbox {
       profile != null &&
       !_cancellation.isCancelled &&
       (_isCurrentBinding?.call() ?? true);
+
+  void _steerAdmitted(SessionRef session) {
+    final hook = onSteerAdmitted;
+    if (hook == null) return;
+    try {
+      hook(session);
+    } on Object {
+      // A background-move trigger never changes the send outcome.
+    }
+  }
 
   OutboxSource _source(_Record record) {
     final current = profile;
@@ -395,6 +410,11 @@ final class OpenCodePromptOutbox implements PromptOutbox {
       // If this write fails the ledger keeps `sending`, read back later as
       // uncertain: never as unsent.
       await _persist(key, session, base.adding(result));
+      if (attempt.posted &&
+          result.state == SubmissionKind.admitted &&
+          ready.delivery == Delivery.steer) {
+        _steerAdmitted(session);
+      }
       return OutboxSubmission.recorded(_entry(result), sent: attempt.posted);
     });
   }
@@ -638,6 +658,9 @@ final class OpenCodePromptOutbox implements PromptOutbox {
       );
       if (result case OpenCodeInboxNotSent(:final reason)) {
         return OutboxMutation.refused(reason);
+      }
+      if (result is OpenCodeInboxCompleted && delivery == Delivery.steer) {
+        _steerAdmitted(session);
       }
       _Record next(
         String? reason, {

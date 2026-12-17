@@ -843,6 +843,50 @@ void main() {
     });
 
     test(
+      'the end of a server-list reload resumes the context reader',
+      () async {
+        final rig = CatalogRig(withFeed: false);
+        addTearDown(rig.dispose);
+        await rig.save('a');
+        await rig.sessions.initialize();
+        await flush();
+        final read = rig.sessions.selectProfile('profile_a');
+        final source = rig.sources.single;
+        source.respond([
+          source.row('p1', directory: '/p'),
+          source.row('q1', directory: '/q'),
+        ]);
+        await read;
+        await settle();
+        rig.sessions
+          ..setOpenDirectories(['/p', '/q'])
+          ..setDirectory('/p');
+        await settle();
+        int contextReads() => source.contextQueries
+            .where((q) => q.project?.canonicalDirectory == '/q')
+            .length;
+        final reads = contextReads();
+        expect(reads, 1);
+        // A refresh while the servers reload is interrupted, not failed.
+        final gate = rig.repository.credentialGate =
+            Completer<EndpointCredential?>();
+        final reload = rig.hosts.load();
+        await flush();
+        expect(rig.hosts.loading, isTrue);
+        unawaited(rig.sessions.refresh());
+        await flush();
+        expect(contextReads(), reads);
+        gate.complete(
+          EndpointCredential(kind: EndpointAuthKind.password, secret: 'fake-a'),
+        );
+        await reload;
+        await settle();
+        // The reload's end resumes the interrupted context pass.
+        expect(contextReads(), reads + 1);
+      },
+    );
+
+    test(
       'a failed head read retries by itself, at once after a recovery',
       () async {
         final rig = CatalogRig(

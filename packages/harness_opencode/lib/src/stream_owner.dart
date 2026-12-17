@@ -12,6 +12,7 @@ import 'session_projection.dart';
 import 'session_reader.dart';
 import 'shell_client.dart';
 import 'shell_observation.dart';
+import 'stream_owner_children.dart';
 import 'stream_owner_updates.dart';
 import 'stream_owner_watch.dart';
 
@@ -27,22 +28,27 @@ const _retryable = {
   OpenCodeSessionReadFailure.rateLimited,
 };
 
+/// How long a read waits in place for what the endpoint asked; longer waits
+/// set the session aside instead of holding its place.
+const _maxInlineWait = Duration(seconds: 10);
+
 /// The single consumer of `GET /api/event` for one OpenCode 2.0.22 harness.
 ///
-/// For each connection generation it hydrates every watched session from one
-/// shared read start (`hydrateSession`), then releases the generation and
-/// reduces each later frame, in arrival order, through [projectOpenCodeEvent]
-/// into the [SessionStore]. Stream positions use the generation as epoch and
-/// count every frame after the connection frame, so a snapshot's read
-/// barriers order it against the frames around it.
+/// Each connection generation is released at once, and every watched session
+/// catches up by itself (#567): its own read start, its snapshot, then the
+/// frames that arrived meanwhile, in order, through [projectOpenCodeEvent]
+/// into the [SessionStore]. Only then is its state published, so a live state
+/// never shows what a later frame already settled. A session whose read has
+/// not started keeps no frames: that read covers them. Stream positions use
+/// the generation as epoch and count every frame after the connection frame,
+/// so a snapshot's read barriers order it against the frames around it.
 ///
-/// A session watched after the release keeps its own frames until its first
-/// snapshot, so none is projected against an empty state. Repair requests from
-/// the reducer, and frames a producer rejects, coalesce into one bounded
-/// re-hydration per session; a session whose hydration keeps failing is set
-/// aside (disconnected, frames skipped) instead of holding the others back,
-/// and a session the server reports missing is evicted. Disconnects mark every
-/// watched session; reconnecting is the transport's job.
+/// Repair requests from the reducer, and frames a producer rejects, coalesce
+/// into one bounded re-hydration per session; a session whose hydration keeps
+/// failing is set aside (disconnected, frames skipped), and read again later
+/// by itself when the failure was a passing one (#482). A session the server
+/// reports missing is evicted. Disconnects mark every watched session;
+/// reconnecting is the transport's job.
 final class OpenCodeStreamOwner {
   OpenCodeStreamOwner({
     required this.connection,
@@ -54,18 +60,22 @@ final class OpenCodeStreamOwner {
     Future<void> Function(Duration delay)? delay,
     this.maxHydrationAttempts = 3,
     this.maxRepairs = 3,
-    this.maxHeldFrames = 256,
+    this.maxHeldFrames = 4096,
+    this.maxHeldBytes = 32 * 1024 * 1024,
     this.observeChildren = false,
     this.observeShells = false,
     this.maxChildren = 64,
     this.hydrationWorkers = 2,
+    Timer Function(Duration delay, void Function() run)? schedule,
   }) : _now = now ?? DateTime.now,
        _delay = delay ?? Future<void>.delayed,
        _customDelay = delay,
+       _schedule = schedule ?? Timer.new,
        streamId = 'opencode:/api/event:${harness.storageKey}' {
     if (maxHydrationAttempts <= 0 ||
         maxRepairs < 0 ||
         maxHeldFrames <= 0 ||
+        maxHeldBytes <= 0 ||
         maxChildren <= 0 ||
         hydrationWorkers <= 0) {
       throw ArgumentError('Stream owner limits must be positive.');
@@ -79,11 +89,15 @@ final class OpenCodeStreamOwner {
   final String sourceVersion;
   final int maxHydrationAttempts;
   final int maxRepairs;
+
+  /// Frames kept for one session while it is first read.
   final int maxHeldFrames;
 
-  /// How many watched sessions catch up at once while a (re)connected
-  /// stream holds its events, so one slow session no longer waits behind
-  /// all the others (#562). The stream is still released once, after all.
+  /// The size of the frames kept for all the sessions being read.
+  final int maxHeldBytes;
+
+  /// How many watched sessions catch up at once (#562). The shown one never
+  /// waits for a place among them (#567).
   final int hydrationWorkers;
 
   /// The session a screen shows: it catches up first.
@@ -91,7 +105,9 @@ final class OpenCodeStreamOwner {
 
   /// Puts [ref] first among the sessions still to catch up; best effort.
   void prioritize(SessionRef ref) {
-    if (ref.harnessRef == harness) _foreground = ref;
+    if (ref.harnessRef != harness) return;
+    _foreground = ref;
+    _pump();
   }
 
   /// [ref] is no longer shown; a later screen's choice is kept.
@@ -115,6 +131,7 @@ final class OpenCodeStreamOwner {
   final DateTime Function() _now;
   final Future<void> Function(Duration) _delay;
   final Future<void> Function(Duration)? _customDelay;
+  final Timer Function(Duration, void Function()) _schedule;
 
   final _updates = StreamController<OpenCodeStreamUpdate>.broadcast();
   final _catalogChanges = StreamController<OpenCodeCatalogChange>.broadcast();
@@ -125,7 +142,19 @@ final class OpenCodeStreamOwner {
   StreamSubscription<SseRecoveryUpdate>? _subscription;
   ConnectionKind? _connectionKind;
   int? _generation;
-  bool _released = false;
+
+  /// The first reads in progress on this generation.
+  int _reading = 0;
+  int _heldBytes = 0;
+  int _frameBytes = 0;
+
+  /// What the session replaying its held frames would have published.
+  ({
+    SessionRef ref,
+    List<ReducerEffect> effects,
+    List<OpenCodeStreamUpdate> later,
+  })?
+  _replaying;
   bool _woke = false;
   bool _closed = false;
   int _seq = 0;
@@ -302,6 +331,7 @@ final class OpenCodeStreamOwner {
     if (watch.shellsRefreshing) {
       watch.mutatedShellIdsWhileRefreshing.add(shellId);
     }
+    if (watch.waiting) return;
     if (!watch.ready || watch.hydrating) {
       watch.dirty = true;
       return;
@@ -343,7 +373,6 @@ final class OpenCodeStreamOwner {
     final watch = _watched[ref];
     if (_closed ||
         _generation == null ||
-        !_released ||
         watch == null ||
         !watch.ready ||
         watch.stalled ||
@@ -504,36 +533,13 @@ final class OpenCodeStreamOwner {
   }
 
   void _reconcileChildren(SessionRef parent, Iterable<SessionRef> listed) {
-    final active = store.read(parent);
-    final resident = {
-      if (active != null)
-        for (final work in active.work)
-          if (work.parent == parent && work.child != null) work.child!: work,
-    };
-    // Ongoing work and human requests outrank the recent page. Old terminal
-    // rows must not consume the follow budget ahead of a newly created child.
-    final priority = {
-      if (active != null)
-        for (final r in active.interactions)
-          if (r.owner is SessionOwner &&
-              (r.owner as SessionOwner).origin == parent)
-            (r.owner as SessionOwner).session,
-      for (final entry in resident.entries)
-        if (entry.value.status.known == WorkStatus.running ||
-            entry.value.status.known == WorkStatus.waiting ||
-            entry.value.status.known == WorkStatus.queued)
-          entry.key,
-      // A creation frame can precede its first work projection or listed row.
-      for (final child in _children[parent] ?? const <SessionRef>{})
-        if (!resident.containsKey(child)) child,
-    };
-    final next = <SessionRef>{};
-    for (final child in [...priority, ...listed, ...resident.keys]) {
-      if (child == parent || child.harnessRef != harness) continue;
-      next.add(child);
-      if (next.length == maxChildren) break;
-    }
-    _children[parent] = next;
+    _children[parent] = openCodeFollowedChildren(
+      parent: parent,
+      state: store.read(parent),
+      known: _children[parent] ?? const {},
+      listed: listed,
+      limit: maxChildren,
+    );
   }
 
   void start() {
@@ -550,8 +556,7 @@ final class OpenCodeStreamOwner {
     if (_watched.length >= store.maxSessions) return false;
     store.open(ref);
     _watched[ref] = OpenCodeWatch();
-    // During the gate the generation loop picks it up before release.
-    if (_generation != null && _released) unawaited(_hydrate(ref));
+    _pump();
     return true;
   }
 
@@ -561,10 +566,8 @@ final class OpenCodeStreamOwner {
     final watch = _watched.remove(ref);
     if (watch == null) return;
     _children.remove(ref);
-    watch.cancellation?.cancel();
-    watch.olderCancellation?.cancel();
-    watch.shellsCancellation?.cancel();
-    watch.shellsRetryTimer?.cancel();
+    _clearHeld(watch);
+    watch.cancelWork();
     store.close(ref);
   }
 
@@ -573,10 +576,7 @@ final class OpenCodeStreamOwner {
     _closed = true;
     _foreground = null;
     for (final watch in _watched.values) {
-      watch.cancellation?.cancel();
-      watch.olderCancellation?.cancel();
-      watch.shellsCancellation?.cancel();
-      watch.shellsRetryTimer?.cancel();
+      watch.cancelWork();
     }
     await _subscription?.cancel();
     await _updates.close();
@@ -592,6 +592,18 @@ final class OpenCodeStreamOwner {
 
   void _emit(OpenCodeStreamUpdate update) {
     if (_closed) return;
+    if (_replaying case final replay?) {
+      switch (update) {
+        case OpenCodeSessionUpdated(:final ref, :final effects)
+            when ref == replay.ref:
+          replay.effects.addAll(effects);
+          return;
+        case OpenCodeSessionRulesUpdated(:final ref) when ref == replay.ref:
+          replay.later.add(update);
+          return;
+        default:
+      }
+    }
     if (update case OpenCodeConnectionUpdated(:final kind, :final session)) {
       // A per-session update is not a stream update: the stream stays live
       // while one watched session is degraded.
@@ -602,31 +614,10 @@ final class OpenCodeStreamOwner {
 
   void _emitLocationCatalog(Map<String, Object?> value) {
     if (_closed || _locationCatalogs.isClosed) return;
-    final type = value['type'];
-    if (type == 'credential.updated' || type == 'credential.switched') {
-      // Credential changes affect provider/model catalogs across every watched
-      // location (matching the official client, which receives no `location`).
-      final directories = <String>{};
-      for (final ref in _watched.keys) {
-        final dir = store.read(ref)?.info?.project?.canonicalDirectory;
-        if (dir != null && dir.isNotEmpty && directories.add(dir)) {
-          _locationCatalogs.add(dir);
-        }
-      }
-      return;
-    }
-    if (type
-        case 'model.updated' ||
-            'agent.updated' ||
-            'provider.updated' ||
-            'integration.updated' ||
-            'config.updated') {
-      if (value['location'] case {
-        'directory': final String directory,
-      } when directory.isNotEmpty) {
-        _locationCatalogs.add(directory);
-      }
-    }
+    openCodeLocationCatalogDirectories(value, [
+      for (final ref in _watched.keys)
+        ?store.read(ref)?.info?.project?.canonicalDirectory,
+    ]).forEach(_locationCatalogs.add);
   }
 
   void _emitCatalogChange(Object? type) {
@@ -640,9 +631,9 @@ final class OpenCodeStreamOwner {
     if (_closed) return;
     switch (update) {
       case SseConnected(:final generation, :final firstFrame):
-        unawaited(_onConnected(generation, firstFrame));
+        _onConnected(generation, firstFrame);
       case SseBatch(:final generation, :final frames):
-        if (generation != _generation || !_released) return;
+        if (generation != _generation) return;
         for (final frame in frames) {
           _onFrame(frame);
         }
@@ -656,14 +647,10 @@ final class OpenCodeStreamOwner {
     }
   }
 
-  Future<void> _onConnected(int generation, SseFrame? first) async {
+  void _onConnected(int generation, SseFrame? first) {
     for (final watch in _watched.values) {
-      watch.cancellation?.cancel();
-      watch.olderCancellation?.cancel();
-      watch.shellsCancellation?.cancel();
-      watch.shellsRetryTimer?.cancel();
-      watch.heldShellTerminals.clear();
-      watch.shellsRetried = false;
+      watch.cancelWork();
+      _clearHeld(watch);
     }
     if (first == null || !openCodeServerConnected(first)) {
       _generation = null;
@@ -676,71 +663,70 @@ final class OpenCodeStreamOwner {
       return;
     }
     _generation = generation;
-    _released = false;
     _woke = false;
     _seq = 0;
+    _reading = 0;
     // Fresh per-generation bookkeeping: work left over from an older
     // generation sees a different watch and stops touching this one.
     for (final ref in _watched.keys.toList()) {
       _watched[ref] = OpenCodeWatch();
-    }
-    _emit(const OpenCodeConnectionUpdated(ConnectionKind.hydrating));
-    // A few at a time, the shown session first, including sessions watched
-    // while the gate is open; the gate opens once every one is ready or set
-    // aside, so a watch added as the last worker ends still gets its turn.
-    Future<void> worker() async {
-      while (!_closed && _generation == generation) {
-        final next = _nextToHydrate();
-        if (next == null) return;
-        final watch = _watched[next]!;
-        try {
-          await _hydrate(next);
-        } on Object {
-          // A failure no read reports (a reducer or store error, even while
-          // replaying held frames) sets that same watch aside instead of
-          // keeping the gate shut for all; a replaced watch is left alone.
-          if (_current(next, watch, generation)) _setAside(next, watch);
-        }
+      // Nothing read before this connection counts as current on it.
+      if (store.peek(ref)?.connection.kind.known == ConnectionKind.live) {
+        final state = store.disconnected(ref);
+        if (state != null) _emit(OpenCodeSessionUpdated(ref, state, const []));
       }
     }
-
-    do {
-      await Future.wait([for (var i = 0; i < hydrationWorkers; i++) worker()]);
-      if (_closed || _generation != generation) return;
-    } while (_nextToHydrate() != null);
-    _released = true;
     connection.releaseGeneration(generation);
     _emit(const OpenCodeConnectionUpdated(ConnectionKind.live));
-    for (final MapEntry(key: ref, value: watch) in _watched.entries.toList()) {
-      if (watch.dirty) {
-        final isRepair = watch.dirtyIsRepair;
-        watch
-          ..dirty = false
-          ..dirtyIsRepair = false;
-        if (isRepair) {
-          _repair(ref);
-        } else {
-          _refresh(ref);
-        }
-      }
+    _pump();
+  }
+
+  /// Starts the first reads that are due: the shown session at once, the
+  /// others as places free up.
+  void _pump() {
+    if (_closed || _generation == null) return;
+    final shown = _foreground;
+    if (_watched[shown]?.waiting ?? false) {
+      unawaited(_catchUp(shown!, _generation!));
     }
+    while (_reading < hydrationWorkers) {
+      final next = _watched.entries.where((e) => e.value.waiting).firstOrNull;
+      if (next == null) return;
+      unawaited(_catchUp(next.key, _generation!));
+    }
+  }
+
+  Future<void> _catchUp(SessionRef ref, int generation) async {
+    _reading++;
+    await _read(ref);
+    if (_generation != generation) return;
+    _reading--;
+    _pump();
+  }
+
+  /// [_hydrate], where a failure no read reports (a reducer or store error,
+  /// even while replaying held frames) sets that same watch aside; a replaced
+  /// watch is left alone.
+  Future<void> _read(SessionRef ref) async {
+    final watch = _watched[ref];
+    final generation = _generation;
+    if (watch == null || generation == null) return;
+    try {
+      await _hydrate(ref);
+    } on Object {
+      if (_current(ref, watch, generation)) _setAside(ref, watch);
+    }
+  }
+
+  void _clearHeld(OpenCodeWatch watch) {
+    _heldBytes -= watch.heldBytes;
+    watch
+      ..heldBytes = 0
+      ..held.clear()
+      ..heldShellTerminals.clear();
   }
 
   /// Hydrates one session with bounded retries; stale results are dropped.
-  /// The next watched session to catch up during the gate, the shown one
-  /// first; one another worker is reading is skipped.
-  SessionRef? _nextToHydrate() {
-    bool waiting(OpenCodeWatch watch) =>
-        !watch.ready && !watch.stalled && !watch.hydrating;
-    final shown = _foreground;
-    final shownWatch = shown == null ? null : _watched[shown];
-    if (shownWatch != null && waiting(shownWatch)) return shown;
-    return _watched.entries
-        .where((e) => waiting(e.value))
-        .map((e) => e.key)
-        .firstOrNull;
-  }
-
   Future<void> _hydrate(SessionRef ref) async {
     final watch = _watched[ref];
     final generation = _generation;
@@ -757,6 +743,8 @@ final class OpenCodeStreamOwner {
         final cancellation = RequestCancellation();
         watch.cancellation = cancellation;
         final readStart = _position(_seq);
+        // What arrived before this read started is covered by it.
+        _clearHeld(watch);
         // A shared store may have evicted it; watching keeps it open.
         if (store.peek(ref) == null) store.open(ref);
         store.startHydration(
@@ -824,7 +812,6 @@ final class OpenCodeStreamOwner {
             _setAside(ref, watch);
             return;
           }
-          _emit(OpenCodeSessionUpdated(ref, result.state, result.effects));
           watch
             ..ready = true
             ..stalled = false;
@@ -838,35 +825,54 @@ final class OpenCodeStreamOwner {
           if (snapshot.shells != null) watch.shellsRetried = false;
           _noteTrim(ref, watch);
           final held = List.of(watch.held);
-          watch.held.clear();
           final heldTerminals = List.of(watch.heldShellTerminals);
-          watch.heldShellTerminals.clear();
-          // Replay both held queues in strict ascending seq order so shell
-          // exits/deletions interleaved with session frames are never dropped
-          // as out-of-order by the reducer.
-          var hIdx = 0;
-          var tIdx = 0;
-          while (hIdx < held.length || tIdx < heldTerminals.length) {
-            if (!_current(ref, watch, generation)) return;
-            final takeHeld =
-                tIdx >= heldTerminals.length ||
-                (hIdx < held.length && held[hIdx].$1 <= heldTerminals[tIdx].$1);
-            if (takeHeld) {
-              final (seq, value, child) = held[hIdx++];
-              child == null
-                  ? _apply(ref, value, seq)
-                  : _applyChild(ref, child, value, seq);
-            } else {
-              final (seq, value, shellId) = heldTerminals[tIdx++];
-              if (store.read(ref)?.shells.any((s) => s.id == shellId) ??
-                  false) {
-                _apply(ref, value, seq);
-                if (value['type'] == 'shell.deleted') {
-                  _shellLocations.remove(shellId);
+          _clearHeld(watch);
+          final repairBefore = watch.dirtyIsRepair;
+          final replay = (
+            ref: ref,
+            effects: [...result.effects],
+            later: <OpenCodeStreamUpdate>[],
+          );
+          _replaying = replay;
+          try {
+            // Replay both held queues in strict ascending seq order so shell
+            // exits/deletions interleaved with session frames are never dropped
+            // as out-of-order by the reducer.
+            var hIdx = 0;
+            var tIdx = 0;
+            while (hIdx < held.length || tIdx < heldTerminals.length) {
+              if (!_current(ref, watch, generation)) return;
+              final takeHeld =
+                  tIdx >= heldTerminals.length ||
+                  (hIdx < held.length &&
+                      held[hIdx].$1 <= heldTerminals[tIdx].$1);
+              if (takeHeld) {
+                final (seq, value, child) = held[hIdx++];
+                child == null
+                    ? _apply(ref, value, seq)
+                    : _applyChild(ref, child, value, seq);
+              } else {
+                final (seq, value, shellId) = heldTerminals[tIdx++];
+                if (store.read(ref)?.shells.any((s) => s.id == shellId) ??
+                    false) {
+                  _apply(ref, value, seq);
+                  if (value['type'] == 'shell.deleted') {
+                    _shellLocations.remove(shellId);
+                  }
                 }
               }
             }
+          } finally {
+            _replaying = null;
           }
+          // One update for the snapshot and its replay. A replayed frame that
+          // could not be read leaves the state unproven: the repair it asked
+          // for publishes instead.
+          final caughtUp = store.read(ref);
+          if (caughtUp != null && (repairBefore || !watch.dirtyIsRepair)) {
+            _emit(OpenCodeSessionUpdated(ref, caughtUp, replay.effects));
+          }
+          replay.later.forEach(_emit);
           if (observeShells &&
               snapshot.shells == null &&
               !watch.shellsRetried) {
@@ -895,6 +901,7 @@ final class OpenCodeStreamOwner {
           _handle(ref, result.effects);
           if (!hadRepairEffects && !watch.dirtyIsRepair && !watch.stalled) {
             watch.lastHealthyHydrationAt ??= _now();
+            watch.resumes = 0;
           }
           return;
         } on OpenCodeSessionReadException catch (error) {
@@ -907,20 +914,38 @@ final class OpenCodeStreamOwner {
             _evict(ref);
             return;
           }
-          if (_retryable.contains(error.failure) &&
-              attempt < maxHydrationAttempts) {
-            await _delay(Duration(seconds: 1 << (attempt - 1)));
+          final passing = _retryable.contains(error.failure);
+          final hint = error.retryAfter;
+          final asked = hint?.at?.difference(_now()) ?? Duration.zero;
+          if (passing &&
+              attempt < maxHydrationAttempts &&
+              !(hint?.deferred ?? false) &&
+              asked <= _maxInlineWait) {
+            final step = Duration(seconds: 1 << (attempt - 1));
+            await _delay(asked > step ? asked : step);
             if (!_current(ref, watch, generation) || watch.stalled) return;
             continue;
           }
-          _setAside(ref, watch);
+          _setAside(
+            ref,
+            watch,
+            resumeIn: passing
+                ? openCodeResumeDelay(
+                    resumes: watch.resumes,
+                    now: _now(),
+                    rateLimited:
+                        error.failure == OpenCodeSessionReadFailure.rateLimited,
+                    hint: hint,
+                  )
+                : null,
+          );
           return;
         }
       }
     } finally {
       watch.hydrating = false;
       watch.cancellation = null;
-      if (watch.dirty && _released && _current(ref, watch, generation)) {
+      if (watch.dirty && _current(ref, watch, generation)) {
         final isRepair = watch.dirtyIsRepair;
         watch
           ..dirty = false
@@ -956,16 +981,14 @@ final class OpenCodeStreamOwner {
     });
   }
 
-  void _setAside(SessionRef ref, OpenCodeWatch watch) {
-    watch.cancellation?.cancel();
-    watch.olderCancellation?.cancel();
-    watch.shellsCancellation?.cancel();
-    watch.shellsRetryTimer?.cancel();
+  /// Stops following [ref] on this generation until it is watched anew, or
+  /// reads it again after [resumeIn].
+  void _setAside(SessionRef ref, OpenCodeWatch watch, {Duration? resumeIn}) {
+    watch.cancelWork();
+    _clearHeld(watch);
     watch
       ..ready = false
-      ..stalled = true
-      ..held.clear()
-      ..heldShellTerminals.clear();
+      ..stalled = true;
     final state = store.disconnected(ref);
     if (state != null) _emit(OpenCodeSessionUpdated(ref, state, const []));
     _emit(
@@ -975,17 +998,28 @@ final class OpenCodeStreamOwner {
         session: ref,
       ),
     );
+    final generation = _generation;
+    if (resumeIn == null || generation == null) return;
+    watch.resumeTimer = _schedule(resumeIn, () {
+      if (!_current(ref, watch, generation) || !watch.stalled) return;
+      watch
+        ..stalled = false
+        ..dirty = false
+        ..dirtyIsRepair = false
+        ..resumes += 1;
+      _emit(OpenCodeConnectionUpdated(ConnectionKind.hydrating, session: ref));
+      _pump();
+    });
   }
 
   void _evict(SessionRef ref) {
     deprioritize(ref);
     _children.remove(ref);
     final watch = _watched.remove(ref);
-    watch?.cancellation?.cancel();
-    watch?.olderCancellation?.cancel();
-    watch?.shellsCancellation?.cancel();
-    watch?.shellsRetryTimer?.cancel();
-    watch?.heldShellTerminals.clear();
+    if (watch != null) {
+      watch.cancelWork();
+      _clearHeld(watch);
+    }
     store.close(ref);
     _emit(OpenCodeSessionEvicted(ref));
   }
@@ -995,11 +1029,12 @@ final class OpenCodeStreamOwner {
   void _refresh(SessionRef ref) {
     final watch = _watched[ref];
     if (watch == null || watch.stalled) return;
-    if (watch.hydrating || !_released) {
+    if (watch.waiting) return _pump();
+    if (watch.hydrating) {
       watch.dirty = true;
       return;
     }
-    unawaited(_hydrate(ref));
+    unawaited(_read(ref));
   }
 
   /// One coalesced, bounded error re-hydration on the current generation.
@@ -1009,7 +1044,8 @@ final class OpenCodeStreamOwner {
   void _repair(SessionRef ref) {
     final watch = _watched[ref];
     if (watch == null || watch.stalled) return;
-    if (watch.hydrating || !_released) {
+    if (watch.waiting) return _pump();
+    if (watch.hydrating) {
       watch
         ..dirty = true
         ..dirtyIsRepair = true;
@@ -1027,11 +1063,18 @@ final class OpenCodeStreamOwner {
       return;
     }
     watch.repairs++;
-    unawaited(_hydrate(ref));
+    unawaited(_read(ref));
+  }
+
+  /// [ref] was lost from a shared store: never drop frames silently, re-read.
+  void _lost(SessionRef ref) {
+    _repair(ref);
+    _watched[ref]?.ready = false;
   }
 
   void _onFrame(SseFrame frame) {
     final seq = ++_seq;
+    _frameBytes = frame.data.length;
     final Object? value;
     try {
       value = jsonDecode(frame.data);
@@ -1114,6 +1157,7 @@ final class OpenCodeStreamOwner {
       final watch = entry.value;
       if (watch.stalled) continue;
       if (!watch.ready) {
+        if (!watch.hydrating) continue;
         if (watch.heldShellTerminals.length >= _maxHeldShellTerminals) {
           watch.heldShellTerminals.removeAt(0);
         }
@@ -1139,14 +1183,19 @@ final class OpenCodeStreamOwner {
     SessionRef? child,
   ) {
     if (!watch.ready) {
-      if (child == null && openCodeIsNoOpToolInputFrame(value)) {
+      if (!watch.hydrating ||
+          (child == null && openCodeIsNoOpToolInputFrame(value))) {
         return;
       }
-      if (watch.held.length >= maxHeldFrames) {
-        _setAside(ref, watch);
+      if (watch.held.length >= maxHeldFrames ||
+          _heldBytes + _frameBytes > maxHeldBytes) {
+        final delay = openCodeResumeDelay(resumes: watch.resumes, now: _now());
+        _setAside(ref, watch, resumeIn: delay);
         return;
       }
       watch.held.add((seq, value, child));
+      watch.heldBytes += _frameBytes;
+      _heldBytes += _frameBytes;
       return;
     }
     child == null
@@ -1182,45 +1231,15 @@ final class OpenCodeStreamOwner {
       for (final MapEntry(key: parent, value: known)
           in _children.entries.toList()) {
         if (!known.remove(ref)) continue;
-        final state = store.read(parent);
-        // Even an empty work set needs the deletion's read barrier: a snapshot
-        // already in flight may still carry the child it read before deletion.
-        if (state != null) {
-          final result = store.apply(
-            parent,
-            WorkChanged(
-              meta: EventMeta(
-                owner: SessionOwner(parent),
-                position: _position(seq),
-                receivedAt: _now(),
-                source: SourceProvenance(
-                  harness: harness,
-                  version: sourceVersion,
-                  nativeType: 'session.deleted',
-                ),
-              ),
-              items: [
-                for (final work in state.work)
-                  if (work.child != ref) work,
-              ],
-            ),
-          );
-          _emit(OpenCodeSessionUpdated(parent, result.state, result.effects));
-          _handle(parent, result.effects);
-        }
-        final owned =
-            state != null &&
-            (state.interactions.any(
-                  (r) =>
-                      r.owner is SessionOwner &&
-                      (r.owner as SessionOwner).session == ref,
-                ) ||
-                state.work.any((w) => w.child == ref));
+        final watch = _watched[parent];
+        // A read not started yet covers the deletion.
+        if (watch == null || watch.stalled || watch.waiting) continue;
+        final before = store.read(parent);
+        final shown = before != null && openCodeShowsChild(before, ref);
+        _hold(parent, watch, value, seq, ref);
         // A snapshot still in flight, first or repair, may have read the
         // child as running.
-        final watch = _watched[parent];
-        final reading = watch != null && (!watch.ready || watch.hydrating);
-        if (owned || reading) _refresh(parent);
+        if (shown || watch.hydrating) _refresh(parent);
       }
       return;
     }
@@ -1249,14 +1268,21 @@ final class OpenCodeStreamOwner {
   ) {
     final state = store.read(parent);
     if (state == null) {
-      _watched[parent]?.ready = false;
-      _repair(parent);
+      _lost(parent);
       return;
     }
     final SessionEvent? event;
     try {
       final type = value['type'];
-      event = type is String && type.startsWith('session.execution.')
+      event = type == 'session.deleted'
+          ? openCodeChildDeleted(
+              state,
+              child,
+              sourceVersion: sourceVersion,
+              position: _position(seq),
+              receivedAt: _now(),
+            )
+          : type is String && type.startsWith('session.execution.')
           ? projectOpenCodeChildExecutionEvent(
               value,
               state,
@@ -1300,9 +1326,7 @@ final class OpenCodeStreamOwner {
     }
     final state = store.read(ref);
     if (state == null) {
-      // Lost from a shared store: never drop frames silently, re-read.
-      _watched[ref]?.ready = false;
-      _repair(ref);
+      _lost(ref);
       return;
     }
     if (observeShells && isOpenCodeShellLifecycleEvent(type)) {
@@ -1427,22 +1451,17 @@ final class OpenCodeStreamOwner {
 
   void _onDisconnected(TransportException failure, bool terminal) {
     for (final MapEntry(key: ref, value: watch) in _watched.entries) {
+      _clearHeld(watch);
       watch
-        ..cancellation?.cancel()
-        ..olderCancellation?.cancel()
-        ..shellsCancellation?.cancel()
-        ..shellsRetryTimer?.cancel()
+        ..cancelWork()
         ..shellsRefreshInvalidated = true
         ..ready = false
-        ..held.clear()
-        ..heldShellTerminals.clear()
         ..mutatedShellIdsWhileRefreshing.clear();
       final state = store.disconnected(ref);
       if (state != null) _emit(OpenCodeSessionUpdated(ref, state, const []));
     }
-    // Hydration and release of this generation are abandoned with it.
+    // The reads of this generation are abandoned with it.
     _generation = null;
-    _released = false;
     if (!terminal) {
       _emit(const OpenCodeConnectionUpdated(ConnectionKind.reconnecting));
       return;

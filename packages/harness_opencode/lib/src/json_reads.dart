@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:codewalk_net/codewalk_net.dart';
 
+import 'retry_after.dart';
 import 'session_reader.dart';
 
 /// One endpoint's bounded JSON reads: each GET has a total deadline, a body
@@ -115,7 +116,10 @@ final class OpenCodeJsonReads {
     }
     operation.response = response;
     if (response.statusCode != 200) {
-      throw openCodeStatusError(response.statusCode);
+      throw openCodeStatusError(
+        response.statusCode,
+        retryAfter: response.header('retry-after'),
+      );
     }
     final media = response
         .header('content-type')
@@ -185,16 +189,24 @@ final class _ReadOperation {
 }
 
 /// The finite failure of an HTTP status; shared by readers of this package.
-OpenCodeSessionReadException openCodeStatusError(int status) =>
-    OpenCodeSessionReadException(switch (status) {
-      400 => OpenCodeSessionReadFailure.invalidRequest,
-      401 || 403 => OpenCodeSessionReadFailure.authenticationRequired,
-      404 => OpenCodeSessionReadFailure.notFound,
-      408 => OpenCodeSessionReadFailure.timeout,
-      429 => OpenCodeSessionReadFailure.rateLimited,
-      500 || 502 || 503 || 504 => OpenCodeSessionReadFailure.unavailable,
-      _ => OpenCodeSessionReadFailure.incompatibleResponse,
-    }, statusCode: status);
+OpenCodeSessionReadException openCodeStatusError(
+  int status, {
+  String? retryAfter,
+}) => OpenCodeSessionReadException(
+  switch (status) {
+    400 => OpenCodeSessionReadFailure.invalidRequest,
+    401 || 403 => OpenCodeSessionReadFailure.authenticationRequired,
+    404 => OpenCodeSessionReadFailure.notFound,
+    408 => OpenCodeSessionReadFailure.timeout,
+    429 => OpenCodeSessionReadFailure.rateLimited,
+    500 || 502 || 503 || 504 => OpenCodeSessionReadFailure.unavailable,
+    _ => OpenCodeSessionReadFailure.incompatibleResponse,
+  },
+  statusCode: status,
+  retryAfter: retryAfter == null
+      ? null
+      : RetryAfterHint.parse(retryAfter, DateTime.now()),
+);
 
 /// The finite failure of a transport error.
 OpenCodeSessionReadException openCodeTransportError(TransportException error) =>

@@ -652,6 +652,7 @@ class SessionsController extends ChangeNotifier {
         // A server-list reload interrupted the head retry or the automatic
         // re-read; the list resumes them now that it can read again.
         if (reloaded && !loading) {
+          _contextRefresh.changed();
           // The reload cancelled any read and marked the rows previous; with
           // no Refresh left (#467), the list reads again by itself, keeping
           // its retry streak.
@@ -774,7 +775,7 @@ class SessionsController extends ChangeNotifier {
     final failed = failure;
     final now = _recoverAfterRead;
     _recoverAfterRead = false;
-    if (!_passing(failed)) {
+    if (!sessionCatalogFailurePasses(failed)) {
       // A recovery asked for during the read still gets its one read.
       if (now && failed != SessionCatalogFailure.authenticationRequired) {
         _recoverLater();
@@ -812,21 +813,13 @@ class SessionsController extends ChangeNotifier {
     });
   }
 
-  static bool _passing(SessionCatalogFailure? failure) => switch (failure) {
-    SessionCatalogFailure.connection ||
-    SessionCatalogFailure.timeout ||
-    SessionCatalogFailure.unavailable ||
-    SessionCatalogFailure.rateLimited => true,
-    _ => false,
-  };
-
   /// One pending head retry at a time. It reads the head only, keeping the
   /// streak, so the wait keeps growing while the cause lasts.
   void _armReadRetry(Duration wait) {
     _readRetry?.cancel();
     _readRetry = Timer(wait, () {
       _readRetry = null;
-      if (_disposed || loading || !_passing(failure)) return;
+      if (_disposed || loading || !sessionCatalogFailurePasses(failure)) return;
       // The server list may still be loading; its end re-arms the retry.
       unawaited(_refreshShown());
     });

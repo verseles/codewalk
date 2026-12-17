@@ -21,6 +21,7 @@ export 'src/attachment_projection.dart';
 export 'src/attachment_upload_client.dart';
 export 'src/media_client.dart';
 export 'src/interrupt_client.dart';
+export 'src/session_background_client.dart';
 export 'src/session_lifecycle_client.dart';
 export 'src/session_turn_client.dart';
 export 'src/permission_reply_client.dart';

@@ -75,6 +75,7 @@ final class Reads {
   Object? record;
   Object? inbox = const {'data': <Object?>[]};
   List<Object?> history = const [];
+  String? nextCursor;
   Object? permissions = const {'data': <Object?>[]};
   Object? forms = const {'data': <Object?>[]};
   int? sessionStatus;
@@ -135,7 +136,7 @@ final class Reads {
       'inbox' => inbox,
       'message' => {
         'data': history,
-        'cursor': {'previous': null, 'next': null},
+        'cursor': {'previous': null, 'next': nextCursor},
       },
       'permission' => permissions,
       'form' => forms,
@@ -153,25 +154,60 @@ final class Reads {
   });
 }
 
+/// A timer the test fires.
+final class ScheduledRun implements Timer {
+  ScheduledRun(this.delay, this._run);
+  final Duration delay;
+  final void Function() _run;
+  @override
+  bool isActive = true;
+  @override
+  int get tick => 0;
+  @override
+  void cancel() => isActive = false;
+  void fire() {
+    if (!isActive) return;
+    isActive = false;
+    _run();
+  }
+}
+
 final class Harness {
-  Harness(String session, {bool observeChildren = false, int maxChildren = 64})
-    : ref = refOf(session),
-      reads = Reads(session) {
+  Harness(
+    String session, {
+    bool observeChildren = false,
+    int maxChildren = 64,
+    int maxHeldFrames = 4096,
+    int maxHeldBytes = 32 * 1024 * 1024,
+    DateTime Function()? now,
+  }) : ref = refOf(session),
+       reads = Reads(session) {
     owner = OpenCodeStreamOwner(
       connection: connection,
       reader: OpenCodeSessionReader(reads.transport, harness: historyHarness),
       store: store,
       harness: historyHarness,
       sourceVersion: '2.0.22',
-      now: () => clock,
-      delay: (_) async {},
+      now: now ?? () => clock,
+      delay: (delay) async => delays.add(delay),
+      schedule: (delay, run) {
+        final timer = ScheduledRun(delay, run);
+        timers.add(timer);
+        return timer;
+      },
       observeChildren: observeChildren,
       maxChildren: maxChildren,
+      maxHeldFrames: maxHeldFrames,
+      maxHeldBytes: maxHeldBytes,
     )..start();
     owner.updates.listen(updates.add);
   }
 
   DateTime clock = DateTime.utc(2026, 10, 14);
+
+  /// The waits between attempts, and the reads left for later.
+  final delays = <Duration>[];
+  final timers = <ScheduledRun>[];
   final SessionRef ref;
   final Reads reads;
   final connection = ScriptedConnection();
@@ -213,8 +249,8 @@ List<Map<String, Object?>> events(Map<String, Object?> node, String key) =>
     ((node[key]! as Map)['events'] as List).cast<Map<String, Object?>>();
 
 /// Watched sessions whose record reads wait on their own gate.
-final class _GatedSessions {
-  _GatedSessions(List<String> ids, {int workers = 2})
+final class GatedSessions {
+  GatedSessions(List<String> ids, {int workers = 2, bool children = false})
     : gates = {for (final id in ids) id: Completer<void>()} {
     final transport = TestTransport((request, _) async {
       final segments = Uri.parse(request.path).pathSegments;
@@ -251,6 +287,7 @@ final class _GatedSessions {
       sourceVersion: '2.0.22',
       delay: (_) async {},
       hydrationWorkers: workers,
+      observeChildren: children,
     )..start();
   }
 
@@ -271,7 +308,7 @@ final class _GatedSessions {
 
 void main() {
   group('generation gate', () {
-    test('hydrates before release, then applies frames in order', () async {
+    test('hydrates a session, then applies frames in order', () async {
       final h = Harness('ses_a');
       h.owner.watch(h.ref);
       await h.connect(1);
@@ -296,15 +333,12 @@ void main() {
       ]);
       expect(h.state.execution!.kind.known, ExecutionKind.running);
       final updated = h.updates.whereType<OpenCodeConnectionUpdated>();
-      expect(updated.map((u) => u.kind), [
-        ConnectionKind.hydrating,
-        ConnectionKind.live,
-      ]);
+      expect(updated.map((u) => u.kind), [ConnectionKind.live]);
     });
 
-    test('catches up two sessions at once, the shown one first, and opens '
-        'the gate after all (#562)', () async {
-      final g = _GatedSessions(['ses_a', 'ses_b', 'ses_c']);
+    test('catches up two sessions at once, the shown one first, without '
+        'holding the stream (#562, #567)', () async {
+      final g = GatedSessions(['ses_a', 'ses_b', 'ses_c']);
       final gates = g.gates;
       final started = g.started;
       final connection = g.connection;
@@ -318,16 +352,24 @@ void main() {
       owner.prioritize(refOf('ses_c'));
       connection.connect(1);
       await settle();
-      // Two at a time, the shown session first; the gate stays shut.
+      // Two at a time, the shown session first.
       expect(started, ['ses_c', 'ses_a']);
       expect(g.peak, 2);
-      expect(connection.released, isEmpty);
+      expect(connection.released, [1]);
       gates['ses_c']!.complete();
       await settle();
+      // The shown one is live while the others still read.
+      expect(
+        store.read(refOf('ses_c'))!.connection.kind.known,
+        ConnectionKind.live,
+      );
+      expect(
+        store.read(refOf('ses_a'))!.connection.kind.known,
+        isNot(ConnectionKind.live),
+      );
       // A free worker takes the next one while the other still reads.
       expect(started, ['ses_c', 'ses_a', 'ses_b']);
-      expect(connection.released, isEmpty);
-      // A session watched during the gate still catches up before it opens.
+      // A session watched meanwhile waits for its turn.
       owner.watch(refOf('ses_d'));
       gates['ses_d'] = Completer<void>()..complete();
       gates['ses_a']!.complete();
@@ -346,7 +388,7 @@ void main() {
     });
 
     test('a session no longer shown loses its place (#562)', () async {
-      final g = _GatedSessions(['ses_a', 'ses_b', 'ses_c'], workers: 1);
+      final g = GatedSessions(['ses_a', 'ses_b', 'ses_c'], workers: 1);
       for (final id in ['ses_a', 'ses_b', 'ses_c']) {
         g.owner.watch(refOf(id));
       }
@@ -365,7 +407,7 @@ void main() {
         gate.complete();
       }
       await g.settle();
-      expect(g.connection.released, [2]);
+      expect(g.connection.released, [1, 2]);
       await g.owner.close();
     });
 
@@ -391,7 +433,7 @@ void main() {
       h.reads.gate!.complete();
       h.reads.gate = null;
       await h.settle();
-      expect(h.connection.released, [2]);
+      expect(h.connection.released, [1, 2]);
       expect(h.state.hydrationGeneration, '2');
     });
 
@@ -547,59 +589,62 @@ void main() {
   });
 
   group('races', () {
-    test(
-      'a drop while hydrating releases nothing and never claims live',
-      () async {
-        final h = Harness('ses_a');
-        h.owner.watch(h.ref);
-        h.reads.gate = Completer();
-        h.connection.connect(1);
-        await h.settle();
-        h.connection.drop();
-        await h.settle();
-        h.reads.gate!.complete();
-        h.reads.gate = null;
-        await h.settle();
-        expect(h.connection.released, isEmpty);
-        final kinds = [
-          for (final u in h.updates.whereType<OpenCodeConnectionUpdated>())
-            u.kind,
-        ];
-        expect(kinds, [ConnectionKind.hydrating, ConnectionKind.reconnecting]);
-        expect(
-          h.updates.whereType<OpenCodeConnectionUpdated>().where(
-            (u) => u.failure != null,
-          ),
-          isEmpty,
-        );
-        await h.connect(2);
-        expect(h.connection.released, [2]);
-        expect(h.state.connection.kind.known, ConnectionKind.live);
-      },
-    );
-
-    test('a session set aside for held-frame overflow stays aside', () async {
+    test('a drop while hydrating never claims the session live', () async {
       final h = Harness('ses_a');
-      await h.connect(1);
-      h.reads.gate = Completer();
-      // The default cap is 256 held frames; overflow it while hydrating.
       h.owner.watch(h.ref);
+      h.reads.gate = Completer();
+      h.connection.connect(1);
       await h.settle();
-      await h.send([
-        for (var i = 0; i < 257; i++)
-          {
-            'type': 'session.future.fact',
-            'data': {'sessionID': 'ses_a'},
-          },
-      ]);
-      final aside = h.updates.whereType<OpenCodeConnectionUpdated>().last;
-      expect(aside.failure, OpenCodeStreamFailure.hydrationExhausted);
+      h.connection.drop();
+      await h.settle();
       h.reads.gate!.complete();
       h.reads.gate = null;
       await h.settle();
       expect(h.state.connection.kind.known, isNot(ConnectionKind.live));
-      expect(h.state.diagnostics, isEmpty);
+      final kinds = [
+        for (final u in h.updates.whereType<OpenCodeConnectionUpdated>())
+          u.kind,
+      ];
+      expect(kinds, [ConnectionKind.live, ConnectionKind.reconnecting]);
+      expect(
+        h.updates.whereType<OpenCodeConnectionUpdated>().where(
+          (u) => u.failure != null,
+        ),
+        isEmpty,
+      );
+      await h.connect(2);
+      expect(h.connection.released, [1, 2]);
+      expect(h.state.connection.kind.known, ConnectionKind.live);
     });
+
+    test(
+      'a session set aside for held-frame overflow is read again later',
+      () async {
+        final h = Harness('ses_a', maxHeldFrames: 256);
+        await h.connect(1);
+        h.reads.gate = Completer();
+        // One frame more than the cap while hydrating.
+        h.owner.watch(h.ref);
+        await h.settle();
+        await h.send([
+          for (var i = 0; i < 257; i++)
+            {
+              'type': 'session.future.fact',
+              'data': {'sessionID': 'ses_a'},
+            },
+        ]);
+        final aside = h.updates.whereType<OpenCodeConnectionUpdated>().last;
+        expect(aside.failure, OpenCodeStreamFailure.hydrationExhausted);
+        h.reads.gate!.complete();
+        h.reads.gate = null;
+        await h.settle();
+        expect(h.state.connection.kind.known, isNot(ConnectionKind.live));
+        expect(h.state.diagnostics, isEmpty);
+        h.timers.single.fire();
+        await h.settle();
+        expect(h.state.connection.kind.known, ConnectionKind.live);
+      },
+    );
 
     test('watching beyond the store capacity is refused', () async {
       final h = Harness('ses_a');

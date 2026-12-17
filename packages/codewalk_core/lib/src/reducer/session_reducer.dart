@@ -432,6 +432,13 @@ Reduction hydrate(SessionState state, SessionSnapshot snapshot) {
     if (draft.canReplace(pending.boundary, pending.complete)) {
       draft.recordReadBarrier(SessionCollection.pending, pending.boundary);
       draft.pending = draft.bound(pending.values, SessionCollection.pending);
+      if (timeline != null &&
+          !draft.canReplace(timeline.boundary, timeline.complete)) {
+        draft.settleUnlisted(pending.boundary.readStart, {
+          ...listed,
+          for (final item in timeline.values) item.id,
+        });
+      }
     } else {
       final merged = {for (final input in draft.pending) input.id: input};
       for (final input in pending.values) {
@@ -1103,6 +1110,34 @@ final class _Draft {
     limitTimeline();
     changed = true;
     return true;
+  }
+
+  /// Ends the wait of each prompt that a complete pending list read after its
+  /// admission no longer holds, when the partial history read with it cannot
+  /// show the row either (#611). How it left the list is not known, so it
+  /// stays in its place as uncertain until history or a late frame settles it.
+  void settleUnlisted(StreamPosition readStart, Set<ItemId> seen) {
+    for (var index = 0; index < timeline.length; index++) {
+      final item = timeline[index];
+      if (item is! UserInput ||
+          item.confirmed ||
+          (item.delivery.known != DeliveryState.accepted &&
+              item.delivery.known != DeliveryState.queued) ||
+          seen.contains(item.id) ||
+          _newer(itemPositions[item.id], readStart)) {
+        continue;
+      }
+      timeline[index] = UserInput(
+        meta: item.meta.withStatus(const OpenValue.known(ItemStatus.completed)),
+        text: item.text,
+        attachments: item.attachments,
+        mentions: item.mentions,
+        commandId: item.commandId,
+        delivery: const OpenValue.known(DeliveryState.uncertain),
+      );
+      admissions.remove(item.id);
+      changed = true;
+    }
   }
 
   void hydrateInteractions(SnapshotCollection<InteractionRequest> collection) {

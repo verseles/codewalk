@@ -45,6 +45,14 @@ abstract final class FileCapabilities {
   static const keys = <String>[write];
 }
 
+/// Canonical capability keys for work controls (#638).
+abstract final class WorkCapabilities {
+  /// Moving a session's blocking shell work to the background.
+  static const moveToBackground = 'work.moveToBackground';
+
+  static const keys = <String>[moveToBackground];
+}
+
 /// Canonical capability keys for server-wide session listing and search (#555).
 abstract final class SessionListCapabilities {
   /// Searching unarchived top-level conversations across the whole server.

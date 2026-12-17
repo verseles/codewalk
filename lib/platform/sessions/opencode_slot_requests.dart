@@ -180,6 +180,64 @@ bool openCodeRulesAnswer({
 bool openCodeStateLive(SessionState? state) =>
     state?.connection.kind.known == ConnectionKind.live;
 
+/// The view of a session whose state changed, on a stream in phase [stream].
+SessionLiveView openCodeSessionView(
+  SessionLiveView previous,
+  SessionState state, {
+  required SessionLivePhase stream,
+  required String? version,
+  required DateTime now,
+}) {
+  // A disconnect snapshot arrives before the reconnecting update.
+  final live = stream == SessionLivePhase.live && openCodeStateLive(state);
+  return SessionLiveView(
+    session: previous.session,
+    phase: previous.phase == SessionLivePhase.degraded && !live
+        ? SessionLivePhase.degraded
+        : stream == SessionLivePhase.live && !live
+        ? SessionLivePhase.hydrating
+        : stream,
+    failure: live ? null : previous.failure,
+    version: version,
+    lastSyncedAt: live ? now : previous.lastSyncedAt,
+    // Stale means it was current once; a first hydration is not.
+    stale: !live && previous.lastSyncedAt != null,
+    state: state,
+  );
+}
+
+/// The view of a session after its connection, or the whole [stream], moved
+/// to [phase]. A live stream makes no session live: each one is once its own
+/// state caught up with it (#567), and one set aside stays aside until then.
+SessionLiveView openCodeConnectionView(
+  SessionLiveView previous,
+  SessionLivePhase phase, {
+  required bool stream,
+  required String? version,
+  required DateTime now,
+}) {
+  final live =
+      phase == SessionLivePhase.live && openCodeStateLive(previous.state);
+  final aside =
+      stream &&
+      !live &&
+      phase == SessionLivePhase.live &&
+      previous.phase == SessionLivePhase.degraded;
+  return SessionLiveView(
+    session: previous.session,
+    phase: aside
+        ? SessionLivePhase.degraded
+        : phase == SessionLivePhase.live && !live
+        ? SessionLivePhase.hydrating
+        : phase,
+    failure: aside ? previous.failure : openCodePhaseFailure(phase),
+    version: version,
+    lastSyncedAt: live ? now : previous.lastSyncedAt,
+    stale: !live && previous.lastSyncedAt != null,
+    state: previous.state,
+  );
+}
+
 /// The shown session catches up first after a (re)connect (#562); only the
 /// lease that asked can withdraw it.
 final class OpenCodeLeasePriority {

@@ -4,6 +4,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
 
 import 'bounded_structure.dart';
+import 'retry_after.dart';
 import 'stream_owner.dart';
 
 /// How long a clean, non-dirty hydration must remain healthy before a later
@@ -51,8 +52,12 @@ final class OpenCodeWatch {
   /// hydration covers it again, even if later removals empty the window.
   bool trimmed = false;
 
-  /// Frames kept until the first snapshot; a child frame names its child.
+  /// Frames kept while the first snapshot is read; a child frame names its
+  /// child. Before that read starts nothing is kept: it will cover them.
   final held = <(int, Map<String, Object?>, SessionRef?)>[];
+
+  /// The size of the frames in [held].
+  int heldBytes = 0;
 
   /// Bounded side buffer for shell exit/delete frames arriving before the
   /// first snapshot, isolated from [held] so foreign shell traffic can never
@@ -64,6 +69,43 @@ final class OpenCodeWatch {
   bool shellsRefreshInvalidated = false;
   RequestCancellation? shellsCancellation;
   Timer? shellsRetryTimer;
+
+  /// Reads the session again after a passing failure set it aside (#482).
+  Timer? resumeTimer;
+
+  /// Automatic reads in a row since the last clean hydration.
+  int resumes = 0;
+
+  /// Whether its first read of this generation has not started.
+  bool get waiting => !ready && !stalled && !hydrating;
+
+  /// Stops every read and timer of this watch.
+  void cancelWork() {
+    cancellation?.cancel();
+    olderCancellation?.cancel();
+    shellsCancellation?.cancel();
+    shellsRetryTimer?.cancel();
+    resumeTimer?.cancel();
+  }
+}
+
+/// How long a session set aside by a passing failure waits before it is read
+/// again by itself: 15 s doubling to 120 s, at most four times in a row, and
+/// never earlier than the endpoint asked. Null leaves it to the user or to
+/// the next recovery.
+Duration? openCodeResumeDelay({
+  required int resumes,
+  required DateTime now,
+  bool rateLimited = false,
+  RetryAfterHint? hint,
+}) {
+  if (resumes >= 4 || (hint?.deferred ?? false)) return null;
+  final step = Duration(seconds: 15 << resumes);
+  final at = hint?.at;
+  if (at == null) return rateLimited ? const Duration(seconds: 120) : step;
+  final asked = at.difference(now);
+  if (asked > const Duration(hours: 1)) return null;
+  return asked > step ? asked : step;
 }
 
 /// Whether [effects] request another error repair of the session.
@@ -301,3 +343,27 @@ OpenCodeCatalogChange? openCodeCatalogChangeOf(Object? type) {
       return null;
   }
 }
+
+/// The directories whose model, agent or provider catalog [value] changes.
+Set<String> openCodeLocationCatalogDirectories(
+  Map<String, Object?> value,
+  Iterable<String> watched,
+) => switch (value['type']) {
+  // Credential changes affect provider/model catalogs across every watched
+  // location (matching the official client, which receives no `location`).
+  'credential.updated' || 'credential.switched' => {
+    for (final directory in watched)
+      if (directory.isNotEmpty) directory,
+  },
+  'model.updated' ||
+  'agent.updated' ||
+  'provider.updated' ||
+  'integration.updated' ||
+  'config.updated' => switch (value['location']) {
+    {'directory': final String directory} when directory.isNotEmpty => {
+      directory,
+    },
+    _ => const {},
+  },
+  _ => const {},
+};

@@ -11,15 +11,17 @@ void main() {
   late SessionContextRefresh refresh;
   late DateTime clock;
 
-  SessionContextRefresh create() => SessionContextRefresh(
-    read: (directory) {
-      final task = CatalogTask();
-      reads.add((directory, task));
-      return task;
-    },
-    publish: (directory, snapshot) => published.add((directory, snapshot)),
-    now: () => clock,
-  );
+  SessionContextRefresh create({void Function()? failed}) =>
+      SessionContextRefresh(
+        read: (directory) {
+          final task = CatalogTask();
+          reads.add((directory, task));
+          return task;
+        },
+        publish: (directory, snapshot) => published.add((directory, snapshot)),
+        failed: failed,
+        now: () => clock,
+      );
 
   setUp(() {
     reads = [];
@@ -32,16 +34,7 @@ void main() {
     tester,
   ) async {
     var failures = 0;
-    refresh = SessionContextRefresh(
-      read: (directory) {
-        final task = CatalogTask();
-        reads.add((directory, task));
-        return task;
-      },
-      publish: (directory, snapshot) => published.add((directory, snapshot)),
-      failed: () => failures++,
-      now: () => clock,
-    );
+    refresh = create(failed: () => failures++);
     refresh.track(['/a']);
     await tester.pump(Duration.zero);
     reads.single.$2.completion.completeError(
@@ -102,24 +95,178 @@ void main() {
     expect(reads, hasLength(2));
   });
 
-  testWidgets('three failed passes stop the automatic passes', (tester) async {
+  testWidgets('a fourth automatic pass runs after three unavailable failures', (
+    tester,
+  ) async {
+    var failures = 0;
+    refresh = create(failed: () => failures++);
     refresh.track(['/a']);
-    for (var pass = 0; pass < 3; pass++) {
-      await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
+    expect(reads, hasLength(1));
+    reads.last.$2.completion.completeError(
+      const SessionCatalogException(SessionCatalogFailure.unavailable),
+    );
+    await tester.pump();
+    for (final (seconds, expected) in [(10, 2), (20, 3)]) {
+      clock = clock.add(Duration(seconds: seconds));
+      await tester.pump(Duration(seconds: seconds));
+      expect(reads, hasLength(expected));
       reads.last.$2.completion.completeError(
         const SessionCatalogException(SessionCatalogFailure.unavailable),
       );
       await tester.pump();
-      clock = clock.add(const Duration(seconds: 10));
-      refresh.changed();
-      await tester.pump(const Duration(seconds: 10));
     }
-    expect(reads, hasLength(3));
-    // An explicit refresh lifts the stop.
+    clock = clock.add(const Duration(seconds: 40));
+    await tester.pump(const Duration(seconds: 40));
+    expect(reads, hasLength(4));
+    expect(failures, 3);
+    reads.last.$2.completion.complete(Page(items: const []));
+    await tester.pump();
+    expect(refresh.failing, isFalse);
+  });
+
+  testWidgets('a cancelled failure does not count and changed resumes', (
+    tester,
+  ) async {
+    var failures = 0;
+    refresh = create(failed: () => failures++);
+    refresh.track(['/a']);
+    await tester.pump(Duration.zero);
+    reads.single.$2.completion.completeError(
+      const SessionCatalogException(SessionCatalogFailure.cancelled),
+    );
+    await tester.pump();
+    expect(refresh.failing, isFalse);
+    expect(failures, 0);
+    // No automatic pass until the reload ends.
+    await tester.pump(const Duration(minutes: 1));
+    expect(reads, hasLength(1));
+    refresh.changed();
+    await tester.pump(Duration.zero);
+    expect(reads, hasLength(2));
+    reads.last.$2.completion.complete(Page(items: const []));
+    await tester.pump();
+    expect(published, hasLength(1));
+  });
+
+  testWidgets('a synchronous cancelled read start is not a failure', (
+    tester,
+  ) async {
+    var failures = 0;
+    var starts = 0;
+    final interrupted = SessionContextRefresh(
+      read: (_) {
+        starts++;
+        throw const SessionCatalogException(SessionCatalogFailure.cancelled);
+      },
+      publish: (directory, snapshot) => published.add((directory, snapshot)),
+      failed: () => failures++,
+      now: () => clock,
+    );
+    interrupted.track(['/a']);
+    await tester.pump(Duration.zero);
+    expect(starts, 1);
+    expect(failures, 0);
+    expect(interrupted.failing, isFalse);
+    await tester.pump(const Duration(minutes: 1));
+    expect(starts, 1);
+    interrupted.changed();
+    await tester.pump(Duration.zero);
+    expect(starts, 2);
+    interrupted.cancel();
+  });
+
+  testWidgets('authenticationRequired stops until an explicit refresh', (
+    tester,
+  ) async {
+    var failures = 0;
+    refresh = create(failed: () => failures++);
+    refresh.track(['/a']);
+    await tester.pump(Duration.zero);
+    reads.single.$2.completion.completeError(
+      const SessionCatalogException(
+        SessionCatalogFailure.authenticationRequired,
+      ),
+    );
+    await tester.pump();
+    expect(refresh.failing, isTrue);
+    expect(failures, 1);
+    await tester.pump(const Duration(minutes: 1));
+    refresh.changed();
+    await tester.pump(const Duration(minutes: 1));
+    expect(reads, hasLength(1));
     refresh.refresh();
     await tester.pump(Duration.zero);
-    expect(reads, hasLength(4));
-    expect(published, isEmpty);
+    expect(reads, hasLength(2));
+    reads.last.$2.completion.complete(Page(items: const []));
+    await tester.pump();
+    expect(refresh.failing, isFalse);
+  });
+
+  testWidgets('eight failed passes stop the automatic passes', (tester) async {
+    refresh.track(['/a']);
+    await tester.pump(Duration.zero);
+    reads.last.$2.completion.completeError(
+      const SessionCatalogException(SessionCatalogFailure.unavailable),
+    );
+    await tester.pump();
+    var expected = 1;
+    for (final seconds in [10, 20, 40, 80, 160, 160, 160]) {
+      clock = clock.add(Duration(seconds: seconds));
+      await tester.pump(Duration(seconds: seconds));
+      expected++;
+      expect(reads, hasLength(expected));
+      reads.last.$2.completion.completeError(
+        const SessionCatalogException(SessionCatalogFailure.unavailable),
+      );
+      await tester.pump();
+    }
+    expect(reads, hasLength(8));
+    await tester.pump(const Duration(hours: 1));
+    expect(reads, hasLength(8));
+    refresh.changed();
+    await tester.pump(const Duration(hours: 1));
+    expect(reads, hasLength(8));
+    refresh.refresh();
+    await tester.pump(Duration.zero);
+    expect(reads, hasLength(9));
+    reads.last.$2.completion.complete(Page(items: const []));
+    await tester.pump();
+  });
+
+  testWidgets('a rate limit waits the capped 160 s at once', (tester) async {
+    refresh.track(['/a']);
+    await tester.pump(Duration.zero);
+    reads.single.$2.completion.completeError(
+      const SessionCatalogException(SessionCatalogFailure.rateLimited),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 159));
+    expect(reads, hasLength(1));
+    clock = clock.add(const Duration(seconds: 160));
+    await tester.pump(const Duration(seconds: 1));
+    expect(reads, hasLength(2));
+    reads.last.$2.completion.complete(Page(items: const []));
+    await tester.pump();
+  });
+
+  testWidgets('changed during a backoff does not shorten the wait', (
+    tester,
+  ) async {
+    refresh.track(['/a']);
+    await tester.pump(Duration.zero);
+    reads.single.$2.completion.completeError(
+      const SessionCatalogException(SessionCatalogFailure.unavailable),
+    );
+    await tester.pump();
+    refresh.changed();
+    await tester.pump(const Duration(seconds: 9));
+    expect(reads, hasLength(1));
+    clock = clock.add(const Duration(seconds: 10));
+    await tester.pump(const Duration(seconds: 1));
+    expect(reads, hasLength(2));
+    reads.last.$2.completion.complete(Page(items: const []));
+    await tester.pump();
   });
 
   testWidgets('a cancelled pass drops its late answer and its read', (
@@ -136,20 +283,5 @@ void main() {
     refresh.changed();
     await tester.pump(const Duration(minutes: 1));
     expect(reads, hasLength(1));
-  });
-
-  testWidgets('a read that cannot start counts as a failed pass', (
-    tester,
-  ) async {
-    final failing = SessionContextRefresh(
-      read: (_) =>
-          throw const SessionCatalogException(SessionCatalogFailure.cancelled),
-      publish: (directory, snapshot) => published.add((directory, snapshot)),
-      now: () => clock,
-    );
-    failing.track(['/a']);
-    await tester.pump(Duration.zero);
-    expect(published, isEmpty);
-    failing.cancel();
   });
 }

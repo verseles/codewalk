@@ -387,6 +387,18 @@ final class ItemMeta {
   /// Stable identity/order, independent of assistant presentation metadata.
   final MessageAnchor? anchor;
 
+  /// This metadata with [status] replaced.
+  ItemMeta withStatus(OpenValue<ItemStatus> status) => ItemMeta(
+    id: id,
+    generation: generation,
+    status: status,
+    source: source,
+    turnId: turnId,
+    ordinal: ordinal,
+    message: message,
+    anchor: anchor,
+  );
+
   /// This metadata with [message] replaced.
   ItemMeta withMessage(MessageContext? message) => ItemMeta(
     id: id,
