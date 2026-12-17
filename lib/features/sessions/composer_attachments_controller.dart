@@ -151,14 +151,15 @@ class ComposerAttachmentsController extends ChangeNotifier {
         if (room <= 0) {
           failure ??= AttachmentStageFailure.tooMany;
         } else {
-          final accepted = added.length > room
-              ? added.sublist(0, room)
-              : added;
+          final accepted = added.length > room ? added.sublist(0, room) : added;
           if (accepted.length < added.length) {
             failure ??= AttachmentStageFailure.tooMany;
           }
           _edited = true;
-          _items = List<StagedAttachment>.unmodifiable([..._items, ...accepted]);
+          _items = List<StagedAttachment>.unmodifiable([
+            ..._items,
+            ...accepted,
+          ]);
           await _persist(
             storeOverride: storeOverride,
             expectedGeneration: startGeneration,

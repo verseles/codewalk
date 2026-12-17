@@ -48,6 +48,7 @@ import '../platform/sessions/session_catalog_factory.dart';
 import '../platform/sessions/session_draft_store.dart';
 import '../platform/sessions/session_history_factory.dart';
 import '../platform/sessions/session_live_factory.dart';
+import '../platform/sessions/session_snapshot_store.dart';
 import '../platform/sessions/session_tab_icon_store.dart';
 import '../platform/sessions/session_tabs_store.dart';
 import '../platform/sessions/unrestricted_ownership_store.dart';
@@ -194,6 +195,11 @@ AppDependencies createAppDependencies({
   // One payload store for the outbox and the drafts, which use their own
   // keys.
   final payloads = createV2PayloadStore(metadata);
+  // What conversations and lists looked like, for the next start (#452).
+  final snapshots = switch (createV2SnapshotPayloadStore(metadata)) {
+    final store? => SessionSnapshotStore(store, now: sessionClock),
+    null => null,
+  };
   final blobs = attachmentBlobs ?? createAttachmentBlobStore();
   final staging =
       attachmentStaging ??
@@ -208,6 +214,7 @@ AppDependencies createAppDependencies({
         blobs: blobs,
         permissionModes: permissionModes,
         unrestrictedOwnership: unrestrictedOwnership,
+        snapshots: snapshots,
       ))();
   void Function()? disposeProfileBindings;
   if (liveDirectory != null) {
@@ -241,7 +248,13 @@ AppDependencies createAppDependencies({
   locator.registerSingleton(
     SessionsController(
       hosts: locator<HostsController>(),
-      sourceFactory: sessionCatalogFactory ?? createSessionCatalogSource,
+      sourceFactory:
+          sessionCatalogFactory ??
+          (profile, credential) => createSessionCatalogSource(
+            profile,
+            credential,
+            snapshots: snapshots,
+          ),
       actionFactory: actionFactory,
       now: sessionClock,
       changesFactory: liveDirectory == null

@@ -29,6 +29,7 @@ import 'opencode_terminal_lane.dart';
 import 'opencode_turn_action_lane.dart';
 import 'prompt_outbox_store.dart';
 import 'prompt_payload_store.dart';
+import 'session_snapshot_store.dart';
 import 'turn_action_journal.dart';
 import 'unrestricted_ownership_store.dart';
 
@@ -42,6 +43,7 @@ final class OpenCodeProfileSlot {
     this._release, {
     required this.payloads,
     this.blobs,
+    this.snapshots,
     required this.queue,
     required this.ids,
     required this.answered,
@@ -63,6 +65,15 @@ final class OpenCodeProfileSlot {
       maxHistoryItems: 500,
       onInlineMedia: (id, bytes, mime) =>
           attachments?.cacheInlineMedia(id, bytes, mime),
+      onTailPage: (ref, page) => unawaited(
+        snapshots?.save(
+          profile,
+          'session',
+          ref.nativeId,
+          version: version!,
+          answer: page,
+        ),
+      ),
     );
   }
 
@@ -75,6 +86,7 @@ final class OpenCodeProfileSlot {
   final void Function() _release;
   final PayloadStore? payloads;
   final AttachmentBlobRepository? blobs;
+  final SessionSnapshotStore? snapshots;
   final KeySerialExecutor queue;
   final OpenCodeMessageIds ids;
   final PermissionModePolicy? permissionModes;
@@ -1324,6 +1336,7 @@ final class OpenCodeProfileSlot {
         // After publishing: the gate reads the phase this frame established.
         _autoApprove(ref);
       case OpenCodeSessionEvicted(:final ref):
+        unawaited(snapshots?.forget(profile, 'session', ref.nativeId));
         if (!_views.containsKey(ref)) return;
         _publish(
           ref,

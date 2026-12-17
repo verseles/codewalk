@@ -28,6 +28,7 @@ import 'composer_text_controller.dart';
 import 'session_composer_controller.dart';
 import 'session_execution_observer.dart';
 import 'session_input_history.dart';
+import 'session_kept.dart';
 import 'session_live_interaction_drafts.dart';
 import 'session_live_scroll.dart';
 import 'session_selection_cycle.dart';
@@ -1341,6 +1342,7 @@ class SessionLiveController extends ChangeNotifier
     failure = null;
     opening = true;
     final generation = _generation;
+    unawaited(_showKept(generation));
     _notify();
     try {
       final handle = await directory.open(
@@ -1367,7 +1369,8 @@ class SessionLiveController extends ChangeNotifier
         if (_disposed || generation != _generation) return;
         _interactionDrafts.prune(next.state, _childOwner);
         _execution.observe(next);
-        view = next;
+        view = overKeptView(_kept, next);
+        if (next.lastSyncedAt != null) _kept = null;
         _shellRecorder.record(
           next.state,
           observes: shells?.canObserve ?? false,
@@ -1403,6 +1406,25 @@ class SessionLiveController extends ChangeNotifier
         _notify();
       }
     }
+  }
+
+  /// The conversation as it last was, shown until its first read (#452).
+  SessionLiveView? _kept;
+
+  Future<void> _showKept(int generation) async {
+    _kept = null;
+    final source = directory;
+    if (source is! SessionSnapshotSource || view?.lastSyncedAt != null) return;
+    final kept = await (source as SessionSnapshotSource).kept(
+      profile: profile,
+      session: session,
+    );
+    if (_disposed || generation != _generation || kept == null) return;
+    if (view?.lastSyncedAt != null) return;
+    if (failure == SessionLiveFailure.sourceChanged) return;
+    _kept = kept;
+    view = overKeptView(kept, view ?? kept);
+    _notify();
   }
 
   bool _shown = false;

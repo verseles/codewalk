@@ -85,8 +85,12 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
 
   void _submit() {
     final l10n = context.v2L10n;
-    final lat = double.tryParse(_latController.text.trim().replaceAll(',', '.'));
-    final lon = double.tryParse(_lonController.text.trim().replaceAll(',', '.'));
+    final lat = double.tryParse(
+      _latController.text.trim().replaceAll(',', '.'),
+    );
+    final lon = double.tryParse(
+      _lonController.text.trim().replaceAll(',', '.'),
+    );
     if (lat == null ||
         lon == null ||
         !lat.isFinite ||
@@ -133,7 +137,9 @@ class _LocationPickerDialogState extends State<_LocationPickerDialog> {
             if (canLocate) ...[
               OutlinedButton.icon(
                 key: const ValueKey('location-use-current'),
-                onPressed: _locating ? null : () => unawaited(_useCurrentLocation()),
+                onPressed: _locating
+                    ? null
+                    : () => unawaited(_useCurrentLocation()),
                 icon: _locating
                     ? const AppIndeterminateRing(size: 16, strokeWidth: 2)
                     : const Icon(Symbols.my_location, size: 18),

@@ -3,4 +3,5 @@
      stop the backup of everything else; it can be downloaded again. -->
 <full-backup-content>
     <exclude domain="file" path="stt/" />
+    <exclude domain="file" path="cw2_snapshots/" />
 </full-backup-content>

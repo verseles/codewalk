@@ -91,6 +91,7 @@ final class OpenCodeSessionReader {
     this.maxHistoryItems = 2000,
     this.maxCatalogBytes = 8 * 1024 * 1024,
     this.onInlineMedia,
+    this.onTailPage,
   }) : maxMediaBodyBytes =
            maxMediaBodyBytes ??
            (maxBodyBytes == _defaultMaxBodyBytes
@@ -122,6 +123,10 @@ final class OpenCodeSessionReader {
   final int maxPageItems;
   final int maxHistoryItems;
   final OpenCodeInlineMediaSink? onInlineMedia;
+
+  /// Gets the newest history page of each hydration as the endpoint answered
+  /// it, without its inline media, once it was projected (#452).
+  final void Function(SessionRef ref, Object? page)? onTailPage;
   bool _mediaUriRefused = false;
 
   /// A location's model list carries every model of every configured
@@ -138,9 +143,46 @@ final class OpenCodeSessionReader {
   );
   bool _disposed = false;
 
+  /// The rows of a kept [page] of [query] (see [listSessions]), with no way
+  /// to continue it: its cursor belonged to another run.
+  Page<SessionSummary> keptSessions(SessionQuery query, Object? page) =>
+      Page(items: _sessionRows(page, query));
+
+  List<SessionSummary> _sessionRows(Object? value, SessionQuery query) {
+    final directory = query.project?.canonicalDirectory;
+    final parent = query.parent;
+    if (value is! Map<String, Object?> ||
+        value['data'] is! List ||
+        value['cursor'] is! Map<String, Object?>) {
+      throw const FormatException('Malformed OpenCode session page.');
+    }
+    final rows = value['data'] as List;
+    if (rows.length > query.limit || rows.length > maxPageItems) {
+      throw const FormatException('Session page exceeds its item limit.');
+    }
+    final items = rows
+        .map((row) => projectOpenCodeSession(row, harness))
+        .toList();
+    if (items.map((row) => row.info.ref).toSet().length != items.length) {
+      throw const FormatException('Duplicate session in one page.');
+    }
+    if (directory != null &&
+        items.any((row) => row.info.project?.canonicalDirectory != directory)) {
+      throw const FormatException('Session of another directory.');
+    }
+    if (parent != null &&
+        items.any(
+          (row) => row.info.lineage.parent != parent || row.info.ref == parent,
+        )) {
+      throw const FormatException('Child row names another parent.');
+    }
+    return items;
+  }
+
   Future<Page<SessionSummary>> listSessions(
     SessionQuery query, {
     RequestCancellation? cancellation,
+    void Function(Object? page)? onPage,
   }) async {
     _checkOpen();
     if (query.activeOnly || query.limit > maxPageItems) {
@@ -220,40 +262,14 @@ final class OpenCodeSessionReader {
       },
     ).toString();
     return _read(path, (value) {
-      if (value is! Map<String, Object?> ||
-          value['data'] is! List ||
-          value['cursor'] is! Map<String, Object?>) {
-        throw const FormatException('Malformed OpenCode session page.');
-      }
-      final rows = value['data'] as List;
-      if (rows.length > query.limit || rows.length > maxPageItems) {
-        throw const FormatException('Session page exceeds its item limit.');
-      }
-      final items = rows
-          .map((row) => projectOpenCodeSession(row, harness))
-          .toList();
-      if (items.map((row) => row.info.ref).toSet().length != items.length) {
-        throw const FormatException('Duplicate session in one page.');
-      }
-      if (directory != null &&
-          items.any(
-            (row) => row.info.project?.canonicalDirectory != directory,
-          )) {
-        throw const FormatException('Session of another directory.');
-      }
-      if (parent != null &&
-          items.any(
-            (row) =>
-                row.info.lineage.parent != parent || row.info.ref == parent,
-          )) {
-        throw const FormatException('Child row names another parent.');
-      }
+      final items = _sessionRows(value, query);
+      onPage?.call(value);
+      final cursors = (value as Map<String, Object?>)['cursor']! as Map;
       // Never trust a search response to enforce the destination contract.
       // Older or incompatible servers may ignore one of the query filters.
       final visible = search == null
           ? items
           : filterOpenCodeSessionSearch(items, search);
-      final cursors = value['cursor'] as Map<String, Object?>;
       _nativeCursor(cursors['previous']);
       final next = _nativeCursor(cursors['next']);
       if (next != null && next == cursor) {
@@ -996,6 +1012,7 @@ final class OpenCodeSessionReader {
       native: null,
       sourceVersion: sourceVersion,
       cancellation: cancellation,
+      keep: onTailPage,
     );
     final historyEnd = clock();
     if (historyEnd.isBefore(historyStart)) {
@@ -1302,21 +1319,26 @@ final class OpenCodeSessionReader {
     required String? native,
     required String sourceVersion,
     required RequestCancellation? cancellation,
+    void Function(SessionRef ref, Object? page)? keep,
   }) async {
     var effective = limit;
     while (true) {
       try {
         return await _readMediaAware(
           _historyPath(ref, effective, order, native),
-          (v) => _historyPage(
-            v,
-            ref,
-            effective,
-            sourceVersion,
-            order,
-            native,
-            cursorLimit: limit,
-          ),
+          (v) {
+            final page = _historyPage(
+              v,
+              ref,
+              effective,
+              sourceVersion,
+              order,
+              native,
+              cursorLimit: limit,
+            );
+            keep?.call(ref, v);
+            return page;
+          },
           cancellation,
         );
       } on OpenCodeSessionReadException catch (error) {

@@ -11,6 +11,7 @@ import '../../shared/sessions/session_unrestricted.dart';
 import '../storage/payload_store.dart';
 import '../storage/storage_support.dart';
 import 'opencode_profile_slot.dart';
+import 'session_snapshot_store.dart';
 
 SessionLiveDirectory? createSessionLiveDirectory({
   DateTime Function()? now,
@@ -19,6 +20,7 @@ SessionLiveDirectory? createSessionLiveDirectory({
   PermissionModePolicy? permissionModes,
   UnrestrictedOwnershipLedger? unrestrictedOwnership,
   CommandId Function()? commandIds,
+  SessionSnapshotStore? snapshots,
 }) => _NativeLiveDirectory(
   now ?? DateTime.now,
   payloads,
@@ -26,13 +28,15 @@ SessionLiveDirectory? createSessionLiveDirectory({
   permissionModes,
   unrestrictedOwnership,
   commandIds ?? mintCommandId,
+  snapshots,
 );
 
 /// One event stream per endpoint profile, shared by every open handle; the
 /// last handle of a session unwatches it and the last of a profile closes the
 /// stream. Mutations require an explicit outbox action, Stop or permission
 /// reply on a handle.
-final class _NativeLiveDirectory implements SessionLiveDirectory {
+final class _NativeLiveDirectory
+    implements SessionLiveDirectory, SessionSnapshotSource {
   _NativeLiveDirectory(
     this._now,
     this._payloads,
@@ -40,6 +44,7 @@ final class _NativeLiveDirectory implements SessionLiveDirectory {
     this._permissionModes,
     this._unrestrictedOwnership,
     this._commandIds,
+    this._snapshots,
   ) {
     _permissionModes?.addListener(_policyChanged);
   }
@@ -49,6 +54,7 @@ final class _NativeLiveDirectory implements SessionLiveDirectory {
   final PermissionModePolicy? _permissionModes;
   final UnrestrictedOwnershipLedger? _unrestrictedOwnership;
   final CommandId Function() _commandIds;
+  final SessionSnapshotStore? _snapshots;
   // Outlive slot generations: a replaced slot's outbox and its successor
   // write the same ledgers in turn, and minted ids keep rising per server.
   final _queue = KeySerialExecutor();
@@ -117,6 +123,7 @@ final class _NativeLiveDirectory implements SessionLiveDirectory {
       _credentials
         ..clear()
         ..addAll(credentials);
+      _forgetServers(_profiles.keys.toSet());
     }
     for (final slot in _owned.toList()) {
       if (!available) slot.suspendUnrestricted();
@@ -126,6 +133,48 @@ final class _NativeLiveDirectory implements SessionLiveDirectory {
       } else if (available) {
         slot.bindingRestored();
       }
+    }
+  }
+
+  Set<String>? _retained;
+
+  /// The conversations of a removed server leave this device with it.
+  void _forgetServers(Set<String> saved) {
+    final before = _retained;
+    if (before != null && saved.containsAll(before)) {
+      _retained = saved;
+      return;
+    }
+    _retained = saved;
+    unawaited(_snapshots?.retain(saved));
+  }
+
+  @override
+  Future<SessionLiveView?> kept({
+    required EndpointProfile profile,
+    required SessionRef session,
+  }) async {
+    final kept = await _snapshots?.load(profile, 'session', session.nativeId);
+    if (kept == null || _closed) return null;
+    try {
+      final state = openCodeCachedSession(
+        session,
+        kept.answer,
+        sourceVersion: kept.version,
+        readAt: kept.at,
+      );
+      if (state.timeline.isEmpty) return null;
+      return SessionLiveView(
+        session: session,
+        phase: SessionLivePhase.connecting,
+        version: kept.version,
+        lastSyncedAt: kept.at,
+        stale: true,
+        state: state,
+      );
+    } on Object {
+      // Written by a version that read it otherwise.
+      return null;
     }
   }
 
@@ -230,6 +279,7 @@ final class _NativeLiveDirectory implements SessionLiveDirectory {
       },
       payloads: _payloads,
       blobs: _blobs,
+      snapshots: _snapshots,
       queue: _queue,
       ids: _ids.putIfAbsent(key, OpenCodeMessageIds.new),
       answered: _answered.putIfAbsent(key, () => <String>{}),

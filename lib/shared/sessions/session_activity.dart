@@ -37,6 +37,18 @@ final class SessionActivity {
     }
     return running != null && waitingKnown ? false : null;
   }
+
+  /// The marks of [row]: what was observed here while it is [current], and
+  /// whether the endpoint says it is [unread].
+  List<SessionActivityMark> marks(
+    SessionSummary row, {
+    required bool current,
+    required bool unread,
+  }) => [
+    if (current && waits(row)) SessionActivityMark.needsYou,
+    if (current && runs(row)) SessionActivityMark.running,
+    if (unread) SessionActivityMark.unread,
+  ];
 }
 
 /// A mark of one session row, each from its own observed source.

@@ -183,6 +183,17 @@ abstract interface class SessionLiveHandle {
 }
 
 /// Shares one event stream per endpoint profile across every open handle.
+/// A live directory that remembers conversations across restarts (#452).
+abstract interface class SessionSnapshotSource {
+  /// The conversation as it last was on this device: stale, in no live
+  /// phase, with nothing to answer; null when none is kept. It never asks
+  /// the server.
+  Future<SessionLiveView?> kept({
+    required EndpointProfile profile,
+    required SessionRef session,
+  });
+}
+
 abstract interface class SessionLiveDirectory {
   /// Reconciles canonical saved bindings before their consumers react.
   /// Reloads suspend requests; explicit changes permanently retire old leases.

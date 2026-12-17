@@ -57,7 +57,8 @@ class ReadTask implements SessionReadTask {
   void cancel() => cancelled = true;
 }
 
-class CatalogSource implements SessionCatalogSource {
+class CatalogSource
+    implements SessionCatalogSource, SessionCatalogSnapshotSource {
   CatalogSource(EndpointProfile profile)
     : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id));
   @override
@@ -66,6 +67,12 @@ class CatalogSource implements SessionCatalogSource {
   final queries = <SessionQuery>[];
   final reads = <(SessionRef, ReadTask)>[];
   int closes = 0;
+
+  /// The head rows of an earlier run, by directory (#452).
+  Map<String?, List<SessionSummary>> kept = const {};
+  @override
+  Future<List<SessionSummary>?> keptHead(SessionQuery query) async =>
+      kept[query.project?.canonicalDirectory];
 
   /// Answers a read of one project context at once with the rows of the
   /// whole-server answers in that directory, as a consistent server would.
@@ -243,6 +250,9 @@ class CatalogRig {
   bool holdDefaults = false;
   final sources = <CatalogSource>[];
 
+  /// What each new source kept of an earlier run.
+  Map<String?, List<SessionSummary>> Function(CatalogSource source)? kept;
+
   /// The endpoint's lifecycle feeds, one per acquisition; the tests drive
   /// the newest one by hand.
   final feeds = <LiveCatalogChanges>[];
@@ -269,6 +279,7 @@ class CatalogRig {
     final source = CatalogSource(profile)
       ..defaults = draftDefaults
       ..holdDefaults = holdDefaults;
+    if (kept case final rows?) source.kept = rows(source);
     sources.add(source);
     return source;
   }

@@ -120,8 +120,7 @@ List<String> projectDrawerOrder(
 }) {
   if (listed.length <= limit) return (shown: listed, hidden: 0);
   final shown = listed.take(limit).toList();
-  if (current != null &&
-      !shown.any((row) => row.session.info.ref == current)) {
+  if (current != null && !shown.any((row) => row.session.info.ref == current)) {
     final outside = listed
         .skip(limit)
         .where((row) => row.session.info.ref == current)

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
 import 'package:harness_opencode/harness_opencode.dart';
@@ -6,19 +8,26 @@ import '../../shared/sessions/session_catalog_source.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
 import '../endpoints/endpoint_transport.dart';
 import 'opencode_command_lane.dart';
+import 'session_snapshot_store.dart';
 
 SessionCatalogSource createSessionCatalogSource(
   EndpointProfile profile,
-  EndpointCredential credential,
-) => _NativeSource(profile, credential);
+  EndpointCredential credential, {
+  SessionSnapshotStore? snapshots,
+}) => _NativeSource(profile, credential, snapshots);
 
 final class _NativeSource
     implements
         SessionCatalogSource,
         SessionComposerCatalogSource,
-        SessionListCapabilitySource {
-  _NativeSource(EndpointProfile profile, EndpointCredential credential)
-    : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
+        SessionListCapabilitySource,
+        SessionCatalogSnapshotSource {
+  _NativeSource(
+    EndpointProfile profile,
+    EndpointCredential credential,
+    this._snapshots,
+  ) : _profile = profile,
+      harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
     _transport = createEndpointTransport(
       endpoint: profile.endpoint,
       headers: basicEndpointHeaders(
@@ -35,6 +44,8 @@ final class _NativeSource
       connectedVersion: () => null,
     );
   }
+  final EndpointProfile _profile;
+  final SessionSnapshotStore? _snapshots;
   @override
   final HarnessRef harness;
 
@@ -61,7 +72,44 @@ final class _NativeSource
   SessionComposerCatalog? get composerCatalog =>
       _closed ? null : _composerCatalog;
   @override
-  SessionCatalogTask list(SessionQuery query) => _NativeTask(_reader, query);
+  SessionCatalogTask list(SessionQuery query) => _NativeTask(
+    _reader,
+    query,
+    onPage: switch (_snapshots) {
+      final snapshots? when _keeps(query) => (page) => unawaited(
+        snapshots.save(
+          _profile,
+          'list',
+          query.project?.canonicalDirectory ?? '',
+          version: '',
+          answer: page,
+        ),
+      ),
+      _ => null,
+    },
+  );
+
+  /// Only the head of a list the app shows: the server's or a project's.
+  static bool _keeps(SessionQuery query) =>
+      query.cursor == null && query.search == null && query.parent == null;
+
+  @override
+  Future<List<SessionSummary>?> keptHead(SessionQuery query) async {
+    if (!_keeps(query)) return null;
+    final kept = await _snapshots?.load(
+      _profile,
+      'list',
+      query.project?.canonicalDirectory ?? '',
+    );
+    if (kept == null || _closed) return null;
+    try {
+      return _reader.keptSessions(query, kept.answer).items;
+    } on Object {
+      // Written by a version that read it otherwise.
+      return null;
+    }
+  }
+
   @override
   SessionReadTask read(SessionRef ref) => _NativeRead(_reader, ref);
 
@@ -234,8 +282,12 @@ final class _NativeRequest<T> implements SessionCatalogRead<T> {
 }
 
 final class _NativeTask implements SessionCatalogTask {
-  _NativeTask(OpenCodeSessionReader reader, SessionQuery query) {
-    result = _read(reader, query);
+  _NativeTask(
+    OpenCodeSessionReader reader,
+    SessionQuery query, {
+    void Function(Object? page)? onPage,
+  }) {
+    result = _read(reader, query, onPage);
   }
   final _cancellation = RequestCancellation();
   @override
@@ -243,9 +295,14 @@ final class _NativeTask implements SessionCatalogTask {
   Future<Page<SessionSummary>> _read(
     OpenCodeSessionReader reader,
     SessionQuery query,
+    void Function(Object? page)? onPage,
   ) async {
     try {
-      return await reader.listSessions(query, cancellation: _cancellation);
+      return await reader.listSessions(
+        query,
+        cancellation: _cancellation,
+        onPage: onPage,
+      );
     } on OpenCodeSessionReadException catch (error) {
       throw SessionCatalogException(_failure(error.failure));
     } on Object {

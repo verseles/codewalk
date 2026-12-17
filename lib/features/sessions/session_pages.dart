@@ -24,6 +24,24 @@ bool foreignSessionRow(
     row.info.ref.harnessRef != source.harness ||
     (directory != null && row.info.project?.canonicalDirectory != directory);
 
+/// [rows] with those of [page] not in it yet, up to the list's 200, and
+/// whether any was left out.
+({List<SessionSummary> rows, bool omitted}) appendSessionRows(
+  List<SessionSummary> rows,
+  List<SessionSummary> page,
+) {
+  final known = {for (final row in rows) row.info.ref};
+  final fresh = [
+    for (final row in page)
+      if (known.add(row.info.ref)) row,
+  ];
+  final room = 200 - rows.length;
+  return (
+    rows: List.unmodifiable([...rows, ...fresh.take(room)]),
+    omitted: fresh.length > room,
+  );
+}
+
 /// The rows of a read from the head and the pagination state it observed.
 typedef SessionPages = ({
   List<SessionSummary> rows,

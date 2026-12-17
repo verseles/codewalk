@@ -15,6 +15,7 @@ import 'project_catalog.dart';
 import 'session_activity_reader.dart';
 import 'session_commands.dart';
 import 'session_context_refresh.dart';
+import 'session_kept.dart';
 import 'session_list_projection.dart';
 import 'session_ownership.dart';
 import 'session_pages.dart';
@@ -216,11 +217,14 @@ class SessionsController extends ChangeNotifier {
   }
 
   void _trackContexts() {
-    if (_source == null) return;
-    _contextRefresh.track([
+    final source = _source;
+    if (source == null) return;
+    final others = [
       for (final directory in _openDirectories)
         if (directory != _directory) directory,
-    ], known: _snapshots.keys.toSet());
+    ];
+    showKeptContexts(source, others, _snapshots.containsKey, _publishContext);
+    _contextRefresh.track(others, known: _snapshots.keys.toSet());
   }
 
   /// The rows of the open context at [directory]: the shown rows for the
@@ -272,8 +276,6 @@ class SessionsController extends ChangeNotifier {
     _notify();
   }
 
-  /// The source of the selected server for the project and directory reads,
-  /// or null while it is not ready.
   /// The server's default agent and model for a draft in [directory]; null
   /// while no source is ready, so the caller asks again later.
   Future<DraftDefaults?> draftDefaults(String directory) async {
@@ -353,15 +355,12 @@ class SessionsController extends ChangeNotifier {
   /// lists of the row's own location, the endpoint's active map and its
   /// unread marker. A part that was not observed adds no mark, and a list
   /// that is not the endpoint's current answer claims no activity.
-  List<SessionActivityMark> activityMarks(SessionSummary row) {
-    final current = !stale && !behind;
-    return [
-      if (current && _activity.activity.waits(row))
-        SessionActivityMark.needsYou,
-      if (current && _activity.activity.runs(row)) SessionActivityMark.running,
-      if (viewState(row) == SessionViewState.unread) SessionActivityMark.unread,
-    ];
-  }
+  List<SessionActivityMark> activityMarks(SessionSummary row) =>
+      _activity.activity.marks(
+        row,
+        current: !stale && !behind,
+        unread: viewState(row) == SessionViewState.unread,
+      );
 
   bool get _activityCurrent =>
       !(stale ||
@@ -874,10 +873,24 @@ class SessionsController extends ChangeNotifier {
     _refreshing = refresh;
     failure = null;
     if (cursor != null) _requested.add(cursor);
+    if (refresh && !loaded) unawaited(_showKept(source, generation));
     final future = _read(source, generation, cursor, refresh);
     _readFuture = future;
     _notify();
     return future;
+  }
+
+  /// Shows the rows of the last run as previous results while the first read
+  /// goes on (#452).
+  Future<void> _showKept(SessionCatalogSource source, int generation) async {
+    final rows = await keptSessionRows(source, _directory);
+    if (rows == null || _disposed || generation != _generation) return;
+    if (loaded || failure == SessionCatalogFailure.authenticationRequired)
+      return;
+    _sessions = List.unmodifiable(rows);
+    loaded = stale = true;
+    _armOwnershipDeadline();
+    _notify();
   }
 
   Future<void> _read(
@@ -916,19 +929,11 @@ class SessionsController extends ChangeNotifier {
           SessionCatalogFailure.invalidCursor,
         );
       }
-      final merged = refresh ? <SessionSummary>[] : _sessions.toList();
-      final existing = merged.map((row) => row.info.ref).toSet();
-      var omitted = false;
-      for (final row in page.items) {
-        if (existing.add(row.info.ref)) {
-          if (merged.length < 200) {
-            merged.add(row);
-          } else {
-            omitted = true;
-          }
-        }
-      }
-      _sessions = List.unmodifiable(merged);
+      final merged = appendSessionRows(
+        refresh ? const [] : _sessions,
+        page.items,
+      );
+      _sessions = merged.rows;
       _armOwnershipDeadline();
       // The read reconciled whatever the last command left uncertain, and it
       // observes the endpoint's support again when the last observation was
@@ -941,7 +946,8 @@ class SessionsController extends ChangeNotifier {
       _cursor = next;
       _exhausted = next == null || page.items.length < 50;
       limited =
-          omitted || (next != null && (merged.length >= 200 || _pages >= 10));
+          merged.omitted ||
+          (next != null && (merged.rows.length >= 200 || _pages >= 10));
       hasMore = next != null && !limited;
       stale = false;
       loaded = true;

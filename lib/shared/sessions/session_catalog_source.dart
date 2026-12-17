@@ -48,6 +48,14 @@ abstract interface class SessionListCapabilitySource {
   Map<String, Capability> get listCapabilities;
 }
 
+/// A catalog source that remembers the head of its lists across restarts
+/// (#452).
+abstract interface class SessionCatalogSnapshotSource {
+  /// The rows last read for [query]'s head, or null when none are kept. It
+  /// never asks the server.
+  Future<List<SessionSummary>?> keptHead(SessionQuery query);
+}
+
 abstract interface class SessionCatalogSource {
   HarnessRef get harness;
   SessionCatalogTask list(SessionQuery query);

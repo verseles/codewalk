@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:codewalk/platform/sessions/permission_mode_store.dart';
 import 'package:codewalk/platform/sessions/session_live_factory_connected.dart';
+import 'package:codewalk/platform/sessions/session_snapshot_store.dart';
 import 'package:codewalk/platform/sessions/unrestricted_ownership_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
@@ -1047,6 +1048,33 @@ void main() {
       again.close();
     },
   );
+
+  test('a conversation read before shows after a restart without its server, '
+      'and answers nothing (#452)', () async {
+    final payloads = OutboxStore();
+    SessionLiveDirectory start() =>
+        createSessionLiveDirectory(snapshots: SessionSnapshotStore(payloads))!;
+    final first = start();
+    final handle = await first.open(
+      profile: p,
+      credential: credential,
+      session: ref('ses_one'),
+    );
+    await until(handle, (v) => v.phase == SessionLivePhase.live);
+    await first.close();
+
+    final again = start() as SessionSnapshotSource;
+    final kept = await again.kept(profile: p, session: ref('ses_one'));
+    expect(
+      kept!.state!.timeline.whereType<UserInput>().single.text,
+      'hello from ses_one',
+    );
+    expect((kept.stale, kept.phase), (true, SessionLivePhase.connecting));
+    expect(kept.state!.connection.kind.known, isNot(ConnectionKind.live));
+    expect(kept.state!.interactions, isEmpty);
+    expect(await again.kept(profile: p, session: ref('ses_two')), isNull);
+    await (again as SessionLiveDirectory).close();
+  });
 
   test(
     'a first hydration is never stale; a session added to a live stream hydrates first',

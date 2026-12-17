@@ -117,14 +117,13 @@ class _AudioAttachmentCardState extends State<AudioAttachmentCard> {
         final active = state.isActive(_playerId);
         final playing = active && state.status == AudioPlaybackStatus.playing;
         final loading =
-            _fetching || (active && state.status == AudioPlaybackStatus.loading);
+            _fetching ||
+            (active && state.status == AudioPlaybackStatus.loading);
         final errored = active && state.status == AudioPlaybackStatus.error;
         final duration = active ? state.duration : Duration.zero;
         final position = active ? state.position : Duration.zero;
         final maxMs = duration.inMilliseconds;
-        final posMs = maxMs > 0
-            ? position.inMilliseconds.clamp(0, maxMs)
-            : 0;
+        final posMs = maxMs > 0 ? position.inMilliseconds.clamp(0, maxMs) : 0;
 
         final String? statusNote;
         if (!supported) {

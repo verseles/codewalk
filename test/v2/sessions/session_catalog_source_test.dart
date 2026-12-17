@@ -3,11 +3,60 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:codewalk/platform/sessions/session_catalog_factory_connected.dart';
+import 'package:codewalk/platform/sessions/session_snapshot_store.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'outbox_fakes.dart';
+
 void main() {
+  test('the head of a list is kept for the next start (#452)', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) async {
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode({
+          'data': [
+            {
+              'id': 'ses_one',
+              'title': 'One',
+              'projectID': 'global',
+              'time': {'created': 1, 'updated': 2},
+            },
+          ],
+          'cursor': {'previous': null, 'next': 'more'},
+        }),
+      );
+      await request.response.close();
+    });
+    final profile = EndpointProfile(
+      id: 'profile_a',
+      label: 'Native',
+      endpoint: Uri.parse('http://127.0.0.1:${server.port}/'),
+    );
+    final payloads = OutboxStore();
+    SessionCatalogSource start() {
+      final source = createSessionCatalogSource(
+        profile,
+        EndpointCredential(kind: EndpointAuthKind.password, secret: 'fake'),
+        snapshots: SessionSnapshotStore(payloads),
+      );
+      addTearDown(source.close);
+      return source;
+    }
+
+    final query = SessionQuery(limit: 50);
+    await start().list(SessionQuery(limit: 50, search: 'one')).result;
+    expect(payloads.values, isEmpty, reason: 'a search is not the list');
+    expect((await start().list(query).result).nextCursor, isNotNull);
+    await pumpEventQueue();
+    await server.close(force: true);
+
+    final kept = start() as SessionCatalogSnapshotSource;
+    expect((await kept.keptHead(query))!.single.info.title, 'One');
+  });
+
   test('draft prefers the default agent model over the global model', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));

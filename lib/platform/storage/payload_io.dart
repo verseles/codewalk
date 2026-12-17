@@ -16,6 +16,12 @@ final class OversizedPayloadFile implements Exception {
   const OversizedPayloadFile();
 }
 
+/// The app's own folder [name] on this device.
+Future<Directory> supportDirectory(String name) async {
+  final support = await getApplicationSupportDirectory();
+  return Directory('${support.path}${Platform.pathSeparator}$name');
+}
+
 /// The backend must bound bytes while reading, even if a file grows after stat.
 /// Atomic replacement must retain the old value when it reports a failure.
 abstract interface class PayloadFileBackend {
@@ -34,10 +40,8 @@ final class NativePayloadFileBackend implements PayloadFileBackend {
   final Future<Directory> Function() _directory;
   final File Function(String path) _fileFactory;
 
-  static Future<Directory> _defaultDirectory() async {
-    final support = await getApplicationSupportDirectory();
-    return Directory('${support.path}${Platform.pathSeparator}cw2_payloads');
-  }
+  static Future<Directory> _defaultDirectory() =>
+      supportDirectory('cw2_payloads');
 
   Future<File> _file(String key) async {
     requireV2Key(key);
