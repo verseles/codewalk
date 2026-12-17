@@ -2,6 +2,27 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.38.0 - 2026-12-17
+
+> 📣 Give your agent a goal and watch it work until it gets there. Set it from the + button, see at a glance whether it is running, stopped or met, and pause, resume or clear it whenever you want.
+
+### Goals
+
+- **Set a goal from the + button:** tap **+**, then **Goal**, and write what you want done. The agent keeps working by itself, round after round, until the goal is met.
+- **The + shows how it is going:** rings that breathe slowly while the agent pursues the goal, two orange bars when it is paused or stopped, and a green check once it is met. The check stays until you tap it or send a new message.
+- **Everything in one place:** the panel shows the objective, the round, and the reason the agent gave for going on or stopping, with **Pause**, **Resume** and **Clear**.
+- **Cleaner conversations:** the instructions OpenCode writes to the model to pursue a goal no longer appear among your messages.
+
+### Conversations
+
+- **Fewer sync notices:** the app tells you it is syncing only when that takes longer than 7 seconds.
+
+### Known limits
+
+- Goals need an OpenCode server that has the `/goal` command. On other servers the option does not appear.
+- Stopping the conversation also pauses its goal.
+- Files attached in the message box are not sent with a goal started from the panel.
+
 ## v2.37.0 - 2026-12-17
 
 > 📣 Your conversations are there the moment you open the app, and the one you are reading syncs first. Dictate through OpenAI, Groq, NVIDIA or your own server, and see how much Gemini quota you have left.
