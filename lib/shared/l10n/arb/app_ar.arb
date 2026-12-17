@@ -2985,5 +2985,18 @@
   "voiceApiDown": "خدمة الكلام لا تعمل الآن",
   "voiceApiOffline": "تعذر الوصول إلى خدمة الكلام",
   "voiceApiNothingHeard": "لم تُسمع أي كلمات",
-  "voiceApiTooLong": "التسجيل أطول مما تقبله خدمة الكلام"
+  "voiceApiTooLong": "التسجيل أطول مما تقبله خدمة الكلام",
+  "sshAddress": "العنوان",
+  "sshPort": "المنفذ",
+  "sshUser": "المستخدم",
+  "sshPrivateKey": "المفتاح الخاص",
+  "sshPrivateKeyHint": "الصق المفتاح كاملًا من BEGIN إلى END",
+  "sshPassphrase": "عبارة مرور المفتاح، إن وجدت",
+  "sshRequired": "مطلوب",
+  "sshConfirmTitle": "هل هذا خادمك؟",
+  "sshConfirmBody": "قارن هذه البصمة ببصمة الخادم. يُطرح السؤال مرة واحدة فقط.",
+  "sshConfirm": "نعم، اتصل",
+  "sshChanged": "تغيّرت هوية هذا الخادم، لذلك لم يُرسل شيء. إن لم تكن قد أعدت تثبيته فلا تثق بهذا الاتصال.",
+  "sshKeyUnusable": "تتعذر قراءة هذا المفتاح، أو أن عبارة مروره خاطئة.",
+  "sshHarnessMissing": "استجاب الخادم، لكن لم يُعثر فيه على برنامج الوكيل."
 }

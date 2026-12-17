@@ -341,6 +341,11 @@ class HostsController extends ChangeNotifier {
         EndpointStatus.legacyServer,
         EndpointStatus.unsupportedPlatform,
         EndpointStatus.cancelled,
+        // Nothing is saved for a server the user did not recognize, nor with
+        // a sign-in that can never work.
+        EndpointStatus.identityUnconfirmed,
+        EndpointStatus.identityChanged,
+        EndpointStatus.credentialUnusable,
       }.contains(assessment.status);
 
   Future<bool> addCredential(

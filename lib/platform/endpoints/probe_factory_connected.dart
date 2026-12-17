@@ -2,6 +2,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 import 'endpoint_transport.dart';
+import 'ssh_prober_stub.dart' if (dart.library.io) 'ssh_prober_io.dart' as ssh;
 
 /// [blockedByBrowser] is replaceable so tests can stand in for a secure page.
 EndpointProber createEndpointProber({
@@ -16,7 +17,17 @@ final class _Prober implements EndpointProber {
     Uri endpoint,
     String secret, {
     Duration? connectionTimeout,
-  }) => blockedByBrowser(endpoint)
+  }) => endpoint.scheme == 'ssh'
+      // A browser opens no SSH connection.
+      ? ssh.createSshProber()?.start(
+              endpoint,
+              secret,
+              connectionTimeout: connectionTimeout,
+            ) ??
+            const _Settled(
+              EndpointAssessment(EndpointStatus.unsupportedPlatform),
+            )
+      : blockedByBrowser(endpoint)
       // Nothing is sent: the browser would refuse it as mixed content.
       ? const _Settled(EndpointAssessment(EndpointStatus.unsupportedPlatform))
       : _ProbeTask(endpoint, secret, connectionTimeout: connectionTimeout);

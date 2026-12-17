@@ -2986,5 +2986,18 @@
   "voiceApiDown": "O serviço de fala não está funcionando agora",
   "voiceApiOffline": "Não foi possível falar com o serviço de fala",
   "voiceApiNothingHeard": "Nenhuma palavra foi ouvida",
-  "voiceApiTooLong": "A gravação é longa demais para o serviço de fala"
+  "voiceApiTooLong": "A gravação é longa demais para o serviço de fala",
+  "sshAddress": "Endereço",
+  "sshPort": "Porta",
+  "sshUser": "Usuário",
+  "sshPrivateKey": "Chave privada",
+  "sshPrivateKeyHint": "Cole a chave inteira, do BEGIN ao END",
+  "sshPassphrase": "Senha da chave, se tiver",
+  "sshRequired": "Obrigatório",
+  "sshConfirmTitle": "Este é o seu servidor?",
+  "sshConfirmBody": "Compare esta impressão digital com a do servidor. A pergunta aparece só uma vez.",
+  "sshConfirm": "Sim, conectar",
+  "sshChanged": "A identidade deste servidor mudou, então nada foi enviado. Se você não o reinstalou, não confie nesta conexão.",
+  "sshKeyUnusable": "Não foi possível ler esta chave, ou a senha dela está errada.",
+  "sshHarnessMissing": "O servidor respondeu, mas o programa do agente não foi encontrado nele."
 }

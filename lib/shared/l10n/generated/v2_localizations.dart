@@ -7437,6 +7437,84 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'The recording is too long for the speech service'**
   String get voiceApiTooLong;
+
+  /// Adding a server over SSH (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get sshAddress;
+
+  /// Adding a server over SSH (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get sshPort;
+
+  /// Adding a server over SSH (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get sshUser;
+
+  /// Adding a server over SSH (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'Private key'**
+  String get sshPrivateKey;
+
+  /// Adding a server over SSH (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the whole key, from BEGIN to END'**
+  String get sshPrivateKeyHint;
+
+  /// Adding a server over SSH (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'Key passphrase, if it has one'**
+  String get sshPassphrase;
+
+  /// Adding a server over SSH (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get sshRequired;
+
+  /// Adding a server over SSH (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'Is this your server?'**
+  String get sshConfirmTitle;
+
+  /// Adding a server over SSH (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'Compare this fingerprint with the server’s. You are asked only once.'**
+  String get sshConfirmBody;
+
+  /// Adding a server over SSH (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, connect'**
+  String get sshConfirm;
+
+  /// Adding a server over SSH (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'This server’s identity changed, so nothing was sent. If you did not reinstall it, do not trust this connection.'**
+  String get sshChanged;
+
+  /// Adding a server over SSH (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'This key cannot be read, or its passphrase is wrong.'**
+  String get sshKeyUnusable;
+
+  /// Adding a server over SSH (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'The server answered, but the agent’s program was not found there.'**
+  String get sshHarnessMissing;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

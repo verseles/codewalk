@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_codex/harness_codex.dart';
 import 'package:test/test.dart';
 
@@ -215,7 +216,7 @@ void main() {
       isNot(contains('secret')),
     );
     expect(
-      '${const SshLogin.password('user', 'secret')}',
+      '${const SshAccess.password(user: 'user', password: 'secret')}',
       isNot(contains('secret')),
     );
     expect(SshHostKey.parse('ssh-ed25519 QUJD').toString(), 'ssh-ed25519 QUJD');

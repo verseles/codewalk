@@ -1,6 +1,13 @@
 import 'endpoints.dart';
 
-enum EndpointAuthKind { password, paired }
+enum EndpointAuthKind {
+  password,
+  paired,
+
+  /// An SSH sign-in with the server identity the user confirmed; the adapter
+  /// that connects over SSH writes and reads it.
+  sshLogin,
+}
 
 /// Secret-bearing values never stringify their credential material.
 final class EndpointCredential {

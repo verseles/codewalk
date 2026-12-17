@@ -1,0 +1,250 @@
+import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../../shared/l10n/l10n_context.dart';
+
+/// What the user types to reach a server over SSH (ADR-072).
+final class SshAccessInput {
+  final address = TextEditingController();
+  final port = TextEditingController(text: '22');
+  final user = TextEditingController();
+  final password = TextEditingController();
+  final privateKey = TextEditingController();
+  final passphrase = TextEditingController();
+
+  /// Signs in with the private key instead of the password.
+  bool useKey = false;
+
+  /// The identity the user confirmed for what is typed now.
+  String? identity;
+
+  List<TextEditingController> get _all => [
+    address,
+    port,
+    user,
+    password,
+    privateKey,
+    passphrase,
+  ];
+
+  Uri get endpoint => EndpointProfile.validateEndpoint(
+    Uri(
+      scheme: 'ssh',
+      host: address.text.trim(),
+      port: int.parse(port.text.trim()),
+      path: '/',
+    ),
+  );
+
+  EndpointCredential get credential => EndpointCredential(
+    kind: EndpointAuthKind.sshLogin,
+    secret:
+        (useKey
+                ? SshAccess.privateKey(
+                    user: user.text.trim(),
+                    // A pasted key keeps its lines; only the edges vary.
+                    privateKey: '${privateKey.text.trim()}\n',
+                    passphrase: passphrase.text.isEmpty
+                        ? null
+                        : passphrase.text,
+                    identity: identity,
+                  )
+                : SshAccess.password(
+                    user: user.text.trim(),
+                    password: password.text,
+                    identity: identity,
+                  ))
+            .encode(),
+  );
+
+  void dispose() {
+    for (final controller in _all) {
+      controller
+        ..clear()
+        ..dispose();
+    }
+  }
+}
+
+class SshAccessFields extends StatelessWidget {
+  const SshAccessFields({
+    super.key,
+    required this.input,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final SshAccessInput input;
+  final bool enabled;
+
+  /// Anything typed or chosen: what was checked before no longer counts.
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.v2L10n;
+    String? required(String? text) =>
+        (text ?? '').trim().isEmpty ? l.sshRequired : null;
+    Widget field(
+      String name,
+      TextEditingController controller,
+      String label, {
+      String? hint,
+      bool secret = false,
+      int lines = 1,
+      TextInputType? keyboard,
+      FormFieldValidator<String>? validator,
+    }) => TextFormField(
+      key: ValueKey('ssh-$name'),
+      controller: controller,
+      enabled: enabled,
+      obscureText: secret,
+      minLines: lines,
+      maxLines: lines,
+      keyboardType: keyboard,
+      autocorrect: false,
+      enableSuggestions: false,
+      decoration: InputDecoration(labelText: label, hintText: hint),
+      onChanged: (_) => onChanged(),
+      validator: validator,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 3,
+              child: field(
+                'address',
+                input.address,
+                l.sshAddress,
+                keyboard: TextInputType.url,
+                validator: (text) {
+                  try {
+                    EndpointProfile.validateEndpoint(
+                      Uri(scheme: 'ssh', host: text!.trim(), port: 22),
+                    );
+                    return RegExp(r'[\s/@]').hasMatch(text.trim())
+                        ? l.onboardingInvalidUrl
+                        : null;
+                  } on Object {
+                    return l.onboardingInvalidUrl;
+                  }
+                },
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: field(
+                'port',
+                input.port,
+                l.sshPort,
+                keyboard: TextInputType.number,
+                validator: (text) => switch (int.tryParse(text?.trim() ?? '')) {
+                  final port? when port > 0 && port < 65536 => null,
+                  _ => l.sshRequired,
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        field('user', input.user, l.sshUser, validator: required),
+        const SizedBox(height: 16),
+        SegmentedButton<bool>(
+          key: const ValueKey('ssh-sign-in'),
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: false, label: Text(l.onboardingPassword)),
+            ButtonSegment(value: true, label: Text(l.sshPrivateKey)),
+          ],
+          selected: {input.useKey},
+          onSelectionChanged: enabled
+              ? (choice) {
+                  input.useKey = choice.single;
+                  onChanged();
+                }
+              : null,
+        ),
+        const SizedBox(height: 4),
+        if (input.useKey) ...[
+          field(
+            'private-key',
+            input.privateKey,
+            l.sshPrivateKey,
+            hint: l.sshPrivateKeyHint,
+            lines: 4,
+            keyboard: TextInputType.multiline,
+            validator: required,
+          ),
+          const SizedBox(height: 12),
+          field('passphrase', input.passphrase, l.sshPassphrase, secret: true),
+        ] else
+          field(
+            'password',
+            input.password,
+            l.onboardingPassword,
+            secret: true,
+            validator: (text) =>
+                (text ?? '').isEmpty ? l.onboardingPasswordRequired : null,
+          ),
+      ],
+    );
+  }
+}
+
+/// Asks once whether the server that answered is the user's.
+class SshIdentityCard extends StatelessWidget {
+  const SshIdentityCard({
+    super.key,
+    required this.identity,
+    required this.onConfirm,
+  });
+
+  final EndpointIdentity identity;
+  final VoidCallback? onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.v2L10n;
+    final theme = Theme.of(context);
+    return Card(
+      key: const ValueKey('ssh-identity'),
+      margin: const EdgeInsets.only(top: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                l.sshConfirmTitle,
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(l.sshConfirmBody),
+            const SizedBox(height: 8),
+            SelectableText(
+              identity.fingerprint,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontFamily: 'monospace',
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: const ValueKey('ssh-confirm'),
+              onPressed: onConfirm,
+              child: Text(l.sshConfirm),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

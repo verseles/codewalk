@@ -4320,4 +4320,48 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get voiceApiTooLong => 'Die Aufnahme ist zu lang für den Sprachdienst';
+
+  @override
+  String get sshAddress => 'Adresse';
+
+  @override
+  String get sshPort => 'Port';
+
+  @override
+  String get sshUser => 'Benutzer';
+
+  @override
+  String get sshPrivateKey => 'Privater Schlüssel';
+
+  @override
+  String get sshPrivateKeyHint =>
+      'Den ganzen Schlüssel von BEGIN bis END einfügen';
+
+  @override
+  String get sshPassphrase => 'Passphrase des Schlüssels, falls vorhanden';
+
+  @override
+  String get sshRequired => 'Erforderlich';
+
+  @override
+  String get sshConfirmTitle => 'Ist das dein Server?';
+
+  @override
+  String get sshConfirmBody =>
+      'Vergleiche diesen Fingerabdruck mit dem des Servers. Das wird nur einmal gefragt.';
+
+  @override
+  String get sshConfirm => 'Ja, verbinden';
+
+  @override
+  String get sshChanged =>
+      'Die Identität dieses Servers hat sich geändert, daher wurde nichts gesendet. Wenn du ihn nicht neu installiert hast, vertraue dieser Verbindung nicht.';
+
+  @override
+  String get sshKeyUnusable =>
+      'Dieser Schlüssel ist nicht lesbar oder seine Passphrase ist falsch.';
+
+  @override
+  String get sshHarnessMissing =>
+      'Der Server hat geantwortet, aber das Programm des Agenten wurde dort nicht gefunden.';
 }

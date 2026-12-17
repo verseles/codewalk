@@ -7,8 +7,8 @@ import 'endpoint_profile_store.dart';
 /// Every saved server, OpenCode's in the catalog all builds read and the
 /// others in one that older builds never look at (#530): they treat whatever
 /// they read as OpenCode.
-final class HarnessProfileStore implements EndpointProfileRepository {
-  HarnessProfileStore({
+final class ProfileCatalogs implements EndpointProfileRepository {
+  ProfileCatalogs({
     required V2MetadataStore metadata,
     required EndpointCredentialVault credentials,
   }) : _openCode = EndpointProfileStore(

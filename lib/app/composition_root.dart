@@ -36,7 +36,7 @@ import '../platform/media/message_image_sink_factory.dart';
 import '../platform/pairing/native_pairing_links.dart';
 import '../platform/pairing/qr_input.dart';
 import '../platform/profiles/endpoint_profile_store.dart';
-import '../platform/profiles/harness_profile_store.dart';
+import '../platform/profiles/profile_catalogs.dart';
 import '../platform/quotas/provider_quota_factory.dart';
 import '../platform/releases/apk_platform_factory.dart';
 import '../platform/releases/linux_installer_factory.dart';
@@ -187,7 +187,7 @@ AppDependencies createAppDependencies({
     HostsController(
       repository:
           profileRepository ??
-          HarnessProfileStore(
+          ProfileCatalogs(
             metadata: metadata,
             credentials: createV2EndpointCredentials(metadata),
           ),

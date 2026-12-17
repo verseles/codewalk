@@ -2986,5 +2986,18 @@
   "voiceApiDown": "Il servizio vocale non funziona in questo momento",
   "voiceApiOffline": "Impossibile raggiungere il servizio vocale",
   "voiceApiNothingHeard": "Non è stata sentita nessuna parola",
-  "voiceApiTooLong": "La registrazione è troppo lunga per il servizio vocale"
+  "voiceApiTooLong": "La registrazione è troppo lunga per il servizio vocale",
+  "sshAddress": "Indirizzo",
+  "sshPort": "Porta",
+  "sshUser": "Utente",
+  "sshPrivateKey": "Chiave privata",
+  "sshPrivateKeyHint": "Incolla l’intera chiave, da BEGIN a END",
+  "sshPassphrase": "Passphrase della chiave, se presente",
+  "sshRequired": "Obbligatorio",
+  "sshConfirmTitle": "È il tuo server?",
+  "sshConfirmBody": "Confronta questa impronta con quella del server. Viene chiesto una sola volta.",
+  "sshConfirm": "Sì, connetti",
+  "sshChanged": "L’identità di questo server è cambiata, quindi non è stato inviato nulla. Se non lo hai reinstallato, non fidarti di questa connessione.",
+  "sshKeyUnusable": "Questa chiave non è leggibile o la passphrase è errata.",
+  "sshHarnessMissing": "Il server ha risposto, ma il programma dell’agente non è stato trovato."
 }

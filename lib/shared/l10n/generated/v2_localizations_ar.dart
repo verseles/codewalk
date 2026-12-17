@@ -4202,4 +4202,47 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get voiceApiTooLong => 'التسجيل أطول مما تقبله خدمة الكلام';
+
+  @override
+  String get sshAddress => 'العنوان';
+
+  @override
+  String get sshPort => 'المنفذ';
+
+  @override
+  String get sshUser => 'المستخدم';
+
+  @override
+  String get sshPrivateKey => 'المفتاح الخاص';
+
+  @override
+  String get sshPrivateKeyHint => 'الصق المفتاح كاملًا من BEGIN إلى END';
+
+  @override
+  String get sshPassphrase => 'عبارة مرور المفتاح، إن وجدت';
+
+  @override
+  String get sshRequired => 'مطلوب';
+
+  @override
+  String get sshConfirmTitle => 'هل هذا خادمك؟';
+
+  @override
+  String get sshConfirmBody =>
+      'قارن هذه البصمة ببصمة الخادم. يُطرح السؤال مرة واحدة فقط.';
+
+  @override
+  String get sshConfirm => 'نعم، اتصل';
+
+  @override
+  String get sshChanged =>
+      'تغيّرت هوية هذا الخادم، لذلك لم يُرسل شيء. إن لم تكن قد أعدت تثبيته فلا تثق بهذا الاتصال.';
+
+  @override
+  String get sshKeyUnusable =>
+      'تتعذر قراءة هذا المفتاح، أو أن عبارة مروره خاطئة.';
+
+  @override
+  String get sshHarnessMissing =>
+      'استجاب الخادم، لكن لم يُعثر فيه على برنامج الوكيل.';
 }

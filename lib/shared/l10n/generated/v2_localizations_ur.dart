@@ -4230,4 +4230,47 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get voiceApiTooLong => 'ریکارڈنگ اسپیچ سروس کے لیے بہت لمبی ہے';
+
+  @override
+  String get sshAddress => 'پتہ';
+
+  @override
+  String get sshPort => 'پورٹ';
+
+  @override
+  String get sshUser => 'صارف';
+
+  @override
+  String get sshPrivateKey => 'نجی کلید';
+
+  @override
+  String get sshPrivateKeyHint => 'BEGIN سے END تک پوری کلید چسپاں کریں';
+
+  @override
+  String get sshPassphrase => 'کلید کا پاس فریز، اگر ہو';
+
+  @override
+  String get sshRequired => 'لازمی';
+
+  @override
+  String get sshConfirmTitle => 'کیا یہ آپ کا سرور ہے؟';
+
+  @override
+  String get sshConfirmBody =>
+      'اس فنگر پرنٹ کا سرور کے فنگر پرنٹ سے موازنہ کریں۔ یہ صرف ایک بار پوچھا جاتا ہے۔';
+
+  @override
+  String get sshConfirm => 'ہاں، جڑیں';
+
+  @override
+  String get sshChanged =>
+      'اس سرور کی شناخت بدل گئی ہے، اس لیے کچھ نہیں بھیجا گیا۔ اگر آپ نے اسے دوبارہ انسٹال نہیں کیا تو اس کنکشن پر بھروسا نہ کریں۔';
+
+  @override
+  String get sshKeyUnusable =>
+      'یہ کلید پڑھی نہیں جا سکتی، یا اس کا پاس فریز غلط ہے۔';
+
+  @override
+  String get sshHarnessMissing =>
+      'سرور نے جواب دیا، لیکن وہاں ایجنٹ کا پروگرام نہیں ملا۔';
 }

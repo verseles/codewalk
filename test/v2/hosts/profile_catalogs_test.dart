@@ -1,5 +1,5 @@
 import 'package:codewalk/platform/profiles/endpoint_profile_store.dart';
-import 'package:codewalk/platform/profiles/harness_profile_store.dart';
+import 'package:codewalk/platform/profiles/profile_catalogs.dart';
 import 'package:codewalk/platform/storage/endpoint_credentials.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -26,9 +26,9 @@ void main() {
         backend: secrets,
         beforeMutation: metadata.ensureSchema,
       );
-  HarnessProfileStore open() {
+  ProfileCatalogs open() {
     final store = metadata();
-    return HarnessProfileStore(metadata: store, credentials: vault(store));
+    return ProfileCatalogs(metadata: store, credentials: vault(store));
   }
 
   /// What a build before #530 runs: one catalog, every entry is OpenCode's.

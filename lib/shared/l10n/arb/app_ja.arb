@@ -2986,5 +2986,18 @@
   "voiceApiDown": "音声サービスは現在動作していません",
   "voiceApiOffline": "音声サービスに接続できませんでした",
   "voiceApiNothingHeard": "言葉が聞き取れませんでした",
-  "voiceApiTooLong": "録音が音声サービスには長すぎます"
+  "voiceApiTooLong": "録音が音声サービスには長すぎます",
+  "sshAddress": "アドレス",
+  "sshPort": "ポート",
+  "sshUser": "ユーザー",
+  "sshPrivateKey": "秘密鍵",
+  "sshPrivateKeyHint": "BEGIN から END まで鍵全体を貼り付けてください",
+  "sshPassphrase": "鍵のパスフレーズ（ある場合）",
+  "sshRequired": "必須",
+  "sshConfirmTitle": "これはあなたのサーバーですか？",
+  "sshConfirmBody": "このフィンガープリントをサーバーのものと比べてください。確認は一度だけです。",
+  "sshConfirm": "はい、接続します",
+  "sshChanged": "このサーバーの身元が変わったため、何も送信していません。再インストールしていない場合は、この接続を信頼しないでください。",
+  "sshKeyUnusable": "この鍵は読み取れないか、パスフレーズが間違っています。",
+  "sshHarnessMissing": "サーバーは応答しましたが、エージェントのプログラムが見つかりませんでした。"
 }

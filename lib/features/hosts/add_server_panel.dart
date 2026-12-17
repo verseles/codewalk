@@ -14,6 +14,7 @@ import '../../shared/widgets/modal_primary_action_shortcuts.dart';
 import '../pairing/pairing_controller.dart';
 import 'endpoint_status_view.dart';
 import 'hosts_controller.dart';
+import 'ssh_access_fields.dart';
 
 /// Opens the one add-server screen (#506), the `/pair` page on every width.
 /// [prepare] sets up pairing for an existing server (Pair again, Renew);
@@ -54,6 +55,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
   final _label = TextEditingController();
   final _url = TextEditingController();
   final _secret = TextEditingController();
+  final _ssh = SshAccessInput();
   HostsController? _hosts;
   PairingController? _pairing;
   AppNavigationController? _navigation;
@@ -151,6 +153,20 @@ class _AddServerPanelState extends State<AddServerPanel> {
 
   void _invalidate() => setState(_drop);
 
+  bool get _overSsh => _methods(_hosts!).contains(HarnessConnectMethod.ssh);
+
+  /// What the form holds now, as it is checked and saved. Only after it was
+  /// validated.
+  (Uri, EndpointCredential) get _typed => _overSsh
+      ? (_ssh.endpoint, _ssh.credential)
+      : (
+          Uri.parse(_url.text.trim()),
+          EndpointCredential(
+            kind: EndpointAuthKind.password,
+            secret: _secret.text,
+          ),
+        );
+
   // The revision this screen shows, not the live one: a link prepared before
   // the rebuild already supersedes an attempt started from the old form.
   int _startAttempt() {
@@ -169,16 +185,16 @@ class _AddServerPanelState extends State<AddServerPanel> {
 
   Future<bool> _add(
     HostsController hosts,
-    String url,
-    String secret,
+    Uri endpoint,
+    EndpointCredential credential,
     EndpointAssessment assessment, {
     bool acceptFailure = false,
   }) async {
     try {
-      return await hosts.add(
-        Uri.parse(url),
+      return await hosts.addCredential(
+        endpoint,
         _label.text,
-        secret,
+        credential,
         assessment,
         harnessKind: _kind,
         acceptFailure: acceptFailure,
@@ -192,15 +208,14 @@ class _AddServerPanelState extends State<AddServerPanel> {
     if (_saving || !_form.currentState!.validate()) return;
     final attempt = _startAttempt();
     if (_superseded(attempt)) return;
-    final url = _url.text.trim();
-    final secret = _secret.text;
+    final (endpoint, credential) = _typed;
     setState(() {
       _saving = true;
       _failure = null;
       _saveFailed = false;
     });
     _ownsProbe = true;
-    final result = await hosts.probe(Uri.parse(url), secret);
+    final result = await hosts.probe(endpoint, credential.secret);
     if (!mounted || attempt != _attempt) return;
     _ownsProbe = false;
     if (result != null) _checkedGeneration = hosts.checkGeneration;
@@ -212,7 +227,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
       return;
     }
     if (result.canUse) {
-      _finish(attempt, await _add(hosts, url, secret, result));
+      _finish(attempt, await _add(hosts, endpoint, credential, result));
       return;
     }
     setState(() {
@@ -244,15 +259,10 @@ class _AddServerPanelState extends State<AddServerPanel> {
     final attempt = _startAttempt();
     if (_superseded(attempt)) return;
     setState(() => _saving = true);
+    final (endpoint, credential) = _typed;
     _finish(
       attempt,
-      await _add(
-        hosts,
-        _url.text.trim(),
-        _secret.text,
-        failure,
-        acceptFailure: true,
-      ),
+      await _add(hosts, endpoint, credential, failure, acceptFailure: true),
     );
   }
 
@@ -306,6 +316,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
     // A newer pairing link owns the controller now; leave it to its page.
     if (_navigation?.pairingRevision == _ownedRevision) _pairing?.close();
     _secret.clear();
+    _ssh.dispose();
     for (final controller in [_link, _label, _url, _secret]) {
       controller.dispose();
     }
@@ -514,6 +525,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
     final saveAnyway =
         failure != null && HostsController.canSaveDespite(failure);
     final fenced = _retryFenced(_fence);
+    final overSsh = _overSsh;
     // A failure, or the Retry-After that still holds Save after one.
     final shown = failure ?? (fenced ? _fence : null);
     return ModalPrimaryActionShortcuts(
@@ -525,23 +537,24 @@ class _AddServerPanelState extends State<AddServerPanel> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TextFormField(
-              key: const ValueKey('endpoint-url'),
-              controller: _url,
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              enabled: !_saving,
-              decoration: InputDecoration(labelText: l.onboardingServerUrl),
-              onChanged: (_) => _invalidate(),
-              validator: (text) {
-                try {
-                  EndpointProfile.validateEndpoint(Uri.parse(text!.trim()));
-                  return null;
-                } on Object {
-                  return l.onboardingInvalidUrl;
-                }
-              },
-            ),
+            if (!overSsh)
+              TextFormField(
+                key: const ValueKey('endpoint-url'),
+                controller: _url,
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                enabled: !_saving,
+                decoration: InputDecoration(labelText: l.onboardingServerUrl),
+                onChanged: (_) => _invalidate(),
+                validator: (text) {
+                  try {
+                    EndpointProfile.validateEndpoint(Uri.parse(text!.trim()));
+                    return null;
+                  } on Object {
+                    return l.onboardingInvalidUrl;
+                  }
+                },
+              ),
             const SizedBox(height: 12),
             TextFormField(
               key: const ValueKey('endpoint-label'),
@@ -552,32 +565,55 @@ class _AddServerPanelState extends State<AddServerPanel> {
               validator: (text) =>
                   _validLabel(text ?? '') ? null : l.hostsEditInvalidLabel,
             ),
-            TextFormField(
-              key: const ValueKey('endpoint-secret'),
-              controller: _secret,
-              enabled: !_saving,
-              obscureText: true,
-              autocorrect: false,
-              enableSuggestions: false,
-              decoration: InputDecoration(labelText: l.onboardingPassword),
-              onChanged: (_) => _invalidate(),
-              validator: (text) {
-                if (text == null || text.isEmpty) {
-                  return l.onboardingPasswordRequired;
-                }
-                if (text.length > 16384 ||
-                    text.runes.any((c) => c < 32 || c == 127)) {
-                  return l.hostsAuthRequired;
-                }
-                return null;
-              },
-            ),
+            if (overSsh)
+              SshAccessFields(
+                input: _ssh,
+                enabled: !_saving,
+                onChanged: () {
+                  _ssh.identity = null;
+                  _invalidate();
+                },
+              )
+            else
+              TextFormField(
+                key: const ValueKey('endpoint-secret'),
+                controller: _secret,
+                enabled: !_saving,
+                obscureText: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(labelText: l.onboardingPassword),
+                onChanged: (_) => _invalidate(),
+                validator: (text) {
+                  if (text == null || text.isEmpty) {
+                    return l.onboardingPasswordRequired;
+                  }
+                  if (text.length > 16384 ||
+                      text.runes.any((c) => c < 32 || c == 127)) {
+                    return l.hostsAuthRequired;
+                  }
+                  return null;
+                },
+              ),
             if (_saving)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: AppIndeterminateBar(),
               ),
-            if (shown != null) ...[
+            if (failure case EndpointAssessment(
+              status: EndpointStatus.identityUnconfirmed,
+              :final identity?,
+            ))
+              SshIdentityCard(
+                identity: identity,
+                onConfirm: _saving
+                    ? null
+                    : () {
+                        _ssh.identity = identity.proof;
+                        unawaited(_saveManual(hosts));
+                      },
+              )
+            else if (shown != null) ...[
               EndpointStatusView(assessment: shown, showVersion: false),
               // A server that asked to wait over a day is not checked
               // again automatically, so it gets no such promise.

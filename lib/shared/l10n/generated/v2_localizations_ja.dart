@@ -4052,4 +4052,44 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get voiceApiTooLong => '録音が音声サービスには長すぎます';
+
+  @override
+  String get sshAddress => 'アドレス';
+
+  @override
+  String get sshPort => 'ポート';
+
+  @override
+  String get sshUser => 'ユーザー';
+
+  @override
+  String get sshPrivateKey => '秘密鍵';
+
+  @override
+  String get sshPrivateKeyHint => 'BEGIN から END まで鍵全体を貼り付けてください';
+
+  @override
+  String get sshPassphrase => '鍵のパスフレーズ（ある場合）';
+
+  @override
+  String get sshRequired => '必須';
+
+  @override
+  String get sshConfirmTitle => 'これはあなたのサーバーですか？';
+
+  @override
+  String get sshConfirmBody => 'このフィンガープリントをサーバーのものと比べてください。確認は一度だけです。';
+
+  @override
+  String get sshConfirm => 'はい、接続します';
+
+  @override
+  String get sshChanged =>
+      'このサーバーの身元が変わったため、何も送信していません。再インストールしていない場合は、この接続を信頼しないでください。';
+
+  @override
+  String get sshKeyUnusable => 'この鍵は読み取れないか、パスフレーズが間違っています。';
+
+  @override
+  String get sshHarnessMissing => 'サーバーは応答しましたが、エージェントのプログラムが見つかりませんでした。';
 }

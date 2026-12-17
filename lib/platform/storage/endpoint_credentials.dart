@@ -21,7 +21,7 @@ final class EndpointCredentialScope {
 
   static Uri _canonicalOrigin(Uri uri) {
     final scheme = uri.scheme.toLowerCase();
-    if ((scheme != 'http' && scheme != 'https') ||
+    if (!{'http', 'https', 'ssh'}.contains(scheme) ||
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty ||
         uri.hasQuery ||
@@ -30,10 +30,14 @@ final class EndpointCredentialScope {
         uri.port > 65535) {
       // Do not echo a rejected URI that could contain an embedded secret.
       throw ArgumentError(
-        'Expected an HTTP(S) endpoint without URL credentials',
+        'Expected an HTTP(S) or SSH endpoint without URL credentials',
       );
     }
-    final defaultPort = scheme == 'https' ? 443 : 80;
+    final defaultPort = switch (scheme) {
+      'https' => 443,
+      'http' => 80,
+      _ => null,
+    };
     return Uri(
       scheme: scheme,
       host: uri.host.toLowerCase(),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:codewalk_core/codewalk_core.dart';
 import 'package:dartssh2/dartssh2.dart';
 
 import 'byte_channel.dart';
@@ -60,23 +61,6 @@ final class CodexSshException implements Exception {
   String toString() => 'CodexSshException(${failure.name})';
 }
 
-/// How to sign in. Nothing of it is ever part of a message or a log.
-final class SshLogin {
-  const SshLogin.password(this.user, String this.password)
-    : privateKey = null,
-      passphrase = null;
-  const SshLogin.privateKey(
-    this.user,
-    String this.privateKey, {
-    this.passphrase,
-  }) : password = null;
-
-  final String user;
-  final String? password;
-  final String? privateKey;
-  final String? passphrase;
-}
-
 /// One SSH connection to the machine Codex runs on; each [open] is one
 /// channel to the daemon the terminal uses too.
 final class CodexSsh {
@@ -85,13 +69,14 @@ final class CodexSsh {
   static Future<CodexSsh> connect({
     required String host,
     required int port,
-    required SshLogin login,
-    required SshHostKey? knownHostKey,
+    required SshAccess login,
     Duration timeout = const Duration(seconds: 15),
     String startCommand = daemonStart,
     Future<SSHSocket> Function(String host, int port, Duration timeout)? dial,
   }) async {
     final identities = _identities(login);
+    final identity = login.identity;
+    final confirmed = identity == null ? null : SshHostKey.parse(identity);
     final SSHSocket socket;
     try {
       socket =
@@ -117,9 +102,9 @@ final class CodexSsh {
             ],
       onVerifyHostKeyBlob: (type, fingerprint, blob) {
         final key = SshHostKey(type: type, key: base64.encode(blob));
-        if (key == knownHostKey) return true;
+        if (key == confirmed) return true;
         refused = CodexSshException(
-          knownHostKey == null
+          identity == null
               ? CodexSshFailure.unknownHostKey
               : CodexSshFailure.changedHostKey,
           hostKey: key,
@@ -208,7 +193,7 @@ final class CodexSsh {
     );
   }
 
-  static List<SSHKeyPair>? _identities(SshLogin login) {
+  static List<SSHKeyPair>? _identities(SshAccess login) {
     final pem = login.privateKey;
     if (pem == null) return null;
     try {

@@ -1,0 +1,221 @@
+import 'package:codewalk/features/hosts/add_server_panel.dart';
+import 'package:codewalk/features/hosts/hosts_controller.dart';
+import 'package:codewalk/features/pairing/pairing_controller.dart';
+import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
+import 'package:codewalk_core/codewalk_core.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+import '../pairing/fakes.dart';
+import 'fakes.dart';
+
+const _identity = EndpointIdentity(
+  fingerprint: 'SHA256:abcdef',
+  proof: 'ssh-ed25519 QUJD',
+);
+
+/// A server over SSH: it answers once its identity was confirmed.
+final class _SshProber implements EndpointProber {
+  final asked = <(Uri, SshAccess)>[];
+  EndpointAssessment then = const EndpointAssessment(
+    EndpointStatus.compatible,
+    version: '0.173.0',
+  );
+
+  @override
+  EndpointProbeTask start(
+    Uri endpoint,
+    String secret, {
+    Duration? connectionTimeout,
+  }) {
+    final access = SshAccess.decode(secret);
+    asked.add((endpoint, access));
+    return FakeProbeTask(
+      Future.value(
+        access.identity == _identity.proof
+            ? then
+            : const EndpointAssessment(
+                EndpointStatus.identityUnconfirmed,
+                identity: _identity,
+              ),
+      ),
+    );
+  }
+}
+
+void main() {
+  late MemoryProfiles profiles;
+  late _SshProber prober;
+  late HostsController hosts;
+  late int done;
+
+  Finder key(String name) => find.byKey(ValueKey(name));
+
+  Future<void> open(WidgetTester tester, {Size? size, Locale? locale}) async {
+    if (size != null) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+    done = 0;
+    profiles = MemoryProfiles();
+    prober = _SshProber();
+    hosts = HostsController(
+      repository: profiles,
+      prober: prober,
+      harnesses: HarnessOptions(const [
+        HarnessOption(
+          kind: 'desk',
+          displayName: 'Desk',
+          availability: HarnessAvailability.available,
+          methods: {HarnessConnectMethod.ssh},
+        ),
+      ], defaultKind: 'desk'),
+    );
+    addTearDown(hosts.dispose);
+    await hosts.load();
+    final pairing = PairingController(
+      hosts: hosts,
+      pairing: FakePairing(),
+      qr: FakeQrInput(),
+    );
+    addTearDown(pairing.dispose);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<HostsController>.value(value: hosts),
+          ChangeNotifierProvider<PairingController>.value(value: pairing),
+        ],
+        child: MaterialApp(
+          locale: locale,
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: AddServerPanel(onDone: () => done++),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  Future<void> tap(WidgetTester tester, String name) async {
+    await tester.ensureVisible(key(name));
+    await tester.pump();
+    await tester.tap(key(name));
+    await tester.pump();
+    await tester.pump();
+  }
+
+  Future<void> fill(WidgetTester tester) async {
+    await tester.enterText(key('ssh-address'), ' desk.local ');
+    await tester.enterText(key('ssh-user'), 'me');
+    await tester.enterText(key('ssh-password'), 'p4ss "word"');
+  }
+
+  testWidgets('asks for an address and a sign-in, never a link or a URL', (
+    tester,
+  ) async {
+    await open(tester);
+    for (final absent in ['pairing-link', 'endpoint-url', 'endpoint-secret']) {
+      expect(key(absent), findsNothing);
+    }
+    await tap(tester, 'save-endpoint');
+    expect(prober.asked, isEmpty);
+    expect(find.text('Required'), findsOneWidget);
+  });
+
+  testWidgets('saves nothing until the user recognizes the server', (
+    tester,
+  ) async {
+    await open(tester);
+    await fill(tester);
+    await tap(tester, 'save-endpoint');
+    expect(find.text('SHA256:abcdef'), findsOneWidget);
+    expect(profiles.profiles, isEmpty);
+    expect(key('save-endpoint-anyway'), findsNothing);
+    expect(prober.asked.single.$1, Uri.parse('ssh://desk.local:22/'));
+
+    await tap(tester, 'ssh-confirm');
+    expect(done, 1);
+    final saved = profiles.profiles.single;
+    expect(saved.endpoint, Uri.parse('ssh://desk.local:22/'));
+    expect((saved.label, saved.harnessKind), ('desk.local', 'desk'));
+    final credential = profiles.credentials[saved.id]!;
+    expect(credential.kind, EndpointAuthKind.sshLogin);
+    final access = SshAccess.decode(credential.secret);
+    expect((access.user, access.password), ('me', 'p4ss "word"'));
+    expect(access.identity, _identity.proof);
+  });
+
+  testWidgets('a confirmation counts only for what was typed then', (
+    tester,
+  ) async {
+    await open(tester);
+    prober.then = const EndpointAssessment(EndpointStatus.harnessMissing);
+    await fill(tester);
+    await tap(tester, 'save-endpoint');
+    await tap(tester, 'ssh-confirm');
+    expect(prober.asked.last.$2.identity, _identity.proof);
+    expect(find.textContaining('was not found there'), findsOneWidget);
+    expect(profiles.profiles, isEmpty);
+    await tester.enterText(key('ssh-address'), 'other.local');
+    await tap(tester, 'save-endpoint');
+    expect(prober.asked.last.$2.identity, isNull);
+    expect(key('ssh-identity'), findsOneWidget);
+  });
+
+  testWidgets('a server that changed, or a key that does not open, cannot be '
+      'saved anyway', (tester) async {
+    await open(tester);
+    await fill(tester);
+    await tap(tester, 'save-endpoint');
+    for (final status in [
+      EndpointStatus.identityChanged,
+      EndpointStatus.credentialUnusable,
+    ]) {
+      prober.then = EndpointAssessment(status, identity: _identity);
+      if (key('ssh-confirm').evaluate().isNotEmpty) {
+        await tap(tester, 'ssh-confirm');
+      } else {
+        await tap(tester, 'save-endpoint');
+      }
+      expect(key('save-endpoint-anyway'), findsNothing);
+      expect(key('ssh-identity'), findsNothing);
+    }
+    expect(profiles.profiles, isEmpty);
+  });
+
+  testWidgets('signs in with a pasted private key', (tester) async {
+    await open(tester);
+    await fill(tester);
+    await tester.tap(find.text('Private key'));
+    await tester.pump();
+    expect(key('ssh-password'), findsNothing);
+    await tester.enterText(
+      key('ssh-private-key'),
+      '\n-----BEGIN X-----\nQUJD\n-----END X-----\n\n',
+    );
+    await tester.enterText(key('ssh-passphrase'), 'open');
+    await tap(tester, 'save-endpoint');
+    await tap(tester, 'ssh-confirm');
+    final access = SshAccess.decode(profiles.credentials.values.single.secret);
+    expect(access.privateKey, '-----BEGIN X-----\nQUJD\n-----END X-----\n');
+    expect((access.passphrase, access.password), ('open', null));
+  });
+
+  for (final locale in const [Locale('de'), Locale('ar'), Locale('ru')]) {
+    testWidgets('fits a small phone in $locale', (tester) async {
+      await open(tester, size: const Size(320, 900), locale: locale);
+      await fill(tester);
+      await tap(tester, 'save-endpoint');
+      expect(key('ssh-identity'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

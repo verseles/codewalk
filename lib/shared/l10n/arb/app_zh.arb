@@ -2986,5 +2986,18 @@
   "voiceApiDown": "语音服务目前无法使用",
   "voiceApiOffline": "无法连接到语音服务",
   "voiceApiNothingHeard": "没有听到任何话语",
-  "voiceApiTooLong": "录音对语音服务来说太长"
+  "voiceApiTooLong": "录音对语音服务来说太长",
+  "sshAddress": "地址",
+  "sshPort": "端口",
+  "sshUser": "用户",
+  "sshPrivateKey": "私钥",
+  "sshPrivateKeyHint": "粘贴完整密钥，从 BEGIN 到 END",
+  "sshPassphrase": "密钥密码（如有）",
+  "sshRequired": "必填",
+  "sshConfirmTitle": "这是你的服务器吗？",
+  "sshConfirmBody": "请将此指纹与服务器的指纹进行比较。只会询问一次。",
+  "sshConfirm": "是，连接",
+  "sshChanged": "此服务器的身份已更改，因此未发送任何内容。如果你没有重装它，请不要信任此连接。",
+  "sshKeyUnusable": "无法读取此密钥，或其密码错误。",
+  "sshHarnessMissing": "服务器已响应，但未在其中找到代理程序。"
 }

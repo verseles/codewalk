@@ -207,7 +207,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     if (data is! Map ||
         data['version'] != 1 ||
         data['secret'] is! String ||
-        !{'password', 'paired'}.contains(data['kind']) ||
+        !EndpointAuthKind.values.any((kind) => kind.name == data['kind']) ||
         data.keys.any(
           (key) => !{'version', 'kind', 'secret', 'expiresAt'}.contains(key),
         ) ||
@@ -217,9 +217,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
       throw const FormatException('Unreadable credential; preserved.');
     }
     return EndpointCredential(
-      kind: data['kind'] == 'paired'
-          ? EndpointAuthKind.paired
-          : EndpointAuthKind.password,
+      kind: EndpointAuthKind.values.byName(data['kind'] as String),
       secret: data['secret'] as String,
       expiresAt: data['expiresAt'] == null
           ? null

@@ -62,6 +62,7 @@ from project_files_catalog import NEW_KEYS as PROJECT_FILES_NEW_KEYS
 from file_editor_catalog import NEW_KEYS as FILE_EDITOR_NEW_KEYS
 from terminal_catalog import NEW_KEYS as TERMINAL_NEW_KEYS
 from session_goal_catalog import NEW_KEYS as GOAL_NEW_KEYS
+from ssh_access_catalog import NEW_KEYS as SSH_ACCESS_NEW_KEYS
 from session_quick_replies_catalog import NEW_KEYS as QUICK_REPLIES_NEW_KEYS
 
 
@@ -218,6 +219,7 @@ KEYS |= set(FILE_EDITOR_NEW_KEYS)
 KEYS |= set(TERMINAL_NEW_KEYS)
 KEYS |= set(QUICK_REPLIES_NEW_KEYS)
 KEYS |= set(GOAL_NEW_KEYS)
+KEYS |= set(SSH_ACCESS_NEW_KEYS)
 
 
 OUTPUT_NAMES = {"v2_localizations.dart"} | {

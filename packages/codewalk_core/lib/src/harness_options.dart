@@ -1,10 +1,18 @@
 import 'endpoints.dart';
+import 'ssh_access.dart';
 
 /// Whether a harness can be chosen when adding a server.
 enum HarnessAvailability { available, comingSoon }
 
 /// The ways a harness lets a server be added.
-enum HarnessConnectMethod { pairingLink, manualPassword }
+enum HarnessConnectMethod {
+  pairingLink,
+  manualPassword,
+
+  /// An address, a user, and a password or private key, with the server's
+  /// identity confirmed by the user ([SshAccess]).
+  ssh,
+}
 
 /// One harness the add-server flow can offer (#504). Widgets read its
 /// availability and methods, never its kind, to decide what to show.

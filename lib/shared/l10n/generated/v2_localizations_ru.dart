@@ -4274,4 +4274,46 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get voiceApiTooLong =>
       'Запись слишком длинная для сервиса распознавания';
+
+  @override
+  String get sshAddress => 'Адрес';
+
+  @override
+  String get sshPort => 'Порт';
+
+  @override
+  String get sshUser => 'Пользователь';
+
+  @override
+  String get sshPrivateKey => 'Закрытый ключ';
+
+  @override
+  String get sshPrivateKeyHint => 'Вставьте ключ целиком, от BEGIN до END';
+
+  @override
+  String get sshPassphrase => 'Пароль ключа, если он есть';
+
+  @override
+  String get sshRequired => 'Обязательно';
+
+  @override
+  String get sshConfirmTitle => 'Это ваш сервер?';
+
+  @override
+  String get sshConfirmBody =>
+      'Сравните этот отпечаток с отпечатком сервера. Вопрос задаётся один раз.';
+
+  @override
+  String get sshConfirm => 'Да, подключиться';
+
+  @override
+  String get sshChanged =>
+      'Подлинность этого сервера изменилась, поэтому ничего не отправлено. Если вы его не переустанавливали, не доверяйте этому подключению.';
+
+  @override
+  String get sshKeyUnusable => 'Этот ключ не читается, или его пароль неверен.';
+
+  @override
+  String get sshHarnessMissing =>
+      'Сервер ответил, но программа агента на нём не найдена.';
 }

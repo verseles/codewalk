@@ -3992,4 +3992,43 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get voiceApiTooLong => '录音对语音服务来说太长';
+
+  @override
+  String get sshAddress => '地址';
+
+  @override
+  String get sshPort => '端口';
+
+  @override
+  String get sshUser => '用户';
+
+  @override
+  String get sshPrivateKey => '私钥';
+
+  @override
+  String get sshPrivateKeyHint => '粘贴完整密钥，从 BEGIN 到 END';
+
+  @override
+  String get sshPassphrase => '密钥密码（如有）';
+
+  @override
+  String get sshRequired => '必填';
+
+  @override
+  String get sshConfirmTitle => '这是你的服务器吗？';
+
+  @override
+  String get sshConfirmBody => '请将此指纹与服务器的指纹进行比较。只会询问一次。';
+
+  @override
+  String get sshConfirm => '是，连接';
+
+  @override
+  String get sshChanged => '此服务器的身份已更改，因此未发送任何内容。如果你没有重装它，请不要信任此连接。';
+
+  @override
+  String get sshKeyUnusable => '无法读取此密钥，或其密码错误。';
+
+  @override
+  String get sshHarnessMissing => '服务器已响应，但未在其中找到代理程序。';
 }

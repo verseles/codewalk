@@ -21,6 +21,10 @@ String endpointStatusText(V2Localizations l, EndpointStatus status) =>
       EndpointStatus.unreachable => l.hostsTransportHelp,
       EndpointStatus.cancelled => l.commonCancel,
       EndpointStatus.unsupportedPlatform => l.hostsBrowserNeedsHttps,
+      EndpointStatus.identityUnconfirmed => l.sshConfirmTitle,
+      EndpointStatus.identityChanged => l.sshChanged,
+      EndpointStatus.credentialUnusable => l.sshKeyUnusable,
+      EndpointStatus.harnessMissing => l.sshHarnessMissing,
     };
 
 /// The origin a server must allow (CORS) for this page to reach it; null
@@ -54,6 +58,9 @@ class EndpointStatusView extends StatelessWidget {
     // text: the CORS command is meant to be copied.
     final sentence = switch (assessment.status) {
       EndpointStatus.unsupportedPlatform => l.hostsBrowserNeedsHttps,
+      EndpointStatus.identityChanged => l.sshChanged,
+      EndpointStatus.credentialUnusable => l.sshKeyUnusable,
+      EndpointStatus.harnessMissing => l.sshHarnessMissing,
       EndpointStatus.unreachable when origin != null => l.hostsWebUnreachable(
         origin,
       ),

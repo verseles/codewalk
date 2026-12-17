@@ -13,6 +13,30 @@ enum EndpointStatus {
   unreachable,
   cancelled,
   unsupportedPlatform,
+
+  /// Nobody confirmed yet that this is the user's server:
+  /// [EndpointAssessment.identity] is what to compare.
+  identityUnconfirmed,
+
+  /// Not the server the user confirmed.
+  identityChanged,
+
+  /// The sign-in itself cannot be used, such as a key that does not open.
+  credentialUnusable,
+
+  /// The machine answers, and the harness is not installed there.
+  harnessMissing,
+}
+
+/// What a server proves to be, for the user to confirm once.
+final class EndpointIdentity {
+  const EndpointIdentity({required this.fingerprint, required this.proof});
+
+  /// Short, as the user can read it on the server.
+  final String fingerprint;
+
+  /// What the adapter compares from then on.
+  final String proof;
 }
 
 final class EndpointAssessment {
@@ -21,8 +45,13 @@ final class EndpointAssessment {
     this.version,
     this.retryAt,
     this.retryDeferred = false,
+    this.identity,
   });
   final EndpointStatus status;
+
+  /// Set with [EndpointStatus.identityUnconfirmed] and
+  /// [EndpointStatus.identityChanged].
+  final EndpointIdentity? identity;
   final String? version;
   final DateTime? retryAt;
   final bool retryDeferred;
@@ -72,7 +101,10 @@ final class EndpointProfile {
       bindingRevision == other.bindingRevision;
 
   static Uri validateEndpoint(Uri uri) {
-    if (!{'http', 'https'}.contains(uri.scheme) ||
+    final ssh = uri.scheme == 'ssh';
+    if (ssh && !uri.hasPort) uri = uri.replace(port: 22);
+    if (!(ssh || {'http', 'https'}.contains(uri.scheme)) ||
+        (ssh && !{'', '/'}.contains(uri.path)) ||
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty ||
         uri.hasQuery ||

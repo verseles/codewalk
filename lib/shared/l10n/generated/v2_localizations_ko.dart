@@ -4053,4 +4053,44 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get voiceApiTooLong => '녹음이 음성 서비스에 비해 너무 깁니다';
+
+  @override
+  String get sshAddress => '주소';
+
+  @override
+  String get sshPort => '포트';
+
+  @override
+  String get sshUser => '사용자';
+
+  @override
+  String get sshPrivateKey => '개인 키';
+
+  @override
+  String get sshPrivateKeyHint => 'BEGIN부터 END까지 키 전체를 붙여넣으세요';
+
+  @override
+  String get sshPassphrase => '키 암호(있는 경우)';
+
+  @override
+  String get sshRequired => '필수';
+
+  @override
+  String get sshConfirmTitle => '내 서버가 맞나요?';
+
+  @override
+  String get sshConfirmBody => '이 지문을 서버의 지문과 비교하세요. 한 번만 묻습니다.';
+
+  @override
+  String get sshConfirm => '예, 연결합니다';
+
+  @override
+  String get sshChanged =>
+      '이 서버의 신원이 바뀌어 아무것도 보내지 않았습니다. 다시 설치한 적이 없다면 이 연결을 신뢰하지 마세요.';
+
+  @override
+  String get sshKeyUnusable => '이 키를 읽을 수 없거나 암호가 틀렸습니다.';
+
+  @override
+  String get sshHarnessMissing => '서버가 응답했지만 에이전트 프로그램을 찾을 수 없습니다.';
 }

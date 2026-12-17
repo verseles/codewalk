@@ -4225,4 +4225,46 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get voiceApiTooLong => 'রেকর্ডিংটি স্পিচ পরিষেবার জন্য খুব দীর্ঘ';
+
+  @override
+  String get sshAddress => 'ঠিকানা';
+
+  @override
+  String get sshPort => 'পোর্ট';
+
+  @override
+  String get sshUser => 'ব্যবহারকারী';
+
+  @override
+  String get sshPrivateKey => 'ব্যক্তিগত কী';
+
+  @override
+  String get sshPrivateKeyHint => 'BEGIN থেকে END পর্যন্ত পুরো কী পেস্ট করুন';
+
+  @override
+  String get sshPassphrase => 'কী-এর পাসফ্রেজ, যদি থাকে';
+
+  @override
+  String get sshRequired => 'আবশ্যক';
+
+  @override
+  String get sshConfirmTitle => 'এটি কি আপনার সার্ভার?';
+
+  @override
+  String get sshConfirmBody =>
+      'এই ফিঙ্গারপ্রিন্টটি সার্ভারেরটির সঙ্গে মিলিয়ে দেখুন। এটি একবারই জিজ্ঞাসা করা হয়।';
+
+  @override
+  String get sshConfirm => 'হ্যাঁ, সংযোগ করুন';
+
+  @override
+  String get sshChanged =>
+      'এই সার্ভারের পরিচয় বদলে গেছে, তাই কিছুই পাঠানো হয়নি। আপনি এটি পুনরায় ইনস্টল না করে থাকলে এই সংযোগে ভরসা করবেন না।';
+
+  @override
+  String get sshKeyUnusable => 'এই কী পড়া যাচ্ছে না, অথবা এর পাসফ্রেজ ভুল।';
+
+  @override
+  String get sshHarnessMissing =>
+      'সার্ভার সাড়া দিয়েছে, কিন্তু সেখানে এজেন্টের প্রোগ্রাম পাওয়া যায়নি।';
 }

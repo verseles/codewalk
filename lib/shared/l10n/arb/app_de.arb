@@ -2986,5 +2986,18 @@
   "voiceApiDown": "Der Sprachdienst funktioniert gerade nicht",
   "voiceApiOffline": "Der Sprachdienst ist nicht erreichbar",
   "voiceApiNothingHeard": "Es wurden keine Wörter gehört",
-  "voiceApiTooLong": "Die Aufnahme ist zu lang für den Sprachdienst"
+  "voiceApiTooLong": "Die Aufnahme ist zu lang für den Sprachdienst",
+  "sshAddress": "Adresse",
+  "sshPort": "Port",
+  "sshUser": "Benutzer",
+  "sshPrivateKey": "Privater Schlüssel",
+  "sshPrivateKeyHint": "Den ganzen Schlüssel von BEGIN bis END einfügen",
+  "sshPassphrase": "Passphrase des Schlüssels, falls vorhanden",
+  "sshRequired": "Erforderlich",
+  "sshConfirmTitle": "Ist das dein Server?",
+  "sshConfirmBody": "Vergleiche diesen Fingerabdruck mit dem des Servers. Das wird nur einmal gefragt.",
+  "sshConfirm": "Ja, verbinden",
+  "sshChanged": "Die Identität dieses Servers hat sich geändert, daher wurde nichts gesendet. Wenn du ihn nicht neu installiert hast, vertraue dieser Verbindung nicht.",
+  "sshKeyUnusable": "Dieser Schlüssel ist nicht lesbar oder seine Passphrase ist falsch.",
+  "sshHarnessMissing": "Der Server hat geantwortet, aber das Programm des Agenten wurde dort nicht gefunden."
 }

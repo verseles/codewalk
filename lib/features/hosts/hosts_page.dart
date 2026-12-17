@@ -305,6 +305,7 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
         switch (credential?.kind) {
           EndpointAuthKind.password => Text(l.onboardingPassword, style: quiet),
           EndpointAuthKind.paired => Text(l.pairingPaired, style: quiet),
+          EndpointAuthKind.sshLogin => Text('SSH', style: quiet),
           null => null,
         },
       if (expiry != null)

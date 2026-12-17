@@ -5129,5 +5129,57 @@
   "voiceApiTooLong": "The recording is too long for the speech service",
   "@voiceApiTooLong": {
     "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "sshAddress": "Address",
+  "@sshAddress": {
+    "description": "Adding a server over SSH (ADR-072)"
+  },
+  "sshPort": "Port",
+  "@sshPort": {
+    "description": "Adding a server over SSH (ADR-072)"
+  },
+  "sshUser": "User",
+  "@sshUser": {
+    "description": "Adding a server over SSH (ADR-072)"
+  },
+  "sshPrivateKey": "Private key",
+  "@sshPrivateKey": {
+    "description": "Adding a server over SSH (ADR-072)"
+  },
+  "sshPrivateKeyHint": "Paste the whole key, from BEGIN to END",
+  "@sshPrivateKeyHint": {
+    "description": "Adding a server over SSH (ADR-072)"
+  },
+  "sshPassphrase": "Key passphrase, if it has one",
+  "@sshPassphrase": {
+    "description": "Adding a server over SSH (ADR-072)"
+  },
+  "sshRequired": "Required",
+  "@sshRequired": {
+    "description": "Adding a server over SSH (ADR-072)"
+  },
+  "sshConfirmTitle": "Is this your server?",
+  "@sshConfirmTitle": {
+    "description": "Adding a server over SSH (ADR-072)"
+  },
+  "sshConfirmBody": "Compare this fingerprint with the server’s. You are asked only once.",
+  "@sshConfirmBody": {
+    "description": "Adding a server over SSH (ADR-072)"
+  },
+  "sshConfirm": "Yes, connect",
+  "@sshConfirm": {
+    "description": "Adding a server over SSH (ADR-072)"
+  },
+  "sshChanged": "This server’s identity changed, so nothing was sent. If you did not reinstall it, do not trust this connection.",
+  "@sshChanged": {
+    "description": "Adding a server over SSH (ADR-072)"
+  },
+  "sshKeyUnusable": "This key cannot be read, or its passphrase is wrong.",
+  "@sshKeyUnusable": {
+    "description": "Adding a server over SSH (ADR-072)"
+  },
+  "sshHarnessMissing": "The server answered, but the agent’s program was not found there.",
+  "@sshHarnessMissing": {
+    "description": "Adding a server over SSH (ADR-072)"
   }
 }

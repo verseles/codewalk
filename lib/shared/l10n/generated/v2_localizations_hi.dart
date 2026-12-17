@@ -4238,4 +4238,47 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get voiceApiTooLong => 'रिकॉर्डिंग वाक् सेवा के लिए बहुत लंबी है';
+
+  @override
+  String get sshAddress => 'पता';
+
+  @override
+  String get sshPort => 'पोर्ट';
+
+  @override
+  String get sshUser => 'उपयोगकर्ता';
+
+  @override
+  String get sshPrivateKey => 'निजी कुंजी';
+
+  @override
+  String get sshPrivateKeyHint => 'BEGIN से END तक पूरी कुंजी चिपकाएँ';
+
+  @override
+  String get sshPassphrase => 'कुंजी का पासफ़्रेज़, यदि हो';
+
+  @override
+  String get sshRequired => 'ज़रूरी';
+
+  @override
+  String get sshConfirmTitle => 'क्या यह आपका सर्वर है?';
+
+  @override
+  String get sshConfirmBody =>
+      'इस फ़िंगरप्रिंट का सर्वर के फ़िंगरप्रिंट से मिलान करें। यह केवल एक बार पूछा जाता है।';
+
+  @override
+  String get sshConfirm => 'हाँ, कनेक्ट करें';
+
+  @override
+  String get sshChanged =>
+      'इस सर्वर की पहचान बदल गई है, इसलिए कुछ नहीं भेजा गया। यदि आपने इसे दोबारा इंस्टॉल नहीं किया, तो इस कनेक्शन पर भरोसा न करें।';
+
+  @override
+  String get sshKeyUnusable =>
+      'यह कुंजी पढ़ी नहीं जा सकती, या इसका पासफ़्रेज़ गलत है।';
+
+  @override
+  String get sshHarnessMissing =>
+      'सर्वर ने जवाब दिया, लेकिन वहाँ एजेंट का प्रोग्राम नहीं मिला।';
 }
