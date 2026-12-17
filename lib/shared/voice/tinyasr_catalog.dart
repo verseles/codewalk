@@ -322,6 +322,20 @@ SttModel? tinyasrModelFor(String language) => _byLanguage[language];
 /// The code for a BCP 47 [tag] such as `pt-BR`, or null without one.
 String? tinyasrLanguageFor(String tag) {
   final parts = tag.toLowerCase().split(RegExp('[-_]'));
+  // Languages the engine names by their script or variety, and Java's old
+  // codes, which Android may still report.
+  final code = switch (parts.first) {
+    'no' || 'nb' => 'no-Bokmål',
+    'nn' => 'no-Nynorsk',
+    'sr' when parts.contains('latn') => 'sr_latn',
+    'uz' => parts.contains('cyrl') ? 'uz-Cyrl' : 'uz-Latn',
+    'ckb' => 'ku-Sorani',
+    'ku' => parts.contains('arab') ? 'ku-Sorani' : 'ku-Kurmanji',
+    'iw' => 'he',
+    'in' => 'id',
+    _ => null,
+  };
+  if (code != null) return code;
   if (parts.first == 'zh') {
     return parts.any(const {'hant', 'tw', 'hk', 'mo'}.contains)
         ? 'zh-Hant'

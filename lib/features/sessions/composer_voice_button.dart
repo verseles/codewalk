@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,13 +10,15 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/voice/local_stt.dart';
 import '../../shared/voice/speech_dictation.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/route_covered.dart';
 import 'composer_input.dart';
 
 /// The composer's mic (#307, native slice): a tap dictates into [text]
-/// through the platform's own recognizer, a second tap stops. While it
+/// through the recognizer chosen in Settings, a second tap stops; held down,
+/// it dictates until it is let go (#640). While it
 /// listens the red ball behind the icon (v1's active mic) breathes slowly and
 /// swells with the voice. Where the platform has no recognizer it stays off
 /// and its tooltip says why.
@@ -59,6 +62,12 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
   )..addListener(_ease);
 
   SpeechDictation? _dictation;
+
+  /// The local models: the mic shows a download of theirs as a ring.
+  LocalSttController? _models;
+
+  /// A download this mic asked for runs: it says so if it fails.
+  bool _preparing = false;
   bool _listening = false;
 
   /// Stopped by the user, waiting for the final words: the ball holds still
@@ -86,6 +95,11 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _dictation = context.read<SpeechDictation?>();
+    final models = context.read<LocalSttController?>();
+    if (!identical(models, _models)) {
+      _models?.removeListener(_modelsChanged);
+      _models = models?..addListener(_modelsChanged);
+    }
   }
 
   @override
@@ -120,6 +134,52 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
       if (identical(_cancelling, settled)) _cancelling = null;
     });
     _cancelling = settled;
+  }
+
+  /// Whether the mic is held down to dictate until it is let go.
+  bool _holding = false;
+
+  /// How long a press is before it counts as held, short so that little of
+  /// the first word is missed.
+  static const _holdAfter = Duration(milliseconds: 250);
+
+  Future<void> _hold() async {
+    // Held while a tap's dictation runs: it stops, as another tap would.
+    if (_listening) {
+      if (!_stopping) await _toggle();
+      return;
+    }
+    _holding = true;
+    if (_cancelling != null) await cancelAndWait();
+    if (!mounted || !_holding || !canStart || _cancelling != null) return;
+    _onRefused = null;
+    await _toggle();
+  }
+
+  void _letGoOfMic() {
+    if (!_holding) return;
+    _holding = false;
+    if (_listening && !_stopping) unawaited(_toggle());
+  }
+
+  void _modelsChanged() {
+    if (!mounted) return;
+    final models = _models!;
+    if (_preparing && !models.downloading) {
+      _preparing = false;
+      final model = models.model;
+      if (models.usable) {
+        // Ready: the next tap dictates.
+        unawaited(HapticFeedback.mediumImpact());
+      } else if (model != null &&
+          models.stateOf(model) == LocalSttState.failed) {
+        showAppSnackBar(
+          ScaffoldMessenger.maybeOf(context),
+          context.v2L10n.voiceInputFailed,
+        );
+      }
+    }
+    setState(() {});
   }
 
   /// Whether a dictation runs now.
@@ -174,6 +234,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     _end = null;
     if (ended != null && !ended.isCompleted) ended.complete();
     widget.text.removeListener(_edited);
+    _models?.removeListener(_modelsChanged);
     if (_listening) unawaited(_dictation?.cancel());
     _breath.dispose();
     _level.dispose();
@@ -301,7 +362,8 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     if (end == SpeechDictationEnd.denied ||
         end == SpeechDictationEnd.unavailable ||
         end == SpeechDictationEnd.failed ||
-        end == SpeechDictationEnd.needsSetup) {
+        end == SpeechDictationEnd.needsSetup ||
+        end == SpeechDictationEnd.downloading) {
       refused?.call();
     }
     // Words after the end, or after the user's own edit, never land.
@@ -326,7 +388,9 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
       SpeechDictationEnd.unavailable => l10n.composerVoiceUnavailable,
       SpeechDictationEnd.failed => l10n.composerVoiceFailed,
       SpeechDictationEnd.needsSetup => null,
+      SpeechDictationEnd.downloading => null,
     };
+    if (end == SpeechDictationEnd.downloading) _preparing = true;
     // The local model is downloaded there first (#625).
     if (end == SpeechDictationEnd.needsSetup) {
       unawaited(
@@ -345,7 +409,14 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     final tappable = _listening ? !_stopping : _available;
     // A mic that is only paused (a send, the server offline) still names
     // itself; only a device without a recognizer says it has none.
-    final tooltip = _listening && !_stopping
+    final progress = !_listening && (_models?.downloading ?? false)
+        ? _models!.progress
+        : null;
+    final tooltip = progress != null
+        ? progress >= 1
+              ? l10n.voiceInputUnpacking
+              : l10n.voiceInputDownloading((progress * 100).floor())
+        : _listening && !_stopping
         ? l10n.composerVoiceStop
         : _supported
         ? l10n.composerVoice
@@ -384,24 +455,92 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
                 },
               ),
             ),
-          IconButton(
-            key: const ValueKey('composer-voice-button'),
-            tooltip: tooltip,
-            onPressed: tappable ? () => unawaited(_toggle()) : null,
-            padding: EdgeInsets.zero,
-            isSelected: _listening,
-            icon: const Icon(Symbols.mic, size: 22),
-            selectedIcon: Icon(
-              Symbols.mic,
-              size: 22,
-              fill: 1,
-              color: scheme.onError,
+          if (progress != null)
+            IgnorePointer(
+              child: SizedBox.square(
+                dimension: 34,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: progress),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 300),
+                  curve: Curves.easeOut,
+                  builder: (context, value, _) => CircularProgressIndicator(
+                    key: const ValueKey('composer-voice-download'),
+                    // All in: unpacking has no measure.
+                    value:
+                        progress >= 1 &&
+                            !MediaQuery.disableAnimationsOf(context)
+                        ? null
+                        : value,
+                    strokeWidth: 3,
+                    strokeCap: StrokeCap.round,
+                    backgroundColor: scheme.surfaceContainerHighest,
+                  ),
+                ),
+              ),
+            ),
+          _Held(
+            after: _holdAfter,
+            onHold: tappable ? () => unawaited(_hold()) : null,
+            onRelease: _letGoOfMic,
+            child: IconButton(
+              key: const ValueKey('composer-voice-button'),
+              tooltip: tooltip,
+              onPressed: tappable ? () => unawaited(_toggle()) : null,
+              padding: EdgeInsets.zero,
+              isSelected: _listening,
+              icon: const Icon(Symbols.mic, size: 22),
+              selectedIcon: Icon(
+                Symbols.mic,
+                size: 22,
+                fill: 1,
+                color: scheme.onError,
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Tells when [child] is held down and let go; a shorter press is its tap.
+class _Held extends StatelessWidget {
+  const _Held({
+    required this.after,
+    required this.onHold,
+    required this.onRelease,
+    required this.child,
+  });
+
+  final Duration after;
+  final VoidCallback? onHold;
+  final VoidCallback onRelease;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => RawGestureDetector(
+    // A screen reader's long press ends as it begins; its tap dictates.
+    excludeFromSemantics: true,
+    gestures: {
+      LongPressGestureRecognizer:
+          GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+            () => LongPressGestureRecognizer(duration: after),
+            (recognizer) => recognizer
+              ..onLongPress = onHold
+              ..onLongPressUp = onRelease
+              ..onLongPressCancel = onRelease,
+          ),
+    },
+    // The touch tooltip wants the same long press; a mouse still shows it.
+    child: TooltipTheme(
+      data: TooltipTheme.of(
+        context,
+      ).copyWith(triggerMode: TooltipTriggerMode.manual),
+      child: child,
+    ),
+  );
 }
 
 class _Ball extends StatelessWidget {

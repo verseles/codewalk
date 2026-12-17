@@ -2925,7 +2925,7 @@
   "voiceInputTitle": "Голосовой ввод",
   "voiceInputDescription": "Диктуйте на этом устройстве с речевой моделью, работающей здесь",
   "voiceInputLowMemory": "На этом устройстве недостаточно памяти для модели.",
-  "voiceInputModelInfo": "Загрузка {size}, хранится на этом устройстве",
+  "voiceInputRecognition": "Распознавание",
   "voiceInputDownload": "Скачать",
   "voiceInputRemove": "Удалить",
   "voiceInputInstalled": "Готово: микрофон диктует с этой моделью.",

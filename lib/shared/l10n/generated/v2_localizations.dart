@@ -7066,11 +7066,11 @@ abstract class V2Localizations {
   /// **'This device does not have enough memory for the model.'**
   String get voiceInputLowMemory;
 
-  /// Settings > Voice input, the local speech model (#625)
+  /// Tab of Voice input settings with the recognizers the mic can use
   ///
   /// In en, this message translates to:
-  /// **'{size} download, kept on this device'**
-  String voiceInputModelInfo(String size);
+  /// **'Recognition'**
+  String get voiceInputRecognition;
 
   /// Settings > Voice input, the local speech model (#625)
   ///

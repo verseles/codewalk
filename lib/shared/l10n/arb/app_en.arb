@@ -4859,14 +4859,9 @@
   "@voiceInputLowMemory": {
     "description": "Shown instead of the download button on a phone without the memory the local speech model needs"
   },
-  "voiceInputModelInfo": "{size} download, kept on this device",
-  "@voiceInputModelInfo": {
-    "description": "Settings > Voice input, the local speech model (#625)",
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
+  "voiceInputRecognition": "Recognition",
+  "@voiceInputRecognition": {
+    "description": "Tab of Voice input settings with the recognizers the mic can use"
   },
   "voiceInputDownload": "Download",
   "@voiceInputDownload": {

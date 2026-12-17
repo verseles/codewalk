@@ -4065,9 +4065,7 @@ class V2LocalizationsRu extends V2Localizations {
       'На этом устройстве недостаточно памяти для модели.';
 
   @override
-  String voiceInputModelInfo(String size) {
-    return 'Загрузка $size, хранится на этом устройстве';
-  }
+  String get voiceInputRecognition => 'Распознавание';
 
   @override
   String get voiceInputDownload => 'Скачать';

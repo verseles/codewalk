@@ -4023,9 +4023,7 @@ class V2LocalizationsUr extends V2Localizations {
       'اس ماڈل کے لیے ڈیوائس میں کافی میموری نہیں ہے۔';
 
   @override
-  String voiceInputModelInfo(String size) {
-    return '$size ڈاؤن لوڈ، اسی آلے پر محفوظ';
-  }
+  String get voiceInputRecognition => 'شناخت';
 
   @override
   String get voiceInputDownload => 'ڈاؤن لوڈ';

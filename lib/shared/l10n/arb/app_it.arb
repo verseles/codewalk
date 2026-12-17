@@ -2925,7 +2925,7 @@
   "voiceInputTitle": "Input vocale",
   "voiceInputDescription": "Detta su questo dispositivo con un modello vocale che gira qui",
   "voiceInputLowMemory": "Questo dispositivo non ha memoria sufficiente per il modello.",
-  "voiceInputModelInfo": "Download di {size}, salvato su questo dispositivo",
+  "voiceInputRecognition": "Riconoscimento",
   "voiceInputDownload": "Scarica",
   "voiceInputRemove": "Rimuovi",
   "voiceInputInstalled": "Pronto: il microfono detta con questo modello.",

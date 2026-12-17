@@ -2925,7 +2925,7 @@
   "voiceInputTitle": "صوتی اندراج",
   "voiceInputDescription": "اس ڈیوائس پر یہیں چلنے والے اسپیچ ماڈل سے بول کر لکھیں",
   "voiceInputLowMemory": "اس ماڈل کے لیے ڈیوائس میں کافی میموری نہیں ہے۔",
-  "voiceInputModelInfo": "{size} ڈاؤن لوڈ، اسی آلے پر محفوظ",
+  "voiceInputRecognition": "شناخت",
   "voiceInputDownload": "ڈاؤن لوڈ",
   "voiceInputRemove": "ہٹائیں",
   "voiceInputInstalled": "تیار: مائیک اس ماڈل سے لکھتا ہے۔",

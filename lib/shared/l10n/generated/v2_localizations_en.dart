@@ -4034,9 +4034,7 @@ class V2LocalizationsEn extends V2Localizations {
       'This device does not have enough memory for the model.';
 
   @override
-  String voiceInputModelInfo(String size) {
-    return '$size download, kept on this device';
-  }
+  String get voiceInputRecognition => 'Recognition';
 
   @override
   String get voiceInputDownload => 'Download';

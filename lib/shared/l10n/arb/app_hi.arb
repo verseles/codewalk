@@ -2925,7 +2925,7 @@
   "voiceInputTitle": "वॉइस इनपुट",
   "voiceInputDescription": "इस डिवाइस पर यहीं चलने वाले स्पीच मॉडल से बोलकर लिखें",
   "voiceInputLowMemory": "इस मॉडल के लिए डिवाइस में पर्याप्त मेमोरी नहीं है।",
-  "voiceInputModelInfo": "{size} डाउनलोड, इसी डिवाइस पर रखा जाता है",
+  "voiceInputRecognition": "पहचान",
   "voiceInputDownload": "डाउनलोड करें",
   "voiceInputRemove": "हटाएँ",
   "voiceInputInstalled": "तैयार: माइक इस मॉडल से लिखता है।",

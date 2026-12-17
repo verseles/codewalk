@@ -2963,7 +2963,7 @@
   "voiceInputTitle": "음성 입력",
   "voiceInputDescription": "이 기기에서 실행되는 음성 모델로 받아쓰기",
   "voiceInputLowMemory": "이 기기에는 모델에 필요한 메모리가 부족합니다.",
-  "voiceInputModelInfo": "{size} 다운로드, 이 기기에 보관",
+  "voiceInputRecognition": "인식",
   "voiceInputDownload": "다운로드",
   "voiceInputRemove": "제거",
   "voiceInputInstalled": "준비됨: 마이크가 이 모델로 받아씁니다.",

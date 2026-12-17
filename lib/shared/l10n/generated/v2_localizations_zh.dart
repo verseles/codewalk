@@ -3799,9 +3799,7 @@ class V2LocalizationsZh extends V2Localizations {
   String get voiceInputLowMemory => '此设备的内存不足以运行该模型。';
 
   @override
-  String voiceInputModelInfo(String size) {
-    return '下载 $size，保存在此设备';
-  }
+  String get voiceInputRecognition => '识别';
 
   @override
   String get voiceInputDownload => '下载';

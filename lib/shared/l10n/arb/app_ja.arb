@@ -2925,7 +2925,7 @@
   "voiceInputTitle": "音声入力",
   "voiceInputDescription": "このデバイス上で動く音声モデルで口述します",
   "voiceInputLowMemory": "このデバイスにはモデルに必要なメモリがありません。",
-  "voiceInputModelInfo": "{size} のダウンロード、この端末に保存",
+  "voiceInputRecognition": "認識",
   "voiceInputDownload": "ダウンロード",
   "voiceInputRemove": "削除",
   "voiceInputInstalled": "準備完了: マイクはこのモデルで口述します。",

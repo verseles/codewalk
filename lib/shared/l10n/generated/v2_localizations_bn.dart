@@ -4020,9 +4020,7 @@ class V2LocalizationsBn extends V2Localizations {
   String get voiceInputLowMemory => 'এই মডেলের জন্য ডিভাইসে যথেষ্ট মেমরি নেই।';
 
   @override
-  String voiceInputModelInfo(String size) {
-    return '$size ডাউনলোড, এই ডিভাইসে রাখা হয়';
-  }
+  String get voiceInputRecognition => 'শনাক্তকরণ';
 
   @override
   String get voiceInputDownload => 'ডাউনলোড';

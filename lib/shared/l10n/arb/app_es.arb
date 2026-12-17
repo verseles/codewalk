@@ -2925,7 +2925,7 @@
   "voiceInputTitle": "Entrada de voz",
   "voiceInputDescription": "Dicta en este dispositivo con un modelo de voz que se ejecuta aquí",
   "voiceInputLowMemory": "Este dispositivo no tiene memoria suficiente para el modelo.",
-  "voiceInputModelInfo": "Descarga de {size}, guardada en este dispositivo",
+  "voiceInputRecognition": "Reconocimiento",
   "voiceInputDownload": "Descargar",
   "voiceInputRemove": "Quitar",
   "voiceInputInstalled": "Listo: el micrófono dicta con este modelo.",

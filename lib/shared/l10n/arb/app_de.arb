@@ -2925,7 +2925,7 @@
   "voiceInputTitle": "Spracheingabe",
   "voiceInputDescription": "Auf diesem Gerät mit einem lokal laufenden Sprachmodell diktieren",
   "voiceInputLowMemory": "Dieses Gerät hat nicht genug Arbeitsspeicher für das Modell.",
-  "voiceInputModelInfo": "{size} Download, auf diesem Gerät gespeichert",
+  "voiceInputRecognition": "Erkennung",
   "voiceInputDownload": "Herunterladen",
   "voiceInputRemove": "Entfernen",
   "voiceInputInstalled": "Bereit: Das Mikrofon diktiert mit diesem Modell.",

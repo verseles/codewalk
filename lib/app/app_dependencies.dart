@@ -34,6 +34,7 @@ import '../shared/rendering/markdown_image_loader.dart';
 import '../shared/sessions/session_attachments.dart';
 import '../shared/sessions/session_history_source.dart';
 import '../shared/sessions/session_live_source.dart';
+import '../shared/voice/local_stt.dart';
 import '../shared/voice/speech_dictation.dart';
 import '../shared/voice/voice_dictionary.dart';
 import 'app_navigation_controller.dart';
@@ -76,6 +77,7 @@ class AppDependencies {
     this.quickReplies,
     this.speechDictation,
     this.voiceDictionary,
+    this.localStt,
     this.attachmentBlobs,
     this.attachmentStaging,
     this.attachmentPicker,
@@ -180,6 +182,10 @@ class AppDependencies {
 
   /// What the mic writes in place of what it hears (#640).
   final VoiceDictionary? voiceDictionary;
+
+  /// The local speech models, whose download the mic shows (#640); it lives
+  /// as long as the app.
+  final LocalSttController? localStt;
   final AttachmentBlobRepository? attachmentBlobs;
   final AttachmentStagingStore? attachmentStaging;
   final AttachmentPickerPort? attachmentPicker;

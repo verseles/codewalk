@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
@@ -58,8 +60,13 @@ enum LocalSttState { unknown, missing, downloading, installed, failed }
 /// The mic's recognizer and the local models, for the whole app: a download
 /// goes on when its page closes, and one runs at a time (#625, #640).
 final class LocalSttController extends ChangeNotifier {
-  LocalSttController(this.store, {V2MetadataStore? metadata})
-    : _metadata = metadata;
+  LocalSttController(
+    this.store, {
+    V2MetadataStore? metadata,
+    List<Locale> Function()? deviceLocales,
+  }) : _metadata = metadata,
+       _deviceLocales =
+           deviceLocales ?? (() => PlatformDispatcher.instance.locales);
 
   static LocalSttController? _instance;
 
@@ -75,6 +82,7 @@ final class LocalSttController extends ChangeNotifier {
 
   final SttModelStore store;
   V2MetadataStore? _metadata;
+  final List<Locale> Function() _deviceLocales;
   Future<void>? _loading;
 
   /// What the user chose; null until they do.
@@ -83,7 +91,6 @@ final class LocalSttController extends ChangeNotifier {
   /// A choice is kept that could not be read.
   bool _unreadable = false;
   String? _language;
-  String _suggested = 'en';
 
   final _installed = <String>{};
   final _tooBig = <String>{};
@@ -124,12 +131,16 @@ final class LocalSttController extends ChangeNotifier {
   ];
 
   /// What the mic uses. Until the user chooses: a Parakeet they already
-  /// downloaded, else the system's recognizer, else the recommended model.
+  /// downloaded, else tinyasr if it knows the device's language, else the
+  /// system's recognizer.
   /// A choice this build cannot run, or that cannot be read, never turns
   /// into the system's recognizer.
   SttChoice get choice {
     if (_chosen case final chosen?) return chosen;
     if (_installed.contains(parakeetTdtV3.id)) return SttChoice.parakeet;
+    if (choices.contains(SttChoice.tinyasr) && _deviceLanguage != null) {
+      return SttChoice.tinyasr;
+    }
     return choices.firstWhere(
       (choice) => !_unreadable || choice != SttChoice.system,
     );
@@ -159,7 +170,32 @@ final class LocalSttController extends ChangeNotifier {
   };
 
   /// The language tinyasr listens for, by its own code.
-  String get language => _language ?? _suggested;
+  String get language => _language ?? _deviceLanguage ?? 'en';
+
+  /// The first of the device's languages tinyasr knows, or null.
+  String? get _deviceLanguage {
+    for (final locale in _deviceLocales()) {
+      final code = tinyasrLanguageFor(locale.toLanguageTag());
+      if (code != null) return code;
+    }
+    return null;
+  }
+
+  /// Starts the download the mic waits for, when it is the small model's: a
+  /// tap on the mic asks for it. False when the user has to set it up.
+  bool prepare() {
+    if (selected != SttChoice.tinyasr ||
+        !choices.contains(SttChoice.tinyasr) ||
+        recorder == null ||
+        // Which language would it be? The page asks.
+        (_language ?? _deviceLanguage) == null ||
+        downloading ||
+        removing) {
+      return false;
+    }
+    unawaited(download(SttChoice.tinyasr));
+    return true;
+  }
 
   /// [choice]'s model; null for the system's recognizer.
   SttModel? modelOf(SttChoice choice) => switch (choice) {
@@ -189,11 +225,6 @@ final class LocalSttController extends ChangeNotifier {
 
   /// False on a device without the memory for [model]: no download then.
   bool fits(SttModel model) => !_tooBig.contains(model.id);
-
-  /// Offers the app's own language until the user picks one.
-  void suggest(String languageTag) {
-    _suggested = tinyasrLanguageFor(languageTag) ?? 'en';
-  }
 
   /// Runs [release] before a model is removed: whatever holds it loaded
   /// lets it go first, answering false when it could not.
@@ -286,15 +317,17 @@ final class LocalSttController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Downloads [wanted]'s model; once it is in, the mic uses it.
+  /// Downloads [wanted]'s model; once it is in, the mic uses it, unless the
+  /// user chose another meanwhile.
   Future<void> download(SttChoice wanted) async {
     final model = modelOf(wanted);
     if (model == null || downloading || removing) return;
+    final before = _chosen;
     _downloading = model;
     _cancelled = false;
     _failed = null;
     progress = 0;
-    // Kept from here on: the app's own language may change meanwhile.
+    // Kept from here on: the device's language may change meanwhile.
     if (wanted == SttChoice.tinyasr) _language ??= language;
     notifyListeners();
     var installed = false;
@@ -323,7 +356,8 @@ final class LocalSttController extends ChangeNotifier {
     _downloading = null;
     if (installed) {
       _installed.add(model.id);
-      _chosen = wanted;
+      // A choice made while it downloaded is the newer one.
+      if (_chosen == before) _chosen = wanted;
     }
     _changes++;
     _known = true;

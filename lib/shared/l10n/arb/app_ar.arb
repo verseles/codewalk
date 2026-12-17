@@ -2924,7 +2924,7 @@
   "voiceInputTitle": "الإدخال الصوتي",
   "voiceInputDescription": "أملِ على هذا الجهاز بنموذج كلام يعمل هنا",
   "voiceInputLowMemory": "ذاكرة هذا الجهاز لا تكفي لهذا النموذج.",
-  "voiceInputModelInfo": "تنزيل {size}، يُحفظ على هذا الجهاز",
+  "voiceInputRecognition": "التعرّف",
   "voiceInputDownload": "تنزيل",
   "voiceInputRemove": "إزالة",
   "voiceInputInstalled": "جاهز: يملي الميكروفون بهذا النموذج.",

@@ -37,6 +37,7 @@ import '../shared/sessions/session_live_source.dart';
 import '../shared/theme/app_theme.dart';
 import '../shared/theme/appearance_theme_resolver.dart';
 import '../shared/theme/chat_appearance.dart';
+import '../shared/voice/local_stt.dart';
 import '../shared/voice/speech_dictation.dart';
 import '../shared/voice/voice_dictionary.dart';
 import 'app_dependencies.dart';
@@ -171,6 +172,9 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         ),
         ListenableProvider<ModelPreferenceStore?>.value(
           value: dependencies.modelPreferences,
+        ),
+        ListenableProvider<LocalSttController?>.value(
+          value: dependencies.localStt,
         ),
         ListenableProvider<VoiceDictionary?>.value(
           value: dependencies.voiceDictionary,

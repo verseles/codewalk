@@ -2925,7 +2925,7 @@
   "voiceInputTitle": "语音输入",
   "voiceInputDescription": "用在本机运行的语音模型听写",
   "voiceInputLowMemory": "此设备的内存不足以运行该模型。",
-  "voiceInputModelInfo": "下载 {size}，保存在此设备",
+  "voiceInputRecognition": "识别",
   "voiceInputDownload": "下载",
   "voiceInputRemove": "移除",
   "voiceInputInstalled": "就绪：麦克风使用此模型听写。",

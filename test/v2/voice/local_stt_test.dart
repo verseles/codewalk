@@ -14,12 +14,14 @@ import 'package:codewalk/shared/voice/local_stt.dart';
 import 'package:codewalk/shared/voice/speech_dictation.dart';
 import 'package:codewalk/shared/voice/stt_model_catalog.dart';
 import 'package:codewalk/shared/voice/tinyasr_catalog.dart';
+import 'package:codewalk/shared/voice/voice_dictionary.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:record_platform_interface/record_platform_interface.dart';
 
 import '../storage/storage_fakes.dart';
@@ -104,6 +106,14 @@ final class _Store implements SttModelStore {
   @override
   Future<bool> fits(SttModel model) async => memory || model.minMemoryKb == 0;
 }
+
+/// A controller on a device in [locales], none tinyasr knows by default.
+LocalSttController _stt(
+  SttModelStore store, {
+  V2MetadataStore? metadata,
+  List<Locale> locales = const [],
+}) =>
+    LocalSttController(store, metadata: metadata, deviceLocales: () => locales);
 
 final class _Recorder implements SttRecorder {
   Completer<SttCapture>? opening;
@@ -396,7 +406,7 @@ void main() {
 
   test('the controller downloads, fails and removes', () async {
     final store = _Store();
-    final c = LocalSttController(store);
+    final c = _stt(store);
     await c.refresh();
     expect(c.stateOf(parakeetTdtV3), LocalSttState.missing);
     expect(c.recorder, 'pw-record');
@@ -417,7 +427,7 @@ void main() {
     tester,
   ) async {
     final store = _Store();
-    final c = LocalSttController(store);
+    final c = _stt(store);
     await tester.runAsync(c.refresh);
     await tester.pumpWidget(
       MaterialApp(
@@ -464,11 +474,69 @@ void main() {
     expect(c.choice, SttChoice.system);
   });
 
+  testWidgets('the dictionary has its own tab, and keeps what is typed', (
+    tester,
+  ) async {
+    late final VoiceDictionary dictionary;
+    final c = _stt(_Store());
+    await tester.runAsync(() async {
+      dictionary = VoiceDictionary();
+      for (var i = 0; i < 30; i++) {
+        await dictionary.add('palavra $i', 'w$i');
+      }
+      await c.refresh();
+    });
+    await tester.pumpWidget(
+      ListenableProvider<VoiceDictionary?>.value(
+        value: dictionary,
+        child: MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          home: Scaffold(body: VoiceInputSettingsPage(controller: c)),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('voice-input-credits')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.textContaining('CC-BY-4.0'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('voice-input-tab-dictionary')));
+    await tester.pumpAndSettle();
+    final heard = find.byKey(const ValueKey('voice-dictionary-heard'));
+    await tester.enterText(heard, 'half');
+    await tester.tap(find.byKey(const ValueKey('voice-input-tab-recognition')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('voice-input-tab-dictionary')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(heard).controller!.text, 'half');
+
+    // An entry far down comes back to the fields at the top.
+    final entry = find.byKey(
+      const ValueKey('voice-dictionary-entry-palavra 29'),
+    );
+    await tester.dragUntilVisible(
+      entry,
+      find.byKey(const ValueKey('voice-dictionary')),
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    expect(heard.hitTestable(), findsNothing);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(heard.hitTestable(), findsOneWidget);
+    final field = tester.widget<TextField>(heard);
+    expect(field.controller!.text, 'palavra 29');
+    expect(field.focusNode!.hasFocus, isTrue);
+  });
+
   group('local dictation (#625)', () {
     test('without the model it asks for setup', () async {
       final recorder = _Recorder();
       final dictation = LocalSpeechDictation(
-        LocalSttController(_Store()),
+        _stt(_Store()),
         recorder: recorder,
       );
       final heard = _heard();
@@ -480,7 +548,7 @@ void main() {
       final recorder = _Recorder()
         ..refuse = const SttCaptureException(SpeechDictationEnd.denied);
       final dictation = LocalSpeechDictation(
-        LocalSttController(_Store(has: true)),
+        _stt(_Store(has: true)),
         recorder: recorder,
       );
       final heard = _heard();
@@ -494,7 +562,7 @@ void main() {
         final opening = Completer<SttCapture>();
         final recorder = _Recorder()..opening = opening;
         final dictation = LocalSpeechDictation(
-          LocalSttController(_Store(has: true)),
+          _stt(_Store(has: true)),
           recorder: recorder,
         );
         final heard = _heard();
@@ -512,7 +580,7 @@ void main() {
     test('a tap writes nothing; audio that dies by itself fails', () async {
       final recorder = _Recorder();
       final dictation = LocalSpeechDictation(
-        LocalSttController(_Store(has: true)),
+        _stt(_Store(has: true)),
         recorder: recorder,
       );
       var heard = _heard();
@@ -533,7 +601,7 @@ void main() {
     test('words show while the user speaks; a broken engine ends it', () async {
       final recorder = _Recorder();
       final store = _Store(has: true);
-      final controller = LocalSttController(store);
+      final controller = _stt(store);
       final engines = <_Engine>[];
       final dictation = LocalSpeechDictation(
         controller,
@@ -613,7 +681,7 @@ void main() {
       'removing the model lets go of it first; a cancel is no failure',
       () async {
         final store = _Store(has: true);
-        final c = LocalSttController(store);
+        final c = _stt(store);
         final order = <String>[];
         c.addReleaser(() async {
           order.add('released');
@@ -780,7 +848,7 @@ void main() {
 
     test('a stop while the recognizers switch starts nothing', () async {
       final store = _Store();
-      final c = LocalSttController(store);
+      final c = _stt(store);
       final local = _Dictation();
       final native = _Dictation();
       final dictation = ChoosingSpeechDictation(c, local, native);
@@ -799,7 +867,7 @@ void main() {
     });
 
     test('a start waits for a handoff an earlier start began', () async {
-      final c = LocalSttController(_Store());
+      final c = _stt(_Store());
       final local = _Dictation();
       final native = _Dictation();
       final dictation = ChoosingSpeechDictation(c, local, native);
@@ -839,7 +907,7 @@ void main() {
 
     test('a device without a recognizer offers the model', () async {
       final store = _Store();
-      final c = LocalSttController(store);
+      final c = _stt(store);
       await c.refresh();
       final native = _Dictation();
       final dictation = ChoosingSpeechDictation(c, _Dictation(), native);
@@ -875,7 +943,7 @@ void main() {
 
     test('the model serves once downloaded, the system until then', () async {
       final store = _Store();
-      final c = LocalSttController(store);
+      final c = _stt(store);
       final local = _Dictation();
       final native = _Dictation();
       final dictation = ChoosingSpeechDictation(c, local, native);
@@ -902,14 +970,17 @@ void main() {
     test('what the mic uses is kept; an old Parakeet stays in use', () async {
       final metadata = V2MetadataStore(backend: FakeMetadataBackend());
       final store = _Store(has: true);
-      var c = LocalSttController(store, metadata: metadata);
+      var c = _stt(
+        store,
+        metadata: metadata,
+        locales: const [Locale('pt', 'BR')],
+      );
       await c.ready;
       expect(c.choice, SttChoice.parakeet);
-      c.suggest('pt-BR');
       await c.download(SttChoice.tinyasr);
       expect(store.installedIds, contains(tinyasrModelFor('pt')!.id));
 
-      c = LocalSttController(store, metadata: metadata);
+      c = _stt(store, metadata: metadata);
       await c.ready;
       expect((c.choice, c.language), (SttChoice.tinyasr, 'pt'));
       // Its removal takes every language's model, and keeps the choice.
@@ -921,9 +992,9 @@ void main() {
 
       // A language alone is no choice of recognizer.
       final other = V2MetadataStore(backend: FakeMetadataBackend());
-      final first = LocalSttController(_Store(), metadata: other);
+      final first = _stt(_Store(), metadata: other);
       await first.chooseLanguage('ja');
-      final later = LocalSttController(_Store(has: true), metadata: other);
+      final later = _stt(_Store(has: true), metadata: other);
       await later.ready;
       expect((later.choice, later.language), (SttChoice.parakeet, 'ja'));
     });
@@ -933,7 +1004,7 @@ void main() {
       () async {
         final metadata = V2MetadataStore(backend: FakeMetadataBackend());
         final store = _Store();
-        final made = LocalSttController(store, metadata: metadata);
+        final made = _stt(store, metadata: metadata);
         await made.download(SttChoice.tinyasr);
 
         Future<(int, int, SpeechDictationEnd?)> tap(
@@ -953,19 +1024,19 @@ void main() {
 
         // The files are here, the library is not.
         store.tinyasr = false;
-        final c = LocalSttController(store, metadata: metadata);
+        final c = _stt(store, metadata: metadata);
         expect(await tap(c), (0, 0, SpeechDictationEnd.needsSetup));
         expect(c.choices, isNot(contains(SttChoice.tinyasr)));
 
         await metadata.write(LocalSttController.settingsKey, '{oops');
-        final broken = LocalSttController(_Store(), metadata: metadata);
+        final broken = _stt(_Store(), metadata: metadata);
         expect(await tap(broken), (0, 0, SpeechDictationEnd.needsSetup));
         // Nor does an installed model stand in, and a language alone does not
         // take the record's place; a choice does.
         for (final record in ['{oops', '{"engine":"later"}']) {
           await metadata.write(LocalSttController.settingsKey, record);
           final installed = _Store(has: true);
-          final c = LocalSttController(installed, metadata: metadata);
+          final c = _stt(installed, metadata: metadata);
           expect(await tap(c), (0, 0, SpeechDictationEnd.needsSetup));
           expect(c.selected, isNull);
           await c.chooseLanguage('ja');
@@ -973,7 +1044,7 @@ void main() {
           expect(await tap(c), (0, 0, SpeechDictationEnd.needsSetup));
           await c.choose(SttChoice.parakeet);
           expect((c.selected, c.usable), (SttChoice.parakeet, true));
-          final again = LocalSttController(installed, metadata: metadata);
+          final again = _stt(installed, metadata: metadata);
           await again.ready;
           expect((again.choice, again.language), (SttChoice.parakeet, 'ja'));
         }
@@ -989,9 +1060,87 @@ void main() {
       },
     );
 
+    test('tinyasr is the default in a language it knows, and a tap on the mic '
+        'downloads it', () async {
+      final store = _Store()..installing = Completer<void>();
+      final c = _stt(
+        store,
+        locales: const [Locale('eo'), Locale('pt', 'BR'), Locale('en')],
+      );
+      await c.ready;
+      expect((c.choice, c.language), (SttChoice.tinyasr, 'pt'));
+      // Nothing is downloaded until the mic is used.
+      expect(store.installs, 0);
+      final native = _Dictation();
+      Future<SpeechDictationEnd> tap() async {
+        final ends = <SpeechDictationEnd>[];
+        await ChoosingSpeechDictation(
+          c,
+          LocalSpeechDictation(c, recorder: _Recorder()),
+          native,
+        ).start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: ends.add);
+        return ends.single;
+      }
+
+      expect(await tap(), SpeechDictationEnd.downloading);
+      expect(c.downloading, isTrue);
+      // A tap meanwhile opens the page, which can cancel it.
+      expect(await tap(), SpeechDictationEnd.needsSetup);
+      store.installing!.complete();
+      while (c.downloading) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(store.installs, 1);
+      expect(store.installedIds, {tinyasrModelFor('pt')!.id});
+      expect(c.usable, isTrue);
+      expect(native.starts, 0);
+
+      // One that failed is asked for again by the next tap.
+      final failing = _Store()..fail = true;
+      final f = _stt(failing, locales: const [Locale('pt')]);
+      await f.ready;
+      expect(f.prepare(), isTrue);
+      while (f.downloading) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(f.stateOf(f.model!), LocalSttState.failed);
+      expect(f.prepare(), isTrue);
+
+      // A choice made while it downloads stays, and is the one kept.
+      final metadata = V2MetadataStore(backend: FakeMetadataBackend());
+      final slow = _Store()..installing = Completer<void>();
+      final m = _stt(slow, metadata: metadata, locales: const [Locale('pt')]);
+      await m.ready;
+      expect(m.prepare(), isTrue);
+      await m.choose(SttChoice.system);
+      slow.installing!.complete();
+      while (m.downloading) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(slow.installedIds, hasLength(1));
+      expect(m.choice, SttChoice.system);
+      final reopened = _stt(slow, metadata: metadata);
+      await reopened.ready;
+      expect(reopened.choice, SttChoice.system);
+
+      // Without a language it knows, the page asks for one.
+      final unknown = _stt(_Store(), locales: const [Locale('eu')]);
+      await unknown.choose(SttChoice.tinyasr);
+      await unknown.ready;
+      expect(unknown.prepare(), isFalse);
+      await unknown.chooseLanguage('es');
+      expect(unknown.prepare(), isTrue);
+
+      // A large model is never downloaded by itself.
+      final big = _stt(_Store(), locales: const [Locale('pt')]);
+      await big.choose(SttChoice.parakeet);
+      await big.ready;
+      expect(big.prepare(), isFalse);
+    });
+
     test('a dictation that starts as a model goes finds it gone', () async {
       final store = _Store(has: true);
-      final c = LocalSttController(store);
+      final c = _stt(store);
       await c.ready;
       final removed = c.remove(SttChoice.parakeet);
       final heard = _heard();
@@ -1008,7 +1157,7 @@ void main() {
     test('a choice made while a model downloads is replaced by it once in; '
         'one download runs at a time', () async {
       final store = _Store()..installing = Completer<void>();
-      final c = LocalSttController(store);
+      final c = _stt(store);
       await c.ready;
       final download = c.download(SttChoice.tinyasr);
       await Future<void>.delayed(Duration.zero);
@@ -1041,7 +1190,7 @@ void main() {
         tester,
       ) async {
         debugDefaultTargetPlatformOverride = platform;
-        final c = LocalSttController(_Store()..memory = false);
+        final c = _stt(_Store()..memory = false);
         await tester.runAsync(c.refresh);
         await tester.pumpWidget(
           MaterialApp(

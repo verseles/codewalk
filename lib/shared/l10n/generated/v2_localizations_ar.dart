@@ -4000,9 +4000,7 @@ class V2LocalizationsAr extends V2Localizations {
   String get voiceInputLowMemory => 'ذاكرة هذا الجهاز لا تكفي لهذا النموذج.';
 
   @override
-  String voiceInputModelInfo(String size) {
-    return 'تنزيل $size، يُحفظ على هذا الجهاز';
-  }
+  String get voiceInputRecognition => 'التعرّف';
 
   @override
   String get voiceInputDownload => 'تنزيل';

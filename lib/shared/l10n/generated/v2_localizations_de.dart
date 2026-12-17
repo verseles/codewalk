@@ -4106,9 +4106,7 @@ class V2LocalizationsDe extends V2Localizations {
       'Dieses Gerät hat nicht genug Arbeitsspeicher für das Modell.';
 
   @override
-  String voiceInputModelInfo(String size) {
-    return '$size Download, auf diesem Gerät gespeichert';
-  }
+  String get voiceInputRecognition => 'Erkennung';
 
   @override
   String get voiceInputDownload => 'Herunterladen';

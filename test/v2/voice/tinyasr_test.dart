@@ -324,6 +324,21 @@ void main() {
     expect(tinyasrLanguageFor('zh_TW'), 'zh-Hant');
     expect(tinyasrLanguageFor('nl-BE'), 'nl');
     expect(tinyasrLanguageFor('xx'), isNull);
+    for (final (tag, code) in [
+      ('nb-NO', 'no-Bokmål'),
+      ('nn', 'no-Nynorsk'),
+      ('sr-Latn-RS', 'sr_latn'),
+      ('sr', 'sr'),
+      ('uz-Cyrl-UZ', 'uz-Cyrl'),
+      ('uz', 'uz-Latn'),
+      ('ckb', 'ku-Sorani'),
+      ('ku', 'ku-Kurmanji'),
+      ('iw', 'he'),
+      ('in', 'id'),
+    ]) {
+      expect(tinyasrLanguageFor(tag), code);
+      expect(tinyasrLanguages, contains(code));
+    }
     // Every language of the app can be dictated.
     for (final locale in V2Localizations.supportedLocales) {
       expect(tinyasrLanguageFor(locale.toLanguageTag()), isNotNull);

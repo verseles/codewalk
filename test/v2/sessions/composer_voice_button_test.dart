@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:codewalk/features/sessions/composer_input.dart';
 import 'package:codewalk/features/sessions/composer_voice_button.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
+import 'package:codewalk/shared/voice/local_stt.dart';
 import 'package:codewalk/shared/voice/speech_dictation.dart';
+import 'package:codewalk/shared/voice/stt_model_catalog.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,12 +32,16 @@ Future<TextEditingController> _pump(
   bool still = false,
   ValueNotifier<bool>? enabled,
   GlobalKey<ComposerVoiceButtonState>? key,
+  LocalSttController? models,
 }) async {
   final controller = TextEditingController(text: text);
   addTearDown(controller.dispose);
   await tester.pumpWidget(
-    Provider<SpeechDictation?>.value(
-      value: dictation,
+    MultiProvider(
+      providers: [
+        Provider<SpeechDictation?>.value(value: dictation),
+        ListenableProvider<LocalSttController?>.value(value: models),
+      ],
       child: MaterialApp(
         localizationsDelegates: V2Localizations.localizationsDelegates,
         supportedLocales: V2Localizations.supportedLocales,
@@ -63,6 +69,37 @@ Future<TextEditingController> _pump(
     ),
   );
   return controller;
+}
+
+/// Models whose one download the test drives.
+final class _Store implements SttModelStore {
+  final download = Completer<void>();
+  late void Function(int received, int total) progress;
+  bool has = false;
+
+  @override
+  bool supports(SttModel model) => true;
+  @override
+  Future<bool> installed(SttModel model) async => has;
+  @override
+  Future<void> install(
+    SttModel model, {
+    void Function(int received, int total)? onProgress,
+  }) {
+    progress = onProgress!;
+    return download.future;
+  }
+
+  @override
+  void cancel() {}
+  @override
+  Future<void> remove(SttModel model) async {}
+  @override
+  String directory(SttModel model) => '';
+  @override
+  Future<String?> recorder() async => 'app';
+  @override
+  Future<bool> fits(SttModel model) async => true;
 }
 
 Future<void> _clearMessages(WidgetTester tester) async {
@@ -181,6 +218,89 @@ void main() {
     dictation.words!('half done', true);
     await tester.pump();
     expect(text.text, 'half');
+  });
+
+  testWidgets('held down it dictates until it is let go (#640)', (
+    tester,
+  ) async {
+    final dictation = FakeDictation();
+    final text = await _pump(tester, dictation);
+    final press = await tester.startGesture(tester.getCenter(_mic));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(dictation.starts, 0);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(dictation.starts, 1);
+    expect(_ball, findsOneWidget);
+    dictation.words!('hold', false);
+    // The finger may wander; only letting go stops it.
+    await press.moveBy(const Offset(0, -200));
+    await tester.pump(const Duration(seconds: 2));
+    expect(dictation.stops, 0);
+    // A touch that holds the mic shows no tooltip.
+    expect(find.text(l10n.composerVoiceStop), findsNothing);
+    await press.up();
+    await tester.pump();
+    expect(dictation.stops, 1);
+    dictation.words!('hold this', true);
+    dictation.end!(SpeechDictationEnd.finished);
+    await tester.pump();
+    expect(text.text, 'hold this');
+
+    // A tap goes on after the finger is up; a hold then stops it, and its
+    // release starts nothing.
+    await tester.tap(_mic);
+    await tester.pump(const Duration(seconds: 1));
+    expect((dictation.starts, dictation.stops), (2, 1));
+    final again = await tester.startGesture(tester.getCenter(_mic));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(dictation.stops, 2);
+    dictation.end!(SpeechDictationEnd.finished);
+    await again.up();
+    await tester.pump();
+    expect((dictation.starts, dictation.stops), (2, 2));
+
+    // A touch the system takes away lets go too.
+    final taken = await tester.startGesture(tester.getCenter(_mic));
+    await tester.pump(const Duration(milliseconds: 300));
+    await taken.cancel();
+    await tester.pump();
+    expect((dictation.starts, dictation.stops), (3, 3));
+    dictation.end!(SpeechDictationEnd.finished);
+    await tester.pump();
+  });
+
+  testWidgets('a download fills a ring around the mic and says if it fails '
+      '(#640)', (tester) async {
+    final dictation = FakeDictation();
+    final store = _Store();
+    final models = LocalSttController(
+      store,
+      deviceLocales: () => const [Locale('pt')],
+    );
+    final ring = find.byKey(const ValueKey('composer-voice-download'));
+    await _pump(tester, dictation, models: models);
+    await models.ready;
+    await tester.pump();
+    expect(ring, findsNothing);
+    await tester.tap(_mic);
+    await tester.pump();
+    expect(models.prepare(), isTrue);
+    dictation.end!(SpeechDictationEnd.downloading);
+    await tester.pump();
+    store.progress(40, 100);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.widget<CircularProgressIndicator>(ring).value, 0.4);
+    expect(_tooltip(tester), l10n.voiceInputDownloading(40));
+    // Tapped again, it opens what can cancel it.
+    expect(tester.widget<IconButton>(_mic).onPressed, isNotNull);
+    store.download.completeError(StateError('offline'));
+    await tester.pump();
+    await tester.pump();
+    expect(ring, findsNothing);
+    expect(find.text(l10n.voiceInputFailed), findsOneWidget);
+    expect(_tooltip(tester), l10n.composerVoice);
+    await _clearMessages(tester);
   });
 
   testWidgets('words that were nothing in the end are taken back (#640)', (

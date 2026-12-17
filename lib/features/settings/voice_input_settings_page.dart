@@ -28,7 +28,48 @@ class VoiceInputSettingsPage extends StatelessWidget {
     final l10n = context.v2L10n;
     if (c == null) return const SizedBox.shrink();
     final dictionary = context.read<VoiceDictionary?>();
-    c.suggest(Localizations.localeOf(context).toLanguageTag());
+    final models = _Recognition(controller: c);
+    if (dictionary == null) return models;
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        children: [
+          TabBar(
+            tabs: [
+              Tab(
+                key: const ValueKey('voice-input-tab-recognition'),
+                text: l10n.voiceInputRecognition,
+              ),
+              Tab(
+                key: const ValueKey('voice-input-tab-dictionary'),
+                text: l10n.voiceDictionaryTitle,
+              ),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                models,
+                VoiceDictionarySection(dictionary: dictionary),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What the mic dictates with, then the models' credits, all together.
+class _Recognition extends StatelessWidget {
+  const _Recognition({required this.controller});
+
+  final LocalSttController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final l10n = context.v2L10n;
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
@@ -40,29 +81,33 @@ class VoiceInputSettingsPage extends StatelessWidget {
           },
           child: ListView(
             key: const ValueKey('voice-input-settings'),
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(vertical: 8),
             children: [
-              Text(
-                l10n.voiceInputDescription,
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 16),
-              for (final choice in c.choices)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _ChoiceCard(controller: c, choice: choice),
-                ),
               if (c.recorder == null && c.known)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: Text(
                     l10n.voiceInputNoRecorder,
                     key: const ValueKey('voice-input-no-recorder'),
                     style: TextStyle(color: theme.colorScheme.error),
                   ),
                 ),
-              if (dictionary != null)
-                VoiceDictionarySection(dictionary: dictionary),
+              for (final choice in c.choices)
+                _Choice(controller: c, choice: choice),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                child: Text(
+                  [
+                    for (final choice in c.choices)
+                      if (c.modelOf(choice) case final model?)
+                        '${model.credit} · ${model.license}',
+                  ].join('\n'),
+                  key: const ValueKey('voice-input-credits'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             ],
           ),
         );
@@ -71,8 +116,8 @@ class VoiceInputSettingsPage extends StatelessWidget {
   }
 }
 
-class _ChoiceCard extends StatelessWidget {
-  const _ChoiceCard({required this.controller, required this.choice});
+class _Choice extends StatelessWidget {
+  const _Choice({required this.controller, required this.choice});
 
   final LocalSttController controller;
   final SttChoice choice;
@@ -99,10 +144,9 @@ class _ChoiceCard extends StatelessWidget {
         l10n.voiceInputStopInfo,
       ),
     };
-    return Card(
+    return Padding(
       key: ValueKey('voice-input-${choice.name}'),
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -119,7 +163,8 @@ class _ChoiceCard extends StatelessWidget {
           ),
           if (model != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              // Under its name, past the radio.
+              padding: const EdgeInsetsDirectional.fromSTEB(_indent, 4, 16, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -128,12 +173,6 @@ class _ChoiceCard extends StatelessWidget {
                     const SizedBox(height: 12),
                   ],
                   _state(context, l10n, theme, model),
-                  const SizedBox(height: 12),
-                  Text(
-                    '${l10n.voiceInputModelInfo(_size(model))}\n'
-                    '${model.credit} · ${model.license}',
-                    style: theme.textTheme.bodySmall,
-                  ),
                 ],
               ),
             ),
@@ -141,6 +180,8 @@ class _ChoiceCard extends StatelessWidget {
       ),
     );
   }
+
+  static const _indent = 72.0;
 
   static String _size(SttModel model) =>
       '${(model.bytes / (1024 * 1024)).round()} MiB';
@@ -156,7 +197,7 @@ class _ChoiceCard extends StatelessWidget {
       for (final MapEntry(key: code, value: name) in tinyasrLanguages.entries)
         DropdownMenuItem(value: code, child: Text(name)),
     ],
-    // The card shows its own language's download until it ends.
+    // The choice shows its own language's download until it ends.
     onChanged: controller.downloading
         ? null
         : (code) {
@@ -247,7 +288,7 @@ class _ChoiceCard extends StatelessWidget {
                     ? null
                     : () => unawaited(controller.download(choice)),
                 icon: const Icon(Symbols.download),
-                label: Text(l10n.voiceInputDownload),
+                label: Text('${l10n.voiceInputDownload} · ${_size(model)}'),
               ),
               // Another language's model still takes space.
               if (controller.installedAny(choice)) _remove(l10n),

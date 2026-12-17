@@ -174,7 +174,12 @@ final class LocalSpeechDictation implements SpeechDictation {
     final model = controller.model;
     final language = controller.language;
     if (model == null || !controller.usable) {
-      _end(session, SpeechDictationEnd.needsSetup);
+      _end(
+        session,
+        controller.prepare()
+            ? SpeechDictationEnd.downloading
+            : SpeechDictationEnd.needsSetup,
+      );
       return false;
     }
     final SttCapture capture;

@@ -24,6 +24,10 @@ enum SpeechDictationEnd {
   /// The recognizer needs setting up first: the local model is not
   /// downloaded (#625); Settings > Voice input opens instead.
   needsSetup,
+
+  /// The local model the mic waits for started downloading (#640); the mic
+  /// shows its progress.
+  downloading,
 }
 
 /// Dictation into the composer through the platform's own speech recognizer

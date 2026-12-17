@@ -2925,7 +2925,7 @@
   "voiceInputTitle": "Saisie vocale",
   "voiceInputDescription": "Dictez sur cet appareil avec un modèle vocal qui s’exécute ici",
   "voiceInputLowMemory": "Cet appareil n’a pas assez de mémoire pour ce modèle.",
-  "voiceInputModelInfo": "Téléchargement de {size}, conservé sur cet appareil",
+  "voiceInputRecognition": "Reconnaissance",
   "voiceInputDownload": "Télécharger",
   "voiceInputRemove": "Supprimer",
   "voiceInputInstalled": "Prêt : le micro dicte avec ce modèle.",

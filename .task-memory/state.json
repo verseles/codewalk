@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 115,
+  "artifact_seq": 116,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1950,6 +1950,22 @@
       "stage": "CONT38",
       "supersedes": null,
       "title": "Re-review dos blocos 2+3 da #640"
+    },
+    "A0116": {
+      "active": true,
+      "bytes": 722,
+      "created_at": "2026-12-17T05:55:08Z",
+      "evidence": "helper-out/<job3>",
+      "id": "A0116",
+      "impact": "correções antes do push",
+      "origin": "11 helpers (4 -S pendentes; Inkling2Mini 429)",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0116.md",
+      "purpose": "Julgamento",
+      "rerun_when": "código mudar",
+      "sha256": "bcb50ad292d8237cdd36fa9e280492ca4acc193f342937f59685d28daed87401",
+      "stage": "CONT41",
+      "supersedes": null,
+      "title": "Review da etapa final da #640"
     }
   },
   "checklist": [
@@ -3379,10 +3395,34 @@
     {
       "at": "2026-12-17T04:26:05Z",
       "text": "Bloco 1 publicado (22b2cc45). Dry run de release 49975574580 (2.36.0). Blocos 2+3 juntos em ee136efd65dad1288a5b713a56fef495f9eac249, no worktree /tmp/claude-1001/-home-ubuntu-MEGA-WORK-codewalk/6da66962-d31f-4c95-b115-6a61eb1bce06/scratchpad/wt (sem push). Review deles: job codewalk-640-model-choice-20261217T042605Z-4c00, payload /tmp/opencode/rv640/p2.md. r1 do bloco 1: 5 -S pendentes via await."
+    },
+    {
+      "at": "2026-12-17T05:06:13Z",
+      "text": "#640 pronta na main (9ff7ac75 com notas da v2.36.0). APK 1e68c18b entregue (msg 1192634). Versão só com o ok do dono no celular. Await da review 2 (4 -S) ainda pode acordar: só aplicar achado crítico/valido."
+    },
+    {
+      "at": "2026-12-17T05:14:49Z",
+      "text": "Review 2 encerrada: Kimi trouxe 3 achados já corrigidos em 1e68c18b; Subq 1 sugestão sem efeito; Inkling-2, MiniMax e Step estouraram 2690 s. CI de 9ff7ac75 em andamento, watch-ci ligado."
+    },
+    {
+      "at": "2026-12-17T05:18:03Z",
+      "text": "Dono aprovou o APK e pediu visual mais limpo em Entrada por voz: Dicionário em uma aba, opções sem fundo, textos de crédito juntos no final. Não disse 'pode lançar'."
+    },
+    {
+      "at": "2026-12-17T05:22:31Z",
+      "text": "Dono pediu: tinyasr como padrão, baixar sozinho o idioma do sistema (aparelho) e anel de progresso no mic. Decisão: download no 1º toque no mic (não ao abrir); toque durante o download abre a página; idioma sem modelo cai no sistema/página; Parakeet já instalado continua."
+    },
+    {
+      "at": "2026-12-17T05:23:20Z",
+      "text": "Dono: segurar o mic dita enquanto pressionado (solta = para); toque simples alterna. Autorizou cortar o minor (2.36.0) ao terminar."
+    },
+    {
+      "at": "2026-12-17T05:25:41Z",
+      "text": "Etapa final da #640 em c028f14784eeb93fb2d6c0bde60ba9e0df964cbc (local, sem push): padrão tinyasr, download no 1º toque com anel, segurar para falar, página limpa. Review job codewalk-640-default-hold-20261217T052541Z-3c8c (p4.md). Gate em neo ~/.cache/codewalk-640 (recriado)."
     }
   ],
-  "generation": 589,
-  "next_action": "Notas da v2.36.0 e limpeza",
+  "generation": 597,
+  "next_action": "Julgar, corrigir, push, gate verde no SHA final, make release V=stable (2.36.0).",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -3437,7 +3477,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-17T05:05:56Z",
+  "updated_at": "2026-12-17T05:55:08Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",

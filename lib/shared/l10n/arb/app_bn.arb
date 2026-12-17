@@ -2925,7 +2925,7 @@
   "voiceInputTitle": "ভয়েস ইনপুট",
   "voiceInputDescription": "এই ডিভাইসে চলা একটি কথার মডেল দিয়ে বলে লিখুন",
   "voiceInputLowMemory": "এই মডেলের জন্য ডিভাইসে যথেষ্ট মেমরি নেই।",
-  "voiceInputModelInfo": "{size} ডাউনলোড, এই ডিভাইসে রাখা হয়",
+  "voiceInputRecognition": "শনাক্তকরণ",
   "voiceInputDownload": "ডাউনলোড",
   "voiceInputRemove": "সরান",
   "voiceInputInstalled": "প্রস্তুত: মাইক এই মডেল দিয়ে লেখে।",

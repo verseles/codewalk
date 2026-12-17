@@ -173,11 +173,7 @@ void main() {
       MaterialApp(
         localizationsDelegates: V2Localizations.localizationsDelegates,
         supportedLocales: V2Localizations.supportedLocales,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: VoiceDictionarySection(dictionary: d),
-          ),
-        ),
+        home: Scaffold(body: VoiceDictionarySection(dictionary: d)),
       ),
     );
     final heard = find.byKey(const ValueKey('voice-dictionary-heard'));
@@ -193,6 +189,7 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey('voice-dictionary-entry-comete')),
     );
+    await tester.pumpAndSettle();
     await tester.enterText(written, 'commit');
     await tester.tap(add);
     await tester.pumpAndSettle();

@@ -3858,9 +3858,7 @@ class V2LocalizationsJa extends V2Localizations {
   String get voiceInputLowMemory => 'このデバイスにはモデルに必要なメモリがありません。';
 
   @override
-  String voiceInputModelInfo(String size) {
-    return '$size のダウンロード、この端末に保存';
-  }
+  String get voiceInputRecognition => '認識';
 
   @override
   String get voiceInputDownload => 'ダウンロード';
