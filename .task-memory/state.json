@@ -1901,7 +1901,7 @@
       "title": "Handoff de execução da #640"
     },
     "A0113": {
-      "active": true,
+      "active": false,
       "bytes": 766,
       "created_at": "2026-12-17T04:18:30Z",
       "evidence": "/tmp/opencode/helper-out/<job>",
@@ -1911,13 +1911,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0113.md",
       "purpose": "Julgamento r1",
       "rerun_when": "código mudar",
+      "retired": true,
       "sha256": "e723c5a9886077a0cdfaa3f3b1eaa60ef29c11073ef1f8ff4e923c6fb7b9217c",
       "stage": "CONT37",
       "supersedes": null,
       "title": "Review r1 do bloco 1 da #640"
     },
     "A0114": {
-      "active": true,
+      "active": false,
       "bytes": 893,
       "created_at": "2026-12-17T04:44:29Z",
       "evidence": "/tmp/opencode/helper-out/<job2>",
@@ -1927,13 +1928,14 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0114.md",
       "purpose": "Julgamento",
       "rerun_when": "código mudar",
+      "retired": true,
       "sha256": "6a1cb2df2d8dfc088aa8db60d5099c496912d0d958fdd120c36e04f0c3ee40f5",
       "stage": "CONT38",
       "supersedes": null,
       "title": "Review dos blocos 2+3 da #640"
     },
     "A0115": {
-      "active": true,
+      "active": false,
       "bytes": 785,
       "created_at": "2026-12-17T04:56:46Z",
       "evidence": "helper-out/<job2>/*/002.md; 125 testes",
@@ -1943,6 +1945,7 @@
       "path": "artifacts/tm_20261211T072002Z_79dfc129/A0115.md",
       "purpose": "Julgamento r2",
       "rerun_when": "código mudar",
+      "retired": true,
       "sha256": "45c117a2ed1aff615f394967818c1a88b3af1f4a3245481e8eebc9ca5778a9f5",
       "stage": "CONT38",
       "supersedes": null,
@@ -2276,24 +2279,24 @@
       "depends": [],
       "id": "CONT39",
       "label": "Bloco 2: escolha do modelo e texto ao vivo, 14 idiomas (#640 fatia 3)",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Blocos 2+3 na main (1e68c18b), APK enviado ao dono (msg 1192634)",
+      "status": "done",
+      "validation": "make check 188s, v2-architecture, apk no neo"
     },
     {
       "depends": [],
       "id": "CONT40",
       "label": "Bloco 2: gate, review, push e APK de teste ao dono",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Dicionário e 37 grupos (78 idiomas) entregues junto do bloco 2",
+      "status": "done",
+      "validation": "todos os grupos carregados e conferidos com áudio real"
     },
     {
       "depends": [],
       "id": "CONT41",
       "label": "Bloco 3: dicionário e demais 29 grupos de idiomas (#640 fatias 4 e 5)",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -3378,8 +3381,8 @@
       "text": "Bloco 1 publicado (22b2cc45). Dry run de release 49975574580 (2.36.0). Blocos 2+3 juntos em ee136efd65dad1288a5b713a56fef495f9eac249, no worktree /tmp/claude-1001/-home-ubuntu-MEGA-WORK-codewalk/6da66962-d31f-4c95-b115-6a61eb1bce06/scratchpad/wt (sem push). Review deles: job codewalk-640-model-choice-20261217T042605Z-4c00, payload /tmp/opencode/rv640/p2.md. r1 do bloco 1: 5 -S pendentes via await."
     }
   ],
-  "generation": 586,
-  "next_action": "Push dos blocos 2+3",
+  "generation": 589,
+  "next_action": "Notas da v2.36.0 e limpeza",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -3434,7 +3437,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-17T05:04:53Z",
+  "updated_at": "2026-12-17T05:05:56Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
