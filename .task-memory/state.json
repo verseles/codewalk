@@ -1821,7 +1821,7 @@
       "title": "Gate do item 2"
     },
     "A0108": {
-      "active": true,
+      "active": false,
       "bytes": 595,
       "created_at": "2026-12-16T22:20:06Z",
       "evidence": "/tmp/opencode/helper-out/codewalk-637-ui-block-20261216T215559Z-7ac2/*/001.md",
@@ -1837,7 +1837,7 @@
       "title": "Review r1 bloco UI #637"
     },
     "A0109": {
-      "active": true,
+      "active": false,
       "bytes": 480,
       "created_at": "2026-12-16T22:37:07Z",
       "evidence": "/tmp/opencode/helper-out/codewalk-637-local-stt-mobile-20261216T220800Z-8b65/*/001.md",
@@ -1853,7 +1853,7 @@
       "title": "Review r1 item 9 (STT Android/macOS)"
     },
     "A0110": {
-      "active": true,
+      "active": false,
       "bytes": 686,
       "created_at": "2026-12-17T01:30:20Z",
       "evidence": "/tmp/opencode/stt-results.jsonl; github.com/dkaraush/tinyasr",
@@ -1869,7 +1869,7 @@
       "title": "Pesquisa e medição de STT local (2026-12-17)"
     },
     "A0111": {
-      "active": true,
+      "active": false,
       "bytes": 570,
       "created_at": "2026-12-17T02:25:19Z",
       "evidence": "/tmp/opencode/helper-out/codewalk-640-tinyasr-plan-20261217T015220Z-4c90/*/001.md",
@@ -1885,7 +1885,7 @@
       "title": "Planos da #640 (7 entregues)"
     },
     "A0112": {
-      "active": true,
+      "active": false,
       "bytes": 4709,
       "created_at": "2026-12-17T03:05:02Z",
       "evidence": "issue 640; /tmp/opencode/pl (volátil)",
@@ -1952,7 +1952,7 @@
       "title": "Re-review dos blocos 2+3 da #640"
     },
     "A0116": {
-      "active": true,
+      "active": false,
       "bytes": 722,
       "created_at": "2026-12-17T05:55:08Z",
       "evidence": "helper-out/<job3>",
@@ -2311,20 +2311,26 @@
       "depends": [],
       "id": "CONT41",
       "label": "Bloco 3: dicionário e demais 29 grupos de idiomas (#640 fatias 4 e 5)",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Etapa final entregue e notas prontas",
+      "status": "done",
+      "validation": "gate verde 7397d081"
     },
     {
       "depends": [],
       "id": "CONT42",
       "label": "Bloco 3: gate, review, push e preparo do minor único",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "v2.36.0 cortada (8d6ec890); APK 1192642; #640 fechada",
+      "status": "done",
+      "validation": "make check, v2-native-check e apk verdes no neo"
     }
   ],
-  "completion": null,
+  "completion": {
+    "at": "2026-12-17T06:20:16Z",
+    "by": "agent",
+    "delivered": "#640 completa e v2.36.0 cortada",
+    "residual_risk": "Workflow de release 49991029525 em andamento; microfone não testado em Windows e macOS; hold e anel ainda não testados em celular",
+    "validation": "gate verde em 7397d081; dry run dos 5 alvos verde em 22b2cc45; teste do dono no APK anterior"
+  },
   "contract": {
     "complete_when": [
       {
@@ -3423,10 +3429,14 @@
     {
       "at": "2026-12-17T05:56:32Z",
       "text": "Review final julgada (A0116): correções no commit único; astra-F concordou no dissenso (Quote speaking também baixa, documentado). Sem r2: correções locais com teste."
+    },
+    {
+      "at": "2026-12-17T06:20:03Z",
+      "text": "v2.36.0 cortada sobre 7397d081 (gate 170s + native 399s verdes no neo); watch-release ligado."
     }
   ],
-  "generation": 598,
-  "next_action": "Gate no neo no SHA final, push, make release V=stable (2.36.0), watch-release, APK.",
+  "generation": 602,
+  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -3478,10 +3488,10 @@
   ],
   "schema": 1,
   "started_at": "2026-12-11T07:20:02Z",
-  "status": "in_progress",
+  "status": "completed",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-17T05:56:32Z",
+  "updated_at": "2026-12-17T06:20:16Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
