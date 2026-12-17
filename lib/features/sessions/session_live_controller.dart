@@ -577,15 +577,15 @@ class SessionLiveController extends ChangeNotifier
     _notify();
   }
 
-  /// Unrestricted is the session's own server rule (ADR-059 §7), separate
-  /// from [permissionModeState]; it changes only after explicit confirmation.
+  @override
+  SessionUnrestrictedControl get unrestrictedControl =>
+      _handle?.unrestrictedControl ?? SessionUnrestrictedControl.autoApprove;
   @override
   bool get supportsUnrestricted =>
       !_disposed && (_handle?.supportsUnrestricted ?? false);
   @override
   SessionUnrestrictedState get unrestrictedState =>
       _handle?.unrestrictedState ?? const SessionUnrestrictedState();
-
   bool get _liveCurrent =>
       !_disposed &&
       !opening &&

@@ -35,13 +35,11 @@ void _fakeCodexSurfaces() {
       id: mintCommandId(),
     );
     await handle.dismissForm(request: request, id: mintCommandId());
-    expect(handle.supportsUnrestricted, isFalse);
+    await until(() => handle.supportsUnrestricted, 'Unrestricted requirements');
     expect(handle.unrestrictedState.inEffect, isFalse);
-    expect(handle.canEnableUnrestricted, isFalse);
+    expect(handle.canEnableUnrestricted, isTrue);
     expect(handle.canDisableUnrestricted, isFalse);
     expect(handle.canRefreshUnrestricted, isFalse);
-    await handle.enableUnrestricted(id: mintCommandId());
-    await handle.disableUnrestricted(id: mintCommandId());
     await handle.refreshUnrestricted();
     expect(handle.supportsSelection, isTrue);
     expect(handle.canChangeSelection, isTrue);

@@ -139,22 +139,37 @@ final class CodexLiveHandle
   }
 
   @override
-  bool get supportsUnrestricted => false;
+  SessionUnrestrictedControl get unrestrictedControl =>
+      SessionUnrestrictedControl.separateWithoutSandbox;
   @override
-  SessionUnrestrictedState get unrestrictedState =>
-      const SessionUnrestrictedState();
+  bool get supportsUnrestricted => !_closed && _slot.unrestricted.supported;
   @override
-  bool get canEnableUnrestricted => false;
+  SessionUnrestrictedState get unrestrictedState => _closed
+      ? const SessionUnrestrictedState()
+      : _slot.unrestricted.state(session);
   @override
-  bool get canDisableUnrestricted => false;
+  bool get canEnableUnrestricted =>
+      !_closed && _slot.unrestricted.canChange(session, enable: true);
   @override
-  bool get canRefreshUnrestricted => false;
+  bool get canDisableUnrestricted =>
+      !_closed && _slot.unrestricted.canChange(session, enable: false);
   @override
-  Future<void> enableUnrestricted({required CommandId id}) async {}
+  bool get canRefreshUnrestricted =>
+      !_closed && _slot.unrestricted.canRefresh(session);
   @override
-  Future<void> disableUnrestricted({required CommandId id}) async {}
+  Future<void> enableUnrestricted({required CommandId id}) async {
+    if (!_closed) await _slot.unrestricted.change(session, id, enable: true);
+  }
+
   @override
-  Future<void> refreshUnrestricted() async {}
+  Future<void> disableUnrestricted({required CommandId id}) async {
+    if (!_closed) await _slot.unrestricted.change(session, id, enable: false);
+  }
+
+  @override
+  Future<void> refreshUnrestricted() async {
+    if (!_closed) await _slot.unrestricted.refresh(session);
+  }
 
   @override
   bool get supportsSelection => !_closed;

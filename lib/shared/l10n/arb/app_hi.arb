@@ -1241,6 +1241,11 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
+  "liveUnrestrictedTitle": "बिना रोक-टोक",
+  "liveUnrestrictedWarning": "न मंज़ूरी, न सैंडबॉक्स: कमांड और संपादन बिना पूछे चलते हैं और सर्वर की किसी भी फ़ाइल तक पहुँच सकते हैं।",
+  "liveUnrestrictedConfirmTitle": "बिना रोक-टोक वाला मोड चालू करें?",
+  "liveUnrestrictedConfirmBody": "अगली बारी से, यह बातचीत जहाँ भी खुली हो, सभी कमांड और फ़ाइल बदलाव बिना पूछे सैंडबॉक्स के बाहर चलेंगे, जब तक आप यह मोड बंद नहीं करते।",
+  "liveUnrestrictedConfirmAction": "चालू करें",
   "liveUnrestrictedRefused": "सत्र नियम नहीं बदले गए।",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"

@@ -1241,6 +1241,11 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
+  "liveUnrestrictedTitle": "Uneingeschränkt",
+  "liveUnrestrictedWarning": "Keine Genehmigungen und keine Sandbox: Befehle und Änderungen werden ohne Rückfrage ausgeführt und können auf jede Datei auf dem Server zugreifen.",
+  "liveUnrestrictedConfirmTitle": "Uneingeschränkten Modus einschalten?",
+  "liveUnrestrictedConfirmBody": "Ab dem nächsten Zug führt diese Unterhaltung alle Befehle und Dateiänderungen ohne Rückfrage und außerhalb der Sandbox aus, egal wo sie geöffnet ist, bis du den Modus ausschaltest.",
+  "liveUnrestrictedConfirmAction": "Einschalten",
   "liveUnrestrictedRefused": "Die Sitzungsregeln wurden nicht geändert.",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"

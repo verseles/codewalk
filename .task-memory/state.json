@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 11,
+  "artifact_seq": 13,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -179,6 +179,38 @@
       "stage": "CONT12",
       "supersedes": null,
       "title": "Re-review 2 Codex (w003)"
+    },
+    "A0012": {
+      "active": true,
+      "bytes": 432,
+      "created_at": "2026-12-17T22:48:41Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-claude-code-harness-plan-20261217T222108Z-ce64/w001-run/index.json; entregas em /tmp/opencode/helper-out/codewalk-claude-code-harness-plan-20261217T222108Z-ce64/<helper>/001.md",
+      "id": "A0012",
+      "impact": "Base da sintese do plano do Claude Code",
+      "origin": "helper_batch run w001, job codewalk-claude-code-harness-plan-20261217T222108Z-ce64",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0012.md",
+      "purpose": "Planos independentes do harness Claude Code",
+      "rerun_when": "nunca; recuperacao das falhas por continue na mesma job key",
+      "sha256": "f30b3b5752d40545b4587c2d3c91639ed8635914344d0991f139853b807d0921",
+      "stage": "CONT18",
+      "supersedes": null,
+      "title": "ART-PLANNER-LEDGER Claude Code w001"
+    },
+    "A0013": {
+      "active": true,
+      "bytes": 336,
+      "created_at": "2026-12-17T23:03:39Z",
+      "evidence": "/tmp/opencode/cc-plan/unrestricted-validation.log; worktree ~/.cache/codewalk-cc",
+      "id": "A0013",
+      "impact": "Etapa CONT19 pronta para conferencia do orquestrador e revisao junto do primeiro bloco",
+      "origin": "senior ses_d79cdee02ffePw81FIw00TboZj",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0013.md",
+      "purpose": "Switch Unrestricted separado no Codex com aviso e confirmacao",
+      "rerun_when": "spec /tmp/opencode/cc-plan/unrestricted-spec.md mudar",
+      "sha256": "b9c5f63bed0823ddc54eb138622f896475386412f534e394b133683086b43fe6",
+      "stage": "CONT18",
+      "supersedes": null,
+      "title": "Unrestricted B implementado (senior)"
     }
   },
   "checklist": [
@@ -352,8 +384,24 @@
       "depends": [],
       "id": "CONT17",
       "label": "Codex 15: terminal, Unrestricted e demais comandos",
+      "outcome": "Terminal, shell e demais comandos; Unrestricted oculto ate decisao do dono. v2.39.0 cortada (5deee98b)",
+      "status": "done",
+      "validation": "Gate final verde; revisao convergida"
+    },
+    {
+      "depends": [],
+      "id": "CONT18",
+      "label": "Claude Code: levantar evidências e planejar com os planners",
       "outcome": "",
       "status": "current",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT19",
+      "label": "Codex: opção Unrestricted separada, com aviso de risco (opção B)",
+      "outcome": "",
+      "status": "pending",
       "validation": ""
     }
   ],
@@ -578,11 +626,46 @@
     {
       "at": "2026-12-17T20:05:53Z",
       "text": "main = bbc0d80a publicado; v2.39.0 cortada de ~/.cache/codewalk-rel"
+    },
+    {
+      "at": "2026-12-17T21:15:31Z",
+      "text": "Completed milestone preserved at 2026-12-17T20:06:23Z by agent: delivered=Harness Codex por SSH completo (etapas 1-15), v2.39.0 cortada, issues 245, 326 e 530 fechadas | validation=Gate bbc0d80a verde no neo; 75 testes no fake, 74 no Codex real; 3 rodadas de revisao | residual_risk=Nao testado: servidor macOS, login por senha, cotas com conta, SSH no Android em rede ruim. Unrestricted e #327 aguardam o dono. Workflow Release em andamento."
+    },
+    {
+      "at": "2026-12-17T21:15:31Z",
+      "text": "Continuation request: Preliminarmente tudo funcionou.  Opção B. Mantém a TM e vamos planejar o harness Claude Code | reason: Dono pediu para manter a mesma Task Memory: decisao sobre o Unrestricted do Codex e proximo harness"
+    },
+    {
+      "at": "2026-12-17T21:17:22Z",
+      "text": "Unrestricted no Codex: opcao B (separada, com aviso). Claude Code: provado localmente que roda sem Host nem programa instalado (processo desacoplado, FIFO e arquivo; mensagens com uuid nao duplicam). Politica oficial permite binario nao modificado com login do usuario. Fatos em ~/.cache/codewalk-claude-evidence/FACTS.md"
+    },
+    {
+      "at": "2026-12-17T22:21:21Z",
+      "text": "Planners Claude Code despachados com payload neutro /tmp/opencode/cc-plan/payload.md (20 KB, sem legalidade: dono nao pediu; #339 fora). ROLE INDEPENDENT PLANNING HELPER; WORK ITEM codewalk-claude-code-harness-plan; dir /home/ubuntu/MEGA/WORK/codewalk @5deee98b; job key codewalk-claude-code-harness-plan-20261217T222108Z-ce64; review rvw_20261217T222108Z_0dd3bd72. Roster 16 (prefixo helper): CC-fable-5.2-medium-F, CC-haiku-5.5-max, CC-opus-5.5-xhigh-F, CC-sonnet-5.5-max, DeepSeek-41-flash-max, GPT-6-luna-max, GPT-6.2-sol-medium, GPT-6.3-astra-low-F, Gemini-4-hydrogen-high, Gemini-4-neon-high, Inkling-2-small-max-S, Inkling2Mini-max, Kimi-K31-pro-max-S, MiniMax-M31-max-S, Step-5-xhigh-S, SubqSavant-14-max-S."
+    },
+    {
+      "at": "2026-12-17T22:24:01Z",
+      "text": "Dono (22:3x UTC): 'Ja esta autorizado prosseguir em todas as etapas. Ao final libera um minor.' + goal 'Implementar o harness Claude Code, seguindo o TM. Para concluir libere um minor.' Modo flow: sem gates de leitura/julgamento/revisao; perguntar so decisao de produto ou acao humana (via hey). Release minor ao final."
+    },
+    {
+      "at": "2026-12-17T22:29:05Z",
+      "text": "Unrestricted B (Codex 0.173): switch separado abaixo do Auto-approve, aviso de risco sempre visivel, confirmacao ao ligar; ON = thread/settings/update approvalPolicy never + sandboxPolicy dangerFullAccess; OFF restaura valores lembrados, senao config/read, senao on-request + workspaceWrite; escondido se configRequirements proibir; membro neutro SessionLiveSource.unrestrictedControl (autoApprove|separateWithoutSandbox). Worktree de implementacao ~/.cache/codewalk-cc (detached 5deee98b); neo ok (20 threads, claude instalado em ~/.local/bin)."
+    },
+    {
+      "at": "2026-12-17T22:49:32Z",
+      "text": "Os 6 falharam com 'OpenCode exited with code 1. Failed to execute statement' (banco do OpenCode sob 16 sessoes; nao e cota): retomados uma vez na mesma sessao com o payload completo + contexto da falha (/tmp/opencode/cc-plan/payload-retry.md). Op pendente op_37b47ed0a4f6 cobre await + recuperacao + senior."
     }
   ],
-  "generation": 101,
-  "next_action": "Apos v2.39.0: ff da pasta principal, issues 245/326/530, limpar codewalk-rel e codewalk-cx, decisoes do dono (Unrestricted, #327)",
-  "pending_operation": null,
+  "generation": 114,
+  "next_action": "Aguardar: await w001 (Kimi, Step), continue de recuperacao (6 helpers) e senior ses_d79cdee02ffePw81FIw00TboZj (Unrestricted B). Ao primeiro retorno: tm capture e novo prepare para o restante. Ler os planos so quando nenhum helper sem S estiver pendente.",
+  "pending_operation": {
+    "expected_bytes": 200000,
+    "expected_seconds": 2700,
+    "id": "op_7fde13384459",
+    "kind": "subagent",
+    "prepared_at": "2026-12-17T23:03:39Z",
+    "purpose": "Restante: await dos lentos (Kimi, Step) e continue de recuperacao dos 6 planners"
+  },
   "queued_followups": [
     {
       "at": "2026-12-17T14:37:18Z",
@@ -600,7 +683,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-17T20:05:53Z",
+  "updated_at": "2026-12-17T23:03:39Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

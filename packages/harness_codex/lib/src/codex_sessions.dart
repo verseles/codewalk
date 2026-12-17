@@ -91,6 +91,24 @@ final class CodexSessions {
       _watches[ref]?.phase ?? CodexWatchPhase.offline;
   DateTime? syncedAt(SessionRef ref) => _watches[ref]?.syncedAt;
 
+  Json? accessSettings(SessionRef ref) => _watches[ref]?.accessSettings;
+
+  /// An unwritten thread may be readable only through thread/read, which
+  /// doesn't return the settings that came with thread/start.
+  void rememberStartedSettings(SessionRef ref, Json answer) {
+    _settings.putIfAbsent(
+      ref.nativeId,
+      () => {
+        'model': answer['model'],
+        'modelProvider': answer['modelProvider'],
+        'reasoningEffort': answer['reasoningEffort'],
+        'approvalPolicy': answer['approvalPolicy'],
+        'sandbox': answer['sandbox'] ?? answer['sandboxPolicy'],
+        'activePermissionProfile': answer['activePermissionProfile'],
+      },
+    );
+  }
+
   /// The turn that runs now, as far as a current read knows.
   String? runningTurn(SessionRef ref) => phase(ref) == CodexWatchPhase.live
       ? _watches[ref]?.events.runningTurn
@@ -442,6 +460,11 @@ final class CodexSessions {
     watch
       ..replace = false
       ..requests.clear()
+      ..accessSettings = {
+        'approvalPolicy': result['approvalPolicy'],
+        'sandboxPolicy': result['sandboxPolicy'] ?? result['sandbox'],
+        'activePermissionProfile': result['activePermissionProfile'],
+      }
       ..accepts = jsonObject(result['thread'])?['canAcceptDirectInput'] != false
       ..phase = CodexWatchPhase.live
       ..syncedAt = _now();
@@ -647,6 +670,10 @@ final class CodexSessions {
       return;
     }
     switch (message.method) {
+      case 'thread/settings/updated':
+        if (jsonObject(params['threadSettings']) case final settings?) {
+          watch.accessSettings = settings;
+        }
       case 'serverRequest/resolved':
         final id = InteractionId('${link.generation}|${params['requestId']}');
         if (watch.requests.remove(id) == null) return;
@@ -767,6 +794,7 @@ final class _Watch {
   CodexEvents events;
   CodexWatchPhase phase = CodexWatchPhase.offline;
   DateTime? syncedAt;
+  Json? accessSettings;
   int holds = 1;
 
   /// The read whose result counts; a newer one, or a drop, outdates it.

@@ -1431,6 +1431,23 @@ class V2LocalizationsRu extends V2Localizations {
       'Не удалось сохранить режим разрешений.';
 
   @override
+  String get liveUnrestrictedTitle => 'Без ограничений';
+
+  @override
+  String get liveUnrestrictedWarning =>
+      'Без подтверждений и песочницы: команды и изменения выполняются без запроса и могут затрагивать любые файлы на сервере.';
+
+  @override
+  String get liveUnrestrictedConfirmTitle => 'Включить режим без ограничений?';
+
+  @override
+  String get liveUnrestrictedConfirmBody =>
+      'Начиная со следующего хода все команды и изменения файлов в этом диалоге будут выполняться без запроса и вне песочницы, где бы он ни был открыт, пока вы не выключите этот режим.';
+
+  @override
+  String get liveUnrestrictedConfirmAction => 'Включить';
+
+  @override
   String get liveUnrestrictedRefused => 'Правила сеанса не изменены.';
 
   @override

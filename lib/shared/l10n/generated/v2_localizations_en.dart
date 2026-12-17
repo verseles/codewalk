@@ -1419,6 +1419,23 @@ class V2LocalizationsEn extends V2Localizations {
   String get livePermissionModeFailed => 'Could not save the permission mode.';
 
   @override
+  String get liveUnrestrictedTitle => 'Unrestricted';
+
+  @override
+  String get liveUnrestrictedWarning =>
+      'No approvals and no sandbox: commands and edits run without asking and can reach any file on the server.';
+
+  @override
+  String get liveUnrestrictedConfirmTitle => 'Turn on Unrestricted?';
+
+  @override
+  String get liveUnrestrictedConfirmBody =>
+      'From the next turn, this conversation runs every command and file change without asking, outside the sandbox, wherever it is open, until you turn it off.';
+
+  @override
+  String get liveUnrestrictedConfirmAction => 'Turn on';
+
+  @override
   String get liveUnrestrictedRefused => 'The session rules were not changed.';
 
   @override

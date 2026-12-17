@@ -1241,6 +1241,11 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
+  "liveUnrestrictedTitle": "بلا پابندی",
+  "liveUnrestrictedWarning": "نہ منظوری، نہ سینڈ باکس: کمانڈز اور ترامیم پوچھے بغیر چلتی ہیں اور سرور کی کسی بھی فائل تک پہنچ سکتی ہیں۔",
+  "liveUnrestrictedConfirmTitle": "بلا پابندی موڈ آن کریں؟",
+  "liveUnrestrictedConfirmBody": "اگلی باری سے، یہ گفتگو جہاں بھی کھلی ہو، تمام کمانڈز اور فائلوں میں تبدیلیاں پوچھے بغیر سینڈ باکس سے باہر چلیں گی، جب تک آپ یہ موڈ بند نہ کریں۔",
+  "liveUnrestrictedConfirmAction": "آن کریں",
   "liveUnrestrictedRefused": "سیشن کے قواعد تبدیل نہیں ہوئے۔",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"

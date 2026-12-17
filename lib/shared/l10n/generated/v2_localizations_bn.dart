@@ -1412,6 +1412,23 @@ class V2LocalizationsBn extends V2Localizations {
   String get livePermissionModeFailed => 'অনুমতি মোড সংরক্ষণ করা যায়নি।';
 
   @override
+  String get liveUnrestrictedTitle => 'বিধিনিষেধহীন';
+
+  @override
+  String get liveUnrestrictedWarning =>
+      'অনুমোদন বা স্যান্ডবক্স নেই: কমান্ড ও সম্পাদনা অনুমতি না চেয়েই চলবে এবং সার্ভারের যেকোনো ফাইলে পৌঁছাতে পারবে।';
+
+  @override
+  String get liveUnrestrictedConfirmTitle => 'বিধিনিষেধহীন মোড চালু করবেন?';
+
+  @override
+  String get liveUnrestrictedConfirmBody =>
+      'পরবর্তী পালা থেকে, কথোপকথনটি যেখানেই খোলা থাকুক, আপনি মোডটি বন্ধ না করা পর্যন্ত সব কমান্ড ও ফাইল পরিবর্তন অনুমতি না চেয়েই স্যান্ডবক্সের বাইরে চলবে।';
+
+  @override
+  String get liveUnrestrictedConfirmAction => 'চালু করুন';
+
+  @override
   String get liveUnrestrictedRefused => 'সেশনের নিয়ম বদলানো হয়নি।';
 
   @override

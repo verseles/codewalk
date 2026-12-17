@@ -44,6 +44,10 @@ final class FakeCodex implements CodexUnderTest {
   /// Holds the next thread/resume without an answer.
   bool holdNextResume = false;
 
+  Json? configRequirements;
+  final configsByDirectory = <String, Json>{};
+  bool loseNextSettingsAnswer = false;
+
   /// Delays thread/search answers while an earlier list fails.
   bool delayThreadSearch = false;
 
@@ -314,14 +318,8 @@ final class FakeCodex implements CodexUnderTest {
     'instructionSources': const <Object?>[],
     'approvalPolicy': t.approvalPolicy,
     'approvalsReviewer': 'user',
-    'sandbox': const {
-      'type': 'workspaceWrite',
-      'writableRoots': <Object?>[],
-      'networkAccess': false,
-      'excludeTmpdirEnvVar': false,
-      'excludeSlashTmp': false,
-    },
-    'activePermissionProfile': null,
+    'sandbox': t.sandbox,
+    'activePermissionProfile': t.permissionProfile,
     'reasoningEffort': t.effort,
     'multiAgentMode': 'explicitRequestOnly',
   };
@@ -332,14 +330,8 @@ final class FakeCodex implements CodexUnderTest {
     'environments': [_environment(t.cwd)],
     'approvalPolicy': t.approvalPolicy,
     'approvalsReviewer': 'user',
-    'sandboxPolicy': const {
-      'type': 'workspaceWrite',
-      'writableRoots': <Object?>[],
-      'networkAccess': false,
-      'excludeTmpdirEnvVar': false,
-      'excludeSlashTmp': false,
-    },
-    'activePermissionProfile': null,
+    'sandboxPolicy': t.sandbox,
+    'activePermissionProfile': t.permissionProfile,
     'model': t.model,
     'modelProvider': t.modelProvider,
     'serviceTier': null,
@@ -505,13 +497,20 @@ final class FakeCodex implements CodexUnderTest {
   }
 
   void _threadStart(_FakeConn conn, Object? id, Map<String, Object?> p) {
-    final created = _FakeThread(
-      id: _nextId('t'),
-      cwd: p['cwd'] as String? ?? project,
-      model: p['model'] as String? ?? 'gpt-6-luna',
-      approvalPolicy: p['approvalPolicy'] as String? ?? 'on-request',
-      createdSec: _secs(),
-    )..modelProvider = p['modelProvider'] as String? ?? 'openai';
+    final created =
+        _FakeThread(
+            id: _nextId('t'),
+            cwd: p['cwd'] as String? ?? project,
+            model: p['model'] as String? ?? 'gpt-6-luna',
+            approvalPolicy: p['approvalPolicy'] ?? 'on-request',
+            createdSec: _secs(),
+          )
+          ..modelProvider = p['modelProvider'] as String? ?? 'openai'
+          ..sandbox = switch (p['sandbox']) {
+            'danger-full-access' => const {'type': 'dangerFullAccess'},
+            'read-only' => const {'type': 'readOnly'},
+            _ => _fakeWorkspaceWrite,
+          };
     _threads[created.id] = created;
     created.subscribers.add(conn);
     conn.subscribed.add(created.id);
@@ -723,6 +722,8 @@ final class FakeCodex implements CodexUnderTest {
           ..modelProvider = source.modelProvider
           ..effort = source.effort
           ..mode = source.mode
+          ..sandbox = source.sandbox
+          ..permissionProfile = source.permissionProfile
           ..name = source.name
           ..preview = source.preview
           ..forkedFromId = source.id
@@ -813,6 +814,15 @@ final class FakeCodex implements CodexUnderTest {
     }
     if (p['model'] case final String model) t.model = model;
     if (p['effort'] case final String effort) t.effort = effort;
+    if (p['approvalPolicy'] case final Object policy) t.approvalPolicy = policy;
+    if (jsonObject(p['sandboxPolicy']) case final sandbox?) {
+      t.sandbox = sandbox;
+      t.permissionProfile = null;
+    }
+    if (p['permissions'] case final String profile) {
+      t.permissionProfile = {'id': profile};
+      t.sandbox = const {'type': 'readOnly'};
+    }
     if (p['collaborationMode'] case final Map collab) {
       if (collab['mode'] case final String mode) t.mode = mode;
       if (collab['settings'] case final Map settings) {
@@ -823,6 +833,11 @@ final class FakeCodex implements CodexUnderTest {
       }
     }
     t.updatedSec = _secs();
+    if (loseNextSettingsAnswer) {
+      loseNextSettingsAnswer = false;
+      conn.drop();
+      return;
+    }
     _reply(conn, id, const {});
     _notify('thread/settings/updated', {
       'threadId': t.id,

@@ -1450,6 +1450,24 @@ class V2LocalizationsDe extends V2Localizations {
       'Berechtigungsmodus konnte nicht gespeichert werden.';
 
   @override
+  String get liveUnrestrictedTitle => 'Uneingeschränkt';
+
+  @override
+  String get liveUnrestrictedWarning =>
+      'Keine Genehmigungen und keine Sandbox: Befehle und Änderungen werden ohne Rückfrage ausgeführt und können auf jede Datei auf dem Server zugreifen.';
+
+  @override
+  String get liveUnrestrictedConfirmTitle =>
+      'Uneingeschränkten Modus einschalten?';
+
+  @override
+  String get liveUnrestrictedConfirmBody =>
+      'Ab dem nächsten Zug führt diese Unterhaltung alle Befehle und Dateiänderungen ohne Rückfrage und außerhalb der Sandbox aus, egal wo sie geöffnet ist, bis du den Modus ausschaltest.';
+
+  @override
+  String get liveUnrestrictedConfirmAction => 'Einschalten';
+
+  @override
   String get liveUnrestrictedRefused =>
       'Die Sitzungsregeln wurden nicht geändert.';
 

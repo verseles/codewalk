@@ -1241,6 +1241,11 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
+  "liveUnrestrictedTitle": "无限制",
+  "liveUnrestrictedWarning": "无需审批，也没有沙箱：命令和编辑会直接执行，并可访问服务器上的任何文件。",
+  "liveUnrestrictedConfirmTitle": "开启无限制模式？",
+  "liveUnrestrictedConfirmBody": "从下一轮开始，无论在哪里打开此对话，所有命令和文件修改都将在沙箱外直接执行，不再询问，直到你关闭此模式。",
+  "liveUnrestrictedConfirmAction": "开启",
   "liveUnrestrictedRefused": "会话规则未更改。",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"

@@ -337,10 +337,7 @@ final class CodexCatalogSource
       final native = await _server().models();
       final models = codexModels(native);
       final modes = codexModes(await _server().modes());
-      final config = await _call('config/read', {'cwd': directory}).then(
-        (answer) => jsonObject(answer['config']) ?? const <String, Object?>{},
-        onError: (Object _) => const <String, Object?>{},
-      );
+      final config = await _server().config(directory);
       final selection = codexDefaultSelection(native, config);
       return DraftDefaults(
         model:

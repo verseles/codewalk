@@ -67,6 +67,14 @@ extension _FakeCodexDispatch on FakeCodex {
       case 'thread/settings/update':
         _threadSettingsUpdate(conn, id, params);
         return;
+      case 'configRequirements/read':
+        _reply(conn, id, {'requirements': configRequirements});
+        return;
+      case 'config/read':
+        _reply(conn, id, {
+          'config': configsByDirectory[params['cwd']] ?? const {},
+        });
+        return;
       case 'thread/readState/update':
         _threadReadState(conn, id, params);
         return;

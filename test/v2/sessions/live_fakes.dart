@@ -318,6 +318,9 @@ class LiveHandle
 
   bool unrestrictedAvailable = false;
   @override
+  SessionUnrestrictedControl unrestrictedControl =
+      SessionUnrestrictedControl.autoApprove;
+  @override
   SessionUnrestrictedState unrestrictedState = const SessionUnrestrictedState();
   final unrestrictedCalls = <String>[];
   SessionUnrestrictedState Function(String change)? unrestrictedAction;

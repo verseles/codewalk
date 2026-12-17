@@ -1241,6 +1241,11 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
+  "liveUnrestrictedTitle": "Без ограничений",
+  "liveUnrestrictedWarning": "Без подтверждений и песочницы: команды и изменения выполняются без запроса и могут затрагивать любые файлы на сервере.",
+  "liveUnrestrictedConfirmTitle": "Включить режим без ограничений?",
+  "liveUnrestrictedConfirmBody": "Начиная со следующего хода все команды и изменения файлов в этом диалоге будут выполняться без запроса и вне песочницы, где бы он ни был открыт, пока вы не выключите этот режим.",
+  "liveUnrestrictedConfirmAction": "Включить",
   "liveUnrestrictedRefused": "Правила сеанса не изменены.",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"

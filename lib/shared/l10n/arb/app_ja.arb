@@ -1241,6 +1241,11 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
+  "liveUnrestrictedTitle": "制限なし",
+  "liveUnrestrictedWarning": "承認もサンドボックスも使いません。コマンドや編集は確認なしで実行され、サーバー上のどのファイルにもアクセスできます。",
+  "liveUnrestrictedConfirmTitle": "「制限なし」をオンにしますか？",
+  "liveUnrestrictedConfirmBody": "次のターンから、この会話をどこで開いていても、オフにするまで、すべてのコマンドとファイル変更が確認なしでサンドボックスの外で実行されます。",
+  "liveUnrestrictedConfirmAction": "オンにする",
   "liveUnrestrictedRefused": "セッションのルールは変更されませんでした。",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"

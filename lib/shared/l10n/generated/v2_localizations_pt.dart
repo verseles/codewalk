@@ -1438,6 +1438,23 @@ class V2LocalizationsPt extends V2Localizations {
       'Não foi possível salvar o modo de permissão.';
 
   @override
+  String get liveUnrestrictedTitle => 'Sem restrições';
+
+  @override
+  String get liveUnrestrictedWarning =>
+      'Sem aprovações e sem isolamento: comandos e edições são executados sem pedir permissão e podem acessar qualquer arquivo no servidor.';
+
+  @override
+  String get liveUnrestrictedConfirmTitle => 'Ativar o modo Sem restrições?';
+
+  @override
+  String get liveUnrestrictedConfirmBody =>
+      'A partir do próximo turno, esta conversa executará todos os comandos e alterações de arquivos sem pedir permissão e fora do ambiente isolado, onde quer que esteja aberta, até você desativar o modo.';
+
+  @override
+  String get liveUnrestrictedConfirmAction => 'Ativar';
+
+  @override
   String get liveUnrestrictedRefused =>
       'As regras da sessão não foram alteradas.';
 

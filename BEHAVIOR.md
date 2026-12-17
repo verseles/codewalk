@@ -1065,6 +1065,7 @@ A goal is an objective the harness pursues by itself, turn after turn, until it 
 - **Then** there are no agents: where they are picked, Codex's two modes are offered as Build (green) and Plan (pink), and changing the mode keeps the model and effort
 - **Then** a prompt whose answer was lost is looked for in the conversation and its queue, and never sent again
 - **Then** Auto-approve answers each request for a command or a file change once, never a question nor a request for wider permissions; the choices on a request are the ones Codex offers, and one that cancels also stops the turn
+- **Then** the separate Unrestricted switch warns that commands and edits run without asking or a sandbox, and asks for confirmation before turning on; it applies from the next turn on all clients. Turning it off restores the previous access settings if CodeWalk remembers them, otherwise the directory's restricted configuration or the restricted defaults. The switch is hidden if the server's requirements disallow it
 - **Then** stopping also pauses an active goal, and pausing or clearing a goal also stops the turn it runs
 - **Then** undo and rewind cut the conversation at once, at the turn the message is in, and give back everything the user said in that turn; files are not restored and there is no redo
 - **Then** a message opened in the middle of its answer shows it from there until it ends, and a command shows its output when it ends
@@ -1074,7 +1075,7 @@ A goal is an objective the harness pursues by itself, turn after turn, until it 
 - **Then** the limits of the ChatGPT account Codex is signed in to are read through Codex; no login leaves the server
 - **Then** a conversation that another one was forked from cannot be deleted while that one exists, as Codex refuses it
 - **Then** Codex tells how full the context is only while a conversation answers: one opened for the first time since the app started shows it from its next answer on
-- **Then** cost, redo, agents, server commands and Unrestricted are not shown; in a browser a saved Codex server says it needs the installed app
+- **Then** cost, redo, agents and server commands are not shown; in a browser a saved Codex server says it needs the installed app
 
 ### V2 endpoint profiles and compatibility
 

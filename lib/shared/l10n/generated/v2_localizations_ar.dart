@@ -1408,6 +1408,23 @@ class V2LocalizationsAr extends V2Localizations {
   String get livePermissionModeFailed => 'تعذّر حفظ وضع الأذونات.';
 
   @override
+  String get liveUnrestrictedTitle => 'بلا قيود';
+
+  @override
+  String get liveUnrestrictedWarning =>
+      'لا موافقات ولا بيئة معزولة: تُنفَّذ الأوامر والتعديلات دون طلب الإذن، ويمكنها الوصول إلى أي ملف على الخادم.';
+
+  @override
+  String get liveUnrestrictedConfirmTitle => 'هل تريد تفعيل وضع «بلا قيود»؟';
+
+  @override
+  String get liveUnrestrictedConfirmBody =>
+      'اعتبارًا من الجولة التالية، ستُنفَّذ جميع الأوامر وتغييرات الملفات في هذه المحادثة دون طلب الإذن وخارج البيئة المعزولة، أينما كانت مفتوحة، حتى توقف هذا الوضع.';
+
+  @override
+  String get liveUnrestrictedConfirmAction => 'تفعيل';
+
+  @override
   String get liveUnrestrictedRefused => 'لم تتغيّر قواعد الجلسة.';
 
   @override

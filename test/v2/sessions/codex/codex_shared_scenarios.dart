@@ -12,6 +12,7 @@ import 'package:codewalk/shared/sessions/session_goal.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_side_question.dart';
 import 'package:codewalk/shared/sessions/session_stop.dart';
+import 'package:codewalk/shared/sessions/session_unrestricted.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -362,6 +363,21 @@ void defineSharedCodexScenarios({
             rows(handle).last == 'end: succeeded',
         'answered',
       );
+    }, timeout: timeout);
+
+    test('Unrestricted turns on and back off, for every screen', () async {
+      final handle = await create();
+      await until(() => handle.canEnableUnrestricted, 'access known');
+      expect(handle.unrestrictedState.phase, SessionUnrestrictedPhase.off);
+      await handle.enableUnrestricted(id: mintCommandId());
+      await until(() => handle.unrestrictedState.inEffect, 'on');
+      expect(handle.canDisableUnrestricted, isTrue);
+      await handle.disableUnrestricted(id: mintCommandId());
+      await until(
+        () => handle.unrestrictedState.phase == SessionUnrestrictedPhase.off,
+        'off',
+      );
+      expect(handle.canEnableUnrestricted, isTrue);
     }, timeout: timeout);
 
     test('rename, fork, delete, and a conversation that is gone', () async {

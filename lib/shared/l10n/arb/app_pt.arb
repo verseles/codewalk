@@ -1241,6 +1241,11 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
+  "liveUnrestrictedTitle": "Sem restrições",
+  "liveUnrestrictedWarning": "Sem aprovações e sem isolamento: comandos e edições são executados sem pedir permissão e podem acessar qualquer arquivo no servidor.",
+  "liveUnrestrictedConfirmTitle": "Ativar o modo Sem restrições?",
+  "liveUnrestrictedConfirmBody": "A partir do próximo turno, esta conversa executará todos os comandos e alterações de arquivos sem pedir permissão e fora do ambiente isolado, onde quer que esteja aberta, até você desativar o modo.",
+  "liveUnrestrictedConfirmAction": "Ativar",
   "liveUnrestrictedRefused": "As regras da sessão não foram alteradas.",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"

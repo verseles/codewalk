@@ -1,5 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
+enum SessionUnrestrictedControl { autoApprove, separateWithoutSandbox }
+
 /// What the session's own permission rules say about Unrestricted (ADR-059
 /// §7). It is a server rule, independent of the local Ask / Allow all mode,
 /// and every phase comes from a read of the rules, never from a request.

@@ -1240,6 +1240,11 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
+  "liveUnrestrictedTitle": "بلا قيود",
+  "liveUnrestrictedWarning": "لا موافقات ولا بيئة معزولة: تُنفَّذ الأوامر والتعديلات دون طلب الإذن، ويمكنها الوصول إلى أي ملف على الخادم.",
+  "liveUnrestrictedConfirmTitle": "هل تريد تفعيل وضع «بلا قيود»؟",
+  "liveUnrestrictedConfirmBody": "اعتبارًا من الجولة التالية، ستُنفَّذ جميع الأوامر وتغييرات الملفات في هذه المحادثة دون طلب الإذن وخارج البيئة المعزولة، أينما كانت مفتوحة، حتى توقف هذا الوضع.",
+  "liveUnrestrictedConfirmAction": "تفعيل",
   "liveUnrestrictedRefused": "لم تتغيّر قواعد الجلسة.",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"

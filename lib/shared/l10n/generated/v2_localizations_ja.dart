@@ -1356,6 +1356,23 @@ class V2LocalizationsJa extends V2Localizations {
   String get livePermissionModeFailed => '権限モードを保存できませんでした。';
 
   @override
+  String get liveUnrestrictedTitle => '制限なし';
+
+  @override
+  String get liveUnrestrictedWarning =>
+      '承認もサンドボックスも使いません。コマンドや編集は確認なしで実行され、サーバー上のどのファイルにもアクセスできます。';
+
+  @override
+  String get liveUnrestrictedConfirmTitle => '「制限なし」をオンにしますか？';
+
+  @override
+  String get liveUnrestrictedConfirmBody =>
+      '次のターンから、この会話をどこで開いていても、オフにするまで、すべてのコマンドとファイル変更が確認なしでサンドボックスの外で実行されます。';
+
+  @override
+  String get liveUnrestrictedConfirmAction => 'オンにする';
+
+  @override
   String get liveUnrestrictedRefused => 'セッションのルールは変更されませんでした。';
 
   @override

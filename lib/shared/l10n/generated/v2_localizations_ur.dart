@@ -1418,6 +1418,23 @@ class V2LocalizationsUr extends V2Localizations {
   String get livePermissionModeFailed => 'اجازت موڈ محفوظ نہیں ہو سکا۔';
 
   @override
+  String get liveUnrestrictedTitle => 'بلا پابندی';
+
+  @override
+  String get liveUnrestrictedWarning =>
+      'نہ منظوری، نہ سینڈ باکس: کمانڈز اور ترامیم پوچھے بغیر چلتی ہیں اور سرور کی کسی بھی فائل تک پہنچ سکتی ہیں۔';
+
+  @override
+  String get liveUnrestrictedConfirmTitle => 'بلا پابندی موڈ آن کریں؟';
+
+  @override
+  String get liveUnrestrictedConfirmBody =>
+      'اگلی باری سے، یہ گفتگو جہاں بھی کھلی ہو، تمام کمانڈز اور فائلوں میں تبدیلیاں پوچھے بغیر سینڈ باکس سے باہر چلیں گی، جب تک آپ یہ موڈ بند نہ کریں۔';
+
+  @override
+  String get liveUnrestrictedConfirmAction => 'آن کریں';
+
+  @override
   String get liveUnrestrictedRefused => 'سیشن کے قواعد تبدیل نہیں ہوئے۔';
 
   @override

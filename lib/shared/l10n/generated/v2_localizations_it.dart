@@ -1446,6 +1446,24 @@ class V2LocalizationsIt extends V2Localizations {
       'Impossibile salvare la modalità dei permessi.';
 
   @override
+  String get liveUnrestrictedTitle => 'Senza restrizioni';
+
+  @override
+  String get liveUnrestrictedWarning =>
+      'Nessuna approvazione e nessuna sandbox: comandi e modifiche vengono eseguiti senza chiedere e possono accedere a qualsiasi file sul server.';
+
+  @override
+  String get liveUnrestrictedConfirmTitle =>
+      'Attivare la modalità senza restrizioni?';
+
+  @override
+  String get liveUnrestrictedConfirmBody =>
+      'Dal prossimo turno, questa conversazione eseguirà tutti i comandi e le modifiche ai file senza chiedere e fuori dalla sandbox, ovunque sia aperta, finché non disattivi la modalità.';
+
+  @override
+  String get liveUnrestrictedConfirmAction => 'Attiva';
+
+  @override
   String get liveUnrestrictedRefused =>
       'Le regole della sessione non sono state modificate.';
 

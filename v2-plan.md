@@ -1012,7 +1012,7 @@ Every CodeWalk feature on Codex over SSH (ADR-072): **same** behavior, **differe
 | Server slash commands | Hidden | CodeWalk's own commands stay (15) |
 | Terminal | Different | `process/spawn`; ends with the connection (15) |
 | Shell mode of the message box | Same | `thread/shellCommand` (15) |
-| Unrestricted | Hidden | On Codex it would also drop the sandbox (`dangerFullAccess`), through the switch that elsewhere only answers requests; waits for the owner's decision (15) |
+| Unrestricted | Different | Separate from local Auto-approve, with a sandbox warning and confirmation. Applies from the next turn; hidden when server requirements disallow it. |
 | Drafts, input history, quick replies, dictation, read aloud, forward, message image, render mode, appearance, language, tabs, panes, shortcuts | Same | Local to the app |
 | Web | Hidden | A browser has no SSH; the server type says so (4) |
 
@@ -1582,6 +1582,7 @@ Implementation will contradict some details. When it does:
 | 2026-12-17 | Session goals (#641), harness-neutral: canonical `SessionGoal`, `GoalStatus` (active, paused, blocked, limited, complete) and `GoalObservation` in `SessionState.goal` (null = unread or a harness without goals), event `GoalChanged`, `GoalCapabilities` with start, pause, resume and clear apart, because a harness may lack any of them; optional `UserInput.createdAt` and `UserInput.automatic` (sent by the harness in the user's place). OpenCode maps its `opencode.goal` plugin RPC, event and `/goal` commands; Codex's `thread/goal/*` needs only the same event and port. | §6.5, §6.7, §7, BEHAVIOR | Observed on OpenCode 2.5.1 with a free model: set, rounds, met, pause, resume, replace, interrupt, clear, fork, child, files; source `packages/core/src/plugin/goal.ts` |
 | 2026-12-17 | Codex goes straight from the app over SSH (ADR-072), before the Host and without waiting for #246 or #265; G1 and G2 mean OpenCode and Codex for it. "Allow all" starts on. What a harness lacks is hidden, not shown disabled. Build order: decisions, permanent recordings (#245), old builds (#530), SSH, mapping, read, live, approvals, selector, enable; then quotas, subagents, thread actions, files, terminal. | D01, D02, §3.3, §6.12, §6.13, §7 | Owner decision after ten independent plans and tests on Codex 0.166, 0.173 and 0.178 |
 | 2026-12-17 | Harness-neutral additions for Codex: `CatalogKind.mode` and `SessionSelectionState.modes`, picked where agents would be (an adapter without agents says so and nothing of them shows); `HarnessAvailability.notInBrowser`; a conversation shared live carries no ownership remark. Unrestricted stays hidden on Codex: there it would also drop the sandbox. §7.1 says what each feature became. |
+| 2026-12-17 | Codex Unrestricted is a separate switch with an explicit warning and confirmation (owner decision, option B). `SessionUnrestrictedControl` lets the UI distinguish a separate sandbox bypass from OpenCode's existing Auto-approve control. The separate switch is hidden without `supportsUnrestricted`, leaving local Auto-approve available. | §7.1, BEHAVIOR | Owner decision 2026-12-17 |
 
 ---
 

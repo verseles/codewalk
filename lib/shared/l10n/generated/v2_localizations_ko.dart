@@ -1360,6 +1360,23 @@ class V2LocalizationsKo extends V2Localizations {
   String get livePermissionModeFailed => '권한 모드를 저장하지 못했습니다.';
 
   @override
+  String get liveUnrestrictedTitle => '제한 없음';
+
+  @override
+  String get liveUnrestrictedWarning =>
+      '승인과 샌드박스 없이 명령과 편집이 확인 없이 실행되며, 서버의 모든 파일에 접근할 수 있습니다.';
+
+  @override
+  String get liveUnrestrictedConfirmTitle => '‘제한 없음’을 켜시겠어요?';
+
+  @override
+  String get liveUnrestrictedConfirmBody =>
+      '다음 턴부터 이 대화를 어디에서 열든, 이 모드를 끌 때까지 모든 명령과 파일 변경이 확인 없이 샌드박스 밖에서 실행됩니다.';
+
+  @override
+  String get liveUnrestrictedConfirmAction => '켜기';
+
+  @override
   String get liveUnrestrictedRefused => '세션 규칙이 변경되지 않았습니다.';
 
   @override

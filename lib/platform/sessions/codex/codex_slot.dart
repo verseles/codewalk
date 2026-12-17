@@ -12,6 +12,7 @@ import '../../../shared/sessions/session_permission_reply.dart';
 import '../../../shared/sessions/session_selection.dart';
 import '../../../shared/sessions/session_side_question.dart';
 import '../../../shared/sessions/session_stop.dart';
+import '../../../shared/sessions/session_unrestricted.dart';
 import '../../storage/payload_store.dart';
 import 'codex_attachments.dart';
 import 'codex_composer_catalog.dart';
@@ -20,6 +21,8 @@ import 'codex_models.dart';
 import 'codex_outbox.dart';
 import 'codex_servers.dart';
 import 'codex_terminal.dart';
+
+part 'codex_unrestricted.dart';
 
 /// Everything the open conversations of one Codex server share: their views,
 /// what is being answered, stopped or changed, and who may be answered for.
@@ -55,6 +58,9 @@ final class CodexSlot {
       ..add(server.link.changes.listen((_) => _linkChanged()))
       ..add(server.sessions.listChanges.listen(_listChanged));
     permissionModes?.addListener(considerAutoApproval);
+    if (server.link.phase == CodexLinkPhase.live) {
+      unawaited(_unrestricted.readRequirements());
+    }
   }
 
   final CodexLease _lease;
@@ -73,6 +79,8 @@ final class CodexSlot {
   final CodexAttachments attachments;
   final CodexComposerCatalog composerCatalog;
   final CodexTerminals terminals;
+  late final _unrestricted = CodexUnrestricted(this);
+  CodexUnrestricted get unrestricted => _unrestricted;
 
   /// The conversations going back or summing up, and the commands being ended.
   final turnActions = <SessionRef>{};
@@ -161,6 +169,7 @@ final class CodexSlot {
   bool isLive(SessionRef ref) => _phase(ref).$1 == SessionLivePhase.live;
 
   void _changed(SessionRef ref) {
+    _unrestricted.settleRead(ref);
     final running = sessions.runningTurn(ref);
     if (_stops[ref] case (_, final turn) when turn != running) {
       _stops.remove(ref);
@@ -186,6 +195,8 @@ final class CodexSlot {
     if (!live) {
       _stops.clear();
       _replies.clear();
+    } else {
+      unawaited(_unrestricted.readRequirements());
     }
     for (final feed in _feeds) {
       feed.add(SessionCatalogConnection(live));
@@ -222,6 +233,7 @@ final class CodexSlot {
         handles.isEmpty &&
         _feeds.isEmpty &&
         opening == 0 &&
+        !_unrestricted.writing &&
         !outbox.busy) {
       onIdle?.call(this);
     }

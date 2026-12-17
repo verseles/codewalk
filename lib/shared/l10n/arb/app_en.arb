@@ -1765,6 +1765,11 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
+  "liveUnrestrictedTitle": "Unrestricted",
+  "liveUnrestrictedWarning": "No approvals and no sandbox: commands and edits run without asking and can reach any file on the server.",
+  "liveUnrestrictedConfirmTitle": "Turn on Unrestricted?",
+  "liveUnrestrictedConfirmBody": "From the next turn, this conversation runs every command and file change without asking, outside the sandbox, wherever it is open, until you turn it off.",
+  "liveUnrestrictedConfirmAction": "Turn on",
   "liveUnrestrictedRefused": "The session rules were not changed.",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"

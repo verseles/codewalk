@@ -305,6 +305,9 @@ final class OpenCodeLiveHandle
   }
 
   @override
+  SessionUnrestrictedControl get unrestrictedControl =>
+      SessionUnrestrictedControl.autoApprove;
+  @override
   bool get supportsUnrestricted => !_closed && _slot.supportsUnrestricted;
 
   @override

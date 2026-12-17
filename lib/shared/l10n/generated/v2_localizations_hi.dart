@@ -1419,6 +1419,23 @@ class V2LocalizationsHi extends V2Localizations {
   String get livePermissionModeFailed => 'अनुमति मोड सहेजा नहीं जा सका।';
 
   @override
+  String get liveUnrestrictedTitle => 'बिना रोक-टोक';
+
+  @override
+  String get liveUnrestrictedWarning =>
+      'न मंज़ूरी, न सैंडबॉक्स: कमांड और संपादन बिना पूछे चलते हैं और सर्वर की किसी भी फ़ाइल तक पहुँच सकते हैं।';
+
+  @override
+  String get liveUnrestrictedConfirmTitle => 'बिना रोक-टोक वाला मोड चालू करें?';
+
+  @override
+  String get liveUnrestrictedConfirmBody =>
+      'अगली बारी से, यह बातचीत जहाँ भी खुली हो, सभी कमांड और फ़ाइल बदलाव बिना पूछे सैंडबॉक्स के बाहर चलेंगे, जब तक आप यह मोड बंद नहीं करते।';
+
+  @override
+  String get liveUnrestrictedConfirmAction => 'चालू करें';
+
+  @override
   String get liveUnrestrictedRefused => 'सत्र नियम नहीं बदले गए।';
 
   @override

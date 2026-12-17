@@ -1241,6 +1241,11 @@
   "@livePermissionModeFailed": {
     "description": "V2 manual permission cards"
   },
+  "liveUnrestrictedTitle": "Senza restrizioni",
+  "liveUnrestrictedWarning": "Nessuna approvazione e nessuna sandbox: comandi e modifiche vengono eseguiti senza chiedere e possono accedere a qualsiasi file sul server.",
+  "liveUnrestrictedConfirmTitle": "Attivare la modalità senza restrizioni?",
+  "liveUnrestrictedConfirmBody": "Dal prossimo turno, questa conversazione eseguirà tutti i comandi e le modifiche ai file senza chiedere e fuori dalla sandbox, ovunque sia aperta, finché non disattivi la modalità.",
+  "liveUnrestrictedConfirmAction": "Attiva",
   "liveUnrestrictedRefused": "Le regole della sessione non sono state modificate.",
   "@liveUnrestrictedRefused": {
     "description": "V2 manual permission cards"

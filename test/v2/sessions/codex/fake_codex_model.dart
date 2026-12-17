@@ -179,6 +179,14 @@ final class _FakeConn {
   }
 }
 
+const _fakeWorkspaceWrite = {
+  'type': 'workspaceWrite',
+  'writableRoots': <Object?>[],
+  'networkAccess': false,
+  'excludeTmpdirEnvVar': false,
+  'excludeSlashTmp': false,
+};
+
 final class _FakeThread {
   _FakeThread({
     required this.id,
@@ -190,7 +198,9 @@ final class _FakeThread {
 
   final String id;
   final String cwd;
-  final String approvalPolicy;
+  Object approvalPolicy;
+  Json sandbox = _fakeWorkspaceWrite;
+  Json? permissionProfile;
   final int createdSec;
   int updatedSec;
   String model;

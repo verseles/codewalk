@@ -6,8 +6,12 @@ import 'package:harness_codex/harness_codex.dart';
 /// One saved Codex server in use: its connection and the threads followed on
 /// it, shared by the list, the conversations and every other reader.
 final class CodexServer {
-  CodexServer(this.profile, this.link, {DateTime Function()? now})
-    : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
+  CodexServer(
+    this.profile,
+    this.link, {
+    required this.previousAccess,
+    DateTime Function()? now,
+  }) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
     sessions = CodexSessions(link: link, harness: harness, now: now);
   }
 
@@ -15,6 +19,7 @@ final class CodexServer {
   final HarnessRef harness;
   final CodexLink link;
   late final CodexSessions sessions;
+  final Map<SessionRef, Json> previousAccess;
 
   SessionRef ref(String id) => SessionRef(harness.host, harness.harness, id);
 
@@ -39,6 +44,42 @@ final class CodexServer {
   }
 
   int _modelsOf = -1;
+
+  Future<bool>? _unrestricted;
+  int _requirementsOf = -1;
+
+  Future<bool> unrestrictedAllowed() {
+    final generation = link.generation;
+    if (_unrestricted case final known? when _requirementsOf == generation) {
+      return known;
+    }
+    _requirementsOf = generation;
+    return _unrestricted = _readUnrestrictedRequirements();
+  }
+
+  Future<bool> _readUnrestrictedRequirements() async {
+    try {
+      final answer = await link.call('configRequirements/read', const {});
+      final requirements = jsonObject(answer['requirements']);
+      bool allows(String key, String value) => switch (requirements?[key]) {
+        final List<Object?> allowed => allowed.contains(value),
+        _ => true,
+      };
+      return allows('allowedApprovalPolicies', 'never') &&
+          allows('allowedSandboxModes', 'danger-full-access');
+    } on CodexCallException {
+      return true;
+    }
+  }
+
+  Future<Json> config(String directory) async {
+    try {
+      final answer = await link.call('config/read', {'cwd': directory});
+      return jsonObject(answer['config']) ?? const {};
+    } on CodexCallException {
+      return const {};
+    }
+  }
 
   /// Calls [method] on [turn]. Codex tells of a turn a moment before it can
   /// be steered or stopped, and refuses until then; a refusal did nothing, so
@@ -144,6 +185,8 @@ final class CodexServers {
   final Duration linger;
   final DateTime Function()? now;
   final _entries = <String, _Entry>{};
+  // The last lease can close and the connection can expire during an app run.
+  final _previousAccess = <(String, Uri), Map<SessionRef, Json>>{};
 
   static String _key(Uri endpoint, String secret) => '$endpoint $secret';
 
@@ -155,7 +198,15 @@ final class CodexServers {
       final access = SshAccess.decode(credential.secret);
       entry = _entries[key] = _Entry(
         key,
-        CodexServer(profile, _connect(profile.endpoint, access), now: now),
+        CodexServer(
+          profile,
+          _connect(profile.endpoint, access),
+          previousAccess: _previousAccess.putIfAbsent((
+            profile.id,
+            profile.endpoint,
+          ), () => {}),
+          now: now,
+        ),
       );
     }
     entry

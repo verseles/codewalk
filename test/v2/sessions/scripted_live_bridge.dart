@@ -378,6 +378,9 @@ final class ScriptedLiveHandle implements SessionLiveHandle {
   }) async {}
 
   @override
+  SessionUnrestrictedControl get unrestrictedControl =>
+      SessionUnrestrictedControl.autoApprove;
+  @override
   bool get supportsUnrestricted => false;
 
   @override

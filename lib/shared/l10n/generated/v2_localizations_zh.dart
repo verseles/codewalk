@@ -1335,6 +1335,22 @@ class V2LocalizationsZh extends V2Localizations {
   String get livePermissionModeFailed => '无法保存权限模式。';
 
   @override
+  String get liveUnrestrictedTitle => '无限制';
+
+  @override
+  String get liveUnrestrictedWarning => '无需审批，也没有沙箱：命令和编辑会直接执行，并可访问服务器上的任何文件。';
+
+  @override
+  String get liveUnrestrictedConfirmTitle => '开启无限制模式？';
+
+  @override
+  String get liveUnrestrictedConfirmBody =>
+      '从下一轮开始，无论在哪里打开此对话，所有命令和文件修改都将在沙箱外直接执行，不再询问，直到你关闭此模式。';
+
+  @override
+  String get liveUnrestrictedConfirmAction => '开启';
+
+  @override
   String get liveUnrestrictedRefused => '会话规则未更改。';
 
   @override

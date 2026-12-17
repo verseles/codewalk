@@ -677,6 +677,87 @@ void main() {
     expect(handle.unrestrictedCalls, hasLength(calls));
   });
 
+  testWidgets('separate Unrestricted confirms only when enabling', (
+    tester,
+  ) async {
+    final (live, handle) = await open(tester);
+    final l10n = V2Localizations.of(
+      tester.element(find.byType(SessionModelChip)),
+    );
+    const off = SessionUnrestrictedState(phase: SessionUnrestrictedPhase.off);
+    const on = SessionUnrestrictedState(
+      phase: SessionUnrestrictedPhase.on,
+      inEffect: true,
+    );
+    handle
+      ..unrestrictedControl = SessionUnrestrictedControl.separateWithoutSandbox
+      ..unrestrictedAvailable = true
+      ..unrestrictedState = off
+      ..unrestrictedAction = (change) => switch (change) {
+        'enable' => on,
+        'disable' => off,
+        _ => handle.unrestrictedState,
+      };
+    handle.emit(handle.current);
+    await tester.pump();
+    await openPick(tester, live);
+    final unrestricted = find.byKey(const ValueKey('live-unrestricted'));
+    final warning = find.text(l10n.liveUnrestrictedWarning);
+    expect(autoApprove, findsOneWidget);
+    expect(unrestricted, findsOneWidget);
+    expect(find.text(l10n.liveUnrestrictedTitle), findsOneWidget);
+    expect(warning, findsOneWidget);
+    expect(
+      tester.widget<Text>(warning).style?.color,
+      Theme.of(tester.element(warning)).colorScheme.error,
+    );
+    expect(tester.widget<SwitchListTile>(autoApprove).value, isTrue);
+    expect(tester.widget<SwitchListTile>(unrestricted).value, isFalse);
+    final initialCalls = List.of(handle.unrestrictedCalls);
+
+    await tester.ensureVisible(unrestricted);
+    await tester.tap(unrestricted);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.liveUnrestrictedConfirmTitle), findsOneWidget);
+    expect(find.text(l10n.liveUnrestrictedConfirmBody), findsOneWidget);
+    await tester.tap(find.text(l10n.commonCancel));
+    await tester.pumpAndSettle();
+    expect(handle.unrestrictedCalls, initialCalls);
+
+    await tester.tap(unrestricted);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.liveUnrestrictedConfirmAction));
+    await tester.pumpAndSettle();
+    expect(handle.unrestrictedCalls, [...initialCalls, 'enable']);
+    expect(tester.widget<SwitchListTile>(unrestricted).value, isTrue);
+
+    await tester.tap(unrestricted);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.liveUnrestrictedConfirmTitle), findsNothing);
+    expect(handle.unrestrictedCalls, [...initialCalls, 'enable', 'disable']);
+    expect(tester.widget<SwitchListTile>(unrestricted).value, isFalse);
+
+    await tester.ensureVisible(autoApprove);
+    await tester.tap(autoApprove);
+    await tester.pumpAndSettle();
+    expect(live.permissionModeState.mode, PermissionMode.ask);
+    expect(handle.unrestrictedCalls, [...initialCalls, 'enable', 'disable']);
+
+    handle.unrestrictedAvailable = false;
+    handle.emit(handle.current);
+    await tester.pumpAndSettle();
+    expect(unrestricted, findsNothing);
+    expect(autoApprove, findsOneWidget);
+
+    handle
+      ..unrestrictedAvailable = true
+      ..unrestrictedControl = SessionUnrestrictedControl.autoApprove;
+    handle.emit(handle.current);
+    await tester.pumpAndSettle();
+    expect(unrestricted, findsNothing);
+    expect(autoApprove, findsOneWidget);
+  });
+
   testWidgets('an unreadable permission policy is unavailable, not off', (
     tester,
   ) async {

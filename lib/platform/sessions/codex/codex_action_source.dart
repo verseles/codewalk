@@ -120,6 +120,7 @@ final class CodexActionSource implements SessionActionSource {
     final created = _created(outcome, answer);
     final ref = created.session;
     if (ref == null) return created;
+    _lease!.server.sessions.rememberStartedSettings(ref, answer);
     final thread = {'threadId': ref.nativeId};
     final settings = initialSelection == null
         ? const <String, Object?>{}
