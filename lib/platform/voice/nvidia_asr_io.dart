@@ -124,6 +124,10 @@ final class NvidiaAsr {
     } on FormatException {
       throw const SpeechException(SpeechFailure.rejected, 'answer');
     } on Object {
+      // Closing the connection to cancel may end the exchange first.
+      if (cancel.cancelled) {
+        throw const SpeechException(SpeechFailure.unavailable, 'cancelled');
+      }
       // A socket, TLS or HTTP/2 error; its text can carry addresses.
       throw const SpeechException(SpeechFailure.offline);
     } finally {
