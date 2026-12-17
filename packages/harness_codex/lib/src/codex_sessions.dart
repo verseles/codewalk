@@ -1,0 +1,613 @@
+import 'dart:async';
+
+import 'package:codewalk_core/codewalk_core.dart';
+
+import 'app_server_client.dart';
+import 'codex_events.dart';
+import 'codex_interactions.dart';
+import 'codex_json.dart';
+import 'codex_link.dart';
+import 'codex_threads.dart';
+
+/// Something a session list shows changed.
+enum CodexListChange {
+  /// A thread came, went, ended a turn or was renamed.
+  threads,
+
+  /// A thread started or stopped working, or waits for the user.
+  activity,
+}
+
+enum CodexWatchPhase {
+  /// The server is not connected.
+  offline,
+  reading,
+  live,
+
+  /// The server has no such thread any more.
+  missing,
+
+  /// It answered the read with a refusal or with nothing.
+  failed,
+}
+
+/// Follows the threads of one server: reads each watched one and keeps it
+/// current from what the app-server says.
+final class CodexSessions {
+  CodexSessions({
+    required this.link,
+    required this.harness,
+    int maxSessions = 64,
+    this.pageTurns = 20,
+    DateTime Function()? now,
+  }) : store = SessionStore(maxSessions: maxSessions),
+       _now = now ?? DateTime.now {
+    _subscriptions
+      ..add(link.messages.listen(_receive))
+      ..add(link.changes.listen((_) => _linkChanged()));
+  }
+
+  final CodexLink link;
+  final HarnessRef harness;
+  final SessionStore store;
+
+  /// Turns in one page of history.
+  final int pageTurns;
+  final DateTime Function() _now;
+
+  final _subscriptions = <StreamSubscription<Object?>>[];
+  final _watches = <SessionRef, _Watch>{};
+  final _changed = StreamController<SessionRef>.broadcast(sync: true);
+  final _lists = StreamController<CodexListChange>.broadcast(sync: true);
+  final _dirty = <SessionRef>{};
+  final _activity = <String, ExecutionKind>{};
+  SessionRef? _first;
+  int _seq = 0;
+  int _reads = 0;
+  bool _closed = false;
+
+  /// A watched session whose state or phase changed, at most once for all that
+  /// arrived together.
+  Stream<SessionRef> get changed => _changed.stream;
+  Stream<CodexListChange> get listChanges => _lists.stream;
+
+  String get version => link.assessment?.version ?? '0.0.0';
+
+  CodexWatchPhase phase(SessionRef ref) =>
+      _watches[ref]?.phase ?? CodexWatchPhase.offline;
+  DateTime? syncedAt(SessionRef ref) => _watches[ref]?.syncedAt;
+
+  /// The turn that runs now, as far as a current read knows.
+  String? runningTurn(SessionRef ref) => phase(ref) == CodexWatchPhase.live
+      ? _watches[ref]?.events.runningTurn
+      : null;
+
+  /// What the server said of each thread since it connected.
+  Map<String, ExecutionKind> get activity => Map.unmodifiable(_activity);
+
+  /// Starts following [ref]; each call needs one [unwatch].
+  void watch(SessionRef ref) {
+    final known = _watches[ref];
+    if (known != null) {
+      known.holds++;
+      return;
+    }
+    store.open(ref);
+    final watch = _watches[ref] = _Watch(
+      CodexEvents(session: ref, version: version),
+    );
+    if (link.client != null) unawaited(_hydrate(ref, watch));
+  }
+
+  void unwatch(SessionRef ref) {
+    final watch = _watches[ref];
+    if (watch == null || --watch.holds > 0) return;
+    _watches.remove(ref);
+    store.close(ref);
+    final client = link.client;
+    if (client == null) return;
+    // Without a subscriber the daemon may let an idle thread go.
+    unawaited(
+      client
+          .call('thread/unsubscribe', {'threadId': ref.nativeId})
+          .then((_) {}, onError: (Object _) {}),
+    );
+  }
+
+  /// The session to read first whenever several have to be.
+  void prioritize(SessionRef? ref) => _first = ref;
+
+  /// Reads [ref] again, whole.
+  Future<void> refresh(SessionRef ref) async {
+    final watch = _watches[ref];
+    if (watch != null && link.client != null) await _hydrate(ref, watch);
+  }
+
+  /// The open request [id] of [ref], while this connection can answer it.
+  CodexInteraction? interaction(SessionRef ref, InteractionId id) =>
+      _watches[ref]?.requests[id]?.interaction;
+
+  /// Sends [response], or a dismissal when it is null. False when the request
+  /// is gone or cannot be answered that way; the server tells every client
+  /// once it took an answer.
+  bool answer(SessionRef ref, InteractionId id, InteractionResponse? response) {
+    final open = _watches[ref]?.requests[id];
+    final client = link.client;
+    if (open == null || client == null || open.generation != link.generation) {
+      return false;
+    }
+    final result = open.interaction.answer(response);
+    if (result == null) return false;
+    try {
+      client.reply(open.source, result);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Applies what an action's own answer already tells, such as a goal that
+  /// was set, at this point of the stream.
+  void apply(SessionRef ref, SessionEvent Function(EventMeta meta) event) {
+    final watch = _watches[ref];
+    if (watch == null || _closed) return;
+    _reduce(ref, event(_meta(ref, 'answer')));
+    _mark(ref);
+  }
+
+  bool canLoadOlder(SessionRef ref) {
+    final watch = _watches[ref];
+    final state = store.peek(ref);
+    return watch != null &&
+        state != null &&
+        watch.phase == CodexWatchPhase.live &&
+        !watch.loadingOlder &&
+        state.nextHistoryCursor != null &&
+        state.timeline.length < state.limits.maxItems;
+  }
+
+  bool isLoadingOlder(SessionRef ref) => _watches[ref]?.loadingOlder ?? false;
+
+  /// Puts the page before the oldest row in front of it. Throws the
+  /// [CodexCallException] of a read that failed, which changes nothing.
+  Future<void> loadOlder(SessionRef ref) async {
+    if (!canLoadOlder(ref)) return;
+    final watch = _watches[ref]!;
+    final client = link.client;
+    final cursor = store.peek(ref)?.nextHistoryCursor?.value;
+    if (client == null || cursor == null) return;
+    final read = watch.read;
+    watch.loadingOlder = true;
+    _mark(ref);
+    try {
+      final start = StreamPosition(
+        id: 'codex',
+        epoch: '${link.generation}',
+        seq: BigInt.from(_seq),
+      );
+      final startedAt = _now();
+      final page = await client.call('thread/turns/list', {
+        'threadId': ref.nativeId,
+        'cursor': cursor,
+        'limit': pageTurns,
+        'sortDirection': 'desc',
+        'itemsView': 'full',
+      });
+      if (_closed || watch.read != read || !identical(_watches[ref], watch)) {
+        return;
+      }
+      final next = jsonText(page['nextCursor']);
+      store.applySnapshot(
+        ref,
+        SessionSnapshot(
+          ref: ref,
+          hydrationGeneration: '$read',
+          timeline: SnapshotCollection(
+            values: _turns(watch, page['data']),
+            boundary: _boundary(ref, read, start, startedAt),
+            complete: false,
+          ),
+          nextHistoryCursor: next == null ? null : HistoryCursor(next),
+          hasMoreHistory: next != null,
+        ),
+      );
+    } finally {
+      watch.loadingOlder = false;
+      _mark(ref);
+    }
+  }
+
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    for (final subscription in _subscriptions) {
+      await subscription.cancel();
+    }
+    _watches.clear();
+    store.clear();
+    await _changed.close();
+    await _lists.close();
+  }
+
+  // --- the connection ------------------------------------------------------
+
+  void _linkChanged() {
+    if (_closed) return;
+    if (link.phase == CodexLinkPhase.live) {
+      _activity.clear();
+      final order = [
+        ?_first,
+        ..._watches.keys.where((ref) => ref != _first),
+      ].where(_watches.containsKey);
+      for (final ref in order) {
+        unawaited(_hydrate(ref, _watches[ref]!));
+      }
+      _lists.add(CodexListChange.threads);
+      return;
+    }
+    for (final MapEntry(key: ref, value: watch) in _watches.entries) {
+      if (watch.phase != CodexWatchPhase.offline) {
+        watch.phase = CodexWatchPhase.offline;
+        watch.read = 0;
+        store.disconnected(ref);
+      }
+      _mark(ref);
+    }
+  }
+
+  // --- reading a thread ----------------------------------------------------
+
+  Future<void> _hydrate(
+    SessionRef ref,
+    _Watch watch, {
+    bool replace = false,
+  }) async {
+    final client = link.client;
+    if (client == null || _closed) return;
+    final read = watch.read = ++_reads;
+    bool current() =>
+        !_closed &&
+        watch.read == read &&
+        identical(link.client, client) &&
+        identical(_watches[ref], watch);
+    watch
+      ..phase = CodexWatchPhase.reading
+      ..buffer = [];
+    final start = _next();
+    final startedAt = _now();
+    store.startHydration(ref, generation: '$read', readStart: start);
+    _mark(ref);
+    final CodexAnswer answer;
+    try {
+      // The page comes inside the subscription's own answer: nothing falls
+      // between the two.
+      answer = await client.ask('thread/resume', {
+        'threadId': ref.nativeId,
+        'excludeTurns': true,
+        'initialTurnsPage': {
+          'limit': pageTurns,
+          'sortDirection': 'desc',
+          'itemsView': 'full',
+        },
+      });
+    } on CodexCallException catch (error) {
+      if (!current()) return;
+      watch
+        ..buffer = null
+        ..phase = switch (error.failure) {
+          CodexCallFailure.refused => CodexWatchPhase.missing,
+          _ => CodexWatchPhase.failed,
+        };
+      _mark(ref);
+      return;
+    }
+    if (!current()) return;
+    final result = answer.result;
+    final thread = jsonObject(result['thread']) ?? const {};
+    final page = jsonObject(result['initialTurnsPage']);
+    final turns = jsonObjects(page?['data']).toList();
+    final next = jsonText(page?['nextCursor']);
+    watch.events = CodexEvents(session: ref, version: version)
+      ..model = jsonText(result['model'])
+      ..adopt(
+        turns.where((turn) => turn['status'] == 'inProgress').firstOrNull,
+      );
+    final boundary = _boundary(ref, read, start, startedAt);
+    store.applySnapshot(
+      ref,
+      SessionSnapshot(
+        ref: ref,
+        hydrationGeneration: '$read',
+        info: SnapshotValue(
+          value: codexInfo(harness, thread, version: version, readAt: _now()),
+          boundary: boundary,
+        ),
+        execution: switch (codexExecution(jsonObject(thread['status']))) {
+          final state? => SnapshotValue(value: state, boundary: boundary),
+          _ => null,
+        },
+        selection: SnapshotValue(
+          value: codexSelection(result),
+          boundary: boundary,
+        ),
+        timeline: SnapshotCollection(
+          values: _turns(watch, turns),
+          boundary: boundary,
+          // What was paged in before stays in front, unless the thread itself
+          // lost a part.
+          complete: replace || next == null,
+        ),
+        // The server asks again, on this connection, what still waits.
+        interactions: SnapshotCollection(
+          values: const <InteractionRequest>[],
+          boundary: boundary,
+        ),
+        nextHistoryCursor: next == null ? null : HistoryCursor(next),
+        hasMoreHistory: next != null,
+      ),
+    );
+    watch
+      ..requests.clear()
+      ..accepts = jsonObject(result['thread'])?['canAcceptDirectInput'] != false
+      ..phase = CodexWatchPhase.live
+      ..syncedAt = _now();
+    final buffered = watch.buffer ?? const <CodexMessage>[];
+    watch.buffer = null;
+    for (final message in buffered) {
+      // What came before the answer is already in it, but a request is asked
+      // of each client apart.
+      if (message.order > answer.order || message is CodexServerRequest) {
+        _apply(ref, watch, message);
+      }
+    }
+    _mark(ref);
+    await Future.wait([_readGoal(ref, client), _readQueue(ref, client)]);
+  }
+
+  /// Whether the thread takes messages of the user; some sub-agents do not.
+  bool acceptsInput(SessionRef ref) => _watches[ref]?.accepts ?? true;
+
+  Future<void> _readGoal(SessionRef ref, CodexAppServerClient client) async {
+    final at = _seq;
+    GoalObservation? found;
+    try {
+      final answer = await client.call('thread/goal/get', {
+        'threadId': ref.nativeId,
+      });
+      found = GoalObservation(codexGoal(answer['goal']));
+    } on CodexCallException catch (error) {
+      if (error.failure != CodexCallFailure.unsupported) return;
+    }
+    // A notification meanwhile is newer than this answer.
+    if (!_holds(ref, client) || (_watches[ref]!.goalSeq > at)) return;
+    _reduce(ref, GoalChanged(meta: _meta(ref, 'goal'), observation: found));
+    _mark(ref);
+  }
+
+  Future<void> _readQueue(SessionRef ref, CodexAppServerClient client) async {
+    final watch = _watches[ref];
+    if (watch == null) return;
+    final read = ++watch.queueReads;
+    try {
+      final answer = await client.call('thread/queue/list', {
+        'threadId': ref.nativeId,
+      });
+      if (!_holds(ref, client) || watch.queueReads != read) return;
+      _reduce(
+        ref,
+        PendingInputChanged(
+          meta: _meta(ref, 'queue'),
+          items: codexQueue(answer['data']),
+        ),
+      );
+      _mark(ref);
+    } on CodexCallException {
+      // Without a queue nothing waits in it.
+    }
+  }
+
+  bool _holds(SessionRef ref, CodexAppServerClient client) =>
+      !_closed && identical(link.client, client) && _watches.containsKey(ref);
+
+  /// Rows of a page that lists its newest turn first.
+  List<TimelineItem> _turns(_Watch watch, Object? data) => [
+    for (final turn in jsonObjects(data).toList().reversed)
+      ...watch.events.items.turnItems(turn, model: watch.events.model),
+  ];
+
+  // --- what the server says by itself --------------------------------------
+
+  void _receive(CodexMessage message) {
+    if (_closed) return;
+    final thread =
+        jsonText(message.params['threadId']) ??
+        jsonText(jsonObject(message.params['thread'])?['id']);
+    switch (message.method) {
+      case 'thread/status/changed' when thread != null:
+        final kind = codexExecution(
+          jsonObject(message.params['status']),
+        )?.kind.known;
+        if (kind != null) _activity[thread] = kind;
+        _lists.add(CodexListChange.activity);
+      case 'thread/started' ||
+          'thread/name/updated' ||
+          'thread/archived' ||
+          'thread/unarchived' ||
+          'thread/deleted' ||
+          'turn/completed' ||
+          'thread/readState/changed':
+        _lists.add(CodexListChange.threads);
+    }
+    if (thread == null) return;
+    final ref = SessionRef(harness.host, harness.harness, thread);
+    final watch = _watches[ref];
+    if (watch == null) return;
+    final buffer = watch.buffer;
+    if (buffer != null) {
+      buffer.add(message);
+      return;
+    }
+    if (watch.phase != CodexWatchPhase.live) return;
+    _apply(ref, watch, message);
+    _mark(ref);
+  }
+
+  void _apply(SessionRef ref, _Watch watch, CodexMessage message) {
+    final params = message.params;
+    if (message is CodexServerRequest) {
+      final id = InteractionId('${link.generation}|${message.id}');
+      final known = codexInteraction(
+        message.method,
+        params,
+        id: id,
+        session: ref,
+        item: watch.edits[params['itemId']],
+      );
+      // Another client may know it: no answer at all is the right one.
+      if (known == null || watch.requests.containsKey(id)) return;
+      watch.requests[id] = (
+        interaction: known,
+        source: message,
+        generation: link.generation,
+      );
+      _reduce(
+        ref,
+        InteractionOpened(
+          meta: _meta(ref, message.method),
+          request: known.request,
+        ),
+      );
+      return;
+    }
+    switch (message.method) {
+      case 'serverRequest/resolved':
+        final id = InteractionId('${link.generation}|${params['requestId']}');
+        if (watch.requests.remove(id) == null) return;
+        _reduce(
+          ref,
+          InteractionResolved(
+            meta: _meta(ref, message.method),
+            resolution: InteractionResolution(
+              id: id,
+              owner: SessionOwner(ref),
+              kind: OpenValue.unknown('answered'),
+            ),
+          ),
+        );
+        return;
+      case 'thread/reverted':
+        unawaited(_hydrate(ref, watch, replace: true));
+        return;
+      case 'thread/queue/changed':
+        if (link.client case final client?) unawaited(_readQueue(ref, client));
+        return;
+      case 'thread/deleted':
+        watch.phase = CodexWatchPhase.missing;
+        return;
+      case 'item/started' || 'item/completed':
+        final item = jsonObject(params['item']);
+        final id = item == null ? null : jsonText(item['id']);
+        // An approval names the edit it is about, not its files.
+        if (item != null && id != null && item['type'] == 'fileChange') {
+          message.method == 'item/started'
+              ? watch.edits[id] = item
+              : watch.edits.remove(id);
+        }
+    }
+    if (message.method.startsWith('thread/goal/')) watch.goalSeq = _seq + 1;
+    final state = store.peek(ref);
+    if (state == null) return;
+    for (final event in watch.events.project(
+      message.method,
+      params,
+      state,
+      next: _next,
+      receivedAt: _now(),
+      emittedAt: message is CodexNotification ? message.emittedAt : null,
+    )) {
+      _reduce(ref, event);
+    }
+  }
+
+  void _reduce(SessionRef ref, SessionEvent event) {
+    if (store.peek(ref) != null) store.apply(ref, event);
+  }
+
+  StreamPosition _next() => StreamPosition(
+    id: 'codex',
+    epoch: '${link.generation}',
+    seq: BigInt.from(++_seq),
+  );
+
+  EventMeta _meta(SessionRef ref, String type) => EventMeta(
+    owner: SessionOwner(ref),
+    position: _next(),
+    receivedAt: _now(),
+    source: SourceProvenance(
+      harness: harness,
+      version: version,
+      nativeType: type,
+    ),
+  );
+
+  SnapshotBoundary _boundary(
+    SessionRef ref,
+    int read,
+    StreamPosition start,
+    DateTime startedAt,
+  ) => SnapshotBoundary(
+    owner: SessionOwner(ref),
+    hydrationGeneration: '$read',
+    readStart: start,
+    readStartedAt: startedAt,
+    source: SourceProvenance(
+      harness: harness,
+      version: version,
+      nativeType: 'thread/resume',
+    ),
+    authority: const OpenValue.known(SnapshotAuthority.authoritative),
+  );
+
+  void _mark(SessionRef ref) {
+    if (_closed) return;
+    if (_dirty.isEmpty) Timer.run(_flush);
+    _dirty.add(ref);
+  }
+
+  void _flush() {
+    final refs = _dirty.toList();
+    _dirty.clear();
+    if (_closed) return;
+    for (final ref in refs) {
+      if (_watches.containsKey(ref)) _changed.add(ref);
+    }
+  }
+}
+
+final class _Watch {
+  _Watch(this.events);
+  CodexEvents events;
+  CodexWatchPhase phase = CodexWatchPhase.offline;
+  DateTime? syncedAt;
+  int holds = 1;
+
+  /// The read whose result counts; a newer one, or a drop, outdates it.
+  int read = 0;
+
+  /// What arrived while a read was on its way.
+  List<CodexMessage>? buffer;
+  bool loadingOlder = false;
+  bool accepts = true;
+  int queueReads = 0;
+  int goalSeq = 0;
+  final edits = <Object?, Json>{};
+  final requests =
+      <
+        InteractionId,
+        ({
+          CodexInteraction interaction,
+          CodexServerRequest source,
+          int generation,
+        })
+      >{};
+}

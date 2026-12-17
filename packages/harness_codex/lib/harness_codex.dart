@@ -9,5 +9,6 @@ export 'src/codex_interactions.dart';
 export 'src/codex_items.dart';
 export 'src/codex_json.dart';
 export 'src/codex_link.dart';
+export 'src/codex_sessions.dart';
 export 'src/codex_ssh.dart';
 export 'src/codex_threads.dart';
