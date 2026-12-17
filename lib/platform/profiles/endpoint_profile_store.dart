@@ -128,7 +128,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     if (!stored.sameBinding(expected) || stored.label != expected.label) {
       throw const FormatException('Profile changed; edit preserved.');
     }
-    final validated = EndpointProfile.validateEndpoint(endpoint);
+    final validated = EndpointProfile.validateLike(endpoint, stored.endpoint);
     final next = EndpointProfile(
       id: stored.id,
       label: label,
@@ -249,6 +249,10 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     final secret = credential.secret;
     if (secret.isEmpty || secret.runes.any((c) => c < 32 || c == 127)) {
       throw const FormatException('Invalid endpoint credential.');
+    }
+    // An address older builds cannot read would hide every server there.
+    if (catalog == openCodeCatalog) {
+      EndpointProfile.validateLike(profile.endpoint);
     }
     await metadata.ensureSchema();
     await _finishCreation();

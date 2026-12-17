@@ -251,7 +251,7 @@ class _SessionRoutePageState extends State<SessionRoutePage> {
     final profile = hosts.profiles
         .where((profile) => profile.id == widget.host)
         .firstOrNull;
-    if (hosts.loaded && !hosts.loading && !hosts.storageError) {
+    if (hosts.complete) {
       if (_binding != null &&
           (profile == null || !_binding!.sameBinding(profile))) {
         _task?.cancel();

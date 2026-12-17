@@ -7533,6 +7533,12 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Reject'**
   String get livePermissionReject;
+
+  /// Adding a server over SSH (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'This server is reached over SSH, which a browser cannot open. Use the app for Android, Linux, macOS or Windows.'**
+  String get sshNotInBrowser;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

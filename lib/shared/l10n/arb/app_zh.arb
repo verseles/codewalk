@@ -3002,5 +3002,6 @@
   "sshHarnessMissing": "服务器已响应，但未在其中找到代理程序。",
   "livePermissionAllowSession": "在此对话中允许",
   "livePermissionAllowRule": "始终允许此项",
-  "livePermissionReject": "拒绝"
+  "livePermissionReject": "拒绝",
+  "sshNotInBrowser": "此服务器通过 SSH 连接，浏览器无法打开。请使用 Android、Linux、macOS 或 Windows 应用。"
 }

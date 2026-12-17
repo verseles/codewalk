@@ -5193,5 +5193,9 @@
   "livePermissionReject": "Reject",
   "@livePermissionReject": {
     "description": "Approval choices by their reach (ADR-072)"
+  },
+  "sshNotInBrowser": "This server is reached over SSH, which a browser cannot open. Use the app for Android, Linux, macOS or Windows.",
+  "@sshNotInBrowser": {
+    "description": "Adding a server over SSH (ADR-072)"
   }
 }

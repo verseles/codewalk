@@ -89,6 +89,7 @@ final class CodexSsh {
     final client = SSHClient(
       socket,
       username: login.user,
+      algorithms: SSHAlgorithms(hostkey: _hostKeyOrder(confirmed)),
       handshakeTimeout: timeout,
       authTimeout: timeout,
       identities: identities,
@@ -121,7 +122,9 @@ final class CodexSsh {
       unawaited(client.close().then((_) {}, onError: (Object _) {}));
       throw refused ??
           CodexSshException(
-            error is SSHAuthError
+            // Any other end, before or during the sign-in, says nothing of
+            // the password or the key.
+            error is SSHAuthFailError
                 ? CodexSshFailure.refusedLogin
                 : CodexSshFailure.unreachable,
           );
@@ -191,6 +194,18 @@ final class CodexSsh {
           ? CodexSshFailure.codexNotFound
           : CodexSshFailure.daemonFailed,
     );
+  }
+
+  /// The type of the [confirmed] key first, as OpenSSH does: a server that
+  /// gained a key of another type is still the same server.
+  static List<SSHHostkeyType> _hostKeyOrder(SshHostKey? confirmed) {
+    final usual = const SSHAlgorithms().hostkey;
+    final type = confirmed?.type;
+    if (type == null) return usual;
+    bool same(SSHHostkeyType offered) =>
+        offered.name == type ||
+        (type.contains('rsa') && offered.name.startsWith('rsa-sha2-'));
+    return [...usual.where(same), ...usual.where((type) => !same(type))];
   }
 
   static List<SSHKeyPair>? _identities(SshAccess login) {

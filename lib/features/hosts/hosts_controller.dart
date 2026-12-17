@@ -38,6 +38,11 @@ class HostsController extends ChangeNotifier {
   /// The saved servers were read at least once, so [profiles] is the list
   /// and not the empty one before the first read.
   bool get loaded => _loaded;
+
+  /// [profiles] is every saved server, so one that is not there was removed.
+  /// Without it, some could not be read and may come back.
+  bool get complete => _loaded && !loading && !storageError && !_partial;
+  bool _partial = false;
   bool _loaded = false;
   bool _disposed = false;
   int _generation = 0;
@@ -95,6 +100,11 @@ class HostsController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  bool get _isPartial => switch (repository) {
+    final PartialProfileRepository some => some.partial,
+    _ => false,
+  };
+
   Future<void> load() async {
     if (_disposed || loading || _adding) return;
     loading = true;
@@ -104,6 +114,7 @@ class HostsController extends ChangeNotifier {
     try {
       final loaded = await repository.load();
       if (_disposed || revision != _catalogRevision) return;
+      _partial = _isPartial;
       final previous = {for (final profile in _profiles) profile.id: profile};
       final next = {for (final profile in loaded) profile.id: profile};
       _assessments.removeWhere((id, _) {
@@ -179,7 +190,7 @@ class HostsController extends ChangeNotifier {
     }
     final Uri validated;
     try {
-      validated = EndpointProfile.validateEndpoint(endpoint);
+      validated = EndpointProfile.validateLike(endpoint, expected.endpoint);
       EndpointProfile(
         id: expected.id,
         label: label,
@@ -341,12 +352,21 @@ class HostsController extends ChangeNotifier {
         EndpointStatus.legacyServer,
         EndpointStatus.unsupportedPlatform,
         EndpointStatus.cancelled,
+        EndpointStatus.sshUnsupported,
         // Nothing is saved for a server the user did not recognize, nor with
         // a sign-in that can never work.
         EndpointStatus.identityUnconfirmed,
         EndpointStatus.identityChanged,
         EndpointStatus.credentialUnusable,
       }.contains(assessment.status);
+
+  static bool _identityConfirmed(String secret) {
+    try {
+      return SshAccess.decode(secret).identity != null;
+    } on FormatException {
+      return false;
+    }
+  }
 
   Future<bool> addCredential(
     Uri endpoint,
@@ -365,6 +385,10 @@ class HostsController extends ChangeNotifier {
     final usable =
         assessment.canUse || (acceptFailure && canSaveDespite(assessment));
     if (_disposed || _adding || loading || !usable) return false;
+    if (credential.kind == EndpointAuthKind.sshLogin &&
+        !_identityConfirmed(secret)) {
+      return false;
+    }
     if (harnesses != null && !(harnesses!.resolve(kind)?.selectable ?? false)) {
       return false;
     }
@@ -383,6 +407,9 @@ class HostsController extends ChangeNotifier {
       final pending = _pendingCreation;
       if (pending != null) {
         final loaded = await repository.load();
+        if (_isPartial) {
+          throw const FormatException('Servers unread; attempt preserved.');
+        }
         final matches = loaded.where((p) => p.id == pending.id);
         if (matches.isNotEmpty) {
           if (matches.single.endpoint != pending.endpoint ||

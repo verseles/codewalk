@@ -67,15 +67,25 @@ final class _Probe implements EndpointProbeTask {
 
   @override
   void cancel() {
-    if (!_result.isCompleted) {
-      _result.complete(const EndpointAssessment(EndpointStatus.cancelled));
+    if (_result.isCompleted) return;
+    _result.complete(const EndpointAssessment(EndpointStatus.cancelled));
+    _hangUp();
+  }
+
+  CodexSsh? _ssh;
+
+  /// Ends what still runs for this check, whatever it waits for.
+  void _hangUp() {
+    final ssh = _ssh;
+    _ssh = null;
+    if (ssh != null) {
+      unawaited(ssh.close().then((_) {}, onError: (Object _) {}));
     }
   }
 
   Future<EndpointAssessment> _run() async {
-    CodexSsh? ssh;
     try {
-      ssh = await _connect(_endpoint, SshAccess.decode(_secret));
+      final ssh = _ssh = await _connect(_endpoint, SshAccess.decode(_secret));
       if (_result.isCompleted) {
         return const EndpointAssessment(EndpointStatus.cancelled);
       }
@@ -94,9 +104,7 @@ final class _Probe implements EndpointProbeTask {
       return const EndpointAssessment(EndpointStatus.unrecognized);
     } finally {
       // The result never waits for the goodbye.
-      if (ssh != null) {
-        unawaited(ssh.close().then((_) {}, onError: (Object _) {}));
-      }
+      _hangUp();
     }
   }
 }

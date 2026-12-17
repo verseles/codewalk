@@ -19,6 +19,7 @@ const _identity = EndpointIdentity(
 /// A server over SSH: it answers once its identity was confirmed.
 final class _SshProber implements EndpointProber {
   final asked = <(Uri, SshAccess)>[];
+  bool offline = false;
   EndpointAssessment then = const EndpointAssessment(
     EndpointStatus.compatible,
     version: '0.173.0',
@@ -34,7 +35,9 @@ final class _SshProber implements EndpointProber {
     asked.add((endpoint, access));
     return FakeProbeTask(
       Future.value(
-        access.identity == _identity.proof
+        offline
+            ? const EndpointAssessment(EndpointStatus.unreachable)
+            : access.identity == _identity.proof
             ? then
             : const EndpointAssessment(
                 EndpointStatus.identityUnconfirmed,
@@ -189,6 +192,52 @@ void main() {
       expect(key('ssh-identity'), findsNothing);
     }
     expect(profiles.profiles, isEmpty);
+  });
+
+  testWidgets('a server nobody recognized is not saved, not even offline', (
+    tester,
+  ) async {
+    await open(tester);
+    prober.offline = true;
+    await fill(tester);
+    await tap(tester, 'save-endpoint');
+    expect(key('save-endpoint'), findsOneWidget);
+    expect(key('save-endpoint-anyway'), findsNothing);
+    const access = SshAccess.password(user: 'me', password: 'x');
+    final found = await hosts.probe(
+      Uri.parse('ssh://desk.local'),
+      access.encode(),
+    );
+    Future<bool> save(SshAccess access) => hosts.addCredential(
+      Uri.parse('ssh://desk.local'),
+      '',
+      EndpointCredential(
+        kind: EndpointAuthKind.sshLogin,
+        secret: access.encode(),
+      ),
+      found!,
+      harnessKind: 'desk',
+      acceptFailure: true,
+    );
+    expect(await save(access), isFalse);
+    expect(profiles.profiles, isEmpty);
+  });
+
+  testWidgets('what does not fit a saved sign-in is said on its field', (
+    tester,
+  ) async {
+    await open(tester);
+    await fill(tester);
+    await tester.enterText(key('ssh-password'), 'a\u007fb');
+    await tap(tester, 'save-endpoint');
+    expect(prober.asked, isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Private key'));
+    await tester.pump();
+    await tester.enterText(key('ssh-private-key'), 'x' * 17000);
+    await tap(tester, 'save-endpoint');
+    expect(prober.asked, isEmpty);
+    expect(find.textContaining('cannot be read'), findsOneWidget);
   });
 
   testWidgets('signs in with a pasted private key', (tester) async {

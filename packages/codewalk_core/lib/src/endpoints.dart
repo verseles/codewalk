@@ -14,6 +14,9 @@ enum EndpointStatus {
   cancelled,
   unsupportedPlatform,
 
+  /// Reached over SSH, which a browser cannot open.
+  sshUnsupported,
+
   /// Nobody confirmed yet that this is the user's server:
   /// [EndpointAssessment.identity] is what to compare.
   identityUnconfirmed,
@@ -100,6 +103,17 @@ final class EndpointProfile {
       endpoint == other.endpoint &&
       bindingRevision == other.bindingRevision;
 
+  /// [validateEndpoint] for an address of the same transport as [saved], or a
+  /// web address without one: what a server speaks never changes, and older
+  /// builds read every OpenCode server they find as a web address.
+  static Uri validateLike(Uri uri, [Uri? saved]) {
+    final valid = validateEndpoint(uri);
+    if ((valid.scheme == 'ssh') != (saved?.scheme == 'ssh')) {
+      throw const FormatException('Another transport.');
+    }
+    return valid;
+  }
+
   static Uri validateEndpoint(Uri uri) {
     final ssh = uri.scheme == 'ssh';
     if (ssh && !uri.hasPort) uri = uri.replace(port: 22);
@@ -142,6 +156,12 @@ abstract interface class EndpointProber {
     String secret, {
     Duration? connectionTimeout,
   });
+}
+
+/// A repository that may answer without some servers it could not read.
+abstract interface class PartialProfileRepository {
+  /// Whether the last load left any out.
+  bool get partial;
 }
 
 abstract interface class EndpointProfileRepository {

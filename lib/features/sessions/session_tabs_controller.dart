@@ -815,7 +815,7 @@ class SessionTabsController extends ChangeNotifier {
     }
     final hosts = catalog.hosts;
     final retired = <String>{?hosts.pendingBindingChange};
-    if (hosts.loaded && !hosts.loading && !hosts.storageError) {
+    if (hosts.complete) {
       final current = {
         for (final profile in hosts.profiles) profile.id: profile,
       };
@@ -836,9 +836,7 @@ class SessionTabsController extends ChangeNotifier {
       bool orphaned(SessionTabSuppression entry) =>
           !saved.contains(entry.ref.host);
       bool orphanIcon(SessionRef ref, ProjectRef? _) =>
-          !hosts.loading &&
-          !hosts.storageError &&
-          !hosts.profiles.any((p) => p.id == ref.host.value);
+          hosts.complete && !hosts.profiles.any((p) => p.id == ref.host.value);
       if (_icons?.anyWhere(orphanIcon) ?? false) {
         unawaited(_icons?.removeWhere(orphanIcon));
       }

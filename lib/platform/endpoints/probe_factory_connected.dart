@@ -24,9 +24,7 @@ final class _Prober implements EndpointProber {
               secret,
               connectionTimeout: connectionTimeout,
             ) ??
-            const _Settled(
-              EndpointAssessment(EndpointStatus.unsupportedPlatform),
-            )
+            const _Settled(EndpointAssessment(EndpointStatus.sshUnsupported))
       : blockedByBrowser(endpoint)
       // Nothing is sent: the browser would refuse it as mixed content.
       ? const _Settled(EndpointAssessment(EndpointStatus.unsupportedPlatform))

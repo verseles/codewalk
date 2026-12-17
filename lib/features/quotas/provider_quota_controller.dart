@@ -761,7 +761,7 @@ class ProviderQuotaController extends ChangeNotifier {
   final _bindings = <String, EndpointProfile>{};
 
   void _rememberBindings() {
-    if (!hosts.loaded || hosts.loading || hosts.storageError) return;
+    if (!hosts.complete) return;
     final current = {for (final p in hosts.profiles) p.id: p};
     for (final MapEntry(key: id, value: before) in _bindings.entries) {
       final now = current[id];

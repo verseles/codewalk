@@ -4325,4 +4325,8 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get livePermissionReject => 'Отклонить';
+
+  @override
+  String get sshNotInBrowser =>
+      'Этот сервер доступен по SSH, который браузер открыть не может. Используйте приложение для Android, Linux, macOS или Windows.';
 }

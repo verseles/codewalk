@@ -3002,5 +3002,6 @@
   "sshHarnessMissing": "O servidor respondeu, mas o programa do agente não foi encontrado nele.",
   "livePermissionAllowSession": "Permitir nesta conversa",
   "livePermissionAllowRule": "Permitir isto sempre",
-  "livePermissionReject": "Rejeitar"
+  "livePermissionReject": "Rejeitar",
+  "sshNotInBrowser": "Este servidor é acessado por SSH, que o navegador não consegue abrir. Use o app para Android, Linux, macOS ou Windows."
 }

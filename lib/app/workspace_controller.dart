@@ -168,7 +168,7 @@ class WorkspaceController extends ChangeNotifier {
   void _hostsChanged() {
     if (_disposed) return;
     final hosts = _catalog.hosts;
-    if (!hosts.loading && hosts.loaded && !hosts.storageError) {
+    if (hosts.complete) {
       final ids = {for (final profile in hosts.profiles) profile.id};
       for (final saved in <String>{
         ?_store.activeProfile,

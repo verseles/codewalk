@@ -106,6 +106,10 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
     final workspace = context.read<WorkspaceController?>();
     final canEdit =
         !hosts.savingProfile && !hosts.loading && !hosts.storageError;
+    // Neither means anything to a server reached another way.
+    final methods = hosts.harnesses?.resolve(profile.harnessKind)?.methods;
+    bool takes(HarnessConnectMethod method) =>
+        methods == null || methods.contains(method);
     return PopupMenuButton<_ServerAction>(
       key: ValueKey('endpoint-actions-${profile.id}'),
       tooltip: l.chatAppBarMoreActions,
@@ -187,16 +191,18 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
           enabled: hosts.canCheck(profile),
           child: Text(l.hostsCheckConnection),
         ),
-        PopupMenuItem(
-          value: _ServerAction.password,
-          enabled: canEdit,
-          child: Text(l.onboardingPassword),
-        ),
-        PopupMenuItem(
-          value: _ServerAction.pair,
-          enabled: canEdit,
-          child: Text(l.pairingAgain),
-        ),
+        if (takes(HarnessConnectMethod.manualPassword))
+          PopupMenuItem(
+            value: _ServerAction.password,
+            enabled: canEdit,
+            child: Text(l.onboardingPassword),
+          ),
+        if (takes(HarnessConnectMethod.pairingLink))
+          PopupMenuItem(
+            value: _ServerAction.pair,
+            enabled: canEdit,
+            child: Text(l.pairingAgain),
+          ),
         if (hosts.credentialFor(profile)?.kind == EndpointAuthKind.paired &&
             hosts.assessments[profile.id]?.version == '2.0.22')
           PopupMenuItem(

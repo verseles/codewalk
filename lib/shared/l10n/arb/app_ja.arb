@@ -3002,5 +3002,6 @@
   "sshHarnessMissing": "サーバーは応答しましたが、エージェントのプログラムが見つかりませんでした。",
   "livePermissionAllowSession": "この会話では許可",
   "livePermissionAllowRule": "これを常に許可",
-  "livePermissionReject": "拒否"
+  "livePermissionReject": "拒否",
+  "sshNotInBrowser": "このサーバーには SSH で接続しますが、ブラウザーでは開けません。Android、Linux、macOS、Windows のアプリをお使いください。"
 }

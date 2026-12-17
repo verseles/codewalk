@@ -130,6 +130,46 @@ void main() {
     );
   });
 
+  test('closing while a burst is being read is quiet', () async {
+    final server = FakeAppServer();
+    final client = await connect(server);
+    final seen = <String>[];
+    client.messages.listen((message) {
+      seen.add(message.method);
+      unawaited(client.close());
+    });
+    for (var i = 0; i < 5; i++) {
+      server.say({'method': 'm$i', 'params': <String, Object?>{}});
+    }
+    await client.done;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(seen, isNotEmpty);
+  });
+
+  test('an error of another shape is still a refusal', () async {
+    final server = FakeAppServer();
+    final client = await connect(server);
+    addTearDown(client.close);
+    server.answer = (call) => {'id': call['id'], 'error': 'boom'};
+    await expectLater(
+      client.call('x', const {}),
+      failsWith(CodexCallFailure.refused),
+    );
+  });
+
+  test('a frame completed exactly at its end is read at once', () async {
+    final server = FakeAppServer();
+    final client = await connect(server);
+    addTearDown(client.close);
+    final first = client.messages.first;
+    final text = utf8.encode('{"method":"whole","params":{}}');
+    final frame = [0x81, text.length, ...text];
+    server
+      ..raw(frame.sublist(0, 10))
+      ..raw(frame.sublist(10));
+    expect((await first.timeout(const Duration(seconds: 1))).method, 'whole');
+  });
+
   test('a call without an answer ends by itself, and a late one is '
       'ignored', () async {
     final server = FakeAppServer();

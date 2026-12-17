@@ -3001,5 +3001,6 @@
   "sshHarnessMissing": "استجاب الخادم، لكن لم يُعثر فيه على برنامج الوكيل.",
   "livePermissionAllowSession": "السماح في هذه المحادثة",
   "livePermissionAllowRule": "السماح بهذا دائمًا",
-  "livePermissionReject": "رفض"
+  "livePermissionReject": "رفض",
+  "sshNotInBrowser": "يُوصل إلى هذا الخادم عبر SSH، ولا يستطيع المتصفح فتحه. استخدم التطبيق على Android أو Linux أو macOS أو Windows."
 }

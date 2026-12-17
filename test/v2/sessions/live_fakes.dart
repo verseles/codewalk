@@ -427,6 +427,7 @@ class LiveDirectory implements SessionLiveDirectory {
     required List<EndpointProfile> profiles,
     required Map<String, EndpointCredential> credentials,
     required bool available,
+    bool complete = true,
     String? changingProfile,
   }) {}
 

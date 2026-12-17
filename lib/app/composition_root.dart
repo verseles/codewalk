@@ -236,6 +236,7 @@ AppDependencies createAppDependencies({
           profile.id: ?hosts.credentialFor(profile),
       },
       available: hosts.loaded && !hosts.loading && !hosts.storageError,
+      complete: hosts.complete,
       changingProfile: hosts.pendingBindingChange,
     );
     hosts.addListener(reconcileProfiles);

@@ -3002,5 +3002,6 @@
   "sshHarnessMissing": "सर्वर ने जवाब दिया, लेकिन वहाँ एजेंट का प्रोग्राम नहीं मिला।",
   "livePermissionAllowSession": "इस बातचीत में अनुमति दें",
   "livePermissionAllowRule": "इसे हमेशा अनुमति दें",
-  "livePermissionReject": "अस्वीकार करें"
+  "livePermissionReject": "अस्वीकार करें",
+  "sshNotInBrowser": "इस सर्वर तक SSH से पहुँचा जाता है, जिसे ब्राउज़र नहीं खोल सकता। Android, Linux, macOS या Windows ऐप का उपयोग करें।"
 }

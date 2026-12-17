@@ -473,7 +473,8 @@ async def record(name, out):
         sock = root / "s.sock"
         log = (root / "log").open("w")
         processes.append(subprocess.Popen(
-            [sys.executable, str(HERE / "scripted_model.py"), str(port)], stdout=log, stderr=log))
+            [sys.executable, str(HERE / "scripted_model.py"), str(port)], env=environment,
+            stdout=log, stderr=log))
         processes.append(subprocess.Popen(
             ["codex", "app-server", "--listen", f"unix://{sock}"], cwd=root / "project",
             env=environment, stdout=log, stderr=log, start_new_session=True))

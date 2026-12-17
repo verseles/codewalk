@@ -149,11 +149,16 @@ class _AddServerPanelState extends State<AddServerPanel> {
     _failure = null;
     _fence = null;
     _saveFailed = false;
+    _ssh.identity = null;
   }
 
   void _invalidate() => setState(_drop);
 
-  bool get _overSsh => _methods(_hosts!).contains(HarnessConnectMethod.ssh);
+  bool get _overSsh =>
+      _currentMethod(_hosts!, _pairing!) == HarnessConnectMethod.ssh;
+
+  /// Nothing of a server over SSH is kept before its identity was confirmed.
+  bool get _unconfirmed => _overSsh && _ssh.identity == null;
 
   /// What the form holds now, as it is checked and saved. Only after it was
   /// validated.
@@ -368,7 +373,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
                   ? null
                   : (kind) => setState(() {
                       _kind = kind;
-                      _failure = null;
+                      _drop();
                     }),
             ),
             const SizedBox(height: 16),
@@ -523,7 +528,9 @@ class _AddServerPanelState extends State<AddServerPanel> {
     final l = context.v2L10n;
     final failure = _failure;
     final saveAnyway =
-        failure != null && HostsController.canSaveDespite(failure);
+        failure != null &&
+        HostsController.canSaveDespite(failure) &&
+        !_unconfirmed;
     final fenced = _retryFenced(_fence);
     final overSsh = _overSsh;
     // A failure, or the Retry-After that still holds Save after one.
@@ -548,7 +555,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
                 onChanged: (_) => _invalidate(),
                 validator: (text) {
                   try {
-                    EndpointProfile.validateEndpoint(Uri.parse(text!.trim()));
+                    EndpointProfile.validateLike(Uri.parse(text!.trim()));
                     return null;
                   } on Object {
                     return l.onboardingInvalidUrl;
@@ -569,10 +576,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
               SshAccessFields(
                 input: _ssh,
                 enabled: !_saving,
-                onChanged: () {
-                  _ssh.identity = null;
-                  _invalidate();
-                },
+                onChanged: _invalidate,
               )
             else
               TextFormField(

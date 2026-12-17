@@ -4040,4 +4040,8 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get livePermissionReject => '拒绝';
+
+  @override
+  String get sshNotInBrowser =>
+      '此服务器通过 SSH 连接，浏览器无法打开。请使用 Android、Linux、macOS 或 Windows 应用。';
 }

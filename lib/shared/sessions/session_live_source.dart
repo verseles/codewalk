@@ -201,6 +201,9 @@ abstract interface class SessionLiveDirectory {
     required List<EndpointProfile> profiles,
     required Map<String, EndpointCredential> credentials,
     required bool available,
+    // False while some saved servers could not be read: one that is not in
+    // [profiles] may come back, so nothing of it is forgotten.
+    bool complete = true,
     String? changingProfile,
   });
 

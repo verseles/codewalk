@@ -37,6 +37,16 @@ final class SshAccessInput {
     ),
   );
 
+  /// Whether what was typed fits a saved credential, with room for the
+  /// identity confirmed later.
+  bool get fits {
+    try {
+      return credential.secret.length <= 14 * 1024;
+    } on FormatException {
+      return false;
+    }
+  }
+
   EndpointCredential get credential => EndpointCredential(
     kind: EndpointAuthKind.sshLogin,
     secret:
@@ -86,6 +96,8 @@ class SshAccessFields extends StatelessWidget {
     final l = context.v2L10n;
     String? required(String? text) =>
         (text ?? '').trim().isEmpty ? l.sshRequired : null;
+    String? readable(String? text) =>
+        required(text) ?? (input.fits ? null : l.sshKeyUnusable);
     Widget field(
       String name,
       TextEditingController controller,
@@ -179,7 +191,7 @@ class SshAccessFields extends StatelessWidget {
             hint: l.sshPrivateKeyHint,
             lines: 4,
             keyboard: TextInputType.multiline,
-            validator: required,
+            validator: readable,
           ),
           const SizedBox(height: 12),
           field('passphrase', input.passphrase, l.sshPassphrase, secret: true),
@@ -189,8 +201,11 @@ class SshAccessFields extends StatelessWidget {
             input.password,
             l.onboardingPassword,
             secret: true,
-            validator: (text) =>
-                (text ?? '').isEmpty ? l.onboardingPasswordRequired : null,
+            validator: (text) => (text ?? '').isEmpty
+                ? l.onboardingPasswordRequired
+                : input.fits
+                ? null
+                : l.hostsAuthRequired,
           ),
       ],
     );

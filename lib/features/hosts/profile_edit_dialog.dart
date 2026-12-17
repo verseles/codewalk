@@ -82,7 +82,10 @@ class _ProfileEditDialogState extends State<ProfileEditDialog> {
     }
     Uri? proposed;
     try {
-      proposed = EndpointProfile.validateEndpoint(Uri.parse(_url.text.trim()));
+      proposed = EndpointProfile.validateLike(
+        Uri.parse(_url.text.trim()),
+        _expected.endpoint,
+      );
     } on FormatException {
       // Keep the typed URL and its validation message.
     }
@@ -154,8 +157,9 @@ class _ProfileEditDialogState extends State<ProfileEditDialog> {
                     ),
                     validator: (value) {
                       try {
-                        EndpointProfile.validateEndpoint(
+                        EndpointProfile.validateLike(
                           Uri.parse((value ?? '').trim()),
+                          _expected.endpoint,
                         );
                         return null;
                       } on FormatException {

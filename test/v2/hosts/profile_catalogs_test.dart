@@ -1,3 +1,4 @@
+import 'package:codewalk/features/hosts/hosts_controller.dart';
 import 'package:codewalk/platform/profiles/endpoint_profile_store.dart';
 import 'package:codewalk/platform/profiles/profile_catalogs.dart';
 import 'package:codewalk/platform/storage/endpoint_credentials.dart';
@@ -5,6 +6,7 @@ import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fakes.dart';
 import 'profile_store_test.dart' show Metadata, Secrets;
 
 const _others = EndpointProfileStore.otherHarnessesCatalog;
@@ -104,12 +106,46 @@ void main() {
       'server', () async {
     final store = open();
     await store.save(server('opencode_0', 'opencode'), 'one');
+    expect(store.partial, isFalse);
     backend.values['$_others.index'] = 'not a catalog';
-    expect((await open().load()).map((p) => p.id), ['opencode_0']);
+    final some = open();
+    expect((await some.load()).map((p) => p.id), ['opencode_0']);
+    // What is missing may come back: nothing of it is cleaned up.
+    expect(some.partial, isTrue);
+    final hosts = HostsController(repository: some, prober: FakeProber());
+    addTearDown(hosts.dispose);
+    await hosts.load();
+    expect((hosts.loaded, hosts.storageError), (true, false));
+    expect(hosts.complete, isFalse);
     expect(backend.values['$_others.index'], 'not a catalog');
     await expectLater(
       open().save(server('codex_0000', 'codex'), 'two'),
       throwsFormatException,
     );
+  });
+
+  test('an address older builds cannot read never enters their '
+      'catalog', () async {
+    final store = open();
+    final saved = server('opencode_0', 'opencode');
+    await store.save(saved, 'one');
+    final before = {...backend.values};
+    await expectLater(
+      store.updateProfile(saved, label: 'x', endpoint: Uri.parse('ssh://desk')),
+      throwsFormatException,
+    );
+    await expectLater(
+      store.save(
+        EndpointProfile(
+          id: 'opencode_1',
+          label: 'x',
+          endpoint: Uri.parse('ssh://desk'),
+          harnessKind: 'opencode',
+        ),
+        'two',
+      ),
+      throwsFormatException,
+    );
+    expect(backend.values, before);
   });
 }

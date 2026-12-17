@@ -323,29 +323,28 @@ void main() {
     }
   });
 
-  testWidgets(
-    'a cancelled result never claims confirmed offline',
-    (tester) async {
-      final rig = _Rig(tester);
-      try {
-        final profile = rig.save('a');
-        await rig.start(tester);
-        rig.prober.calls.single.complete(EndpointStatus.cancelled);
-        await tester.pump();
-        expect(rig.health.view(profile).status, EndpointHealthStatus.checking);
-        final checking = rig.health.refresh(profile);
-        rig.prober.calls.last.complete(EndpointStatus.cancelled);
-        await checking;
-        expect(rig.health.view(profile).status, EndpointHealthStatus.checking);
-        final confirmed = rig.health.refresh(profile);
-        rig.prober.calls.last.complete(EndpointStatus.unreachable);
-        await confirmed;
-        expect(rig.health.view(profile).status, EndpointHealthStatus.offline);
-      } finally {
-        rig.dispose();
-      }
-    },
-  );
+  testWidgets('a cancelled result never claims confirmed offline', (
+    tester,
+  ) async {
+    final rig = _Rig(tester);
+    try {
+      final profile = rig.save('a');
+      await rig.start(tester);
+      rig.prober.calls.single.complete(EndpointStatus.cancelled);
+      await tester.pump();
+      expect(rig.health.view(profile).status, EndpointHealthStatus.checking);
+      final checking = rig.health.refresh(profile);
+      rig.prober.calls.last.complete(EndpointStatus.cancelled);
+      await checking;
+      expect(rig.health.view(profile).status, EndpointHealthStatus.checking);
+      final confirmed = rig.health.refresh(profile);
+      rig.prober.calls.last.complete(EndpointStatus.unreachable);
+      await confirmed;
+      expect(rig.health.view(profile).status, EndpointHealthStatus.offline);
+    } finally {
+      rig.dispose();
+    }
+  });
 
   testWidgets('automatic results do not cancel or finish the manual check', (
     tester,

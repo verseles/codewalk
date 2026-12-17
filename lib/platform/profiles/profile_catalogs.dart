@@ -7,7 +7,8 @@ import 'endpoint_profile_store.dart';
 /// Every saved server, OpenCode's in the catalog all builds read and the
 /// others in one that older builds never look at (#530): they treat whatever
 /// they read as OpenCode.
-final class ProfileCatalogs implements EndpointProfileRepository {
+final class ProfileCatalogs
+    implements EndpointProfileRepository, PartialProfileRepository {
   ProfileCatalogs({
     required V2MetadataStore metadata,
     required EndpointCredentialVault credentials,
@@ -32,12 +33,18 @@ final class ProfileCatalogs implements EndpointProfileRepository {
       };
 
   @override
+  bool get partial => _partial;
+  bool _partial = false;
+
+  @override
   Future<List<EndpointProfile>> load() async {
     final openCode = await _openCode.load();
     final List<EndpointProfile> others;
     try {
       others = await _others.load();
+      _partial = false;
     } on Object {
+      _partial = true;
       // Its records are kept for the next launch, and the OpenCode servers
       // do not depend on them.
       return openCode;

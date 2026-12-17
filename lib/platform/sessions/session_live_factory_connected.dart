@@ -110,6 +110,7 @@ final class _NativeLiveDirectory
     required List<EndpointProfile> profiles,
     required Map<String, EndpointCredential> credentials,
     required bool available,
+    bool complete = true,
     String? changingProfile,
   }) {
     if (_closed) return;
@@ -123,7 +124,7 @@ final class _NativeLiveDirectory
       _credentials
         ..clear()
         ..addAll(credentials);
-      _forgetServers(_profiles.keys.toSet());
+      if (complete) _forgetServers(_profiles.keys.toSet());
     }
     for (final slot in _owned.toList()) {
       if (!available) slot.suspendUnrestricted();

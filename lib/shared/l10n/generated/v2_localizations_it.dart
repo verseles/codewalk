@@ -4356,4 +4356,8 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get livePermissionReject => 'Rifiuta';
+
+  @override
+  String get sshNotInBrowser =>
+      'Questo server si raggiunge via SSH, che un browser non può aprire. Usa l’app per Android, Linux, macOS o Windows.';
 }

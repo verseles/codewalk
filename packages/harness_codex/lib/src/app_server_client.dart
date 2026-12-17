@@ -177,6 +177,8 @@ final class CodexAppServerClient {
   void _send(Map<String, Object?> frame) => _socket.send(jsonEncode(frame));
 
   void _receive(String text) {
+    // Frames of one burst may still come after a close.
+    if (isClosed) return;
     final Object? frame;
     try {
       frame = jsonDecode(text);
@@ -207,8 +209,10 @@ final class CodexAppServerClient {
     if (method == null || answer == null || answer.isCompleted) return;
     if (frame['result'] case final Map<String, Object?> result) {
       answer.complete((order: order, result: result));
-    } else if (frame['error'] case final Map<String, Object?> error) {
-      answer.completeError(_refusal(method, error));
+    } else if (frame.containsKey('error')) {
+      answer.completeError(
+        _refusal(method, jsonObject(frame['error']) ?? const {}),
+      );
     } else {
       // A null or bare result: the call was answered, with nothing to read.
       answer.complete((order: order, result: {'value': frame['result']}));

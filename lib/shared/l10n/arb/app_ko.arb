@@ -3040,5 +3040,6 @@
   "sshHarnessMissing": "서버가 응답했지만 에이전트 프로그램을 찾을 수 없습니다.",
   "livePermissionAllowSession": "이 대화에서 허용",
   "livePermissionAllowRule": "항상 허용",
-  "livePermissionReject": "거부"
+  "livePermissionReject": "거부",
+  "sshNotInBrowser": "이 서버는 SSH로 연결되며 브라우저에서는 열 수 없습니다. Android, Linux, macOS 또는 Windows 앱을 사용하세요."
 }

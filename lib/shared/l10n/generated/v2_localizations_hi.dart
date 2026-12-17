@@ -4290,4 +4290,8 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get livePermissionReject => 'अस्वीकार करें';
+
+  @override
+  String get sshNotInBrowser =>
+      'इस सर्वर तक SSH से पहुँचा जाता है, जिसे ब्राउज़र नहीं खोल सकता। Android, Linux, macOS या Windows ऐप का उपयोग करें।';
 }
