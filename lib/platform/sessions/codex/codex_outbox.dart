@@ -322,7 +322,12 @@ final class CodexOutbox implements PromptOutbox {
     CommandId commandId, {
     bool force = false,
   }) => _exclusive(() async {
-    final record = await _find(session, commandId);
+    final _Record? record;
+    try {
+      record = await _find(session, commandId);
+    } on StateError {
+      return false;
+    }
     if (record == null) return true;
     if (record.state == SubmissionKind.sending && !force) return false;
     return _save([
@@ -466,7 +471,12 @@ final class CodexOutbox implements PromptOutbox {
     CommandId commandId, {
     bool takeBack = false,
   }) async {
-    final record = await _exclusive(() => _find(session, commandId));
+    final _Record? record;
+    try {
+      record = await _exclusive(() => _find(session, commandId));
+    } on StateError {
+      return const OutboxMutation.refused('unreadable');
+    }
     if (record == null) return const OutboxMutation.refused('unknownCommand');
     if (record.state != SubmissionKind.admitted) {
       return const OutboxMutation.refused('notPending');
@@ -499,7 +509,12 @@ final class CodexOutbox implements PromptOutbox {
     CommandId commandId,
     Delivery delivery,
   ) async {
-    final record = await _exclusive(() => _find(session, commandId));
+    final _Record? record;
+    try {
+      record = await _exclusive(() => _find(session, commandId));
+    } on StateError {
+      return const OutboxMutation.refused('unreadable');
+    }
     if (record == null) return const OutboxMutation.refused('unknownCommand');
     if (record.state != SubmissionKind.admitted ||
         record.delivery == delivery) {
