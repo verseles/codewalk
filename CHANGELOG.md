@@ -2,6 +2,27 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.39.0 - 2026-12-17
+
+> 📣 CodeWalk now speaks to Codex. Add your computer over SSH and carry on your Codex conversations from your phone or desktop: send, steer, approve, set goals, browse files and open a terminal. Nothing to install on the computer.
+
+### Codex
+
+- **Add it like any server:** in **Servers**, tap **Add Server**, pick **Codex**, and enter the address, your user, and a password or private key. CodeWalk shows the server's fingerprint once, so you can check it is yours.
+- **The same conversations as in your terminal:** CodeWalk connects to the Codex on that computer, so what you start in one place continues in the other. Nothing of CodeWalk is installed there.
+- **What you already know works:** steering and queued messages, stopping, questions and approvals, Auto-approve, goals, quick questions, compacting, renaming, forking, images and files, `@` files, skills, the file browser and editor, the terminal, and `!` commands.
+- **Build and Plan:** Codex has no agents, so its two modes appear in their place, in green and pink.
+- **Your own settings:** a new conversation starts with the model and effort from your Codex configuration.
+- **Your limits:** the usage of the ChatGPT account Codex is signed in to appears next to the models, without your login leaving the computer.
+
+### Known limits with Codex
+
+- It needs Codex 0.166 or later on a Linux computer (a Mac should work, but was not tested yet), and the Android or desktop app: a browser cannot open SSH connections.
+- Undo removes the whole turn at once, gives its text back, and has no redo. Your files are not restored.
+- A command's output appears when the command ends.
+- The terminal closes when the connection does.
+- Unrestricted is not offered, and a command that asks to reach beyond the sandbox always asks you, even with Auto-approve on.
+
 ## v2.38.0 - 2026-12-17
 
 > 📣 Give your agent a goal and watch it work until it gets there. Set it from the + button, see at a glance whether it is running, stopped or met, and pause, resume or clear it whenever you want.

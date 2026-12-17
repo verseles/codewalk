@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 8,
+  "artifact_seq": 11,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -131,6 +131,54 @@
       "stage": "CONT6",
       "supersedes": null,
       "title": "Revisão 1 do bloco Codex 2-4"
+    },
+    "A0009": {
+      "active": true,
+      "bytes": 1316,
+      "created_at": "2026-12-17T18:36:12Z",
+      "evidence": "/tmp/opencode/helper-out/<job key>/*/001.md",
+      "id": "A0009",
+      "impact": "Uma rodada de correcoes antes do push",
+      "origin": "helper_batch w001",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0009.md",
+      "purpose": "Achados e falhas",
+      "rerun_when": "fixes tocam concorrencia e persistencia: re-review",
+      "sha256": "eb0f2b0fc15bda232e0ff01c43254b4a1818965de3cd2c7631d3f65f1a48286b",
+      "stage": "CONT12",
+      "supersedes": null,
+      "title": "Revisao 1 bloco Codex 5-15 (w001)"
+    },
+    "A0010": {
+      "active": true,
+      "bytes": 677,
+      "created_at": "2026-12-17T19:38:29Z",
+      "evidence": "/tmp/opencode/helper-out/<job key>/*/002.md",
+      "id": "A0010",
+      "impact": "mais uma rodada",
+      "origin": "helper_batch w002",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0010.md",
+      "purpose": "Verificar correcoes",
+      "rerun_when": "fixes",
+      "sha256": "71d34bbfd84c8145075eb034cf3c020b6aebabe4853460a21f89e55a46535cb1",
+      "stage": "CONT12",
+      "supersedes": null,
+      "title": "Re-review 1 Codex 5-15 (w002)"
+    },
+    "A0011": {
+      "active": true,
+      "bytes": 189,
+      "created_at": "2026-12-17T19:55:07Z",
+      "evidence": "/tmp/opencode/helper-out/<job key>/*/003.md",
+      "id": "A0011",
+      "impact": "Revisao encerrada",
+      "origin": "helper_batch w003",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0011.md",
+      "purpose": "Convergencia",
+      "rerun_when": "nunca",
+      "sha256": "e99ff3416229dc3fdfbed5437d68786d467643eac624faae8536494391afa19c",
+      "stage": "CONT12",
+      "supersedes": null,
+      "title": "Re-review 2 Codex (w003)"
     }
   },
   "checklist": [
@@ -216,96 +264,96 @@
       "depends": [],
       "id": "CONT6",
       "label": "Codex 4: conexão SSH",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "SSH, conexão, motor de threads e fluxo de adicionar servidor na main (2329bc48)",
+      "status": "done",
+      "validation": "Gate c5 verde no neo"
     },
     {
       "depends": [],
       "id": "CONT7",
       "label": "Codex 5: mapeamento e cartão de aprovação neutro",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Mapeamento e cartão neutro",
+      "status": "done",
+      "validation": "Cenários gravados + gate c5"
     },
     {
       "depends": [],
       "id": "CONT8",
       "label": "Codex 6: ler (lista, busca, histórico)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Lista, busca, histórico pelas portas do app (d7af6811 local em ~/.cache/codewalk-cx)",
+      "status": "done",
+      "validation": "codex_live_app_test contra Codex 0.173 real"
     },
     {
       "depends": [],
       "id": "CONT9",
       "label": "Codex 7: ao vivo (criar, enviar, steer, fila, parar, goal, compact, btw)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Criar, enviar, steer, fila, parar, goal, btw (d7af6811)",
+      "status": "done",
+      "validation": "codex_live_app_test"
     },
     {
       "depends": [],
       "id": "CONT10",
       "label": "Codex 8: aprovações e perguntas",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Aprovações, perguntas, Ask/Allow all (d7af6811)",
+      "status": "done",
+      "validation": "codex_live_app_test"
     },
     {
       "depends": [],
       "id": "CONT11",
       "label": "Codex 9: seletor de modelo, esforço, Build e Plan",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Seletor com Build e Plan, sem agentes; corrida do steer/interrupt no inicio do turno corrigida (callOnTurn)",
+      "status": "done",
+      "validation": "codex_live_app_test 6/6 contra Codex 0.173 real; 169 testes de widget e controller"
     },
     {
       "depends": [],
       "id": "CONT12",
       "label": "Codex 10: habilitar e APK para o dono",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Codex habilitado e conferido na tela; APK c6 gerado, envio aguardava o dono",
+      "status": "done",
+      "validation": "Fake 75/75, real 74/74, gate neo c10 verde"
     },
     {
       "depends": [],
       "id": "CONT13",
       "label": "Codex 11: contexto e cotas",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Contexto e cotas",
+      "status": "done",
+      "validation": "Fake 75/75, real 74/74, gate neo c10 verde"
     },
     {
       "depends": [],
       "id": "CONT14",
       "label": "Codex 12: diffs, subagentes, segundo plano, plano",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Segundo plano, subagentes, plano, diffs",
+      "status": "done",
+      "validation": "Fake 75/75, real 74/74, gate neo c10 verde"
     },
     {
       "depends": [],
       "id": "CONT15",
       "label": "Codex 13: renomear, arquivar, apagar, fork, voltar",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Renomear, apagar, fork, voltar",
+      "status": "done",
+      "validation": "Fake 75/75, real 74/74, gate neo c10 verde"
     },
     {
       "depends": [],
       "id": "CONT16",
       "label": "Codex 14: imagens, @arquivos, navegação, skills",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Imagens, arquivos, skills",
+      "status": "done",
+      "validation": "Fake 75/75, real 74/74, gate neo c10 verde"
     },
     {
       "depends": [],
       "id": "CONT17",
       "label": "Codex 15: terminal, Unrestricted e demais comandos",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     }
   ],
@@ -498,10 +546,42 @@
     {
       "at": "2026-12-17T17:09:08Z",
       "text": "Revisão 1 do bloco Codex 2-4 julgada e corrigida em codewalk-cx: abort de SSH não é senha recusada; nada salvo sem identidade; ssh:// não entra em servidor web nem o inverso; catálogo parcial não limpa abas (HostsController.complete); cancelamento fecha a conexão; tipo de chave confirmado primeiro; campo avisa o que não cabe; ações do servidor pelos métodos do harness; texto próprio na Web. Rejeitados: _needed do WebSocket (Subq, teste de fronteira prova), clientVersion fixa. Pendente para a etapa 10: sonda de saúde a cada 10 s não pode refazer login SSH (usar o CodexLink compartilhado e recuo) e tela para refazer o acesso SSH de servidor salvo. Sem re-revisão desse bloco: as próximas fatias reveem o mesmo código."
+    },
+    {
+      "at": "2026-12-17T17:42:15Z",
+      "text": "Etapa 10: Codex habilitado (f36a3235, 987b25dd em ~/.cache/codewalk-cx, base main 2329bc48). Teste visual real ok: rig /tmp/opencode/cxrig (sshd 18522, Xvfb :97, modelo 18555; desmontar no fim). senior sem cota; deepseek-v4.1-flash#high escreve o FakeCodex (ses_d7af2d60cffe5EMbHFwJqXZrzr), so edita test/v2/sessions/codex e packages/harness_codex/test/support. Padrao do rascunho vem de config/read; Live shared nao aparece mais na lista. Provados no 0.173: thread/revert (imediato, sem redo), compact/start, shellCommand, backgroundTerminals list/terminate, process/* pty, skills/list, imagem por data URL, settings approvalPolicy never + dangerFullAccess."
+    },
+    {
+      "at": "2026-12-17T17:47:34Z",
+      "text": "APK c6 (987b25dd) gerado e assinado no neo (~/.cache/codewalk-640/c6.apk), gate check verde 152 s. Envio ao @VerselesBot falhou: tdl sem autorizacao no mercury; dono consultado por hey (enviar pelo neo ou refazer login). Unrestricted do Codex fica oculto ate decisao do dono: ligaria dangerFullAccess pela chave Auto-approve."
+    },
+    {
+      "at": "2026-12-17T18:07:59Z",
+      "text": "Etapas 11-15 em commits locais ate e254449f (~/.cache/codewalk-cx). Tela conferida no app Linux: voltar, terminal, compactar, duracao, modelo. Corrigidos ordem das teclas no terminal e uso de contexto ao reabrir (Codex so o reenvia com historico inteiro). Rig visual desmontado. O daemon de teste se atualizou sozinho para 0.178.0 e seguiu funcionando."
+    },
+    {
+      "at": "2026-12-17T18:12:43Z",
+      "text": "Bloco Codex 5-15 em dc766c84..9d581eaf (~/.cache/codewalk-cx). Revisao: review_id rvw_20261217T181237Z_c3eaf5a0, job key codewalk-codex-app-ports-20261217T181237Z-bbcf, ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-codex-app-ports-review, dir ~/.cache/codewalk-cx, payload /tmp/opencode/codex-rev2/rev1.md, todos os helpers. FakeCodex do senior aceito (23/23 fake, 32/32 real)."
+    },
+    {
+      "at": "2026-12-17T18:40:16Z",
+      "text": "Revisao 1 julgada: 33 achados aceitos, nenhum material rejeitado, sem dissent. Correcoes em 3aca543d. Re-review necessaria: outbox, conexao e slot mudaram. DeepSeek e Inkling2Mini pararam por limite de passos (failed); 3 GPT sem cota; Kimi falhou."
+    },
+    {
+      "at": "2026-12-17T19:06:19Z",
+      "text": "Rodada de correcao fechada em e31050b2b12d552ce33b98b62c49508fb8c19d67: 68/68 no fake e no real. Re-review 1 com manifest /tmp/opencode/codex-rev2/m2.json"
+    },
+    {
+      "at": "2026-12-17T19:43:17Z",
+      "text": "Re-review 1 julgada e corrigida em 318dd9f8f5f31c72c734e7c11fa7e433e85c0d0c, 74/74 fake e real. GPT (cota), Kimi, MiniMax e Inkling (falhas repetidas) fora da rodada 3."
+    },
+    {
+      "at": "2026-12-17T20:05:53Z",
+      "text": "main = bbc0d80a publicado; v2.39.0 cortada de ~/.cache/codewalk-rel"
     }
   ],
-  "generation": 74,
-  "next_action": "Gate c5; ligar CodexSessions às portas do app (lib/platform/sessions/codex): catálogo, live directory, outbox",
+  "generation": 101,
+  "next_action": "Apos v2.39.0: ff da pasta principal, issues 245/326/530, limpar codewalk-rel e codewalk-cx, decisoes do dono (Unrestricted, #327)",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -520,7 +600,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-17T17:21:03Z",
+  "updated_at": "2026-12-17T20:05:53Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -583,6 +663,20 @@
       "check": "Gate c5 (dc766c84, neo): etapas 2 a 5 e motor do Codex",
       "criterion": null,
       "evidence": "check 145 s, v2-native-check 406 s, v2-web-check 32 s, todos exit 0",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T18:00:23Z",
+      "check": "Etapas 11-15 contra Codex 0.173 real",
+      "criterion": null,
+      "evidence": "test/v2/sessions/codex/codex_tools_test.dart CODEX_LIVE=1: 8/8 duas vezes (undo, compact, shell, background, anexos, arquivos, terminal, skills, cotas)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T20:05:52Z",
+      "check": "Gate final bbc0d80a (neo)",
+      "criterion": null,
+      "evidence": "check 166 s, v2-native-check 436 s, v2-web-check 33 s, exit 0",
       "outcome": "pass"
     }
   ]
