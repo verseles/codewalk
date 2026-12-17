@@ -6,6 +6,7 @@ import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/voice/local_stt.dart';
 import 'package:codewalk/shared/voice/speech_dictation.dart';
 import 'package:codewalk/shared/voice/stt_model_catalog.dart';
+import 'package:codewalk/shared/widgets/app_indeterminate_progress.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -294,6 +295,10 @@ void main() {
     expect(_tooltip(tester), l10n.voiceInputDownloading(40));
     // Tapped again, it opens what can cancel it.
     expect(tester.widget<IconButton>(_mic).onPressed, isNotNull);
+    store.progress(100, 100);
+    await tester.pump();
+    expect(find.byType(AppIndeterminateRing), findsOneWidget);
+    expect(_tooltip(tester), l10n.voiceInputUnpacking);
     store.download.completeError(StateError('offline'));
     await tester.pump();
     await tester.pump();

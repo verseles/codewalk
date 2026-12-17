@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/voice/local_stt.dart';
 import '../../shared/voice/speech_dictation.dart';
+import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../../shared/widgets/route_covered.dart';
 import 'composer_input.dart';
@@ -455,7 +456,12 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
                 },
               ),
             ),
-          if (progress != null)
+          // All in: unpacking has no measure.
+          if (progress != null && progress >= 1)
+            const IgnorePointer(
+              child: AppIndeterminateRing(size: 34, strokeWidth: 3),
+            )
+          else if (progress != null)
             IgnorePointer(
               child: SizedBox.square(
                 dimension: 34,
@@ -467,12 +473,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
                   curve: Curves.easeOut,
                   builder: (context, value, _) => CircularProgressIndicator(
                     key: const ValueKey('composer-voice-download'),
-                    // All in: unpacking has no measure.
-                    value:
-                        progress >= 1 &&
-                            !MediaQuery.disableAnimationsOf(context)
-                        ? null
-                        : value,
+                    value: value,
                     strokeWidth: 3,
                     strokeCap: StrokeCap.round,
                     backgroundColor: scheme.surfaceContainerHighest,

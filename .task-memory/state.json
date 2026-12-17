@@ -3419,10 +3419,14 @@
     {
       "at": "2026-12-17T05:25:41Z",
       "text": "Etapa final da #640 em c028f14784eeb93fb2d6c0bde60ba9e0df964cbc (local, sem push): padrão tinyasr, download no 1º toque com anel, segurar para falar, página limpa. Review job codewalk-640-default-hold-20261217T052541Z-3c8c (p4.md). Gate em neo ~/.cache/codewalk-640 (recriado)."
+    },
+    {
+      "at": "2026-12-17T05:56:32Z",
+      "text": "Review final julgada (A0116): correções no commit único; astra-F concordou no dissenso (Quote speaking também baixa, documentado). Sem r2: correções locais com teste."
     }
   ],
-  "generation": 597,
-  "next_action": "Julgar, corrigir, push, gate verde no SHA final, make release V=stable (2.36.0).",
+  "generation": 598,
+  "next_action": "Gate no neo no SHA final, push, make release V=stable (2.36.0), watch-release, APK.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -3477,7 +3481,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-17T05:55:08Z",
+  "updated_at": "2026-12-17T05:56:32Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
