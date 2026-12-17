@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 7,
+  "artifact_seq": 8,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -115,6 +115,22 @@
       "stage": "CONT2",
       "supersedes": null,
       "title": "Revisão 1 do goal #641"
+    },
+    "A0008": {
+      "active": true,
+      "bytes": 187,
+      "created_at": "2026-12-17T17:02:02Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-codex-ssh-block-review-20261217T162455Z-f28b/w001-run/index.json",
+      "id": "A0008",
+      "impact": "Correções antes do push",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0008.md",
+      "purpose": "Achados do bloco 737a346a..bc17a6c1",
+      "rerun_when": "código mudar",
+      "sha256": "3e052a26f3c3344fa79ce81eae3e614f8a43d3b863501bb2617fa74c3ac13a09",
+      "stage": "CONT6",
+      "supersedes": null,
+      "title": "Revisão 1 do bloco Codex 2-4"
     }
   },
   "checklist": [
@@ -184,24 +200,24 @@
       "depends": [],
       "id": "CONT4",
       "label": "Codex 2: gravações permanentes do Codex (#245)",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Gravador tool/codex e 19 cenários do Codex 0.173.0 em test/contract/fixtures (22b478e8 local em codewalk-cx); thread/sample com prompt serve ao /btw",
+      "status": "done",
+      "validation": "test_v2_codex_recordings OK"
     },
     {
       "depends": [],
       "id": "CONT5",
       "label": "Codex 3: builds antigos não abrem perfil Codex (#530)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Catálogo separado cw2.harnessProfiles (#530), commit local em codewalk-cx",
+      "status": "done",
+      "validation": "test/v2/hosts 142 ok"
     },
     {
       "depends": [],
       "id": "CONT6",
       "label": "Codex 4: conexão SSH",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -462,10 +478,30 @@
     {
       "at": "2026-12-17T16:00:34Z",
       "text": "Continuation request: Depois da etapa 0 e do minor: seguir direto para as etapas 1 a 15 do Codex (plano em ~/.cache/codewalk-codex-evidence/PLAN.md e artefato A0004), sem novo release; APK para o dono na etapa 10. | reason: Follow-up já pedido pelo dono, mesmo objetivo (harness Codex)"
+    },
+    {
+      "at": "2026-12-17T16:13:16Z",
+      "text": "Etapa 4, parte 1: packages/harness_codex (WebSocketMessages, CodexAppServerClient, CodexSsh) commitado em ~/.cache/codewalk-cx. /btw usa thread/sample com prompt, expectedTurnId e allowInProgressTurn. Goal do Codex não tem id: usar createdAt. Gate c3 (etapas 2-3) rodando no neo."
+    },
+    {
+      "at": "2026-12-17T16:17:31Z",
+      "text": "Revisão do goal encerrada: Subq entregou (achado das aspas, já corrigido em 61d5c935); Inkling small, MiniMax e Step estouraram 45 min. Métricas regravadas, sessões fechadas."
+    },
+    {
+      "at": "2026-12-17T16:24:56Z",
+      "text": "Bloco Codex 2-4 em ~/.cache/codewalk-cx: 737a346a..bc17a6c1 (4 commits locais). Gate c4 no neo (check, v2-native-check, v2-web-check). Revisão 1: job key codewalk-codex-ssh-block-review-20261217T162455Z-f28b, WORK ITEM codewalk-codex-ssh-block-review, payload /tmp/opencode/codex-rev/rev1.md."
+    },
+    {
+      "at": "2026-12-17T16:46:53Z",
+      "text": "Ordem do dono (2026-12-17): concluir o harness Codex seguindo o plano da TM, com um release minor no final. Substitui a regra anterior de nenhum release após a etapa 0. APK na etapa 10 continua."
+    },
+    {
+      "at": "2026-12-17T17:09:08Z",
+      "text": "Revisão 1 do bloco Codex 2-4 julgada e corrigida em codewalk-cx: abort de SSH não é senha recusada; nada salvo sem identidade; ssh:// não entra em servidor web nem o inverso; catálogo parcial não limpa abas (HostsController.complete); cancelamento fecha a conexão; tipo de chave confirmado primeiro; campo avisa o que não cabe; ações do servidor pelos métodos do harness; texto próprio na Web. Rejeitados: _needed do WebSocket (Subq, teste de fronteira prova), clientVersion fixa. Pendente para a etapa 10: sonda de saúde a cada 10 s não pode refazer login SSH (usar o CodexLink compartilhado e recuo) e tela para refazer o acesso SSH de servidor salvo. Sem re-revisão desse bloco: as próximas fatias reveem o mesmo código."
     }
   ],
-  "generation": 62,
-  "next_action": "Gravador permanente do Codex com modelo simulado e fixtures (#245)",
+  "generation": 74,
+  "next_action": "Gate c5; ligar CodexSessions às portas do app (lib/platform/sessions/codex): catálogo, live directory, outbox",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -484,7 +520,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-17T16:01:10Z",
+  "updated_at": "2026-12-17T17:21:03Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -526,6 +562,27 @@
       "check": "Gate final do goal #641 (neo, b53b97b2)",
       "criterion": null,
       "evidence": "make check exit 0 em 144s; make v2-native-check exit 0 em 405s; depois só squash e uma linha nas notas",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T16:13:16Z",
+      "check": "harness_codex ao vivo (mercury -> neo, Codex 0.166)",
+      "criterion": null,
+      "evidence": "ssh 947 ms, canal 1041 ms, segundo canal 622 ms; unknownHostKey, changedHostKey, refusedLogin, invalidPrivateKey, unreachable, codexNotFound e socketRefused observados; impressão digital igual à do ssh-keygen; 12 testes do pacote",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T16:35:10Z",
+      "check": "Gate c4 (bc17a6c1, neo)",
+      "criterion": null,
+      "evidence": "check exit 0 (150 s), v2-web-check exit 0 (41 s); v2-native-check falhou só nos testes da guarda por falta de harness_codex no workspace sintético, corrigido em commit local; repetir após a revisão",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-17T17:21:03Z",
+      "check": "Gate c5 (dc766c84, neo): etapas 2 a 5 e motor do Codex",
+      "criterion": null,
+      "evidence": "check 145 s, v2-native-check 406 s, v2-web-check 32 s, todos exit 0",
       "outcome": "pass"
     }
   ]
