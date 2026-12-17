@@ -11,7 +11,6 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 
 - [ ] #447 Onboarding e tour de primeiro uso
 - [ ] #451 Cores de abas por projeto (ícones implementados; cores pendentes)
-- [ ] #452 Sessões e catálogo instantâneos após reiniciar
 - [ ] #448 Data saver no celular
 - [ ] #449 Diagnósticos com tags e performance
 - [ ] #444 Aviso quando o navegador não abre o link de atualização
@@ -22,7 +21,6 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 - [ ] #414 Bloco do topo da timeline desloca as linhas
 - [ ] #415 Teste do caminho de erro na leitura de histórico antigo
 - [ ] #421 Reler atividade da sessão ao mudar o filtro
-- [ ] #611 Prompt com entrega perdida fica aguardando quando sai da página recente do histórico
 - [ ] #429 Segurar replays durante troca de modelo ou agente
 - [ ] #428 Política única para IDs de seleção
 - [ ] #434 Acordar streams em toda troca de rede
@@ -32,7 +30,6 @@ Ordem aprovada pelo owner em 2026-11-05: UI/UX primeiro, depois o harness Codex,
 - [ ] #425 Capturar troca real de modelo e agente no OpenCode 2.0.22
 - [ ] #443 Atualizar o rodapé de fundação do `BEHAVIOR.md`
 - [ ] #479 Sessões dos projetos abertos pela leitura global do servidor
-- [ ] #482 Retentar sozinho o leitor de contextos e conversas com rate limit
 
 ## 5. Codex: gates G1, G2 e G5
 

@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 2,
+  "artifact_seq": 5,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -32,6 +32,54 @@
       "stage": "B1",
       "supersedes": null,
       "title": "Planos do bloco 1 (índice)"
+    },
+    "A0003": {
+      "active": true,
+      "bytes": 275,
+      "created_at": "2026-12-17T07:58:28Z",
+      "evidence": "helper_results status",
+      "id": "A0003",
+      "impact": "Sem planos externos ainda para blocos 2 e 3",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0003.md",
+      "purpose": "Registrar falha técnica",
+      "rerun_when": "após a revisão do bloco 1",
+      "sha256": "371e7426d80834b6ac2f55b9db26fb1c4e96c85d629093c376dcde6ecf837f5f",
+      "stage": "B1",
+      "supersedes": null,
+      "title": "Planos dos blocos 2 e 3: lote abortado"
+    },
+    "A0004": {
+      "active": true,
+      "bytes": 259,
+      "created_at": "2026-12-17T08:29:19Z",
+      "evidence": "index.json",
+      "id": "A0004",
+      "impact": "Julgamento do bloco 1",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0004.md",
+      "purpose": "Relatórios da revisão de 74622efc",
+      "rerun_when": "commit mudar",
+      "sha256": "c5650b2e2366449e83b60c6e2531963c4c48669c47e705f377ac05f83fcafa3b",
+      "stage": "B1",
+      "supersedes": null,
+      "title": "Revisão do bloco 1 (índice)"
+    },
+    "A0005": {
+      "active": true,
+      "bytes": 199,
+      "created_at": "2026-12-17T09:00:27Z",
+      "evidence": "index.json",
+      "id": "A0005",
+      "impact": "Julgamento final antes do release",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0005.md",
+      "purpose": "Relatórios de 74622efc..0ba00254",
+      "rerun_when": "commit mudar",
+      "sha256": "d4d3b40eea61302f48b62ac0c722ff4faf5928f2b2ccf17e1c22d0d5c1d661d4",
+      "stage": "B1",
+      "supersedes": null,
+      "title": "Revisão dos blocos 2-4 (índice)"
     }
   },
   "checklist": [
@@ -174,18 +222,39 @@
     {
       "at": "2026-12-17T07:57:32Z",
       "text": "Parte B pronta e lida. Commit local do bloco 1 = fronteira de revisão (base 119d4607). Gate no neo: ~/.cache/codewalk-640 com /tmp/opencode/n1/gate.sh."
+    },
+    {
+      "at": "2026-12-17T07:58:28Z",
+      "text": "Revisão do bloco 1: job codewalk-night-block1-review-20261217T075828Z-b39b, commit 74622efc (base 119d4607), payload /tmp/opencode/n1/rev1.md, metrics em /tmp/opencode/n1/rmetrics1, todos os helpers. Gate b1 no neo em background."
+    },
+    {
+      "at": "2026-12-17T08:09:04Z",
+      "text": "Bloco 2 (#639) implementado em worktree ~/.cache/codewalk-w2 (base 74622efc, não commitado): api_stt.dart, nvidia_asr_io.dart (http2 + codec próprio), api_speech_dictation_io.dart, voice_api_section.dart, RecordedSpeechDictation, l10n 14 idiomas, testes api_stt_test.dart. Teste real NVIDIA pelo cliente Dart OK (0,6s; 3min em 3,6s; chave errada recusada). Sem rodada de planners para blocos 2/3: decisões já fechadas por dono+evidência e infraestrutura instável; a revisão cobre. ADR-071 delegada."
+    },
+    {
+      "at": "2026-12-17T08:24:05Z",
+      "text": "Worktree ~/.cache/codewalk-w2 (sobre 74622efc): 9cccac22 (#639 #566 #565), b4bb8a48 (#559), e o commit do #452. Todos com testes focados verdes. Gemini via `agy usage --json` (melhor que API interna). Gate b2 no neo em andamento."
+    },
+    {
+      "at": "2026-12-17T08:37:12Z",
+      "text": "Julgamento rev. bloco 1: aceitos e corrigidos em 0ba00254 (w2): ordem do prompt/tail disjunto, hook steer no reconcile+replay, refresh durante passe, publish com repair pendente, catálogo lazy, bytes UTF-8, READMEs. Queued sem linha e overflow: documentados no BEHAVIOR. Nenhum achado frontier rejeitado. Gate b4 no neo; revisão 2 cobre 74622efc..0ba00254 (payload /tmp/opencode/n1/rev2.md)."
+    },
+    {
+      "at": "2026-12-17T08:37:17Z",
+      "text": "Revisão 2 (blocos 2-4 + correções): job codewalk-night-blocks234-review-20261217T083717Z-78a6, dir ~/.cache/codewalk-w2, range 74622efc..0ba00254, metrics /tmp/opencode/n1/rmetrics2."
+    },
+    {
+      "at": "2026-12-17T09:06:34Z",
+      "text": "Revisão 2 julgada: todos os achados aceitos e corrigidos em fc4b7f28 (w2). Gate final b5 (check, native, web, apk) no neo e re-review de 0ba00254..fc4b7f28 em andamento (4 helpers CC)."
+    },
+    {
+      "at": "2026-12-17T09:27:54Z",
+      "text": "w2 integrado na main por ff (5 commits; correções das revisões em um). ROADMAP sem #452 #611 #482. #413 fica aberta (1ª suspeita resolvida por settleUnlisted). Re-review: sem rodada extra, só sugestões locais aplicadas."
     }
   ],
-  "generation": 15,
-  "next_action": "Reviewer do bloco 1 (skill reviewer) + gate no neo; depois corrigir, squash e push",
-  "pending_operation": {
-    "expected_bytes": 150000,
-    "expected_seconds": 2700,
-    "id": "op_4a702d328d8d",
-    "kind": "subagent",
-    "prepared_at": "2026-12-17T07:40:29Z",
-    "purpose": "Planos dos blocos 2 e 3, job codewalk-night-voice-quotas-20261217T074028Z-e7a0, payload /tmp/opencode/n1/plan2.md"
-  },
+  "generation": 29,
+  "next_action": "Gate no SHA final, push, watch-ci, fechar issues, make release V=stable em clone limpo, APK",
+  "pending_operation": null,
   "queued_followups": [],
   "request": {
     "bytes": 25,
@@ -198,7 +267,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T070812Z_1e49a439",
   "title": "Noite 2026-12-17: mensagens, sincronização, voz por API, cotas, reabrir na hora",
-  "updated_at": "2026-12-17T07:57:32Z",
+  "updated_at": "2026-12-17T09:27:54Z",
   "validations": [
     {
       "at": "2026-12-17T07:12:59Z",
@@ -212,6 +281,20 @@
       "check": "Teste real cota Gemini com token do Antigravity",
       "criterion": null,
       "evidence": "retrieveUserQuotaSummary (daily-cloudcode-pa) 200 com {} ou {project}: só grupo 'Claude and GPT models' (buckets 3p-weekly/3p-5h, remainingFraction), grupo Gemini AUSENTE com Gemini esgotado. retrieveUserQuota (cloudcode-pa) {project} 200: buckets por modelId com remainingFraction e resetTime, gemini-* = 0 reset 2026-12-21. Logo, derivar Gemini de retrieveUserQuota quando o grupo faltar. Projeto vem de loadCodeAssist.cloudaicompanionProject. Token JSON token.access_token/expiry (~1h).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T08:09:03Z",
+      "check": "Gate do bloco 1 no neo (74622efc)",
+      "criterion": null,
+      "evidence": "check exit=0 190s; v2-native-check exit=0 404s",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T09:27:54Z",
+      "check": "Gate b5 (fc4b7f28): check, v2-native-check, v2-web-check, apk",
+      "criterion": null,
+      "evidence": "145s, 421s, 35s, 91s no neo; re-review aprovada por fable, opus, sonnet, haiku",
       "outcome": "pass"
     }
   ]
