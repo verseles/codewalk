@@ -10,13 +10,14 @@ SessionHistorySource createSessionHistorySource(
   EndpointCredential credential,
   SessionRef session, {
   AttachmentBlobRepository? blobs,
-}) =>
-    (profile.endpoint.scheme == 'ssh'
-        ? codexHistorySource(profile, credential, session)
-        : null) ??
-    platform.createSessionHistorySource(
-      profile,
-      credential,
-      session,
-      blobs: blobs,
-    );
+}) => profile.endpoint.scheme == 'ssh'
+    ? codexHistorySource(profile, credential, session) ??
+          (throw const SessionHistoryException(
+            SessionHistoryFailure.unsupportedPlatform,
+          ))
+    : platform.createSessionHistorySource(
+        profile,
+        credential,
+        session,
+        blobs: blobs,
+      );

@@ -47,14 +47,17 @@ CodexInteraction? codexInteraction(
         title: 'shell',
         resources: [
           safeText(codexCommand(params), 4096),
+          ..._access(params['additionalPermissions']),
         ].where((command) => command.isNotEmpty).toList(),
         reason: jsonText(params['reason']),
         decisions: params['availableDecisions'] is List<Object?>
             ? jsonList(params['availableDecisions'])
             : null,
-        // Text typed into a running program is not a command to wave through.
+        // Text typed into a running program is not a command to wave through,
+        // nor is one that reaches further than the others may.
         automatic:
             (params['kind'] ?? 'command') == 'command' &&
+            params['additionalPermissions'] == null &&
             params['networkApprovalContext'] == null,
       ),
       'item/fileChange/requestApproval' => _approval(
@@ -182,13 +185,24 @@ ApprovalChoice? _choice(String name, Object? decision) {
 
 /// Wider access than the sandbox gives, for the turn or for the session.
 /// Never granted on the user's behalf.
+/// What a request wants to reach beyond the sandbox.
+List<String> _access(Object? permissions) {
+  final asked = jsonObject(permissions);
+  final files = jsonObject(asked?['fileSystem']);
+  return [
+    for (final key in const ['write', 'read'])
+      for (final path in jsonList(files?[key]).whereType<String>())
+        '$key: ${safeText(path, 2000)}',
+    if (jsonObject(asked?['network'])?['enabled'] == true) 'network',
+  ];
+}
+
 CodexInteraction _permissions(
   InteractionId id,
   SessionRef session,
   Json params,
 ) {
   final asked = jsonObject(params['permissions']) ?? const {};
-  final files = jsonObject(asked['fileSystem']);
   return CodexInteraction(
     InteractionRequest(
       id: id,
@@ -196,12 +210,7 @@ CodexInteraction _permissions(
       kind: const OpenValue.known(InteractionKind.permission),
       title: 'permissions',
       subject: safeValue({
-        'resources': [
-          for (final key in const ['write', 'read'])
-            for (final path in jsonList(files?[key]).whereType<String>())
-              '$key: ${safeText(path, 2000)}',
-          if (jsonObject(asked['network'])?['enabled'] == true) 'network',
-        ],
+        'resources': _access(asked),
         'reason': ?jsonText(params['reason']),
       }),
       choices: [

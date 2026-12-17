@@ -113,6 +113,7 @@ final class CodexSessions {
     store.open(ref);
     final watch = _watches[ref] = _Watch(
       CodexEvents(session: ref, version: version, media: media),
+      pageTurns,
     );
     if (link.client != null) unawaited(_hydrate(ref, watch));
   }
@@ -136,9 +137,12 @@ final class CodexSessions {
   void prioritize(SessionRef? ref) => _first = ref;
 
   /// Reads [ref] again, whole.
-  Future<void> refresh(SessionRef ref) async {
+  /// [replace] when turns may be gone: nothing read before is kept then.
+  Future<void> refresh(SessionRef ref, {bool replace = false}) async {
     final watch = _watches[ref];
-    if (watch != null && link.client != null) await _hydrate(ref, watch);
+    if (watch != null && link.client != null) {
+      await _hydrate(ref, watch, replace: replace);
+    }
   }
 
   /// The open request [id] of [ref], while this connection can answer it.
@@ -207,7 +211,7 @@ final class CodexSessions {
       final page = await client.call('thread/turns/list', {
         'threadId': ref.nativeId,
         'cursor': cursor,
-        'limit': pageTurns,
+        'limit': watch.page,
         'sortDirection': 'desc',
         'itemsView': 'full',
       });
@@ -265,6 +269,11 @@ final class CodexSessions {
       return;
     }
     for (final MapEntry(key: ref, value: watch) in _watches.entries) {
+      // A page full of images may be more than one message can carry, which
+      // ends the connection: the next one asks for less.
+      if (watch.phase == CodexWatchPhase.reading || watch.loadingOlder) {
+        watch.page = (watch.page ~/ 4).clamp(1, pageTurns);
+      }
       if (watch.phase != CodexWatchPhase.offline) {
         watch.phase = CodexWatchPhase.offline;
         watch.read = 0;
@@ -284,6 +293,8 @@ final class CodexSessions {
     final client = link.client;
     if (client == null || _closed) return;
     final read = watch.read = ++_reads;
+    // A read that takes the place of another owes what that one owed.
+    if (replace) watch.replace = true;
     bool current() =>
         !_closed &&
         watch.read == read &&
@@ -304,7 +315,7 @@ final class CodexSessions {
         'threadId': ref.nativeId,
         'excludeTurns': true,
         'initialTurnsPage': {
-          'limit': pageTurns,
+          'limit': watch.page,
           'sortDirection': 'desc',
           'itemsView': 'full',
         },
@@ -318,7 +329,7 @@ final class CodexSessions {
           : null;
       if (!current()) return;
       if (fresh != null) {
-        _adopt(ref, watch, read, start, startedAt, fresh, replace: replace);
+        _adopt(ref, watch, read, start, startedAt, fresh);
         return;
       }
       watch
@@ -331,7 +342,7 @@ final class CodexSessions {
       return;
     }
     if (!current()) return;
-    _adopt(ref, watch, read, start, startedAt, answer, replace: replace);
+    _adopt(ref, watch, read, start, startedAt, answer);
   }
 
   Future<CodexAnswer?> _readFresh(
@@ -365,9 +376,8 @@ final class CodexSessions {
     int read,
     StreamPosition start,
     DateTime startedAt,
-    CodexAnswer answer, {
-    required bool replace,
-  }) {
+    CodexAnswer answer,
+  ) {
     final result = answer.result;
     final thread = jsonObject(result['thread']) ?? const {};
     final page = jsonObject(result['initialTurnsPage']);
@@ -401,7 +411,7 @@ final class CodexSessions {
           boundary: boundary,
           // What was paged in before stays in front, unless the thread itself
           // lost a part.
-          complete: replace || next == null,
+          complete: watch.replace || next == null,
         ),
         // The server asks again, on this connection, what still waits.
         interactions: SnapshotCollection(
@@ -413,6 +423,7 @@ final class CodexSessions {
       ),
     );
     watch
+      ..replace = false
       ..requests.clear()
       ..accepts = jsonObject(result['thread'])?['canAcceptDirectInput'] != false
       ..phase = CodexWatchPhase.live
@@ -582,6 +593,7 @@ final class CodexSessions {
     if (watch == null) return;
     final buffer = watch.buffer;
     if (buffer != null) {
+      if (message.method == 'thread/reverted') watch.replace = true;
       buffer.add(message);
       return;
     }
@@ -728,7 +740,13 @@ final class CodexSessions {
 }
 
 final class _Watch {
-  _Watch(this.events);
+  _Watch(this.events, this.page);
+
+  /// Turns asked for at once.
+  int page;
+
+  /// The next answer is all there is: turns were cut.
+  bool replace = false;
   CodexEvents events;
   CodexWatchPhase phase = CodexWatchPhase.offline;
   DateTime? syncedAt;

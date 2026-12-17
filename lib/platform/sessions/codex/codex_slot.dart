@@ -27,6 +27,7 @@ final class CodexSlot {
   CodexSlot(
     this._lease, {
     required this.credential,
+    this.onIdle,
     this.permissionModes,
     PayloadStore? payloads,
     AttachmentBlobRepository? blobs,
@@ -37,6 +38,7 @@ final class CodexSlot {
     outbox = CodexOutbox(
       server,
       payloads: payloads,
+      blobs: blobs,
       now: now,
       encode: (session, draft) => attachments.encode(
         draft,
@@ -56,6 +58,12 @@ final class CodexSlot {
 
   final CodexLease _lease;
   final EndpointCredential credential;
+
+  /// Called when nobody uses it any more.
+  final void Function(CodexSlot slot)? onIdle;
+
+  /// How many wait for the connection to open a conversation or the feed.
+  int opening = 0;
   final PermissionModePolicy? permissionModes;
   CodexServer get server => _lease.server;
   EndpointProfile get profile => server.profile;
@@ -72,7 +80,7 @@ final class CodexSlot {
   final handles = <CodexLiveHandle>{};
   final _subscriptions = <StreamSubscription<Object?>>[];
   final _stops = <SessionRef, (SessionStopState, String)>{};
-  final _replies = <InteractionId, SessionPermissionReplyState>{};
+  final _replies = <InteractionId, (SessionRef, SessionPermissionReplyState)>{};
   final _selections = <SessionRef, SessionSelectionState>{};
   final _goals = <SessionRef>{};
 
@@ -81,6 +89,7 @@ final class CodexSlot {
   final _answered = <String>{};
   final _feeds = <_Feed>{};
   List<ModelEntry>? _models;
+  bool _modelsFailed = false;
   List<CatalogEntry> _modes = const [];
   bool isClosed = false;
 
@@ -97,6 +106,7 @@ final class CodexSlot {
   void release(CodexLiveHandle handle) {
     if (!handles.remove(handle)) return;
     sessions.unwatch(handle.session);
+    _checkIdle();
   }
 
   SessionLiveView view(SessionRef ref) {
@@ -154,15 +164,18 @@ final class CodexSlot {
     if (_stops[ref] case (_, final turn) when turn != running) {
       _stops.remove(ref);
     }
+    // A read since the connection was lost tells which settings hold.
+    if (_selections[ref]?.phase == SessionSelectionPhase.unconfirmed &&
+        isLive(ref)) {
+      _selections.remove(ref);
+    }
     final open = {
       for (final request
           in sessions.store.peek(ref)?.interactions ??
               const <InteractionRequest>[])
         request.id,
     };
-    _replies.removeWhere(
-      (id, _) => !open.contains(id) && sessions.interaction(ref, id) == null,
-    );
+    _replies.removeWhere((id, reply) => reply.$1 == ref && !open.contains(id));
     publish(ref);
     _autoApprove(ref);
   }
@@ -193,15 +206,21 @@ final class CodexSlot {
 
   SessionCatalogChanges feed() {
     late final _Feed feed;
-    feed = _Feed(
-      () => _feeds.remove(feed),
-      server.link.phase == CodexLinkPhase.live,
-    );
+    feed = _Feed(() {
+      _feeds.remove(feed);
+      _checkIdle();
+    }, server.link.phase == CodexLinkPhase.live);
     _feeds.add(feed);
     return feed;
   }
 
-  bool get idle => handles.isEmpty && _feeds.isEmpty;
+  bool get hasFeeds => _feeds.isNotEmpty;
+
+  void _checkIdle() {
+    if (!isClosed && handles.isEmpty && _feeds.isEmpty && opening == 0) {
+      onIdle?.call(this);
+    }
+  }
 
   void _listChanged(CodexListChange change) {
     for (final feed in _feeds) {
@@ -234,6 +253,7 @@ final class CodexSlot {
     final goal = sessions.store.peek(ref)?.goal?.goal;
     if (goal?.isActive ?? false) {
       await _setGoal(ref, {'status': 'paused'});
+      if (isClosed || sessions.runningTurn(ref) != turn) return;
     }
     final receipt = await codexReceipt(
       id,
@@ -274,7 +294,7 @@ final class CodexSlot {
   // --- requests ------------------------------------------------------------
 
   SessionPermissionReplyState replyState(InteractionId id) =>
-      _replies[id] ?? const SessionPermissionReplyState();
+      _replies[id]?.$2 ?? const SessionPermissionReplyState();
 
   SessionRef _owner(SessionRef shown, InteractionRequest request) =>
       switch (request.owner) {
@@ -296,23 +316,28 @@ final class CodexSlot {
     if (!canReply(ref, request)) return;
     final owner = _owner(ref, request);
     final open = sessions.interaction(owner, request.id)!;
+    // Before the answer goes: it may already bring the next state.
     _answered.add(open.subject);
     final sent = sessions.answer(owner, request.id, response);
-    _replies[request.id] = SessionPermissionReplyState(
-      phase: sent
-          ? SessionPermissionReplyPhase.requested
-          : SessionPermissionReplyPhase.refused,
-      receipt: sent
-          ? CommandReceipt.accepted(id: id, owner: SessionOwner(owner))
-          : CommandReceipt.rejected(
-              id: id,
-              owner: SessionOwner(owner),
-              error: ErrorInfo(
-                kind: const OpenValue.known(ErrorKind.protocol),
-                rawType: 'NotFoundError',
-                rawMessage: '',
+    if (!sent) _answered.remove(open.subject);
+    _replies[request.id] = (
+      ref,
+      SessionPermissionReplyState(
+        phase: sent
+            ? SessionPermissionReplyPhase.requested
+            : SessionPermissionReplyPhase.refused,
+        receipt: sent
+            ? CommandReceipt.accepted(id: id, owner: SessionOwner(owner))
+            : CommandReceipt.rejected(
+                id: id,
+                owner: SessionOwner(owner),
+                error: ErrorInfo(
+                  kind: const OpenValue.known(ErrorKind.protocol),
+                  rawType: 'NotFoundError',
+                  rawMessage: '',
+                ),
               ),
-            ),
+      ),
     );
     publish(ref);
   }
@@ -367,8 +392,10 @@ final class CodexSlot {
       if (isClosed) return;
       _models = models;
       _modes = modes;
+      _modelsFailed = false;
     } on CodexCallException {
       if (isClosed) return;
+      _modelsFailed = true;
     }
     for (final ref in {for (final handle in handles) handle.session}) {
       publish(ref);
@@ -384,9 +411,11 @@ final class CodexSlot {
       modes: _modes,
       agentsSupported: false,
       providers: codexProviders,
-      loading: models == null,
+      loading: models == null && !_modelsFailed,
       modelUnavailable: models != null && models.isEmpty
           ? SessionSelectionUnavailable.emptyCatalog
+          : models == null && _modelsFailed
+          ? SessionSelectionUnavailable.serviceUnavailable
           : null,
       phase: change.phase,
       notice: change.notice,

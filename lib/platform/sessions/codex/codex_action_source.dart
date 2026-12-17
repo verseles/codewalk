@@ -125,7 +125,15 @@ final class CodexActionSource implements SessionActionSource {
         ? const <String, Object?>{}
         : codexSettings(initialSelection);
     if (settings.isNotEmpty) {
-      await _run('thread/settings/update', {...thread, ...settings});
+      final (applied, _) = await _run('thread/settings/update', {
+        ...thread,
+        ...settings,
+      });
+      // Its first prompt would run under another mode or effort. Nobody wrote
+      // in the thread, so it is on no list.
+      if (applied != SessionActionOutcome.accepted) {
+        return const SessionCreateResult(SessionActionOutcome.rejected);
+      }
     }
     final name = title?.trim() ?? '';
     if (name.isNotEmpty) {

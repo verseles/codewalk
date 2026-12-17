@@ -8,12 +8,13 @@ SessionCatalogSource createSessionCatalogSource(
   EndpointProfile profile,
   EndpointCredential credential, {
   SessionSnapshotStore? snapshots,
-}) =>
-    (profile.endpoint.scheme == 'ssh'
-        ? codexCatalogSource(profile, credential)
-        : null) ??
-    platform.createSessionCatalogSource(
-      profile,
-      credential,
-      snapshots: snapshots,
-    );
+}) => profile.endpoint.scheme == 'ssh'
+    ? codexCatalogSource(profile, credential) ??
+          (throw const SessionCatalogException(
+            SessionCatalogFailure.unsupportedPlatform,
+          ))
+    : platform.createSessionCatalogSource(
+        profile,
+        credential,
+        snapshots: snapshots,
+      );

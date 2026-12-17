@@ -56,12 +56,19 @@ final class CodexLiveDirectory implements SessionLiveDirectory {
     _available = available;
     _changing = changingProfile;
     if (available) {
-      _profiles
-        ..clear()
-        ..addEntries(profiles.map((p) => MapEntry(p.id, p)));
-      _credentials
-        ..clear()
-        ..addAll(credentials);
+      // Servers a partial read left out may come back: they are kept.
+      if (complete) {
+        _profiles.clear();
+        _credentials.clear();
+      }
+      for (final profile in profiles) {
+        _profiles[profile.id] = profile;
+        _credentials.remove(profile.id);
+      }
+      _credentials.addAll({
+        for (final MapEntry(key: id, value: credential) in credentials.entries)
+          if (_profiles.containsKey(id)) id: credential,
+      });
     }
     for (final slot in _slots.values.toList()) {
       if (slot.profile.id == changingProfile ||
@@ -109,6 +116,7 @@ final class CodexLiveDirectory implements SessionLiveDirectory {
         payloads: payloads,
         blobs: blobs,
         now: now,
+        onIdle: _drop,
       );
     }
     return slot;
@@ -117,6 +125,7 @@ final class CodexLiveDirectory implements SessionLiveDirectory {
   /// Waits for the first connection, so a server that is down says so where
   /// the conversation was opened.
   Future<void> _ready(CodexSlot slot) async {
+    slot.opening++;
     try {
       await slot.server.link.ready();
     } on CodexCallException {
@@ -125,8 +134,12 @@ final class CodexLiveDirectory implements SessionLiveDirectory {
         CodexLinkPhase.closed => SessionLiveFailure.sourceChanged,
         _ => SessionLiveFailure.connection,
       };
-      if (slot.idle) _drop(slot);
+      if (slot.opening == 1 && slot.handles.isEmpty && !slot.hasFeeds) {
+        _drop(slot);
+      }
       throw SessionLiveException(failure);
+    } finally {
+      slot.opening--;
     }
     if (slot.isClosed) {
       throw const SessionLiveException(SessionLiveFailure.sourceChanged);

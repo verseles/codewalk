@@ -62,19 +62,23 @@ final class CodexTurnPort implements SessionTurnActionPort {
         .whereType<UserInput>()
         .where((item) => codexTurnOf(item) == turn)
         .toList();
-    final receipt = await _run(id, 'thread/revert', {'beforeTurnId': turn});
-    // The server tells every client; reading it here also settles an answer
-    // that was lost.
-    await _slot.sessions.refresh(_ref);
-    final gone = !(_slot.sessions.store.peek(_ref)?.timeline ?? const []).any(
-      (item) => codexTurnOf(item) == turn,
-    );
+    final receipt = await _run(id, 'thread/revert', {
+      'beforeTurnId': turn,
+    }, cuts: true);
+    final outcome = receipt.state.known;
+    // Ids follow time: a turn as new as this one is only there when nothing
+    // was cut.
+    final gone =
+        _slot.isLive(_ref) &&
+        !(_slot.sessions.store.peek(_ref)?.timeline ?? const []).any(
+          (item) => (codexTurnOf(item) ?? '').compareTo(turn) >= 0,
+        );
     final first = said.firstOrNull;
     return SessionTurnResult(
       receipt: receipt,
       applied:
-          receipt.state.known == ReceiptState.accepted ||
-          (gone && _slot.isLive(_ref)),
+          outcome == ReceiptState.accepted ||
+          (outcome == ReceiptState.uncertain && gone),
       restored: first == null
           ? null
           : UserInput(
@@ -100,11 +104,16 @@ final class CodexTurnPort implements SessionTurnActionPort {
     );
   }
 
-  Future<CommandReceipt> _run(CommandId id, String method, Json params) async {
+  Future<CommandReceipt> _run(
+    CommandId id,
+    String method,
+    Json params, {
+    bool cuts = false,
+  }) async {
     _slot.turnActions.add(_ref);
     _slot.publish(_ref);
     try {
-      return await codexReceipt(
+      final receipt = await codexReceipt(
         id,
         SessionOwner(_ref),
         () => _slot.server.link.call(method, {
@@ -112,6 +121,12 @@ final class CodexTurnPort implements SessionTurnActionPort {
           ...params,
         }),
       );
+      // The server tells every client; reading it here also settles an answer
+      // that was lost.
+      if (cuts && receipt.state.known != ReceiptState.rejected) {
+        await _slot.sessions.refresh(_ref, replace: true);
+      }
+      return receipt;
     } finally {
       _slot.turnActions.remove(_ref);
       _slot.publish(_ref);

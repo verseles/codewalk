@@ -34,7 +34,7 @@ SessionLiveDirectory? createSessionLiveDirectory({
     permissionModes: permissionModes,
     now: now,
   );
-  return web == null || ssh == null
-      ? web
-      : RoutedLiveDirectory(web: web, ssh: ssh);
+  return web == null
+      ? null
+      : RoutedLiveDirectory(web: web, ssh: ssh ?? const NoSshDirectory());
 }

@@ -210,7 +210,8 @@ class SessionTurnController extends ChangeNotifier
     final result = await port.stage(target.id, id: _commandIds());
     if (result.applied && !_disposed) {
       if (_revision == initialRevision) {
-        _setRestoredDraft(target.text);
+        // A harness may cut more than the message: all of it comes back.
+        _setRestoredDraft(result.restored?.text ?? target.text);
       }
     } else if (result.unavailable != null &&
         context != null &&

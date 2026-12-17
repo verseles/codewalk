@@ -8,7 +8,7 @@ import '../../../shared/sessions/session_history_source.dart';
 import 'codex_attachments.dart';
 import 'codex_servers.dart';
 
-/// Read-only pages of one thread, newest page first.
+/// Read-only pages of one thread, oldest first.
 final class CodexHistorySource
     implements SessionHistorySource, SessionAttachmentSource {
   CodexHistorySource(
@@ -42,7 +42,7 @@ final class CodexHistorySource
       final answer = await server.link.call('thread/turns/list', {
         'threadId': session.nativeId,
         'limit': 20,
-        'sortDirection': 'desc',
+        'sortDirection': 'asc',
         'itemsView': 'full',
         'cursor': ?cursor,
       });
@@ -57,7 +57,7 @@ final class CodexHistorySource
         version,
         Page(
           items: [
-            for (final turn in jsonObjects(answer['data']).toList().reversed)
+            for (final turn in jsonObjects(answer['data']))
               ...items.turnItems(turn),
           ],
           nextCursor: jsonText(answer['nextCursor']),

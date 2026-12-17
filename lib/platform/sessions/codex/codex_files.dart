@@ -200,6 +200,9 @@ final class CodexFileWriter implements ProjectFileWriter {
     if (info.link) {
       throw const ProjectFileWriteException(ProjectFileWriteFailure.untrusted);
     }
+    if ((info.size ?? 0) > maxBytes) {
+      throw const ProjectFileWriteException(ProjectFileWriteFailure.tooLarge);
+    }
     final now = await codexReadFile(_server, at);
     if (listEquals(now, bytes)) {
       return ProjectFileWriteReceipt(reconciled: true, bytes: bytes);
@@ -242,6 +245,7 @@ final class _Write implements ProjectFileWriteOperation {
       try {
         return await run(check);
       } on CodexCallException catch (error) {
+        check();
         throw ProjectFileWriteException(
           _missing(error)
               ? ProjectFileWriteFailure.notFound

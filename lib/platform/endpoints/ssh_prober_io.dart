@@ -17,9 +17,13 @@ final class _SshProber implements EndpointProber {
   }) => switch (CodexServers.shared.known(endpoint, secret)) {
     // The open connection already tells.
     final known? => _Known(known),
-    null => CodexEndpointProber(
-      clientVersion: '2',
-    ).start(endpoint, secret, connectionTimeout: connectionTimeout),
+    null => _Check(
+      endpoint,
+      secret,
+      CodexEndpointProber(
+        clientVersion: '2',
+      ).start(endpoint, secret, connectionTimeout: connectionTimeout),
+    ),
   };
 }
 
@@ -30,4 +34,18 @@ final class _Known implements EndpointProbeTask {
   Future<EndpointAssessment> get result => Future.value(_assessment);
   @override
   void cancel() {}
+}
+
+/// A check that also brings back the connection it found the way for.
+final class _Check implements EndpointProbeTask {
+  _Check(Uri endpoint, String secret, this._probe)
+    : result = _probe.result.then((found) {
+        if (found.canUse) CodexServers.shared.recovered(endpoint, secret);
+        return found;
+      });
+  final EndpointProbeTask _probe;
+  @override
+  final Future<EndpointAssessment> result;
+  @override
+  void cancel() => _probe.cancel();
 }

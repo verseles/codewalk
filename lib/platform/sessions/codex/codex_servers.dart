@@ -25,9 +25,17 @@ final class CodexServer {
     final generation = link.generation;
     if (_models case final known? when _modelsOf == generation) return known;
     _modelsOf = generation;
-    return _models = _readModels()
-      ..ignore()
-      ..then((_) {}, onError: (Object _) => _models = null);
+    final reading = _readModels();
+    _models = reading;
+    reading
+        .then<void>(
+          (_) {},
+          onError: (Object _) {
+            if (identical(_models, reading)) _models = null;
+          },
+        )
+        .ignore();
+    return reading;
   }
 
   int _modelsOf = -1;
@@ -39,11 +47,12 @@ final class CodexServer {
     SessionRef session,
     String turn,
     String method,
-    Json params,
-  ) async {
+    Json params, {
+    Duration? timeout,
+  }) async {
     for (var tries = 1; ; tries++) {
       try {
-        return await link.call(method, params);
+        return await link.call(method, params, timeout: timeout);
       } on CodexCallException catch (error) {
         if (error.failure != CodexCallFailure.refused ||
             tries == 10 ||
@@ -68,7 +77,11 @@ final class CodexServer {
     return _modes = link
         .call('collaborationMode/list', const {})
         .then((answer) => jsonObjects(answer['data']).toList())
-        .onError<CodexCallException>((_, _) => const []);
+        .onError<CodexCallException>((error, _) {
+          // Only a Codex without them is remembered as such.
+          if (error.failure != CodexCallFailure.unsupported) _modes = null;
+          return const [];
+        });
   }
 
   Future<List<Json>> _readModels() async {
@@ -156,20 +169,25 @@ final class CodexServers {
     });
   }
 
-  /// What the connection in use already knows of this address, so checking a
-  /// server that is open signs in to nothing.
+  /// What the open connection already tells of this address, so checking it
+  /// signs in to nothing. A lost or refused one tells nothing of now.
   EndpointAssessment? known(Uri endpoint, String secret) {
     final link =
         _entries[_key(EndpointProfile.validateEndpoint(endpoint), secret)]
             ?.server
             .link;
     return switch (link?.phase) {
-      CodexLinkPhase.live ||
-      CodexLinkPhase.waiting ||
-      CodexLinkPhase.refused => link!.assessment,
+      CodexLinkPhase.live => link!.assessment,
       _ => null,
     };
   }
+
+  /// A check just reached this address: what waits or gave up tries now.
+  void recovered(Uri endpoint, String secret) =>
+      _entries[_key(EndpointProfile.validateEndpoint(endpoint), secret)]
+          ?.server
+          .link
+          .wake(retryRefused: true);
 
   void wake({bool resumed = false}) {
     for (final entry in _entries.values.toList()) {

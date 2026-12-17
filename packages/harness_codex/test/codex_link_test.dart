@@ -106,12 +106,21 @@ void main() {
       expect(rig.timers, isEmpty);
       await expectLater(rig.link.ready(), throwsA(isA<CodexCallException>()));
       expect(rig.dials, 1);
-      // Only the user, or the app coming back, asks again.
+      // Coming back to the app asks again, but not for a sign-in or identity
+      // that was refused: that takes the user.
       rig
         ..fail = null
         ..link.wake();
       await rig.settle();
+      final needsUser = status != EndpointStatus.harnessMissing;
+      expect(
+        rig.link.phase,
+        needsUser ? CodexLinkPhase.refused : CodexLinkPhase.live,
+      );
+      rig.link.wake(retryRefused: true);
+      await rig.settle();
       expect(rig.link.phase, CodexLinkPhase.live);
+      expect(rig.dials, 2);
     }
   });
 

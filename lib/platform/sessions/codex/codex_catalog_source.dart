@@ -82,7 +82,9 @@ final class CodexCatalogSource
     final term = query.search?.trim();
     final directory = query.project?.canonicalDirectory;
     final parent = query.parent?.nativeId;
-    if (term != null && term.isNotEmpty) return _search(term, query.limit);
+    if (term != null && term.isNotEmpty) {
+      return _search(term, query.limit, directory);
+    }
     final answer = await _call('thread/list', {
       'limit': query.limit,
       'cursor': ?query.cursor,
@@ -124,7 +126,11 @@ final class CodexCatalogSource
   ];
 
   /// Conversations that say [term], and the ones so named.
-  Future<Page<SessionSummary>> _search(String term, int limit) async {
+  Future<Page<SessionSummary>> _search(
+    String term,
+    int limit,
+    String? directory,
+  ) async {
     final shown = [
       for (final kind in codexSourceKinds)
         if (kind != 'subAgent') kind,
@@ -132,8 +138,9 @@ final class CodexCatalogSource
     final named = _call('thread/list', {
       'searchTerm': term,
       'limit': limit,
+      'cwd': ?directory,
       'sourceKinds': shown,
-    });
+    })..ignore();
     final said =
         await _call('thread/search', {
           'searchTerm': term,
@@ -148,7 +155,8 @@ final class CodexCatalogSource
         );
     final rows = {
       for (final thread in [...jsonObjects((await named)['data']), ...said])
-        thread['id']: thread,
+        if (directory == null || thread['cwd'] == directory)
+          thread['id']: thread,
     };
     return Page(items: _rows(rows.values.take(limit), null));
   }
@@ -216,14 +224,22 @@ final class CodexCatalogSource
   /// Codex keeps no list of directories people worked in but its threads.
   @override
   SessionCatalogRead<List<ProjectInfo>> projects() => _Job(() async {
-    final answer = await _call('thread/list', {
-      'limit': 100,
-      'sourceKinds': codexSourceKinds,
-    });
-    final directories = <String>{
-      for (final thread in jsonObjects(answer['data']))
-        ?jsonText(thread['cwd']),
-    };
+    final directories = <String>{};
+    String? cursor;
+    for (var page = 0; page < 10; page++) {
+      final answer = await _call('thread/list', {
+        'limit': 100,
+        'cursor': ?cursor,
+        'sourceKinds': codexSourceKinds,
+      });
+      for (final thread in jsonObjects(answer['data'])) {
+        if (jsonText(thread['cwd']) case final directory?) {
+          directories.add(directory);
+        }
+      }
+      cursor = jsonText(answer['nextCursor']);
+      if (cursor == null) break;
+    }
     return [
       for (final directory in directories)
         ProjectInfo(ProjectRef(harness.host, directory)),

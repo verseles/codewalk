@@ -52,6 +52,7 @@ final class CodexTerminals {
           }
         case 'process/exited':
           _open.remove(directory);
+          terminal._ranOut = true;
           terminal._end(
             SessionTerminalPhase.exited,
             exitCode: jsonInt(message.params['exitCode']),
@@ -61,16 +62,15 @@ final class CodexTerminals {
   }
 
   Future<SessionTerminalSession> _start(String directory, int cols, int rows) {
+    if (_opening[directory] case final opening?) return opening;
     if (_open[directory] case final known?) {
       unawaited(known.resize(cols: cols, rows: rows));
       return Future.value(known);
     }
-    return _opening[directory] ??= _spawn(directory, cols, rows).whenComplete(
-      () {
-        // A block: returning the removed future would wait for itself.
-        _opening.remove(directory)?.ignore();
-      },
-    );
+    return _opening[directory] = _spawn(directory, cols, rows).whenComplete(() {
+      // A block: returning the removed future would wait for itself.
+      _opening.remove(directory)?.ignore();
+    });
   }
 
   Future<SessionTerminalSession> _spawn(
@@ -96,16 +96,26 @@ final class CodexTerminals {
         'size': {'cols': cols, 'rows': rows},
       });
     } on CodexCallException catch (error) {
-      _open.remove(directory);
+      if (identical(_open[directory], terminal)) _open.remove(directory);
       terminal._end(SessionTerminalPhase.unavailable);
+      // It may have started without saying so.
+      if (error.failure == CodexCallFailure.unanswered) _kill(terminal);
       throw _failure(error);
     }
+    // A shell may end before its start is answered.
+    if (terminal._ranOut) return terminal;
     if (_closed || !identical(_open[directory], terminal)) {
+      // Closed meanwhile; that kill may have come before the process.
+      _kill(terminal);
       throw const SessionTerminalException(SessionTerminalFailure.stale);
     }
     terminal._set(SessionTerminalPhase.live);
     return terminal;
   }
+
+  void _kill(CodexTerminal terminal) => _server.link.call('process/kill', {
+    'processHandle': terminal.id,
+  }).ignore();
 
   Future<void> _stop(String directory) async {
     final terminal = _open.remove(directory);
@@ -184,6 +194,7 @@ final class CodexTerminal implements SessionTerminalSession {
   final _phases = StreamController<SessionTerminalPhase>.broadcast();
   SessionTerminalPhase _phase = SessionTerminalPhase.connecting;
   int? _exitCode;
+  bool _ranOut = false;
 
   @override
   int get cursor => _cursor;
@@ -240,23 +251,26 @@ final class CodexTerminal implements SessionTerminalSession {
   Future<void> _write(List<int> bytes) {
     if (!_running || bytes.isEmpty) return Future.value();
     _typed.add(bytes);
-    return _writing ??= _flush().whenComplete(() {
-      _writing = null;
-    });
+    return _writing ??= _flush();
   }
 
   Future<void> _flush() async {
-    while (_running && _typed.isNotEmpty) {
-      try {
+    // After [_write] has kept this future.
+    await null;
+    try {
+      while (_running && _typed.isNotEmpty) {
         await _terminals._server.link.call('process/writeStdin', {
           'processHandle': id,
           'deltaBase64': base64.encode(_typed.takeBytes()),
         });
-      } on CodexCallException catch (error) {
-        // Never typed again: part of it may have arrived.
-        _typed.clear();
-        throw CodexTerminals._failure(error);
       }
+    } on CodexCallException catch (error) {
+      // Never typed again: part of it may have arrived.
+      _typed.clear();
+      throw CodexTerminals._failure(error);
+    } finally {
+      // At once with the last look at what was typed, so nothing waits.
+      _writing = null;
     }
   }
 
@@ -287,5 +301,10 @@ final class CodexTerminal implements SessionTerminalSession {
   }
 
   @override
-  Future<void> detach() => _terminals._stop(_directory);
+  Future<void> detach() async {
+    // Another one may have taken its place.
+    if (identical(_terminals._open[_directory], this)) {
+      await _terminals._stop(_directory);
+    }
+  }
 }

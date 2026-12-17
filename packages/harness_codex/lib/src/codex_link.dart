@@ -129,9 +129,12 @@ final class CodexLink {
 
   /// Tries now instead of at [retryAt]. With [resumed], the app was away: a
   /// connection that looks open is asked something small, since a phone that
-  /// slept may have lost it unnoticed.
-  void wake({bool resumed = false}) {
+  /// slept may have lost it unnoticed. A sign-in the server refused is tried
+  /// again only when [retryRefused]: repeated, it could lock the account.
+  void wake({bool resumed = false, bool retryRefused = false}) {
     switch (_phase) {
+      case CodexLinkPhase.refused when !retryRefused && _needsUser:
+        break;
       case CodexLinkPhase.waiting || CodexLinkPhase.refused:
         _failures = 0;
         unawaited(_connect());
@@ -141,6 +144,14 @@ final class CodexLink {
         break;
     }
   }
+
+  bool get _needsUser => switch (_assessment?.status) {
+    EndpointStatus.authenticationRequired ||
+    EndpointStatus.credentialUnusable ||
+    EndpointStatus.identityUnconfirmed ||
+    EndpointStatus.identityChanged => true,
+    _ => false,
+  };
 
   Future<void> close() async {
     if (_phase == CodexLinkPhase.closed) return;

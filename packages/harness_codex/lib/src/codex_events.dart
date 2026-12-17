@@ -73,12 +73,16 @@ final class CodexEvents {
         final turn = jsonObject(params['turn']);
         if (turn == null) return const [];
         _turn = CodexTurn.of(turn, model: model);
+        _compaction = null;
         return [execution(ExecutionKind.running)];
       case 'turn/completed':
         final turn = jsonObject(params['turn']);
         if (turn == null) return const [];
         final info = CodexTurn.of(turn, model: model);
-        if (_turn?.id == info.id) _turn = null;
+        if (_turn?.id == info.id) {
+          _turn = null;
+          _compaction = null;
+        }
         final outcome = items.outcome(turn);
         return [
           // The rows of the turn now know how long it took.

@@ -82,3 +82,41 @@ final class RoutedLiveDirectory
   @override
   Future<void> close() => Future.wait([web.close(), ssh.close()]);
 }
+
+/// Where SSH cannot be opened, a saved server of that kind says so.
+final class NoSshDirectory implements SessionLiveDirectory {
+  const NoSshDirectory();
+
+  static const _refusal = SessionLiveException(
+    SessionLiveFailure.unsupportedPlatform,
+  );
+
+  @override
+  void reconcileProfiles({
+    required List<EndpointProfile> profiles,
+    required Map<String, EndpointCredential> credentials,
+    required bool available,
+    bool complete = true,
+    String? changingProfile,
+  }) {}
+
+  @override
+  Future<SessionLiveHandle> open({
+    required EndpointProfile profile,
+    required EndpointCredential credential,
+    required SessionRef session,
+    bool watching = true,
+  }) => Future.error(_refusal);
+
+  @override
+  Future<SessionCatalogChanges> catalogChanges({
+    required EndpointProfile profile,
+    required EndpointCredential credential,
+  }) => Future.error(_refusal);
+
+  @override
+  void wake({bool resumed = false}) {}
+
+  @override
+  Future<void> close() async {}
+}

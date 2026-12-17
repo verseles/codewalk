@@ -6,11 +6,11 @@ import 'codex_media.dart';
 
 /// The kinds of thread the app lists: the terminal's, the editors', `exec`
 /// runs, every app's, and sub-agents, which lists hide and a parent shows.
+const codexSourceKinds = ['cli', 'vscode', 'exec', 'appServer', 'subAgent'];
+
 /// Codex offers one list of models without naming their provider. The one a
 /// thread names is where its requests go, which the list does not follow.
 const codexProvider = 'openai';
-
-const codexSourceKinds = ['cli', 'vscode', 'exec', 'appServer', 'subAgent'];
 
 /// A `Thread` record as the session list and the conversation header read it.
 SessionSummary codexSummary(

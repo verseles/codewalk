@@ -294,6 +294,19 @@ void main() {
           {'kind': 'stdin', 'command': 'python3'},
         ),
         ('item/fileChange/requestApproval', {'grantRoot': '/'}),
+        (
+          'item/commandExecution/requestApproval',
+          {
+            'kind': 'command',
+            'command': 'ls',
+            'additionalPermissions': {
+              'network': null,
+              'fileSystem': {
+                'write': ['/etc'],
+              },
+            },
+          },
+        ),
       ]) {
         final request = read(method, params)!.request;
         expect(request.automaticChoice, isNull, reason: method);
