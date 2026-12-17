@@ -2,7 +2,7 @@
   "artifact_seq": 7,
   "artifacts": {
     "A0001": {
-      "active": true,
+      "active": false,
       "bytes": 336,
       "created_at": "2026-12-17T12:47:00Z",
       "evidence": "index.json",
@@ -12,6 +12,7 @@
       "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0001.md",
       "purpose": "Planos independentes",
       "rerun_when": "pedido novo",
+      "retired": true,
       "sha256": "a3750701f1f6484f86b808ba7c7f29d20a12d6d871520fee4e4e1fb6aab346e7",
       "stage": "S3",
       "supersedes": null,
@@ -66,7 +67,7 @@
       "title": "Plano final Codex v2 (etapas 0-15)"
     },
     "A0005": {
-      "active": true,
+      "active": false,
       "bytes": 126,
       "created_at": "2026-12-17T15:02:06Z",
       "evidence": "/tmp/opencode/goal/plan/out.json",
@@ -76,13 +77,14 @@
       "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0005.md",
       "purpose": "Planos independentes",
       "rerun_when": "pedido novo",
+      "retired": true,
       "sha256": "69915d0cb294f932e53839b164c00e6a6ffc8c451fc3a1b17c23261423b0272e",
       "stage": "CONT2",
       "supersedes": null,
       "title": "Onda de planners do goal"
     },
     "A0006": {
-      "active": true,
+      "active": false,
       "bytes": 2429,
       "created_at": "2026-12-17T15:05:09Z",
       "evidence": "dissent opus e fable: agree em tudo com emendas aplicadas; testes g2/g3 no OpenCode 2.5.1",
@@ -92,6 +94,7 @@
       "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0006.md",
       "purpose": "Execução",
       "rerun_when": "mudança do dono",
+      "retired": true,
       "sha256": "9876acf0b28df7f92d8db00873f674592fa9a7a390973176c96c8ba1a547961a",
       "stage": "CONT2",
       "supersedes": null,
@@ -165,8 +168,128 @@
       "depends": [],
       "id": "CONT2",
       "label": "Etapa 0: goal no botão + (issue, implementação, testes)",
+      "outcome": "Goal (#641) em 61d5c935, release v2.38.0 cortada em 39ea98e6; make watch-release ligado",
+      "status": "done",
+      "validation": "gate neo: check e v2-native-check exit 0; revisão 1 julgada"
+    },
+    {
+      "depends": [],
+      "id": "CONT3",
+      "label": "Codex 1: registrar decisões e lista do que é igual, diferente ou oculto",
+      "outcome": "ADR-072, emendas D01/D02 e v2-plan §7.1 (recurso a recurso)",
+      "status": "done",
+      "validation": "docs apenas, sem gate"
+    },
+    {
+      "depends": [],
+      "id": "CONT4",
+      "label": "Codex 2: gravações permanentes do Codex (#245)",
       "outcome": "",
       "status": "current",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT5",
+      "label": "Codex 3: builds antigos não abrem perfil Codex (#530)",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT6",
+      "label": "Codex 4: conexão SSH",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT7",
+      "label": "Codex 5: mapeamento e cartão de aprovação neutro",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT8",
+      "label": "Codex 6: ler (lista, busca, histórico)",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT9",
+      "label": "Codex 7: ao vivo (criar, enviar, steer, fila, parar, goal, compact, btw)",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT10",
+      "label": "Codex 8: aprovações e perguntas",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT11",
+      "label": "Codex 9: seletor de modelo, esforço, Build e Plan",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT12",
+      "label": "Codex 10: habilitar e APK para o dono",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT13",
+      "label": "Codex 11: contexto e cotas",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT14",
+      "label": "Codex 12: diffs, subagentes, segundo plano, plano",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT15",
+      "label": "Codex 13: renomear, arquivar, apagar, fork, voltar",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT16",
+      "label": "Codex 14: imagens, @arquivos, navegação, skills",
+      "outcome": "",
+      "status": "pending",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT17",
+      "label": "Codex 15: terminal, Unrestricted e demais comandos",
+      "outcome": "",
+      "status": "pending",
       "validation": ""
     }
   ],
@@ -331,10 +454,18 @@
     {
       "at": "2026-12-17T15:50:23Z",
       "text": "Revisão 1 julgada. Aceitos e corrigidos: mensagem automática do goal como turno (undo/rewind/fork/recall), primeira mensagem em fila perdia arquivos e marca, resposta atrasada após troca de conversa, aspas em palavras de comando, Enter com conversa não atual, leitura após close ou sessão fora do store, steer conta na entrega, toque que fecha também vê o check, teste acima de 1.500 linhas. Rejeitados (haiku): reabrir no goal vazio (texto do BEHAVIOR ajustado), janela toda posterior ao goal, estados blocked/limited no OpenCode (a fonte 2.5.1 só tem active, paused, complete). Nenhuma posição frontier rejeitada. DeepSeek e Inkling mini: entrega inválida por limite de passos, omitidos. Sem re-revisão: correções locais, cada uma com teste."
+    },
+    {
+      "at": "2026-12-17T16:00:34Z",
+      "text": "Completed milestone preserved at 2026-12-17T16:00:33Z by agent: delivered=Etapa 0 (goal #641) na main e v2.38.0 cortada | validation=Gate verde no neo; revisão com 6 relatórios válidos, achados corrigidos | residual_risk=4 helpers lentos ainda rodando; workflow Release em andamento, avisa por hey"
+    },
+    {
+      "at": "2026-12-17T16:00:34Z",
+      "text": "Continuation request: Depois da etapa 0 e do minor: seguir direto para as etapas 1 a 15 do Codex (plano em ~/.cache/codewalk-codex-evidence/PLAN.md e artefato A0004), sem novo release; APK para o dono na etapa 10. | reason: Follow-up já pedido pelo dono, mesmo objetivo (harness Codex)"
     }
   ],
-  "generation": 57,
-  "next_action": "Gate g2 no neo; squash com 8cb7ce27; push; minor v2.38.0",
+  "generation": 62,
+  "next_action": "Gravador permanente do Codex com modelo simulado e fixtures (#245)",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -353,7 +484,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-17T16:00:03Z",
+  "updated_at": "2026-12-17T16:01:10Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

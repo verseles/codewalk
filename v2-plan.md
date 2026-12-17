@@ -97,8 +97,8 @@ Each decision lists what was decided, why, what was rejected, and when to revisi
 
 | ID | Topic | Final decision (short) | Who decided |
 |---|---|---|---|
-| D01 | Connection architecture | Hybrid: OpenCode direct; CodeWalk Host translates all other harnesses; direct adapters allowed for future harness servers; path to universal gateway preserved | Product owner (option A + clauses) |
-| D02 | Release phases | v2.0 OpenCode only, with gates G1–G5; the Android/Linux MVP beta needs G3/G4/provisional G5 and G1/G2/final G5 follow it; v2.1 Host + Codex; v2.2 Claude + Pi; v2.3 Grok + Muse; dsh experimental | Product owner ("A with gates"; MVP gate placement amended 2026-10-21) |
+| D01 | Connection architecture | Hybrid: OpenCode direct; Codex direct over SSH (ADR-072); CodeWalk Host translates the other harnesses; direct adapters allowed for future harness servers; path to universal gateway preserved | Product owner (option A + clauses; Codex amended 2026-12-17) |
+| D02 | Release phases | v2.0 OpenCode only, with gates G1–G5; the Android/Linux MVP beta needs G3/G4/provisional G5 and G1/G2/final G5 follow it; v2.1 Host + Codex; v2.2 Claude + Pi; v2.3 Grok + Muse; dsh experimental; Codex ships before the Host, without G1's Claude part or G5 | Product owner ("A with gates"; MVP gate placement amended 2026-10-21; Codex amended 2026-12-17) |
 | D03 | Rewrite strategy | New skeleton in this repo; legacy `v1` branch now; `main` retains v1 reference code until validated replacement/cutover; selective reuse | Product owner (option A); initial main contents delegated to orchestrator |
 | D04 | App identity and legacy | Same app ID; real native v1.266 cohort before MVP; full stable transition after MVP; routine maintenance freezes at acceptance with finite transition-completion exception; legacy stays downloadable | Product owner (option C; split-transition amendment 2026-10-08) |
 | D05 | Allow-all | ON by default for all sessions; automatic one-time approval; switchable modes per harness capability | Product owner (refined) |
@@ -141,6 +141,8 @@ Each decision lists what was decided, why, what was rejected, and when to revisi
 
 **Revisit if** host adoption after v2.1 is close to universal and maintaining two connection paths costs more than it saves, or if OpenCode adds capabilities that only a host can deliver.
 
+**Amendment, 2026-12-17 (product owner, ADR-072).** Codex gets a direct adapter, `packages/harness_codex`: the app opens an SSH connection to the user's machine and speaks the official app-server protocol to its shared daemon. No CodeWalk program runs on the server. The Host stays the plan for Claude Code and the others, for push, and for approvals while no app is open.
+
 ### D02 — Release phases: v2.0 OpenCode only, with five gates
 
 **Decision.** v2.0 GA = complete OpenCode v2 client on all six platforms (iOS subject to prerequisites, §15). Its earlier usable MVP is Android/Linux only and requires G3, G4 and the provisional G5 revision; G1, G2 and the final G5 are the first post-MVP phase, required before any other post-MVP feature, v2.1 Host work and GA (owner amendment, 2026-10-21). Web/Chrome/Safari, iOS, Windows and macOS follow MVP. v2.1 = CodeWalk Host + Codex (+ OpenCode observer and push sinks). v2.2 = Claude Code + Pi. v2.3 = Grok Build + Muse Code. dsh stays experimental.
@@ -157,6 +159,8 @@ Each decision lists what was decided, why, what was rejected, and when to revisi
 **Rejected.** v2.0 with Codex (+2–3 engineering weeks before the first release, host becomes a launch prerequisite); v2.0 with Codex and Claude previews (more delay and policy risk).
 
 **Revisit if** spikes SP-02/SP-03 show Codex or Claude are much cheaper than expected, or user demand for Claude Code is urgent.
+
+**Amendment, 2026-12-17 (product owner, ADR-072).** Codex does not wait for the Host, the Claude Code recordings (#246) or the final CHP (#265). For it, G1 and G2 mean OpenCode and Codex. The gates stand for the Host and every harness behind it.
 
 ### D03 — New skeleton, same repository
 
@@ -353,7 +357,7 @@ These are distinct official surfaces, confirmed by the installed CLI help and th
 
 **Version-specific limits.** The 0.160.0 WebSocket listener rejects every request carrying an `Origin` header with HTTP 403, so browser clients cannot connect directly. Auth is checked at the WebSocket upgrade. Rolling documentation still describes unauthenticated non-loopback connections during rollout, but the pinned source requires auth; use the tested version's behavior. OpenAI documents the WebSocket transport as experimental and unsupported for production workloads [V].
 
-**Architecture consequence (product owner, 2026-10-03).** Keep D01/D02: Codex ships through the CodeWalk Host in v2.1. These findings refine the host's upstream connection options and the SP-02 checks; they do not introduce a direct Codex adapter or change the release train. The host remains responsible for canonical protocol translation, approvals while clients sleep, attention/push delivery, and the app-facing browser-compatible transport.
+**Architecture consequence (product owner, 2026-10-03).** Keep D01/D02: Codex ships through the CodeWalk Host in v2.1. These findings refine the host's upstream connection options and the SP-02 checks; they do not introduce a direct Codex adapter or change the release train. The host remains responsible for canonical protocol translation, approvals while clients sleep, attention/push delivery, and the app-facing browser-compatible transport. **Superseded for Codex on 2026-12-17 (ADR-072):** the app reaches the shared daemon itself, over SSH.
 
 ### 3.4 Corrections to earlier summaries
 
@@ -867,11 +871,13 @@ A harness MAY get a direct adapter in the app (bypassing the host) only when **a
 4. Its protocol is stable or pinnable, and its event stream supports reconnect without silent loss (replay or authoritative snapshots).
 5. Browser use is possible (CORS/Origin) or the harness is excluded from Web.
 
-Otherwise the harness goes through the host. The host MAY still connect to such servers (for 24/7 approvals and attention). *Why:* every direct adapter is another protocol translated in Dart and released through app stores; it must buy real value. Grok's `agent serve` is a candidate once it meets the rule (today: no TLS, single shared secret).
+Codex meets the rule through SSH (ADR-072): its daemon is official, SSH authenticates and encrypts, the sessions are the terminal's own, a reconnect reads an authoritative snapshot, and the Web is excluded. Otherwise the harness goes through the host. The host MAY still connect to such servers (for 24/7 approvals and attention). *Why:* every direct adapter is another protocol translated in Dart and released through app stores; it must buy real value. Grok's `agent serve` is a candidate once it meets the rule (today: no TLS, single shared secret).
 
 ### 6.13 Per-harness integration notes
 
 **Codex (v2.1).** Attach to the **shared daemon** (start it with `codex app-server daemon start` if absent): either connect to its Unix socket with WebSocket framing or spawn the official `codex app-server proxy` and speak over its stdio (needed on Windows if Node cannot reach the socket path) [U SP-09/V21-005]. Never present a separately started `--listen ws://` server as an attachment to the default daemon's live sessions. Negotiate against the **connected app-server's** reported version (the daemon's when attached to it), not the CLI's. Route every notification by `threadId`. `thread/list` with explicit `sourceKinds` (cli, vscode, exec, appServer, subAgent) so terminal threads appear. Approvals: "Allow all" answers `accept` (never `acceptForSession` or policy amendments, which persist); Unrestricted = `approvalPolicy: "never"` plus an explicit, separate sandbox choice (`danger-full-access` shown in red); respect `configRequirements/read`. Wire enum spellings differ from docs (`on-request`, `workspace-write`) [V]. Steer with the expected active turn id; queue only when the experimental API is negotiated. Usage from `thread/tokenUsage/updated`; quota from `account/rateLimits/*` (sparse updates merged by window id; `ordinaryUsageAllowed: null` means unknown). No file undo (`thread/rollback` was removed); "Branch from here" = fork. `command/exec` terminals die with their connection; the host keeps that connection while phones come and go. Child threads may reject direct input (`canAcceptDirectInput`). Images as data URLs or host paths, never HTTP URLs. Use `clientInfo.name = "codewalk"`; local/open-source use only (no commercial relay) per Codex terms [V `plan/20` §6].
+
+**Codex, observed on 0.166, 0.173 and 0.178 (2026-12-17); wins over the paragraph above where they differ.** `turn/start` on a busy thread silently steers, so start only when idle; steer with `expectedTurnId`; queue with `thread/queue/add`. `clientUserMessageId` does not deduplicate: never resend, find the message by its client id after a reconnect. Resume with `threadId` alone, or the overrides change the terminal's session. Joining in the middle of a message has no prefix until `item/completed`. The plan is live only. Never answer a server request the app does not know: an error reply cancels it for every client. A missing method answers -32601, or -32600 quoting the method sent. A client that is not subscribed sees `waitingOnApproval` but not the request: resume to get it. A daemon restart loses a pending approval and interrupts its turn. Collaboration modes Default and Plan are shown as Build and Plan; they are modes, not agents.
 
 **Native listener option, still behind the host.** SP-02 also verifies a dedicated authenticated `codex app-server --listen ws://…` with the TUI explicitly using `codex --remote` (§3.3). If that option is supported later, the host connects to the selected app-server and negotiates its version; the app still speaks CHP. Keep daemon-attached and dedicated-listener sessions/ownership distinct, and never imply that the latter controls an already-running default daemon. Do not run the same live thread concurrently through independent app-server processes without verified ownership behavior [U SP-02].
 
@@ -931,7 +937,7 @@ Legend: **N** native · **E** experimental upstream · **X** vendor extension ·
 | Capability | OpenCode v2 | Codex | Claude Code | Pi | Muse Code | Grok Build | dsh |
 |---|---|---|---|---|---|---|---|
 | Release | v2.0 | v2.1 | v2.2 | v2.2 | v2.3 | v2.3 | experimental |
-| Surface | HTTP + SSE `/api/*` (direct) | app-server v2 JSON-RPC via shared daemon | Agent SDK in host | RPC JSONL stdio | MSP v1 stdio | ACP v1 + `x.ai/*` | ACP v1 stdio |
+| Surface | HTTP + SSE `/api/*` (direct) | app-server v2 JSON-RPC via shared daemon, over SSH (direct) | Agent SDK in host | RPC JSONL stdio | MSP v1 stdio | ACP v1 + `x.ai/*` | ACP v1 stdio |
 | Discover external sessions | N | N (`sourceKinds`) | N (local history) | H (SDK) | N | N/X | P (roots) |
 | Live attach to a running terminal session | N | N | — | — | ? (lease) | ? (shared serve) | — |
 | Streaming text / reasoning | N (`ended` authoritative) | N | N (main thread) | N | N | N | P (committed chunks) |
@@ -963,6 +969,52 @@ Legend: **N** native · **E** experimental upstream · **X** vendor extension ·
 | Delete | N (children cascade) | N | N | — (L hide) | N | X | — |
 
 Pins: OpenCode 2.0.21/2.0.22; Codex CLI 0.159.3, daemon 0.160.0; Claude SDK 0.3.287 / CLI 2.1.287; Pi 1.0.0; Muse 1.4.2 (MSP v1, fingerprint `sha256:61afea…68e2`); Grok 1.0.46 (registry 1.0.47); dsh 0.2.0-rc.2; ACP schema 1.24.1. Each harness's spike refreshes its column before its adapter is built.
+
+### 7.1 Codex, feature by feature (2026-12-17)
+
+Every CodeWalk feature on Codex over SSH (ADR-072): **same** behavior, **different** in the way named, or **hidden**. Methods come from the experimental schema of Codex CLI 0.173.0; those marked *test* are in the schema but were not observed yet. A method the connected server lacks hides its feature.
+
+| CodeWalk feature | On Codex | How, and the stage that delivers it |
+|---|---|---|
+| Server health, reconnect | Same | SSH connection and `initialize`; host key and login are new screens (4) |
+| Managed install, pairing link | Hidden | SSH address and login instead (4) |
+| Projects, project icons | Different | Grouped by the threads' `cwd`; `project/list` *test* (6) |
+| Session list, grouping, activity marks | Same | `thread/list` with explicit `sourceKinds`, `thread/status/changed` (6) |
+| Session search, conversation search | Same | `thread/search`, `thread/searchOccurrences` *test* (6) |
+| History, older pages | Same | `thread/turns/list`, `thread/items/list` (6) |
+| Streaming text and reasoning | Different | Joining in the middle of a message shows it from there until it completes (7) |
+| Tool and shell results | Different | Command, state and time live; the output when the item completes, capped (7) |
+| Create, send, Stop | Same | `thread/start`, `turn/start` only when idle, `turn/interrupt` (7) |
+| Steer and queue | Same | `turn/steer` with the expected turn, `thread/queue/*` (7) |
+| Prompt without a confirmed answer | Same | Never sent again; found by its client id after a reconnect (7) |
+| Goal | Different | `thread/goal/*`; blocked and limited exist, rounds and reason do not (7) |
+| Compaction | Same | `thread/compact/start` (7) |
+| Quick question (`/btw`) | Same | `thread/sample` or an ephemeral fork *test* (7) |
+| Approvals | Different | The choices the server offers; reject also stops the turn when it is `cancel` (8) |
+| Allow all | Same | On at first; one `accept` per request, commands and files only (8) |
+| Questions | Same | `item/tool/requestUserInput`, `mcpServer/elicitation/request` *test* (8) |
+| Model, favorites, recents, cycling | Same | `model/list`, effort as the variant (9) |
+| Agent selector, agent notes, agent colors | Hidden | Codex has no agents; its modes show as Build (green) and Plan (pink), `collaborationMode/list` (9) |
+| Tokens, context | Same | `thread/tokenUsage/updated` (11) |
+| Cost | Hidden | Not reported |
+| Quotas | Same | `account/rateLimits/read` (11) |
+| Session diff | Different | Per turn, `turn/diff/updated` and file change items (12) |
+| Subagents, sub-conversations | Different | Child threads; some refuse direct messages (12) |
+| Background work | Different | `thread/backgroundTerminals/*` *test*; moving a running command there is hidden (12) |
+| Task list | Different | `turn/plan/updated`, live only; not recovered from history (12) |
+| Rename, archive, delete, fork | Same | `thread/name/set`, `thread/archive`, `thread/delete`, `thread/fork` (13) |
+| Undo, rewind | Different | `thread/revert` *test*; files are never reverted (13) |
+| Redo | Hidden | No equivalent |
+| Images | Same | Data URL or a path on the server (14) |
+| Other attachments | Hidden | No native input |
+| `@` files, file browser, file editing | Same | `fuzzyFileSearch`, `fs/*` (14) |
+| Skills | Same | `skills/list` (14) |
+| Server slash commands | Hidden | CodeWalk's own commands stay (15) |
+| Terminal | Different | `process/spawn` or `command/exec` *test*; ends with the connection (15) |
+| Shell mode of the message box | Same | `thread/shellCommand` *test* (15) |
+| Unrestricted | Different | `approvalPolicy: never` and a separate sandbox choice (15) |
+| Drafts, input history, quick replies, dictation, read aloud, forward, message image, render mode, appearance, language, tabs, panes, shortcuts | Same | Local to the app |
+| Web | Hidden | A browser has no SSH; the server type says so (4) |
 
 ---
 
@@ -1528,6 +1580,7 @@ Implementation will contradict some details. When it does:
 | 2026-12-17 | Gemini quota through the server's Antigravity CLI, `agy usage --json` (#566), and ChatGPT and Anthropic quotas in a browser through the server's Codex CLI and Claude Code (#565), ADR-066 amended. Canonical additions: `QuotaProvider.gemini`, `ProviderQuotaDescriptor.serverReadable`/`readableInBrowser`, `ProviderQuotaAccountSource.claudeCode`/`antigravityCli`; a harness without a machine-side route keeps reporting the service as unavailable | §D06, §6.7; `packages/codewalk_core`, `packages/harness_opencode`, `lib/platform/quotas` | Owner requests #565, #566 |
 | 2026-12-17 | Conversations and lists show at once after a restart (#452): the adapter keeps the newest history page and the head list page as the endpoint answered them (bounded, native only, own folder out of backups) and projects them again on open, under the version that answered. The result is a stale view beside the live one, never the store's state, so no canonical type is serialized, nothing can be answered from it and the first read replaces it whole. Optional seams `SessionSnapshotSource` and `SessionCatalogSnapshotSource`: a harness without them opens as before. On the Web, staged attachments and large prompts persist in IndexedDB (#559) | §6.5, V2-027; `lib/platform/sessions`, `packages/harness_opencode` | Owner requests #452, #559 |
 | 2026-12-17 | Session goals (#641), harness-neutral: canonical `SessionGoal`, `GoalStatus` (active, paused, blocked, limited, complete) and `GoalObservation` in `SessionState.goal` (null = unread or a harness without goals), event `GoalChanged`, `GoalCapabilities` with start, pause, resume and clear apart, because a harness may lack any of them; optional `UserInput.createdAt` and `UserInput.automatic` (sent by the harness in the user's place). OpenCode maps its `opencode.goal` plugin RPC, event and `/goal` commands; Codex's `thread/goal/*` needs only the same event and port. | §6.5, §6.7, §7, BEHAVIOR | Observed on OpenCode 2.5.1 with a free model: set, rounds, met, pause, resume, replace, interrupt, clear, fork, child, files; source `packages/core/src/plugin/goal.ts` |
+| 2026-12-17 | Codex goes straight from the app over SSH (ADR-072), before the Host and without waiting for #246 or #265; G1 and G2 mean OpenCode and Codex for it. "Allow all" starts on. What a harness lacks is hidden, not shown disabled. Build order: decisions, permanent recordings (#245), old builds (#530), SSH, mapping, read, live, approvals, selector, enable; then quotas, subagents, thread actions, files, terminal. | D01, D02, §3.3, §6.12, §6.13, §7 | Owner decision after ten independent plans and tests on Codex 0.166, 0.173 and 0.178 |
 
 ---
 

@@ -67,6 +67,10 @@ This document contains active architectural decisions for the current implementa
 - ADR-063: CodeWalk v2 Read Aloud with Microsoft Edge as the Keyless Default
 - ADR-064: CodeWalk 2 Web Takes the Production Domain; v1 Web Retired
 - ADR-068: File-Type Logos from `simple_icons` Beside Material Symbols
+- ADR-069: Local Speech-to-Text on Linux and Windows with sherpa-onnx and Parakeet
+- ADR-070: Local Dictation with tinyasr, Live Words and a Choice of Models
+- ADR-071: Dictation Through a Speech-to-Text Service
+- ADR-072: Codex over SSH, Straight from the App
 
 ---
 
@@ -3802,6 +3806,8 @@ Fully compliant, not an exception. No endpoint, schema, event, or lifecycle sema
 
 **Implementation**: Pending — the architecture is approved; the v2 skeleton and gates are not yet implemented.
 
+**Amendment (2026-12-17):** For Codex only, ADR-072 replaces the Host route of decision 2 with a direct adapter in the app over SSH to Codex's native app-server, and amends the release train of decision 1 and D02 accordingly. The Host remains the plan for Claude Code and the other harnesses, for push, and for approvals while no app is open. Codex ships without waiting for the Claude Code recordings (G1) or the final CHP schema (G5); the canonical model, capabilities and G4 still apply unchanged. Everything else here stands.
+
 **Owner amendment (2026-10-21):** The owner moved G1, G2 and the final G5 out of the Android/Linux MVP. The opt-in MVP beta (`V2-086`) requires G3, G4 and the provisional G5 revision; G1, G2 and the final G5 form the first post-MVP phase (`v2-plan.md` §11.6 phase 7), required before any other post-MVP feature, any v2.1 Host work and v2.0 GA. Decision 5 below is amended accordingly; the earlier rule that every public MVP prerelease requires G1–G5 is superseded prospectively and retained here as history.
 
 ### Context
@@ -3878,6 +3884,8 @@ Related: V2-002; `v2-plan.md` §§2, 4, 6.1–6.12, 8.3, 10, 11.2, 11.6. Officia
 - **Rationale.** This matches the official OpenCode client, whose auto-accept is a per-project client setting that covers sub-agent sessions and skips `required` requests (`anomalyco/opencode` dev@6b214183, `packages/desktop/features/timeline-extras/src/auto_accept.rs`); it removes the inconsistency where a parent that is ON still left its sub-agents waiting.
 - **Risk and rollback.** ⚠️ A sub-agent deliberately configured to ask is approved while the top conversation is ON. Rollback: restore the child-decides rule in `openCodeRulesAnswer` (`lib/platform/sessions/opencode_slot_requests.dart`).
 - **Regression tests.** `test/v2/sessions/opencode_rules_answer_test.dart`, `test/v2/sessions/session_live_directory_test.dart` (#495 cases), `packages/harness_opencode/test/interaction_projection_test.dart`.
+
+**Note (2026-12-17, ADR-072):** For Codex, "Allow all" starts ON under the same default-on product policy and sends only the native one-time `accept`. The rest of this ADR stands.
 
 ### Context
 
@@ -4498,3 +4506,44 @@ Dictation had the system recognizer and the local models of ADR-063, ADR-069 and
 - ⚠️ The function id is NVIDIA's and can change, which then shows as a refused request.
 - ⚠️ No live words; the Web and iOS stay out.
 - ✅ Verified with a real NVIDIA key on 2026-12-17 (5.6 s clip in 0.6 s, 3 minutes in 3.6 s, wrong key refused), while OpenAI and Groq were checked only up to their refusal of an invalid key.
+
+## ADR-072: Codex over SSH, Straight from the App (2026-12-17)
+
+**Status**: Accepted (product owner decision)
+
+**Related**: ADR-058 (harness-neutral architecture; amends D01 and D02 for Codex only), ADR-059 (default-on Allow all), ADR-061 (reserved CodeWalk Host and CHP), #246 (Claude Code recordings), #265 (final CHP schema); `v2-plan.md` D01, D02, §3.3, §6.12, §6.13, §17.
+
+### Context
+
+Codex CLI has a native app-server (JSON-RPC) served by a shared daemon on a Unix socket on the user's machine. D01 and D02 planned a CodeWalk Host, a TypeScript program, to translate every non-OpenCode harness, including Codex, in v2.1. The owner wants no CodeWalk program installed, updated and supervised on the server.
+
+### Decision
+
+1. **Package and transport.** A new Dart package `packages/harness_codex` speaks the app-server JSON-RPC over WebSocket frames inside an SSH channel that the app opens with `dartssh2` (4.5.0, MIT). One SSH connection per server, several channels.
+2. **Connect sequence.** On connect, run `codex app-server daemon start` in a login shell — idempotent, and its JSON gives `socketPath` and `appServerVersion` — then open `socketPath` with `forwardLocalUnix`. Fallback: the official `codex app-server proxy` over an exec channel.
+3. **SSH credentials.** The host key is verified and stored: ask when unknown, refuse when changed. A password or a private key lives in secure storage.
+4. **Version policy.** Minimum Codex 0.166.0, no maximum; a missing method hides its feature. Not available on the Web (a browser has no SSH), with the reason shown.
+5. **Approvals.** "Allow all" starts on for Codex as for OpenCode (ADR-059) and sends only the one-time `accept`.
+6. **Scope of the amendment.** D01 and D02 are amended for Codex only. The Host stays the plan for Claude Code and the others, for push, and for approvals while no app is open. Codex ships without waiting for the Claude Code recordings (#246) nor the final CHP schema (#265). Codex data is mapped to the same canonical model and capabilities (ADR-058 unchanged): widgets never see the harness name, and what a harness lacks is hidden, not shown disabled.
+
+### Rationale
+
+- Alternatives rejected:
+  - **CodeWalk Host first:** a program to install and update on every server, which the owner does not want there.
+  - **Small bridge program:** kept in reserve if SSH proves unfit on mobile.
+  - **Codex's own TCP listener:** a second server that does not share the daemon's live sessions, unauthenticated or token over the plain network.
+  - **Public tunnel such as OpenTunnel:** a public URL without authentication, and TCP only, so it still needs a bridge.
+- SSH is already the user's access to the machine; one SSH connection carries the daemon's Unix socket unchanged, so Codex's own daemon and sessions are shared without a translator process.
+- Evidence (observed 2026-12-17, Codex 0.166, 0.173 and 0.178) from one machine to another: SSH connect in 0.9 s, direct socket in 0.46 s, proxy in 0.5 s; an approval answered from a second channel; 4.4 MB read in 1.6 s; SSH dropped mid-turn and resumed in 1.7 s with the turn finished; unknown host refused.
+
+### Consequences
+
+- ✅ Codex works from the app with nothing installed on the server, sharing the user's existing Codex daemon and sessions.
+- ✅ Same canonical model and capability-driven UI as every harness; Codex ships without waiting for #246 or #265.
+- ⚠️ The user needs SSH access to the machine.
+- ⚠️ Approvals wait while no app is open.
+- ⚠️ A daemon restart loses a pending approval and interrupts its turn.
+- ⚠️ app-server methods are partly experimental and change between versions.
+- Still to prove: SSH on Android, password login, bad mobile networks, sleep and resume, `codex` found by a non-interactive shell, macOS and Windows servers.
+- ❌ Not available on the Web, where the browser has no SSH; the screen shows why.
+- **Rollback:** the harness kind is not selectable until enabled; disabling it again hides Codex servers without touching OpenCode.
