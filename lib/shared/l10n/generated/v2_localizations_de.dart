@@ -3373,7 +3373,7 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk liest die auf dem OpenCode-Server gespeicherten Anmeldungen und fragt jeden Dienst von diesem Gerät aus ab. Tokens werden nie gespeichert oder protokolliert. Ein Dienst ist an, wenn der Server eine Anmeldung dafür hat, bis du ihn für diesen Server ausschaltest. Bei einer Claude-Agent-Anmeldung führt der Server selbst /usage von Claude Code aus. Bei einer Anmeldung mit „Sign in with ChatGPT“ wird die Codex CLI des Servers gefragt; das Kontingent ihres Kontos erscheint als Codex CLI.';
+      'CodeWalk liest die auf dem OpenCode-Server gespeicherten Anmeldungen und fragt jeden Dienst von diesem Gerät aus ab. Tokens werden nie gespeichert oder protokolliert. Ein Dienst ist an, wenn der Server eine Anmeldung dafür hat, bis du ihn für diesen Server ausschaltest. Bei einer Claude-Agent-Anmeldung führt der Server selbst /usage von Claude Code aus. Bei einer Anmeldung mit „Sign in with ChatGPT“ wird die Codex CLI des Servers gefragt; das Kontingent ihres Kontos erscheint als Codex CLI. Gemini wird über die Antigravity CLI des Servers abgefragt. Im Browser antworten die Codex CLI und Claude Code des Servers für ChatGPT und Anthropic.';
 
   @override
   String get providerQuotaSettingsNoServers =>
@@ -4184,4 +4184,59 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String get voiceDictionaryNotSaved =>
       'Das Wörterbuch konnte nicht gespeichert werden.';
+
+  @override
+  String get voiceApiTitle => 'Onlinedienst';
+
+  @override
+  String get voiceApiInfo =>
+      'Schreibt, wenn du stoppst. Jede Aufnahme wird an den gewählten Dienst gesendet.';
+
+  @override
+  String get voiceApiService => 'Dienst';
+
+  @override
+  String get voiceApiCustom => 'Eigener Server (OpenAI-kompatibel)';
+
+  @override
+  String voiceApiPrivacy(String service) {
+    return 'Was du diktierst, wird an $service gesendet und unterliegt dessen Bedingungen. Der Schlüssel bleibt im sicheren Speicher dieses Geräts.';
+  }
+
+  @override
+  String get voiceApiKeyFirst =>
+      'Speichere einen Schlüssel, um ihn mit dem Mikrofon zu nutzen.';
+
+  @override
+  String get voiceApiAddressFirst =>
+      'Gib die Serveradresse ein, um ihn mit dem Mikrofon zu nutzen.';
+
+  @override
+  String get voiceApiReady =>
+      'Bereit: Das Mikrofon diktiert mit diesem Dienst.';
+
+  @override
+  String get voiceApiKeyNotSaved =>
+      'Der Schlüssel konnte nicht gespeichert werden.';
+
+  @override
+  String get voiceApiKeyRefused =>
+      'Der Sprachdienst hat den Schlüssel abgelehnt';
+
+  @override
+  String get voiceApiRefused =>
+      'Der Sprachdienst hat die Anfrage abgelehnt: Prüfe Adresse und Modell';
+
+  @override
+  String get voiceApiRateLimited =>
+      'Zu viele Anfragen an den Sprachdienst; versuche es später erneut';
+
+  @override
+  String get voiceApiDown => 'Der Sprachdienst funktioniert gerade nicht';
+
+  @override
+  String get voiceApiOffline => 'Der Sprachdienst ist nicht erreichbar';
+
+  @override
+  String get voiceApiNothingHeard => 'Es wurden keine Wörter gehört';
 }

@@ -3370,7 +3370,7 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk legge gli accessi salvati sul server OpenCode e interroga ogni servizio da questo dispositivo. I token non vengono mai salvati né registrati. Un servizio è attivo quando il server conserva un accesso per esso, finché non lo disattivi per quel server. Per un accesso Claude Agent, è il server stesso a eseguire /usage di Claude Code. Per un accesso “Sign in with ChatGPT” viene interrogata la Codex CLI del server, e la quota del suo account appare come Codex CLI.';
+      'CodeWalk legge gli accessi salvati sul server OpenCode e interroga ogni servizio da questo dispositivo. I token non vengono mai salvati né registrati. Un servizio è attivo quando il server conserva un accesso per esso, finché non lo disattivi per quel server. Per un accesso Claude Agent, è il server stesso a eseguire /usage di Claude Code. Per un accesso “Sign in with ChatGPT” viene interrogata la Codex CLI del server, e la quota del suo account appare come Codex CLI. Gemini viene interrogato tramite l’Antigravity CLI del server. Nel browser, il Codex CLI e Claude Code del server rispondono per ChatGPT e Anthropic.';
 
   @override
   String get providerQuotaSettingsNoServers =>
@@ -4170,4 +4170,57 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get voiceDictionaryNotSaved => 'Impossibile salvare il dizionario.';
+
+  @override
+  String get voiceApiTitle => 'Servizio online';
+
+  @override
+  String get voiceApiInfo =>
+      'Scrive quando ti fermi. Ogni registrazione viene inviata al servizio scelto.';
+
+  @override
+  String get voiceApiService => 'Servizio';
+
+  @override
+  String get voiceApiCustom => 'Il tuo server (compatibile con OpenAI)';
+
+  @override
+  String voiceApiPrivacy(String service) {
+    return 'Ciò che detti viene inviato a $service, secondo i suoi termini. La chiave resta nell’archivio sicuro di questo dispositivo.';
+  }
+
+  @override
+  String get voiceApiKeyFirst =>
+      'Salva una chiave per usarlo con il microfono.';
+
+  @override
+  String get voiceApiAddressFirst =>
+      'Inserisci l’indirizzo del server per usarlo con il microfono.';
+
+  @override
+  String get voiceApiReady => 'Pronto: il microfono detta con questo servizio.';
+
+  @override
+  String get voiceApiKeyNotSaved => 'Impossibile salvare la chiave.';
+
+  @override
+  String get voiceApiKeyRefused => 'Il servizio vocale ha rifiutato la chiave';
+
+  @override
+  String get voiceApiRefused =>
+      'Il servizio vocale ha rifiutato la richiesta: controlla l’indirizzo e il modello';
+
+  @override
+  String get voiceApiRateLimited =>
+      'Troppe richieste al servizio vocale; riprova più tardi';
+
+  @override
+  String get voiceApiDown =>
+      'Il servizio vocale non funziona in questo momento';
+
+  @override
+  String get voiceApiOffline => 'Impossibile raggiungere il servizio vocale';
+
+  @override
+  String get voiceApiNothingHeard => 'Non è stata sentita nessuna parola';
 }

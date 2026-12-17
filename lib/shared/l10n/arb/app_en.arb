@@ -4105,7 +4105,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. A service is on when the server holds a login for it, until you turn it off for that server. For a Claude Agent login, the server itself runs /usage in Claude Code. For a Sign in with ChatGPT login, the server’s own Codex CLI is asked, and its account’s quota shows as Codex CLI.",
+  "providerQuotaSettingsIntro": "CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. A service is on when the server holds a login for it, until you turn it off for that server. For a Claude Agent login, the server itself runs /usage in Claude Code. For a Sign in with ChatGPT login, the server’s own Codex CLI is asked, and its account’s quota shows as Codex CLI. Gemini is asked through the server’s Antigravity CLI. In the browser, the server’s Codex CLI and Claude Code answer for ChatGPT and Anthropic.",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -4955,5 +4955,70 @@
   "voiceDictionaryNotSaved": "The dictionary could not be saved.",
   "@voiceDictionaryNotSaved": {
     "description": "Shown when a dictionary change could not be saved"
+  },
+  "voiceApiTitle": "Online service",
+  "@voiceApiTitle": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "voiceApiInfo": "Writes when you stop. Each recording is sent to the service you choose.",
+  "@voiceApiInfo": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "voiceApiService": "Service",
+  "@voiceApiService": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "voiceApiCustom": "Your own server (OpenAI-compatible)",
+  "@voiceApiCustom": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "voiceApiPrivacy": "What you dictate is sent to {service}, under its terms. The key stays in this device’s secure storage.",
+  "@voiceApiPrivacy": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceApiKeyFirst": "Save a key to use it with the mic.",
+  "@voiceApiKeyFirst": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "voiceApiAddressFirst": "Enter the server address to use it with the mic.",
+  "@voiceApiAddressFirst": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "voiceApiReady": "Ready: the mic dictates with this service.",
+  "@voiceApiReady": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "voiceApiKeyNotSaved": "The key could not be saved.",
+  "@voiceApiKeyNotSaved": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "voiceApiKeyRefused": "The speech service refused the key",
+  "@voiceApiKeyRefused": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "voiceApiRefused": "The speech service refused the request: check the address and the model",
+  "@voiceApiRefused": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "voiceApiRateLimited": "Too many requests to the speech service; try again later",
+  "@voiceApiRateLimited": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "voiceApiDown": "The speech service is not working right now",
+  "@voiceApiDown": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "voiceApiOffline": "Could not reach the speech service",
+  "@voiceApiOffline": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "voiceApiNothingHeard": "No words were heard",
+  "@voiceApiNothingHeard": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
   }
 }

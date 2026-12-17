@@ -169,11 +169,14 @@ enum SpeechFailure {
 }
 
 final class SpeechException implements Exception {
-  const SpeechException(this.failure, [this.detail]);
+  const SpeechException(this.failure, [this.detail, this.status]);
   final SpeechFailure failure;
 
   /// A status code or a short provider note, never message text or keys.
   final String? detail;
+
+  /// The HTTP status, when one answered.
+  final int? status;
 
   @override
   String toString() =>

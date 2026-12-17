@@ -137,16 +137,17 @@ Agents use these more when they know about them: [tell your agent what CodeWalk 
 
 See how much you have left before you start a long task. CodeWalk finds the logins on your OpenCode server and shows usage limits, reset times, or balances next to the models:
 
-- **Subscriptions:** ChatGPT (Codex), Claude, GitHub Copilot, and OpenCode Go.
+- **Subscriptions:** ChatGPT (Codex), Claude, Gemini (through the Antigravity CLI on the server), GitHub Copilot, and OpenCode Go.
 - **Balances:** OpenRouter, DeepSeek, and OpenCode Zen.
 
-ChatGPT, Claude, and OpenCode Zen quotas are not available in the browser. Each conversation also shows how full its context is.
+In the browser, ChatGPT and Claude quotas need the Codex CLI and Claude Code on the server, and OpenCode Zen's is not available. Each conversation also shows how full its context is.
 
 ### Voice
 
 - **Dictate with your system's speech recognition** on Android, macOS, and in browsers that support it.
 - **Or with a local model** on Android, macOS, Linux, and Windows: `tinyasr` writes while you speak, in 78 languages, from a download of about 35 MB; Parakeet v3 (466 MB) makes fewer mistakes and writes when you stop. Your voice never leaves the device.
 - **Teach it your words** with a dictionary, such as "comete" → "commit". This is new, so please [report problems](https://github.com/verseles/codewalk/issues).
+- **Or with an online service**: OpenAI, Groq, NVIDIA, or your own OpenAI-compatible server, with your key kept in the device's secure storage.
 - **Listen to answers** with Microsoft Edge voices (no key needed), an offline Android voice, or your own OpenAI-compatible, ElevenLabs, or NVIDIA NIM service. Not available in the browser.
 
 ### Conversations

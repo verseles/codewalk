@@ -12,10 +12,12 @@ import '../../shared/voice/stt_model_catalog.dart';
 import '../../shared/voice/tinyasr_catalog.dart';
 import '../../shared/voice/voice_dictionary.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
+import 'voice_api_section.dart';
 import 'voice_dictionary_section.dart';
 
-/// Settings > Voice input (#625, #640): what the mic dictates with, and the
-/// local speech models, downloaded here on request.
+/// Settings > Voice input (#625, #640): what the mic dictates with, the local
+/// speech models, downloaded here on request, and the service it can send to
+/// instead (#639).
 class VoiceInputSettingsPage extends StatelessWidget {
   const VoiceInputSettingsPage({super.key, this.controller});
 
@@ -143,6 +145,7 @@ class _Choice extends StatelessWidget {
         l10n.voiceInputMoreAccurate,
         l10n.voiceInputStopInfo,
       ),
+      SttChoice.api => (l10n.voiceApiTitle, null, l10n.voiceApiInfo),
     };
     return Padding(
       key: ValueKey('voice-input-${choice.name}'),
@@ -175,6 +178,12 @@ class _Choice extends StatelessWidget {
                   _state(context, l10n, theme, model),
                 ],
               ),
+            ),
+          // Nothing to set up until it is chosen.
+          if (choice == SttChoice.api && controller.selected == choice)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(_indent, 4, 16, 8),
+              child: VoiceApiSection(controller: controller),
             ),
         ],
       ),

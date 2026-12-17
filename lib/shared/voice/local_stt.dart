@@ -5,7 +5,11 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 
 import '../../platform/storage/metadata_store.dart';
+import '../../platform/voice/speech_factory.dart';
 import '../../platform/voice/stt_model_store.dart';
+import 'api_stt.dart';
+import 'memory_speech_keys.dart';
+import 'read_aloud.dart' show SpeechKeyStore;
 import 'stt_model_catalog.dart';
 import 'tinyasr_catalog.dart';
 
@@ -52,8 +56,9 @@ bool get localSttOptional =>
     (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.macOS);
 
-/// What the mic dictates with (#640, ADR-070).
-enum SttChoice { system, tinyasr, parakeet }
+/// What the mic dictates with (#640, ADR-070); [api] is a speech-to-text
+/// service (#639, ADR-071).
+enum SttChoice { system, tinyasr, parakeet, api }
 
 enum LocalSttState { unknown, missing, downloading, installed, failed }
 
@@ -63,8 +68,10 @@ final class LocalSttController extends ChangeNotifier {
   LocalSttController(
     this.store, {
     V2MetadataStore? metadata,
+    SpeechKeyStore? keys,
     List<Locale> Function()? deviceLocales,
   }) : _metadata = metadata,
+       _keys = keys ?? MemorySpeechKeys(),
        _deviceLocales =
            deviceLocales ?? (() => PlatformDispatcher.instance.locales);
 
@@ -75,13 +82,15 @@ final class LocalSttController extends ChangeNotifier {
     if (!localSttPlatform) return null;
     final store = createSttModelStore();
     if (store == null) return null;
-    return _instance ??= LocalSttController(store)..refresh();
+    return _instance ??= LocalSttController(store, keys: createSpeechKeyStore())
+      ..refresh();
   }
 
   static const settingsKey = 'cw2.settings.voiceInput';
 
   final SttModelStore store;
   V2MetadataStore? _metadata;
+  final SpeechKeyStore _keys;
   final List<Locale> Function() _deviceLocales;
   Future<void>? _loading;
 
@@ -91,6 +100,13 @@ final class LocalSttController extends ChangeNotifier {
   /// A choice is kept that could not be read.
   bool _unreadable = false;
   String? _language;
+
+  /// The service the mic sends to when [SttChoice.api] is chosen.
+  SttApiSettings get api => _api ?? const SttApiSettings();
+  SttApiSettings? _api;
+
+  /// Whether a key is saved for [api]; null until it was looked up.
+  bool? apiKeySaved;
 
   final _installed = <String>{};
   final _tooBig = <String>{};
@@ -128,6 +144,7 @@ final class LocalSttController extends ChangeNotifier {
     if (localSttOptional) SttChoice.system,
     if (store.supports(tinyasrModels.first)) SttChoice.tinyasr,
     SttChoice.parakeet,
+    SttChoice.api,
   ];
 
   /// What the mic uses. Until the user chooses: a Parakeet they already
@@ -164,7 +181,7 @@ final class LocalSttController extends ChangeNotifier {
       _modelsOf(choice).any((model) => _installed.contains(model.id));
 
   static List<SttModel> _modelsOf(SttChoice choice) => switch (choice) {
-    SttChoice.system => const [],
+    SttChoice.system || SttChoice.api => const [],
     SttChoice.tinyasr => tinyasrModels,
     SttChoice.parakeet => [parakeetTdtV3],
   };
@@ -197,14 +214,14 @@ final class LocalSttController extends ChangeNotifier {
     return true;
   }
 
-  /// [choice]'s model; null for the system's recognizer.
+  /// [choice]'s model; null for one that has none here.
   SttModel? modelOf(SttChoice choice) => switch (choice) {
-    SttChoice.system => null,
+    SttChoice.system || SttChoice.api => null,
     SttChoice.tinyasr => tinyasrModelFor(language),
     SttChoice.parakeet => parakeetTdtV3,
   };
 
-  /// The model the mic uses; null for the system's recognizer.
+  /// The model the mic uses; null when it uses none here.
   SttModel? get model => modelOf(choice);
 
   LocalSttState stateOf(SttModel model) => _downloading?.id == model.id
@@ -251,6 +268,7 @@ final class LocalSttController extends ChangeNotifier {
       if (language is String && tinyasrModelFor(language) != null) {
         _language ??= language;
       }
+      if (stored['api'] case final api?) _api ??= SttApiSettings.parse(api);
     } on Object {
       // Read again at the next look.
       _unreadable = true;
@@ -264,7 +282,11 @@ final class LocalSttController extends ChangeNotifier {
     try {
       await _metadata?.write(
         settingsKey,
-        jsonEncode({'engine': ?_chosen?.name, 'language': ?_language}),
+        jsonEncode({
+          'engine': ?_chosen?.name,
+          'language': ?_language,
+          'api': ?_api?.toJson(),
+        }),
       );
     } on Object {
       // The choice holds until the app quits.
@@ -284,6 +306,51 @@ final class LocalSttController extends ChangeNotifier {
     _language = next;
     notifyListeners();
     await _save();
+  }
+
+  Future<void> chooseApi(SttApiSettings next) async {
+    await load();
+    if (next == api) return;
+    _api = next;
+    apiKeySaved = null;
+    notifyListeners();
+    await _save();
+    await lookUpApiKey();
+  }
+
+  /// The key saved for [api]'s service at its address, or null; a storage
+  /// that cannot be read counts as none.
+  Future<String?> readApiKey() async {
+    final scope = api.keyScope;
+    if (scope == null) return null;
+    try {
+      final key = await _keys.read(scope);
+      return key == null || key.isEmpty ? null : key;
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Saves [key] for the service shown, or forgets it when null; false when
+  /// the storage refuses.
+  Future<bool> saveApiKey(String? key) async {
+    final scope = api.keyScope;
+    if (scope == null) return false;
+    try {
+      await _keys.write(scope, key);
+    } on Object {
+      return false;
+    }
+    await lookUpApiKey();
+    return true;
+  }
+
+  Future<void> lookUpApiKey() async {
+    final settings = api;
+    final saved = await readApiKey() != null;
+    if (settings != api) return;
+    apiKeySaved = saved;
+    notifyListeners();
   }
 
   Future<void> refresh() async {

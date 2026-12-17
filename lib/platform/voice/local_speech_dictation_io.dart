@@ -11,28 +11,35 @@ import '../../shared/voice/local_stt.dart';
 import '../../shared/voice/speech_dictation.dart';
 import '../../shared/voice/stt_model_catalog.dart';
 import '../storage/metadata_store.dart';
+import 'api_speech_dictation_io.dart';
 import 'local_stt_engine_io.dart';
 
 /// Dictation with what Settings > Voice input says, kept in [metadata]
-/// (#640, ADR-070): a local model, or on Android and macOS also the
-/// platform's own recognizer. Null where no local model can run.
+/// (#640, ADR-070, ADR-071): a local model, a speech-to-text service, or on
+/// Android and macOS also the platform's own recognizer. Null where no local
+/// model can run.
 SpeechDictation? createLocalSpeechDictation(V2MetadataStore metadata) {
   final controller = LocalSttController.instance?..attach(metadata);
   if (controller == null) return null;
-  final local = LocalSpeechDictation(controller);
-  return localSttOptional
-      ? ChoosingSpeechDictation(controller, local, NativeSpeechDictation())
-      : local;
+  return ChoosingSpeechDictation(
+    controller,
+    LocalSpeechDictation(controller),
+    localSttOptional ? NativeSpeechDictation() : null,
+    ApiSpeechDictation(controller),
+  );
 }
 
-/// The local model or the platform's own recognizer, as the user chose; a
-/// chosen model that is missing never hands the audio to the platform's.
+/// The local model, the platform's own recognizer or a service, as the user
+/// chose; one that cannot run never hands the audio to another.
 final class ChoosingSpeechDictation implements SpeechDictation {
-  ChoosingSpeechDictation(this.controller, this.local, this.native);
+  ChoosingSpeechDictation(this.controller, this.local, this.native, this.api);
 
   final LocalSttController controller;
   final SpeechDictation local;
-  final SpeechDictation native;
+
+  /// Null on Linux and Windows, which have none.
+  final SpeechDictation? native;
+  final SpeechDictation api;
   SpeechDictation? _active;
 
   /// Counts starts, stops and cancels, so one that comes while a start waits
@@ -58,7 +65,11 @@ final class ChoosingSpeechDictation implements SpeechDictation {
       onEnd(SpeechDictationEnd.finished);
       return false;
     }
-    final next = controller.model == null ? native : local;
+    final next = switch (controller.choice) {
+      SttChoice.system => native ?? local,
+      SttChoice.api => api,
+      SttChoice.tinyasr || SttChoice.parakeet => local,
+    };
     final previous = _active;
     // The same one ends its own earlier dictation.
     if (previous != null && !identical(previous, next)) {
@@ -105,52 +116,40 @@ final class ChoosingSpeechDictation implements SpeechDictation {
   }
 }
 
-/// It records until stopped; the model writes while the user speaks, or all
-/// at once then, as its engine does.
-final class LocalSpeechDictation implements SpeechDictation {
-  LocalSpeechDictation(
-    this.controller, {
-    SttRecorder? recorder,
-    Duration? idleRelease,
-    @visibleForTesting
-    LocalSttEngine Function(
-          String directory,
-          SttModel model, {
-          Future<bool>? after,
-        })
-        engine =
-        LocalSttEngine.new,
-  }) : _create = engine,
-       _recorder = recorder ?? SttRecorder.platform(),
-       _idleRelease =
-           idleRelease ??
-           (Platform.isAndroid ? const Duration(minutes: 1) : null) {
-    // A model being removed ends the dictation and leaves memory, and its
-    // files unlocked, first.
-    controller.addReleaser(_releaseModel);
-  }
+/// Starts one take of a recording.
+typedef SttTakeStart =
+    SttTake Function({
+      required void Function(String words) onWords,
+      required void Function() onError,
+    });
 
-  final LocalSttController controller;
+/// Dictation that records until stopped, for whatever writes the words.
+abstract base class RecordedSpeechDictation implements SpeechDictation {
+  RecordedSpeechDictation({SttRecorder? recorder})
+    : _recorder = recorder ?? SttRecorder.platform();
+
   final SttRecorder _recorder;
-  final LocalSttEngine Function(
-    String directory,
-    SttModel model, {
-    Future<bool>? after,
-  })
-  _create;
-  LocalSttEngine? _engine;
   _Session? _session;
-
-  /// How long the model stays in memory after a dictation, or null to keep
-  /// it: a phone closes an app that holds this much in the background.
-  final Duration? _idleRelease;
-  Timer? _idle;
 
   /// The longest a dictation records before it stops by itself.
   static const maxLength = Duration(minutes: 3);
 
   @override
   bool get supported => true;
+
+  /// What will write the next recording; throws [SttCaptureException] with
+  /// the reason when nothing can, before the microphone opens.
+  @protected
+  Future<SttTakeStart> prepare();
+
+  /// A dictation starts, and none is left.
+  @protected
+  void onBusy() {}
+  @protected
+  void onIdle() {}
+
+  @protected
+  bool get recording => _session != null;
 
   @override
   Future<bool> start({
@@ -160,7 +159,7 @@ final class LocalSpeechDictation implements SpeechDictation {
   }) async {
     // The session exists from the tap, so a stop or a cancel at any point
     // while it starts ends it.
-    _idle?.cancel();
+    onBusy();
     final previous = _session;
     final session = _session = _Session(onWords, onEnd);
     if (previous != null) {
@@ -169,21 +168,11 @@ final class LocalSpeechDictation implements SpeechDictation {
       await _release(previous);
     }
     if (session.ended) return false;
-    await controller.refresh();
-    if (session.ended) return false;
-    final model = controller.model;
-    final language = controller.language;
-    if (model == null || !controller.usable) {
-      _end(
-        session,
-        controller.prepare()
-            ? SpeechDictationEnd.downloading
-            : SpeechDictationEnd.needsSetup,
-      );
-      return false;
-    }
+    final SttTakeStart begin;
     final SttCapture capture;
     try {
+      begin = await prepare();
+      if (session.ended) return false;
       capture = await _recorder.open(abandoned: () => session.ended);
     } on SttCaptureException catch (error) {
       _end(session, error.end);
@@ -197,16 +186,7 @@ final class LocalSpeechDictation implements SpeechDictation {
       await _release(session);
       return false;
     }
-    final directory = controller.store.directory(model);
-    var engine = _engine;
-    if (engine == null || engine.model.id != model.id) {
-      // The model before it leaves memory first.
-      engine = _engine = _create(directory, model, after: engine?.dispose());
-    }
-    // The model loads while the user speaks.
-    unawaited(engine.warmUp().catchError((Object _) {}));
-    final take = session.take = engine.take(
-      language: language,
+    final take = session.take = begin(
       onWords: (words) {
         if (session.ended || session.stopping || session.tap) return;
         session.shown = true;
@@ -260,8 +240,7 @@ final class LocalSpeechDictation implements SpeechDictation {
     session.ended = true;
     if (identical(_session, session)) {
       _session = null;
-      final wait = _idleRelease;
-      if (wait != null && _engine != null) _idle = Timer(wait, _releaseIdle);
+      onIdle();
     }
     session.onEnd(end);
   }
@@ -300,24 +279,11 @@ final class LocalSpeechDictation implements SpeechDictation {
       // An empty final text takes back the words shown.
       if (words.isNotEmpty || session.shown) session.onWords(words, true);
       _end(session, end);
+    } on SttCaptureException catch (error) {
+      _end(session, error.end);
     } on Object {
       _end(session, SpeechDictationEnd.failed);
     }
-  }
-
-  void _releaseIdle() {
-    // The engine itself stays, and loads again for the next dictation.
-    if (_session == null) unawaited(_engine?.dispose());
-  }
-
-  /// Before the model is removed: the dictation ends without writing, and
-  /// the recognizer frees it. False when it would not let go in time.
-  Future<bool> _releaseModel() async {
-    await cancel();
-    _idle?.cancel();
-    final engine = _engine;
-    _engine = null;
-    return engine?.dispose() ?? Future.value(true);
   }
 
   /// The chunk's loudness in decibels above a floor of -50 dB, so silence
@@ -334,6 +300,100 @@ final class LocalSpeechDictation implements SpeechDictation {
     final rms = math.sqrt(sum / count);
     if (rms <= 0) return 0;
     return math.max(-50, 20 * math.log(rms) / math.ln10) + 50;
+  }
+}
+
+/// The chosen local model: it writes while the user speaks, or all at once
+/// after the stop, as its engine does.
+final class LocalSpeechDictation extends RecordedSpeechDictation {
+  LocalSpeechDictation(
+    this.controller, {
+    super.recorder,
+    Duration? idleRelease,
+    @visibleForTesting
+    LocalSttEngine Function(
+          String directory,
+          SttModel model, {
+          Future<bool>? after,
+        })
+        engine =
+        LocalSttEngine.new,
+  }) : _create = engine,
+       _idleRelease =
+           idleRelease ??
+           (Platform.isAndroid ? const Duration(minutes: 1) : null) {
+    // A model being removed ends the dictation and leaves memory, and its
+    // files unlocked, first.
+    controller.addReleaser(_releaseModel);
+  }
+
+  final LocalSttController controller;
+  final LocalSttEngine Function(
+    String directory,
+    SttModel model, {
+    Future<bool>? after,
+  })
+  _create;
+  LocalSttEngine? _engine;
+
+  /// How long the model stays in memory after a dictation, or null to keep
+  /// it: a phone closes an app that holds this much in the background.
+  final Duration? _idleRelease;
+  Timer? _idle;
+
+  static const maxLength = RecordedSpeechDictation.maxLength;
+
+  @override
+  Future<SttTakeStart> prepare() async {
+    await controller.refresh();
+    final model = controller.model;
+    final language = controller.language;
+    if (model == null || !controller.usable) {
+      throw SttCaptureException(
+        recording && controller.prepare()
+            ? SpeechDictationEnd.downloading
+            : SpeechDictationEnd.needsSetup,
+      );
+    }
+    return ({required onWords, required onError}) {
+      final directory = controller.store.directory(model);
+      var engine = _engine;
+      if (engine == null || engine.model.id != model.id) {
+        // The model before it leaves memory first.
+        engine = _engine = _create(directory, model, after: engine?.dispose());
+      }
+      // The model loads while the user speaks.
+      unawaited(engine.warmUp().catchError((Object _) {}));
+      return engine.take(
+        language: language,
+        onWords: onWords,
+        onError: onError,
+      );
+    };
+  }
+
+  @override
+  void onBusy() => _idle?.cancel();
+
+  @override
+  void onIdle() {
+    final wait = _idleRelease;
+    if (wait != null && _engine != null) _idle = Timer(wait, _releaseIdle);
+  }
+
+  void _releaseIdle() {
+    // The engine itself stays, and loads again for the next dictation.
+    if (!recording) unawaited(_engine?.dispose());
+  }
+
+  /// Before the model is removed: the dictation ends without writing, and
+  /// the recognizer frees it. False when it would not let go in time.
+  Future<bool> _releaseModel() async {
+    await cancel();
+    _idle?.cancel();
+    final engine = _engine;
+    _engine = null;
+    return engine?.dispose() ?? Future.value(true);
   }
 }
 
@@ -371,7 +431,7 @@ final class _Session {
 
   SttTake? take;
   SttCapture? capture;
-  // Cancelled by LocalSpeechDictation._release, the one way a recording
+  // Cancelled by RecordedSpeechDictation._release, the one way a recording
   // ends.
   // ignore: cancel_subscriptions
   StreamSubscription<Uint8List>? subscription;

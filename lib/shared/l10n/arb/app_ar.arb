@@ -2461,7 +2461,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "يقرأ CodeWalk بيانات تسجيل الدخول المحفوظة على خادم OpenCode ويستعلم من كل خدمة من هذا الجهاز. لا تُحفظ الرموز ولا تُسجَّل أبدًا. تكون الخدمة مفعّلة عندما يحتفظ الخادم بتسجيل دخول لها، حتى توقفها لذلك الخادم. لتسجيل دخول Claude Agent، يشغّل الخادم نفسه الأمر ‎/usage في Claude Code. لتسجيل دخول \"Sign in with ChatGPT\"، يُسأل Codex CLI الخاص بالخادم، وتظهر حصة حسابه باسم Codex CLI.",
+  "providerQuotaSettingsIntro": "يقرأ CodeWalk بيانات تسجيل الدخول المحفوظة على خادم OpenCode ويستعلم من كل خدمة من هذا الجهاز. لا تُحفظ الرموز ولا تُسجَّل أبدًا. تكون الخدمة مفعّلة عندما يحتفظ الخادم بتسجيل دخول لها، حتى توقفها لذلك الخادم. لتسجيل دخول Claude Agent، يشغّل الخادم نفسه الأمر ‎/usage في Claude Code. لتسجيل دخول \"Sign in with ChatGPT\"، يُسأل Codex CLI الخاص بالخادم، وتظهر حصة حسابه باسم Codex CLI. يُستعلم عن Gemini عبر Antigravity CLI على الخادم. في المتصفح، يجيب Codex CLI وClaude Code على الخادم عن ChatGPT وAnthropic.",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2946,5 +2946,20 @@
   "voiceDictionaryHeard": "عندما يسمع",
   "voiceDictionaryWritten": "يكتب",
   "voiceDictionaryAdd": "إضافة",
-  "voiceDictionaryNotSaved": "تعذّر حفظ القاموس."
+  "voiceDictionaryNotSaved": "تعذّر حفظ القاموس.",
+  "voiceApiTitle": "خدمة عبر الإنترنت",
+  "voiceApiInfo": "تكتب عند التوقف. يُرسل كل تسجيل إلى الخدمة التي تختارها.",
+  "voiceApiService": "الخدمة",
+  "voiceApiCustom": "خادمك الخاص (متوافق مع OpenAI)",
+  "voiceApiPrivacy": "يُرسل ما تمليه إلى {service} وفق شروطها. يبقى المفتاح في التخزين الآمن لهذا الجهاز.",
+  "voiceApiKeyFirst": "احفظ مفتاحًا لاستخدامها مع الميكروفون.",
+  "voiceApiAddressFirst": "أدخل عنوان الخادم لاستخدامه مع الميكروفون.",
+  "voiceApiReady": "جاهز: يملي الميكروفون باستخدام هذه الخدمة.",
+  "voiceApiKeyNotSaved": "تعذر حفظ المفتاح.",
+  "voiceApiKeyRefused": "رفضت خدمة الكلام المفتاح",
+  "voiceApiRefused": "رفضت خدمة الكلام الطلب: تحقق من العنوان والنموذج",
+  "voiceApiRateLimited": "طلبات كثيرة جدًا إلى خدمة الكلام؛ حاول لاحقًا",
+  "voiceApiDown": "خدمة الكلام لا تعمل الآن",
+  "voiceApiOffline": "تعذر الوصول إلى خدمة الكلام",
+  "voiceApiNothingHeard": "لم تُسمع أي كلمات"
 }

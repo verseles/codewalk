@@ -610,6 +610,63 @@ readClaudeUsage(String output, int? exit) {
       : (status: ProviderQuotaStatus.ok, windows: windows);
 }
 
+/// What the server's Antigravity CLI reported through `agy usage` (#566): the
+/// plan's Gemini windows, or an honest failure. The group it shares with
+/// other vendors' models is not Gemini's, and is left out.
+({ProviderQuotaStatus status, List<ProviderQuotaWindow> windows})
+readAntigravityUsage(String output, int? exit) {
+  const none = <ProviderQuotaWindow>[];
+  List<Object?>? groups;
+  for (final line in const LineSplitter().convert(output)) {
+    if (!line.trimLeft().startsWith('{')) continue;
+    try {
+      if (jsonDecode(line) case {
+        'command': {'data': {'groups': final List<Object?> found}},
+      }) {
+        groups = found;
+      }
+    } on FormatException {
+      continue;
+    }
+  }
+  if (groups == null) {
+    return (
+      // Signed out, it says so in words and fails.
+      status: exit != null && exit != 0
+          ? ProviderQuotaStatus.loginExpired
+          : ProviderQuotaStatus.unknownAnswer,
+      windows: none,
+    );
+  }
+  final windows = <ProviderQuotaWindow>[];
+  for (final group in groups) {
+    if (group is! Map || group['buckets'] is! List) continue;
+    for (final bucket in group['buckets'] as List) {
+      if (bucket is! Map || !'${bucket['id']}'.startsWith('gemini')) continue;
+      // One that does not apply now, as the five hours once the week is
+      // used up, would show room there is not.
+      if (bucket['disabled'] == true) continue;
+      final left = bucket['remaining_fraction'];
+      if (left is! num || !left.isFinite || left < 0 || left > 1) continue;
+      final window = bucket['window'];
+      if (window != 'weekly' && window != '5h') continue;
+      windows.add(
+        ProviderQuotaWindow(
+          kind: window == 'weekly'
+              ? QuotaWindowKind.weekly
+              : QuotaWindowKind.rolling,
+          length: window == 'weekly' ? null : const Duration(hours: 5),
+          usedPercent: (1 - left) * 100,
+          resetsAt: _instant(bucket['reset_time']),
+        ),
+      );
+    }
+  }
+  return windows.isEmpty
+      ? (status: ProviderQuotaStatus.unknownAnswer, windows: none)
+      : (status: ProviderQuotaStatus.ok, windows: windows);
+}
+
 /// What the server's Codex CLI reported through `account/rateLimits/read`
 /// (#637): its own account's windows, or an honest failure. [output] contains
 /// only the final JSON-RPC response, never the CLI's credentials.

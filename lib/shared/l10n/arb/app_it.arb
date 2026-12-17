@@ -2462,7 +2462,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk legge gli accessi salvati sul server OpenCode e interroga ogni servizio da questo dispositivo. I token non vengono mai salvati né registrati. Un servizio è attivo quando il server conserva un accesso per esso, finché non lo disattivi per quel server. Per un accesso Claude Agent, è il server stesso a eseguire /usage di Claude Code. Per un accesso “Sign in with ChatGPT” viene interrogata la Codex CLI del server, e la quota del suo account appare come Codex CLI.",
+  "providerQuotaSettingsIntro": "CodeWalk legge gli accessi salvati sul server OpenCode e interroga ogni servizio da questo dispositivo. I token non vengono mai salvati né registrati. Un servizio è attivo quando il server conserva un accesso per esso, finché non lo disattivi per quel server. Per un accesso Claude Agent, è il server stesso a eseguire /usage di Claude Code. Per un accesso “Sign in with ChatGPT” viene interrogata la Codex CLI del server, e la quota del suo account appare come Codex CLI. Gemini viene interrogato tramite l’Antigravity CLI del server. Nel browser, il Codex CLI e Claude Code del server rispondono per ChatGPT e Anthropic.",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2947,5 +2947,20 @@
   "voiceDictionaryHeard": "Quando sente",
   "voiceDictionaryWritten": "Scrivi",
   "voiceDictionaryAdd": "Aggiungi",
-  "voiceDictionaryNotSaved": "Impossibile salvare il dizionario."
+  "voiceDictionaryNotSaved": "Impossibile salvare il dizionario.",
+  "voiceApiTitle": "Servizio online",
+  "voiceApiInfo": "Scrive quando ti fermi. Ogni registrazione viene inviata al servizio scelto.",
+  "voiceApiService": "Servizio",
+  "voiceApiCustom": "Il tuo server (compatibile con OpenAI)",
+  "voiceApiPrivacy": "Ciò che detti viene inviato a {service}, secondo i suoi termini. La chiave resta nell’archivio sicuro di questo dispositivo.",
+  "voiceApiKeyFirst": "Salva una chiave per usarlo con il microfono.",
+  "voiceApiAddressFirst": "Inserisci l’indirizzo del server per usarlo con il microfono.",
+  "voiceApiReady": "Pronto: il microfono detta con questo servizio.",
+  "voiceApiKeyNotSaved": "Impossibile salvare la chiave.",
+  "voiceApiKeyRefused": "Il servizio vocale ha rifiutato la chiave",
+  "voiceApiRefused": "Il servizio vocale ha rifiutato la richiesta: controlla l’indirizzo e il modello",
+  "voiceApiRateLimited": "Troppe richieste al servizio vocale; riprova più tardi",
+  "voiceApiDown": "Il servizio vocale non funziona in questo momento",
+  "voiceApiOffline": "Impossibile raggiungere il servizio vocale",
+  "voiceApiNothingHeard": "Non è stata sentita nessuna parola"
 }

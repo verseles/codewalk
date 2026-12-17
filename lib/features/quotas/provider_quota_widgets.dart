@@ -474,8 +474,12 @@ class _ProviderQuotaGroupBarState extends State<ProviderQuotaGroupBar> {
 
 /// The name of a reading's account when it is not the connected login (#637):
 /// a product name, shown untranslated.
-String? _sourceName(ProviderQuotaAccountSource? source) =>
-    source == ProviderQuotaAccountSource.codexCli ? 'Codex CLI' : null;
+String? _sourceName(ProviderQuotaAccountSource? source) => switch (source) {
+  ProviderQuotaAccountSource.codexCli => 'Codex CLI',
+  ProviderQuotaAccountSource.claudeCode => 'Claude Code',
+  ProviderQuotaAccountSource.antigravityCli => 'Antigravity CLI',
+  ProviderQuotaAccountSource.connectedLogin || null => null,
+};
 
 /// Turns services on or off per server.
 class ProviderQuotaSettingsPage extends StatefulWidget {
@@ -572,7 +576,7 @@ class _ProviderSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.v2L10n;
     final on = controller.enabled(profileId).contains(descriptor.provider);
-    final unavailable = kIsWeb && !descriptor.browserReadable;
+    final unavailable = kIsWeb && !descriptor.readableInBrowser;
     final source = on
         ? _sourceName(
             controller

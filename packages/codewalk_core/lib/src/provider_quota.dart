@@ -18,6 +18,9 @@ enum QuotaProvider {
 
   /// OpenCode Zen: the pay-as-you-go balance of the Console organization.
   openCodeZen,
+
+  /// Google's Gemini models in an Antigravity plan.
+  gemini,
 }
 
 /// What the app knows about a service before asking it.
@@ -27,6 +30,7 @@ final class ProviderQuotaDescriptor {
     required this.brandName,
     required this.official,
     required this.browserReadable,
+    this.serverReadable = false,
   });
 
   final QuotaProvider provider;
@@ -41,6 +45,13 @@ final class ProviderQuotaDescriptor {
   /// checked from https://codewalk.verseles.com on 2026-11-29 and, for the
   /// OpenCode services, on 2026-12-01).
   final bool browserReadable;
+
+  /// Whether the service's own program, where the harness's machine has it,
+  /// can tell the usage there, with no token leaving that machine. It is how
+  /// a browser reads a service that does not answer it (#565).
+  final bool serverReadable;
+
+  bool get readableInBrowser => browserReadable || serverReadable;
 }
 
 const providerQuotaDescriptors = <QuotaProvider, ProviderQuotaDescriptor>{
@@ -49,6 +60,7 @@ const providerQuotaDescriptors = <QuotaProvider, ProviderQuotaDescriptor>{
     brandName: 'ChatGPT',
     official: false,
     browserReadable: false,
+    serverReadable: true,
   ),
   QuotaProvider.githubCopilot: ProviderQuotaDescriptor(
     provider: QuotaProvider.githubCopilot,
@@ -73,6 +85,7 @@ const providerQuotaDescriptors = <QuotaProvider, ProviderQuotaDescriptor>{
     brandName: 'Anthropic',
     official: false,
     browserReadable: false,
+    serverReadable: true,
   ),
   QuotaProvider.openCodeGo: ProviderQuotaDescriptor(
     provider: QuotaProvider.openCodeGo,
@@ -85,6 +98,13 @@ const providerQuotaDescriptors = <QuotaProvider, ProviderQuotaDescriptor>{
     brandName: 'OpenCode Zen',
     official: false,
     browserReadable: false,
+  ),
+  QuotaProvider.gemini: ProviderQuotaDescriptor(
+    provider: QuotaProvider.gemini,
+    brandName: 'Gemini',
+    official: true,
+    browserReadable: false,
+    serverReadable: true,
   ),
 };
 
@@ -183,7 +203,12 @@ final class ProviderQuotaWindow {
 
 /// Which login produced a quota report. A secondary source is always shown
 /// with its own name and is never presented as the connected account.
-enum ProviderQuotaAccountSource { connectedLogin, codexCli }
+enum ProviderQuotaAccountSource {
+  connectedLogin,
+  codexCli,
+  claudeCode,
+  antigravityCli,
+}
 
 final class ProviderQuotaReport {
   ProviderQuotaReport({

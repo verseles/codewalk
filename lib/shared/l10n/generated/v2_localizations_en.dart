@@ -3317,7 +3317,7 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. A service is on when the server holds a login for it, until you turn it off for that server. For a Claude Agent login, the server itself runs /usage in Claude Code. For a Sign in with ChatGPT login, the server’s own Codex CLI is asked, and its account’s quota shows as Codex CLI.';
+      'CodeWalk reads the logins stored on the OpenCode server and asks each service from this device. Tokens are never saved or logged. A service is on when the server holds a login for it, until you turn it off for that server. For a Claude Agent login, the server itself runs /usage in Claude Code. For a Sign in with ChatGPT login, the server’s own Codex CLI is asked, and its account’s quota shows as Codex CLI. Gemini is asked through the server’s Antigravity CLI. In the browser, the server’s Codex CLI and Claude Code answer for ChatGPT and Anthropic.';
 
   @override
   String get providerQuotaSettingsNoServers =>
@@ -4109,4 +4109,55 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get voiceDictionaryNotSaved => 'The dictionary could not be saved.';
+
+  @override
+  String get voiceApiTitle => 'Online service';
+
+  @override
+  String get voiceApiInfo =>
+      'Writes when you stop. Each recording is sent to the service you choose.';
+
+  @override
+  String get voiceApiService => 'Service';
+
+  @override
+  String get voiceApiCustom => 'Your own server (OpenAI-compatible)';
+
+  @override
+  String voiceApiPrivacy(String service) {
+    return 'What you dictate is sent to $service, under its terms. The key stays in this device’s secure storage.';
+  }
+
+  @override
+  String get voiceApiKeyFirst => 'Save a key to use it with the mic.';
+
+  @override
+  String get voiceApiAddressFirst =>
+      'Enter the server address to use it with the mic.';
+
+  @override
+  String get voiceApiReady => 'Ready: the mic dictates with this service.';
+
+  @override
+  String get voiceApiKeyNotSaved => 'The key could not be saved.';
+
+  @override
+  String get voiceApiKeyRefused => 'The speech service refused the key';
+
+  @override
+  String get voiceApiRefused =>
+      'The speech service refused the request: check the address and the model';
+
+  @override
+  String get voiceApiRateLimited =>
+      'Too many requests to the speech service; try again later';
+
+  @override
+  String get voiceApiDown => 'The speech service is not working right now';
+
+  @override
+  String get voiceApiOffline => 'Could not reach the speech service';
+
+  @override
+  String get voiceApiNothingHeard => 'No words were heard';
 }

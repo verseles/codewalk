@@ -126,7 +126,12 @@ void main() {
       entry('xai', {'type': 'key', 'key': 'unrelated'}),
     ]);
     final byProvider = {for (final l in logins.logins) l.provider: l};
-    expect(byProvider.keys.toSet(), QuotaProvider.values.toSet());
+    expect(
+      byProvider.keys.toSet(),
+      QuotaProvider.values.toSet()..remove(QuotaProvider.gemini),
+    );
+    // The Antigravity CLI's own login, on the server.
+    expect(logins.onServer, {QuotaProvider.gemini});
     final chat = byProvider[QuotaProvider.chatGpt]!;
     expect(chat.secret.reveal(), 'chatgpt$sentinel');
     expect(chat.accountId, 'acc-1');
@@ -207,10 +212,10 @@ void main() {
       }),
     ]);
     expect(logins.logins, isEmpty);
-    expect(logins.onServer, {QuotaProvider.chatGpt});
+    expect(logins.onServer, {QuotaProvider.chatGpt, QuotaProvider.gemini});
     expect(logins.skipped, {
       for (final provider in QuotaProvider.values)
-        if (provider != QuotaProvider.chatGpt)
+        if (!logins.onServer.contains(provider))
           provider: ProviderQuotaStatus.unsupportedLogin,
     });
   });

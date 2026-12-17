@@ -360,13 +360,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
     if (ended != null && !ended.isCompleted) ended.complete();
     final refused = _onRefused;
     _onRefused = null;
-    if (end == SpeechDictationEnd.denied ||
-        end == SpeechDictationEnd.unavailable ||
-        end == SpeechDictationEnd.failed ||
-        end == SpeechDictationEnd.needsSetup ||
-        end == SpeechDictationEnd.downloading) {
-      refused?.call();
-    }
+    if (end != SpeechDictationEnd.finished) refused?.call();
     // Words after the end, or after the user's own edit, never land.
     _written = null;
     if (_closing) return;
@@ -390,6 +384,12 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
       SpeechDictationEnd.failed => l10n.composerVoiceFailed,
       SpeechDictationEnd.needsSetup => null,
       SpeechDictationEnd.downloading => null,
+      SpeechDictationEnd.keyRefused => l10n.voiceApiKeyRefused,
+      SpeechDictationEnd.refused => l10n.voiceApiRefused,
+      SpeechDictationEnd.rateLimited => l10n.voiceApiRateLimited,
+      SpeechDictationEnd.serviceDown => l10n.voiceApiDown,
+      SpeechDictationEnd.offline => l10n.voiceApiOffline,
+      SpeechDictationEnd.nothingHeard => l10n.voiceApiNothingHeard,
     };
     if (end == SpeechDictationEnd.downloading) _preparing = true;
     // The local model is downloaded there first (#625).

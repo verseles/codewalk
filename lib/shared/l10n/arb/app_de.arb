@@ -2462,7 +2462,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk liest die auf dem OpenCode-Server gespeicherten Anmeldungen und fragt jeden Dienst von diesem Gerät aus ab. Tokens werden nie gespeichert oder protokolliert. Ein Dienst ist an, wenn der Server eine Anmeldung dafür hat, bis du ihn für diesen Server ausschaltest. Bei einer Claude-Agent-Anmeldung führt der Server selbst /usage von Claude Code aus. Bei einer Anmeldung mit „Sign in with ChatGPT“ wird die Codex CLI des Servers gefragt; das Kontingent ihres Kontos erscheint als Codex CLI.",
+  "providerQuotaSettingsIntro": "CodeWalk liest die auf dem OpenCode-Server gespeicherten Anmeldungen und fragt jeden Dienst von diesem Gerät aus ab. Tokens werden nie gespeichert oder protokolliert. Ein Dienst ist an, wenn der Server eine Anmeldung dafür hat, bis du ihn für diesen Server ausschaltest. Bei einer Claude-Agent-Anmeldung führt der Server selbst /usage von Claude Code aus. Bei einer Anmeldung mit „Sign in with ChatGPT“ wird die Codex CLI des Servers gefragt; das Kontingent ihres Kontos erscheint als Codex CLI. Gemini wird über die Antigravity CLI des Servers abgefragt. Im Browser antworten die Codex CLI und Claude Code des Servers für ChatGPT und Anthropic.",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2947,5 +2947,20 @@
   "voiceDictionaryHeard": "Wenn es hört",
   "voiceDictionaryWritten": "Schreiben",
   "voiceDictionaryAdd": "Hinzufügen",
-  "voiceDictionaryNotSaved": "Das Wörterbuch konnte nicht gespeichert werden."
+  "voiceDictionaryNotSaved": "Das Wörterbuch konnte nicht gespeichert werden.",
+  "voiceApiTitle": "Onlinedienst",
+  "voiceApiInfo": "Schreibt, wenn du stoppst. Jede Aufnahme wird an den gewählten Dienst gesendet.",
+  "voiceApiService": "Dienst",
+  "voiceApiCustom": "Eigener Server (OpenAI-kompatibel)",
+  "voiceApiPrivacy": "Was du diktierst, wird an {service} gesendet und unterliegt dessen Bedingungen. Der Schlüssel bleibt im sicheren Speicher dieses Geräts.",
+  "voiceApiKeyFirst": "Speichere einen Schlüssel, um ihn mit dem Mikrofon zu nutzen.",
+  "voiceApiAddressFirst": "Gib die Serveradresse ein, um ihn mit dem Mikrofon zu nutzen.",
+  "voiceApiReady": "Bereit: Das Mikrofon diktiert mit diesem Dienst.",
+  "voiceApiKeyNotSaved": "Der Schlüssel konnte nicht gespeichert werden.",
+  "voiceApiKeyRefused": "Der Sprachdienst hat den Schlüssel abgelehnt",
+  "voiceApiRefused": "Der Sprachdienst hat die Anfrage abgelehnt: Prüfe Adresse und Modell",
+  "voiceApiRateLimited": "Zu viele Anfragen an den Sprachdienst; versuche es später erneut",
+  "voiceApiDown": "Der Sprachdienst funktioniert gerade nicht",
+  "voiceApiOffline": "Der Sprachdienst ist nicht erreichbar",
+  "voiceApiNothingHeard": "Es wurden keine Wörter gehört"
 }

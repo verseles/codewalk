@@ -2462,7 +2462,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। সার্ভারে যে সেবার লগইন রাখা আছে, সেই সার্ভারের জন্য বন্ধ না করা পর্যন্ত সেটি চালু থাকে। Claude Agent লগইনের জন্য সার্ভার নিজেই Claude Code-এর /usage চালায়। \"Sign in with ChatGPT\" লগইনের জন্য সার্ভারের নিজস্ব Codex CLI-কে জিজ্ঞাসা করা হয়, এবং তার অ্যাকাউন্টের কোটা Codex CLI নামে দেখানো হয়।",
+  "providerQuotaSettingsIntro": "CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। সার্ভারে যে সেবার লগইন রাখা আছে, সেই সার্ভারের জন্য বন্ধ না করা পর্যন্ত সেটি চালু থাকে। Claude Agent লগইনের জন্য সার্ভার নিজেই Claude Code-এর /usage চালায়। \"Sign in with ChatGPT\" লগইনের জন্য সার্ভারের নিজস্ব Codex CLI-কে জিজ্ঞাসা করা হয়, এবং তার অ্যাকাউন্টের কোটা Codex CLI নামে দেখানো হয়। Gemini-এর তথ্য সার্ভারের Antigravity CLI দিয়ে নেওয়া হয়। ব্রাউজারে ChatGPT ও Anthropic-এর হয়ে সার্ভারের Codex CLI ও Claude Code উত্তর দেয়।",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2947,5 +2947,20 @@
   "voiceDictionaryHeard": "যখন শোনে",
   "voiceDictionaryWritten": "লিখবে",
   "voiceDictionaryAdd": "যোগ করুন",
-  "voiceDictionaryNotSaved": "অভিধান সংরক্ষণ করা যায়নি।"
+  "voiceDictionaryNotSaved": "অভিধান সংরক্ষণ করা যায়নি।",
+  "voiceApiTitle": "অনলাইন পরিষেবা",
+  "voiceApiInfo": "আপনি থামলে লেখে। প্রতিটি রেকর্ডিং আপনার বেছে নেওয়া পরিষেবায় পাঠানো হয়।",
+  "voiceApiService": "পরিষেবা",
+  "voiceApiCustom": "আপনার নিজের সার্ভার (OpenAI-সামঞ্জস্যপূর্ণ)",
+  "voiceApiPrivacy": "আপনি যা বলেন তা {service}-এ তাদের শর্ত অনুযায়ী পাঠানো হয়। কী এই ডিভাইসের নিরাপদ স্টোরেজে থাকে।",
+  "voiceApiKeyFirst": "মাইকে ব্যবহার করতে একটি কী সংরক্ষণ করুন।",
+  "voiceApiAddressFirst": "মাইকে ব্যবহার করতে সার্ভারের ঠিকানা দিন।",
+  "voiceApiReady": "প্রস্তুত: মাইক এই পরিষেবা দিয়ে লেখে।",
+  "voiceApiKeyNotSaved": "কী সংরক্ষণ করা যায়নি।",
+  "voiceApiKeyRefused": "স্পিচ পরিষেবা কী প্রত্যাখ্যান করেছে",
+  "voiceApiRefused": "স্পিচ পরিষেবা অনুরোধ প্রত্যাখ্যান করেছে: ঠিকানা ও মডেল দেখুন",
+  "voiceApiRateLimited": "স্পিচ পরিষেবায় অনেক বেশি অনুরোধ; পরে আবার চেষ্টা করুন",
+  "voiceApiDown": "স্পিচ পরিষেবা এখন কাজ করছে না",
+  "voiceApiOffline": "স্পিচ পরিষেবার সাথে যোগাযোগ করা যায়নি",
+  "voiceApiNothingHeard": "কোনো শব্দ শোনা যায়নি"
 }

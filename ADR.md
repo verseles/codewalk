@@ -4261,6 +4261,8 @@ On 2026-11-29 the owner chose to read quotas in the app:
 
 Every successful CLI-derived report carries the optional canonical `ProviderQuotaReport.accountSource` value `codexCli` (`connectedLogin` is the default). Settings and the model picker label it `Codex CLI` and never present it as the OpenCode token-sharing account, because the account identity cannot be proven. Legacy browser/headless logins keep direct `wham/usage`; Web stays unavailable, and multiple candidate accounts stay ambiguous. Evidence: the isolated exchange with official Codex CLI 0.173.0 returned an authentication-required rate-limit response and exited 0. Successful quota values are covered by synthetic fixtures; no real-account values were verified.
 
+**Amendment (2026-12-17, owner decision; issues #566, #565).** Amends items 1, 3 and 6; the rest stands. Gemini (#566) is read through the server's own Antigravity CLI with one fixed command, `agy usage --json`, over the existing fixed shell client: no turn, no token and no credential file read by CodeWalk; the CLI owns its login and its renewal. Rejected: calling Google's internal `v1internal:retrieveUserQuotaSummary`/`retrieveUserQuota` with the CLI's token file, which is undocumented, needs a Google token read outside the CLI, and expires within an hour. The Gemini CLI has no such command and stays out. *Item 3:* only the Gemini group's windows show; a window the CLI marks disabled is left out, and so is the limit the plan shares with Claude and GPT models. The source is always named "Antigravity CLI". It turns on by itself only where OpenCode holds a Google OAuth login. *Item 6:* in a browser (#565), ChatGPT and Anthropic, whose endpoints refuse CORS, are read through the server's Codex CLI and Claude Code with the same two fixed commands as on a device, without calling the route that lists stored secrets; each is named, since its account may differ from the connected one. Without the program or the shell route the service stays unavailable in the browser. OpenCode Zen stays unavailable there. Verified with the real CLI on 2026-12-17 (`agy` 1.5.32, weekly Gemini limit used up).
+
 ### Rationale
 
 - The route is official and documented, so the app no longer scrapes files or hides shell sessions; the D06 risks of fragility and hidden side effects go away.
@@ -4432,7 +4434,7 @@ Dictation uses the platform recognizer through `speech_to_text` (`NativeSpeechDi
 
 **Status**: Accepted
 
-**Related**: #640 (decision and measurements), ADR-069 (local dictation), ADR-063 (voice), #637 (local dictation on more platforms), #639 (API recognizer).
+**Related**: #640 (decision and measurements), ADR-069 (local dictation), ADR-063 (voice), #637 (local dictation on more platforms), #639 (API recognizer), ADR-071 (amends item 5: API as a fourth explicit choice).
 
 ### Context
 
@@ -4462,3 +4464,37 @@ Parakeet v3 downloads about 466 MiB, is too memory-intensive for some Android ph
 - ❌ A native panic aborts the app even inside an isolate. Pinning and verifying files and testing that corrupt models are refused reduce the risk. A worker killed before freeing its model may leave its allocation until the app quits.
 
 **Rollback.** Remove `tinyasrModels` from the catalog, leaving Parakeet and the system recognizer, then remove the tinyasr package.
+
+**Amendment (2026-12-17).** The API recognizer of item 5 is specified in ADR-071 as a fourth explicit choice.
+
+## ADR-071: Dictation Through a Speech-to-Text Service (2026-12-17)
+
+**Status**: Accepted
+
+**Related**: #639 (API recognizer), ADR-058 (capabilities), ADR-063 (voice), ADR-069 (local dictation), ADR-070 (tinyasr and the choice of models). Files: `lib/shared/voice/api_stt.dart`, `lib/platform/voice/api_speech_dictation_io.dart`, `lib/platform/voice/nvidia_asr_io.dart`, `lib/features/settings/voice_api_section.dart`.
+
+### Context
+
+Dictation had the system recognizer and the local models of ADR-063, ADR-069 and ADR-070. The owner wants the three kinds side by side—system, local and hosted—and chose NVIDIA's hosted service (owner decision, 2026-12-17). #639 adds the service path without changing the existing choices.
+
+### Decision
+
+1. **Choice.** `SttChoice.api` is a fourth explicit choice in Settings > Voice input. No engine is ever a silent fallback for another: a missing model, a missing key or a refused request never sends audio to a different recognizer.
+2. **Services.** OpenAI (`gpt-transcribe`, since the older transcription models shut down on 2027-02-26), Groq (`whisper-large-v3-turbo`), NVIDIA hosted, and the user's own OpenAI-compatible server (address and model editable, key optional). Fixed services cannot be pointed elsewhere.
+3. **Audio.** Recorded on the device, converted to 16 kHz mono and sent once after the stop; a cancel drops the recording or the request; a silent recording is not sent.
+4. **Keys and errors.** Keys live in the device's secure storage, one per service and origin, apart from Read aloud's; no redirects. The custom address follows Read aloud's rule: HTTPS, or HTTP only to this device, the local network or a tailnet. Failures carry a category and a status, never the service's text—NVIDIA's gRPC message names the account.
+5. **NVIDIA transport.** NVIDIA has no hosted HTTP transcription route, only Riva over gRPC: one unary `RivaSpeechRecognition/Recognize` at `grpc.nvcf.nvidia.com` with the function id of `parakeet-1.1b-rnnt-multilingual` and language `multi`, chosen over `whisper-large-v3`, which wrote invented words for silence. It is written over `package:http2` (dart.dev) with a hand-written codec for three small messages, instead of `package:grpc`, which would add protobuf, `googleapis_auth`, `fixnum` and generated code for one call.
+
+### Rationale
+
+- One unary call and three small protobuf messages do not justify the dependency and code generation of `package:grpc`.
+- Explicit choices with fixed service endpoints keep a key from being sent to an unintended host, and status-only errors keep account details out of logs and screens.
+- Refusing to send silence avoids paying for or displaying the invented words some hosted models produce.
+
+### Consequences
+
+- ✅ Dictation works through hosted services without a local model download.
+- ⚠️ Audio leaves the device for a third party when the user picks this.
+- ⚠️ The function id is NVIDIA's and can change, which then shows as a refused request.
+- ⚠️ No live words; the Web and iOS stay out.
+- ✅ Verified with a real NVIDIA key on 2026-12-17 (5.6 s clip in 0.6 s, 3 minutes in 3.6 s, wrong key refused), while OpenAI and Groq were checked only up to their refusal of an invalid key.

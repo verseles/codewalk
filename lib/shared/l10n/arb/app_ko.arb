@@ -2500,7 +2500,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk는 OpenCode 서버에 저장된 로그인을 읽고 이 기기에서 각 서비스에 문의합니다. 토큰은 저장되거나 기록되지 않습니다. 서버에 로그인이 저장된 서비스는 해당 서버에서 끌 때까지 켜져 있습니다. Claude Agent 로그인은 서버가 직접 Claude Code의 /usage를 실행합니다. \"Sign in with ChatGPT\" 로그인은 서버의 Codex CLI에 문의하며, 해당 계정의 할당량이 Codex CLI로 표시됩니다.",
+  "providerQuotaSettingsIntro": "CodeWalk는 OpenCode 서버에 저장된 로그인을 읽고 이 기기에서 각 서비스에 문의합니다. 토큰은 저장되거나 기록되지 않습니다. 서버에 로그인이 저장된 서비스는 해당 서버에서 끌 때까지 켜져 있습니다. Claude Agent 로그인은 서버가 직접 Claude Code의 /usage를 실행합니다. \"Sign in with ChatGPT\" 로그인은 서버의 Codex CLI에 문의하며, 해당 계정의 할당량이 Codex CLI로 표시됩니다. Gemini는 서버의 Antigravity CLI를 통해 조회합니다. 브라우저에서는 서버의 Codex CLI와 Claude Code가 ChatGPT와 Anthropic의 할당량을 알려 줍니다.",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2985,5 +2985,20 @@
   "voiceDictionaryHeard": "들은 말",
   "voiceDictionaryWritten": "쓸 말",
   "voiceDictionaryAdd": "추가",
-  "voiceDictionaryNotSaved": "사전을 저장하지 못했습니다."
+  "voiceDictionaryNotSaved": "사전을 저장하지 못했습니다.",
+  "voiceApiTitle": "온라인 서비스",
+  "voiceApiInfo": "말을 멈추면 입력합니다. 녹음은 선택한 서비스로 전송됩니다.",
+  "voiceApiService": "서비스",
+  "voiceApiCustom": "내 서버(OpenAI 호환)",
+  "voiceApiPrivacy": "말한 내용은 {service}(으)로 전송되며 해당 서비스의 약관이 적용됩니다. 키는 이 기기의 보안 저장소에 남습니다.",
+  "voiceApiKeyFirst": "마이크로 사용하려면 키를 저장하세요.",
+  "voiceApiAddressFirst": "마이크로 사용하려면 서버 주소를 입력하세요.",
+  "voiceApiReady": "준비됨: 마이크가 이 서비스로 받아씁니다.",
+  "voiceApiKeyNotSaved": "키를 저장할 수 없습니다.",
+  "voiceApiKeyRefused": "음성 서비스가 키를 거부했습니다",
+  "voiceApiRefused": "음성 서비스가 요청을 거부했습니다. 주소와 모델을 확인하세요",
+  "voiceApiRateLimited": "음성 서비스 요청이 너무 많습니다. 나중에 다시 시도하세요",
+  "voiceApiDown": "음성 서비스가 지금 작동하지 않습니다",
+  "voiceApiOffline": "음성 서비스에 연결할 수 없습니다",
+  "voiceApiNothingHeard": "들린 말이 없습니다"
 }

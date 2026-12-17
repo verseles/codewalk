@@ -851,7 +851,7 @@ void main() {
       final c = _stt(store);
       final local = _Dictation();
       final native = _Dictation();
-      final dictation = ChoosingSpeechDictation(c, local, native);
+      final dictation = ChoosingSpeechDictation(c, local, native, _Dictation());
       final ends = <SpeechDictationEnd>[];
       Future<bool> start() =>
           dictation.start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: ends.add);
@@ -870,7 +870,7 @@ void main() {
       final c = _stt(_Store());
       final local = _Dictation();
       final native = _Dictation();
-      final dictation = ChoosingSpeechDictation(c, local, native);
+      final dictation = ChoosingSpeechDictation(c, local, native, _Dictation());
       Future<bool> start() =>
           dictation.start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: (_) {});
       await start();
@@ -910,7 +910,12 @@ void main() {
       final c = _stt(store);
       await c.refresh();
       final native = _Dictation();
-      final dictation = ChoosingSpeechDictation(c, _Dictation(), native);
+      final dictation = ChoosingSpeechDictation(
+        c,
+        _Dictation(),
+        native,
+        _Dictation(),
+      );
       final ends = <SpeechDictationEnd>[];
       Future<bool> start() =>
           dictation.start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: ends.add);
@@ -946,7 +951,7 @@ void main() {
       final c = _stt(store);
       final local = _Dictation();
       final native = _Dictation();
-      final dictation = ChoosingSpeechDictation(c, local, native);
+      final dictation = ChoosingSpeechDictation(c, local, native, _Dictation());
       Future<void> start() async =>
           dictation.start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: (_) {});
       await start();
@@ -1018,6 +1023,7 @@ void main() {
             c,
             local,
             native,
+            _Dictation(),
           ).start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: ends.add);
           return (native.starts, recorder.closes, ends.firstOrNull);
         }
@@ -1078,6 +1084,7 @@ void main() {
           c,
           LocalSpeechDictation(c, recorder: _Recorder()),
           native,
+          _Dictation(),
         ).start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: ends.add);
         return ends.single;
       }

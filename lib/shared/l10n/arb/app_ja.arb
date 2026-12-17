@@ -2462,7 +2462,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk は OpenCode サーバーに保存されたログインを読み取り、このデバイスから各サービスに問い合わせます。トークンが保存・記録されることはありません。サーバーにログインが保存されているサービスは、そのサーバーでオフにするまでオンになります。Claude Agent のログインでは、サーバー自身が Claude Code の /usage を実行します。「Sign in with ChatGPT」のログインでは、サーバー自身の Codex CLI に問い合わせ、そのアカウントの割り当てを Codex CLI として表示します。",
+  "providerQuotaSettingsIntro": "CodeWalk は OpenCode サーバーに保存されたログインを読み取り、このデバイスから各サービスに問い合わせます。トークンが保存・記録されることはありません。サーバーにログインが保存されているサービスは、そのサーバーでオフにするまでオンになります。Claude Agent のログインでは、サーバー自身が Claude Code の /usage を実行します。「Sign in with ChatGPT」のログインでは、サーバー自身の Codex CLI に問い合わせ、そのアカウントの割り当てを Codex CLI として表示します。Gemini はサーバーの Antigravity CLI を通じて確認します。ブラウザーでは、サーバーの Codex CLI と Claude Code が ChatGPT と Anthropic の分を答えます。",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2947,5 +2947,20 @@
   "voiceDictionaryHeard": "聞き取った語",
   "voiceDictionaryWritten": "書き込む語",
   "voiceDictionaryAdd": "追加",
-  "voiceDictionaryNotSaved": "辞書を保存できませんでした。"
+  "voiceDictionaryNotSaved": "辞書を保存できませんでした。",
+  "voiceApiTitle": "オンラインサービス",
+  "voiceApiInfo": "話し終えると入力します。録音は選んだサービスに送信されます。",
+  "voiceApiService": "サービス",
+  "voiceApiCustom": "自分のサーバー（OpenAI 互換）",
+  "voiceApiPrivacy": "音声は {service} に送信され、そのサービスの規約が適用されます。キーはこのデバイスの安全な保管場所に残ります。",
+  "voiceApiKeyFirst": "マイクで使うにはキーを保存してください。",
+  "voiceApiAddressFirst": "マイクで使うにはサーバーのアドレスを入力してください。",
+  "voiceApiReady": "準備完了：マイクはこのサービスで入力します。",
+  "voiceApiKeyNotSaved": "キーを保存できませんでした。",
+  "voiceApiKeyRefused": "音声サービスがキーを拒否しました",
+  "voiceApiRefused": "音声サービスがリクエストを拒否しました。アドレスとモデルを確認してください",
+  "voiceApiRateLimited": "音声サービスへのリクエストが多すぎます。後でもう一度お試しください",
+  "voiceApiDown": "音声サービスは現在動作していません",
+  "voiceApiOffline": "音声サービスに接続できませんでした",
+  "voiceApiNothingHeard": "言葉が聞き取れませんでした"
 }

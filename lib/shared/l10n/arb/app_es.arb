@@ -2462,7 +2462,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk lee los inicios de sesión guardados en el servidor OpenCode y consulta cada servicio desde este dispositivo. Los tokens nunca se guardan ni se registran. Un servicio está activado cuando el servidor guarda un inicio de sesión suyo, hasta que lo desactives para ese servidor. Para un inicio de sesión de Claude Agent, el propio servidor ejecuta el /usage de Claude Code. Para un inicio de sesión «Sign in with ChatGPT», se consulta el Codex CLI del propio servidor, y la cuota de su cuenta aparece como Codex CLI.",
+  "providerQuotaSettingsIntro": "CodeWalk lee los inicios de sesión guardados en el servidor OpenCode y consulta cada servicio desde este dispositivo. Los tokens nunca se guardan ni se registran. Un servicio está activado cuando el servidor guarda un inicio de sesión suyo, hasta que lo desactives para ese servidor. Para un inicio de sesión de Claude Agent, el propio servidor ejecuta el /usage de Claude Code. Para un inicio de sesión «Sign in with ChatGPT», se consulta el Codex CLI del propio servidor, y la cuota de su cuenta aparece como Codex CLI. Gemini se consulta con el Antigravity CLI del servidor. En el navegador, el Codex CLI y Claude Code del servidor responden por ChatGPT y Anthropic.",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2947,5 +2947,20 @@
   "voiceDictionaryHeard": "Cuando oiga",
   "voiceDictionaryWritten": "Escribir",
   "voiceDictionaryAdd": "Añadir",
-  "voiceDictionaryNotSaved": "No se pudo guardar el diccionario."
+  "voiceDictionaryNotSaved": "No se pudo guardar el diccionario.",
+  "voiceApiTitle": "Servicio en línea",
+  "voiceApiInfo": "Escribe cuando paras. Cada grabación se envía al servicio que elijas.",
+  "voiceApiService": "Servicio",
+  "voiceApiCustom": "Tu propio servidor (compatible con OpenAI)",
+  "voiceApiPrivacy": "Lo que dictas se envía a {service}, según sus condiciones. La clave queda en el almacenamiento seguro de este dispositivo.",
+  "voiceApiKeyFirst": "Guarda una clave para usarlo con el micrófono.",
+  "voiceApiAddressFirst": "Indica la dirección del servidor para usarlo con el micrófono.",
+  "voiceApiReady": "Listo: el micrófono dicta con este servicio.",
+  "voiceApiKeyNotSaved": "No se pudo guardar la clave.",
+  "voiceApiKeyRefused": "El servicio de voz rechazó la clave",
+  "voiceApiRefused": "El servicio de voz rechazó la petición: revisa la dirección y el modelo",
+  "voiceApiRateLimited": "Demasiadas peticiones al servicio de voz; inténtalo más tarde",
+  "voiceApiDown": "El servicio de voz no funciona en este momento",
+  "voiceApiOffline": "No se pudo contactar con el servicio de voz",
+  "voiceApiNothingHeard": "No se oyó ninguna palabra"
 }

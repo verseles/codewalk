@@ -3122,7 +3122,7 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk 读取 OpenCode 服务器上保存的登录信息，并从本设备查询各个服务。令牌从不保存或记录。服务器保存了登录信息的服务会处于开启状态，直到你为该服务器关闭它。对于 Claude Agent 登录，服务器会自行运行 Claude Code 的 /usage。对于“Sign in with ChatGPT”登录，会查询服务器自身的 Codex CLI，其账户的配额以 Codex CLI 显示。';
+      'CodeWalk 读取 OpenCode 服务器上保存的登录信息，并从本设备查询各个服务。令牌从不保存或记录。服务器保存了登录信息的服务会处于开启状态，直到你为该服务器关闭它。对于 Claude Agent 登录，服务器会自行运行 Claude Code 的 /usage。对于“Sign in with ChatGPT”登录，会查询服务器自身的 Codex CLI，其账户的配额以 Codex CLI 显示。Gemini 通过服务器上的 Antigravity CLI 查询。在浏览器中，由服务器上的 Codex CLI 和 Claude Code 提供 ChatGPT 和 Anthropic 的配额。';
 
   @override
   String get providerQuotaSettingsNoServers => '添加服务器后即可选择其服务。';
@@ -3869,4 +3869,51 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get voiceDictionaryNotSaved => '无法保存词典。';
+
+  @override
+  String get voiceApiTitle => '在线服务';
+
+  @override
+  String get voiceApiInfo => '停止后写入。每段录音都会发送到您选择的服务。';
+
+  @override
+  String get voiceApiService => '服务';
+
+  @override
+  String get voiceApiCustom => '自己的服务器（兼容 OpenAI）';
+
+  @override
+  String voiceApiPrivacy(String service) {
+    return '您口述的内容会发送到 $service，并受其条款约束。密钥保存在此设备的安全存储中。';
+  }
+
+  @override
+  String get voiceApiKeyFirst => '保存密钥后即可用于麦克风。';
+
+  @override
+  String get voiceApiAddressFirst => '输入服务器地址后即可用于麦克风。';
+
+  @override
+  String get voiceApiReady => '就绪：麦克风使用此服务听写。';
+
+  @override
+  String get voiceApiKeyNotSaved => '无法保存密钥。';
+
+  @override
+  String get voiceApiKeyRefused => '语音服务拒绝了密钥';
+
+  @override
+  String get voiceApiRefused => '语音服务拒绝了请求：请检查地址和模型';
+
+  @override
+  String get voiceApiRateLimited => '对语音服务的请求过多，请稍后再试';
+
+  @override
+  String get voiceApiDown => '语音服务目前无法使用';
+
+  @override
+  String get voiceApiOffline => '无法连接到语音服务';
+
+  @override
+  String get voiceApiNothingHeard => '没有听到任何话语';
 }

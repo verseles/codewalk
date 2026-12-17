@@ -3284,7 +3284,7 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'يقرأ CodeWalk بيانات تسجيل الدخول المحفوظة على خادم OpenCode ويستعلم من كل خدمة من هذا الجهاز. لا تُحفظ الرموز ولا تُسجَّل أبدًا. تكون الخدمة مفعّلة عندما يحتفظ الخادم بتسجيل دخول لها، حتى توقفها لذلك الخادم. لتسجيل دخول Claude Agent، يشغّل الخادم نفسه الأمر ‎/usage في Claude Code. لتسجيل دخول \"Sign in with ChatGPT\"، يُسأل Codex CLI الخاص بالخادم، وتظهر حصة حسابه باسم Codex CLI.';
+      'يقرأ CodeWalk بيانات تسجيل الدخول المحفوظة على خادم OpenCode ويستعلم من كل خدمة من هذا الجهاز. لا تُحفظ الرموز ولا تُسجَّل أبدًا. تكون الخدمة مفعّلة عندما يحتفظ الخادم بتسجيل دخول لها، حتى توقفها لذلك الخادم. لتسجيل دخول Claude Agent، يشغّل الخادم نفسه الأمر ‎/usage في Claude Code. لتسجيل دخول \"Sign in with ChatGPT\"، يُسأل Codex CLI الخاص بالخادم، وتظهر حصة حسابه باسم Codex CLI. يُستعلم عن Gemini عبر Antigravity CLI على الخادم. في المتصفح، يجيب Codex CLI وClaude Code على الخادم عن ChatGPT وAnthropic.';
 
   @override
   String get providerQuotaSettingsNoServers => 'أضف خادمًا لاختيار خدماته.';
@@ -4073,4 +4073,55 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get voiceDictionaryNotSaved => 'تعذّر حفظ القاموس.';
+
+  @override
+  String get voiceApiTitle => 'خدمة عبر الإنترنت';
+
+  @override
+  String get voiceApiInfo =>
+      'تكتب عند التوقف. يُرسل كل تسجيل إلى الخدمة التي تختارها.';
+
+  @override
+  String get voiceApiService => 'الخدمة';
+
+  @override
+  String get voiceApiCustom => 'خادمك الخاص (متوافق مع OpenAI)';
+
+  @override
+  String voiceApiPrivacy(String service) {
+    return 'يُرسل ما تمليه إلى $service وفق شروطها. يبقى المفتاح في التخزين الآمن لهذا الجهاز.';
+  }
+
+  @override
+  String get voiceApiKeyFirst => 'احفظ مفتاحًا لاستخدامها مع الميكروفون.';
+
+  @override
+  String get voiceApiAddressFirst =>
+      'أدخل عنوان الخادم لاستخدامه مع الميكروفون.';
+
+  @override
+  String get voiceApiReady => 'جاهز: يملي الميكروفون باستخدام هذه الخدمة.';
+
+  @override
+  String get voiceApiKeyNotSaved => 'تعذر حفظ المفتاح.';
+
+  @override
+  String get voiceApiKeyRefused => 'رفضت خدمة الكلام المفتاح';
+
+  @override
+  String get voiceApiRefused =>
+      'رفضت خدمة الكلام الطلب: تحقق من العنوان والنموذج';
+
+  @override
+  String get voiceApiRateLimited =>
+      'طلبات كثيرة جدًا إلى خدمة الكلام؛ حاول لاحقًا';
+
+  @override
+  String get voiceApiDown => 'خدمة الكلام لا تعمل الآن';
+
+  @override
+  String get voiceApiOffline => 'تعذر الوصول إلى خدمة الكلام';
+
+  @override
+  String get voiceApiNothingHeard => 'لم تُسمع أي كلمات';
 }

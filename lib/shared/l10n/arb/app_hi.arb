@@ -2462,7 +2462,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk OpenCode सर्वर पर सहेजे गए लॉगिन पढ़ता है और इस डिवाइस से हर सेवा से पूछता है। टोकन कभी सहेजे या लॉग नहीं किए जाते। जिस सेवा का लॉगिन सर्वर पर रखा है, वह तब तक चालू रहती है जब तक आप उसे उस सर्वर के लिए बंद नहीं करते। Claude Agent लॉगिन के लिए, सर्वर स्वयं Claude Code का /usage चलाता है। \"Sign in with ChatGPT\" लॉगिन के लिए सर्वर के अपने Codex CLI से पूछा जाता है, और उसके खाते का कोटा Codex CLI नाम से दिखता है।",
+  "providerQuotaSettingsIntro": "CodeWalk OpenCode सर्वर पर सहेजे गए लॉगिन पढ़ता है और इस डिवाइस से हर सेवा से पूछता है। टोकन कभी सहेजे या लॉग नहीं किए जाते। जिस सेवा का लॉगिन सर्वर पर रखा है, वह तब तक चालू रहती है जब तक आप उसे उस सर्वर के लिए बंद नहीं करते। Claude Agent लॉगिन के लिए, सर्वर स्वयं Claude Code का /usage चलाता है। \"Sign in with ChatGPT\" लॉगिन के लिए सर्वर के अपने Codex CLI से पूछा जाता है, और उसके खाते का कोटा Codex CLI नाम से दिखता है। Gemini की जानकारी सर्वर के Antigravity CLI से ली जाती है। ब्राउज़र में ChatGPT और Anthropic के लिए सर्वर का Codex CLI और Claude Code जवाब देते हैं।",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
@@ -2947,5 +2947,20 @@
   "voiceDictionaryHeard": "जब सुने",
   "voiceDictionaryWritten": "लिखे",
   "voiceDictionaryAdd": "जोड़ें",
-  "voiceDictionaryNotSaved": "शब्दकोश सहेजा नहीं जा सका।"
+  "voiceDictionaryNotSaved": "शब्दकोश सहेजा नहीं जा सका।",
+  "voiceApiTitle": "ऑनलाइन सेवा",
+  "voiceApiInfo": "आपके रुकने पर लिखता है। हर रिकॉर्डिंग आपकी चुनी हुई सेवा को भेजी जाती है।",
+  "voiceApiService": "सेवा",
+  "voiceApiCustom": "आपका अपना सर्वर (OpenAI-संगत)",
+  "voiceApiPrivacy": "आप जो बोलते हैं वह {service} को उसकी शर्तों के तहत भेजा जाता है। कुंजी इस डिवाइस के सुरक्षित स्टोरेज में रहती है।",
+  "voiceApiKeyFirst": "माइक के साथ इस्तेमाल के लिए कुंजी सहेजें।",
+  "voiceApiAddressFirst": "माइक के साथ इस्तेमाल के लिए सर्वर का पता डालें।",
+  "voiceApiReady": "तैयार: माइक इस सेवा से लिखता है।",
+  "voiceApiKeyNotSaved": "कुंजी सहेजी नहीं जा सकी।",
+  "voiceApiKeyRefused": "वाक् सेवा ने कुंजी अस्वीकार कर दी",
+  "voiceApiRefused": "वाक् सेवा ने अनुरोध अस्वीकार कर दिया: पता और मॉडल जाँचें",
+  "voiceApiRateLimited": "वाक् सेवा को बहुत अधिक अनुरोध; बाद में फिर कोशिश करें",
+  "voiceApiDown": "वाक् सेवा अभी काम नहीं कर रही",
+  "voiceApiOffline": "वाक् सेवा तक पहुँचा नहीं जा सका",
+  "voiceApiNothingHeard": "कोई शब्द सुनाई नहीं दिया"
 }

@@ -3338,7 +3338,7 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk читает входы, сохранённые на сервере OpenCode, и запрашивает каждый сервис с этого устройства. Токены никогда не сохраняются и не записываются в журнал. Сервис включён, если на сервере есть вход для него, пока вы не выключите его для этого сервера. Для входа через Claude Agent сервер сам запускает /usage в Claude Code. Для входа «Sign in with ChatGPT» опрашивается Codex CLI самого сервера, и квота его аккаунта показывается как Codex CLI.';
+      'CodeWalk читает входы, сохранённые на сервере OpenCode, и запрашивает каждый сервис с этого устройства. Токены никогда не сохраняются и не записываются в журнал. Сервис включён, если на сервере есть вход для него, пока вы не выключите его для этого сервера. Для входа через Claude Agent сервер сам запускает /usage в Claude Code. Для входа «Sign in with ChatGPT» опрашивается Codex CLI самого сервера, и квота его аккаунта показывается как Codex CLI. Gemini запрашивается через Antigravity CLI на сервере. В браузере за ChatGPT и Anthropic отвечают Codex CLI и Claude Code на сервере.';
 
   @override
   String get providerQuotaSettingsNoServers =>
@@ -4141,4 +4141,56 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get voiceDictionaryNotSaved => 'Не удалось сохранить словарь.';
+
+  @override
+  String get voiceApiTitle => 'Онлайн-сервис';
+
+  @override
+  String get voiceApiInfo =>
+      'Пишет, когда вы останавливаете запись. Каждая запись отправляется выбранному сервису.';
+
+  @override
+  String get voiceApiService => 'Сервис';
+
+  @override
+  String get voiceApiCustom => 'Свой сервер (совместимый с OpenAI)';
+
+  @override
+  String voiceApiPrivacy(String service) {
+    return 'Продиктованное отправляется в $service на условиях этого сервиса. Ключ остаётся в защищённом хранилище устройства.';
+  }
+
+  @override
+  String get voiceApiKeyFirst =>
+      'Сохраните ключ, чтобы использовать сервис с микрофоном.';
+
+  @override
+  String get voiceApiAddressFirst =>
+      'Укажите адрес сервера, чтобы использовать его с микрофоном.';
+
+  @override
+  String get voiceApiReady => 'Готово: микрофон диктует через этот сервис.';
+
+  @override
+  String get voiceApiKeyNotSaved => 'Не удалось сохранить ключ.';
+
+  @override
+  String get voiceApiKeyRefused => 'Сервис распознавания отклонил ключ';
+
+  @override
+  String get voiceApiRefused =>
+      'Сервис распознавания отклонил запрос: проверьте адрес и модель';
+
+  @override
+  String get voiceApiRateLimited =>
+      'Слишком много запросов к сервису распознавания; попробуйте позже';
+
+  @override
+  String get voiceApiDown => 'Сервис распознавания сейчас не работает';
+
+  @override
+  String get voiceApiOffline => 'Не удалось связаться с сервисом распознавания';
+
+  @override
+  String get voiceApiNothingHeard => 'Слова не распознаны';
 }

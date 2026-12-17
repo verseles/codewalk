@@ -3311,7 +3311,7 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ جس سروس کا لاگ اِن سرور پر محفوظ ہو وہ آن رہتی ہے، جب تک آپ اسے اس سرور کے لیے بند نہ کریں۔ Claude Agent لاگ اِن کے لیے سرور خود Claude Code کا ‎/usage چلاتا ہے۔ \"Sign in with ChatGPT\" لاگ اِن کے لیے سرور کے اپنے Codex CLI سے پوچھا جاتا ہے، اور اس کے اکاؤنٹ کا کوٹا Codex CLI کے نام سے دکھتا ہے۔';
+      'CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ جس سروس کا لاگ اِن سرور پر محفوظ ہو وہ آن رہتی ہے، جب تک آپ اسے اس سرور کے لیے بند نہ کریں۔ Claude Agent لاگ اِن کے لیے سرور خود Claude Code کا ‎/usage چلاتا ہے۔ \"Sign in with ChatGPT\" لاگ اِن کے لیے سرور کے اپنے Codex CLI سے پوچھا جاتا ہے، اور اس کے اکاؤنٹ کا کوٹا Codex CLI کے نام سے دکھتا ہے۔ Gemini کی معلومات سرور کے Antigravity CLI سے لی جاتی ہیں۔ براؤزر میں ChatGPT اور Anthropic کے لیے سرور کا Codex CLI اور Claude Code جواب دیتے ہیں۔';
 
   @override
   String get providerQuotaSettingsNoServers =>
@@ -4099,4 +4099,56 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get voiceDictionaryNotSaved => 'لغت محفوظ نہیں ہو سکی۔';
+
+  @override
+  String get voiceApiTitle => 'آن لائن سروس';
+
+  @override
+  String get voiceApiInfo =>
+      'آپ کے رکنے پر لکھتی ہے۔ ہر ریکارڈنگ آپ کی منتخب کردہ سروس کو بھیجی جاتی ہے۔';
+
+  @override
+  String get voiceApiService => 'سروس';
+
+  @override
+  String get voiceApiCustom => 'آپ کا اپنا سرور (OpenAI سے مطابقت رکھنے والا)';
+
+  @override
+  String voiceApiPrivacy(String service) {
+    return 'آپ جو بولتے ہیں وہ $service کو اس کی شرائط کے تحت بھیجا جاتا ہے۔ کلید اس ڈیوائس کے محفوظ اسٹوریج میں رہتی ہے۔';
+  }
+
+  @override
+  String get voiceApiKeyFirst =>
+      'مائیک کے ساتھ استعمال کے لیے کلید محفوظ کریں۔';
+
+  @override
+  String get voiceApiAddressFirst =>
+      'مائیک کے ساتھ استعمال کے لیے سرور کا پتہ درج کریں۔';
+
+  @override
+  String get voiceApiReady => 'تیار: مائیک اس سروس سے لکھتا ہے۔';
+
+  @override
+  String get voiceApiKeyNotSaved => 'کلید محفوظ نہیں ہو سکی۔';
+
+  @override
+  String get voiceApiKeyRefused => 'اسپیچ سروس نے کلید مسترد کر دی';
+
+  @override
+  String get voiceApiRefused =>
+      'اسپیچ سروس نے درخواست مسترد کر دی: پتہ اور ماڈل چیک کریں';
+
+  @override
+  String get voiceApiRateLimited =>
+      'اسپیچ سروس کو بہت زیادہ درخواستیں؛ بعد میں دوبارہ کوشش کریں';
+
+  @override
+  String get voiceApiDown => 'اسپیچ سروس ابھی کام نہیں کر رہی';
+
+  @override
+  String get voiceApiOffline => 'اسپیچ سروس تک رسائی نہیں ہو سکی';
+
+  @override
+  String get voiceApiNothingHeard => 'کوئی لفظ سنائی نہیں دیا';
 }

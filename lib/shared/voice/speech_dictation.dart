@@ -28,6 +28,26 @@ enum SpeechDictationEnd {
   /// The local model the mic waits for started downloading (#640); the mic
   /// shows its progress.
   downloading,
+
+  // What a speech-to-text service can answer (#639).
+
+  /// It refused the saved key.
+  keyRefused,
+
+  /// It refused the request: a wrong address or model.
+  refused,
+
+  /// Too many requests.
+  rateLimited,
+
+  /// It answered with an error of its own.
+  serviceDown,
+
+  /// It could not be reached.
+  offline,
+
+  /// It found no words in the recording.
+  nothingHeard,
 }
 
 /// Dictation into the composer through the platform's own speech recognizer

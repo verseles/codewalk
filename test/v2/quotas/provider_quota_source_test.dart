@@ -64,6 +64,8 @@ final class Harness {
     DateTime? now,
   }) {
     server = FakeTransport(Uri.parse('http://127.0.0.1:4096/'), (request, _) {
+      // A server without the shell route, where a browser asks programs.
+      if (browser && request.path == 'api/shell') return json('', status: 404);
       credentialReads++;
       expect(request.path, 'api/credential');
       return credentials is TransportResponse
@@ -584,7 +586,7 @@ void main() {
         QuotaProvider.chatGpt,
         QuotaProvider.anthropic,
       });
-      expect(h.credentialReads, 0, reason: 'no readable service, no secrets');
+      expect(h.credentialReads, 0, reason: 'neither needs the stored secrets');
       expect(fetch.reports.map((r) => r.status).toSet(), {
         ProviderQuotaStatus.unavailableInBrowser,
       });

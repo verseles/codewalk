@@ -250,8 +250,27 @@ final class CloudSpeech implements SpeechSynthesizer {
     required Map<String, String> headers,
     List<int>? body,
     required SpeechCancel cancel,
+  }) => send(
+    _client(),
+    method,
+    uri,
+    headers: headers,
+    body: body,
+    cancel: cancel,
+  );
+
+  /// One bounded exchange with a voice service, on a [client] closed after
+  /// it: no redirect, one deadline, and failures without the service's text.
+  static Future<Uint8List> send(
+    HttpClient client,
+    String method,
+    Uri uri, {
+    required Map<String, String> headers,
+    List<int>? body,
+    required SpeechCancel cancel,
+    Duration total = _total,
   }) async {
-    final client = _client()..connectionTimeout = _connect;
+    client.connectionTimeout = _connect;
     // A stop drops the connection at once.
     final forget = cancel.onCancel(() => client.close(force: true));
     try {
@@ -263,7 +282,7 @@ final class CloudSpeech implements SpeechSynthesizer {
         headers: headers,
         body: body,
         cancel: cancel,
-      ).timeout(_total);
+      ).timeout(total);
     } on SpeechException {
       rethrow;
     } on TimeoutException {
@@ -280,7 +299,7 @@ final class CloudSpeech implements SpeechSynthesizer {
     }
   }
 
-  Future<Uint8List> _exchange(
+  static Future<Uint8List> _exchange(
     HttpClient client,
     String method,
     Uri uri, {
@@ -300,12 +319,16 @@ final class CloudSpeech implements SpeechSynthesizer {
     final status = response.statusCode;
     if (status < 200 || status >= 300) {
       // The connection closes with the client; its body is not read.
-      throw SpeechException(switch (status) {
-        401 || 403 => SpeechFailure.unauthorized,
-        429 => SpeechFailure.rateLimited,
-        413 => SpeechFailure.tooLong,
-        _ => SpeechFailure.rejected,
-      }, 'HTTP $status');
+      throw SpeechException(
+        switch (status) {
+          401 || 403 => SpeechFailure.unauthorized,
+          429 => SpeechFailure.rateLimited,
+          413 => SpeechFailure.tooLong,
+          _ => SpeechFailure.rejected,
+        },
+        'HTTP $status',
+        status,
+      );
     }
     final out = BytesBuilder(copy: false);
     await for (final chunk in response) {

@@ -104,7 +104,7 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
       availability: detection.availability,
       connected: [
         for (final provider in detection.connected)
-          if (providerQuotaDescriptors[provider]!.browserReadable) provider,
+          if (providerQuotaDescriptors[provider]!.readableInBrowser) provider,
       ],
     );
   }
@@ -136,8 +136,12 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
     if (_closed) throw const ProviderQuotaCancelled();
     final reports = <ProviderQuotaReport>[];
     final runnable = <QuotaProvider>{};
+    final onServer = <QuotaProvider>{};
     for (final provider in enabled) {
-      if (browser && !providerQuotaDescriptors[provider]!.browserReadable) {
+      final descriptor = providerQuotaDescriptors[provider]!;
+      if (browser && !descriptor.browserReadable && descriptor.serverReadable) {
+        onServer.add(provider);
+      } else if (browser && !descriptor.browserReadable) {
         reports.add(
           ProviderQuotaReport(
             provider: provider,
@@ -151,19 +155,27 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
       }
     }
     // Nothing to ask: the route that lists every secret is not called.
-    if (runnable.isEmpty) {
+    if (runnable.isEmpty && onServer.isEmpty) {
       return ProviderQuotaFetch(
         availability: ProviderLoginAvailability.available,
         fetchedAt: _now(),
         reports: reports,
       );
     }
+    // Started first: they need no secret, and wait for no list of them.
+    final served = Future.wait([
+      for (final provider in onServer)
+        _askOnServer(provider, cancellation, stillEnabled),
+    ]);
     final ProviderLogins logins;
     try {
-      logins = await _credentials.read(runnable, cancellation: cancellation);
+      logins = runnable.isEmpty
+          ? ProviderLogins(availability: ProviderLoginAvailability.available)
+          : await _credentials.read(runnable, cancellation: cancellation);
     } on OpenCodeSessionReadException {
       throw const ProviderQuotaCancelled();
     }
+    reports.addAll((await served).nonNulls);
     if (cancellation.isCancelled) throw const ProviderQuotaCancelled();
     if (logins.availability != ProviderLoginAvailability.available) {
       return ProviderQuotaFetch(
@@ -313,9 +325,10 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
     }
   }
 
-  /// A login the server keeps (#616, #637): Claude Code or the server's own
-  /// Codex CLI reports usage through one fixed command, so no token leaves
-  /// the server. The Codex CLI source is always identified in the report.
+  /// A login the server keeps (#616, #637, #566), or a service a browser
+  /// cannot ask (#565): its own program on the server reports the usage
+  /// through one fixed command, so no token leaves the server. A program that
+  /// may hold another account than the connected one is named in the report.
   Future<ProviderQuotaReport?> _askOnServer(
     QuotaProvider provider,
     RequestCancellation cancellation,
@@ -329,12 +342,23 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
       status: status,
       observedAt: _now(),
       windows: windows,
-      modelProviderIds: provider == QuotaProvider.chatGpt
-          ? const ['openai']
-          : const [openCodeClaudeAgentIntegration],
-      accountSource: provider == QuotaProvider.chatGpt
-          ? ProviderQuotaAccountSource.codexCli
-          : ProviderQuotaAccountSource.connectedLogin,
+      // On a device only Claude Agent's login is read this way; the others
+      // are asked with their own token.
+      modelProviderIds: provider == QuotaProvider.anthropic && !browser
+          ? const [openCodeClaudeAgentIntegration]
+          : _modelProviders(provider),
+      accountSource: switch (provider) {
+        QuotaProvider.chatGpt => ProviderQuotaAccountSource.codexCli,
+        QuotaProvider.gemini => ProviderQuotaAccountSource.antigravityCli,
+        _ when browser => ProviderQuotaAccountSource.claudeCode,
+        _ => ProviderQuotaAccountSource.connectedLogin,
+      },
+    );
+    // Without the program, a browser is back to a service it cannot ask.
+    ProviderQuotaReport missing() => report(
+      browser
+          ? ProviderQuotaStatus.unavailableInBrowser
+          : ProviderQuotaStatus.unsupportedLogin,
     );
 
     if (cancellation.isCancelled) return null;
@@ -343,26 +367,25 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
       if (still == null) return report(ProviderQuotaStatus.consentUnavailable);
       if (!still || cancellation.isCancelled) return null;
     }
-    // Claude Code and the server's own Codex CLI report usage this way.
-    if (provider != QuotaProvider.anthropic &&
-        provider != QuotaProvider.chatGpt) {
-      return report(ProviderQuotaStatus.unsupportedLogin);
-    }
     if (_closed) return null;
     final local = RequestCancellation();
     final parent = cancellation.onCancel.listen((_) => local.cancel());
     final closing = _closing.onCancel.listen((_) => local.cancel());
-    final running = provider == QuotaProvider.chatGpt
-        ? OpenCodeCodexUsageClient(_server).run(cancellation: local)
-        : OpenCodeClaudeUsageClient(_server).run(cancellation: local);
+    final running = switch (provider) {
+      QuotaProvider.chatGpt => OpenCodeCodexUsageClient(
+        _server,
+      ).run(cancellation: local),
+      QuotaProvider.gemini => OpenCodeAntigravityUsageClient(
+        _server,
+      ).run(cancellation: local),
+      _ => OpenCodeClaudeUsageClient(_server).run(cancellation: local),
+    };
     final settled = running.then<void>((_) {}, onError: (Object _) {});
     _shellRuns.add(settled);
     ProviderQuotaReport? failure(OpenCodeFixedShellFailure failure) =>
         switch (failure) {
           OpenCodeFixedShellFailure.cancelled => null,
-          OpenCodeFixedShellFailure.notOffered => report(
-            ProviderQuotaStatus.unsupportedLogin,
-          ),
+          OpenCodeFixedShellFailure.notOffered => missing(),
           OpenCodeFixedShellFailure.unauthorized => report(
             ProviderQuotaStatus.accessDenied,
           ),
@@ -379,9 +402,13 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
         };
     try {
       final run = await running;
-      final read = provider == QuotaProvider.chatGpt
-          ? readCodexUsage(run.output, run.exit)
-          : readClaudeUsage(run.output, run.exit);
+      // What a shell answers for a command it does not have.
+      if (run.exit == 127) return missing();
+      final read = switch (provider) {
+        QuotaProvider.chatGpt => readCodexUsage(run.output, run.exit),
+        QuotaProvider.gemini => readAntigravityUsage(run.output, run.exit),
+        _ => readClaudeUsage(run.output, run.exit),
+      };
       return report(read.status, windows: read.windows);
     } on OpenCodeFixedShellException catch (error) {
       return failure(error.failure);

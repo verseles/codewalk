@@ -3315,7 +3315,7 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk OpenCode सर्वर पर सहेजे गए लॉगिन पढ़ता है और इस डिवाइस से हर सेवा से पूछता है। टोकन कभी सहेजे या लॉग नहीं किए जाते। जिस सेवा का लॉगिन सर्वर पर रखा है, वह तब तक चालू रहती है जब तक आप उसे उस सर्वर के लिए बंद नहीं करते। Claude Agent लॉगिन के लिए, सर्वर स्वयं Claude Code का /usage चलाता है। \"Sign in with ChatGPT\" लॉगिन के लिए सर्वर के अपने Codex CLI से पूछा जाता है, और उसके खाते का कोटा Codex CLI नाम से दिखता है।';
+      'CodeWalk OpenCode सर्वर पर सहेजे गए लॉगिन पढ़ता है और इस डिवाइस से हर सेवा से पूछता है। टोकन कभी सहेजे या लॉग नहीं किए जाते। जिस सेवा का लॉगिन सर्वर पर रखा है, वह तब तक चालू रहती है जब तक आप उसे उस सर्वर के लिए बंद नहीं करते। Claude Agent लॉगिन के लिए, सर्वर स्वयं Claude Code का /usage चलाता है। \"Sign in with ChatGPT\" लॉगिन के लिए सर्वर के अपने Codex CLI से पूछा जाता है, और उसके खाते का कोटा Codex CLI नाम से दिखता है। Gemini की जानकारी सर्वर के Antigravity CLI से ली जाती है। ब्राउज़र में ChatGPT और Anthropic के लिए सर्वर का Codex CLI और Claude Code जवाब देते हैं।';
 
   @override
   String get providerQuotaSettingsNoServers =>
@@ -4108,4 +4108,55 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get voiceDictionaryNotSaved => 'शब्दकोश सहेजा नहीं जा सका।';
+
+  @override
+  String get voiceApiTitle => 'ऑनलाइन सेवा';
+
+  @override
+  String get voiceApiInfo =>
+      'आपके रुकने पर लिखता है। हर रिकॉर्डिंग आपकी चुनी हुई सेवा को भेजी जाती है।';
+
+  @override
+  String get voiceApiService => 'सेवा';
+
+  @override
+  String get voiceApiCustom => 'आपका अपना सर्वर (OpenAI-संगत)';
+
+  @override
+  String voiceApiPrivacy(String service) {
+    return 'आप जो बोलते हैं वह $service को उसकी शर्तों के तहत भेजा जाता है। कुंजी इस डिवाइस के सुरक्षित स्टोरेज में रहती है।';
+  }
+
+  @override
+  String get voiceApiKeyFirst => 'माइक के साथ इस्तेमाल के लिए कुंजी सहेजें।';
+
+  @override
+  String get voiceApiAddressFirst =>
+      'माइक के साथ इस्तेमाल के लिए सर्वर का पता डालें।';
+
+  @override
+  String get voiceApiReady => 'तैयार: माइक इस सेवा से लिखता है।';
+
+  @override
+  String get voiceApiKeyNotSaved => 'कुंजी सहेजी नहीं जा सकी।';
+
+  @override
+  String get voiceApiKeyRefused => 'वाक् सेवा ने कुंजी अस्वीकार कर दी';
+
+  @override
+  String get voiceApiRefused =>
+      'वाक् सेवा ने अनुरोध अस्वीकार कर दिया: पता और मॉडल जाँचें';
+
+  @override
+  String get voiceApiRateLimited =>
+      'वाक् सेवा को बहुत अधिक अनुरोध; बाद में फिर कोशिश करें';
+
+  @override
+  String get voiceApiDown => 'वाक् सेवा अभी काम नहीं कर रही';
+
+  @override
+  String get voiceApiOffline => 'वाक् सेवा तक पहुँचा नहीं जा सका';
+
+  @override
+  String get voiceApiNothingHeard => 'कोई शब्द सुनाई नहीं दिया';
 }

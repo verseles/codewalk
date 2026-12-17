@@ -3171,7 +3171,7 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk は OpenCode サーバーに保存されたログインを読み取り、このデバイスから各サービスに問い合わせます。トークンが保存・記録されることはありません。サーバーにログインが保存されているサービスは、そのサーバーでオフにするまでオンになります。Claude Agent のログインでは、サーバー自身が Claude Code の /usage を実行します。「Sign in with ChatGPT」のログインでは、サーバー自身の Codex CLI に問い合わせ、そのアカウントの割り当てを Codex CLI として表示します。';
+      'CodeWalk は OpenCode サーバーに保存されたログインを読み取り、このデバイスから各サービスに問い合わせます。トークンが保存・記録されることはありません。サーバーにログインが保存されているサービスは、そのサーバーでオフにするまでオンになります。Claude Agent のログインでは、サーバー自身が Claude Code の /usage を実行します。「Sign in with ChatGPT」のログインでは、サーバー自身の Codex CLI に問い合わせ、そのアカウントの割り当てを Codex CLI として表示します。Gemini はサーバーの Antigravity CLI を通じて確認します。ブラウザーでは、サーバーの Codex CLI と Claude Code が ChatGPT と Anthropic の分を答えます。';
 
   @override
   String get providerQuotaSettingsNoServers => 'サービスを選ぶにはサーバーを追加してください。';
@@ -3929,4 +3929,51 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get voiceDictionaryNotSaved => '辞書を保存できませんでした。';
+
+  @override
+  String get voiceApiTitle => 'オンラインサービス';
+
+  @override
+  String get voiceApiInfo => '話し終えると入力します。録音は選んだサービスに送信されます。';
+
+  @override
+  String get voiceApiService => 'サービス';
+
+  @override
+  String get voiceApiCustom => '自分のサーバー（OpenAI 互換）';
+
+  @override
+  String voiceApiPrivacy(String service) {
+    return '音声は $service に送信され、そのサービスの規約が適用されます。キーはこのデバイスの安全な保管場所に残ります。';
+  }
+
+  @override
+  String get voiceApiKeyFirst => 'マイクで使うにはキーを保存してください。';
+
+  @override
+  String get voiceApiAddressFirst => 'マイクで使うにはサーバーのアドレスを入力してください。';
+
+  @override
+  String get voiceApiReady => '準備完了：マイクはこのサービスで入力します。';
+
+  @override
+  String get voiceApiKeyNotSaved => 'キーを保存できませんでした。';
+
+  @override
+  String get voiceApiKeyRefused => '音声サービスがキーを拒否しました';
+
+  @override
+  String get voiceApiRefused => '音声サービスがリクエストを拒否しました。アドレスとモデルを確認してください';
+
+  @override
+  String get voiceApiRateLimited => '音声サービスへのリクエストが多すぎます。後でもう一度お試しください';
+
+  @override
+  String get voiceApiDown => '音声サービスは現在動作していません';
+
+  @override
+  String get voiceApiOffline => '音声サービスに接続できませんでした';
+
+  @override
+  String get voiceApiNothingHeard => '言葉が聞き取れませんでした';
 }

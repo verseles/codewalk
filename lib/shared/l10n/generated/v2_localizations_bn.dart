@@ -3308,7 +3308,7 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। সার্ভারে যে সেবার লগইন রাখা আছে, সেই সার্ভারের জন্য বন্ধ না করা পর্যন্ত সেটি চালু থাকে। Claude Agent লগইনের জন্য সার্ভার নিজেই Claude Code-এর /usage চালায়। \"Sign in with ChatGPT\" লগইনের জন্য সার্ভারের নিজস্ব Codex CLI-কে জিজ্ঞাসা করা হয়, এবং তার অ্যাকাউন্টের কোটা Codex CLI নামে দেখানো হয়।';
+      'CodeWalk OpenCode সার্ভারে সংরক্ষিত লগইন পড়ে এবং এই ডিভাইস থেকে প্রতিটি সেবাকে জিজ্ঞাসা করে। টোকেন কখনো সংরক্ষণ বা লগ করা হয় না। সার্ভারে যে সেবার লগইন রাখা আছে, সেই সার্ভারের জন্য বন্ধ না করা পর্যন্ত সেটি চালু থাকে। Claude Agent লগইনের জন্য সার্ভার নিজেই Claude Code-এর /usage চালায়। \"Sign in with ChatGPT\" লগইনের জন্য সার্ভারের নিজস্ব Codex CLI-কে জিজ্ঞাসা করা হয়, এবং তার অ্যাকাউন্টের কোটা Codex CLI নামে দেখানো হয়। Gemini-এর তথ্য সার্ভারের Antigravity CLI দিয়ে নেওয়া হয়। ব্রাউজারে ChatGPT ও Anthropic-এর হয়ে সার্ভারের Codex CLI ও Claude Code উত্তর দেয়।';
 
   @override
   String get providerQuotaSettingsNoServers =>
@@ -4095,4 +4095,54 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get voiceDictionaryNotSaved => 'অভিধান সংরক্ষণ করা যায়নি।';
+
+  @override
+  String get voiceApiTitle => 'অনলাইন পরিষেবা';
+
+  @override
+  String get voiceApiInfo =>
+      'আপনি থামলে লেখে। প্রতিটি রেকর্ডিং আপনার বেছে নেওয়া পরিষেবায় পাঠানো হয়।';
+
+  @override
+  String get voiceApiService => 'পরিষেবা';
+
+  @override
+  String get voiceApiCustom => 'আপনার নিজের সার্ভার (OpenAI-সামঞ্জস্যপূর্ণ)';
+
+  @override
+  String voiceApiPrivacy(String service) {
+    return 'আপনি যা বলেন তা $service-এ তাদের শর্ত অনুযায়ী পাঠানো হয়। কী এই ডিভাইসের নিরাপদ স্টোরেজে থাকে।';
+  }
+
+  @override
+  String get voiceApiKeyFirst => 'মাইকে ব্যবহার করতে একটি কী সংরক্ষণ করুন।';
+
+  @override
+  String get voiceApiAddressFirst => 'মাইকে ব্যবহার করতে সার্ভারের ঠিকানা দিন।';
+
+  @override
+  String get voiceApiReady => 'প্রস্তুত: মাইক এই পরিষেবা দিয়ে লেখে।';
+
+  @override
+  String get voiceApiKeyNotSaved => 'কী সংরক্ষণ করা যায়নি।';
+
+  @override
+  String get voiceApiKeyRefused => 'স্পিচ পরিষেবা কী প্রত্যাখ্যান করেছে';
+
+  @override
+  String get voiceApiRefused =>
+      'স্পিচ পরিষেবা অনুরোধ প্রত্যাখ্যান করেছে: ঠিকানা ও মডেল দেখুন';
+
+  @override
+  String get voiceApiRateLimited =>
+      'স্পিচ পরিষেবায় অনেক বেশি অনুরোধ; পরে আবার চেষ্টা করুন';
+
+  @override
+  String get voiceApiDown => 'স্পিচ পরিষেবা এখন কাজ করছে না';
+
+  @override
+  String get voiceApiOffline => 'স্পিচ পরিষেবার সাথে যোগাযোগ করা যায়নি';
+
+  @override
+  String get voiceApiNothingHeard => 'কোনো শব্দ শোনা যায়নি';
 }
