@@ -129,6 +129,9 @@ final class CodexAppServerClient {
   Future<void> get done => _done.future;
   bool get isClosed => _done.isCompleted;
 
+  /// Where Codex keeps its own files on the server.
+  String? get codexHome => jsonText(_hello['codexHome']);
+
   /// The version in `codewalk/0.173.0 (…)`, the server's own.
   String? get serverVersion => switch (_hello['userAgent']) {
     final String agent => RegExp(

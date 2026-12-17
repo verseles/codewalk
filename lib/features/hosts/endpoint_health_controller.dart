@@ -306,6 +306,25 @@ final class EndpointHealthController extends ChangeNotifier {
         (!automatic || !record.nextAt.isAfter(now));
   }
 
+  /// Checking a server over SSH signs in to the machine: rarely while
+  /// nothing changed, and hardly ever when only the user can change it, so a
+  /// password that was replaced is not tried until the machine locks it out.
+  static Duration? _recheckAfter(
+    EndpointProfile profile,
+    EndpointAssessment found,
+  ) => profile.endpoint.scheme != 'ssh'
+      ? null
+      : switch (found.status) {
+          EndpointStatus.authenticationRequired ||
+          EndpointStatus.identityUnconfirmed ||
+          EndpointStatus.identityChanged ||
+          EndpointStatus.credentialUnusable ||
+          EndpointStatus.harnessMissing ||
+          EndpointStatus.belowMinimum ||
+          EndpointStatus.sshUnsupported => const Duration(minutes: 30),
+          _ => const Duration(minutes: 2),
+        };
+
   Future<void> _probe(
     _HealthRecord record, {
     bool notify = true,
@@ -336,6 +355,9 @@ final class EndpointHealthController extends ChangeNotifier {
     }
     record.task = null;
     _stopSlow(record);
+    if (_recheckAfter(record.profile, result) case final wait?) {
+      record.nextAt = now.add(wait);
+    }
     if (!_foreground ||
         !_ready ||
         !_matches(

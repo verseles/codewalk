@@ -5,14 +5,21 @@ import 'codex_json.dart';
 
 /// A server request the app can show and answer, with what each answer sends.
 final class CodexInteraction {
-  const CodexInteraction(this.request, this._answer);
+  const CodexInteraction(this.request, this._answer, {this.subject = ''});
 
   final InteractionRequest request;
+
+  /// What is asked, the same after a reconnect, when the server asks again
+  /// under another id.
+  final String subject;
   final Json? Function(InteractionResponse? response) _answer;
 
   /// The result to send for [response], or for a dismissal when it is null;
   /// null when the request cannot be answered that way.
   Json? answer(InteractionResponse? response) => _answer(response);
+
+  CodexInteraction _about(String subject) =>
+      CodexInteraction(request, _answer, subject: subject);
 }
 
 /// The canonical choice ids Codex's decisions are offered under.
@@ -32,39 +39,42 @@ CodexInteraction? codexInteraction(
   required InteractionId id,
   required SessionRef session,
   Json? item,
-}) => switch (method) {
-  'item/commandExecution/requestApproval' => _approval(
-    id,
-    session,
-    title: 'shell',
-    resources: [
-      safeText(codexCommand(params), 4096),
-    ].where((command) => command.isNotEmpty).toList(),
-    reason: jsonText(params['reason']),
-    decisions: params['availableDecisions'] is List<Object?>
-        ? jsonList(params['availableDecisions'])
-        : null,
-    // Text typed into a running program is not a command to wave through.
-    automatic:
-        (params['kind'] ?? 'command') == 'command' &&
-        params['networkApprovalContext'] == null,
-  ),
-  'item/fileChange/requestApproval' => _approval(
-    id,
-    session,
-    title: 'edit',
-    resources: [
-      for (final change in jsonObjects(item?['changes']))
-        if (jsonText(change['path']) case final path?) safeText(path, 4096),
-    ],
-    reason: jsonText(params['reason']),
-    automatic: params['grantRoot'] == null,
-  ),
-  'item/permissions/requestApproval' => _permissions(id, session, params),
-  'item/tool/requestUserInput' => _questions(id, session, params),
-  'mcpServer/elicitation/request' => _elicitation(id, session, params),
-  _ => null,
-};
+}) =>
+    (switch (method) {
+      'item/commandExecution/requestApproval' => _approval(
+        id,
+        session,
+        title: 'shell',
+        resources: [
+          safeText(codexCommand(params), 4096),
+        ].where((command) => command.isNotEmpty).toList(),
+        reason: jsonText(params['reason']),
+        decisions: params['availableDecisions'] is List<Object?>
+            ? jsonList(params['availableDecisions'])
+            : null,
+        // Text typed into a running program is not a command to wave through.
+        automatic:
+            (params['kind'] ?? 'command') == 'command' &&
+            params['networkApprovalContext'] == null,
+      ),
+      'item/fileChange/requestApproval' => _approval(
+        id,
+        session,
+        title: 'edit',
+        resources: [
+          for (final change in jsonObjects(item?['changes']))
+            if (jsonText(change['path']) case final path?) safeText(path, 4096),
+        ],
+        reason: jsonText(params['reason']),
+        automatic: params['grantRoot'] == null,
+      ),
+      'item/permissions/requestApproval' => _permissions(id, session, params),
+      'item/tool/requestUserInput' => _questions(id, session, params),
+      'mcpServer/elicitation/request' => _elicitation(id, session, params),
+      _ => null,
+    })?._about(
+      [params['itemId'], params['approvalId'], params['turnId']].join('|'),
+    );
 
 CodexInteraction _approval(
   InteractionId id,

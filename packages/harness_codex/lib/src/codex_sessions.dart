@@ -277,7 +277,7 @@ final class CodexSessions {
     final startedAt = _now();
     store.startHydration(ref, generation: '$read', readStart: start);
     _mark(ref);
-    final CodexAnswer answer;
+    CodexAnswer answer;
     try {
       // The page comes inside the subscription's own answer: nothing falls
       // between the two.
@@ -292,6 +292,16 @@ final class CodexSessions {
       });
     } on CodexCallException catch (error) {
       if (!current()) return;
+      // A thread nobody wrote in has nothing to resume. The connection that
+      // created it follows it already.
+      final fresh = error.failure == CodexCallFailure.refused
+          ? await _readFresh(client, ref)
+          : null;
+      if (!current()) return;
+      if (fresh != null) {
+        _adopt(ref, watch, read, start, startedAt, fresh, replace: replace);
+        return;
+      }
       watch
         ..buffer = null
         ..phase = switch (error.failure) {
@@ -302,6 +312,42 @@ final class CodexSessions {
       return;
     }
     if (!current()) return;
+    _adopt(ref, watch, read, start, startedAt, answer, replace: replace);
+  }
+
+  Future<CodexAnswer?> _readFresh(
+    CodexAppServerClient client,
+    SessionRef ref,
+  ) async {
+    try {
+      final answer = await client.ask('thread/read', {
+        'threadId': ref.nativeId,
+      });
+      final thread = jsonObject(answer.result['thread']);
+      if (thread == null || jsonText(thread['preview']) != null) return null;
+      return (
+        order: answer.order,
+        result: <String, Object?>{
+          'thread': thread,
+          'model': thread['model'],
+          'modelProvider': thread['modelProvider'],
+          'reasoningEffort': thread['reasoningEffort'],
+        },
+      );
+    } on CodexCallException {
+      return null;
+    }
+  }
+
+  void _adopt(
+    SessionRef ref,
+    _Watch watch,
+    int read,
+    StreamPosition start,
+    DateTime startedAt,
+    CodexAnswer answer, {
+    required bool replace,
+  }) {
     final result = answer.result;
     final thread = jsonObject(result['thread']) ?? const {};
     final page = jsonObject(result['initialTurnsPage']);
@@ -361,11 +407,21 @@ final class CodexSessions {
       }
     }
     _mark(ref);
-    await Future.wait([_readGoal(ref, client), _readQueue(ref, client)]);
+    if (link.client case final client?) {
+      unawaited(_readGoal(ref, client));
+      unawaited(_readQueue(ref, client));
+    }
   }
 
   /// Whether the thread takes messages of the user; some sub-agents do not.
   bool acceptsInput(SessionRef ref) => _watches[ref]?.accepts ?? true;
+
+  Future<void> refreshGoal(SessionRef ref) async {
+    final client = link.client;
+    if (client != null && _watches.containsKey(ref)) {
+      await _readGoal(ref, client);
+    }
+  }
 
   Future<void> _readGoal(SessionRef ref, CodexAppServerClient client) async {
     final at = _seq;

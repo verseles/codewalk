@@ -1,0 +1,33 @@
+import 'package:codewalk_core/codewalk_core.dart';
+
+import '../../../shared/sessions/permission_mode.dart';
+import '../../../shared/sessions/session_actions.dart';
+import '../../../shared/sessions/session_catalog_source.dart';
+import '../../../shared/sessions/session_history_source.dart';
+import '../../../shared/sessions/session_live_source.dart';
+import '../../storage/payload_store.dart';
+
+// A browser opens no SSH connection (ADR-072): nothing of it is built there.
+
+SessionCatalogSource? codexCatalogSource(
+  EndpointProfile profile,
+  EndpointCredential credential,
+) => null;
+
+SessionActionSource? codexActionSource(
+  EndpointProfile profile,
+  EndpointCredential credential, {
+  void Function(SessionRef session)? onDeleted,
+}) => null;
+
+SessionHistorySource? codexHistorySource(
+  EndpointProfile profile,
+  EndpointCredential credential,
+  SessionRef session,
+) => null;
+
+SessionLiveDirectory? codexLiveDirectory({
+  PayloadStore? payloads,
+  PermissionModePolicy? permissionModes,
+  DateTime Function()? now,
+}) => null;

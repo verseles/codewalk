@@ -1,0 +1,397 @@
+import 'dart:async';
+
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:harness_codex/harness_codex.dart';
+
+import '../../../shared/sessions/session_activity.dart';
+import '../../../shared/sessions/session_catalog_source.dart';
+import 'codex_models.dart';
+import 'codex_servers.dart';
+
+/// The conversations, projects and directories of one Codex server.
+final class CodexCatalogSource
+    implements SessionCatalogSource, SessionListCapabilitySource {
+  CodexCatalogSource(
+    EndpointProfile profile,
+    EndpointCredential credential, {
+    CodexServers? servers,
+    DateTime Function()? now,
+  }) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)),
+       _now = now ?? DateTime.now {
+    try {
+      _lease = (servers ?? CodexServers.shared).acquire(profile, credential);
+    } on FormatException {
+      _lease = null;
+    }
+  }
+
+  @override
+  final HarnessRef harness;
+  final DateTime Function() _now;
+  late final CodexLease? _lease;
+  bool _closed = false;
+
+  CodexServer _server() {
+    final lease = _lease;
+    if (lease == null) {
+      throw const SessionCatalogException(
+        SessionCatalogFailure.authenticationRequired,
+      );
+    }
+    if (_closed) {
+      throw const SessionCatalogException(SessionCatalogFailure.cancelled);
+    }
+    return lease.server;
+  }
+
+  Future<Json> _call(String method, Json params) async {
+    final server = _server();
+    try {
+      return await server.link.call(method, params);
+    } on CodexCallException catch (error) {
+      throw SessionCatalogException(
+        codexCatalogFailure(error, server.link.assessment?.status),
+      );
+    }
+  }
+
+  @override
+  Map<String, Capability> get listCapabilities => {
+    SessionListCapabilities.search: Capability(
+      support: const OpenValue.known(Support.native),
+      verified: true,
+      semantics: 'thread/search, else thread/list searchTerm (titles)',
+    ),
+  };
+
+  @override
+  SessionCatalogTask list(SessionQuery query) => _Task(() => _list(query));
+
+  Future<Page<SessionSummary>> _list(SessionQuery query) async {
+    final term = query.search?.trim();
+    final directory = query.project?.canonicalDirectory;
+    final parent = query.parent?.nativeId;
+    if (term != null && term.isNotEmpty) return _search(term, query.limit);
+    final answer = await _call('thread/list', {
+      'limit': query.limit,
+      'cursor': ?query.cursor,
+      'cwd': ?directory,
+      'parentThreadId': ?parent,
+      'sourceKinds': parent == null
+          ? [
+              for (final kind in codexSourceKinds)
+                if (kind != 'subAgent') kind,
+            ]
+          : codexSourceKinds,
+    });
+    return Page(
+      items: _rows(
+        jsonObjects(answer['data']),
+        jsonObject(answer['readStates']),
+        parent: parent,
+      ),
+      nextCursor: jsonText(answer['nextCursor']),
+    );
+  }
+
+  List<SessionSummary> _rows(
+    Iterable<Json> threads,
+    Json? readStates, {
+    String? parent,
+  }) => [
+    for (final thread in threads)
+      if (jsonText(thread['id']) case final id?
+          when thread['ephemeral'] != true &&
+              (parent == null || thread['parentThreadId'] == parent))
+        codexSummary(
+          harness,
+          thread,
+          version: _server().sessions.version,
+          readAt: _now(),
+          readState: jsonObject(readStates?[id]),
+        ),
+  ];
+
+  /// Conversations that say [term], and the ones so named.
+  Future<Page<SessionSummary>> _search(String term, int limit) async {
+    final shown = [
+      for (final kind in codexSourceKinds)
+        if (kind != 'subAgent') kind,
+    ];
+    final named = _call('thread/list', {
+      'searchTerm': term,
+      'limit': limit,
+      'sourceKinds': shown,
+    });
+    final said =
+        await _call('thread/search', {
+          'searchTerm': term,
+          'limit': limit,
+          'sourceKinds': shown,
+        }).then(
+          (answer) => [
+            for (final found in jsonObjects(answer['data']))
+              ?jsonObject(found['thread']),
+          ],
+          onError: (Object _) => const <Json>[],
+        );
+    final rows = {
+      for (final thread in [...jsonObjects((await named)['data']), ...said])
+        thread['id']: thread,
+    };
+    return Page(items: _rows(rows.values.take(limit), null));
+  }
+
+  @override
+  SessionReadTask read(SessionRef ref) => _Read(() async {
+    final Json answer;
+    try {
+      answer = await _call('thread/read', {'threadId': ref.nativeId});
+    } on SessionCatalogException catch (error) {
+      // Codex refuses a thread it does not have.
+      throw error.failure == SessionCatalogFailure.unavailable
+          ? const SessionCatalogException(SessionCatalogFailure.notFound)
+          : error;
+    }
+    final thread = jsonObject(answer['thread']);
+    if (thread == null) {
+      throw const SessionCatalogException(
+        SessionCatalogFailure.incompatibleResponse,
+      );
+    }
+    return codexSummary(
+      harness,
+      thread,
+      version: _server().sessions.version,
+      readAt: _now(),
+    );
+  });
+
+  /// What the server told since it connected, over what it lists now.
+  @override
+  Future<SessionActivity> activity({String? directory}) async {
+    try {
+      final server = _server();
+      final page = await _call('thread/list', {
+        'limit': 50,
+        'sourceKinds': codexSourceKinds,
+        'useStateDbOnly': true,
+      });
+      final kinds = <String, ExecutionKind>{
+        for (final thread in jsonObjects(page['data']))
+          ?jsonText(thread['id']):
+              codexExecution(jsonObject(thread['status']))?.kind.known ??
+              ExecutionKind.idle,
+        ...server.sessions.activity,
+      };
+      Set<SessionRef> those(bool Function(ExecutionKind kind) test) => {
+        for (final MapEntry(key: id, value: kind) in kinds.entries)
+          if (test(kind)) server.ref(id),
+      };
+      return SessionActivity(
+        running: those((kind) => kind != ExecutionKind.idle),
+        directory: directory,
+        waiting: those(
+          (kind) =>
+              kind == ExecutionKind.waitingForApproval ||
+              kind == ExecutionKind.waitingForInput,
+        ),
+      );
+    } on SessionCatalogException {
+      return SessionActivity(directory: directory);
+    }
+  }
+
+  /// Codex keeps no list of directories people worked in but its threads.
+  @override
+  SessionCatalogRead<List<ProjectInfo>> projects() => _Job(() async {
+    final answer = await _call('thread/list', {
+      'limit': 100,
+      'sourceKinds': codexSourceKinds,
+    });
+    final directories = <String>{
+      for (final thread in jsonObjects(answer['data']))
+        ?jsonText(thread['cwd']),
+    };
+    return [
+      for (final directory in directories)
+        ProjectInfo(ProjectRef(harness.host, directory)),
+    ];
+  });
+
+  @override
+  SessionCatalogRead<ProjectRef> location({String? directory}) => _Job(
+    () async {
+      if (directory != null) {
+        final found = await _call('fs/getMetadata', {'path': directory});
+        if (found['isDirectory'] == false) {
+          throw const SessionCatalogException(SessionCatalogFailure.notFound);
+        }
+        return ProjectRef(harness.host, _trim(directory));
+      }
+      final answer = await _call('thread/list', {
+        'limit': 1,
+        'sourceKinds': codexSourceKinds,
+      });
+      final last = jsonObjects(answer['data']).firstOrNull;
+      return ProjectRef(harness.host, jsonText(last?['cwd']) ?? await _home());
+    },
+  );
+
+  FileEntry _entry(String root, String path, {required bool directory}) =>
+      FileEntry(
+        ref: FileRef(project: ProjectRef(harness.host, root), path: path),
+        kind: OpenValue.known(directory ? FileKind.directory : FileKind.file),
+      );
+
+  static String _trim(String path) => path.length > 1 && path.endsWith('/')
+      ? path.substring(0, path.length - 1)
+      : path;
+
+  /// The directory Codex's own home is in.
+  Future<String> _home() async {
+    final server = _server();
+    final client = await server.link.ready();
+    final home = client.codexHome;
+    final cut = home?.lastIndexOf('/') ?? -1;
+    return cut > 0 ? home!.substring(0, cut) : '/';
+  }
+
+  static String _join(String directory, String? path) =>
+      path == null || path.isEmpty || path == '.'
+      ? directory
+      : path.startsWith('/')
+      ? path
+      : '${directory.endsWith('/') ? directory : '$directory/'}$path';
+
+  @override
+  SessionCatalogRead<List<FileEntry>> listDirectory(
+    String directory, {
+    String? path,
+  }) => _Job(() async {
+    final absolute = _join(directory, path);
+    final answer = await _call('fs/readDirectory', {'path': absolute});
+    final prefix = absolute == directory
+        ? ''
+        : absolute.startsWith('$directory/')
+        ? '${absolute.substring(directory.length + 1)}/'
+        : '$absolute/';
+    return [
+      for (final entry in jsonObjects(answer['entries']))
+        if (jsonText(entry['fileName']) case final name?)
+          _entry(
+            directory,
+            '$prefix$name',
+            directory: entry['isDirectory'] == true,
+          ),
+    ];
+  });
+
+  @override
+  SessionCatalogRead<List<FileEntry>> findDirectories(
+    String directory,
+    String query,
+  ) => _Job(() async {
+    final answer = await _call('fuzzyFileSearch', {
+      'query': query,
+      'roots': [directory],
+    });
+    return [
+      for (final found in jsonObjects(answer['files']))
+        if (found['match_type'] == 'directory')
+          if (jsonText(found['path']) case final path?)
+            _entry(directory, path, directory: true),
+    ];
+  });
+
+  @override
+  Future<DraftDefaults> draftDefaults({required String directory}) async {
+    try {
+      final native = await _server().models();
+      final models = codexModels(native);
+      final selection = codexDefaultSelection(native);
+      return DraftDefaults(
+        model: models
+            .where((model) => model.id == selection.modelId)
+            .firstOrNull
+            ?.label,
+        selection: selection,
+        models: models,
+        providers: codexProviders,
+      );
+    } on Object {
+      return const DraftDefaults();
+    }
+  }
+
+  @override
+  void close() {
+    if (_closed) return;
+    _closed = true;
+    _lease?.release();
+  }
+}
+
+SessionCatalogFailure codexCatalogFailure(
+  CodexCallException error,
+  EndpointStatus? status,
+) => switch (error.failure) {
+  CodexCallFailure.refused => SessionCatalogFailure.unavailable,
+  CodexCallFailure.unsupported => SessionCatalogFailure.incompatibleResponse,
+  CodexCallFailure.unanswered => SessionCatalogFailure.timeout,
+  CodexCallFailure.disconnected => switch (status) {
+    EndpointStatus.authenticationRequired ||
+    EndpointStatus.credentialUnusable ||
+    EndpointStatus.identityUnconfirmed ||
+    EndpointStatus.identityChanged =>
+      SessionCatalogFailure.authenticationRequired,
+    EndpointStatus.belowMinimum ||
+    EndpointStatus.harnessMissing => SessionCatalogFailure.incompatibleResponse,
+    EndpointStatus.sshUnsupported => SessionCatalogFailure.unsupportedPlatform,
+    _ => SessionCatalogFailure.connection,
+  },
+};
+
+/// A read whose result no longer matters once cancelled; Codex has nothing to
+/// cancel it with.
+final class _Job<T> implements SessionCatalogRead<T> {
+  _Job(Future<T> Function() run) {
+    unawaited(
+      run().then(
+        (value) {
+          if (!_done.isCompleted) _done.complete(value);
+        },
+        onError: (Object error, StackTrace stack) {
+          if (_done.isCompleted) return;
+          _done.completeError(
+            error is SessionCatalogException
+                ? error
+                : const SessionCatalogException(
+                    SessionCatalogFailure.incompatibleResponse,
+                  ),
+            stack,
+          );
+        },
+      ),
+    );
+  }
+  final _done = Completer<T>();
+  @override
+  Future<T> get result => _done.future;
+  @override
+  void cancel() {
+    if (_done.isCompleted) return;
+    _done.completeError(
+      const SessionCatalogException(SessionCatalogFailure.cancelled),
+    );
+  }
+}
+
+final class _Task extends _Job<Page<SessionSummary>>
+    implements SessionCatalogTask {
+  _Task(super.run);
+}
+
+final class _Read extends _Job<SessionSummary> implements SessionReadTask {
+  _Read(super.run);
+}

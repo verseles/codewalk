@@ -1,0 +1,148 @@
+import 'dart:async';
+
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:harness_codex/harness_codex.dart';
+
+/// One saved Codex server in use: its connection and the threads followed on
+/// it, shared by the list, the conversations and every other reader.
+final class CodexServer {
+  CodexServer(this.profile, this.link, {DateTime Function()? now})
+    : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
+    sessions = CodexSessions(link: link, harness: harness, now: now);
+  }
+
+  final EndpointProfile profile;
+  final HarnessRef harness;
+  final CodexLink link;
+  late final CodexSessions sessions;
+
+  SessionRef ref(String id) => SessionRef(harness.host, harness.harness, id);
+
+  Future<List<Json>>? _models;
+
+  /// The models the account offers, read once per connection.
+  Future<List<Json>> models() {
+    final generation = link.generation;
+    if (_models case final known? when _modelsOf == generation) return known;
+    _modelsOf = generation;
+    return _models = _readModels()
+      ..ignore()
+      ..then((_) {}, onError: (Object _) => _models = null);
+  }
+
+  int _modelsOf = -1;
+
+  Future<List<Json>> _readModels() async {
+    final all = <Json>[];
+    String? cursor;
+    for (var page = 0; page < 10; page++) {
+      final answer = await link.call('model/list', {
+        'limit': 100,
+        'cursor': ?cursor,
+      });
+      all.addAll(jsonObjects(answer['data']));
+      cursor = jsonText(answer['nextCursor']);
+      if (cursor == null) break;
+    }
+    return all;
+  }
+
+  Future<void> _close() async {
+    await sessions.close();
+    await link.close();
+  }
+}
+
+/// A hold on a [CodexServer]; the connection outlives the last one briefly,
+/// since screens hand it to each other.
+final class CodexLease {
+  CodexLease._(this._servers, this._entry);
+  final CodexServers _servers;
+  final _Entry _entry;
+  bool _released = false;
+  CodexServer get server => _entry.server;
+
+  void release() {
+    if (_released) return;
+    _released = true;
+    _servers._release(_entry);
+  }
+}
+
+typedef CodexConnect = CodexLink Function(Uri endpoint, SshAccess access);
+
+final class CodexServers {
+  CodexServers({
+    CodexConnect? connect,
+    this.linger = const Duration(seconds: 20),
+    this.now,
+  }) : _connect =
+           connect ??
+           ((endpoint, access) =>
+               CodexLink.ssh(endpoint, access, clientVersion: '2'));
+
+  /// The servers of the running app.
+  static final shared = CodexServers();
+
+  final CodexConnect _connect;
+  final Duration linger;
+  final DateTime Function()? now;
+  final _entries = <String, _Entry>{};
+
+  static String _key(Uri endpoint, String secret) => '$endpoint $secret';
+
+  /// Throws a [FormatException] when the saved sign-in cannot be read.
+  CodexLease acquire(EndpointProfile profile, EndpointCredential credential) {
+    final key = _key(profile.endpoint, credential.secret);
+    var entry = _entries[key];
+    if (entry == null || entry.server.profile.id != profile.id) {
+      final access = SshAccess.decode(credential.secret);
+      entry = _entries[key] = _Entry(
+        key,
+        CodexServer(profile, _connect(profile.endpoint, access), now: now),
+      );
+    }
+    entry
+      ..holds += 1
+      ..idle?.cancel();
+    return CodexLease._(this, entry);
+  }
+
+  void _release(_Entry entry) {
+    if (--entry.holds > 0) return;
+    entry.idle = Timer(linger, () {
+      if (entry.holds > 0) return;
+      if (identical(_entries[entry.key], entry)) _entries.remove(entry.key);
+      unawaited(entry.server._close());
+    });
+  }
+
+  /// What the connection in use already knows of this address, so checking a
+  /// server that is open signs in to nothing.
+  EndpointAssessment? known(Uri endpoint, String secret) {
+    final link =
+        _entries[_key(EndpointProfile.validateEndpoint(endpoint), secret)]
+            ?.server
+            .link;
+    return switch (link?.phase) {
+      CodexLinkPhase.live ||
+      CodexLinkPhase.waiting ||
+      CodexLinkPhase.refused => link!.assessment,
+      _ => null,
+    };
+  }
+
+  void wake({bool resumed = false}) {
+    for (final entry in _entries.values.toList()) {
+      entry.server.link.wake(resumed: resumed);
+    }
+  }
+}
+
+final class _Entry {
+  _Entry(this.key, this.server);
+  final String key;
+  final CodexServer server;
+  int holds = 0;
+  Timer? idle;
+}
