@@ -255,6 +255,7 @@ void main() {
 
       await _steps(tester, scenario.adapter, 2);
       expect(live.phase, SessionLivePhase.reconnecting);
+      await tester.pump(const Duration(seconds: 7));
       expect(find.text('Reconnecting…'), findsOneWidget);
       expect(live.state!.execution!.kind.known, ExecutionKind.retrying);
 
@@ -293,6 +294,7 @@ void main() {
 
       await _steps(tester, scenario.adapter, 3);
       expect(live.phase, SessionLivePhase.reconnecting);
+      await tester.pump(const Duration(seconds: 7));
       expect(find.text('Reconnecting…'), findsOneWidget);
       expect(live.state!.execution!.kind.known, ExecutionKind.running);
       expect(

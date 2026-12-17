@@ -38,6 +38,7 @@ import 'session_shell_recorder.dart';
 import 'session_subagent_capsule.dart';
 import 'session_timeline_search.dart';
 import 'session_turn_controller.dart';
+import 'sync_quiet.dart';
 
 export 'session_execution_observer.dart' show SessionExecutionNotice;
 
@@ -1240,8 +1241,11 @@ class SessionLiveController extends ChangeNotifier
   void _notify() {
     if (_disposed) return;
     _runDeferredPick();
+    syncQuiet.follow(current: _liveCurrent);
     notifyListeners();
   }
+
+  late final syncQuiet = SyncQuiet(_notify);
 
   void _detach() {
     _generation++;
@@ -1474,6 +1478,7 @@ class SessionLiveController extends ChangeNotifier
     health?.removeListener(_healthChanged);
     _pickTimer?.cancel();
     _graceTimer?.cancel();
+    syncQuiet.dispose();
     permissionModes?.removeListener(_policyChanged);
     modelPreferences?.removeListener(_notify);
     _detach();

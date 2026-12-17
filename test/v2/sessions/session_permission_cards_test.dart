@@ -485,6 +485,7 @@ void main() {
         );
       }
       expect(handle.replies, isEmpty);
+      await tester.pump(const Duration(seconds: 7));
     });
 
     testWidgets('reject and stop sends a note-less reject without Stop', (

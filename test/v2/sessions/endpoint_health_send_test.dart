@@ -182,7 +182,8 @@ void main() {
       clock = clock.add(const Duration(milliseconds: 1));
       expect(live.resumeGrace, isFalse);
       expect(live.composer.canSend, isFalse);
-      expect(liveStatus(live, l10n)?.label, l10n.liveHydrating);
+      // Past the grace the sync still has its own wait before it is told.
+      expect(liveStatus(live, l10n), isNull);
     });
 
     test('a pick is taken and switched once the stream is back', () async {

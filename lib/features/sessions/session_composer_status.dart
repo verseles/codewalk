@@ -196,9 +196,18 @@ ComposerActivity? liveStatus(SessionLiveController live, V2Localizations l10n) {
     return status(ComposerStatusKind.connection, failure);
   }
   final phase = live.phase;
-  // Back from the background, a stream that is coming back is not reported
-  // for a while (#503).
-  final masked = live.resumeGrace;
+  // A conversation that is catching up is not reported for a while, back from
+  // the background (#503), just opened or reconnecting: only one that lasts.
+  final masked =
+      live.resumeGrace ||
+      (live.syncQuiet.active &&
+          const {
+            SessionLivePhase.probing,
+            SessionLivePhase.connecting,
+            SessionLivePhase.hydrating,
+            SessionLivePhase.reconnecting,
+            SessionLivePhase.live,
+          }.contains(phase));
   if (live.endpointOffline && phase != SessionLivePhase.authRequired) {
     final health = live.endpointHealth;
     return status(

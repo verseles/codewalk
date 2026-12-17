@@ -178,6 +178,7 @@ void main() {
         state: liveState(ref),
       ),
     );
+    await tester.pump(const Duration(seconds: 7));
     await tester.pumpAndSettle();
     expect(find.text(l10n.composerLiveSession), findsNothing);
     expect(
@@ -329,6 +330,7 @@ void main() {
           await tester.pump();
           await tester.pump();
           expect(find.byType(SessionLivePage), findsOneWidget);
+          await tester.pump(const Duration(seconds: 7));
           expect(find.text(l10n.liveConnecting), findsWidgets);
           final ref = row.info.ref;
           final handle = directory.grant(ref)

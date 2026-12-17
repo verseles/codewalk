@@ -2,7 +2,7 @@
   "artifact_seq": 5,
   "artifacts": {
     "A0001": {
-      "active": true,
+      "active": false,
       "bytes": 5819,
       "created_at": "2026-12-17T07:09:30Z",
       "evidence": "issues e código",
@@ -18,7 +18,7 @@
       "title": "HANDOFF da noite 2026-12-17"
     },
     "A0002": {
-      "active": true,
+      "active": false,
       "bytes": 377,
       "created_at": "2026-12-17T07:40:28Z",
       "evidence": "index.json",
@@ -34,7 +34,7 @@
       "title": "Planos do bloco 1 (índice)"
     },
     "A0003": {
-      "active": true,
+      "active": false,
       "bytes": 275,
       "created_at": "2026-12-17T07:58:28Z",
       "evidence": "helper_results status",
@@ -50,7 +50,7 @@
       "title": "Planos dos blocos 2 e 3: lote abortado"
     },
     "A0004": {
-      "active": true,
+      "active": false,
       "bytes": 259,
       "created_at": "2026-12-17T08:29:19Z",
       "evidence": "index.json",
@@ -66,7 +66,7 @@
       "title": "Revisão do bloco 1 (índice)"
     },
     "A0005": {
-      "active": true,
+      "active": false,
       "bytes": 199,
       "created_at": "2026-12-17T09:00:27Z",
       "evidence": "index.json",
@@ -87,9 +87,9 @@
       "depends": [],
       "id": "B1",
       "label": "Bloco 1: mensagens e sincronização (#638, #611, #482, #567): planejar",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Plano sintetizado de 6 entregas",
+      "status": "done",
+      "validation": "spec1.md"
     },
     {
       "depends": [
@@ -97,9 +97,9 @@
       ],
       "id": "B1i",
       "label": "Bloco 1: implementar, revisar, gate e push",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "74622efc + ba030f40",
+      "status": "done",
+      "validation": "gate b7 verde; revisão em 2 rodadas"
     },
     {
       "depends": [
@@ -107,9 +107,9 @@
       ],
       "id": "B2",
       "label": "Bloco 2: voz por API com NVIDIA na nuvem (#639)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "9cccac22, ADR-071",
+      "status": "done",
+      "validation": "NVIDIA real ok; gate b7"
     },
     {
       "depends": [
@@ -117,9 +117,9 @@
       ],
       "id": "B3",
       "label": "Bloco 3: cota do Gemini (#566) e cotas no site (#565)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "9cccac22 (agy usage, CLIs no site)",
+      "status": "done",
+      "validation": "agy 1.5.32 real; gate b7"
     },
     {
       "depends": [
@@ -127,9 +127,9 @@
       ],
       "id": "B4",
       "label": "Bloco 4: reabrir na hora (#452) e envios no site (#559)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "b4bb8a48 (#559), 04a4039c (#452)",
+      "status": "done",
+      "validation": "Chromium real; gate b7"
     },
     {
       "depends": [
@@ -137,22 +137,36 @@
       ],
       "id": "R",
       "label": "Minor único, APK e relatório da noite",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "v2.37.0 publicada, APK msg 1192678",
+      "status": "done",
+      "validation": "release e CI verdes"
+    },
+    {
+      "depends": [],
+      "id": "CONT1",
+      "label": "Esperar 7 s antes de avisar a sincronização",
+      "outcome": "SyncQuiet commitado",
+      "status": "done",
+      "validation": "gate b8 verde"
     }
   ],
-  "completion": null,
+  "completion": {
+    "at": "2026-12-17T11:50:46Z",
+    "by": "agent",
+    "delivered": "Aviso de sincronização só após 7 s, em commit local para o próximo release",
+    "residual_risk": "Sem revisão por helpers e sem push",
+    "validation": "check, v2-architecture e apk verdes no neo"
+  },
   "contract": {
     "complete_when": [
       {
-        "evidence": null,
+        "evidence": "#638 #611 #482 #567 #639 #566 #565 #452 #559 fechadas com commits; nada adiado",
         "id": "C1",
         "text": "Blocos entregues ou adiados com motivo",
         "waived": false
       },
       {
-        "evidence": null,
+        "evidence": "run 50022820218 success em todos os jobs; CI 50022820382 success; gate b7 verde",
         "id": "C2",
         "text": "Minor publicado com gate verde",
         "waived": false
@@ -250,10 +264,30 @@
     {
       "at": "2026-12-17T09:27:54Z",
       "text": "w2 integrado na main por ff (5 commits; correções das revisões em um). ROADMAP sem #452 #611 #482. #413 fica aberta (1ª suspeita resolvida por settleUnlisted). Re-review: sem rodada extra, só sugestões locais aplicadas."
+    },
+    {
+      "at": "2026-12-17T09:40:54Z",
+      "text": "v2.37.0 cortada: commit 4cab212a, tag v2.37.0, release run 50022820218. APK codewalk-52fb3dc6-local-arm64.apk (72M) msg 1192678 no @VerselesBot. neo e worktrees limpos."
+    },
+    {
+      "at": "2026-12-17T11:08:20Z",
+      "text": "Completed milestone preserved at 2026-12-17T10:32:29Z by agent: delivered=9 issues da noite na v2.37.0, APK enviado | validation=gate b7, duas revisões, release e CI verdes | residual_risk=OpenAI e Groq sem teste com chave válida; #413 parcial"
+    },
+    {
+      "at": "2026-12-17T11:08:20Z",
+      "text": "Continuation request: Ficou realmente melhor mas a mensagem \"carregando o estado mais recente devia aguardar um prazo antes de se exibir\", essa regra estava na versão anterior, ela dava alguns segundos pra carregar em background sem incomodar o usuário visualmente sem um problema real | reason: Ajuste direto da entrega da noite"
+    },
+    {
+      "at": "2026-12-17T11:10:06Z",
+      "text": "SyncQuiet: conectar, carregar, reconectar e desatualizada só aparecem no status após 7 s seguidos; offline, falha e estado terminal na hora. 160 testes focados verdes, analyze limpo."
+    },
+    {
+      "at": "2026-12-17T11:50:45Z",
+      "text": "Usuário: commit e deixar para o próximo release. Sem push, patch, APK nem revisão agora."
     }
   ],
-  "generation": 29,
-  "next_action": "Gate no SHA final, push, watch-ci, fechar issues, make release V=stable em clone limpo, APK",
+  "generation": 46,
+  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -264,10 +298,10 @@
   "risks": [],
   "schema": 1,
   "started_at": "2026-12-17T07:08:12Z",
-  "status": "in_progress",
+  "status": "completed",
   "task_id": "tm_20261217T070812Z_1e49a439",
   "title": "Noite 2026-12-17: mensagens, sincronização, voz por API, cotas, reabrir na hora",
-  "updated_at": "2026-12-17T09:27:54Z",
+  "updated_at": "2026-12-17T11:50:46Z",
   "validations": [
     {
       "at": "2026-12-17T07:12:59Z",
@@ -295,6 +329,27 @@
       "check": "Gate b5 (fc4b7f28): check, v2-native-check, v2-web-check, apk",
       "criterion": null,
       "evidence": "145s, 421s, 35s, 91s no neo; re-review aprovada por fable, opus, sonnet, haiku",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T09:40:54Z",
+      "check": "Blocos entregues",
+      "criterion": "C1",
+      "evidence": "#638 #611 #482 #567 #639 #566 #565 #452 #559 fechadas com commits; nada adiado",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T10:32:29Z",
+      "check": "Release v2.37.0",
+      "criterion": "C2",
+      "evidence": "run 50022820218 success em todos os jobs; CI 50022820382 success; gate b7 verde",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T11:19:08Z",
+      "check": "Gate b8 (cf7cdd72) no neo",
+      "criterion": null,
+      "evidence": "check 194s, v2-architecture 184s, apk 98s",
       "outcome": "pass"
     }
   ]

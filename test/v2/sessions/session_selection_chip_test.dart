@@ -133,6 +133,7 @@ void main() {
     await opening;
     await pumpChip(tester);
     expect(find.byKey(const ValueKey('live-selection')), findsNothing);
+    await tester.pump(const Duration(seconds: 7));
   });
 
   testWidgets('labels the model, variant and agent on wide screens', (

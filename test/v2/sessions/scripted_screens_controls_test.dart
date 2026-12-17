@@ -247,6 +247,7 @@ void main() {
       await _steps(tester, scenario.adapter, 4);
       expect(live.phase, SessionLivePhase.reconnecting);
       // One status line: the phase says more than staleness (#468).
+      await tester.pump(const Duration(seconds: 7));
       expect(find.text('Reconnecting…'), findsOneWidget);
       // The synced state is still on screen.
       expect(live.state!.interactions, hasLength(2));
