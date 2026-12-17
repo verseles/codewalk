@@ -135,8 +135,6 @@ CodeWalk 2 serves many harnesses. OpenCode is only the first adapter; Codex, Cla
 ## Validation
 
 - Prepend `export PATH="$HOME/flutter/bin:$PATH"` to Flutter commands in every shell.
-- Prefer `neo` (the owner's x86_64 PC, 20 threads) over Tailscale for tests, gates, builds and other heavy work whenever it is reachable. Check first, once per task: `ssh -o BatchMode=yes -o ConnectTimeout=8 helio@neo true`. When it does not answer, run on the current host without waiting or asking.
-- On `neo`, run on the exact commit in a checkout of its own outside `~/MEGA` (Syncthing may still be copying that folder), never in the owner's working tree, and remove it afterwards. Report which host ran the gate.
 - The local gate is `make check TEST_JOBS=$(nproc)`, plus `make v2-native-check` when `packages/`, the architecture rules or the CHP changed. Run it once the code is stable. Add `make v2-web-check` (Chrome) when the browser transport, `browser_reach`, `sse_batches`, `test/web/` or browser storage changed; on this host point `CHROME_EXECUTABLE` at a `--no-sandbox` wrapper, as CI does.
 - Do not use `make precommit`. After reviewer micro-fixes, use focused checks; rerun the gate only when a fix touches shared infrastructure, dependencies, generated files, l10n or build configuration.
 - Static text and docs changes need no gate unless they affect build or release instructions.
