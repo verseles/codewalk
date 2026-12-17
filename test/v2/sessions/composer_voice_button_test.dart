@@ -183,6 +183,27 @@ void main() {
     expect(text.text, 'half');
   });
 
+  testWidgets('words that were nothing in the end are taken back (#640)', (
+    tester,
+  ) async {
+    final dictation = FakeDictation();
+    final text = await _pump(tester, dictation);
+    text.value = const TextEditingValue(
+      text: 'before after',
+      selection: TextSelection.collapsed(offset: 6),
+    );
+    await tester.tap(_mic);
+    await tester.pump();
+    dictation.words!('hum', false);
+    expect(text.text, 'before hum after');
+    // Nothing heard yet is not the end.
+    dictation.words!('', false);
+    expect(text.text, 'before hum after');
+    dictation.words!('', true);
+    expect(text.text, 'before after');
+    expect(text.selection.end, 6);
+  });
+
   testWidgets('a composer cancels before it reads the field to send', (
     tester,
   ) async {

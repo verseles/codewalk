@@ -35,6 +35,7 @@ import '../shared/sessions/session_attachments.dart';
 import '../shared/sessions/session_history_source.dart';
 import '../shared/sessions/session_live_source.dart';
 import '../shared/voice/speech_dictation.dart';
+import '../shared/voice/voice_dictionary.dart';
 import 'app_navigation_controller.dart';
 import 'app_preferences_controller.dart';
 import 'desktop_window_controller.dart';
@@ -74,6 +75,7 @@ class AppDependencies {
     this.modelPreferences,
     this.quickReplies,
     this.speechDictation,
+    this.voiceDictionary,
     this.attachmentBlobs,
     this.attachmentStaging,
     this.attachmentPicker,
@@ -175,6 +177,9 @@ class AppDependencies {
 
   /// Dictation through the platform's own speech recognizer (#307).
   final SpeechDictation? speechDictation;
+
+  /// What the mic writes in place of what it hears (#640).
+  final VoiceDictionary? voiceDictionary;
   final AttachmentBlobRepository? attachmentBlobs;
   final AttachmentStagingStore? attachmentStaging;
   final AttachmentPickerPort? attachmentPicker;
@@ -250,6 +255,7 @@ class AppDependencies {
     permissionModes?.dispose();
     modelPreferences?.dispose();
     quickReplies?.dispose();
+    voiceDictionary?.dispose();
     releaseHistory?.dispose();
     releaseAnnouncements?.dispose();
     updateScheduler?.dispose();

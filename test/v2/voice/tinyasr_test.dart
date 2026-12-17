@@ -7,7 +7,9 @@ import 'package:codewalk/platform/voice/local_stt_engine_io.dart';
 import 'package:codewalk/platform/voice/stt_model_installer_io.dart';
 import 'package:codewalk/platform/voice/stt_worker_io.dart';
 import 'package:codewalk/platform/voice/tinyasr_engine_io.dart';
+import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/voice/stt_model_catalog.dart';
+import 'package:codewalk/shared/voice/tinyasr_catalog.dart';
 import 'package:codewalk/shared/voice/tinyasr_transcript.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -21,12 +23,12 @@ Map<String, Object?> _word(String text, {bool join = false}) => {
 };
 
 /// Answers each request with what it got, as words: `take:samples`, then
-/// `end` on a finish. Spanish fails.
+/// `end` on a finish. Italian fails.
 void _echo(SttWorkerSetup setup) {
   var heard = 0;
   serveStt(setup.$1, (request) {
     final (:take, :language, :audio, :finish) = request as TinyAsrRequest;
-    if (language == 'es') throw StateError('broken');
+    if (language == 'it') throw StateError('broken');
     sleep(const Duration(milliseconds: 20));
     heard += audio?.length ?? 0;
     return <Object?>[
@@ -46,7 +48,7 @@ void _echo(SttWorkerSetup setup) {
 }
 
 void main() {
-  final pt = tinyasrModels.first;
+  final pt = tinyasrModelFor('pt')!;
 
   group('transcript (#640)', () {
     test('final words add up and the newest partial follows them', () {
@@ -203,7 +205,7 @@ void main() {
             onError: () => fail('no error'),
           )
           .add(Uint8List(2), sampleRate: 16000, channels: 1);
-      expect(await words.future, startsWith('en1'));
+      expect(await words.future, startsWith('es1'));
       await e.dispose();
     });
 
@@ -211,7 +213,7 @@ void main() {
       final e = engine();
       final failed = Completer<void>();
       final take = e.take(
-        language: 'es',
+        language: 'it',
         onWords: (_) => fail('no words'),
         onError: failed.complete,
       )..add(Uint8List(2), sampleRate: 16000, channels: 1);
@@ -310,6 +312,22 @@ void main() {
     expect(File('${root.path}/two/a.tzf').readAsStringSync(), 'first');
     expect(File('${root.path}/two/b.onnx').readAsStringSync(), 'second');
     expect(root.listSync(), hasLength(1));
+  });
+
+  test('every language has a model that knows it; tags find theirs', () {
+    for (final code in tinyasrLanguages.keys) {
+      expect(tinyasrModelFor(code)!.languages, contains(code));
+    }
+    expect(tinyasrModelFor('xx'), isNull);
+    expect(tinyasrLanguageFor('pt-BR'), 'pt');
+    expect(tinyasrLanguageFor('zh'), 'zh-Hans');
+    expect(tinyasrLanguageFor('zh_TW'), 'zh-Hant');
+    expect(tinyasrLanguageFor('nl-BE'), 'nl');
+    expect(tinyasrLanguageFor('xx'), isNull);
+    // Every language of the app can be dictated.
+    for (final locale in V2Localizations.supportedLocales) {
+      expect(tinyasrLanguageFor(locale.toLanguageTag()), isNotNull);
+    }
   });
 
   test('every model is pinned to the library commit and its own folder', () {

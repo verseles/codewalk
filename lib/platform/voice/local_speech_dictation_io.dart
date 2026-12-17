@@ -10,13 +10,14 @@ import 'package:record_platform_interface/record_platform_interface.dart';
 import '../../shared/voice/local_stt.dart';
 import '../../shared/voice/speech_dictation.dart';
 import '../../shared/voice/stt_model_catalog.dart';
+import '../storage/metadata_store.dart';
 import 'local_stt_engine_io.dart';
 
-/// Dictation with the local model (#625, ADR-069): the only one on Linux
-/// and Windows; on Android and macOS it takes the platform recognizer's
-/// place once the model is downloaded (#637). Null where it cannot run.
-SpeechDictation? createLocalSpeechDictation() {
-  final controller = LocalSttController.instance;
+/// Dictation with what Settings > Voice input says, kept in [metadata]
+/// (#640, ADR-070): a local model, or on Android and macOS also the
+/// platform's own recognizer. Null where no local model can run.
+SpeechDictation? createLocalSpeechDictation(V2MetadataStore metadata) {
+  final controller = LocalSttController.instance?..attach(metadata);
   if (controller == null) return null;
   final local = LocalSpeechDictation(controller);
   return localSttOptional
@@ -24,7 +25,8 @@ SpeechDictation? createLocalSpeechDictation() {
       : local;
 }
 
-/// The local model when it is ready, else the platform's own recognizer.
+/// The local model or the platform's own recognizer, as the user chose; a
+/// chosen model that is missing never hands the audio to the platform's.
 final class ChoosingSpeechDictation implements SpeechDictation {
   ChoosingSpeechDictation(this.controller, this.local, this.native);
 
@@ -50,11 +52,13 @@ final class ChoosingSpeechDictation implements SpeechDictation {
     required void Function(double level) onLevel,
     required void Function(SpeechDictationEnd end) onEnd,
   }) async {
-    final next =
-        controller.state == LocalSttState.installed && !controller.removing
-        ? local
-        : native;
     final turn = ++_turn;
+    await controller.ready;
+    if (turn != _turn) {
+      onEnd(SpeechDictationEnd.finished);
+      return false;
+    }
+    final next = controller.model == null ? native : local;
     final previous = _active;
     // The same one ends its own earlier dictation.
     if (previous != null && !identical(previous, next)) {
@@ -76,12 +80,17 @@ final class ChoosingSpeechDictation implements SpeechDictation {
       // A device without a recognizer can still use the model: its page
       // opens, as on Linux and Windows, and the mic stays on.
       onEnd: (end) => onEnd(
-        end == SpeechDictationEnd.unavailable && controller.fits
+        end == SpeechDictationEnd.unavailable && _offersModel
             ? SpeechDictationEnd.needsSetup
             : end,
       ),
     );
   }
+
+  bool get _offersModel => controller.choices.any((choice) {
+    final model = controller.modelOf(choice);
+    return model != null && controller.fits(model);
+  });
 
   @override
   Future<void> stop() async {
@@ -162,7 +171,9 @@ final class LocalSpeechDictation implements SpeechDictation {
     if (session.ended) return false;
     await controller.refresh();
     if (session.ended) return false;
-    if (controller.removing || controller.state != LocalSttState.installed) {
+    final model = controller.model;
+    final language = controller.language;
+    if (model == null || !controller.usable) {
       _end(session, SpeechDictationEnd.needsSetup);
       return false;
     }
@@ -181,8 +192,7 @@ final class LocalSpeechDictation implements SpeechDictation {
       await _release(session);
       return false;
     }
-    final directory = controller.store.directory(controller.model);
-    final model = controller.model;
+    final directory = controller.store.directory(model);
     var engine = _engine;
     if (engine == null || engine.model.id != model.id) {
       // The model before it leaves memory first.
@@ -191,9 +201,10 @@ final class LocalSpeechDictation implements SpeechDictation {
     // The model loads while the user speaks.
     unawaited(engine.warmUp().catchError((Object _) {}));
     final take = session.take = engine.take(
-      language: controller.language,
+      language: language,
       onWords: (words) {
         if (session.ended || session.stopping || session.tap) return;
+        session.shown = true;
         session.onWords(words, false);
       },
       // Deaf from here on: it ends now, keeping what was written.
@@ -208,7 +219,7 @@ final class LocalSpeechDictation implements SpeechDictation {
           sampleRate: capture.sampleRate,
           channels: capture.channels,
         );
-        onLevel(_level(chunk));
+        if (audio.isNotEmpty) onLevel(_level(audio));
       },
       onError: (Object _) => _finish(session, broken: true),
       onDone: () => _finish(session, broken: true),
@@ -281,7 +292,8 @@ final class LocalSpeechDictation implements SpeechDictation {
     try {
       final words = await take.finish();
       if (session.ended) return;
-      if (words.isNotEmpty) session.onWords(words, true);
+      // An empty final text takes back the words shown.
+      if (words.isNotEmpty || session.shown) session.onWords(words, true);
       _end(session, end);
     } on Object {
       _end(session, SpeechDictationEnd.failed);
@@ -325,6 +337,9 @@ final class _Session {
 
   final void Function(String words, bool done) onWords;
   final void Function(SpeechDictationEnd end) onEnd;
+
+  /// Whether words were written before the end.
+  bool shown = false;
 
   /// How much was recorded, per channel.
   int frames = 0;

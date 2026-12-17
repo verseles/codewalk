@@ -77,6 +77,7 @@ import '../shared/sessions/session_catalog_source.dart';
 import '../shared/sessions/session_history_source.dart';
 import '../shared/sessions/session_live_source.dart';
 import '../shared/voice/speech_dictation.dart';
+import '../shared/voice/voice_dictionary.dart';
 import 'app_dependencies.dart';
 import 'app_navigation_controller.dart';
 import 'app_preferences_controller.dart';
@@ -368,6 +369,7 @@ AppDependencies createAppDependencies({
                 WidgetsBinding.instance.platformDispatcher.locale)
             .toLanguageTag(),
   );
+  final voiceDictionary = VoiceDictionary(metadata: metadata);
   return AppDependencies(
     preferences: locator<AppPreferencesController>(),
     navigation: navigation,
@@ -410,11 +412,14 @@ AppDependencies createAppDependencies({
     sessionDrafts: sessionDrafts,
     modelPreferences: modelPreferences,
     quickReplies: quickReplyStore ?? QuickReplyStore(store: metadata),
-    // The local model where the platform has no recognizer (#625).
+    // The recognizer chosen in Settings > Voice input (#640).
     speechDictation:
         speechDictation ??
-        createLocalSpeechDictation() ??
-        NativeSpeechDictation(),
+        DictionarySpeechDictation(
+          createLocalSpeechDictation(metadata) ?? NativeSpeechDictation(),
+          voiceDictionary,
+        ),
+    voiceDictionary: voiceDictionary,
     attachmentBlobs: blobs,
     attachmentStaging: staging,
     attachmentPicker: attachmentPicker ?? createAttachmentPickerPort(),
@@ -489,6 +494,7 @@ Future<AppDependencies> loadAppDependencies({
   await dependencies.unrestrictedOwnership?.initialize();
   await dependencies.modelPreferences?.initialize();
   await dependencies.quickReplies?.initialize();
+  await dependencies.voiceDictionary?.load();
   await dependencies.readAloud?.load();
   await dependencies.sessionTabs?.initialize();
   await dependencies.workspace?.initialize();

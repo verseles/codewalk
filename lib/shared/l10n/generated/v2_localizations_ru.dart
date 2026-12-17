@@ -4061,10 +4061,6 @@ class V2LocalizationsRu extends V2Localizations {
       'Диктуйте на этом устройстве с речевой моделью, работающей здесь';
 
   @override
-  String get voiceInputSystemFallback =>
-      'Без неё микрофон использует речевую службу системы, которая может обращаться к своим серверам.';
-
-  @override
   String get voiceInputLowMemory =>
       'На этом устройстве недостаточно памяти для модели.';
 
@@ -4097,4 +4093,54 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get voiceInputUnpacking => 'Распаковка модели…';
+
+  @override
+  String get voiceInputSystem => 'Речевая служба системы';
+
+  @override
+  String get voiceInputSystemInfo =>
+      'Распознавание самого устройства, которое может использовать свои серверы.';
+
+  @override
+  String get voiceInputRecommended => 'Рекомендуется';
+
+  @override
+  String get voiceInputMoreAccurate => 'Точнее';
+
+  @override
+  String get voiceInputLiveInfo =>
+      'Пишет, пока вы говорите, на выбранном языке.';
+
+  @override
+  String get voiceInputStopInfo =>
+      'Пишет, когда вы остановитесь, на 25 европейских языках. Требует около 1,5 ГБ памяти.';
+
+  @override
+  String get voiceInputLanguage => 'Язык, на котором вы говорите';
+
+  @override
+  String get voiceInputDownloadFirst =>
+      'Скачайте, чтобы использовать с микрофоном.';
+
+  @override
+  String get voiceInputDownloaded => 'Скачано';
+
+  @override
+  String get voiceDictionaryTitle => 'Словарь';
+
+  @override
+  String get voiceDictionaryInfo =>
+      'Заменяет целые слова или фразы, которые слышит микрофон, на то, что нужно написать, каждый раз.';
+
+  @override
+  String get voiceDictionaryHeard => 'Когда слышит';
+
+  @override
+  String get voiceDictionaryWritten => 'Писать';
+
+  @override
+  String get voiceDictionaryAdd => 'Добавить';
+
+  @override
+  String get voiceDictionaryNotSaved => 'Не удалось сохранить словарь.';
 }

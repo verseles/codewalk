@@ -4855,10 +4855,6 @@
   "@voiceInputDescription": {
     "description": "Settings > Voice input, the local speech model (#625)"
   },
-  "voiceInputSystemFallback": "Without it, the mic uses the system’s speech service, which may use its own servers.",
-  "@voiceInputSystemFallback": {
-    "description": "What the mic does on Android and macOS before the local speech model is downloaded"
-  },
   "voiceInputLowMemory": "This device does not have enough memory for the model.",
   "@voiceInputLowMemory": {
     "description": "Shown instead of the download button on a phone without the memory the local speech model needs"
@@ -4904,5 +4900,65 @@
   "voiceInputUnpacking": "Unpacking the model…",
   "@voiceInputUnpacking": {
     "description": "Settings > Voice input, after the download, while the archive unpacks (#625)"
+  },
+  "voiceInputSystem": "System speech service",
+  "@voiceInputSystem": {
+    "description": "Name of the platform's own speech recognizer, as a choice"
+  },
+  "voiceInputSystemInfo": "Your device’s own recognizer, which may use its own servers.",
+  "@voiceInputSystemInfo": {
+    "description": "What the system speech service choice does"
+  },
+  "voiceInputRecommended": "Recommended",
+  "@voiceInputRecommended": {
+    "description": "Badge on the recommended speech model"
+  },
+  "voiceInputMoreAccurate": "More accurate",
+  "@voiceInputMoreAccurate": {
+    "description": "Badge on the speech model with fewer errors"
+  },
+  "voiceInputLiveInfo": "Writes while you speak, in the language you pick.",
+  "@voiceInputLiveInfo": {
+    "description": "What the live speech model does"
+  },
+  "voiceInputStopInfo": "Writes when you stop, in 25 European languages. Needs about 1.5 GB of memory.",
+  "@voiceInputStopInfo": {
+    "description": "What the larger speech model does"
+  },
+  "voiceInputLanguage": "Language you speak",
+  "@voiceInputLanguage": {
+    "description": "Label of the picker for the language the user dictates in"
+  },
+  "voiceInputDownloadFirst": "Download it to use it with the mic.",
+  "@voiceInputDownloadFirst": {
+    "description": "Shown under a chosen speech model that is not downloaded yet"
+  },
+  "voiceInputDownloaded": "Downloaded",
+  "@voiceInputDownloaded": {
+    "description": "State of a speech model that is on the device but not chosen"
+  },
+  "voiceDictionaryTitle": "Dictionary",
+  "@voiceDictionaryTitle": {
+    "description": "Title of the list of replacements for dictated text"
+  },
+  "voiceDictionaryInfo": "Replaces whole words or phrases the mic hears with what you want written, every time they come up.",
+  "@voiceDictionaryInfo": {
+    "description": "What the dictation dictionary does"
+  },
+  "voiceDictionaryHeard": "When it hears",
+  "@voiceDictionaryHeard": {
+    "description": "Label of the field for the word or phrase the recognizer hears"
+  },
+  "voiceDictionaryWritten": "Write",
+  "@voiceDictionaryWritten": {
+    "description": "Label of the field for what is written instead"
+  },
+  "voiceDictionaryAdd": "Add",
+  "@voiceDictionaryAdd": {
+    "description": "Button that adds a dictionary entry"
+  },
+  "voiceDictionaryNotSaved": "The dictionary could not be saved.",
+  "@voiceDictionaryNotSaved": {
+    "description": "Shown when a dictionary change could not be saved"
   }
 }

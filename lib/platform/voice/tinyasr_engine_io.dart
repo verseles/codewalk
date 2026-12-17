@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:tinyasr/tinyasr.dart';
@@ -204,11 +203,9 @@ void _serve(SttWorkerSetup setup) {
         end();
         return const <Object?>[];
       }
-      final current = session ??= models.session(
-        language,
-        // Half the work of the default for the same errors (#640).
-        lowCpu: Platform.isAndroid,
-      );
+      // Never the library's low_cpu: it lost most of a long Chinese take the
+      // default heard whole (#640).
+      final current = session ??= models.session(language);
       if (audio != null) return current.push(audio);
       try {
         return current.finish();

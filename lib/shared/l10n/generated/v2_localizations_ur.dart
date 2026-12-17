@@ -4019,10 +4019,6 @@ class V2LocalizationsUr extends V2Localizations {
       'اس ڈیوائس پر یہیں چلنے والے اسپیچ ماڈل سے بول کر لکھیں';
 
   @override
-  String get voiceInputSystemFallback =>
-      'اس کے بغیر مائیک سسٹم کی اسپیچ سروس استعمال کرتا ہے، جو اپنے سرورز استعمال کر سکتی ہے۔';
-
-  @override
   String get voiceInputLowMemory =>
       'اس ماڈل کے لیے ڈیوائس میں کافی میموری نہیں ہے۔';
 
@@ -4055,4 +4051,54 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get voiceInputUnpacking => 'ماڈل کھولا جا رہا ہے…';
+
+  @override
+  String get voiceInputSystem => 'سسٹم کی اسپیچ سروس';
+
+  @override
+  String get voiceInputSystemInfo =>
+      'آپ کی ڈیوائس کا اپنا شناخت کنندہ، جو اپنے سرورز استعمال کر سکتا ہے۔';
+
+  @override
+  String get voiceInputRecommended => 'تجویز کردہ';
+
+  @override
+  String get voiceInputMoreAccurate => 'زیادہ درست';
+
+  @override
+  String get voiceInputLiveInfo =>
+      'آپ کے بولتے وقت ہی لکھتا ہے، آپ کی منتخب زبان میں۔';
+
+  @override
+  String get voiceInputStopInfo =>
+      'آپ کے رکنے پر لکھتا ہے، 25 یورپی زبانوں میں۔ تقریباً 1.5 GB میموری درکار ہے۔';
+
+  @override
+  String get voiceInputLanguage => 'آپ جو زبان بولتے ہیں';
+
+  @override
+  String get voiceInputDownloadFirst =>
+      'مائیک کے ساتھ استعمال کے لیے اسے ڈاؤن لوڈ کریں۔';
+
+  @override
+  String get voiceInputDownloaded => 'ڈاؤن لوڈ ہو گیا';
+
+  @override
+  String get voiceDictionaryTitle => 'لغت';
+
+  @override
+  String get voiceDictionaryInfo =>
+      'مائیک جو پورے الفاظ یا فقرے سنتا ہے، ہر بار ان کی جگہ وہی لکھتا ہے جو آپ چاہتے ہیں۔';
+
+  @override
+  String get voiceDictionaryHeard => 'جب سنے';
+
+  @override
+  String get voiceDictionaryWritten => 'لکھے';
+
+  @override
+  String get voiceDictionaryAdd => 'شامل کریں';
+
+  @override
+  String get voiceDictionaryNotSaved => 'لغت محفوظ نہیں ہو سکی۔';
 }

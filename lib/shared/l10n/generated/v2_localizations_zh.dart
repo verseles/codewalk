@@ -3796,9 +3796,6 @@ class V2LocalizationsZh extends V2Localizations {
   String get voiceInputDescription => '用在本机运行的语音模型听写';
 
   @override
-  String get voiceInputSystemFallback => '没有它时，麦克风使用系统语音服务，该服务可能会使用自己的服务器。';
-
-  @override
   String get voiceInputLowMemory => '此设备的内存不足以运行该模型。';
 
   @override
@@ -3829,4 +3826,49 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get voiceInputUnpacking => '正在解压模型…';
+
+  @override
+  String get voiceInputSystem => '系统语音服务';
+
+  @override
+  String get voiceInputSystemInfo => '设备自带的识别服务，可能会使用其自己的服务器。';
+
+  @override
+  String get voiceInputRecommended => '推荐';
+
+  @override
+  String get voiceInputMoreAccurate => '更准确';
+
+  @override
+  String get voiceInputLiveInfo => '在你说话时以所选语言输入文字。';
+
+  @override
+  String get voiceInputStopInfo => '停止后输入文字，支持 25 种欧洲语言，约需 1.5 GB 内存。';
+
+  @override
+  String get voiceInputLanguage => '你说的语言';
+
+  @override
+  String get voiceInputDownloadFirst => '请先下载，才能用麦克风听写。';
+
+  @override
+  String get voiceInputDownloaded => '已下载';
+
+  @override
+  String get voiceDictionaryTitle => '词典';
+
+  @override
+  String get voiceDictionaryInfo => '每当麦克风听到指定的完整词语或短语，就替换为你想写的内容。';
+
+  @override
+  String get voiceDictionaryHeard => '听到';
+
+  @override
+  String get voiceDictionaryWritten => '写成';
+
+  @override
+  String get voiceDictionaryAdd => '添加';
+
+  @override
+  String get voiceDictionaryNotSaved => '无法保存词典。';
 }

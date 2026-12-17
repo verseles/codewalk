@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
+import 'package:tinyasr/tinyasr.dart';
 
 import '../../shared/voice/local_stt.dart';
 import '../../shared/voice/stt_model_catalog.dart';
@@ -26,6 +27,19 @@ final class _IoSttModelStore implements SttModelStore {
         _opening = null;
         throw error;
       });
+
+  /// A build without the tinyasr library cannot run its models.
+  static final _tinyasr = () {
+    try {
+      return tinyAsrVersion() > 0;
+    } on Object {
+      return false;
+    }
+  }();
+
+  @override
+  bool supports(SttModel model) =>
+      model.engine != SttEngineKind.tinyasr || _tinyasr;
 
   @override
   Future<bool> installed(SttModel model) async =>

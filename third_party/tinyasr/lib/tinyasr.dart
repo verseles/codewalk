@@ -64,20 +64,13 @@ final class TinyAsrModels {
 
   /// A live session in [language], one of [languages]: the library would
   /// recognize an unknown code in every language instead.
-  TinyAsrSession session(String language, {bool lowCpu = false}) {
+  TinyAsrSession session(String language) {
     if (!languages.contains(language)) {
       throw TinyAsrException('the model has no language $language');
     }
     return using((arena) {
       final code = language.toNativeUtf8(allocator: arena);
-      final session = native.sessionNew(
-        _models,
-        code,
-        nullptr,
-        nullptr,
-        0,
-        lowCpu ? 1 : 0,
-      );
+      final session = native.sessionNew(_models, code, nullptr, nullptr, 0, 0);
       if (session == nullptr) {
         throw const TinyAsrException('no session');
       }

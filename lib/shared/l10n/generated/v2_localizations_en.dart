@@ -4030,10 +4030,6 @@ class V2LocalizationsEn extends V2Localizations {
       'Dictate on this device with a speech model that runs here';
 
   @override
-  String get voiceInputSystemFallback =>
-      'Without it, the mic uses the system’s speech service, which may use its own servers.';
-
-  @override
   String get voiceInputLowMemory =>
       'This device does not have enough memory for the model.';
 
@@ -4066,4 +4062,53 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get voiceInputUnpacking => 'Unpacking the model…';
+
+  @override
+  String get voiceInputSystem => 'System speech service';
+
+  @override
+  String get voiceInputSystemInfo =>
+      'Your device’s own recognizer, which may use its own servers.';
+
+  @override
+  String get voiceInputRecommended => 'Recommended';
+
+  @override
+  String get voiceInputMoreAccurate => 'More accurate';
+
+  @override
+  String get voiceInputLiveInfo =>
+      'Writes while you speak, in the language you pick.';
+
+  @override
+  String get voiceInputStopInfo =>
+      'Writes when you stop, in 25 European languages. Needs about 1.5 GB of memory.';
+
+  @override
+  String get voiceInputLanguage => 'Language you speak';
+
+  @override
+  String get voiceInputDownloadFirst => 'Download it to use it with the mic.';
+
+  @override
+  String get voiceInputDownloaded => 'Downloaded';
+
+  @override
+  String get voiceDictionaryTitle => 'Dictionary';
+
+  @override
+  String get voiceDictionaryInfo =>
+      'Replaces whole words or phrases the mic hears with what you want written, every time they come up.';
+
+  @override
+  String get voiceDictionaryHeard => 'When it hears';
+
+  @override
+  String get voiceDictionaryWritten => 'Write';
+
+  @override
+  String get voiceDictionaryAdd => 'Add';
+
+  @override
+  String get voiceDictionaryNotSaved => 'The dictionary could not be saved.';
 }

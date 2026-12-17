@@ -3997,10 +3997,6 @@ class V2LocalizationsAr extends V2Localizations {
       'أملِ على هذا الجهاز بنموذج كلام يعمل هنا';
 
   @override
-  String get voiceInputSystemFallback =>
-      'بدونه يستخدم الميكروفون خدمة الكلام في النظام، وقد تستخدم خوادمها.';
-
-  @override
   String get voiceInputLowMemory => 'ذاكرة هذا الجهاز لا تكفي لهذا النموذج.';
 
   @override
@@ -4031,4 +4027,52 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get voiceInputUnpacking => 'جارٍ فك ضغط النموذج…';
+
+  @override
+  String get voiceInputSystem => 'خدمة الكلام في النظام';
+
+  @override
+  String get voiceInputSystemInfo =>
+      'أداة التعرّف في جهازك، وقد تستخدم خوادمها.';
+
+  @override
+  String get voiceInputRecommended => 'موصى به';
+
+  @override
+  String get voiceInputMoreAccurate => 'أدق';
+
+  @override
+  String get voiceInputLiveInfo => 'يكتب أثناء حديثك باللغة التي تختارها.';
+
+  @override
+  String get voiceInputStopInfo =>
+      'يكتب عند التوقف، بـ 25 لغة أوروبية. يحتاج إلى نحو 1.5 غيغابايت من الذاكرة.';
+
+  @override
+  String get voiceInputLanguage => 'اللغة التي تتحدث بها';
+
+  @override
+  String get voiceInputDownloadFirst => 'نزّله لاستخدامه مع الميكروفون.';
+
+  @override
+  String get voiceInputDownloaded => 'تم التنزيل';
+
+  @override
+  String get voiceDictionaryTitle => 'القاموس';
+
+  @override
+  String get voiceDictionaryInfo =>
+      'يستبدل الكلمات أو العبارات الكاملة التي يسمعها الميكروفون بما تريد كتابته، في كل مرة تظهر فيها.';
+
+  @override
+  String get voiceDictionaryHeard => 'عندما يسمع';
+
+  @override
+  String get voiceDictionaryWritten => 'يكتب';
+
+  @override
+  String get voiceDictionaryAdd => 'إضافة';
+
+  @override
+  String get voiceDictionaryNotSaved => 'تعذّر حفظ القاموس.';
 }

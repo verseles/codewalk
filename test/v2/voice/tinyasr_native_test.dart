@@ -4,7 +4,7 @@ import 'dart:math' as math;
 
 import 'package:codewalk/platform/voice/local_stt_engine_io.dart';
 import 'package:codewalk/platform/voice/stt_model_installer_io.dart';
-import 'package:codewalk/shared/voice/stt_model_catalog.dart';
+import 'package:codewalk/shared/voice/tinyasr_catalog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tinyasr/tinyasr.dart';

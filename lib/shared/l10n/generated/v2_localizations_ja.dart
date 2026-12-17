@@ -3855,10 +3855,6 @@ class V2LocalizationsJa extends V2Localizations {
   String get voiceInputDescription => 'このデバイス上で動く音声モデルで口述します';
 
   @override
-  String get voiceInputSystemFallback =>
-      'モデルがない間、マイクはシステムの音声サービスを使います。そのサーバーが使われることがあります。';
-
-  @override
   String get voiceInputLowMemory => 'このデバイスにはモデルに必要なメモリがありません。';
 
   @override
@@ -3889,4 +3885,50 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get voiceInputUnpacking => 'モデルを展開中…';
+
+  @override
+  String get voiceInputSystem => 'システムの音声サービス';
+
+  @override
+  String get voiceInputSystemInfo => 'デバイス自体の音声認識です。独自のサーバーを使うことがあります。';
+
+  @override
+  String get voiceInputRecommended => 'おすすめ';
+
+  @override
+  String get voiceInputMoreAccurate => 'より正確';
+
+  @override
+  String get voiceInputLiveInfo => '話している間に、選んだ言語で書き込みます。';
+
+  @override
+  String get voiceInputStopInfo =>
+      '停止すると書き込みます。ヨーロッパの 25 言語に対応し、約 1.5 GB のメモリが必要です。';
+
+  @override
+  String get voiceInputLanguage => '話す言語';
+
+  @override
+  String get voiceInputDownloadFirst => 'マイクで使うにはダウンロードしてください。';
+
+  @override
+  String get voiceInputDownloaded => 'ダウンロード済み';
+
+  @override
+  String get voiceDictionaryTitle => '辞書';
+
+  @override
+  String get voiceDictionaryInfo => 'マイクが聞き取った単語や語句全体を、出てくるたびに指定した表記に置き換えます。';
+
+  @override
+  String get voiceDictionaryHeard => '聞き取った語';
+
+  @override
+  String get voiceDictionaryWritten => '書き込む語';
+
+  @override
+  String get voiceDictionaryAdd => '追加';
+
+  @override
+  String get voiceDictionaryNotSaved => '辞書を保存できませんでした。';
 }

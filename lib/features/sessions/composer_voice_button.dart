@@ -233,10 +233,14 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
       return;
     }
     final spoken = words.trim();
-    if (spoken.isEmpty) return;
+    // An empty final text takes back the words shown (#640).
+    if (spoken.isEmpty && (!done || _written == '$_before$_after')) return;
     final lead = _before.isEmpty || RegExp(r'\s$').hasMatch(_before) ? '' : ' ';
-    final trail = _after.isEmpty || _after.startsWith(RegExp(r'\s')) ? '' : ' ';
-    final head = '$_before$lead$spoken';
+    final trail =
+        spoken.isEmpty || _after.isEmpty || _after.startsWith(RegExp(r'\s'))
+        ? ''
+        : ' ';
+    final head = spoken.isEmpty ? _before : '$_before$lead$spoken';
     final text = '$head$trail$_after';
     _written = text;
     // Words heard: the device took the mic, so no refusal comes now.

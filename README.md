@@ -145,7 +145,8 @@ ChatGPT, Claude, and OpenCode Zen quotas are not available in the browser. Each 
 ### Voice
 
 - **Dictate with your system's speech recognition** on Android, macOS, and in browsers that support it.
-- **Or with a local model** on Android, macOS, Linux, and Windows. Download it once (about 466 MB) and your voice never leaves the device. This is new, so please [report problems](https://github.com/verseles/codewalk/issues).
+- **Or with a local model** on Android, macOS, Linux, and Windows: `tinyasr` writes while you speak, in 78 languages, from a download of about 35 MB; Parakeet v3 (466 MB) makes fewer mistakes and writes when you stop. Your voice never leaves the device.
+- **Teach it your words** with a dictionary, such as "comete" → "commit". This is new, so please [report problems](https://github.com/verseles/codewalk/issues).
 - **Listen to answers** with Microsoft Edge voices (no key needed), an offline Android voice, or your own OpenAI-compatible, ElevenLabs, or NVIDIA NIM service. Not available in the browser.
 
 ### Conversations

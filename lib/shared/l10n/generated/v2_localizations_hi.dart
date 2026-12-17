@@ -4028,10 +4028,6 @@ class V2LocalizationsHi extends V2Localizations {
       'इस डिवाइस पर यहीं चलने वाले स्पीच मॉडल से बोलकर लिखें';
 
   @override
-  String get voiceInputSystemFallback =>
-      'इसके बिना माइक सिस्टम की स्पीच सेवा इस्तेमाल करता है, जो अपने सर्वर इस्तेमाल कर सकती है।';
-
-  @override
   String get voiceInputLowMemory =>
       'इस मॉडल के लिए डिवाइस में पर्याप्त मेमोरी नहीं है।';
 
@@ -4064,4 +4060,54 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get voiceInputUnpacking => 'मॉडल अनपैक हो रहा है…';
+
+  @override
+  String get voiceInputSystem => 'सिस्टम की स्पीच सेवा';
+
+  @override
+  String get voiceInputSystemInfo =>
+      'आपके डिवाइस का अपना पहचानकर्ता, जो अपने सर्वर इस्तेमाल कर सकता है।';
+
+  @override
+  String get voiceInputRecommended => 'सुझाया गया';
+
+  @override
+  String get voiceInputMoreAccurate => 'ज़्यादा सटीक';
+
+  @override
+  String get voiceInputLiveInfo =>
+      'आपके बोलते समय ही लिखता है, आपकी चुनी भाषा में।';
+
+  @override
+  String get voiceInputStopInfo =>
+      'आपके रुकने पर लिखता है, 25 यूरोपीय भाषाओं में। लगभग 1.5 GB मेमोरी चाहिए।';
+
+  @override
+  String get voiceInputLanguage => 'आप जो भाषा बोलते हैं';
+
+  @override
+  String get voiceInputDownloadFirst =>
+      'माइक के साथ इस्तेमाल करने के लिए इसे डाउनलोड करें।';
+
+  @override
+  String get voiceInputDownloaded => 'डाउनलोड हो गया';
+
+  @override
+  String get voiceDictionaryTitle => 'शब्दकोश';
+
+  @override
+  String get voiceDictionaryInfo =>
+      'माइक जो पूरे शब्द या वाक्यांश सुनता है, हर बार उनकी जगह वही लिखता है जो आप चाहते हैं।';
+
+  @override
+  String get voiceDictionaryHeard => 'जब सुने';
+
+  @override
+  String get voiceDictionaryWritten => 'लिखे';
+
+  @override
+  String get voiceDictionaryAdd => 'जोड़ें';
+
+  @override
+  String get voiceDictionaryNotSaved => 'शब्दकोश सहेजा नहीं जा सका।';
 }

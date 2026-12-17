@@ -4017,10 +4017,6 @@ class V2LocalizationsBn extends V2Localizations {
       'এই ডিভাইসে চলা একটি কথার মডেল দিয়ে বলে লিখুন';
 
   @override
-  String get voiceInputSystemFallback =>
-      'এটি ছাড়া মাইক সিস্টেমের স্পিচ সার্ভিস ব্যবহার করে, যা নিজের সার্ভার ব্যবহার করতে পারে।';
-
-  @override
   String get voiceInputLowMemory => 'এই মডেলের জন্য ডিভাইসে যথেষ্ট মেমরি নেই।';
 
   @override
@@ -4052,4 +4048,53 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get voiceInputUnpacking => 'মডেল আনপ্যাক হচ্ছে…';
+
+  @override
+  String get voiceInputSystem => 'সিস্টেমের স্পিচ সার্ভিস';
+
+  @override
+  String get voiceInputSystemInfo =>
+      'আপনার ডিভাইসের নিজস্ব শনাক্তকারী, যা নিজের সার্ভার ব্যবহার করতে পারে।';
+
+  @override
+  String get voiceInputRecommended => 'প্রস্তাবিত';
+
+  @override
+  String get voiceInputMoreAccurate => 'বেশি নির্ভুল';
+
+  @override
+  String get voiceInputLiveInfo =>
+      'আপনি বলার সময়ই লেখে, আপনার বেছে নেওয়া ভাষায়।';
+
+  @override
+  String get voiceInputStopInfo =>
+      'আপনি থামলে লেখে, ২৫টি ইউরোপীয় ভাষায়। প্রায় ১.৫ GB মেমরি লাগে।';
+
+  @override
+  String get voiceInputLanguage => 'আপনি যে ভাষায় কথা বলেন';
+
+  @override
+  String get voiceInputDownloadFirst => 'মাইকে ব্যবহার করতে এটি ডাউনলোড করুন।';
+
+  @override
+  String get voiceInputDownloaded => 'ডাউনলোড হয়েছে';
+
+  @override
+  String get voiceDictionaryTitle => 'অভিধান';
+
+  @override
+  String get voiceDictionaryInfo =>
+      'মাইক যে পুরো শব্দ বা বাক্যাংশ শোনে, প্রতিবার তার বদলে আপনি যা চান তা লেখে।';
+
+  @override
+  String get voiceDictionaryHeard => 'যখন শোনে';
+
+  @override
+  String get voiceDictionaryWritten => 'লিখবে';
+
+  @override
+  String get voiceDictionaryAdd => 'যোগ করুন';
+
+  @override
+  String get voiceDictionaryNotSaved => 'অভিধান সংরক্ষণ করা যায়নি।';
 }

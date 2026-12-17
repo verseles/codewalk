@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 113,
+  "artifact_seq": 115,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1915,6 +1915,38 @@
       "stage": "CONT37",
       "supersedes": null,
       "title": "Review r1 do bloco 1 da #640"
+    },
+    "A0114": {
+      "active": true,
+      "bytes": 893,
+      "created_at": "2026-12-17T04:44:29Z",
+      "evidence": "/tmp/opencode/helper-out/<job2>",
+      "id": "A0114",
+      "impact": "Correções antes do push",
+      "origin": "10 helpers (5 -S pendentes; Inkling2Mini 429)",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0114.md",
+      "purpose": "Julgamento",
+      "rerun_when": "código mudar",
+      "sha256": "6a1cb2df2d8dfc088aa8db60d5099c496912d0d958fdd120c36e04f0c3ee40f5",
+      "stage": "CONT38",
+      "supersedes": null,
+      "title": "Review dos blocos 2+3 da #640"
+    },
+    "A0115": {
+      "active": true,
+      "bytes": 785,
+      "created_at": "2026-12-17T04:56:46Z",
+      "evidence": "helper-out/<job2>/*/002.md; 125 testes",
+      "id": "A0115",
+      "impact": "pronto para gate e push",
+      "origin": "10 helpers, r2",
+      "path": "artifacts/tm_20261211T072002Z_79dfc129/A0115.md",
+      "purpose": "Julgamento r2",
+      "rerun_when": "código mudar",
+      "sha256": "45c117a2ed1aff615f394967818c1a88b3af1f4a3245481e8eebc9ca5778a9f5",
+      "stage": "CONT38",
+      "supersedes": null,
+      "title": "Re-review dos blocos 2+3 da #640"
     }
   },
   "checklist": [
@@ -2228,24 +2260,24 @@
       "depends": [],
       "id": "CONT37",
       "label": "Bloco 1b: motor, installer e transcrição (#640 fatia 2)",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Motor, installer, transcrição prontos",
+      "status": "done",
+      "validation": "102 testes de voz"
     },
     {
       "depends": [],
       "id": "CONT38",
       "label": "Bloco 1: gate, review, push e dry run nos 5 alvos",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Bloco 1 na main, 5 alvos verdes",
+      "status": "done",
+      "validation": "run 49975574580"
     },
     {
       "depends": [],
       "id": "CONT39",
       "label": "Bloco 2: escolha do modelo e texto ao vivo, 14 idiomas (#640 fatia 3)",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -3340,10 +3372,14 @@
     {
       "at": "2026-12-17T03:56:29Z",
       "text": "Bloco 1 implementado em 4e5e4bf16221f3fd71bc4c32c495cdfa3dd8a649 (third_party/tinyasr, motor, installer). Review r1: job codewalk-640-tinyasr-impl-20261217T035629Z-8280, todos os helpers, payload /tmp/opencode/rv640/p1.md. Gate no neo em ~/.cache/codewalk-640 (Flutter 3.50.1 próprio; apagar no fim)."
+    },
+    {
+      "at": "2026-12-17T04:26:05Z",
+      "text": "Bloco 1 publicado (22b2cc45). Dry run de release 49975574580 (2.36.0). Blocos 2+3 juntos em ee136efd65dad1288a5b713a56fef495f9eac249, no worktree /tmp/claude-1001/-home-ubuntu-MEGA-WORK-codewalk/6da66962-d31f-4c95-b115-6a61eb1bce06/scratchpad/wt (sem push). Review deles: job codewalk-640-model-choice-20261217T042605Z-4c00, payload /tmp/opencode/rv640/p2.md. r1 do bloco 1: 5 -S pendentes via await."
     }
   ],
-  "generation": 576,
-  "next_action": "Julgar review r1 e gate; corrigir; push; release dry run 5 alvos.",
+  "generation": 586,
+  "next_action": "Push dos blocos 2+3",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -3398,7 +3434,7 @@
   "status": "in_progress",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-17T04:18:30Z",
+  "updated_at": "2026-12-17T05:04:53Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
@@ -3622,6 +3658,27 @@
       "check": "Item 2: correções da revisão, testes focados",
       "criterion": null,
       "evidence": "flutter test test/v2/quotas: 94 passed; credential_client_test: 15 passed; flutter analyze sem issues; l10n --check ok; comando fixo executado com codex falso (exit 0) e ausente (exit 127).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T04:26:05Z",
+      "check": "Gate do bloco 1 no neo",
+      "criterion": null,
+      "evidence": "make check 171s, v2-architecture 184s, apk release com libtinyasr.so; commit 22b2cc45",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T04:36:17Z",
+      "check": "Gate dos blocos 2+3 no neo (ee136efd)",
+      "criterion": null,
+      "evidence": "make check 185s; v2-native-check 410s",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T04:36:24Z",
+      "check": "Release dry run 2.36.0 nos 5 alvos",
+      "criterion": null,
+      "evidence": "run 49975574580 em 22b2cc45: Windows, macOS, Linux x64/arm64, Android e verify verdes",
       "outcome": "pass"
     }
   ]

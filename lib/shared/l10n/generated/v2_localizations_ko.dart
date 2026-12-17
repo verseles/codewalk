@@ -3856,10 +3856,6 @@ class V2LocalizationsKo extends V2Localizations {
   String get voiceInputDescription => '이 기기에서 실행되는 음성 모델로 받아쓰기';
 
   @override
-  String get voiceInputSystemFallback =>
-      '모델이 없으면 마이크는 시스템 음성 서비스를 사용하며, 자체 서버를 쓸 수 있습니다.';
-
-  @override
   String get voiceInputLowMemory => '이 기기에는 모델에 필요한 메모리가 부족합니다.';
 
   @override
@@ -3890,4 +3886,50 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get voiceInputUnpacking => '모델 압축을 푸는 중…';
+
+  @override
+  String get voiceInputSystem => '시스템 음성 서비스';
+
+  @override
+  String get voiceInputSystemInfo => '기기 자체의 음성 인식으로, 자체 서버를 쓸 수 있습니다.';
+
+  @override
+  String get voiceInputRecommended => '추천';
+
+  @override
+  String get voiceInputMoreAccurate => '더 정확함';
+
+  @override
+  String get voiceInputLiveInfo => '말하는 동안 선택한 언어로 받아씁니다.';
+
+  @override
+  String get voiceInputStopInfo =>
+      '멈추면 받아쓰며, 유럽 언어 25개를 지원합니다. 메모리가 약 1.5GB 필요합니다.';
+
+  @override
+  String get voiceInputLanguage => '말하는 언어';
+
+  @override
+  String get voiceInputDownloadFirst => '마이크에서 사용하려면 다운로드하세요.';
+
+  @override
+  String get voiceInputDownloaded => '다운로드됨';
+
+  @override
+  String get voiceDictionaryTitle => '사전';
+
+  @override
+  String get voiceDictionaryInfo => '마이크가 들은 단어나 구절 전체를 나올 때마다 원하는 표기로 바꿉니다.';
+
+  @override
+  String get voiceDictionaryHeard => '들은 말';
+
+  @override
+  String get voiceDictionaryWritten => '쓸 말';
+
+  @override
+  String get voiceDictionaryAdd => '추가';
+
+  @override
+  String get voiceDictionaryNotSaved => '사전을 저장하지 못했습니다.';
 }

@@ -1,10 +1,17 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
+import '../../platform/storage/metadata_store.dart';
 import '../../platform/voice/stt_model_store.dart';
 import 'stt_model_catalog.dart';
+import 'tinyasr_catalog.dart';
 
-/// Where the local speech model lives and how it gets there (#625).
+/// Where the local speech models live and how they get there (#625).
 abstract interface class SttModelStore {
+  /// Whether this build can run [model] here at all.
+  bool supports(SttModel model);
+
   Future<bool> installed(SttModel model);
 
   /// Downloads, verifies and unpacks [model]; throws when it cannot.
@@ -28,7 +35,7 @@ abstract interface class SttModelStore {
   Future<bool> fits(SttModel model);
 }
 
-/// Where the model can run: every platform CodeWalk ships but the Web
+/// Where a local model can run: every platform CodeWalk ships but the Web
 /// (ADR-069, #637).
 bool get localSttPlatform =>
     !kIsWeb &&
@@ -36,24 +43,27 @@ bool get localSttPlatform =>
         defaultTargetPlatform == TargetPlatform.linux ||
         defaultTargetPlatform == TargetPlatform.windows);
 
-/// Where the platform's own recognizer serves until the model is
-/// downloaded; Linux and Windows have none CodeWalk uses.
+/// Where the platform's own recognizer can be chosen too; Linux and Windows
+/// have none CodeWalk uses.
 bool get localSttOptional =>
     !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.macOS);
 
+/// What the mic dictates with (#640, ADR-070).
+enum SttChoice { system, tinyasr, parakeet }
+
 enum LocalSttState { unknown, missing, downloading, installed, failed }
 
-/// The local model's state for the whole app: a download goes on when its
-/// page closes, and one runs at a time (#625).
+/// The mic's recognizer and the local models, for the whole app: a download
+/// goes on when its page closes, and one runs at a time (#625, #640).
 final class LocalSttController extends ChangeNotifier {
-  LocalSttController(this.store, {SttModel? model})
-    : model = model ?? parakeetTdtV3;
+  LocalSttController(this.store, {V2MetadataStore? metadata})
+    : _metadata = metadata;
 
   static LocalSttController? _instance;
 
-  /// The app's controller, or null where the model is not used.
+  /// The app's controller, or null where no local model is used.
   static LocalSttController? get instance {
     if (!localSttPlatform) return null;
     final store = createSttModelStore();
@@ -61,56 +71,233 @@ final class LocalSttController extends ChangeNotifier {
     return _instance ??= LocalSttController(store)..refresh();
   }
 
+  static const settingsKey = 'cw2.settings.voiceInput';
+
   final SttModelStore store;
-  final SttModel model;
+  V2MetadataStore? _metadata;
+  Future<void>? _loading;
 
-  /// The language a dictation is in, for a model that asks for one.
-  String? get language => null;
+  /// What the user chose; null until they do.
+  SttChoice? _chosen;
 
-  LocalSttState state = LocalSttState.unknown;
+  /// A choice is kept that could not be read.
+  bool _unreadable = false;
+  String? _language;
+  String _suggested = 'en';
+
+  final _installed = <String>{};
+  final _tooBig = <String>{};
+  bool _known = false;
+  SttModel? _downloading;
+  String? _failed;
 
   /// From 0 to 1 while downloading.
   double progress = 0;
   String? recorder;
 
-  /// False on a device without the memory for the model: no download then.
-  bool fits = true;
-
-  /// Counts refreshes and installs, so only the newest one sets the state.
-  int _turn = 0;
+  /// Counts downloads and removals, so a look from before one is taken again.
+  int _changes = 0;
   bool _cancelled = false;
   final _releasers = <Future<bool> Function()>[];
 
-  /// True while the model is being removed: no dictation starts meanwhile.
+  /// True while a model is being removed: no dictation starts meanwhile.
   bool removing = false;
 
-  /// Runs [release] before the model is removed: whatever holds it loaded
+  /// Completes once what is chosen and installed is known.
+  Future<void> get ready => _known ? Future.value() : refresh();
+
+  /// Reads the choice kept in [metadata], and keeps it there from now on.
+  void attach(V2MetadataStore metadata) {
+    if (identical(_metadata, metadata)) return;
+    _metadata = metadata;
+    _loading = null;
+    _known = false;
+    _changes++;
+    refresh();
+  }
+
+  /// The choices this device has, in their order.
+  List<SttChoice> get choices => [
+    if (localSttOptional) SttChoice.system,
+    if (store.supports(tinyasrModels.first)) SttChoice.tinyasr,
+    SttChoice.parakeet,
+  ];
+
+  /// What the mic uses. Until the user chooses: a Parakeet they already
+  /// downloaded, else the system's recognizer, else the recommended model.
+  /// A choice this build cannot run, or that cannot be read, never turns
+  /// into the system's recognizer.
+  SttChoice get choice {
+    if (_chosen case final chosen?) return chosen;
+    if (_installed.contains(parakeetTdtV3.id)) return SttChoice.parakeet;
+    return choices.firstWhere(
+      (choice) => !_unreadable || choice != SttChoice.system,
+    );
+  }
+
+  /// The choice to show: none while the kept one cannot be read, so that
+  /// the user makes it again.
+  SttChoice? get selected => _unreadable && _chosen == null ? null : choice;
+
+  /// Whether the mic can dictate with [model] now.
+  bool get usable {
+    final model = this.model;
+    return model != null &&
+        !removing &&
+        choices.contains(selected) &&
+        stateOf(model) == LocalSttState.installed;
+  }
+
+  /// Whether any model of [choice] is here to remove.
+  bool installedAny(SttChoice choice) =>
+      _modelsOf(choice).any((model) => _installed.contains(model.id));
+
+  static List<SttModel> _modelsOf(SttChoice choice) => switch (choice) {
+    SttChoice.system => const [],
+    SttChoice.tinyasr => tinyasrModels,
+    SttChoice.parakeet => [parakeetTdtV3],
+  };
+
+  /// The language tinyasr listens for, by its own code.
+  String get language => _language ?? _suggested;
+
+  /// [choice]'s model; null for the system's recognizer.
+  SttModel? modelOf(SttChoice choice) => switch (choice) {
+    SttChoice.system => null,
+    SttChoice.tinyasr => tinyasrModelFor(language),
+    SttChoice.parakeet => parakeetTdtV3,
+  };
+
+  /// The model the mic uses; null for the system's recognizer.
+  SttModel? get model => modelOf(choice);
+
+  LocalSttState stateOf(SttModel model) => _downloading?.id == model.id
+      ? LocalSttState.downloading
+      : _installed.contains(model.id)
+      ? LocalSttState.installed
+      : !_known
+      ? LocalSttState.unknown
+      : _failed == model.id
+      ? LocalSttState.failed
+      : LocalSttState.missing;
+
+  /// Whether what is installed was looked up.
+  bool get known => _known;
+
+  /// Whether a download runs, of any model.
+  bool get downloading => _downloading != null;
+
+  /// False on a device without the memory for [model]: no download then.
+  bool fits(SttModel model) => !_tooBig.contains(model.id);
+
+  /// Offers the app's own language until the user picks one.
+  void suggest(String languageTag) {
+    _suggested = tinyasrLanguageFor(languageTag) ?? 'en';
+  }
+
+  /// Runs [release] before a model is removed: whatever holds it loaded
   /// lets it go first, answering false when it could not.
   void addReleaser(Future<bool> Function() release) => _releasers.add(release);
 
-  Future<void> refresh() async {
-    final turn = ++_turn;
-    bool installed;
+  /// Completes once the stored choice is known.
+  Future<void> load() => _loading ??= _load();
+
+  Future<void> _load() async {
     try {
-      installed = await store.installed(model);
-      recorder = await store.recorder();
-      fits = await store.fits(model);
+      final raw = await _metadata?.read(settingsKey);
+      if (raw == null) {
+        _unreadable = false;
+        return;
+      }
+      final stored = jsonDecode(raw as String) as Map;
+      final engine = stored['engine'];
+      final kept = SttChoice.values.asNameMap()[engine];
+      _unreadable = engine != null && kept == null;
+      if (_unreadable) _loading = null;
+      // A choice made while it was read is the newer one.
+      _chosen ??= kept;
+      final language = stored['language'];
+      if (language is String && tinyasrModelFor(language) != null) {
+        _language ??= language;
+      }
     } on Object {
-      // No support folder, or no way to look: the model counts as missing.
-      installed = false;
+      // Read again at the next look.
+      _unreadable = true;
+      _loading = null;
     }
-    if (turn != _turn || state == LocalSttState.downloading) return;
-    state = installed ? LocalSttState.installed : LocalSttState.missing;
+  }
+
+  Future<void> _save() async {
+    // A language alone never takes the place of a choice nobody could read.
+    if (selected == null) return;
+    try {
+      await _metadata?.write(
+        settingsKey,
+        jsonEncode({'engine': ?_chosen?.name, 'language': ?_language}),
+      );
+    } on Object {
+      // The choice holds until the app quits.
+    }
+  }
+
+  Future<void> choose(SttChoice next) async {
+    await load();
+    _chosen = next;
+    notifyListeners();
+    await _save();
+  }
+
+  Future<void> chooseLanguage(String next) async {
+    await load();
+    if (tinyasrModelFor(next) == null) return;
+    _language = next;
+    notifyListeners();
+    await _save();
+  }
+
+  Future<void> refresh() async {
+    final changes = _changes;
+    await load();
+    final installed = <String>{};
+    final tooBig = <String>{};
+    for (final model in [parakeetTdtV3, ...tinyasrModels]) {
+      try {
+        if (await store.installed(model)) installed.add(model.id);
+        if (!await store.fits(model)) tooBig.add(model.id);
+      } on Object {
+        // No support folder, or no way to look: the model counts as missing.
+      }
+    }
+    String? found;
+    try {
+      found = await store.recorder();
+    } on Object {
+      // Counts as none.
+    }
+    if (changes != _changes) return refresh();
+    recorder = found;
+    _installed
+      ..clear()
+      ..addAll(installed);
+    _tooBig
+      ..clear()
+      ..addAll(tooBig);
+    _known = true;
     notifyListeners();
   }
 
-  Future<void> download() async {
-    if (state == LocalSttState.downloading) return;
-    ++_turn;
+  /// Downloads [wanted]'s model; once it is in, the mic uses it.
+  Future<void> download(SttChoice wanted) async {
+    final model = modelOf(wanted);
+    if (model == null || downloading || removing) return;
+    _downloading = model;
     _cancelled = false;
-    state = LocalSttState.downloading;
+    _failed = null;
     progress = 0;
+    // Kept from here on: the app's own language may change meanwhile.
+    if (wanted == SttChoice.tinyasr) _language ??= language;
     notifyListeners();
+    var installed = false;
     try {
       await store.install(
         model,
@@ -123,23 +310,25 @@ final class LocalSttController extends ChangeNotifier {
           }
         },
       );
-      state = LocalSttState.installed;
+      installed = true;
     } on Object {
-      var installed = false;
       try {
         installed = await store.installed(model);
       } on Object {
         // Counts as not installed.
       }
       // A cancel is not a failure: the download resumes next time.
-      state = installed
-          ? LocalSttState.installed
-          : _cancelled
-          ? LocalSttState.missing
-          : LocalSttState.failed;
+      if (!installed && !_cancelled) _failed = model.id;
     }
-    ++_turn;
+    _downloading = null;
+    if (installed) {
+      _installed.add(model.id);
+      _chosen = wanted;
+    }
+    _changes++;
+    _known = true;
     notifyListeners();
+    if (installed) await _save();
   }
 
   void cancel() {
@@ -147,22 +336,29 @@ final class LocalSttController extends ChangeNotifier {
     store.cancel();
   }
 
-  Future<void> remove() async {
-    if (state == LocalSttState.downloading || removing) return;
-    ++_turn;
+  /// Removes [choice]'s model; for tinyasr, every language's.
+  Future<void> remove(SttChoice choice) async {
+    if (downloading || removing) return;
     removing = true;
+    notifyListeners();
     try {
       var released = true;
       for (final release in _releasers) {
         released = await release() && released;
       }
       // A model still held stays installed; Remove can be tried again.
-      if (released) await store.remove(model);
+      if (released) {
+        for (final model in _modelsOf(choice)) {
+          await store.remove(model);
+        }
+      }
     } on Object {
-      // What could not be deleted is found by the refresh below.
-    } finally {
-      removing = false;
+      // What could not be deleted is found by the look below.
     }
+    _changes++;
     await refresh();
+    // Only now: a dictation that starts meanwhile would still find it.
+    removing = false;
+    notifyListeners();
   }
 }

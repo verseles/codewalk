@@ -7060,12 +7060,6 @@ abstract class V2Localizations {
   /// **'Dictate on this device with a speech model that runs here'**
   String get voiceInputDescription;
 
-  /// What the mic does on Android and macOS before the local speech model is downloaded
-  ///
-  /// In en, this message translates to:
-  /// **'Without it, the mic uses the system’s speech service, which may use its own servers.'**
-  String get voiceInputSystemFallback;
-
   /// Shown instead of the download button on a phone without the memory the local speech model needs
   ///
   /// In en, this message translates to:
@@ -7119,6 +7113,96 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Unpacking the model…'**
   String get voiceInputUnpacking;
+
+  /// Name of the platform's own speech recognizer, as a choice
+  ///
+  /// In en, this message translates to:
+  /// **'System speech service'**
+  String get voiceInputSystem;
+
+  /// What the system speech service choice does
+  ///
+  /// In en, this message translates to:
+  /// **'Your device’s own recognizer, which may use its own servers.'**
+  String get voiceInputSystemInfo;
+
+  /// Badge on the recommended speech model
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get voiceInputRecommended;
+
+  /// Badge on the speech model with fewer errors
+  ///
+  /// In en, this message translates to:
+  /// **'More accurate'**
+  String get voiceInputMoreAccurate;
+
+  /// What the live speech model does
+  ///
+  /// In en, this message translates to:
+  /// **'Writes while you speak, in the language you pick.'**
+  String get voiceInputLiveInfo;
+
+  /// What the larger speech model does
+  ///
+  /// In en, this message translates to:
+  /// **'Writes when you stop, in 25 European languages. Needs about 1.5 GB of memory.'**
+  String get voiceInputStopInfo;
+
+  /// Label of the picker for the language the user dictates in
+  ///
+  /// In en, this message translates to:
+  /// **'Language you speak'**
+  String get voiceInputLanguage;
+
+  /// Shown under a chosen speech model that is not downloaded yet
+  ///
+  /// In en, this message translates to:
+  /// **'Download it to use it with the mic.'**
+  String get voiceInputDownloadFirst;
+
+  /// State of a speech model that is on the device but not chosen
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get voiceInputDownloaded;
+
+  /// Title of the list of replacements for dictated text
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionary'**
+  String get voiceDictionaryTitle;
+
+  /// What the dictation dictionary does
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces whole words or phrases the mic hears with what you want written, every time they come up.'**
+  String get voiceDictionaryInfo;
+
+  /// Label of the field for the word or phrase the recognizer hears
+  ///
+  /// In en, this message translates to:
+  /// **'When it hears'**
+  String get voiceDictionaryHeard;
+
+  /// Label of the field for what is written instead
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get voiceDictionaryWritten;
+
+  /// Button that adds a dictionary entry
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get voiceDictionaryAdd;
+
+  /// Shown when a dictionary change could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'The dictionary could not be saved.'**
+  String get voiceDictionaryNotSaved;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

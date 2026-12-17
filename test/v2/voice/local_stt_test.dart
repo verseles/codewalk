@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:codewalk/features/settings/voice_input_settings_page.dart';
+import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/platform/voice/local_speech_dictation_io.dart';
 import 'package:codewalk/platform/voice/local_stt_engine_io.dart';
 import 'package:codewalk/platform/voice/stt_model_installer_io.dart';
@@ -12,6 +13,7 @@ import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/voice/local_stt.dart';
 import 'package:codewalk/shared/voice/speech_dictation.dart';
 import 'package:codewalk/shared/voice/stt_model_catalog.dart';
+import 'package:codewalk/shared/voice/tinyasr_catalog.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
@@ -19,6 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:record_platform_interface/record_platform_interface.dart';
+
+import '../storage/storage_fakes.dart';
 
 SttModel _model(Uint8List archive) => SttModel(
   id: 'tiny',
@@ -53,12 +57,23 @@ Uint8List _tarBz2(Map<String, String> files) {
 }
 
 final class _Store implements SttModelStore {
-  bool has = false;
+  _Store({bool has = false}) {
+    if (has) installedIds.add(parakeetTdtV3.id);
+  }
+
+  final installedIds = <String>{};
   bool fail = false;
+  bool tinyasr = true;
+  Completer<void>? installing;
   int installs = 0;
 
   @override
-  Future<bool> installed(SttModel model) async => has;
+  bool supports(SttModel model) =>
+      model.engine != SttEngineKind.tinyasr || tinyasr;
+
+  @override
+  Future<bool> installed(SttModel model) async =>
+      installedIds.contains(model.id);
 
   @override
   Future<void> install(
@@ -67,16 +82,17 @@ final class _Store implements SttModelStore {
   }) async {
     installs++;
     onProgress?.call(model.bytes ~/ 2, model.bytes);
+    await installing?.future;
     if (fail) throw const SttInstallException(SttInstallFailure.network);
     onProgress?.call(model.bytes, model.bytes);
-    has = true;
+    installedIds.add(model.id);
   }
 
   @override
   void cancel() {}
 
   @override
-  Future<void> remove(SttModel model) async => has = false;
+  Future<void> remove(SttModel model) async => installedIds.remove(model.id);
 
   @override
   String directory(SttModel model) => '/models/${model.id}';
@@ -86,7 +102,7 @@ final class _Store implements SttModelStore {
 
   bool memory = true;
   @override
-  Future<bool> fits(SttModel model) async => memory;
+  Future<bool> fits(SttModel model) async => memory || model.minMemoryKb == 0;
 }
 
 final class _Recorder implements SttRecorder {
@@ -200,6 +216,8 @@ final class _Engine implements LocalSttEngine, SttTake {
   late void Function(String words) onWords;
   late void Function() onError;
   bool broken = false;
+  String? last;
+  String? language;
   int bytes = 0;
 
   @override
@@ -210,6 +228,7 @@ final class _Engine implements LocalSttEngine, SttTake {
     required void Function(String words) onWords,
     required void Function() onError,
   }) {
+    this.language = language;
     this.onWords = onWords;
     this.onError = onError;
     bytes = 0;
@@ -227,7 +246,7 @@ final class _Engine implements LocalSttEngine, SttTake {
 
   @override
   Future<String> finish() async =>
-      broken ? throw StateError('broken') : 'final $bytes';
+      broken ? throw StateError('broken') : last ?? 'final $bytes';
   @override
   void cancel() {}
 }
@@ -379,17 +398,19 @@ void main() {
     final store = _Store();
     final c = LocalSttController(store);
     await c.refresh();
-    expect(c.state, LocalSttState.missing);
+    expect(c.stateOf(parakeetTdtV3), LocalSttState.missing);
     expect(c.recorder, 'pw-record');
     store.fail = true;
-    await c.download();
-    expect(c.state, LocalSttState.failed);
+    await c.download(SttChoice.parakeet);
+    expect(c.stateOf(parakeetTdtV3), LocalSttState.failed);
+    expect(c.choice, SttChoice.system);
     store.fail = false;
-    await c.download();
-    expect(c.state, LocalSttState.installed);
+    await c.download(SttChoice.parakeet);
+    expect(c.stateOf(parakeetTdtV3), LocalSttState.installed);
+    expect(c.choice, SttChoice.parakeet);
     expect(c.progress, 1);
-    await c.remove();
-    expect(c.state, LocalSttState.missing);
+    await c.remove(SttChoice.parakeet);
+    expect(c.stateOf(parakeetTdtV3), LocalSttState.missing);
   });
 
   testWidgets('Settings > Voice input downloads the model on request', (
@@ -407,11 +428,40 @@ void main() {
     );
     await tester.pump();
     expect(find.text(parakeetTdtV3.name), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('voice-input-download')));
+    expect(find.text('Recommended'), findsOneWidget);
+    // The app's own language is offered first.
+    expect(find.text('English'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('voice-input-download-tinyasr')),
+    );
     await tester.runAsync(() async {});
     await tester.pump();
     expect(store.installs, 1);
-    expect(find.byKey(const ValueKey('voice-input-remove')), findsOneWidget);
+    expect(store.installedIds, {tinyasrModelFor('en')!.id});
+    expect(
+      find.byKey(const ValueKey('voice-input-remove-tinyasr')),
+      findsOneWidget,
+    );
+    expect(c.choice, SttChoice.tinyasr);
+
+    // Another language needs its own download before the mic can use it.
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Español').last);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {});
+    await tester.pumpAndSettle();
+    expect(c.language, 'es');
+    expect(find.text('Download it to use it with the mic.'), findsOneWidget);
+    // English still takes space.
+    expect(
+      find.byKey(const ValueKey('voice-input-remove-tinyasr')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('voice-input-choice-system')));
+    await tester.runAsync(() async {});
+    await tester.pump();
+    expect(c.choice, SttChoice.system);
   });
 
   group('local dictation (#625)', () {
@@ -430,7 +480,7 @@ void main() {
       final recorder = _Recorder()
         ..refuse = const SttCaptureException(SpeechDictationEnd.denied);
       final dictation = LocalSpeechDictation(
-        LocalSttController(_Store()..has = true),
+        LocalSttController(_Store(has: true)),
         recorder: recorder,
       );
       final heard = _heard();
@@ -444,7 +494,7 @@ void main() {
         final opening = Completer<SttCapture>();
         final recorder = _Recorder()..opening = opening;
         final dictation = LocalSpeechDictation(
-          LocalSttController(_Store()..has = true),
+          LocalSttController(_Store(has: true)),
           recorder: recorder,
         );
         final heard = _heard();
@@ -462,7 +512,7 @@ void main() {
     test('a tap writes nothing; audio that dies by itself fails', () async {
       final recorder = _Recorder();
       final dictation = LocalSpeechDictation(
-        LocalSttController(_Store()..has = true),
+        LocalSttController(_Store(has: true)),
         recorder: recorder,
       );
       var heard = _heard();
@@ -482,7 +532,8 @@ void main() {
 
     test('words show while the user speaks; a broken engine ends it', () async {
       final recorder = _Recorder();
-      final controller = LocalSttController(_Store()..has = true);
+      final store = _Store(has: true);
+      final controller = LocalSttController(store);
       final engines = <_Engine>[];
       final dictation = LocalSpeechDictation(
         controller,
@@ -541,12 +592,27 @@ void main() {
       await dictation.stop();
       expect(engines.single.odd, isFalse);
       expect(heard.last, ('final 8000', true));
+      // Another model waits for this one to leave memory.
+      await controller.chooseLanguage('pt');
+      await controller.download(SttChoice.tinyasr);
+      expect(await start(), isTrue);
+      expect(engines, hasLength(2));
+      expect(engines.last.after, isNotNull);
+      expect(engines.last.language, 'pt');
+      // Words that showed and were nothing in the end are taken back.
+      recorder.audio!.add(Uint8List(16000));
+      await Future<void>.delayed(Duration.zero);
+      engines.last
+        ..onWords('hum')
+        ..last = '';
+      await dictation.stop();
+      expect(heard.skip(3), [('hum', false), ('', true)]);
     });
 
     test(
       'removing the model lets go of it first; a cancel is no failure',
       () async {
-        final store = _Store()..has = true;
+        final store = _Store(has: true);
         final c = LocalSttController(store);
         final order = <String>[];
         c.addReleaser(() async {
@@ -554,15 +620,15 @@ void main() {
           return true;
         });
         await c.refresh();
-        await c.remove();
+        await c.remove(SttChoice.parakeet);
         expect(order, ['released']);
-        expect(c.state, LocalSttState.missing);
+        expect(c.stateOf(parakeetTdtV3), LocalSttState.missing);
 
         store.fail = true;
-        final download = c.download();
+        final download = c.download(SttChoice.parakeet);
         c.cancel();
         await download;
-        expect(c.state, LocalSttState.missing);
+        expect(c.stateOf(parakeetTdtV3), LocalSttState.missing);
       },
     );
   });
@@ -722,7 +788,7 @@ void main() {
       Future<bool> start() =>
           dictation.start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: ends.add);
       await start();
-      await c.download();
+      await c.download(SttChoice.parakeet);
       final switching = native.cancelling = Completer<void>();
       final started = start();
       await dictation.stop();
@@ -740,7 +806,7 @@ void main() {
       Future<bool> start() =>
           dictation.start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: (_) {});
       await start();
-      await c.download();
+      await c.download(SttChoice.parakeet);
       final switching = native.cancelling = Completer<void>();
       final first = start();
       await Future<void>.delayed(Duration.zero);
@@ -782,7 +848,9 @@ void main() {
           dictation.start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: ends.add);
       await start();
       native.end!(SpeechDictationEnd.unavailable);
-      store.memory = false;
+      store
+        ..memory = false
+        ..tinyasr = false;
       await c.refresh();
       await start();
       native.end!(SpeechDictationEnd.unavailable);
@@ -815,15 +883,147 @@ void main() {
           dictation.start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: (_) {});
       await start();
       expect((local.starts, native.starts), (0, 1));
-      await c.download();
+      await c.download(SttChoice.parakeet);
       await start();
       // The other recognizer lets go of the microphone first.
       expect((local.starts, native.starts, native.cancels), (1, 1, 1));
       await dictation.stop();
       expect((local.stops, native.stops), (1, 0));
-      await c.remove();
+      // Chosen and gone: the local one asks for its model, and the audio
+      // never goes to a recognizer the user did not choose (#640).
+      await c.remove(SttChoice.parakeet);
+      await start();
+      expect((native.starts, local.starts), (1, 2));
+      await c.choose(SttChoice.system);
       await start();
       expect((native.starts, local.cancels), (2, 1));
+    });
+
+    test('what the mic uses is kept; an old Parakeet stays in use', () async {
+      final metadata = V2MetadataStore(backend: FakeMetadataBackend());
+      final store = _Store(has: true);
+      var c = LocalSttController(store, metadata: metadata);
+      await c.ready;
+      expect(c.choice, SttChoice.parakeet);
+      c.suggest('pt-BR');
+      await c.download(SttChoice.tinyasr);
+      expect(store.installedIds, contains(tinyasrModelFor('pt')!.id));
+
+      c = LocalSttController(store, metadata: metadata);
+      await c.ready;
+      expect((c.choice, c.language), (SttChoice.tinyasr, 'pt'));
+      // Its removal takes every language's model, and keeps the choice.
+      await c.chooseLanguage('ja');
+      await c.download(SttChoice.tinyasr);
+      await c.remove(SttChoice.tinyasr);
+      expect(store.installedIds, {parakeetTdtV3.id});
+      expect(c.choice, SttChoice.tinyasr);
+
+      // A language alone is no choice of recognizer.
+      final other = V2MetadataStore(backend: FakeMetadataBackend());
+      final first = LocalSttController(_Store(), metadata: other);
+      await first.chooseLanguage('ja');
+      final later = LocalSttController(_Store(has: true), metadata: other);
+      await later.ready;
+      expect((later.choice, later.language), (SttChoice.parakeet, 'ja'));
+    });
+
+    test(
+      'a choice that cannot run or be read never becomes the system',
+      () async {
+        final metadata = V2MetadataStore(backend: FakeMetadataBackend());
+        final store = _Store();
+        final made = LocalSttController(store, metadata: metadata);
+        await made.download(SttChoice.tinyasr);
+
+        Future<(int, int, SpeechDictationEnd?)> tap(
+          LocalSttController c,
+        ) async {
+          final native = _Dictation();
+          final ends = <SpeechDictationEnd>[];
+          final recorder = _Recorder();
+          final local = LocalSpeechDictation(c, recorder: recorder);
+          await ChoosingSpeechDictation(
+            c,
+            local,
+            native,
+          ).start(onWords: (_, _) {}, onLevel: (_) {}, onEnd: ends.add);
+          return (native.starts, recorder.closes, ends.firstOrNull);
+        }
+
+        // The files are here, the library is not.
+        store.tinyasr = false;
+        final c = LocalSttController(store, metadata: metadata);
+        expect(await tap(c), (0, 0, SpeechDictationEnd.needsSetup));
+        expect(c.choices, isNot(contains(SttChoice.tinyasr)));
+
+        await metadata.write(LocalSttController.settingsKey, '{oops');
+        final broken = LocalSttController(_Store(), metadata: metadata);
+        expect(await tap(broken), (0, 0, SpeechDictationEnd.needsSetup));
+        // Nor does an installed model stand in, and a language alone does not
+        // take the record's place; a choice does.
+        for (final record in ['{oops', '{"engine":"later"}']) {
+          await metadata.write(LocalSttController.settingsKey, record);
+          final installed = _Store(has: true);
+          final c = LocalSttController(installed, metadata: metadata);
+          expect(await tap(c), (0, 0, SpeechDictationEnd.needsSetup));
+          expect(c.selected, isNull);
+          await c.chooseLanguage('ja');
+          expect(await metadata.read(LocalSttController.settingsKey), record);
+          expect(await tap(c), (0, 0, SpeechDictationEnd.needsSetup));
+          await c.choose(SttChoice.parakeet);
+          expect((c.selected, c.usable), (SttChoice.parakeet, true));
+          final again = LocalSttController(installed, metadata: metadata);
+          await again.ready;
+          expect((again.choice, again.language), (SttChoice.parakeet, 'ja'));
+        }
+        await metadata.write(LocalSttController.settingsKey, '{oops');
+        // Read again once it can be.
+        await metadata.write(
+          LocalSttController.settingsKey,
+          '{"engine":"system"}',
+        );
+        expect((await tap(broken)).$1, 0);
+        expect(broken.choice, SttChoice.system);
+        expect((await tap(broken)).$1, 1);
+      },
+    );
+
+    test('a dictation that starts as a model goes finds it gone', () async {
+      final store = _Store(has: true);
+      final c = LocalSttController(store);
+      await c.ready;
+      final removed = c.remove(SttChoice.parakeet);
+      final heard = _heard();
+      final started = _start(
+        LocalSpeechDictation(c, recorder: _Recorder()),
+        heard,
+      );
+      expect(await started, isFalse);
+      expect(heard.ends, [SpeechDictationEnd.needsSetup]);
+      await removed;
+      expect(c.removing, isFalse);
+    });
+
+    test('a choice made while a model downloads is replaced by it once in; '
+        'one download runs at a time', () async {
+      final store = _Store()..installing = Completer<void>();
+      final c = LocalSttController(store);
+      await c.ready;
+      final download = c.download(SttChoice.tinyasr);
+      await Future<void>.delayed(Duration.zero);
+      final model = tinyasrModelFor(c.language)!;
+      expect(c.stateOf(model), LocalSttState.downloading);
+      await c.download(SttChoice.parakeet);
+      await c.remove(SttChoice.tinyasr);
+      expect(store.installs, 1);
+      // A look meanwhile does not undo it.
+      final look = c.refresh();
+      store.installing!.complete();
+      await download;
+      await look;
+      expect(c.stateOf(model), LocalSttState.installed);
+      expect(c.choice, SttChoice.tinyasr);
     });
 
     test('a phone under 6 GB does not fit the model', () {
@@ -852,7 +1052,7 @@ void main() {
         );
         await tester.pump();
         expect(
-          find.byKey(const ValueKey('voice-input-system-fallback')),
+          find.byKey(const ValueKey('voice-input-choice-system')),
           platform == TargetPlatform.android ? findsOneWidget : findsNothing,
         );
         expect(
@@ -860,8 +1060,13 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.byKey(const ValueKey('voice-input-download')),
+          find.byKey(const ValueKey('voice-input-download-parakeet')),
           findsNothing,
+        );
+        // The small model has no such need.
+        expect(
+          find.byKey(const ValueKey('voice-input-download-tinyasr')),
+          findsOneWidget,
         );
         debugDefaultTargetPlatformOverride = null;
       });

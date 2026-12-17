@@ -1,13 +1,21 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:provider/provider.dart';
 
+import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/voice/local_stt.dart';
+import '../../shared/voice/stt_model_catalog.dart';
+import '../../shared/voice/tinyasr_catalog.dart';
+import '../../shared/voice/voice_dictionary.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
+import 'voice_dictionary_section.dart';
 
-/// Settings > Voice input (#625): the local speech model the mic can use,
-/// downloaded here on request.
+/// Settings > Voice input (#625, #640): what the mic dictates with, and the
+/// local speech models, downloaded here on request.
 class VoiceInputSettingsPage extends StatelessWidget {
   const VoiceInputSettingsPage({super.key, this.controller});
 
@@ -19,151 +27,268 @@ class VoiceInputSettingsPage extends StatelessWidget {
     final c = controller ?? LocalSttController.instance;
     final l10n = context.v2L10n;
     if (c == null) return const SizedBox.shrink();
+    final dictionary = context.read<VoiceDictionary?>();
+    c.suggest(Localizations.localeOf(context).toLanguageTag());
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
         final theme = Theme.of(context);
-        final model = c.model;
-        final size = '${(model.bytes / (1024 * 1024)).round()} MiB';
-        return ListView(
-          key: const ValueKey('voice-input-settings'),
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(l10n.voiceInputDescription, style: theme.textTheme.bodyMedium),
-            if (localSttOptional) ...[
-              const SizedBox(height: 4),
+        return RadioGroup<SttChoice>(
+          groupValue: c.selected,
+          onChanged: (choice) {
+            if (choice != null) unawaited(c.choose(choice));
+          },
+          child: ListView(
+            key: const ValueKey('voice-input-settings'),
+            padding: const EdgeInsets.all(16),
+            children: [
               Text(
-                l10n.voiceInputSystemFallback,
-                key: const ValueKey('voice-input-system-fallback'),
-                style: theme.textTheme.bodySmall,
+                l10n.voiceInputDescription,
+                style: theme.textTheme.bodyMedium,
               ),
+              const SizedBox(height: 16),
+              for (final choice in c.choices)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _ChoiceCard(controller: c, choice: choice),
+                ),
+              if (c.recorder == null && c.known)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    l10n.voiceInputNoRecorder,
+                    key: const ValueKey('voice-input-no-recorder'),
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                ),
+              if (dictionary != null)
+                VoiceDictionarySection(dictionary: dictionary),
             ],
-            const SizedBox(height: 16),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Symbols.graphic_eq,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            model.name,
-                            style: theme.textTheme.titleMedium,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(l10n.voiceInputModelInfo(size)),
-                    const SizedBox(height: 12),
-                    switch (c.state) {
-                      // The archive is in; it unpacks for a minute or two.
-                      LocalSttState.downloading when c.progress >= 1 => Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const AppIndeterminateBar(),
-                          const SizedBox(height: 8),
-                          Text(l10n.voiceInputUnpacking),
-                        ],
-                      ),
-                      LocalSttState.downloading => Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          LinearProgressIndicator(value: c.progress),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  l10n.voiceInputDownloading(
-                                    (c.progress * 100).floor(),
-                                  ),
-                                ),
-                              ),
-                              TextButton(
-                                key: const ValueKey('voice-input-cancel'),
-                                onPressed: c.cancel,
-                                child: Text(
-                                  MaterialLocalizations.of(
-                                    context,
-                                  ).cancelButtonLabel,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      LocalSttState.installed => Row(
-                        children: [
-                          Icon(
-                            Symbols.check_circle,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(l10n.voiceInputInstalled)),
-                          TextButton(
-                            key: const ValueKey('voice-input-remove'),
-                            onPressed: c.remove,
-                            child: Text(l10n.voiceInputRemove),
-                          ),
-                        ],
-                      ),
-                      LocalSttState.unknown => const AppIndeterminateBar(),
-                      _ when !c.fits => Text(
-                        l10n.voiceInputLowMemory,
-                        key: const ValueKey('voice-input-low-memory'),
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                      _ => Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (c.state == LocalSttState.failed)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Text(
-                                l10n.voiceInputFailed,
-                                style: TextStyle(
-                                  color: theme.colorScheme.error,
-                                ),
-                              ),
-                            ),
-                          FilledButton.icon(
-                            key: const ValueKey('voice-input-download'),
-                            onPressed: c.download,
-                            icon: const Icon(Symbols.download),
-                            label: Text(l10n.voiceInputDownload),
-                          ),
-                        ],
-                      ),
-                    },
-                    const SizedBox(height: 12),
-                    Text(
-                      '${model.credit} · ${model.license}',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (c.recorder == null && c.state != LocalSttState.unknown)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  l10n.voiceInputNoRecorder,
-                  key: const ValueKey('voice-input-no-recorder'),
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ),
-          ],
+          ),
         );
       },
+    );
+  }
+}
+
+class _ChoiceCard extends StatelessWidget {
+  const _ChoiceCard({required this.controller, required this.choice});
+
+  final LocalSttController controller;
+  final SttChoice choice;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.v2L10n;
+    final theme = Theme.of(context);
+    final model = controller.modelOf(choice);
+    final (title, badge, info) = switch (choice) {
+      SttChoice.system => (
+        l10n.voiceInputSystem,
+        null,
+        l10n.voiceInputSystemInfo,
+      ),
+      SttChoice.tinyasr => (
+        tinyasrModels.first.name,
+        l10n.voiceInputRecommended,
+        l10n.voiceInputLiveInfo,
+      ),
+      SttChoice.parakeet => (
+        parakeetTdtV3.name,
+        l10n.voiceInputMoreAccurate,
+        l10n.voiceInputStopInfo,
+      ),
+    };
+    return Card(
+      key: ValueKey('voice-input-${choice.name}'),
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          RadioListTile<SttChoice>(
+            key: ValueKey('voice-input-choice-${choice.name}'),
+            value: choice,
+            title: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [Text(title), if (badge != null) _Badge(badge)],
+            ),
+            subtitle: Text(info),
+          ),
+          if (model != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (choice == SttChoice.tinyasr) ...[
+                    _language(l10n),
+                    const SizedBox(height: 12),
+                  ],
+                  _state(context, l10n, theme, model),
+                  const SizedBox(height: 12),
+                  Text(
+                    '${l10n.voiceInputModelInfo(_size(model))}\n'
+                    '${model.credit} · ${model.license}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _size(SttModel model) =>
+      '${(model.bytes / (1024 * 1024)).round()} MiB';
+
+  Widget _language(V2Localizations l10n) => DropdownButtonFormField<String>(
+    // Follows a language the download kept.
+    key: ValueKey('voice-input-language-${controller.language}'),
+    isExpanded: true,
+    menuMaxHeight: 400,
+    initialValue: controller.language,
+    decoration: InputDecoration(labelText: l10n.voiceInputLanguage),
+    items: [
+      for (final MapEntry(key: code, value: name) in tinyasrLanguages.entries)
+        DropdownMenuItem(value: code, child: Text(name)),
+    ],
+    // The card shows its own language's download until it ends.
+    onChanged: controller.downloading
+        ? null
+        : (code) {
+            if (code != null) unawaited(controller.chooseLanguage(code));
+          },
+  );
+
+  Widget _state(
+    BuildContext context,
+    V2Localizations l10n,
+    ThemeData theme,
+    SttModel model,
+  ) {
+    final chosen = controller.selected == choice;
+    final progress = controller.progress;
+    final state = controller.stateOf(model);
+    return switch (state) {
+      // The files are in; a large one unpacks for a minute or two.
+      LocalSttState.downloading when progress >= 1 => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const AppIndeterminateBar(),
+          const SizedBox(height: 8),
+          Text(l10n.voiceInputUnpacking),
+        ],
+      ),
+      LocalSttState.downloading => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LinearProgressIndicator(value: progress),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.voiceInputDownloading((progress * 100).floor()),
+                ),
+              ),
+              TextButton(
+                key: const ValueKey('voice-input-cancel'),
+                onPressed: controller.cancel,
+                child: Text(
+                  MaterialLocalizations.of(context).cancelButtonLabel,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      LocalSttState.installed => Row(
+        children: [
+          Icon(Symbols.check_circle, color: theme.colorScheme.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              chosen ? l10n.voiceInputInstalled : l10n.voiceInputDownloaded,
+            ),
+          ),
+          _remove(l10n),
+        ],
+      ),
+      LocalSttState.unknown => const AppIndeterminateBar(),
+      _ when !controller.fits(model) => Text(
+        l10n.voiceInputLowMemory,
+        key: const ValueKey('voice-input-low-memory'),
+        style: TextStyle(color: theme.colorScheme.error),
+      ),
+      _ => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (state == LocalSttState.failed || chosen)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: state == LocalSttState.failed
+                  ? Text(
+                      l10n.voiceInputFailed,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    )
+                  : Text(l10n.voiceInputDownloadFirst),
+            ),
+          Wrap(
+            spacing: 8,
+            children: [
+              FilledButton.tonalIcon(
+                key: ValueKey('voice-input-download-${choice.name}'),
+                // One download at a time.
+                onPressed: controller.downloading || controller.removing
+                    ? null
+                    : () => unawaited(controller.download(choice)),
+                icon: const Icon(Symbols.download),
+                label: Text(l10n.voiceInputDownload),
+              ),
+              // Another language's model still takes space.
+              if (controller.installedAny(choice)) _remove(l10n),
+            ],
+          ),
+        ],
+      ),
+    };
+  }
+
+  Widget _remove(V2Localizations l10n) => TextButton(
+    key: ValueKey('voice-input-remove-${choice.name}'),
+    onPressed: controller.downloading || controller.removing
+        ? null
+        : () => unawaited(controller.remove(choice)),
+    child: Text(l10n.voiceInputRemove),
+  );
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: theme.colorScheme.secondaryContainer,
+        shape: const StadiumBorder(),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Text(
+          text,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSecondaryContainer,
+          ),
+        ),
+      ),
     );
   }
 }
