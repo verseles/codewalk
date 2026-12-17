@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 
 import 'compaction_projection_test.dart' show frame;
 import 'history_test_data.dart';
-import 'stream_owner_test.dart' show Harness;
+import 'support/stream_owner_harness.dart' show Harness;
 
 void main() {
   for (final held in [true, false]) {

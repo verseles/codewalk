@@ -3725,6 +3725,79 @@ class V2LocalizationsKo extends V2Localizations {
   }
 
   @override
+  String get goalTitle => '목표';
+
+  @override
+  String get goalObjective => '목표';
+
+  @override
+  String get goalObjectiveHint => '완료되었을 때 충족되어야 할 것';
+
+  @override
+  String get goalAbout => '목표가 달성될 때까지 에이전트가 턴을 이어 가며 계속 작업합니다.';
+
+  @override
+  String get goalRefused => '너무 길거나 서버가 명령으로 읽는 단어입니다.';
+
+  @override
+  String get goalStart => '시작';
+
+  @override
+  String get goalPause => '일시 중지';
+
+  @override
+  String get goalResume => '재개';
+
+  @override
+  String get goalClear => '지우기';
+
+  @override
+  String get goalActive => '목표 진행 중';
+
+  @override
+  String get goalPaused => '목표 일시 중지됨';
+
+  @override
+  String get goalBlocked => '목표 차단됨';
+
+  @override
+  String get goalLimited => '한도 때문에 목표가 중지됨';
+
+  @override
+  String get goalStopped => '목표 중지됨';
+
+  @override
+  String get goalMet => '목표 달성';
+
+  @override
+  String get goalReason => '이유';
+
+  @override
+  String goalRoundOf(int round, int most) {
+    return '라운드 $round/$most';
+  }
+
+  @override
+  String goalRound(int round) {
+    return '라운드 $round';
+  }
+
+  @override
+  String get goalReadOnly => '서버가 응답하고 보내는 중인 항목이 없으면 변경할 수 있습니다.';
+
+  @override
+  String get goalNotTaken => '서버가 받아들이지 않았습니다.';
+
+  @override
+  String get goalUnconfirmed => '변경을 확인할 수 없습니다. 다시 시도하기 전에 목표를 확인하세요.';
+
+  @override
+  String get goalUnavailable => '지금은 할 수 없습니다. 잠시 후 다시 시도하세요.';
+
+  @override
+  String get goalAuthRequired => '서버가 다시 로그인하도록 요청합니다.';
+
+  @override
   String get quickReplies => '빠른 답장';
 
   @override

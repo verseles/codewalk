@@ -1,7 +1,7 @@
 import 'package:harness_opencode/harness_opencode.dart';
 import 'package:test/test.dart';
 
-import 'stream_owner_test.dart' show Harness;
+import 'support/stream_owner_harness.dart' show Harness;
 
 /// The catalog observes the session lifecycle of every session of the
 /// endpoint, watched or not, and the signal carries only the kind.

@@ -10,6 +10,7 @@ import '../../shared/sessions/permission_mode.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
+import '../../shared/sessions/session_goal.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_project_files.dart';
@@ -192,19 +193,19 @@ class SessionLiveController extends ChangeNotifier
 
   /// Quick questions answered outside the history (#617).
   SessionSideQuestionPort? get sideQuestions =>
-      phase != SessionLivePhase.closed && _handle is SessionSideQuestionSource
-      ? (_handle! as SessionSideQuestionSource).sideQuestions
-      : null;
+      _open<SessionSideQuestionSource>()?.sideQuestions;
 
-  SessionCommandPort? get commands =>
-      phase != SessionLivePhase.closed && _handle is SessionCommandSource
-      ? (_handle! as SessionCommandSource).commands
-      : null;
+  /// Changes the session's goal (#641); the goal is in the view's state.
+  SessionGoalPort? get goals => _open<SessionGoalSource>()?.goals;
+  SessionCommandPort? get commands => _open<SessionCommandSource>()?.commands;
   SessionComposerCatalog? get composerCatalog =>
-      phase != SessionLivePhase.closed &&
-          _handle is SessionComposerCatalogSource
-      ? (_handle! as SessionComposerCatalogSource).composerCatalog
-      : null;
+      _open<SessionComposerCatalogSource>()?.composerCatalog;
+
+  /// The open lease as one of the sources its harness may implement.
+  T? _open<T>() => switch (_handle) {
+    final T source when phase != SessionLivePhase.closed => source,
+    _ => null,
+  };
 
   AttachmentFacet? get attachmentFacet {
     final handle = _handle;

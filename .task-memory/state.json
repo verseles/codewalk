@@ -1,355 +1,400 @@
 {
-  "artifact_seq": 5,
+  "artifact_seq": 7,
   "artifacts": {
     "A0001": {
-      "active": false,
-      "bytes": 5819,
-      "created_at": "2026-12-17T07:09:30Z",
-      "evidence": "issues e código",
+      "active": true,
+      "bytes": 336,
+      "created_at": "2026-12-17T12:47:00Z",
+      "evidence": "index.json",
       "id": "A0001",
-      "impact": "Execução dos 4 blocos e do minor",
-      "origin": "main",
-      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0001.md",
-      "purpose": "Retomar após compactação",
-      "rerun_when": "plano mudar",
-      "sha256": "3c92eb7fef3b4ff30f2ede37c3c743d5ad6561a899c082c0f7d8f9da3975095a",
-      "stage": "B1",
+      "impact": "Base da síntese",
+      "origin": "helper_batch codewalk-codex-harness-plan-20261217T121149Z-dc83",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0001.md",
+      "purpose": "Planos independentes",
+      "rerun_when": "pedido novo",
+      "sha256": "a3750701f1f6484f86b808ba7c7f29d20a12d6d871520fee4e4e1fb6aab346e7",
+      "stage": "S3",
       "supersedes": null,
-      "title": "HANDOFF da noite 2026-12-17"
+      "title": "Onda 1 de planners do Codex"
     },
     "A0002": {
       "active": false,
-      "bytes": 377,
-      "created_at": "2026-12-17T07:40:28Z",
-      "evidence": "index.json",
+      "bytes": 2961,
+      "created_at": "2026-12-17T12:58:12Z",
+      "evidence": "~/.cache/codewalk-codex-evidence; dissent opus e fable: agree em todos os itens",
       "id": "A0002",
-      "impact": "Base da síntese do bloco 1",
-      "origin": "helper_batch",
-      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0002.md",
-      "purpose": "Planos independentes #567 #611 #482 #638",
-      "rerun_when": "plano mudar",
-      "sha256": "cda85c1667911d939dcb6d8c4851e82fd5edeed5149d77a3e3f96a1e9b966423",
-      "stage": "B1",
+      "impact": "Base das etapas E1-E14",
+      "origin": "orchestrator + 10 planners",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0002.md",
+      "purpose": "Plano final",
+      "rerun_when": "decisão do dono ou versão do Codex mudar",
+      "sha256": "6a9ce369eed969378fa9ab494ebdd62dc7f407dc76a5ab9cef2a928de364f8ed",
+      "stage": "S4",
       "supersedes": null,
-      "title": "Planos do bloco 1 (índice)"
+      "title": "ART-EXECUTION-HANDOFF harness Codex"
     },
     "A0003": {
       "active": false,
-      "bytes": 275,
-      "created_at": "2026-12-17T07:58:28Z",
-      "evidence": "helper_results status",
+      "bytes": 3183,
+      "created_at": "2026-12-17T14:00:21Z",
+      "evidence": "~/.cache/codewalk-codex-evidence",
       "id": "A0003",
-      "impact": "Sem planos externos ainda para blocos 2 e 3",
-      "origin": "helper_batch",
-      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0003.md",
-      "purpose": "Registrar falha técnica",
-      "rerun_when": "após a revisão do bloco 1",
-      "sha256": "371e7426d80834b6ac2f55b9db26fb1c4e96c85d629093c376dcde6ecf837f5f",
-      "stage": "B1",
-      "supersedes": null,
-      "title": "Planos dos blocos 2 e 3: lote abortado"
+      "impact": "Base de E0-E12",
+      "origin": "orchestrator",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0003.md",
+      "purpose": "Plano pronto para execução",
+      "rerun_when": "mudança de decisão do dono ou do protocolo",
+      "sha256": "f840ffb84b1b2c097fe18ce719ca1e91190757211e293d0bff928d284ab30c32",
+      "stage": "S4",
+      "supersedes": "A0002",
+      "title": "ART-EXECUTION-HANDOFF final harness Codex"
     },
     "A0004": {
-      "active": false,
-      "bytes": 259,
-      "created_at": "2026-12-17T08:29:19Z",
-      "evidence": "index.json",
+      "active": true,
+      "bytes": 5321,
+      "created_at": "2026-12-17T14:10:42Z",
+      "evidence": "~/.cache/codewalk-codex-evidence; fonte opencode goal.ts e goal.rs; schema Codex 0.173",
       "id": "A0004",
-      "impact": "Julgamento do bloco 1",
-      "origin": "helper_batch",
-      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0004.md",
-      "purpose": "Relatórios da revisão de 74622efc",
-      "rerun_when": "commit mudar",
-      "sha256": "c5650b2e2366449e83b60c6e2531963c4c48669c47e705f377ac05f83fcafa3b",
-      "stage": "B1",
-      "supersedes": null,
-      "title": "Revisão do bloco 1 (índice)"
+      "impact": "Base da execução",
+      "origin": "orchestrator",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0004.md",
+      "purpose": "Plano pronto para execução",
+      "rerun_when": "mudança de decisão do dono",
+      "sha256": "14f753d60e51f2368e84d091c2f2fcf077f526e100d03d7c3b4ac30e58f87630",
+      "stage": "CONT1",
+      "supersedes": "A0003",
+      "title": "Plano final Codex v2 (etapas 0-15)"
     },
     "A0005": {
-      "active": false,
-      "bytes": 199,
-      "created_at": "2026-12-17T09:00:27Z",
-      "evidence": "index.json",
+      "active": true,
+      "bytes": 126,
+      "created_at": "2026-12-17T15:02:06Z",
+      "evidence": "/tmp/opencode/goal/plan/out.json",
       "id": "A0005",
-      "impact": "Julgamento final antes do release",
-      "origin": "helper_batch",
-      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0005.md",
-      "purpose": "Relatórios de 74622efc..0ba00254",
-      "rerun_when": "commit mudar",
-      "sha256": "d4d3b40eea61302f48b62ac0c722ff4faf5928f2b2ccf17e1c22d0d5c1d661d4",
-      "stage": "B1",
+      "impact": "Síntese da etapa 0",
+      "origin": "helper_batch codewalk-goal-view-plan-20261217T143839Z-4bbc",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0005.md",
+      "purpose": "Planos independentes",
+      "rerun_when": "pedido novo",
+      "sha256": "69915d0cb294f932e53839b164c00e6a6ffc8c451fc3a1b17c23261423b0272e",
+      "stage": "CONT2",
       "supersedes": null,
-      "title": "Revisão dos blocos 2-4 (índice)"
+      "title": "Onda de planners do goal"
+    },
+    "A0006": {
+      "active": true,
+      "bytes": 2429,
+      "created_at": "2026-12-17T15:05:09Z",
+      "evidence": "dissent opus e fable: agree em tudo com emendas aplicadas; testes g2/g3 no OpenCode 2.5.1",
+      "id": "A0006",
+      "impact": "Implementação #641",
+      "origin": "orchestrator + 7 planners",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0006.md",
+      "purpose": "Execução",
+      "rerun_when": "mudança do dono",
+      "sha256": "9876acf0b28df7f92d8db00873f674592fa9a7a390973176c96c8ba1a547961a",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "Handoff etapa 0: goal"
+    },
+    "A0007": {
+      "active": true,
+      "bytes": 303,
+      "created_at": "2026-12-17T15:47:44Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-goal-641-review-20261217T152849Z-64e8/w001-run/index.json",
+      "id": "A0007",
+      "impact": "Correções antes do push",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0007.md",
+      "purpose": "Achados da etapa 0",
+      "rerun_when": "código mudar",
+      "sha256": "a4de8f01911c232a482568b371b534315afd1d7d40f46aab39ccf0e936c4e973",
+      "stage": "CONT2",
+      "supersedes": null,
+      "title": "Revisão 1 do goal #641"
     }
   },
   "checklist": [
     {
       "depends": [],
-      "id": "B1",
-      "label": "Bloco 1: mensagens e sincronização (#638, #611, #482, #567): planejar",
-      "outcome": "Plano sintetizado de 6 entregas",
+      "id": "S1",
+      "label": "Pesquisa preliminar do Codex (issues, plano, fonte)",
+      "outcome": "Protocolo 0.173 mapeado; plano antigo é 0.160",
       "status": "done",
-      "validation": "spec1.md"
+      "validation": "schema gerado do CLI instalado"
     },
     {
       "depends": [
-        "B1"
+        "S1"
       ],
-      "id": "B1i",
-      "label": "Bloco 1: implementar, revisar, gate e push",
-      "outcome": "74622efc + ba030f40",
+      "id": "S2",
+      "label": "Testar o Codex CLI local",
+      "outcome": "H1-H10 testadas no Codex real",
       "status": "done",
-      "validation": "gate b7 verde; revisão em 2 rodadas"
+      "validation": "/tmp/opencode/codex-h/h1-h10.py"
     },
     {
       "depends": [
-        "B1i"
+        "S2"
       ],
-      "id": "B2",
-      "label": "Bloco 2: voz por API com NVIDIA na nuvem (#639)",
-      "outcome": "9cccac22, ADR-071",
+      "id": "S3",
+      "label": "Planejamento com os planners",
+      "outcome": "9 planos lidos; divergência: ponte+Dart (fable, sonnet, deepseek, neon), listener+Dart (opus, subq), Host TS (haiku, hydrogen, inkling mini)",
       "status": "done",
-      "validation": "NVIDIA real ok; gate b7"
+      "validation": "deliverables lidos"
     },
     {
       "depends": [
-        "B2"
+        "S3"
       ],
-      "id": "B3",
-      "label": "Bloco 3: cota do Gemini (#566) e cotas no site (#565)",
-      "outcome": "9cccac22 (agy usage, CLIs no site)",
+      "id": "S4",
+      "label": "Testar as hipóteses do plano e fechar o plano",
+      "outcome": "Plano final pronto",
       "status": "done",
-      "validation": "agy 1.5.32 real; gate b7"
-    },
-    {
-      "depends": [
-        "B3"
-      ],
-      "id": "B4",
-      "label": "Bloco 4: reabrir na hora (#452) e envios no site (#559)",
-      "outcome": "b4bb8a48 (#559), 04a4039c (#452)",
-      "status": "done",
-      "validation": "Chromium real; gate b7"
-    },
-    {
-      "depends": [
-        "B4"
-      ],
-      "id": "R",
-      "label": "Minor único, APK e relatório da noite",
-      "outcome": "v2.37.0 publicada, APK msg 1192678",
-      "status": "done",
-      "validation": "release e CI verdes"
+      "validation": "hipóteses testadas, decisões do dono registradas"
     },
     {
       "depends": [],
       "id": "CONT1",
-      "label": "Esperar 7 s antes de avisar a sincronização",
-      "outcome": "SyncQuiet commitado",
+      "label": "Incluir goal como etapa 0 e btw no Codex; gravar o plano atualizado",
+      "outcome": "Etapa 0 goal incluída; plano regravado",
       "status": "done",
-      "validation": "gate b8 verde"
+      "validation": "artefato capturado"
+    },
+    {
+      "depends": [],
+      "id": "CONT2",
+      "label": "Etapa 0: goal no botão + (issue, implementação, testes)",
+      "outcome": "",
+      "status": "current",
+      "validation": ""
     }
   ],
-  "completion": {
-    "at": "2026-12-17T11:50:46Z",
-    "by": "agent",
-    "delivered": "Aviso de sincronização só após 7 s, em commit local para o próximo release",
-    "residual_risk": "Sem revisão por helpers e sem push",
-    "validation": "check, v2-architecture e apk verdes no neo"
-  },
+  "completion": null,
   "contract": {
     "complete_when": [
       {
-        "evidence": "#638 #611 #482 #567 #639 #566 #565 #452 #559 fechadas com commits; nada adiado",
+        "evidence": "h1-h10, t2, t3, n1, n2, ssh_proof no Codex 0.166/0.173/0.178; 10 planos; dissent opus e fable concordam; OD1-OD3 respondidas",
         "id": "C1",
-        "text": "Blocos entregues ou adiados com motivo",
+        "text": "Hipóteses pré-plano testadas no Codex real",
         "waived": false
       },
       {
-        "evidence": "run 50022820218 success em todos os jobs; CI 50022820382 success; gate b7 verde",
+        "evidence": "h1-h10, t2, t3, n1, n2, ssh_proof no Codex 0.166/0.173/0.178; 10 planos; dissent opus e fable concordam; OD1-OD3 respondidas",
         "id": "C2",
-        "text": "Minor publicado com gate verde",
+        "text": "Plano sintetizado dos planners",
+        "waived": false
+      },
+      {
+        "evidence": "h1-h10, t2, t3, n1, n2, ssh_proof no Codex 0.166/0.173/0.178; 10 planos; dissent opus e fable concordam; OD1-OD3 respondidas",
+        "id": "C3",
+        "text": "Hipóteses do plano testadas e plano corrigido",
         "waived": false
       }
     ],
     "constraints": [
-      "chave nvidia do OpenCode deste servidor e login do Antigravity só para testes, nunca exibidos nem gravados",
-      "sem perguntas: dúvida de produto deixa o item para depois e segue",
-      "gate no neo primeiro, checkout fora de ~/MEGA",
-      "não versionar .agents/ nem skills-lock.json alterados por outros",
-      "NVIDIA e Gemini só entram no minor com teste real"
+      "Nunca expor credenciais; codex login é do usuário",
+      "Gasto mínimo de cota do Codex",
+      "Projeto e sockets descartáveis; não tocar sessões do usuário"
     ],
-    "delivery_boundary": "main publicada, minor publicado, APK enviado, hey final",
+    "delivery_boundary": "Plano e evidências apresentados ao usuário",
     "expected_results": [
-      "cada bloco com plano, review, gate verde e push na main",
-      "issues fechadas com o commit",
-      "minor cortado com o que estiver verde",
-      "APK no @VerselesBot"
+      "Hipóteses testadas com evidência",
+      "Plano sintetizado com hipóteses verificadas"
     ],
-    "objective": "Entregar #638, #611, #482, #567, #639, #566, #565, #452 e #559 na main, em blocos, e cortar um minor no fim",
+    "objective": "Plano do harness Codex para o CodeWalk apoiado em comportamento observado do Codex CLI local",
     "scope_in": [
-      "#638 steer move shells bloqueantes para segundo plano",
-      "#611 prompt com entrega perdida",
-      "#482 releitura automática de contexto e rate limit",
-      "#567 conversa aberta sincroniza primeiro, sem esperar as outras",
-      "#639 ditado por API: OpenAI, Groq, compatível e NVIDIA hospedada (gRPC)",
-      "#566 cota do Gemini via login do Antigravity/Gemini CLI no servidor",
-      "#565 cotas no site lidas pelo servidor",
-      "#452 snapshots persistidos de conversas e catálogo",
-      "#559 Web guarda prompts grandes e anexos"
+      "Pesquisa preliminar (issues #245 #326 #327 #328 #530, v2-plan, plan/, docs e fonte do Codex)",
+      "Testes reais do Codex CLI local em projeto descartável",
+      "Planejamento com planners",
+      "Testar hipóteses antes e depois do plano"
     ],
     "scope_out": [
-      "#601",
-      "#568",
-      "#574",
-      "#529",
-      "#530",
-      "#596",
-      "harness Codex"
+      "Implementar o adaptador",
+      "Release, push",
+      "Alterar config ou login do Codex do usuário"
     ]
   },
   "decisions": [
     {
-      "at": "2026-12-17T07:09:03Z",
-      "text": "Bloco 1: planners, job codewalk-night-messages-sync-20261217T070902Z-3613, payload /tmp/opencode/n1/plan.md, todos os helpers. HB 53 e 123 ativos (renovar ao responder)."
+      "at": "2026-12-17T12:02:12Z",
+      "text": "Codex CLI local 0.173.0 (mercury), 0.166.0 (neo), login ChatGPT nos dois; daemon padrão parado. Protocolo: 189 métodos (110 estáveis), novos thread/queue/*, thread/revert, thread/search, project/*. Testes: app-server próprio em socket/porta descartável, cwd /tmp/opencode/codex-h, threads apagadas no fim."
     },
     {
-      "at": "2026-12-17T07:09:33Z",
-      "text": "Dono foi dormir: pediu cortar um minor no final e salvar tudo. Handoff completo no artefato 'HANDOFF da noite 2026-12-17'. Planners do bloco 1 em andamento (wave em background; índice em /tmp/opencode/helper-batch-<key>/w001-run/index.json)."
+      "at": "2026-12-17T12:07:23Z",
+      "text": "Observado no 0.173 (modelo roteirizado /tmp/opencode/codex-h/mock.py, 1 turno real gpt-6-luna ok apesar de cota semanal 100%): aprovação persiste sem clientes e é reenviada ao entrar; segundo cliente responde e resposta tardia é ignorada; turn/start durante turno ativo vira steer; clientUserMessageId volta como clientId mas NÃO deduplica; resume no meio perde o texto parcial (deltas seguem sem offset); resume traz comando em andamento, turns/list não; plano só ao vivo; revert remove turnos, não arquivos; fila nativa com queuedSubmissionId; thread sem turno não é retomável."
     },
     {
-      "at": "2026-12-17T07:13:35Z",
-      "text": "Payload dos blocos 2 e 3 (voz por API + cotas, um só plano) pronto em /tmp/opencode/n1/plan2.md; despachar quando a wave do bloco 1 fechar. sol e astra sem cota do ChatGPT; DeepSeek fora por horário de pico. neo sendo preparado (log ~/.cache/codewalk-640-setup.log). gate.sh em /tmp/opencode/n1/gate.sh."
+      "at": "2026-12-17T12:10:58Z",
+      "text": "Arquitetura testada: WS próprio exige token, recusa Origin (403); sessão aberta em um servidor não pode ser retomada em outro (active writer); `codex` comum usa o daemon e compartilha ao vivo com outro cliente (pergunta, resposta, Esc) ; `codex --remote ws` idem; relay de bytes com token para o socket do daemon (remove Origin) funciona e vê as sessões do terminal. Subagente termina depois do pai (subAgentActivity no pai). Cota real: OpenAI agora recusa até 19/12."
     },
     {
-      "at": "2026-12-17T07:42:18Z",
-      "text": "Bloco 1 sintetizado: spec em /tmp/opencode/n1/spec1.md (base Opus; ajustes Fable/Sonnet). Implementação em 2 seniors no mesmo checkout: A = #567+#611+#482 conversas; B = #638+#482 contexto. Main escreve BEHAVIOR/v2-plan."
+      "at": "2026-12-17T12:11:50Z",
+      "text": "Planning wave: job key codewalk-codex-harness-plan-20261217T121149Z-dc83, ROLE INDEPENDENT PLANNING HELPER, WORK ITEM codewalk-codex-harness-plan, dir repo, payload /tmp/opencode/codex-plan/payload.md, todos os helpers."
     },
     {
-      "at": "2026-12-17T07:42:37Z",
-      "text": "senior (ChatGPT) sem cota: parte B (#638+#482 contexto) vai ao backup opencode-go/deepseek-v4.1-flash#high; parte A (#567+#611+#482 conversas) o main implementa. Docs BEHAVIOR.md do bloco 1 já escritos; falta v2-plan §17."
+      "at": "2026-12-17T12:54:22Z",
+      "text": "Pós-plano: --listen não repete (ponte necessária p/ terminal comum); daemon se autoatualizou 0.173->0.178 (só métodos novos); proxy oficial por cliente ok; ponte Dart AOT 60 linhas 6,4MB 13MB RSS ok; dart:io direto no listener ok; erro JSON-RPC de 1 cliente resolve/falha o pedido p/ todos -> nunca responder pedido desconhecido; método desconhecido = -32600 'unknown variant', não -32601; 0.166 passa no núcleo; resume preserva config; clientId achado no meio do turno; corte do resume sem perda 0/6; cliente parado não trava outros; saída de 200k linhas = 5,8MB de deltas; accept não persiste; cancel interrompe; fila em idle roda na hora; não inscrito vê waitingOnApproval mas não o pedido."
     },
     {
-      "at": "2026-12-17T07:52:07Z",
-      "text": "Parte A do bloco 1 implementada no working tree (não commitada): stream_owner sem gate, stream_owner_children.dart, session_read_failure.dart, openCodeResumeDelay, settleUnlisted no reducer, openCodeSessionView/ConnectionView; testes novos stream_owner_catch_up_test.dart e opencode_slot_views_test.dart; core, harness_opencode e live_directory verdes. Falta parte B (DeepSeek, ses_d7d0bedf1ffeRf28NBXzQNUDFp)."
+      "at": "2026-12-17T12:54:22Z",
+      "text": "OPENCODE_GO_API_KEY removida de ~/MEGA/CONFIG/paths.sh a pedido. ~/.config/opencode-go.key (aliases codeep/sparco) também é do workspace encerrado: 403."
     },
     {
-      "at": "2026-12-17T07:57:32Z",
-      "text": "Parte B pronta e lida. Commit local do bloco 1 = fronteira de revisão (base 119d4607). Gate no neo: ~/.cache/codewalk-640 com /tmp/opencode/n1/gate.sh."
+      "at": "2026-12-17T12:58:12Z",
+      "text": "Hipóteses pós-plano testadas; dissent com opus e fable: concordam. Handoff em artifact. 3 decisões do dono: OD1 arquitetura, OD2 gates, OD3 Permitir tudo."
     },
     {
-      "at": "2026-12-17T07:58:28Z",
-      "text": "Revisão do bloco 1: job codewalk-night-block1-review-20261217T075828Z-b39b, commit 74622efc (base 119d4607), payload /tmp/opencode/n1/rev1.md, metrics em /tmp/opencode/n1/rmetrics1, todos os helpers. Gate b1 no neo em background."
+      "at": "2026-12-17T13:14:18Z",
+      "text": "Dono perguntou por SSH. Testado mercury->neo: ssh + `codex app-server proxy` faz upgrade 101 em 1,5s, initialize e thread/list no 0.166. dartssh2 4.5.0 (MIT, 2026-12-16, android/desktop) não testado ainda. Nova opção D: SSH no lugar da ponte; recomendada."
     },
     {
-      "at": "2026-12-17T08:09:04Z",
-      "text": "Bloco 2 (#639) implementado em worktree ~/.cache/codewalk-w2 (base 74622efc, não commitado): api_stt.dart, nvidia_asr_io.dart (http2 + codec próprio), api_speech_dictation_io.dart, voice_api_section.dart, RecordedSpeechDictation, l10n 14 idiomas, testes api_stt_test.dart. Teste real NVIDIA pelo cliente Dart OK (0,6s; 3min em 3,6s; chave errada recusada). Sem rodada de planners para blocos 2/3: decisões já fechadas por dono+evidência e infraestrutura instável; a revisão cobre. ADR-071 delegada."
+      "at": "2026-12-17T13:21:31Z",
+      "text": "OD1 decidida pelo dono: D, SSH. App entra por SSH e roda `codex app-server proxy`; sem programa CodeWalk no servidor; ponte só como reserva."
     },
     {
-      "at": "2026-12-17T08:24:05Z",
-      "text": "Worktree ~/.cache/codewalk-w2 (sobre 74622efc): 9cccac22 (#639 #566 #565), b4bb8a48 (#559), e o commit do #452. Todos com testes focados verdes. Gemini via `agy usage --json` (melhor que API interna). Gate b2 no neo em andamento."
+      "at": "2026-12-17T13:23:08Z",
+      "text": "Handoff A0002 alterado por OD1=D: E5 vira transporte SSH no app (dartssh2), sem ponte. Fluxo: executar `codex app-server daemon start` em shell de login (PATH), ler socketPath e versões do JSON, abrir o socket por forwardLocalUnix; reserva `codex app-server proxy`. Verificar chave do host e guardar; senha ou chave em armazenamento seguro; um SSH por servidor, vários canais. Sem Web. Release sem novos artefatos. Dono não vê dependência nova como problema."
     },
     {
-      "at": "2026-12-17T08:37:12Z",
-      "text": "Julgamento rev. bloco 1: aceitos e corrigidos em 0ba00254 (w2): ordem do prompt/tail disjunto, hook steer no reconcile+replay, refresh durante passe, publish com repair pendente, catálogo lazy, bytes UTF-8, READMEs. Queued sem linha e overflow: documentados no BEHAVIOR. Nenhum achado frontier rejeitado. Gate b4 no neo; revisão 2 cobre 74622efc..0ba00254 (payload /tmp/opencode/n1/rev2.md)."
+      "at": "2026-12-17T13:56:36Z",
+      "text": "OD2 decidida: A, Codex segue sem #246/#265."
     },
     {
-      "at": "2026-12-17T08:37:17Z",
-      "text": "Revisão 2 (blocos 2-4 + correções): job codewalk-night-blocks234-review-20261217T083717Z-78a6, dir ~/.cache/codewalk-w2, range 74622efc..0ba00254, metrics /tmp/opencode/n1/rmetrics2."
+      "at": "2026-12-17T13:57:09Z",
+      "text": "OpenTunnel avaliado (docs/código, sem teste): encaminha porta TCP local a URL pública https com TLS fim a fim, sem autenticação; CLI só Linux/macOS. O daemon do Codex usa socket Unix sem senha, então exigiria a ponte além do túnel. Não substitui SSH para o Codex; útil se um dia houver ponte/Host e para OpenCode (`opencode pair --remote`). SSH mantido."
     },
     {
-      "at": "2026-12-17T09:06:34Z",
-      "text": "Revisão 2 julgada: todos os achados aceitos e corrigidos em fc4b7f28 (w2). Gate final b5 (check, native, web, apk) no neo e re-review de 0ba00254..fc4b7f28 em andamento (4 helpers CC)."
+      "at": "2026-12-17T14:00:21Z",
+      "text": "OD3 decidida: B, Permitir tudo ligado por padrão no Codex, como no OpenCode."
     },
     {
-      "at": "2026-12-17T09:27:54Z",
-      "text": "w2 integrado na main por ff (5 commits; correções das revisões em um). ROADMAP sem #452 #611 #482. #413 fica aberta (1ª suspeita resolvida por settleUnlisted). Re-review: sem rodada extra, só sugestões locais aplicadas."
+      "at": "2026-12-17T14:10:15Z",
+      "text": "Completed milestone preserved at 2026-12-17T14:00:21Z by agent: delivered=Plano do harness Codex com decisões SSH, sem esperar Claude, Permitir tudo ligado | validation=Testes no Codex real 0.166, 0.173, 0.178 e SSH com dartssh2 | residual_risk=Android, login por senha, rede ruim, macOS e Windows ainda não testados"
     },
     {
-      "at": "2026-12-17T09:40:54Z",
-      "text": "v2.37.0 cortada: commit 4cab212a, tag v2.37.0, release run 50022820218. APK codewalk-52fb3dc6-local-arm64.apk (72M) msg 1192678 no @VerselesBot. neo e worktrees limpos."
+      "at": "2026-12-17T14:10:15Z",
+      "text": "Continuation request: o /btw e /goal, o BTW  já é tratado pelo codewalk/opencode porém o codewalk ainda não trata goal e aparece de forma genérica. Talvez eu queria um minor abordando isso antes de iniciar o codez, coloca como etapa 0. Ta tudo no TM? | reason: Refino do plano do harness Codex"
     },
     {
-      "at": "2026-12-17T11:08:20Z",
-      "text": "Completed milestone preserved at 2026-12-17T10:32:29Z by agent: delivered=9 issues da noite na v2.37.0, APK enviado | validation=gate b7, duas revisões, release e CI verdes | residual_risk=OpenAI e Groq sem teste com chave válida; #413 parcial"
+      "at": "2026-12-17T14:16:15Z",
+      "text": "Completed milestone preserved at 2026-12-17T14:10:42Z by agent: delivered=Plano Codex v2 com goal como etapa 0 e btw/goal antes do APK | validation=Fonte do OpenCode e schema do Codex lidos | residual_risk=goal e btw ainda não testados no Codex"
     },
     {
-      "at": "2026-12-17T11:08:20Z",
-      "text": "Continuation request: Ficou realmente melhor mas a mensagem \"carregando o estado mais recente devia aguardar um prazo antes de se exibir\", essa regra estava na versão anterior, ela dava alguns segundos pra carregar em background sem incomodar o usuário visualmente sem um problema real | reason: Ajuste direto da entrega da noite"
+      "at": "2026-12-17T14:16:15Z",
+      "text": "Continuation request: Acho que poderia ser no botão do anexo. E teria comportamento similar ao do botão de respostas rápidas. Porém, enquanto estivesse ativo ou pausado o botão de anexo. Ganharia um círculo diferenciado, por exemplo, laranja. Ou algo de destaque seguindo a temática. | reason: Decisão de tela da etapa 0 (goal)"
     },
     {
-      "at": "2026-12-17T11:10:06Z",
-      "text": "SyncQuiet: conectar, carregar, reconectar e desatualizada só aparecem no status após 7 s seguidos; offline, falha e estado terminal na hora. 160 testes focados verdes, analyze limpo."
+      "at": "2026-12-17T14:16:15Z",
+      "text": "Goal mora no painel do +, como Respostas rápidas; + ganha anel enquanto ativo ou pausado. Proposta: cor do tema ativo, laranja pausado, verde cumprido até ser visto; painel abre no goal; leitura mesmo com + desativado. Sem chip flutuante."
     },
     {
-      "at": "2026-12-17T11:50:45Z",
-      "text": "Usuário: commit e deixar para o próximo release. Sem push, patch, APK nem revisão agora."
+      "at": "2026-12-17T14:24:06Z",
+      "text": "Desenho do goal aprovado: anel do + gira devagar (indeterminado) enquanto ativo; laranja fixo pausado; verde fixo cumprido até ser visto. Parado com movimento reduzido; sem animar fora da tela."
+    },
+    {
+      "at": "2026-12-17T14:26:16Z",
+      "text": "Anel do goal ativo: segmentado, 4 ou 5 arcos iguais girando devagar; 4 recomendado, dono escolhe."
+    },
+    {
+      "at": "2026-12-17T14:28:33Z",
+      "text": "Goal: o próprio ícone do + muda. Ativo: anéis de alvo respirando devagar; pausado: duas barras laranja; cumprido: check verde que some ao tocar ou após 10 s com a conversa na tela (proposta). Substitui o anel em volta."
+    },
+    {
+      "at": "2026-12-17T14:35:38Z",
+      "text": "Check do goal cumprido some só ao tocar no botão ou quando entra mensagem nova do usuário naquela conversa, de qualquer cliente; nunca por tempo. Desenho do goal fechado."
+    },
+    {
+      "at": "2026-12-17T14:37:17Z",
+      "text": "Ordem do dono: \"Envia para planejamento, se após Os normais e Frontier. Se não tiver novas dúvidas, pode iniciar a execução. De todas as etapas. Quando terminar essa primeira etapa, você libera um Minor. E já segue para todas as outras. Deixa anotada no TM.\" Leitura: planners só sem sufixo S; modo flow (planejar, implementar, gate, revisar, push) para as etapas 0-15; um único minor após a etapa 0; nenhum outro release sem ordem; APK na etapa 10."
+    },
+    {
+      "at": "2026-12-17T14:38:40Z",
+      "text": "Goal observado no OpenCode 2.5.1 (RPC get, evento changed, comandos, sintéticas). Onda de planners: job key codewalk-goal-view-plan-20261217T143839Z-4bbc, WORK ITEM codewalk-goal-view-plan, payload /tmp/opencode/goal/plan/payload.md, sem -S a pedido do dono."
+    },
+    {
+      "at": "2026-12-17T14:40:44Z",
+      "text": "Dono reforçou: o goal faz parte do harness e passa pelo adaptador. Aceite da etapa 0: tipo canônico em codewalk_core, capacidade própria, OpenCode só em packages/harness_opencode, nenhum nome de harness nas telas, e teste com um harness simulado com estados estilo Codex (bloqueado, limite, tokens, sem rodada nem motivo) nas mesmas telas."
+    },
+    {
+      "at": "2026-12-17T14:41:33Z",
+      "text": "Dono: nem todo harness suporta pausar o goal. Cada ação (definir, pausar, retomar, limpar) é uma capacidade separada; ação ausente some, nunca aparece desativada. Estado pausado e ação de pausar são independentes. Teste com harness simulado sem pausa e com goal só de leitura."
+    },
+    {
+      "at": "2026-12-17T15:28:49Z",
+      "text": "Etapa 0 commitada em ~/.cache/codewalk-w3 (8cb7ce27, base 7a01ee3b). Revisão 1: job key codewalk-goal-641-review-20261217T152849Z-64e8, WORK ITEM codewalk-goal-641-review, todos os helpers, payload /tmp/opencode/goal/rev/rev1.md. Gate no neo em ~/.cache/codewalk-640 (check, v2-native-check) em paralelo."
+    },
+    {
+      "at": "2026-12-17T15:30:39Z",
+      "text": "Etapa 1 do Codex adiantada em ~/.cache/codewalk-cx: ADR-072 e emendas do v2-plan em um commit local de docs, base 8cb7ce27; rebasear sobre main após a release. senior principal sem cota (ChatGPT); reserva deepseek-v4.1-flash#high usada."
+    },
+    {
+      "at": "2026-12-17T15:50:23Z",
+      "text": "Revisão 1 julgada. Aceitos e corrigidos: mensagem automática do goal como turno (undo/rewind/fork/recall), primeira mensagem em fila perdia arquivos e marca, resposta atrasada após troca de conversa, aspas em palavras de comando, Enter com conversa não atual, leitura após close ou sessão fora do store, steer conta na entrega, toque que fecha também vê o check, teste acima de 1.500 linhas. Rejeitados (haiku): reabrir no goal vazio (texto do BEHAVIOR ajustado), janela toda posterior ao goal, estados blocked/limited no OpenCode (a fonte 2.5.1 só tem active, paused, complete). Nenhuma posição frontier rejeitada. DeepSeek e Inkling mini: entrega inválida por limite de passos, omitidos. Sem re-revisão: correções locais, cada uma com teste."
     }
   ],
-  "generation": 46,
-  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
+  "generation": 57,
+  "next_action": "Gate g2 no neo; squash com 8cb7ce27; push; minor v2.38.0",
   "pending_operation": null,
-  "queued_followups": [],
+  "queued_followups": [
+    {
+      "at": "2026-12-17T14:37:18Z",
+      "request": "Depois da etapa 0 e do minor: seguir direto para as etapas 1 a 15 do Codex (plano em ~/.cache/codewalk-codex-evidence/PLAN.md e artefato A0004), sem novo release; APK para o dono na etapa 10."
+    }
+  ],
   "request": {
-    "bytes": 25,
-    "path": "requests/tm_20261217T070812Z_1e49a439.txt",
-    "sha256": "0321bb4b8fccc6cf18c33828eb7233c75c008a9a38d8b1fe708f367b1b0de005"
+    "bytes": 191,
+    "path": "requests/tm_20261217T120130Z_4ae1effe.txt",
+    "sha256": "5a635d2459b8815be9ea47c6ae4be3d666368c421dd334185ada3921e0878487"
   },
   "risks": [],
   "schema": 1,
-  "started_at": "2026-12-17T07:08:12Z",
-  "status": "completed",
-  "task_id": "tm_20261217T070812Z_1e49a439",
-  "title": "Noite 2026-12-17: mensagens, sincronização, voz por API, cotas, reabrir na hora",
-  "updated_at": "2026-12-17T11:50:46Z",
+  "started_at": "2026-12-17T12:01:30Z",
+  "status": "in_progress",
+  "task_id": "tm_20261217T120130Z_4ae1effe",
+  "title": "Harness Codex: pesquisa, testes reais e plano",
+  "updated_at": "2026-12-17T16:00:03Z",
   "validations": [
     {
-      "at": "2026-12-17T07:12:59Z",
-      "check": "Teste real NVIDIA hospedada (gRPC Recognize unário, 16 kHz LINEAR_PCM)",
+      "at": "2026-12-17T13:23:07Z",
+      "check": "dartssh2 4.5.0 (mercury) -> Codex 0.166 (neo) por SSH",
       "criterion": null,
-      "evidence": "fleurs_pt_br.wav, language_code pt-BR: parakeet-1.1b-rnnt-multilingual 71203149-d3b7-4460-8231-1be2543a1fca 1.0s texto exato; whisper-large-v3 b702f636-f60c-4a3d-a6f4-f3568c13bd7d 0.5s texto exato; canary-1b b0e8b4a5 NOT_FOUND (detalhe do erro expõe id da conta: nunca mostrar). Só metadata authorization + function-id.",
+      "evidence": "ssh 0,9s; canal proxy 0,5s e socket direto (forwardLocalUnix) 0,46s; aprovação cruzada entre 2 canais; 4,4MB em 1,6s; queda do SSH no meio do turno, retomada em 1,7s, turno concluído; host desconhecido recusado. ~/.cache/codewalk-codex-evidence/ssh_proof.dart",
       "outcome": "pass"
     },
     {
-      "at": "2026-12-17T07:12:59Z",
-      "check": "Teste real cota Gemini com token do Antigravity",
-      "criterion": null,
-      "evidence": "retrieveUserQuotaSummary (daily-cloudcode-pa) 200 com {} ou {project}: só grupo 'Claude and GPT models' (buckets 3p-weekly/3p-5h, remainingFraction), grupo Gemini AUSENTE com Gemini esgotado. retrieveUserQuota (cloudcode-pa) {project} 200: buckets por modelId com remainingFraction e resetTime, gemini-* = 0 reset 2026-12-21. Logo, derivar Gemini de retrieveUserQuota quando o grupo faltar. Projeto vem de loadCodeAssist.cloudaicompanionProject. Token JSON token.access_token/expiry (~1h).",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-12-17T08:09:03Z",
-      "check": "Gate do bloco 1 no neo (74622efc)",
-      "criterion": null,
-      "evidence": "check exit=0 190s; v2-native-check exit=0 404s",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-12-17T09:27:54Z",
-      "check": "Gate b5 (fc4b7f28): check, v2-native-check, v2-web-check, apk",
-      "criterion": null,
-      "evidence": "145s, 421s, 35s, 91s no neo; re-review aprovada por fable, opus, sonnet, haiku",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-12-17T09:40:54Z",
-      "check": "Blocos entregues",
+      "at": "2026-12-17T14:00:21Z",
+      "check": "Critério C1",
       "criterion": "C1",
-      "evidence": "#638 #611 #482 #567 #639 #566 #565 #452 #559 fechadas com commits; nada adiado",
+      "evidence": "h1-h10, t2, t3, n1, n2, ssh_proof no Codex 0.166/0.173/0.178; 10 planos; dissent opus e fable concordam; OD1-OD3 respondidas",
       "outcome": "pass"
     },
     {
-      "at": "2026-12-17T10:32:29Z",
-      "check": "Release v2.37.0",
+      "at": "2026-12-17T14:00:21Z",
+      "check": "Critério C2",
       "criterion": "C2",
-      "evidence": "run 50022820218 success em todos os jobs; CI 50022820382 success; gate b7 verde",
+      "evidence": "h1-h10, t2, t3, n1, n2, ssh_proof no Codex 0.166/0.173/0.178; 10 planos; dissent opus e fable concordam; OD1-OD3 respondidas",
       "outcome": "pass"
     },
     {
-      "at": "2026-12-17T11:19:08Z",
-      "check": "Gate b8 (cf7cdd72) no neo",
+      "at": "2026-12-17T14:00:21Z",
+      "check": "Critério C3",
+      "criterion": "C3",
+      "evidence": "h1-h10, t2, t3, n1, n2, ssh_proof no Codex 0.166/0.173/0.178; 10 planos; dissent opus e fable concordam; OD1-OD3 respondidas",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T14:10:42Z",
+      "check": "Plano completo no TM",
       "criterion": null,
-      "evidence": "check 194s, v2-architecture 184s, apk 98s",
+      "evidence": "etapas 0-15, Build/Plan, ocultar agentes, compact, goal, btw no artefato atual",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T16:00:03Z",
+      "check": "Gate final do goal #641 (neo, b53b97b2)",
+      "criterion": null,
+      "evidence": "make check exit 0 em 144s; make v2-native-check exit 0 em 405s; depois só squash e uma linha nas notas",
       "outcome": "pass"
     }
   ]

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'attachment_projection.dart';
+import 'goal_projection.dart';
 import 'item_ids.dart';
 import 'notice_text.dart';
 import 'version_policy.dart';
@@ -104,6 +105,7 @@ List<SessionEvent> projectOpenCodeInboxEvent(
   var text = '';
   var attachments = const <AttachmentRef>[];
   Map<String, Object?>? context;
+  var goal = false;
   if (type == _enqueued) {
     final item = _inboxItem(
       _object(data['item']),
@@ -115,6 +117,7 @@ List<SessionEvent> projectOpenCodeInboxEvent(
     text = item.text;
     attachments = item.attachments;
     context = item.context;
+    goal = item.goal;
   } else if (type == _deliveryChanged) {
     delivery = _delivery(data['delivery']);
   }
@@ -188,6 +191,7 @@ List<SessionEvent> projectOpenCodeInboxEvent(
     DeliveryState state, {
     String? generation,
     List<AttachmentRef> attachments = const [],
+    UserInput? from,
   }) => UserInput(
     meta: meta(
       userId,
@@ -200,6 +204,11 @@ List<SessionEvent> projectOpenCodeInboxEvent(
     attachments: attachments,
     delivery: OpenValue.known(state),
     confirmed: state == DeliveryState.delivered,
+    // The user's message enters the conversation when it is delivered.
+    createdAt: state == DeliveryState.delivered && from?.automatic != true
+        ? openCodeInstant(created) ?? from?.createdAt
+        : from?.createdAt ?? openCodeInstant(created),
+    automatic: from?.automatic ?? goal,
   );
   // Only live admissions are open. History rows (delivery unknown) and
   // delivered input are settled and never regress; a cancelled row is
@@ -244,6 +253,8 @@ List<SessionEvent> projectOpenCodeInboxEvent(
   switch (type) {
     case _enqueued:
       if (itemType == 'compaction' || itemType == 'move') return const [];
+      // The goal plugin's instructions to the model are no row (#641).
+      if (itemType == 'synthetic' && goal) return const [];
       if (itemType == 'synthetic') {
         // A cancelled reminder admitted again under its ID starts over; a
         // pending or delivered one never regresses.
@@ -262,7 +273,8 @@ List<SessionEvent> projectOpenCodeInboxEvent(
         // A replayed admission never regresses settled input.
         removePending();
       } else {
-        if (delivery == 'steer' || residentOpen || residentCancelled) {
+        // Only its row keeps what a goal's first message is, and its files.
+        if (delivery == 'steer' || goal || residentOpen || residentCancelled) {
           items.add(
             userInput(text, admitted(delivery!), attachments: attachments),
           );
@@ -296,6 +308,7 @@ List<SessionEvent> projectOpenCodeInboxEvent(
                 admitted(delivery),
                 generation: residentUser.generation,
                 attachments: residentUser.attachments,
+                from: residentUser,
               ),
             );
           }
@@ -317,6 +330,7 @@ List<SessionEvent> projectOpenCodeInboxEvent(
             DeliveryState.delivered,
             generation: residentUser.generation,
             attachments: residentUser.attachments,
+            from: residentUser,
           ),
         );
       } else if (residentUser == null && notice == null) {
@@ -338,6 +352,7 @@ List<SessionEvent> projectOpenCodeInboxEvent(
             DeliveryState.cancelled,
             generation: residentUser.generation,
             attachments: residentUser.attachments,
+            from: residentUser,
           ),
         );
       }
@@ -360,6 +375,7 @@ List<SessionEvent> projectOpenCodeInboxEvent(
   String wireText,
   List<AttachmentRef> attachments,
   Map<String, Object?>? context,
+  bool goal,
 })
 _inboxItem(
   Map<String, Object?> item, {
@@ -376,6 +392,7 @@ _inboxItem(
   var wireText = '';
   var attachments = const <AttachmentRef>[];
   Map<String, Object?>? context;
+  final goal = openCodeIsGoalMessage(payload['metadata']);
   switch (type) {
     case 'user':
       wireText = _text(payload['text'], cap: _textLimit);
@@ -400,7 +417,7 @@ _inboxItem(
           rawSkills: payload.containsKey('skills') ? payload['skills'] : null,
           onInlineMedia: onInlineMedia,
         );
-        text = projected.displayText;
+        text = goal ? '' : projected.displayText;
         attachments = projected.attachments;
         context = projected.unprojectedManifest;
       } on OpenCodeAttachmentLimitException {
@@ -426,6 +443,7 @@ _inboxItem(
     wireText: wireText,
     attachments: attachments,
     context: context,
+    goal: goal,
   );
 }
 
@@ -453,7 +471,9 @@ openCodeInboxRow(
     _fail(OpenCodeInboxProjectionFailure.malformed);
   }
   final item = _inboxItem(row, inboxId: inboxId, onInlineMedia: onInlineMedia);
-  if (item.type == 'compaction' || item.type == 'move') {
+  if (item.type == 'compaction' ||
+      item.type == 'move' ||
+      (item.type == 'synthetic' && item.goal)) {
     return (pending: null, items: const [], wireText: null);
   }
   ItemId itemId(String kind, Object discriminator) =>
@@ -497,7 +517,7 @@ openCodeInboxRow(
     text: item.text,
     delivery: OpenValue.known(steer ? Delivery.steer : Delivery.queue),
   );
-  if (item.type != 'user' || !steer) {
+  if (item.type != 'user' || (!steer && !item.goal)) {
     return (pending: pending, items: const [], wireText: item.wireText);
   }
   return (
@@ -514,7 +534,11 @@ openCodeInboxRow(
         ),
         text: item.text,
         attachments: item.attachments,
-        delivery: const OpenValue.known(DeliveryState.accepted),
+        delivery: OpenValue.known(
+          steer ? DeliveryState.accepted : DeliveryState.queued,
+        ),
+        createdAt: openCodeInstant(created),
+        automatic: item.goal,
       ),
       if (item.context != null)
         UnknownItem(

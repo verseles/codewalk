@@ -19,6 +19,7 @@ import '../features/settings/update_scheduler.dart';
 import '../features/voice/read_aloud_controller.dart';
 import '../platform/appearance/dynamic_color_adapter.dart';
 import '../platform/sessions/attachment_staging_store.dart';
+import '../platform/sessions/goal_seen_store.dart';
 import '../platform/sessions/model_preference_store.dart';
 import '../platform/sessions/quick_reply_store.dart';
 import '../platform/sessions/session_draft_store.dart';
@@ -181,6 +182,9 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         ),
         ListenableProvider<QuickReplyStore?>.value(
           value: dependencies.quickReplies,
+        ),
+        ListenableProvider<GoalSeenStore?>.value(
+          value: dependencies.goalsSeen,
         ),
         if (dependencies.permissionModes case final modes?)
           ChangeNotifierProvider<EditablePermissionModePolicy>.value(

@@ -3669,6 +3669,79 @@ class V2LocalizationsZh extends V2Localizations {
   }
 
   @override
+  String get goalTitle => '目标';
+
+  @override
+  String get goalObjective => '目标';
+
+  @override
+  String get goalObjectiveHint => '完成时必须满足的条件';
+
+  @override
+  String get goalAbout => '代理会一轮接一轮地继续工作，直到达成目标。';
+
+  @override
+  String get goalRefused => '太长，或是服务器会当作命令的词。';
+
+  @override
+  String get goalStart => '开始';
+
+  @override
+  String get goalPause => '暂停';
+
+  @override
+  String get goalResume => '继续';
+
+  @override
+  String get goalClear => '清除';
+
+  @override
+  String get goalActive => '目标进行中';
+
+  @override
+  String get goalPaused => '目标已暂停';
+
+  @override
+  String get goalBlocked => '目标受阻';
+
+  @override
+  String get goalLimited => '目标因限额停止';
+
+  @override
+  String get goalStopped => '目标已停止';
+
+  @override
+  String get goalMet => '目标已达成';
+
+  @override
+  String get goalReason => '原因';
+
+  @override
+  String goalRoundOf(int round, int most) {
+    return '第 $round 轮，共 $most 轮';
+  }
+
+  @override
+  String goalRound(int round) {
+    return '第 $round 轮';
+  }
+
+  @override
+  String get goalReadOnly => '服务器有响应且没有内容正在发送时即可更改。';
+
+  @override
+  String get goalNotTaken => '服务器未接受。';
+
+  @override
+  String get goalUnconfirmed => '无法确认更改。请先查看目标再重试。';
+
+  @override
+  String get goalUnavailable => '现在无法操作。请稍后再试。';
+
+  @override
+  String get goalAuthRequired => '服务器要求你重新登录。';
+
+  @override
   String get quickReplies => '快捷回复';
 
   @override

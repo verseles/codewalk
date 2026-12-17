@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 
 import '../../app/app_preferences_controller.dart';
 import '../../platform/sessions/attachment_staging_store.dart';
+import '../../platform/sessions/goal_seen_store.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/composer_mentions.dart';
@@ -24,6 +25,7 @@ import '../voice/read_aloud_actions.dart';
 import 'composer_attach_button.dart';
 import 'composer_attachment_strip.dart';
 import 'composer_completion_controller.dart';
+import 'composer_goal.dart';
 import 'composer_input.dart';
 import 'composer_mention_picker.dart';
 import 'composer_quick_replies.dart';
@@ -118,6 +120,11 @@ class _SessionComposerState extends State<SessionComposer> {
       final live = widget.controller.live;
       return live.phase != SessionLivePhase.live || (live.view?.stale ?? true);
     },
+  );
+
+  late final _goal = ComposerGoal(
+    live: () => widget.controller.live,
+    seen: () => mounted ? context.read<GoalSeenStore?>() : null,
   );
 
   /// The field's focus: the page's, or the composer's own.
@@ -306,7 +313,9 @@ class _SessionComposerState extends State<SessionComposer> {
     if (!identical(oldWidget.controller.live, widget.controller.live) ||
         !identical(oldWidget.text, widget.text)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _quick.reset();
+        if (!mounted) return;
+        _quick.reset();
+        _goal.reset();
       });
       _completion
         ..removeListener(_completionChanged)
@@ -339,6 +348,7 @@ class _SessionComposerState extends State<SessionComposer> {
   @override
   void dispose() {
     _quick.dispose();
+    _goal.dispose();
     _shellMode
       ..removeListener(_textChanged)
       ..dispose();
@@ -801,6 +811,14 @@ class _SessionComposerState extends State<SessionComposer> {
           !c.live.canStop &&
           voiceEnabled &&
           composerVoiceMayTakeAction(context);
+      context.watch<GoalSeenStore?>();
+      final goal = _goal.available ? _goal : null;
+      final attaches = !(c.sending && !_continuing) && !c.live.endpointOffline;
+      if (_goal.goal?.isComplete ?? false) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _goal.follow();
+        });
+      }
       final choose = preferences == null
           ? null
           : () => _chooseSend(preferences);
@@ -893,13 +911,14 @@ class _SessionComposerState extends State<SessionComposer> {
                       attachments: c.live.attachments,
                       fieldFocus: _focus,
                       supportsAudio: c.live.supportsStageUpload,
+                      goal: goal,
+                      goalOnly: !attaches,
                     ),
                     attach: ComposerAttachButton(
                       extras: _quick.extras,
                       attachments: c.live.attachments,
-                      enabled:
-                          !(c.sending && !_continuing) &&
-                          !c.live.endpointOffline,
+                      goal: goal,
+                      enabled: attaches,
                       supportsAudio: c.live.supportsStageUpload,
                     ),
                     attachmentsStrip: ComposerAttachmentStrip(

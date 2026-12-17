@@ -4,6 +4,7 @@ import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
+import '../../shared/sessions/session_goal.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_side_question.dart';
 import '../../shared/sessions/session_terminal.dart';
@@ -11,6 +12,7 @@ import '../endpoints/endpoint_transport.dart';
 import '../storage/payload_store.dart';
 import 'opencode_attachment_lane.dart';
 import 'opencode_command_lane.dart';
+import 'opencode_goal_lane.dart';
 import 'opencode_shell_lane.dart';
 import 'opencode_side_question_lane.dart';
 import 'opencode_steer_background.dart';
@@ -33,6 +35,7 @@ final class OpenCodeSlotRuntimeLanes {
     required SessionLiveView Function(SessionRef) view,
     required void Function(SessionRef) publish,
     required Future<void> Function(SessionRef) refreshShells,
+    required Future<void> Function(SessionRef) refreshGoal,
     required void Function(SessionRef, String) dropLocalShell,
     required String? Function(String) shellDirectory,
     required bool Function() currentBinding,
@@ -57,6 +60,7 @@ final class OpenCodeSlotRuntimeLanes {
       view: view,
       publish: publish,
       refreshShells: refreshShells,
+      refreshGoal: refreshGoal,
       dropLocalShell: dropLocalShell,
       shellDirectory: shellDirectory,
       currentBinding: currentBinding,
@@ -80,6 +84,7 @@ final class OpenCodeSlotRuntimeLanes {
     required SessionLiveView Function(SessionRef) view,
     required void Function(SessionRef) publish,
     required Future<void> Function(SessionRef) refreshShells,
+    required Future<void> Function(SessionRef) refreshGoal,
     required void Function(SessionRef, String) dropLocalShell,
     required String? Function(String) shellDirectory,
     required bool Function() currentBinding,
@@ -130,6 +135,16 @@ final class OpenCodeSlotRuntimeLanes {
          harness: harness,
          connectedVersion: connectedVersion,
        ),
+       _goals = OpenCodeGoalLane(
+         client: OpenCodeSessionCommandClient(
+           http,
+           harness: harness,
+           connectedVersion: connectedVersion,
+         ),
+         view: view,
+         refresh: refreshGoal,
+         currentBinding: currentBinding,
+       ),
        _generateClient = OpenCodeSessionGenerateClient(
          http,
          harness: harness,
@@ -158,6 +173,7 @@ final class OpenCodeSlotRuntimeLanes {
   final OpenCodeTerminalLane terminals;
   final OpenCodeSessionShellRunClient _shellRunClient;
   final OpenCodeSessionCommandClient _commandClient;
+  final OpenCodeGoalLane _goals;
   final OpenCodeSessionGenerateClient _generateClient;
   final OpenCodeSteerBackground? _steerBackground;
 
@@ -173,6 +189,9 @@ final class OpenCodeSlotRuntimeLanes {
     currentBinding: _currentBinding,
     scope: _scope,
   );
+
+  SessionGoalPort goalPort(SessionRef session, bool Function() usable) =>
+      _goals.port(session, usable);
 
   SessionShellRunPort shellRunPort(
     SessionRef session,

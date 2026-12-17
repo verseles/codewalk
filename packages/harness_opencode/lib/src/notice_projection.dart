@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
 
+import 'goal_projection.dart';
 import 'item_ids.dart';
 import 'notice_text.dart';
 import 'version_policy.dart';
@@ -125,6 +126,7 @@ List<SessionEvent> projectOpenCodeNoticeEvent(
       _text(data['description'], cap: _textLimit);
     }
     if (data.containsKey('metadata')) _object(data['metadata']);
+    if (openCodeIsGoalMessage(data['metadata'])) return const [];
     kind = NoticeKind.continuation;
   }
   if (text == null) return const [];

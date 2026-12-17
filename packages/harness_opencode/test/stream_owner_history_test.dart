@@ -8,7 +8,7 @@ import 'package:test/test.dart';
 import 'execution_replay_test.dart' show refOf;
 import 'history_test_data.dart';
 import 'session_reader_test.dart' show TestTransport, response;
-import 'stream_owner_test.dart' show ScriptedConnection;
+import 'support/stream_owner_harness.dart' show ScriptedConnection;
 
 /// A session of [total] user messages, one item each, served newest first in
 /// pages that continue through an opaque native cursor (the row offset).

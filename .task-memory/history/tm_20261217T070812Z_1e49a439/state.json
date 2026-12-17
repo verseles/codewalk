@@ -1,0 +1,356 @@
+{
+  "artifact_seq": 5,
+  "artifacts": {
+    "A0001": {
+      "active": false,
+      "bytes": 5819,
+      "created_at": "2026-12-17T07:09:30Z",
+      "evidence": "issues e código",
+      "id": "A0001",
+      "impact": "Execução dos 4 blocos e do minor",
+      "origin": "main",
+      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0001.md",
+      "purpose": "Retomar após compactação",
+      "rerun_when": "plano mudar",
+      "sha256": "3c92eb7fef3b4ff30f2ede37c3c743d5ad6561a899c082c0f7d8f9da3975095a",
+      "stage": "B1",
+      "supersedes": null,
+      "title": "HANDOFF da noite 2026-12-17"
+    },
+    "A0002": {
+      "active": false,
+      "bytes": 377,
+      "created_at": "2026-12-17T07:40:28Z",
+      "evidence": "index.json",
+      "id": "A0002",
+      "impact": "Base da síntese do bloco 1",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0002.md",
+      "purpose": "Planos independentes #567 #611 #482 #638",
+      "rerun_when": "plano mudar",
+      "sha256": "cda85c1667911d939dcb6d8c4851e82fd5edeed5149d77a3e3f96a1e9b966423",
+      "stage": "B1",
+      "supersedes": null,
+      "title": "Planos do bloco 1 (índice)"
+    },
+    "A0003": {
+      "active": false,
+      "bytes": 275,
+      "created_at": "2026-12-17T07:58:28Z",
+      "evidence": "helper_results status",
+      "id": "A0003",
+      "impact": "Sem planos externos ainda para blocos 2 e 3",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0003.md",
+      "purpose": "Registrar falha técnica",
+      "rerun_when": "após a revisão do bloco 1",
+      "sha256": "371e7426d80834b6ac2f55b9db26fb1c4e96c85d629093c376dcde6ecf837f5f",
+      "stage": "B1",
+      "supersedes": null,
+      "title": "Planos dos blocos 2 e 3: lote abortado"
+    },
+    "A0004": {
+      "active": false,
+      "bytes": 259,
+      "created_at": "2026-12-17T08:29:19Z",
+      "evidence": "index.json",
+      "id": "A0004",
+      "impact": "Julgamento do bloco 1",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0004.md",
+      "purpose": "Relatórios da revisão de 74622efc",
+      "rerun_when": "commit mudar",
+      "sha256": "c5650b2e2366449e83b60c6e2531963c4c48669c47e705f377ac05f83fcafa3b",
+      "stage": "B1",
+      "supersedes": null,
+      "title": "Revisão do bloco 1 (índice)"
+    },
+    "A0005": {
+      "active": false,
+      "bytes": 199,
+      "created_at": "2026-12-17T09:00:27Z",
+      "evidence": "index.json",
+      "id": "A0005",
+      "impact": "Julgamento final antes do release",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261217T070812Z_1e49a439/A0005.md",
+      "purpose": "Relatórios de 74622efc..0ba00254",
+      "rerun_when": "commit mudar",
+      "sha256": "d4d3b40eea61302f48b62ac0c722ff4faf5928f2b2ccf17e1c22d0d5c1d661d4",
+      "stage": "B1",
+      "supersedes": null,
+      "title": "Revisão dos blocos 2-4 (índice)"
+    }
+  },
+  "checklist": [
+    {
+      "depends": [],
+      "id": "B1",
+      "label": "Bloco 1: mensagens e sincronização (#638, #611, #482, #567): planejar",
+      "outcome": "Plano sintetizado de 6 entregas",
+      "status": "done",
+      "validation": "spec1.md"
+    },
+    {
+      "depends": [
+        "B1"
+      ],
+      "id": "B1i",
+      "label": "Bloco 1: implementar, revisar, gate e push",
+      "outcome": "74622efc + ba030f40",
+      "status": "done",
+      "validation": "gate b7 verde; revisão em 2 rodadas"
+    },
+    {
+      "depends": [
+        "B1i"
+      ],
+      "id": "B2",
+      "label": "Bloco 2: voz por API com NVIDIA na nuvem (#639)",
+      "outcome": "9cccac22, ADR-071",
+      "status": "done",
+      "validation": "NVIDIA real ok; gate b7"
+    },
+    {
+      "depends": [
+        "B2"
+      ],
+      "id": "B3",
+      "label": "Bloco 3: cota do Gemini (#566) e cotas no site (#565)",
+      "outcome": "9cccac22 (agy usage, CLIs no site)",
+      "status": "done",
+      "validation": "agy 1.5.32 real; gate b7"
+    },
+    {
+      "depends": [
+        "B3"
+      ],
+      "id": "B4",
+      "label": "Bloco 4: reabrir na hora (#452) e envios no site (#559)",
+      "outcome": "b4bb8a48 (#559), 04a4039c (#452)",
+      "status": "done",
+      "validation": "Chromium real; gate b7"
+    },
+    {
+      "depends": [
+        "B4"
+      ],
+      "id": "R",
+      "label": "Minor único, APK e relatório da noite",
+      "outcome": "v2.37.0 publicada, APK msg 1192678",
+      "status": "done",
+      "validation": "release e CI verdes"
+    },
+    {
+      "depends": [],
+      "id": "CONT1",
+      "label": "Esperar 7 s antes de avisar a sincronização",
+      "outcome": "SyncQuiet commitado",
+      "status": "done",
+      "validation": "gate b8 verde"
+    }
+  ],
+  "completion": {
+    "at": "2026-12-17T11:50:46Z",
+    "by": "agent",
+    "delivered": "Aviso de sincronização só após 7 s, em commit local para o próximo release",
+    "residual_risk": "Sem revisão por helpers e sem push",
+    "validation": "check, v2-architecture e apk verdes no neo"
+  },
+  "contract": {
+    "complete_when": [
+      {
+        "evidence": "#638 #611 #482 #567 #639 #566 #565 #452 #559 fechadas com commits; nada adiado",
+        "id": "C1",
+        "text": "Blocos entregues ou adiados com motivo",
+        "waived": false
+      },
+      {
+        "evidence": "run 50022820218 success em todos os jobs; CI 50022820382 success; gate b7 verde",
+        "id": "C2",
+        "text": "Minor publicado com gate verde",
+        "waived": false
+      }
+    ],
+    "constraints": [
+      "chave nvidia do OpenCode deste servidor e login do Antigravity só para testes, nunca exibidos nem gravados",
+      "sem perguntas: dúvida de produto deixa o item para depois e segue",
+      "gate no neo primeiro, checkout fora de ~/MEGA",
+      "não versionar .agents/ nem skills-lock.json alterados por outros",
+      "NVIDIA e Gemini só entram no minor com teste real"
+    ],
+    "delivery_boundary": "main publicada, minor publicado, APK enviado, hey final",
+    "expected_results": [
+      "cada bloco com plano, review, gate verde e push na main",
+      "issues fechadas com o commit",
+      "minor cortado com o que estiver verde",
+      "APK no @VerselesBot"
+    ],
+    "objective": "Entregar #638, #611, #482, #567, #639, #566, #565, #452 e #559 na main, em blocos, e cortar um minor no fim",
+    "scope_in": [
+      "#638 steer move shells bloqueantes para segundo plano",
+      "#611 prompt com entrega perdida",
+      "#482 releitura automática de contexto e rate limit",
+      "#567 conversa aberta sincroniza primeiro, sem esperar as outras",
+      "#639 ditado por API: OpenAI, Groq, compatível e NVIDIA hospedada (gRPC)",
+      "#566 cota do Gemini via login do Antigravity/Gemini CLI no servidor",
+      "#565 cotas no site lidas pelo servidor",
+      "#452 snapshots persistidos de conversas e catálogo",
+      "#559 Web guarda prompts grandes e anexos"
+    ],
+    "scope_out": [
+      "#601",
+      "#568",
+      "#574",
+      "#529",
+      "#530",
+      "#596",
+      "harness Codex"
+    ]
+  },
+  "decisions": [
+    {
+      "at": "2026-12-17T07:09:03Z",
+      "text": "Bloco 1: planners, job codewalk-night-messages-sync-20261217T070902Z-3613, payload /tmp/opencode/n1/plan.md, todos os helpers. HB 53 e 123 ativos (renovar ao responder)."
+    },
+    {
+      "at": "2026-12-17T07:09:33Z",
+      "text": "Dono foi dormir: pediu cortar um minor no final e salvar tudo. Handoff completo no artefato 'HANDOFF da noite 2026-12-17'. Planners do bloco 1 em andamento (wave em background; índice em /tmp/opencode/helper-batch-<key>/w001-run/index.json)."
+    },
+    {
+      "at": "2026-12-17T07:13:35Z",
+      "text": "Payload dos blocos 2 e 3 (voz por API + cotas, um só plano) pronto em /tmp/opencode/n1/plan2.md; despachar quando a wave do bloco 1 fechar. sol e astra sem cota do ChatGPT; DeepSeek fora por horário de pico. neo sendo preparado (log ~/.cache/codewalk-640-setup.log). gate.sh em /tmp/opencode/n1/gate.sh."
+    },
+    {
+      "at": "2026-12-17T07:42:18Z",
+      "text": "Bloco 1 sintetizado: spec em /tmp/opencode/n1/spec1.md (base Opus; ajustes Fable/Sonnet). Implementação em 2 seniors no mesmo checkout: A = #567+#611+#482 conversas; B = #638+#482 contexto. Main escreve BEHAVIOR/v2-plan."
+    },
+    {
+      "at": "2026-12-17T07:42:37Z",
+      "text": "senior (ChatGPT) sem cota: parte B (#638+#482 contexto) vai ao backup opencode-go/deepseek-v4.1-flash#high; parte A (#567+#611+#482 conversas) o main implementa. Docs BEHAVIOR.md do bloco 1 já escritos; falta v2-plan §17."
+    },
+    {
+      "at": "2026-12-17T07:52:07Z",
+      "text": "Parte A do bloco 1 implementada no working tree (não commitada): stream_owner sem gate, stream_owner_children.dart, session_read_failure.dart, openCodeResumeDelay, settleUnlisted no reducer, openCodeSessionView/ConnectionView; testes novos stream_owner_catch_up_test.dart e opencode_slot_views_test.dart; core, harness_opencode e live_directory verdes. Falta parte B (DeepSeek, ses_d7d0bedf1ffeRf28NBXzQNUDFp)."
+    },
+    {
+      "at": "2026-12-17T07:57:32Z",
+      "text": "Parte B pronta e lida. Commit local do bloco 1 = fronteira de revisão (base 119d4607). Gate no neo: ~/.cache/codewalk-640 com /tmp/opencode/n1/gate.sh."
+    },
+    {
+      "at": "2026-12-17T07:58:28Z",
+      "text": "Revisão do bloco 1: job codewalk-night-block1-review-20261217T075828Z-b39b, commit 74622efc (base 119d4607), payload /tmp/opencode/n1/rev1.md, metrics em /tmp/opencode/n1/rmetrics1, todos os helpers. Gate b1 no neo em background."
+    },
+    {
+      "at": "2026-12-17T08:09:04Z",
+      "text": "Bloco 2 (#639) implementado em worktree ~/.cache/codewalk-w2 (base 74622efc, não commitado): api_stt.dart, nvidia_asr_io.dart (http2 + codec próprio), api_speech_dictation_io.dart, voice_api_section.dart, RecordedSpeechDictation, l10n 14 idiomas, testes api_stt_test.dart. Teste real NVIDIA pelo cliente Dart OK (0,6s; 3min em 3,6s; chave errada recusada). Sem rodada de planners para blocos 2/3: decisões já fechadas por dono+evidência e infraestrutura instável; a revisão cobre. ADR-071 delegada."
+    },
+    {
+      "at": "2026-12-17T08:24:05Z",
+      "text": "Worktree ~/.cache/codewalk-w2 (sobre 74622efc): 9cccac22 (#639 #566 #565), b4bb8a48 (#559), e o commit do #452. Todos com testes focados verdes. Gemini via `agy usage --json` (melhor que API interna). Gate b2 no neo em andamento."
+    },
+    {
+      "at": "2026-12-17T08:37:12Z",
+      "text": "Julgamento rev. bloco 1: aceitos e corrigidos em 0ba00254 (w2): ordem do prompt/tail disjunto, hook steer no reconcile+replay, refresh durante passe, publish com repair pendente, catálogo lazy, bytes UTF-8, READMEs. Queued sem linha e overflow: documentados no BEHAVIOR. Nenhum achado frontier rejeitado. Gate b4 no neo; revisão 2 cobre 74622efc..0ba00254 (payload /tmp/opencode/n1/rev2.md)."
+    },
+    {
+      "at": "2026-12-17T08:37:17Z",
+      "text": "Revisão 2 (blocos 2-4 + correções): job codewalk-night-blocks234-review-20261217T083717Z-78a6, dir ~/.cache/codewalk-w2, range 74622efc..0ba00254, metrics /tmp/opencode/n1/rmetrics2."
+    },
+    {
+      "at": "2026-12-17T09:06:34Z",
+      "text": "Revisão 2 julgada: todos os achados aceitos e corrigidos em fc4b7f28 (w2). Gate final b5 (check, native, web, apk) no neo e re-review de 0ba00254..fc4b7f28 em andamento (4 helpers CC)."
+    },
+    {
+      "at": "2026-12-17T09:27:54Z",
+      "text": "w2 integrado na main por ff (5 commits; correções das revisões em um). ROADMAP sem #452 #611 #482. #413 fica aberta (1ª suspeita resolvida por settleUnlisted). Re-review: sem rodada extra, só sugestões locais aplicadas."
+    },
+    {
+      "at": "2026-12-17T09:40:54Z",
+      "text": "v2.37.0 cortada: commit 4cab212a, tag v2.37.0, release run 50022820218. APK codewalk-52fb3dc6-local-arm64.apk (72M) msg 1192678 no @VerselesBot. neo e worktrees limpos."
+    },
+    {
+      "at": "2026-12-17T11:08:20Z",
+      "text": "Completed milestone preserved at 2026-12-17T10:32:29Z by agent: delivered=9 issues da noite na v2.37.0, APK enviado | validation=gate b7, duas revisões, release e CI verdes | residual_risk=OpenAI e Groq sem teste com chave válida; #413 parcial"
+    },
+    {
+      "at": "2026-12-17T11:08:20Z",
+      "text": "Continuation request: Ficou realmente melhor mas a mensagem \"carregando o estado mais recente devia aguardar um prazo antes de se exibir\", essa regra estava na versão anterior, ela dava alguns segundos pra carregar em background sem incomodar o usuário visualmente sem um problema real | reason: Ajuste direto da entrega da noite"
+    },
+    {
+      "at": "2026-12-17T11:10:06Z",
+      "text": "SyncQuiet: conectar, carregar, reconectar e desatualizada só aparecem no status após 7 s seguidos; offline, falha e estado terminal na hora. 160 testes focados verdes, analyze limpo."
+    },
+    {
+      "at": "2026-12-17T11:50:45Z",
+      "text": "Usuário: commit e deixar para o próximo release. Sem push, patch, APK nem revisão agora."
+    }
+  ],
+  "generation": 46,
+  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
+  "pending_operation": null,
+  "queued_followups": [],
+  "request": {
+    "bytes": 25,
+    "path": "requests/tm_20261217T070812Z_1e49a439.txt",
+    "sha256": "0321bb4b8fccc6cf18c33828eb7233c75c008a9a38d8b1fe708f367b1b0de005"
+  },
+  "risks": [],
+  "schema": 1,
+  "started_at": "2026-12-17T07:08:12Z",
+  "status": "completed",
+  "task_id": "tm_20261217T070812Z_1e49a439",
+  "title": "Noite 2026-12-17: mensagens, sincronização, voz por API, cotas, reabrir na hora",
+  "updated_at": "2026-12-17T11:50:46Z",
+  "validations": [
+    {
+      "at": "2026-12-17T07:12:59Z",
+      "check": "Teste real NVIDIA hospedada (gRPC Recognize unário, 16 kHz LINEAR_PCM)",
+      "criterion": null,
+      "evidence": "fleurs_pt_br.wav, language_code pt-BR: parakeet-1.1b-rnnt-multilingual 71203149-d3b7-4460-8231-1be2543a1fca 1.0s texto exato; whisper-large-v3 b702f636-f60c-4a3d-a6f4-f3568c13bd7d 0.5s texto exato; canary-1b b0e8b4a5 NOT_FOUND (detalhe do erro expõe id da conta: nunca mostrar). Só metadata authorization + function-id.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T07:12:59Z",
+      "check": "Teste real cota Gemini com token do Antigravity",
+      "criterion": null,
+      "evidence": "retrieveUserQuotaSummary (daily-cloudcode-pa) 200 com {} ou {project}: só grupo 'Claude and GPT models' (buckets 3p-weekly/3p-5h, remainingFraction), grupo Gemini AUSENTE com Gemini esgotado. retrieveUserQuota (cloudcode-pa) {project} 200: buckets por modelId com remainingFraction e resetTime, gemini-* = 0 reset 2026-12-21. Logo, derivar Gemini de retrieveUserQuota quando o grupo faltar. Projeto vem de loadCodeAssist.cloudaicompanionProject. Token JSON token.access_token/expiry (~1h).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T08:09:03Z",
+      "check": "Gate do bloco 1 no neo (74622efc)",
+      "criterion": null,
+      "evidence": "check exit=0 190s; v2-native-check exit=0 404s",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T09:27:54Z",
+      "check": "Gate b5 (fc4b7f28): check, v2-native-check, v2-web-check, apk",
+      "criterion": null,
+      "evidence": "145s, 421s, 35s, 91s no neo; re-review aprovada por fable, opus, sonnet, haiku",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T09:40:54Z",
+      "check": "Blocos entregues",
+      "criterion": "C1",
+      "evidence": "#638 #611 #482 #567 #639 #566 #565 #452 #559 fechadas com commits; nada adiado",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T10:32:29Z",
+      "check": "Release v2.37.0",
+      "criterion": "C2",
+      "evidence": "run 50022820218 success em todos os jobs; CI 50022820382 success; gate b7 verde",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T11:19:08Z",
+      "check": "Gate b8 (cf7cdd72) no neo",
+      "criterion": null,
+      "evidence": "check 194s, v2-architecture 184s, apk 98s",
+      "outcome": "pass"
+    }
+  ]
+}

@@ -2,7 +2,6 @@ import 'dart:async';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../platform/sessions/attachment_staging_store.dart';
@@ -16,12 +15,18 @@ import '../../shared/widgets/app_snack_bar.dart';
 import 'composer_attachments_controller.dart';
 import 'composer_extras.dart';
 import 'composer_extras_panel.dart';
+import 'composer_goal.dart';
+import 'composer_goal_icon.dart';
+import 'composer_goal_pane.dart';
 import 'composer_input.dart';
 import 'location_picker_dialog.dart';
 
 /// The composer's + (#473): opens what can be attached and, where the page
 /// gives its [extras], the quick replies (#620). The panel it opens takes no
 /// focus, so a phone's keyboard stays as it is and nothing moves.
+///
+/// Its icon follows the conversation's [goal] (#641), which the panel then
+/// opens on; a goal can be read there also while nothing can be attached.
 class ComposerAttachButton extends StatefulWidget {
   const ComposerAttachButton({
     super.key,
@@ -29,6 +34,7 @@ class ComposerAttachButton extends StatefulWidget {
     this.enabled = true,
     this.supportsAudio = true,
     this.extras,
+    this.goal,
   });
 
   final ComposerAttachmentsController attachments;
@@ -38,6 +44,7 @@ class ComposerAttachButton extends StatefulWidget {
   /// The panel the page floats over its composer; alone, the button floats
   /// one of its own.
   final ComposerExtrasController? extras;
+  final ComposerGoal? goal;
 
   @override
   State<ComposerAttachButton> createState() => _ComposerAttachButtonState();
@@ -59,10 +66,13 @@ class _ComposerAttachButtonState extends State<ComposerAttachButton> {
     final l10n = context.v2L10n;
     final extras = _extras;
     final button = ListenableBuilder(
-      listenable: Listenable.merge([widget.attachments, extras]),
+      listenable: Listenable.merge([widget.attachments, extras, widget.goal]),
       builder: (context, _) {
         final picking = widget.attachments.picking;
-        final active = widget.enabled && !picking;
+        final goal = widget.goal;
+        final set = goal?.goal;
+        final sign = goal?.sign ?? ComposerGoalSign.none;
+        final active = (widget.enabled || set != null) && !picking;
         if (!active && extras.open) {
           WidgetsBinding.instance.addPostFrameCallback((_) => extras.close());
         }
@@ -73,13 +83,25 @@ class _ComposerAttachButtonState extends State<ComposerAttachButton> {
             groupId: extras,
             child: IconButton(
               focusNode: extras.plus,
-              tooltip: l10n.composerAttach,
+              tooltip: set == null
+                  ? l10n.composerAttach
+                  : '${l10n.composerAttach}, ${goalStatusLabel(l10n, set)}',
               padding: EdgeInsets.zero,
               isSelected: extras.open,
-              onPressed: active ? extras.toggle : null,
+              onPressed: !active
+                  ? null
+                  : () {
+                      extras.open
+                          ? extras.close()
+                          : extras.show(goal: sign != ComposerGoalSign.none);
+                      goal?.acknowledge();
+                    },
               icon: picking
                   ? const AppIndeterminateRing(size: 18, strokeWidth: 2)
-                  : const Icon(Symbols.add, size: 22),
+                  : ComposerGoalIcon(
+                      sign: sign,
+                      breathing: goal?.current ?? false,
+                    ),
             ),
           ),
         );

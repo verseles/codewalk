@@ -9,6 +9,8 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/layout/window_size_class.dart';
 import '../../shared/sessions/quick_reply.dart';
 import 'composer_extras.dart';
+import 'composer_goal.dart';
+import 'composer_goal_pane.dart';
 
 enum ComposerAttachChoice { image, file, audio, location }
 
@@ -47,8 +49,9 @@ final class QuickRepliesView {
 }
 
 /// The + panel (#620): what can be attached and, beside it, the quick
-/// replies once the user shows them. On a compact window the attachments
-/// then shrink to their icons, which leaves the replies the width.
+/// replies or the conversation's goal (#641), one at a time, once the user
+/// shows them. On a compact window the attachments then shrink to their icons,
+/// which leaves them the width.
 class ComposerExtrasPanel extends StatelessWidget {
   const ComposerExtrasPanel({
     super.key,
@@ -57,6 +60,8 @@ class ComposerExtrasPanel extends StatelessWidget {
     required this.onAttach,
     this.supportsAudio = true,
     this.replies,
+    this.goal,
+    this.goalOnly = false,
   });
 
   final ComposerExtrasController controller;
@@ -66,6 +71,12 @@ class ComposerExtrasPanel extends StatelessWidget {
 
   /// Null where quick replies are not kept: attachments only.
   final QuickRepliesView? replies;
+
+  /// Null where the conversation can have no goal.
+  final ComposerGoal? goal;
+
+  /// Nothing can be attached or sent now: the goal alone, to read.
+  final bool goalOnly;
 
   static const maxWidth = 560.0;
 
@@ -80,6 +91,9 @@ class ComposerExtrasPanel extends StatelessWidget {
   static const _row = 48.0;
   static const _pad = 6.0;
 
+  /// What a goal gets to show in before it scrolls.
+  static const _goalHeight = 320.0;
+
   /// What the list needs around its rows: the search, New reply and padding.
   static double _chrome(bool searches) =>
       (searches ? 56 : 0) + 9 + _row + 2 * _pad;
@@ -89,7 +103,10 @@ class ComposerExtrasPanel extends StatelessWidget {
     final l10n = context.v2L10n;
     final scheme = Theme.of(context).colorScheme;
     final replies = this.replies;
-    final shown = replies?.shown ?? false;
+    final goal = this.goal;
+    final goalShown = goal != null && (goalOnly || controller.goalShown);
+    final repliesShown = !goalShown && (replies?.shown ?? false);
+    final shown = goalShown || repliesShown;
     final attach = [
       (ComposerAttachChoice.image, Symbols.image, l10n.composerAttachImage),
       (ComposerAttachChoice.file, Symbols.draft, l10n.composerAttachFile),
@@ -112,7 +129,11 @@ class ComposerExtrasPanel extends StatelessWidget {
     final narrow =
         shown &&
         (context.windowSizeClass.isCompact || room.width < labels + 240);
-    final column = narrow ? _rail : labels;
+    final column = goalOnly
+        ? 0.0
+        : narrow
+        ? _rail
+        : labels;
     final width = !shown
         ? column
         : narrow
@@ -121,25 +142,55 @@ class ComposerExtrasPanel extends StatelessWidget {
 
     final searches = (replies?.replies.length ?? 0) > searchAbove;
     final matches = [
-      if (replies != null && shown)
+      if (replies != null && repliesShown)
         for (final reply in replies.replies)
           if (!searches || reply.matchesQuery(controller.query)) reply,
     ];
     final canAdd = replies != null && !replies.unreadable && !replies.full;
     // The replies come first while they show; the rest follows them.
-    final tiles = shown ? matches.length + (canAdd ? 1 : 0) : 0;
+    final tiles = repliesShown ? matches.length + (canAdd ? 1 : 0) : 0;
+    void showReplies() {
+      controller.showGoal(false);
+      if (!replies!.shown || repliesShown) replies.onShown(!repliesShown);
+    }
+
+    final switches = [
+      if (replies != null)
+        (
+          key: 'composer-quick-replies',
+          icon: Symbols.bolt,
+          label: l10n.quickReplies,
+          on: repliesShown,
+          onTap: showReplies,
+        ),
+      if (goal != null)
+        (
+          key: 'composer-goal',
+          icon: Symbols.target,
+          label: l10n.goalTitle,
+          on: goalShown,
+          onTap: () => controller.showGoal(!goalShown),
+        ),
+    ];
     controller.entries = [
-      if (shown) ...[
+      if (repliesShown) ...[
         for (final reply in matches) () => replies!.onUse(reply),
         if (canAdd) replies.onNew,
       ],
-      for (final (choice, _, _) in attach) () => onAttach(choice),
-      if (replies != null) () => replies.onShown(!shown),
+      if (!goalOnly) ...[
+        for (final (choice, _, _) in attach) () => onAttach(choice),
+        for (final side in switches) side.onTap,
+      ],
     ];
 
-    final left =
-        attach.length * _row + (replies == null ? 0 : _row + 9) + 2 * _pad;
-    final right = !shown
+    final left = goalOnly
+        ? 0.0
+        : attach.length * _row +
+              (switches.isEmpty ? 0 : switches.length * _row + 9) +
+              2 * _pad;
+    final right = goalShown
+        ? _goalHeight
+        : !shown
         ? 0.0
         : _chrome(searches) + max(1, replies!.replies.length) * _row;
     final height = min(room.height, max(left, right));
@@ -182,45 +233,57 @@ class ComposerExtrasPanel extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  width: shown ? column : width - 2,
-                  child: _Ends(
-                    // Whole, or scrolled with its end on a short screen.
-                    tight: height < left,
-                    active: controller.byKey ? controller.active : null,
-                    before: tiles,
-                    end: replies == null
-                        ? null
-                        : Padding(
+                if (!goalOnly)
+                  SizedBox(
+                    width: shown ? column : width - 2,
+                    child: _Ends(
+                      // Whole, or scrolled with its end on a short screen.
+                      tight: height < left,
+                      active: controller.byKey ? controller.active : null,
+                      before: tiles,
+                      end: [
+                        for (final (i, side) in switches.indexed)
+                          Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: _pad,
                             ),
                             child: tile(
-                              attach.length,
-                              key: const ValueKey('composer-quick-replies'),
-                              icon: Symbols.bolt,
-                              label: l10n.quickReplies,
-                              selected: shown,
-                              onTap: () => replies.onShown(!shown),
+                              attach.length + i,
+                              key: ValueKey(side.key),
+                              icon: side.icon,
+                              label: side.label,
+                              selected: side.on,
+                              onTap: side.onTap,
                             ),
                           ),
-                    children: [
-                      for (final (i, (choice, icon, label)) in attach.indexed)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: _pad),
-                          child: tile(
-                            i,
-                            key: ValueKey('composer-attach-${choice.name}'),
-                            icon: icon,
-                            label: label,
-                            onTap: () => onAttach(choice),
+                      ],
+                      children: [
+                        for (final (i, (choice, icon, label)) in attach.indexed)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: _pad,
+                            ),
+                            child: tile(
+                              i,
+                              key: ValueKey('composer-attach-${choice.name}'),
+                              icon: icon,
+                              label: label,
+                              onTap: () => onAttach(choice),
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                if (shown) ...[
-                  const VerticalDivider(width: 1),
+                if (shown && !goalOnly) const VerticalDivider(width: 1),
+                if (goalShown)
+                  Expanded(
+                    child: ComposerGoalPane(
+                      goal: goal,
+                      focus: controller.objective,
+                      readOnly: goalOnly,
+                    ),
+                  ),
+                if (repliesShown) ...[
                   Expanded(
                     child: _Replies(
                       controller: controller,
@@ -256,7 +319,7 @@ class _Ends extends StatefulWidget {
   /// What the keys are on, counted from the [before] entries listed first.
   final int? active;
   final int before;
-  final Widget? end;
+  final List<Widget> end;
   final List<Widget> children;
 
   @override
@@ -290,9 +353,9 @@ class _EndsState extends State<_Ends> {
     final rows = [
       ...widget.children,
       if (!widget.tight) const Spacer(),
-      if (widget.end case final end?) ...[
+      if (widget.end.isNotEmpty) ...[
         const Divider(height: 9, indent: 10, endIndent: 10),
-        end,
+        ...widget.end,
       ],
     ];
     return widget.tight

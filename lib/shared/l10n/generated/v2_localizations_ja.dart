@@ -3724,6 +3724,79 @@ class V2LocalizationsJa extends V2Localizations {
   }
 
   @override
+  String get goalTitle => 'ゴール';
+
+  @override
+  String get goalObjective => '目標';
+
+  @override
+  String get goalObjectiveHint => '完了時に満たすべきこと';
+
+  @override
+  String get goalAbout => '目標が達成されるまで、エージェントはターンを重ねて作業を続けます。';
+
+  @override
+  String get goalRefused => '長すぎるか、サーバーがコマンドとして読む言葉です。';
+
+  @override
+  String get goalStart => '開始';
+
+  @override
+  String get goalPause => '一時停止';
+
+  @override
+  String get goalResume => '再開';
+
+  @override
+  String get goalClear => '消去';
+
+  @override
+  String get goalActive => 'ゴール進行中';
+
+  @override
+  String get goalPaused => 'ゴール一時停止中';
+
+  @override
+  String get goalBlocked => 'ゴールはブロックされています';
+
+  @override
+  String get goalLimited => '上限によりゴールが停止しました';
+
+  @override
+  String get goalStopped => 'ゴール停止中';
+
+  @override
+  String get goalMet => 'ゴール達成';
+
+  @override
+  String get goalReason => '理由';
+
+  @override
+  String goalRoundOf(int round, int most) {
+    return 'ラウンド $round/$most';
+  }
+
+  @override
+  String goalRound(int round) {
+    return 'ラウンド $round';
+  }
+
+  @override
+  String get goalReadOnly => 'サーバーが応答し、送信中のものがなければ変更できます。';
+
+  @override
+  String get goalNotTaken => 'サーバーは受け付けませんでした。';
+
+  @override
+  String get goalUnconfirmed => '変更を確認できませんでした。再試行の前にゴールを確認してください。';
+
+  @override
+  String get goalUnavailable => '今はできません。少し待ってからお試しください。';
+
+  @override
+  String get goalAuthRequired => 'サーバーが再サインインを求めています。';
+
+  @override
   String get quickReplies => 'クイック返信';
 
   @override

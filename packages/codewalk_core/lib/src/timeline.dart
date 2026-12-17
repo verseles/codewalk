@@ -433,6 +433,8 @@ sealed class TimelineItem {
       mentions: item.mentions,
       commandId: item.commandId,
       confirmed: item.confirmed,
+      createdAt: item.createdAt,
+      automatic: item.automatic,
     ),
     final AssistantText item => AssistantText(
       meta: meta,
@@ -507,6 +509,8 @@ final class UserInput extends TimelineItem {
     Iterable<MentionRef> mentions = const [],
     this.commandId,
     this.confirmed = false,
+    this.createdAt,
+    this.automatic = false,
   }) : attachments = immutableList(attachments),
        mentions = immutableList(mentions);
 
@@ -520,6 +524,14 @@ final class UserInput extends TimelineItem {
   /// It settles an admission or pending entry of the same id, and does not
   /// establish execution completion.
   final bool confirmed;
+
+  /// When the harness recorded the message, on its own clock.
+  final DateTime? createdAt;
+
+  /// Sent by the harness itself in the user's place, such as a goal's first
+  /// message: it holds only what the user attached, and is no prompt to edit,
+  /// recall or undo to.
+  final bool automatic;
 }
 
 final class AssistantText extends TimelineItem {

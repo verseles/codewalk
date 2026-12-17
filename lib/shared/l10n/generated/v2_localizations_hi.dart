@@ -3891,6 +3891,82 @@ class V2LocalizationsHi extends V2Localizations {
   }
 
   @override
+  String get goalTitle => 'लक्ष्य';
+
+  @override
+  String get goalObjective => 'उद्देश्य';
+
+  @override
+  String get goalObjectiveHint => 'पूरा होने पर क्या सच होना चाहिए';
+
+  @override
+  String get goalAbout =>
+      'उद्देश्य पूरा होने तक एजेंट बारी-बारी से काम करता रहता है।';
+
+  @override
+  String get goalRefused => 'बहुत लंबा, या ऐसा शब्द जिसे सर्वर कमांड मानता है।';
+
+  @override
+  String get goalStart => 'शुरू करें';
+
+  @override
+  String get goalPause => 'रोकें';
+
+  @override
+  String get goalResume => 'फिर शुरू करें';
+
+  @override
+  String get goalClear => 'साफ़ करें';
+
+  @override
+  String get goalActive => 'लक्ष्य सक्रिय';
+
+  @override
+  String get goalPaused => 'लक्ष्य रुका हुआ';
+
+  @override
+  String get goalBlocked => 'लक्ष्य अवरुद्ध';
+
+  @override
+  String get goalLimited => 'सीमा के कारण लक्ष्य रुका';
+
+  @override
+  String get goalStopped => 'लक्ष्य रुका';
+
+  @override
+  String get goalMet => 'लक्ष्य पूरा';
+
+  @override
+  String get goalReason => 'कारण';
+
+  @override
+  String goalRoundOf(int round, int most) {
+    return 'दौर $round / $most';
+  }
+
+  @override
+  String goalRound(int round) {
+    return 'दौर $round';
+  }
+
+  @override
+  String get goalReadOnly =>
+      'जब सर्वर जवाब दे और कुछ भेजा न जा रहा हो, तब इसे बदला जा सकता है।';
+
+  @override
+  String get goalNotTaken => 'सर्वर ने इसे स्वीकार नहीं किया।';
+
+  @override
+  String get goalUnconfirmed =>
+      'बदलाव की पुष्टि नहीं हो सकी। फिर कोशिश करने से पहले लक्ष्य देखें।';
+
+  @override
+  String get goalUnavailable => 'अभी संभव नहीं। थोड़ी देर में फिर कोशिश करें।';
+
+  @override
+  String get goalAuthRequired => 'सर्वर फिर से साइन इन करने को कहता है।';
+
+  @override
   String get quickReplies => 'त्वरित उत्तर';
 
   @override

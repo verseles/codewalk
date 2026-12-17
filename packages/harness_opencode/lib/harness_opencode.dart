@@ -58,6 +58,8 @@ export 'src/interaction_projection.dart'
     hide openCodePendingForm, openCodePendingPermission;
 export 'src/notice_projection.dart';
 export 'src/compaction_projection.dart' hide openCodeCompactionNotice;
+export 'src/goal_client.dart' hide readOpenCodeGoal;
+export 'src/goal_projection.dart' hide openCodeGoalChangedEvent;
 export 'src/plan_capabilities.dart';
 export 'src/plan_projection.dart';
 export 'src/revert_projection.dart' hide openCodeStagedRevert;

@@ -3964,6 +3964,84 @@ class V2LocalizationsDe extends V2Localizations {
   }
 
   @override
+  String get goalTitle => 'Ziel';
+
+  @override
+  String get goalObjective => 'Ziel';
+
+  @override
+  String get goalObjectiveHint => 'Was am Ende erfüllt sein muss';
+
+  @override
+  String get goalAbout =>
+      'Der Agent arbeitet Runde für Runde weiter, bis das Ziel erreicht ist.';
+
+  @override
+  String get goalRefused =>
+      'Zu lang oder ein Wort, das der Server als Befehl liest.';
+
+  @override
+  String get goalStart => 'Starten';
+
+  @override
+  String get goalPause => 'Pausieren';
+
+  @override
+  String get goalResume => 'Fortsetzen';
+
+  @override
+  String get goalClear => 'Löschen';
+
+  @override
+  String get goalActive => 'Ziel aktiv';
+
+  @override
+  String get goalPaused => 'Ziel pausiert';
+
+  @override
+  String get goalBlocked => 'Ziel blockiert';
+
+  @override
+  String get goalLimited => 'Ziel durch ein Limit gestoppt';
+
+  @override
+  String get goalStopped => 'Ziel gestoppt';
+
+  @override
+  String get goalMet => 'Ziel erreicht';
+
+  @override
+  String get goalReason => 'Grund';
+
+  @override
+  String goalRoundOf(int round, int most) {
+    return 'Runde $round von $most';
+  }
+
+  @override
+  String goalRound(int round) {
+    return 'Runde $round';
+  }
+
+  @override
+  String get goalReadOnly =>
+      'Änderbar, sobald der Server antwortet und nichts gesendet wird.';
+
+  @override
+  String get goalNotTaken => 'Der Server hat das nicht angenommen.';
+
+  @override
+  String get goalUnconfirmed =>
+      'Die Änderung konnte nicht bestätigt werden. Prüfe das Ziel, bevor du es erneut versuchst.';
+
+  @override
+  String get goalUnavailable =>
+      'Gerade nicht möglich. Versuche es gleich noch einmal.';
+
+  @override
+  String get goalAuthRequired => 'Der Server verlangt eine neue Anmeldung.';
+
+  @override
   String get quickReplies => 'Schnellantworten';
 
   @override

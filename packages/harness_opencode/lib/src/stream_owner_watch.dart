@@ -70,6 +70,14 @@ final class OpenCodeWatch {
   RequestCancellation? shellsCancellation;
   Timer? shellsRetryTimer;
 
+  RequestCancellation? _goalCancellation;
+
+  /// The goal read that starts now ends the one before it.
+  RequestCancellation startGoalRead() {
+    _goalCancellation?.cancel();
+    return _goalCancellation = RequestCancellation();
+  }
+
   /// Reads the session again after a passing failure set it aside (#482).
   Timer? resumeTimer;
 
@@ -84,6 +92,7 @@ final class OpenCodeWatch {
     cancellation?.cancel();
     olderCancellation?.cancel();
     shellsCancellation?.cancel();
+    _goalCancellation?.cancel();
     shellsRetryTimer?.cancel();
     resumeTimer?.cancel();
   }
@@ -367,3 +376,11 @@ Set<String> openCodeLocationCatalogDirectories(
   },
   _ => const {},
 };
+
+/// Whether a tool call of [state] still streams or waits to run.
+bool openCodeHasStuckTool(SessionState state) => state.timeline.any(
+  (item) =>
+      item is ToolCall &&
+      (item.status.known == ItemStatus.streaming ||
+          item.status.known == ItemStatus.pending),
+);

@@ -295,6 +295,14 @@ final class FakeOpenCodeServer {
         return;
       }
     }
+    // 2.0.22 has no goal plugin, which is what its RPC then answers (#641).
+    if (request.method == 'POST' && uri.path.startsWith('/api/rpc/')) {
+      await _json(request, 400, {
+        '_tag': 'RpcError',
+        'type': 'rpc.unavailable',
+      });
+      return;
+    }
     // A New Chat draft and a live session's pick read the location's defaults
     // and provider names. A script that declares one of those routes, or whose
     // next exchange is one, keeps it. Otherwise the read is answered here: no

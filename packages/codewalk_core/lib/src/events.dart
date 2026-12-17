@@ -1,4 +1,5 @@
 import 'errors.dart';
+import 'goal.dart';
 import 'identity.dart';
 import 'interactions.dart';
 import 'lifecycle.dart';
@@ -192,6 +193,14 @@ final class PlanChanged extends SessionEvent {
   const PlanChanged({required super.meta, required this.plan});
 
   final PlanSnapshot plan;
+}
+
+/// The session's goal as the harness now reports it; a null [observation] is
+/// a harness without goals.
+final class GoalChanged extends SessionEvent {
+  const GoalChanged({required super.meta, required this.observation});
+
+  final GoalObservation? observation;
 }
 
 /// The running step changed; [step] is null when none runs.

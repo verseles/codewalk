@@ -3862,6 +3862,81 @@ class V2LocalizationsAr extends V2Localizations {
   }
 
   @override
+  String get goalTitle => 'الهدف';
+
+  @override
+  String get goalObjective => 'الهدف';
+
+  @override
+  String get goalObjectiveHint => 'ما يجب أن يتحقق عند الانتهاء';
+
+  @override
+  String get goalAbout => 'يواصل الوكيل العمل جولة بعد جولة حتى يتحقق الهدف.';
+
+  @override
+  String get goalRefused => 'طويل جدًا، أو كلمة يقرأها الخادم كأمر.';
+
+  @override
+  String get goalStart => 'ابدأ';
+
+  @override
+  String get goalPause => 'إيقاف مؤقت';
+
+  @override
+  String get goalResume => 'استئناف';
+
+  @override
+  String get goalClear => 'مسح';
+
+  @override
+  String get goalActive => 'الهدف نشط';
+
+  @override
+  String get goalPaused => 'الهدف متوقف مؤقتًا';
+
+  @override
+  String get goalBlocked => 'الهدف معطّل';
+
+  @override
+  String get goalLimited => 'توقف الهدف بسبب حد';
+
+  @override
+  String get goalStopped => 'الهدف متوقف';
+
+  @override
+  String get goalMet => 'تحقق الهدف';
+
+  @override
+  String get goalReason => 'السبب';
+
+  @override
+  String goalRoundOf(int round, int most) {
+    return 'الجولة $round من $most';
+  }
+
+  @override
+  String goalRound(int round) {
+    return 'الجولة $round';
+  }
+
+  @override
+  String get goalReadOnly =>
+      'يمكن تغييره عندما يستجيب الخادم ولا يكون هناك إرسال جارٍ.';
+
+  @override
+  String get goalNotTaken => 'لم يقبل الخادم ذلك.';
+
+  @override
+  String get goalUnconfirmed =>
+      'تعذر تأكيد التغيير. تحقق من الهدف قبل المحاولة مجددًا.';
+
+  @override
+  String get goalUnavailable => 'غير ممكن الآن. حاول بعد قليل.';
+
+  @override
+  String get goalAuthRequired => 'يطلب الخادم تسجيل الدخول مجددًا.';
+
+  @override
   String get quickReplies => 'الردود السريعة';
 
   @override

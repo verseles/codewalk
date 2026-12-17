@@ -13,6 +13,7 @@ enum SessionCollection {
   selection,
   revert,
   step,
+  goal,
 }
 
 /// Pure descriptions: executing reads or notifications belongs to the caller.

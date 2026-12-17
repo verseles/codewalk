@@ -5,6 +5,7 @@ import 'package:harness_opencode/harness_opencode.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
+import '../../shared/sessions/session_goal.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_plan.dart';
@@ -32,6 +33,7 @@ final class OpenCodeLiveHandle
         SessionShellRunSource,
         SessionCommandSource,
         SessionSideQuestionSource,
+        SessionGoalSource,
         SessionComposerCatalogSource,
         SessionAttachmentSource,
         SessionProjectFilesSource,
@@ -144,6 +146,10 @@ final class OpenCodeLiveHandle
       () => !_closed && _slot.view(session).phase != SessionLivePhase.evicted,
     );
   }
+
+  @override
+  SessionGoalPort? get goals =>
+      _closed ? null : _slot.runtimeLanes?.goalPort(session, () => !_closed);
 
   @override
   SessionCommandPort? get commands {

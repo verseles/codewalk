@@ -36,16 +36,21 @@ final class MessageTurn {
   final UserInput? next;
 }
 
+/// What the harness wrote by itself, as a goal's first message (#641),
+/// belongs to the turn it continues.
+bool _opensTurn(TimelineItem item) =>
+    item is UserInput && item.confirmed && !item.automatic;
+
 /// The turn of each item of [items], in order.
 Map<ItemId, MessageTurn> messageTurns(List<TimelineItem> items) {
   final turns = [
     for (final item in items)
-      if (item is UserInput && item.confirmed) item,
+      if (_opensTurn(item)) item as UserInput,
   ];
   final result = <ItemId, MessageTurn>{};
   var index = -1;
   for (final item in items) {
-    if (item is UserInput && item.confirmed) index++;
+    if (_opensTurn(item)) index++;
     if (index < 0) continue;
     result[item.id] = MessageTurn(
       owner: turns[index],

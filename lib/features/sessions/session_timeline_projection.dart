@@ -778,6 +778,8 @@ UserInput? _own(
     attachments: own.attachments,
     delivery: input.delivery,
     confirmed: input.confirmed,
+    createdAt: input.createdAt,
+    automatic: input.automatic,
   );
 }
 
@@ -819,7 +821,8 @@ bool sessionPromptInConversation(UserInput input) =>
 /// header already reports it; structured plan tools are shown in the task list
 /// panel instead of timeline rows; synthetic shell completion notices that
 /// duplicate a user [ShellRun] with the same `shellId` are omitted (mirroring
-/// the official client's `echoesUserShell`).
+/// the official client's `echoesUserShell`); a message the harness sent in
+/// the user's place shows only for the files it carries (#641).
 List<TimelineItem> sessionTimelineItems(List<TimelineItem> items) {
   final userShellIds = <String>{
     for (final item in items)
@@ -829,6 +832,7 @@ List<TimelineItem> sessionTimelineItems(List<TimelineItem> items) {
     for (final item in items)
       if ((item is! TurnOutcome || item.kind.known != OutcomeKind.succeeded) &&
           !(item is ToolCall && item.kind.known == ToolKind.plan) &&
+          !(item is UserInput && item.automatic && item.attachments.isEmpty) &&
           !(item is Notice &&
               item.shellReport?.shellId != null &&
               userShellIds.contains(item.shellReport!.shellId)))

@@ -3,6 +3,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'attachment_projection.dart';
 import 'compaction_projection.dart';
 import 'execution_projection.dart';
+import 'goal_projection.dart';
 import 'inbox_projection.dart';
 import 'interaction_projection.dart';
 import 'notice_projection.dart';
@@ -197,6 +198,7 @@ final Map<String, _Producer> _routes = {
     'session.compaction.failed',
   ])
     type: projectOpenCodeCompactionEvent,
+  openCodeGoalChanged: projectOpenCodeGoalEvent,
 };
 
 /// Official OpenCode v2 session types that no producer projects yet; they stay
@@ -218,7 +220,7 @@ const _unprojected = {
 /// Each type owned by an accepted producer is routed to exactly that producer,
 /// whose result and finite exception are returned unchanged. Any other frame
 /// is a no-op unless its `data.sessionID` names this session: frames without a
-/// session (such as `server.connected`), for other sessions, plugin `rpc.*`
+/// session (such as `server.connected`), for other sessions, other `rpc.*`
 /// and UI `tui.*` commands, and unprojected `*.delta` content streams (which
 /// would flood the bounded diagnostics) return nothing. The rest become one
 /// [UnknownEvent] whose raw value says only whether the type is known but

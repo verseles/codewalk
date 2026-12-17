@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../events.dart';
+import '../goal.dart';
 import '../identity.dart';
 import '../interactions.dart';
 import '../lifecycle.dart';
@@ -66,6 +67,7 @@ final class SessionState {
       execution = draft.execution,
       info = draft.info,
       plan = draft.plan,
+      goal = draft.goal,
       selection = draft.selection,
       currentStep = draft.currentStep,
       revert = draft.revert,
@@ -102,6 +104,9 @@ final class SessionState {
   final ExecutionState? execution;
   final SessionInfo? info;
   final PlanSnapshot? plan;
+
+  /// Null until the harness answers, and where it has no goals.
+  final GoalObservation? goal;
   final Selection? selection;
 
   /// The step running now, from the live stream only.
@@ -351,6 +356,12 @@ Reduction reduce(SessionState state, SessionEvent event) {
         draft.plan = plan;
         draft.changed = true;
       }
+    case GoalChanged(:final observation):
+      if (draft.acceptField(SessionCollection.goal, position) &&
+          draft.goal != observation) {
+        draft.goal = observation;
+        draft.changed = true;
+      }
     case UsageObserved(:final observation):
       draft.observeUsage(observation, position);
     case StepChanged(:final step):
@@ -565,6 +576,7 @@ final class _Draft {
       execution = state.execution,
       info = state.info,
       plan = state.plan,
+      goal = state.goal,
       selection = state.selection,
       currentStep = state.currentStep,
       revert = state.revert,
@@ -603,6 +615,7 @@ final class _Draft {
   ExecutionState? execution;
   SessionInfo? info;
   PlanSnapshot? plan;
+  GoalObservation? goal;
   Selection? selection;
   StepInfo? currentStep;
   RevertState? revert;
@@ -1164,6 +1177,8 @@ final class _Draft {
           attachments: item.attachments,
           mentions: item.mentions,
           commandId: item.commandId,
+          createdAt: item.createdAt,
+          automatic: item.automatic,
           delivery: const OpenValue.known(DeliveryState.uncertain),
         ),
       );

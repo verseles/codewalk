@@ -5,7 +5,7 @@ import 'package:harness_opencode/src/tool_metadata.dart';
 import 'package:test/test.dart';
 
 import 'session_reader_test.dart' show TestTransport, response;
-import 'stream_owner_test.dart' show ScriptedConnection;
+import 'support/stream_owner_harness.dart' show ScriptedConnection;
 
 const _host = HostId('host-a');
 const _harnessId = HarnessInstanceId('inst-a');

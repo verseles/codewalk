@@ -7,6 +7,7 @@ import 'bounded_structure.dart';
 import 'compaction_projection.dart';
 import 'display_label.dart';
 import 'error_projection.dart';
+import 'goal_projection.dart';
 import 'item_ids.dart';
 import 'notice_text.dart';
 import 'shell_projection.dart';
@@ -151,6 +152,7 @@ List<TimelineItem> projectOpenCodeHistory(
       malformed();
     }
   }
+
   String? historyLabel(Object? raw) {
     final label = openCodeDisplayLabel(raw);
     if (label == null) return null;
@@ -221,6 +223,7 @@ List<TimelineItem> projectOpenCodeHistory(
     switch (type) {
       case 'user':
         failure = null;
+        final goal = openCodeIsGoalMessage(message['metadata']);
         final rawUserText = text(message['text']);
         final projected = projectOpenCodeUserAttachments(
           messageId: id,
@@ -234,10 +237,14 @@ List<TimelineItem> projectOpenCodeHistory(
         add(
           UserInput(
             meta: meta('user', 0, status: completed),
-            text: projected.displayText,
+            // A goal's first message carries the user's files and the
+            // plugin's own instructions, which are never shown (#641).
+            text: goal ? '' : projected.displayText,
             attachments: projected.attachments,
             delivery: OpenValue.unknown('nativeHistoryDeliveryUnverified'),
             confirmed: true,
+            createdAt: openCodeInstant(time['created']),
+            automatic: goal,
           ),
         );
         if (projected.unprojectedManifest case final unprojected?) {
@@ -449,7 +456,9 @@ List<TimelineItem> projectOpenCodeHistory(
                 }
                 if (projectedError.redacted) extra['errorRedacted'] = true;
                 if (projectedError.truncated) extra['errorTruncated'] = true;
-                chargeBytes(utf8.encode(projectedError.error.rawMessage).length);
+                chargeBytes(
+                  utf8.encode(projectedError.error.rawMessage).length,
+                );
                 final message = projectedError.error.rawMessage;
                 final shellStopped =
                     toolKind == ToolKind.shell &&
@@ -567,11 +576,13 @@ List<TimelineItem> projectOpenCodeHistory(
           });
         }
       case 'synthetic':
+        final noticeText = text(message['text']);
+        if (openCodeIsGoalMessage(message['metadata'])) break;
         add(
           openCodeSyntheticNotice(
             meta('notice', 0, status: completed),
             ref,
-            text(message['text']),
+            noticeText,
             message,
             readLabel: historyLabel,
           ),
@@ -671,7 +682,11 @@ List<TimelineItem> projectOpenCodeHistory(
         );
       case 'location-switched':
         final location = map(message['location']);
-        final directory = text(location['directory'], cap: 4096, nonempty: true);
+        final directory = text(
+          location['directory'],
+          cap: 4096,
+          nonempty: true,
+        );
         if (location.containsKey('workspaceID')) {
           text(location['workspaceID'], cap: 4096, charge: false);
         }

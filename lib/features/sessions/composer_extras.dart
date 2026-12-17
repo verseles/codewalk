@@ -6,12 +6,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// The state of a composer's + panel (#620): whether it is open, which entry
-/// the keys or the mouse are on, and what the list is searched for.
+/// the keys or the mouse are on, what the list is searched for, and whether
+/// the goal shows in the list's place (#641).
 ///
 /// The panel is no route: opening it leaves the focus, and so the phone's
 /// keyboard, as they are.
 final class ComposerExtrasController extends ChangeNotifier {
   final search = FocusNode(debugLabel: 'quick reply search');
+
+  /// The goal's objective field.
+  final objective = FocusNode(debugLabel: 'goal objective');
 
   /// Takes the keys on a desktop when nothing in the composer has them.
   final keys = FocusNode(debugLabel: 'composer extras', skipTraversal: true);
@@ -23,6 +27,7 @@ final class ComposerExtrasController extends ChangeNotifier {
   int? _active;
   bool _byKey = false;
   String _query = '';
+  bool _goalShown = false;
   bool _disposed = false;
 
   /// What Enter runs, in the order the arrows go through them.
@@ -34,18 +39,32 @@ final class ComposerExtrasController extends ChangeNotifier {
   /// [active] was moved by the keys, so the list brings it into view.
   bool get byKey => _byKey;
   String get query => _query;
+  bool get goalShown => _goalShown;
+
+  /// A field of the panel has the focus.
+  bool get writing => search.hasFocus || objective.hasFocus;
 
   void toggle() => _open ? close() : show();
 
-  void show() {
+  /// [goal] opens on the conversation's goal, not as the list was left.
+  void show({bool goal = false}) {
     if (_open || _disposed) return;
     _open = true;
+    _goalShown = goal;
     _notify();
   }
 
   void close() {
     if (!_open) return;
     _open = false;
+    _active = null;
+    _query = '';
+    _notify();
+  }
+
+  void showGoal(bool shown) {
+    if (_goalShown == shown) return;
+    _goalShown = shown;
     _active = null;
     _query = '';
     _notify();
@@ -80,6 +99,8 @@ final class ComposerExtrasController extends ChangeNotifier {
       if (event is KeyDownEvent) close();
       return KeyEventResult.handled;
     }
+    // Elsewhere the keys are the objective's, as in any field.
+    if (objective.hasFocus) return KeyEventResult.ignored;
     if (key == LogicalKeyboardKey.arrowDown ||
         key == LogicalKeyboardKey.arrowUp) {
       if (event is! KeyUpEvent && entries.isNotEmpty) {
@@ -116,6 +137,7 @@ final class ComposerExtrasController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     search.dispose();
+    objective.dispose();
     keys.dispose();
     plus.dispose();
     super.dispose();
@@ -224,9 +246,9 @@ class _ComposerExtrasState extends State<ComposerExtras> {
         });
       }
     } else {
-      // A search took the focus from the field: the keyboard stays as it was
-      // before it.
-      if (controller.search.hasFocus && _fieldHadFocus) {
+      // A field of the panel took the focus from the composer's: the keyboard
+      // stays as it was before it.
+      if (controller.writing && _fieldHadFocus) {
         widget.fieldFocus?.requestFocus();
       }
       _portal.hide();

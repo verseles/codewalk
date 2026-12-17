@@ -664,7 +664,7 @@ class _SessionLivePageState extends State<SessionLivePage>
     MessageTurn turn,
   ) {
     final settled = switch (item) {
-      UserInput(:final confirmed) => confirmed,
+      UserInput(:final confirmed, :final automatic) => confirmed && !automatic,
       AssistantText(:final complete) => complete,
       _ => false,
     };

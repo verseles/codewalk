@@ -15,6 +15,7 @@ import 'composer_attachments_controller.dart';
 import 'composer_completion_controller.dart';
 import 'composer_extras.dart';
 import 'composer_extras_panel.dart';
+import 'composer_goal.dart';
 import 'quick_reply_editor.dart';
 import 'quick_reply_runner.dart';
 import 'session_selection_host.dart';
@@ -237,6 +238,8 @@ final class ComposerQuickReplies {
     required ComposerAttachmentsController attachments,
     required FocusNode fieldFocus,
     bool supportsAudio = true,
+    ComposerGoal? goal,
+    bool goalOnly = false,
   }) => ComposerExtras(
     controller: extras,
     field: text(),
@@ -250,6 +253,8 @@ final class ComposerQuickReplies {
           controller: extras,
           room: room,
           supportsAudio: supportsAudio,
+          goal: goal,
+          goalOnly: goalOnly,
           onAttach: (choice) {
             extras.close();
             final page = this.context();

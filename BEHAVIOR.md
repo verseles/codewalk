@@ -845,6 +845,23 @@ description of this code.
 - **Then** a sub-conversation, or a harness that cannot switch, only inserts the text of such a reply; the `!` shell field only ever takes the text, and a reply that is only `!` does not open it
 - **Then** replies (up to 200, 8,000 characters each) stay on this device and are never logged; a record that cannot be read is said to be so and never overwritten, and a change that cannot be saved is not shown as made
 
+### V2 conversation goal (#641)
+
+A goal is an objective the harness pursues by itself, turn after turn, until it is met (OpenCode's `/goal` plugin).
+
+- **Given** a live conversation on a server whose harness has goals; on any other, in a new chat's draft and in a sub-conversation without a goal, nothing of this shows
+- **Then** the **+** follows the goal: the usual plus with none; rings that breathe slowly, in the theme's color, while it is pursued; two orange bars while it is paused, blocked, stopped by a limit or in a state this version does not know; a green check once met; its tooltip and accessible name say the state; the rings hold still with reduced motion and while the conversation is not current, and draw nothing in a hidden tab
+- **Then** the check goes back to the plus only when the user taps **+**, kept on this device, or when a message of the user enters the conversation after the goal was met, from any client; never by time; another goal met shows it again
+- **When** the user taps **+**
+- **Then** the panel opens on the goal while one is active, stopped, or met and not seen yet, else on the attachments, with the quick replies as they were left; **Goal**, below Quick replies, shows or hides it beside the attachments, in the quick replies' place, without changing how they were left; a tap on **+** never changes the goal
+- **Then** without a goal there is a field for the objective and **Start**; a text over 4,000 characters, or one the harness reads as a command (`pause`, `resume`, `clear`), is refused before it is sent; staged attachments stay staged
+- **Then** with one there are its state, objective, the harness's reason and "Round N of M", each only when reported, and **Pause** or **Resume** and **Clear**, each only where the harness has it; a sub-conversation starts no goal
+- **Then** each action is sent once and never repeated; whatever the answer, the goal is read again, and a change that could not be confirmed says so; one action runs at a time per conversation, also from another pane
+- **Then** while nothing can be attached (a send in flight, an offline server) the **+** still opens on a goal to read it, without attachments, quick replies or actions
+- **Then** the goal is read beside each catch-up of the conversation and then follows the server's events; a failed read keeps what is known and never degrades the conversation; a conversation shown from this device's copy has none until the server answers
+- **Then** the messages the harness writes for the model to pursue a goal never show, live or in history; a first one that carries the user's files shows only those files, and is no prompt to recall, edit or undo to
+- **Then** stopping the conversation also pauses its goal on OpenCode, and a typed `/goal` runs as the server's command and reaches the same place
+
 ### V2 voice input
 
 - **Given** a live session's composer or a new chat's draft on Android, iOS, macOS or Web

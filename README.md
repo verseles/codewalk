@@ -165,6 +165,7 @@ In the browser, ChatGPT and Claude quotas need the Codex CLI and Claude Code on 
 - **Commands and mentions.** `/` runs commands and skills; `@` references files, agents, and skills.
 - **Models and agents.** Switch model, effort, and agent in the composer, and keep favorites on top.
 - **Attachments.** Add images, files, audio, or a location.
+- **Goals.** Give the agent an objective and it keeps working, round after round, until it is met; see its state on the + button, and pause, resume or clear it.
 - **Quick replies.** Save the prompts you repeat, each with its own agent and model if you want.
 
 ### Projects

@@ -88,13 +88,15 @@ extension SessionLiveTurnActions on SessionLiveHandle {
 }
 
 /// A persisted user turn with adapter-supplied ordering, never an optimistic
-/// local echo or a native-looking id used as a confirmation heuristic.
+/// local echo, a native-looking id used as a confirmation heuristic, or a
+/// message the harness sent by itself.
 List<UserInput> confirmedSessionTurns(SessionState? state) {
   final messages = <MessageRef>{};
   final turns = <UserInput>[];
   for (final item in state?.timeline ?? const <TimelineItem>[]) {
     if (item is UserInput &&
         item.confirmed &&
+        !item.automatic &&
         item.meta.source.harness == state!.ref.harnessRef &&
         item.meta.anchor != null &&
         messages.add(item.meta.anchor!.message)) {

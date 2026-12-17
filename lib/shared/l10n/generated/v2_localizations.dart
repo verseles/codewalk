@@ -6814,6 +6814,144 @@ abstract class V2Localizations {
   /// **'{count, plural, =1{1 model step} other{{count} model steps}}'**
   String activityDetailsSteps(int count);
 
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get goalTitle;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Objective'**
+  String get goalObjective;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'What must be true when it is done'**
+  String get goalObjectiveHint;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'The agent keeps working, turn after turn, until the objective is met.'**
+  String get goalAbout;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Too long, or a word the server reads as a command.'**
+  String get goalRefused;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get goalStart;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get goalPause;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get goalResume;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get goalClear;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Goal active'**
+  String get goalActive;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Goal paused'**
+  String get goalPaused;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Goal blocked'**
+  String get goalBlocked;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Goal stopped by a limit'**
+  String get goalLimited;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Goal stopped'**
+  String get goalStopped;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Goal met'**
+  String get goalMet;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get goalReason;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Round {round} of {most}'**
+  String goalRoundOf(int round, int most);
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Round {round}'**
+  String goalRound(int round);
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'It can be changed once the server answers and nothing is being sent.'**
+  String get goalReadOnly;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this.'**
+  String get goalNotTaken;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'The change could not be confirmed. Check the goal before trying again.'**
+  String get goalUnconfirmed;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'Not possible right now. Try again in a moment.'**
+  String get goalUnavailable;
+
+  /// The conversation's goal (#641)
+  ///
+  /// In en, this message translates to:
+  /// **'The server asks you to sign in again.'**
+  String get goalAuthRequired;
+
   /// Quick replies (#620)
   ///
   /// In en, this message translates to:

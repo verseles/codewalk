@@ -197,6 +197,7 @@ final class OpenCodeProfileSlot {
       publish: (ref) => _publish(ref, view(ref)),
       refreshShells: (ref) =>
           _owner?.refreshShells(ref) ?? Future<void>.value(),
+      refreshGoal: (ref) async => _owner?.refreshGoal(ref),
       dropLocalShell: (ref, shellId) => _owner?.dropShell(ref, shellId),
       shellDirectory: (shellId) => _owner?.shellDirectoryOf(shellId),
       currentBinding: () => _activeBinding,
@@ -261,6 +262,7 @@ final class OpenCodeProfileSlot {
       sourceVersion: observed,
       observeChildren: true,
       observeShells: true,
+      observeGoals: true,
     );
     _connection = connection;
     _owner = owner;

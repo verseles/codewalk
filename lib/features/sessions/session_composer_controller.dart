@@ -394,11 +394,18 @@ class SessionComposerController extends ChangeNotifier {
       for (final e in entries)
         if (e.source == OutboxSource.current) e.messageId: e,
     };
+    // What the harness wrote by itself (#641) is not the user's to steer,
+    // edit or cancel.
+    final automatic = {
+      for (final item in state?.timeline ?? const <TimelineItem>[])
+        if (item is UserInput && item.automatic) item.id,
+    };
     return [
       for (final pending in state?.pending ?? const <PendingInput>[])
-        if (cut == null ||
-            pending.anchor == null ||
-            pending.anchor!.compareTo(cut) < 0)
+        if (!automatic.contains(pending.id) &&
+            (cut == null ||
+                pending.anchor == null ||
+                pending.anchor!.compareTo(cut) < 0))
           if (live.nativeMessageOf(pending.id) case final native
               // Cancelled here, it is gone even before the harness says so.
               when byMessage[native]?.state != SubmissionKind.cancelled &&

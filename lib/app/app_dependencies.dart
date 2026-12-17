@@ -19,6 +19,7 @@ import '../features/settings/update_scheduler.dart';
 import '../features/voice/read_aloud_controller.dart';
 import '../platform/pairing/native_pairing_links.dart';
 import '../platform/sessions/attachment_staging_store.dart';
+import '../platform/sessions/goal_seen_store.dart';
 import '../platform/sessions/model_preference_store.dart';
 import '../platform/sessions/permission_mode_store.dart';
 import '../platform/sessions/quick_reply_store.dart';
@@ -75,6 +76,7 @@ class AppDependencies {
     this.sessionDrafts,
     this.modelPreferences,
     this.quickReplies,
+    this.goalsSeen,
     this.speechDictation,
     this.voiceDictionary,
     this.localStt,
@@ -176,6 +178,7 @@ class AppDependencies {
 
   /// The user's saved texts for the composer (#620).
   final QuickReplyStore? quickReplies;
+  final GoalSeenStore? goalsSeen;
 
   /// Dictation through the platform's own speech recognizer (#307).
   final SpeechDictation? speechDictation;
@@ -261,6 +264,7 @@ class AppDependencies {
     permissionModes?.dispose();
     modelPreferences?.dispose();
     quickReplies?.dispose();
+    goalsSeen?.dispose();
     voiceDictionary?.dispose();
     releaseHistory?.dispose();
     releaseAnnouncements?.dispose();

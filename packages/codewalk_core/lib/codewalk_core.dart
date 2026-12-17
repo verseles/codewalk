@@ -16,6 +16,7 @@ export 'src/attachments.dart';
 export 'src/timeline.dart';
 export 'src/events.dart';
 export 'src/forms.dart';
+export 'src/goal.dart';
 export 'src/interactions.dart';
 export 'src/work.dart';
 export 'src/plan_visibility.dart';

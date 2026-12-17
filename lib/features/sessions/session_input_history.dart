@@ -10,7 +10,10 @@ List<String> sessionInputHistory(
 }) {
   final history = [
     for (final item in items)
-      if (item case UserInput(:final text) when text.trim().isNotEmpty)
+      if (item case UserInput(
+        :final text,
+        automatic: false,
+      ) when text.trim().isNotEmpty)
         text.trim(),
   ];
   return history.length > limit

@@ -3924,6 +3924,83 @@ class V2LocalizationsRu extends V2Localizations {
   }
 
   @override
+  String get goalTitle => 'Цель';
+
+  @override
+  String get goalObjective => 'Цель';
+
+  @override
+  String get goalObjectiveHint => 'Что должно быть выполнено в итоге';
+
+  @override
+  String get goalAbout =>
+      'Агент продолжает работать ход за ходом, пока цель не достигнута.';
+
+  @override
+  String get goalRefused =>
+      'Слишком длинно или слово, которое сервер считает командой.';
+
+  @override
+  String get goalStart => 'Начать';
+
+  @override
+  String get goalPause => 'Пауза';
+
+  @override
+  String get goalResume => 'Продолжить';
+
+  @override
+  String get goalClear => 'Очистить';
+
+  @override
+  String get goalActive => 'Цель активна';
+
+  @override
+  String get goalPaused => 'Цель на паузе';
+
+  @override
+  String get goalBlocked => 'Цель заблокирована';
+
+  @override
+  String get goalLimited => 'Цель остановлена лимитом';
+
+  @override
+  String get goalStopped => 'Цель остановлена';
+
+  @override
+  String get goalMet => 'Цель достигнута';
+
+  @override
+  String get goalReason => 'Причина';
+
+  @override
+  String goalRoundOf(int round, int most) {
+    return 'Раунд $round из $most';
+  }
+
+  @override
+  String goalRound(int round) {
+    return 'Раунд $round';
+  }
+
+  @override
+  String get goalReadOnly =>
+      'Изменить можно, когда сервер ответит и ничего не отправляется.';
+
+  @override
+  String get goalNotTaken => 'Сервер это не принял.';
+
+  @override
+  String get goalUnconfirmed =>
+      'Не удалось подтвердить изменение. Проверьте цель, прежде чем повторить.';
+
+  @override
+  String get goalUnavailable => 'Сейчас невозможно. Повторите чуть позже.';
+
+  @override
+  String get goalAuthRequired => 'Сервер просит войти снова.';
+
+  @override
   String get quickReplies => 'Быстрые ответы';
 
   @override

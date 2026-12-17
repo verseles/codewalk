@@ -33,6 +33,7 @@ final class TestTransport implements EndpointHttpTransport {
   )
   handle;
   final requests = <TransportRequest>[];
+  final cancellations = <RequestCancellation?>[];
   @override
   Uri endpoint = Uri.parse('http://127.0.0.1/proxy/');
   @override
@@ -43,6 +44,11 @@ final class TestTransport implements EndpointHttpTransport {
     RequestCancellation? cancellation,
   }) async {
     requests.add(request);
+    cancellations.add(cancellation);
+    // A goal is read through the plugin's RPC, the only read that posts.
+    if (request.path.startsWith('api/rpc/')) {
+      return handle(request, cancellation);
+    }
     expect(request.method, 'GET');
     expect(request.body, isNull);
     expect(request.headers['Accept'], 'application/json');

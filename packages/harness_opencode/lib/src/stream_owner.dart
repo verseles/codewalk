@@ -6,6 +6,7 @@ import 'package:codewalk_net/codewalk_net.dart';
 
 import 'event_projection.dart';
 import 'execution_projection.dart';
+import 'goal_client.dart';
 import 'interaction_projection.dart';
 import 'plan_projection.dart';
 import 'session_projection.dart';
@@ -64,6 +65,7 @@ final class OpenCodeStreamOwner {
     this.maxHeldBytes = 32 * 1024 * 1024,
     this.observeChildren = false,
     this.observeShells = false,
+    this.observeGoals = false,
     this.maxChildren = 64,
     this.hydrationWorkers = 2,
     Timer Function(Duration delay, void Function() run)? schedule,
@@ -124,6 +126,9 @@ final class OpenCodeStreamOwner {
   /// Projects harness-observed shell processes (`/api/shell` + `shell.*` SSE)
   /// into `SessionState.shells`, isolated from subagent `work`.
   final bool observeShells;
+
+  /// Reads each watched session's goal beside its hydration (#641).
+  final bool observeGoals;
 
   /// Children followed per watched parent; later ones are ignored.
   final int maxChildren;
@@ -188,6 +193,25 @@ final class OpenCodeStreamOwner {
   /// budget.
   void refresh(SessionRef ref) => _refresh(ref);
 
+  /// Reads [ref]'s goal, best effort: an event meanwhile wins over it.
+  Future<void> refreshGoal(SessionRef ref) async {
+    final (generation, watch) = (_generation, _watched[ref]);
+    if (!observeGoals || generation == null || watch == null || _closed) return;
+    final event = await readOpenCodeGoal(
+      reader.transport,
+      ref,
+      directory: store.peek(ref)?.info?.project?.canonicalDirectory,
+      sourceVersion: sourceVersion,
+      position: _position(++_seq),
+      now: _now,
+      cancellation: watch.startGoalRead(),
+    );
+    if (event == null || !_current(ref, watch, generation)) return;
+    if (!watch.ready || watch.hydrating || store.peek(ref) == null) return;
+    final result = store.apply(ref, event);
+    _emit(OpenCodeSessionUpdated(ref, result.state, result.effects));
+  }
+
   /// Adapter-private verified directory for [shellId], retained from its
   /// `shell.created` frame or `listRunning` response for per-shell routing.
   String? shellDirectoryOf(String shellId) => _shellLocations[shellId];
@@ -200,11 +224,8 @@ final class OpenCodeStreamOwner {
     }
   }
 
-  void _recordShellLocations(Map<String, String> entries) {
-    for (final entry in entries.entries) {
-      _recordShellLocation(entry.key, entry.value);
-    }
-  }
+  void _recordShellLocations(Map<String, String> entries) =>
+      entries.forEach(_recordShellLocation);
 
   /// One coalesced shell-only refresh of [ref]'s running/reconciled shells,
   /// without re-hydrating timeline or sub-agent collections.
@@ -908,6 +929,7 @@ final class OpenCodeStreamOwner {
             watch.lastHealthyHydrationAt ??= _now();
             watch.resumes = 0;
           }
+          unawaited(refreshGoal(ref));
           return;
         } on OpenCodeSessionReadException catch (error) {
           if (!_current(ref, watch, generation) ||
@@ -1402,15 +1424,7 @@ final class OpenCodeStreamOwner {
     // settled turn restores the session's repair budget.
     if (openCodeIsTurnSettlementFrame(value)) {
       final after = store.read(ref);
-      final stuckTool =
-          after != null &&
-          after.timeline.any(
-            (item) =>
-                item is ToolCall &&
-                (item.status.known == ItemStatus.streaming ||
-                    item.status.known == ItemStatus.pending),
-          );
-      if (stuckTool) {
+      if (after != null && openCodeHasStuckTool(after)) {
         _repair(ref);
       } else if (!frameRequestedRepair) {
         if (after != null && openCodeHasOpenAdmission(after)) {

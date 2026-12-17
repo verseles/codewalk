@@ -1074,11 +1074,16 @@ void main() {
   });
 
   test('each message belongs to the confirmed turn before it', () {
-    UserInput turn(String id, {bool confirmed = true}) => UserInput(
+    UserInput turn(
+      String id, {
+      bool confirmed = true,
+      bool automatic = false,
+    }) => UserInput(
       meta: _meta(id),
       text: id,
       delivery: const OpenValue.known(DeliveryState.delivered),
       confirmed: confirmed,
+      automatic: automatic,
     );
     AssistantText answer(String id) =>
         AssistantText(meta: _meta(id), text: id, complete: true);
@@ -1088,7 +1093,8 @@ void main() {
     final echo = turn('echo', confirmed: false);
     final u2 = turn('u2');
     final a2 = answer('a2');
-    final turns = messageTurns([early, u1, a1, echo, u2, a2]);
+    final goal = turn('goal', automatic: true);
+    final turns = messageTurns([early, u1, a1, echo, u2, goal, a2]);
     expect(turns[early.id], isNull);
     expect(turns[a1.id]?.owner, u1);
     expect(turns[a1.id]?.latest, isFalse);
@@ -1096,6 +1102,9 @@ void main() {
     // A prompt not confirmed yet starts no turn.
     expect(turns[echo.id]?.owner, u1);
     expect(turns[u2.id]?.owner, u2);
+    // Nor does what the harness wrote by itself (#641).
+    expect(turns[goal.id]?.owner, u2);
+    expect(turns[a2.id]?.owner, u2);
     expect(turns[a2.id]?.latest, isTrue);
     expect(turns[a2.id]?.next, isNull);
   });

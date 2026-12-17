@@ -4669,6 +4669,111 @@
       }
     }
   },
+  "goalTitle": "Goal",
+  "@goalTitle": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalObjective": "Objective",
+  "@goalObjective": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalObjectiveHint": "What must be true when it is done",
+  "@goalObjectiveHint": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalAbout": "The agent keeps working, turn after turn, until the objective is met.",
+  "@goalAbout": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalRefused": "Too long, or a word the server reads as a command.",
+  "@goalRefused": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalStart": "Start",
+  "@goalStart": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalPause": "Pause",
+  "@goalPause": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalResume": "Resume",
+  "@goalResume": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalClear": "Clear",
+  "@goalClear": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalActive": "Goal active",
+  "@goalActive": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalPaused": "Goal paused",
+  "@goalPaused": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalBlocked": "Goal blocked",
+  "@goalBlocked": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalLimited": "Goal stopped by a limit",
+  "@goalLimited": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalStopped": "Goal stopped",
+  "@goalStopped": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalMet": "Goal met",
+  "@goalMet": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalReason": "Reason",
+  "@goalReason": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalRoundOf": "Round {round} of {most}",
+  "@goalRoundOf": {
+    "description": "The conversation's goal (#641)",
+    "placeholders": {
+      "round": {
+        "type": "int"
+      },
+      "most": {
+        "type": "int"
+      }
+    }
+  },
+  "goalRound": "Round {round}",
+  "@goalRound": {
+    "description": "The conversation's goal (#641)",
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "goalReadOnly": "It can be changed once the server answers and nothing is being sent.",
+  "@goalReadOnly": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalNotTaken": "The server did not accept this.",
+  "@goalNotTaken": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalUnconfirmed": "The change could not be confirmed. Check the goal before trying again.",
+  "@goalUnconfirmed": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalUnavailable": "Not possible right now. Try again in a moment.",
+  "@goalUnavailable": {
+    "description": "The conversation's goal (#641)"
+  },
+  "goalAuthRequired": "The server asks you to sign in again.",
+  "@goalAuthRequired": {
+    "description": "The conversation's goal (#641)"
+  },
   "quickReplies": "Quick replies",
   "@quickReplies": {
     "description": "Quick replies (#620)"

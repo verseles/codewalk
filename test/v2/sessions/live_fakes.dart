@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:codewalk/shared/sessions/prompt_outbox.dart';
 import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
+import 'package:codewalk/shared/sessions/session_goal.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_permission_reply.dart';
 import 'package:codewalk/shared/sessions/session_plan.dart';
@@ -28,7 +29,8 @@ class LiveHandle
         SessionPlanSource,
         SessionUsageSource,
         SessionProjectFilesSource,
-        SessionSideQuestionSource {
+        SessionSideQuestionSource,
+        SessionGoalSource {
   LiveHandle(
     this.session, {
     this.outbox,
@@ -66,6 +68,8 @@ class LiveHandle
       projectFilesPort?.root == root ? projectFilesPort : null;
   @override
   SessionSideQuestionPort? sideQuestions;
+  @override
+  SessionGoalPort? goals;
   bool stopAvailable = false;
   Future<SessionStopState> Function(CommandId)? stopAction;
   final stops = <CommandId>[];

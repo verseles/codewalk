@@ -141,6 +141,13 @@ final class _Server {
   int get events => paths.where((p) => p == '/proxy/api/event').length;
 
   Future<void> _handle(HttpRequest r) async {
+    // The goal plugin's RPC posts to read (#641), and this version has none.
+    if (r.uri.path.contains('/api/rpc/')) {
+      r.response.statusCode = 400;
+      r.response.write('{"_tag":"RpcError","type":"rpc.unavailable"}');
+      await r.response.close();
+      return;
+    }
     methods.add(r.method);
     expect(
       r.headers.value('authorization'),

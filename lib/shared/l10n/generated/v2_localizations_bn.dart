@@ -3882,6 +3882,83 @@ class V2LocalizationsBn extends V2Localizations {
   }
 
   @override
+  String get goalTitle => 'লক্ষ্য';
+
+  @override
+  String get goalObjective => 'উদ্দেশ্য';
+
+  @override
+  String get goalObjectiveHint => 'শেষ হলে যা সত্য হতে হবে';
+
+  @override
+  String get goalAbout =>
+      'উদ্দেশ্য পূরণ না হওয়া পর্যন্ত এজেন্ট ধাপে ধাপে কাজ চালিয়ে যায়।';
+
+  @override
+  String get goalRefused =>
+      'খুব দীর্ঘ, অথবা এমন শব্দ যা সার্ভার কমান্ড হিসেবে পড়ে।';
+
+  @override
+  String get goalStart => 'শুরু করুন';
+
+  @override
+  String get goalPause => 'বিরতি';
+
+  @override
+  String get goalResume => 'আবার শুরু';
+
+  @override
+  String get goalClear => 'মুছুন';
+
+  @override
+  String get goalActive => 'লক্ষ্য সক্রিয়';
+
+  @override
+  String get goalPaused => 'লক্ষ্য বিরতিতে';
+
+  @override
+  String get goalBlocked => 'লক্ষ্য আটকে আছে';
+
+  @override
+  String get goalLimited => 'সীমার কারণে লক্ষ্য থেমেছে';
+
+  @override
+  String get goalStopped => 'লক্ষ্য থেমেছে';
+
+  @override
+  String get goalMet => 'লক্ষ্য পূরণ হয়েছে';
+
+  @override
+  String get goalReason => 'কারণ';
+
+  @override
+  String goalRoundOf(int round, int most) {
+    return 'রাউন্ড $round / $most';
+  }
+
+  @override
+  String goalRound(int round) {
+    return 'রাউন্ড $round';
+  }
+
+  @override
+  String get goalReadOnly =>
+      'সার্ভার সাড়া দিলে এবং কিছু পাঠানো না হলে এটি বদলানো যাবে।';
+
+  @override
+  String get goalNotTaken => 'সার্ভার এটি গ্রহণ করেনি।';
+
+  @override
+  String get goalUnconfirmed =>
+      'পরিবর্তন নিশ্চিত করা যায়নি। আবার চেষ্টার আগে লক্ষ্যটি দেখুন।';
+
+  @override
+  String get goalUnavailable => 'এখন সম্ভব নয়। একটু পরে আবার চেষ্টা করুন।';
+
+  @override
+  String get goalAuthRequired => 'সার্ভার আবার সাইন ইন করতে বলছে।';
+
+  @override
   String get quickReplies => 'দ্রুত উত্তর';
 
   @override

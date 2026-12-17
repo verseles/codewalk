@@ -37,6 +37,17 @@ abstract final class PlanCapabilities {
   static const keys = <String>[observe];
 }
 
+/// Canonical capability keys for session goals (#641). Each action is its own:
+/// a harness may have goals it cannot pause, or only report them.
+abstract final class GoalCapabilities {
+  static const start = 'goal.start';
+  static const pause = 'goal.pause';
+  static const resume = 'goal.resume';
+  static const clear = 'goal.clear';
+
+  static const keys = <String>[start, pause, resume, clear];
+}
+
 /// Canonical capability keys for project file mutations (#290, ADR-067).
 abstract final class FileCapabilities {
   /// Guarded overwriting of existing text files inside the active project root.

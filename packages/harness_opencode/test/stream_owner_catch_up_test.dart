@@ -13,7 +13,7 @@ import 'history_test_data.dart';
 import 'inbox_test_data.dart';
 import 'interaction_test_data.dart' show formData, interactionFrame;
 import 'session_reader_test.dart' show TestTransport, response;
-import 'stream_owner_test.dart'
+import 'support/stream_owner_harness.dart'
     show GatedSessions, Harness, ScheduledRun, ScriptedConnection;
 
 const _running = {'type': 'running'};

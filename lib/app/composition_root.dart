@@ -41,6 +41,7 @@ import '../platform/releases/apk_platform_factory.dart';
 import '../platform/releases/linux_installer_factory.dart';
 import '../platform/releases/release_source_factory.dart';
 import '../platform/sessions/attachment_staging_store.dart';
+import '../platform/sessions/goal_seen_store.dart';
 import '../platform/sessions/model_preference_store.dart';
 import '../platform/sessions/permission_mode_store.dart';
 import '../platform/sessions/project_workspace_store.dart';
@@ -433,6 +434,7 @@ AppDependencies createAppDependencies({
     sessionDrafts: sessionDrafts,
     modelPreferences: modelPreferences,
     quickReplies: quickReplyStore ?? QuickReplyStore(store: metadata),
+    goalsSeen: GoalSeenStore(store: metadata),
     // The recognizer chosen in Settings > Voice input (#640).
     speechDictation:
         speechDictation ??
@@ -516,6 +518,7 @@ Future<AppDependencies> loadAppDependencies({
   await dependencies.unrestrictedOwnership?.initialize();
   await dependencies.modelPreferences?.initialize();
   await dependencies.quickReplies?.initialize();
+  await dependencies.goalsSeen?.initialize();
   await dependencies.voiceDictionary?.load();
   await dependencies.readAloud?.load();
   await dependencies.sessionTabs?.initialize();
