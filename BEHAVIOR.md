@@ -1073,6 +1073,7 @@ A goal is an objective the harness pursues by itself, turn after turn, until it 
 - **Then** commands the agent left running are listed and can be stopped; moving a running one there is not offered
 - **Then** the limits of the ChatGPT account Codex is signed in to are read through Codex; no login leaves the server
 - **Then** a conversation that another one was forked from cannot be deleted while that one exists, as Codex refuses it
+- **Then** Codex tells how full the context is only while a conversation answers: one opened for the first time since the app started shows it from its next answer on
 - **Then** cost, redo, agents, server commands and Unrestricted are not shown; in a browser a saved Codex server says it needs the installed app
 
 ### V2 endpoint profiles and compatibility

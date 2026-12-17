@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:harness_codex/harness_codex.dart';
 
@@ -230,15 +231,32 @@ final class CodexTerminal implements SessionTerminalSession {
 
   bool get _running => _phase == SessionTerminalPhase.live;
 
-  Future<void> _write(List<int> bytes) async {
-    if (!_running || bytes.isEmpty) return;
-    try {
-      await _terminals._server.link.call('process/writeStdin', {
-        'processHandle': id,
-        'deltaBase64': base64.encode(bytes),
-      });
-    } on CodexCallException catch (error) {
-      throw CodexTerminals._failure(error);
+  final _typed = BytesBuilder(copy: false);
+  Future<void>? _writing;
+
+  /// One request at a time: Codex serves them side by side, so two keys sent
+  /// together could arrive in the other order. What is typed meanwhile goes
+  /// in the next one.
+  Future<void> _write(List<int> bytes) {
+    if (!_running || bytes.isEmpty) return Future.value();
+    _typed.add(bytes);
+    return _writing ??= _flush().whenComplete(() {
+      _writing = null;
+    });
+  }
+
+  Future<void> _flush() async {
+    while (_running && _typed.isNotEmpty) {
+      try {
+        await _terminals._server.link.call('process/writeStdin', {
+          'processHandle': id,
+          'deltaBase64': base64.encode(_typed.takeBytes()),
+        });
+      } on CodexCallException catch (error) {
+        // Never typed again: part of it may have arrived.
+        _typed.clear();
+        throw CodexTerminals._failure(error);
+      }
     }
   }
 

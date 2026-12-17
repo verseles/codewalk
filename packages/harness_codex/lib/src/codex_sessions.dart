@@ -68,6 +68,11 @@ final class CodexSessions {
   /// nobody wrote in can be read, but not what it is set to.
   final _settings = <String, Json>{};
 
+  /// The last usage told of each thread. Codex tells it again only with the
+  /// whole history, so a thread opened again shows this one, while the turn
+  /// it speaks of is still the last.
+  final _usage = <String, CodexMessage>{};
+
   /// The files of the messages seen here.
   final media = CodexMedia();
   SessionRef? _first;
@@ -412,6 +417,10 @@ final class CodexSessions {
       ..accepts = jsonObject(result['thread'])?['canAcceptDirectInput'] != false
       ..phase = CodexWatchPhase.live
       ..syncedAt = _now();
+    if (_usage[ref.nativeId] case final usage?
+        when usage.params['turnId'] == turns.firstOrNull?['id']) {
+      _apply(ref, watch, usage);
+    }
     final buffered = watch.buffer ?? const <CodexMessage>[];
     watch.buffer = null;
     for (final message in buffered) {
@@ -551,6 +560,8 @@ final class CodexSessions {
         if (jsonObject(message.params['threadSettings']) case final settings?) {
           _settings[thread] = settings;
         }
+      case 'thread/tokenUsage/updated' when thread != null:
+        _usage[thread] = message;
       case 'thread/started' ||
           'thread/name/updated' ||
           'thread/archived' ||
