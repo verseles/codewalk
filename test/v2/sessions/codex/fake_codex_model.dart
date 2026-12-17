@@ -10,7 +10,7 @@ extension _FakeQueueGoals on FakeCodex {
       return;
     }
     final entry = <String, Object?>{
-      'id': 'q${++_seq}',
+      'id': _nextId('q'),
       'clientUserMessageId': p['clientUserMessageId'],
       'input': _content(p['input']),
       'responsesapiClientMetadata': null,
@@ -85,7 +85,12 @@ extension _FakeQueueGoals on FakeCodex {
     );
     if (goal['status'] == 'active' && t.activeTurn == null) {
       final objective = goal['objective'] as String? ?? '';
-      final turn = _newTurn(t, objective, preview: objective);
+      final turn = _newTurn(
+        t,
+        objective,
+        preview: objective,
+        refuseInterrupt: false,
+      );
       _announceTurn(t, turn);
       _runScript(t, turn, objective);
     }
@@ -110,7 +115,7 @@ extension _FakeQueueGoals on FakeCodex {
     }
     _reply(conn, id, {
       'sourceTurnId': p['expectedTurnId'],
-      'responseId': 'resp-${++_seq}',
+      'responseId': _nextId('resp'),
       'text': '17*23 is **391**. Done.',
       'inputTokens': 1000,
       'cachedInputTokens': 400,
@@ -204,6 +209,7 @@ final class _FakeThread {
   _FakeTurn? activeTurn;
   Map<String, Object?>? goal;
   final List<Map<String, Object?>> queue = [];
+  final List<Map<String, Object?>> background = [];
   Map<String, Object?>? readState;
   final Set<_FakeConn> subscribers = {};
 }
@@ -217,5 +223,6 @@ final class _FakeTurn {
   String? error;
   int refusals = 0;
   final List<Map<String, Object?>> items = [];
+  final steeredIds = <String>{};
   bool get active => status == 'inProgress';
 }

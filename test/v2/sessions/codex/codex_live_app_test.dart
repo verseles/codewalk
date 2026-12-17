@@ -4,6 +4,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../packages/harness_codex/test/support/real_codex.dart';
+import 'codex_fake_scenarios.dart';
 import 'codex_shared_scenarios.dart';
 import 'codex_target.dart';
 import 'fake_codex.dart';
@@ -16,4 +17,5 @@ void main() {
     start: () async =>
         RealCodex.enabled ? LiveCodex(await RealCodex.start()) : FakeCodex(),
   );
+  defineFakeCodexScenarios();
 }

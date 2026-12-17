@@ -30,8 +30,8 @@ CodexServers serversOf(CodexUnderTest codex) => CodexServers(
 );
 
 Future<void> until(bool Function() test, [String? what]) async {
-  for (var i = 0; i < 6000 && !test(); i++) {
-    await Future<void>.delayed(const Duration(milliseconds: 10));
+  for (var i = 0; i < 30000 && !test(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 2));
   }
   expect(test(), isTrue, reason: what);
 }

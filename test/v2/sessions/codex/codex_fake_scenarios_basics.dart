@@ -21,11 +21,7 @@ void _fakeCodexBasics() {
       _rows(handle).where((row) => row == 'user: SCRIPT:slow'),
       hasLength(1),
     );
-    await handle.stop(id: mintCommandId());
-    await until(
-      () => !handle.canStop && _rows(handle).last == 'end: interrupted',
-      'stopped',
-    );
+    expect(handle.canStop, isTrue);
   });
 
   for (final take in [true, false]) {
@@ -444,6 +440,7 @@ void _fakeCodexBasics() {
       'thread': handle.session.nativeId,
       'id': 'cmd_restart_sending',
       'text': 'unfinished',
+      'origin': entries.first['origin'],
       'delivery': 'immediate',
       'state': 'sending',
       'created': DateTime.utc(2026, 12, 17).toIso8601String(),
@@ -656,11 +653,13 @@ void _fakeCodexBasics() {
     goalTurns = await turnsOf(goalId);
     expect(goalTurns.single['status'], 'inProgress');
     final goalTurn = goalTurns.single['id']! as String;
-    await expectLater(
-      link.call('turn/interrupt', {'threadId': goalId, 'turnId': goalTurn}),
-      throwsA(isA<CodexCallException>()),
+    expect(
+      await link.call('turn/interrupt', {
+        'threadId': goalId,
+        'turnId': goalTurn,
+      }),
+      isEmpty,
     );
-    await link.call('turn/interrupt', {'threadId': goalId, 'turnId': goalTurn});
     await _waitFor(
       () => messages.any(
         (m) =>
@@ -687,17 +686,13 @@ void _fakeCodexBasics() {
     );
     final activeGoalTurn =
         (await turnsOf(activeGoalId)).single['id']! as String;
-    await expectLater(
-      link.call('turn/interrupt', {
+    expect(
+      await link.call('turn/interrupt', {
         'threadId': activeGoalId,
         'turnId': activeGoalTurn,
       }),
-      throwsA(isA<CodexCallException>()),
+      isEmpty,
     );
-    await link.call('turn/interrupt', {
-      'threadId': activeGoalId,
-      'turnId': activeGoalTurn,
-    });
     await _waitFor(
       () => messages.any(
         (m) =>

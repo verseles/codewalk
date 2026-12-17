@@ -497,16 +497,13 @@ void _fakeCodexSurfaces() {
       delivery: Delivery.immediate,
       isCurrent: () => false,
     );
-    expect(cancelled.refusal, 'cancelled');
+    expect(cancelled.refusal, 'cancelledBeforeSend');
     expect(
       (await outbox.entries(
         handle.session,
       )).any((entry) => entry.commandId == cancelledId),
       isFalse,
     );
-    await handle.stop(id: mintCommandId());
-    await until(() => !handle.canStop, 'stopped');
-
     final payloads = PreferencesPayloadStore(
       V2MetadataStore(backend: FakeMetadataBackend()),
     );

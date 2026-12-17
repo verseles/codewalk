@@ -8,6 +8,11 @@ import '../../../../packages/harness_codex/test/support/real_codex.dart';
 import 'codex_target.dart';
 
 part 'fake_codex_model.dart';
+part 'fake_codex_dispatch.dart';
+part 'fake_codex_fs.dart';
+part 'fake_codex_process.dart';
+part 'fake_codex_tools.dart';
+part 'fake_codex_regression.dart';
 
 /// A failure a test injects for the next call of a method.
 enum FakeFailure {
@@ -23,9 +28,47 @@ enum FakeFailure {
 
 /// An in-memory Codex app-server for the 0.173.0 scenarios.
 final class FakeCodex implements CodexUnderTest {
-  FakeCodex({this.version = '0.173.0'});
+  FakeCodex({this.version = '0.173.0', this.signedIn = false}) {
+    _seedFakeFs(this);
+  }
 
   final String version;
+  final bool signedIn;
+
+  /// Makes thread/revert tell clients before answering the call.
+  bool revertNoticeFirst = false;
+
+  /// Makes thread/turns/list never reach its end.
+  bool endlessTurnPages = false;
+
+  /// Holds the next thread/resume without an answer.
+  bool holdNextResume = false;
+
+  /// Delays thread/search answers while an earlier list fails.
+  bool delayThreadSearch = false;
+
+  /// Ignores replies to server requests, leaving their requests open.
+  bool holdClientReplies = false;
+
+  /// Holds the next process/spawn until completed.
+  Completer<void>? spawnGate;
+
+  /// Exits the next spawned process before answering spawn.
+  int? spawnExitBeforeAnswer;
+
+  bool _loseTurnSteer = false;
+
+  /// Processes currently alive in the fake terminal server.
+  int get activeProcesses => _processes.length;
+
+  void loseNextTurnSteer() => _loseTurnSteer = true;
+
+  /// Seeds [count] finished turns in [threadId].
+  void seedTurns(String threadId, int count, {String prefix = 'message'}) =>
+      _seedTurns(this, threadId, count, prefix: prefix);
+
+  /// Seeds a thread in [cwd] without the protocol and returns its id.
+  String seedThread(String cwd, {String? name}) => _seedThread(this, cwd, name);
   @override
   bool get isFake => true;
   @override
@@ -35,6 +78,8 @@ final class FakeCodex implements CodexUnderTest {
 
   final _connections = <_FakeConn>[];
   final _threads = <String, _FakeThread>{};
+  final _fs = <String, _FsNode>{};
+  final _processes = <String, _FakeProcess>{};
   final _timers = <Timer>[];
   final _failures = <String, List<FakeFailure>>{};
   final _pending =
@@ -48,12 +93,15 @@ final class FakeCodex implements CodexUnderTest {
   /// How many `turn/start` frames this server received.
   int get turnStartFrames => _turnStartsReceived;
 
+  /// Every frame of [method] the connections sent, oldest first.
+  List<Map<String, Object?>> framesOf(String method) => [
+    for (final conn in _connections)
+      for (final frame in conn.server.frames)
+        if (frame['method'] == method) frame,
+  ];
+
   /// How many frames of [method] every connection sent.
-  int receivedCount(String method) => _connections.fold(
-    0,
-    (sum, conn) =>
-        sum + conn.server.frames.where((f) => f['method'] == method).length,
-  );
+  int receivedCount(String method) => framesOf(method).length;
 
   void failNext(String method, FakeFailure failure) =>
       _failures.putIfAbsent(method, () => []).add(failure);
@@ -76,6 +124,9 @@ final class FakeCodex implements CodexUnderTest {
   }
 
   int _secs() => _stamp() ~/ 1000;
+
+  String _nextId(String prefix) =>
+      '$prefix-${(++_seq).toString().padLeft(6, '0')}';
 
   @override
   String escalated(String command) => RealCodex.escalated(command);
@@ -112,7 +163,14 @@ final class FakeCodex implements CodexUnderTest {
       thread.subscribers.remove(conn);
     }
     conn.subscribed.clear();
+    _dropFakeProcesses(this, conn);
   }
+
+  /// Seeds a file in the server's in-memory filesystem.
+  void putFile(String path, List<int> bytes) => _fsPut(this, path, bytes);
+
+  /// Seeds a symbolic link in the server's in-memory filesystem.
+  void putSymlink(String path, String target) => _fsLink(this, path, target);
 
   Map<String, Object?> _environment(String cwd) => {
     'environmentId': 'local',
@@ -146,6 +204,19 @@ final class FakeCodex implements CodexUnderTest {
       'inputModalities': ['text', 'image'],
       'supportedReasoningEfforts': [
         {'reasoningEffort': 'high'},
+        {'reasoningEffort': 'medium'},
+      ],
+    },
+    {
+      'id': 'gpt-6.2-text',
+      'model': 'gpt-6.2-text',
+      'displayName': 'GPT-6.2-Text',
+      'hidden': false,
+      'isDefault': false,
+      'defaultReasoningEffort': 'low',
+      'inputModalities': ['text'],
+      'supportedReasoningEfforts': [
+        {'reasoningEffort': 'low'},
         {'reasoningEffort': 'medium'},
       ],
     },
@@ -290,7 +361,12 @@ final class FakeCodex implements CodexUnderTest {
   Map<String, Object?> _turnHistory(_FakeTurn turn) => {
     'id': turn.id,
     'rootTurnId': turn.id,
-    'items': [for (final item in turn.items) _copy(item)],
+    'items': [
+      for (final item in turn.items)
+        if (turn.status != 'inProgress' ||
+            !turn.steeredIds.contains(item['id']))
+          _copy(item),
+    ],
     'itemsView': 'full',
     'status': turn.status,
     'error': turn.error,
@@ -372,6 +448,7 @@ final class FakeCodex implements CodexUnderTest {
   );
 
   void _onReply(Object? id, Map<String, Object?> frame) {
+    if (holdClientReplies) return;
     final pending = _pending.remove(id);
     if (pending == null) return;
     final result = frame['result'];
@@ -406,162 +483,8 @@ final class FakeCodex implements CodexUnderTest {
           return;
       }
     }
-    switch (method) {
-      case 'initialize':
-        _reply(conn, id, {
-          'userAgent':
-              'codewalk/$version (Ubuntu 26.4.0; aarch64) '
-              'xterm-256color (codewalk; 0.0.0)',
-          'codexHome': '/fake/home',
-          'platformFamily': 'unix',
-          'platformOs': 'linux',
-        });
-        return;
-      case 'thread/start':
-        _threadStart(conn, id, params);
-        return;
-      case 'thread/list':
-        _threadList(conn, id, params);
-        return;
-      case 'thread/search':
-        _threadSearch(conn, id, params);
-        return;
-      case 'thread/read':
-        _threadRead(conn, id, params);
-        return;
-      case 'thread/resume':
-        _threadResume(conn, id, params);
-        return;
-      case 'thread/unsubscribe':
-        _threadUnsubscribe(conn, id, params);
-        return;
-      case 'thread/turns/list':
-        _turnsList(conn, id, params);
-        return;
-      case 'thread/items/list':
-        if (_find(params) == null) {
-          _noThread(conn, id);
-        } else {
-          _reply(conn, id, {'data': const <Object?>[], 'nextCursor': null});
-        }
-        return;
-      case 'thread/loaded/list':
-        _reply(conn, id, {'data': const <Object?>[]});
-        return;
-      case 'thread/fork':
-        _threadFork(conn, id, params);
-        return;
-      case 'thread/delete':
-        _threadDelete(conn, id, params);
-        return;
-      case 'thread/archive':
-        _threadArchive(conn, id, params, archived: true);
-        return;
-      case 'thread/unarchive':
-        _threadArchive(conn, id, params, archived: false);
-        return;
-      case 'thread/name/set':
-        _threadName(conn, id, params);
-        return;
-      case 'thread/settings/update':
-        _threadSettingsUpdate(conn, id, params);
-        return;
-      case 'thread/readState/update':
-        _threadReadState(conn, id, params);
-        return;
-      case 'turn/start':
-        _turnStart(conn, id, params);
-        return;
-      case 'turn/steer':
-        _turnSteer(conn, id, params);
-        return;
-      case 'turn/interrupt':
-        _turnInterrupt(conn, id, params);
-        return;
-      case 'thread/queue/add':
-        _queueAdd(conn, id, params);
-        return;
-      case 'thread/queue/list':
-        _queueList(conn, id, params);
-        return;
-      case 'thread/queue/delete':
-        _queueDelete(conn, id, params);
-        return;
-      case 'thread/goal/get':
-        _goalGet(conn, id, params);
-        return;
-      case 'thread/goal/set':
-        _goalSet(conn, id, params);
-        return;
-      case 'thread/goal/clear':
-        _goalClear(conn, id, params);
-        return;
-      case 'thread/sample':
-        _threadSample(conn, id, params);
-        return;
-      case 'model/list':
-        _reply(conn, id, {'data': _modelList(), 'nextCursor': null});
-        return;
-      case 'collaborationMode/list':
-        _reply(conn, id, {
-          'data': [
-            {
-              'name': 'Plan',
-              'mode': 'plan',
-              'model': null,
-              'reasoning_effort': 'medium',
-            },
-            {
-              'name': 'Default',
-              'mode': 'default',
-              'model': null,
-              'reasoning_effort': null,
-            },
-          ],
-        });
-        return;
-      case 'fs/getMetadata':
-        final path = params['path'] as String? ?? project;
-        _reply(conn, id, {
-          'isDirectory': path != '$project/a.txt',
-          'isFile': path == '$project/a.txt',
-          'fileName': path.split('/').last,
-        });
-        return;
-      case 'fs/readDirectory':
-        _reply(conn, id, {
-          'entries': const [
-            {'fileName': '.git', 'isDirectory': true, 'isFile': false},
-            {'fileName': 'a.txt', 'isDirectory': false, 'isFile': true},
-          ],
-        });
-        return;
-      case 'fuzzyFileSearch':
-        final roots = params['roots'];
-        _reply(conn, id, {
-          'files': [
-            {
-              'file_name': 'a.txt',
-              'indices': [0, 1, 2],
-              'match_type': 'file',
-              'path': 'a.txt',
-              'root': roots is List && roots.isNotEmpty ? roots.first : project,
-              'score': 65620,
-            },
-          ],
-        });
-        return;
-      default:
-        conn.error(
-          id,
-          -32600,
-          'Invalid request: unknown variant `$method`, expected one of '
-          '`initialize`, `thread/start`',
-        );
-        return;
-    }
+    _dispatchRpc(conn, id, method, params);
   }
-
   // --- threads -------------------------------------------------------------
 
   _FakeThread? _find(Map<String, Object?> params) {
@@ -576,7 +499,7 @@ final class FakeCodex implements CodexUnderTest {
 
   void _threadStart(_FakeConn conn, Object? id, Map<String, Object?> p) {
     final created = _FakeThread(
-      id: 't${++_seq}',
+      id: _nextId('t'),
       cwd: p['cwd'] as String? ?? project,
       model: p['model'] as String? ?? 'gpt-6-luna',
       approvalPolicy: p['approvalPolicy'] as String? ?? 'on-request',
@@ -620,12 +543,19 @@ final class FakeCodex implements CodexUnderTest {
             return byTime != 0 ? byTime : a.id.compareTo(b.id);
           });
     final limit = p['limit'] as int? ?? 50;
-    final rows = all.take(limit).toList();
+    final cursor = p['cursor'];
+    final offset = cursor is String && cursor.startsWith('list-')
+        ? int.tryParse(cursor.substring(5)) ?? 0
+        : 0;
+    final rows = all.skip(offset).take(limit).toList();
+    final next = offset + rows.length < all.length
+        ? 'list-${offset + rows.length}'
+        : null;
     _reply(conn, id, {
       'data': [
         for (final t in rows) {..._threadJson(t), 'preview': t.preview ?? ''},
       ],
-      'nextCursor': null,
+      'nextCursor': next,
       'backwardsCursor': null,
       'readStates': {
         for (final t in rows)
@@ -646,13 +576,23 @@ final class FakeCodex implements CodexUnderTest {
                   (t.preview ?? '').toLowerCase().contains(term)),
         )
         .take(limit);
-    _reply(conn, id, {
+    void reply() => _reply(conn, id, {
       'data': [
         for (final t in rows) {'thread': _threadJson(t)},
       ],
       'nextCursor': null,
       'backwardsCursor': null,
     });
+    if (!delayThreadSearch) {
+      reply();
+      return;
+    }
+    late final Timer timer;
+    timer = Timer(const Duration(milliseconds: 15), () {
+      _timers.remove(timer);
+      if (!conn.closed) reply();
+    });
+    _timers.add(timer);
   }
 
   void _threadRead(_FakeConn conn, Object? id, Map<String, Object?> p) {
@@ -671,6 +611,10 @@ final class FakeCodex implements CodexUnderTest {
     final t = _find(p);
     if (t == null) {
       _noThread(conn, id);
+      return;
+    }
+    if (holdNextResume) {
+      holdNextResume = false;
       return;
     }
     if (!t.rolledOut) {
@@ -692,7 +636,7 @@ final class FakeCodex implements CodexUnderTest {
         ? null
         : {
             'data': [for (final turn in data) _turnHistory(turn)],
-            'nextCursor': all.length > limit ? 'older-${t.id}-$limit' : null,
+            'nextCursor': all.length > limit ? 'turns-$limit' : null,
           };
     _reply(conn, id, result);
   }
@@ -712,14 +656,43 @@ final class FakeCodex implements CodexUnderTest {
       _noThread(conn, id);
       return;
     }
+    if (endlessTurnPages) {
+      final started = _secs();
+      final fakeId = _nextId('turn');
+      _reply(conn, id, {
+        'data': [
+          {
+            'id': fakeId,
+            'rootTurnId': fakeId,
+            'items': const <Object?>[],
+            'itemsView': 'full',
+            'status': 'completed',
+            'error': null,
+            'startedAt': started,
+            'completedAt': started,
+            'durationMs': 1,
+          },
+        ],
+        'nextCursor': 'turns-${_stamp()}',
+        'backwardsCursor': null,
+      });
+      return;
+    }
     final desc = p['sortDirection'] != 'asc';
     final limit = p['limit'] as int? ?? 20;
+    final cursor = p['cursor'];
+    final offset = cursor is String && cursor.startsWith('turns-')
+        ? int.tryParse(cursor.substring(6)) ?? 0
+        : 0;
     final all = t.turns.toList();
     final ordered = desc ? all.reversed.toList() : all;
-    final page = ordered.take(limit).toList();
+    final page = ordered.skip(offset).take(limit).toList();
+    final next = offset + page.length < ordered.length
+        ? 'turns-${offset + page.length}'
+        : null;
     _reply(conn, id, {
       'data': [for (final turn in page) _turnHistory(turn)],
-      'nextCursor': null,
+      'nextCursor': next,
       'backwardsCursor': null,
     });
   }
@@ -734,7 +707,7 @@ final class FakeCodex implements CodexUnderTest {
     final kept = cut < 0 ? source.turns.length : cut;
     final fork =
         _FakeThread(
-            id: 't${++_seq}',
+            id: _nextId('t'),
             cwd: source.cwd,
             model: source.model,
             approvalPolicy: source.approvalPolicy,
@@ -856,7 +829,7 @@ final class FakeCodex implements CodexUnderTest {
       _noThread(conn, id);
       return;
     }
-    t.readState = {'firstUnread': null, 'revision': 'rev-${++_seq}'};
+    t.readState = {'firstUnread': null, 'revision': _nextId('rev')};
     _reply(conn, id, const {});
     _notify('thread/readState/changed', {
       'threadId': t.id,
@@ -869,10 +842,10 @@ final class FakeCodex implements CodexUnderTest {
   List<Map<String, Object?>> _content(Object? input) => [
     for (final part in input is List ? input : const [])
       if (part is Map)
-        {
-          ...part.cast<String, Object?>(),
-          if (!part.containsKey('text_elements')) 'text_elements': const [],
-        },
+        if (part['type'] == 'text' && !part.containsKey('text_elements'))
+          {...part.cast<String, Object?>(), 'text_elements': const []}
+        else
+          part.cast<String, Object?>(),
   ];
 
   String _inputText(List<Map<String, Object?>> content) => content
@@ -899,7 +872,12 @@ final class FakeCodex implements CodexUnderTest {
     if (lost != null) {
       _loseTurnStart = null;
       if (lost) {
-        final turn = _newTurn(t, text, preview: text);
+        final turn = _newTurn(
+          t,
+          text,
+          preview: text,
+          refuseInterrupt: clientId == null,
+        );
         _storeUserItem(t, turn, clientId, content);
         _announceTurn(t, turn);
         _runScript(t, turn, text);
@@ -917,7 +895,12 @@ final class FakeCodex implements CodexUnderTest {
       return;
     }
 
-    final turn = _newTurn(t, text, preview: text);
+    final turn = _newTurn(
+      t,
+      text,
+      preview: text,
+      refuseInterrupt: clientId == null,
+    );
     final item = _storeUserItem(t, turn, clientId, content);
     _replyLater(conn, id, {'turn': _turnStartResult(turn)}, () {
       _announceTurn(t, turn);
@@ -927,9 +910,14 @@ final class FakeCodex implements CodexUnderTest {
     });
   }
 
-  _FakeTurn _newTurn(_FakeThread t, String text, {String? preview}) {
-    final turn = _FakeTurn(id: 'turn-${++_seq}', startedSec: _secs())
-      ..refusals = 1;
+  _FakeTurn _newTurn(
+    _FakeThread t,
+    String text, {
+    String? preview,
+    bool refuseInterrupt = true,
+  }) {
+    final turn = _FakeTurn(id: _nextId('turn'), startedSec: _secs())
+      ..refusals = refuseInterrupt ? 1 : 0;
     t.turns.add(turn);
     t.activeTurn = turn;
     t.rolledOut = true;
@@ -946,7 +934,7 @@ final class FakeCodex implements CodexUnderTest {
     final ms = _stamp();
     final item = <String, Object?>{
       'type': 'userMessage',
-      'id': 'user-${++_seq}',
+      'id': _nextId('user'),
       'clientId': clientId,
       'content': content,
       'startedAtMs': ms,
@@ -1025,6 +1013,10 @@ final class FakeCodex implements CodexUnderTest {
         _scriptAsk(t, turn);
       case 'raw':
         _scriptRaw(t, turn, text);
+      case 'bg':
+        _scriptBg(this, t, turn);
+      case 'permissions':
+        _scriptPermissions(this, t, turn);
       default:
         _scriptSlow(t, turn);
     }
@@ -1032,7 +1024,7 @@ final class FakeCodex implements CodexUnderTest {
 
   void _scriptText(_FakeThread t, _FakeTurn turn) {
     final now = _stamp();
-    final rsId = 'rs-${++_seq}';
+    final rsId = _nextId('rs');
     final rsStart = <String, Object?>{
       'type': 'reasoning',
       'id': rsId,
@@ -1081,7 +1073,7 @@ final class FakeCodex implements CodexUnderTest {
 
   void _scriptSlow(_FakeThread t, _FakeTurn turn) {
     final now = _stamp();
-    final id = 'msg-${++_seq}';
+    final id = _nextId('msg');
     final item = <String, Object?>{
       'type': 'agentMessage',
       'id': id,
@@ -1099,7 +1091,7 @@ final class FakeCodex implements CodexUnderTest {
     t.waitingFlag = 'waitingOnUserInput';
     _notify('thread/status/changed', {'threadId': t.id, 'status': _status(t)});
     final requestId = _serverRequestId++;
-    final itemId = 'call-${++_seq}';
+    final itemId = _nextId('call');
     _pending[requestId] = (
       threadId: t.id,
       turnId: turn.id,
@@ -1177,7 +1169,7 @@ final class FakeCodex implements CodexUnderTest {
   void _scriptRaw(_FakeThread t, _FakeTurn turn, String text) {
     final command = _rawCommand(text);
     final now = _stamp();
-    final itemId = 'exec-${++_seq}';
+    final itemId = _nextId('exec');
     final commandLine =
         "/usr/bin/bash -lc '${command.replaceAll("'", "'\\''")}'";
     final item = <String, Object?>{
@@ -1298,7 +1290,7 @@ final class FakeCodex implements CodexUnderTest {
     List<String> deltas,
   ) {
     final now = _stamp();
-    final id = 'msg-${++_seq}';
+    final id = _nextId('msg');
     final start = <String, Object?>{
       'type': 'agentMessage',
       'id': id,
@@ -1366,7 +1358,7 @@ final class FakeCodex implements CodexUnderTest {
       final previous = t.readState?['firstUnread'];
       t.readState = {
         'firstUnread': previous ?? {'type': 'turn', 'turnId': turn.id},
-        'revision': 'rev-${++_seq}',
+        'revision': _nextId('rev'),
       };
       _notify('thread/readState/changed', {
         'threadId': t.id,
@@ -1408,6 +1400,12 @@ final class FakeCodex implements CodexUnderTest {
       p['clientUserMessageId'] as String?,
       content,
     );
+    active.steeredIds.add(item['id']! as String);
+    if (_loseTurnSteer) {
+      _loseTurnSteer = false;
+      conn.drop();
+      return;
+    }
     _reply(conn, id, {'turnId': active.id});
     _emitItemStart(t, active, {...item, 'completedAtMs': null});
     _emitItemDone(t, active, item);

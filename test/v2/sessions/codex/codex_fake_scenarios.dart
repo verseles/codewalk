@@ -1,24 +1,35 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:codewalk/platform/quotas/codex_quota_source.dart';
 import 'package:codewalk/platform/sessions/codex/codex_action_source.dart';
 import 'package:codewalk/platform/sessions/codex/codex_catalog_source.dart';
 import 'package:codewalk/platform/sessions/codex/codex_history_source.dart';
 import 'package:codewalk/platform/sessions/codex/codex_live_directory.dart';
 import 'package:codewalk/platform/sessions/codex/codex_live_handle.dart';
 import 'package:codewalk/platform/sessions/codex/codex_servers.dart';
+import 'package:codewalk/platform/sessions/codex/codex_slot.dart';
 import 'package:codewalk/platform/sessions/routed_live_directory.dart';
+import 'package:codewalk/platform/storage/attachment_blob_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/platform/storage/payload_store.dart';
+import 'package:codewalk/shared/quotas/provider_quota_source.dart';
 import 'package:codewalk/shared/sessions/command_ids.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
+import 'package:codewalk/shared/sessions/prompt_outbox.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
+import 'package:codewalk/shared/sessions/session_attachments.dart';
 import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk/shared/sessions/session_goal.dart';
 import 'package:codewalk/shared/sessions/session_history_source.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
+import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
+import 'package:codewalk/shared/sessions/session_shells.dart';
 import 'package:codewalk/shared/sessions/session_side_question.dart';
+import 'package:codewalk/shared/sessions/session_terminal.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harness_codex/harness_codex.dart';
@@ -32,22 +43,27 @@ import 'fake_codex.dart';
 
 part 'codex_fake_scenarios_basics.dart';
 part 'codex_fake_scenarios_surface.dart';
+part 'codex_fake_scenarios_tools.dart';
+part 'codex_fake_scenarios_regression.dart';
+part 'codex_fake_scenarios_regression2.dart';
 
 typedef OutboxResult = ({CommandId id, SubmissionKind? state});
 
 final class _Rig {
-  _Rig(this.fake, {PayloadStore? payloads})
+  _Rig(this.fake, {PayloadStore? payloads, AttachmentBlobRepository? blobs})
     : payloads =
           payloads ??
           PreferencesPayloadStore(
             V2MetadataStore(backend: FakeMetadataBackend()),
-          ) {
+          ),
+      blobs = blobs ?? MemoryAttachmentBlobStore() {
     servers = serversOf(fake);
     mode = FixedMode(PermissionMode.ask);
     directory = CodexLiveDirectory(
       servers: servers,
       permissionModes: mode,
       payloads: this.payloads,
+      blobs: this.blobs,
       now: fake.now,
     );
     catalog = CodexCatalogSource(
@@ -65,6 +81,7 @@ final class _Rig {
 
   final FakeCodex fake;
   final PayloadStore payloads;
+  final AttachmentBlobRepository blobs;
   late final CodexServers servers;
   late final FixedMode mode;
   late final CodexLiveDirectory directory;
@@ -125,6 +142,9 @@ Future<void> _waitFor(bool Function() test, [String what = '']) async {
 void defineFakeCodexScenarios() {
   _fakeCodexBasics();
   _fakeCodexSurfaces();
+  _fakeCodexTools();
+  _fakeCodexRegression();
+  _fakeCodexRegression2();
 }
 
 final class _SpyDirectory
