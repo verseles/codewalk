@@ -7,6 +7,7 @@ import 'package:harness_codex/harness_codex.dart';
 import '../../../shared/sessions/prompt_outbox.dart';
 import '../../storage/payload_store.dart';
 import '../../storage/storage_support.dart';
+import 'codex_attachments.dart';
 import 'codex_servers.dart';
 
 /// The prompts this device sent to one Codex server.
@@ -18,7 +19,7 @@ final class CodexOutbox implements PromptOutbox {
   CodexOutbox(
     this._server, {
     PayloadStore? payloads,
-    Future<List<Json>> Function(PromptDraft draft)? encode,
+    Future<List<Json>> Function(SessionRef session, PromptDraft draft)? encode,
     DateTime Function()? now,
     this.settleDelay = const Duration(seconds: 2),
   }) : _payloads = payloads,
@@ -27,7 +28,8 @@ final class CodexOutbox implements PromptOutbox {
 
   final CodexServer _server;
   final PayloadStore? _payloads;
-  final Future<List<Json>> Function(PromptDraft draft) _encode;
+  final Future<List<Json>> Function(SessionRef session, PromptDraft draft)
+  _encode;
   final DateTime Function() _now;
 
   /// How long a request cut off by a lost connection may still be on its way
@@ -40,9 +42,10 @@ final class CodexOutbox implements PromptOutbox {
 
   String get _key => 'cw2.codexOutbox.${_server.profile.id}';
 
-  static Future<List<Json>> _textOnly(PromptDraft draft) async => [
-    {'type': 'text', 'text': draft.text},
-  ];
+  static Future<List<Json>> _textOnly(SessionRef _, PromptDraft draft) async =>
+      [
+        {'type': 'text', 'text': draft.text},
+      ];
 
   Future<T> _exclusive<T>(Future<T> Function() run) => _queue.run(_key, run);
 
@@ -116,7 +119,7 @@ final class CodexOutbox implements PromptOutbox {
       if (await _exclusive(() => _find(session, commandId)) case final known?) {
         return OutboxSubmission.recorded(known.entry, sent: false);
       }
-      input = await _encode(draft);
+      input = await _encode(session, draft);
       record = _Record(
         session: session,
         id: commandId,
@@ -134,8 +137,8 @@ final class CodexOutbox implements PromptOutbox {
       if (!stored) return const OutboxSubmission.refused('storage');
     } on StateError {
       return const OutboxSubmission.refused('unreadable');
-    } on FormatException {
-      return const OutboxSubmission.refused('unsupportedContent');
+    } on CodexPromptRefused catch (error) {
+      return OutboxSubmission.refused(error.reason);
     }
     if (!(isCurrent?.call() ?? true)) {
       await dismiss(session, commandId, force: true);
@@ -353,6 +356,21 @@ final class CodexOutbox implements PromptOutbox {
     return null;
   }
 
+  Future<List<Json>?> _queuedInput(_Record record) async {
+    try {
+      final answer = await _server.link.call('thread/queue/list', {
+        'threadId': record.session.nativeId,
+      });
+      return jsonObjects(answer['data'])
+          .where((entry) => entry['clientUserMessageId'] == record.messageId)
+          .map((entry) => jsonObjects(entry['input']).toList())
+          .where((input) => input.isNotEmpty)
+          .firstOrNull;
+    } on CodexCallException {
+      return null;
+    }
+  }
+
   Future<bool?> _unqueue(_Record record) async {
     final queued = _queuedAs(record);
     if (queued == null) return false;
@@ -407,16 +425,19 @@ final class CodexOutbox implements PromptOutbox {
     }
     // Out of the queue first: only a message that left it can be sent as a
     // steer without arriving twice.
-    final queued = _queuedAs(record);
+    // Its content is what the queue has, files and all.
+    final input = await _queuedInput(record);
     final gone = await _unqueue(record);
     if (gone != true) {
       final found = await _look(record);
       return OutboxMutation.recorded(await _exclusive(() => _put(found)));
     }
-    assert(queued != null);
     final next = await _send(
       record.as(delivery),
-      await _encode(PromptDraft(text: record.text)),
+      input ??
+          [
+            {'type': 'text', 'text': record.text},
+          ],
     );
     return OutboxMutation.recorded(await _exclusive(() => _put(next)));
   }

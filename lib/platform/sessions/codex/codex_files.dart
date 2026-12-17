@@ -1,0 +1,271 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:harness_codex/harness_codex.dart';
+
+import '../../../shared/sessions/session_project_files.dart';
+import 'codex_servers.dart';
+
+/// [path] inside [root], or null when it names something outside it.
+String? codexProjectPath(String root, String path) {
+  final trimmed = path.endsWith('/')
+      ? path.substring(0, path.length - 1)
+      : path;
+  final parts = trimmed.split('/');
+  if (trimmed.isEmpty ||
+      trimmed.contains('\u0000') ||
+      parts.any((part) => part.isEmpty || part == '.' || part == '..')) {
+    return null;
+  }
+  return '${root.endsWith('/') ? root : '$root/'}$trimmed';
+}
+
+/// The size of the file at [path] and whether it is a link; null for what is
+/// no file.
+Future<({int? size, bool link})?> codexFileInfo(
+  CodexServer server,
+  String path,
+) async {
+  final answer = await server.link.call('fs/getMetadata', {'path': path});
+  return answer['isFile'] == true || answer['isSymlink'] == true
+      ? (
+          size: jsonCount(answer['sizeBytes']),
+          link: answer['isSymlink'] == true,
+        )
+      : null;
+}
+
+Future<Uint8List> codexReadFile(CodexServer server, String path) async {
+  final answer = await server.link.call('fs/readFile', {
+    'path': path,
+  }, timeout: const Duration(minutes: 2));
+  return base64.decode(answer['dataBase64'] as String? ?? '');
+}
+
+/// Codex says only in words why the machine refused a file.
+bool _missing(CodexCallException error) =>
+    error.failure == CodexCallFailure.refused &&
+    (error.message ?? '').contains('os error 2');
+
+/// The files of one project over Codex's own file calls.
+final class CodexProjectFiles implements ProjectFiles {
+  CodexProjectFiles(this._server, this.root, this._usable);
+  final CodexServer _server;
+  final bool Function() _usable;
+  @override
+  final String root;
+  @override
+  bool get canFind => true;
+
+  FileEntry _entry(String path, {required bool directory}) => FileEntry(
+    ref: FileRef(project: ProjectRef(_server.harness.host, root), path: path),
+    kind: OpenValue.known(directory ? FileKind.directory : FileKind.file),
+  );
+
+  @override
+  ProjectFileRead<List<FileEntry>> list({String? path}) => _Read(
+    _usable,
+    () async {
+      final at = path == null ? root : codexProjectPath(root, path);
+      if (at == null) {
+        throw const ProjectFileException(ProjectFileFailure.invalid);
+      }
+      final answer = await _server.link.call('fs/readDirectory', {'path': at});
+      final parent = path == null
+          ? ''
+          : path.endsWith('/')
+          ? path
+          : '$path/';
+      return [
+        for (final entry in jsonObjects(answer['entries']))
+          if (jsonText(entry['fileName']) case final name?
+              when !name.contains('/'))
+            _entry('$parent$name', directory: entry['isDirectory'] == true),
+      ];
+    },
+  );
+
+  @override
+  ProjectFileRead<List<FileEntry>> find(String query) =>
+      _Read(_usable, () async {
+        final answer = await _server.link.call('fuzzyFileSearch', {
+          'query': query,
+          'roots': [root],
+        });
+        return [
+          for (final found in jsonObjects(answer['files']))
+            if (jsonText(found['path']) case final path?
+                when !path.startsWith('.git/') &&
+                    codexProjectPath(root, path) != null)
+              _entry(path, directory: found['match_type'] == 'directory'),
+        ];
+      });
+
+  @override
+  ProjectFileRead<ProjectFileBytes> read(
+    String path, {
+    required int maxBytes,
+  }) => _Read(_usable, () async {
+    final at = codexProjectPath(root, path);
+    if (at == null) {
+      throw const ProjectFileException(ProjectFileFailure.invalid);
+    }
+    final info = await codexFileInfo(_server, at);
+    if (info == null) {
+      throw const ProjectFileException(ProjectFileFailure.notFound);
+    }
+    if ((info.size ?? 0) > maxBytes) {
+      throw const ProjectFileException(ProjectFileFailure.tooLarge);
+    }
+    final bytes = await codexReadFile(_server, at);
+    if (bytes.length > maxBytes) {
+      throw const ProjectFileException(ProjectFileFailure.tooLarge);
+    }
+    return ProjectFileBytes(bytes: bytes);
+  });
+}
+
+final class _Read<T> implements ProjectFileRead<T> {
+  _Read(bool Function() usable, Future<T> Function() run) {
+    result = () async {
+      void check() {
+        if (_cancelled) {
+          throw const ProjectFileException(ProjectFileFailure.cancelled);
+        }
+        if (!usable()) {
+          throw const ProjectFileException(ProjectFileFailure.stale);
+        }
+      }
+
+      check();
+      try {
+        final value = await run();
+        check();
+        return value;
+      } on CodexCallException catch (error) {
+        check();
+        throw ProjectFileException(
+          _missing(error)
+              ? ProjectFileFailure.notFound
+              : switch (error.failure) {
+                  CodexCallFailure.refused => ProjectFileFailure.unavailable,
+                  CodexCallFailure.unsupported =>
+                    ProjectFileFailure.incompatible,
+                  CodexCallFailure.disconnected =>
+                    ProjectFileFailure.unavailable,
+                  CodexCallFailure.unanswered => ProjectFileFailure.timeout,
+                },
+        );
+      } on FormatException {
+        throw const ProjectFileException(ProjectFileFailure.incompatible);
+      }
+    }();
+  }
+  bool _cancelled = false;
+  @override
+  late final Future<T> result;
+  @override
+  void cancel() => _cancelled = true;
+}
+
+/// Overwrites a file of the project that is still what the user opened.
+final class CodexFileWriter implements ProjectFileWriter {
+  CodexFileWriter(this._server, this.root, this._usable);
+  final CodexServer _server;
+  final bool Function() _usable;
+  @override
+  final String root;
+
+  static const maxBytes = 8 * 1024 * 1024;
+
+  @override
+  ProjectFileWriteOperation write(
+    String path, {
+    required Uint8List bytes,
+    Uint8List? expectedBaseline,
+    bool forceOverwrite = false,
+  }) => _Write(_usable, (check) async {
+    const invalid = ProjectFileWriteException(ProjectFileWriteFailure.invalid);
+    final at = codexProjectPath(root, path);
+    if (at == null) throw invalid;
+    if (bytes.length > maxBytes) {
+      throw const ProjectFileWriteException(ProjectFileWriteFailure.tooLarge);
+    }
+    final info = await codexFileInfo(_server, at);
+    if (info == null) throw invalid;
+    // A link may lead out of the project.
+    if (info.link) {
+      throw const ProjectFileWriteException(ProjectFileWriteFailure.untrusted);
+    }
+    final now = await codexReadFile(_server, at);
+    if (listEquals(now, bytes)) {
+      return ProjectFileWriteReceipt(reconciled: true, bytes: bytes);
+    }
+    if (!forceOverwrite &&
+        expectedBaseline != null &&
+        !listEquals(now, expectedBaseline)) {
+      throw const ProjectFileWriteException(ProjectFileWriteFailure.conflict);
+    }
+    check();
+    await _server.link.call('fs/writeFile', {
+      'path': at,
+      'dataBase64': base64.encode(bytes),
+    }, timeout: const Duration(minutes: 2));
+    if (!listEquals(await codexReadFile(_server, at), bytes)) {
+      throw const ProjectFileWriteException(ProjectFileWriteFailure.conflict);
+    }
+    return ProjectFileWriteReceipt(reconciled: false, bytes: bytes);
+  });
+}
+
+final class _Write implements ProjectFileWriteOperation {
+  _Write(
+    bool Function() usable,
+    Future<ProjectFileWriteReceipt> Function(void Function() check) run,
+  ) {
+    result = () async {
+      void check() {
+        if (_cancelled) {
+          throw const ProjectFileWriteException(
+            ProjectFileWriteFailure.cancelled,
+          );
+        }
+        if (!usable()) {
+          throw const ProjectFileWriteException(ProjectFileWriteFailure.stale);
+        }
+      }
+
+      check();
+      try {
+        return await run(check);
+      } on CodexCallException catch (error) {
+        throw ProjectFileWriteException(
+          _missing(error)
+              ? ProjectFileWriteFailure.notFound
+              : switch (error.failure) {
+                  CodexCallFailure.refused =>
+                    ProjectFileWriteFailure.unauthorized,
+                  CodexCallFailure.unsupported =>
+                    ProjectFileWriteFailure.unsupported,
+                  CodexCallFailure.disconnected =>
+                    ProjectFileWriteFailure.unavailable,
+                  CodexCallFailure.unanswered =>
+                    ProjectFileWriteFailure.timeout,
+                },
+        );
+      } on FormatException {
+        throw const ProjectFileWriteException(
+          ProjectFileWriteFailure.incompatible,
+        );
+      }
+    }();
+  }
+  bool _cancelled = false;
+  @override
+  late final Future<ProjectFileWriteReceipt> result;
+  @override
+  void cancel() => _cancelled = true;
+}

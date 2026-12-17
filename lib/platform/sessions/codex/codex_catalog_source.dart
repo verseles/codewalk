@@ -5,12 +5,17 @@ import 'package:harness_codex/harness_codex.dart';
 
 import '../../../shared/sessions/session_activity.dart';
 import '../../../shared/sessions/session_catalog_source.dart';
+import '../../../shared/sessions/session_composer_catalog.dart';
+import 'codex_composer_catalog.dart';
 import 'codex_models.dart';
 import 'codex_servers.dart';
 
 /// The conversations, projects and directories of one Codex server.
 final class CodexCatalogSource
-    implements SessionCatalogSource, SessionListCapabilitySource {
+    implements
+        SessionCatalogSource,
+        SessionListCapabilitySource,
+        SessionComposerCatalogSource {
   CodexCatalogSource(
     EndpointProfile profile,
     EndpointCredential credential, {
@@ -63,6 +68,12 @@ final class CodexCatalogSource
       semantics: 'thread/search, else thread/list searchTerm (titles)',
     ),
   };
+
+  late final _composer = _lease == null
+      ? null
+      : CodexComposerCatalog(_lease.server);
+  @override
+  SessionComposerCatalog? get composerCatalog => _closed ? null : _composer;
 
   @override
   SessionCatalogTask list(SessionQuery query) => _Task(() => _list(query));

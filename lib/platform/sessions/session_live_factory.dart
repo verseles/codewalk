@@ -30,6 +30,7 @@ SessionLiveDirectory? createSessionLiveDirectory({
   );
   final ssh = codexLiveDirectory(
     payloads: payloads,
+    blobs: blobs,
     permissionModes: permissionModes,
     now: now,
   );

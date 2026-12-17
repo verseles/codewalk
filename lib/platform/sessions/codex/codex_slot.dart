@@ -4,6 +4,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_codex/harness_codex.dart';
 
 import '../../../shared/sessions/permission_mode.dart';
+import '../../../shared/sessions/session_attachments.dart';
 import '../../../shared/sessions/session_catalog_changes.dart';
 import '../../../shared/sessions/session_goal.dart';
 import '../../../shared/sessions/session_live_source.dart';
@@ -12,10 +13,13 @@ import '../../../shared/sessions/session_selection.dart';
 import '../../../shared/sessions/session_side_question.dart';
 import '../../../shared/sessions/session_stop.dart';
 import '../../storage/payload_store.dart';
+import 'codex_attachments.dart';
+import 'codex_composer_catalog.dart';
 import 'codex_live_handle.dart';
 import 'codex_models.dart';
 import 'codex_outbox.dart';
 import 'codex_servers.dart';
+import 'codex_terminal.dart';
 
 /// Everything the open conversations of one Codex server share: their views,
 /// what is being answered, stopped or changed, and who may be answered for.
@@ -25,9 +29,24 @@ final class CodexSlot {
     required this.credential,
     this.permissionModes,
     PayloadStore? payloads,
+    AttachmentBlobRepository? blobs,
     DateTime Function()? now,
-  }) {
-    outbox = CodexOutbox(server, payloads: payloads, now: now);
+  }) : attachments = CodexAttachments(_lease.server, blobs: blobs),
+       composerCatalog = CodexComposerCatalog(_lease.server),
+       terminals = CodexTerminals(_lease.server) {
+    outbox = CodexOutbox(
+      server,
+      payloads: payloads,
+      now: now,
+      encode: (session, draft) => attachments.encode(
+        draft,
+        acceptsImages:
+            selectionState(
+              session,
+            ).effectiveCatalogModel?.inputModalities['image'] !=
+            false,
+      ),
+    );
     _subscriptions
       ..add(server.sessions.changed.listen(_changed))
       ..add(server.link.changes.listen((_) => _linkChanged()))
@@ -42,6 +61,13 @@ final class CodexSlot {
   EndpointProfile get profile => server.profile;
   CodexSessions get sessions => server.sessions;
   late final CodexOutbox outbox;
+  final CodexAttachments attachments;
+  final CodexComposerCatalog composerCatalog;
+  final CodexTerminals terminals;
+
+  /// The conversations going back or summing up, and the commands being ended.
+  final turnActions = <SessionRef>{};
+  final stoppingShells = <(SessionRef, String)>{};
 
   final handles = <CodexLiveHandle>{};
   final _subscriptions = <StreamSubscription<Object?>>[];
@@ -439,6 +465,7 @@ final class CodexSlot {
     if (isClosed) return;
     isClosed = true;
     permissionModes?.removeListener(considerAutoApproval);
+    unawaited(terminals.close());
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }

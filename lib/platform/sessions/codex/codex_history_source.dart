@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_codex/harness_codex.dart';
 
+import '../../../shared/sessions/session_attachments.dart';
 import '../../../shared/sessions/session_history_source.dart';
+import 'codex_attachments.dart';
 import 'codex_servers.dart';
 
 /// Read-only pages of one thread, newest page first.
-final class CodexHistorySource implements SessionHistorySource {
+final class CodexHistorySource
+    implements SessionHistorySource, SessionAttachmentSource {
   CodexHistorySource(
     EndpointProfile profile,
     EndpointCredential credential,
@@ -44,7 +47,11 @@ final class CodexHistorySource implements SessionHistorySource {
         'cursor': ?cursor,
       });
       final version = server.sessions.version;
-      final items = CodexItems(session: session, version: version);
+      final items = CodexItems(
+        session: session,
+        version: version,
+        media: server.sessions.media,
+      );
       return SessionHistoryPageResult(
         session,
         version,
@@ -66,6 +73,17 @@ final class CodexHistorySource implements SessionHistorySource {
       });
     }
   }
+
+  late final _files = switch (_lease) {
+    final lease? => CodexAttachments(lease.server),
+    _ => null,
+  };
+  @override
+  AttachmentFacet? get attachments => _files;
+  @override
+  bool get supportsStageUpload => false;
+  @override
+  bool get supportsMediaRead => _files != null;
 
   @override
   void close() => _lease?.release();

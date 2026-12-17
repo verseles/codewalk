@@ -4,6 +4,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_codex/harness_codex.dart';
 
 import '../../../shared/sessions/permission_mode.dart';
+import '../../../shared/sessions/session_attachments.dart';
 import '../../../shared/sessions/session_catalog_changes.dart';
 import '../../../shared/sessions/session_live_source.dart';
 import '../../storage/payload_store.dart';
@@ -15,12 +16,14 @@ final class CodexLiveDirectory implements SessionLiveDirectory {
   CodexLiveDirectory({
     CodexServers? servers,
     this.payloads,
+    this.blobs,
     this.permissionModes,
     this.now,
   }) : _servers = servers ?? CodexServers.shared;
 
   final CodexServers _servers;
   final PayloadStore? payloads;
+  final AttachmentBlobRepository? blobs;
   final PermissionModePolicy? permissionModes;
   final DateTime Function()? now;
 
@@ -104,6 +107,7 @@ final class CodexLiveDirectory implements SessionLiveDirectory {
         credential: credential,
         permissionModes: permissionModes,
         payloads: payloads,
+        blobs: blobs,
         now: now,
       );
     }

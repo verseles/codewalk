@@ -1,6 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'codex_json.dart';
+import 'codex_media.dart';
 
 /// Every item of one thread keeps one generation: an id means the same item
 /// live, in history and after a reconnect.
@@ -68,10 +69,11 @@ String? codexTurnOf(TimelineItem item) => item.turnId?.value;
 
 /// Projects Codex thread items; stateless, so history and live agree.
 final class CodexItems {
-  CodexItems({required this.session, required this.version});
+  CodexItems({required this.session, required this.version, this.media});
 
   final SessionRef session;
   final String version;
+  final CodexMedia? media;
 
   SourceProvenance source(String type, {String? id, bool durable = true}) =>
       SourceProvenance(
@@ -265,7 +267,7 @@ final class CodexItems {
         anchor: MessageAnchor(message: message, orderKey: '${turn.id}|$id'),
       ),
       text: safeText(codexInputText(content), _textLimit),
-      attachments: codexAttachments(id, content),
+      attachments: codexAttachments(id, content, media: media),
       delivery: const OpenValue.known(DeliveryState.delivered),
       confirmed: true,
       createdAt: created,
@@ -459,48 +461,6 @@ final class CodexItems {
         jsonText(action?['pattern']);
   }
 }
-
-/// What the user wrote, without what travels beside it.
-String codexInputText(Iterable<Json> content) => content
-    .where((part) => part['type'] == 'text')
-    .map((part) => part['text'])
-    .whereType<String>()
-    .join('\n');
-
-/// The images of one message. Codex keeps them as a data URL or as a path on
-/// its machine; [AttachmentRef.content] only says which one of which message.
-List<AttachmentRef> codexAttachments(String nativeId, Iterable<Json> content) {
-  final out = <AttachmentRef>[];
-  var index = -1;
-  for (final part in content) {
-    index++;
-    final (kind, value) = switch (part['type']) {
-      'image' => ('url', jsonText(part['url'])),
-      'localImage' => ('path', jsonText(part['path'])),
-      _ => (null, null),
-    };
-    if (kind == null || value == null) continue;
-    final mime = RegExp(r'^data:(image/[a-z0-9.+-]+)').firstMatch(value);
-    final path = kind == 'path' ? value.split(RegExp(r'[/\\]')).last : null;
-    out.add(
-      AttachmentRef(
-        id: '$nativeId:$index',
-        mimeType: mime?.group(1) ?? _imageMime(path ?? ''),
-        name: path == null ? null : safeText(path, 200),
-        kind: const OpenValue.known(AttachmentKind.image),
-        content: OutputRef(id: 'codex:$nativeId:$index'),
-      ),
-    );
-  }
-  return out;
-}
-
-String _imageMime(String name) => switch (name.split('.').last.toLowerCase()) {
-  'jpg' || 'jpeg' => 'image/jpeg',
-  'gif' => 'image/gif',
-  'webp' => 'image/webp',
-  _ => 'image/png',
-};
 
 /// The command as the agent wrote it. Codex runs it through a login shell, and
 /// reports both the wrapped line and what it understood of it.

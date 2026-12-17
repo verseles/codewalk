@@ -2,6 +2,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 
 import 'codex_items.dart';
 import 'codex_json.dart';
+import 'codex_media.dart';
 import 'codex_threads.dart';
 
 /// Projects what the app-server says about one thread while it happens.
@@ -9,22 +10,33 @@ import 'codex_threads.dart';
 /// It remembers only what later notifications leave out: the running turn's
 /// times and the model in use.
 final class CodexEvents {
-  CodexEvents({required this.session, required this.version})
-    : items = CodexItems(session: session, version: version);
+  CodexEvents({required this.session, required this.version, CodexMedia? media})
+    : items = CodexItems(session: session, version: version, media: media);
 
   final SessionRef session;
   final String version;
   final CodexItems items;
 
   CodexTurn? _turn;
+  String? _compaction;
   String? model;
 
   /// The turn that runs now; steering and stopping name it.
   String? get runningTurn => _turn?.completedAt == null ? _turn?.id : null;
 
   /// What a whole read says is running, or that nothing is.
-  void adopt(Json? turn) =>
-      _turn = turn == null ? null : CodexTurn.of(turn, model: model);
+  void adopt(Json? turn) {
+    _turn = turn == null ? null : CodexTurn.of(turn, model: model);
+    _compaction = jsonObjects(turn?['items'])
+        .where((item) => item['completedAtMs'] == null && _compacts(item))
+        .map((item) => jsonText(item['id']))
+        .firstOrNull;
+  }
+
+  static bool _compacts(Json item) => item['type'] == 'contextCompaction';
+
+  /// Whether the running turn is summing up what came before.
+  bool get compacting => _compaction != null && runningTurn != null;
 
   List<SessionEvent> project(
     String method,
@@ -80,6 +92,11 @@ final class CodexEvents {
       case 'item/started' || 'item/completed':
         final native = jsonObject(params['item']);
         if (native == null) return const [];
+        if (_compacts(native)) {
+          _compaction = method == 'item/started'
+              ? jsonText(native['id'])
+              : null;
+        }
         final item = items.item(
           native,
           _turnOf(params),

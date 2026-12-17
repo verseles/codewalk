@@ -5,8 +5,10 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'app_server_client.dart';
 import 'codex_events.dart';
 import 'codex_interactions.dart';
+import 'codex_items.dart';
 import 'codex_json.dart';
 import 'codex_link.dart';
+import 'codex_media.dart';
 import 'codex_threads.dart';
 
 /// Something a session list shows changed.
@@ -65,6 +67,9 @@ final class CodexSessions {
   /// The last settings told of each thread on this connection: a new thread
   /// nobody wrote in can be read, but not what it is set to.
   final _settings = <String, Json>{};
+
+  /// The files of the messages seen here.
+  final media = CodexMedia();
   SessionRef? _first;
   int _seq = 0;
   int _reads = 0;
@@ -86,6 +91,10 @@ final class CodexSessions {
       ? _watches[ref]?.events.runningTurn
       : null;
 
+  bool compacting(SessionRef ref) =>
+      phase(ref) == CodexWatchPhase.live &&
+      (_watches[ref]?.events.compacting ?? false);
+
   /// What the server said of each thread since it connected.
   Map<String, ExecutionKind> get activity => Map.unmodifiable(_activity);
 
@@ -98,7 +107,7 @@ final class CodexSessions {
     }
     store.open(ref);
     final watch = _watches[ref] = _Watch(
-      CodexEvents(session: ref, version: version),
+      CodexEvents(session: ref, version: version, media: media),
     );
     if (link.client != null) unawaited(_hydrate(ref, watch));
   }
@@ -359,7 +368,7 @@ final class CodexSessions {
     final page = jsonObject(result['initialTurnsPage']);
     final turns = jsonObjects(page?['data']).toList();
     final next = jsonText(page?['nextCursor']);
-    watch.events = CodexEvents(session: ref, version: version)
+    watch.events = CodexEvents(session: ref, version: version, media: media)
       ..model = jsonText(result['model'])
       ..adopt(
         turns.where((turn) => turn['status'] == 'inProgress').firstOrNull,
@@ -416,6 +425,7 @@ final class CodexSessions {
     if (link.client case final client?) {
       unawaited(_readGoal(ref, client));
       unawaited(_readQueue(ref, client));
+      unawaited(_readShells(ref, client));
     }
   }
 
@@ -465,6 +475,52 @@ final class CodexSessions {
       _mark(ref);
     } on CodexCallException {
       // Without a queue nothing waits in it.
+    }
+  }
+
+  Future<void> refreshShells(SessionRef ref) async {
+    if (link.client case final client?) await _readShells(ref, client);
+  }
+
+  /// The commands the thread left running. Codex lists them and tells the end
+  /// of each, but not that one was left.
+  Future<void> _readShells(SessionRef ref, CodexAppServerClient client) async {
+    final watch = _watches[ref];
+    if (watch == null) return;
+    final read = ++watch.shellReads;
+    try {
+      final answer = await client.call('thread/backgroundTerminals/list', {
+        'threadId': ref.nativeId,
+      });
+      final state = store.peek(ref);
+      if (!_holds(ref, client) || watch.shellReads != read || state == null) {
+        return;
+      }
+      final calls = {for (final item in state.timeline) item.id: item};
+      _reduce(
+        ref,
+        ShellChanged(
+          // The canonical name of a whole list, as opposed to one change.
+          meta: _meta(ref, 'shell.list'),
+          items: [
+            for (final shell in jsonObjects(answer['data']))
+              if (jsonText(shell['processId']) case final id?)
+                ShellWork(
+                  id: id,
+                  owner: SessionOwner(ref),
+                  command: safeText(jsonText(shell['command']) ?? '', 4096),
+                  status: const OpenValue.known(ShellStatus.running),
+                  startedAt: calls[codexItemId(jsonText(shell['itemId']) ?? id)]
+                      ?.meta
+                      .message
+                      ?.created,
+                ),
+          ],
+        ),
+      );
+      _mark(ref);
+    } on CodexCallException {
+      // A thread nobody wrote in, or a Codex without them, has none to show.
     }
   }
 
@@ -585,6 +641,11 @@ final class CodexSessions {
               : watch.edits.remove(id);
         }
     }
+    final ended =
+        message.method == 'turn/completed' ||
+        (message.method == 'item/completed' &&
+            jsonObject(params['item'])?['processId'] != null);
+    if (ended) unawaited(refreshShells(ref));
     if (message.method.startsWith('thread/goal/')) watch.goalSeq = _seq + 1;
     final state = store.peek(ref);
     if (state == null) return;
@@ -670,6 +731,7 @@ final class _Watch {
   bool loadingOlder = false;
   bool accepts = true;
   int queueReads = 0;
+  int shellReads = 0;
   int goalSeq = 0;
   final edits = <Object?, Json>{};
   final requests =

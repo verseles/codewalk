@@ -2,6 +2,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 
 import 'codex_items.dart';
 import 'codex_json.dart';
+import 'codex_media.dart';
 
 /// The kinds of thread the app lists: the terminal's, the editors', `exec`
 /// runs, every app's, and sub-agents, which lists hide and a parent shows.

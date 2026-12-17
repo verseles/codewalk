@@ -4,15 +4,25 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_codex/harness_codex.dart';
 
 import '../../../shared/sessions/prompt_outbox.dart';
+import '../../../shared/sessions/session_attachments.dart';
+import '../../../shared/sessions/session_composer_catalog.dart';
 import '../../../shared/sessions/session_goal.dart';
 import '../../../shared/sessions/session_live_source.dart';
 import '../../../shared/sessions/session_permission_reply.dart';
+import '../../../shared/sessions/session_plan.dart';
+import '../../../shared/sessions/session_project_files.dart';
 import '../../../shared/sessions/session_selection.dart';
+import '../../../shared/sessions/session_shells.dart';
 import '../../../shared/sessions/session_side_question.dart';
 import '../../../shared/sessions/session_stop.dart';
+import '../../../shared/sessions/session_terminal.dart';
+import '../../../shared/sessions/session_turn_actions.dart';
 import '../../../shared/sessions/session_unrestricted.dart';
 import '../../../shared/sessions/session_usage.dart';
+import 'codex_files.dart';
+import 'codex_shell_ports.dart';
 import 'codex_slot.dart';
+import 'codex_turn_port.dart';
 
 /// One screen's lease on a conversation of a [CodexSlot].
 final class CodexLiveHandle
@@ -20,6 +30,15 @@ final class CodexLiveHandle
         SessionLiveHandle,
         SessionGoalSource,
         SessionSideQuestionSource,
+        SessionTurnActionSource,
+        SessionShellSource,
+        SessionShellRunSource,
+        SessionTerminalSource,
+        SessionAttachmentSource,
+        SessionProjectFilesSource,
+        SessionProjectFileWriteSource,
+        SessionComposerCatalogSource,
+        SessionPlanSource,
         SessionUsageSource {
   CodexLiveHandle(this._slot, this.session, {required this.watching});
 
@@ -229,19 +248,104 @@ final class CodexLiveHandle
   SessionSideQuestionPort? get sideQuestions =>
       _closed ? null : _slot.sideQuestionPort(session, () => !_closed);
 
+  static Map<String, Capability> _native(Iterable<String> keys) => {
+    for (final key in keys)
+      key: Capability(
+        support: const OpenValue.known(Support.native),
+        verified: true,
+      ),
+  };
+
+  late final _turn = CodexTurnPort(_slot, session, () => !_closed);
+  @override
+  SessionTurnActionPort? get turnActions => _closed ? null : _turn;
+
+  late final _shells = CodexShellPort(_slot, session, () => !_closed);
+  @override
+  SessionShellPort? get shells => _closed ? null : _shells;
+
+  late final _shellRun = CodexShellRunPort(_slot, session, () => !_closed);
+  @override
+  SessionShellRunPort? get shellRun => _closed ? null : _shellRun;
+
+  @override
+  Map<String, Capability> get terminalCapabilities => _closed
+      ? const {}
+      : _native(const [
+          TerminalCapabilities.pty,
+          TerminalCapabilities.userShell,
+        ]);
+
+  /// This lease, still open, on a thread that is still in [root].
+  bool _inProject(String root) {
+    if (_closed) return false;
+    final view = _slot.view(session);
+    final project = view.state?.info?.project?.canonicalDirectory;
+    return view.phase != SessionLivePhase.evicted &&
+        (project == null || project == root);
+  }
+
+  // One port per project, so its readers keep the same object.
+  (String, SessionTerminalPort)? _terminal;
+  (String, ProjectFiles)? _files;
+  (String, ProjectFileWriter)? _writer;
+
+  @override
+  SessionTerminalPort? terminalFor(String root) {
+    if (!_inProject(root)) return null;
+    if (_terminal?.$1 != root) {
+      _terminal = (root, _slot.terminals.port(root, () => _inProject(root)));
+    }
+    return _terminal!.$2;
+  }
+
+  @override
+  ProjectFiles? projectFiles(String root) {
+    if (!_inProject(root)) return null;
+    if (_files?.$1 != root) {
+      _files = (
+        root,
+        CodexProjectFiles(_slot.server, root, () => _inProject(root)),
+      );
+    }
+    return _files!.$2;
+  }
+
+  @override
+  Map<String, Capability> get fileCapabilities =>
+      _closed ? const {} : _native(FileCapabilities.keys);
+
+  @override
+  ProjectFileWriter? projectFileWriter(String root) {
+    if (!_inProject(root)) return null;
+    if (_writer?.$1 != root) {
+      _writer = (
+        root,
+        CodexFileWriter(_slot.server, root, () => _inProject(root)),
+      );
+    }
+    return _writer!.$2;
+  }
+
+  @override
+  AttachmentFacet? get attachments => _closed ? null : _slot.attachments;
+  @override
+  bool get supportsStageUpload => !_closed;
+  @override
+  bool get supportsMediaRead => !_closed;
+
+  @override
+  SessionComposerCatalog? get composerCatalog =>
+      _closed ? null : _slot.composerCatalog;
+
+  @override
+  Map<String, Capability> get planCapabilities =>
+      _closed ? const {} : _native(PlanCapabilities.keys);
+
   @override
   Map<String, Capability> get usageCapabilities => _closed
       ? const {}
-      : {
-          for (final key in const [
-            UsageCapabilities.tokens,
-            UsageCapabilities.context,
-          ])
-            key: Capability(
-              support: const OpenValue.known(Support.native),
-              verified: true,
-            ),
-        };
+      : _native(const [UsageCapabilities.tokens, UsageCapabilities.context]);
 
   @override
   void close() {

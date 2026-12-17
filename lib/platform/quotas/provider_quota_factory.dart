@@ -8,23 +8,29 @@ import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/quotas/provider_quota_source.dart';
 import '../endpoints/endpoint_transport.dart';
+import '../sessions/codex/codex_entry.dart';
 import 'provider_quota_readers.dart';
 
 typedef QuotaTransportFactory =
     EndpointHttpTransport Function(Uri origin, EndpointHeaders headers);
 
-/// The quota source of an OpenCode server: its stored logins through the
-/// credential route, then each service asked from this device (ADR-066).
-/// Whether [profile]'s harness hands out its provider logins: OpenCode,
-/// including profiles saved before a harness was chosen.
-bool providerQuotaSupported(EndpointProfile profile) =>
+bool _handsOutLogins(EndpointProfile profile) =>
     profile.harnessKind == null || profile.harnessKind == 'opencode';
 
-/// Null for a server of another harness, which hands out no logins.
+/// Whether [profile]'s server tells of quotas: OpenCode (also the profiles
+/// saved before a harness was chosen) by its provider logins, Codex by itself.
+bool providerQuotaSupported(EndpointProfile profile) =>
+    _handsOutLogins(profile) || (!kIsWeb && profile.endpoint.scheme == 'ssh');
+
+/// Null for a server that tells nothing of them. The source of an OpenCode
+/// server reads its stored logins through the credential route, then asks each
+/// service from this device (ADR-066).
 ProviderQuotaSource? createProviderQuotaSource(
   EndpointProfile profile,
   EndpointCredential credential,
-) => !providerQuotaSupported(profile)
+) => profile.endpoint.scheme == 'ssh'
+    ? codexQuotaSource(profile, credential)
+    : !_handsOutLogins(profile)
     ? null
     : OpenCodeProviderQuotaSource(
         createEndpointTransport(
