@@ -102,7 +102,7 @@ class SessionSelectionChip extends StatelessWidget {
         reason != SessionSelectionUnavailable.serviceUnavailable;
     return state.phase == SessionSelectionPhase.unconfirmed ||
         !closed(state.modelUnavailable) ||
-        !closed(state.agentUnavailable);
+        (state.hasStances && !closed(state.agentUnavailable));
   }
 }
 
@@ -124,7 +124,9 @@ String? sessionSelectionStatus(
   // A half that can still be picked is no reason to report; the pick
   // explains each half on its own.
   final model = state.modelUnavailable;
-  if (model == null || state.agentUnavailable == null) return null;
+  if (model == null || (state.hasStances && state.agentUnavailable == null)) {
+    return null;
+  }
   return sessionSelectionReason(model, l10n);
 }
 
@@ -137,17 +139,18 @@ String sessionSelectionLabel(
   // Before the session is read nothing is known, not even the default.
   if (selection == null) return l10n.liveSelection;
   final modelId = selection.modelId;
-  final agentId = selection.agentId;
+  final agentId = state.stance;
   final fallback = state.defaultModel;
   if (modelId == null && agentId == null && fallback == null) {
     return l10n.liveSelectionDefault;
   }
   final model = _offeredModel(state, selection);
-  final agent = state.agents.where((a) => a.id == agentId).firstOrNull;
+  final agent = state.stances.where((a) => a.id == agentId).firstOrNull;
   // Without a model of its own the session runs on the one the server names.
   final modelText = modelId == null
       ? fallback ?? l10n.liveSelectionDefault
       : [_label(model?.label, modelId), ?selection.modelVariant].join('#');
+  if (!state.hasStances) return modelText;
   final agentText = agentId == null
       ? l10n.liveSelectionDefault
       : _label(agent?.label, agentId);
@@ -424,7 +427,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
           : state.phase == SessionSelectionPhase.pending
           ? l10n.liveSelectionPending
           : _notice(state.notice, l10n);
-      final agentId = selection?.agentId;
+      final agentId = state.stance;
       final offeredModel = _offeredModel(state, selection);
       // A current variant the offered model no longer lists stays visible.
       final currentVariant = selection?.modelVariant;
@@ -623,9 +626,12 @@ class _SelectionPanelState extends State<_SelectionPanel> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.liveSelectionAgent, style: theme.textTheme.labelMedium),
-            const SizedBox(height: 4),
-            if (state.agentUnavailable case final reason?)
+            if (state.modes.isEmpty) ...[
+              Text(l10n.liveSelectionAgent, style: theme.textTheme.labelMedium),
+              const SizedBox(height: 4),
+            ],
+            if (state.agentUnavailable case final reason?
+                when state.modes.isEmpty)
               Text(sessionSelectionReason(reason, l10n))
             else
               SingleChildScrollView(
@@ -633,7 +639,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    for (final agent in state.agents)
+                    for (final agent in state.stances)
                       Padding(
                         padding: const EdgeInsetsDirectional.only(end: 8),
                         child: ChoiceChip(
@@ -642,7 +648,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                           avatar: CircleAvatar(
                             radius: 6,
                             backgroundColor: sessionAgentColor(
-                              state.agents,
+                              state.stances,
                               agent.id,
                             ),
                           ),
@@ -653,7 +659,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                         ),
                       ),
                     if (agentId != null &&
-                        !state.agents.any((a) => a.id == agentId))
+                        !state.stances.any((a) => a.id == agentId))
                       ChoiceChip(
                         key: const ValueKey('live-selection-agent-current'),
                         showCheckmark: false,
@@ -835,7 +841,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
       // has room, or at the list's end on a short screen (keyboard open,
       // large text), where a fixed footer would not fit.
       final footer = [
-        if (live.supportsSelection) agents(),
+        if (live.supportsSelection && state.hasStances) agents(),
         if (live.permissionModes != null) permissions(),
       ];
       // The title is gone (beta.21); the panel still names its route for a
@@ -944,9 +950,10 @@ final class _SelectionShown extends ChangeNotifier {
       selection?.modelId,
       selection?.modelProviderId,
       selection?.modelVariant,
-      selection?.agentId,
+      state.stance,
       state.models,
-      state.agents,
+      state.stances,
+      state.hasStances,
       state.defaultModel,
       state.providers,
       state.loading,

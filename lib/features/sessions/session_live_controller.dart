@@ -1002,17 +1002,17 @@ class SessionLiveController extends ChangeNotifier
     if (!canChangeSelection) return;
     final state = selectionState;
     final project = _project;
-    final current = state.selection?.agentId;
+    final current = state.stance;
     final next = _cycle.next(
       SelectionCycleDomain.agent,
       current: current,
-      candidates: [for (final a in state.agents) a.id],
+      candidates: [for (final a in state.stances) a.id],
       history: project == null
           ? const []
           : modelPreferences?.agentRecents(profile.id, project) ?? const [],
       reverse: reverse,
     );
-    final agent = state.agents.where((a) => a.id == next).firstOrNull;
+    final agent = state.stances.where((a) => a.id == next).firstOrNull;
     if (agent == null || next == current) return;
     await selectAgent(agent);
   }

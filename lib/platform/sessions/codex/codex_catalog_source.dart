@@ -309,6 +309,7 @@ final class CodexCatalogSource
     try {
       final native = await _server().models();
       final models = codexModels(native);
+      final modes = codexModes(await _server().modes());
       final selection = codexDefaultSelection(native);
       return DraftDefaults(
         model: models
@@ -317,10 +318,12 @@ final class CodexCatalogSource
             ?.label,
         selection: selection,
         models: models,
+        modes: modes,
+        supportsAgents: false,
         providers: codexProviders,
       );
     } on Object {
-      return const DraftDefaults();
+      return const DraftDefaults(supportsAgents: false);
     }
   }
 

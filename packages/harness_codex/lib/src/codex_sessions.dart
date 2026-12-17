@@ -61,6 +61,10 @@ final class CodexSessions {
   final _lists = StreamController<CodexListChange>.broadcast(sync: true);
   final _dirty = <SessionRef>{};
   final _activity = <String, ExecutionKind>{};
+
+  /// The last settings told of each thread on this connection: a new thread
+  /// nobody wrote in can be read, but not what it is set to.
+  final _settings = <String, Json>{};
   SessionRef? _first;
   int _seq = 0;
   int _reads = 0;
@@ -235,6 +239,7 @@ final class CodexSessions {
     if (_closed) return;
     if (link.phase == CodexLinkPhase.live) {
       _activity.clear();
+      _settings.clear();
       final order = [
         ?_first,
         ..._watches.keys.where((ref) => ref != _first),
@@ -332,6 +337,7 @@ final class CodexSessions {
           'model': thread['model'],
           'modelProvider': thread['modelProvider'],
           'reasoningEffort': thread['reasoningEffort'],
+          ...?_settings[ref.nativeId],
         },
       );
     } on CodexCallException {
@@ -485,6 +491,10 @@ final class CodexSessions {
         )?.kind.known;
         if (kind != null) _activity[thread] = kind;
         _lists.add(CodexListChange.activity);
+      case 'thread/settings/updated' when thread != null:
+        if (jsonObject(message.params['threadSettings']) case final settings?) {
+          _settings[thread] = settings;
+        }
       case 'thread/started' ||
           'thread/name/updated' ||
           'thread/archived' ||

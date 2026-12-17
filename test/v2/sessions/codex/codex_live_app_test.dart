@@ -64,6 +64,9 @@ void main() {
     await directory.close();
   });
 
+  // A message can be in the conversation before its request is answered.
+  final taken = anyOf(SubmissionKind.admitted, SubmissionKind.delivered);
+
   Future<CodexLiveHandle> open(SessionRef ref) async =>
       await directory.open(
             profile: codexProfile,
@@ -118,7 +121,7 @@ void main() {
     );
     expect(handle.selectionState.selection!.modelId, 'gpt-6.2-sol');
     final sent = await send(handle, 'SCRIPT:text');
-    expect(sent.state, SubmissionKind.admitted);
+    expect(sent.state, taken);
     await until(() => rows(handle).length == 4, 'answer');
     expect(rows(handle).first, 'user: SCRIPT:text');
     final entry = (await handle.outbox!.entries(handle.session)).single;
@@ -168,9 +171,11 @@ void main() {
   test('steer, queue, take back and stop', () async {
     final handle = await create();
     await send(handle, 'SCRIPT:slow');
-    await until(() => handle.canStop, 'running');
+    // Once it answers: an earlier steer would join the first request.
+    await until(() => rows(handle).length == 2, 'answering');
+    expect(handle.canStop, isTrue);
     final steer = await send(handle, 'SCRIPT:text', delivery: Delivery.steer);
-    expect(steer.state, SubmissionKind.admitted);
+    expect(steer.state, taken);
     final first = await send(
       handle,
       'SCRIPT:text one',
@@ -191,7 +196,7 @@ void main() {
       second.id,
       Delivery.steer,
     );
-    expect(moved.entry!.state, SubmissionKind.admitted);
+    expect(moved.entry!.state, taken);
     await until(() => handle.current.state!.pending.isEmpty, 'empty queue');
     await handle.stop(id: mintCommandId());
     await until(
@@ -202,7 +207,7 @@ void main() {
     );
     expect(handle.stopState.phase, SessionStopPhase.ready);
     expect(rows(handle).last, 'end: interrupted');
-    expect(rows(handle).where((row) => row.contains('one')), isEmpty);
+    expect(rows(handle), isNot(contains('user: SCRIPT:text one')));
   });
 
   test('a lost answer is looked for, never sent again', () async {
@@ -298,6 +303,43 @@ void main() {
     );
     expect(handle.selectionState.selection!.modelVariant, 'high');
     expect(handle.canChangeSelection, isTrue);
+    expect(handle.selectionState.stances.map((mode) => mode.label), [
+      'Build',
+      'Plan',
+    ]);
+    expect(handle.selectionState.agents, isEmpty);
+    for (final mode in ['plan', 'default']) {
+      await handle.selectAgent(agentId: mode, id: mintCommandId());
+      await until(() => handle.selectionState.stance == mode, mode);
+      expect(handle.selectionState.selection!.modelId, 'gpt-6.2-astra');
+      expect(handle.selectionState.selection!.modelVariant, 'high');
+    }
+  });
+
+  test('a conversation can start in Plan', () async {
+    final handle = await create(
+      selection: const Selection(modelId: 'gpt-6-luna', modeId: 'plan'),
+    );
+    await until(() => handle.selectionState.stance == 'plan', 'plan');
+    await send(handle, 'SCRIPT:ask');
+    await until(
+      () => handle.current.state!.interactions.isNotEmpty,
+      'question',
+    );
+    final question = handle.current.state!.interactions.single;
+    await handle.replyForm(
+      request: question,
+      response: FormResponse(
+        FormAnswers({'q1': const SingleSelectAnswer('Blue')}),
+      ),
+      id: mintCommandId(),
+    );
+    await until(
+      () =>
+          handle.current.state!.interactions.isEmpty &&
+          rows(handle).last == 'end: succeeded',
+      'answered',
+    );
   });
 
   test('rename, fork, delete, and a conversation that is gone', () async {

@@ -22,15 +22,17 @@ const sessionAgentPalette = [
 
 /// The color that stands for [agentId] among [agents]: the agent's own when
 /// its harness names one, otherwise green for the default agent (a session
-/// without an agent of its own, or `build`), hot pink for `plan`, and a
-/// palette color for any other, from its id. The defaults belong to
-/// CodeWalk, so every harness gets them.
+/// without an agent of its own, `build`, or a harness's `default` mode), hot
+/// pink for `plan`, and a palette color for any other, from its id. The
+/// defaults belong to CodeWalk, so every harness gets them.
 Color sessionAgentColor(List<CatalogEntry> agents, String? agentId) {
   final own = agents.where((agent) => agent.id == agentId).firstOrNull?.color;
   if (own != null) {
     return Color(0xFF000000 | int.parse(own.substring(1), radix: 16));
   }
-  if (agentId == null || agentId == 'build') return sessionDefaultAgentColor;
+  if (agentId == null || agentId == 'build' || agentId == 'default') {
+    return sessionDefaultAgentColor;
+  }
   if (agentId == 'plan') return sessionPlanAgentColor;
   final slot = agentId.codeUnits.fold(
     0,

@@ -2,6 +2,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_codex/harness_codex.dart';
 
 import '../../../shared/sessions/session_actions.dart';
+import 'codex_models.dart';
 import 'codex_servers.dart';
 
 /// What the list can do with the threads of one Codex server.
@@ -120,9 +121,11 @@ final class CodexActionSource implements SessionActionSource {
     final ref = created.session;
     if (ref == null) return created;
     final thread = {'threadId': ref.nativeId};
-    final effort = initialSelection?.modelVariant;
-    if (effort != null) {
-      await _run('thread/settings/update', {...thread, 'effort': effort});
+    final settings = initialSelection == null
+        ? const <String, Object?>{}
+        : codexSettings(initialSelection);
+    if (settings.isNotEmpty) {
+      await _run('thread/settings/update', {...thread, ...settings});
     }
     final name = title?.trim() ?? '';
     if (name.isNotEmpty) {

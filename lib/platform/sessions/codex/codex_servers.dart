@@ -32,6 +32,45 @@ final class CodexServer {
 
   int _modelsOf = -1;
 
+  /// Calls [method] on [turn]. Codex tells of a turn a moment before it can
+  /// be steered or stopped, and refuses until then; a refusal did nothing, so
+  /// it is asked again while that turn runs.
+  Future<Json> callOnTurn(
+    SessionRef session,
+    String turn,
+    String method,
+    Json params,
+  ) async {
+    for (var tries = 1; ; tries++) {
+      try {
+        return await link.call(method, params);
+      } on CodexCallException catch (error) {
+        if (error.failure != CodexCallFailure.refused ||
+            tries == 10 ||
+            sessions.runningTurn(session) != turn) {
+          rethrow;
+        }
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      if (sessions.runningTurn(session) != turn) {
+        throw CodexCallException(CodexCallFailure.refused, method);
+      }
+    }
+  }
+
+  Future<List<Json>>? _modes;
+  int _modesOf = -1;
+
+  /// Its collaboration modes; empty on a Codex without them.
+  Future<List<Json>> modes() {
+    if (_modes case final known? when _modesOf == link.generation) return known;
+    _modesOf = link.generation;
+    return _modes = link
+        .call('collaborationMode/list', const {})
+        .then((answer) => jsonObjects(answer['data']).toList())
+        .onError<CodexCallException>((_, _) => const []);
+  }
+
   Future<List<Json>> _readModels() async {
     final all = <Json>[];
     String? cursor;

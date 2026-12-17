@@ -30,6 +30,34 @@ List<ModelEntry> codexModels(List<Json> models) => [
       ),
 ];
 
+/// Codex's two ways of working. Its Default is the one that builds.
+List<CatalogEntry> codexModes(List<Json> modes) => [
+  for (final (id, label) in const [('default', 'Build'), ('plan', 'Plan')])
+    if (modes.any((mode) => mode['mode'] == id))
+      CatalogEntry(
+        id: id,
+        kind: const OpenValue.known(CatalogKind.mode),
+        label: label,
+      ),
+];
+
+/// The settings [selection] asks for. A mode carries the model it runs with,
+/// so both are always said together.
+Json codexSettings(Selection selection) => {
+  'model': ?selection.modelId,
+  'effort': ?selection.modelVariant,
+  if (selection.modeId case final mode? when selection.modelId != null)
+    'collaborationMode': {
+      'mode': mode,
+      'settings': {
+        'model': selection.modelId,
+        'reasoning_effort': selection.modelVariant,
+        // Codex's own instructions for the mode.
+        'developer_instructions': null,
+      },
+    },
+};
+
 /// What a new conversation starts with.
 Selection codexDefaultSelection(List<Json> models) {
   final model =
@@ -39,5 +67,6 @@ Selection codexDefaultSelection(List<Json> models) {
     modelId: jsonText(model?['model']) ?? jsonText(model?['id']),
     modelProviderId: model == null ? null : codexProvider,
     modelVariant: jsonText(model?['defaultReasoningEffort']),
+    modeId: 'default',
   );
 }

@@ -55,6 +55,7 @@ final class CodexSlot {
   final _answered = <String>{};
   final _feeds = <_Feed>{};
   List<ModelEntry>? _models;
+  List<CatalogEntry> _modes = const [];
   bool isClosed = false;
 
   // --- conversations -------------------------------------------------------
@@ -211,7 +212,7 @@ final class CodexSlot {
     final receipt = await codexReceipt(
       id,
       SessionOwner(ref),
-      () => server.link.call('turn/interrupt', {
+      () => server.callOnTurn(ref, turn, 'turn/interrupt', {
         'threadId': ref.nativeId,
         'turnId': turn,
       }),
@@ -336,8 +337,10 @@ final class CodexSlot {
   Future<void> _readModels() async {
     try {
       final models = codexModels(await server.models());
+      final modes = codexModes(await server.modes());
       if (isClosed) return;
       _models = models;
+      _modes = modes;
     } on CodexCallException {
       if (isClosed) return;
     }
@@ -352,6 +355,8 @@ final class CodexSlot {
     return SessionSelectionState(
       selection: sessions.store.peek(ref)?.selection,
       models: models ?? const [],
+      modes: _modes,
+      agentsSupported: false,
       providers: codexProviders,
       loading: models == null,
       modelUnavailable: models != null && models.isEmpty
@@ -370,10 +375,13 @@ final class CodexSlot {
   /// every client, which is what the screen shows.
   Future<void> changeSettings(
     SessionRef ref,
-    Json settings,
+    Selection Function(Selection now) change,
     CommandId id,
   ) async {
     if (!canChangeSelection(ref)) return;
+    final settings = codexSettings(
+      change(sessions.store.peek(ref)?.selection ?? const Selection()),
+    );
     _selections[ref] = const SessionSelectionState(
       phase: SessionSelectionPhase.pending,
     );

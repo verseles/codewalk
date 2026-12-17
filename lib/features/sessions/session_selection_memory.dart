@@ -42,7 +42,7 @@ final class PendingSelectionSwitch {
       selection.modelId == model.id &&
           selection.modelProviderId == model.providerId &&
           selection.modelVariant == variant,
-    (_, final agent?) => selection.agentId == agent.id,
+    (_, final agent?) => (selection.agentId ?? selection.modeId) == agent.id,
     _ => false,
   };
 

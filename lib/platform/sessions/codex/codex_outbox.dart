@@ -163,7 +163,7 @@ final class CodexOutbox implements PromptOutbox {
         await start();
       } else if (record.delivery == Delivery.steer) {
         try {
-          await _server.link.call('turn/steer', {
+          await _server.callOnTurn(session, turn, 'turn/steer', {
             ...thread,
             'expectedTurnId': turn,
           });

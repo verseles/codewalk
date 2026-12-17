@@ -89,6 +89,41 @@ void main() {
   setUp(() => rig = _Rig());
   tearDown(() => rig.dispose());
 
+  test('a draft without agents starts in the mode and model picked', () async {
+    rig.catalogRig.holdDefaults = true;
+    await rig.setupServerAndProjects();
+    await rig.controller.openDraft(directory: '/work/project-a');
+    final source = rig.catalogRig.sources.single;
+    CatalogEntry mode(String id) => CatalogEntry(
+      id: id,
+      kind: const OpenValue.known(CatalogKind.mode),
+      label: id,
+    );
+    source.heldDefaults.last.answer.complete(
+      DraftDefaults(
+        selection: const Selection(
+          modelId: 'luna',
+          modelProviderId: 'openai',
+          modelVariant: 'low',
+          modeId: 'default',
+        ),
+        models: [ModelEntry(id: 'luna', providerId: 'openai', label: 'Luna')],
+        modes: [mode('default'), mode('plan')],
+        supportsAgents: false,
+      ),
+    );
+    await flush();
+    final picks = rig.controller.selection;
+    expect(picks.canChangeSelection, isTrue);
+    expect(picks.selectionState.agentUnavailable, isNull);
+    await picks.selectAgent(mode('plan'));
+    final picked = picks.selectionState.selection!;
+    expect(
+      (picked.modeId, picked.modelId, picked.modelVariant, picked.agentId),
+      ('plan', 'luna', 'low', null),
+    );
+  });
+
   test(
     'first send waits for defaults and passes their identities to create',
     () async {

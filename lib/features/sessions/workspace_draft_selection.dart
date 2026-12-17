@@ -80,25 +80,32 @@ final class WorkspaceDraftSelection extends ChangeNotifier
   String? get quotaProfileId => _profileId();
 
   @override
-  bool get canChangeSelection =>
-      !_loading && _defaults.agents.isNotEmpty && _canChange();
+  bool get canChangeSelection => !_loading && _offers && _canChange();
 
   /// A draft's pick is local, so it holds at once, also while the first send
   /// keeps it from changing.
   @override
-  bool get selectionSettled => !_loading && _defaults.agents.isNotEmpty;
+  bool get selectionSettled => !_loading && _offers;
+
+  /// The catalogs were read: every harness with agents has at least one.
+  bool get _offers => _defaults.supportsAgents
+      ? _defaults.agents.isNotEmpty
+      : _defaults.models.isNotEmpty;
 
   @override
   SessionSelectionState get selectionState => SessionSelectionState(
     selection: _loading ? null : selection,
     models: _defaults.models,
     agents: _defaults.agents,
+    modes: _defaults.modes,
+    agentsSupported: _defaults.supportsAgents,
     providers: _defaults.providers,
     loading: _loading,
     modelUnavailable: !_loading && _defaults.models.isEmpty
         ? SessionSelectionUnavailable.emptyCatalog
         : null,
-    agentUnavailable: !_loading && _defaults.agents.isEmpty
+    agentUnavailable:
+        !_loading && _defaults.supportsAgents && _defaults.agents.isEmpty
         ? SessionSelectionUnavailable.emptyCatalog
         : null,
   );
@@ -126,6 +133,7 @@ final class WorkspaceDraftSelection extends ChangeNotifier
       modelId: model.id,
       modelProviderId: model.providerId,
       modelVariant: variant,
+      modeId: selection?.modeId,
     );
     // The variant picked here is the one the model comes back with (#547).
     if ((_profileId(), _project()) case (final profile?, final project?)) {
@@ -152,7 +160,15 @@ final class WorkspaceDraftSelection extends ChangeNotifier
     bool restoreModel = true,
   }) async {
     if (!canChangeSelection) return;
-    _picked = _defaults.agentModels[agent.id] ?? Selection(agentId: agent.id);
+    _picked = agent.kind.known == CatalogKind.mode
+        // A mode changes how the same model works.
+        ? Selection(
+            modelId: selection?.modelId,
+            modelProviderId: selection?.modelProviderId,
+            modelVariant: selection?.modelVariant,
+            modeId: agent.id,
+          )
+        : _defaults.agentModels[agent.id] ?? Selection(agentId: agent.id);
     _notify();
   }
 

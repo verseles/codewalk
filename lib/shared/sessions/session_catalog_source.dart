@@ -103,6 +103,8 @@ final class DraftDefaults {
     this.model,
     this.selection,
     this.agents = const [],
+    this.modes = const [],
+    this.supportsAgents = true,
     this.models = const [],
     this.agentModels = const {},
     this.providers = const {},
@@ -124,6 +126,11 @@ final class DraftDefaults {
 
   /// The agents and models the location offers; empty when their read failed.
   final List<CatalogEntry> agents;
+
+  /// The modes of a harness that has those instead of agents, and whether it
+  /// has agents at all.
+  final List<CatalogEntry> modes;
+  final bool supportsAgents;
   final List<ModelEntry> models;
 
   /// Each offered agent's own model, by agent id, when it names one the

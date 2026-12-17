@@ -387,7 +387,7 @@ class _SelectionFields extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (agent)
+          if (agent && state.agentsSupported)
             SearchablePickerField<String>(
               key: const ValueKey('quick-reply-agent'),
               label: l10n.liveSelectionAgent,
@@ -406,7 +406,7 @@ class _SelectionFields extends StatelessWidget {
                 variant: value?.variant,
               ),
             ),
-          if (agent && model) gap,
+          if (agent && state.agentsSupported && model) gap,
           if (model)
             SearchablePickerField<String>(
               key: const ValueKey('quick-reply-model'),

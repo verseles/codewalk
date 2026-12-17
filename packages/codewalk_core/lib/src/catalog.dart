@@ -24,7 +24,18 @@ final class HarnessDescriptor {
   final String? reason;
 }
 
-enum CatalogKind { model, agent, effort, command, skill, mention, unknown }
+enum CatalogKind {
+  model,
+  agent,
+
+  /// A way of working the harness has of its own, where it is no agent.
+  mode,
+  effort,
+  command,
+  skill,
+  mention,
+  unknown,
+}
 
 final class CatalogEntry {
   CatalogEntry({

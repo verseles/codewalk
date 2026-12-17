@@ -238,6 +238,63 @@ void main() {
     expect(handle.selectionCalls, ['refresh', 'agent:plan']);
   });
 
+  CatalogEntry mode(String id, String label) => CatalogEntry(
+    id: id,
+    kind: const OpenValue.known(CatalogKind.mode),
+    label: label,
+  );
+
+  testWidgets('a harness with modes picks them where agents would be', (
+    tester,
+  ) async {
+    final handle = await openLive(
+      tester,
+      SessionSelectionState(
+        selection: const Selection(
+          modelId: 'alpha',
+          modelProviderId: 'prov',
+          modelVariant: 'high',
+          modeId: 'default',
+        ),
+        models: [alpha, beta],
+        modes: [mode('default', 'Build'), mode('plan', 'Plan')],
+        agentsSupported: false,
+      ),
+    );
+    await pumpChip(tester);
+    expect(find.text('Alpha#high · Build'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('live-selection')));
+    await tester.pumpAndSettle();
+    expect(find.text('Agent'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('live-selection-agent-plan')));
+    await tester.pumpAndSettle();
+    // The model stays: only the mode is asked for.
+    expect(handle.selectionCalls, ['refresh', 'agent:plan']);
+  });
+
+  testWidgets('a harness without agents or modes shows only the model', (
+    tester,
+  ) async {
+    await openLive(
+      tester,
+      SessionSelectionState(
+        selection: const Selection(
+          modelId: 'alpha',
+          modelProviderId: 'prov',
+          modelVariant: 'high',
+        ),
+        models: [alpha, beta],
+        agentsSupported: false,
+      ),
+    );
+    await pumpChip(tester);
+    expect(find.text('Alpha#high'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('live-selection')));
+    await tester.pumpAndSettle();
+    expect(find.text('Agent'), findsNothing);
+    expect(find.text('Beta'), findsOneWidget);
+  });
+
   testWidgets('a value the list does not offer stays visible', (tester) async {
     await openLive(
       tester,

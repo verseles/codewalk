@@ -161,6 +161,8 @@ abstract interface class SessionLiveHandle {
     String? variant,
     required CommandId id,
   });
+
+  /// Switches to an agent, or to one of the modes of a harness with those.
   Future<void> selectAgent({required String agentId, required CommandId id});
 
   /// Reads the catalog again and, for an unconfirmed change, the session's

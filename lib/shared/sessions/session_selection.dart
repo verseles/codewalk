@@ -44,6 +44,8 @@ final class SessionSelectionState {
     this.selection,
     this.models = const [],
     this.agents = const [],
+    this.modes = const [],
+    this.agentsSupported = true,
     this.defaultModel,
     this.defaultModelRef,
     this.defaultModelInputModalities = const {},
@@ -63,6 +65,23 @@ final class SessionSelectionState {
   final Selection? selection;
   final List<ModelEntry> models;
   final List<CatalogEntry> agents;
+
+  /// How the harness can work on the task, where it has modes of its own
+  /// instead of agents, such as building or only planning.
+  final List<CatalogEntry> modes;
+
+  /// False for a harness without agents: nothing of them is shown.
+  final bool agentsSupported;
+
+  /// What is picked beside the model: the modes, else the agents.
+  List<CatalogEntry> get stances => modes.isNotEmpty ? modes : agents;
+
+  /// The id of the one in use; null for the harness's default.
+  String? get stance =>
+      modes.isNotEmpty ? selection?.modeId : selection?.agentId;
+
+  /// Whether there is anything to pick beside the model at all.
+  bool get hasStances => modes.isNotEmpty || agentsSupported;
 
   /// The name of the model the server runs this session on while it has no
   /// model of its own: its agent's model, else the location's default; null

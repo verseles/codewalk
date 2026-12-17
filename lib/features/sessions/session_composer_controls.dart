@@ -115,10 +115,13 @@ class SessionModelChip extends StatelessWidget {
           !state.loading &&
           isDeepSeekSelection(state);
 
-      final background = sessionAgentWash(
-        sessionAgentColor(state.agents, selection?.agentId),
-        theme.colorScheme.surface,
-      );
+      // Without agents or modes no color means anything.
+      final background = state.hasStances
+          ? sessionAgentWash(
+              sessionAgentColor(state.stances, state.stance),
+              theme.colorScheme.surface,
+            )
+          : theme.colorScheme.surfaceContainerHigh;
       final foreground = sessionAgentForeground(background);
       final avatar = busy
           ? AppIndeterminateRing(size: 14, strokeWidth: 2, color: foreground)

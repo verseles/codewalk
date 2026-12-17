@@ -152,17 +152,36 @@ final class CodexLiveHandle
     required CommandId id,
   }) async {
     if (_closed) return;
-    await _slot.changeSettings(session, {
-      'model': modelId,
-      'effort': ?variant,
-    }, id);
+    await _slot.changeSettings(
+      session,
+      (now) => Selection(
+        modelId: modelId,
+        modelProviderId: providerId,
+        modelVariant: variant,
+        modeId: now.modeId,
+      ),
+      id,
+    );
   }
 
   @override
   Future<void> selectAgent({
     required String agentId,
     required CommandId id,
-  }) async {}
+  }) async {
+    if (_closed) return;
+    await _slot.changeSettings(
+      session,
+      (now) => Selection(
+        modelId: now.modelId,
+        modelProviderId: now.modelProviderId,
+        modelVariant: now.modelVariant,
+        modeId: agentId,
+      ),
+      id,
+    );
+  }
+
   @override
   Future<void> refreshSelection() async {
     if (!_closed) await _slot.refreshSelection(session);
