@@ -4,7 +4,7 @@
 
 # CodeWalk
 
-**A native client for [OpenCode](https://github.com/anomalyco/opencode), on your phone, desktop, and browser.**
+**A native client for [OpenCode](https://github.com/anomalyco/opencode) and [Codex](https://github.com/openai/codex), on your phone, desktop, and browser.**
 
 [Install](#install) · [Connect](#connect-to-your-server) · [Features](#features) · [Releases](https://github.com/verseles/codewalk/releases) · [Telegram](https://t.me/codewalkapp)
 
@@ -12,9 +12,9 @@
 
 </div>
 
-Your OpenCode server runs the agents; CodeWalk lets you follow and steer them from any device. Start a task at your desk, then read the answer, approve a command, or send the next prompt from your phone.
+Your computer or server runs the agents; CodeWalk lets you follow and steer them from any device. Start a task at your desk, then read the answer, approve a command, or send the next prompt from your phone.
 
-CodeWalk 2 needs **OpenCode 2.0.20 or later**. Still on OpenCode 1? [Stay on CodeWalk 1](#channels-migration-and-uninstall).
+CodeWalk 2 needs **OpenCode 2.0.20 or later**, or **Codex 0.166 or later** (over SSH, from the Android and desktop apps). Still on OpenCode 1? [Stay on CodeWalk 1](#channels-migration-and-uninstall).
 
 <details>
 <summary>Watch it on a phone</summary>
@@ -100,6 +100,16 @@ On Linux, the app is installed in `${XDG_DATA_HOME:-$HOME/.local/share}/codewalk
 1. Open **Settings → Servers** and tap **Add server**. The first launch offers it too.
 2. Scan the server's QR code or paste a pairing link. Or choose **Manual** and enter the URL (default `http://127.0.0.1:4096`) and password.
 3. Save. CodeWalk checks the server first; if it does not answer, you see why and can save it anyway.
+
+### A Codex server
+
+Choose **Codex** in **Add server**, then enter the computer's address, your user, and a password or private key. It must accept SSH and have the Codex CLI signed in; nothing of CodeWalk is installed there. Compare the fingerprint CodeWalk shows with the computer's, which you get with:
+
+```bash
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+You see the same conversations as in the terminal. A browser cannot open SSH connections, so this needs the Android or desktop app.
 
 ### From the browser
 
