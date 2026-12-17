@@ -28,6 +28,7 @@ workspace:
   - packages/codewalk_net
   - packages/harness_opencode
   - packages/harness_host
+  - packages/harness_codex
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -40,6 +41,7 @@ dependencies:
   codewalk_net: ^0.0.0
   harness_opencode: ^0.0.0
   harness_host: ^0.0.0
+  harness_codex: ^0.0.0
   flutter:
     sdk: flutter
   flutter_localizations:
