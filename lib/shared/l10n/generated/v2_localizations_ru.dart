@@ -4316,4 +4316,13 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get sshHarnessMissing =>
       'Сервер ответил, но программа агента на нём не найдена.';
+
+  @override
+  String get livePermissionAllowSession => 'Разрешить в этом разговоре';
+
+  @override
+  String get livePermissionAllowRule => 'Всегда разрешать это';
+
+  @override
+  String get livePermissionReject => 'Отклонить';
 }

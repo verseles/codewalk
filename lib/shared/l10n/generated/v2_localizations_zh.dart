@@ -4031,4 +4031,13 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get sshHarnessMissing => '服务器已响应，但未在其中找到代理程序。';
+
+  @override
+  String get livePermissionAllowSession => '在此对话中允许';
+
+  @override
+  String get livePermissionAllowRule => '始终允许此项';
+
+  @override
+  String get livePermissionReject => '拒绝';
 }

@@ -2999,5 +2999,8 @@
   "sshConfirm": "はい、接続します",
   "sshChanged": "このサーバーの身元が変わったため、何も送信していません。再インストールしていない場合は、この接続を信頼しないでください。",
   "sshKeyUnusable": "この鍵は読み取れないか、パスフレーズが間違っています。",
-  "sshHarnessMissing": "サーバーは応答しましたが、エージェントのプログラムが見つかりませんでした。"
+  "sshHarnessMissing": "サーバーは応答しましたが、エージェントのプログラムが見つかりませんでした。",
+  "livePermissionAllowSession": "この会話では許可",
+  "livePermissionAllowRule": "これを常に許可",
+  "livePermissionReject": "拒否"
 }

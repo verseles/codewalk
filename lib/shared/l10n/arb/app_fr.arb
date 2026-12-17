@@ -2999,5 +2999,8 @@
   "sshConfirm": "Oui, se connecter",
   "sshChanged": "L’identité de ce serveur a changé, rien n’a donc été envoyé. Si vous ne l’avez pas réinstallé, ne faites pas confiance à cette connexion.",
   "sshKeyUnusable": "Cette clé est illisible ou sa phrase secrète est incorrecte.",
-  "sshHarnessMissing": "Le serveur a répondu, mais le programme de l’agent y est introuvable."
+  "sshHarnessMissing": "Le serveur a répondu, mais le programme de l’agent y est introuvable.",
+  "livePermissionAllowSession": "Autoriser dans cette conversation",
+  "livePermissionAllowRule": "Toujours autoriser ceci",
+  "livePermissionReject": "Refuser"
 }

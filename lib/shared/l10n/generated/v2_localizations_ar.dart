@@ -4245,4 +4245,13 @@ class V2LocalizationsAr extends V2Localizations {
   @override
   String get sshHarnessMissing =>
       'استجاب الخادم، لكن لم يُعثر فيه على برنامج الوكيل.';
+
+  @override
+  String get livePermissionAllowSession => 'السماح في هذه المحادثة';
+
+  @override
+  String get livePermissionAllowRule => 'السماح بهذا دائمًا';
+
+  @override
+  String get livePermissionReject => 'رفض';
 }

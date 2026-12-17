@@ -5181,5 +5181,17 @@
   "sshHarnessMissing": "The server answered, but the agent’s program was not found there.",
   "@sshHarnessMissing": {
     "description": "Adding a server over SSH (ADR-072)"
+  },
+  "livePermissionAllowSession": "Allow in this conversation",
+  "@livePermissionAllowSession": {
+    "description": "Approval choices by their reach (ADR-072)"
+  },
+  "livePermissionAllowRule": "Always allow this",
+  "@livePermissionAllowRule": {
+    "description": "Approval choices by their reach (ADR-072)"
+  },
+  "livePermissionReject": "Reject",
+  "@livePermissionReject": {
+    "description": "Approval choices by their reach (ADR-072)"
   }
 }

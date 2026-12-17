@@ -4093,4 +4093,13 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get sshHarnessMissing => '서버가 응답했지만 에이전트 프로그램을 찾을 수 없습니다.';
+
+  @override
+  String get livePermissionAllowSession => '이 대화에서 허용';
+
+  @override
+  String get livePermissionAllowRule => '항상 허용';
+
+  @override
+  String get livePermissionReject => '거부';
 }

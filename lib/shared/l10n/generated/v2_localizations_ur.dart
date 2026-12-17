@@ -4273,4 +4273,13 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get sshHarnessMissing =>
       'سرور نے جواب دیا، لیکن وہاں ایجنٹ کا پروگرام نہیں ملا۔';
+
+  @override
+  String get livePermissionAllowSession => 'اس گفتگو میں اجازت دیں';
+
+  @override
+  String get livePermissionAllowRule => 'اس کی ہمیشہ اجازت دیں';
+
+  @override
+  String get livePermissionReject => 'مسترد کریں';
 }

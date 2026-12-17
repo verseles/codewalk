@@ -7515,6 +7515,24 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'The server answered, but the agent’s program was not found there.'**
   String get sshHarnessMissing;
+
+  /// Approval choices by their reach (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'Allow in this conversation'**
+  String get livePermissionAllowSession;
+
+  /// Approval choices by their reach (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'Always allow this'**
+  String get livePermissionAllowRule;
+
+  /// Approval choices by their reach (ADR-072)
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get livePermissionReject;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

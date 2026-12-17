@@ -4285,4 +4285,13 @@ class V2LocalizationsEn extends V2Localizations {
   @override
   String get sshHarnessMissing =>
       'The server answered, but the agent’s program was not found there.';
+
+  @override
+  String get livePermissionAllowSession => 'Allow in this conversation';
+
+  @override
+  String get livePermissionAllowRule => 'Always allow this';
+
+  @override
+  String get livePermissionReject => 'Reject';
 }

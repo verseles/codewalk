@@ -4092,4 +4092,13 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get sshHarnessMissing => 'サーバーは応答しましたが、エージェントのプログラムが見つかりませんでした。';
+
+  @override
+  String get livePermissionAllowSession => 'この会話では許可';
+
+  @override
+  String get livePermissionAllowRule => 'これを常に許可';
+
+  @override
+  String get livePermissionReject => '拒否';
 }

@@ -567,6 +567,7 @@ description of this code.
 - **When** the session has a resident permission request
 - **Then** the live footer shows one card per request with its native title and resources, and offers an action only for a choice OpenCode itself accepts: `once`; `always` only with a non-empty, in-bounds pattern preview; `reject` with or without a verbatim note
 - **Then** a request whose native choices include anything else is shown without actions, because one non-native choice makes every reply for that request unsupported
+- **Then** a harness with answers of its own has each offered by what it allows and how far it reaches (once, this conversation, always for a named rule, reject, reject and stop), with the request's reason when it gives one; when any of its answers is not understood whole, none is offered
 - **Then** one deliberate tap is one `POST /api/session/<session>/permission/<request>/reply` on the same verified stream, carrying the native decision and, for a noted rejection, the text exactly as typed; an empty note disables its own send
 - **Then** the per-request fence is shared by every screen of that session and keyed by session plus request id, so a second tap or another screen's tap sends nothing while one reply is in flight, while equal ids in different sessions stay independent
 - **Then** a `204` is only an admission: no card is removed by it, only the stream or a hydration settles the request, and a lost, malformed or unlisted result stays unconfirmed with finite localized copy and is never replayed automatically

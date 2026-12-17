@@ -2999,5 +2999,8 @@
   "sshConfirm": "Sim, conectar",
   "sshChanged": "A identidade deste servidor mudou, então nada foi enviado. Se você não o reinstalou, não confie nesta conexão.",
   "sshKeyUnusable": "Não foi possível ler esta chave, ou a senha dela está errada.",
-  "sshHarnessMissing": "O servidor respondeu, mas o programa do agente não foi encontrado nele."
+  "sshHarnessMissing": "O servidor respondeu, mas o programa do agente não foi encontrado nele.",
+  "livePermissionAllowSession": "Permitir nesta conversa",
+  "livePermissionAllowRule": "Permitir isto sempre",
+  "livePermissionReject": "Rejeitar"
 }

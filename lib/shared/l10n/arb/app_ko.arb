@@ -3037,5 +3037,8 @@
   "sshConfirm": "예, 연결합니다",
   "sshChanged": "이 서버의 신원이 바뀌어 아무것도 보내지 않았습니다. 다시 설치한 적이 없다면 이 연결을 신뢰하지 마세요.",
   "sshKeyUnusable": "이 키를 읽을 수 없거나 암호가 틀렸습니다.",
-  "sshHarnessMissing": "서버가 응답했지만 에이전트 프로그램을 찾을 수 없습니다."
+  "sshHarnessMissing": "서버가 응답했지만 에이전트 프로그램을 찾을 수 없습니다.",
+  "livePermissionAllowSession": "이 대화에서 허용",
+  "livePermissionAllowRule": "항상 허용",
+  "livePermissionReject": "거부"
 }

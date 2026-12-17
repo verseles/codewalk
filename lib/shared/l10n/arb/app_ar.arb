@@ -2998,5 +2998,8 @@
   "sshConfirm": "نعم، اتصل",
   "sshChanged": "تغيّرت هوية هذا الخادم، لذلك لم يُرسل شيء. إن لم تكن قد أعدت تثبيته فلا تثق بهذا الاتصال.",
   "sshKeyUnusable": "تتعذر قراءة هذا المفتاح، أو أن عبارة مروره خاطئة.",
-  "sshHarnessMissing": "استجاب الخادم، لكن لم يُعثر فيه على برنامج الوكيل."
+  "sshHarnessMissing": "استجاب الخادم، لكن لم يُعثر فيه على برنامج الوكيل.",
+  "livePermissionAllowSession": "السماح في هذه المحادثة",
+  "livePermissionAllowRule": "السماح بهذا دائمًا",
+  "livePermissionReject": "رفض"
 }

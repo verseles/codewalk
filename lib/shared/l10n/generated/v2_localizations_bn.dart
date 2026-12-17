@@ -4267,4 +4267,13 @@ class V2LocalizationsBn extends V2Localizations {
   @override
   String get sshHarnessMissing =>
       'সার্ভার সাড়া দিয়েছে, কিন্তু সেখানে এজেন্টের প্রোগ্রাম পাওয়া যায়নি।';
+
+  @override
+  String get livePermissionAllowSession => 'এই কথোপকথনে অনুমতি দিন';
+
+  @override
+  String get livePermissionAllowRule => 'এটি সবসময় অনুমতি দিন';
+
+  @override
+  String get livePermissionReject => 'প্রত্যাখ্যান করুন';
 }

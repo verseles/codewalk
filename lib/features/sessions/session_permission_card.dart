@@ -179,6 +179,40 @@ bool _native(ApprovalChoice choice) => switch (choice.id) {
   _ => false,
 };
 
+/// The choices of a harness with other answers than once, project and reject
+/// with a note: each is offered by what it allows and how far it reaches.
+/// Empty when any of them is not understood whole.
+List<ApprovalChoice> _scopedChoices(InteractionRequest request) =>
+    request.choices.every(
+      (choice) =>
+          choice.isKnown &&
+          !choice.acceptsNote &&
+          !const {'once', 'always', 'reject'}.contains(choice.id) &&
+          (choice.scope.known != ApprovalScope.persistentRule ||
+              _savePreview(choice)),
+    )
+    ? request.choices
+    : const [];
+
+String _scopedLabel(V2Localizations l10n, ApprovalChoice choice) =>
+    choice.allows
+    ? switch (choice.scope.known) {
+        ApprovalScope.session => l10n.livePermissionAllowSession,
+        ApprovalScope.persistentProject => l10n.livePermissionAlwaysProject,
+        ApprovalScope.persistentRule => l10n.livePermissionAllowRule,
+        ApprovalScope.once || null => l10n.livePermissionAllowOnce,
+      }
+    // A refusal that reaches past its request also ends the turn.
+    : choice.resolutionScope.known == ResolutionScope.request
+    ? l10n.livePermissionReject
+    : l10n.livePermissionRejectStop;
+
+String? _reason(InteractionRequest request) => switch (request.subject?.value) {
+  {'reason': final String reason} when reason.trim().isNotEmpty =>
+    reason.trim(),
+  _ => null,
+};
+
 bool _savePreview(ApprovalChoice choice) {
   final patterns = _patterns(choice);
   return patterns.isNotEmpty &&
@@ -254,7 +288,16 @@ class _PermissionCardState extends State<_PermissionCard> {
     final alwaysUsable = answerable && always != null;
     final notes = answerable && reject != null;
     final alwaysPatterns = alwaysUsable ? _patterns(always) : const <String>[];
+    final scoped = answerable
+        ? const <ApprovalChoice>[]
+        : _scopedChoices(request);
+    final rules = [
+      for (final choice in scoped)
+        if (choice.scope.known == ApprovalScope.persistentRule)
+          ..._patterns(choice),
+    ];
     final resources = _resources(request);
+    final reason = _reason(request);
     final notice = _notice(l10n, state);
     final scheme = Theme.of(context).colorScheme;
     return Card(
@@ -314,11 +357,19 @@ class _PermissionCardState extends State<_PermissionCard> {
                   ],
                 ),
               ),
-            if (alwaysPatterns.isNotEmpty)
+            if (reason != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  alwaysPatterns.join(', '),
+                  reason,
+                  key: ValueKey('live-permission-reason-$keyId'),
+                ),
+              ),
+            if (alwaysPatterns.isNotEmpty || rules.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  [...alwaysPatterns, ...rules].join(', '),
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -334,23 +385,52 @@ class _PermissionCardState extends State<_PermissionCard> {
                   ),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                child == null
-                    ? l10n.livePermissionBatchScope
-                    : l10n.livePermissionChildBatchScope,
-                key: ValueKey('live-permission-batch-$keyId'),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
+            if (scoped.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  child == null
+                      ? l10n.livePermissionBatchScope
+                      : l10n.livePermissionChildBatchScope,
+                  key: ValueKey('live-permission-batch-$keyId'),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
+                for (final choice in scoped)
+                  if (choice.allows && choice.scope.known == ApprovalScope.once)
+                    FilledButton(
+                      key: ValueKey('live-permission-${choice.id}-$keyId'),
+                      onPressed: enabled
+                          ? () => _reply(ApprovalResponse(choice.id))
+                          : null,
+                      child: Text(_scopedLabel(l10n, choice)),
+                    )
+                  else if (choice.allows)
+                    OutlinedButton(
+                      key: ValueKey('live-permission-${choice.id}-$keyId'),
+                      onPressed: enabled
+                          ? () => _reply(ApprovalResponse(choice.id))
+                          : null,
+                      child: Text(_scopedLabel(l10n, choice)),
+                    )
+                  else
+                    TextButton(
+                      key: ValueKey('live-permission-${choice.id}-$keyId'),
+                      onPressed: enabled
+                          ? () => _reply(ApprovalResponse(choice.id))
+                          : null,
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.error,
+                      ),
+                      child: Text(_scopedLabel(l10n, choice)),
+                    ),
                 if (onceUsable)
                   FilledButton(
                     key: ValueKey('live-permission-allow-$keyId'),

@@ -4349,4 +4349,13 @@ class V2LocalizationsFr extends V2Localizations {
   @override
   String get sshHarnessMissing =>
       'Le serveur a répondu, mais le programme de l’agent y est introuvable.';
+
+  @override
+  String get livePermissionAllowSession => 'Autoriser dans cette conversation';
+
+  @override
+  String get livePermissionAllowRule => 'Toujours autoriser ceci';
+
+  @override
+  String get livePermissionReject => 'Refuser';
 }

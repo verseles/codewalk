@@ -1051,4 +1051,124 @@ void main() {
       });
     }
   }
+
+  group('a harness with other answers', () {
+    ApprovalChoice choice(
+      String id, {
+      required bool allows,
+      ApprovalScope? scope = ApprovalScope.once,
+      ResolutionScope resolves = ResolutionScope.request,
+      List<String>? patterns,
+    }) => ApprovalChoice(
+      id: id,
+      label: id,
+      allows: allows,
+      scope: scope == null
+          ? OpenValue.unknown('galaxy')
+          : OpenValue.known(scope),
+      resolutionScope: OpenValue.known(resolves),
+      scopePreview: patterns == null
+          ? null
+          : CanonicalValue({'patterns': patterns}),
+    );
+
+    testWidgets('each is offered by its reach, and sent as it is named', (
+      tester,
+    ) async {
+      final (:rig, :ref, :handle, :l10n) = await _mountLivePage(
+        tester,
+        size: const Size(390, 844),
+        locale: const Locale('en'),
+      );
+      addTearDown(rig.dispose);
+      final request = _ask(
+        ref,
+        'r1',
+        title: 'shell',
+        subject: {
+          'resources': ['git push'],
+          'reason': 'It needs the network.',
+        },
+        choices: [
+          choice('accept', allows: true),
+          choice(
+            'acceptForSession',
+            allows: true,
+            scope: ApprovalScope.session,
+            resolves: ResolutionScope.session,
+          ),
+          choice(
+            'rule',
+            allows: true,
+            scope: ApprovalScope.persistentRule,
+            resolves: ResolutionScope.project,
+            patterns: ['git push …'],
+          ),
+          choice('decline', allows: false),
+          choice('cancel', allows: false, resolves: ResolutionScope.session),
+        ],
+      );
+      handle.emit(
+        SessionLiveView(
+          session: ref,
+          phase: SessionLivePhase.live,
+          state: liveState(ref, interactions: [request]),
+        ),
+      );
+      await _settleFrames(tester);
+      for (final text in [
+        'git push',
+        'It needs the network.',
+        'git push …',
+        l10n.livePermissionAllowOnce,
+        l10n.livePermissionAllowSession,
+        l10n.livePermissionAllowRule,
+        l10n.livePermissionReject,
+        l10n.livePermissionRejectStop,
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+      expect(find.text(l10n.livePermissionRejectNote), findsNothing);
+      expect(find.text(l10n.livePermissionBatchScope), findsNothing);
+      final decline = find.byKey(const ValueKey('live-permission-decline-r1'));
+      await tester.ensureVisible(decline);
+      await tester.tap(decline);
+      await _settleFrames(tester);
+      expect(handle.replies.single.$2, 'decline');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('one that is not understood leaves nothing to tap', (
+      tester,
+    ) async {
+      final (:rig, :ref, :handle, l10n: _) = await _mountLivePage(
+        tester,
+        size: const Size(390, 844),
+        locale: const Locale('en'),
+      );
+      addTearDown(rig.dispose);
+      for (final odd in [
+        choice('wide', allows: true, scope: null),
+        choice('rule', allows: true, scope: ApprovalScope.persistentRule),
+      ]) {
+        handle.emit(
+          SessionLiveView(
+            session: ref,
+            phase: SessionLivePhase.live,
+            state: liveState(
+              ref,
+              interactions: [
+                _ask(ref, 'r1', choices: [choice('accept', allows: true), odd]),
+              ],
+            ),
+          ),
+        );
+        await _settleFrames(tester);
+        expect(
+          find.byKey(const ValueKey('live-permission-accept-r1')),
+          findsNothing,
+        );
+      }
+    });
+  });
 }
