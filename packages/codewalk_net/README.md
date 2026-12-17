@@ -66,9 +66,9 @@ and disposes owned subscriptions/ports; worker shutdown has a bounded fallback.
 `IoSseRecovery` borrows an endpoint HTTP client and owns only its GET response and
 parser worker. It emits generation-tagged `SseConnected`, `SseBatch` and
 `SseDisconnected` updates. An optional adapter `connectedWhen` predicate selects
-the readiness control frame; earlier frames are discarded. The consumer must
-hydrate authoritative state and call `releaseGeneration(generation)` before
-subsequent frames are released. Stale releases/queued data cannot apply to a new
+the readiness control frame; earlier frames are discarded. Subsequent frames are
+held until the consumer calls `releaseGeneration(generation)`; ordering them
+against its own reads is the consumer's job. Stale releases/queued data cannot apply to a new
 generation. The package interprets no event JSON or session identity.
 
 Default recovery policy:

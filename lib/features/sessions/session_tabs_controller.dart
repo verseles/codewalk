@@ -1103,7 +1103,8 @@ class SessionTabsController extends ChangeNotifier {
     final known = <String>{};
     for (final directory in contexts.open) {
       final rows = catalog.contextRows(directory);
-      if (rows == null) continue;
+      // Rows of an earlier run open and choose no tab (#452).
+      if (rows == null || !catalog.contextRead(directory)) continue;
       known.add(directory);
       for (final row in rows) {
         final ref = row.info.ref;

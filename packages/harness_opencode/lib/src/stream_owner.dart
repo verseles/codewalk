@@ -146,7 +146,9 @@ final class OpenCodeStreamOwner {
   /// The first reads in progress on this generation.
   int _reading = 0;
   int _heldBytes = 0;
-  int _frameBytes = 0;
+
+  /// The frame being routed.
+  SseFrame? _frame;
 
   /// What the session replaying its held frames would have published.
   ({
@@ -614,10 +616,13 @@ final class OpenCodeStreamOwner {
 
   void _emitLocationCatalog(Map<String, Object?> value) {
     if (_closed || _locationCatalogs.isClosed) return;
-    openCodeLocationCatalogDirectories(value, [
-      for (final ref in _watched.keys)
-        ?store.read(ref)?.info?.project?.canonicalDirectory,
-    ]).forEach(_locationCatalogs.add);
+    // Lazy: almost no frame is about a catalog.
+    openCodeLocationCatalogDirectories(
+      value,
+      _watched.keys
+          .map((ref) => store.peek(ref)?.info?.project?.canonicalDirectory)
+          .nonNulls,
+    ).forEach(_locationCatalogs.add);
   }
 
   void _emitCatalogChange(Object? type) {
@@ -668,10 +673,11 @@ final class OpenCodeStreamOwner {
     _reading = 0;
     // Fresh per-generation bookkeeping: work left over from an older
     // generation sees a different watch and stops touching this one.
-    for (final ref in _watched.keys.toList()) {
+    for (final MapEntry(key: ref, value: old) in _watched.entries.toList()) {
       _watched[ref] = OpenCodeWatch();
-      // Nothing read before this connection counts as current on it.
-      if (store.peek(ref)?.connection.kind.known == ConnectionKind.live) {
+      // Nothing read before this connection counts as current on it, also a
+      // state published before a repair that was still reading.
+      if (old.ready) {
         final state = store.disconnected(ref);
         if (state != null) _emit(OpenCodeSessionUpdated(ref, state, const []));
       }
@@ -827,7 +833,6 @@ final class OpenCodeStreamOwner {
           final held = List.of(watch.held);
           final heldTerminals = List.of(watch.heldShellTerminals);
           _clearHeld(watch);
-          final repairBefore = watch.dirtyIsRepair;
           final replay = (
             ref: ref,
             effects: [...result.effects],
@@ -865,11 +870,11 @@ final class OpenCodeStreamOwner {
           } finally {
             _replaying = null;
           }
-          // One update for the snapshot and its replay. A replayed frame that
-          // could not be read leaves the state unproven: the repair it asked
-          // for publishes instead.
+          // One update for the snapshot and its replay. A frame that could not
+          // be read, replayed or during the read, leaves the state unproven:
+          // the repair it asked for publishes instead.
           final caughtUp = store.read(ref);
-          if (caughtUp != null && (repairBefore || !watch.dirtyIsRepair)) {
+          if (caughtUp != null && !watch.dirtyIsRepair) {
             _emit(OpenCodeSessionUpdated(ref, caughtUp, replay.effects));
           }
           replay.later.forEach(_emit);
@@ -1074,7 +1079,7 @@ final class OpenCodeStreamOwner {
 
   void _onFrame(SseFrame frame) {
     final seq = ++_seq;
-    _frameBytes = frame.data.length;
+    _frame = frame;
     final Object? value;
     try {
       value = jsonDecode(frame.data);
@@ -1187,15 +1192,16 @@ final class OpenCodeStreamOwner {
           (child == null && openCodeIsNoOpToolInputFrame(value))) {
         return;
       }
+      final bytes = sseFrameBytes(_frame!);
       if (watch.held.length >= maxHeldFrames ||
-          _heldBytes + _frameBytes > maxHeldBytes) {
+          _heldBytes + bytes > maxHeldBytes) {
         final delay = openCodeResumeDelay(resumes: watch.resumes, now: _now());
         _setAside(ref, watch, resumeIn: delay);
         return;
       }
       watch.held.add((seq, value, child));
-      watch.heldBytes += _frameBytes;
-      _heldBytes += _frameBytes;
+      watch.heldBytes += bytes;
+      _heldBytes += bytes;
       return;
     }
     child == null

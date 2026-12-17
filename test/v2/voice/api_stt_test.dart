@@ -182,7 +182,12 @@ void main() {
       await c.refresh();
       expect(c.choice, SttChoice.parakeet);
       expect(c.api, const SttApiSettings());
-      expect(SttApiSettings.parse({'service': 7, 'model': ' '}).model, isNull);
+      // A service of a newer version sends nothing to another one.
+      final unknown = SttApiSettings.parse({
+        'service': 'new',
+        'baseUrl': 'https://mine.example.com',
+      });
+      expect((unknown.uri, unknown.model), (null, null));
     });
   });
 
@@ -295,6 +300,10 @@ void main() {
         (
           const SpeechException(SpeechFailure.offline),
           SpeechDictationEnd.offline,
+        ),
+        (
+          const SpeechException(SpeechFailure.tooLong),
+          SpeechDictationEnd.tooLong,
         ),
         ('', SpeechDictationEnd.nothingHeard),
       ]) {

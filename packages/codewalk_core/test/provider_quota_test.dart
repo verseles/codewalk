@@ -89,6 +89,7 @@ void main() {
         QuotaProvider.chatGpt,
         QuotaProvider.anthropic,
         QuotaProvider.openCodeZen,
+        QuotaProvider.gemini,
       ]),
     );
     expect(providerQuotaDescriptors[QuotaProvider.openCodeGo]!.official, true);

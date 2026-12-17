@@ -178,6 +178,7 @@ class SessionsController extends ChangeNotifier {
     hasMore = limited = false;
     _exhausted = false;
     loaded = cached != null;
+    _kept = cached?.kept ?? false;
     failure = null;
     // The pending lists belong to the location of the shown context.
     _activity.activity = const SessionActivity();
@@ -199,6 +200,7 @@ class SessionsController extends ChangeNotifier {
     _snapshots[directory] = SessionContextSnapshot(
       _sessions,
       complete: _exhausted && !limited,
+      kept: _kept,
     );
   }
 
@@ -224,7 +226,7 @@ class SessionsController extends ChangeNotifier {
         if (directory != _directory) directory,
     ];
     showKeptContexts(source, others, _snapshots.containsKey, _publishContext);
-    _contextRefresh.track(others, known: _snapshots.keys.toSet());
+    _contextRefresh.track(others, known: {...others.where(contextRead)});
   }
 
   /// The rows of the open context at [directory]: the shown rows for the
@@ -233,6 +235,14 @@ class SessionsController extends ChangeNotifier {
   List<SessionSummary>? contextRows(String directory) => directory == _directory
       ? (loaded ? _sessions : null)
       : _snapshots[directory]?.rows;
+
+  /// Whether the shown rows are from an earlier run (#452).
+  bool _kept = false;
+
+  /// Whether [contextRows] were read in this run, so they tell what exists.
+  bool contextRead(String directory) => directory == _directory
+      ? loaded && !_kept
+      : !(_snapshots[directory]?.kept ?? true);
 
   /// Whether [contextRows] are every session of the context, as the endpoint
   /// last answered.
@@ -885,10 +895,10 @@ class SessionsController extends ChangeNotifier {
   Future<void> _showKept(SessionCatalogSource source, int generation) async {
     final rows = await keptSessionRows(source, _directory);
     if (rows == null || _disposed || generation != _generation) return;
-    if (loaded || failure == SessionCatalogFailure.authenticationRequired)
-      return;
+    if (loaded) return;
+    if (failure == SessionCatalogFailure.authenticationRequired) return;
     _sessions = List.unmodifiable(rows);
-    loaded = stale = true;
+    loaded = stale = _kept = true;
     _armOwnershipDeadline();
     _notify();
   }
@@ -911,17 +921,7 @@ class SessionsController extends ChangeNotifier {
       _task = task;
       final page = await task.result;
       if (!current()) return;
-      final refs = <SessionRef>{};
-      if (page.items.length > 50 ||
-          page.items.any(
-            (row) =>
-                foreignSessionRow(row, source, directory) ||
-                !refs.add(row.info.ref),
-          )) {
-        throw const SessionCatalogException(
-          SessionCatalogFailure.incompatibleResponse,
-        );
-      }
+      checkSessionRows(page.items, source, directory);
       final next = page.nextCursor;
       if (next != null &&
           (_received.contains(next) || _requested.contains(next))) {
@@ -949,7 +949,7 @@ class SessionsController extends ChangeNotifier {
           merged.omitted ||
           (next != null && (merged.rows.length >= 200 || _pages >= 10));
       hasMore = next != null && !limited;
-      stale = false;
+      stale = _kept = false;
       loaded = true;
     } on Object catch (error) {
       if (!current()) return;
@@ -1358,7 +1358,7 @@ class SessionsController extends ChangeNotifier {
           (read.hasMore && (rows.length >= 200 || read.pages >= 10));
       hasMore = read.hasMore && !limited;
       failure = null;
-      stale = false;
+      stale = _kept = false;
       _liveFailures = 0;
       // A dropped feed still misses changes, so the list stays behind until
       // it reconnects.

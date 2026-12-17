@@ -4151,4 +4151,7 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get voiceApiNothingHeard => 'کوئی لفظ سنائی نہیں دیا';
+
+  @override
+  String get voiceApiTooLong => 'ریکارڈنگ اسپیچ سروس کے لیے بہت لمبی ہے';
 }

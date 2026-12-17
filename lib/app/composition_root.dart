@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:ui' show AppExitType;
 
 import 'package:codewalk_core/codewalk_core.dart';
@@ -151,12 +153,22 @@ AppDependencies createAppDependencies({
       permissionModeStore ?? PermissionModeStore(store: metadata);
   // Records the Unrestricted rules CodeWalk added, so only those are removed.
   final unrestrictedOwnership = UnrestrictedOwnershipStore(store: metadata);
+  // What conversations and lists looked like, for the next start (#452).
+  final snapshots = switch (createV2SnapshotPayloadStore(metadata)) {
+    final store? => SessionSnapshotStore(store, now: sessionClock),
+    null => null,
+  };
   // The session actions of a profile: the endpoint's own commands.
   final prober = endpointProber ?? createEndpointProber();
   final actionFactory =
       sessionActionFactory ??
-      (profile, credential) =>
-          createSessionActionSource(profile, credential, prober);
+      (profile, credential) => createSessionActionSource(
+        profile,
+        credential,
+        prober,
+        onDeleted: (session) =>
+            unawaited(snapshots?.forget(profile, 'session', session.nativeId)),
+      );
   locator.registerSingleton<DiagnosticsController>(
     diagnostics ?? DiagnosticsController(),
   );
@@ -195,11 +207,6 @@ AppDependencies createAppDependencies({
   // One payload store for the outbox and the drafts, which use their own
   // keys.
   final payloads = createV2PayloadStore(metadata);
-  // What conversations and lists looked like, for the next start (#452).
-  final snapshots = switch (createV2SnapshotPayloadStore(metadata)) {
-    final store? => SessionSnapshotStore(store, now: sessionClock),
-    null => null,
-  };
   final blobs = attachmentBlobs ?? createAttachmentBlobStore();
   final staging =
       attachmentStaging ??

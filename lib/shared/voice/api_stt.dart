@@ -70,17 +70,20 @@ final class SttApiSettings {
     'model': ?model,
   };
 
-  /// Reads [json] tolerantly: what cannot be read keeps its default.
+  /// Reads [json] tolerantly. A service this build does not know is never
+  /// replaced by another one, nor by an address kept from before: it reads as
+  /// a server of the user's own with no address, so the mic asks again.
   static SttApiSettings parse(Object? json) {
-    if (json is! Map) return const SttApiSettings();
+    const unset = SttApiSettings(service: SttApiService.custom);
+    if (json is! Map) return unset;
+    final service = SttApiService.values.asNameMap()[json['service']];
+    if (service == null) return unset;
     String? text(String key) => switch (json[key]) {
       final String value when value.trim().isNotEmpty => value.trim(),
       _ => null,
     };
     return SttApiSettings(
-      service:
-          SttApiService.values.asNameMap()[json['service']] ??
-          SttApiService.openAi,
+      service: service,
       baseUrl: text('baseUrl'),
       model: text('model'),
     );

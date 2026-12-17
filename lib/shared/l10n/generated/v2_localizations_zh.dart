@@ -3916,4 +3916,7 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get voiceApiNothingHeard => '没有听到任何话语';
+
+  @override
+  String get voiceApiTooLong => '录音对语音服务来说太长';
 }

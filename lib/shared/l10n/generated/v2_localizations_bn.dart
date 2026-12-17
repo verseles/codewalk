@@ -4145,4 +4145,7 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get voiceApiNothingHeard => 'কোনো শব্দ শোনা যায়নি';
+
+  @override
+  String get voiceApiTooLong => 'রেকর্ডিংটি স্পিচ পরিষেবার জন্য খুব দীর্ঘ';
 }

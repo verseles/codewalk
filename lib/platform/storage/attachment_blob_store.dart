@@ -15,15 +15,18 @@ String requireBlobDigest(String sha256Hex) {
   return sha256Hex;
 }
 
-/// Whether [owner] is the dated pin of a forward dialog from more than a day
+/// Whether [owner] is the dated pin of a forward dialog from more than [age]
 /// ago, which no live picker can still need; opaque owners are preserved.
-bool staleForwardOwner(String owner) {
+bool staleForwardOwner(
+  String owner, {
+  Duration age = const Duration(hours: 24),
+}) {
   if (!owner.startsWith('forward:')) return false;
   final parts = owner.split(':');
   final created = parts.length > 2 ? int.tryParse(parts[1]) : null;
   return created != null &&
       DateTime.now().difference(DateTime.fromMicrosecondsSinceEpoch(created)) >
-          const Duration(hours: 24);
+          age;
 }
 
 /// [stream] whole, refusing one that is empty or over [maxBytes].

@@ -2962,5 +2962,6 @@
   "voiceApiRateLimited": "Zu viele Anfragen an den Sprachdienst; versuche es später erneut",
   "voiceApiDown": "Der Sprachdienst funktioniert gerade nicht",
   "voiceApiOffline": "Der Sprachdienst ist nicht erreichbar",
-  "voiceApiNothingHeard": "Es wurden keine Wörter gehört"
+  "voiceApiNothingHeard": "Es wurden keine Wörter gehört",
+  "voiceApiTooLong": "Die Aufnahme ist zu lang für den Sprachdienst"
 }

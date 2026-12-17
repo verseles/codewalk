@@ -855,10 +855,13 @@ final class OpenCodePromptOutbox implements PromptOutbox {
     switch (location) {
       // Another client may have switched the delivery since; the text and
       // the minted id still make it this prompt.
-      case OpenCodePromptPending(:final text):
-        return text == record.text
-            ? settle(SubmissionKind.admitted, null)
-            : settle(SubmissionKind.uncertain, 'identityOccupied');
+      case OpenCodePromptPending(:final text, :final delivery):
+        if (text != record.text) {
+          return settle(SubmissionKind.uncertain, 'identityOccupied');
+        }
+        final step = await settle(SubmissionKind.admitted, null);
+        if (delivery == 'steer') _steerAdmitted(session);
+        return step;
       case OpenCodePromptPromoted():
         return settle(SubmissionKind.delivered, null);
       case OpenCodePromptOccupied():
@@ -972,6 +975,11 @@ final class OpenCodePromptOutbox implements PromptOutbox {
     );
     // If this write fails the ledger keeps `sending`, read back as uncertain.
     await _persist(key, session, ledger.replacing(record, result));
+    if (attempt.posted &&
+        result.state == SubmissionKind.admitted &&
+        ready.delivery == Delivery.steer) {
+      _steerAdmitted(session);
+    }
     return _Step(
       result,
       posted: attempt.posted,

@@ -2962,5 +2962,6 @@
   "voiceApiRateLimited": "对语音服务的请求过多，请稍后再试",
   "voiceApiDown": "语音服务目前无法使用",
   "voiceApiOffline": "无法连接到语音服务",
-  "voiceApiNothingHeard": "没有听到任何话语"
+  "voiceApiNothingHeard": "没有听到任何话语",
+  "voiceApiTooLong": "录音对语音服务来说太长"
 }

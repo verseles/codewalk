@@ -390,6 +390,7 @@ class ComposerVoiceButtonState extends State<ComposerVoiceButton>
       SpeechDictationEnd.serviceDown => l10n.voiceApiDown,
       SpeechDictationEnd.offline => l10n.voiceApiOffline,
       SpeechDictationEnd.nothingHeard => l10n.voiceApiNothingHeard,
+      SpeechDictationEnd.tooLong => l10n.voiceApiTooLong,
     };
     if (end == SpeechDictationEnd.downloading) _preparing = true;
     // The local model is downloaded there first (#625).

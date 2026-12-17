@@ -24,6 +24,22 @@ bool foreignSessionRow(
     row.info.ref.harnessRef != source.harness ||
     (directory != null && row.info.project?.canonicalDirectory != directory);
 
+/// Refuses a page the list cannot show: too long, with a row twice, or with
+/// one of another server or directory.
+void checkSessionRows(
+  List<SessionSummary> rows,
+  SessionCatalogSource source,
+  String? directory,
+) {
+  if (rows.length > 50 ||
+      {for (final row in rows) row.info.ref}.length != rows.length ||
+      rows.any((row) => foreignSessionRow(row, source, directory))) {
+    throw const SessionCatalogException(
+      SessionCatalogFailure.incompatibleResponse,
+    );
+  }
+}
+
 /// [rows] with those of [page] not in it yet, up to the list's 200, and
 /// whether any was left out.
 ({List<SessionSummary> rows, bool omitted}) appendSessionRows(

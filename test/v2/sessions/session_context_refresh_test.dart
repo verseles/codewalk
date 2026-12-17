@@ -269,6 +269,30 @@ void main() {
     await tester.pump();
   });
 
+  testWidgets('a refresh asked during a pass runs after it, however it ends', (
+    tester,
+  ) async {
+    refresh.track(['/a']);
+    await tester.pump(Duration.zero);
+    for (final failure in [
+      SessionCatalogFailure.incompatibleResponse,
+      SessionCatalogFailure.unavailable,
+      SessionCatalogFailure.cancelled,
+    ]) {
+      final before = reads.length;
+      refresh.refresh();
+      reads.last.$2.completion.completeError(SessionCatalogException(failure));
+      await tester.pump();
+      await tester.pump(Duration.zero);
+      expect(reads, hasLength(before + 1), reason: failure.name);
+    }
+    reads.last.$2.completion.complete(Page(items: const []));
+    await tester.pump();
+    expect(refresh.failing, isFalse);
+    await tester.pump(const Duration(minutes: 5));
+    expect(reads, hasLength(4));
+  });
+
   testWidgets('a cancelled pass drops its late answer and its read', (
     tester,
   ) async {

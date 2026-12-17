@@ -138,6 +138,27 @@ void main() {
       await h.owner.close();
     });
 
+    test('a frame that cannot be read during a repair publishes nothing live '
+        'either', () async {
+      final h = Harness('ses_a');
+      h.owner.watch(h.ref);
+      await h.connect(1);
+      h.reads.gate = Completer();
+      h.owner.refresh(h.ref);
+      await h.settle();
+      h.updates.clear();
+      await h.send([
+        {
+          'type': 'session.text.started',
+          'data': {'sessionID': 'ses_a'},
+        },
+      ]);
+      await _finish(h);
+      // Only the repair's own read.
+      expect(_published(h), hasLength(1));
+      await h.owner.close();
+    });
+
     const deleted = {
       'id': 'evt_del',
       'type': 'session.deleted',
@@ -213,6 +234,22 @@ void main() {
       await h.owner.close();
     });
 
+    test('nor one published before a repair that was still reading', () async {
+      final h = Harness('ses_a');
+      h.owner.watch(h.ref);
+      await h.connect(1);
+      h.reads.gate = Completer();
+      h.owner.refresh(h.ref);
+      await h.settle();
+      h.updates.clear();
+      await h.connect(2);
+      final first = h.updates.first as OpenCodeSessionUpdated;
+      expect(_live(first.state), isFalse);
+      await _finish(h);
+      expect(_live(h.state), isTrue);
+      await h.owner.close();
+    });
+
     test('the frames kept for all sessions share one size limit', () async {
       final h = Harness('ses_a', maxHeldBytes: 200);
       h.reads.gate = Completer();
@@ -241,13 +278,14 @@ void main() {
     test('stops waiting when the inbox no longer lists it, though its row is '
         'older than the page read', () async {
       final h = Harness('ses_a');
-      h.owner.watch(h.ref);
-      await h.connect(1);
+      // The page read later still holds the conversation's last row.
       h.reads
         ..nextCursor = 'older'
         ..history = [
           message('later', 'user', {'text': 'later'}),
         ];
+      h.owner.watch(h.ref);
+      await h.connect(1);
       await h.send([
         inboxFrame('enqueued', seq: 1.0),
         executionFrame('succeeded', seq: 2.0),

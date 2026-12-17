@@ -5020,5 +5020,9 @@
   "voiceApiNothingHeard": "No words were heard",
   "@voiceApiNothingHeard": {
     "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
+  },
+  "voiceApiTooLong": "The recording is too long for the speech service",
+  "@voiceApiTooLong": {
+    "description": "Settings > Voice input, dictation through a speech-to-text service (#639)"
   }
 }

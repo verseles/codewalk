@@ -4239,4 +4239,7 @@ class V2LocalizationsDe extends V2Localizations {
 
   @override
   String get voiceApiNothingHeard => 'Es wurden keine Wörter gehört';
+
+  @override
+  String get voiceApiTooLong => 'Die Aufnahme ist zu lang für den Sprachdienst';
 }

@@ -2961,5 +2961,6 @@
   "voiceApiRateLimited": "طلبات كثيرة جدًا إلى خدمة الكلام؛ حاول لاحقًا",
   "voiceApiDown": "خدمة الكلام لا تعمل الآن",
   "voiceApiOffline": "تعذر الوصول إلى خدمة الكلام",
-  "voiceApiNothingHeard": "لم تُسمع أي كلمات"
+  "voiceApiNothingHeard": "لم تُسمع أي كلمات",
+  "voiceApiTooLong": "التسجيل أطول مما تقبله خدمة الكلام"
 }

@@ -3976,4 +3976,7 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get voiceApiNothingHeard => '言葉が聞き取れませんでした';
+
+  @override
+  String get voiceApiTooLong => '録音が音声サービスには長すぎます';
 }

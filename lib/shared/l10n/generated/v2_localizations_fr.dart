@@ -4224,4 +4224,8 @@ class V2LocalizationsFr extends V2Localizations {
 
   @override
   String get voiceApiNothingHeard => 'Aucun mot n’a été entendu';
+
+  @override
+  String get voiceApiTooLong =>
+      'L’enregistrement est trop long pour le service vocal';
 }

@@ -9,8 +9,9 @@ import '../endpoints/endpoint_transport.dart';
 SessionActionSource createSessionActionSource(
   EndpointProfile profile,
   EndpointCredential credential,
-  EndpointProber prober,
-) => _NativeSource(profile, credential, prober);
+  EndpointProber prober, {
+  void Function(SessionRef session)? onDeleted,
+}) => _NativeSource(profile, credential, prober, onDeleted);
 
 /// The session actions of one connected OpenCode endpoint.
 ///
@@ -24,6 +25,7 @@ final class _NativeSource implements SessionActionSource {
     EndpointProfile profile,
     EndpointCredential credential,
     this._prober,
+    this._onDeleted,
   ) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
     _endpoint = profile.endpoint;
     _secret = credential.secret;
@@ -47,6 +49,7 @@ final class _NativeSource implements SessionActionSource {
 
   /// The profile's own prober: the version is observed, never assumed.
   final EndpointProber _prober;
+  final void Function(SessionRef session)? _onDeleted;
   SessionActionSupport? _support;
   Future<SessionActionSupport>? _probing;
   EndpointProbeTask? _probeTask;
@@ -201,7 +204,11 @@ final class _NativeSource implements SessionActionSource {
       session: row.info.ref,
       id: mintCommandId(),
     );
-    return _outcome(attempt.receipt);
+    final outcome = _outcome(attempt.receipt);
+    if (outcome == SessionActionOutcome.accepted) {
+      _onDeleted?.call(row.info.ref);
+    }
+    return outcome;
   }
 
   @override

@@ -2962,5 +2962,6 @@
   "voiceApiRateLimited": "Pedidos demais ao serviço de fala; tente mais tarde",
   "voiceApiDown": "O serviço de fala não está funcionando agora",
   "voiceApiOffline": "Não foi possível falar com o serviço de fala",
-  "voiceApiNothingHeard": "Nenhuma palavra foi ouvida"
+  "voiceApiNothingHeard": "Nenhuma palavra foi ouvida",
+  "voiceApiTooLong": "A gravação é longa demais para o serviço de fala"
 }

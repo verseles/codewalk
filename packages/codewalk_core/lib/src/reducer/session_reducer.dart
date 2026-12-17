@@ -434,10 +434,12 @@ Reduction hydrate(SessionState state, SessionSnapshot snapshot) {
       draft.pending = draft.bound(pending.values, SessionCollection.pending);
       if (timeline != null &&
           !draft.canReplace(timeline.boundary, timeline.complete)) {
-        draft.settleUnlisted(pending.boundary.readStart, {
-          ...listed,
-          for (final item in timeline.values) item.id,
-        });
+        draft.settleUnlisted(
+          pending.boundary.readStart,
+          listed: listed,
+          page: {for (final item in timeline.values) item.id},
+          before: state.timeline,
+        );
       }
     } else {
       final merged = {for (final input in draft.pending) input.id: input};
@@ -1116,27 +1118,70 @@ final class _Draft {
   /// admission no longer holds, when the partial history read with it cannot
   /// show the row either (#611). How it left the list is not known, so it
   /// stays in its place as uncertain until history or a late frame settles it.
-  void settleUnlisted(StreamPosition readStart, Set<ItemId> seen) {
+  ///
+  /// When [page], the newest of the history, shares no row with those shown
+  /// [before] the read, the conversation moved on by more than a page: the
+  /// older rows give way to it, that prompt's too, and older pages bring them
+  /// back in order.
+  void settleUnlisted(
+    StreamPosition readStart, {
+    required Set<ItemId> listed,
+    required Set<ItemId> page,
+    required List<TimelineItem> before,
+  }) {
+    final history = page.difference(listed);
+    if (history.isNotEmpty && !before.any((i) => history.contains(i.id))) {
+      final count = timeline.length;
+      timeline.removeWhere(
+        (item) =>
+            !page.contains(item.id) &&
+            !listed.contains(item.id) &&
+            !_newer(itemPositions[item.id], readStart),
+      );
+      if (timeline.length != count) {
+        limitTimeline();
+        changed = true;
+      }
+    }
+    final settled = <TimelineItem>[];
     for (var index = 0; index < timeline.length; index++) {
       final item = timeline[index];
       if (item is! UserInput ||
           item.confirmed ||
           (item.delivery.known != DeliveryState.accepted &&
               item.delivery.known != DeliveryState.queued) ||
-          seen.contains(item.id) ||
+          page.contains(item.id) ||
+          listed.contains(item.id) ||
           _newer(itemPositions[item.id], readStart)) {
         continue;
       }
-      timeline[index] = UserInput(
-        meta: item.meta.withStatus(const OpenValue.known(ItemStatus.completed)),
-        text: item.text,
-        attachments: item.attachments,
-        mentions: item.mentions,
-        commandId: item.commandId,
-        delivery: const OpenValue.known(DeliveryState.uncertain),
+      settled.add(
+        timeline[index] = UserInput(
+          meta: item.meta.withStatus(
+            const OpenValue.known(ItemStatus.completed),
+          ),
+          text: item.text,
+          attachments: item.attachments,
+          mentions: item.mentions,
+          commandId: item.commandId,
+          delivery: const OpenValue.known(DeliveryState.uncertain),
+        ),
       );
       admissions.remove(item.id);
       changed = true;
+    }
+    // A partial page leaves a row it does not hold after its own; this one
+    // goes back behind the row it followed.
+    for (final item in settled) {
+      final at = before.indexWhere((row) => row.id == item.id);
+      if (at < 1) continue;
+      final previous = before[at - 1].id;
+      if (!timeline.any((row) => row.id == previous)) continue;
+      timeline.remove(item);
+      timeline.insert(
+        timeline.indexWhere((row) => row.id == previous) + 1,
+        item,
+      );
     }
   }
 

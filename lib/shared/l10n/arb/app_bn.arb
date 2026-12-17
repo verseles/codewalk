@@ -2962,5 +2962,6 @@
   "voiceApiRateLimited": "স্পিচ পরিষেবায় অনেক বেশি অনুরোধ; পরে আবার চেষ্টা করুন",
   "voiceApiDown": "স্পিচ পরিষেবা এখন কাজ করছে না",
   "voiceApiOffline": "স্পিচ পরিষেবার সাথে যোগাযোগ করা যায়নি",
-  "voiceApiNothingHeard": "কোনো শব্দ শোনা যায়নি"
+  "voiceApiNothingHeard": "কোনো শব্দ শোনা যায়নি",
+  "voiceApiTooLong": "রেকর্ডিংটি স্পিচ পরিষেবার জন্য খুব দীর্ঘ"
 }

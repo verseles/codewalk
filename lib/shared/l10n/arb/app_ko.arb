@@ -3000,5 +3000,6 @@
   "voiceApiRateLimited": "음성 서비스 요청이 너무 많습니다. 나중에 다시 시도하세요",
   "voiceApiDown": "음성 서비스가 지금 작동하지 않습니다",
   "voiceApiOffline": "음성 서비스에 연결할 수 없습니다",
-  "voiceApiNothingHeard": "들린 말이 없습니다"
+  "voiceApiNothingHeard": "들린 말이 없습니다",
+  "voiceApiTooLong": "녹음이 음성 서비스에 비해 너무 깁니다"
 }

@@ -108,6 +108,38 @@ void main() {
     expect(calls, isEmpty);
   });
 
+  test('a steer the automatic check finds admitted calls the hook', () async {
+    for (final (reached, delivery, expected) in [
+      // Held by the server, its answer lost.
+      (true, Delivery.steer, 1),
+      // Lost on the way, sent again under the same id.
+      (false, Delivery.steer, 1),
+      (true, Delivery.queue, 0),
+      (false, Delivery.queue, 0),
+    ]) {
+      final calls = <SessionRef>[];
+      final server = OutboxServer()
+        ..reachServer = reached
+        ..loseResponse = true;
+      final outbox = _outbox(
+        OutboxStore(),
+        server.transport,
+        onSteerAdmitted: calls.add,
+      );
+      await _submit(outbox, delivery: delivery);
+      expect(calls, isEmpty);
+      server
+        ..reachServer = true
+        ..loseResponse = false;
+      final checked = await outbox.reconcile(
+        _session,
+        const CommandId('cmd_1'),
+      );
+      expect(checked.entry!.state, SubmissionKind.admitted);
+      expect(calls, hasLength(expected), reason: '$reached $delivery');
+    }
+  });
+
   test('a resubmitted command never calls the hook again', () async {
     final server = OutboxServer();
     final calls = <SessionRef>[];

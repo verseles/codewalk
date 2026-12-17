@@ -212,11 +212,14 @@ and `openCodeServerConnected`, the readiness predicate the injected
 - `watch(ref)` opens a session in the Core `SessionStore` and keeps it hydrated
   (refused beyond the store's capacity, whose LRU would evict a watched
   session); `unwatch` forgets it locally and never interrupts remote work.
-- On each connection generation the owner hydrates every watched session from
-  one shared read start (`hydrateSession`), then releases the generation and
-  reduces later frames, in order, through `projectOpenCodeEvent`. Positions use
-  the generation as epoch and count every frame. A session watched after the
-  release keeps its own frames until its first snapshot.
+- Each connection generation is released at once, and every watched session
+  catches up by itself (#567): the shown one immediately, the others two at a
+  time. A session holds its own frames only while it is first read (at most
+  4,096, and 32 MiB for all), reduces them in order through
+  `projectOpenCodeEvent` after its snapshot, and is published once, then.
+  Positions use the generation as epoch and count every frame.
+- A session whose read keeps failing for a passing cause is set aside and read
+  again after 15, 30, 60 and 120 seconds, honoring `Retry-After` (#482).
 - Reducer repair requests and rejected frames coalesce into one bounded
   re-hydration per session (reading `historyPageLimit = 20` messages by default,
   adaptively halved on body/projection budget overflow); routine child and

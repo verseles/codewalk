@@ -10,9 +10,14 @@ final class SessionContextSnapshot {
   SessionContextSnapshot(
     Iterable<SessionSummary> rows, {
     required this.complete,
+    this.kept = false,
   }) : rows = List.unmodifiable(rows);
   final List<SessionSummary> rows;
   final bool complete;
+
+  /// Whether they are from an earlier run of the app, not read in this one
+  /// (#452): they show, and decide nothing.
+  final bool kept;
 }
 
 enum _PassOutcome { ok, interrupted, passing, stopped }
@@ -57,6 +62,10 @@ final class SessionContextRefresh {
   bool _running = false;
   bool _again = false;
   bool _halted = false;
+
+  /// A [refresh] came during the pass: it runs at once after it, however
+  /// that pass ends.
+  bool _asked = false;
   int _failures = 0;
   DateTime? _earliest;
   Timer? _timer;
@@ -90,6 +99,7 @@ final class SessionContextRefresh {
     _earliest = null;
     _timer?.cancel();
     _timer = null;
+    _asked = _running;
     _schedule(immediate: true);
   }
 
@@ -197,6 +207,10 @@ final class SessionContextRefresh {
             _halted = true;
             failed?.call();
         }
+        if (_asked) {
+          _asked = false;
+          refresh();
+        }
       }
     }
   }
@@ -211,6 +225,7 @@ final class SessionContextRefresh {
     _running = false;
     _again = false;
     _halted = false;
+    _asked = false;
     _failures = 0;
     _earliest = null;
     _directories = const [];

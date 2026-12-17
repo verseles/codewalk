@@ -2962,5 +2962,6 @@
   "voiceApiRateLimited": "Demasiadas peticiones al servicio de voz; inténtalo más tarde",
   "voiceApiDown": "El servicio de voz no funciona en este momento",
   "voiceApiOffline": "No se pudo contactar con el servicio de voz",
-  "voiceApiNothingHeard": "No se oyó ninguna palabra"
+  "voiceApiNothingHeard": "No se oyó ninguna palabra",
+  "voiceApiTooLong": "La grabación es demasiado larga para el servicio de voz"
 }

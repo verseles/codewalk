@@ -16,10 +16,7 @@ final class PromptPayloadRef {
   final String sha256;
   final int byteLength;
 
-  Map<String, Object?> toJson() => {
-    'sha256': sha256,
-    'byteLength': byteLength,
-  };
+  Map<String, Object?> toJson() => {'sha256': sha256, 'byteLength': byteLength};
 
   static PromptPayloadRef? fromJson(Object? value) {
     if (value is! Map<String, Object?>) return null;
@@ -57,7 +54,10 @@ final class PromptPayloadStore {
     try {
       final stored = await blobs.putBytes(encoded);
       await blobs.pin(_pinOwner(commandId), [stored.sha256]);
-      return PromptPayloadRef(sha256: stored.sha256, byteLength: encoded.length);
+      return PromptPayloadRef(
+        sha256: stored.sha256,
+        byteLength: encoded.length,
+      );
     } on Object {
       return null;
     }

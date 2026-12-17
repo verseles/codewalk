@@ -2962,5 +2962,6 @@
   "voiceApiRateLimited": "اسپیچ سروس کو بہت زیادہ درخواستیں؛ بعد میں دوبارہ کوشش کریں",
   "voiceApiDown": "اسپیچ سروس ابھی کام نہیں کر رہی",
   "voiceApiOffline": "اسپیچ سروس تک رسائی نہیں ہو سکی",
-  "voiceApiNothingHeard": "کوئی لفظ سنائی نہیں دیا"
+  "voiceApiNothingHeard": "کوئی لفظ سنائی نہیں دیا",
+  "voiceApiTooLong": "ریکارڈنگ اسپیچ سروس کے لیے بہت لمبی ہے"
 }

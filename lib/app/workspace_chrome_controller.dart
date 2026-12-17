@@ -107,6 +107,9 @@ final class WorkspaceChromeController extends ChangeNotifier {
   bool get _recovering {
     final live = _live;
     return live != null &&
+        // One that failed to open waits for the user or for a recovery, also
+        // when its last messages still show.
+        live.failure == null &&
         (const {
               SessionLivePhase.connecting,
               SessionLivePhase.hydrating,

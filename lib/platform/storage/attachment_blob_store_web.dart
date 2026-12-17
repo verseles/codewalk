@@ -23,12 +23,17 @@ final class WebAttachmentBlobStore implements AttachmentBlobRepository {
   WebAttachmentBlobStore({
     this.databaseName = 'cw2.blobs',
     this.maxBytes = 256 * 1024 * 1024,
-  }) : _memory = MemoryAttachmentBlobStore(maxBytes: maxBytes);
+    Duration fresh = const Duration(minutes: 15),
+  }) : _fresh = fresh,
+       _memory = MemoryAttachmentBlobStore(maxBytes: maxBytes);
 
   final String databaseName;
   final int maxBytes;
   final MemoryAttachmentBlobStore _memory;
   Future<web.IDBDatabase>? _database;
+
+  /// The owners this page still holds.
+  final _forwards = <String>{};
 
   Future<web.IDBDatabase> _open() {
     late final Future<web.IDBDatabase> pending;
@@ -68,8 +73,9 @@ final class WebAttachmentBlobStore implements AttachmentBlobRepository {
       await _put(digest, bytes);
     } on Object {
       try {
-        // Perhaps no room: what nothing needs goes first.
-        await _evict(limit: 0);
+        // Perhaps no room: what nothing needs goes first, but not what was
+        // used lately, whose draft or prompt may be about to pin it.
+        await _evict(limit: 0, spare: _fresh);
         await _put(digest, bytes);
       } on Object {
         return _memory.putBytes(bytes);
@@ -93,7 +99,7 @@ final class WebAttachmentBlobStore implements AttachmentBlobRepository {
         .objectStore(_sizes)
         .put(_entry(bytes.length, _now()), digest.toJS);
     await done;
-    unawaited(_evict(keep: digest).catchError((Object _) {}));
+    unawaited(_evict(keep: digest, spare: _fresh).catchError((Object _) {}));
   }
 
   @override
@@ -160,6 +166,7 @@ final class WebAttachmentBlobStore implements AttachmentBlobRepository {
   @override
   Future<void> pin(String ownerId, Iterable<String> digests) async {
     final valid = {for (final digest in digests) requireBlobDigest(digest)};
+    valid.isEmpty ? _forwards.remove(ownerId) : _forwards.add(ownerId);
     await _memory.pin(ownerId, valid);
     try {
       final db = await _open();
@@ -181,10 +188,16 @@ final class WebAttachmentBlobStore implements AttachmentBlobRepository {
   @override
   Future<void> unpin(String ownerId) => pin(ownerId, const []);
 
-  /// Deletes the least recently used blobs nothing pins until [limit] bytes
-  /// are left, in one transaction, so a pin of another tab is always seen.
-  Future<void> _evict({String? keep, int? limit}) async {
+  /// Deletes the least recently used blobs nothing pins, none used in the
+  /// last [spare], until [limit] bytes are left, in one transaction, so a pin
+  /// of another tab is always seen.
+  Future<void> _evict({
+    String? keep,
+    int? limit,
+    Duration spare = Duration.zero,
+  }) async {
     final cap = limit ?? maxBytes;
+    final since = _now() - spare.inMilliseconds;
     final db = await _open();
     final transaction = db.transaction(
       [_blobs.toJS, _sizes.toJS, _pins.toJS].toJS,
@@ -204,8 +217,11 @@ final class WebAttachmentBlobStore implements AttachmentBlobRepository {
       final lists = (pinned.result as JSArray<JSAny?>).toDart;
       for (final (i, owner)
           in (owners.result as JSArray<JSAny?>).toDart.indexed) {
-        // A forward dialog does not outlive its page.
-        if (staleForwardOwner('${owner.dartify()}')) {
+        final name = '${owner.dartify()}';
+        // A forward dialog does not outlive its page; another tab may hold
+        // one open for long.
+        if (!_forwards.contains(name) &&
+            staleForwardOwner(name, age: const Duration(days: 7))) {
           pins.delete(owner);
         } else if (lists[i].dartify() case final List<Object?> list) {
           kept.addAll(list.whereType<String>());
@@ -221,9 +237,9 @@ final class WebAttachmentBlobStore implements AttachmentBlobRepository {
         all.add(('${digest.dartify()}', size, _usedOf(found[i])));
       }
       all.sort((a, b) => a.$3.compareTo(b.$3));
-      for (final (digest, size, _) in all) {
+      for (final (digest, size, used) in all) {
         if (total <= cap) break;
-        if (kept.contains(digest)) continue;
+        if (kept.contains(digest) || used > since) continue;
         blobs.delete(digest.toJS);
         sizes.delete(digest.toJS);
         total -= size;
@@ -231,6 +247,10 @@ final class WebAttachmentBlobStore implements AttachmentBlobRepository {
     }).toJS;
     await done;
   }
+
+  /// How long a blob nothing pins yet is left alone: its draft or prompt may
+  /// be about to pin it.
+  final Duration _fresh;
 
   static int _now() => DateTime.now().millisecondsSinceEpoch;
 }

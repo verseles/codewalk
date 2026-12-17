@@ -2962,5 +2962,6 @@
   "voiceApiRateLimited": "Troppe richieste al servizio vocale; riprova più tardi",
   "voiceApiDown": "Il servizio vocale non funziona in questo momento",
   "voiceApiOffline": "Impossibile raggiungere il servizio vocale",
-  "voiceApiNothingHeard": "Non è stata sentita nessuna parola"
+  "voiceApiNothingHeard": "Non è stata sentita nessuna parola",
+  "voiceApiTooLong": "La registrazione è troppo lunga per il servizio vocale"
 }

@@ -7293,6 +7293,12 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'No words were heard'**
   String get voiceApiNothingHeard;
+
+  /// Settings > Voice input, dictation through a speech-to-text service (#639)
+  ///
+  /// In en, this message translates to:
+  /// **'The recording is too long for the speech service'**
+  String get voiceApiTooLong;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

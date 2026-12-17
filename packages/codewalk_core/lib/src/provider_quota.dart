@@ -204,10 +204,15 @@ final class ProviderQuotaWindow {
 /// Which login produced a quota report. A secondary source is always shown
 /// with its own name and is never presented as the connected account.
 enum ProviderQuotaAccountSource {
-  connectedLogin,
-  codexCli,
-  claudeCode,
-  antigravityCli,
+  connectedLogin(null),
+  codexCli('Codex CLI'),
+  claudeCode('Claude Code'),
+  antigravityCli('Antigravity CLI');
+
+  const ProviderQuotaAccountSource(this.programName);
+
+  /// The program that told the reading, shown untranslated.
+  final String? programName;
 }
 
 final class ProviderQuotaReport {

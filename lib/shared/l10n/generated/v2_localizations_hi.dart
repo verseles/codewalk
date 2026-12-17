@@ -4159,4 +4159,7 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get voiceApiNothingHeard => 'कोई शब्द सुनाई नहीं दिया';
+
+  @override
+  String get voiceApiTooLong => 'रिकॉर्डिंग वाक् सेवा के लिए बहुत लंबी है';
 }

@@ -134,8 +134,8 @@ void main() {
         expect(window.resetsAt, DateTime.utc(2026, 12, 21, 22, 32, 6));
         expect(server.commands, [agy]);
         expect(server.removed, 1);
-        // A browser has no reason to see the stored logins.
-        expect(server.credentialReads, browser ? 0 : 1);
+        // It needs none of the stored logins.
+        expect(server.credentialReads, 0);
       }
     },
   );

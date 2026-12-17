@@ -2962,5 +2962,6 @@
   "voiceApiRateLimited": "वाक् सेवा को बहुत अधिक अनुरोध; बाद में फिर कोशिश करें",
   "voiceApiDown": "वाक् सेवा अभी काम नहीं कर रही",
   "voiceApiOffline": "वाक् सेवा तक पहुँचा नहीं जा सका",
-  "voiceApiNothingHeard": "कोई शब्द सुनाई नहीं दिया"
+  "voiceApiNothingHeard": "कोई शब्द सुनाई नहीं दिया",
+  "voiceApiTooLong": "रिकॉर्डिंग वाक् सेवा के लिए बहुत लंबी है"
 }

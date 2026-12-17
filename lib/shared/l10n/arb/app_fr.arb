@@ -2962,5 +2962,6 @@
   "voiceApiRateLimited": "Trop de demandes au service vocal ; réessayez plus tard",
   "voiceApiDown": "Le service vocal ne fonctionne pas pour le moment",
   "voiceApiOffline": "Impossible de joindre le service vocal",
-  "voiceApiNothingHeard": "Aucun mot n’a été entendu"
+  "voiceApiNothingHeard": "Aucun mot n’a été entendu",
+  "voiceApiTooLong": "L’enregistrement est trop long pour le service vocal"
 }

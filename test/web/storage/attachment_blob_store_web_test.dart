@@ -2,7 +2,6 @@
 library;
 
 import 'dart:convert';
-import 'dart:js_interop';
 import 'dart:typed_data';
 
 import 'package:codewalk/platform/sessions/prompt_payload_store.dart';
@@ -22,8 +21,14 @@ void main() {
 
   /// The store of a page: another one is the same site after a reload, or in
   /// another tab.
-  WebAttachmentBlobStore page({int maxBytes = 1024 * 1024}) =>
-      WebAttachmentBlobStore(databaseName: database, maxBytes: maxBytes);
+  WebAttachmentBlobStore page({
+    int maxBytes = 1024 * 1024,
+    Duration fresh = Duration.zero,
+  }) => WebAttachmentBlobStore(
+    databaseName: database,
+    maxBytes: maxBytes,
+    fresh: fresh,
+  );
 
   setUp(() => database = 'cw2.blobs.test${_databases++}');
   tearDown(() => web.window.indexedDB.deleteDatabase(database));
@@ -51,7 +56,7 @@ void main() {
   });
 
   test('a large prompt of unknown outcome survives a reload', () async {
-    final id = CommandId('cmd-1');
+    const id = CommandId('cmd-1');
     final prompt = jsonEncode({'text': 'á' * 400000});
     final ref = await PromptPayloadStore(page()).write(id, prompt);
     final reloaded = PromptPayloadStore(page());
@@ -98,16 +103,32 @@ void main() {
     expect(await one.byteSizeOf(used), 100);
   });
 
+  test('files staged together all stay until their draft pins them', () async {
+    final store = page(maxBytes: 150, fresh: const Duration(minutes: 1));
+    final first = await store.putBytes(_bytes(100, 1));
+    final second = await store.putBytes(_bytes(100, 2));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(await store.byteSizeOf(first.sha256), 100);
+    expect(await store.byteSizeOf(second.sha256), 100);
+  });
+
   test('a forward pin of an earlier day no longer holds its blob', () async {
     final store = page(maxBytes: 50);
     final blob = await store.putBytes(_bytes(100, 1));
     int day(int ago) =>
         DateTime.now().subtract(Duration(days: ago)).microsecondsSinceEpoch;
-    await store.pin('forward:${day(0)}:a', [blob.sha256]);
+    final today = 'forward:${day(0)}:a';
+    await store.pin(today, [blob.sha256]);
     expect(await store.byteSizeOf(blob.sha256), 100);
-    await store.pin('forward:${day(2)}:b', [blob.sha256]);
-    await store.unpin('forward:${day(0)}:c');
+    // One this page still holds counts however old; another page's does not.
+    final old = 'forward:${day(8)}:b';
+    await store.pin(old, [blob.sha256]);
+    await store.unpin(today);
     expect(await store.byteSizeOf(blob.sha256), 100);
+    final reloaded = page(maxBytes: 50);
+    await reloaded.putBytes(_bytes(40, 3));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(await reloaded.byteSizeOf(blob.sha256), isNull);
     final fresh = await store.putBytes(_bytes(40, 2));
     expect(await store.readBytes(fresh.sha256), hasLength(40));
   });

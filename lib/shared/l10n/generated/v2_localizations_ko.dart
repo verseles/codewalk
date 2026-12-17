@@ -3977,4 +3977,7 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get voiceApiNothingHeard => '들린 말이 없습니다';
+
+  @override
+  String get voiceApiTooLong => '녹음이 음성 서비스에 비해 너무 깁니다';
 }

@@ -4124,4 +4124,7 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get voiceApiNothingHeard => 'لم تُسمع أي كلمات';
+
+  @override
+  String get voiceApiTooLong => 'التسجيل أطول مما تقبله خدمة الكلام';
 }

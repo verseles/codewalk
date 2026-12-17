@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:codewalk/app/app_dependencies.dart';
 import 'package:codewalk/app/composition_root.dart';
@@ -265,6 +266,39 @@ void main() {
       source.close();
     },
   );
+
+  test('only a confirmed delete forgets what was kept (#452)', () async {
+    // The widget binding answers every request with 400 otherwise.
+    final overrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = overrides);
+    var status = 404;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      request.response.statusCode = status;
+      await request.response.close();
+    });
+    final deleted = <String>[];
+    final source = createSessionActionSource(
+      EndpointProfile(
+        id: 'profile_a',
+        label: 'A',
+        endpoint: Uri.parse('http://127.0.0.1:${server.port}/'),
+      ),
+      EndpointCredential(kind: EndpointAuthKind.password, secret: 'secret'),
+      FakeProber(),
+      onDeleted: (session) => deleted.add(session.nativeId),
+    );
+    addTearDown(source.close);
+    expect((await source.support()).available, isTrue);
+    final row = CatalogSource(profile('a')).row('one');
+    expect(await source.delete(row), isNot(SessionActionOutcome.accepted));
+    expect(deleted, isEmpty);
+    status = 204;
+    expect(await source.delete(row), SessionActionOutcome.accepted);
+    expect(deleted, ['ses_one']);
+  });
 
   test('a newer v2 server allows session actions', () async {
     final prober = FakeProber()

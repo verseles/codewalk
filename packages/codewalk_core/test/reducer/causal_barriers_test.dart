@@ -90,31 +90,69 @@ void main() {
         complete: listComplete,
       ),
     );
+    UserInput told(String id) =>
+        synthetic.user(id, delivery: DeliveryState.delivered);
     final admitted = synthetic.upsert(
-      synthetic.initial(),
+      synthetic.upsert(synthetic.initial(), told('first'), 4),
       synthetic.user('sent'),
       5,
     );
     UserInput rowOf(SessionState state) => state.timeline
         .whereType<UserInput>()
         .singleWhere((item) => item.id.value == 'sent');
+    List<String> ids(SessionState state) => [
+      for (final item in state.timeline) item.id.value,
+    ];
 
     test('a list read after its admission ends the wait in place', () {
-      final tail = synthetic.user('tail', delivery: DeliveryState.delivered);
       final result = hydrate(
         synthetic.hydrating(admitted, seq: 10),
-        partial(10, items: [tail]),
+        partial(10, items: [told('first'), told('second')]),
       );
       expect(rowOf(result.state).delivery.known, DeliveryState.uncertain);
       expect(rowOf(result.state).status.known, ItemStatus.completed);
       expect(rowOf(result.state).text, 'admitted sent');
       expect(result.effects.whereType<Refetch>(), isEmpty);
+      // Never after what came later.
+      expect(ids(result.state), ['first', 'sent', 'second']);
       // The history row that shows up later takes its place, once.
       final placed = hydrate(
         synthetic.hydrating(result.state, seq: 12),
-        partial(12, items: [synthetic.confirmedUser('sent')]),
+        partial(12, items: [told('first'), synthetic.confirmedUser('sent')]),
       ).state;
       expect(rowOf(placed).confirmed, isTrue);
+    });
+
+    test('a page that shares no row takes the place of the older ones', () {
+      final live = synthetic.upsert(
+        synthetic.hydrating(admitted, seq: 10),
+        told('live'),
+        11,
+      );
+      final result = hydrate(
+        live,
+        partial(10, items: [told('eighth'), told('ninth')]),
+      );
+      // What arrived during the read stays after it.
+      expect(ids(result.state), ['eighth', 'ninth', 'live']);
+      expect(result.effects.whereType<Refetch>(), isEmpty);
+      // One still listed waits as before.
+      final listed = hydrate(
+        synthetic.hydrating(admitted, seq: 10),
+        partial(
+          10,
+          items: [told('ninth'), synthetic.user('sent')],
+          pending: [
+            PendingInput(
+              id: const ItemId('sent'),
+              text: 'admitted sent',
+              delivery: const OpenValue.known(Delivery.steer),
+            ),
+          ],
+        ),
+      ).state;
+      expect(ids(listed), ['ninth', 'sent']);
+      expect(rowOf(listed).delivery.known, DeliveryState.accepted);
     });
 
     test('it keeps waiting while nothing proves it left', () {

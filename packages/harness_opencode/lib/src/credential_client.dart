@@ -160,12 +160,6 @@ final class OpenCodeCredentialClient {
     final skipped = <QuotaProvider, ProviderQuotaStatus>{};
     final onServer = <QuotaProvider>{};
     for (final provider in wanted) {
-      // Its quota belongs to the Antigravity CLI's own login on the server,
-      // whatever OpenCode stores for Google.
-      if (provider == QuotaProvider.gemini) {
-        onServer.add(provider);
-        continue;
-      }
       final active = [
         for (final candidate in found[provider] ?? const <_Candidate>[])
           if (candidate.active) candidate,
@@ -206,11 +200,7 @@ final class OpenCodeCredentialClient {
       throw const FormatException('credential entry');
     }
     final provider = _providers[integration];
-    if (provider == null ||
-        provider == QuotaProvider.gemini ||
-        !wanted.contains(provider)) {
-      return null;
-    }
+    if (provider == null || !wanted.contains(provider)) return null;
     final type = value['type'];
     final methodID = value['methodID'];
     final metadata = value['metadata'];

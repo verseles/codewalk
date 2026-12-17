@@ -16,4 +16,5 @@ NEW_KEYS = (
     "voiceApiDown",
     "voiceApiOffline",
     "voiceApiNothingHeard",
+    "voiceApiTooLong",
 )

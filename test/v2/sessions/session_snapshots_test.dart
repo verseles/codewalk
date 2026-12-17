@@ -281,6 +281,8 @@ void main() {
         'ses_b',
       );
       expect(rig.sessions.contextComplete('/work/b'), isFalse);
+      // It decides nothing until it is read.
+      expect(rig.sessions.contextRead('/work/b'), isFalse);
       source.tasks.first.completion.complete(Page(items: const []));
       await loading;
     });

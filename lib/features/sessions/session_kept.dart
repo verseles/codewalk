@@ -38,7 +38,10 @@ void showKeptContexts(
     unawaited(
       keptSessionRows(source, directory).then((rows) {
         if (rows == null || known(directory)) return;
-        publish(directory, SessionContextSnapshot(rows, complete: false));
+        publish(
+          directory,
+          SessionContextSnapshot(rows, complete: false, kept: true),
+        );
       }),
     );
   }

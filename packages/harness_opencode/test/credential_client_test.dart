@@ -130,8 +130,6 @@ void main() {
       byProvider.keys.toSet(),
       QuotaProvider.values.toSet()..remove(QuotaProvider.gemini),
     );
-    // The Antigravity CLI's own login, on the server.
-    expect(logins.onServer, {QuotaProvider.gemini});
     final chat = byProvider[QuotaProvider.chatGpt]!;
     expect(chat.secret.reveal(), 'chatgpt$sentinel');
     expect(chat.accountId, 'acc-1');
@@ -147,7 +145,8 @@ void main() {
     expect(zen.secret.reveal(), 'console-token');
     expect(zen.accountId, 'org_1');
     expect(zen.modelProviderIds, {'opencode'});
-    expect(logins.skipped, isEmpty);
+    // Read through the Antigravity CLI, whatever is stored for Google.
+    expect(logins.skipped.keys, [QuotaProvider.gemini]);
     expect('${logins.logins}', isNot(contains(sentinel)));
   });
 
@@ -212,11 +211,13 @@ void main() {
       }),
     ]);
     expect(logins.logins, isEmpty);
-    expect(logins.onServer, {QuotaProvider.chatGpt, QuotaProvider.gemini});
+    expect(logins.onServer, {QuotaProvider.chatGpt});
     expect(logins.skipped, {
       for (final provider in QuotaProvider.values)
-        if (!logins.onServer.contains(provider))
-          provider: ProviderQuotaStatus.unsupportedLogin,
+        if (provider != QuotaProvider.chatGpt)
+          provider: provider == QuotaProvider.gemini
+              ? ProviderQuotaStatus.notConnected
+              : ProviderQuotaStatus.unsupportedLogin,
     });
   });
 

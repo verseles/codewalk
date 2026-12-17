@@ -2962,5 +2962,6 @@
   "voiceApiRateLimited": "音声サービスへのリクエストが多すぎます。後でもう一度お試しください",
   "voiceApiDown": "音声サービスは現在動作していません",
   "voiceApiOffline": "音声サービスに接続できませんでした",
-  "voiceApiNothingHeard": "言葉が聞き取れませんでした"
+  "voiceApiNothingHeard": "言葉が聞き取れませんでした",
+  "voiceApiTooLong": "録音が音声サービスには長すぎます"
 }

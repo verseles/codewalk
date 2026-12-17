@@ -75,9 +75,7 @@ final class OpenCodeAttachmentLane implements AttachmentFacet {
   void cacheInlineMedia(String contentId, Uint8List bytes, String mimeType) {
     if (_closed) return;
     _media.putInline(contentId, bytes, mimeType);
-    unawaited(
-      blobs.putBytes(bytes).then<void>((_) {}, onError: (Object _) {}),
-    );
+    unawaited(blobs.putBytes(bytes).then<void>((_) {}, onError: (Object _) {}));
   }
 
   @override
@@ -243,7 +241,10 @@ final class OpenCodeAttachmentLane implements AttachmentFacet {
             directory.isEmpty) {
           throw const OpenCodeAttachmentPrepareException('uploadUnavailable');
         }
-        final stream = blobs.openRead(digest);
+        // A store that opens lazily would answer an empty stream.
+        final stream = await blobs.byteSizeOf(digest) == null
+            ? null
+            : blobs.openRead(digest);
         if (stream == null) {
           throw const OpenCodeAttachmentPrepareException('attachmentMissing');
         }
@@ -269,20 +270,18 @@ final class OpenCodeAttachmentLane implements AttachmentFacet {
               ),
             );
           case OpenCodeUploadFailed(:final reason):
-            throw OpenCodeAttachmentPrepareException(
-              switch (reason) {
-                'tooLarge' => 'attachmentTooLarge',
-                'UnauthorizedError' ||
-                'authenticationRequired' => 'authenticationRequired',
-                'cancelled' || 'cancelledBeforeSend' => 'cancelledBeforeSend',
-                'timeout' => 'timeout',
-                'RateLimited' || 'rateLimited' => 'rateLimited',
-                'unverifiedVersion' ||
-                'unavailable' ||
-                'uploadUnavailable' => 'uploadUnavailable',
-                _ => 'uploadFailed',
-              },
-            );
+            throw OpenCodeAttachmentPrepareException(switch (reason) {
+              'tooLarge' => 'attachmentTooLarge',
+              'UnauthorizedError' ||
+              'authenticationRequired' => 'authenticationRequired',
+              'cancelled' || 'cancelledBeforeSend' => 'cancelledBeforeSend',
+              'timeout' => 'timeout',
+              'RateLimited' || 'rateLimited' => 'rateLimited',
+              'unverifiedVersion' ||
+              'unavailable' ||
+              'uploadUnavailable' => 'uploadUnavailable',
+              _ => 'uploadFailed',
+            });
         }
       }
 

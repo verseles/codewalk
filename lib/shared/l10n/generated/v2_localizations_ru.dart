@@ -4193,4 +4193,8 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get voiceApiNothingHeard => 'Слова не распознаны';
+
+  @override
+  String get voiceApiTooLong =>
+      'Запись слишком длинная для сервиса распознавания';
 }

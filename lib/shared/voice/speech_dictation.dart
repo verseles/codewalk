@@ -48,6 +48,9 @@ enum SpeechDictationEnd {
 
   /// It found no words in the recording.
   nothingHeard,
+
+  /// It does not take a recording this long.
+  tooLong,
 }
 
 /// Dictation into the composer through the platform's own speech recognizer

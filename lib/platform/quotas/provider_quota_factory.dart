@@ -139,7 +139,11 @@ final class OpenCodeProviderQuotaSource implements ProviderQuotaSource {
     final onServer = <QuotaProvider>{};
     for (final provider in enabled) {
       final descriptor = providerQuotaDescriptors[provider]!;
-      if (browser && !descriptor.browserReadable && descriptor.serverReadable) {
+      // The Antigravity CLI has its own login: no stored one is needed.
+      if (provider == QuotaProvider.gemini ||
+          (browser &&
+              !descriptor.browserReadable &&
+              descriptor.serverReadable)) {
         onServer.add(provider);
       } else if (browser && !descriptor.browserReadable) {
         reports.add(
