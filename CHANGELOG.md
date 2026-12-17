@@ -2,6 +2,29 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.36.0 - 2026-12-17
+
+> 📣 See your words as you speak: a small new dictation model writes live in 78 languages, on your device, and a dictionary fixes the words it gets wrong.
+
+### Voice input
+
+- **Words while you speak:** the new `tinyasr` model, the speech engine Telegram for Android uses, writes in the message field as you talk. It runs on your device, in 78 languages.
+- **No setup:** it is now the default. Your first tap on the mic downloads your device's language (about 35 MB), with a ring around the mic showing the progress.
+- **Hold to talk:** hold the mic to dictate and let go to stop. A simple tap still listens until the next tap.
+- **You choose what the mic uses** in Settings > Voice input: your system's speech service (Android and macOS), `tinyasr` (recommended) or Parakeet v3 (more accurate, 466 MB, writes when you stop). If you already use Parakeet, it stays in use.
+- **Dictionary:** teach the mic your words, such as "comete" → "commit". It works with every recognizer, live words included.
+- **Your choice is kept:** your voice never goes to another service because a model is missing. The mic downloads `tinyasr` again, or opens the settings for Parakeet.
+
+### Known limits
+
+- `tinyasr` makes a few more mistakes than Parakeet (6.0% against 4.9% of words in our Brazilian Portuguese test), mostly in foreign words.
+- It listens for one language at a time.
+- ⚠️ Recording through a microphone was not tested on Windows or macOS for this release. Please report what you see.
+
+### For those who build from source
+
+- Building now needs Rust, through [rustup](https://rustup.rs).
+
 ## v2.35.0 - 2026-12-16
 
 > 📣 Wide tables read as tidy blocks on phones, image galleries swipe in full screen, and the on-device speech model comes to Android and macOS.
