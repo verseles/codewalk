@@ -167,6 +167,7 @@ final class Selection {
     this.agentId,
     this.effort,
     this.permissionMode,
+    this.modeId,
     this.metadata,
   });
   final String? modelId;
@@ -175,6 +176,10 @@ final class Selection {
   final String? agentId;
   final String? effort;
   final String? permissionMode;
+
+  /// How the harness works on the task, such as planning before it changes
+  /// anything, where that is a mode of its own and not an agent.
+  final String? modeId;
   final CanonicalValue? metadata;
 }
 

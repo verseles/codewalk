@@ -454,6 +454,8 @@ name = "Scripted"
 base_url = "http://127.0.0.1:{port}/v1"
 wire_api = "responses"
 requires_openai_auth = false
+[tools.update_plan]
+enabled = true
 [projects."{project}"]
 trust_level = "trusted"
 """)

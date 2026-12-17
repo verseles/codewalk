@@ -2,7 +2,7 @@
   "codex": "0.173.0",
   "os": "linux",
   "arch": "aarch64",
-  "recorded": "2026-12-17T16:06:31Z",
+  "recorded": "2026-12-17T16:54:37Z",
   "topology": "app-server on its own Unix socket, WebSocket frames",
   "model": "scripted (tool/codex/scripted_model.py); no real model was called",
   "scenarios": [

@@ -1,0 +1,553 @@
+import 'package:codewalk_core/codewalk_core.dart';
+
+import 'codex_json.dart';
+
+/// Every item of one thread keeps one generation: an id means the same item
+/// live, in history and after a reconnect.
+const codexGeneration = 'codex';
+
+const _textLimit = 512 * 1024;
+const _outputLimit = 64 * 1024;
+const _commandLimit = 16 * 1024;
+const _diffLimit = 64 * 1024;
+
+/// The turn an item belongs to, as far as it is known.
+final class CodexTurn {
+  const CodexTurn(this.id, {this.startedAt, this.completedAt, this.model});
+
+  factory CodexTurn.of(Json turn, {String? model}) => CodexTurn(
+    jsonText(turn['id']) ?? 'unknown',
+    startedAt: jsonSeconds(turn['startedAt']),
+    completedAt: jsonSeconds(turn['completedAt']),
+    model: model,
+  );
+
+  final String id;
+  final DateTime? startedAt;
+  final DateTime? completedAt;
+  final String? model;
+
+  MessageRef get message => MessageRef(id);
+  MessageAnchor get anchor => MessageAnchor(message: message, orderKey: '$id|');
+
+  MessageContext get context => MessageContext(
+    message: message,
+    created: startedAt,
+    completed: completedAt,
+    modelId: model,
+  );
+}
+
+/// A message of the user: its native item, and the id CodeWalk sent it under.
+ItemId codexUserItemId(String nativeId, String? clientId) =>
+    ItemId('user|${clientId ?? ''}|$nativeId');
+
+/// The id a message was sent under, when this or another client gave it one.
+String? codexClientIdOf(ItemId id) {
+  final parts = id.value.split('|');
+  return parts.length >= 3 && parts.first == 'user' && parts[1].isNotEmpty
+      ? parts[1]
+      : null;
+}
+
+ItemId codexItemId(String nativeId) => ItemId('item|$nativeId');
+ItemId codexOutcomeId(String turnId) => ItemId('outcome|$turnId');
+
+/// The turn a canonical item came from.
+String? codexTurnOf(TimelineItem item) => item.turnId?.value;
+
+/// Projects Codex thread items; stateless, so history and live agree.
+final class CodexItems {
+  CodexItems({required this.session, required this.version});
+
+  final SessionRef session;
+  final String version;
+
+  SourceProvenance source(String type, {String? id, bool durable = true}) =>
+      SourceProvenance(
+        harness: session.harnessRef,
+        version: version,
+        nativeType: type,
+        nativeEventId: id,
+        durability: OpenValue.known(
+          durable ? Durability.durable : Durability.ephemeral,
+        ),
+      );
+
+  /// The rows of a whole [turn] as history returns it, with how it ended.
+  List<TimelineItem> turnItems(Json turn, {String? model}) {
+    final info = CodexTurn.of(turn, model: model);
+    return [
+      for (final item in jsonObjects(turn['items']))
+        ?this.item(item, info, settled: _itemSettled(turn, item)),
+      ?outcome(turn),
+    ];
+  }
+
+  static bool _itemSettled(Json turn, Json item) =>
+      turn['status'] != 'inProgress' || item['completedAtMs'] != null;
+
+  /// How [turn] ended; null while it runs.
+  TurnOutcome? outcome(Json turn) {
+    final info = CodexTurn.of(turn);
+    final kind = switch (turn['status']) {
+      'completed' => OutcomeKind.succeeded,
+      'failed' => OutcomeKind.failed,
+      'interrupted' => OutcomeKind.interrupted,
+      _ => null,
+    };
+    if (kind == null) return null;
+    return TurnOutcome(
+      meta: ItemMeta(
+        id: codexOutcomeId(info.id),
+        turnId: TurnId(info.id),
+        generation: codexGeneration,
+        status: const OpenValue.known(ItemStatus.completed),
+        source: source('turn', id: info.id),
+        message: info.context,
+        anchor: info.anchor,
+      ),
+      kind: OpenValue.known(kind),
+      error: codexError(jsonObject(turn['error'])),
+    );
+  }
+
+  /// [item] of [turn]; null for what the app shows nowhere. An unsettled one
+  /// is still being written.
+  TimelineItem? item(Json item, CodexTurn turn, {required bool settled}) {
+    final id = jsonText(item['id']);
+    final type = jsonText(item['type']);
+    if (id == null || type == null) return null;
+    final started = jsonMillis(item['startedAtMs']);
+    final completed = jsonMillis(item['completedAtMs']);
+    ItemMeta meta([ItemStatus? status]) => ItemMeta(
+      id: codexItemId(id),
+      turnId: TurnId(turn.id),
+      generation: codexGeneration,
+      status: OpenValue.known(
+        status ?? (settled ? ItemStatus.completed : ItemStatus.streaming),
+      ),
+      source: source(type, id: id, durable: settled),
+      message: turn.context,
+      anchor: turn.anchor,
+    );
+
+    String text(Object? value) =>
+        safeText(value is String ? value : '', _textLimit);
+    Notice notice(NoticeKind kind, String text) =>
+        Notice(meta: meta(), kind: OpenValue.known(kind), text: text);
+
+    switch (type) {
+      case 'userMessage':
+        return _user(item, id, turn, started);
+      case 'agentMessage':
+        return AssistantText(
+          meta: meta(),
+          text: text(item['text']),
+          complete: settled,
+        );
+      // What Plan mode proposes: it is the turn's answer.
+      case 'plan':
+        return AssistantText(
+          meta: meta(),
+          text: text(item['text']),
+          complete: settled,
+        );
+      case 'exitedReviewMode':
+        return AssistantText(
+          meta: meta(),
+          text: text(item['review']),
+          complete: settled,
+        );
+      case 'enteredReviewMode':
+        return notice(NoticeKind.system, text(item['review']));
+      case 'reasoning':
+        final summary = jsonList(item['summary']).whereType<String>();
+        final raw = jsonList(item['content']).whereType<String>();
+        return Reasoning(
+          meta: meta(),
+          text: text((summary.isEmpty ? raw : summary).join('\n\n')),
+          complete: settled,
+          started: started,
+          completed: completed,
+        );
+      case 'commandExecution':
+        return _command(item, meta, started, completed);
+      case 'fileChange':
+        return _fileChange(item, meta);
+      case 'mcpToolCall' || 'dynamicToolCall':
+        return _toolCall(item, type, meta);
+      case 'webSearch':
+        return ToolCall(
+          meta: meta(),
+          kind: const OpenValue.known(ToolKind.webSearch),
+          rawName: 'web_search',
+          input: safeValue({'query': ?_searchTarget(item)}),
+        );
+      case 'imageView':
+        return ToolCall(
+          meta: meta(),
+          kind: const OpenValue.known(ToolKind.read),
+          rawName: 'view_image',
+          input: safeValue({'path': item['path']}),
+        );
+      case 'imageGeneration':
+        return ToolCall(
+          meta: meta(),
+          kind: const OpenValue.known(ToolKind.other),
+          rawName: 'image_generation',
+        );
+      // The end of delegated work is a report, not another start of it.
+      case 'subAgentActivity'
+          when item['kind'] == 'completed' || item['kind'] == 'interrupted':
+        final child = jsonText(item['agentThreadId']);
+        final name = jsonText(item['agentPath'])?.split('/').last;
+        return Notice(
+          meta: meta(),
+          kind: const OpenValue.known(NoticeKind.workCompletion),
+          text: '',
+          relatedSession: child == null
+              ? null
+              : SessionRef(session.host, session.harness, child),
+          report: SubagentReport(
+            agent: name == null ? null : safeText(name, 200),
+            outcome: item['kind'] == 'completed'
+                ? OutcomeKind.succeeded
+                : OutcomeKind.interrupted,
+          ),
+        );
+      case 'subAgentActivity' || 'collabAgentToolCall':
+        return _subagent(item, type, meta);
+      case 'contextCompaction':
+        return settled ? notice(NoticeKind.compaction, '') : null;
+      case 'hookPrompt':
+        return notice(
+          NoticeKind.system,
+          text(
+            jsonObjects(
+              item['fragments'],
+            ).map((f) => f['text']).whereType<String>().join('\n'),
+          ),
+        );
+      // The call they answer says it all.
+      case 'functionCallOutput' || 'sleep':
+        return null;
+      default:
+        return UnknownItem(
+          meta: meta(),
+          rawType: safeText(type, 200),
+          raw: CanonicalValue({'type': safeText(type, 200)}),
+        );
+    }
+  }
+
+  UserInput _user(Json item, String id, CodexTurn turn, DateTime? created) {
+    final content = jsonObjects(item['content']).toList();
+    final message = MessageRef(id);
+    return UserInput(
+      meta: ItemMeta(
+        id: codexUserItemId(id, jsonText(item['clientId'])),
+        turnId: TurnId(turn.id),
+        generation: codexGeneration,
+        status: const OpenValue.known(ItemStatus.completed),
+        source: source('userMessage', id: id),
+        message: MessageContext(message: message, created: created),
+        anchor: MessageAnchor(message: message, orderKey: '${turn.id}|$id'),
+      ),
+      text: safeText(codexInputText(content), _textLimit),
+      attachments: codexAttachments(id, content),
+      delivery: const OpenValue.known(DeliveryState.delivered),
+      confirmed: true,
+      createdAt: created,
+    );
+  }
+
+  TimelineItem _command(
+    Json item,
+    ItemMeta Function([ItemStatus?]) meta,
+    DateTime? started,
+    DateTime? completed,
+  ) {
+    final command = safeText(codexCommand(item), _commandLimit);
+    final exit = jsonInt(item['exitCode']);
+    final output = jsonText(item['aggregatedOutput']);
+    final text = output == null ? null : safeText(output, _outputLimit);
+    final status = item['status'];
+    final running = status == 'inProgress';
+    final shellStatus = running
+        ? ShellStatus.running
+        : exit == null || exit < 0
+        ? (status == 'completed' ? ShellStatus.exited : ShellStatus.killed)
+        : ShellStatus.exited;
+    final itemStatus = switch (status) {
+      'inProgress' => ItemStatus.streaming,
+      'failed' || 'declined' => ItemStatus.failed,
+      _ => ItemStatus.completed,
+    };
+    final process = jsonText(item['processId']);
+    if (item['source'] == 'userShell') {
+      return ShellRun(
+        meta: meta(itemStatus),
+        command: command,
+        exitCode: exit,
+        shellStatus: OpenValue.known(shellStatus),
+        outputText: text,
+        shellId: process,
+        startedAt: started,
+        completedAt: completed,
+      );
+    }
+    return ToolCall(
+      meta: meta(itemStatus),
+      kind: const OpenValue.known(ToolKind.shell),
+      rawName: 'shell',
+      input: CanonicalValue({'command': command}),
+      output: text == null ? null : CanonicalValue(text),
+      error: status == 'declined' ? _declined : null,
+      runFacts: status == 'declined'
+          ? null
+          : ToolRunFacts(
+              exitCode: exit,
+              shellStatus: OpenValue.known(shellStatus),
+              shellId: process,
+            ),
+    );
+  }
+
+  static final _declined = ErrorInfo(
+    kind: const OpenValue.known(ErrorKind.permissionRejected),
+    rawType: 'declined',
+    rawMessage: '',
+  );
+
+  ToolCall _fileChange(Json item, ItemMeta Function([ItemStatus?]) meta) {
+    final changes = jsonObjects(item['changes']).toList();
+    String name(Json change) =>
+        (jsonText(change['path']) ?? '').split(RegExp(r'[/\\]')).last;
+    final adds =
+        changes.isNotEmpty &&
+        changes.every((c) => jsonObject(c['kind'])?['type'] == 'add');
+    final diff = changes
+        .map((change) {
+          final path = jsonText(change['path']) ?? '';
+          final kind = jsonObject(change['kind']);
+          final moved = jsonText(kind?['move_path']);
+          final body = change['diff'] is String
+              ? change['diff']! as String
+              : '';
+          return [
+            '--- ${kind?['type'] == 'add' ? '/dev/null' : path}',
+            '+++ ${kind?['type'] == 'delete' ? '/dev/null' : moved ?? path}',
+            body,
+          ].join('\n');
+        })
+        .join('\n');
+    return ToolCall(
+      meta: meta(switch (item['status']) {
+        'inProgress' => ItemStatus.streaming,
+        'failed' || 'declined' => ItemStatus.failed,
+        _ => ItemStatus.completed,
+      }),
+      kind: OpenValue.known(adds ? ToolKind.write : ToolKind.edit),
+      rawName: 'apply_patch',
+      label: changes.length > 1
+          ? safeText(changes.map(name).join(', '), 400)
+          : null,
+      input: safeValue({
+        if (changes.length == 1) 'path': changes.single['path'],
+        if (changes.length > 1)
+          'paths': [for (final change in changes) change['path']],
+      }),
+      output: diff.isEmpty ? null : CanonicalValue(safeText(diff, _diffLimit)),
+      error: item['status'] == 'declined' ? _declined : null,
+    );
+  }
+
+  ToolCall _toolCall(
+    Json item,
+    String type,
+    ItemMeta Function([ItemStatus?]) meta,
+  ) {
+    final mcp = type == 'mcpToolCall';
+    final result = jsonObject(item['result']);
+    final error = jsonText(jsonObject(item['error'])?['message']);
+    final output = jsonObjects(
+      mcp ? (result?['content']) : item['contentItems'],
+    ).map((part) => part['text']).whereType<String>().join('\n');
+    final failed = item['status'] == 'failed' || item['success'] == false;
+    final server = jsonText(item[mcp ? 'server' : 'namespace']);
+    final tool = jsonText(item['tool']) ?? 'tool';
+    return ToolCall(
+      meta: meta(
+        item['status'] == 'inProgress'
+            ? ItemStatus.streaming
+            : failed
+            ? ItemStatus.failed
+            : ItemStatus.completed,
+      ),
+      kind: OpenValue.known(mcp ? ToolKind.mcp : ToolKind.other),
+      rawName: safeText(server == null ? tool : '$server.$tool', 200),
+      input: safeValue(item['arguments']),
+      output: output.isEmpty
+          ? null
+          : CanonicalValue(safeText(output, _outputLimit)),
+      error: error == null
+          ? null
+          : ErrorInfo(
+              kind: const OpenValue.known(ErrorKind.toolFailure),
+              rawType: 'toolError',
+              rawMessage: safeText(error, 8 * 1024),
+            ),
+    );
+  }
+
+  ToolCall _subagent(
+    Json item,
+    String type,
+    ItemMeta Function([ItemStatus?]) meta,
+  ) {
+    final activity = type == 'subAgentActivity';
+    final child = activity
+        ? jsonText(item['agentThreadId'])
+        : jsonList(
+            item['receiverThreadIds'],
+          ).whereType<String>().where((id) => id.isNotEmpty).firstOrNull;
+    final path = jsonText(item['agentPath'])?.split('/').last;
+    final prompt = jsonText(item['prompt']);
+    final own = child == null || child == session.nativeId
+        ? null
+        : SessionRef(session.host, session.harness, child);
+    return ToolCall(
+      meta: meta(switch (item['status']) {
+        'inProgress' => ItemStatus.streaming,
+        'failed' => ItemStatus.failed,
+        _ => null,
+      }),
+      kind: const OpenValue.known(ToolKind.subagent),
+      rawName: safeText(
+        jsonText(item[activity ? 'kind' : 'tool']) ?? 'subagent',
+        200,
+      ),
+      label: path == null ? null : safeText(path, 200),
+      input: safeValue({'description': ?path, 'prompt': ?prompt}),
+      child: own,
+      childEvidence: own == null
+          ? null
+          : ToolChildEvidence(
+              kind: ToolChildEvidenceKind.observed,
+              origin: source(type, id: jsonText(item['id'])),
+              generation: codexGeneration,
+            ),
+    );
+  }
+
+  static String? _searchTarget(Json item) {
+    final action = jsonObject(item['action']);
+    return jsonText(item['query']) ??
+        jsonText(action?['query']) ??
+        jsonText(action?['url']) ??
+        jsonText(action?['pattern']);
+  }
+}
+
+/// What the user wrote, without what travels beside it.
+String codexInputText(Iterable<Json> content) => content
+    .where((part) => part['type'] == 'text')
+    .map((part) => part['text'])
+    .whereType<String>()
+    .join('\n');
+
+/// The images of one message. Codex keeps them as a data URL or as a path on
+/// its machine; [AttachmentRef.content] only says which one of which message.
+List<AttachmentRef> codexAttachments(String nativeId, Iterable<Json> content) {
+  final out = <AttachmentRef>[];
+  var index = -1;
+  for (final part in content) {
+    index++;
+    final (kind, value) = switch (part['type']) {
+      'image' => ('url', jsonText(part['url'])),
+      'localImage' => ('path', jsonText(part['path'])),
+      _ => (null, null),
+    };
+    if (kind == null || value == null) continue;
+    final mime = RegExp(r'^data:(image/[a-z0-9.+-]+)').firstMatch(value);
+    final path = kind == 'path' ? value.split(RegExp(r'[/\\]')).last : null;
+    out.add(
+      AttachmentRef(
+        id: '$nativeId:$index',
+        mimeType: mime?.group(1) ?? _imageMime(path ?? ''),
+        name: path == null ? null : safeText(path, 200),
+        kind: const OpenValue.known(AttachmentKind.image),
+        content: OutputRef(id: 'codex:$nativeId:$index'),
+      ),
+    );
+  }
+  return out;
+}
+
+String _imageMime(String name) => switch (name.split('.').last.toLowerCase()) {
+  'jpg' || 'jpeg' => 'image/jpeg',
+  'gif' => 'image/gif',
+  'webp' => 'image/webp',
+  _ => 'image/png',
+};
+
+/// The command as the agent wrote it. Codex runs it through a login shell, and
+/// reports both the wrapped line and what it understood of it.
+String codexCommand(Json item) {
+  final actions = jsonObjects(item['commandActions']).toList();
+  if (actions.length == 1) {
+    if (jsonText(actions.single['command']) case final command?) return command;
+  }
+  final line = jsonText(item['command']) ?? '';
+  final wrapped = RegExp(
+    r"^(?:\S*/)?(?:ba|z|da|k)?sh -l?c '([\s\S]*)'$",
+  ).firstMatch(line);
+  return wrapped == null ? line : wrapped.group(1)!.replaceAll(r"'\''", "'");
+}
+
+/// A failed turn's error, with the provider's own words when Codex passes on
+/// its JSON body.
+ErrorInfo? codexError(Json? error) {
+  if (error == null) return null;
+  final info = error['codexErrorInfo'];
+  final type = switch (info) {
+    final String name => name,
+    final Json body when body.isNotEmpty => body.keys.first,
+    _ => 'other',
+  };
+  final status = info is Json && info.isNotEmpty
+      ? jsonInt(jsonObject(info.values.first)?['httpStatusCode'])
+      : null;
+  var message = jsonText(error['message']) ?? '';
+  final inner = RegExp(
+    r'"message"\s*:\s*"((?:[^"\\]|\\.)*)"',
+  ).firstMatch(message.trimLeft().startsWith('{') ? message : '');
+  if (inner != null) {
+    message = inner.group(1)!.replaceAll(r'\"', '"').replaceAll(r'\n', '\n');
+  }
+  final kind = switch (type) {
+    'unauthorized' => ErrorKind.auth,
+    'usageLimitExceeded' ||
+    'sessionBudgetExceeded' ||
+    'apiKeySpendLimitExceeded' ||
+    'projectSpendLimitExceeded' ||
+    'organizationSpendLimitExceeded' => ErrorKind.quota,
+    'rateLimitExceeded' || 'serverOverloaded' => ErrorKind.rateLimit,
+    'contextWindowExceeded' => ErrorKind.contextOverflow,
+    'httpConnectionFailed' ||
+    'responseStreamConnectionFailed' ||
+    'responseStreamDisconnected' ||
+    'responseTooManyFailedAttempts' =>
+      status == 401 || status == 403 ? ErrorKind.auth : ErrorKind.network,
+    'cyberPolicy' ||
+    'bioPolicy' ||
+    'misalignmentPolicyViolation' => ErrorKind.contentFilter,
+    _ => ErrorKind.provider,
+  };
+  return ErrorInfo(
+    kind: OpenValue.known(kind),
+    rawType: safeText(type, 200),
+    rawMessage: safeText(message, 8 * 1024),
+  );
+}

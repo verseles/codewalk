@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'byte_channel.dart';
+import 'codex_json.dart';
 import 'web_socket_messages.dart';
 
 /// Why a call to the app-server has no result.
@@ -33,22 +34,40 @@ final class CodexCallException implements Exception {
 
 /// Something the app-server said by itself.
 sealed class CodexMessage {
-  const CodexMessage(this.method, this.params);
+  const CodexMessage(this.method, this.params, {required this.order});
+
+  /// Its place among everything this connection received, answers included:
+  /// what came before an answer is already part of it.
+  final int order;
   final String method;
   final Map<String, Object?> params;
 }
 
 final class CodexNotification extends CodexMessage {
-  const CodexNotification(super.method, super.params);
+  const CodexNotification(
+    super.method,
+    super.params, {
+    required super.order,
+    this.emittedAt,
+  });
+
+  final DateTime? emittedAt;
 }
 
 /// The server waits for an answer, from this client or any other.
 final class CodexServerRequest extends CodexMessage {
-  const CodexServerRequest(super.method, super.params, this.id);
+  const CodexServerRequest(
+    super.method,
+    super.params,
+    this.id, {
+    required super.order,
+  });
 
   /// A number or a text, given back as it came.
   final Object id;
 }
+
+typedef CodexAnswer = ({int order, Json result});
 
 /// JSON-RPC with one Codex app-server over one [ByteChannel].
 final class CodexAppServerClient {
@@ -95,11 +114,12 @@ final class CodexAppServerClient {
 
   final WebSocketMessages _socket;
   final Duration callTimeout;
-  final _calls = <int, (String, Completer<Map<String, Object?>>)>{};
+  final _calls = <int, (String, Completer<CodexAnswer>)>{};
   final _messages = StreamController<CodexMessage>();
   final _done = Completer<void>();
   Map<String, Object?> _hello = const {};
   int _next = 0;
+  int _received = 0;
 
   /// What the server says by itself, in its order. One listener, which must
   /// be there from the start: nothing is sent twice.
@@ -117,16 +137,20 @@ final class CodexAppServerClient {
     _ => null,
   };
 
-  Future<Map<String, Object?>> call(
+  Future<Json> call(String method, Json params, {Duration? timeout}) async =>
+      (await ask(method, params, timeout: timeout)).result;
+
+  /// [call], with the place of the answer among what the server said.
+  Future<CodexAnswer> ask(
     String method,
-    Map<String, Object?> params, {
+    Json params, {
     Duration? timeout,
   }) async {
     if (isClosed) {
       throw CodexCallException(CodexCallFailure.disconnected, method);
     }
     final id = ++_next;
-    final answer = Completer<Map<String, Object?>>();
+    final answer = Completer<CodexAnswer>();
     _calls[id] = (method, answer);
     try {
       _send({'id': id, 'method': method, 'params': params});
@@ -160,6 +184,7 @@ final class CodexAppServerClient {
       return;
     }
     if (frame is! Map<String, Object?>) return;
+    final order = ++_received;
     final id = frame['id'];
     if (frame['method'] case final String method) {
       final params = switch (frame['params']) {
@@ -168,20 +193,25 @@ final class CodexAppServerClient {
       };
       _messages.add(
         id == null
-            ? CodexNotification(method, params)
-            : CodexServerRequest(method, params, id),
+            ? CodexNotification(
+                method,
+                params,
+                order: order,
+                emittedAt: jsonMillis(frame['emittedAtMs']),
+              )
+            : CodexServerRequest(method, params, id, order: order),
       );
       return;
     }
     final (method, answer) = _calls[id] ?? (null, null);
     if (method == null || answer == null || answer.isCompleted) return;
     if (frame['result'] case final Map<String, Object?> result) {
-      answer.complete(result);
+      answer.complete((order: order, result: result));
     } else if (frame['error'] case final Map<String, Object?> error) {
       answer.completeError(_refusal(method, error));
     } else {
       // A null or bare result: the call was answered, with nothing to read.
-      answer.complete({'value': frame['result']});
+      answer.complete((order: order, result: {'value': frame['result']}));
     }
   }
 

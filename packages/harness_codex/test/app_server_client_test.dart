@@ -170,7 +170,9 @@ void main() {
       expect(server.pongs, [
         [1, 2, 3],
       ]);
-      client.reply(const CodexServerRequest('m', {}, 1), {'t': 'y' * 70000});
+      client.reply(const CodexServerRequest('m', {}, 1, order: 0), {
+        't': 'y' * 70000,
+      });
       await Future<void>.delayed(Duration.zero);
       expect((server.frames.last['result']! as Map)['t'], hasLength(70000));
     });

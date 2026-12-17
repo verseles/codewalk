@@ -1,0 +1,427 @@
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:harness_codex/harness_codex.dart';
+import 'package:test/test.dart';
+
+import 'support/recordings.dart';
+import 'support/replay.dart';
+
+List<String> live(Replay replay) => replay.state.timeline.map(rowText).toList();
+
+/// The same conversation as `thread/turns/list` returned it, oldest first.
+List<TimelineItem> history(Replay replay) {
+  final items = CodexItems(session: replay.state.ref, version: '0.173.0');
+  final page = replay.answers['thread/turns/list']!.last['data']! as List;
+  return [
+    for (final turn in page.reversed)
+      ...items.turnItems(turn as Map<String, Object?>),
+  ];
+}
+
+void main() {
+  test('a conversation reads the same live and from history', () {
+    for (final name in ['text', 'command', 'patch', 'error', 'compact']) {
+      final replay = Replay(name);
+      final past = history(replay);
+      expect(live(replay), past.map(rowText).toList(), reason: name);
+      expect(
+        replay.state.timeline.map((row) => row.id).toList(),
+        past.map((row) => row.id).toList(),
+        reason: name,
+      );
+    }
+  });
+
+  test('text, thoughts and the end of the turn', () {
+    final replay = Replay('text');
+    expect(live(replay), [
+      'user: SCRIPT:text',
+      'thought: Multiplying 17 by 23.',
+      'text: 17*23 is **391**. Done.',
+      'end: succeeded',
+    ]);
+    final [user, thought, answer, _] = replay.state.timeline;
+    expect((user as UserInput).confirmed, isTrue);
+    expect(codexClientIdOf(user.id), 'client-1');
+    expect(codexClientIdOf(answer.id), isNull);
+    expect((thought as Reasoning).duration, isNotNull);
+    expect(answer.meta.message?.modelId, 'gpt-6-luna');
+    expect(answer.meta.message?.completed, isNotNull);
+    expect(replay.state.execution?.kind.known, ExecutionKind.idle);
+    final usage = replay.state.usage.single;
+    expect(
+      (usage.tokens!.input, usage.tokens!.cacheRead, usage.tokens!.output),
+      (600, 400, 40),
+    );
+    expect((usage.context!.used, usage.context!.limit), (1050, 258400));
+    // It grew word by word, never backwards.
+    final texts = [
+      for (final state in replay.states)
+        for (final row in state.timeline.whereType<AssistantText>()) row.text,
+    ];
+    for (var i = 1; i < texts.length; i++) {
+      expect(texts[i], startsWith(texts[i - 1]));
+    }
+  });
+
+  test('commands show what the agent wrote, and how they ended', () {
+    final [made, failed] = Replay(
+      'command',
+    ).state.timeline.whereType<ToolCall>().toList();
+    expect(made.kind.known, ToolKind.shell);
+    expect(made.input!.value, {'command': 'touch made.txt && echo made'});
+    expect(made.runFacts!.exitCode, 0);
+    expect(failed.status.known, ItemStatus.failed);
+    expect(failed.runFacts!.exitCode, 2);
+    expect(
+      codexCommand({'command': r"/usr/bin/zsh -lc 'echo '\''hi'\'''"}),
+      "echo 'hi'",
+    );
+    expect(codexCommand({'command': 'git status'}), 'git status');
+  });
+
+  test('an edit carries its file and its diff', () {
+    final edit = Replay('patch').state.timeline.whereType<ToolCall>().single;
+    expect(edit.kind.known, ToolKind.edit);
+    expect(edit.input!.value, {'path': '/recording/project/a.txt'});
+    expect('${edit.output!.value}', contains('+hello world'));
+  });
+
+  test('a failed turn says why, in the provider\'s words', () {
+    final end = Replay('error').state.timeline.whereType<TurnOutcome>().single;
+    expect(end.kind.known, OutcomeKind.failed);
+    expect(end.error!.rawMessage, 'scripted failure');
+    ErrorKind? kind(Object info) =>
+        codexError({'codexErrorInfo': info, 'message': 'x'})!.kind.known;
+    expect(kind('usageLimitExceeded'), ErrorKind.quota);
+    expect(kind('contextWindowExceeded'), ErrorKind.contextOverflow);
+    expect(kind('unauthorized'), ErrorKind.auth);
+    expect(
+      kind({
+        'httpConnectionFailed': {'httpStatusCode': 502},
+      }),
+      ErrorKind.network,
+    );
+    expect(kind('somethingNew'), ErrorKind.provider);
+  });
+
+  test('an interrupted answer keeps its words and is over', () {
+    final replay = Replay('interrupt');
+    final answer = replay.state.timeline.whereType<AssistantText>().single;
+    expect(answer.complete, isTrue);
+    expect(live(replay).last, 'end: interrupted');
+    expect(replay.events.runningTurn, isNull);
+    // Codex keeps none of it: after a new read, only the end is there.
+    expect(history(replay).map(rowText), [
+      'user: SCRIPT:slow',
+      'end: interrupted',
+    ]);
+  });
+
+  test('joining in the middle of an answer says its start is missing, until '
+      'it ends', () {
+    final replay = Replay('join-mid-message', client: 'b');
+    final seen = [
+      for (final state in replay.states)
+        ...state.timeline.whereType<AssistantText>(),
+    ];
+    expect(seen.first.prefixMissing, isTrue);
+    expect(seen.first.text, isNot(startsWith('word0 ')));
+    expect(seen.last.prefixMissing, isFalse);
+    expect(seen.last.text, startsWith('word0 '));
+    expect(seen.last.complete, isTrue);
+  });
+
+  test('a steer and a queued message keep the ids they were sent under', () {
+    final replay = Replay('steer-and-queue');
+    final users = replay.state.timeline.whereType<UserInput>().toList();
+    expect(users.map((row) => codexClientIdOf(row.id)), [
+      null,
+      null,
+      'steer-1',
+      'queue-1',
+    ]);
+    // The steer belongs to the turn it steered.
+    expect(users[2].turnId, users[1].turnId);
+    expect(users[3].turnId, isNot(users[1].turnId));
+    final queued = codexQueue(
+      Replay(
+        'steer-and-queue',
+        client: 'b',
+      ).answers['thread/queue/list']!.first['data'],
+    );
+    expect(queued.map((entry) => entry.text), [
+      'SCRIPT:text queued 1',
+      'SCRIPT:text queued 2',
+    ]);
+    expect(queued.map((entry) => codexClientIdOf(entry.id)), [
+      'queue-1',
+      'queue-2',
+    ]);
+  });
+
+  test('the plan is a level-set, newer than a steer before it', () {
+    final replay = Replay('plan');
+    final plan = replay.state.plan!;
+    expect(
+      [for (final entry in plan.entries) (entry.title, entry.status.known)],
+      [('Read', PlanStatus.inProgress), ('Write', PlanStatus.pending)],
+    );
+    final user = replay.state.timeline.whereType<UserInput>().single;
+    expect(plan.anchor!.compareTo(user.meta.anchor!), greaterThan(0));
+  });
+
+  test('a goal of Codex is the same canonical goal', () {
+    final replay = Replay('goal', client: 'b');
+    final seen = <SessionGoal?>[];
+    for (final state in replay.states) {
+      final goal = state.goal?.goal;
+      if (state.goal != null &&
+          (seen.isEmpty || seen.last?.status != goal?.status)) {
+        seen.add(goal);
+      }
+    }
+    expect(seen.map((goal) => goal?.status.known), [
+      null,
+      GoalStatus.paused,
+      GoalStatus.active,
+      GoalStatus.paused,
+      null,
+    ]);
+    expect(seen[1]!.objective, 'Say the words');
+    expect(seen[1]!.rounds, isNull);
+    expect(seen.map((goal) => goal?.id).nonNulls.toSet(), hasLength(1));
+    GoalStatus? status(String name) => codexGoal({
+      'threadId': 't',
+      'objective': '',
+      'status': name,
+    })!.status.known;
+    expect(status('usageLimited'), GoalStatus.limited);
+    expect(status('budgetLimited'), GoalStatus.limited);
+    expect(status('blocked'), GoalStatus.blocked);
+    expect(status('dreaming'), isNull);
+  });
+
+  test('a sub-agent opens as a conversation of its own', () {
+    final rows = Replay('child').state.timeline;
+    final call = rows.whereType<ToolCall>().single;
+    expect(call.kind.known, ToolKind.subagent);
+    expect(call.label, 'kid');
+    // A report may come after the turn it belongs to; nothing is lost.
+    expect(
+      rows.map((row) => row.id).toSet(),
+      history(Replay('child')).map((row) => row.id).toSet(),
+    );
+    expect(call.child, isNotNull);
+    expect(call.childEvidenceValid, isTrue);
+    final report = rows.whereType<Notice>().single;
+    expect(report.kind.known, NoticeKind.workCompletion);
+    expect(report.relatedSession, call.child);
+    expect(report.report!.outcome, OutcomeKind.succeeded);
+  });
+
+  group('requests', () {
+    test('a command approval offers what Codex offers, in its terms', () {
+      final request = Replay('approvals', client: 'b').requests.first;
+      expect(request.request.subject!.value, {
+        'resources': ['echo hi'],
+        'reason': 'recording',
+      });
+      expect(
+        [for (final c in request.request.choices) (c.id, c.allows)],
+        [
+          ('accept', true),
+          ('acceptWithExecpolicyAmendment', true),
+          ('cancel', false),
+        ],
+      );
+      // Allow all only ever takes the single, one-time permission.
+      expect(request.request.automaticChoice!.id, 'accept');
+      expect(request.answer(ApprovalResponse('accept')), {
+        'decision': 'accept',
+      });
+      expect(
+        request.answer(ApprovalResponse('acceptWithExecpolicyAmendment')),
+        {
+          'decision': {
+            'acceptWithExecpolicyAmendment': {
+              'execpolicy_amendment': ['echo', 'hi'],
+            },
+          },
+        },
+      );
+      expect(request.answer(ApprovalResponse('always')), isNull);
+      expect(request.answer(null), isNull);
+    });
+
+    CodexInteraction? read(String method, Map<String, Object?> params) =>
+        codexInteraction(
+          method,
+          params,
+          id: const InteractionId('1'),
+          session: const SessionRef(
+            HostId('desk'),
+            HarnessInstanceId('desk'),
+            't',
+          ),
+        );
+
+    test('a file change can be allowed, refused or stopped', () {
+      final request = Replay('patch').requests.single.request;
+      expect(request.choices.map((c) => c.id), [
+        'accept',
+        'acceptForSession',
+        'decline',
+        'cancel',
+      ]);
+      expect(request.automaticChoice!.id, 'accept');
+    });
+
+    test('wider access, typed input and a new root are never waved '
+        'through', () {
+      for (final (method, params) in [
+        (
+          'item/permissions/requestApproval',
+          {
+            'permissions': {
+              'fileSystem': {
+                'write': ['/etc'],
+              },
+            },
+          },
+        ),
+        (
+          'item/commandExecution/requestApproval',
+          {'kind': 'stdin', 'command': 'python3'},
+        ),
+        ('item/fileChange/requestApproval', {'grantRoot': '/'}),
+      ]) {
+        final request = read(method, params)!.request;
+        expect(request.automaticChoice, isNull, reason: method);
+        expect(request.choices.any((c) => !c.allows), isTrue);
+      }
+    });
+
+    test('a question is answered by its option or in other words', () {
+      final question = Replay('question').requests.single;
+      final field = question.request.form!.fields.single;
+      expect(field.title, 'Which color?');
+      expect(field.options.map((o) => o.value), ['Red (Recommended)', 'Blue']);
+      expect(field.acceptsCustom, isTrue);
+      expect(question.request.automaticChoice, isNull);
+      expect(
+        question.answer(
+          FormResponse(FormAnswers({'q1': const SingleSelectAnswer('Blue')})),
+        ),
+        {
+          'answers': {
+            'q1': {
+              'answers': ['Blue'],
+            },
+          },
+        },
+      );
+      expect(question.answer(null), {'answers': <String, Object?>{}});
+    });
+
+    test('an MCP form keeps its types; an unknown one is left alone', () {
+      final form = read('mcpServer/elicitation/request', {
+        'mode': 'form',
+        'message': 'Who?',
+        'requestedSchema': {
+          'type': 'object',
+          'required': ['name'],
+          'properties': {
+            'name': {'type': 'string'},
+            'age': {'type': 'integer'},
+            'pet': {
+              'type': 'string',
+              'enum': ['cat', 'dog'],
+            },
+          },
+        },
+      })!;
+      expect(
+        form.answer(
+          FormResponse(
+            FormAnswers({
+              'name': const StringAnswer('Ann'),
+              'age': const IntegerAnswer(3),
+            }),
+          ),
+        ),
+        {
+          'action': 'accept',
+          'content': {'name': 'Ann', 'age': 3},
+        },
+      );
+      expect(form.answer(null), {'action': 'decline'});
+      expect(
+        read('mcpServer/elicitation/request', {
+          'mode': 'form',
+          'message': 'Who?',
+          'requestedSchema': {
+            'properties': {
+              'deep': {'type': 'object'},
+            },
+          },
+        }),
+        isNull,
+      );
+      expect(read('item/tool/call', const {}), isNull);
+      expect(read('attestation/generate', const {}), isNull);
+    });
+  });
+
+  test('a thread record becomes a row of the list', () {
+    final answer = Replay('child').answers['thread/list']!.single;
+    final record = (answer['data']! as List).single as Map<String, Object?>;
+    final summary = codexSummary(
+      harnessRef,
+      record,
+      version: '0.173.0',
+      readAt: DateTime.utc(2026),
+      readState:
+          (answer['readStates']! as Map)[record['id']] as Map<String, Object?>?,
+    );
+    expect(summary.info.title, 'SCRIPT:child');
+    expect(summary.info.project!.canonicalDirectory, '/recording/project');
+    expect(summary.info.lineage.parent, isNull);
+    expect(summary.execution!.kind.known, ExecutionKind.idle);
+    expect(summary.view!.unread, isTrue);
+    final fork = Replay('thread-actions').answers['thread/fork']!.single;
+    final forked = codexInfo(
+      harnessRef,
+      fork['thread']! as Map<String, Object?>,
+      version: '0.173.0',
+      readAt: DateTime.utc(2026),
+    );
+    expect(forked.title, 'Renamed');
+    expect(forked.lineage.fork, isNotNull);
+  });
+
+  test('Plan and Default are modes, not agents', () {
+    final modes = [
+      for (final line in recording('modes'))
+        if (line.frame['method'] == 'thread/settings/updated')
+          codexSelection(
+            (line.frame['params']! as Map)['threadSettings']!
+                as Map<String, Object?>,
+          ),
+    ];
+    expect(modes.map((s) => s.modeId).toSet(), {'plan', 'default'});
+    expect(modes.every((s) => s.agentId == null), isTrue);
+    expect(modes.first.modelVariant, 'low');
+  });
+
+  test('a credential never survives, not even across a cut', () {
+    const key = 'sk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    expect(safeText('${'a ' * 20}$key', 52), isNot(contains('sk-ant-api03-A')));
+    expect(
+      '${safeValue({
+        'password': 'hunter2',
+        'list': ['Authorization: Bearer $key'],
+      })!.value}',
+      allOf(isNot(contains('hunter2')), isNot(contains(key))),
+    );
+  });
+}
