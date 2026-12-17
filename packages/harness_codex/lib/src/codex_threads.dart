@@ -5,6 +5,10 @@ import 'codex_json.dart';
 
 /// The kinds of thread the app lists: the terminal's, the editors', `exec`
 /// runs, every app's, and sub-agents, which lists hide and a parent shows.
+/// Codex offers one list of models without naming their provider. The one a
+/// thread names is where its requests go, which the list does not follow.
+const codexProvider = 'openai';
+
 const codexSourceKinds = ['cli', 'vscode', 'exec', 'appServer', 'subAgent'];
 
 /// A `Thread` record as the session list and the conversation header read it.
@@ -106,7 +110,7 @@ ExecutionState? codexExecution(Json? status) {
 /// The settings a thread runs with. Plan is a mode of Codex, not an agent.
 Selection codexSelection(Json settings) => Selection(
   modelId: jsonText(settings['model']),
-  modelProviderId: jsonText(settings['modelProvider']),
+  modelProviderId: settings['model'] == null ? null : codexProvider,
   modelVariant:
       jsonText(settings['effort']) ?? jsonText(settings['reasoningEffort']),
   modeId: jsonText(jsonObject(settings['collaborationMode'])?['mode']),

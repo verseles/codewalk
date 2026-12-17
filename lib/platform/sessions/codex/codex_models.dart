@@ -1,9 +1,6 @@
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_codex/harness_codex.dart';
 
-/// Codex answers with the models of the account it is signed in to and does
-/// not name their provider; a thread names it.
-const codexProvider = 'openai';
 const codexProviders = {codexProvider: 'OpenAI'};
 
 /// The offered models, each with its efforts as the variants.
@@ -58,15 +55,21 @@ Json codexSettings(Selection selection) => {
     },
 };
 
-/// What a new conversation starts with.
-Selection codexDefaultSelection(List<Json> models) {
-  final model =
-      models.where((m) => m['isDefault'] == true).firstOrNull ??
-      models.firstOrNull;
+/// What a new conversation starts with: what the user's own Codex [config]
+/// says, else the model the account starts with.
+Selection codexDefaultSelection(List<Json> models, Json config) {
+  final configured = jsonText(config['model']);
+  final model = configured == null
+      ? models.where((m) => m['isDefault'] == true).firstOrNull ??
+            models.firstOrNull
+      : models.where((m) => (m['model'] ?? m['id']) == configured).firstOrNull;
+  final id = configured ?? jsonText(model?['model']) ?? jsonText(model?['id']);
   return Selection(
-    modelId: jsonText(model?['model']) ?? jsonText(model?['id']),
-    modelProviderId: model == null ? null : codexProvider,
-    modelVariant: jsonText(model?['defaultReasoningEffort']),
+    modelId: id,
+    modelProviderId: id == null ? null : codexProvider,
+    modelVariant:
+        jsonText(config['model_reasoning_effort']) ??
+        jsonText(model?['defaultReasoningEffort']),
     modeId: 'default',
   );
 }

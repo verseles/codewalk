@@ -954,7 +954,10 @@ class _SessionsPageState extends State<SessionsPage> {
                             // else: an unproven, stale or expired proof, and a
                             // list that is not the endpoint's current answer,
                             // omit the subtitle instead of repeating unknown.
-                            if (ownership != OwnershipKind.unknown)
+                            // A shared conversation takes everything asked of
+                            // it, so it needs no remark either.
+                            if (ownership != OwnershipKind.unknown &&
+                                ownership != OwnershipKind.liveShared)
                               Padding(
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Text(

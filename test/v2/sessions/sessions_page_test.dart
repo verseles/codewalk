@@ -261,7 +261,7 @@ void main() {
       source.row(
         'second',
         ownership: OwnershipInfo.known(
-          OwnershipKind.liveShared,
+          OwnershipKind.hostOwned,
           proof: OwnershipProof(
             source: 'adapterObservation',
             observedAt: DateTime.now(),
@@ -273,7 +273,7 @@ void main() {
     expect(find.byKey(ValueKey(source.row('second').info.ref)), findsOneWidget);
     expect(controller.sessions, hasLength(2));
     // The label follows the rows the server just returned; unknown is omitted.
-    expect(find.text(l10n.sessionsOwnershipLiveShared), findsOneWidget);
+    expect(find.text(l10n.sessionsOwnershipHostOwned), findsOneWidget);
     expect(find.text(l10n.sessionsOwnershipUnknown), findsNothing);
     expect(
       find.byKey(
@@ -413,7 +413,8 @@ void main() {
       source.row('plain', title: 'Plain'),
     ]);
     await tester.pumpAndSettle();
-    expect(find.text(l10n.sessionsOwnershipLiveShared), findsOneWidget);
+    // Shared is the usual case, so it says nothing.
+    expect(find.text(l10n.sessionsOwnershipLiveShared), findsNothing);
     expect(find.text(l10n.sessionsOwnershipHostOwned), findsOneWidget);
     expect(find.text(l10n.sessionsOwnershipSavedHistory), findsOneWidget);
     expect(find.text(l10n.sessionsOwnershipRunningElsewhere), findsOneWidget);
@@ -460,7 +461,7 @@ void main() {
         'fresh',
         title: 'Fresh',
         ownership: OwnershipInfo.known(
-          OwnershipKind.liveShared,
+          OwnershipKind.hostOwned,
           proof: OwnershipProof(
             source: 'adapterObservation',
             observedAt: clock,
@@ -477,14 +478,14 @@ void main() {
       source.respond([fresh()]);
       await tester.pumpAndSettle();
       // The proof is fresh, so the row shows the ownership it proved.
-      expect(find.text(l10n.sessionsOwnershipLiveShared), findsOneWidget);
+      expect(find.text(l10n.sessionsOwnershipHostOwned), findsOneWidget);
 
       // A refresh in flight (the shortcut's, since the toolbar has none): the
       // rows are not the endpoint's current answer, so the label is omitted.
       unawaited(dependencies.sessions!.refresh());
       await tester.pump();
       expect(find.text(l10n.sessionsOwnershipUnknown), findsNothing);
-      expect(find.text(l10n.sessionsOwnershipLiveShared), findsNothing);
+      expect(find.text(l10n.sessionsOwnershipHostOwned), findsNothing);
       expect(
         find.byKey(
           ValueKey('session-ownership-${fresh().info.ref.storageKey}'),
@@ -493,7 +494,7 @@ void main() {
       );
       source.respond([fresh()]);
       await tester.pumpAndSettle();
-      expect(find.text(l10n.sessionsOwnershipLiveShared), findsOneWidget);
+      expect(find.text(l10n.sessionsOwnershipHostOwned), findsOneWidget);
 
       // A failed re-read marks the list as behind: same omission. The
       // automatic re-read waits for its cooldown.
@@ -507,7 +508,7 @@ void main() {
       // The list recovers quietly (#562), but it is not current.
       expect(dependencies.sessions!.behind, isTrue);
       expect(find.text(l10n.sessionsOwnershipUnknown), findsNothing);
-      expect(find.text(l10n.sessionsOwnershipLiveShared), findsNothing);
+      expect(find.text(l10n.sessionsOwnershipHostOwned), findsNothing);
       expect(
         find.byKey(
           ValueKey('session-ownership-${fresh().info.ref.storageKey}'),
@@ -545,7 +546,7 @@ void main() {
         'proven',
         title: 'Proven',
         ownership: OwnershipInfo.known(
-          OwnershipKind.liveShared,
+          OwnershipKind.hostOwned,
           proof: OwnershipProof(
             source: 'adapterObservation',
             observedAt: clock,
@@ -554,7 +555,7 @@ void main() {
       ),
     ]);
     await tester.pumpAndSettle();
-    expect(find.text(l10n.sessionsOwnershipLiveShared), findsOneWidget);
+    expect(find.text(l10n.sessionsOwnershipHostOwned), findsOneWidget);
 
     // The proof leaves its freshness window. The list wakes up at the
     // deadline, without any catalog event or user interaction, and the label
@@ -562,7 +563,7 @@ void main() {
     clock = clock.add(const Duration(minutes: 6));
     await tester.pump(const Duration(minutes: 6));
     expect(find.text(l10n.sessionsOwnershipUnknown), findsNothing);
-    expect(find.text(l10n.sessionsOwnershipLiveShared), findsNothing);
+    expect(find.text(l10n.sessionsOwnershipHostOwned), findsNothing);
     expect(
       find.byKey(
         ValueKey(
@@ -603,7 +604,7 @@ void main() {
         'proven',
         title: 'Proven',
         ownership: OwnershipInfo.known(
-          OwnershipKind.liveShared,
+          OwnershipKind.hostOwned,
           proof: OwnershipProof(
             source: 'adapterObservation',
             observedAt: clock,
@@ -612,7 +613,7 @@ void main() {
       ),
     ]);
     await tester.pumpAndSettle();
-    expect(find.text(l10n.sessionsOwnershipLiveShared), findsOneWidget);
+    expect(find.text(l10n.sessionsOwnershipHostOwned), findsOneWidget);
 
     // The exact instant the proof leaves its window. The label is omitted
     // and the deadline timer drains: it must not re-arm itself at
@@ -622,10 +623,10 @@ void main() {
     );
     await tester.pump(const Duration(minutes: 6));
     expect(find.text(l10n.sessionsOwnershipUnknown), findsNothing);
-    expect(find.text(l10n.sessionsOwnershipLiveShared), findsNothing);
+    expect(find.text(l10n.sessionsOwnershipHostOwned), findsNothing);
     await tester.pumpAndSettle();
     expect(find.text(l10n.sessionsOwnershipUnknown), findsNothing);
-    expect(find.text(l10n.sessionsOwnershipLiveShared), findsNothing);
+    expect(find.text(l10n.sessionsOwnershipHostOwned), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     rig.dispose();

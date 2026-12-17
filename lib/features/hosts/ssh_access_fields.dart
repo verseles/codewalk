@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -213,7 +215,7 @@ class SshAccessFields extends StatelessWidget {
 }
 
 /// Asks once whether the server that answered is the user's.
-class SshIdentityCard extends StatelessWidget {
+class SshIdentityCard extends StatefulWidget {
   const SshIdentityCard({
     super.key,
     required this.identity,
@@ -222,6 +224,27 @@ class SshIdentityCard extends StatelessWidget {
 
   final EndpointIdentity identity;
   final VoidCallback? onConfirm;
+
+  @override
+  State<SshIdentityCard> createState() => _SshIdentityCardState();
+}
+
+class _SshIdentityCardState extends State<SshIdentityCard> {
+  @override
+  void initState() {
+    super.initState();
+    // It appears below a long form, where a short screen would hide it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          context,
+          alignment: 1,
+          duration: const Duration(milliseconds: 200),
+        ),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -246,7 +269,7 @@ class SshIdentityCard extends StatelessWidget {
             Text(l.sshConfirmBody),
             const SizedBox(height: 8),
             SelectableText(
-              identity.fingerprint,
+              widget.identity.fingerprint,
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontFamily: 'monospace',
               ),
@@ -254,7 +277,7 @@ class SshIdentityCard extends StatelessWidget {
             const SizedBox(height: 12),
             FilledButton(
               key: const ValueKey('ssh-confirm'),
-              onPressed: onConfirm,
+              onPressed: widget.onConfirm,
               child: Text(l.sshConfirm),
             ),
           ],

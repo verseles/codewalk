@@ -18,9 +18,19 @@ final class CodexTurn {
   factory CodexTurn.of(Json turn, {String? model}) => CodexTurn(
     jsonText(turn['id']) ?? 'unknown',
     startedAt: jsonSeconds(turn['startedAt']),
-    completedAt: jsonSeconds(turn['completedAt']),
+    completedAt: _completed(turn),
     model: model,
   );
+
+  /// The times are whole seconds; the duration says the rest.
+  static DateTime? _completed(Json turn) {
+    final end = jsonSeconds(turn['completedAt']);
+    final start = jsonSeconds(turn['startedAt']);
+    final took = jsonInt(turn['durationMs']);
+    return end == null || start == null || took == null || took < 0
+        ? end
+        : start.add(Duration(milliseconds: took));
+  }
 
   final String id;
   final DateTime? startedAt;

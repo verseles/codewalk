@@ -631,13 +631,15 @@ class _AddServerPanelState extends State<AddServerPanel> {
               spacing: 12,
               runSpacing: 12,
               children: [
-                FilledButton(
-                  key: const ValueKey('save-endpoint'),
-                  onPressed: _saving || fenced
-                      ? null
-                      : () => _saveManual(hosts),
-                  child: Text(l.commonSave),
-                ),
+                // The question about the server has its own answer.
+                if (failure?.status != EndpointStatus.identityUnconfirmed)
+                  FilledButton(
+                    key: const ValueKey('save-endpoint'),
+                    onPressed: _saving || fenced
+                        ? null
+                        : () => _saveManual(hosts),
+                    child: Text(l.commonSave),
+                  ),
                 if (saveAnyway)
                   OutlinedButton(
                     key: const ValueKey('save-endpoint-anyway'),

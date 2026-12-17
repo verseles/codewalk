@@ -503,6 +503,11 @@ final class CodexSessions {
           'turn/completed' ||
           'thread/readState/changed':
         _lists.add(CodexListChange.threads);
+      // The first message puts a new thread on the list.
+      case 'item/completed':
+        if (jsonObject(message.params['item']) case {'type': 'userMessage'}) {
+          _lists.add(CodexListChange.threads);
+        }
     }
     if (thread == null) return;
     final ref = SessionRef(harness.host, harness.harness, thread);
