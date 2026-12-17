@@ -179,7 +179,6 @@ CodeWalk 2 serves many harnesses. OpenCode is only the first adapter; Codex, Cla
 - On ARM64 hosts (`mercury`), pass `TEST_TIMEOUT=20m` alongside `TEST_JOBS=$(nproc)` when running `make check`: the default 10-minute `Makefile` timeout can expire before all 2,900+ Flutter tests finish.
 - The architecture guard (`tool/ci/import_rules.dart`, CI `make v2-architecture`) rejects any authored file above 1,500 lines. `make check` never runs it, and `make v2-native-check` runs it only after `test-v2-tools`, so an ARM64 OCR flake there hides it (v2.23.0 shipped `session_live_controller.dart` at 1,509 lines and left CI red). Before pushing, check `wc -l` on the touched `lib/` and `packages/` files and extract a cohesive part when one passes the limit.
 - Building CodeWalk needs Rust through `rustup`: the hook in `third_party/tinyasr` compiles the dictation library, and the first build installs the pinned toolchain. The library and its models change only together: the model URLs, sizes and digests in `lib/shared/voice/tinyasr_catalog.dart` are pinned to the commit the vendored crate equals (ADR-070).
-- Never turn on tinyasr's `low_cpu`: in Portuguese it makes no more errors, but it lost nearly all of one 18-second Chinese clip (#640).
 
 ## Keeping this file current
 
