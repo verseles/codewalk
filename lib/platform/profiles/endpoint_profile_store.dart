@@ -10,31 +10,49 @@ import '../storage/origin_lock.dart';
 /// One serialized catalog, published only after metadata and secure credentials
 /// succeed. Importer-owned cw2.profiles.* records remain untouched.
 final class EndpointProfileStore implements EndpointProfileRepository {
-  EndpointProfileStore({required this.metadata, required this.credentials});
+  EndpointProfileStore({
+    required this.metadata,
+    required this.credentials,
+    this.catalog = openCodeCatalog,
+  });
+
+  /// The catalog every CodeWalk 2 build reads, each entry as OpenCode's.
+  static const openCodeCatalog = 'cw2.endpointProfiles';
+
+  /// The servers of every other harness. Builds before it never look here, so
+  /// none opens one of them as OpenCode (#530).
+  static const otherHarnessesCatalog = 'cw2.harnessProfiles';
+
+  /// The prefix of this store's records.
+  final String catalog;
   final V2MetadataStore metadata;
   final EndpointCredentialVault credentials;
-  static const indexKey = 'cw2.endpointProfiles.index';
-  static const removalKey = 'cw2.endpointProfiles.removing';
-  static const creationKey = 'cw2.endpointProfiles.creating';
+  static const indexKey = '$openCodeCatalog.index';
+  static const removalKey = '$openCodeCatalog.removing';
+  static const creationKey = '$openCodeCatalog.creating';
   static const maxProfiles = 100;
   Future<void> _tail = Future.value();
 
-  static String itemKey(String id) => 'cw2.endpointProfiles.item.$id';
-  static String retiredKey(String id) => 'cw2.endpointProfiles.retired.$id';
+  static String itemKey(String id) => '$openCodeCatalog.item.$id';
+  static String retiredKey(String id) => '$openCodeCatalog.retired.$id';
   static const _retiredMarker = 'retired-v1';
+
+  String get _indexKey => '$catalog.index';
+  String get _removalKey => '$catalog.removing';
+  String get _creationKey => '$catalog.creating';
+  String _itemKey(String id) => '$catalog.item.$id';
+  String _retiredKey(String id) => '$catalog.retired.$id';
 
   Future<T> _run<T>(Future<T> Function() operation) {
     // In a browser, every tab shares this catalog: a tab must not read a
     // journal another tab is still completing as abandoned.
-    final next = _tail.then(
-      (_) => runExclusive('cw2.endpointProfiles', operation),
-    );
+    final next = _tail.then((_) => runExclusive(catalog, operation));
     _tail = next.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return next;
   }
 
   Future<List<String>> _index() async {
-    final value = await metadata.read(indexKey);
+    final value = await metadata.read(_indexKey);
     if (value == null) return [];
     if (value is! List<String> ||
         value.length > maxProfiles ||
@@ -48,7 +66,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
   }
 
   Future<EndpointProfile> _read(String id) async {
-    final raw = await metadata.read(itemKey(id));
+    final raw = await metadata.read(_itemKey(id));
     return _decodeProfile(raw, expectedId: id);
   }
 
@@ -105,7 +123,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     if (!(await _index()).contains(expected.id)) {
       throw const FormatException('Profile changed; edit preserved.');
     }
-    final raw = await metadata.read(itemKey(expected.id));
+    final raw = await metadata.read(_itemKey(expected.id));
     final stored = _decodeProfile(raw, expectedId: expected.id);
     if (!stored.sameBinding(expected) || stored.label != expected.label) {
       throw const FormatException('Profile changed; edit preserved.');
@@ -128,12 +146,12 @@ final class EndpointProfileStore implements EndpointProfileRepository {
       throw const FormatException('Profile is too large; data preserved.');
     }
     try {
-      await metadata.write(itemKey(next.id), payload);
+      await metadata.write(_itemKey(next.id), payload);
     } on Object {
-      if (await metadata.read(itemKey(next.id)) == payload) return next;
+      if (await metadata.read(_itemKey(next.id)) == payload) return next;
       throw StateError('Profile update unconfirmed; data preserved.');
     }
-    if (await metadata.read(itemKey(next.id)) != payload) {
+    if (await metadata.read(_itemKey(next.id)) != payload) {
       throw StateError('Profile update unconfirmed; data preserved.');
     }
     return next;
@@ -239,7 +257,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     await _finishRemoval();
     final index = await _index();
     if (profile.bindingRevision != 0 ||
-        await metadata.read(retiredKey(profile.id)) != null) {
+        await metadata.read(_retiredKey(profile.id)) != null) {
       throw const FormatException('Profile identity cannot be reused.');
     }
     for (final id in index) {
@@ -247,7 +265,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     }
     if (index.length >= maxProfiles ||
         index.contains(profile.id) ||
-        await metadata.read(itemKey(profile.id)) != null ||
+        await metadata.read(_itemKey(profile.id)) != null ||
         await _hasCredential(profile)) {
       throw const FormatException(
         'Profile identity exists or catalog is full.',
@@ -256,7 +274,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     // This non-secret intent owns the exact keys even if a backend commits a
     // write and then throws. Unknown outcomes remain recoverable after restart.
     await metadata.write(
-      creationKey,
+      _creationKey,
       jsonEncode({
         'id': profile.id,
         'label': profile.label,
@@ -266,13 +284,14 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     );
     try {
       await metadata.write(
-        itemKey(profile.id),
+        _itemKey(profile.id),
         jsonEncode({
           'id': profile.id,
           'label': profile.label,
           'url': profile.endpoint.toString(),
           'harness': ?profile.harnessKind,
-          'compatibility': 'needsOpenCode2Check',
+          if (catalog == openCodeCatalog)
+            'compatibility': 'needsOpenCode2Check',
         }),
       );
       await credentials.write(
@@ -282,8 +301,8 @@ final class EndpointProfileStore implements EndpointProfileRepository {
             : EndpointCredentialKind.activeCredential,
         legacy ? secret : _encodeCredential(credential),
       );
-      await metadata.write(indexKey, [...index, profile.id]);
-      await metadata.remove(creationKey);
+      await metadata.write(_indexKey, [...index, profile.id]);
+      await metadata.remove(_creationKey);
     } on Object {
       if (await _finishCreation()) return;
       rethrow;
@@ -356,7 +375,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     // Persist explicit intent before hiding the row. A restart can retry only
     // this known identity and origin, without scanning or guessing vault keys.
     await metadata.write(
-      removalKey,
+      _removalKey,
       jsonEncode({
         'id': stored.id,
         'label': stored.label,
@@ -368,11 +387,11 @@ final class EndpointProfileStore implements EndpointProfileRepository {
   });
 
   Future<bool> _finishCreation() async {
-    final raw = await metadata.read(creationKey);
+    final raw = await metadata.read(_creationKey);
     if (raw == null) return false;
     await metadata.ensureSchema();
     final pending = _decodeProfile(raw);
-    if (await metadata.read(retiredKey(pending.id)) != null) {
+    if (await metadata.read(_retiredKey(pending.id)) != null) {
       throw const FormatException(
         'Profile identity retired; creation preserved.',
       );
@@ -385,7 +404,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
         ? EndpointCredentialKind.activeCredential
         : EndpointCredentialKind.endpointPassword;
     final index = await _index();
-    final item = await metadata.read(itemKey(pending.id));
+    final item = await metadata.read(_itemKey(pending.id));
     if (item != null &&
         !_decodeProfile(item, expectedId: pending.id).sameBinding(pending)) {
       throw const FormatException('Profile changed; creation preserved.');
@@ -412,19 +431,19 @@ final class EndpointProfileStore implements EndpointProfileRepository {
       } else {
         await credentials.remove(_scope(pending), kind);
       }
-      await metadata.remove(itemKey(pending.id));
+      await metadata.remove(_itemKey(pending.id));
     }
-    await metadata.remove(creationKey);
+    await metadata.remove(_creationKey);
     return committed;
   }
 
   Future<void> _finishRemoval() async {
-    final raw = await metadata.read(removalKey);
+    final raw = await metadata.read(_removalKey);
     if (raw == null) return;
     await metadata.ensureSchema();
     final pending = _decodeProfile(raw);
     final index = await _index();
-    if (await metadata.read(itemKey(pending.id)) != null) {
+    if (await metadata.read(_itemKey(pending.id)) != null) {
       final stored = await _read(pending.id);
       if (!stored.sameBinding(pending)) {
         throw const FormatException('Profile changed; removal preserved.');
@@ -432,7 +451,7 @@ final class EndpointProfileStore implements EndpointProfileRepository {
     }
     // Outboxes survive removal. Persist non-reuse before hiding the profile,
     // so its old revision-zero commands cannot belong to a recreated ID.
-    final markerKey = retiredKey(pending.id);
+    final markerKey = _retiredKey(pending.id);
     final marker = await metadata.read(markerKey);
     if (marker != null && marker != _retiredMarker) {
       throw const FormatException('Unreadable retirement marker; preserved.');
@@ -446,14 +465,14 @@ final class EndpointProfileStore implements EndpointProfileRepository {
       throw StateError('Profile retirement unconfirmed; data preserved.');
     }
     await metadata.write(
-      indexKey,
+      _indexKey,
       index.where((id) => id != pending.id).toList(),
     );
     for (final kind in EndpointCredentialKind.values) {
       await credentials.remove(_scope(pending), kind);
     }
     await credentials.removeProfile(pending.id);
-    await metadata.remove(itemKey(pending.id));
-    await metadata.remove(removalKey);
+    await metadata.remove(_itemKey(pending.id));
+    await metadata.remove(_removalKey);
   }
 }

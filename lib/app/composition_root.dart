@@ -36,6 +36,7 @@ import '../platform/media/message_image_sink_factory.dart';
 import '../platform/pairing/native_pairing_links.dart';
 import '../platform/pairing/qr_input.dart';
 import '../platform/profiles/endpoint_profile_store.dart';
+import '../platform/profiles/harness_profile_store.dart';
 import '../platform/quotas/provider_quota_factory.dart';
 import '../platform/releases/apk_platform_factory.dart';
 import '../platform/releases/linux_installer_factory.dart';
@@ -142,7 +143,8 @@ AppDependencies createAppDependencies({
   // Read the prior v2 footprint before graph initialization can create it.
   final existingV2Installation =
       Future.wait([
-        metadata.read('cw2.endpointProfiles.index'),
+        metadata.read('${EndpointProfileStore.openCodeCatalog}.index'),
+        metadata.read('${EndpointProfileStore.otherHarnessesCatalog}.index'),
         metadata.read(UpdateCheckController.channelKey),
       ]).then(
         (values) => values.any((value) => value != null),
@@ -185,7 +187,7 @@ AppDependencies createAppDependencies({
     HostsController(
       repository:
           profileRepository ??
-          EndpointProfileStore(
+          HarnessProfileStore(
             metadata: metadata,
             credentials: createV2EndpointCredentials(metadata),
           ),
