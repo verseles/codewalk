@@ -3003,5 +3003,6 @@
   "livePermissionAllowSession": "এই কথোপকথনে অনুমতি দিন",
   "livePermissionAllowRule": "এটি সবসময় অনুমতি দিন",
   "livePermissionReject": "প্রত্যাখ্যান করুন",
+  "serversNotInBrowser": "ব্রাউজারে নয়",
   "sshNotInBrowser": "এই সার্ভারে SSH দিয়ে যাওয়া হয়, যা ব্রাউজার খুলতে পারে না। Android, Linux, macOS বা Windows অ্যাপ ব্যবহার করুন।"
 }

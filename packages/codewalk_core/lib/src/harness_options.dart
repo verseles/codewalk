@@ -2,7 +2,13 @@ import 'endpoints.dart';
 import 'ssh_access.dart';
 
 /// Whether a harness can be chosen when adding a server.
-enum HarnessAvailability { available, comingSoon }
+enum HarnessAvailability {
+  available,
+  comingSoon,
+
+  /// The installed app offers it; this browser cannot reach it.
+  notInBrowser,
+}
 
 /// The ways a harness lets a server be added.
 enum HarnessConnectMethod {

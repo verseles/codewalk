@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:codewalk/platform/endpoints/connect_options.dart';
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/hosts/hosts_page.dart';
@@ -559,33 +560,41 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets(
-    'the harness picker offers OpenCode and lists Codex as coming soon',
-    (tester) async {
-      final graph = createAppDependencies(
-        initialLink: Uri(path: '/hosts'),
-        profileRepository: MemoryProfiles(),
-        endpointProber: FakeProber(),
-      );
-      await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: graph));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('add-endpoint')));
-      await tester.pumpAndSettle();
-      final picker = tester.widget<DropdownButton<String>>(
-        find.byType(DropdownButton<String>),
-      );
-      expect(picker.value, 'opencode');
-      expect(
-        [for (final item in picker.items!) (item.value, item.enabled)],
-        [('opencode', true), ('codex', false)],
-      );
-      expect(find.text('OpenCode'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('add-harness')));
-      await tester.pumpAndSettle();
-      expect(find.text('Codex · Coming soon'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
+  testWidgets('the harness picker offers OpenCode first, and Codex over SSH', (
+    tester,
+  ) async {
+    final graph = createAppDependencies(
+      initialLink: Uri(path: '/hosts'),
+      profileRepository: MemoryProfiles(),
+      endpointProber: FakeProber(),
+    );
+    await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: graph));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('add-endpoint')));
+    await tester.pumpAndSettle();
+    final picker = tester.widget<DropdownButton<String>>(
+      find.byType(DropdownButton<String>),
+    );
+    expect(picker.value, 'opencode');
+    expect(
+      [for (final item in picker.items!) (item.value, item.enabled)],
+      [('opencode', true), ('codex', true)],
+    );
+    expect(find.text('OpenCode'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('add-harness')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Codex').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ssh-user')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pairing-link')), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  test('a browser lists Codex without offering it', () {
+    final codex = createConnectOptions(browser: true).resolve('codex')!;
+    expect(codex.selectable, isFalse);
+    expect(codex.availability, HarnessAvailability.notInBrowser);
+  });
 
   testWidgets('a save in flight cannot be cancelled and then closes', (
     tester,

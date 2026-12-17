@@ -4256,6 +4256,9 @@ class V2LocalizationsAr extends V2Localizations {
   String get livePermissionReject => 'رفض';
 
   @override
+  String get serversNotInBrowser => 'ليس في المتصفح';
+
+  @override
   String get sshNotInBrowser =>
       'يُوصل إلى هذا الخادم عبر SSH، ولا يستطيع المتصفح فتحه. استخدم التطبيق على Android أو Linux أو macOS أو Windows.';
 }

@@ -3003,5 +3003,6 @@
   "livePermissionAllowSession": "Autoriser dans cette conversation",
   "livePermissionAllowRule": "Toujours autoriser ceci",
   "livePermissionReject": "Refuser",
+  "serversNotInBrowser": "pas dans le navigateur",
   "sshNotInBrowser": "Ce serveur est joint par SSH, qu’un navigateur ne peut pas ouvrir. Utilisez l’application pour Android, Linux, macOS ou Windows."
 }

@@ -361,12 +361,13 @@ class _AddServerPanelState extends State<AddServerPanel> {
                   DropdownMenuItem(
                     value: option.kind,
                     enabled: option.selectable,
-                    child: Text(
-                      option.selectable
-                          ? option.displayName
-                          : '${option.displayName} · ${l.serversComingSoon}',
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    child: Text(switch (option.availability) {
+                      HarnessAvailability.available => option.displayName,
+                      HarnessAvailability.comingSoon =>
+                        '${option.displayName} · ${l.serversComingSoon}',
+                      HarnessAvailability.notInBrowser =>
+                        '${option.displayName} · ${l.serversNotInBrowser}',
+                    }, overflow: TextOverflow.ellipsis),
                   ),
               ],
               onChanged: locked

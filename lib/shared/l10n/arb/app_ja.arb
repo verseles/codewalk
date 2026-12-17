@@ -3003,5 +3003,6 @@
   "livePermissionAllowSession": "この会話では許可",
   "livePermissionAllowRule": "これを常に許可",
   "livePermissionReject": "拒否",
+  "serversNotInBrowser": "ブラウザーでは不可",
   "sshNotInBrowser": "このサーバーには SSH で接続しますが、ブラウザーでは開けません。Android、Linux、macOS、Windows のアプリをお使いください。"
 }

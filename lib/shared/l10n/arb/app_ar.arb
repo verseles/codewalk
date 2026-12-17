@@ -3002,5 +3002,6 @@
   "livePermissionAllowSession": "السماح في هذه المحادثة",
   "livePermissionAllowRule": "السماح بهذا دائمًا",
   "livePermissionReject": "رفض",
+  "serversNotInBrowser": "ليس في المتصفح",
   "sshNotInBrowser": "يُوصل إلى هذا الخادم عبر SSH، ولا يستطيع المتصفح فتحه. استخدم التطبيق على Android أو Linux أو macOS أو Windows."
 }

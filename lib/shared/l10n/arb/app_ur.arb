@@ -3003,5 +3003,6 @@
   "livePermissionAllowSession": "اس گفتگو میں اجازت دیں",
   "livePermissionAllowRule": "اس کی ہمیشہ اجازت دیں",
   "livePermissionReject": "مسترد کریں",
+  "serversNotInBrowser": "براؤزر میں نہیں",
   "sshNotInBrowser": "اس سرور تک SSH کے ذریعے پہنچا جاتا ہے، جسے براؤزر نہیں کھول سکتا۔ Android، Linux، macOS یا Windows ایپ استعمال کریں۔"
 }

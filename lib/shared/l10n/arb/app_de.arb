@@ -3003,5 +3003,6 @@
   "livePermissionAllowSession": "In dieser Unterhaltung erlauben",
   "livePermissionAllowRule": "Dies immer erlauben",
   "livePermissionReject": "Ablehnen",
+  "serversNotInBrowser": "nicht im Browser",
   "sshNotInBrowser": "Dieser Server wird über SSH erreicht, was ein Browser nicht öffnen kann. Nutze die App für Android, Linux, macOS oder Windows."
 }

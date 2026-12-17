@@ -4284,6 +4284,9 @@ class V2LocalizationsUr extends V2Localizations {
   String get livePermissionReject => 'مسترد کریں';
 
   @override
+  String get serversNotInBrowser => 'براؤزر میں نہیں';
+
+  @override
   String get sshNotInBrowser =>
       'اس سرور تک SSH کے ذریعے پہنچا جاتا ہے، جسے براؤزر نہیں کھول سکتا۔ Android، Linux، macOS یا Windows ایپ استعمال کریں۔';
 }

@@ -3041,5 +3041,6 @@
   "livePermissionAllowSession": "이 대화에서 허용",
   "livePermissionAllowRule": "항상 허용",
   "livePermissionReject": "거부",
+  "serversNotInBrowser": "브라우저에서는 사용 불가",
   "sshNotInBrowser": "이 서버는 SSH로 연결되며 브라우저에서는 열 수 없습니다. Android, Linux, macOS 또는 Windows 앱을 사용하세요."
 }

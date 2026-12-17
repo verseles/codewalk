@@ -3003,5 +3003,6 @@
   "livePermissionAllowSession": "在此对话中允许",
   "livePermissionAllowRule": "始终允许此项",
   "livePermissionReject": "拒绝",
+  "serversNotInBrowser": "浏览器中不可用",
   "sshNotInBrowser": "此服务器通过 SSH 连接，浏览器无法打开。请使用 Android、Linux、macOS 或 Windows 应用。"
 }

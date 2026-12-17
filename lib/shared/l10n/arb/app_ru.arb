@@ -3003,5 +3003,6 @@
   "livePermissionAllowSession": "Разрешить в этом разговоре",
   "livePermissionAllowRule": "Всегда разрешать это",
   "livePermissionReject": "Отклонить",
+  "serversNotInBrowser": "не в браузере",
   "sshNotInBrowser": "Этот сервер доступен по SSH, который браузер открыть не может. Используйте приложение для Android, Linux, macOS или Windows."
 }

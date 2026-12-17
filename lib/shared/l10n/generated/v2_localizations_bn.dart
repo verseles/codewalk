@@ -4278,6 +4278,9 @@ class V2LocalizationsBn extends V2Localizations {
   String get livePermissionReject => 'প্রত্যাখ্যান করুন';
 
   @override
+  String get serversNotInBrowser => 'ব্রাউজারে নয়';
+
+  @override
   String get sshNotInBrowser =>
       'এই সার্ভারে SSH দিয়ে যাওয়া হয়, যা ব্রাউজার খুলতে পারে না। Android, Linux, macOS বা Windows অ্যাপ ব্যবহার করুন।';
 }

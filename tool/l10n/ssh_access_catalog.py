@@ -4,6 +4,7 @@ NEW_KEYS = (
     "sshAddress", "sshPort", "sshUser", "sshPrivateKey", "sshPrivateKeyHint",
     "sshPassphrase", "sshRequired", "sshConfirmTitle", "sshConfirmBody",
     "sshConfirm", "sshChanged", "sshKeyUnusable", "sshHarnessMissing",
+    "serversNotInBrowser",
     "sshNotInBrowser",
 )
 COPY = {

@@ -4345,6 +4345,9 @@ class V2LocalizationsEs extends V2Localizations {
   String get livePermissionReject => 'Rechazar';
 
   @override
+  String get serversNotInBrowser => 'no en el navegador';
+
+  @override
   String get sshNotInBrowser =>
       'A este servidor se llega por SSH, que un navegador no puede abrir. Usa la app para Android, Linux, macOS o Windows.';
 }

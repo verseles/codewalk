@@ -7534,6 +7534,12 @@ abstract class V2Localizations {
   /// **'Reject'**
   String get livePermissionReject;
 
+  /// After the name of a harness a browser cannot reach
+  ///
+  /// In en, this message translates to:
+  /// **'not in the browser'**
+  String get serversNotInBrowser;
+
   /// Adding a server over SSH (ADR-072)
   ///
   /// In en, this message translates to:

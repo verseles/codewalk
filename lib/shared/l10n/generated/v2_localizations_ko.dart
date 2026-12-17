@@ -4104,6 +4104,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get livePermissionReject => '거부';
 
   @override
+  String get serversNotInBrowser => '브라우저에서는 사용 불가';
+
+  @override
   String get sshNotInBrowser =>
       '이 서버는 SSH로 연결되며 브라우저에서는 열 수 없습니다. Android, Linux, macOS 또는 Windows 앱을 사용하세요.';
 }

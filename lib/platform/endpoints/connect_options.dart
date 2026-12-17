@@ -1,9 +1,10 @@
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// The harnesses this build offers when adding a server (#504). Concrete
 /// harness keys live here, at the platform seam, never in features.
-HarnessOptions createConnectOptions() => HarnessOptions(const [
-  HarnessOption(
+HarnessOptions createConnectOptions({bool browser = kIsWeb}) => HarnessOptions([
+  const HarnessOption(
     kind: 'opencode',
     displayName: 'OpenCode',
     availability: HarnessAvailability.available,
@@ -15,6 +16,10 @@ HarnessOptions createConnectOptions() => HarnessOptions(const [
   HarnessOption(
     kind: 'codex',
     displayName: 'Codex',
-    availability: HarnessAvailability.comingSoon,
+    // Reached over SSH (ADR-072), which a browser cannot open.
+    availability: browser
+        ? HarnessAvailability.notInBrowser
+        : HarnessAvailability.available,
+    methods: const {HarnessConnectMethod.ssh},
   ),
 ], defaultKind: 'opencode');
