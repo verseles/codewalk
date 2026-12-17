@@ -1,0 +1,29 @@
+{
+  "codex": "0.173.0",
+  "os": "linux",
+  "arch": "aarch64",
+  "recorded": "2026-12-17T16:06:31Z",
+  "topology": "app-server on its own Unix socket, WebSocket frames",
+  "model": "scripted (tool/codex/scripted_model.py); no real model was called",
+  "scenarios": [
+    "approval-after-join",
+    "approvals",
+    "background",
+    "catalog",
+    "child",
+    "command",
+    "compact",
+    "error",
+    "goal",
+    "interrupt",
+    "join-mid-message",
+    "modes",
+    "patch",
+    "plan",
+    "question",
+    "side-question",
+    "steer-and-queue",
+    "text",
+    "thread-actions"
+  ]
+}

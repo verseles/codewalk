@@ -28,6 +28,7 @@ current tree. The current state is recorded here and in the tracker.
 | `codex/0.160.1/initialization-linux/` | `250443e7`, `3981fb2b` | #245 | partial G1 evidence, not a G1 pass |
 | `codex/0.160.1/transport-upgrade-linux/` | `250443e7`, `3981fb2b` | #245 | partial G1 evidence, not a G1 pass |
 | `codex/0.160.1/owned-thread-corrected-linux/` | `250443e7`, `3981fb2b` | #245 | partial G1 evidence, not a G1 pass |
+| `codex/0.173.0/scenarios-linux/` | its own commit | #245 | protocol recordings of the real server with a scripted model |
 | `opencode/2.0.22/web-configured-origin/` | `250443e7`, `3981fb2b` | #247 | partial SP-04 evidence, awaiting acceptance; Web/Chrome is post-MVP |
 
 A capture never satisfies a gate by itself. G1 needs the full `v2-plan.md`

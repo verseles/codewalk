@@ -38,3 +38,22 @@ acceptance record of #245 and are never edited after publication. See
 | `0.160.1/initialization-linux/` | 0.160.1 | Linux | #245 — native initialize/initialized and the owned-project query |
 | `0.160.1/transport-upgrade-linux/` | 0.160.1 | Linux aarch64 | #245 — HTTP WebSocket-upgrade statuses per topology |
 | `0.160.1/owned-thread-corrected-linux/` | 0.160.1 | Linux ARM64 | #245 — the corrected owned-thread lifecycle |
+| `0.173.0/scenarios-linux/` | 0.173.0 | Linux aarch64 | #245 — every scenario the Dart adapter (ADR-072) is tested against |
+
+## `scenarios-*`: recordings of the real server with a scripted model
+
+`tool/codex/record_codex.py` runs the installed Codex app-server in its own
+home, project and socket, with `tool/codex/scripted_model.py` in the model's
+place. Every frame of every client is kept, one JSONL file per scenario:
+`{"c": client, "d": ">" or "<", "m": frame}`. Only local paths and the host
+name are replaced.
+
+- **Proves:** the app-server's protocol: shapes, order, statuses, what a second
+  client sees, what survives a lost connection, how a refusal answers.
+- **Does not prove:** what a real model writes or how long it takes, the shared
+  daemon's lifecycle, SSH, macOS or Windows. Quotas are refused, since no
+  account is signed in.
+
+To record another version, run the tool with that `codex` on `PATH` into
+`<version>/scenarios-<os>/`; `tool/ci/test_v2_codex_recordings.py` checks every
+such directory.
