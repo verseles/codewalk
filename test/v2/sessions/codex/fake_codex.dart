@@ -53,6 +53,9 @@ final class FakeCodex implements CodexUnderTest {
   /// Holds the next process/spawn until completed.
   Completer<void>? spawnGate;
 
+  /// Holds the next turn/start until it completes.
+  Completer<void>? turnGate;
+
   /// Exits the next spawned process before answering spawn.
   int? spawnExitBeforeAnswer;
 
@@ -143,6 +146,10 @@ final class FakeCodex implements CodexUnderTest {
 
   @override
   void dropLastConnection() => _connections.last.drop();
+
+  /// Announces a message of 4 GiB, which no client takes.
+  void sendTooLarge() =>
+      _connections.last.server.raw(const [129, 127, 0, 0, 0, 1, 0, 0, 0, 0]);
 
   @override
   Future<void> stop() async {
@@ -855,6 +862,11 @@ final class FakeCodex implements CodexUnderTest {
       .join('\n');
 
   void _turnStart(_FakeConn conn, Object? id, Map<String, Object?> p) {
+    if (turnGate case final gate?) {
+      turnGate = null;
+      unawaited(gate.future.then((_) => _turnStart(conn, id, p)));
+      return;
+    }
     _turnStartsReceived++;
     final t = _find(p);
     if (t == null) {

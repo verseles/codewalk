@@ -251,6 +251,126 @@ void _fakeCodexRegression2() {
     expect(results.where((r) => r.sent), hasLength(1));
   });
 
+  test('a send goes on after its conversation closes, and one opened again '
+      'keeps its record', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    final handle = await _create(rig);
+    final ref = handle.session;
+    // Nothing else holds the connection.
+    rig.catalog.close();
+    rig.actions.close();
+    final gate = fake.turnGate = Completer<void>();
+    final outbox = handle.outbox!;
+    final id = mintCommandId();
+    final sending = outbox.submit(
+      session: ref,
+      commandId: id,
+      draft: PromptDraft(text: 'SCRIPT:text'),
+      delivery: Delivery.immediate,
+    );
+    await _waitFor(() => fake.receivedCount('turn/start') == 1, 'sending');
+    handle.close();
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    final again = await _open(rig, ref);
+    await until(() => again.current.phase == SessionLivePhase.live, 'live');
+    expect(
+      (await again.outbox!.entries(ref)).single.state,
+      SubmissionKind.sending,
+    );
+    gate.complete();
+    expect((await sending).entry!.state, SubmissionKind.admitted);
+    await until(() => _rows(again).length == 4, 'answered');
+    expect(
+      (await again.outbox!.entries(ref)).single.state,
+      SubmissionKind.delivered,
+    );
+    expect(fake.receivedCount('turn/start'), 1);
+  });
+
+  test('two outboxes of one server keep one list', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    final first = await _create(rig);
+    final old = first.outbox!;
+    await _send(first, 'SCRIPT:text');
+    final ref = first.session;
+    first.close();
+    final again = await _open(rig, ref);
+    await until(() => again.current.phase == SessionLivePhase.live, 'live');
+    expect(identical(again.outbox, old), isFalse);
+    final id = (await _send(again, 'SCRIPT:text two')).id;
+    final known = (await old.entries(ref)).first.commandId;
+    expect(await old.dismiss(ref, known), isTrue);
+    expect((await again.outbox!.entries(ref)).single.commandId, id);
+  });
+
+  test('a prompt being cancelled is not sent another way', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    final handle = await _create(rig);
+    await _send(handle, 'SCRIPT:slow');
+    await until(() => _rows(handle).length == 2, 'answering');
+    final id = (await _send(
+      handle,
+      'SCRIPT:text queued',
+      delivery: Delivery.queue,
+    )).id;
+    final outbox = handle.outbox!;
+    fake.failNext('thread/queue/delete', FakeFailure.refused);
+    final kept = await outbox.cancel(handle.session, id);
+    expect(kept.entry!.fence, CancellationFence.requested);
+    final steers = fake.receivedCount('turn/steer');
+    final moved = await outbox.switchDelivery(
+      handle.session,
+      id,
+      Delivery.steer,
+    );
+    expect(moved.refusal, 'notPending');
+    expect(fake.receivedCount('turn/steer'), steers);
+    // Asked once more, it goes.
+    final gone = await outbox.cancel(handle.session, id);
+    expect(gone.entry!.state, SubmissionKind.cancelled);
+  });
+
+  test('prompts saved without their server belong to another one', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    final handle = await _create(rig);
+    final stamp = DateTime.utc(2026, 12, 17).toIso8601String();
+    await rig.payloads.write(
+      'cw2.codexOutbox.${codexProfile.id}',
+      jsonEncode({
+        'version': 1,
+        'entries': [
+          {
+            'thread': handle.session.nativeId,
+            'id': 'cmd_old',
+            'text': 'old',
+            'delivery': 'queue',
+            'state': 'admitted',
+            'created': stamp,
+            'updated': stamp,
+            'fence': 'none',
+            'takenBack': false,
+            'forwarded': false,
+          },
+        ],
+      }),
+    );
+    final entries = await handle.outbox!.entries(handle.session);
+    expect(entries.single.source, OutboxSource.changed);
+    expect((await _send(handle, 'SCRIPT:text')).state, isNotNull);
+  });
+
   test('switchDelivery leaves queue untouched when queue list fails', () async {
     final fake = FakeCodex();
     addTearDown(fake.stop);

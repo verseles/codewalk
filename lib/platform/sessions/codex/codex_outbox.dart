@@ -24,6 +24,7 @@ final class CodexOutbox implements PromptOutbox {
     this.blobs,
     Future<List<Json>> Function(SessionRef session, PromptDraft draft)? encode,
     DateTime Function()? now,
+    this.onSettled,
     this.settleDelay = const Duration(seconds: 2),
   }) : _payloads = payloads,
        _encode = encode ?? _textOnly,
@@ -46,8 +47,30 @@ final class CodexOutbox implements PromptOutbox {
 
   /// One request may carry megabytes of images over a phone's uplink.
   static const _uploadTimeout = Duration(minutes: 5);
-  final _queue = KeySerialExecutor();
-  List<_Record>? _records;
+
+  /// What is saved under one key is one list, whoever opened it: the outbox of
+  /// a conversation opened again goes on with that of one still sending.
+  static final _ledgers = Expando<Map<String, _Ledger>>();
+  late final _ledger = switch (_payloads) {
+    final store? => (_ledgers[store] ??= {}).putIfAbsent(_key, _Ledger.new),
+    _ => _Ledger(),
+  };
+  List<_Record>? get _records => _ledger.records;
+  set _records(List<_Record>? records) => _ledger.records = records;
+
+  /// Called when nothing of the user is under way any more.
+  final void Function()? onSettled;
+  int _working = 0;
+  bool get busy => _working > 0;
+
+  Future<T> _work<T>(Future<T> Function() run) async {
+    _working++;
+    try {
+      return await run();
+    } finally {
+      if (--_working == 0) onSettled?.call();
+    }
+  }
 
   String get _key => 'cw2.codexOutbox.${_server.profile.id}';
 
@@ -56,7 +79,8 @@ final class CodexOutbox implements PromptOutbox {
         {'type': 'text', 'text': draft.text},
       ];
 
-  Future<T> _exclusive<T>(Future<T> Function() run) => _queue.run(_key, run);
+  Future<T> _exclusive<T>(Future<T> Function() run) =>
+      _ledger.queue.run(_key, run);
 
   /// Throws a [StateError] when the saved prompts cannot be read; they are
   /// kept, and nothing is sent that could not be recorded beside them.
@@ -86,13 +110,13 @@ final class CodexOutbox implements PromptOutbox {
   }
 
   /// Keeps what is open; settled prompts make room, the oldest first.
-  Future<bool> _save(List<_Record> records) async {
+  Future<bool> _save(List<_Record> records, {CommandId? writing}) async {
     final kept = [...records];
     bool drop() {
       for (final least in [(_Record r) => r.isOver, (_Record r) => r.isTaken]) {
         // Never the one being written now.
-        final at = kept.indexWhere(least);
-        if (at >= 0 && at < kept.length - 1) {
+        final at = kept.indexWhere((r) => r.id != writing && least(r));
+        if (at >= 0) {
           kept.removeAt(at);
           return true;
         }
@@ -126,13 +150,20 @@ final class CodexOutbox implements PromptOutbox {
 
   void _unpin(CommandId id) => blobs?.unpin(_pinOwner(id)).ignore();
 
-  Future<void> _pin(_Record record) async {
+  static final _digest = RegExp(r'^local:([0-9a-f]{64})$');
+
+  Future<bool> _pin(_Record record) async {
     final digests = [
       for (final file in record.attachments)
-        if (file.content.id.startsWith('local:'))
-          file.content.id.substring('local:'.length),
+        ?_digest.firstMatch(file.content.id)?.group(1),
     ];
-    if (digests.isNotEmpty) await blobs?.pin(_pinOwner(record.id), digests);
+    if (digests.isEmpty) return true;
+    try {
+      await blobs?.pin(_pinOwner(record.id), digests);
+      return true;
+    } on Object {
+      return false;
+    }
   }
 
   /// False when it could not be kept; what is kept stays as it was.
@@ -140,7 +171,7 @@ final class CodexOutbox implements PromptOutbox {
     final records = [...await _load()];
     final at = records.indexWhere((r) => r.id == record.id);
     at < 0 ? records.add(record) : records[at] = record;
-    return _save(records);
+    return _save(records, writing: record.id);
   }
 
   Future<OutboxEntry> _put(_Record record) async {
@@ -177,6 +208,22 @@ final class CodexOutbox implements PromptOutbox {
     required Delivery delivery,
     bool Function()? isCurrent,
     Future<void>? cancellation,
+  }) => _work(
+    () => _submit(
+      session: session,
+      commandId: commandId,
+      draft: draft,
+      delivery: delivery,
+      isCurrent: isCurrent,
+    ),
+  );
+
+  Future<OutboxSubmission> _submit({
+    required SessionRef session,
+    required CommandId commandId,
+    required PromptDraft draft,
+    required Delivery delivery,
+    bool Function()? isCurrent,
   }) async {
     final List<Json> input;
     final _Record record;
@@ -198,11 +245,11 @@ final class CodexOutbox implements PromptOutbox {
         updatedAt: _now(),
         forwarded: draft.forwarded,
       );
-      await _pin(record);
+      final pinned = await _pin(record);
       // Looked for again: the same prompt may have come twice meanwhile.
       final (known, stored) = await _exclusive(() async {
         final known = await _find(session, commandId);
-        return (known, known == null && await _store(record));
+        return (known, known == null && pinned && await _store(record));
       });
       if (known != null) {
         return OutboxSubmission.recorded(_entry(known), sent: false);
@@ -212,6 +259,7 @@ final class CodexOutbox implements PromptOutbox {
         return const OutboxSubmission.refused('notPersisted');
       }
     } on StateError {
+      _unpin(commandId);
       return const OutboxSubmission.refused('unreadable');
     } on CodexPromptRefused catch (error) {
       return OutboxSubmission.refused(error.reason);
@@ -340,6 +388,11 @@ final class CodexOutbox implements PromptOutbox {
   Future<OutboxReconciliation> reconcile(
     SessionRef session,
     CommandId commandId,
+  ) => _work(() => _reconcile(session, commandId));
+
+  Future<OutboxReconciliation> _reconcile(
+    SessionRef session,
+    CommandId commandId,
   ) async {
     final _Record? record;
     try {
@@ -392,10 +445,11 @@ final class CodexOutbox implements PromptOutbox {
       String? cursor;
       var whole = false;
       var running = false;
-      for (var page = 0; page < 10; page++) {
+      // Small pages: one may hold images of many megabytes.
+      for (var page = 0; page < 40; page++) {
         final answer = await link.call('thread/turns/list', {
           'threadId': thread,
-          'limit': 20,
+          'limit': 5,
           'sortDirection': 'desc',
           'itemsView': 'full',
           'cursor': ?cursor,
@@ -453,15 +507,16 @@ final class CodexOutbox implements PromptOutbox {
         .firstOrNull;
   }
 
-  Future<bool> _unqueue(_Record record, Json queued) async {
+  /// Null when nobody answered whether it is out.
+  Future<bool?> _unqueue(_Record record, Json queued) async {
     try {
       final answer = await _server.link.call('thread/queue/delete', {
         'threadId': record.session.nativeId,
         'queuedSubmissionId': queued['id'],
       });
       return answer['deleted'] == true;
-    } on CodexCallException {
-      return false;
+    } on CodexCallException catch (error) {
+      return error.failure == CodexCallFailure.unanswered ? null : false;
     }
   }
 
@@ -470,41 +525,46 @@ final class CodexOutbox implements PromptOutbox {
     SessionRef session,
     CommandId commandId, {
     bool takeBack = false,
-  }) async {
-    final _Record? record;
-    try {
-      record = await _exclusive(() => _find(session, commandId));
-    } on StateError {
-      return const OutboxMutation.refused('unreadable');
-    }
-    if (record == null) return const OutboxMutation.refused('unknownCommand');
-    if (record.state != SubmissionKind.admitted) {
-      return const OutboxMutation.refused('notPending');
-    }
-    if (record.origin != _origin) {
-      return const OutboxMutation.refused('sourceChanged');
-    }
-    var fenced = record.fenced(takeBack: takeBack, at: _now());
+  }) => _work(() => _cancel(session, commandId, takeBack));
+
+  Future<OutboxMutation> _cancel(
+    SessionRef session,
+    CommandId commandId,
+    bool takeBack,
+  ) async {
     // Nothing is taken out of the queue that could not be given back.
-    if (!await _exclusive(() => _store(fenced))) {
-      return const OutboxMutation.refused('notPersisted');
+    final fenced = await _change(
+      session,
+      commandId,
+      (record) => record.fenced(takeBack: takeBack, at: _now()),
+      again: true,
+    );
+    if (fenced.refusal case final refusal?) {
+      return OutboxMutation.refused(refusal);
     }
+    var record = fenced.record!;
     var gone = false;
     try {
-      final queued = await _queued(fenced);
-      gone = queued != null && await _unqueue(fenced, queued);
+      final queued = await _queued(record);
+      gone = queued != null && (await _unqueue(record, queued) ?? false);
     } on CodexCallException {
       // Below: the server tells.
     }
     // Else it left the queue first, or an answer was lost.
-    fenced = gone
-        ? fenced.to(SubmissionKind.cancelled, _now())
-        : await _look(fenced);
-    return OutboxMutation.recorded(await _exclusive(() => _put(fenced)));
+    record = gone
+        ? record.to(SubmissionKind.cancelled, _now())
+        : await _look(record);
+    return OutboxMutation.recorded(await _exclusive(() => _put(record)));
   }
 
   @override
   Future<OutboxMutation> switchDelivery(
+    SessionRef session,
+    CommandId commandId,
+    Delivery delivery,
+  ) => _work(() => _switch(session, commandId, delivery));
+
+  Future<OutboxMutation> _switch(
     SessionRef session,
     CommandId commandId,
     Delivery delivery,
@@ -533,18 +593,67 @@ final class CodexOutbox implements PromptOutbox {
       return OutboxMutation.recorded(_entry(record));
     }
     final input = jsonObjects(queued?['input']).toList();
+    if (queued == null || input.isEmpty) {
+      final found = await _look(record);
+      final kept = await _change(session, commandId, (_) => found);
+      return kept.record == null
+          ? OutboxMutation.refused(kept.refusal!)
+          : OutboxMutation.recorded(_entry(found));
+    }
     // Out of the queue first: only a message that left it can be sent as a
     // steer without arriving twice. Cut off in between, it is looked for.
-    final moving = record.as(delivery).to(SubmissionKind.sending, _now());
-    if (!await _exclusive(() => _store(moving))) {
-      return const OutboxMutation.refused('notPersisted');
+    final moving = await _change(
+      session,
+      commandId,
+      (record) => record.as(delivery).to(SubmissionKind.sending, _now()),
+    );
+    if (moving.refusal case final refusal?) {
+      return OutboxMutation.refused(refusal);
     }
-    final next =
-        queued != null && input.isNotEmpty && await _unqueue(record, queued)
-        ? await _send(moving, input)
-        : await _look(record);
+    final next = switch (await _unqueue(record, queued)) {
+      true => await _send(moving.record!, input),
+      false => await _look(record),
+      // Perhaps nobody has it now, so it is not waiting any more.
+      null => await _look(
+        moving.record!.to(SubmissionKind.uncertain, _now(), reason: 'timeout'),
+      ),
+    };
     return OutboxMutation.recorded(await _exclusive(() => _put(next)));
   }
+
+  /// Changes a prompt the server has, as it is at that moment, and saves it;
+  /// or says why not. One being cancelled stays so; with [again], it may be
+  /// cancelled once more.
+  Future<({_Record? record, String? refusal})> _change(
+    SessionRef session,
+    CommandId id,
+    _Record Function(_Record record) change, {
+    bool again = false,
+  }) => _exclusive(() async {
+    ({_Record? record, String? refusal}) no(String refusal) =>
+        (record: null, refusal: refusal);
+    try {
+      final record = await _find(session, id);
+      if (record == null) return no('unknownCommand');
+      if (record.state != SubmissionKind.admitted ||
+          (!again && !record.isTaken)) {
+        return no('notPending');
+      }
+      if (record.origin != _origin) return no('sourceChanged');
+      final next = change(record);
+      return await _store(next)
+          ? (record: next, refusal: null)
+          : no('notPersisted');
+    } on StateError {
+      return no('unreadable');
+    }
+  });
+}
+
+/// The saved prompts of one server.
+final class _Ledger {
+  final queue = KeySerialExecutor();
+  List<_Record>? records;
 }
 
 final class _Record {
@@ -569,7 +678,7 @@ final class _Record {
     session: server.ref(json['thread']! as String),
     id: CommandId(json['id']! as String),
     text: json['text']! as String,
-    origin: json['origin']! as String,
+    origin: json['origin'] as String? ?? '',
     attachments: [
       for (final file in jsonList(json['attachments']))
         ?StagedAttachment.fromJson(file)?.toAttachmentRef(),

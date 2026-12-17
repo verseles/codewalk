@@ -124,10 +124,15 @@ final class CodexLiveDirectory implements SessionLiveDirectory {
 
   /// Waits for the first connection, so a server that is down says so where
   /// the conversation was opened.
-  Future<void> _ready(CodexSlot slot) async {
+  /// [attach] runs before anyone else can leave the slot unused.
+  Future<T> _ready<T>(CodexSlot slot, T Function() attach) async {
     slot.opening++;
     try {
       await slot.server.link.ready();
+      if (slot.isClosed) {
+        throw const SessionLiveException(SessionLiveFailure.sourceChanged);
+      }
+      return attach();
     } on CodexCallException {
       final failure = switch (slot.server.link.phase) {
         CodexLinkPhase.refused => codexRefusal(slot.server.link.assessment).$2,
@@ -140,9 +145,6 @@ final class CodexLiveDirectory implements SessionLiveDirectory {
       throw SessionLiveException(failure);
     } finally {
       slot.opening--;
-    }
-    if (slot.isClosed) {
-      throw const SessionLiveException(SessionLiveFailure.sourceChanged);
     }
   }
 
@@ -158,8 +160,7 @@ final class CodexLiveDirectory implements SessionLiveDirectory {
       throw const SessionLiveException(SessionLiveFailure.incompatibleResponse);
     }
     final slot = await _slot(profile, credential);
-    await _ready(slot);
-    return slot.lease(session, watching: watching);
+    return _ready(slot, () => slot.lease(session, watching: watching));
   }
 
   @override
@@ -168,8 +169,7 @@ final class CodexLiveDirectory implements SessionLiveDirectory {
     required EndpointCredential credential,
   }) async {
     final slot = await _slot(profile, credential);
-    await _ready(slot);
-    return slot.feed();
+    return _ready(slot, slot.feed);
   }
 
   @override

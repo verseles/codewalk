@@ -183,8 +183,6 @@ ApprovalChoice? _choice(String name, Object? decision) {
   }
 }
 
-/// Wider access than the sandbox gives, for the turn or for the session.
-/// Never granted on the user's behalf.
 /// What a request wants to reach beyond the sandbox.
 List<String> _access(Object? permissions) {
   final asked = jsonObject(permissions);
@@ -197,6 +195,8 @@ List<String> _access(Object? permissions) {
   ];
 }
 
+/// Wider access than the sandbox gives, for the turn or for the session.
+/// Never granted on the user's behalf.
 CodexInteraction _permissions(
   InteractionId id,
   SessionRef session,

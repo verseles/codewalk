@@ -140,9 +140,10 @@ final class CodexSessions {
   /// [replace] when turns may be gone: nothing read before is kept then.
   Future<void> refresh(SessionRef ref, {bool replace = false}) async {
     final watch = _watches[ref];
-    if (watch != null && link.client != null) {
-      await _hydrate(ref, watch, replace: replace);
-    }
+    if (watch == null) return;
+    // Owed also when there is no connection to read on now.
+    if (replace) watch.replace = true;
+    if (link.client != null) await _hydrate(ref, watch);
   }
 
   /// The open request [id] of [ref], while this connection can answer it.
@@ -271,7 +272,8 @@ final class CodexSessions {
     for (final MapEntry(key: ref, value: watch) in _watches.entries) {
       // A page full of images may be more than one message can carry, which
       // ends the connection: the next one asks for less.
-      if (watch.phase == CodexWatchPhase.reading || watch.loadingOlder) {
+      if (link.droppedTooLarge &&
+          (watch.phase == CodexWatchPhase.reading || watch.loadingOlder)) {
         watch.page = (watch.page ~/ 4).clamp(1, pageTurns);
       }
       if (watch.phase != CodexWatchPhase.offline) {
@@ -345,6 +347,20 @@ final class CodexSessions {
     _adopt(ref, watch, read, start, startedAt, answer);
   }
 
+  /// Whether a turn shown here is missing where the newest page would have it:
+  /// the thread went back while nobody listened. Ids follow time.
+  bool _lostTurns(SessionRef ref, List<Json> page) {
+    final ids = {for (final turn in page) ?jsonText(turn['id'])};
+    if (ids.isEmpty) return false;
+    final oldest = ids.reduce((a, b) => a.compareTo(b) < 0 ? a : b);
+    return (store.peek(ref)?.timeline ?? const <TimelineItem>[]).any(
+      (item) => switch (codexTurnOf(item)) {
+        null || 'unknown' => false,
+        final turn => turn.compareTo(oldest) > 0 && !ids.contains(turn),
+      },
+    );
+  }
+
   Future<CodexAnswer?> _readFresh(
     CodexAppServerClient client,
     SessionRef ref,
@@ -388,6 +404,7 @@ final class CodexSessions {
       ..adopt(
         turns.where((turn) => turn['status'] == 'inProgress').firstOrNull,
       );
+    if (_lostTurns(ref, turns)) watch.replace = true;
     final boundary = _boundary(ref, read, start, startedAt);
     store.applySnapshot(
       ref,

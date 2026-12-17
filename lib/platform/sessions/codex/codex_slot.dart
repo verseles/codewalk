@@ -40,6 +40,7 @@ final class CodexSlot {
       payloads: payloads,
       blobs: blobs,
       now: now,
+      onSettled: _checkIdle,
       encode: (session, draft) => attachments.encode(
         draft,
         acceptsImages:
@@ -217,7 +218,11 @@ final class CodexSlot {
   bool get hasFeeds => _feeds.isNotEmpty;
 
   void _checkIdle() {
-    if (!isClosed && handles.isEmpty && _feeds.isEmpty && opening == 0) {
+    if (!isClosed &&
+        handles.isEmpty &&
+        _feeds.isEmpty &&
+        opening == 0 &&
+        !outbox.busy) {
       onIdle?.call(this);
     }
   }
@@ -317,9 +322,9 @@ final class CodexSlot {
     final owner = _owner(ref, request);
     final open = sessions.interaction(owner, request.id)!;
     // Before the answer goes: it may already bring the next state.
-    _answered.add(open.subject);
+    final first = _answered.add(open.subject);
     final sent = sessions.answer(owner, request.id, response);
-    if (!sent) _answered.remove(open.subject);
+    if (!sent && first) _answered.remove(open.subject);
     _replies[request.id] = (
       ref,
       SessionPermissionReplyState(

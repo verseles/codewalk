@@ -408,9 +408,11 @@ void _fakeCodexBasics() {
   test('outbox records survive a restart, sending becomes uncertain', () async {
     final fake = FakeCodex();
     addTearDown(fake.stop);
-    final payloads = PreferencesPayloadStore(
-      V2MetadataStore(backend: FakeMetadataBackend()),
-    );
+    final backend = FakeMetadataBackend();
+    // A restarted app opens the store anew.
+    PayloadStore store() =>
+        PreferencesPayloadStore(V2MetadataStore(backend: backend));
+    final payloads = store();
     final first = _Rig(fake, payloads: payloads);
     final handle = await _create(first, title: 'Restart');
     final sent = await _send(handle, 'SCRIPT:text restart');
@@ -425,7 +427,7 @@ void _fakeCodexBasics() {
     );
     await first.close();
 
-    final second = _Rig(fake, payloads: payloads);
+    final second = _Rig(fake, payloads: store());
     final reopened = await _open(second, handle.session);
     await until(() => reopened.current.phase == SessionLivePhase.live, 'live');
     final afterRestart = await reopened.outbox!.entries(handle.session);
@@ -451,7 +453,7 @@ void _fakeCodexBasics() {
     });
     await payloads.write(key, jsonEncode(raw));
 
-    final third = _Rig(fake, payloads: payloads);
+    final third = _Rig(fake, payloads: store());
     addTearDown(third.close);
     final again = await _open(third, handle.session);
     await until(() => again.current.phase == SessionLivePhase.live, 'live');

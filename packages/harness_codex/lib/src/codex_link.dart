@@ -83,6 +83,10 @@ final class CodexLink {
 
   /// What the last try found; its status says why a link is refused.
   EndpointAssessment? get assessment => _assessment;
+
+  /// Whether the last connection ended on a message too big to take.
+  bool get droppedTooLarge => _droppedTooLarge;
+  bool _droppedTooLarge = false;
   DateTime? get retryAt => _retryAt;
 
   /// The connection now, or null. Each one is new: ids of requests and the
@@ -229,6 +233,7 @@ final class CodexLink {
     final line = _line;
     _client = null;
     _line = null;
+    _droppedTooLarge = client.endedTooLarge;
     unawaited(_hangUp(line));
     _later();
   }

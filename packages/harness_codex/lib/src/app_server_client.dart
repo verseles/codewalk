@@ -72,7 +72,15 @@ typedef CodexAnswer = ({int order, Json result});
 /// JSON-RPC with one Codex app-server over one [ByteChannel].
 final class CodexAppServerClient {
   CodexAppServerClient._(this._socket, this.callTimeout) {
-    _socket.messages.listen(_receive, onError: (Object _) => _end());
+    _socket.messages.listen(
+      _receive,
+      onError: (Object error) {
+        _endedTooLarge =
+            error is WebSocketMessagesException &&
+            error.failure == WebSocketFailure.tooLarge;
+        _end();
+      },
+    );
   }
 
   /// Opens the WebSocket and introduces CodeWalk. The caller's [channel] is
@@ -128,6 +136,10 @@ final class CodexAppServerClient {
   /// Completes when the connection is over.
   Future<void> get done => _done.future;
   bool get isClosed => _done.isCompleted;
+
+  /// Whether it ended on a message too big to take.
+  bool get endedTooLarge => _endedTooLarge;
+  bool _endedTooLarge = false;
 
   /// Where Codex keeps its own files on the server.
   String? get codexHome => jsonText(_hello['codexHome']);

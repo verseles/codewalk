@@ -360,7 +360,7 @@ void _fakeCodexRegression() {
           fake.receivedCount('thread/resume') == 1,
       'reading',
     );
-    fake.dropLastConnection();
+    fake.sendTooLarge();
     await until(
       () => sessions.phase(ref) == CodexWatchPhase.live,
       'live again',
@@ -369,6 +369,57 @@ void _fakeCodexRegression() {
     expect(resumes.length, greaterThanOrEqualTo(2));
     final page = (resumes.last['params']! as Map)['initialTurnsPage']! as Map;
     expect(page['limit'], 5);
+  });
+
+  test('a page cut off by a lost connection is asked for whole', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    final made = await rig.actions.create(directory: fake.project);
+    fake.seedTurns(made.session!.nativeId, 2);
+    fake.holdNextResume = true;
+    final handle = await _open(rig, made.session!);
+    await _waitFor(() => fake.receivedCount('thread/resume') == 1, 'reading');
+    fake.dropLastConnection();
+    await until(() => handle.current.phase == SessionLivePhase.live, 'live');
+    final page =
+        (fake.framesOf('thread/resume').last['params']!
+                as Map)['initialTurnsPage']!
+            as Map;
+    expect(page['limit'], 20);
+  });
+
+  test('turns cut while nobody listened leave the screen', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    final other = CodexLink(
+      clientVersion: '2',
+      dial: fake.dial,
+      backoff: fake.backoff,
+    );
+    addTearDown(other.close);
+    await other.ready();
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    final made = await rig.actions.create(directory: fake.project);
+    fake.seedTurns(made.session!.nativeId, 30);
+    final handle = await _open(rig, made.session!);
+    await until(() => handle.current.phase == SessionLivePhase.live, 'live');
+    List<UserInput> said() =>
+        handle.current.state!.timeline.whereType<UserInput>().toList();
+    final cut = said()[said().length - 2];
+    fake.dropLastConnection();
+    await other.call('thread/revert', {
+      'threadId': made.session!.nativeId,
+      'beforeTurnId': cut.turnId!.value,
+    });
+    await until(
+      () =>
+          handle.current.phase == SessionLivePhase.live &&
+          said().last.text == 'message 27',
+      'cut',
+    );
   });
 
   test('create refuses when the settings update is refused', () async {

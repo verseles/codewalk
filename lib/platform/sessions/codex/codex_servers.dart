@@ -74,12 +74,16 @@ final class CodexServer {
   Future<List<Json>> modes() {
     if (_modes case final known? when _modesOf == link.generation) return known;
     _modesOf = link.generation;
-    return _modes = link
+    late final Future<List<Json>> reading;
+    return _modes = reading = link
         .call('collaborationMode/list', const {})
         .then((answer) => jsonObjects(answer['data']).toList())
         .onError<CodexCallException>((error, _) {
           // Only a Codex without them is remembered as such.
-          if (error.failure != CodexCallFailure.unsupported) _modes = null;
+          if (error.failure != CodexCallFailure.unsupported &&
+              identical(_modes, reading)) {
+            _modes = null;
+          }
           return const [];
         });
   }
