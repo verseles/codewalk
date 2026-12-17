@@ -19,17 +19,6 @@ AttachmentBlobRepository createAttachmentBlobStore() =>
 /// Content-addressed local disk cache under `<appSupportDir>/cw2_blobs/` with
 /// atomic writes, `pins.json` protection for active drafts & unsettled outbox
 /// records, and bounded 256 MiB LRU eviction for unpinned cached media.
-bool _staleForwardOwner(String key, Set<String> active) {
-  if (!key.startsWith('forward:') || active.contains(key)) return false;
-  final parts = key.split(':');
-  final created = parts.length > 2 ? int.tryParse(parts[1]) : null;
-  // Opaque owners from another app instance are preserved. Only our dated
-  // forward pins older than a day are known not to belong to a live picker.
-  return created != null &&
-      DateTime.now().difference(DateTime.fromMicrosecondsSinceEpoch(created)) >
-          const Duration(hours: 24);
-}
-
 final class FileAttachmentBlobStore implements AttachmentBlobRepository {
   FileAttachmentBlobStore({
     Future<Directory> Function()? directory,
@@ -79,7 +68,8 @@ final class FileAttachmentBlobStore implements AttachmentBlobRepository {
             // A forward dialog cannot survive a process restart. Reap only
             // owners not created by this store instance; draft/outbox pins
             // remain durable and unchanged.
-            if (_staleForwardOwner(entry.key, _activeForwardOwners)) {
+            if (!_activeForwardOwners.contains(entry.key) &&
+                staleForwardOwner(entry.key)) {
               continue;
             }
             if (entry.value is List<Object?>) {

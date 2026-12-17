@@ -15,8 +15,38 @@ String requireBlobDigest(String sha256Hex) {
   return sha256Hex;
 }
 
+/// Whether [owner] is the dated pin of a forward dialog from more than a day
+/// ago, which no live picker can still need; opaque owners are preserved.
+bool staleForwardOwner(String owner) {
+  if (!owner.startsWith('forward:')) return false;
+  final parts = owner.split(':');
+  final created = parts.length > 2 ? int.tryParse(parts[1]) : null;
+  return created != null &&
+      DateTime.now().difference(DateTime.fromMicrosecondsSinceEpoch(created)) >
+          const Duration(hours: 24);
+}
+
+/// [stream] whole, refusing one that is empty or over [maxBytes].
+Future<Uint8List> collectBlob(
+  Stream<List<int>> stream, {
+  required int maxBytes,
+}) async {
+  final builder = BytesBuilder(copy: false);
+  await for (final chunk in stream) {
+    builder.add(chunk);
+    if (builder.length > maxBytes) {
+      throw const AttachmentStageException(AttachmentStageFailure.tooLarge);
+    }
+  }
+  if (builder.isEmpty) {
+    throw const AttachmentStageException(AttachmentStageFailure.emptyFile);
+  }
+  return builder.takeBytes();
+}
+
 /// Pure in-memory content-addressed blob repository with LRU eviction and pin
-/// protection. Used on Web and in unit/widget tests.
+/// protection. Used in tests, and on the Web where the browser stores
+/// nothing.
 final class MemoryAttachmentBlobStore implements AttachmentBlobRepository {
   MemoryAttachmentBlobStore({this.maxBytes = 256 * 1024 * 1024});
 
@@ -25,39 +55,21 @@ final class MemoryAttachmentBlobStore implements AttachmentBlobRepository {
   final _pins = <String, Set<String>>{};
   int _totalBytes = 0;
 
-  Set<String> get _allPinned => {
-    for (final set in _pins.values) ...set,
-  };
+  Set<String> get _allPinned => {for (final set in _pins.values) ...set};
 
   @override
   Future<({String sha256, int byteSize, Uint8List head})> putStream(
     Stream<List<int>> stream, {
     required int maxBytes,
   }) async {
-    final builder = BytesBuilder(copy: false);
-    final headBuilder = BytesBuilder(copy: false);
-    var total = 0;
-    await for (final chunk in stream) {
-      if (chunk.isEmpty) continue;
-      total += chunk.length;
-      if (total > maxBytes) {
-        throw const AttachmentStageException(AttachmentStageFailure.tooLarge);
-      }
-      builder.add(chunk);
-      if (headBuilder.length < 4096) {
-        final take = 4096 - headBuilder.length;
-        headBuilder.add(chunk.length <= take ? chunk : chunk.sublist(0, take));
-      }
-    }
-    if (total == 0) {
-      throw const AttachmentStageException(AttachmentStageFailure.emptyFile);
-    }
-    final bytes = builder.takeBytes();
+    final bytes = await collectBlob(stream, maxBytes: maxBytes);
     final stored = await putBytes(bytes);
     return (
       sha256: stored.sha256,
       byteSize: stored.byteSize,
-      head: headBuilder.takeBytes(),
+      head: Uint8List.fromList(
+        Uint8List.sublistView(bytes, 0, bytes.length.clamp(0, 4096)),
+      ),
     );
   }
 
