@@ -1,0 +1,695 @@
+part of 'codex_fake_scenarios.dart';
+
+void _fakeCodexSurfaces() {
+  test('a handle exposes its whole open and closed surface', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    final handle = await _create(rig, title: 'Surface');
+    final owner = SessionOwner(handle.session);
+    final request = InteractionRequest(
+      id: const InteractionId('request-1'),
+      owner: owner,
+      kind: const OpenValue.known(InteractionKind.permission),
+      title: 'permission',
+    );
+    handle
+      ..prioritize()
+      ..deprioritize();
+    final first = await handle.updates.first.timeout(
+      const Duration(seconds: 1),
+    );
+    expect(first.session, handle.session);
+    expect(handle.replyState(const InteractionId('none')).busy, isFalse);
+    expect(handle.canReply(request), isFalse);
+    await handle.reply(
+      request: request,
+      response: ApprovalResponse('accept'),
+      id: mintCommandId(),
+    );
+    expect(handle.canReplyForm(request), isFalse);
+    await handle.replyForm(
+      request: request,
+      response: FormResponse(FormAnswers({})),
+      id: mintCommandId(),
+    );
+    await handle.dismissForm(request: request, id: mintCommandId());
+    expect(handle.supportsUnrestricted, isFalse);
+    expect(handle.unrestrictedState.inEffect, isFalse);
+    expect(handle.canEnableUnrestricted, isFalse);
+    expect(handle.canDisableUnrestricted, isFalse);
+    expect(handle.canRefreshUnrestricted, isFalse);
+    await handle.enableUnrestricted(id: mintCommandId());
+    await handle.disableUnrestricted(id: mintCommandId());
+    await handle.refreshUnrestricted();
+    expect(handle.supportsSelection, isTrue);
+    expect(handle.canChangeSelection, isTrue);
+    await handle.refreshSelection();
+    expect(handle.olderHistory.loading, isFalse);
+    expect(handle.canLoadOlderHistory, isFalse);
+    await handle.loadOlderHistory();
+    expect(handle.nativeMessageOf(const ItemId('user||native-1')), 'native-1');
+    expect(handle.nativeMessageOf(const ItemId('item|x')), isNull);
+    expect(handle.usageCapabilities.keys, contains(UsageCapabilities.tokens));
+    expect(handle.goals, isNotNull);
+    expect(handle.sideQuestions, isNotNull);
+    expect(handle.terminalFor(fake.project), isNotNull);
+    expect(handle.projectFiles(fake.project), isNotNull);
+    expect(handle.projectFileWriter(fake.project), isNotNull);
+    expect(handle.fileCapabilities, isNotEmpty);
+    expect(handle.terminalCapabilities, isNotEmpty);
+    expect(handle.planCapabilities, isNotEmpty);
+    expect(handle.supportsStageUpload, isTrue);
+    expect(handle.supportsMediaRead, isTrue);
+    expect(handle.composerCatalog, isNotNull);
+    expect(handle.attachments, isNotNull);
+    // Close once, then every branch that answers only while open.
+    handle.close();
+    handle.close();
+    expect(handle.current.phase, SessionLivePhase.closed);
+    expect(handle.outbox, isNull);
+    expect(handle.canStop, isFalse);
+    await handle.stop(id: mintCommandId());
+    expect(handle.supportsReplies, isFalse);
+    expect(handle.replyState(const InteractionId('none')).busy, isFalse);
+    expect(handle.canReply(request), isFalse);
+    await handle.reply(
+      request: request,
+      response: ApprovalResponse('accept'),
+      id: mintCommandId(),
+    );
+    expect(handle.canReplyForm(request), isFalse);
+    await handle.replyForm(
+      request: request,
+      response: FormResponse(FormAnswers({})),
+      id: mintCommandId(),
+    );
+    await handle.dismissForm(request: request, id: mintCommandId());
+    expect(handle.supportsUnrestricted, isFalse);
+    expect(handle.canEnableUnrestricted, isFalse);
+    expect(handle.canDisableUnrestricted, isFalse);
+    expect(handle.canRefreshUnrestricted, isFalse);
+    await handle.enableUnrestricted(id: mintCommandId());
+    await handle.disableUnrestricted(id: mintCommandId());
+    await handle.refreshUnrestricted();
+    expect(handle.supportsSelection, isFalse);
+    expect(handle.canChangeSelection, isFalse);
+    await handle.selectModel(
+      modelId: 'm',
+      providerId: 'p',
+      id: mintCommandId(),
+    );
+    await handle.selectAgent(agentId: 'a', id: mintCommandId());
+    await handle.refreshSelection();
+    expect(handle.olderHistory.loading, isFalse);
+    expect(handle.canLoadOlderHistory, isFalse);
+    await handle.loadOlderHistory();
+    expect(handle.goals, isNull);
+    expect(handle.sideQuestions, isNull);
+    expect(handle.turnActions, isNull);
+    expect(handle.shells, isNull);
+    expect(handle.shellRun, isNull);
+    expect(handle.terminalCapabilities, isEmpty);
+    expect(handle.terminalFor(fake.project), isNull);
+    expect(handle.projectFiles(fake.project), isNull);
+    expect(handle.projectFileWriter(fake.project), isNull);
+    expect(handle.fileCapabilities, isEmpty);
+    expect(handle.planCapabilities, isEmpty);
+    expect(handle.usageCapabilities, isEmpty);
+    expect(handle.attachments, isNull);
+    expect(handle.composerCatalog, isNull);
+    expect(handle.supportsStageUpload, isFalse);
+    expect(handle.supportsMediaRead, isFalse);
+  });
+
+  test('catalog extra reads, feed and directory guards', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    expect((await rig.catalog.location().result).canonicalDirectory, '/fake');
+    final feed = await rig.directory.catalogChanges(
+      profile: codexProfile,
+      credential: codexCredential,
+    );
+    final signals = <SessionCatalogSignal>[];
+    final sub = feed.signals.listen(signals.add);
+    await _waitFor(
+      () => signals.any(
+        (signal) => signal is SessionCatalogConnection && signal.connected,
+      ),
+      'connected signal',
+    );
+    final handle = await _create(rig, title: 'Extra');
+    await until(
+      () => signals.any((signal) => signal is SessionCatalogChanged),
+      'thread signal',
+    );
+    expect(
+      (await rig.catalog.location().result).canonicalDirectory,
+      fake.project,
+    );
+    expect(
+      (await rig.catalog.location(directory: fake.project).result)
+          .canonicalDirectory,
+      fake.project,
+    );
+    await expectLater(
+      rig.catalog.location(directory: '${fake.project}/a.txt').result,
+      throwsA(
+        isA<SessionCatalogException>().having(
+          (e) => e.failure,
+          'failure',
+          SessionCatalogFailure.notFound,
+        ),
+      ),
+    );
+    expect(
+      (await rig.catalog.listDirectory(fake.project, path: 'sub').result).map(
+        (entry) => entry.ref.path,
+      ),
+      contains('sub/a.txt'),
+    );
+    expect(
+      await rig.catalog.findDirectories(fake.project, 'a.t').result,
+      isEmpty,
+    );
+    expect(
+      (await rig.catalog.list(SessionQuery(search: 'Extra')).result).items.map(
+        (row) => row.info.ref,
+      ),
+      contains(handle.session),
+    );
+    final harness = rig.catalog.harness;
+    expect(
+      (await rig.catalog
+              .list(
+                SessionQuery(
+                  parent: SessionRef(
+                    harness.host,
+                    harness.harness,
+                    handle.session.nativeId,
+                  ),
+                ),
+              )
+              .result)
+          .items,
+      isEmpty,
+    );
+    expect(
+      rig.catalog.listCapabilities.keys,
+      contains(SessionListCapabilities.search),
+    );
+    expect(rig.catalog.composerCatalog, isNotNull);
+    expect(
+      (await rig.catalog.activity(directory: fake.project)).running,
+      isEmpty,
+    );
+    await _send(handle, 'SCRIPT:slow');
+    await until(() => _rows(handle).length == 2, 'answering');
+    expect(
+      (await rig.catalog.activity(directory: fake.project)).running,
+      contains(handle.session),
+    );
+    await until(
+      () => signals.any((signal) => signal is SessionActivityChanged),
+      'activity signal',
+    );
+    rig.servers.wake(resumed: true);
+    await until(() => fake.receivedCount('thread/loaded/list') >= 1, 'probe');
+    expect(
+      rig.servers.known(codexProfile.endpoint, codexCredential.secret)?.canUse,
+      isTrue,
+    );
+    expect(
+      rig.servers.known(Uri.parse('ssh://unknown:22/'), codexCredential.secret),
+      isNull,
+    );
+    fake.dropLastConnection();
+    await until(
+      () => signals.any(
+        (signal) => signal is SessionCatalogConnection && !signal.connected,
+      ),
+      'disconnect signal',
+    );
+    await until(() => handle.current.phase == SessionLivePhase.live, 'back');
+    feed.close();
+    await sub.cancel();
+    await handle.stop(id: mintCommandId());
+    await until(() => !handle.canStop, 'slow stopped');
+    await _send(handle, 'SCRIPT:text');
+    await until(
+      () =>
+          handle.current.state!.timeline.whereType<TurnOutcome>().length == 2 &&
+          !handle.canStop,
+      'text answered',
+    );
+
+    final rowRead = await rig.catalog.read(handle.session).result;
+    expect(rig.actions.viewState(rowRead), SessionViewState.unknown);
+    final listed = await rig.catalog.list(SessionQuery()).result;
+    final row = listed.items.firstWhere((r) => r.info.ref == handle.session);
+    expect(rig.actions.viewState(row), SessionViewState.unread);
+    expect(await rig.actions.markViewed(row), SessionActionOutcome.accepted);
+    final listedAgain = await rig.catalog.list(SessionQuery()).result;
+    final readRow = listedAgain.items.firstWhere(
+      (r) => r.info.ref == handle.session,
+    );
+    expect(rig.actions.viewState(readRow), SessionViewState.read);
+    expect(await rig.actions.childCount(readRow), 0);
+    fake.failNext('thread/fork', FakeFailure.refused);
+    expect(
+      (await rig.actions.fork(readRow)).outcome,
+      SessionActionOutcome.rejected,
+    );
+    fake.failNext('thread/delete', FakeFailure.unsupported);
+    expect(await rig.actions.delete(readRow), SessionActionOutcome.rejected);
+    fake.failNext('thread/name/set', FakeFailure.drop);
+    expect(
+      await rig.actions.rename(readRow, 'Renamed'),
+      SessionActionOutcome.uncertain,
+    );
+    await until(() => handle.current.phase == SessionLivePhase.live, 'back2');
+    await handle.stop(id: mintCommandId());
+    await until(() => !handle.canStop, 'stopped');
+
+    final badCredential = EndpointCredential(
+      kind: EndpointAuthKind.sshLogin,
+      secret: 'not-a-sign-in',
+    );
+    final badCatalog = CodexCatalogSource(
+      codexProfile,
+      badCredential,
+      servers: serversOf(fake),
+    );
+    await expectLater(
+      badCatalog.list(SessionQuery()).result,
+      throwsA(
+        isA<SessionCatalogException>().having(
+          (e) => e.failure,
+          'failure',
+          SessionCatalogFailure.authenticationRequired,
+        ),
+      ),
+    );
+    badCatalog.close();
+    final badActions = CodexActionSource(
+      codexProfile,
+      badCredential,
+      servers: serversOf(fake),
+    );
+    expect(
+      (await badActions.support()).reason,
+      SessionActionReason.authenticationRequired,
+    );
+    expect(
+      (await badActions.create(directory: fake.project)).outcome,
+      SessionActionOutcome.unavailable,
+    );
+    badActions.close();
+
+    final closedCatalog = CodexCatalogSource(
+      codexProfile,
+      codexCredential,
+      servers: rig.servers,
+    )..close();
+    await expectLater(
+      closedCatalog.list(SessionQuery()).result,
+      throwsA(
+        isA<SessionCatalogException>().having(
+          (e) => e.failure,
+          'failure',
+          SessionCatalogFailure.cancelled,
+        ),
+      ),
+    );
+    final closedActions = CodexActionSource(
+      codexProfile,
+      codexCredential,
+      servers: rig.servers,
+    )..close();
+    expect(
+      (await closedActions.support()).reason,
+      SessionActionReason.authenticationRequired,
+    );
+    expect(
+      (await closedActions.create(directory: fake.project)).outcome,
+      SessionActionOutcome.unavailable,
+    );
+
+    final openSession = SessionRef(
+      rig.catalog.harness.host,
+      rig.catalog.harness.harness,
+      't',
+    );
+    await expectLater(
+      rig.directory.open(
+        profile: codexProfile,
+        credential: codexCredential,
+        session: SessionRef(
+          const HostId('other_host'),
+          rig.catalog.harness.harness,
+          't',
+        ),
+      ),
+      throwsA(
+        isA<SessionLiveException>().having(
+          (e) => e.failure,
+          'failure',
+          SessionLiveFailure.incompatibleResponse,
+        ),
+      ),
+    );
+    final badDirectory = CodexLiveDirectory(
+      servers: serversOf(fake),
+      payloads: PreferencesPayloadStore(
+        V2MetadataStore(backend: FakeMetadataBackend()),
+      ),
+      now: fake.now,
+    );
+    addTearDown(badDirectory.close);
+    await expectLater(
+      badDirectory.open(
+        profile: codexProfile,
+        credential: badCredential,
+        session: openSession,
+      ),
+      throwsA(
+        isA<SessionLiveException>().having(
+          (e) => e.failure,
+          'failure',
+          SessionLiveFailure.authenticationRequired,
+        ),
+      ),
+    );
+    await badDirectory.close();
+    badDirectory.wake(resumed: true);
+    final emptyFake = FakeCodex();
+    addTearDown(emptyFake.stop);
+    final emptyRig = _Rig(emptyFake);
+    addTearDown(emptyRig.close);
+    expect(
+      (await emptyRig.catalog.draftDefaults(
+        directory: emptyFake.project,
+      )).models,
+      isNotEmpty,
+    );
+    final failingFake = FakeCodex();
+    addTearDown(failingFake.stop);
+    final failingRig = _Rig(failingFake);
+    addTearDown(failingRig.close);
+    failingFake.failNext('model/list', FakeFailure.refused);
+    final noModels = await failingRig.catalog.draftDefaults(
+      directory: failingFake.project,
+    );
+    expect(noModels.models, isEmpty);
+    expect(noModels.supportsAgents, isFalse);
+    failingFake.failNext('collaborationMode/list', FakeFailure.refused);
+    final noModes = await failingRig.catalog.draftDefaults(
+      directory: failingFake.project,
+    );
+    expect(noModes.models, isNotEmpty);
+    expect(noModes.modes, isEmpty);
+  });
+
+  test('outbox extra mutations and unreadable storage', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    final handle = await _create(rig);
+    final outbox = handle.outbox!;
+    expect(await outbox.entries(handle.session), isEmpty);
+    final delivered = await _send(handle, 'SCRIPT:text');
+    await until(() => _rows(handle).length == 4, 'answer');
+    expect(
+      (await outbox.entries(handle.session)).single.state,
+      SubmissionKind.delivered,
+    );
+    final duplicate = await outbox.submit(
+      session: handle.session,
+      commandId: delivered.id,
+      draft: PromptDraft(text: 'ignored'),
+      delivery: Delivery.immediate,
+    );
+    expect(duplicate.sent, isFalse);
+    expect(duplicate.entry!.commandId, delivered.id);
+    expect(await outbox.dismiss(handle.session, mintCommandId()), isTrue);
+    final unknown = mintCommandId();
+    expect(
+      (await outbox.cancel(handle.session, unknown)).refusal,
+      'unknownCommand',
+    );
+    expect(
+      (await outbox.switchDelivery(
+        handle.session,
+        unknown,
+        Delivery.steer,
+      )).refusal,
+      'unknownCommand',
+    );
+    expect(
+      (await outbox.reconcile(handle.session, unknown)).refusal,
+      'unknownCommand',
+    );
+    expect((await outbox.reconcile(handle.session, delivered.id)).posts, 0);
+    expect(
+      (await outbox.cancel(handle.session, delivered.id)).refusal,
+      'notPending',
+    );
+    await _send(handle, 'SCRIPT:slow');
+    await until(() => _rows(handle).length == 6, 'slow');
+    final queuedId = mintCommandId();
+    final queued = await outbox.submit(
+      session: handle.session,
+      commandId: queuedId,
+      draft: PromptDraft(text: 'SCRIPT:text queued'),
+      delivery: Delivery.queue,
+    );
+    expect(queued.entry!.state, SubmissionKind.admitted);
+    await until(() => handle.current.state!.pending.length == 1, 'pending');
+    expect(
+      (await outbox.switchDelivery(
+        handle.session,
+        queuedId,
+        Delivery.queue,
+      )).entry!.state,
+      SubmissionKind.admitted,
+    );
+    expect(
+      (await outbox.switchDelivery(
+        handle.session,
+        queuedId,
+        Delivery.immediate,
+      )).refusal,
+      'unsupported',
+    );
+    expect(
+      (await outbox.cancel(handle.session, queuedId)).entry!.state,
+      SubmissionKind.cancelled,
+    );
+    final cancelledId = mintCommandId();
+    final cancelled = await outbox.submit(
+      session: handle.session,
+      commandId: cancelledId,
+      draft: PromptDraft(text: 'SCRIPT:text never'),
+      delivery: Delivery.immediate,
+      isCurrent: () => false,
+    );
+    expect(cancelled.refusal, 'cancelled');
+    expect(
+      (await outbox.entries(
+        handle.session,
+      )).any((entry) => entry.commandId == cancelledId),
+      isFalse,
+    );
+    await handle.stop(id: mintCommandId());
+    await until(() => !handle.canStop, 'stopped');
+
+    final payloads = PreferencesPayloadStore(
+      V2MetadataStore(backend: FakeMetadataBackend()),
+    );
+    await payloads.write('cw2.codexOutbox.${codexProfile.id}', '{bad');
+    final brokenFake = FakeCodex();
+    addTearDown(brokenFake.stop);
+    final brokenRig = _Rig(brokenFake, payloads: payloads);
+    addTearDown(brokenRig.close);
+    final brokenHandle = await _create(brokenRig);
+    final refused = await brokenHandle.outbox!.submit(
+      session: brokenHandle.session,
+      commandId: mintCommandId(),
+      draft: PromptDraft(text: 'SCRIPT:text'),
+      delivery: Delivery.immediate,
+    );
+    expect(refused.refusal, 'unreadable');
+    expect(
+      (await brokenHandle.outbox!.reconcile(
+        brokenHandle.session,
+        mintCommandId(),
+      )).refusal,
+      'unreadable',
+    );
+  });
+
+  test('selection, goal and side question failures are mapped', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    final handle = await _create(rig);
+    await until(() => handle.selectionState.models.isNotEmpty, 'models');
+    fake.failNext('thread/settings/update', FakeFailure.refused);
+    await handle.selectModel(
+      modelId: 'gpt-6.2-astra',
+      providerId: 'openai',
+      variant: 'high',
+      id: mintCommandId(),
+    );
+    expect(handle.selectionState.notice, SessionSelectionNotice.refused);
+    await handle.selectModel(
+      modelId: 'gpt-6.2-astra',
+      providerId: 'openai',
+      variant: 'high',
+      id: mintCommandId(),
+    );
+    await until(
+      () => handle.selectionState.selection?.modelId == 'gpt-6.2-astra',
+      'selected',
+    );
+    fake.failNext('thread/settings/update', FakeFailure.drop);
+    await handle.selectModel(
+      modelId: 'gpt-6.2-sol',
+      providerId: 'openai',
+      variant: 'medium',
+      id: mintCommandId(),
+    );
+    await until(() => handle.current.phase == SessionLivePhase.live, 'back');
+    await handle.refreshSelection();
+    await _send(handle, 'SCRIPT:text');
+    await until(() => _rows(handle).length == 4, 'answer');
+    final side = handle.sideQuestions!;
+    fake.failNext('thread/sample', FakeFailure.refused);
+    expect(
+      (await side.ask('SCRIPT:text')).outcome,
+      SessionSideQuestionOutcome.rejected,
+    );
+    fake.failNext('thread/sample', FakeFailure.unsupported);
+    expect(
+      (await side.ask('SCRIPT:text')).outcome,
+      SessionSideQuestionOutcome.notFound,
+    );
+    fake.failNext('thread/sample', FakeFailure.drop);
+    expect(
+      (await side.ask('SCRIPT:text')).outcome,
+      SessionSideQuestionOutcome.failed,
+    );
+    await until(() => handle.current.phase == SessionLivePhase.live, 'back2');
+    final goals = handle.goals!;
+    await until(() => goals.canAct, 'goals');
+    expect(
+      await goals.act(SessionGoalAction.start, objective: '   '),
+      SessionGoalOutcome.rejected,
+    );
+    expect(
+      await goals.act(SessionGoalAction.start, objective: 'x' * 4001),
+      SessionGoalOutcome.rejected,
+    );
+    fake.failNext('thread/goal/set', FakeFailure.refused);
+    expect(
+      await goals.act(SessionGoalAction.start, objective: 'SCRIPT:text'),
+      SessionGoalOutcome.rejected,
+    );
+    fake.failNext('thread/goal/set', FakeFailure.drop);
+    expect(
+      await goals.act(SessionGoalAction.start, objective: 'SCRIPT:text'),
+      SessionGoalOutcome.uncertain,
+    );
+    await until(() => handle.current.phase == SessionLivePhase.live, 'back3');
+    await goals.refresh();
+  });
+
+  test('history source maps failures and credential errors', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    final handle = await _create(rig);
+    await _send(handle, 'SCRIPT:text');
+    await until(() => _rows(handle).length == 4, 'answer');
+    final history = CodexHistorySource(
+      codexProfile,
+      codexCredential,
+      handle.session,
+      servers: rig.servers,
+    );
+    addTearDown(history.close);
+    expect((await history.read(cursor: 'none').result).page.items, isNotEmpty);
+    fake.failNext('thread/turns/list', FakeFailure.refused);
+    await expectLater(
+      history.read().result,
+      throwsA(
+        isA<SessionHistoryException>().having(
+          (e) => e.failure,
+          'failure',
+          SessionHistoryFailure.notFound,
+        ),
+      ),
+    );
+    fake.failNext('thread/turns/list', FakeFailure.unsupported);
+    await expectLater(
+      history.read().result,
+      throwsA(
+        isA<SessionHistoryException>().having(
+          (e) => e.failure,
+          'failure',
+          SessionHistoryFailure.incompatibleResponse,
+        ),
+      ),
+    );
+    fake.failNext('thread/turns/list', FakeFailure.drop);
+    await expectLater(
+      history.read().result,
+      throwsA(
+        isA<SessionHistoryException>().having(
+          (e) => e.failure,
+          'failure',
+          SessionHistoryFailure.timeout,
+        ),
+      ),
+    );
+    final task = history.read();
+    task.cancel();
+    await expectLater(
+      task.result,
+      throwsA(
+        isA<SessionHistoryException>().having(
+          (e) => e.failure,
+          'failure',
+          SessionHistoryFailure.cancelled,
+        ),
+      ),
+    );
+    final badCredential = EndpointCredential(
+      kind: EndpointAuthKind.sshLogin,
+      secret: 'bad',
+    );
+    final badHistory = CodexHistorySource(
+      codexProfile,
+      badCredential,
+      handle.session,
+      servers: rig.servers,
+    );
+    await expectLater(
+      badHistory.read().result,
+      throwsA(
+        isA<SessionHistoryException>().having(
+          (e) => e.failure,
+          'failure',
+          SessionHistoryFailure.authenticationRequired,
+        ),
+      ),
+    );
+    badHistory.close();
+  });
+}

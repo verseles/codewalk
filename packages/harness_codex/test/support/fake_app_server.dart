@@ -21,6 +21,9 @@ final class FakeAppServer implements ByteChannel {
   bool upgraded = false;
   bool closed = false;
 
+  /// Every frame the client sent, including replies without a method.
+  void Function(Map<String, Object?> frame)? onFrame;
+
   /// Answers a call; null leaves it without an answer.
   Map<String, Object?>? Function(Map<String, Object?> call) answer = (call) => {
     'id': call['id'],
@@ -68,6 +71,7 @@ final class FakeAppServer implements ByteChannel {
       if (opcode != 1) continue;
       final frame = jsonDecode(utf8.decode(payload)) as Map<String, Object?>;
       frames.add(frame);
+      onFrame?.call(frame);
       if (frame.containsKey('method') && frame.containsKey('id')) {
         final reply = answer(frame);
         if (reply != null) say(reply);

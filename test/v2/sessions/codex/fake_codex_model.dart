@@ -1,0 +1,221 @@
+part of 'fake_codex.dart';
+
+extension _FakeQueueGoals on FakeCodex {
+  // --- queue ---------------------------------------------------------------
+
+  void _queueAdd(_FakeConn conn, Object? id, Map<String, Object?> p) {
+    final t = _find(p);
+    if (t == null) {
+      _noThread(conn, id);
+      return;
+    }
+    final entry = <String, Object?>{
+      'id': 'q${++_seq}',
+      'clientUserMessageId': p['clientUserMessageId'],
+      'input': _content(p['input']),
+      'responsesapiClientMetadata': null,
+    };
+    t.queue.add(entry);
+    _reply(conn, id, {'queuedSubmission': _copy(entry)});
+    _notify('thread/queue/changed', {'threadId': t.id});
+  }
+
+  void _queueList(_FakeConn conn, Object? id, Map<String, Object?> p) {
+    final t = _find(p);
+    if (t == null) {
+      _noThread(conn, id);
+      return;
+    }
+    _reply(conn, id, {
+      'data': [for (final entry in t.queue) _copy(entry)],
+      'nextCursor': null,
+    });
+  }
+
+  void _queueDelete(_FakeConn conn, Object? id, Map<String, Object?> p) {
+    final t = _find(p);
+    if (t == null) {
+      _noThread(conn, id);
+      return;
+    }
+    final wanted = p['queuedSubmissionId'];
+    final before = t.queue.length;
+    t.queue.removeWhere((entry) => entry['id'] == wanted);
+    final deleted = t.queue.length != before;
+    _reply(conn, id, {'deleted': deleted});
+    if (deleted) _notify('thread/queue/changed', {'threadId': t.id});
+  }
+
+  // --- goals and side questions --------------------------------------------
+
+  void _goalGet(_FakeConn conn, Object? id, Map<String, Object?> p) {
+    final t = _find(p);
+    if (t == null) {
+      _noThread(conn, id);
+      return;
+    }
+    _reply(conn, id, {'goal': t.goal == null ? null : _copy(t.goal!)});
+  }
+
+  void _goalSet(_FakeConn conn, Object? id, Map<String, Object?> p) {
+    final t = _find(p);
+    if (t == null) {
+      _noThread(conn, id);
+      return;
+    }
+    final now = _secs();
+    final old = t.goal;
+    final goal = <String, Object?>{
+      'threadId': t.id,
+      'objective': p['objective'] ?? old?['objective'] ?? '',
+      'status': p['status'] ?? old?['status'] ?? 'active',
+      'tokenBudget': null,
+      'tokensUsed': 0,
+      'timeUsedSeconds': 0,
+      'createdAt': old?['createdAt'] ?? now,
+      'updatedAt': now,
+    };
+    t.goal = goal;
+    _reply(conn, id, {'goal': _copy(goal)});
+    _notify(
+      'thread/goal/updated',
+      {'threadId': t.id, 'turnId': t.activeTurn?.id, 'goal': _copy(goal)},
+      thread: t,
+      subscribedOnly: true,
+    );
+    if (goal['status'] == 'active' && t.activeTurn == null) {
+      final objective = goal['objective'] as String? ?? '';
+      final turn = _newTurn(t, objective, preview: objective);
+      _announceTurn(t, turn);
+      _runScript(t, turn, objective);
+    }
+  }
+
+  void _goalClear(_FakeConn conn, Object? id, Map<String, Object?> p) {
+    final t = _find(p);
+    if (t == null) {
+      _noThread(conn, id);
+      return;
+    }
+    t.goal = null;
+    _reply(conn, id, {'cleared': true});
+    _notify('thread/goal/cleared', {'threadId': t.id});
+  }
+
+  void _threadSample(_FakeConn conn, Object? id, Map<String, Object?> p) {
+    final t = _find(p);
+    if (t == null) {
+      _noThread(conn, id);
+      return;
+    }
+    _reply(conn, id, {
+      'sourceTurnId': p['expectedTurnId'],
+      'responseId': 'resp-${++_seq}',
+      'text': '17*23 is **391**. Done.',
+      'inputTokens': 1000,
+      'cachedInputTokens': 400,
+      'outputTokens': 50,
+    });
+  }
+}
+
+final class _FakeConn {
+  _FakeConn(this._codex) {
+    server.answer = (_) => null;
+    server.onFrame = _onFrame;
+  }
+
+  final FakeCodex _codex;
+  final FakeAppServer server = FakeAppServer();
+  final subscribed = <String>{};
+  bool closed = false;
+
+  void _onFrame(Map<String, Object?> frame) {
+    if (closed) return;
+    final method = frame['method'];
+    final id = frame['id'];
+    if (method is! String) {
+      if (id != null) _codex._onReply(id, frame);
+      return;
+    }
+    if (id == null) return;
+    final params = switch (frame['params']) {
+      final Map<String, Object?> params => params,
+      _ => const <String, Object?>{},
+    };
+    _codex._handle(this, id, method, params);
+  }
+
+  void say(Map<String, Object?> frame) {
+    if (closed) return;
+    server.say(frame);
+  }
+
+  void reply(Object? id, Map<String, Object?> result) =>
+      say({'id': id, 'result': result});
+
+  void error(Object? id, int code, String message) => say({
+    'id': id,
+    'error': {'code': code, 'message': message},
+  });
+
+  void drop() {
+    if (closed) return;
+    closed = true;
+    _codex._removeConn(this);
+    unawaited(server.close());
+  }
+
+  Future<void> shut() async {
+    if (closed) return;
+    closed = true;
+    _codex._removeConn(this);
+    await server.close();
+  }
+}
+
+final class _FakeThread {
+  _FakeThread({
+    required this.id,
+    required this.cwd,
+    required this.model,
+    required this.approvalPolicy,
+    required this.createdSec,
+  }) : updatedSec = createdSec;
+
+  final String id;
+  final String cwd;
+  final String approvalPolicy;
+  final int createdSec;
+  int updatedSec;
+  String model;
+  String modelProvider = 'openai';
+  String effort = 'low';
+  String mode = 'default';
+  String? name;
+  String? preview;
+  String? forkedFromId;
+  String? parentThreadId;
+  bool archived = false;
+  bool deleted = false;
+  bool rolledOut = false;
+  String? waitingFlag;
+  final List<_FakeTurn> turns = [];
+  _FakeTurn? activeTurn;
+  Map<String, Object?>? goal;
+  final List<Map<String, Object?>> queue = [];
+  Map<String, Object?>? readState;
+  final Set<_FakeConn> subscribers = {};
+}
+
+final class _FakeTurn {
+  _FakeTurn({required this.id, required this.startedSec});
+  final String id;
+  final int startedSec;
+  int? completedSec;
+  String status = 'inProgress';
+  String? error;
+  int refusals = 0;
+  final List<Map<String, Object?>> items = [];
+  bool get active => status == 'inProgress';
+}

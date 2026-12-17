@@ -4,7 +4,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harness_codex/harness_codex.dart';
 
-import '../../../../packages/harness_codex/test/support/real_codex.dart';
+import 'codex_target.dart';
 
 final codexProfile = EndpointProfile(
   id: 'profile_codex',
@@ -22,15 +22,16 @@ final codexCredential = EndpointCredential(
   ).encode(),
 );
 
-/// The app's side of the installed Codex, reached without SSH.
-CodexServers serversOf(RealCodex codex) => CodexServers(
+/// The app's side of a Codex server, reached without SSH.
+CodexServers serversOf(CodexUnderTest codex) => CodexServers(
   linger: Duration.zero,
-  connect: (_, _) => CodexLink(clientVersion: '2', dial: codex.dial),
+  connect: (_, _) =>
+      CodexLink(clientVersion: '2', dial: codex.dial, backoff: codex.backoff),
 );
 
 Future<void> until(bool Function() test, [String? what]) async {
-  for (var i = 0; i < 1200 && !test(); i++) {
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+  for (var i = 0; i < 6000 && !test(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
   }
   expect(test(), isTrue, reason: what);
 }

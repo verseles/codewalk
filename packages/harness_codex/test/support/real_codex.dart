@@ -53,7 +53,12 @@ trust_level = "trusted"
       'codex',
       ['app-server', '--listen', 'unix://${root.path}/s.sock'],
       workingDirectory: '${root.path}/project',
-      environment: {'CODEX_HOME': '${root.path}/home'},
+      environment: {
+        'CODEX_HOME': '${root.path}/home',
+        // Nor any shell settings of the user.
+        'HOME': '${root.path}/home',
+        'SHELL': '/bin/bash',
+      },
     );
     for (final process in [model, server]) {
       unawaited(process.stdout.drain<void>());
