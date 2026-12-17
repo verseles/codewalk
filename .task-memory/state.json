@@ -1821,7 +1821,7 @@
       "title": "Gate do item 2"
     },
     "A0108": {
-      "active": true,
+      "active": false,
       "bytes": 595,
       "created_at": "2026-12-16T22:20:06Z",
       "evidence": "/tmp/opencode/helper-out/codewalk-637-ui-block-20261216T215559Z-7ac2/*/001.md",
@@ -1837,7 +1837,7 @@
       "title": "Review r1 bloco UI #637"
     },
     "A0109": {
-      "active": true,
+      "active": false,
       "bytes": 480,
       "created_at": "2026-12-16T22:37:07Z",
       "evidence": "/tmp/opencode/helper-out/codewalk-637-local-stt-mobile-20261216T220800Z-8b65/*/001.md",
@@ -2068,76 +2068,82 @@
       "depends": [],
       "id": "CONT25",
       "label": "Item 3: reordenar servidores diretamente no menu (#612)",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Publicado na main e na tag v2.35.0",
+      "status": "done",
+      "validation": "make check verde em 18d51894 (3347 testes)"
     },
     {
       "depends": [],
       "id": "CONT26",
       "label": "Item 4: arredondar cantos de losangos e elementos Mermaid adequados (#626)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Publicado na main e na tag v2.35.0",
+      "status": "done",
+      "validation": "make check verde em 18d51894 (3347 testes)"
     },
     {
       "depends": [],
       "id": "CONT27",
       "label": "Item 5: permitir trocar imagens por swipe em fullscreen (#623)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Publicado na main e na tag v2.35.0",
+      "status": "done",
+      "validation": "make check verde em 18d51894 (3347 testes)"
     },
     {
       "depends": [],
       "id": "CONT28",
       "label": "Item 6: converter tabelas com cabeçalho em blocos em telas pequenas (#633)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Publicado na main e na tag v2.35.0",
+      "status": "done",
+      "validation": "make check verde em 18d51894 (3347 testes)"
     },
     {
       "depends": [],
       "id": "CONT29",
       "label": "Item 7: padronizar botões clicáveis compactos e com preenchimento discreto (#635)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Publicado na main e na tag v2.35.0",
+      "status": "done",
+      "validation": "make check verde em 18d51894 (3347 testes)"
     },
     {
       "depends": [],
       "id": "CONT30",
       "label": "Item 8: permitir retomar conversas /btw e rever a última resposta (#617)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Publicado na main e na tag v2.35.0",
+      "status": "done",
+      "validation": "make check verde em 18d51894 (3347 testes)"
     },
     {
       "depends": [],
       "id": "CONT31",
       "label": "Item 9: viabilizar STT local no Android e demais plataformas possíveis (#625)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Publicado na main e na tag v2.35.0",
+      "status": "done",
+      "validation": "make check verde em 18d51894 (3347 testes)"
     },
     {
       "depends": [],
       "id": "CONT32",
       "label": "Item 10: abrir links arquivo:linha rolados e centralizados no alvo (#630)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Publicado na main e na tag v2.35.0",
+      "status": "done",
+      "validation": "make check verde em 18d51894 (3347 testes)"
     },
     {
       "depends": [],
       "id": "CONT33",
       "label": "Relatório final da #637 e notificação hey",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Relatório final enviado; #637 fechada",
+      "status": "done",
+      "validation": "dry run do release verde em todas as plataformas"
     }
   ],
-  "completion": null,
+  "completion": {
+    "at": "2026-12-16T23:30:28Z",
+    "by": "agent",
+    "delivered": "10 itens da #637 publicados e v2.35.0 cortada",
+    "residual_risk": "Ditado local não testado em aparelho Android nem Mac; publicação da v2.35.0 em andamento",
+    "validation": "make check verde em 18d51894, v2-native-check verde no item 2, dry run do release verde, reviews em 3 rodadas"
+  },
   "contract": {
     "complete_when": [
       {
@@ -3144,10 +3150,14 @@
     {
       "at": "2026-12-16T23:19:46Z",
       "text": "r3 final do item 9: nada crítico; corrigidos limite do handoff, fila de decode, carga estourada, ADR. Goldens desktop_light/dark atualizados (linha Voice input). main=18d51894; gate nesse SHA em vis rodando. Dry run 49929108080 em andamento."
+    },
+    {
+      "at": "2026-12-16T23:30:28Z",
+      "text": "v2.35.0 cortada (1d16c7f9); run 49932055937 publica e avisa por hey. #637 fechada. Worktrees removidos."
     }
   ],
-  "generation": 541,
-  "next_action": "Gate + dry run verdes: cortar v2.35.0 (cut_stable) de árvore limpa.",
+  "generation": 552,
+  "next_action": "Classify the next managed request: explicitly related continuation uses tm continue; an unrelated request or an explicit fresh start uses tm start (which archives this task)",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -3193,16 +3203,16 @@
       "id": "R0005",
       "mitigation": "warning unused_local_variable unread em provider_quota_readers.dart:663; demais arquivos sem issues. Correção aplicada removendo a variável e branches redundantes.",
       "stage": "CONT24",
-      "status": "open",
+      "status": "accepted",
       "text": "Validation failed: Item 2: primeira análise estática focada"
     }
   ],
   "schema": 1,
   "started_at": "2026-12-11T07:20:02Z",
-  "status": "in_progress",
+  "status": "completed",
   "task_id": "tm_20261211T072002Z_79dfc129",
   "title": "Investigação preliminar dos Grupos 5-9 da #602 e perguntas antes do flow",
-  "updated_at": "2026-12-16T23:19:46Z",
+  "updated_at": "2026-12-16T23:30:28Z",
   "validations": [
     {
       "at": "2026-12-11T08:12:50Z",
