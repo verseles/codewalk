@@ -339,6 +339,31 @@ void _fakeCodexRegression2() {
     expect(gone.entry!.state, SubmissionKind.cancelled);
   });
 
+  test('a prompt that never left the queue is still a queued one', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    final handle = await _create(rig);
+    await _send(handle, 'SCRIPT:slow');
+    await until(() => _rows(handle).length == 2, 'answering');
+    final id = (await _send(
+      handle,
+      'SCRIPT:text queued',
+      delivery: Delivery.queue,
+    )).id;
+    // The connection goes instead of the answer.
+    fake.failNext('thread/queue/delete', FakeFailure.drop);
+    final moved = await handle.outbox!.switchDelivery(
+      handle.session,
+      id,
+      Delivery.steer,
+    );
+    expect(moved.entry!.state, SubmissionKind.admitted);
+    expect(moved.entry!.delivery, Delivery.queue);
+    expect(fake.receivedCount('turn/steer'), 0);
+  });
+
   test('prompts saved without their server belong to another one', () async {
     final fake = FakeCodex();
     addTearDown(fake.stop);

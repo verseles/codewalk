@@ -436,7 +436,7 @@ final class CodexOutbox implements PromptOutbox {
         (await link.call('thread/queue/list', {'threadId': thread}))['data'],
       );
       if (queue.any((e) => codexClientIdOf(e.id) == record.messageId)) {
-        return record.to(SubmissionKind.admitted, _now());
+        return record.as(Delivery.queue).to(SubmissionKind.admitted, _now());
       }
       final items = CodexItems(
         session: record.session,
