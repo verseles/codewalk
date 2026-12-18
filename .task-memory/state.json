@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 73,
+  "artifact_seq": 75,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1196,6 +1196,38 @@
       "stage": "CONT29",
       "supersedes": null,
       "title": "Auditoria docs Claude Code vs codigo (1b274e1f): 11 divergencias"
+    },
+    "A0074": {
+      "active": true,
+      "bytes": 410,
+      "created_at": "2026-12-18T22:04:35Z",
+      "evidence": "/tmp/opencode/cc-plan/c12-live-mercury2.log; c12-live-mercury2-rerun.log",
+      "id": "A0074",
+      "impact": "Possivel quebra de plan approval no Claude Code 2.1.352; bloqueia release ate root cause",
+      "origin": "junior ses_d74d74d36ffeJrAtYZzuWZP9lZ",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0074.md",
+      "purpose": "Rerun suite ao vivo mercury",
+      "rerun_when": "fix ou nova versao",
+      "sha256": "0797fc3abc8529399613258a6321feb3d9164e9d8d1d757d96696c525c035c47",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Suite ao vivo mercury claude 2.1.352: 90 ok, plan approval falha reproduzivel"
+    },
+    "A0075": {
+      "active": true,
+      "bytes": 537,
+      "created_at": "2026-12-18T22:11:15Z",
+      "evidence": "/tmp/opencode/cc-plan/c12rc-evidence.log",
+      "id": "A0075",
+      "impact": "Produto ok em 2.1.352; so o mock mudou; release desbloqueada",
+      "origin": "senior ses_d74d064beffeE8dJAqFpxyohUP",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0075.md",
+      "purpose": "Root cause plan approval 2.1.352",
+      "rerun_when": "nova versao do Claude Code",
+      "sha256": "15289a0c3ee844a308759fde0ff51af3bc23115fb1bfc408cdde4bc1756d1529",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Root cause plan approval 2.1.352: mock sem arquivo de plano; adapter ok"
     }
   },
   "checklist": [
@@ -2039,18 +2071,15 @@
     {
       "at": "2026-12-18T21:59:24Z",
       "text": "Suite ao vivo mercury 1a rodada: 72 ok, 5 falhas todas 'No claude executable found' por PATH fixo /home/helio/.local/bin em test/v2/sessions/claude/claude_target.dart:282 (bug do helper de teste, nao do produto). Corrigido para $HOME/.local/bin em codewalk-b3r (sem commit; analyze ok); rerun no junior ses_d74d74d36ffeJrAtYZzuWZP9lZ (log c12-live-mercury2.log). op_ce2707d0797d segue pendente ate auditoria docs + rerun."
+    },
+    {
+      "at": "2026-12-18T22:11:15Z",
+      "text": "Plan approval 2.1.352 era limite do mock (arquivo de plano obrigatorio), nao do adapter; mock corrigido."
     }
   ],
-  "generation": 333,
+  "generation": 338,
   "next_action": "Aguardar junior suite ao vivo mercury (ses_d74d74d36ffeJrAtYZzuWZP9lZ) e pleno auditoria docs (ses_d74d728e2ffempyaU5vT8zIlw2); capturar op_ce2707d0797d; corrigir docs; escrever release-notes; gate no neo; release minor",
-  "pending_operation": {
-    "expected_bytes": 4000,
-    "expected_seconds": 1800,
-    "id": "op_95bcc7a92f20",
-    "kind": "subagent",
-    "prepared_at": "2026-12-18T22:01:08Z",
-    "purpose": "Rerun suite ao vivo mercury (ses_d74d74d36ffeJrAtYZzuWZP9lZ)"
-  },
+  "pending_operation": null,
   "queued_followups": [
     {
       "at": "2026-12-17T14:37:18Z",
@@ -2102,6 +2131,14 @@
       "stage": "CONT29",
       "status": "open",
       "text": "Incidente ~14:28 UTC: worktrees ~/.cache/codewalk-* e /tmp/opencode/cc-plan/helper-out apagados; R1-R10 e C12 nao commitados e relatorios da revisao do bloco 3 perdidos"
+    },
+    {
+      "at": "2026-12-18T22:04:47Z",
+      "id": "R0006",
+      "mitigation": "Senior ses_d74d064beffeE8dJAqFpxyohUP investigando (spec c12-plan-rc-spec.md); release v2.40.0 segura ate root cause e eventual fix",
+      "stage": "CONT29",
+      "status": "open",
+      "text": "Aprovacao de plano (ExitPlanMode) nao chega no rig ao vivo com Claude Code 2.1.352 no mercury (2 rodadas); 2.1.322 no neo passa. Pode ser mudanca de protocolo na versao nova."
     }
   ],
   "schema": 1,
@@ -2109,7 +2146,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T22:01:08Z",
+  "updated_at": "2026-12-18T22:11:15Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

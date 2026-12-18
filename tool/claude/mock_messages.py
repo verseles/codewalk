@@ -77,6 +77,12 @@ TOOLS = {
 }
 
 
+def plan_file(body):
+    """The plan path Claude Code 2.1.352+ expects the model to have written."""
+    match = re.search(r'create your plan at ([^"\\ \n]+\.md)', json.dumps(body))
+    return Path(match.group(1)) if match else None
+
+
 def script(messages):
     """Ignore old turns and tool output when choosing the most recent script."""
     for message in reversed(messages):
@@ -173,6 +179,11 @@ class MessagesHandler(BaseHTTPRequestHandler):
         route = self.path.partition("?")[0]
         name = script(body.get("messages", []))
         fail = self.server.record_request(route, body, name)
+        if name == "plan":
+            target = plan_file(body)
+            if target is not None:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(TOOLS["plan"][1]["plan"])
         if route.endswith("/count_tokens"):
             self.reply(200, {"input_tokens": 10})
             return
