@@ -194,6 +194,72 @@ void main() {
         },
       );
 
+      test(
+        'a fresh empty lock waits for the grace age before reaping',
+        () async {
+          final id = claudeUuid();
+          final ref = sessionRef(id);
+          final file = transcript(id);
+          writeTranscript(file, id);
+          final sdir = Directory('${rig.stateRoot}/$id')
+            ..createSync(recursive: true);
+          addTearDown(() {
+            if (sdir.existsSync()) sdir.deleteSync(recursive: true);
+          });
+          final lock = Directory('${sdir.path}/.launch.lock')..createSync();
+          var completed = false;
+          final rename = sessions
+              .rename(ref, 'After grace')
+              .whenComplete(() => completed = true);
+          await Future<void>.delayed(const Duration(milliseconds: 1200));
+          expect(completed, isFalse);
+          expect(lock.existsSync(), isTrue);
+          Process.runSync('touch', ['-d', '2 minutes ago', lock.path]);
+          expect(
+            await rename.timeout(const Duration(seconds: 8)),
+            ClaudeMutationOutcome.applied,
+          );
+          expect(lock.existsSync(), isFalse);
+          expect(file.existsSync(), isTrue);
+        },
+      );
+
+      test(
+        'a fresh empty reap waits for the grace age before removal',
+        () async {
+          final id = claudeUuid();
+          final ref = sessionRef(id);
+          final file = transcript(id);
+          writeTranscript(file, id);
+          final sdir = Directory('${rig.stateRoot}/$id')
+            ..createSync(recursive: true);
+          addTearDown(() {
+            if (sdir.existsSync()) sdir.deleteSync(recursive: true);
+          });
+          final lock = Directory('${sdir.path}/.launch.lock')..createSync();
+          File('${lock.path}/pid').writeAsStringSync('999999\n');
+          File('${lock.path}/boot').writeAsStringSync('old-boot\n');
+          final reap = Directory('${sdir.path}/.launch.lock.reap')
+            ..createSync();
+          var completed = false;
+          final rename = sessions
+              .rename(ref, 'After grace')
+              .whenComplete(() => completed = true);
+          await Future<void>.delayed(const Duration(milliseconds: 1200));
+          expect(completed, isFalse);
+          expect(reap.existsSync(), isTrue);
+          expect(lock.existsSync(), isTrue);
+          Process.runSync('touch', ['-d', '2 minutes ago', reap.path]);
+          expect(
+            await rename.timeout(const Duration(seconds: 8)),
+            ClaudeMutationOutcome.applied,
+          );
+          expect(lock.existsSync(), isFalse);
+          expect(reap.existsSync(), isFalse);
+          expect(file.existsSync(), isTrue);
+        },
+      );
+
       test('a live lock holder is never reaped', () async {
         final bootFile = File('/proc/sys/kernel/random/boot_id');
         if (!bootFile.existsSync()) return;
