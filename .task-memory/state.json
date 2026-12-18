@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 75,
+  "artifact_seq": 77,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1228,6 +1228,38 @@
       "stage": "CONT29",
       "supersedes": null,
       "title": "Root cause plan approval 2.1.352: mock sem arquivo de plano; adapter ok"
+    },
+    "A0076": {
+      "active": true,
+      "bytes": 199,
+      "created_at": "2026-12-18T22:30:23Z",
+      "evidence": "/tmp/opencode/cc-plan/gatefinal-01-check.log .. gatefinal-05-live.log",
+      "id": "A0076",
+      "impact": "SHA a5f04a7a apto a release",
+      "origin": "junior ses_d74ca1cb6ffeEC79f2zhslslys",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0076.md",
+      "purpose": "Gate final para release v2.40.0",
+      "rerun_when": "qualquer commit novo antes da tag",
+      "sha256": "04ebacc077981cb5e0d67fd4ba2d8973e5832260eb4a614e753801addf196aa9",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Gate final verde no neo em a5f04a7a"
+    },
+    "A0077": {
+      "active": true,
+      "bytes": 737,
+      "created_at": "2026-12-18T22:35:34Z",
+      "evidence": "/tmp/opencode/cc-plan/c12signed-run.log",
+      "id": "A0077",
+      "impact": "Caminho logado validado em 4 cenarios; conferir tolerancia a frames novos antes da release",
+      "origin": "senior ses_d74b8c0bfffeWmf9RtiUAO6oy8 em codewalk-review-b3",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0077.md",
+      "purpose": "Captura logada R0003=A",
+      "rerun_when": "nova versao Claude Code",
+      "sha256": "4cea41d1c27dba26dbce67a2500d69fef312301c2fa8f92e349a816c85003484",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Captura logada 2.1.352: 4 cenarios, redacao corrigida, limpeza feita"
     }
   },
   "checklist": [
@@ -2075,10 +2107,22 @@
     {
       "at": "2026-12-18T22:11:15Z",
       "text": "Plan approval 2.1.352 era limite do mock (arquivo de plano obrigatorio), nao do adapter; mock corrigido."
+    },
+    {
+      "at": "2026-12-18T22:11:45Z",
+      "text": "origin/main = a5f04a7a (goldens a3f22ad5, docs+notas v2.40.0 52518715, mock plan file a5f04a7a); watch-ci disparado. Gate final no neo: junior ses_d74ca1cb6ffeEC79f2zhslslys (gate-final-spec.md), op_006483b43d1d. Pergunta R0003 A/B/C enviada por hey; release so apos gate verde e decisao."
+    },
+    {
+      "at": "2026-12-18T22:17:17Z",
+      "text": "Dono respondeu R0003 = A: captura curta com a conta logada no mercury (claude 2.1.352 login padrao, so haiku, <=6 turnos de usuario, --max-turns 3, cada run <2 min, projeto descartavel em /tmp/opencode, gravacao redigida sem conta/email/org, apagar so entradas de ~/.claude criadas pela captura)."
+    },
+    {
+      "at": "2026-12-18T22:30:36Z",
+      "text": "Captura logada roda em codewalk-review-b3 (detached a5f04a7a) para manter codewalk-b3r limpo no SHA do gate verde. Senior ses_d74b8c0bfffeWmf9RtiUAO6oy8, op_03a147def4ab. Se a captura nao revelar bug do adapter: release v2.40.0 em a5f04a7a; fixtures da captura entram depois em commit proprio (gravacoes testadas)."
     }
   ],
-  "generation": 338,
-  "next_action": "Aguardar junior suite ao vivo mercury (ses_d74d74d36ffeJrAtYZzuWZP9lZ) e pleno auditoria docs (ses_d74d728e2ffempyaU5vT8zIlw2); capturar op_ce2707d0797d; corrigir docs; escrever release-notes; gate no neo; release minor",
+  "generation": 347,
+  "next_action": "Capturar resultado da captura logada; sem bug: make release V=stable + make watch-release em codewalk-b3r",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2113,7 +2157,7 @@
       "id": "R0003",
       "mitigation": "Pedir reautorizacao ao dono (hey): nova tentativa com --permission-mode default, --setting-sources project, --strict-mcp-config, haiku, <=6 turnos, redacao corrigida; alternativas: beta ou emendar ADR.",
       "stage": "CONT25",
-      "status": "open",
+      "status": "resolved",
       "text": "Captura logada (GA do Claude Code, ADR-073 11.2) falhou: orcamento de 6 turnos gasto; config pessoal do dono (defaultMode auto, MCP/agentes/skills) vaza no init e suprime aprovacoes."
     },
     {
@@ -2146,7 +2190,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T22:11:15Z",
+  "updated_at": "2026-12-18T22:36:12Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -2328,6 +2372,20 @@
       "check": "Goldens workflow 50396652764 em 1b274e1f",
       "criterion": null,
       "evidence": "38 PNGs; so subagents_popin_mobile_light/desktop_light com RGB diferente (180 px cada, icone 18x18 da linha em execucao); commit a3f22ad5 pushado; make watch-ci disparado",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-18T22:30:23Z",
+      "check": "Gate de release em a5f04a7a (neo)",
+      "criterion": null,
+      "evidence": "make check +3718; v2-native-check ok; import_rules 870/7; l10n ok; live +92; logs gatefinal-*",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-18T22:36:12Z",
+      "check": "Captura logada 2.1.352: redacao e frames novos",
+      "criterion": null,
+      "evidence": "0 valores de identidade da conta nos 13 arquivos (so noreply@anthropic.com do prompt); commands_changed e rate_limit_event -> UnknownEvent so em diagnostics (claude_events.dart:878,125; session_reducer.dart:391), nao renderizados",
       "outcome": "pass"
     }
   ]

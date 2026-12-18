@@ -2,6 +2,34 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.40.0 - 2026-12-18
+
+> 📣 CodeWalk now speaks to Claude Code. Add your computer over SSH and carry on your Claude Code conversations from your phone or desktop: send, queue, approve, answer questions, compact, undo file edits, browse files and open a terminal. Nothing to install there.
+
+### Claude Code
+
+- **Add it like any server:** in **Servers**, tap **Add Server**, pick **Claude Code**, and enter the address, your user, and a password or private key. CodeWalk shows the server's fingerprint once, so you can check it is yours.
+- **The same conversations as in your terminal:** CodeWalk talks to the Claude Code signed in on that computer, so a conversation continues wherever you left it. A conversation another `claude` process is using is read-only, with **Continue in a copy**.
+- **It keeps working without you:** an answer keeps running on the computer when the app closes or the connection drops, and the app picks it up again when you return. A prompt is never run twice.
+- **Trust first:** the first time a conversation runs in a project, CodeWalk asks you once whether to trust that project.
+- **What you already know works:** queued messages, stopping, questions, approvals and plan approvals, Allow all, goals, compacting, renaming, deleting, Continue in a copy, slash commands, skills, images and files, `@` files, the file browser and editor, and the terminal.
+- **Models, effort, modes and agents:** pick Claude Code's models with their effort levels, its permission modes (Ask, Accept edits, Plan, and Auto where supported) and its agents.
+- **Background work and tasks:** commands left running in the background are listed and can be stopped, and Claude Code's own task list shows as the task list.
+- **Usage:** each turn's tokens, an estimated cost, and how full the context is.
+- **Your credentials stay put:** the file browser never shows Claude Code's own configuration folder.
+
+### Known limits with Claude Code
+
+- It needs Claude Code 2.1.322 or later on a Linux or macOS computer, and the Android or desktop app: a browser cannot open SSH connections.
+- Undo restores your files to that message's checkpoint and keeps the conversation; it asks first and has no redo.
+- A goal can be started, but not paused, resumed or cleared here.
+- Your account's usage limits are not shown, and there is no Unrestricted switch.
+- The terminal closes when the connection does.
+
+### Codex
+
+- **Unrestricted, on purpose:** a separate switch lets Codex run commands and edits without asking or a sandbox. It warns you, asks for confirmation, and never turns on by itself.
+
 ## v2.39.0 - 2026-12-17
 
 > 📣 CodeWalk now speaks to Codex. Add your computer over SSH and carry on your Codex conversations from your phone or desktop: send, steer, approve, set goals, browse files and open a terminal. Nothing to install on the computer.
