@@ -51,7 +51,7 @@
       "title": "ART-EXECUTION-HANDOFF final harness Codex"
     },
     "A0004": {
-      "active": true,
+      "active": false,
       "bytes": 5321,
       "created_at": "2026-12-17T14:10:42Z",
       "evidence": "~/.cache/codewalk-codex-evidence; fonte opencode goal.ts e goal.rs; schema Codex 0.173",
@@ -61,6 +61,7 @@
       "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0004.md",
       "purpose": "Plano pronto para execução",
       "rerun_when": "mudança de decisão do dono",
+      "retired": true,
       "sha256": "14f753d60e51f2368e84d091c2f2fcf077f526e100d03d7c3b4ac30e58f87630",
       "stage": "CONT1",
       "supersedes": "A0003",
@@ -101,7 +102,7 @@
       "title": "Handoff etapa 0: goal"
     },
     "A0007": {
-      "active": true,
+      "active": false,
       "bytes": 303,
       "created_at": "2026-12-17T15:47:44Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-goal-641-review-20261217T152849Z-64e8/w001-run/index.json",
@@ -111,13 +112,14 @@
       "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0007.md",
       "purpose": "Achados da etapa 0",
       "rerun_when": "código mudar",
+      "retired": true,
       "sha256": "a4de8f01911c232a482568b371b534315afd1d7d40f46aab39ccf0e936c4e973",
       "stage": "CONT2",
       "supersedes": null,
       "title": "Revisão 1 do goal #641"
     },
     "A0008": {
-      "active": true,
+      "active": false,
       "bytes": 187,
       "created_at": "2026-12-17T17:02:02Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-codex-ssh-block-review-20261217T162455Z-f28b/w001-run/index.json",
@@ -127,13 +129,14 @@
       "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0008.md",
       "purpose": "Achados do bloco 737a346a..bc17a6c1",
       "rerun_when": "código mudar",
+      "retired": true,
       "sha256": "3e052a26f3c3344fa79ce81eae3e614f8a43d3b863501bb2617fa74c3ac13a09",
       "stage": "CONT6",
       "supersedes": null,
       "title": "Revisão 1 do bloco Codex 2-4"
     },
     "A0009": {
-      "active": true,
+      "active": false,
       "bytes": 1316,
       "created_at": "2026-12-17T18:36:12Z",
       "evidence": "/tmp/opencode/helper-out/<job key>/*/001.md",
@@ -143,13 +146,14 @@
       "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0009.md",
       "purpose": "Achados e falhas",
       "rerun_when": "fixes tocam concorrencia e persistencia: re-review",
+      "retired": true,
       "sha256": "eb0f2b0fc15bda232e0ff01c43254b4a1818965de3cd2c7631d3f65f1a48286b",
       "stage": "CONT12",
       "supersedes": null,
       "title": "Revisao 1 bloco Codex 5-15 (w001)"
     },
     "A0010": {
-      "active": true,
+      "active": false,
       "bytes": 677,
       "created_at": "2026-12-17T19:38:29Z",
       "evidence": "/tmp/opencode/helper-out/<job key>/*/002.md",
@@ -159,13 +163,14 @@
       "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0010.md",
       "purpose": "Verificar correcoes",
       "rerun_when": "fixes",
+      "retired": true,
       "sha256": "71d34bbfd84c8145075eb034cf3c020b6aebabe4853460a21f89e55a46535cb1",
       "stage": "CONT12",
       "supersedes": null,
       "title": "Re-review 1 Codex 5-15 (w002)"
     },
     "A0011": {
-      "active": true,
+      "active": false,
       "bytes": 189,
       "created_at": "2026-12-17T19:55:07Z",
       "evidence": "/tmp/opencode/helper-out/<job key>/*/003.md",
@@ -175,13 +180,14 @@
       "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0011.md",
       "purpose": "Convergencia",
       "rerun_when": "nunca",
+      "retired": true,
       "sha256": "e99ff3416229dc3fdfbed5437d68786d467643eac624faae8536494391afa19c",
       "stage": "CONT12",
       "supersedes": null,
       "title": "Re-review 2 Codex (w003)"
     },
     "A0012": {
-      "active": true,
+      "active": false,
       "bytes": 432,
       "created_at": "2026-12-17T22:48:41Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-claude-code-harness-plan-20261217T222108Z-ce64/w001-run/index.json; entregas em /tmp/opencode/helper-out/codewalk-claude-code-harness-plan-20261217T222108Z-ce64/<helper>/001.md",
@@ -191,6 +197,7 @@
       "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0012.md",
       "purpose": "Planos independentes do harness Claude Code",
       "rerun_when": "nunca; recuperacao das falhas por continue na mesma job key",
+      "retired": true,
       "sha256": "f30b3b5752d40545b4587c2d3c91639ed8635914344d0991f139853b807d0921",
       "stage": "CONT18",
       "supersedes": null,
@@ -213,7 +220,7 @@
       "title": "Unrestricted B implementado (senior)"
     },
     "A0014": {
-      "active": true,
+      "active": false,
       "bytes": 81,
       "created_at": "2026-12-17T23:09:09Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-claude-code-harness-plan-20261217T222108Z-ce64/await-20261217T230903-c73b.json",
@@ -223,13 +230,14 @@
       "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0014.md",
       "purpose": "Coletar Kimi e Step",
       "rerun_when": "nunca",
+      "retired": true,
       "sha256": "93ef1e31cd0ee50b5285782712d6b1ab11606a31781ea7c28a02cc9a46b67eab",
       "stage": "CONT18",
       "supersedes": null,
       "title": "Planners lentos w001 (await)"
     },
     "A0015": {
-      "active": true,
+      "active": false,
       "bytes": 289,
       "created_at": "2026-12-17T23:34:25Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-claude-code-harness-plan-20261217T222108Z-ce64/w002-continue/index.json",
@@ -239,13 +247,14 @@
       "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0015.md",
       "purpose": "Retomada unica dos 6 que falharam",
       "rerun_when": "nunca",
+      "retired": true,
       "sha256": "7ed6e87f0e4cc53326c280e886cb76748ce780dd0a4209f49811efee09d11227",
       "stage": "CONT18",
       "supersedes": null,
       "title": "Recuperacao w002 dos planners"
     },
     "A0016": {
-      "active": true,
+      "active": false,
       "bytes": 166,
       "created_at": "2026-12-17T23:52:31Z",
       "evidence": "/tmp/opencode/helper-batch-codewalk-claude-code-harness-plan-20261217T222108Z-ce64/w003-continue/index.json",
@@ -255,13 +264,14 @@
       "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0016.md",
       "purpose": "Retomada unica do Kimi",
       "rerun_when": "nunca",
+      "retired": true,
       "sha256": "a51ef5bb434ddb82a273922462adb91821faac99319d2a766caacc1fc61d6183",
       "stage": "CONT18",
       "supersedes": null,
       "title": "Kimi entregou (w003)"
     },
     "A0017": {
-      "active": true,
+      "active": false,
       "bytes": 63,
       "created_at": "2026-12-17T23:53:29Z",
       "evidence": "/tmp/opencode/helper-out/codewalk-claude-code-harness-plan-20261217T222108Z-ce64/helperGPT-6.3-astra-low-F/002.md",
@@ -271,6 +281,7 @@
       "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0017.md",
       "purpose": "Troca unica de dissent sobre topologia",
       "rerun_when": "nunca",
+      "retired": true,
       "sha256": "f5ecb85f26c9c2d168fab982daa151cc6eef697cfce4c5c06fa8f9793667fe1b",
       "stage": "CONT18",
       "supersedes": null,
@@ -1002,11 +1013,50 @@
     {
       "at": "2026-12-18T01:18:32Z",
       "text": "C3a: modelo padrao do senior sem cota (ChatGPT); retomada pela cadeia de reserva a partir do trabalho parcial (~1800 linhas em packages/harness_claude), com a correcao do part of."
+    },
+    {
+      "at": "2026-12-18T01:41:38Z",
+      "text": "C3a em 5647d827. C3b despachado direto no modelo reserva 1 do senior (deepseek-v4.1-flash#high) porque o padrao (ChatGPT) esta sem cota e caiu no meio da C3a."
+    },
+    {
+      "at": "2026-12-18T01:46:21Z",
+      "text": "Bloco 1 revisado numa worktree fixa (~/.cache/codewalk-review-b1) para a C4 seguir em paralelo em ~/.cache/codewalk-cc; C4: opcao Claude Code 'em breve' ate C12 (constante claudeCodeReady), roteamento por harnessKind na borda, pool ClaudeServers, novo EndpointStatus neutro para harness sem login. Comentarios de re-escopo em #337/#246 no push do bloco 1."
+    },
+    {
+      "at": "2026-12-18T02:10:26Z",
+      "text": "Ordem refinada: onda A = C4 (app: sondagem/opcao/roteamento/pool) em paralelo com C5a (pacote: transcricoes, scripts sessions/read, parser, regravacao 2.1.350 aqui e 2.1.322 no neo); onda B = C5b (fontes de catalogo/historico no app) + C6a (ClaudeSessions no pacote: watch/attach/send/stop/answer/resync/dono externo por pid/runs ociosos + watchdog 24h); onda C = C6b+C7+C8 no app. Dono externo comparado por pid (nossos -p tambem aparecem kind interactive)."
+    },
+    {
+      "at": "2026-12-18T02:11:11Z",
+      "text": "Dono pediu 'HB 51 e 87' (2026-12-18 ~02:12 UTC): dois heartbeats junior (sleep 51 e 87 min); a cada resposta 'Me recrie de novo com sleep de X minutos...' recriar um junior com o mesmo X; se algum sumir, reativar."
+    },
+    {
+      "at": "2026-12-18T02:11:19Z",
+      "text": "Dono: 'quando concluir o objetivo para os HB' — ao concluir (apos release minor e tm complete), NAO renovar heartbeats e interromper os juniors ativos com tools.opencode.session.interrupt (HB51 ses_d791528dbffelptsEYd4JIz17n, HB87 ses_d79152331ffeOagQfzrp5Qv6p0, ou os que os substituirem)."
+    },
+    {
+      "at": "2026-12-18T02:25:30Z",
+      "text": "ART-REVIEWER-LEDGER b1 w1: review_id rvw_20261218T022444Z_041cbaaf; job key codewalk-claude-block1-20261218T022444Z-c301; ROLE 'INDEPENDENT CODE REVIEW HELPER'; WORK ITEM 'codewalk-claude-block1'; dir /home/ubuntu/.cache/codewalk-review-b1 (worktree detached 5647d827); roster: todos os helpers habilitados (helper_batch --all, DeepSeek pulado no pico 01-04 UTC); payload /tmp/opencode/cc-plan/review-b1/payload.md; --timeout 2690. Boundary: 5deee98b..5647d827 (Unrestricted B, C2, C0, fix part of, C1, C3a); C3b passa a ser revisada no bloco 2. Gate neo: gate.sh cc-b1 check v2-native-check, log /tmp/opencode/cc-plan/gate-b1.log. op_709514b29b83 cobre C3b + onda + gate. Dono (02:24): NAO esperar lentos (-S) para nada (planner, reviewer, dissent); seguir sem eles; resposta tardia so se ainda aplicavel, sem bloquear."
+    },
+    {
+      "at": "2026-12-18T02:28:27Z",
+      "text": "C4 despachada em paralelo com o fim da C3b (dependencias estaveis: ClaudeShell/SshClaudeShell/LocalClaudeShell/ClaudeProbe/ClaudeRuns; proibido editar arquivos da C3b). op_709514b29b83 cobre C3b + onda b1 + gate + C4. Gate falhou 1a vez so por gate.sh sem +x no neo; relancado com bash."
+    },
+    {
+      "at": "2026-12-18T02:29:53Z",
+      "text": "Onda b1 w1: helperGPT-6-luna-max, helperGPT-6.2-sol-medium e helperGPT-6.3-astra-low-F falharam no handshake por 'ChatGPT usage limit' (falha tecnica; substituto so com o mesmo modelo, que cairia na mesma cota; sem dissent F possivel com astra nesta rodada). Seguem 6 normais (CC-haiku, CC-opus-xhigh-F, CC-sonnet, Gemini-hydrogen, Gemini-neon, Inkling2Mini) + 5 -S. Specs do bloco 3 prontas: /tmp/opencode/cc-plan/c9-c10-spec.md e c11-spec.md."
     }
   ],
-  "generation": 157,
-  "next_action": "Aguardar C3a retomada (ses_d79455922ffex8lL7g6HI4QNPB, deepseek-v4.1-flash#high); se falhar, reserva 2 (nvidia/moonshotai/kimi-k3.1-pro#max), depois 3 (claude-agent/opus#medium); depois C3b",
-  "pending_operation": null,
+  "generation": 169,
+  "next_action": "Em voo: C3b (ses_d79303151ffeEJq6e5Qz5jfNj0), C4 (senior deepseek, ver retorno), onda review b1 w1 (job codewalk-claude-block1-20261218T022444Z-c301), gate neo cc-b1 (bash gate.sh; log /tmp/opencode/cc-plan/gate-b1.log). Primeiro retorno: capture em op_709514b29b83 + prepare restante. Depois da C3b: commit + C5a (/tmp/opencode/cc-plan/c5a-spec.md). Specs prontas: c5b-spec.md, c6a-spec.md, c6b-spec.md (C6b+C7+C8).",
+  "pending_operation": {
+    "expected_bytes": 4000,
+    "expected_seconds": 4200,
+    "id": "op_709514b29b83",
+    "kind": "subagent",
+    "prepared_at": "2026-12-18T01:41:26Z",
+    "purpose": "C3b: scripts do lancador, execucoes, ClaudeShell local/SSH, fake_claude.py e testes em dash/bash"
+  },
   "queued_followups": [
     {
       "at": "2026-12-17T14:37:18Z",
@@ -1018,13 +1068,22 @@
     "path": "requests/tm_20261217T120130Z_4ae1effe.txt",
     "sha256": "5a635d2459b8815be9ea47c6ae4be3d666368c421dd334185ada3921e0878487"
   },
-  "risks": [],
+  "risks": [
+    {
+      "at": "2026-12-18T02:39:24Z",
+      "id": "R0001",
+      "mitigation": "make check exit=0 189s; make v2-native-check exit=2 296s: tool/ci/test/import_rules_test.dart:157 esperava '6 workspace packages', CLI diz 7 (harness_claude entrou na C3a sem atualizar o teste). Log neo ~/.cache/codewalk-640/v2-native-check.log; local /tmp/opencode/cc-plan/gate-b1.log",
+      "stage": "CONT23",
+      "status": "open",
+      "text": "Validation failed: Gate neo bloco 1 (5647d827)"
+    }
+  ],
   "schema": 1,
   "started_at": "2026-12-17T12:01:30Z",
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T01:41:12Z",
+  "updated_at": "2026-12-18T02:39:24Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -1144,6 +1203,20 @@
       "criterion": null,
       "evidence": "fd3c665e (codewalk_ssh: ssh 9, codex pacote 54+1, live 56, Flutter codex 86/86 fake e live, arquitetura 153) e ce432010 (codex_unrestricted sem part of; 107 fake, 86 live; analyze limpo)",
       "outcome": "pass"
+    },
+    {
+      "at": "2026-12-18T01:41:25Z",
+      "check": "C3a",
+      "criterion": null,
+      "evidence": "5647d827: dart analyze --fatal-infos limpo; dart test 42/42; sem part; maior arquivo 951 linhas",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-18T02:39:24Z",
+      "check": "Gate neo bloco 1 (5647d827)",
+      "criterion": null,
+      "evidence": "make check exit=0 189s; make v2-native-check exit=2 296s: tool/ci/test/import_rules_test.dart:157 esperava '6 workspace packages', CLI diz 7 (harness_claude entrou na C3a sem atualizar o teste). Log neo ~/.cache/codewalk-640/v2-native-check.log; local /tmp/opencode/cc-plan/gate-b1.log",
+      "outcome": "fail"
     }
   ]
 }
