@@ -44,6 +44,7 @@ void main() {
     history: history,
     harness: sessionHarnessRef,
     claudePath: cli,
+    authorizeLaunch: (directory) async => directory,
     startTimers: false,
   );
 

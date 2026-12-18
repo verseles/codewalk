@@ -124,6 +124,8 @@ final class ClaudeActionSource implements SessionActionSource {
       ),
       claudePath: path,
       version: version,
+      // Rename, delete and copy never start a run; any launch is refused.
+      authorizeLaunch: (_) async => null,
       startTimers: false,
     );
   }

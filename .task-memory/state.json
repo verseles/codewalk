@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 45,
+  "artifact_seq": 49,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -748,6 +748,70 @@
       "stage": "CONT29",
       "supersedes": null,
       "title": "B3b ligacao C11 no app"
+    },
+    "A0046": {
+      "active": true,
+      "bytes": 1280,
+      "created_at": "2026-12-18T06:30:50Z",
+      "evidence": "/tmp/opencode/cc-plan/b3a-live-dir-neo.log",
+      "id": "A0046",
+      "impact": "Bloco 3 implementado (falta integrar sobre o bloco 2 corrigido)",
+      "origin": "senior ses_d785c7592ffetSP7Qk5qQM9ROB (deepseek)",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0046.md",
+      "purpose": "Renomear/apagar/copiar, desfazer arquivos, goal, compactar, parar tarefas, custo estimado no app",
+      "rerun_when": "base mudar",
+      "sha256": "40c94b70dcaaa0853b1b16fd57618d650abc497428a5855e0c9527b5d7ed7c77",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "B3a ligacao C9/C10 no app"
+    },
+    "A0047": {
+      "active": true,
+      "bytes": 516,
+      "created_at": "2026-12-18T06:40:20Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-claude-block2-20261218T052908Z-7baa/await-20261218T063949-5578.json",
+      "id": "A0047",
+      "impact": "Rodada 1 fechada; julgamento inalterado",
+      "origin": "helper_batch await (await-20261218T063949-5578.json) + chamada orfa do Inkling2Mini",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0047.md",
+      "purpose": "Fechar a rodada 1 do bloco 2",
+      "rerun_when": "nunca",
+      "sha256": "9a7ab3398d1ea67414603f4e739d88731d655e045e8a9d761848083a9e2d8979",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Revisao b2 rodada 1: respostas tardias"
+    },
+    "A0048": {
+      "active": true,
+      "bytes": 885,
+      "created_at": "2026-12-18T06:44:40Z",
+      "evidence": "/tmp/opencode/cc-plan/b2app-neo-sessions.log",
+      "id": "A0048",
+      "impact": "Metade app das correcoes pronta; 2 testes instaveis ja na base do bloco 2",
+      "origin": "senior ses_d78360d1affeZZzaGlx0gGWfBW (deepseek)",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0048.md",
+      "purpose": "F9,F10,F11,F23,F24,F26,F27 do bloco 2",
+      "rerun_when": "diff mudar",
+      "sha256": "2b265999ccaab89e4f2220fd6fd7282a0ac563f4faaaba3e7d5d041bd73220c1",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Correcoes b2: app e gravador"
+    },
+    "A0049": {
+      "active": true,
+      "bytes": 1426,
+      "created_at": "2026-12-18T07:19:25Z",
+      "evidence": "/tmp/opencode/cc-plan/b2fix-pkg-validation.log",
+      "id": "A0049",
+      "impact": "Correcoes do bloco 2 completas; integrar com 6dfc1d29 e revalidar",
+      "origin": "senior ses_d78362185ffe7MbOUendxyhVV5 (deepseek)",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0049.md",
+      "purpose": "F1-F8,F12-F22,F25,F28 + causas dos testes instaveis",
+      "rerun_when": "diff mudar",
+      "sha256": "d23d09d88a3b55358dd44c0f9ebfc733f75bbef9b38f8c3a11992e187245ee19",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Correcoes b2: pacote e servidor + 2 instaveis"
     }
   },
   "checklist": [
@@ -1503,17 +1567,37 @@
     {
       "at": "2026-12-18T06:15:00Z",
       "text": "Correcoes da rodada 1 do bloco 2 despachadas (deepseek): pacote/servidor F1-F8,F12-F22,F25,F28 -> senior ses_d78362185ffe7MbOUendxyhVV5 em codewalk-cc (spec /tmp/opencode/cc-plan/b2fix-pkg-spec.md); app/gravador F9,F10,F11,F23,F24,F26,F27 -> senior ses_d78360d1affeZZzaGlx0gGWfBW em codewalk-b2app (11588656; spec b2fix-app-spec.md). CC-sonnet#12 (versionUnverified) enviado ao B3a. Depois: commit das duas frentes em codewalk-cc, gate no neo, re-revisao (rodada 2) obrigatoria (concorrencia/seguranca/interfaces). Doc C12: ADR-073 registrar watchdog por run e busca do claude via shell de login. op_762cf18a812a cobre -S, Inkling, B3a, B3b e as 2 correcoes."
+    },
+    {
+      "at": "2026-12-18T06:16:02Z",
+      "text": "B3b commitado em codewalk-b3b d27ede52 (base 25a1c1b7). Regressoes da base do bloco 3 ('truncated run log' fake: 'Timed out waiting for answer after resync'; 'wake re-attaches' live) vem por eliminacao da C9/C10-pkg (f640fd68), ja que a C11 isolada so trouxe arquivos novos; investigar e corrigir na integracao do bloco 3 depois do push do bloco 2 (as correcoes b2 F3/F6/F20 mexem no mesmo caminho de resync/reattach)."
+    },
+    {
+      "at": "2026-12-18T06:31:39Z",
+      "text": "Bloco 3 montado em codewalk-b3 sobre 11588656: f640fd68 (C9/C10-pkg), 25a1c1b7 (C11 isolada), 4d5d465f (B3a), 2719c4fe (B3b cherry-pick de d27ede52; conflitos aditivos em claude_live_handle.dart e claude_live_app_test.dart resolvidos pelo main como uniao; flutter analyze claude + pacote limpo). Falta: rebase sobre o bloco 2 corrigido (apos push), corrigir as 2 regressoes ('truncated run log', 'wake re-attaches'), revisao do bloco 3, gate e push."
+    },
+    {
+      "at": "2026-12-18T06:44:50Z",
+      "text": "Correcoes app do bloco 2 commitadas em codewalk-b2app 6dfc1d29 (23 arquivos; sem nome de harness em lib/features|lib/shared). Os testes 'truncated run log' (fake) e 'wake re-attaches' (live) sao instaveis ja na base 11588656 (passaram no gate e na C6b; falham sob carga no neo) -> investigacao e correcao da causa pedidas ao senior do pacote (ses_d78362185ffe7MbOUendxyhVV5), com 5 execucoes seguidas sob carga; sem apenas aumentar timeouts. Bloqueia o push do bloco 2 (CI instavel)."
+    },
+    {
+      "at": "2026-12-18T07:22:30Z",
+      "text": "Bloco 2 com correcoes integradas em codewalk-cc: 165368b1 (pacote) + 739e195f (app, cherry-pick de 6dfc1d29); flutter analyze lib + test/v2/sessions + pacote limpo. Revisao b2 rodada 2 (re-revisao obrigatoria): onda continue com manifesto /tmp/opencode/cc-plan/review-b2/manifest-r2.json (resume payload-r2.md: CC-opus-F, CC-sonnet, CC-haiku, Gemini-hydrogen, Gemini-neon, 5 -S; DeepSeek pulado pelo pico 06-10 UTC sexta; start payload-r2-fresh.md: 3 GPT se a cota voltou; Inkling2Mini fora da revisao: invalid-unrecovered). Worktree da revisao movida para 739e195f. Gate no neo em paralelo. INCIDENTE: ~07:18 UTC a limpeza final do senior do pacote apagou /tmp/opencode/cc-plan (specs, neo-runs.md, payloads, logs); recriados neo-runs.md (com regra de nao apagar arquivos alheios), payload.md e payload-r2*.md; helper-out, helper-batch e evidencias intactos."
+    },
+    {
+      "at": "2026-12-18T07:24:28Z",
+      "text": "Bloco 3 rebaseado sobre o bloco 2 corrigido em ~/.cache/codewalk-b3r: e0ad7681 (C9/C10-pkg; conflito aditivo em fake_claude.py), 886f3c98 (C11 isolada), 58222016 (B3a; conflitos em session_live_controller imports, claude_slot campos [_retries da F23 + conjuntos da B3a, sem _retry antigo], live_fakes [trustGate + workStop]), 56b2f765 (B3b; conflitos em claude_outbox [onRowsChanged + blobs/attachments; dismiss faz _rowsChanged e _unpin], claude_slot [onRowsChanged + blobs; close cancela _retries e fecha terminals], claude_session_core/claude_sessions [authorizeLaunch obrigatorio + rememberImage]). Resolvidos pelo main como uniao. Analise completa rodando; depois validacao completa no neo (senior) antes da revisao do bloco 3."
     }
   ],
-  "generation": 252,
+  "generation": 265,
   "next_action": "Aguardar correcoes b2 (pkg + app), B3a, B3b, -S; integrar correcoes, gate, re-revisao",
   "pending_operation": {
-    "expected_bytes": 40000,
-    "expected_seconds": 5400,
-    "id": "op_489741087915",
-    "kind": "subagent",
-    "prepared_at": "2026-12-18T06:15:45Z",
-    "purpose": "Restante: -S da revisao b2, Inkling, B3a, correcoes b2 (pkg + app) e bisseccao das 2 falhas da base do bloco 3"
+    "expected_bytes": 60000,
+    "expected_seconds": 3000,
+    "id": "op_440cb7b93597",
+    "kind": "reviewer",
+    "prepared_at": "2026-12-18T07:22:30Z",
+    "purpose": "Revisao b2 rodada 2 (onda continue) + gate no neo em 739e195f"
   },
   "queued_followups": [
     {
@@ -1565,7 +1649,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T06:15:45Z",
+  "updated_at": "2026-12-18T07:24:28Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
