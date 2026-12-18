@@ -1,4 +1,24 @@
-part of 'codex_slot.dart';
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:harness_codex/harness_codex.dart';
+
+import '../../../shared/sessions/session_unrestricted.dart';
+import 'codex_receipt.dart';
+import 'codex_servers.dart';
+
+/// What the Unrestricted switch needs from the slot that owns it.
+abstract interface class CodexUnrestrictedHost {
+  CodexServer get server;
+  CodexSessions get sessions;
+  bool get isClosed;
+
+  /// The conversations some handle shows now.
+  Iterable<SessionRef> get watchedSessions;
+  bool isLive(SessionRef ref);
+  void publish(SessionRef ref);
+
+  /// Lets the slot close when nothing uses it any more.
+  void checkIdle();
+}
 
 const _fullAccess = {
   'approvalPolicy': 'never',
@@ -12,7 +32,7 @@ const _restrictedDefaults = {
 final class CodexUnrestricted {
   CodexUnrestricted(this._slot);
 
-  final CodexSlot _slot;
+  final CodexUnrestrictedHost _slot;
   final _writing = <SessionRef>{};
   final _receipts = <SessionRef, CommandReceipt>{};
   int? _allowedGeneration;
@@ -26,7 +46,7 @@ final class CodexUnrestricted {
     final allowed = await _server.unrestrictedAllowed();
     if (_slot.isClosed || generation != _server.link.generation) return;
     _allowedGeneration = allowed ? generation : null;
-    for (final ref in {for (final handle in _slot.handles) handle.session}) {
+    for (final ref in _slot.watchedSessions.toSet()) {
       _slot.publish(ref);
     }
   }
@@ -176,7 +196,7 @@ final class CodexUnrestricted {
     } finally {
       _writing.remove(ref);
       _slot.publish(ref);
-      _slot._checkIdle();
+      _slot.checkIdle();
     }
   }
 }

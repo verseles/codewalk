@@ -12,21 +12,22 @@ import '../../../shared/sessions/session_permission_reply.dart';
 import '../../../shared/sessions/session_selection.dart';
 import '../../../shared/sessions/session_side_question.dart';
 import '../../../shared/sessions/session_stop.dart';
-import '../../../shared/sessions/session_unrestricted.dart';
 import '../../storage/payload_store.dart';
 import 'codex_attachments.dart';
 import 'codex_composer_catalog.dart';
 import 'codex_live_handle.dart';
 import 'codex_models.dart';
 import 'codex_outbox.dart';
+import 'codex_receipt.dart';
 import 'codex_servers.dart';
 import 'codex_terminal.dart';
+import 'codex_unrestricted.dart';
 
-part 'codex_unrestricted.dart';
+export 'codex_receipt.dart' show codexReceipt;
 
 /// Everything the open conversations of one Codex server share: their views,
 /// what is being answered, stopped or changed, and who may be answered for.
-final class CodexSlot {
+final class CodexSlot implements CodexUnrestrictedHost {
   CodexSlot(
     this._lease, {
     required this.credential,
@@ -72,8 +73,10 @@ final class CodexSlot {
   /// How many wait for the connection to open a conversation or the feed.
   int opening = 0;
   final PermissionModePolicy? permissionModes;
+  @override
   CodexServer get server => _lease.server;
   EndpointProfile get profile => server.profile;
+  @override
   CodexSessions get sessions => server.sessions;
   late final CodexOutbox outbox;
   final CodexAttachments attachments;
@@ -100,6 +103,7 @@ final class CodexSlot {
   List<ModelEntry>? _models;
   bool _modelsFailed = false;
   List<CatalogEntry> _modes = const [];
+  @override
   bool isClosed = false;
 
   // --- conversations -------------------------------------------------------
@@ -166,6 +170,7 @@ final class CodexSlot {
     }
   }
 
+  @override
   bool isLive(SessionRef ref) => _phase(ref).$1 == SessionLivePhase.live;
 
   void _changed(SessionRef ref) {
@@ -207,6 +212,7 @@ final class CodexSlot {
     if (live) unawaited(_readModels());
   }
 
+  @override
   void publish(SessionRef ref) {
     final now = view(ref);
     for (final handle in handles.toList()) {
@@ -227,6 +233,13 @@ final class CodexSlot {
   }
 
   bool get hasFeeds => _feeds.isNotEmpty;
+
+  @override
+  Iterable<SessionRef> get watchedSessions =>
+      handles.map((handle) => handle.session);
+
+  @override
+  void checkIdle() => _checkIdle();
 
   void _checkIdle() {
     if (!isClosed &&
@@ -546,43 +559,6 @@ final class CodexSlot {
   ),
   _ => (SessionLivePhase.incompatible, SessionLiveFailure.incompatibleResponse),
 };
-
-/// Runs one mutation and says how it ended. It is never sent again.
-Future<CommandReceipt> codexReceipt(
-  CommandId id,
-  DomainOwner owner,
-  Future<Json> Function() run,
-) async {
-  try {
-    await run();
-    return CommandReceipt.accepted(id: id, owner: owner);
-  } on CodexCallException catch (error) {
-    return switch (error.failure) {
-      CodexCallFailure.unanswered => CommandReceipt.uncertain(
-        id: id,
-        owner: owner,
-        reason: 'timeout',
-      ),
-      CodexCallFailure.disconnected => CommandReceipt.unavailable(
-        id: id,
-        owner: owner,
-        unavailable: CapabilityUnavailable(
-          error.method,
-          reason: 'disconnected',
-        ),
-      ),
-      _ => CommandReceipt.rejected(
-        id: id,
-        owner: owner,
-        error: ErrorInfo(
-          kind: const OpenValue.known(ErrorKind.protocol),
-          rawType: 'Refused',
-          rawMessage: safeText(error.message ?? '', 1000),
-        ),
-      ),
-    };
-  }
-}
 
 final class _Feed implements SessionCatalogChanges {
   _Feed(this._released, this._connected);

@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 20,
+  "artifact_seq": 21,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -323,6 +323,22 @@
       "stage": "CONT20",
       "supersedes": null,
       "title": "C0 ADR-073 e emendas do v2-plan"
+    },
+    "A0021": {
+      "active": true,
+      "bytes": 440,
+      "created_at": "2026-12-18T01:06:18Z",
+      "evidence": "/tmp/opencode/cc-plan/c1-validation.log",
+      "id": "A0021",
+      "impact": "Transporte do Claude Code; precisa corrigir o part of",
+      "origin": "senior ses_d79621bffffeL9vRawphFu8CLE",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0021.md",
+      "purpose": "SSH compartilhado",
+      "rerun_when": "API do SSH mudar",
+      "sha256": "e5a2e3b5b5826221717749cda63c47d82f860de25ac06d3811d962602c47bf9c",
+      "stage": "CONT21",
+      "supersedes": null,
+      "title": "C1 codewalk_ssh"
     }
   },
   "checklist": [
@@ -520,16 +536,16 @@
       "depends": [],
       "id": "CONT20",
       "label": "C0 ADR-073 e emendas do v2-plan (D01, D02, D13, 6.12, 6.13, 11.2, 7.2, 17)",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "C0: ADR-073 e emendas em f29bc934",
+      "status": "done",
+      "validation": "diff conferido; git diff --check ok"
     },
     {
       "depends": [],
       "id": "CONT21",
       "label": "C1 pacote codewalk_ssh compartilhado (Codex sem mudanca)",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -952,15 +968,15 @@
       "text": "Specs prontas: C3a (pacote harness_claude, protocolo e mapeamento puros, testes por gravacoes) e C3b (scripts sh do lancador/escritor/follow com trava por mkdir, ClaudeShell local/SSH, gerenciador de execucoes, fake_claude.py, testes em dash e bash)."
     }
   ],
-  "generation": 146,
-  "next_action": "Ao retorno de C0/C1: capture, conferir, commit; prepare + senior C3a (/tmp/opencode/cc-plan/c3a-spec.md); depois C3b (/tmp/opencode/cc-plan/c3b-spec.md, depende de C1 e C3a)",
+  "generation": 150,
+  "next_action": "C1 (senior ses_d79621bffffeL9vRawphFu8CLE) e C3a (senior ses_d795d6e04ffeeyrheM5ulKIH6w) rodando",
   "pending_operation": {
-    "expected_bytes": 6000,
+    "expected_bytes": 4000,
     "expected_seconds": 3600,
-    "id": "op_78fb28129a38",
+    "id": "op_0be61e670b22",
     "kind": "subagent",
-    "prepared_at": "2026-12-18T00:51:52Z",
-    "purpose": "Restante: C1 (codewalk_ssh, rodando) e C3a (protocolo e mapeamento do harness_claude, a despachar)"
+    "prepared_at": "2026-12-18T01:06:18Z",
+    "purpose": "Restante: C3a (protocolo e mapeamento do harness_claude) rodando"
   },
   "queued_followups": [
     {
@@ -979,7 +995,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T00:51:52Z",
+  "updated_at": "2026-12-18T01:06:18Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -1084,6 +1100,13 @@
       "check": "Gravacoes Claude Code 2.1.322 (neo) e versao minima",
       "criterion": null,
       "evidence": "a8e8fba0: 17 cenarios em 2.1.322 x86_64 com os mesmos tipos de mensagem da 2.1.350; integridade Claude+Codex ok (README coberto pelo SHA256SUMS). Versao minima proposta: 2.1.322.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-18T00:52:14Z",
+      "check": "C0 docs",
+      "criterion": null,
+      "evidence": "f29bc934 em ~/.cache/codewalk-cc: ADR-073 + emendas D01/D02/D13/6.12/6.13/7/7.2/11.2/17; trava portatil (mkdir) no lugar de flock no ADR",
       "outcome": "pass"
     }
   ]
