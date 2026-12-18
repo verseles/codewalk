@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 34,
+  "artifact_seq": 36,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -558,6 +558,38 @@
       "stage": "CONT24",
       "supersedes": null,
       "title": "C6a ClaudeSessions"
+    },
+    "A0035": {
+      "active": true,
+      "bytes": 459,
+      "created_at": "2026-12-18T04:04:35Z",
+      "evidence": "/tmp/opencode/cc-plan/b1fix-r2.log",
+      "id": "A0035",
+      "impact": "Bloco 1 pronto para push",
+      "origin": "senior ses_d78e659acffenUK2cfwohxBr7u",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0035.md",
+      "purpose": "Achados aceitos da re-revisao b1",
+      "rerun_when": "diff mudar",
+      "sha256": "0b57f37e99524634614e64f52af6b415d579457630e4eabd8b451136ac620717",
+      "stage": "CONT24",
+      "supersedes": null,
+      "title": "Correcoes r2 do bloco 1"
+    },
+    "A0036": {
+      "active": true,
+      "bytes": 777,
+      "created_at": "2026-12-18T04:11:20Z",
+      "evidence": "/tmp/opencode/cc-plan/c2b.log",
+      "id": "A0036",
+      "impact": "Evidencia do GA pendente; nao bloqueia C5b/C6b",
+      "origin": "senior ses_d78c094e8ffeiMLFHJ6mHVGa9K",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0036.md",
+      "purpose": "Captura com conta real (GA)",
+      "rerun_when": "dono reautorizar",
+      "sha256": "77f288638926c82c2d2722db308233500d6a47e2f14e853ddc8dcaa6e5d7c059",
+      "stage": "CONT25",
+      "supersedes": null,
+      "title": "C2b captura logada: bloqueada"
     }
   },
   "checklist": [
@@ -787,16 +819,16 @@
       "depends": [],
       "id": "CONT24",
       "label": "Revisao do bloco 1 (C0-C3 + Unrestricted B), correcoes e push",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Bloco 1 revisado (r1 + r2), corrigido e publicado: origin/main 9a10f43e; comentarios #337 e #246",
+      "status": "done",
+      "validation": "gate neo verde 0833ba7f; r2 focado no neo; watch-ci ligado"
     },
     {
       "depends": [],
       "id": "CONT25",
       "label": "C4 endpoint, sondagem e opcao Claude Code ao adicionar servidor",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -1267,15 +1299,15 @@
       "text": "Pendencias do bloco 2 vindas da revisao b1: (a) claude_transcript_parser.dart:667 tambem usa texto 'Context compacted' -> '' no rebase (igual ao reducer); (b) README das gravacoes ja tem a linha 2.1.322 (C5a) -> sugestao atendida; (c) C6a deve passar sessionId real ao userLine apos o rebase; (d) _SshClaudeProcess.kill deve chamar SshProcess.close() apos o rebase. Metricas b1 r2 gravadas (rereview, 6 helpers)."
     }
   ],
-  "generation": 206,
-  "next_action": "Ao convergir r2 + gate verde: push origin main de 0833ba7f (git -C ~/.cache/codewalk-b1fix push origin HEAD:main), make watch-ci, comentar #337/#246; depois rebase de codewalk-cc (6644bfaa..37819ec9 + C6a) sobre 0833ba7f.",
+  "generation": 213,
+  "next_action": "Quando C2b e C5b voltarem: commits; rebase de codewalk-cc (6644bfaa..d9de8f68 + C2b/C5b) sobre origin/main 9a10f43e; aplicar pendencias (texto compactacao no parser, sessionId real, SshProcess.close no stop); despachar C6b",
   "pending_operation": {
-    "expected_bytes": 10000,
-    "expected_seconds": 3600,
-    "id": "op_a6e0409d6f87",
+    "expected_bytes": 6000,
+    "expected_seconds": 2400,
+    "id": "op_4e8aebc23772",
     "kind": "subagent",
-    "prepared_at": "2026-12-18T04:03:06Z",
-    "purpose": "Restante em voo: correcoes r2 b1, C2b, C5b"
+    "prepared_at": "2026-12-18T04:11:20Z",
+    "purpose": "Restante em voo: C5b (lista/historico no app)"
   },
   "queued_followups": [
     {
@@ -1304,6 +1336,14 @@
       "stage": "CONT23",
       "status": "open",
       "text": "Servico OpenCode reiniciou ~02:34 UTC com ambiente de lote de helpers (OPENCODE_HELPER_BATCH=1, OPENCODE_HELPER_BRIDGE=1, HELPER_ATTEMPT=w001-hs-e2b1943c no opencode serve --service PID 484874): derrubou onda b1 w1, gate, C4; helper_batch recusa 'nested' a partir da sessao principal."
+    },
+    {
+      "at": "2026-12-18T04:11:20Z",
+      "id": "R0003",
+      "mitigation": "Pedir reautorizacao ao dono (hey): nova tentativa com --permission-mode default, --setting-sources project, --strict-mcp-config, haiku, <=6 turnos, redacao corrigida; alternativas: beta ou emendar ADR.",
+      "stage": "CONT25",
+      "status": "open",
+      "text": "Captura logada (GA do Claude Code, ADR-073 11.2) falhou: orcamento de 6 turnos gasto; config pessoal do dono (defaultMode auto, MCP/agentes/skills) vaza no init e suprime aprovacoes."
     }
   ],
   "schema": 1,
@@ -1311,7 +1351,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T04:03:06Z",
+  "updated_at": "2026-12-18T04:11:20Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -1458,6 +1498,13 @@
       "check": "Gate neo bloco 1 com correcoes (0833ba7f)",
       "criterion": null,
       "evidence": "bash gate.sh cc-b1fix check v2-native-check: check exit=0 136s; v2-native-check exit=0 446s (log /tmp/opencode/cc-plan/gate-b1fix.log)",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-18T04:05:11Z",
+      "check": "Push bloco 1",
+      "criterion": null,
+      "evidence": "origin/main 5deee98b..9a10f43e (10 commits: ef7e41f5 Unrestricted B, 5786d5f6 C2, f29bc934 C0, ce432010, fd3c665e C1, 5647d827 C3a, 4a87f0dc, 0833ba7f r1 fixes, ea73b17c r2 fixes, 9a10f43e docs); gate neo verde em 0833ba7f; r2 com checagens focadas (neo harness_claude 47, codex+workspace 125); make watch-ci ligado",
       "outcome": "pass"
     }
   ]
