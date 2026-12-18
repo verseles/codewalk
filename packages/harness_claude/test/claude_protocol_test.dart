@@ -78,6 +78,45 @@ void main() {
     });
   });
 
+  test('a user line carries session_id, blank when not given', () {
+    final withSession = _decode(userLine('id', text, sessionId: 'session-1'));
+    expect(withSession, {
+      'type': 'user',
+      'session_id': 'session-1',
+      'uuid': 'id',
+      'parent_tool_use_id': null,
+      'message': {'role': 'user', 'content': text},
+    });
+    final without = _decode(userLine('id', text));
+    expect(without, {
+      'type': 'user',
+      'session_id': '',
+      'uuid': 'id',
+      'parent_tool_use_id': null,
+      'message': {'role': 'user', 'content': text},
+    });
+    expect(without.keys, [
+      'type',
+      'session_id',
+      'uuid',
+      'message',
+      'parent_tool_use_id',
+    ]);
+  });
+
+  test('newlines inside a payload stay escaped on one line', () {
+    const multiline = 'first\nsecond\r\nthird';
+    final line = userLine('id', multiline, sessionId: 'session-1');
+    expect(line.endsWith('\n'), isTrue);
+    expect(
+      line.substring(0, line.length - 1),
+      isNot(matches(RegExp(r'[\r\n]'))),
+    );
+    expect(line.split('\n'), hasLength(2));
+    final decoded = _decode(line);
+    expect((decoded['message'] as ClaudeJson)['content'], multiline);
+  });
+
   test('malformed and novel frames retain their raw payload', () {
     for (final raw in ['{abc', 'null', '[]', '42', '{"type":"assistant"}']) {
       expect(ClaudeFrame.parse(raw), isA<Unknown>());
@@ -278,6 +317,109 @@ void main() {
     expect(text.text, 'part');
     expect(text.complete, isTrue);
     expect(text.status.known, ItemStatus.interrupted);
+  });
+
+  test(
+    'error_during_execution with another terminal_reason fails with its error',
+    () {
+      final reducer = ClaudeEvents(
+        session: const SessionRef(
+          HostId('host'),
+          HarnessInstanceId('harness'),
+          'id',
+        ),
+      );
+      var seq = BigInt.zero;
+      final frame = ClaudeFrame.parse(
+        jsonEncode({
+          'type': 'result',
+          'subtype': 'error_during_execution',
+          'is_error': true,
+          'terminal_reason': 'completed',
+          'errors': ['provider exhausted'],
+          'result': 'fallback text',
+          'session_id': 'id',
+          'uuid': 'result',
+        }),
+      );
+      expect((frame as Result).terminalReason, 'completed');
+      final events = reducer.project(
+        frame,
+        next: () =>
+            StreamPosition(id: 'id', epoch: 'epoch', seq: seq += BigInt.one),
+        receivedAt: DateTime.utc(2026),
+      );
+      final outcome = events
+          .whereType<ItemUpserted>()
+          .map((event) => event.item)
+          .whereType<TurnOutcome>()
+          .single;
+      expect(outcome.kind.known, OutcomeKind.failed);
+      expect(outcome.error?.rawMessage, 'provider exhausted');
+      final execution = events.whereType<ExecutionChanged>().single;
+      expect(
+        execution.state.lastOutcome?.kind.known,
+        ExecutionOutcomeKind.failed,
+      );
+    },
+  );
+
+  test('nested task work stays scoped to the root session', () {
+    const session = SessionRef(
+      HostId('host'),
+      HarnessInstanceId('harness'),
+      'root',
+    );
+    final reducer = ClaudeEvents(session: session);
+    var seq = BigInt.zero;
+    SessionEvent project(ClaudeJson frame) => reducer
+        .project(
+          ClaudeFrame.parse(jsonEncode(frame)),
+          next: () => StreamPosition(
+            id: 'root',
+            epoch: 'epoch',
+            seq: seq += BigInt.one,
+          ),
+          receivedAt: DateTime.utc(2026),
+        )
+        .singleWhere((event) => event is WorkChanged);
+    final store = SessionStore(maxSessions: 1)..open(session);
+    final started = project({
+      'type': 'system',
+      'subtype': 'task_started',
+      'task_id': 'task-child',
+      'parent_task_id': 'task-parent',
+      'task_type': 'local_agent',
+      'status': 'running',
+      'description': 'Nested work',
+      'session_id': 'root',
+      'uuid': 'u1',
+    });
+    var reduction = store.apply(session, started);
+    expect(reduction.effects.whereType<Rehydrate>(), isEmpty);
+    expect(reduction.effects.whereType<Refetch>(), isEmpty);
+    final updated = project({
+      'type': 'system',
+      'subtype': 'task_updated',
+      'task_id': 'task-child',
+      'parent_task_id': 'task-parent',
+      'status': 'completed',
+      'session_id': 'root',
+      'uuid': 'u2',
+    });
+    reduction = store.apply(session, updated);
+    expect(reduction.effects.whereType<Rehydrate>(), isEmpty);
+    expect(reduction.effects.whereType<Refetch>(), isEmpty);
+    final work = store.peek(session)!.work.single;
+    const child = SessionRef(
+      HostId('host'),
+      HarnessInstanceId('harness'),
+      'task-child',
+    );
+    expect(work.parent, session);
+    expect(work.child, child);
+    expect(work.owner, const SessionOwner(child, origin: session));
+    expect(work.status.known, WorkStatus.completed);
   });
   test(
     'auto approval refuses user interactions and canonical tokens do not overlap',

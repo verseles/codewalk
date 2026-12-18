@@ -507,7 +507,10 @@ final class ClaudeEvents {
 
   void _result(Result frame, _Projection p, List<SessionEvent> events) {
     final kind = switch (frame.subtype) {
-      'error_during_execution' => OutcomeKind.interrupted,
+      'error_during_execution'
+          when frame.terminalReason == null ||
+              frame.terminalReason!.startsWith('aborted') =>
+        OutcomeKind.interrupted,
       'success' when !frame.isError => OutcomeKind.succeeded,
       _ => OutcomeKind.failed,
     };
@@ -861,7 +864,9 @@ final class ClaudeEvents {
     };
     final title = nonempty(data['description'] ?? patch['description']);
     final parentId = nonempty(data['parent_task_id']);
-    final parent = parentId == null
+    final parent = p.owner.session == session
+        ? session
+        : parentId == null
         ? previous?.parent ?? session
         : _childSession(parentId);
     _work[id] = WorkItem(

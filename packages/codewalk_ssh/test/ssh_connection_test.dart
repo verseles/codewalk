@@ -143,10 +143,12 @@ void main() {
         client.session.output.add(Uint8List.fromList([1]));
         client.session.errors.add(Uint8List.fromList([2]));
         process.kill();
+        process.close();
         client.session.finish(9);
 
         expect(client.command, 'stream');
         expect(client.session.signal, SSHSignal.KILL);
+        expect(client.session.closed, isTrue);
         expect(await input, [
           [0, 255],
         ]);
@@ -236,6 +238,7 @@ final class _Session implements SSHSession {
   final exited = Completer<int?>();
 
   SSHSignal? signal;
+  bool closed = false;
   (int, int)? dimensions;
   @override
   int? exitCode;
@@ -255,6 +258,8 @@ final class _Session implements SSHSession {
   Future<int?> waitForExit({Duration? timeout}) => exited.future;
   @override
   void kill(SSHSignal signal) => this.signal = signal;
+  @override
+  void close() => closed = true;
   @override
   void resizeTerminal(
     int width,

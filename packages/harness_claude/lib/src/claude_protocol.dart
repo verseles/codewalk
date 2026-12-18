@@ -223,6 +223,7 @@ final class Result extends ClaudeFrame {
   final String subtype;
   bool get isError => _json['is_error'] == true;
   String? get stopReason => nonempty(_json['stop_reason']);
+  String? get terminalReason => nonempty(_json['terminal_reason']);
   int? get durationMs => indexOf(_json['duration_ms']);
   int? get durationApiMs => indexOf(_json['duration_api_ms']);
   num? get totalCostUsd => count(_json['total_cost_usd']);
@@ -312,12 +313,13 @@ enum ClaudePriority { now, next, later }
 String userLine(
   String uuid,
   String text, {
+  String? sessionId,
   Iterable<ClaudeImage> images = const [],
   ClaudePriority? priority,
 }) => _line({
   'type': 'user',
+  'session_id': sessionId ?? '',
   'uuid': uuid,
-  'parent_tool_use_id': null,
   'message': {
     'role': 'user',
     'content': images.isEmpty
@@ -327,6 +329,7 @@ String userLine(
             for (final image in images) image._toJson(),
           ],
   },
+  'parent_tool_use_id': null,
   if (priority != null) 'priority': priority.name,
 });
 
@@ -363,6 +366,8 @@ String _answerLine(String requestId, ClaudeJson body) => _line({
 
 String _line(ClaudeJson value) {
   final json = jsonEncode(value);
-  assert(!json.contains('\n') && !json.contains('\r'));
+  if (json.contains('\n') || json.contains('\r')) {
+    throw StateError('A frame must encode on one line');
+  }
   return '$json\n';
 }

@@ -82,6 +82,7 @@ final class SshProcess {
   Future<int?> get exitCode => _session.waitForExit();
 
   void kill() => _session.kill(SSHSignal.KILL);
+  void close() => _session.close();
   void resize(int width, int height) => _session.resizeTerminal(width, height);
 }
 

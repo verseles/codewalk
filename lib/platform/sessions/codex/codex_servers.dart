@@ -54,22 +54,29 @@ final class CodexServer {
       return known;
     }
     _requirementsOf = generation;
-    return _unrestricted = _readUnrestrictedRequirements();
+    late final Future<bool> reading;
+    return _unrestricted = reading = _readUnrestrictedRequirements()
+        .onError<CodexCallException>((error, _) {
+          // Fail open so the server still enforces its own requirements, but
+          // only a successful read or an unsupported method is remembered
+          // for this connection.
+          if (error.failure != CodexCallFailure.unsupported &&
+              identical(_unrestricted, reading)) {
+            _unrestricted = null;
+          }
+          return true;
+        });
   }
 
   Future<bool> _readUnrestrictedRequirements() async {
-    try {
-      final answer = await link.call('configRequirements/read', const {});
-      final requirements = jsonObject(answer['requirements']);
-      bool allows(String key, String value) => switch (requirements?[key]) {
-        final List<Object?> allowed => allowed.contains(value),
-        _ => true,
-      };
-      return allows('allowedApprovalPolicies', 'never') &&
-          allows('allowedSandboxModes', 'danger-full-access');
-    } on CodexCallException {
-      return true;
-    }
+    final answer = await link.call('configRequirements/read', const {});
+    final requirements = jsonObject(answer['requirements']);
+    bool allows(String key, String value) => switch (requirements?[key]) {
+      final List<Object?> allowed => allowed.contains(value),
+      _ => true,
+    };
+    return allows('allowedApprovalPolicies', 'never') &&
+        allows('allowedSandboxModes', 'danger-full-access');
   }
 
   Future<Json> config(String directory) async {

@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:codewalk/features/sessions/session_live_controller.dart';
+import 'package:codewalk/features/sessions/workspace_draft_controller.dart';
+import 'package:codewalk/features/sessions/workspace_first_prompt.dart';
 import 'package:codewalk/platform/quotas/codex_quota_source.dart';
 import 'package:codewalk/platform/sessions/codex/codex_action_source.dart';
 import 'package:codewalk/platform/sessions/codex/codex_catalog_source.dart';
@@ -11,6 +14,7 @@ import 'package:codewalk/platform/sessions/codex/codex_live_handle.dart';
 import 'package:codewalk/platform/sessions/codex/codex_servers.dart';
 import 'package:codewalk/platform/sessions/codex/codex_slot.dart';
 import 'package:codewalk/platform/sessions/routed_live_directory.dart';
+import 'package:codewalk/platform/sessions/workspace_draft_store.dart';
 import 'package:codewalk/platform/storage/attachment_blob_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/platform/storage/payload_store.dart';
@@ -32,12 +36,14 @@ import 'package:codewalk/shared/sessions/session_side_question.dart';
 import 'package:codewalk/shared/sessions/session_terminal.dart';
 import 'package:codewalk/shared/sessions/session_unrestricted.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harness_codex/harness_codex.dart';
 
 import '../../../../packages/harness_codex/test/support/replay.dart'
     show rowText;
 import '../../storage/storage_fakes.dart';
+import '../fakes.dart';
 import 'codex_rig.dart';
 import 'codex_target.dart';
 import 'fake_codex.dart';

@@ -207,6 +207,131 @@ void _fakeCodexUnrestricted() {
     });
 
     test(
+      'a failed requirements read is not cached for the connection',
+      () async {
+        final servers = serversOf(fake);
+        final lease = servers.acquire(codexProfile, codexCredential);
+        addTearDown(lease.release);
+        await lease.server.link.ready();
+        fake
+          ..failNext('configRequirements/read', FakeFailure.refused)
+          ..configRequirements = {
+            'allowedApprovalPolicies': ['on-request'],
+          };
+        final slot = CodexSlot(lease, credential: codexCredential);
+        addTearDown(slot.close);
+        await until(
+          () => slot.unrestricted.supported,
+          'failed read answers fail-open',
+        );
+        expect(fake.receivedCount('configRequirements/read'), 1);
+        await slot.unrestricted.readRequirements();
+        expect(slot.unrestricted.supported, isFalse);
+        expect(fake.receivedCount('configRequirements/read'), 2);
+      },
+    );
+
+    testWidgets(
+      'a new Codex session in Allow all does not write Unrestricted before '
+      'its first prompt',
+      (tester) async {
+        rig.mode.mode = PermissionMode.allowAll;
+        late CatalogRig catalog;
+        late WorkspaceDraftController workspace;
+        late SessionLiveController live;
+        await tester.runAsync(() async {
+          final made = await rig.actions.create(
+            directory: rig.fake.project,
+            title: null,
+          );
+          final ref = made.session!;
+          catalog = CatalogRig(withFeed: false);
+          await catalog.repository.saveCredential(
+            codexProfile,
+            codexCredential,
+          );
+          await catalog.sessions.initialize();
+          final metadata = V2MetadataStore(backend: FakeMetadataBackend());
+          final store = WorkspaceDraftStore(
+            payloads: PreferencesPayloadStore(metadata),
+            index: metadata,
+          );
+          final summary = SessionSummary(
+            info: SessionInfo(
+              ref: ref,
+              title: 'new',
+              ownership: const OwnershipInfo.unknown(reason: 'test'),
+            ),
+          );
+          final handoff = WorkspaceFirstPrompt(
+            key: WorkspaceDraftKey(
+              profileId: codexProfile.id,
+              harnessId: ref.harness.value,
+              canonicalDirectory: rig.fake.project,
+            ),
+            summary: summary,
+            text: 'SCRIPT:text',
+            commandId: const CommandId('cmd_1'),
+            profile: codexProfile,
+          );
+          workspace = _HandoffWorkspace(
+            catalog: catalog.sessions,
+            store: store,
+            handoff: handoff,
+          );
+          live = SessionLiveController(
+            hosts: catalog.hosts,
+            profile: codexProfile,
+            summary: summary,
+            directory: rig.directory,
+            permissionModes: _AllowAllMode(),
+          );
+          await live.start();
+          for (var i = 0; i < 400 && !live.composer.canSend; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+          }
+        });
+        addTearDown(catalog.dispose);
+        addTearDown(workspace.dispose);
+        addTearDown(live.dispose);
+        expect(live.composer.canSend, isTrue);
+        await tester.pumpWidget(
+          WorkspaceFirstPromptDelivery(
+            workspace: workspace,
+            live: live,
+            child: const SizedBox.shrink(),
+          ),
+        );
+        await tester.pump();
+        for (
+          var i = 0;
+          i < 50 &&
+              (fake.receivedCount('turn/start') == 0 ||
+                  live.composer.sending);
+          i++
+        ) {
+          await tester.pump(const Duration(milliseconds: 10));
+          if (live.composer.sending) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 5)),
+            );
+          }
+        }
+        await tester.pump();
+        expect(live.composer.sending, isFalse);
+        expect(fake.receivedCount('turn/start'), 1);
+        expect(fake.framesOf('thread/settings/update'), isEmpty);
+        final sent =
+            fake.framesOf('turn/start').single['params']
+                as Map<String, Object?>;
+        expect(sent['clientUserMessageId'], 'cmd_1');
+        expect(sent['input'], [
+          {'type': 'text', 'text': 'SCRIPT:text'},
+        ]);
+      },
+    );
+
+    test(
       'another client flips the state through the settings notification',
       () async {
         final (lease, ref) = seeded();
@@ -225,4 +350,51 @@ void _fakeCodexUnrestricted() {
       },
     );
   });
+}
+
+final class _HandoffWorkspace extends WorkspaceDraftController {
+  _HandoffWorkspace({
+    required super.catalog,
+    required super.store,
+    required this.handoff,
+  });
+
+  WorkspaceFirstPrompt? handoff;
+
+  @override
+  WorkspaceFirstPrompt? firstPromptFor(SessionRef ref) =>
+      handoff?.session == ref ? handoff : null;
+
+  @override
+  bool owns(WorkspaceFirstPrompt value) => identical(handoff, value);
+
+  @override
+  Future<void> finishHandoff(
+    WorkspaceFirstPrompt value, {
+    required bool recorded,
+  }) async {
+    if (identical(handoff, value)) handoff = null;
+  }
+}
+
+final class _AllowAllMode extends EditablePermissionModePolicy {
+  @override
+  bool get loaded => true;
+  @override
+  bool get hasPersistenceError => false;
+  @override
+  bool get overridesUnreadable => false;
+  @override
+  SessionPermissionModeState effectiveFor(SessionRef session) =>
+      const SessionPermissionModeState(
+        mode: PermissionMode.allowAll,
+        source: PermissionModeSource.global,
+      );
+  @override
+  Future<bool> setSessionMode(SessionRef session, PermissionMode mode) async =>
+      false;
+  @override
+  Future<bool> clearSessionMode(SessionRef session) async => false;
+  @override
+  Future<void> clearPersistenceError() async {}
 }
