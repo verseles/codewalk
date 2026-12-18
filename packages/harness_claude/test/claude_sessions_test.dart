@@ -645,7 +645,7 @@ void main() {
           expect(second.request(ref, id), isNotNull);
           final results = await Future.wait([
             first.answer(ref, id, ApprovalResponse('allow')),
-            second.answer(ref, id, ApprovalResponse('allow')),
+            second.answer(ref, id, ApprovalResponse('deny', note: 'No')),
           ]);
           final states = results.map((r) => r.state.known).toList();
           expect(states, contains(ReceiptState.accepted));

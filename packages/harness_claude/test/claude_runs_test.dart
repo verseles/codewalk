@@ -191,6 +191,22 @@ void main() {
           '',
         ], stdin: doubleNewline);
         expect(badNewline.exitCode, 2);
+        final bareNewline = utf8.encode('\n');
+        final bare = await shell.run(claudeWriteScript, [
+          run.runDir,
+          '${bareNewline.length}',
+          'line',
+          '',
+        ], stdin: bareNewline);
+        expect(bare.exitCode, 2);
+        final twoLines = utf8.encode('a\nb\n');
+        final two = await shell.run(claudeWriteScript, [
+          run.runDir,
+          '${twoLines.length}',
+          'line',
+          '',
+        ], stdin: twoLines);
+        expect(two.exitCode, 2);
         final journal = File('${run.runDir}/in.jsonl');
         expect(journal.existsSync() ? journal.lengthSync() : 0, 0);
         expect(await run.sendLine('{}'), ClaudeSendOutcome.rejected);
@@ -273,10 +289,13 @@ void main() {
           await run.sendAnswer(request.requestId, answer),
           ClaudeSendOutcome.written,
         );
-        expect(
-          await run.sendAnswer(request.requestId, answer),
-          ClaudeSendOutcome.alreadyAnswered,
+        final retry = await run.sendAnswer(request.requestId, answer);
+        expect(retry, ClaudeSendOutcome.written);
+        final other = await run.sendAnswer(
+          request.requestId,
+          denyLine(request.requestId, 'No'),
         );
+        expect(other, ClaudeSendOutcome.alreadyAnswered);
         await probe.waitFor(
           () => probe.frames.whereType<CommandLifecycle>().any(
             (frame) => frame.state == 'completed',
@@ -514,6 +533,48 @@ void main() {
           harness.project.path,
         ]);
         expect(badModel.exitCode, 64);
+        for (final bad in ['-bad', 'bad model', 'bad"quote', 'bad\nmodel']) {
+          final result = await shell.run(claudeLaunchScript, [
+            fakeClaudePath(),
+            claudeUuid(),
+            claudeUuid(),
+            'session-id',
+            'default',
+            bad,
+            '',
+            '',
+            harness.project.path,
+          ]);
+          expect(result.exitCode, 64, reason: bad);
+        }
+        final badNewlineUuid = await shell.run(claudeLaunchScript, [
+          fakeClaudePath(),
+          '${claudeUuid()}\nx',
+          claudeUuid(),
+          'session-id',
+          'default',
+          '',
+          '',
+          '',
+          harness.project.path,
+        ]);
+        expect(badNewlineUuid.exitCode, 64);
+      });
+
+      test('custom model ids and agent names launch', () async {
+        harness = make();
+        final run = await harness.launch(
+          model: 'claude-custom-9',
+          agent: 'custom-agent_2',
+        );
+        final state = await run.state();
+        expect(state.alive, isTrue);
+        final cmdline = File(
+          '/proc/${state.meta!.pid}/cmdline',
+        ).readAsStringSync();
+        expect(cmdline, contains('claude-custom-9'));
+        expect(cmdline, contains('custom-agent_2'));
+        await run.stop();
       });
 
       test('write and follow accept wrong args with a refusal', () async {
@@ -533,6 +594,149 @@ void main() {
         expect(badFollow.exitCode, 64);
         await run.stop();
       });
+
+      test('a bounded writer reports dead and releases the lock when claude '
+          'closes stdin and exits mid-write', () async {
+        harness = make();
+        final trigger = File('${harness.temp.path}/close-stdin');
+        final run = await harness.launch(
+          environment: {'FAKE_CLAUDE_CLOSE_STDIN_ON_FILE': trigger.path},
+        );
+        trigger.writeAsStringSync('go');
+        await _waitUntil(
+          () async => !File('/proc/${run.pid}/fd/0').existsSync(),
+          reason: 'fake closed stdin',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        final shell = harness.runs().shell;
+        final line = userLine(claudeUuid(), 'SCRIPT:text');
+        final bytes = utf8.encode(line);
+        final writer = await shell.start(claudeWriteScript, [
+          run.runDir,
+          '${bytes.length}',
+          'line',
+          '',
+        ]);
+        writer.stdin.add(bytes);
+        await writer.stdin.close();
+        final code = await writer.exitCode.timeout(const Duration(seconds: 5));
+        expect(code, 4);
+        expect(Directory('${run.runDir}/lock').existsSync(), isFalse);
+        expect(await run.sendLine(line), ClaudeSendOutcome.dead);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(_processesWith(run.runDir), isEmpty);
+      });
+
+      test('a stop observes the journal size and refuses growth', () async {
+        harness = make();
+        final run = await harness.launch();
+        final shell = harness.runs().shell;
+        final state = await run.state();
+        File(
+          '${run.runDir}/in.jsonl',
+        ).writeAsStringSync('{"type":"user"}\n', mode: FileMode.append);
+        final result = await shell.run(claudeStopScript, [
+          run.runDir,
+          run.sessionId,
+          '${state.inSize}',
+        ]);
+        expect(result.exitCode, 6);
+        expect(result.stdoutText, contains('input-grown'));
+        expect((await run.state()).alive, isTrue);
+        await run.stop();
+      });
+
+      test('a follower delivers frames once a listener attaches', () async {
+        harness = make();
+        final run = await harness.launch();
+        final attachment = await run.attach(initialize: false);
+        harness.track(attachment);
+        final uuid = claudeUuid();
+        expect(
+          await run.sendLine(userLine(uuid, 'SCRIPT:text')),
+          ClaudeSendOutcome.written,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        final probe = AttachmentProbe(attachment);
+        addTearDown(probe.cancel);
+        await probe.waitFor(
+          () => probe.frames.any((frame) => frame is Result),
+          reason: 'buffered result after listen',
+        );
+        final outLength = File('${run.runDir}/out.jsonl').lengthSync();
+        await _waitUntil(
+          () async => attachment.cursor.offset >= outLength,
+          reason: 'buffered lines delivered',
+        );
+        expect(probe.frames.whereType<AssistantMessage>(), isNotEmpty);
+        await attachment.close();
+        await run.stop();
+      });
+
+      test(
+        'a launch failure copies the last err.log lines and removes the run',
+        () async {
+          harness = make();
+          final session = claudeUuid();
+          final runId = claudeUuid();
+          final wrapper = File('${harness.temp.path}/failing-claude')
+            ..writeAsStringSync(
+              "#!/bin/sh\necho 'specific launch reason' >&2\nexit 1\n",
+            );
+          Process.runSync('chmod', ['755', wrapper.path]);
+          final runs = harness.runs();
+          Object? error;
+          try {
+            await runs.launch(
+              claudePath: wrapper.path,
+              sessionId: session,
+              runId: runId,
+              projectDir: harness.project.path,
+              resume: true,
+            );
+          } on Object catch (caught) {
+            error = caught;
+          }
+          expect(error, isA<ClaudeRunException>());
+          expect(
+            (error! as ClaudeRunException).stderr,
+            contains('specific launch reason'),
+          );
+          expect(
+            Directory('${harness.stateRoot}/$session/$runId').existsSync(),
+            isFalse,
+          );
+        },
+      );
+
+      test('two waiters on a stale launch lock leave one owner', () async {
+        harness = make();
+        final session = claudeUuid();
+        final lock = Directory('${harness.stateRoot}/$session/.launch.lock')
+          ..createSync(recursive: true);
+        File('${lock.path}/pid').writeAsStringSync('999999\n');
+        File('${lock.path}/boot').writeAsStringSync('oldboot\n');
+        final shell = harness.runs().shell;
+        Future<ClaudeShellResult> launchOnce() =>
+            shell.run(claudeLaunchScript, [
+              harness.claudePath,
+              session,
+              claudeUuid(),
+              'session-id',
+              'default',
+              '',
+              '',
+              '',
+              harness.project.path,
+            ]);
+        final results = await Future.wait([launchOnce(), launchOnce()]);
+        final codes = [for (final result in results) result.exitCode]..sort();
+        expect(codes, [0, 4]);
+        expect(lock.existsSync(), isFalse);
+        final winner = results.firstWhere((result) => result.exitCode == 0);
+        final pid = (jsonDecode(winner.stdoutText) as Map)['pid'] as int;
+        Process.killPid(pid, ProcessSignal.sigkill);
+      });
     });
   }
 
@@ -544,6 +748,105 @@ void main() {
       expect(await run.sendLine('{}\n'), ClaudeSendOutcome.uncertain);
     },
   );
+
+  test('send maps only explicit write refusals to rejected', () async {
+    for (final (code, outcome) in [
+      (null, ClaudeSendOutcome.uncertain),
+      (0, ClaudeSendOutcome.written),
+      (2, ClaudeSendOutcome.rejected),
+      (64, ClaudeSendOutcome.rejected),
+      (3, ClaudeSendOutcome.alreadyAnswered),
+      (4, ClaudeSendOutcome.dead),
+      (1, ClaudeSendOutcome.uncertain),
+      (6, ClaudeSendOutcome.uncertain),
+      (7, ClaudeSendOutcome.uncertain),
+    ]) {
+      final runs = ClaudeRuns(shell: _ExitShell(code), stateRoot: '/tmp/state');
+      final run = await runs.open(sessionId: claudeUuid(), runId: claudeUuid());
+      expect(await run.sendLine('{}\n'), outcome, reason: 'exit $code');
+    }
+  });
+
+  test('launch treats a null exit status as unknown', () async {
+    final runs = ClaudeRuns(shell: _ExitShell(null), stateRoot: '/tmp/state');
+    await expectLater(
+      runs.launch(
+        claudePath: '/bin/true',
+        sessionId: claudeUuid(),
+        runId: claudeUuid(),
+        projectDir: '/tmp',
+      ),
+      throwsA(
+        isA<ClaudeRunException>().having(
+          (error) => error.exitCode,
+          'exitCode',
+          isNull,
+        ),
+      ),
+    );
+  });
+}
+
+List<String> _processesWith(String needle) {
+  final dir = Directory('/proc');
+  if (!dir.existsSync()) return const [];
+  final hits = <String>[];
+  final bytes = utf8.encode(needle);
+  for (final entity in dir.listSync()) {
+    final name = entity.path.split('/').last;
+    if (int.tryParse(name) == null) continue;
+    try {
+      final cmdline = File('${entity.path}/cmdline').readAsBytesSync();
+      if (!cmdline.containsAny(bytes)) continue;
+      var start = 0;
+      final parts = <String>[];
+      for (var i = 0; i < cmdline.length; i++) {
+        if (cmdline[i] != 0) continue;
+        parts.add(utf8.decode(cmdline.sublist(start, i), allowMalformed: true));
+        start = i + 1;
+      }
+      if (parts.any((part) => part.contains(needle))) hits.add(parts.join(' '));
+    } on Object {
+      // Process ended or is unreadable.
+    }
+  }
+  return hits;
+}
+
+extension on List<int> {
+  bool containsAny(List<int> pattern) {
+    if (pattern.isEmpty || pattern.length > length) return false;
+    for (var i = 0; i <= length - pattern.length; i++) {
+      var found = true;
+      for (var j = 0; j < pattern.length; j++) {
+        if (this[i + j] != pattern[j]) {
+          found = false;
+          break;
+        }
+      }
+      if (found) return true;
+    }
+    return false;
+  }
+}
+
+final class _ExitShell implements ClaudeShell {
+  _ExitShell(this.code);
+
+  final int? code;
+
+  @override
+  Future<ClaudeProcess> start(String script, List<String> args) =>
+      throw StateError('disconnected');
+
+  @override
+  Future<ClaudeShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async =>
+      ClaudeShellResult(exitCode: code, stdout: const [], stderr: const []);
 }
 
 final class _DroppingShell implements ClaudeShell {

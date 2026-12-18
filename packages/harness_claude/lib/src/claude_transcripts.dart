@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_history_pages.dart';
@@ -75,20 +77,48 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
     return result;
   }
 
-  Future<({String path, int size})?> _locate(String sessionId) async {
-    if (!RegExp(r'^[A-Za-z0-9_-]{1,200}$').hasMatch(sessionId)) return null;
-    ({String path, int size})? child;
-    for (final lite in await list()) {
-      final name = lite.path.split('/').last;
-      if (name == '$sessionId.jsonl') {
-        return (path: lite.path, size: lite.size);
-      }
-      if (name == 'agent-$sessionId.jsonl' &&
-          lite.path.contains('/subagents/')) {
-        child ??= (path: lite.path, size: lite.size);
-      }
+  Future<({String path, int size})?> _locateKind(
+    String sessionId,
+    String kind,
+  ) async {
+    final result = await shell.run(claudeLocateScript, [
+      configRoot,
+      sessionId,
+      kind,
+    ]);
+    if (result.exitCode == 4) return null;
+    if (result.exitCode != 0) {
+      throw ClaudeTranscriptException(
+        'locate ${result.stderrText.trim()}',
+        exitCode: result.exitCode,
+      );
     }
-    return child;
+    final decoded = jsonDecode(result.stdoutText.trim());
+    if (decoded is! Map) return null;
+    final path = decoded['path'];
+    final size = decoded['size'];
+    if (path is! String || size is! int) return null;
+    return (path: path, size: size);
+  }
+
+  Future<({String path, int size})?> _locate(String sessionId) async {
+    if (!isClaudeUuid(sessionId)) {
+      // Subagent transcripts use short agent ids, not session UUIDs.
+      if (!RegExp(r'^[A-Za-z0-9_-]{1,200}$').hasMatch(sessionId)) {
+        return null;
+      }
+      for (final lite in await list()) {
+        final name = lite.path.split('/').last;
+        if (name == 'agent-$sessionId.jsonl' &&
+            lite.path.contains('/subagents/')) {
+          return (path: lite.path, size: lite.size);
+        }
+      }
+      return null;
+    }
+    final main = await _locateKind(sessionId, 'main');
+    if (main != null) return main;
+    return _locateKind(sessionId, 'subagent');
   }
 
   Future<List<int>> _read(String path, int offset, int length) async {
@@ -143,7 +173,7 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
       chain = buildClaudeTranscriptChain(parsed.entries);
       skipped = parsed.skippedLines;
     } else {
-      final loaded = await _readChunked(path, endOffset);
+      final loaded = await _readChunked(path, size, endOffset);
       chain = loaded.chain;
       skipped = loaded.skipped;
     }
@@ -183,14 +213,18 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
     );
   }
 
-  /// Reads bytes backwards from [cut] in bounded chunks until the page at
-  /// [cut] and its chain prefix are known.
+  /// Reads bytes backwards from [cut] (with a bounded lookahead past it so
+  /// results pair with the page's calls) until the page at [cut] and its
+  /// chain prefix are known.
   Future<({List<ClaudeTranscriptEntry> chain, int skipped})> _readChunked(
     String path,
+    int size,
     int cut,
   ) async {
     const chunk = 256 * 1024;
-    var rawStart = cut;
+    const lookahead = 256 * 1024;
+    final end = cut + lookahead < size ? cut + lookahead : size;
+    var rawStart = end;
     var raw = <int>[];
     while (true) {
       if (rawStart > 0) {
@@ -198,9 +232,6 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
         final bytes = await _read(path, from, rawStart - from);
         raw = [...bytes, ...raw];
         rawStart = from;
-      }
-      if (raw.isEmpty) {
-        return (chain: const <ClaudeTranscriptEntry>[], skipped: 0);
       }
       var parseFrom = 0;
       if (rawStart > 0) {
@@ -219,12 +250,15 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
         for (final entry in parsed.entries) entry.uuid: entry,
       };
       final chain = buildClaudeTranscriptChain(parsed.entries);
+      final rootParent = chain.isEmpty
+          ? null
+          : claudeTranscriptChainParent(chain.first);
       final rootKnown =
           rawStart == 0 ||
-          chain.isEmpty ||
-          chain.first.parentUuid == null ||
-          byUuid.containsKey(chain.first.parentUuid);
-      if (rootKnown || chain.length > pageSize) {
+          (chain.isNotEmpty &&
+              (rootParent == null || byUuid.containsKey(rootParent)));
+      final beforeCut = chain.where((entry) => entry.offset < cut).length;
+      if (rootKnown || beforeCut > pageSize) {
         return (chain: chain, skipped: parsed.skippedLines);
       }
     }

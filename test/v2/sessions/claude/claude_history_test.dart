@@ -336,7 +336,7 @@ void main() {
         final found = scriptNamesOf(command).keys.toSet();
         expect(found, hasLength(1), reason: '$found');
         expect(
-          found.difference({'sessions', 'read', 'runs', 'agents'}),
+          found.difference({'sessions', 'locate', 'read', 'runs', 'agents'}),
           isEmpty,
           reason: '$found',
         );

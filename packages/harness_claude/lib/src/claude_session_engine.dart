@@ -20,7 +20,7 @@ mixin ClaudeSessionEngine {
   ClaudeHistoryPages get history;
   SessionStore get store;
   String get claudePath;
-  Future<String?> Function(String directory)? get authorizeLaunch;
+  Future<String?> Function(String directory) get authorizeLaunch;
   String get version;
   void setVersion(String value);
   bool get closed;
@@ -53,6 +53,13 @@ mixin ClaudeSessionEngine {
   void failPendingControls(ClaudeWatch watch);
   List<SessionRef> orderedWatches();
 
+  ClaudeInitialize? _lastCatalog;
+
+  /// The catalog the last initialize answered on this server, used when a
+  /// watch's own catalog was cleared.
+  ClaudeInitialize? catalogOf(ClaudeWatch watch) =>
+      watch.catalog ?? _lastCatalog;
+
   bool _isCurrentAttachment(
     SessionRef ref,
     ClaudeWatch watch,
@@ -63,7 +70,7 @@ mixin ClaudeSessionEngine {
     final deadline = DateTime.now().add(const Duration(seconds: 15));
     while (!closed &&
         isCurrentWatch(ref, watch) &&
-        watch.phase == ClaudeWatchPhase.reading &&
+        (watch.phase == ClaudeWatchPhase.reading || watch.resyncing) &&
         DateTime.now().isBefore(deadline)) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
@@ -86,10 +93,11 @@ mixin ClaudeSessionEngine {
       await detach(ref, watch);
       if (!isCurrentWatch(ref, watch) || watch.generation != gen) return;
       var agents = const <ClaudeAgent>[];
+      var agentsKnown = true;
       try {
-        agents = await runs.agents(claudePath).then(claudeParseAgents);
+        agents = claudeParseAgents(await runs.agents(claudePath));
       } on Object {
-        agents = const [];
+        agentsKnown = false;
       }
       var infos = const <ClaudeRunInfo>[];
       try {
@@ -105,13 +113,24 @@ mixin ClaudeSessionEngine {
         watchRunPid: watch.runPid,
         hasRun: watch.run != null,
       );
-      final external = claudeExternalOwner(ref, agents, ownPids);
-      final ownership = claudeOwnership(
-        now: now(),
-        external: external,
-        ownLive: ownInfo != null,
-        runId: ownInfo?.runId,
-      );
+      final external = agentsKnown
+          ? claudeExternalOwner(ref, agents, ownPids)
+          : watch.externalOwner;
+      final ownership = agentsKnown
+          ? claudeOwnership(
+              now: now(),
+              external: external,
+              ownLive: ownInfo != null,
+              runId: ownInfo?.runId,
+            )
+          : watch.ownership ??
+                claudeOwnership(
+                  now: now(),
+                  external: external,
+                  ownLive: ownInfo != null,
+                  runId: ownInfo?.runId,
+                );
+      watch.ownershipUnknown = !agentsKnown;
       if (watch.directory == null) {
         for (final agent in agents) {
           if (agent.sessionId == ref.nativeId && agent.cwd != null) {
@@ -191,7 +210,7 @@ mixin ClaudeSessionEngine {
       );
       watch.syncedAt = now();
       watch.phase = ClaudeWatchPhase.live;
-      if (external == null && ownInfo != null && attach) {
+      if (agentsKnown && external == null && ownInfo != null && attach) {
         ClaudeRun? run;
         try {
           run = await runs.open(sessionId: ref.nativeId, runId: ownInfo.runId);
@@ -228,7 +247,10 @@ mixin ClaudeSessionEngine {
     ClaudeCursor? cursor,
     int? catchupBoundary,
   }) async {
-    if (!isCurrentWatch(ref, watch) || watch.readOnly || watch.run != run) {
+    if (!isCurrentWatch(ref, watch) ||
+        watch.readOnly ||
+        watch.ownershipUnknown ||
+        watch.run != run) {
       return;
     }
     final gen = ++watch.attachGeneration;
@@ -282,6 +304,7 @@ mixin ClaudeSessionEngine {
   ) {
     if (!isCurrentWatch(ref, watch)) return;
     watch.catalog = initialize;
+    _lastCatalog = initialize;
     if (initialize.version != null) setVersion(initialize.version!);
     for (final request in [
       ...initialize.pendingPermissions,
@@ -339,12 +362,16 @@ mixin ClaudeSessionEngine {
     if (watch.resyncRequested || watch.resyncing) return;
     final run = watch.run;
     if (run == null) return;
-    final state = await safeState(run);
+    final status = await safeState(run);
     if (!isCurrentWatch(ref, watch) || watch.run != run || watch.resyncing) {
       return;
     }
-    if (state == null || !state.alive) {
+    if (status.dead) {
       await markRunEnded(ref, watch, reason: 'follow-ended');
+      return;
+    }
+    if (!status.known) {
+      if (watch.externalOwner == null) scheduleReattach(ref, watch, run);
       return;
     }
     if (watch.externalOwner != null) return;
@@ -385,15 +412,21 @@ mixin ClaudeSessionEngine {
           return;
         }
         if (await refreshOwnershipFor(ref, watch)) return;
-        final state = await safeState(run);
+        final status = await safeState(run);
         if (!isCurrentWatch(ref, watch) ||
             watch.run != run ||
             watch.reconnectToken != token) {
           return;
         }
-        if (state == null || !state.alive) {
+        if (status.dead) {
           await markRunEnded(ref, watch, reason: 'follow-ended');
           return;
+        }
+        if (!status.known) {
+          delay = Duration(
+            milliseconds: min(2000, max(10, delay.inMilliseconds * 2)),
+          );
+          continue;
         }
         await startFollower(ref, watch, run, cursor: watch.cursor);
         if (watch.attached || watch.resyncRequested) return;
@@ -443,6 +476,9 @@ mixin ClaudeSessionEngine {
     watch.reattachPending = false;
     final sub = watch.eventsSub;
     watch.eventsSub = null;
+    final attachment = watch.attachment;
+    watch.attachment = null;
+    watch.attached = false;
     if (sub != null) {
       try {
         await sub.cancel();
@@ -450,9 +486,6 @@ mixin ClaudeSessionEngine {
         // Already done.
       }
     }
-    final attachment = watch.attachment;
-    watch.attachment = null;
-    watch.attached = false;
     if (attachment != null) {
       try {
         await attachment.close();
@@ -601,7 +634,17 @@ mixin ClaudeSessionEngine {
       ..systemInitsSinceStop = 0;
     cancelStop(watch);
     lists.add(ClaudeListChange.activity);
-    unawaited(sendContextUsage(ref, watch));
+    if (watch.catchupBoundary == null) {
+      final write = sendContextUsage(ref, watch);
+      watch.pendingContextUsage = write;
+      unawaited(
+        write.whenComplete(() {
+          if (identical(watch.pendingContextUsage, write)) {
+            watch.pendingContextUsage = null;
+          }
+        }),
+      );
+    }
   }
 
   Future<void> sendContextUsage(SessionRef ref, ClaudeWatch watch) async {
@@ -650,18 +693,19 @@ mixin ClaudeSessionEngine {
     SessionRef ref,
     ClaudeWatch watch,
   ) async {
+    if (watch.readOnly || watch.ownershipUnknown) return null;
     final run = watch.run;
     if (run == null) return null;
-    final state = await safeState(run);
-    if (state == null || !state.alive) {
+    final status = await safeState(run);
+    if (status.dead) {
       await markRunEnded(ref, watch, reason: 'dead');
       return null;
     }
+    if (!status.known) return null;
     if (!watch.attached && !watch.reattachPending && !watch.resyncing) {
-      await refreshOwnershipFor(ref, watch);
-      if (watch.readOnly) return null;
+      if (await refreshOwnershipFor(ref, watch)) return null;
     }
-    return watch.readOnly ? null : run;
+    return watch.readOnly || watch.ownershipUnknown ? null : run;
   }
 
   Future<ClaudeRun?> ensureRun(
@@ -669,48 +713,109 @@ mixin ClaudeSessionEngine {
     ClaudeWatch watch, {
     bool relaunchIfNeeded = true,
   }) async {
-    if (watch.readOnly) return null;
+    if (watch.readOnly || watch.ownershipUnknown) return null;
+    if (claudeValidateLaunchSelection(watch.selection) != null) return null;
     final existing = watch.run;
     if (existing != null) {
-      final state = await safeState(existing);
-      if (state != null && state.alive) {
-        if (relaunchIfNeeded &&
-            watch.relaunchPending &&
-            await isIdleRun(existing)) {
-          await stopForRelaunch(ref, watch, existing);
-          watch.diedNeedsResync = false;
+      final pending = watch.pendingContextUsage;
+      if (pending != null) {
+        try {
+          await pending.timeout(const Duration(seconds: 5));
+        } on Object {
+          // Best effort: the idle check below observes the journal again.
+        }
+        if (!isCurrentWatch(ref, watch) || watch.run != existing) {
+          return watch.run;
+        }
+      }
+      final status = await safeState(existing);
+      if (status.dead) {
+        await markRunEnded(ref, watch, reason: 'dead-before-send');
+      } else {
+        if (!status.known) {
+          if (!watch.attached && !watch.reattachPending && !watch.resyncing) {
+            scheduleReattach(ref, watch, existing);
+          }
+          return existing;
+        }
+        if (relaunchIfNeeded && watch.relaunchPending) {
+          final idleInSize = await idleRunInSize(existing, status.state!);
+          if (idleInSize != null) {
+            final stopped = await stopForRelaunch(
+              ref,
+              watch,
+              existing,
+              expectedInSize: idleInSize,
+            );
+            if (!stopped) {
+              if (!isCurrentWatch(ref, watch)) return null;
+              if (watch.run?.runId == existing.runId) {
+                if (!watch.attached && !watch.reattachPending) {
+                  if (await refreshOwnershipFor(ref, watch)) return null;
+                  if (watch.run == existing) {
+                    await startFollower(
+                      ref,
+                      watch,
+                      existing,
+                      cursor: watch.cursor,
+                    );
+                  }
+                }
+                return watch.readOnly || watch.ownershipUnknown
+                    ? null
+                    : existing;
+              }
+              return watch.readOnly || watch.ownershipUnknown
+                  ? null
+                  : watch.run;
+            }
+            watch.diedNeedsResync = false;
+          } else {
+            if (!watch.attached && !watch.reattachPending) {
+              if (await refreshOwnershipFor(ref, watch)) return null;
+              if (watch.run == existing) {
+                await startFollower(ref, watch, existing, cursor: watch.cursor);
+              }
+            }
+            return watch.readOnly || watch.ownershipUnknown ? null : existing;
+          }
         } else {
           if (!watch.attached && !watch.reattachPending) {
             if (await refreshOwnershipFor(ref, watch)) return null;
-            await startFollower(ref, watch, existing, cursor: watch.cursor);
+            if (watch.run == existing) {
+              await startFollower(ref, watch, existing, cursor: watch.cursor);
+            }
           }
-          return watch.readOnly ? null : existing;
+          return watch.readOnly || watch.ownershipUnknown ? null : existing;
         }
-      } else {
-        await markRunEnded(ref, watch, reason: 'dead-before-send');
       }
     }
-    if (watch.readOnly) return null;
+    if (watch.readOnly || watch.ownershipUnknown) return null;
     if (await refreshOwnershipFor(ref, watch)) return null;
+    final adopted = watch.run;
+    if (adopted != null) {
+      if (!watch.attached && !watch.reattachPending && !watch.resyncing) {
+        await startFollower(ref, watch, adopted, cursor: watch.cursor);
+      }
+      return watch.readOnly || watch.ownershipUnknown ? null : adopted;
+    }
     if (watch.diedNeedsResync) {
       watch.diedNeedsResync = false;
       await hydrateSession(ref, watch, attach: false);
-      if (watch.readOnly) return null;
+      if (watch.readOnly || watch.ownershipUnknown) return null;
     }
     return launchResume(ref, watch);
   }
 
   Future<ClaudeRun?> launchResume(SessionRef ref, ClaudeWatch watch) async {
-    if (watch.readOnly) return null;
+    if (watch.readOnly || watch.ownershipUnknown) return null;
+    final chosen = watch.selection;
+    if (claudeValidateLaunchSelection(chosen) != null) return null;
     if (await refreshOwnershipFor(ref, watch)) return null;
+    if (watch.run != null) return watch.run;
     final dir = watch.directory ?? watch.systemCwd ?? projectDirs[ref.nativeId];
     if (dir == null) return null;
-    final chosen = watch.selection;
-    final invalid = claudeValidateLaunchSelection(chosen);
-    if (invalid != null) return null;
-    final authorized = authorizeLaunch == null
-        ? dir
-        : await authorizeLaunch!(dir);
+    final authorized = await authorizeLaunch(dir);
     if (authorized == null || !isCurrentWatch(ref, watch)) return null;
     final ClaudeRun run;
     try {
@@ -725,6 +830,11 @@ mixin ClaudeSessionEngine {
         agent: chosen.agentId,
         projectDir: authorized,
       );
+    } on ClaudeRunException catch (error) {
+      if (error.exitCode == 4) {
+        return adoptLiveRun(ref, watch);
+      }
+      return null;
     } on Object {
       return null;
     }
@@ -764,19 +874,30 @@ mixin ClaudeSessionEngine {
     return run;
   }
 
-  Future<void> stopForRelaunch(
+  Future<bool> stopForRelaunch(
     SessionRef ref,
     ClaudeWatch watch,
-    ClaudeRun run,
-  ) async {
+    ClaudeRun run, {
+    int? expectedInSize,
+  }) async {
     watch.relaunchPending = true;
+    var stopped = false;
     try {
-      await run.stop(sessionId: ref.nativeId);
+      final result = await run.stop(
+        sessionId: ref.nativeId,
+        expectedInSize: expectedInSize,
+      );
+      if (!result.stopped && result.reason == 'input-grown') {
+        return false;
+      }
       await waitDead(run);
+      stopped = (await safeState(run)).dead;
     } on Object {
-      // It may have ended by itself.
+      await waitDead(run);
+      stopped = (await safeState(run)).dead;
     }
-    if (!isCurrentWatch(ref, watch)) return;
+    if (!isCurrentWatch(ref, watch)) return false;
+    if (!stopped) return false;
     if (watch.run?.runId == run.runId) {
       watch
         ..run = null
@@ -792,29 +913,38 @@ mixin ClaudeSessionEngine {
       lists.add(ClaudeListChange.runs);
       mark(ref);
     }
+    return true;
+  }
+
+  Future<int?> idleRunInSize(ClaudeRun run, ClaudeRunState state) async {
+    if (!state.alive) return null;
+    final tailText = await tail(run.runDir);
+    if (!claudeIsIdleTail(tailText, state.outSize, idleTailBytes)) return null;
+    final fresh = await safeState(run);
+    if (!fresh.alive) return null;
+    return fresh.state!.inSize;
   }
 
   Future<bool> isIdleRun(ClaudeRun run) async {
-    final state = await safeState(run);
-    if (state == null || !state.alive) return false;
-    final tailText = await tail(run.runDir);
-    return claudeIsIdleTail(tailText, state.outSize, idleTailBytes);
+    final status = await safeState(run);
+    if (!status.alive) return false;
+    return await idleRunInSize(run, status.state!) != null;
   }
 
   Future<void> waitDead(ClaudeRun run) async {
     final deadline = DateTime.now().add(const Duration(seconds: 5));
     while (DateTime.now().isBefore(deadline)) {
-      final state = await safeState(run);
-      if (state == null || !state.alive) return;
+      final status = await safeState(run);
+      if (status.dead) return;
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
   }
 
-  Future<ClaudeRunState?> safeState(ClaudeRun run) async {
+  Future<ClaudeRunStatus> safeState(ClaudeRun run) async {
     try {
-      return await run.state();
+      return ClaudeRunStatus.known(await run.state());
     } on Object {
-      return null;
+      return const ClaudeRunStatus.unknown();
     }
   }
 
@@ -888,9 +1018,12 @@ mixin ClaudeSessionEngine {
       attempts++;
       await Future<void>.delayed(uncertainRetryDelay);
       if (closed || !isCurrentWatch(ref, watch)) return outcome;
-      if (watch.readOnly) return ClaudeSendOutcome.dead;
-      var state = await safeState(currentRun);
-      if (state == null || !state.alive) {
+      if (watch.readOnly || watch.ownershipUnknown) {
+        return ClaudeSendOutcome.dead;
+      }
+      final status = await safeState(currentRun);
+      if (!status.known) continue;
+      if (!status.alive) {
         if (await runHasUuid(currentRun, uuid) ||
             await historyHasUuid(ref, uuid)) {
           return ClaudeSendOutcome.written;
@@ -906,8 +1039,6 @@ mixin ClaudeSessionEngine {
         outcome = await currentRun.sendLine(line);
         continue;
       }
-      state = await safeState(currentRun);
-      if (state == null || !state.alive) continue;
       outcome = await currentRun.sendLine(line);
     }
     return outcome;
@@ -925,6 +1056,70 @@ mixin ClaudeSessionEngine {
     return outcome;
   }
 
+  Future<ClaudeRun?> adoptLiveRun(
+    SessionRef ref,
+    ClaudeWatch watch, {
+    List<ClaudeRunInfo>? infos,
+  }) async {
+    if (!isCurrentWatch(ref, watch) ||
+        watch.readOnly ||
+        watch.ownershipUnknown ||
+        watch.run != null) {
+      return watch.run;
+    }
+    var runInfos = infos;
+    if (runInfos == null) {
+      try {
+        runInfos = await runs.listRuns();
+      } on Object {
+        return null;
+      }
+    }
+    if (!isCurrentWatch(ref, watch) ||
+        watch.readOnly ||
+        watch.ownershipUnknown ||
+        watch.run != null) {
+      return watch.run;
+    }
+    final info = claudeFindLiveRunInfo(ref, runInfos);
+    if (info == null) return null;
+    ClaudeRun run;
+    try {
+      run = await runs.open(sessionId: ref.nativeId, runId: info.runId);
+    } on Object {
+      return null;
+    }
+    if (!isCurrentWatch(ref, watch) ||
+        watch.readOnly ||
+        watch.ownershipUnknown ||
+        watch.run != null) {
+      return watch.run;
+    }
+    watch
+      ..run = run
+      ..runPid = info.meta?.pid
+      ..relaunchPending = false;
+    final ownership = claudeOwnership(
+      now: now(),
+      external: null,
+      ownLive: true,
+      runId: run.runId,
+    );
+    setOwnership(ref, watch, ownership);
+    lists.add(ClaudeListChange.runs);
+    mark(ref);
+    if (!watch.attached && !watch.reattachPending && !watch.resyncing) {
+      await startFollower(
+        ref,
+        watch,
+        run,
+        cursor: watch.cursor,
+        catchupBoundary: info.outSize,
+      );
+    }
+    return run;
+  }
+
   Future<bool> refreshOwnershipFor(
     SessionRef ref,
     ClaudeWatch watch, {
@@ -932,12 +1127,15 @@ mixin ClaudeSessionEngine {
     List<ClaudeRunInfo>? infos,
   }) async {
     if (!isCurrentWatch(ref, watch)) return false;
-    var found = agents ?? const <ClaudeAgent>[];
-    if (agents == null) {
+    List<ClaudeAgent> found;
+    if (agents != null) {
+      found = agents;
+    } else {
       try {
         found = claudeParseAgents(await runs.agents(claudePath));
       } on Object {
-        found = const [];
+        if (isCurrentWatch(ref, watch)) watch.ownershipUnknown = true;
+        return true;
       }
     }
     if (!isCurrentWatch(ref, watch)) return false;
@@ -958,17 +1156,18 @@ mixin ClaudeSessionEngine {
     );
     final external = claudeExternalOwner(ref, found, ownPids);
     final hadExternal = watch.externalOwner != null;
-    watch.externalOwner = external;
-    final ownLive = watch.run != null;
-    final ownership = claudeOwnership(
-      now: now(),
-      external: external,
-      ownLive: ownLive,
-      runId: watch.run?.runId,
-    );
-    setOwnership(ref, watch, ownership);
+    watch
+      ..ownershipUnknown = false
+      ..externalOwner = external;
     if (external != null) {
       watch.readOnly = true;
+      final ownership = claudeOwnership(
+        now: now(),
+        external: external,
+        ownLive: watch.run != null,
+        runId: watch.run?.runId,
+      );
+      setOwnership(ref, watch, ownership);
       if (watch.attached || watch.run != null) {
         watch
           ..run = null
@@ -985,6 +1184,21 @@ mixin ClaudeSessionEngine {
       return true;
     }
     watch.readOnly = false;
+    if (watch.run == null && !watch.resyncing) {
+      final info = claudeFindLiveRunInfo(ref, runInfos);
+      if (info != null) {
+        await adoptLiveRun(ref, watch, infos: runInfos);
+        if (!isCurrentWatch(ref, watch)) return false;
+      }
+    }
+    final ownLive = watch.run != null;
+    final ownership = claudeOwnership(
+      now: now(),
+      external: null,
+      ownLive: ownLive,
+      runId: watch.run?.runId,
+    );
+    setOwnership(ref, watch, ownership);
     if (hadExternal && watch.run == null && !watch.resyncing) {
       scheduleResync(ref, watch, 'owner-ended');
     }
@@ -1032,10 +1246,17 @@ mixin ClaudeSessionEngine {
 
   Future<void> ownershipTick() async {
     if (closed) return;
+    final watched = orderedWatches();
+    if (watched.isEmpty) return;
     var agents = const <ClaudeAgent>[];
     try {
-      agents = await runs.agents(claudePath).then(claudeParseAgents);
+      agents = claudeParseAgents(await runs.agents(claudePath));
     } on Object {
+      for (final ref in watched) {
+        final watch = watches[ref];
+        if (watch == null || closed) continue;
+        watch.ownershipUnknown = true;
+      }
       return;
     }
     var infos = const <ClaudeRunInfo>[];
@@ -1090,16 +1311,17 @@ mixin ClaudeSessionEngine {
         continue;
       }
       final cursorBefore = watch.cursor?.offset;
-      final state = await safeState(run);
+      final status = await safeState(run);
       if (!isCurrentWatch(ref, watch) || watch.run != run) continue;
-      if (state == null || !state.alive) {
+      if (!status.known) continue;
+      if (status.dead) {
         await markRunEnded(ref, watch, reason: 'process-ended');
         continue;
       }
       if (watch.attached &&
           cursorBefore != null &&
           watch.cursor?.offset == cursorBefore &&
-          state.outSize < cursorBefore) {
+          status.state!.outSize < cursorBefore) {
         scheduleResync(ref, watch, 'log-truncated');
       }
     }

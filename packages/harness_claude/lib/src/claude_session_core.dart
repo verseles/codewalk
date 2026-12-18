@@ -20,8 +20,8 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     required this.harness,
     required this.history,
     required this.claudePath,
+    required this.authorizeLaunch,
     String version = '2.1.350',
-    this.authorizeLaunch,
     int maxSessions = 64,
     DateTime Function()? now,
     this.stopRequestTimeout = const Duration(seconds: 10),
@@ -59,7 +59,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
   @override
   final String claudePath;
   @override
-  final Future<String?> Function(String directory)? authorizeLaunch;
+  final Future<String?> Function(String directory) authorizeLaunch;
   @override
   final SessionStore store;
 
@@ -177,6 +177,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     if (watch == null ||
         !watch.attached ||
         watch.readOnly ||
+        watch.ownershipUnknown ||
         watch.phase != ClaudeWatchPhase.live) {
       return false;
     }
@@ -396,23 +397,8 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
         receipt: claudeRejected(commandId, ref, 'invalidSelection', invalid),
       );
     }
-    final agents = await runs.agents(claudePath).then(claudeParseAgents);
-    final external = claudeExternalOwner(ref, agents, const {});
-    if (external != null) {
-      return ClaudeCreateResult(
-        ref: ref,
-        receipt: claudeUnavailable(
-          commandId,
-          ref,
-          'session.create',
-          'ownershipUnavailable',
-        ),
-      );
-    }
     final ClaudeRun run;
-    final dir = authorizeLaunch == null
-        ? project.canonicalDirectory
-        : await authorizeLaunch!(project.canonicalDirectory);
+    final dir = await authorizeLaunch(project.canonicalDirectory);
     if (dir == null || closed) {
       return ClaudeCreateResult(
         ref: ref,
@@ -485,8 +471,12 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
       return claudeUnavailable(id, ref, 'session.send', 'notWatched');
     }
     await waitHydrated(ref, watch);
-    if (watch.readOnly) {
+    if (watch.readOnly || watch.ownershipUnknown) {
       return claudeUnavailable(id, ref, 'session.send', 'ownershipUnavailable');
+    }
+    final invalid = claudeValidateLaunchSelection(watch.selection);
+    if (invalid != null) {
+      return claudeRejected(id, ref, 'invalidSelection', invalid);
     }
     final uuid = claudeMessageUuid(id);
     final line = userLine(
@@ -507,7 +497,9 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
         id,
         ref,
         'session.send',
-        watch.readOnly ? 'ownershipUnavailable' : 'runUnavailable',
+        watch.readOnly || watch.ownershipUnknown
+            ? 'ownershipUnavailable'
+            : 'runUnavailable',
       );
     }
     rememberInput(watch, line);
@@ -525,7 +517,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     if (watch == null || closed) {
       return claudeUnavailable(id, ref, 'session.cancelQueued', 'notWatched');
     }
-    if (watch.readOnly) {
+    if (watch.readOnly || watch.ownershipUnknown) {
       return claudeUnavailable(
         id,
         ref,
@@ -556,7 +548,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     if (watch == null || closed) {
       return claudeUnavailable(id, ref, 'session.interrupt', 'notWatched');
     }
-    if (watch.readOnly) {
+    if (watch.readOnly || watch.ownershipUnknown) {
       return claudeUnavailable(
         id,
         ref,
@@ -608,7 +600,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
   /// Ends the run with SIGTERM through the stop script (all three ids match).
   Future<CommandReceipt> stopRun(SessionRef ref, CommandId id) async {
     final watch = watches[ref];
-    if (watch != null && watch.readOnly) {
+    if (watch != null && (watch.readOnly || watch.ownershipUnknown)) {
       return claudeUnavailable(id, ref, 'session.stop', 'ownershipUnavailable');
     }
     ClaudeRun? run = watch?.run;
@@ -667,7 +659,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
         'notWatched',
       );
     }
-    if (watch.readOnly) {
+    if (watch.readOnly || watch.ownershipUnknown) {
       return claudeUnavailable(
         commandId,
         ref,
@@ -770,6 +762,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
         !clientAttached ||
         !watch.attached ||
         watch.readOnly ||
+        watch.ownershipUnknown ||
         closed) {
       return const [];
     }
@@ -805,10 +798,10 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     if (watch == null || closed) {
       return claudeUnavailable(id, ref, 'session.mode', 'notWatched');
     }
-    if (watch.readOnly) {
+    if (watch.readOnly || watch.ownershipUnknown) {
       return claudeUnavailable(id, ref, 'session.mode', 'ownershipUnavailable');
     }
-    if (!const {'default', 'acceptEdits', 'plan', 'auto'}.contains(mode)) {
+    if (!claudeLaunchModes.contains(mode)) {
       return claudeRejected(
         id,
         ref,
@@ -822,7 +815,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
       return claudeAccepted(id, ref);
     }
     if (mode == 'auto' &&
-        !claudeModelSupportsAuto(watch.selection, watch.catalog)) {
+        !claudeModelSupportsAuto(watch.selection, catalogOf(watch))) {
       return claudeRejected(
         id,
         ref,
@@ -855,7 +848,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     if (watch == null || closed) {
       return claudeUnavailable(id, ref, 'session.model', 'notWatched');
     }
-    if (watch.readOnly) {
+    if (watch.readOnly || watch.ownershipUnknown) {
       return claudeUnavailable(
         id,
         ref,
@@ -863,11 +856,10 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
         'ownershipUnavailable',
       );
     }
-    final catalog = watch.catalog;
-    final offered = catalog == null
-        ? claudeLaunchModels.contains(model)
-        : catalog.models.any((entry) => entry.value == model) ||
-              claudeLaunchModels.contains(model);
+    final catalog = catalogOf(watch);
+    final offered = catalog == null || catalog.models.isEmpty
+        ? claudeModelOffered(model)
+        : catalog.models.any((entry) => entry.value == model);
     if (!offered) {
       return claudeRejected(
         id,
@@ -906,7 +898,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     if (watch == null || closed) {
       return claudeUnavailable(id, ref, 'session.effort', 'notWatched');
     }
-    if (watch.readOnly) {
+    if (watch.readOnly || watch.ownershipUnknown) {
       return claudeUnavailable(
         id,
         ref,
@@ -915,7 +907,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
       );
     }
     if (effort != null &&
-        !claudeEffortOffered(watch.selection, watch.catalog, effort)) {
+        !claudeEffortOffered(watch.selection, catalogOf(watch), effort)) {
       return claudeRejected(
         id,
         ref,
@@ -941,7 +933,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     if (watch == null || closed) {
       return claudeUnavailable(id, ref, 'session.agent', 'notWatched');
     }
-    if (watch.readOnly) {
+    if (watch.readOnly || watch.ownershipUnknown) {
       return claudeUnavailable(
         id,
         ref,
@@ -949,7 +941,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
         'ownershipUnavailable',
       );
     }
-    if (!claudeAgentOffered(watch.catalog, agent)) {
+    if (!claudeAgentOffered(catalogOf(watch), agent)) {
       return claudeRejected(
         id,
         ref,
@@ -1255,6 +1247,7 @@ final class ClaudeWatch {
   ClaudeExternalOwner? externalOwner;
   OwnershipInfo? ownership;
   bool readOnly = false;
+  bool ownershipUnknown = false;
   ClaudeRun? run;
   int? runPid;
   late ClaudeEvents events;
@@ -1278,6 +1271,7 @@ final class ClaudeWatch {
   int systemInitsSinceStop = 0;
   bool relaunchPending = false;
   bool diedNeedsResync = false;
+  Future<void>? pendingContextUsage;
   final requests = <String, PermissionRequest>{};
   final resolved = <String>{};
   final pendingControls = <String, Completer<ControlAnswer?>>{};

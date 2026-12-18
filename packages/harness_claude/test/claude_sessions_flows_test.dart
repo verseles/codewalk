@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_claude/harness_claude.dart';
+import 'package:harness_claude/src/claude_session_core.dart';
 import 'package:test/test.dart';
 
 import 'support/claude_harness.dart';
@@ -686,6 +687,546 @@ void main() {
         expect(userLineText, contains('"type":"image"'));
         expect(userLineText, contains('"media_type":"image/png"'));
         expect(userLineText, contains('"data":"iVBORw0KGgo="'));
+      });
+
+      test(
+        'a failed state read keeps the run and follower; dead ends it',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = makeSessions(harness, history, runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final created = await sessions.create(project: projectRef(harness));
+          final ref = created.ref;
+          await waitFor(() => sessions.catalog(ref) != null);
+          await waitFor(() => sessions.isAttached(ref));
+          final run = sessions.liveRun(ref)!;
+          tracking.failStateOnce = true;
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          expect(sessions.liveRun(ref)?.runId, run.runId);
+          expect(sessions.isAttached(ref), isTrue);
+          final pid = (await run.state()).meta!.pid!;
+          Process.killPid(pid, ProcessSignal.sigkill);
+          await waitFor(
+            () => sessions.liveRun(ref) == null,
+            timeout: const Duration(seconds: 5),
+            reason: 'confirmed dead ends the run',
+          );
+        },
+      );
+
+      test(
+        'custom model ids and agent names launch from the selection',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final sessions = makeSessions(harness, history);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final session = claudeUuid();
+          final ref = sessionRef(session);
+          sessions.watch(ref, directory: harness.project.path);
+          await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+          expect(
+            (await sessions.setModel(
+              ref,
+              'claude-custom-9',
+              const CommandId('custom-model'),
+            )).state.known,
+            ReceiptState.accepted,
+          );
+          expect(
+            (await sessions.setAgent(
+              ref,
+              'custom-agent_2',
+              const CommandId('custom-agent'),
+            )).state.known,
+            ReceiptState.accepted,
+          );
+          final sent = await sessions.send(
+            ref,
+            const CommandId('custom-send'),
+            text: 'SCRIPT:text',
+          );
+          expect(sent.state.known, ReceiptState.accepted);
+          await waitForStore(
+            sessions,
+            ref,
+            (s) => s.timeline.whereType<AssistantText>().any(
+              (item) => item.complete && item.text.contains('391'),
+            ),
+            reason: 'custom selection launch',
+          );
+          final run = sessions.liveRun(ref)!;
+          final pid = (await run.state()).meta!.pid!;
+          final cmdline = File('/proc/$pid/cmdline').readAsStringSync();
+          expect(cmdline, contains('--model'));
+          expect(cmdline, contains('claude-custom-9'));
+          expect(cmdline, contains('--agent'));
+          expect(cmdline, contains('custom-agent_2'));
+        },
+      );
+
+      test(
+        'ownership read failures fail closed and keep history readable',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final session = claudeUuid();
+          final ref = sessionRef(session);
+          history.setNewest(session, [
+            UserInput(
+              meta: ItemMeta(
+                id: const ItemId('history-user'),
+                generation: 'history-user',
+                status: const OpenValue.known(ItemStatus.completed),
+                source: SourceProvenance(
+                  harness: sessionHarnessRef,
+                  version: '2.1.350',
+                  nativeType: 'history',
+                ),
+              ),
+              text: 'from history',
+              delivery: const OpenValue.known(DeliveryState.delivered),
+              commandId: const CommandId('history-user'),
+              confirmed: true,
+            ),
+          ]);
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell)
+            ..failAgents = true;
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = makeSessions(harness, history, runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          sessions.watch(ref, directory: harness.project.path);
+          await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+          expect(
+            sessions.store
+                .peek(ref)!
+                .timeline
+                .any((item) => item.id.value == 'history-user'),
+            isTrue,
+          );
+          final blocked = await sessions.send(
+            ref,
+            const CommandId('blocked'),
+            text: 'SCRIPT:text',
+          );
+          expect(blocked.state.known, ReceiptState.unavailable);
+          expect(blocked.unavailable?.reason, 'ownershipUnavailable');
+          expect(sessions.liveRun(ref), isNull);
+
+          expect(await sessions.refreshOwnership(ref), isTrue);
+          tracking.failAgents = false;
+          tracking.timeoutAgents = true;
+          expect(await sessions.refreshOwnership(ref), isTrue);
+          tracking.timeoutAgents = false;
+          tracking.agentsOverride = 'not json';
+          expect(await sessions.refreshOwnership(ref), isTrue);
+          expect(sessions.liveRun(ref), isNull);
+          final stillBlocked = await sessions.send(
+            ref,
+            const CommandId('still-blocked'),
+            text: 'SCRIPT:text',
+          );
+          expect(stillBlocked.unavailable?.reason, 'ownershipUnavailable');
+
+          tracking.agentsOverride = null;
+          expect(await sessions.refreshOwnership(ref), isFalse);
+          final sent = await sessions.send(
+            ref,
+            const CommandId('unblocked'),
+            text: 'SCRIPT:text',
+          );
+          expect(sent.state.known, ReceiptState.accepted);
+          await waitForStore(
+            sessions,
+            ref,
+            (s) => s.timeline.whereType<AssistantText>().any(
+              (item) => item.complete && item.text.contains('391'),
+            ),
+            reason: 'sent after ownership read recovers',
+          );
+        },
+      );
+
+      test(
+        'a previous external owner stays read-only when ownership fails',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final agentsFile = File('${harness.temp.path}/agents.json')
+            ..writeAsStringSync(
+              jsonEncode([
+                {
+                  'pid': 424242,
+                  'sessionId': '00000000-0000-4000-8000-000000000099',
+                  'status': 'busy',
+                  'kind': 'interactive',
+                },
+              ]),
+            );
+          harness.env['FAKE_CLAUDE_AGENTS_FILE'] = agentsFile.path;
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = makeSessions(harness, history, runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final session = claudeUuid();
+          final ref = sessionRef(session);
+          agentsFile.writeAsStringSync(
+            jsonEncode([
+              {
+                'pid': 424242,
+                'sessionId': session,
+                'status': 'busy',
+                'kind': 'interactive',
+              },
+            ]),
+          );
+          sessions.watch(ref, directory: harness.project.path);
+          await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+          expect(sessions.isReadOnly(ref), isTrue);
+          final reason = sessions.readOnlyReason(ref);
+          final owner = sessions.externalOwner(ref);
+          tracking.failAgents = true;
+          expect(await sessions.refreshOwnership(ref), isTrue);
+          expect(sessions.isReadOnly(ref), isTrue);
+          expect(sessions.externalOwner(ref)?.pid, owner?.pid);
+          expect(sessions.readOnlyReason(ref), reason);
+        },
+      );
+
+      test('device B adopts the live run device A started', () async {
+        final harness = makeSessionsHarness(shell);
+        final history = FakeClaudeHistory();
+        final sessionsB = makeSessions(harness, history);
+        addTearDown(() async {
+          await sessionsB.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final session = claudeUuid();
+        final ref = sessionRef(session);
+        sessionsB.watch(ref, directory: harness.project.path);
+        await waitFor(() => sessionsB.phase(ref) == ClaudeWatchPhase.live);
+        expect(sessionsB.liveRun(ref), isNull);
+        final runA = await harness.launch(sessionId: session);
+        await waitFor(
+          () =>
+              sessionsB.liveRun(ref)?.runId == runA.runId &&
+              sessionsB.isAttached(ref),
+          timeout: const Duration(seconds: 8),
+          reason: 'B adopted A run',
+        );
+        final sent = await sessionsB.send(
+          ref,
+          const CommandId('b-send'),
+          text: 'SCRIPT:sh',
+        );
+        expect(sent.state.known, ReceiptState.accepted);
+        await waitForStore(
+          sessionsB,
+          ref,
+          (s) => s.interactions.any(
+            (request) => request.kind.known == InteractionKind.permission,
+          ),
+          reason: 'B follows request',
+        );
+        final uuid = claudeMessageUuid(const CommandId('b-send'));
+        expect(
+          journalLines(runA).any((line) => line.contains('"uuid":"$uuid"')),
+          isTrue,
+        );
+        final request = sessionsB.store.peek(ref)!.interactions.single;
+        await sessionsB.answer(ref, request.id, ApprovalResponse('allow'));
+        await waitForStore(
+          sessionsB,
+          ref,
+          (s) =>
+              s.execution?.kind.known == ExecutionKind.idle &&
+              s.timeline.whereType<AssistantText>().any(
+                (item) => item.complete && item.text.contains('391'),
+              ),
+          reason: 'B sees output after answer',
+        );
+        final stopped = await sessionsB.stopRun(ref, const CommandId('b-stop'));
+        expect(stopped.state.known, ReceiptState.accepted);
+        final stopDeadline = DateTime.now().add(const Duration(seconds: 5));
+        while ((await runA.state()).alive &&
+            DateTime.now().isBefore(stopDeadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+        expect((await runA.state()).alive, isFalse);
+      });
+
+      test(
+        'ownership tick calls agents only while a session is watched',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = makeSessions(harness, history, runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+          expect(tracking.counts[claudeAgentsScript] ?? 0, 0);
+          final ref = sessionRef(claudeUuid());
+          sessions.watch(ref, directory: harness.project.path);
+          await waitFor(
+            () => (tracking.counts[claudeAgentsScript] ?? 0) >= 2,
+            timeout: const Duration(seconds: 5),
+            reason: 'agents read while watched',
+          );
+          await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+          sessions.unwatch(ref);
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+          final afterUnwatch = tracking.counts[claudeAgentsScript] ?? 0;
+          await Future<void>.delayed(const Duration(milliseconds: 350));
+          expect(tracking.counts[claudeAgentsScript] ?? 0, afterUnwatch);
+        },
+      );
+
+      test(
+        'create launches a fresh session without a pre-launch agents read',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell)
+            ..failAgentsBeforeLaunch = true;
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = makeSessions(harness, history, runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final created = await sessions.create(project: projectRef(harness));
+          expect(created.receipt.state.known, ReceiptState.accepted);
+          await waitFor(() => sessions.catalog(created.ref) != null);
+          expect(sessions.liveRun(created.ref), isNotNull);
+        },
+      );
+
+      test(
+        'stop growth between idle check and relaunch keeps the live run',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = makeSessions(harness, history, runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final created = await sessions.create(project: projectRef(harness));
+          final ref = created.ref;
+          await waitFor(() => sessions.catalog(ref) != null);
+          final first = await sessions.send(
+            ref,
+            const CommandId('first'),
+            text: 'SCRIPT:text',
+          );
+          expect(first.state.known, ReceiptState.accepted);
+          await waitForStore(
+            sessions,
+            ref,
+            (s) =>
+                s.execution?.kind.known == ExecutionKind.idle &&
+                s.timeline.whereType<AssistantText>().any(
+                  (item) => item.complete && item.text.contains('391'),
+                ),
+            reason: 'first turn idle',
+          );
+          final run = sessions.liveRun(ref)!;
+          tracking.beforeStop = (args) {
+            File('${args[0]}/in.jsonl').writeAsStringSync(
+              '{"type":"user","uuid":"other-client"}\n',
+              mode: FileMode.append,
+            );
+          };
+          expect(
+            (await sessions.setEffort(
+              ref,
+              'high',
+              const CommandId('effort'),
+            )).state.known,
+            ReceiptState.accepted,
+          );
+          final second = await sessions.send(
+            ref,
+            const CommandId('second'),
+            text: 'SCRIPT:text',
+          );
+          expect(second.state.known, ReceiptState.accepted);
+          expect(sessions.liveRun(ref)?.runId, run.runId);
+          final uuid = claudeMessageUuid(const CommandId('second'));
+          expect(
+            journalLines(run).any((line) => line.contains('"uuid":"$uuid"')),
+            isTrue,
+          );
+          await waitForStore(
+            sessions,
+            ref,
+            (s) => s.timeline.whereType<UserInput>().any(
+              (item) =>
+                  item.commandId?.value == uuid &&
+                  item.delivery.known == DeliveryState.delivered,
+            ),
+            reason: 'second message delivered to live run',
+          );
+        },
+      );
+
+      test('authorizeLaunch can refuse a directory', () async {
+        final harness = makeSessionsHarness(shell);
+        final history = FakeClaudeHistory();
+        final sessions = makeSessions(
+          harness,
+          history,
+          authorizeLaunch: (_) async => null,
+        );
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final created = await sessions.create(project: projectRef(harness));
+        expect(created.receipt.state.known, ReceiptState.unavailable);
+        expect(created.receipt.unavailable?.reason, 'projectTrustRequired');
+        expect(await sessions.runs.listRuns(), isEmpty);
+      });
+
+      test(
+        'an invalid selection is rejected before any relaunch stop',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final core = ClaudeSessionsCore(
+            runs: runs,
+            harness: sessionHarnessRef,
+            history: history,
+            claudePath: harness.claudePath,
+            authorizeLaunch: (directory) async => directory,
+            ownershipInterval: const Duration(milliseconds: 100),
+            runCheckInterval: const Duration(milliseconds: 100),
+          );
+          addTearDown(() async {
+            await core.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final created = await core.create(project: projectRef(harness));
+          final ref = created.ref;
+          await waitFor(() => core.catalog(ref) != null);
+          final watch = core.watches[ref]!;
+          final run = watch.run!;
+          watch.selection = const Selection(
+            permissionMode: 'default',
+            agentId: 'bad agent',
+          );
+          watch.relaunchPending = true;
+          final receipt = await core.send(
+            ref,
+            const CommandId('invalid-selection'),
+            text: 'SCRIPT:text',
+          );
+          expect(receipt.state.known, ReceiptState.rejected);
+          expect(receipt.error?.rawType, 'invalidSelection');
+          expect(tracking.counts[claudeStopScript] ?? 0, 0);
+          expect(watch.run?.runId, run.runId);
+          expect((await run.state()).alive, isTrue);
+        },
+      );
+
+      test('a catch-up result does not send context usage', () async {
+        final harness = makeSessionsHarness(shell);
+        final history = FakeClaudeHistory();
+        final sessions = makeSessions(harness, history);
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final created = await sessions.create(project: projectRef(harness));
+        final ref = created.ref;
+        await waitFor(() => sessions.catalog(ref) != null);
+        await sessions.send(ref, const CommandId('first'), text: 'SCRIPT:text');
+        await waitForStore(
+          sessions,
+          ref,
+          (s) =>
+              s.execution?.kind.known == ExecutionKind.idle &&
+              s.timeline.whereType<AssistantText>().any(
+                (item) => item.complete && item.text.contains('391'),
+              ),
+          reason: 'first turn idle',
+        );
+        final run = sessions.liveRun(ref)!;
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        int usageRequests() => journalLines(run)
+            .where((line) => line.contains('"subtype":"get_context_usage"'))
+            .length;
+        final before = usageRequests();
+        expect(before, 1);
+        await sessions.refresh(ref);
+        await waitFor(() => sessions.isAttached(ref));
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        expect(usageRequests(), before);
+        await sessions.send(
+          ref,
+          const CommandId('second'),
+          text: 'SCRIPT:text',
+        );
+        await waitFor(
+          () => usageRequests() > before,
+          timeout: const Duration(seconds: 5),
+          reason: 'context usage after a new result',
+        );
       });
     });
 

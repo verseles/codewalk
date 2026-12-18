@@ -83,6 +83,7 @@ final class TestHarness {
       'PATH': _safePath,
       'SHELL': '/bin/sh',
       'LANG': 'C.UTF-8',
+      'CODEWALK_CLAUDE_WATCHDOG_INTERVAL': '0.1',
       'FAKE_CLAUDE_VERSION': '2.1.350',
       'FAKE_CLAUDE_LOGGED_IN': '1',
       ...extraEnv,

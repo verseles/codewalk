@@ -59,8 +59,7 @@ final class ClaudeProbe {
 
   /// Whether a run can outlive the SSH channel on this machine.
   bool get canDetach {
-    if (killUserProcesses == true && linger != true) return false;
-    if (killUserProcesses == true) return hasSystemdRun || hasSetsid || hasPerl;
+    if (killUserProcesses == true) return linger == true && hasSystemdRun;
     return hasSetsid || hasPerl;
   }
 }

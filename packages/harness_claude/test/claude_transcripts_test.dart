@@ -639,6 +639,199 @@ void main() {
         isFalse,
       );
     });
+
+    test('chunked history skips an empty tail chunk', () async {
+      final shellInfo = availableShells().first;
+      final harness = TestHarness.create(shellInfo, installClaude: false);
+      addTearDown(harness.dispose);
+      const id = '00000000-0000-4000-8000-000000000012';
+      final file = File(
+        '${harness.config.path}/projects/-recording-project/$id.jsonl',
+      );
+      file.parent.createSync(recursive: true);
+      final user = _userLine(_uuidFromInt(31), '', 'first prompt');
+      user['parentUuid'] = null;
+      final assistant = _assistantLine(
+        _uuidFromInt(32),
+        _uuidFromInt(31),
+        'msg_tail',
+        'first answer',
+      );
+      _writeLine(file, user);
+      _writeLine(file, assistant);
+      for (var i = 0; i < 12; i++) {
+        _writeLine(file, {
+          'type': 'api-request-blob',
+          'hash': 'p$i',
+          'text': 'B' * (210 * 1024),
+        });
+      }
+      expect(file.lengthSync(), greaterThan(2 * 1024 * 1024));
+      final transcripts = ClaudeTranscripts(
+        shell: _localShell(harness),
+        harness: _harness,
+        configRoot: harness.config.path,
+        version: '2.1.350',
+      );
+      final page = await transcripts.newest(id);
+      expect(page, isNotNull);
+      expect(
+        page!.items.whereType<AssistantText>().map((item) => item.text),
+        contains('first answer'),
+      );
+    });
+
+    test('chunked history follows a compact boundary logical parent', () async {
+      final shellInfo = availableShells().first;
+      final harness = TestHarness.create(shellInfo, installClaude: false);
+      addTearDown(harness.dispose);
+      const id = '00000000-0000-4000-8000-000000000013';
+      final file = File(
+        '${harness.config.path}/projects/-recording-project/$id.jsonl',
+      );
+      file.parent.createSync(recursive: true);
+      final root = _userLine(_uuidFromInt(41), '', 'start prompt');
+      root['parentUuid'] = null;
+      _writeLine(file, root);
+      _writeLine(
+        file,
+        _assistantLine(
+          _uuidFromInt(42),
+          _uuidFromInt(41),
+          'msg_before',
+          'before compact',
+        ),
+      );
+      _writeLine(file, {
+        'type': 'api-request-blob',
+        'hash': 'big',
+        'text': 'C' * (2 * 1024 * 1024 + 1024),
+      });
+      _writeLine(file, {
+        'parentUuid': null,
+        'logicalParentUuid': _uuidFromInt(42),
+        'isSidechain': false,
+        'type': 'system',
+        'subtype': 'compact_boundary',
+        'content': 'Conversation compacted',
+        'timestamp': '2026-12-18T03:19:30.226Z',
+        'uuid': _uuidFromInt(43),
+        'sessionId': id,
+        'version': '2.1.350',
+        'cwd': '/recording/project',
+      });
+      _writeLine(
+        file,
+        _assistantLine(
+          _uuidFromInt(44),
+          _uuidFromInt(43),
+          'msg_after',
+          'after compact',
+        ),
+      );
+      expect(file.lengthSync(), greaterThan(2 * 1024 * 1024));
+      final transcripts = ClaudeTranscripts(
+        shell: _localShell(harness),
+        harness: _harness,
+        configRoot: harness.config.path,
+        version: '2.1.350',
+      );
+      final page = await transcripts.newest(id);
+      expect(page, isNotNull);
+      expect(
+        page!.items.whereType<AssistantText>().map((item) => item.text),
+        containsAll(['before compact', 'after compact']),
+      );
+    });
+
+    test('chunked history pairs a tool result past the page cut', () async {
+      final shellInfo = availableShells().first;
+      final harness = TestHarness.create(shellInfo, installClaude: false);
+      addTearDown(harness.dispose);
+      const id = '00000000-0000-4000-8000-000000000014';
+      final file = File(
+        '${harness.config.path}/projects/-recording-project/$id.jsonl',
+      );
+      file.parent.createSync(recursive: true);
+      final root = _userLine(_uuidFromInt(51), '', 'run a tool');
+      root['parentUuid'] = null;
+      _writeLine(file, root);
+      _writeLine(file, {
+        'type': 'api-request-blob',
+        'hash': 'big',
+        'text': 'D' * (2 * 1024 * 1024 + 1024),
+      });
+      final toolUseOffset = file.lengthSync();
+      _writeLine(file, {
+        'parentUuid': _uuidFromInt(51),
+        'isSidechain': false,
+        'type': 'assistant',
+        'message': {
+          'id': 'msg_tool_use',
+          'type': 'message',
+          'role': 'assistant',
+          'model': 'claude-sonnet-5-5',
+          'content': [
+            {
+              'type': 'tool_use',
+              'id': 'toolu_split',
+              'name': 'Bash',
+              'input': {'command': 'echo made'},
+            },
+          ],
+        },
+        'uuid': _uuidFromInt(52),
+        'timestamp': '2026-12-18T00:00:01.000Z',
+        'sessionId': id,
+        'version': '2.1.350',
+        'cwd': '/recording/project',
+      });
+      final resultOffset = file.lengthSync();
+      _writeLine(file, {
+        'parentUuid': _uuidFromInt(52),
+        'isSidechain': false,
+        'type': 'user',
+        'message': {
+          'role': 'user',
+          'content': [
+            {
+              'type': 'tool_result',
+              'tool_use_id': 'toolu_split',
+              'content': 'made',
+            },
+          ],
+        },
+        'uuid': _uuidFromInt(53),
+        'timestamp': '2026-12-18T00:00:02.000Z',
+        'sessionId': id,
+        'version': '2.1.350',
+        'cwd': '/recording/project',
+      });
+      _writeLine(
+        file,
+        _assistantLine(
+          _uuidFromInt(54),
+          _uuidFromInt(53),
+          'msg_final',
+          'final answer',
+        ),
+      );
+      expect(file.lengthSync(), greaterThan(2 * 1024 * 1024));
+      final transcripts = ClaudeTranscripts(
+        shell: _localShell(harness),
+        harness: _harness,
+        configRoot: harness.config.path,
+        version: '2.1.350',
+        pageSize: 2,
+      );
+      final newest = await transcripts.newest(id);
+      expect(newest, isNotNull);
+      expect(newest!.olderCursor?.value, '$resultOffset');
+      final older = await transcripts.older(id, newest.olderCursor!);
+      final tool = older.items.whereType<ToolCall>().single;
+      expect(tool.meta.status.known, ItemStatus.completed);
+      expect(toolUseOffset, lessThan(resultOffset));
+    });
   });
 
   group('scripts', () {
@@ -788,6 +981,164 @@ void main() {
         final decoded = jsonDecode(raw.stdoutText) as Map;
         expect(decoded['configRoot'], harness.config.path);
       });
+
+      test('[${shellInfo.name}] locate finds main and subagent transcripts and '
+          'refuses a non-UUID', () async {
+        final harness = TestHarness.create(shellInfo, installClaude: false);
+        addTearDown(harness.dispose);
+        final local = _localShell(harness);
+        final config = harness.config.path;
+        final id = claudeUuid();
+        final main = File('$config/projects/-recording-project/$id.jsonl');
+        main.parent.createSync(recursive: true);
+        final user = _userLine(_uuidFromInt(61), '', 'located prompt');
+        user['parentUuid'] = null;
+        main.writeAsStringSync('${jsonEncode(user)}\n');
+        final subId = claudeUuid();
+        final sub = File(
+          '$config/projects/-recording-project/$id/subagents/agent-$subId.jsonl',
+        );
+        sub.parent.createSync(recursive: true);
+        sub.writeAsStringSync('${jsonEncode(user)}\n');
+
+        final mainResult = await local.run(claudeLocateScript, [
+          config,
+          id,
+          'main',
+        ]);
+        expect(mainResult.exitCode, 0, reason: mainResult.stderrText);
+        final mainJson = jsonDecode(mainResult.stdoutText) as Map;
+        expect(mainJson['path'], 'projects/-recording-project/$id.jsonl');
+        expect(mainJson['size'], main.lengthSync());
+
+        final subResult = await local.run(claudeLocateScript, [
+          config,
+          subId,
+          'subagent',
+        ]);
+        expect(subResult.exitCode, 0, reason: subResult.stderrText);
+        final subJson = jsonDecode(subResult.stdoutText) as Map;
+        expect(
+          subJson['path'],
+          'projects/-recording-project/$id/subagents/agent-$subId.jsonl',
+        );
+        expect(subJson['size'], sub.lengthSync());
+
+        for (final bad in ['not-a-uuid', '$id\nx', '../$id']) {
+          final refused = await local.run(claudeLocateScript, [
+            config,
+            bad,
+            'main',
+          ]);
+          expect(refused.exitCode, 64, reason: bad);
+        }
+
+        final tracking = _TrackingShell(local);
+        final transcripts = ClaudeTranscripts(
+          shell: tracking,
+          harness: _harness,
+          configRoot: config,
+          version: '2.1.350',
+        );
+        final page = await transcripts.newest(id);
+        expect(page, isNotNull);
+        expect(
+          page!.items.whereType<UserInput>().single.text,
+          'located prompt',
+        );
+        expect(tracking.scripts, isNot(contains(claudeSessionsScript)));
+        expect(await transcripts.newest('not-a-uuid'), isNull);
+      });
+
+      test(
+        '[${shellInfo.name}] sessions listing sends a small file head once',
+        () async {
+          final harness = TestHarness.create(shellInfo, installClaude: false);
+          addTearDown(harness.dispose);
+          final config = harness.config.path;
+          const id = '00000000-0000-4000-8000-000000000015';
+          final file = File('$config/projects/-recording-project/$id.jsonl');
+          file.parent.createSync(recursive: true);
+          final user = _userLine(_uuidFromInt(62), '', 'small prompt');
+          user['parentUuid'] = null;
+          file.writeAsStringSync('${jsonEncode(user)}\n');
+          final size = file.lengthSync();
+          expect(size, lessThanOrEqualTo(65536));
+          final result = await _localShell(
+            harness,
+          ).run(claudeSessionsScript, [config]);
+          expect(result.exitCode, 0, reason: result.stderrText);
+          final raw = result.stdout;
+          final newline = raw.indexOf(0x0a);
+          expect(newline, greaterThan(0));
+          final header =
+              jsonDecode(utf8.decode(raw.sublist(0, newline))) as Map;
+          expect(header['head'], size);
+          expect(header['tail'], 0);
+          expect(raw.length, newline + 1 + size);
+          final lites = parseClaudeTranscriptsListing(raw);
+          expect(lites.single.head, lites.single.tail);
+          expect(lites.single.size, size);
+        },
+      );
+
+      test('[${shellInfo.name}] sessions listing skips a file deleted while '
+          'emitting', () async {
+        final harness = TestHarness.create(shellInfo, installClaude: false);
+        addTearDown(harness.dispose);
+        final config = harness.config.path;
+        const goodId = '00000000-0000-4000-8000-000000000016';
+        const victimId = '00000000-0000-4000-8000-000000000017';
+        final good = File('$config/projects/-recording-project/$goodId.jsonl');
+        good.parent.createSync(recursive: true);
+        final user = _userLine(_uuidFromInt(63), '', 'good prompt');
+        user['parentUuid'] = null;
+        good.writeAsStringSync('${jsonEncode(user)}\n');
+        final victim = File(
+          '$config/projects/-recording-project/$victimId.jsonl',
+        );
+        victim.writeAsStringSync('${jsonEncode(user)}\n');
+        final temp = Directory('/tmp/opencode').createTempSync('cc-head-');
+        addTearDown(() => temp.deleteSync(recursive: true));
+        final realHead =
+            (Process.runSync('/bin/sh', ['-c', 'command -v head']).stdout
+                    as String)
+                .trim();
+        final shim = File('${temp.path}/head');
+        shim.writeAsStringSync('''#!/bin/sh
+for a in "\$@"; do
+  if [ "\$a" = "\$VICTIM" ]; then
+    rm -f "\$VICTIM"
+  fi
+done
+exec "\$REAL_HEAD" "\$@"
+''');
+        Process.runSync('chmod', ['755', shim.path]);
+        final env = {
+          ...harness.env,
+          'PATH': '${temp.path}:${harness.env['PATH']}',
+          'VICTIM': victim.path,
+          'REAL_HEAD': realHead,
+        };
+        final local = LocalClaudeShell(sh: shellInfo.path, environment: env);
+        final result = await local.run(claudeSessionsScript, [config]);
+        expect(result.exitCode, 0, reason: result.stderrText);
+        final lites = parseClaudeTranscriptsListing(result.stdout);
+        expect(lites.map((lite) => lite.path).toList(), [
+          'projects/-recording-project/$goodId.jsonl',
+        ]);
+        expect(lites.single.head, contains('good prompt'));
+        final stateRoot = Directory(harness.stateRoot);
+        if (stateRoot.existsSync()) {
+          final staged = stateRoot
+              .listSync()
+              .where(
+                (entity) => entity.path.split('/').last.startsWith('sessions.'),
+              )
+              .toList();
+          expect(staged, isEmpty);
+        }
+      });
     }
   });
 }
@@ -797,6 +1148,7 @@ final class _TrackingShell implements ClaudeShell {
 
   final ClaudeShell inner;
   final List<int> readLengths = [];
+  final List<String> scripts = [];
 
   @override
   Future<ClaudeShellResult> run(
@@ -805,6 +1157,7 @@ final class _TrackingShell implements ClaudeShell {
     List<int>? stdin,
     Duration? timeout,
   }) {
+    scripts.add(script);
     if (script == claudeReadScript && args.length >= 4) {
       readLengths.add(int.parse(args[3]));
     }

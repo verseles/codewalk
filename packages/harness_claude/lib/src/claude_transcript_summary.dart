@@ -65,20 +65,25 @@ List<ClaudeTranscriptLite> parseClaudeTranscriptsListing(List<int> bytes) {
     }
     final headStart = newline + 1;
     final tailStart = headStart + headLength;
-    final next = tailStart + tailLength;
+    final reuseHead = tailLength == 0 && size <= claudeTranscriptLiteBytes;
+    final next = reuseHead ? tailStart : tailStart + tailLength;
     if (next > bytes.length) {
       throw const FormatException('Truncated transcript listing body');
     }
+    final head = utf8.decode(
+      bytes.sublist(headStart, tailStart),
+      allowMalformed: true,
+    );
+    final tail = reuseHead
+        ? head
+        : utf8.decode(bytes.sublist(tailStart, next), allowMalformed: true);
     result.add(
       ClaudeTranscriptLite(
         path: path,
         size: size,
         modifiedAt: DateTime.fromMillisecondsSinceEpoch(mtimeMs, isUtc: true),
-        head: utf8.decode(
-          bytes.sublist(headStart, tailStart),
-          allowMalformed: true,
-        ),
-        tail: utf8.decode(bytes.sublist(tailStart, next), allowMalformed: true),
+        head: head,
+        tail: tail,
       ),
     );
     index = next;

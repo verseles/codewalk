@@ -57,11 +57,13 @@ ClaudeSessions makeSessions(
   Duration ownershipInterval = const Duration(milliseconds: 100),
   Duration runCheckInterval = const Duration(milliseconds: 100),
   bool startTimers = true,
+  Future<String?> Function(String directory)? authorizeLaunch,
 }) => ClaudeSessions(
   runs: runs ?? sessionsRuns(harness, extraEnv: extraEnv),
   harness: sessionHarnessRef,
   history: history,
   claudePath: harness.claudePath,
+  authorizeLaunch: authorizeLaunch ?? (directory) async => directory,
   version: version,
   maxSessions: maxSessions,
   now: now,
@@ -208,6 +210,59 @@ List<String> journalLines(ClaudeRun run) {
 
 ClaudeRun? liveRunOf(ClaudeSessions sessions, SessionRef ref) =>
     sessions.liveRun(ref);
+
+final class TrackingClaudeShell implements ClaudeShell {
+  TrackingClaudeShell(this.inner);
+
+  final ClaudeShell inner;
+  final counts = <String, int>{};
+  final timeouts = <String, List<Duration?>>{};
+  bool failAgents = false;
+  bool timeoutAgents = false;
+  String? agentsOverride;
+  bool failAgentsBeforeLaunch = false;
+  int launchCalls = 0;
+  bool failStateOnce = false;
+  void Function(List<String> args)? beforeStop;
+
+  @override
+  Future<ClaudeProcess> start(String script, List<String> args) =>
+      inner.start(script, args);
+
+  @override
+  Future<ClaudeShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async {
+    counts[script] = (counts[script] ?? 0) + 1;
+    timeouts.putIfAbsent(script, () => []).add(timeout);
+    if (script == claudeLaunchScript) launchCalls++;
+    if (script == claudeAgentsScript) {
+      if (failAgents || (failAgentsBeforeLaunch && launchCalls == 0)) {
+        throw StateError('agents failed');
+      }
+      if (timeoutAgents) throw TimeoutException('agents timed out');
+      final override = agentsOverride;
+      if (override != null) {
+        return ClaudeShellResult(
+          exitCode: 0,
+          stdout: utf8.encode(override),
+          stderr: const [],
+        );
+      }
+    }
+    if (script == claudeStateScript && failStateOnce) {
+      failStateOnce = false;
+      throw StateError('state failed');
+    }
+    if (script == claudeStopScript && beforeStop != null) {
+      beforeStop!(args);
+    }
+    return inner.run(script, args, stdin: stdin, timeout: timeout);
+  }
+}
 
 final class FlakyWriteShell implements ClaudeShell {
   FlakyWriteShell(

@@ -92,12 +92,14 @@ final class ClaudeRunState {
     required this.meta,
     required this.alive,
     required this.outSize,
+    this.inSize = 0,
     this.reason,
   });
 
   final ClaudeMeta? meta;
   final bool alive;
   final int outSize;
+  final int inSize;
   final String? reason;
 }
 
@@ -167,7 +169,9 @@ final class ClaudeAttachment {
     : _cursor = cursor,
       _splitter = ClaudeLineSplitter(offset: cursor.offset) {
     _process = process;
+    _events = StreamController<ClaudeAttachmentEvent>(onListen: _resumeOutput);
     _outSub = process.stdout.listen(_onBytes, onError: (Object _) {});
+    _outSub.pause();
     _errSub = process.stderr.listen((_) {}, onError: (Object _) {});
     _outDone = _outSub.asFuture<void>();
     _errDone = _errSub.asFuture<void>();
@@ -181,6 +185,7 @@ final class ClaudeAttachment {
     int exitCode = 5,
   }) : _cursor = cursor,
        _splitter = ClaudeLineSplitter(offset: cursor.offset) {
+    _events = StreamController<ClaudeAttachmentEvent>();
     _syntheticExit = exitCode;
     scheduleMicrotask(() {
       if (!_events.isClosed) {
@@ -194,8 +199,7 @@ final class ClaudeAttachment {
   }
 
   final ClaudeRun _run;
-  final StreamController<ClaudeAttachmentEvent> _events =
-      StreamController<ClaudeAttachmentEvent>();
+  late final StreamController<ClaudeAttachmentEvent> _events;
   final Completer<ClaudeInitialize?> _initialized =
       Completer<ClaudeInitialize?>();
   final Completer<void> _done = Completer<void>();
@@ -255,6 +259,10 @@ final class ClaudeAttachment {
     _initialized.complete(ClaudeInitialize.fromAnswer(frame));
   }
 
+  void _resumeOutput() {
+    if (_outSub.isPaused) _outSub.resume();
+  }
+
   Future<void> _finishWhenDone(ClaudeProcess process) async {
     int? code;
     try {
@@ -305,6 +313,7 @@ final class ClaudeAttachment {
     if (_syntheticExit != null) return _done.future;
     if (_closed) return _done.future;
     _closed = true;
+    _resumeOutput();
     final process = _process;
     if (process != null) {
       try {
@@ -362,7 +371,9 @@ final class ClaudeRuns {
   /// Runs `<claude> agents --json --all` and returns its JSON text.
   Future<String> agents(String claudePath) async {
     _validatePath(claudePath, 'claude path');
-    final result = await shell.run(claudeAgentsScript, [claudePath]);
+    final result = await shell.run(claudeAgentsScript, [
+      claudePath,
+    ], timeout: const Duration(seconds: 20));
     if (result.exitCode != 0) {
       throw ClaudeRunException(
         'agents command failed',
@@ -398,13 +409,13 @@ final class ClaudeRuns {
         'not allowed',
       );
     }
-    if (model != null && !claudeLaunchModels.contains(model)) {
+    if (model != null && !isClaudeLaunchToken(model)) {
       throw ArgumentError.value(model, 'model', 'not allowed');
     }
     if (effort != null && !claudeLaunchEfforts.contains(effort)) {
       throw ArgumentError.value(effort, 'effort', 'not allowed');
     }
-    if (agent != null && !claudeLaunchAgents.contains(agent)) {
+    if (agent != null && !isClaudeLaunchToken(agent)) {
       throw ArgumentError.value(agent, 'agent', 'not allowed');
     }
     if (!projectDir.startsWith('/') || projectDir.contains('\u0000')) {
@@ -422,12 +433,19 @@ final class ClaudeRuns {
       agent ?? '',
       projectDir,
     ]);
-    if (result.exitCode != 0) {
+    final exitCode = result.exitCode;
+    if (exitCode == null) {
+      throw ClaudeRunException(
+        'launch status unknown',
+        stderr: result.stderrText,
+      );
+    }
+    if (exitCode != 0) {
       throw ClaudeRunException(
         result.stderrText.trim().isEmpty
             ? 'launch failed'
             : result.stderrText.trim(),
-        exitCode: result.exitCode,
+        exitCode: exitCode,
         stderr: result.stderrText,
       );
     }
@@ -564,11 +582,13 @@ final class ClaudeRun {
     final meta = ClaudeMeta.fromJson(json['meta']);
     final alive = json['alive'] == true;
     final outSize = json['outSize'];
+    final inSize = json['inSize'];
     final reason = json['reason'];
     return ClaudeRunState(
       meta: meta,
       alive: alive,
       outSize: outSize is int ? outSize : 0,
+      inSize: inSize is int ? inSize : 0,
       reason: reason is String ? reason : null,
     );
   }
@@ -620,20 +640,28 @@ final class ClaudeRun {
     }
     return switch (result.exitCode) {
       0 => ClaudeSendOutcome.written,
-      2 => ClaudeSendOutcome.rejected,
+      2 || 64 => ClaudeSendOutcome.rejected,
       3 => ClaudeSendOutcome.alreadyAnswered,
       4 => ClaudeSendOutcome.dead,
-      _ => ClaudeSendOutcome.rejected,
+      _ => ClaudeSendOutcome.uncertain,
     };
   }
 
   /// Sends SIGTERM only when pid, boot id and [sessionId] all match.
-  Future<ClaudeStopResult> stop({String? sessionId}) async {
+  Future<ClaudeStopResult> stop({
+    String? sessionId,
+    int? expectedInSize,
+  }) async {
     final target = sessionId ?? this.sessionId;
     if (!isClaudeUuid(target)) {
       throw ArgumentError.value(target, 'sessionId', 'not a UUID');
     }
-    final result = await runs.shell.run(claudeStopScript, [runDir, target]);
+    final args = [
+      runDir,
+      target,
+      if (expectedInSize != null) '$expectedInSize',
+    ];
+    final result = await runs.shell.run(claudeStopScript, args);
     if (result.stdoutText.trim().isEmpty) {
       return ClaudeStopResult(
         stopped: false,

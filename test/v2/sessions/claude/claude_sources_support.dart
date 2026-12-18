@@ -197,6 +197,7 @@ Map<String, String> scriptNamesOf(String command) {
     'prune': claudePruneScript,
     'agents': claudeAgentsScript,
     'sessions': claudeSessionsScript,
+    'locate': claudeLocateScript,
     'read': claudeReadScript,
   };
   return {

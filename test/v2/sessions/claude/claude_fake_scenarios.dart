@@ -300,7 +300,10 @@ void defineFakeClaudeScenarios() {
           log.writeAsStringSync('');
         }
         h.directory.wake(resumed: true);
-        await Future<void>.delayed(const Duration(milliseconds: 400));
+        await until(
+          () => handle.current.phase == SessionLivePhase.live,
+          'resync reattached',
+        );
         await send(handle, 'SCRIPT:text');
         await until(
           () =>

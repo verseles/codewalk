@@ -1039,7 +1039,6 @@ class FakeSession:
         self.emit_result("success", False, "end_turn", answer)
         self.emit_lifecycle(command_uuid, "completed")
 
-
     def run_stubborn(self, command_uuid: str) -> None:
         self.begin_model_call()
         message_id = f"msg_{uuid.uuid4().hex}"
@@ -1341,6 +1340,7 @@ class FakeSession:
     # ---- main loop --------------------------------------------------------
 
     def run(self) -> int:
+        watch = os.environ.get("FAKE_CLAUDE_CLOSE_STDIN_ON_FILE")
         while True:
             if self.busy:
                 self.busy = False
@@ -1349,10 +1349,12 @@ class FakeSession:
                 frame, command_uuid, text = self.queue.pop(0)
                 self.start_turn(frame, command_uuid, text, was_queued=True)
                 continue
-            kind, line = self.reader.next_line(None)
+            kind, line = self.reader.next_line(0.05 if watch else None)
             if kind == "eof":
                 return 0
             if kind == "timeout":
+                if watch:
+                    time.sleep(0.01)
                 continue
             assert line is not None
             try:
@@ -1362,6 +1364,18 @@ class FakeSession:
             if not isinstance(frame, dict) or not isinstance(frame.get("type"), str):
                 fail_parse(line, ValueError("frame must be an object with a type"))
             self.dispatch(frame)
+
+
+def _watch_close_stdin(path: str) -> None:
+    while not os.path.exists(path):
+        time.sleep(0.01)
+    for fd in (0, 3):
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+    time.sleep(0.8)
+    os._exit(0)
 
 
 def main(argv: list[str]) -> int:
@@ -1378,6 +1392,15 @@ def main(argv: list[str]) -> int:
         return agents_output()
     opts = parse_stream_args(argv)
     session = FakeSession(opts)
+    watch = os.environ.get("FAKE_CLAUDE_CLOSE_STDIN_ON_FILE")
+    if watch:
+        import threading
+
+        threading.Thread(
+            target=_watch_close_stdin,
+            args=(watch,),
+            daemon=True,
+        ).start()
     return session.run()
 
 

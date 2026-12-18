@@ -13,6 +13,10 @@ rdir=$1
 bytes=$2
 root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
 is_uuid() {
+  [ "${#1}" -eq 36 ] || return 1
+  case "$1" in
+    *[!0-9a-fA-F-]*) return 1 ;;
+  esac
   printf '%s\n' "$1" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 }
 case "$bytes" in
@@ -46,6 +50,10 @@ rdir=$1
 needle=$2
 root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
 is_uuid() {
+  [ "${#1}" -eq 36 ] || return 1
+  case "$1" in
+    *[!0-9a-fA-F-]*) return 1 ;;
+  esac
   printf '%s\n' "$1" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 }
 case "$rdir" in
@@ -77,6 +85,10 @@ rdir=$1
 minutes=$2
 root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
 is_uuid() {
+  [ "${#1}" -eq 36 ] || return 1
+  case "$1" in
+    *[!0-9a-fA-F-]*) return 1 ;;
+  esac
   printf '%s\n' "$1" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 }
 case "$minutes" in

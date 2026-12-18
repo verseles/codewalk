@@ -96,6 +96,19 @@ final class ClaudeSweepResult {
   final List<String> pruned;
 }
 
+/// Result of reading a run's state: known (alive or dead) or unknown when
+/// the read failed or timed out.
+final class ClaudeRunStatus {
+  const ClaudeRunStatus.known(ClaudeRunState this.state) : known = true;
+  const ClaudeRunStatus.unknown() : state = null, known = false;
+
+  final ClaudeRunState? state;
+  final bool known;
+
+  bool get alive => known && state != null && state!.alive;
+  bool get dead => known && state != null && !state!.alive;
+}
+
 /// Result of creating a new Claude Code session.
 final class ClaudeCreateResult {
   const ClaudeCreateResult({required this.ref, required this.receipt});
@@ -106,9 +119,13 @@ final class ClaudeCreateResult {
 
 List<ClaudeAgent> claudeParseAgents(String text) {
   final trimmed = text.trim();
-  if (trimmed.isEmpty) return const [];
+  if (trimmed.isEmpty) {
+    throw const FormatException('agents returned nothing');
+  }
   final decoded = jsonDecode(trimmed);
-  if (decoded is! List) return const [];
+  if (decoded is! List) {
+    throw const FormatException('agents returned a non-list');
+  }
   return [
     for (final entry in decoded)
       if (entry is Map) ?ClaudeAgent.fromJson(Map<String, Object?>.from(entry)),
@@ -326,28 +343,28 @@ bool claudeSameSelection(Selection a, Selection b) =>
 
 String? claudeValidateLaunchSelection(Selection selection) {
   final mode = selection.permissionMode ?? 'default';
-  if (!const {'default', 'acceptEdits', 'plan', 'auto'}.contains(mode)) {
+  if (!claudeLaunchModes.contains(mode)) {
     return 'The permission mode is not offered';
   }
-  if (selection.modelId != null &&
-      !claudeLaunchModels.contains(selection.modelId)) {
-    return 'The model is not offered at launch';
+  if (selection.modelId != null && !isClaudeLaunchToken(selection.modelId!)) {
+    return 'The model is not allowed at launch';
   }
   if (selection.effort != null &&
       !claudeLaunchEfforts.contains(selection.effort)) {
     return 'The effort level is not offered at launch';
   }
-  if (selection.agentId != null &&
-      !claudeLaunchAgents.contains(selection.agentId)) {
-    return 'The agent is not offered at launch';
+  if (selection.agentId != null && !isClaudeLaunchToken(selection.agentId!)) {
+    return 'The agent is not allowed at launch';
   }
   return null;
 }
 
 String? claudeLaunchModel(String? model) {
   if (model == null || model.isEmpty) return null;
-  return claudeLaunchModels.contains(model) ? model : null;
+  return isClaudeLaunchToken(model) ? model : null;
 }
+
+bool claudeModelOffered(String model) => isClaudeLaunchToken(model);
 
 bool claudeModelSupportsAuto(Selection selection, ClaudeInitialize? catalog) {
   if (catalog == null || catalog.models.isEmpty) return false;
@@ -378,10 +395,11 @@ bool claudeEffortOffered(
 }
 
 bool claudeAgentOffered(ClaudeInitialize? catalog, String agent) {
+  if (!isClaudeLaunchToken(agent)) return false;
   if (catalog != null && catalog.agents.isNotEmpty) {
-    if (catalog.agents.any((entry) => entry.name == agent)) return true;
+    return catalog.agents.any((entry) => entry.name == agent);
   }
-  return claudeLaunchAgents.contains(agent);
+  return true;
 }
 
 CommandReceipt claudeAccepted(

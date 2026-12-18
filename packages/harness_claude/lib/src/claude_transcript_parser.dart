@@ -87,7 +87,9 @@ ClaudeTranscriptParse parseClaudeTranscriptLines(
   return ClaudeTranscriptParse(entries: entries, skippedLines: skipped);
 }
 
-String? _chainParent(ClaudeTranscriptEntry entry) {
+/// The parent a transcript entry links to in the conversation chain: its
+/// `parentUuid`, or a compact boundary's `logicalParentUuid`.
+String? claudeTranscriptChainParent(ClaudeTranscriptEntry entry) {
   final parent = entry.parentUuid;
   if (parent != null) return parent;
   if (entry.type == 'system' && entry.subtype == 'compact_boundary') {
@@ -132,7 +134,7 @@ List<ClaudeTranscriptEntry> buildClaudeTranscriptChain(
         leaves.add(current);
         break;
       }
-      final parent = _chainParent(current);
+      final parent = claudeTranscriptChainParent(current);
       if (parent == null) break;
       final next = byUuid[parent];
       if (next == null) break;
@@ -168,7 +170,7 @@ List<ClaudeTranscriptEntry> buildClaudeTranscriptChain(
   while (current != null) {
     if (!chainSeen.add(current.uuid)) break;
     chain.add(current);
-    final parent = _chainParent(current);
+    final parent = claudeTranscriptChainParent(current);
     current = parent == null ? null : byUuid[parent];
   }
   final reversed = chain.reversed.toList();

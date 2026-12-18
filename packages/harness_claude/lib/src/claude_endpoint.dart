@@ -32,7 +32,11 @@ typedef ClaudeProbeAdopt =
 
 /// Runs the `probe` script and reads its reduced answer.
 Future<ClaudeProbe> runClaudeProbe(ClaudeShell shell) async {
-  final result = await shell.run(claudeProbeScript, const []);
+  final result = await shell.run(
+    claudeProbeScript,
+    const [],
+    timeout: const Duration(seconds: 20),
+  );
   if (result.exitCode != 0) {
     throw FormatException('probe failed: exit ${result.exitCode}');
   }

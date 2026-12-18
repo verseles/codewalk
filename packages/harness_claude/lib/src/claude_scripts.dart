@@ -7,33 +7,14 @@ library;
 /// Claude Code CLI versions and values CodeWalk accepts.
 const claudeMinimumVersion = '2.1.322';
 
-/// Models that may be passed at launch. Runtime selection comes from
-/// `initialize`; the launch allowlist covers the recorded aliases and IDs.
-const claudeLaunchModels = {
-  'default',
-  'opus',
-  'fable',
-  'sonnet',
-  'haiku',
-  'claude-opus-5-5',
-  'claude-fable-5-2',
-  'claude-sonnet-5-5',
-  'claude-haiku-5-5',
-};
-
+/// Launch selections accept safe CLI tokens; the live catalog names models
+/// and agents, and the CLI accepts custom names. Efforts and permission modes
+/// stay fixed sets.
 const claudeLaunchEfforts = {'low', 'medium', 'high', 'xhigh', 'max'};
 
 /// Native permission modes offered by CodeWalk. `bypassPermissions` stays
 /// hidden in this release.
 const claudeLaunchModes = {'default', 'acceptEdits', 'plan', 'auto'};
-
-const claudeLaunchAgents = {
-  'claude',
-  'Explore',
-  'general-purpose',
-  'Plan',
-  'statusline-setup',
-};
 
 /// What the server probe reports before a connection is accepted.
 const claudeProbeScript = r'''set -u
@@ -186,7 +167,22 @@ project=$9
 root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
 
 is_uuid() {
+  [ "${#1}" -eq 36 ] || return 1
+  case "$1" in
+    *[!0-9a-fA-F-]*) return 1 ;;
+  esac
   printf '%s\n' "$1" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+}
+
+is_token() {
+  case "$1" in
+    ''|-*) return 1 ;;
+  esac
+  [ "${#1}" -le 200 ] || return 1
+  case "$1" in
+    *[!A-Za-z0-9._:@/\[\]-]*) return 1 ;;
+  esac
+  return 0
 }
 
 boot_id() {
@@ -195,6 +191,17 @@ boot_id() {
   else
     sysctl -n kern.boottime 2>/dev/null | tr -cd 'A-Za-z0-9_.:,={}-'
   fi
+}
+
+is_alive() {
+  kill -0 "$1" 2>/dev/null || return 1
+  if [ -r "/proc/$1/stat" ]; then
+    st=$(sed -n 's/^[0-9]* (.*) \([A-Za-z]\).*/\1/p' "/proc/$1/stat" 2>/dev/null | head -n 1)
+    case "$st" in
+      Z|X) return 1 ;;
+    esac
+  fi
+  return 0
 }
 
 meta_get() {
@@ -217,16 +224,16 @@ case "$mode" in
   *) echo 'invalid permission mode' >&2; exit 64 ;;
 esac
 case "$model" in
-  ''|default|opus|fable|sonnet|haiku|claude-opus-5-5|claude-fable-5-2|claude-sonnet-5-5|claude-haiku-5-5) ;;
-  *) echo 'invalid model' >&2; exit 64 ;;
+  '') ;;
+  *) is_token "$model" || { echo 'invalid model' >&2; exit 64; } ;;
 esac
 case "$effort" in
   ''|low|medium|high|xhigh|max) ;;
   *) echo 'invalid effort' >&2; exit 64 ;;
 esac
 case "$agent" in
-  ''|claude|Explore|general-purpose|Plan|statusline-setup) ;;
-  *) echo 'invalid agent' >&2; exit 64 ;;
+  '') ;;
+  *) is_token "$agent" || { echo 'invalid agent' >&2; exit 64; } ;;
 esac
 case "$project" in
   /*) ;;
@@ -272,7 +279,10 @@ acquire_lock() {
       n=$((n + 1))
       continue
     fi
-    rm -rf "$l" 2>/dev/null || true
+    if mkdir "$l.reap" 2>/dev/null; then
+      rm -rf "$l" 2>/dev/null || true
+      rmdir "$l.reap" 2>/dev/null || rm -rf "$l.reap" 2>/dev/null || true
+    fi
     missing=0
     sleep 0.01
     n=$((n + 1))
@@ -293,7 +303,7 @@ for m in "$sdir"/*/meta; do
   case "$mp" in
     ''|*[!0-9]*) continue ;;
   esac
-  if kill -0 "$mp" 2>/dev/null && [ "$mb" = "$boot" ] && [ "$ms" = "$session" ]; then
+  if is_alive "$mp" && [ "$mb" = "$boot" ] && [ "$ms" = "$session" ]; then
     echo 'a live run of this session already exists' >&2
     exit 4
   fi
@@ -307,6 +317,9 @@ fi
 created=0
 fail_run() {
   if [ "$created" = 1 ]; then
+    if [ -f "$rdir/err.log" ]; then
+      tail -n 20 "$rdir/err.log" >&2 2>/dev/null || true
+    fi
     rm -rf "$rdir"
   fi
   echo "$1" >&2
@@ -340,7 +353,7 @@ export CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING=true
 runner='p=$1; shift; in=$1; shift; out=$1; shift; err=$1; shift; proj=$1; shift; echo "$$" > "$p.tmp" && mv "$p.tmp" "$p" || exit 1; exec 3<>"$in" || exit 1; cd "$proj" || exit 1; exec "$@" <&3 >>"$out" 2>>"$err"'
 pidfile="$rdir/.pid"
 
-detach=perl
+detach=
 killup=no
 linger=no
 if command -v loginctl >/dev/null 2>&1; then
@@ -353,8 +366,12 @@ if command -v loginctl >/dev/null 2>&1; then
     case "$l" in yes|true|1) linger=yes ;; esac
   fi
 fi
-if [ "$killup" = yes ] && [ "$linger" = yes ] && command -v systemd-run >/dev/null 2>&1; then
-  detach=systemd
+if [ "$killup" = yes ]; then
+  if [ "$linger" = yes ] && command -v systemd-run >/dev/null 2>&1; then
+    detach=systemd
+  else
+    fail_run 'KillUserProcesses=yes requires lingering and systemd-run'
+  fi
 elif command -v setsid >/dev/null 2>&1; then
   detach=setsid
 elif command -v perl >/dev/null 2>&1; then
@@ -385,7 +402,7 @@ rm -f "$pidfile"
 case "$pid" in
   ''|*[!0-9]*) fail_run 'claude did not report its pid' ;;
 esac
-if ! kill -0 "$pid" 2>/dev/null; then
+if ! is_alive "$pid"; then
   fail_run 'claude exited during launch'
 fi
 
@@ -404,16 +421,22 @@ watchdog_minutes=${CODEWALK_CLAUDE_WATCHDOG_MINUTES:-1440}
 case "$watchdog_minutes" in
   ''|*[!0-9]*) watchdog_minutes=1440 ;;
 esac
-watchdog_interval=${CODEWALK_CLAUDE_WATCHDOG_INTERVAL:-2}
+watchdog_interval=${CODEWALK_CLAUDE_WATCHDOG_INTERVAL:-60}
 watcher='pid=$1; in=$2; out=$3; minutes=$4; interval=$5
 while kill -0 "$pid" 2>/dev/null; do
   in_old=0
-  if [ ! -f "$in" ] || [ -n "$(find "$in" -mmin +"$minutes" 2>/dev/null)" ]; then
-    in_old=1
-  fi
   out_old=0
-  if [ ! -f "$out" ] || [ -n "$(find "$out" -mmin +"$minutes" 2>/dev/null)" ]; then
-    out_old=1
+  if [ ! -f "$in" ] || [ ! -f "$out" ]; then
+    if [ ! -f "$in" ] || [ -n "$(find "$in" -mmin +"$minutes" 2>/dev/null)" ]; then
+      in_old=1
+    fi
+    if [ ! -f "$out" ] || [ -n "$(find "$out" -mmin +"$minutes" 2>/dev/null)" ]; then
+      out_old=1
+    fi
+  else
+    old=$(find "$in" "$out" -mmin +"$minutes" 2>/dev/null || true)
+    case "$old" in *"$in"*) in_old=1 ;; esac
+    case "$old" in *"$out"*) out_old=1 ;; esac
   fi
   if [ "$in_old" = 1 ] && [ "$out_old" = 1 ]; then
     kill -TERM "$pid" 2>/dev/null || true
@@ -421,7 +444,9 @@ while kill -0 "$pid" 2>/dev/null; do
   fi
   sleep "$interval"
 done'
-if command -v setsid >/dev/null 2>&1; then
+if [ "$detach" = systemd ]; then
+  systemd-run --user --collect --quiet --unit="codewalk-claude-watch-$run" sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 || true
+elif command -v setsid >/dev/null 2>&1; then
   setsid sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 &
 elif command -v perl >/dev/null 2>&1; then
   perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 &
@@ -451,6 +476,10 @@ rid=$4
 root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
 
 is_uuid() {
+  [ "${#1}" -eq 36 ] || return 1
+  case "$1" in
+    *[!0-9a-fA-F-]*) return 1 ;;
+  esac
   printf '%s\n' "$1" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 }
 
@@ -495,9 +524,13 @@ if [ "$size" != "$len" ]; then
   rm -f "$part"
   exit 2
 fi
-last1=$(tail -c 1 "$part" | wc -l | tr -d ' \t\r\n')
-last2=$(tail -c 2 "$part" | wc -l | tr -d ' \t\r\n')
-if [ "$last1" != 1 ] || [ "$last2" != 1 ]; then
+if [ "$size" -le 1 ]; then
+  rm -f "$part"
+  exit 2
+fi
+last=$(tail -c 1 "$part" | wc -l | tr -d ' \t\r\n')
+before=$(head -c $((size - 1)) "$part" | wc -l | tr -d ' \t\r\n')
+if [ "$last" != 1 ] || [ "$before" != 0 ]; then
   rm -f "$part"
   exit 2
 fi
@@ -548,7 +581,10 @@ while [ "$n" -lt 200 ]; do
     n=$((n + 1))
     continue
   fi
-  rm -rf "$lock" 2>/dev/null || true
+  if mkdir "$lock.reap" 2>/dev/null; then
+    rm -rf "$lock" 2>/dev/null || true
+    rmdir "$lock.reap" 2>/dev/null || rm -rf "$lock.reap" 2>/dev/null || true
+  fi
   missing=0
   sleep 0.01
   n=$((n + 1))
@@ -558,6 +594,9 @@ if [ "$owned" != 1 ]; then
 fi
 if [ "$kind" = answer ]; then
   if [ -f "$rdir/in.jsonl" ] && grep -F -e "\"type\":\"control_response\"" "$rdir/in.jsonl" 2>/dev/null | grep -F -e "\"request_id\":\"$rid\"" >/dev/null 2>&1; then
+    if grep -F -x -f "$part" "$rdir/in.jsonl" >/dev/null 2>&1; then
+      finish 0
+    fi
     finish 3
   fi
 fi
@@ -586,12 +625,43 @@ fi
 if ! cat "$part" >> "$rdir/in.jsonl"; then
   finish 1
 fi
-if ! cat "$part" > "$rdir/in"; then
+cat "$part" > "$rdir/in" &
+copier=$!
+while kill -0 "$copier" 2>/dev/null; do
+  if ! kill -0 "$m_pid" 2>/dev/null || [ "$(boot_id)" != "$boot" ]; then
+    kill -TERM "$copier" 2>/dev/null || true
+    wait "$copier" 2>/dev/null || true
+    finish 4
+  fi
+  sleep 0.02
+done
+wait "$copier"
+copier_code=$?
+if [ "$copier_code" -ne 0 ]; then
   finish 1
 fi
 finish 0'
 
-if command -v setsid >/dev/null 2>&1; then
+wkillup=no
+wlinger=no
+if command -v loginctl >/dev/null 2>&1; then
+  wuser=$(id -un 2>/dev/null || printf '%s' "${USER:-}")
+  if [ -n "$wuser" ]; then
+    wlout=$(loginctl show-user "$wuser" -p KillUserProcesses -p Linger 2>/dev/null || true)
+    wk=$(printf '%s\n' "$wlout" | sed -n 's/^KillUserProcesses=//p' | head -n 1 | tr -d '\r ')
+    wl=$(printf '%s\n' "$wlout" | sed -n 's/^Linger=//p' | head -n 1 | tr -d '\r ')
+    case "$wk" in yes|true|1) wkillup=yes ;; esac
+    case "$wl" in yes|true|1) wlinger=yes ;; esac
+  fi
+fi
+if [ "$wkillup" = yes ]; then
+  if [ "$wlinger" = yes ] && command -v systemd-run >/dev/null 2>&1; then
+    systemd-run --user --collect --quiet --unit="codewalk-claude-write-$(basename "$rdir")-$$" sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
+  else
+    rm -f "$part"
+    exit 1
+  fi
+elif command -v setsid >/dev/null 2>&1; then
   setsid sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
 elif command -v perl >/dev/null 2>&1; then
   perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
@@ -676,9 +746,13 @@ outsize=0
 if [ -f "$rdir/out.jsonl" ]; then
   outsize=$(wc -c < "$rdir/out.jsonl" | tr -d ' \t\r\n')
 fi
+insize=0
+if [ -f "$rdir/in.jsonl" ]; then
+  insize=$(wc -c < "$rdir/in.jsonl" | tr -d ' \t\r\n')
+fi
 meta="$rdir/meta"
 if [ ! -f "$meta" ]; then
-  printf '{"meta":null,"alive":false,"outSize":%s,"reason":"missing-meta"}\n' "$outsize"
+  printf '{"meta":null,"alive":false,"outSize":%s,"inSize":%s,"reason":"missing-meta"}\n' "$outsize" "$insize"
   exit 4
 fi
 pid=$(meta_get "$meta" pid)
@@ -704,9 +778,9 @@ case "$pid" in
   ''|*[!0-9]*) ;;
   *) pid_json=$pid ;;
 esac
-printf '{"meta":{"pid":%s,"boot":"%s","session":"%s","run":"%s","started":"%s","mode":"%s"},"alive":%s,"outSize":%s}\n' \
+printf '{"meta":{"pid":%s,"boot":"%s","session":"%s","run":"%s","started":"%s","mode":"%s"},"alive":%s,"outSize":%s,"inSize":%s}\n' \
   "$pid_json" "$(json_escape "$boot")" "$(json_escape "$session")" "$(json_escape "$run")" \
-  "$(json_escape "$started")" "$(json_escape "$mode")" "$alive" "$outsize"
+  "$(json_escape "$started")" "$(json_escape "$mode")" "$alive" "$outsize" "$insize"
 ''';
 
 /// Sends SIGTERM only when pid, boot id and session all match.
@@ -718,6 +792,10 @@ rdir=$1
 session=$2
 root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
 is_uuid() {
+  [ "${#1}" -eq 36 ] || return 1
+  case "$1" in
+    *[!0-9a-fA-F-]*) return 1 ;;
+  esac
   printf '%s\n' "$1" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 }
 meta_get() {
@@ -764,6 +842,23 @@ if [ "$meta_session" != "$session" ] || [ "$path_session" != "$session" ] || [ "
 fi
 current=$(boot_id)
 [ "$boot" = "$current" ] || refuse boot-mismatch
+if [ "$#" -ge 3 ] && [ -n "$3" ]; then
+  case "$3" in
+    ''|*[!0-9]*) exit 64 ;;
+  esac
+  if [ -f "$rdir/in.jsonl" ]; then
+    insize=$(wc -c < "$rdir/in.jsonl" | tr -d ' \t\r\n')
+    case "$insize" in
+      ''|*[!0-9]*) ;;
+      *)
+        if [ "$insize" -gt "$3" ]; then
+          printf '{"stopped":false,"reason":"input-grown"}\n'
+          exit 6
+        fi
+        ;;
+    esac
+  fi
+fi
 if ! kill -TERM "$pid" 2>/dev/null; then
   refuse kill-failed 1
 fi
@@ -843,6 +938,10 @@ printf ']}\n'
 const claudePruneScript = r'''set -u
 root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
 is_uuid() {
+  [ "${#1}" -eq 36 ] || return 1
+  case "$1" in
+    *[!0-9a-fA-F-]*) return 1 ;;
+  esac
   printf '%s\n' "$1" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 }
 meta_get() {
@@ -929,6 +1028,83 @@ esac
 exec "$claude" agents --json --all
 ''';
 
+/// Locates one transcript for a validated session UUID without reading its
+/// contents: `projects/*/<id>.jsonl`, or the subagent transcript when asked.
+///
+/// Arguments: config root (absolute), session UUID, `main` or `subagent`.
+/// Prints one JSON line with the relative path and size; exits 4 when absent.
+const claudeLocateScript = r'''set -u
+if [ "$#" -lt 3 ]; then
+  exit 64
+fi
+root=$1
+session=$2
+kind=$3
+case "$root" in
+  /*) ;;
+  *) exit 64 ;;
+esac
+root=${root%/}
+[ -n "$root" ] || root=/
+
+is_uuid() {
+  [ "${#1}" -eq 36 ] || return 1
+  case "$1" in
+    *[!0-9a-fA-F-]*) return 1 ;;
+  esac
+  printf '%s\n' "$1" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+}
+
+json_escape() {
+  printf '%s' "$1" | awk 'BEGIN { ORS = "" } {
+    gsub(/\\/, "\\\\")
+    gsub(/"/, "\\\"")
+    gsub(/\t/, "\\t")
+    gsub(/\r/, "\\r")
+    if (NR > 1) printf "\\n"
+    printf "%s", $0
+  }'
+}
+
+is_uuid "$session" || exit 64
+case "$kind" in
+  main|subagent) ;;
+  *) exit 64 ;;
+esac
+
+emit_file() {
+  f=$1
+  [ -f "$f" ] || return 1
+  [ -L "$f" ] && return 1
+  rel=${f#"$root"/}
+  size=$(stat -c %s "$f" 2>/dev/null || stat -f %z "$f" 2>/dev/null || wc -c < "$f" 2>/dev/null)
+  size=$(printf '%s' "$size" | tr -d ' \t\r\n')
+  case "$size" in
+    ''|*[!0-9]*) return 1 ;;
+  esac
+  printf '{"path":"%s","size":%s}\n' "$(json_escape "$rel")" "$size"
+  return 0
+}
+
+if [ "$kind" = main ]; then
+  for f in "$root"/projects/*/"$session.jsonl"; do
+    if emit_file "$f"; then
+      exit 0
+    fi
+  done
+else
+  for f in \
+    "$root"/projects/*/*/subagents/"agent-$session.jsonl" \
+    "$root"/projects/*/*/subagents/*/"agent-$session.jsonl" \
+    "$root"/projects/*/*/subagents/*/*/"agent-$session.jsonl"; do
+    if emit_file "$f"; then
+      exit 0
+    fi
+  done
+fi
+exit 4
+''';
+
 /// Lists every transcript under the config root in one pass: a JSON header
 /// line per file with its relative path, size, mtime and head/tail byte
 /// lengths, followed by exactly those raw bytes.
@@ -943,7 +1119,18 @@ case "$root" in
   /*) ;;
   *) exit 64 ;;
 esac
+root=${root%/}
+[ -n "$root" ] || root=/
 buf=65536
+stage=
+cleanup() {
+  if [ -n "$stage" ]; then
+    rm -rf "$stage" 2>/dev/null || true
+    rmdir "$(dirname "$stage")" 2>/dev/null || true
+    stage=
+  fi
+}
+trap cleanup 0 1 2 15
 
 json_escape() {
   printf '%s' "$1" | awk 'BEGIN { ORS = "" } {
@@ -956,12 +1143,32 @@ json_escape() {
   }'
 }
 
+ensure_stage() {
+  if [ -n "$stage" ]; then
+    return 0
+  fi
+  base="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+  mkdir -p "$base" 2>/dev/null || return 1
+  stage="$base/sessions.$$"
+  rm -rf "$stage" 2>/dev/null || true
+  mkdir "$stage" 2>/dev/null || {
+    stage=
+    return 1
+  }
+  return 0
+}
+
 emit() {
   f=$1
   [ -f "$f" ] || return 0
   [ -L "$f" ] && return 0
   rel=${f#"$root"/}
-  size=$(wc -c < "$f" 2>/dev/null | tr -d ' \t\r\n')
+  case "$rel" in
+    projects/*) ;;
+    *) return 0 ;;
+  esac
+  size=$(stat -c %s "$f" 2>/dev/null || stat -f %z "$f" 2>/dev/null || wc -c < "$f" 2>/dev/null)
+  size=$(printf '%s' "$size" | tr -d ' \t\r\n')
   case "$size" in
     ''|*[!0-9]*) return 0 ;;
   esac
@@ -973,24 +1180,64 @@ emit() {
     -*|*[!0-9]*) mtime=0 ;;
   esac
   ms=$((mtime * 1000))
+  ensure_stage || return 0
+  hf="$stage/head"
+  tf="$stage/tail"
+  rm -f "$hf" "$tf"
   if [ "$size" -le "$buf" ]; then
-    head=$size
-    tail=$size
-  else
-    head=$buf
-    tail=$buf
-  fi
-  printf '{"path":"%s","size":%s,"mtimeMs":%s,"head":%s,"tail":%s}\n' \
-    "$(json_escape "$rel")" "$size" "$ms" "$head" "$tail"
-  if [ "$head" -gt 0 ]; then
-    head -c "$head" "$f" 2>/dev/null || true
-  fi
-  if [ "$tail" -gt 0 ]; then
-    if [ "$size" -le "$buf" ]; then
-      head -c "$tail" "$f" 2>/dev/null || true
+    if [ "$size" -gt 0 ]; then
+      head -c "$size" "$f" > "$hf" 2>/dev/null || {
+        rm -f "$hf"
+        return 0
+      }
     else
-      tail -c "$tail" "$f" 2>/dev/null || true
+      : > "$hf" || return 0
     fi
+    hsize=$(wc -c < "$hf" 2>/dev/null | tr -d ' \t\r\n')
+    case "$hsize" in
+      ''|*[!0-9]*)
+        rm -f "$hf"
+        return 0
+        ;;
+    esac
+    if [ "$size" -gt 0 ] && [ "$hsize" -eq 0 ]; then
+      rm -f "$hf"
+      return 0
+    fi
+    printf '{"path":"%s","size":%s,"mtimeMs":%s,"head":%s,"tail":0}\n' \
+      "$(json_escape "$rel")" "$size" "$ms" "$hsize"
+    if [ "$hsize" -gt 0 ]; then
+      cat "$hf" 2>/dev/null || true
+    fi
+    rm -f "$hf"
+  else
+    head -c "$buf" "$f" > "$hf" 2>/dev/null || {
+      rm -f "$hf"
+      return 0
+    }
+    tail -c "$buf" "$f" > "$tf" 2>/dev/null || {
+      rm -f "$hf" "$tf"
+      return 0
+    }
+    hsize=$(wc -c < "$hf" 2>/dev/null | tr -d ' \t\r\n')
+    tsize=$(wc -c < "$tf" 2>/dev/null | tr -d ' \t\r\n')
+    case "$hsize" in
+      ''|*[!0-9]*)
+        rm -f "$hf" "$tf"
+        return 0
+        ;;
+    esac
+    case "$tsize" in
+      ''|*[!0-9]*)
+        rm -f "$hf" "$tf"
+        return 0
+        ;;
+    esac
+    printf '{"path":"%s","size":%s,"mtimeMs":%s,"head":%s,"tail":%s}\n' \
+      "$(json_escape "$rel")" "$size" "$ms" "$hsize" "$tsize"
+    cat "$hf" 2>/dev/null || true
+    cat "$tf" 2>/dev/null || true
+    rm -f "$hf" "$tf"
   fi
 }
 
@@ -1068,6 +1315,12 @@ final _tokenPattern = RegExp(r'^[A-Za-z0-9._:-]{1,200}$');
 
 /// Whether [value] is safe as a request id argument to the write script.
 bool isClaudeToken(String value) => _tokenPattern.hasMatch(value);
+
+final _launchTokenPattern = RegExp(r'^[A-Za-z0-9._:@/\[\]-]{1,200}$');
+
+/// Whether [value] is a safe model id or agent name for the launch script.
+bool isClaudeLaunchToken(String value) =>
+    !value.startsWith('-') && _launchTokenPattern.hasMatch(value);
 
 /// Quotes [value] for a POSIX shell: single quotes, with `'\''` for a quote.
 String claudeShellQuote(String value) {

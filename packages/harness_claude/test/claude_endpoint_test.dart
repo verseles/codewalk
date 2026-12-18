@@ -280,5 +280,55 @@ void main() {
       expect(found.status, EndpointStatus.harnessSignedOut);
       expect(connection.closed, isTrue);
     });
+
+    test('probe and agents calls carry a 20 second timeout', () async {
+      final shell = _TimeoutShell(
+        onRun: (script, args, timeout) async => ClaudeShellResult(
+          exitCode: 0,
+          stdout: utf8.encode(
+            script == claudeProbeScript ? jsonEncode(_probeAnswer) : '[]',
+          ),
+          stderr: const [],
+        ),
+      );
+      final probe = await runClaudeProbe(shell);
+      expect(probe.claudePath, '/usr/bin/claude');
+      expect(shell.timeouts.first, const Duration(seconds: 20));
+      final runs = ClaudeRuns(shell: shell, stateRoot: '/tmp/state');
+      expect(await runs.agents('/usr/bin/claude'), '[]');
+      expect(shell.timeouts.last, const Duration(seconds: 20));
+      final slow = _TimeoutShell(
+        onRun: (script, args, timeout) async =>
+            throw TimeoutException('slow probe'),
+      );
+      await expectLater(runClaudeProbe(slow), throwsA(isA<TimeoutException>()));
+    });
   });
+}
+
+final class _TimeoutShell implements ClaudeShell {
+  _TimeoutShell({required this.onRun});
+
+  final Future<ClaudeShellResult> Function(
+    String script,
+    List<String> args,
+    Duration? timeout,
+  )
+  onRun;
+  final timeouts = <Duration?>[];
+
+  @override
+  Future<ClaudeProcess> start(String script, List<String> args) =>
+      throw StateError('disconnected');
+
+  @override
+  Future<ClaudeShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) {
+    timeouts.add(timeout);
+    return onRun(script, args, timeout);
+  }
 }

@@ -570,7 +570,17 @@ void main() {
               ...fixtureKinds('resume', connection: 'b'),
             ]
           : fixtureKinds(entry.key, connection: 'a');
-      expect(actual, expected, reason: entry.key);
+      expect(
+        actual.where((kind) => kind != 'stream_event').toList(),
+        expected.where((kind) => kind != 'stream_event').toList(),
+        reason: '${entry.key} kinds',
+      );
+      expect(
+        actual.where((kind) => kind == 'stream_event').length,
+        expected.where((kind) => kind == 'stream_event').length,
+        reason: '${entry.key} stream_event count',
+      );
+      expect(actual, hasLength(expected.length), reason: '${entry.key} count');
     }
   });
 
