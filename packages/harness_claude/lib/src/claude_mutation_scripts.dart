@@ -63,8 +63,8 @@ trap 'release_lock' 0
 
 acquire_lock() {
   l=$1
-  n=0
-  while [ "$n" -lt 200 ]; do
+  cs=0
+  while [ "$cs" -lt 3500 ]; do
     if mkdir "$l" 2>/dev/null; then
       printf '%s\n' "$$" > "$l/pid"
       printf '%s\n' "$boot" > "$l/boot"
@@ -74,8 +74,13 @@ acquire_lock() {
     lp=$(cat "$l/pid" 2>/dev/null || true)
     lb=$(cat "$l/boot" 2>/dev/null || true)
     if ! lock_stale "$l"; then
+      limit=1000
+      case "$lp" in
+        ''|*[!0-9]*) limit=3500 ;;
+      esac
+      [ "$cs" -lt "$limit" ] || return 1
       sleep 0.05
-      n=$((n + 1))
+      cs=$((cs + 5))
       continue
     fi
     if mkdir "$l.reap" 2>/dev/null; then
@@ -84,7 +89,7 @@ acquire_lock() {
       if reap_owned "$l.reap"; then
         np=$(cat "$l/pid" 2>/dev/null || true)
         nb=$(cat "$l/boot" 2>/dev/null || true)
-        if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ]; then
+        if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ] && lock_stale "$l"; then
           rm -rf "$l" 2>/dev/null || true
         fi
         if reap_owned "$l.reap"; then
@@ -111,10 +116,16 @@ acquire_lock() {
             rm -rf "$l.reap" 2>/dev/null || true
           fi
         fi
+      else
+        limit=1000
+        case "$rp" in
+          ''|*[!0-9]*) limit=3500 ;;
+        esac
+        [ "$cs" -lt "$limit" ] || return 1
       fi
     fi
     sleep 0.01
-    n=$((n + 1))
+    cs=$((cs + 1))
   done
   return 1
 }
