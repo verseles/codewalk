@@ -1,0 +1,170 @@
+import 'package:codewalk_core/codewalk_core.dart';
+
+import 'claude_history_pages.dart';
+import 'claude_initialize.dart';
+import 'claude_protocol.dart';
+import 'claude_runs.dart';
+import 'claude_session_core.dart';
+import 'claude_session_support.dart';
+
+/// Follows the live sessions of one Claude Code server: hydrates each watched
+/// session from its transcript, attaches and follows CodeWalk's live run and
+/// mutates it through the server scripts.
+final class ClaudeSessions {
+  ClaudeSessions({
+    required ClaudeRuns runs,
+    required HarnessRef harness,
+    required ClaudeHistoryPages history,
+    required String claudePath,
+    String version = '2.1.350',
+    int maxSessions = 64,
+    DateTime Function()? now,
+    Duration stopRequestTimeout = const Duration(seconds: 10),
+    Duration controlAnswerTimeout = const Duration(seconds: 5),
+    Duration attachRetryDelay = const Duration(milliseconds: 100),
+    Duration uncertainRetryDelay = const Duration(milliseconds: 50),
+    Duration idleUnwatchedLimit = const Duration(hours: 2),
+    Duration idleSweepInterval = const Duration(minutes: 10),
+    int rotateOutBytes = 64 * 1024 * 1024,
+    Duration ownershipInterval = const Duration(seconds: 60),
+    Duration runCheckInterval = const Duration(seconds: 5),
+    bool startTimers = true,
+  }) : _core = ClaudeSessionsCore(
+         runs: runs,
+         harness: harness,
+         history: history,
+         claudePath: claudePath,
+         version: version,
+         maxSessions: maxSessions,
+         now: now,
+         stopRequestTimeout: stopRequestTimeout,
+         controlAnswerTimeout: controlAnswerTimeout,
+         attachRetryDelay: attachRetryDelay,
+         uncertainRetryDelay: uncertainRetryDelay,
+         idleUnwatchedLimit: idleUnwatchedLimit,
+         idleSweepInterval: idleSweepInterval,
+         rotateOutBytes: rotateOutBytes,
+         ownershipInterval: ownershipInterval,
+         runCheckInterval: runCheckInterval,
+         startTimers: startTimers,
+       );
+
+  final ClaudeSessionsCore _core;
+
+  ClaudeRuns get runs => _core.runs;
+  HarnessRef get harness => _core.harness;
+  ClaudeHistoryPages get history => _core.history;
+  String get claudePath => _core.claudePath;
+  SessionStore get store => _core.store;
+  String get version => _core.version;
+
+  /// A watched session whose state or phase changed.
+  Stream<SessionRef> get changed => _core.changed;
+
+  /// Changes a session list can use.
+  Stream<ClaudeListChange> get listChanges => _core.listChanges;
+
+  ClaudeWatchPhase phase(SessionRef ref) => _core.phase(ref);
+  DateTime? syncedAt(SessionRef ref) => _core.syncedAt(ref);
+  ClaudeInitialize? catalog(SessionRef ref) => _core.catalog(ref);
+  ClaudeRun? liveRun(SessionRef ref) => _core.liveRun(ref);
+  bool isAttached(SessionRef ref) => _core.isAttached(ref);
+  bool stopRequested(SessionRef ref) => _core.stopRequested(ref);
+  bool isReadOnly(SessionRef ref) => _core.isReadOnly(ref);
+  ClaudeExternalOwner? externalOwner(SessionRef ref) =>
+      _core.externalOwner(ref);
+  String? readOnlyReason(SessionRef ref) => _core.readOnlyReason(ref);
+  OwnershipInfo? ownership(SessionRef ref) => _core.ownership(ref);
+  PermissionRequest? request(SessionRef ref, InteractionId id) =>
+      _core.request(ref, id);
+  InteractionRequest? interaction(SessionRef ref, InteractionId id) =>
+      _core.interaction(ref, id);
+  Selection selection(SessionRef ref) => _core.selection(ref);
+  bool canAutoApprove(SessionRef ref, InteractionId id) =>
+      _core.canAutoApprove(ref, id);
+
+  void watch(SessionRef ref, {String? directory}) =>
+      _core.watch(ref, directory: directory);
+  void unwatch(SessionRef ref) => _core.unwatch(ref);
+  void prioritize(SessionRef? ref) => _core.prioritize(ref);
+  Future<void> refresh(SessionRef ref, {bool replace = false}) =>
+      _core.refresh(ref, replace: replace);
+  void apply(SessionRef ref, SessionEvent Function(EventMeta meta) event) =>
+      _core.apply(ref, event);
+  bool canLoadOlder(SessionRef ref) => _core.canLoadOlder(ref);
+  bool isLoadingOlder(SessionRef ref) => _core.isLoadingOlder(ref);
+  Future<void> loadOlder(SessionRef ref) => _core.loadOlder(ref);
+  Future<void> close() => _core.close();
+
+  Future<ClaudeCreateResult> create({
+    required ProjectRef project,
+    Selection? selection,
+    CommandId? id,
+    String? title,
+  }) => _core.create(
+    project: project,
+    selection: selection,
+    id: id,
+    title: title,
+  );
+
+  Future<CommandReceipt> send(
+    SessionRef ref,
+    CommandId id, {
+    String text = '',
+    Iterable<ClaudeImage> images = const [],
+    ClaudePriority? priority,
+  }) => _core.send(ref, id, text: text, images: images, priority: priority);
+
+  Future<CommandReceipt> cancelQueued(
+    SessionRef ref,
+    CommandId id,
+    ItemId input,
+  ) => _core.cancelQueued(ref, id, input);
+
+  Future<CommandReceipt> interrupt(SessionRef ref, CommandId id) =>
+      _core.interrupt(ref, id);
+
+  Future<CommandReceipt> stopRun(SessionRef ref, CommandId id) =>
+      _core.stopRun(ref, id);
+
+  Future<CommandReceipt> answer(
+    SessionRef ref,
+    InteractionId id,
+    InteractionResponse? response, {
+    CommandId? command,
+  }) => _core.answer(ref, id, response, command: command);
+
+  Future<List<CommandReceipt>> allowAll(
+    SessionRef ref, {
+    required bool clientAttached,
+  }) => _core.allowAll(ref, clientAttached: clientAttached);
+
+  Future<CommandReceipt> setPermissionMode(
+    SessionRef ref,
+    String mode,
+    CommandId id,
+  ) => _core.setPermissionMode(ref, mode, id);
+
+  Future<CommandReceipt> setModel(SessionRef ref, String model, CommandId id) =>
+      _core.setModel(ref, model, id);
+
+  Future<CommandReceipt> setEffort(
+    SessionRef ref,
+    String effort,
+    CommandId id,
+  ) => _core.setEffort(ref, effort, id);
+
+  Future<CommandReceipt> setAgent(SessionRef ref, String agent, CommandId id) =>
+      _core.setAgent(ref, agent, id);
+
+  Future<CommandReceipt> select(
+    SessionRef ref,
+    SelectionChange change,
+    CommandId id,
+  ) => _core.select(ref, change, id);
+
+  Future<bool> refreshOwnership(SessionRef ref) => _core.refreshOwnership(ref);
+
+  Future<ClaudeSweepResult> sweepIdleRuns() => _core.sweepIdleRuns();
+}

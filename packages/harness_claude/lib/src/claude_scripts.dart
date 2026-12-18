@@ -317,6 +317,7 @@ created=1
 mkdir "$rdir/msg" || fail_run 'cannot create message directory'
 mkfifo "$rdir/in" || fail_run 'cannot create input fifo'
 : > "$rdir/out.jsonl" || fail_run 'cannot create output log'
+: > "$rdir/in.jsonl" || fail_run 'cannot create input journal'
 : > "$rdir/err.log" || fail_run 'cannot create error log'
 
 set -- "$claude" -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --replay-user-messages --permission-prompt-tool stdio --permission-mode "$mode"
@@ -399,6 +400,34 @@ started=$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date)
 } > "$rdir/meta.tmp" || fail_run 'cannot write meta'
 mv "$rdir/meta.tmp" "$rdir/meta" || fail_run 'cannot write meta'
 created=0
+watchdog_minutes=${CODEWALK_CLAUDE_WATCHDOG_MINUTES:-1440}
+case "$watchdog_minutes" in
+  ''|*[!0-9]*) watchdog_minutes=1440 ;;
+esac
+watchdog_interval=${CODEWALK_CLAUDE_WATCHDOG_INTERVAL:-2}
+watcher='pid=$1; in=$2; out=$3; minutes=$4; interval=$5
+while kill -0 "$pid" 2>/dev/null; do
+  in_old=0
+  if [ ! -f "$in" ] || [ -n "$(find "$in" -mmin +"$minutes" 2>/dev/null)" ]; then
+    in_old=1
+  fi
+  out_old=0
+  if [ ! -f "$out" ] || [ -n "$(find "$out" -mmin +"$minutes" 2>/dev/null)" ]; then
+    out_old=1
+  fi
+  if [ "$in_old" = 1 ] && [ "$out_old" = 1 ]; then
+    kill -TERM "$pid" 2>/dev/null || true
+    break
+  fi
+  sleep "$interval"
+done'
+if command -v setsid >/dev/null 2>&1; then
+  setsid sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 &
+elif command -v perl >/dev/null 2>&1; then
+  perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 &
+else
+  nohup sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 &
+fi
 release_lock
 printf '{"run":"%s","pid":%s,"boot":"%s"}\n' "$run" "$pid" "$boot"
 ''';
@@ -900,35 +929,6 @@ esac
 exec "$claude" agents --json --all
 ''';
 
-/// Whether [value] is a canonical UUID, as required for session and run ids.
-bool isClaudeUuid(String value) => RegExp(
-  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-).hasMatch(value);
-
-final _tokenPattern = RegExp(r'^[A-Za-z0-9._:-]{1,200}$');
-
-/// Whether [value] is safe as a request id argument to the write script.
-bool isClaudeToken(String value) => _tokenPattern.hasMatch(value);
-
-/// Quotes [value] for a POSIX shell: single quotes, with `'\''` for a quote.
-String claudeShellQuote(String value) {
-  if (value.contains('\u0000')) {
-    throw ArgumentError.value(value, 'value', 'NUL cannot cross a shell');
-  }
-  return "'${value.replaceAll("'", r"'\''")}'";
-}
-
-/// Builds the remote command string:
-/// `sh -c <script> sh <args...>` with every part single-quoted.
-String claudeShellCommand(String script, Iterable<String> args) {
-  final buffer = StringBuffer('sh -c ')
-    ..write(claudeShellQuote(script))
-    ..write(' sh');
-  for (final argument in args) {
-    buffer
-      ..write(' ')
-      ..write(claudeShellQuote(argument));
-  }
 /// Lists every transcript under the config root in one pass: a JSON header
 /// line per file with its relative path, size, mtime and head/tail byte
 /// lengths, followed by exactly those raw bytes.
@@ -1059,5 +1059,34 @@ tail -c "+$start" "$file" 2>/dev/null | head -c "$length" 2>/dev/null
 exit 0
 ''';
 
+/// Whether [value] is a canonical UUID, as required for session and run ids.
+bool isClaudeUuid(String value) => RegExp(
+  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+).hasMatch(value);
+
+final _tokenPattern = RegExp(r'^[A-Za-z0-9._:-]{1,200}$');
+
+/// Whether [value] is safe as a request id argument to the write script.
+bool isClaudeToken(String value) => _tokenPattern.hasMatch(value);
+
+/// Quotes [value] for a POSIX shell: single quotes, with `'\''` for a quote.
+String claudeShellQuote(String value) {
+  if (value.contains('\u0000')) {
+    throw ArgumentError.value(value, 'value', 'NUL cannot cross a shell');
+  }
+  return "'${value.replaceAll("'", r"'\''")}'";
+}
+
+/// Builds the remote command string:
+/// `sh -c <script> sh <args...>` with every part single-quoted.
+String claudeShellCommand(String script, Iterable<String> args) {
+  final buffer = StringBuffer('sh -c ')
+    ..write(claudeShellQuote(script))
+    ..write(' sh');
+  for (final argument in args) {
+    buffer
+      ..write(' ')
+      ..write(claudeShellQuote(argument));
+  }
   return buffer.toString();
 }

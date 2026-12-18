@@ -1,0 +1,1230 @@
+import 'dart:async';
+
+import 'package:codewalk_core/codewalk_core.dart';
+
+import 'claude_cursor.dart';
+import 'claude_events.dart';
+import 'claude_history_pages.dart';
+import 'claude_initialize.dart';
+import 'claude_protocol.dart';
+import 'claude_runs.dart';
+import 'claude_scripts.dart';
+import 'claude_session_engine.dart';
+import 'claude_session_support.dart';
+
+/// Follows the live sessions of one Claude Code server and keeps each watched
+/// session's canonical state current from its transcript and its run log.
+class ClaudeSessionsCore with ClaudeSessionEngine {
+  ClaudeSessionsCore({
+    required this.runs,
+    required this.harness,
+    required this.history,
+    required this.claudePath,
+    String version = '2.1.350',
+    int maxSessions = 64,
+    DateTime Function()? now,
+    this.stopRequestTimeout = const Duration(seconds: 10),
+    this.controlAnswerTimeout = const Duration(seconds: 5),
+    this.attachRetryDelay = const Duration(milliseconds: 100),
+    this.uncertainRetryDelay = const Duration(milliseconds: 50),
+    this.idleUnwatchedLimit = const Duration(hours: 2),
+    this.idleSweepInterval = const Duration(minutes: 10),
+    this.rotateOutBytes = 64 * 1024 * 1024,
+    this.ownershipInterval = const Duration(seconds: 60),
+    this.runCheckInterval = const Duration(seconds: 5),
+    bool startTimers = true,
+  }) : store = SessionStore(maxSessions: maxSessions),
+       clock = now ?? DateTime.now,
+       versionValue = version {
+    if (startTimers) {
+      _ownershipTimer = Timer.periodic(
+        ownershipInterval,
+        (_) => unawaited(ownershipTick()),
+      );
+      _runTimer = Timer.periodic(runCheckInterval, (_) => unawaited(runTick()));
+      _sweepTimer = Timer.periodic(
+        idleSweepInterval,
+        (_) => unawaited(sweepIdleRuns().then((_) {}, onError: (Object _) {})),
+      );
+      unawaited(sweepIdleRuns().then((_) {}, onError: (Object _) {}));
+    }
+  }
+
+  @override
+  final ClaudeRuns runs;
+  final HarnessRef harness;
+  @override
+  final ClaudeHistoryPages history;
+  @override
+  final String claudePath;
+  @override
+  final SessionStore store;
+
+  /// Time offered to a pending interrupt before the stop-requested retry.
+  @override
+  final Duration stopRequestTimeout;
+  @override
+  final Duration controlAnswerTimeout;
+  @override
+  final Duration attachRetryDelay;
+  @override
+  final Duration uncertainRetryDelay;
+
+  /// An idle unwatched run older than this is stopped.
+  @override
+  final Duration idleUnwatchedLimit;
+
+  /// How often idle runs are swept and dead run directories pruned.
+  final Duration idleSweepInterval;
+
+  /// An idle run whose output log passed this size is stopped for rotation.
+  @override
+  final int rotateOutBytes;
+
+  /// How often owners are re-read while a session is watched.
+  final Duration ownershipInterval;
+
+  /// How often a followed run's liveness and log size are checked.
+  final Duration runCheckInterval;
+
+  final DateTime Function() clock;
+  String versionValue;
+
+  final _subscriptions = <StreamSubscription<Object?>>[];
+  @override
+  final watches = <SessionRef, ClaudeWatch>{};
+  final _changed = StreamController<SessionRef>.broadcast(sync: true);
+  @override
+  final lists = StreamController<ClaudeListChange>.broadcast(sync: true);
+  final dirty = <SessionRef>{};
+  @override
+  final projectDirs = <String, String>{};
+  Timer? _ownershipTimer;
+  Timer? _runTimer;
+  Timer? _sweepTimer;
+  SessionRef? first;
+  int seq = 0;
+  @override
+  bool closed = false;
+
+  /// A watched session whose state or phase changed.
+  Stream<SessionRef> get changed => _changed.stream;
+
+  /// Changes a session list can use.
+  Stream<ClaudeListChange> get listChanges => lists.stream;
+
+  @override
+  String get version => versionValue;
+
+  @override
+  void setVersion(String value) => versionValue = value;
+
+  ClaudeWatchPhase phase(SessionRef ref) =>
+      watches[ref]?.phase ?? ClaudeWatchPhase.offline;
+  DateTime? syncedAt(SessionRef ref) => watches[ref]?.syncedAt;
+
+  /// The catalog answered by the last `initialize` of [ref].
+  ClaudeInitialize? catalog(SessionRef ref) => watches[ref]?.catalog;
+
+  /// The live run followed for [ref], if any.
+  ClaudeRun? liveRun(SessionRef ref) => watches[ref]?.run;
+
+  /// Whether a follower is attached to [ref]'s live run now.
+  bool isAttached(SessionRef ref) => watches[ref]?.attached ?? false;
+
+  /// Whether a turn of [ref] was asked to stop and has not ended yet.
+  bool stopRequested(SessionRef ref) => watches[ref]?.stopRequested ?? false;
+
+  /// Whether [ref] is read-only because another process holds it.
+  bool isReadOnly(SessionRef ref) => watches[ref]?.readOnly ?? false;
+
+  /// The process that makes [ref] read-only, when one is known.
+  ClaudeExternalOwner? externalOwner(SessionRef ref) =>
+      watches[ref]?.externalOwner;
+
+  /// The reason shown when [ref] is read-only.
+  String? readOnlyReason(SessionRef ref) => watches[ref]?.externalOwner?.reason;
+
+  /// The canonical ownership of [ref] as last observed.
+  OwnershipInfo? ownership(SessionRef ref) =>
+      watches[ref]?.ownership ?? store.peek(ref)?.info?.ownership;
+
+  /// The open permission request [id] of [ref], while it can be answered.
+  PermissionRequest? request(SessionRef ref, InteractionId id) =>
+      watches[ref]?.requests[id.value];
+
+  /// The canonical open interaction [id] of [ref].
+  InteractionRequest? interaction(SessionRef ref, InteractionId id) {
+    for (final request
+        in store.peek(ref)?.interactions ?? const <InteractionRequest>[]) {
+      if (request.id == id) return request;
+    }
+    return null;
+  }
+
+  /// The selection [ref] uses now: applied live or sent at the next launch.
+  Selection selection(SessionRef ref) =>
+      store.peek(ref)?.selection ??
+      watches[ref]?.selection ??
+      const Selection(permissionMode: 'default');
+
+  /// Whether allowing [id] is a safe auto-approval right now.
+  bool canAutoApprove(SessionRef ref, InteractionId id) {
+    final watch = watches[ref];
+    if (watch == null ||
+        !watch.attached ||
+        watch.readOnly ||
+        watch.phase != ClaudeWatchPhase.live) {
+      return false;
+    }
+    final open = watch.requests[id.value];
+    if (open == null || open.requiresUserInteraction) return false;
+    if (open.toolName == 'AskUserQuestion' || open.toolName == 'ExitPlanMode') {
+      return false;
+    }
+    final request = interaction(ref, id);
+    return request != null &&
+        request.autoApprovable &&
+        request.automaticChoice != null;
+  }
+
+  /// Starts following [ref]; each call needs one [unwatch].
+  ///
+  /// [directory] is the project directory used when a later send has to
+  /// launch a run for a session that has none.
+  void watch(SessionRef ref, {String? directory}) {
+    if (closed) return;
+    if (directory != null) {
+      projectDirs[ref.nativeId] = directory;
+    }
+    final known = watches[ref];
+    if (known != null) {
+      known.holds++;
+      if (directory != null) known.directory ??= directory;
+      return;
+    }
+    store.open(ref);
+    final watch = ClaudeWatch(ref, directory ?? projectDirs[ref.nativeId]);
+    watches[ref] = watch;
+    watch.phase = ClaudeWatchPhase.reading;
+    final future = hydrateSession(ref, watch);
+    watch.hydrateFuture = future;
+    unawaited(future);
+  }
+
+  void unwatch(SessionRef ref) {
+    final watch = watches[ref];
+    if (watch == null || --watch.holds > 0) return;
+    watches.remove(ref);
+    watch.attachGeneration++;
+    watch.reconnectToken++;
+    watch.resyncRequested = true;
+    cancelStop(watch);
+    failPendingControls(watch);
+    final sub = watch.eventsSub;
+    watch.eventsSub = null;
+    if (sub != null) unawaited(sub.cancel());
+    final attachment = watch.attachment;
+    watch.attachment = null;
+    watch.attached = false;
+    if (attachment != null) unawaited(attachment.close());
+    store.close(ref);
+    dirty.remove(ref);
+  }
+
+  /// The session to read first whenever several have to be.
+  void prioritize(SessionRef? ref) => first = ref;
+
+  /// Reads [ref] again, whole.
+  Future<void> refresh(SessionRef ref, {bool replace = false}) async {
+    final watch = watches[ref];
+    if (watch == null || closed) return;
+    final future = hydrateSession(ref, watch);
+    watch.hydrateFuture = future;
+    await future;
+  }
+
+  /// Applies what an action's own answer already tells, at this point of the
+  /// stream.
+  void apply(SessionRef ref, SessionEvent Function(EventMeta meta) event) {
+    final watch = watches[ref];
+    if (watch == null || closed) return;
+    reduceEvent(ref, event(meta(ref, 'answer')));
+    mark(ref);
+  }
+
+  bool canLoadOlder(SessionRef ref) {
+    final watch = watches[ref];
+    final state = store.peek(ref);
+    return watch != null &&
+        state != null &&
+        watch.phase == ClaudeWatchPhase.live &&
+        !watch.loadingOlder &&
+        state.nextHistoryCursor != null &&
+        state.timeline.length < state.limits.maxItems;
+  }
+
+  bool isLoadingOlder(SessionRef ref) => watches[ref]?.loadingOlder ?? false;
+
+  /// Puts the page before the oldest row in front of it.
+  Future<void> loadOlder(SessionRef ref) async {
+    if (!canLoadOlder(ref)) return;
+    final watch = watches[ref]!;
+    final cursor = store.peek(ref)!.nextHistoryCursor!;
+    final readStart = nextPosition();
+    final startedAt = now();
+    watch.loadingOlder = true;
+    mark(ref);
+    try {
+      final page = await history.older(ref.nativeId, cursor);
+      if (closed || !isCurrentWatch(ref, watch)) return;
+      final state = store.peek(ref);
+      if (state == null) return;
+      final boundary = SnapshotBoundary(
+        owner: SessionOwner(ref),
+        hydrationGeneration: state.hydrationGeneration,
+        readStart: readStart,
+        readStartedAt: startedAt,
+        source: sourceFor(ref, 'history.older'),
+        authority: const OpenValue.known(SnapshotAuthority.authoritative),
+      );
+      store.applySnapshot(
+        ref,
+        SessionSnapshot(
+          ref: ref,
+          hydrationGeneration: state.hydrationGeneration,
+          timeline: SnapshotCollection(
+            values: page.items,
+            boundary: boundary,
+            complete: false,
+          ),
+          nextHistoryCursor: page.olderCursor,
+          hasMoreHistory: page.olderCursor != null,
+        ),
+      );
+      mark(ref);
+    } finally {
+      watch.loadingOlder = false;
+      mark(ref);
+    }
+  }
+
+  Future<void> close() async {
+    if (closed) return;
+    closed = true;
+    _ownershipTimer?.cancel();
+    _runTimer?.cancel();
+    _sweepTimer?.cancel();
+    for (final subscription in _subscriptions) {
+      await subscription.cancel();
+    }
+    final closing = watches.values.toList();
+    watches.clear();
+    for (final watch in closing) {
+      watch.attachGeneration++;
+      watch.reconnectToken++;
+      watch.resyncRequested = true;
+      cancelStop(watch);
+      failPendingControls(watch);
+      final sub = watch.eventsSub;
+      watch.eventsSub = null;
+      if (sub != null) {
+        try {
+          await sub.cancel();
+        } on Object {
+          // Already done.
+        }
+      }
+      final attachment = watch.attachment;
+      watch.attachment = null;
+      watch.attached = false;
+      if (attachment != null) {
+        try {
+          await attachment.close();
+        } on Object {
+          // Already closed.
+        }
+      }
+    }
+    store.clear();
+    await _changed.close();
+    await lists.close();
+  }
+
+  // --- creation and mutations ----------------------------------------------
+
+  /// Creates a new session in [project] and launches its first run there.
+  Future<ClaudeCreateResult> create({
+    required ProjectRef project,
+    Selection? selection,
+    CommandId? id,
+    String? title,
+  }) async {
+    final commandId = id ?? CommandId(claudeNewId());
+    final sessionId = claudeNewId();
+    final ref = SessionRef(harness.host, harness.harness, sessionId);
+    if (closed) {
+      return ClaudeCreateResult(
+        ref: ref,
+        receipt: claudeUnavailable(commandId, ref, 'session.create', 'closed'),
+      );
+    }
+    final chosen = claudeNormalizeSelection(selection);
+    final invalid = claudeValidateLaunchSelection(chosen);
+    if (invalid != null) {
+      return ClaudeCreateResult(
+        ref: ref,
+        receipt: claudeRejected(commandId, ref, 'invalidSelection', invalid),
+      );
+    }
+    final dir = project.canonicalDirectory;
+    projectDirs[sessionId] = dir;
+    final agents = await runs.agents(claudePath).then(claudeParseAgents);
+    final external = claudeExternalOwner(ref, agents, const {});
+    if (external != null) {
+      return ClaudeCreateResult(
+        ref: ref,
+        receipt: claudeUnavailable(
+          commandId,
+          ref,
+          'session.create',
+          'ownershipUnavailable',
+        ),
+      );
+    }
+    final ClaudeRun run;
+    try {
+      run = await runs.launch(
+        claudePath: claudePath,
+        sessionId: sessionId,
+        runId: claudeNewId(),
+        resume: false,
+        permissionMode: chosen.permissionMode ?? 'default',
+        model: claudeLaunchModel(chosen.modelId),
+        effort: chosen.effort,
+        agent: chosen.agentId,
+        projectDir: dir,
+      );
+    } on Object catch (error) {
+      return ClaudeCreateResult(
+        ref: ref,
+        receipt: claudeRejected(commandId, ref, 'launchFailed', '$error'),
+      );
+    }
+    final watch = ClaudeWatch(ref, dir)
+      ..title = title
+      ..selection = chosen
+      ..run = run
+      ..runPid = run.pid;
+    watches[ref] = watch;
+    store.open(ref);
+    watch.phase = ClaudeWatchPhase.reading;
+    final future = hydrateSession(ref, watch);
+    watch.hydrateFuture = future;
+    await future;
+    // Wait for the initialize answer that carries the catalog, when it comes.
+    final deadline = DateTime.now().add(const Duration(seconds: 5));
+    while (!closed &&
+        isCurrentWatch(ref, watch) &&
+        watch.catalog == null &&
+        watch.attached &&
+        DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    lists.add(ClaudeListChange.sessions);
+    lists.add(ClaudeListChange.runs);
+    return ClaudeCreateResult(
+      ref: ref,
+      receipt: claudeAccepted(commandId, ref, nativeRef: sessionId),
+    );
+  }
+
+  /// Sends a user prompt. The message UUID derives from [id], so a retry of
+  /// the same command is the same message.
+  Future<CommandReceipt> send(
+    SessionRef ref,
+    CommandId id, {
+    String text = '',
+    Iterable<ClaudeImage> images = const [],
+    ClaudePriority? priority,
+  }) async {
+    final watch = watches[ref];
+    if (watch == null || closed) {
+      return claudeUnavailable(id, ref, 'session.send', 'notWatched');
+    }
+    await waitHydrated(ref, watch);
+    if (watch.readOnly) {
+      return claudeUnavailable(id, ref, 'session.send', 'ownershipUnavailable');
+    }
+    final uuid = claudeMessageUuid(id);
+    final line = userLine(uuid, text, images: images, priority: priority);
+    final ClaudeRun? run;
+    try {
+      run = await ensureRun(ref, watch);
+    } on Object catch (error) {
+      return claudeRejected(id, ref, 'launchFailed', '$error');
+    }
+    if (run == null) {
+      return claudeUnavailable(
+        id,
+        ref,
+        'session.send',
+        watch.readOnly ? 'ownershipUnavailable' : 'runUnavailable',
+      );
+    }
+    rememberInput(watch, line);
+    final outcome = await sendWithReconcile(ref, watch, run, uuid, line);
+    return claudeSendReceipt(id, ref, outcome, nativeRef: uuid);
+  }
+
+  /// Cancels a queued message by its message UUID (the canonical [input] id).
+  Future<CommandReceipt> cancelQueued(
+    SessionRef ref,
+    CommandId id,
+    ItemId input,
+  ) async {
+    final watch = watches[ref];
+    if (watch == null || closed) {
+      return claudeUnavailable(id, ref, 'session.cancelQueued', 'notWatched');
+    }
+    if (watch.readOnly) {
+      return claudeUnavailable(
+        id,
+        ref,
+        'session.cancelQueued',
+        'ownershipUnavailable',
+      );
+    }
+    final run = await attachedRunOrNull(ref, watch);
+    if (run == null) {
+      return claudeUnavailable(
+        id,
+        ref,
+        'session.cancelQueued',
+        'runUnavailable',
+      );
+    }
+    final requestId = claudeNewId();
+    final line = controlLine(requestId, 'cancel_async_message', {
+      'message_uuid': input.value,
+    });
+    final outcome = await writeWithRetry(run, line);
+    return claudeSendReceipt(id, ref, outcome, nativeRef: requestId);
+  }
+
+  /// Requests the current turn to stop. The run stays alive.
+  Future<CommandReceipt> interrupt(SessionRef ref, CommandId id) async {
+    final watch = watches[ref];
+    if (watch == null || closed) {
+      return claudeUnavailable(id, ref, 'session.interrupt', 'notWatched');
+    }
+    if (watch.readOnly) {
+      return claudeUnavailable(
+        id,
+        ref,
+        'session.interrupt',
+        'ownershipUnavailable',
+      );
+    }
+    final run = await attachedRunOrNull(ref, watch);
+    if (run == null) {
+      return claudeUnavailable(id, ref, 'session.interrupt', 'runUnavailable');
+    }
+    final requestId = claudeNewId();
+    final line = controlLine(requestId, 'interrupt');
+    final state = store.peek(ref)?.execution;
+    // Mark the stop before the line goes out: frames answering it may arrive
+    // before the writer reports its exit status.
+    watch.stopRequested = true;
+    watch.emissionsSinceStop = 0;
+    watch.systemInitsSinceStop = 0;
+    watch.resendInterruptAfterInit = false;
+    watch.resendInterruptUsed = false;
+    watch.stopTimer?.cancel();
+    final outcome = await writeWithRetry(run, line);
+    if (outcome != ClaudeSendOutcome.written) {
+      watch.stopRequested = false;
+      cancelStop(watch);
+      return claudeSendReceipt(id, ref, outcome, nativeRef: requestId);
+    }
+    if (watch.stopRequested && !closed) {
+      watch.stopTimer = Timer(stopRequestTimeout, () {
+        unawaited(onStopTimeout(ref, watch));
+      });
+      reduceEvent(
+        ref,
+        ExecutionChanged(
+          meta: meta(ref, 'interrupt'),
+          state: ExecutionState(
+            kind: const OpenValue.known(ExecutionKind.interrupting),
+            lastOutcome: state?.lastOutcome,
+          ),
+        ),
+      );
+      lists.add(ClaudeListChange.activity);
+      mark(ref);
+    }
+    return claudeAccepted(id, ref, nativeRef: requestId);
+  }
+
+  /// Ends the run with SIGTERM through the stop script (all three ids match).
+  Future<CommandReceipt> stopRun(SessionRef ref, CommandId id) async {
+    final watch = watches[ref];
+    if (watch != null && watch.readOnly) {
+      return claudeUnavailable(id, ref, 'session.stop', 'ownershipUnavailable');
+    }
+    ClaudeRun? run = watch?.run;
+    if (run == null) {
+      try {
+        final infos = await runs.listRuns();
+        final info = claudeFindLiveRunInfo(ref, infos);
+        if (info != null) {
+          run = await runs.open(sessionId: ref.nativeId, runId: info.runId);
+        }
+      } on Object {
+        run = null;
+      }
+    }
+    if (run == null) {
+      return claudeUnavailable(id, ref, 'session.stop', 'runUnavailable');
+    }
+    final ClaudeStopResult result;
+    try {
+      result = await run.stop(sessionId: ref.nativeId);
+    } on Object catch (error) {
+      return claudeRejected(id, ref, 'stopFailed', '$error');
+    }
+    if (!result.stopped) {
+      return claudeUnavailable(
+        id,
+        ref,
+        'session.stop',
+        result.reason ?? 'not-stopped',
+      );
+    }
+    await waitDead(run);
+    if (watch != null &&
+        isCurrentWatch(ref, watch) &&
+        watch.run?.runId == run.runId) {
+      await markRunEnded(ref, watch, reason: 'stopped');
+    }
+    return claudeAccepted(id, ref, nativeRef: run.runId);
+  }
+
+  /// Answers an open permission, question or plan request.
+  Future<CommandReceipt> answer(
+    SessionRef ref,
+    InteractionId id,
+    InteractionResponse? response, {
+    CommandId? command,
+  }) async {
+    final commandId = command ?? CommandId(claudeNewId());
+    final watch = watches[ref];
+    if (watch == null || closed) {
+      return claudeUnavailable(
+        commandId,
+        ref,
+        'interaction.answer',
+        'notWatched',
+      );
+    }
+    if (watch.readOnly) {
+      return claudeUnavailable(
+        commandId,
+        ref,
+        'interaction.answer',
+        'ownershipUnavailable',
+      );
+    }
+    final open = watch.requests[id.value];
+    if (open == null) {
+      if (watch.resolved.contains(id.value)) {
+        return claudeRejected(
+          commandId,
+          ref,
+          'AlreadyAnswered',
+          'This request was already answered',
+        );
+      }
+      return claudeUnavailable(
+        commandId,
+        ref,
+        'interaction.answer',
+        'requestNotFound',
+      );
+    }
+    final line = claudeAnswerLine(open, response);
+    if (line == null) {
+      return claudeRejected(
+        commandId,
+        ref,
+        'UnsupportedResponse',
+        'The response does not fit this request',
+      );
+    }
+    final run = await attachedRunOrNull(ref, watch);
+    if (run == null) {
+      return claudeUnavailable(
+        commandId,
+        ref,
+        'interaction.answer',
+        'runUnavailable',
+      );
+    }
+    var outcome = await run.sendAnswer(open.requestId, line);
+    var attempts = 0;
+    while (outcome == ClaudeSendOutcome.uncertain && attempts < 3) {
+      attempts++;
+      await Future<void>.delayed(uncertainRetryDelay);
+      if (closed || !isCurrentWatch(ref, watch)) break;
+      outcome = await run.sendAnswer(open.requestId, line);
+    }
+    switch (outcome) {
+      case ClaudeSendOutcome.written:
+        return claudeAccepted(commandId, ref, nativeRef: open.requestId);
+      case ClaudeSendOutcome.alreadyAnswered:
+        _resolveElsewhere(ref, watch, open, response);
+        return claudeRejected(
+          commandId,
+          ref,
+          'AlreadyAnswered',
+          'Another client answered this request first',
+        );
+      case ClaudeSendOutcome.dead:
+        return claudeUnavailable(
+          commandId,
+          ref,
+          'interaction.answer',
+          'runDead',
+        );
+      case ClaudeSendOutcome.rejected:
+        return claudeRejected(
+          commandId,
+          ref,
+          'writeRejected',
+          'The answer was refused',
+        );
+      case ClaudeSendOutcome.uncertain:
+        return claudeUncertain(commandId, ref, 'channelDropped');
+    }
+  }
+
+  /// Answers every ordinary request that `Allow all` may answer, only while a
+  /// client is attached. Forms and `requires_user_interaction` requests are
+  /// never auto-approved.
+  Future<List<CommandReceipt>> allowAll(
+    SessionRef ref, {
+    required bool clientAttached,
+  }) async {
+    final watch = watches[ref];
+    if (watch == null ||
+        !clientAttached ||
+        !watch.attached ||
+        watch.readOnly ||
+        closed) {
+      return const [];
+    }
+    final receipts = <CommandReceipt>[];
+    final open = [
+      for (final request
+          in store.peek(ref)?.interactions ?? const <InteractionRequest>[])
+        if (canAutoApprove(ref, request.id)) request,
+    ];
+    for (final request in open) {
+      final choice = request.automaticChoice;
+      if (choice == null) continue;
+      receipts.add(
+        await answer(
+          ref,
+          request.id,
+          ApprovalResponse(choice.id),
+          command: CommandId('auto_${request.id.value}'),
+        ),
+      );
+    }
+    return receipts;
+  }
+
+  /// Sets the permission mode: through `set_permission_mode` when a run is
+  /// attached, or stored for the next launch.
+  Future<CommandReceipt> setPermissionMode(
+    SessionRef ref,
+    String mode,
+    CommandId id,
+  ) async {
+    final watch = watches[ref];
+    if (watch == null || closed) {
+      return claudeUnavailable(id, ref, 'session.mode', 'notWatched');
+    }
+    if (watch.readOnly) {
+      return claudeUnavailable(id, ref, 'session.mode', 'ownershipUnavailable');
+    }
+    if (!const {'default', 'acceptEdits', 'plan', 'auto'}.contains(mode)) {
+      return claudeRejected(
+        id,
+        ref,
+        'invalidPermissionMode',
+        'The permission mode is not offered',
+      );
+    }
+    final attached = await attachedRunOrNull(ref, watch);
+    if (attached == null) {
+      updateSelection(ref, watch, permissionMode: mode);
+      return claudeAccepted(id, ref);
+    }
+    if (mode == 'auto' &&
+        !claudeModelSupportsAuto(watch.selection, watch.catalog)) {
+      return claudeRejected(
+        id,
+        ref,
+        'autoModeUnsupported',
+        'The current model does not support auto mode',
+      );
+    }
+    final receipt = await _controlRequest(
+      ref,
+      watch,
+      attached,
+      id,
+      'set_permission_mode',
+      {'mode': mode},
+    );
+    if (receipt.state.known == ReceiptState.accepted) {
+      updateSelection(ref, watch, permissionMode: mode);
+    }
+    return receipt;
+  }
+
+  /// Sets the model: through `set_model` when a run is attached, or stored
+  /// for the next launch.
+  Future<CommandReceipt> setModel(
+    SessionRef ref,
+    String model,
+    CommandId id,
+  ) async {
+    final watch = watches[ref];
+    if (watch == null || closed) {
+      return claudeUnavailable(id, ref, 'session.model', 'notWatched');
+    }
+    if (watch.readOnly) {
+      return claudeUnavailable(
+        id,
+        ref,
+        'session.model',
+        'ownershipUnavailable',
+      );
+    }
+    final catalog = watch.catalog;
+    final offered = catalog == null
+        ? claudeLaunchModels.contains(model)
+        : catalog.models.any((entry) => entry.value == model) ||
+              claudeLaunchModels.contains(model);
+    if (!offered) {
+      return claudeRejected(
+        id,
+        ref,
+        'invalidModel',
+        'The model is not offered',
+      );
+    }
+    final attached = await attachedRunOrNull(ref, watch);
+    if (attached == null) {
+      updateSelection(ref, watch, modelId: model);
+      return claudeAccepted(id, ref);
+    }
+    final receipt = await _controlRequest(
+      ref,
+      watch,
+      attached,
+      id,
+      'set_model',
+      {'model': model},
+    );
+    if (receipt.state.known == ReceiptState.accepted) {
+      updateSelection(ref, watch, modelId: model);
+    }
+    return receipt;
+  }
+
+  /// Sets the effort for the next launch; an idle live run relaunches on the
+  /// next send.
+  Future<CommandReceipt> setEffort(
+    SessionRef ref,
+    String effort,
+    CommandId id,
+  ) async {
+    final watch = watches[ref];
+    if (watch == null || closed) {
+      return claudeUnavailable(id, ref, 'session.effort', 'notWatched');
+    }
+    if (watch.readOnly) {
+      return claudeUnavailable(
+        id,
+        ref,
+        'session.effort',
+        'ownershipUnavailable',
+      );
+    }
+    if (!claudeEffortOffered(watch.selection, watch.catalog, effort)) {
+      return claudeRejected(
+        id,
+        ref,
+        'invalidEffort',
+        'The effort level is not offered',
+      );
+    }
+    updateSelection(ref, watch, effort: effort);
+    _markRelaunch(watch);
+    return claudeAccepted(id, ref);
+  }
+
+  /// Sets the agent for the next launch; an idle live run relaunches on the
+  /// next send.
+  Future<CommandReceipt> setAgent(
+    SessionRef ref,
+    String agent,
+    CommandId id,
+  ) async {
+    final watch = watches[ref];
+    if (watch == null || closed) {
+      return claudeUnavailable(id, ref, 'session.agent', 'notWatched');
+    }
+    if (watch.readOnly) {
+      return claudeUnavailable(
+        id,
+        ref,
+        'session.agent',
+        'ownershipUnavailable',
+      );
+    }
+    if (!claudeAgentOffered(watch.catalog, agent)) {
+      return claudeRejected(
+        id,
+        ref,
+        'invalidAgent',
+        'The agent is not offered',
+      );
+    }
+    updateSelection(ref, watch, agentId: agent);
+    _markRelaunch(watch);
+    return claudeAccepted(id, ref);
+  }
+
+  /// Applies a canonical selection change through the fitting mutations.
+  Future<CommandReceipt> select(
+    SessionRef ref,
+    SelectionChange change,
+    CommandId id,
+  ) async {
+    final now = selection(ref);
+    final next = change.selection;
+    CommandReceipt last = claudeAccepted(id, ref);
+    if (next.permissionMode != null &&
+        next.permissionMode != now.permissionMode) {
+      last = await setPermissionMode(ref, next.permissionMode!, id);
+      if (last.state.known != ReceiptState.accepted) return last;
+    }
+    if (next.modelId != null && next.modelId != now.modelId) {
+      last = await setModel(ref, next.modelId!, id);
+      if (last.state.known != ReceiptState.accepted) return last;
+    }
+    if (next.effort != null && next.effort != now.effort) {
+      last = await setEffort(ref, next.effort!, id);
+      if (last.state.known != ReceiptState.accepted) return last;
+    }
+    if (next.agentId != null && next.agentId != now.agentId) {
+      last = await setAgent(ref, next.agentId!, id);
+      if (last.state.known != ReceiptState.accepted) return last;
+    }
+    return last;
+  }
+
+  /// Reads the owners again; returns true when [ref] is read-only.
+  Future<bool> refreshOwnership(SessionRef ref) async {
+    final watch = watches[ref];
+    if (watch == null || closed) return false;
+    return refreshOwnershipFor(ref, watch);
+  }
+
+  /// Stops idle runs that are unwatched and old, or whose log passed the
+  /// rotation size, and prunes dead run directories older than 7 days.
+  Future<ClaudeSweepResult> sweepIdleRuns() async {
+    if (closed) {
+      return const ClaudeSweepResult(stoppedRunIds: [], pruned: []);
+    }
+    final infos = await runs.listRuns();
+    final watchedIds = {
+      for (final entry in watches.entries) entry.key.nativeId,
+    };
+    final stopped = <String>[];
+    for (final info in infos) {
+      if (!info.alive) continue;
+      final isWatched = watchedIds.contains(info.sessionId);
+      final rotate = info.outSize > rotateOutBytes;
+      var old = false;
+      if (!isWatched) {
+        old = await isOlderThan(info.dir, idleUnwatchedLimit);
+      }
+      if (!rotate && !old) continue;
+      final tailText = await tail(info.dir);
+      if (!claudeIsIdleTail(tailText, info.outSize, idleTailBytes)) continue;
+      final ClaudeRun run;
+      try {
+        run = await runs.open(sessionId: info.sessionId, runId: info.runId);
+      } on Object {
+        continue;
+      }
+      final result = await run.stop(sessionId: info.sessionId);
+      if (!result.stopped) continue;
+      await waitDead(run);
+      stopped.add(info.runId);
+      lists.add(ClaudeListChange.runs);
+      final ref = SessionRef(harness.host, harness.harness, info.sessionId);
+      final watch = watches[ref];
+      if (watch != null &&
+          isCurrentWatch(ref, watch) &&
+          watch.run?.runId == info.runId) {
+        await markRunEnded(
+          ref,
+          watch,
+          reason: rotate ? 'rotated' : 'unwatched-idle',
+        );
+      }
+    }
+    var pruned = const <String>[];
+    try {
+      pruned = await runs.prune();
+    } on Object {
+      pruned = const [];
+    }
+    return ClaudeSweepResult(stoppedRunIds: stopped, pruned: pruned);
+  }
+
+  // --- hydration and following ---------------------------------------------
+
+  @override
+  bool isCurrentWatch(SessionRef ref, ClaudeWatch watch) =>
+      !closed && identical(watches[ref], watch);
+
+  void _resolveElsewhere(
+    SessionRef ref,
+    ClaudeWatch watch,
+    PermissionRequest request,
+    InteractionResponse? response,
+  ) {
+    watch.requests.remove(request.requestId);
+    watch.resolved.add(request.requestId);
+    reduceEvent(
+      ref,
+      InteractionResolved(
+        meta: meta(ref, 'answer.elsewhere'),
+        resolution: InteractionResolution(
+          id: InteractionId(request.requestId),
+          owner: SessionOwner(ref),
+          kind: const OpenValue.known(InteractionResolutionKind.elsewhere),
+          response: response,
+          resolvedAt: now(),
+        ),
+      ),
+    );
+    if (watch.requests.isEmpty) {
+      reduceEvent(
+        ref,
+        ExecutionChanged(
+          meta: meta(ref, 'answer.elsewhere'),
+          state: ExecutionState(
+            kind: const OpenValue.known(ExecutionKind.running),
+            lastOutcome: store.peek(ref)?.execution?.lastOutcome,
+          ),
+        ),
+      );
+    }
+    mark(ref);
+  }
+
+  Future<CommandReceipt> _controlRequest(
+    SessionRef ref,
+    ClaudeWatch watch,
+    ClaudeRun run,
+    CommandId id,
+    String subtype,
+    ClaudeJson params,
+  ) async {
+    final requestId = claudeNewId();
+    final completer = Completer<ControlAnswer?>();
+    watch.pendingControls[requestId] = completer;
+    final line = controlLine(requestId, subtype, params);
+    final outcome = await writeWithRetry(run, line);
+    if (outcome != ClaudeSendOutcome.written) {
+      watch.pendingControls.remove(requestId);
+      return claudeSendReceipt(id, ref, outcome, nativeRef: requestId);
+    }
+    ControlAnswer? answer;
+    try {
+      answer = await completer.future.timeout(controlAnswerTimeout);
+    } on TimeoutException {
+      answer = null;
+    }
+    watch.pendingControls.remove(requestId);
+    if (answer == null) {
+      return claudeUncertain(id, ref, 'noControlAnswer');
+    }
+    if (!answer.success) {
+      return claudeRejected(
+        id,
+        ref,
+        answer.errorCode ?? 'controlRefused',
+        answer.error ?? 'The control request was refused',
+      );
+    }
+    return claudeAccepted(id, ref, nativeRef: requestId);
+  }
+
+  @override
+  List<SessionRef> orderedWatches() {
+    final preferred = first;
+    return [
+      if (preferred != null && watches.containsKey(preferred)) preferred,
+      ...watches.keys.where((ref) => ref != preferred),
+    ];
+  }
+
+  // --- helpers --------------------------------------------------------------
+
+  @override
+  void rememberInput(ClaudeWatch watch, String line) {
+    final frame = ClaudeFrame.parse(line);
+    if (frame is UserMessage) watch.events.rememberInput(frame);
+  }
+
+  @override
+  void updateSelection(
+    SessionRef ref,
+    ClaudeWatch watch, {
+    String? permissionMode,
+    String? modelId,
+    String? effort,
+    String? agentId,
+  }) {
+    final now = watch.selection;
+    final next = claudeWithSelection(
+      now,
+      permissionMode: permissionMode,
+      modelId: modelId,
+      effort: effort,
+      agentId: agentId,
+    );
+    if (claudeSameSelection(now, next)) return;
+    watch.selection = next;
+    if (store.peek(ref) == null) return;
+    reduceEvent(
+      ref,
+      SelectionChanged(meta: meta(ref, 'selection'), selection: next),
+    );
+    mark(ref);
+  }
+
+  void _markRelaunch(ClaudeWatch watch) {
+    if (watch.run != null) {
+      watch.relaunchPending = true;
+      watch.diedNeedsResync = false;
+    }
+  }
+
+  @override
+  void failPendingControls(ClaudeWatch watch) {
+    for (final completer in watch.pendingControls.values) {
+      if (!completer.isCompleted) completer.complete(null);
+    }
+    watch.pendingControls.clear();
+  }
+
+  @override
+  DateTime now() => clock();
+
+  @override
+  StreamPosition nextPosition() =>
+      StreamPosition(id: 'claude', epoch: 'claude', seq: BigInt.from(++seq));
+
+  @override
+  EventMeta meta(SessionRef ref, String nativeType) => EventMeta(
+    owner: SessionOwner(ref),
+    position: nextPosition(),
+    receivedAt: now(),
+    source: sourceFor(ref, nativeType),
+  );
+
+  @override
+  SourceProvenance sourceFor(SessionRef ref, String nativeType) =>
+      SourceProvenance(
+        harness: harness,
+        version: versionValue,
+        nativeType: nativeType,
+      );
+
+  @override
+  void reduceEvent(SessionRef ref, SessionEvent event) {
+    if (store.peek(ref) != null) store.apply(ref, event);
+  }
+
+  @override
+  void mark(SessionRef ref) {
+    if (closed) return;
+    if (dirty.isEmpty) Timer.run(_flush);
+    dirty.add(ref);
+  }
+
+  void _flush() {
+    final refs = dirty.toList();
+    dirty.clear();
+    if (closed) return;
+    for (final ref in refs) {
+      if (watches.containsKey(ref)) _changed.add(ref);
+    }
+  }
+}
+
+final class ClaudeWatch {
+  ClaudeWatch(this.ref, this.directory)
+    : selection = const Selection(permissionMode: 'default');
+
+  final SessionRef ref;
+  String? directory;
+  String? systemCwd;
+  int holds = 1;
+  ClaudeWatchPhase phase = ClaudeWatchPhase.reading;
+  DateTime? syncedAt;
+  int generation = 0;
+  ClaudeInitialize? catalog;
+  Selection selection;
+  String? title;
+  ClaudeExternalOwner? externalOwner;
+  OwnershipInfo? ownership;
+  bool readOnly = false;
+  ClaudeRun? run;
+  int? runPid;
+  late ClaudeEvents events;
+  ClaudeAttachment? attachment;
+  StreamSubscription<ClaudeAttachmentEvent>? eventsSub;
+  int attachGeneration = 0;
+  ClaudeCursor? cursor;
+  int? catchupBoundary;
+  bool attached = false;
+  bool resyncRequested = false;
+  bool resyncing = false;
+  bool reattachPending = false;
+  int reconnectToken = 0;
+  bool loadingOlder = false;
+  Future<void>? hydrateFuture;
+  Timer? stopTimer;
+  bool stopRequested = false;
+  bool resendInterruptAfterInit = false;
+  bool resendInterruptUsed = false;
+  int emissionsSinceStop = 0;
+  int systemInitsSinceStop = 0;
+  bool relaunchPending = false;
+  bool diedNeedsResync = false;
+  final requests = <String, PermissionRequest>{};
+  final resolved = <String>{};
+  final pendingControls = <String, Completer<ControlAnswer?>>{};
+}

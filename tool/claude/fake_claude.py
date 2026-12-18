@@ -278,6 +278,9 @@ class FakeSession:
         self.open_permissions: dict[str, dict] = {}
         self.pending_answer: dict | None = None
         self.interrupted = False
+        self.interrupt_count = 0
+        self.stubborn = False
+        self.mute = False
         self.eof = False
         if opts.get("resume"):
             self.load_transcript()
@@ -747,7 +750,8 @@ class FakeSession:
                     ],
                     "supportsAdaptiveThinking": True,
                     "supportsFastMode": True,
-                    "supportsAutoMode": True,
+                    "supportsAutoMode": os.environ.get("FAKE_CLAUDE_NO_AUTO")
+                    not in ("1", "true", "yes", "on"),
                     "supportsThinkingOff": False,
                 }
                 for value, resolved, display in MODELS
@@ -902,7 +906,22 @@ class FakeSession:
             )
             return
         if subtype == "interrupt":
+            self.interrupt_count += 1
             still_queued = [uuid_value for _frame, uuid_value, _text in self.queue]
+            if self.mute or (self.stubborn and self.interrupt_count == 1):
+                # Acknowledged but ignored: the turn keeps going without a
+                # result, as when an interrupt races the start of a turn.
+                self.emit_control(
+                    {
+                        "type": "control_response",
+                        "response": {
+                            "subtype": "success",
+                            "request_id": request_id,
+                            "response": {"still_queued": still_queued},
+                        },
+                    }
+                )
+                return
             for request_key in list(self.open_permissions.keys()):
                 self.emit_control(
                     {
@@ -977,9 +996,12 @@ class FakeSession:
         self.user_message_uuid = command_uuid
         self.turn_usage = {"input_tokens": 0, "output_tokens": 0}
         self.interrupted = False
+        self.interrupt_count = 0
         self.pending_answer = None
         self._answered = set()
         behavior = self.behavior_of(text)
+        self.stubborn = behavior == "stubborn"
+        self.mute = behavior == "mute"
         if not was_queued:
             self.emit_lifecycle(command_uuid, "queued")
         self.emit_lifecycle(command_uuid, "started")
@@ -990,6 +1012,10 @@ class FakeSession:
         self.emit_user_replay(frame, command_uuid)
         if behavior == "slow":
             self.run_slow(command_uuid)
+        elif behavior == "stubborn":
+            self.run_stubborn(command_uuid)
+        elif behavior == "mute":
+            self.run_mute()
         elif behavior in ("sh", "deny", "ask", "plan"):
             self.run_tool(command_uuid, behavior)
         else:
@@ -1012,6 +1038,49 @@ class FakeSession:
         self.emit_stream_message_stop(message_id)
         self.emit_result("success", False, "end_turn", answer)
         self.emit_lifecycle(command_uuid, "completed")
+
+
+    def run_stubborn(self, command_uuid: str) -> None:
+        self.begin_model_call()
+        message_id = f"msg_{uuid.uuid4().hex}"
+        self.emit_stream_start(message_id)
+        self.emit_stream_block_start(message_id, {"type": "text", "text": ""})
+        partial = "working "
+        self.emit_stream_text_delta(message_id, partial)
+        emitted_init = False
+        while True:
+            if self.interrupted and self.interrupt_count >= 2:
+                break
+            result = self.pump(0.05)
+            if result == "eof":
+                break
+            if self.interrupt_count == 1 and not emitted_init:
+                partial += "still "
+                self.emit_stream_text_delta(message_id, "still ")
+                self.emit_system_init(command_uuid)
+                emitted_init = True
+        if self.interrupted:
+            self.emit_assistant(message_id, [{"type": "text", "text": partial}])
+            self.emit_stream_block_stop(message_id)
+            self.emit_stream_message_delta(message_id, None)
+            self.emit_stream_message_stop(message_id)
+            self.emit_user_interrupted("[Request interrupted by user]")
+            self.emit_result("error_during_execution", True, None, None)
+            self.emit_lifecycle(command_uuid, "cancelled", idle=True)
+            return
+        self.emit_assistant(message_id, [{"type": "text", "text": partial}])
+        self.emit_stream_block_stop(message_id)
+        self.emit_stream_message_delta(message_id, "end_turn")
+        self.emit_stream_message_stop(message_id)
+        self.emit_result("success", False, "end_turn", partial)
+        self.emit_lifecycle(command_uuid, "completed")
+
+    def run_mute(self) -> None:
+        self.begin_model_call()
+        while True:
+            result = self.pump(0.05)
+            if result == "eof":
+                return
 
     def slow_delay(self) -> tuple[float, float]:
         first = float(os.environ.get("FAKE_CLAUDE_SLOW_FIRST_DELAY", "0.2"))
