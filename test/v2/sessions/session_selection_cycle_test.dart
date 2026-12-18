@@ -267,6 +267,40 @@ void main() {
     List<String> switches(LiveHandle handle) =>
         handle.selectionCalls.where((c) => c != 'refresh').toList();
 
+    test('a mode change while an agent stays selected settles and '
+        'remembers the mode', () async {
+      final modes = [
+        for (final id in ['ask', 'edit'])
+          CatalogEntry(
+            id: id,
+            kind: const OpenValue.known(CatalogKind.mode),
+            label: id,
+          ),
+      ];
+      final (live, handle) = await open(
+        modes: modes,
+        initial: const Selection(
+          modelId: 'alpha',
+          modelProviderId: 'prov',
+          modeId: 'ask',
+          agentId: 'build',
+        ),
+        onAgent: (current, agent) => Selection(
+          modelId: current.modelId,
+          modelProviderId: current.modelProviderId,
+          modelVariant: current.modelVariant,
+          agentId: current.agentId,
+          modeId: agent,
+        ),
+      );
+      await live.selectAgent(modes[1]);
+      expect(switches(handle), ['agent:edit']);
+      expect(handle.selectionState.selection?.agentId, 'build');
+      expect(handle.selectionState.selection?.modeId, 'edit');
+      expect(preferences.agentRecents(_server, _project), ['edit', 'ask']);
+      expect(preferences.agentModel(_server, _project, 'edit'), isNull);
+    });
+
     test('a model switch remembers the one before it', () async {
       final (live, _) = await open();
       await live.selectModel(_beta);

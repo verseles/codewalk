@@ -316,6 +316,117 @@ void main() {
         await run.stop();
       });
 
+      test('an identical retry of a reserved but undelivered answer completes '
+          'delivery', () async {
+        final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+        addTearDown(() => temp.deleteSync(recursive: true));
+        final shim = Directory('${temp.path}/bin')..createSync();
+        final realCat =
+            (Process.runSync('/bin/sh', ['-c', 'command -v cat']).stdout
+                    as String)
+                .trim();
+        _writeExecutable(File('${shim.path}/cat'), r'''#!/bin/sh
+if [ "$#" -eq 1 ]; then
+  case "$1" in
+    *.part)
+      count=$("$REAL_CAT" "$COPY_COUNT_FILE" 2>/dev/null || printf 0)
+      count=$((count + 1))
+      printf '%s\n' "$count" > "$COPY_COUNT_FILE"
+      if [ -f "$COPY_ARM_FILE" ] && [ "$count" -eq 2 ] && [ ! -f "$COPY_FAIL_FILE" ]; then
+        : > "$COPY_FAIL_FILE"
+        exit 1
+      fi
+      ;;
+  esac
+fi
+exec "$REAL_CAT" "$@"
+''');
+        final armFile = File('${temp.path}/arm');
+        final countFile = File('${temp.path}/count');
+        harness = make(
+          extraEnv: {
+            'PATH':
+                '${shim.path}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+            'REAL_CAT': realCat,
+            'COPY_COUNT_FILE': countFile.path,
+            'COPY_ARM_FILE': armFile.path,
+            'COPY_FAIL_FILE': '${temp.path}/failed',
+          },
+        );
+        final run = await harness.launch();
+        final attachment = await run.attach();
+        harness.track(attachment);
+        final probe = AttachmentProbe(attachment);
+        addTearDown(probe.cancel);
+        expect(await attachment.initialized, isNotNull);
+        expect(
+          await run.sendLine(userLine(claudeUuid(), 'SCRIPT:sh')),
+          ClaudeSendOutcome.written,
+        );
+        await probe.waitFor(
+          () => probe.frames.whereType<PermissionRequest>().isNotEmpty,
+          reason: 'permission request',
+        );
+        final request = probe.frames.whereType<PermissionRequest>().single;
+        final answer = allowLine(request.requestId, request.input);
+        countFile.writeAsStringSync('0\n');
+        armFile.writeAsStringSync('go');
+        expect(
+          await run.sendAnswer(request.requestId, answer),
+          ClaudeSendOutcome.uncertain,
+        );
+        final journal = File('${run.runDir}/in.jsonl');
+        expect(
+          journal
+              .readAsLinesSync()
+              .where((line) => line.contains(request.requestId))
+              .length,
+          1,
+        );
+        expect(
+          File('${run.runDir}/delivered/${request.requestId}').existsSync(),
+          isFalse,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        expect(
+          probe.frames.whereType<CommandLifecycle>().any(
+            (frame) => frame.state == 'completed',
+          ),
+          isFalse,
+          reason: 'answer not delivered by the failed copy',
+        );
+        expect(
+          await run.sendAnswer(request.requestId, answer),
+          ClaudeSendOutcome.written,
+        );
+        await probe.waitFor(
+          () => probe.frames.whereType<CommandLifecycle>().any(
+            (frame) => frame.state == 'completed',
+          ),
+          reason: 'completed after the retry delivered the answer',
+        );
+        expect(
+          File('${run.runDir}/delivered/${request.requestId}').existsSync(),
+          isTrue,
+        );
+        expect(
+          journal
+              .readAsLinesSync()
+              .where((line) => line.contains(request.requestId))
+              .length,
+          1,
+        );
+        expect(
+          await run.sendAnswer(
+            request.requestId,
+            denyLine(request.requestId, 'No'),
+          ),
+          ClaudeSendOutcome.alreadyAnswered,
+        );
+        await attachment.close();
+        await run.stop();
+      });
+
       test(
         'a dead pid reports dead and a live session refuses a second launch',
         () async {
@@ -714,6 +825,80 @@ void main() {
         },
       );
 
+      test('a post-launch metadata failure stops the verified child before '
+          'removing the run directory', () async {
+        final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+        addTearDown(() => temp.deleteSync(recursive: true));
+        final shim = Directory('${temp.path}/bin')..createSync();
+        final realMv =
+            (Process.runSync('/bin/sh', ['-c', 'command -v mv']).stdout
+                    as String)
+                .trim();
+        final pidFile = File('${temp.path}/claude.pid');
+        final wrapper = File('${temp.path}/claude-wrapper')
+          ..writeAsStringSync(
+            '#!/bin/sh\nprintf "%s\\n" "\$\$" > '
+            '${claudeShellQuote(pidFile.path)}\n'
+            'exec python3 ${claudeShellQuote(fakeClaudePath())} "\$@"\n',
+          );
+        Process.runSync('chmod', ['755', wrapper.path]);
+        _writeExecutable(File('${shim.path}/mv'), r'''#!/bin/sh
+last=
+for arg do last=$arg; done
+case "$last" in
+  */meta) exit 1 ;;
+esac
+exec "$REAL_MV" "$@"
+''');
+        harness = make(
+          extraEnv: {
+            'PATH':
+                '${shim.path}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+            'REAL_MV': realMv,
+          },
+        );
+        final session = claudeUuid();
+        final runId = claudeUuid();
+        int? childPid;
+        addTearDown(() {
+          if (childPid != null) {
+            try {
+              Process.killPid(childPid, ProcessSignal.sigkill);
+            } on Object {
+              // Already gone.
+            }
+          }
+        });
+        Object? error;
+        try {
+          await harness.runs().launch(
+            claudePath: wrapper.path,
+            sessionId: session,
+            runId: runId,
+            projectDir: harness.project.path,
+          );
+        } on Object catch (caught) {
+          error = caught;
+        }
+        expect(error, isA<ClaudeRunException>());
+        expect(
+          (error! as ClaudeRunException).stderr,
+          contains('cannot write meta'),
+        );
+        expect(pidFile.existsSync(), isTrue, reason: 'child started');
+        childPid = int.parse(pidFile.readAsStringSync().trim());
+        await _waitUntil(
+          () async =>
+              Process.runSync('kill', ['-0', '$childPid']).exitCode != 0,
+          timeout: const Duration(seconds: 4),
+          reason: 'launched child stopped',
+        );
+        expect(
+          Directory('${harness.stateRoot}/$session/$runId').existsSync(),
+          isFalse,
+        );
+      });
+
       test('two waiters on a stale launch lock leave one owner', () async {
         harness = make();
         final session = claudeUuid();
@@ -895,6 +1080,201 @@ exec "$REAL_CAT" "$@"''');
             await run.sendLine(userLine(uuid, 'SCRIPT:text')),
             ClaudeSendOutcome.written,
           );
+          expect(lock.existsSync(), isFalse);
+          expect(reap.existsSync(), isFalse);
+          await run.stop();
+        },
+      );
+
+      test(
+        'a fresh empty launch lock waits for the grace age before reaping',
+        () async {
+          harness = make();
+          final session = claudeUuid();
+          final lock = Directory('${harness.stateRoot}/$session/.launch.lock')
+            ..createSync(recursive: true);
+          var completed = false;
+          final launch = harness
+              .runs()
+              .shell
+              .run(claudeLaunchScript, [
+                harness.claudePath,
+                session,
+                claudeUuid(),
+                'session-id',
+                'default',
+                '',
+                '',
+                '',
+                harness.project.path,
+              ])
+              .whenComplete(() => completed = true);
+          await Future<void>.delayed(const Duration(milliseconds: 1200));
+          expect(completed, isFalse);
+          expect(lock.existsSync(), isTrue);
+          Process.runSync('touch', ['-d', '2 minutes ago', lock.path]);
+          final result = await launch.timeout(const Duration(seconds: 8));
+          expect(result.exitCode, 0, reason: result.stderrText);
+          expect(lock.existsSync(), isFalse);
+          final pid = (jsonDecode(result.stdoutText) as Map)['pid'] as int;
+          Process.killPid(pid, ProcessSignal.sigkill);
+        },
+      );
+
+      test(
+        'a fresh empty writer lock waits for the grace age before reaping',
+        () async {
+          harness = make();
+          final run = await harness.launch();
+          final lock = Directory('${run.runDir}/lock')..createSync();
+          var completed = false;
+          final sending = run
+              .sendLine(userLine(claudeUuid(), 'SCRIPT:text'))
+              .whenComplete(() => completed = true);
+          await Future<void>.delayed(const Duration(milliseconds: 1200));
+          expect(completed, isFalse);
+          expect(lock.existsSync(), isTrue);
+          Process.runSync('touch', ['-d', '2 minutes ago', lock.path]);
+          expect(
+            await sending.timeout(const Duration(seconds: 15)),
+            ClaudeSendOutcome.written,
+          );
+          expect(lock.existsSync(), isFalse);
+          await run.stop();
+        },
+      );
+
+      test(
+        'a paused reaper claim is not taken over while the launch lock is stale',
+        () async {
+          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          addTearDown(() => temp.deleteSync(recursive: true));
+          final shim = Directory('${temp.path}/bin')..createSync();
+          final realMkdir =
+              (Process.runSync('/bin/sh', ['-c', 'command -v mkdir']).stdout
+                      as String)
+                  .trim();
+          _writeExecutable(File('${shim.path}/mkdir'), r'''#!/bin/sh
+"$REAL_MKDIR" "$@" || exit $?
+case "$*" in
+  *.reap)
+    if [ ! -f "$REAP_PAUSED" ]; then
+      : > "$REAP_PAUSED"
+      sleep 1
+    fi
+    ;;
+esac
+exit 0
+''');
+          harness = make(
+            extraEnv: {
+              'PATH':
+                  '${shim.path}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+              'REAL_MKDIR': realMkdir,
+              'REAP_PAUSED': '${temp.path}/paused',
+            },
+          );
+          final session = claudeUuid();
+          final lock = Directory('${harness.stateRoot}/$session/.launch.lock')
+            ..createSync(recursive: true);
+          File('${lock.path}/pid').writeAsStringSync('999999\n');
+          File('${lock.path}/boot').writeAsStringSync('oldboot\n');
+          final shell = harness.runs().shell;
+          Future<ClaudeShellResult> launchOnce() =>
+              shell.run(claudeLaunchScript, [
+                harness.claudePath,
+                session,
+                claudeUuid(),
+                'session-id',
+                'default',
+                '',
+                '',
+                '',
+                harness.project.path,
+              ]);
+          final first = launchOnce();
+          await waitFor(
+            () => File('${temp.path}/paused').existsSync(),
+            reason: 'reaper paused after mkdir',
+          );
+          final reap = Directory('${lock.path}.reap');
+          final second = launchOnce();
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+          expect(reap.existsSync(), isTrue);
+          expect(File('${reap.path}/pid').existsSync(), isFalse);
+          expect(File('${lock.path}/pid').readAsStringSync().trim(), '999999');
+          final results = await Future.wait([
+            first,
+            second,
+          ]).timeout(const Duration(seconds: 10));
+          final codes = [for (final result in results) result.exitCode]..sort();
+          expect(codes, [0, 4]);
+          expect(lock.existsSync(), isFalse);
+          expect(reap.existsSync(), isFalse);
+          final winner = results.firstWhere((result) => result.exitCode == 0);
+          final pid = (jsonDecode(winner.stdoutText) as Map)['pid'] as int;
+          Process.killPid(pid, ProcessSignal.sigkill);
+        },
+      );
+
+      test(
+        'a paused reaper claim is not taken over while the writer lock is stale',
+        () async {
+          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          addTearDown(() => temp.deleteSync(recursive: true));
+          final shim = Directory('${temp.path}/bin')..createSync();
+          final realMkdir =
+              (Process.runSync('/bin/sh', ['-c', 'command -v mkdir']).stdout
+                      as String)
+                  .trim();
+          _writeExecutable(File('${shim.path}/mkdir'), r'''#!/bin/sh
+"$REAL_MKDIR" "$@" || exit $?
+case "$*" in
+  *.reap)
+    if [ ! -f "$REAP_PAUSED" ]; then
+      : > "$REAP_PAUSED"
+      sleep 1
+    fi
+    ;;
+esac
+exit 0
+''');
+          harness = make(
+            extraEnv: {
+              'PATH':
+                  '${shim.path}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+              'REAL_MKDIR': realMkdir,
+              'REAP_PAUSED': '${temp.path}/paused',
+            },
+          );
+          final run = await harness.launch();
+          final lock = Directory('${run.runDir}/lock')..createSync();
+          File('${lock.path}/pid').writeAsStringSync('999999\n');
+          File('${lock.path}/boot').writeAsStringSync('oldboot\n');
+          final firstLine = userLine(claudeUuid(), 'SCRIPT:text');
+          final secondLine = userLine(claudeUuid(), 'SCRIPT:text');
+          final first = run.sendLine(firstLine);
+          await waitFor(
+            () => File('${temp.path}/paused').existsSync(),
+            reason: 'writer reaper paused after mkdir',
+          );
+          final reap = Directory('${lock.path}.reap');
+          final second = run.sendLine(secondLine);
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+          expect(reap.existsSync(), isTrue);
+          expect(File('${reap.path}/pid').existsSync(), isFalse);
+          expect(File('${lock.path}/pid').readAsStringSync().trim(), '999999');
+          final outcomes = await Future.wait([
+            first,
+            second,
+          ]).timeout(const Duration(seconds: 15));
+          expect(outcomes, [
+            ClaudeSendOutcome.written,
+            ClaudeSendOutcome.written,
+          ]);
+          final journal = File('${run.runDir}/in.jsonl').readAsStringSync();
+          expect(journal, contains(firstLine.trim()));
+          expect(journal, contains(secondLine.trim()));
           expect(lock.existsSync(), isFalse);
           expect(reap.existsSync(), isFalse);
           await run.stop();

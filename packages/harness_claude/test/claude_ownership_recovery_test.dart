@@ -586,6 +586,171 @@ void main() {
           );
         },
       );
+
+      test(
+        'an ended run resolves its open interactions as cancelled',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = _core(harness, history, runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final created = await sessions.create(project: projectRef(harness));
+          final ref = created.ref;
+          await waitFor(() => sessions.catalog(ref) != null);
+          await waitFor(() => sessions.isAttached(ref));
+          expect(
+            (await sessions.send(
+              ref,
+              const CommandId('permission'),
+              text: 'SCRIPT:sh',
+            )).state.known,
+            ReceiptState.accepted,
+          );
+          await _waitForStore(
+            sessions,
+            ref,
+            (s) => s.interactions.any(
+              (item) => item.kind.known == InteractionKind.permission,
+            ),
+            reason: 'open permission interaction',
+          );
+          final run = sessions.liveRun(ref)!;
+          final pid = (await run.state()).meta!.pid!;
+          Process.killPid(pid, ProcessSignal.sigkill);
+          final deadline = DateTime.now().add(const Duration(seconds: 8));
+          while ((await run.state()).alive &&
+              DateTime.now().isBefore(deadline)) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          }
+          await sessions.runTick();
+          await _waitForStore(
+            sessions,
+            ref,
+            (s) => s.interactions.isEmpty,
+            reason: 'open interaction resolved when the run ended',
+          );
+          expect(sessions.watches[ref]!.requests, isEmpty);
+          final next = await harness.launch(
+            sessionId: ref.nativeId,
+            manager: runs,
+          );
+          await sessions.refreshOwnership(ref);
+          await waitFor(
+            () => sessions.liveRun(ref)?.runId == next.runId,
+            reason: 'run after the ended one adopted',
+          );
+          expect(
+            sessions.store.peek(ref)!.interactions,
+            isEmpty,
+            reason: 'no stale card after adoption',
+          );
+        },
+      );
+
+      test(
+        'a transient history failure keeps items and interactions and leaves '
+        'a retryable degraded state',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = _core(harness, history, runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final created = await sessions.create(project: projectRef(harness));
+          final ref = created.ref;
+          await waitFor(() => sessions.catalog(ref) != null);
+          await waitFor(() => sessions.isAttached(ref));
+          expect(
+            (await sessions.send(
+              ref,
+              const CommandId('permission'),
+              text: 'SCRIPT:sh',
+            )).state.known,
+            ReceiptState.accepted,
+          );
+          await _waitForStore(
+            sessions,
+            ref,
+            (s) =>
+                s.interactions.isNotEmpty &&
+                s.timeline.isNotEmpty &&
+                s.execution?.kind.known == ExecutionKind.waitingForApproval,
+            reason: 'visible conversation waiting for approval',
+          );
+          final before = sessions.store.peek(ref)!;
+          final timelineCount = before.timeline.length;
+          final interactionCount = before.interactions.length;
+          history.failNewest = true;
+          await sessions.refresh(ref);
+          expect(sessions.phase(ref), ClaudeWatchPhase.failed);
+          final after = sessions.store.peek(ref)!;
+          expect(after.timeline.length, greaterThanOrEqualTo(timelineCount));
+          expect(after.interactions.length, interactionCount);
+          expect(after.execution?.kind.known, ExecutionKind.waitingForApproval);
+          history.failNewest = false;
+          await sessions.refresh(ref);
+          await waitFor(
+            () => sessions.phase(ref) == ClaudeWatchPhase.live,
+            reason: 'live after history read recovered',
+          );
+        },
+      );
+
+      test(
+        'reattach attaches once when the ownership refresh already restarted '
+        'the follower',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = _core(harness, history, runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final created = await sessions.create(project: projectRef(harness));
+          final ref = created.ref;
+          await waitFor(() => sessions.catalog(ref) != null);
+          await waitFor(() => sessions.isAttached(ref));
+          final watch = sessions.watches[ref]!;
+          final run = watch.run!;
+          final followsBefore = tracking.followStarts;
+          tracking.failAgents = true;
+          expect(await sessions.refreshOwnership(ref), isTrue);
+          await sessions.detach(ref, watch);
+          expect(watch.attached, isFalse);
+          tracking.failAgents = false;
+          await sessions.reattach(ref);
+          await waitFor(
+            () => sessions.isAttached(ref),
+            reason: 'attached after reattach',
+          );
+          expect(tracking.followStarts, followsBefore + 1);
+          expect(sessions.liveRun(ref)?.runId, run.runId);
+        },
+      );
     });
   }
 }

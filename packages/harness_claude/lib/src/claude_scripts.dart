@@ -4,6 +4,8 @@
 /// the script itself.
 library;
 
+export 'claude_write_script.dart';
+
 /// Claude Code CLI versions and values CodeWalk accepts.
 const claudeMinimumVersion = '2.1.322';
 
@@ -246,10 +248,32 @@ esac
 
 boot=$(boot_id)
 LOCK_DIR=
+lock_aged() {
+  [ -n "$(find "$1" -prune -mmin +0.5 2>/dev/null)" ]
+}
+reap_owned() {
+  [ "$(cat "$1/pid" 2>/dev/null || true)" = "$$" ] &&
+    [ "$(cat "$1/boot" 2>/dev/null || true)" = "$boot" ]
+}
+lock_stale() {
+  sl=$1
+  slp=$(cat "$sl/pid" 2>/dev/null || true)
+  slb=$(cat "$sl/boot" 2>/dev/null || true)
+  case "$slp" in
+    ''|*[!0-9]*) lock_aged "$sl" ;;
+    *)
+      ! kill -0 "$slp" 2>/dev/null ||
+        { [ -n "$slb" ] && [ "$slb" != "$boot" ]; }
+      ;;
+  esac
+}
 release_lock() {
   if [ -n "$LOCK_DIR" ]; then
-    rm -f "$LOCK_DIR/pid" "$LOCK_DIR/boot"
-    rmdir "$LOCK_DIR" 2>/dev/null || rm -rf "$LOCK_DIR"
+    if [ "$(cat "$LOCK_DIR/pid" 2>/dev/null || true)" = "$$" ] &&
+      [ "$(cat "$LOCK_DIR/boot" 2>/dev/null || true)" = "$boot" ]; then
+      rm -f "$LOCK_DIR/pid" "$LOCK_DIR/boot"
+      rmdir "$LOCK_DIR" 2>/dev/null || rm -rf "$LOCK_DIR"
+    fi
     LOCK_DIR=
   fi
 }
@@ -258,7 +282,6 @@ trap 'release_lock' 0
 acquire_lock() {
   l=$1
   n=0
-  missing=0
   while [ "$n" -lt 200 ]; do
     if mkdir "$l" 2>/dev/null; then
       printf '%s\n' "$$" > "$l/pid"
@@ -268,15 +291,7 @@ acquire_lock() {
     fi
     lp=$(cat "$l/pid" 2>/dev/null || true)
     lb=$(cat "$l/boot" 2>/dev/null || true)
-    if [ -z "$lp" ]; then
-      missing=$((missing + 1))
-      if [ "$missing" -lt 20 ]; then
-        sleep 0.05
-        n=$((n + 1))
-        continue
-      fi
-    elif kill -0 "$lp" 2>/dev/null && { [ -z "$lb" ] || [ "$lb" = "$boot" ]; }; then
-      missing=0
+    if ! lock_stale "$l"; then
       sleep 0.05
       n=$((n + 1))
       continue
@@ -284,30 +299,38 @@ acquire_lock() {
     if mkdir "$l.reap" 2>/dev/null; then
       printf '%s\n' "$$" > "$l.reap/pid"
       printf '%s\n' "$boot" > "$l.reap/boot"
-      np=$(cat "$l/pid" 2>/dev/null || true)
-      nb=$(cat "$l/boot" 2>/dev/null || true)
-      if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ]; then
-        rm -rf "$l" 2>/dev/null || true
+      if reap_owned "$l.reap"; then
+        np=$(cat "$l/pid" 2>/dev/null || true)
+        nb=$(cat "$l/boot" 2>/dev/null || true)
+        if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ]; then
+          rm -rf "$l" 2>/dev/null || true
+        fi
+        if reap_owned "$l.reap"; then
+          rm -f "$l.reap/pid" "$l.reap/boot"
+          rmdir "$l.reap" 2>/dev/null || rm -rf "$l.reap" 2>/dev/null || true
+        fi
       fi
-      rm -f "$l.reap/pid" "$l.reap/boot"
-      rmdir "$l.reap" 2>/dev/null || rm -rf "$l.reap" 2>/dev/null || true
     else
       rp=$(cat "$l.reap/pid" 2>/dev/null || true)
       rb=$(cat "$l.reap/boot" 2>/dev/null || true)
-      reap_dead=0
+      reap_gone=0
       case "$rp" in
-        ''|*[!0-9]*) reap_dead=1 ;;
+        ''|*[!0-9]*) ;;
         *)
           if ! kill -0 "$rp" 2>/dev/null || { [ -n "$rb" ] && [ "$rb" != "$boot" ]; }; then
-            reap_dead=1
+            reap_gone=1
           fi
           ;;
       esac
-      if [ "$reap_dead" = 1 ] || [ -n "$(find "$l.reap" -prune -mmin +0.5 2>/dev/null)" ]; then
-        rm -rf "$l.reap" 2>/dev/null || true
+      if [ "$reap_gone" = 1 ] || lock_aged "$l.reap"; then
+        if [ "$(cat "$l.reap/pid" 2>/dev/null || true)" = "$rp" ] &&
+          [ "$(cat "$l.reap/boot" 2>/dev/null || true)" = "$rb" ]; then
+          if [ "$reap_gone" = 1 ] || lock_aged "$l.reap"; then
+            rm -rf "$l.reap" 2>/dev/null || true
+          fi
+        fi
       fi
     fi
-    missing=0
     sleep 0.01
     n=$((n + 1))
   done
@@ -339,7 +362,31 @@ if [ -e "$rdir" ]; then
   exit 4
 fi
 created=0
+child_pid=
+stop_child() {
+  if [ -n "$child_pid" ]; then
+    if is_alive "$child_pid"; then
+      kill -TERM "$child_pid" 2>/dev/null || true
+      w=0
+      while is_alive "$child_pid" && [ "$w" -lt 100 ]; do
+        sleep 0.05
+        w=$((w + 1))
+      done
+      if is_alive "$child_pid"; then
+        kill -KILL "$child_pid" 2>/dev/null || true
+        w=0
+        while is_alive "$child_pid" && [ "$w" -lt 50 ]; do
+          sleep 0.05
+          w=$((w + 1))
+        done
+      fi
+      wait "$child_pid" 2>/dev/null || true
+    fi
+    child_pid=
+  fi
+}
 fail_run() {
+  stop_child
   if [ "$created" = 1 ]; then
     if [ -f "$rdir/err.log" ]; then
       tail -n 20 "$rdir/err.log" >&2 2>/dev/null || true
@@ -408,25 +455,42 @@ else
   fail_run 'no way to detach the run (no setsid, perl or systemd-run)'
 fi
 
+systemd_env_names() {
+  env 2>/dev/null | while IFS= read -r line; do
+    case "$line" in
+      *=*) ;;
+      *) continue ;;
+    esac
+    name=${line%%=*}
+    case "$name" in
+      ''|[0-9]*|*[!A-Za-z0-9_]*) continue ;;
+    esac
+    case "$name" in
+      PATH|CLAUDE_CONFIG_DIR|ANTHROPIC_*|CLAUDE_CODE_*|HTTP_PROXY|HTTPS_PROXY|NO_PROXY|ALL_PROXY|http_proxy|https_proxy|no_proxy|all_proxy) ;;
+      *) continue ;;
+    esac
+    eval "present=\${$name+x}" 2>/dev/null || continue
+    [ "$present" = x ] || continue
+    printf '%s\n' "$name"
+  done | sort -u
+}
 launch_with_systemd() {
+  if ! systemd-run --help 2>&1 | grep -q -- '--expand-environment'; then
+    fail_run 'systemd-run lacks --expand-environment=no; systemd 254 or newer is required'
+  fi
+  names=$(systemd_env_names || true)
   set -- sh "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@"
   set -- sh -c "$runner" "$@"
-  envs=$(env 2>/dev/null || true)
   oldifs=$IFS
   set -f
   IFS='
 '
-  for line in $envs; do
-    name=${line%%=*}
-    val=${line#*=}
-    case "$name" in
-      PATH|CLAUDE_CONFIG_DIR|ANTHROPIC_*|CLAUDE_CODE_*|HTTP_PROXY|HTTPS_PROXY|NO_PROXY|ALL_PROXY|http_proxy|https_proxy|no_proxy|all_proxy)
-        set -- "--setenv=$name=$val" "$@"
-        ;;
-    esac
+  for name in $names; do
+    set -- "--setenv=$name" "$@"
   done
   IFS=$oldifs
   set +f
+  set -- "--expand-environment=no" "$@"
   set -- systemd-run --user --collect --quiet --unit="codewalk-claude-$run" "$@"
   "$@" </dev/null >/dev/null 2>&1 || fail_run 'systemd-run failed to start claude'
 }
@@ -456,6 +520,7 @@ esac
 if ! is_alive "$pid"; then
   fail_run 'claude exited during launch'
 fi
+child_pid=$pid
 
 started=$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date)
 {
@@ -496,7 +561,7 @@ while kill -0 "$pid" 2>/dev/null; do
   sleep "$interval"
 done'
 if [ "$detach" = systemd ]; then
-  systemd-run --user --collect --quiet --unit="codewalk-claude-watch-$run" sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 || true
+  systemd-run --user --collect --quiet --expand-environment=no --unit="codewalk-claude-watch-$run" sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 || true
 elif command -v setsid >/dev/null 2>&1; then
   setsid sh -c "$watcher" sh "$pid" "$rdir/in.jsonl" "$rdir/out.jsonl" "$watchdog_minutes" "$watchdog_interval" </dev/null >/dev/null 2>&1 &
 elif command -v perl >/dev/null 2>&1; then
@@ -506,261 +571,6 @@ else
 fi
 release_lock
 printf '{"run":"%s","pid":%s,"boot":"%s"}\n' "$run" "$pid" "$boot"
-''';
-
-/// Stages a line, checks its byte length and single trailing newline, then
-/// appends it to the run journal and copies it into the FIFO under the run
-/// lock from a detached writer.
-///
-/// Arguments: run directory, byte length, `line` or `answer`, request id for
-/// answers (empty otherwise). The line arrives on stdin. Exit 2: rejected
-/// (nothing written); 3: answer already journaled; 4: run is not alive.
-const claudeWriteScript = r'''set -u
-umask 077
-if [ "$#" -lt 4 ]; then
-  exit 64
-fi
-rdir=$1
-len=$2
-kind=$3
-rid=$4
-root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
-
-is_uuid() {
-  [ "${#1}" -eq 36 ] || return 1
-  case "$1" in
-    *[!0-9a-fA-F-]*) return 1 ;;
-  esac
-  printf '%s\n' "$1" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
-}
-
-case "$len" in
-  ''|*[!0-9]*) exit 64 ;;
-esac
-case "$kind" in
-  line) ;;
-  answer)
-    case "$rid" in
-      ''|*[!A-Za-z0-9._:-]*) exit 64 ;;
-    esac
-    ;;
-  *) exit 64 ;;
-esac
-case "$rdir" in
-  "$root"/*/*) ;;
-  *) exit 64 ;;
-esac
-rest=${rdir#"$root"/}
-session=${rest%%/*}
-run=${rest#*/}
-case "$run" in
-  */*) exit 64 ;;
-esac
-is_uuid "$session" || exit 64
-is_uuid "$run" || exit 64
-[ "$rdir" = "$root/$session/$run" ] || exit 64
-[ -d "$rdir" ] || exit 4
-mkdir -p "$rdir/msg" || exit 1
-
-part="$rdir/msg/$$.part"
-status="$rdir/msg/$$.status"
-rm -f "$part" "$status"
-if ! cat > "$part"; then
-  rm -f "$part"
-  exit 1
-fi
-
-size=$(wc -c < "$part" | tr -d ' \t\r\n')
-if [ "$size" != "$len" ]; then
-  rm -f "$part"
-  exit 2
-fi
-if [ "$size" -le 1 ]; then
-  rm -f "$part"
-  exit 2
-fi
-last=$(tail -c 1 "$part" | wc -l | tr -d ' \t\r\n')
-before=$(head -c $((size - 1)) "$part" | wc -l | tr -d ' \t\r\n')
-if [ "$last" != 1 ] || [ "$before" != 0 ]; then
-  rm -f "$part"
-  exit 2
-fi
-
-writer='rdir=$1; kind=$2; rid=$3; part=$4; status=$5; owned=0; lock=$rdir/lock
-boot_id() {
-  if [ -r /proc/sys/kernel/random/boot_id ]; then
-    tr -cd "A-Za-z0-9_.:-" < /proc/sys/kernel/random/boot_id
-  else
-    sysctl -n kern.boottime 2>/dev/null | tr -cd "A-Za-z0-9_.:,={}-"
-  fi
-}
-release_lock() {
-  if [ "$owned" = 1 ]; then
-    rm -f "$lock/pid" "$lock/boot"
-    rmdir "$lock" 2>/dev/null || rm -rf "$lock"
-  fi
-}
-finish() {
-  code=$1
-  release_lock
-  rm -f "$part"
-  printf "%s\n" "$code" > "$status.tmp" && mv "$status.tmp" "$status"
-  exit "$code"
-}
-boot=$(boot_id)
-n=0
-missing=0
-while [ "$n" -lt 200 ]; do
-  if mkdir "$lock" 2>/dev/null; then
-    printf "%s\n" "$$" > "$lock/pid"
-    printf "%s\n" "$boot" > "$lock/boot"
-    owned=1
-    break
-  fi
-  lp=$(cat "$lock/pid" 2>/dev/null || true)
-  lb=$(cat "$lock/boot" 2>/dev/null || true)
-  if [ -z "$lp" ]; then
-    missing=$((missing + 1))
-    if [ "$missing" -lt 20 ]; then
-      sleep 0.05
-      n=$((n + 1))
-      continue
-    fi
-  elif kill -0 "$lp" 2>/dev/null && { [ -z "$lb" ] || [ "$lb" = "$boot" ]; }; then
-    missing=0
-    sleep 0.05
-    n=$((n + 1))
-    continue
-  fi
-  if mkdir "$lock.reap" 2>/dev/null; then
-    printf "%s\n" "$$" > "$lock.reap/pid"
-    printf "%s\n" "$boot" > "$lock.reap/boot"
-    np=$(cat "$lock/pid" 2>/dev/null || true)
-    nb=$(cat "$lock/boot" 2>/dev/null || true)
-    if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ]; then
-      rm -rf "$lock" 2>/dev/null || true
-    fi
-    rm -f "$lock.reap/pid" "$lock.reap/boot"
-    rmdir "$lock.reap" 2>/dev/null || rm -rf "$lock.reap" 2>/dev/null || true
-  else
-    rp=$(cat "$lock.reap/pid" 2>/dev/null || true)
-    rb=$(cat "$lock.reap/boot" 2>/dev/null || true)
-    reap_dead=0
-    case "$rp" in
-      ""|*[!0-9]*) reap_dead=1 ;;
-      *)
-        if ! kill -0 "$rp" 2>/dev/null || { [ -n "$rb" ] && [ "$rb" != "$boot" ]; }; then
-          reap_dead=1
-        fi
-        ;;
-    esac
-    if [ "$reap_dead" = 1 ] || [ -n "$(find "$lock.reap" -prune -mmin +0.5 2>/dev/null)" ]; then
-      rm -rf "$lock.reap" 2>/dev/null || true
-    fi
-  fi
-  missing=0
-  sleep 0.01
-  n=$((n + 1))
-done
-if [ "$owned" != 1 ]; then
-  finish 6
-fi
-if [ "$kind" = answer ]; then
-  if [ -f "$rdir/in.jsonl" ] && grep -F -e "\"type\":\"control_response\"" "$rdir/in.jsonl" 2>/dev/null | grep -F -e "\"request_id\":\"$rid\"" >/dev/null 2>&1; then
-    if grep -F -x -f "$part" "$rdir/in.jsonl" >/dev/null 2>&1; then
-      finish 0
-    fi
-    finish 3
-  fi
-fi
-meta="$rdir/meta"
-m_pid=""
-m_boot=""
-m_session=""
-m_run=""
-if [ -f "$meta" ]; then
-  m_pid=$(sed -n "s/^pid=//p" "$meta" | head -n 1 | tr -d "\r")
-  m_boot=$(sed -n "s/^boot=//p" "$meta" | head -n 1 | tr -d "\r")
-  m_session=$(sed -n "s/^session=//p" "$meta" | head -n 1 | tr -d "\r")
-  m_run=$(sed -n "s/^run=//p" "$meta" | head -n 1 | tr -d "\r")
-fi
-psession=$(basename "$(dirname "$rdir")")
-prun=$(basename "$rdir")
-case "$m_pid" in
-  ""|*[!0-9]*) finish 4 ;;
-esac
-if ! kill -0 "$m_pid" 2>/dev/null || [ "$m_boot" != "$boot" ] || [ "$m_session" != "$psession" ] || [ "$m_run" != "$prun" ]; then
-  finish 4
-fi
-if [ ! -p "$rdir/in" ]; then
-  finish 4
-fi
-if ! cat "$part" >> "$rdir/in.jsonl"; then
-  finish 1
-fi
-cat "$part" > "$rdir/in" &
-copier=$!
-while kill -0 "$copier" 2>/dev/null; do
-  if ! kill -0 "$m_pid" 2>/dev/null || [ "$(boot_id)" != "$boot" ]; then
-    kill -TERM "$copier" 2>/dev/null || true
-    wait "$copier" 2>/dev/null || true
-    finish 4
-  fi
-  sleep 0.02
-done
-wait "$copier"
-copier_code=$?
-if [ "$copier_code" -ne 0 ]; then
-  finish 1
-fi
-finish 0'
-
-wkillup=unknown
-wlinger=no
-if command -v loginctl >/dev/null 2>&1; then
-  wuser=$(id -un 2>/dev/null || printf '%s' "${USER:-}")
-  if [ -n "$wuser" ]; then
-    wl=$(loginctl show-user "$wuser" -p Linger 2>/dev/null | sed -n 's/^Linger=//p' | head -n 1 | tr -d '\r ')
-    case "$wl" in yes|true|1) wlinger=yes ;; esac
-  fi
-fi
-if command -v busctl >/dev/null 2>&1; then
-  wout=$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager KillUserProcesses 2>/dev/null || true)
-  wk=$(printf '%s\n' "$wout" | sed -n 's/^b[[:space:]]*//p' | head -n 1 | tr -d '\r ')
-  case "$wk" in true) wkillup=yes ;; false) wkillup=no ;; esac
-fi
-if [ "$wkillup" = yes ]; then
-  if [ "$wlinger" = yes ] && command -v systemd-run >/dev/null 2>&1; then
-    systemd-run --user --collect --quiet --unit="codewalk-claude-write-$(basename "$rdir")-$$" sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
-  else
-    rm -f "$part"
-    exit 1
-  fi
-elif [ "$wkillup" = unknown ] && [ "$wlinger" = yes ] && command -v systemd-run >/dev/null 2>&1; then
-  systemd-run --user --collect --quiet --unit="codewalk-claude-write-$(basename "$rdir")-$$" sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
-elif command -v setsid >/dev/null 2>&1; then
-  setsid sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
-elif command -v perl >/dev/null 2>&1; then
-  perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
-else
-  nohup sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
-fi
-
-i=0
-while [ ! -f "$status" ] && [ "$i" -lt 1200 ]; do
-  sleep 0.05
-  i=$((i + 1))
-done
-if [ ! -f "$status" ]; then
-  rm -f "$part"
-  exit 1
-fi
-code=$(cat "$status" | tr -d ' \t\r\n')
-rm -f "$status"
-case "$code" in
-  ''|*[!0-9]*) exit 1 ;;
-esac
-exit "$code"
 ''';
 
 /// Follows `out.jsonl` from a byte offset. When the run changed or the file

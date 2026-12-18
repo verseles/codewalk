@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 57,
+  "artifact_seq": 61,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -940,6 +940,70 @@
       "stage": "CONT29",
       "supersedes": null,
       "title": "Bloco 2 R1-R10 refeitas e validadas no neo"
+    },
+    "A0058": {
+      "active": true,
+      "bytes": 663,
+      "created_at": "2026-12-18T16:17:14Z",
+      "evidence": "w001-continue/index.json",
+      "id": "A0058",
+      "impact": "Rodada 3 do bloco 2 para julgar; correcoes do bloco 3 em curso",
+      "origin": "codewalk-b3r rebase + helper batch codewalk-claude-block2-20261218T052908Z-7baa w001-continue",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0058.md",
+      "purpose": "Commit R1-R10, rodada 3 do bloco 2, rebase do bloco 3",
+      "rerun_when": "correcoes do bloco 3",
+      "sha256": "5092b3becc56ed7cbaee5bc21b1429b0a0133dbe30fea2fb3216b1cc784718a3",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Commit R1-R10, rebase bloco 3 e rodada 3 bloco 2 (8 entregues, 1 -S liberado)"
+    },
+    "A0059": {
+      "active": true,
+      "bytes": 938,
+      "created_at": "2026-12-18T16:44:03Z",
+      "evidence": "/tmp/opencode/cc-plan/review-b2/r3-findings.txt; /tmp/opencode/cc-plan/b2fix-r3-spec.md; await-20261218T164342-627f.json",
+      "id": "A0059",
+      "impact": "Bloco 2 precisa de rodada 4 (so apos criticos); bloco 3 em correcao",
+      "origin": "helper batch codewalk-claude-block2-20261218T052908Z-7baa rodada 3 (w001-continue + w002-continue + await)",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0059.md",
+      "purpose": "Julgar rodada 3 do bloco 2 e aguardar correcoes do bloco 3",
+      "rerun_when": "correcoes F1-F11 aplicadas",
+      "sha256": "e474ea328059622d53ab53e7cfbac304bb8d81a206232641bc3db9c6c109d95f",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Rodada 3 do bloco 2 julgada (8 validos, 1 -S estourou); 11 achados aceitos"
+    },
+    "A0060": {
+      "active": true,
+      "bytes": 1445,
+      "created_at": "2026-12-18T17:48:41Z",
+      "evidence": "/tmp/opencode/cc-plan/b3r1-validation-summary.log",
+      "id": "A0060",
+      "impact": "Bloco 3 pronto para commit e rebase sobre o bloco 2 final (F1-F11)",
+      "origin": "senior ses_d761ed9ceffeX6nvJJKNJh1Si5 em codewalk-b3r (base 1f83ba1d)",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0060.md",
+      "purpose": "Correcoes da rodada 1 do bloco 3",
+      "rerun_when": "rebase pos F1-F11",
+      "sha256": "41fe2b72ecce06a5704c9c78c9fea4fa746326c59872448d8f40b403bf29f836",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Correcoes do bloco 3 rodada 1 aplicadas (23 itens) em codewalk-b3r"
+    },
+    "A0061": {
+      "active": true,
+      "bytes": 1215,
+      "created_at": "2026-12-18T18:01:17Z",
+      "evidence": "/tmp/opencode/cc-plan/b2r3-neo-check4.log; b2r3-neo-native2.log",
+      "id": "A0061",
+      "impact": "Bloco 2 pronto para commit e rodada 4 (revisao dos criticos)",
+      "origin": "senior ses_d75f5bab2ffep3tX6HuopDiTNB em codewalk-cc",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0061.md",
+      "purpose": "Correcoes F1-F11 da rodada 3 do bloco 2",
+      "rerun_when": "correcoes da rodada 4",
+      "sha256": "98bd0a516f5a15b4b4bdef0b3aef486529aeed5e45bd5e611940346d533c09a2",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Correcoes F1-F11 do bloco 2 feitas e validadas no neo"
     }
   },
   "checklist": [
@@ -1747,17 +1811,29 @@
     {
       "at": "2026-12-18T14:40:15Z",
       "text": "C12 reexecutada e commitada: c41d2922 em codewalk-c12 (destacado em 3bea12a6): Claude Code disponivel em Add server fora do navegador (claudeCodeReady/claudeReady removidos; hosts 157 ok), BEHAVIOR V2 Claude Code servers + README (2 h ocioso sem ninguem / 24 h vigia), emenda ADR-073 (7 pontos, decisoes 2 e 5 corrigidas) e linha no v2-plan §17. Pendente: cherry-pick sobre o bloco 3 final, conferir docs contra R1-R10, suite ao vivo mercury, decisao A/B/C da captura logada (R0003), matriz manual Android."
+    },
+    {
+      "at": "2026-12-18T15:58:25Z",
+      "text": "Bloco 2 R1-R10 commitadas em codewalk-cc: c684e749d21b1898ba7b72941381a821cbcf6f9c (sobre 739e195f); validacao no neo verde (dart analyze, flutter analyze, pacote dash/bash, gravacoes 8, sessoes 2311/3 skip, live 41, make check + v2-native-check + import_rules). Review-b2 em c684e749d21b1898ba7b72941381a821cbcf6f9c; payloads-r3 preenchidos e manifesto com 9 helpers (7 resume + 2 GPT start; CC-haiku e Inkling2Mini excluidos por invalid-unrecovered no bloco 2; 4 helpers desabilitados externamente). Proximo: rodada 3 do bloco 2, rebase do bloco 3 (3bea12a6) para c684e749d21b1898ba7b72941381a821cbcf6f9c, correcoes do bloco 3 e C12 cherry-pick c41d2922."
+    },
+    {
+      "at": "2026-12-18T15:59:16Z",
+      "text": "Bloco 3 rebaseado limpo sobre o bloco 2 final: codewalk-b3r agora c684e749 + 5 commits ate 1f83ba1d (unico conflito resolvido em claude_scripts.dart: tomada a linha launch_with_systemd \"$@\" do bloco 2; TODO tools chega via export CLAUDE_CODE_ENABLE_TODO_TOOLS=1 + --setenv dos CLAUDE_CODE_*). Rodada 3 do bloco 2 rodando (job codewalk-claude-block2-20261218T052908Z-7baa). Despachar senior de correcoes do bloco 3 sobre 1f83ba1d com /tmp/opencode/cc-plan/b3fix-r1-spec.md (23 itens)."
+    },
+    {
+      "at": "2026-12-18T17:49:23Z",
+      "text": "Bloco 3: correcoes da rodada 1 commitadas em codewalk-b3r: 2fee0d3c (23 itens; validacao neo: pacote 210 ok, gravacoes 8, sessoes ok, live 82, import_rules ok; make check/native so falham os 2 goldens pre-existentes subagents_popin_*_light). C12 cherry-pickada em seguida: 4698cbfe. Aguardando senior F1-F11 do bloco 2 em codewalk-cc (ja editando); depois commit, rebase de codewalk-b3r sobre o bloco 2 final, portar F3 (reap de lock) para o script de mutacao do bloco 3, validar e rodar revisao do bloco 3 rodada 2."
     }
   ],
-  "generation": 291,
+  "generation": 302,
   "next_action": "Reexecutar R1-R10 (senior codewalk-cc), revisao bloco 3 r1 e C12 em paralelo",
   "pending_operation": {
     "expected_bytes": 25000,
     "expected_seconds": 3600,
-    "id": "op_1ae6e5c6fda6",
+    "id": "op_6e862b07a0ee",
     "kind": "subagent",
-    "prepared_at": "2026-12-18T15:58:01Z",
-    "purpose": "Commit R1-R10 em codewalk-cc, rodada 3 do bloco 2, rebase do bloco 3 e correcoes do bloco 3"
+    "prepared_at": "2026-12-18T18:01:17Z",
+    "purpose": "Commit F1-F11, rebase bloco 3, portar F3 no script de mutacao, validar e revisar bloco 2 rodada 4 / bloco 3 rodada 2"
   },
   "queued_followups": [
     {
@@ -1817,7 +1893,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T15:58:01Z",
+  "updated_at": "2026-12-18T18:01:17Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

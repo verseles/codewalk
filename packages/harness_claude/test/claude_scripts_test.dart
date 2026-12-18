@@ -215,6 +215,10 @@ void main() {
             '#!/bin/sh\nprintf "b true\\n"\n',
           );
           _writeExecutable(File('${shim.path}/systemd-run'), r'''#!/bin/sh
+if [ "$1" = "--help" ]; then
+  printf '%s\n' '--setenv=NAME[=VALUE] --expand-environment=BOOL --user --collect --quiet'
+  exit 0
+fi
 if [ -n "${SYSTEMD_RUN_LOG:-}" ]; then
   printf '%s\n' "$*" >> "$SYSTEMD_RUN_LOG"
 fi
@@ -278,9 +282,23 @@ exit 0
           }.entries) {
             expect(
               launchLine,
-              contains('--setenv=${variable.key}=${variable.value}'),
+              contains('--setenv=${variable.key}'),
               reason: variable.key,
             );
+            expect(
+              launchLine,
+              contains('--expand-environment=no'),
+              reason: variable.key,
+            );
+          }
+          expect(launchLine, isNot(contains('--setenv=ANTHROPIC_API_KEY=')));
+          for (final secret in [
+            'test-ant-key',
+            'proxy.invalid',
+            'lower.invalid',
+            'value with space',
+          ]) {
+            expect(launchLine, isNot(contains(secret)), reason: secret);
           }
           expect(launchLine, isNot(contains('SECRET_OTHER')));
           await waitFor(
@@ -289,6 +307,12 @@ exit 0
             ),
             reason: 'systemd watchdog',
           );
+          final watchLine = log.readAsLinesSync().firstWhere(
+            (line) =>
+                line.contains('--unit=codewalk-claude-watch-${run.runId}'),
+          );
+          expect(watchLine, contains('--expand-environment=no'));
+          expect(watchLine, isNot(contains('test-ant-key')));
           final uuid = claudeUuid();
           expect(
             await run.sendLine(userLine(uuid, 'SCRIPT:text')),
@@ -300,10 +324,213 @@ exit 0
             ),
             reason: 'systemd writer',
           );
+          final writeLine = log.readAsLinesSync().firstWhere(
+            (line) =>
+                line.contains('--unit=codewalk-claude-write-${run.runId}-'),
+          );
+          expect(writeLine, contains('--expand-environment=no'));
+          expect(writeLine, isNot(contains('test-ant-key')));
           expect((await run.state()).alive, isTrue);
           await run.stop();
         },
       );
+
+      test('[${shell.name}] systemd detach forwards env by name and keeps '
+          'arguments literal', () async {
+        final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+        addTearDown(() => temp.deleteSync(recursive: true));
+        final shim = Directory('${temp.path}/bin')..createSync();
+        _writeExecutable(
+          File('${shim.path}/loginctl'),
+          '#!/bin/sh\nprintf "Linger=yes\\n"\n',
+        );
+        _writeExecutable(
+          File('${shim.path}/busctl'),
+          '#!/bin/sh\nprintf "b true\\n"\n',
+        );
+        _writeFaithfulSystemdRun(File('${shim.path}/systemd-run'));
+        final log = File('${temp.path}/systemd.jsonl');
+        final record = Directory('${temp.path}/record')..createSync();
+        final wrapper = File('${temp.path}/claude-wrapper')
+          ..writeAsStringSync('''#!/bin/sh
+pwd > '${record.path}/cwd'
+env > '${record.path}/env'
+exec python3 ${claudeShellQuote(fakeClaudePath())} "\$@"
+''');
+        Process.runSync('chmod', ['755', wrapper.path]);
+        final project = Directory('${temp.path}/proj\$HOME')..createSync();
+        final stateRoot = '${temp.path}/state\$HOME/codewalk/claude';
+        final pattern = "line one\nline two \$HOME and 'quote'";
+        final harness = TestHarness.create(
+          shell,
+          extraEnv: {
+            'PATH': '${shim.path}:/usr/bin:/bin',
+            'SYSTEMD_RUN_LOG': log.path,
+            'XDG_STATE_HOME': '${temp.path}/state\$HOME',
+            'ANTHROPIC_API_KEY': 'sk-secret-value-123',
+            'ANTHROPIC_PATTERN': pattern,
+            'CLAUDE_CODE_TEST_FLAG': 'on',
+            'HTTP_PROXY': 'http://proxy.invalid:8080',
+            'SECRET_OTHER': 'not-forwarded',
+          },
+        );
+        addTearDown(harness.dispose);
+        final runs = harness.runs(stateRoot: stateRoot);
+        final run = await runs.launch(
+          claudePath: wrapper.path,
+          sessionId: claudeUuid(),
+          runId: claudeUuid(),
+          projectDir: project.path,
+        );
+        expect(run.pid, isNotNull);
+        expect((await run.state()).alive, isTrue);
+        await waitFor(
+          () => File('${record.path}/cwd').existsSync(),
+          reason: 'wrapper cwd recorded',
+        );
+        expect(
+          File('${record.path}/cwd').readAsStringSync().trim(),
+          project.path,
+        );
+        final envText = File('${record.path}/env').readAsStringSync();
+        expect(envText, contains('ANTHROPIC_API_KEY=sk-secret-value-123\n'));
+        expect(envText, contains('ANTHROPIC_PATTERN=$pattern\n'));
+        expect(envText, contains('CLAUDE_CONFIG_DIR=${harness.config.path}'));
+        expect(envText, contains('PATH=${shim.path}:/usr/bin:/bin'));
+        expect(envText, isNot(contains('SECRET_OTHER')));
+
+        expect(
+          await run.sendLine(userLine(claudeUuid(), 'SCRIPT:text')),
+          ClaudeSendOutcome.written,
+        );
+        await waitFor(
+          () =>
+              log.existsSync() &&
+              log.readAsStringSync().contains(
+                '--unit=codewalk-claude-watch-${run.runId}',
+              ) &&
+              log.readAsStringSync().contains(
+                '--unit=codewalk-claude-write-${run.runId}-',
+              ),
+          reason: 'watchdog and writer with systemd',
+        );
+        final entries = [
+          for (final line in log.readAsLinesSync())
+            (jsonDecode(line) as List<Object?>).cast<String>(),
+        ];
+        final all = [for (final entry in entries) ...entry];
+        expect(all, contains('--expand-environment=no'));
+        expect(
+          all,
+          containsAll([
+            '--setenv=PATH',
+            '--setenv=CLAUDE_CONFIG_DIR',
+            '--setenv=ANTHROPIC_API_KEY',
+            '--setenv=ANTHROPIC_PATTERN',
+            '--setenv=CLAUDE_CODE_TEST_FLAG',
+            '--setenv=HTTP_PROXY',
+          ]),
+        );
+        expect(
+          all.where(
+            (arg) =>
+                arg.startsWith('--setenv=') &&
+                arg.substring('--setenv='.length).contains('='),
+          ),
+          isEmpty,
+        );
+        final launchArgs = entries.firstWhere(
+          (entry) => entry.contains('--unit=codewalk-claude-${run.runId}'),
+        );
+        expect(launchArgs, contains('--expand-environment=no'));
+        final watchArgs = entries.firstWhere(
+          (entry) =>
+              entry.contains('--unit=codewalk-claude-watch-${run.runId}'),
+        );
+        expect(watchArgs, contains('--expand-environment=no'));
+        final writeArgs = entries.firstWhere(
+          (entry) => entry.any(
+            (arg) =>
+                arg.startsWith('--unit=codewalk-claude-write-${run.runId}-'),
+          ),
+        );
+        expect(writeArgs, contains('--expand-environment=no'));
+        final joined = all.join('\n');
+        for (final secret in [
+          'sk-secret-value-123',
+          'line one',
+          'line two',
+          'proxy.invalid',
+          'not-forwarded',
+        ]) {
+          expect(joined, isNot(contains(secret)), reason: secret);
+        }
+        expect((await run.state()).alive, isTrue);
+        await run.stop();
+      });
+
+      test('[${shell.name}] systemd detach refuses a systemd-run without '
+          '--expand-environment and passes no secret in argv', () async {
+        final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+        addTearDown(() => temp.deleteSync(recursive: true));
+        final shim = Directory('${temp.path}/bin')..createSync();
+        _writeExecutable(
+          File('${shim.path}/loginctl'),
+          '#!/bin/sh\nprintf "Linger=yes\\n"\n',
+        );
+        _writeExecutable(
+          File('${shim.path}/busctl'),
+          '#!/bin/sh\nprintf "b true\\n"\n',
+        );
+        final log = File('${temp.path}/systemd.log');
+        _writeExecutable(File('${shim.path}/systemd-run'), r'''#!/bin/sh
+if [ "$1" = "--help" ]; then
+  printf '%s\n' '--setenv=NAME[=VALUE] --user --collect --quiet --unit=NAME'
+  exit 0
+fi
+if [ -n "${SYSTEMD_RUN_LOG:-}" ]; then
+  printf '%s\n' "$*" >> "$SYSTEMD_RUN_LOG"
+fi
+exit 0
+''');
+        final harness = TestHarness.create(
+          shell,
+          extraEnv: {
+            'PATH': '${shim.path}:/usr/bin:/bin',
+            'SYSTEMD_RUN_LOG': log.path,
+            'ANTHROPIC_API_KEY': 'sk-secret-value-123',
+            'HTTP_PROXY': 'http://proxy.invalid:8080',
+          },
+        );
+        addTearDown(harness.dispose);
+        final session = claudeUuid();
+        final runId = claudeUuid();
+        Object? error;
+        try {
+          await harness.runs().launch(
+            claudePath: harness.claudePath,
+            sessionId: session,
+            runId: runId,
+            projectDir: harness.project.path,
+          );
+        } on Object catch (caught) {
+          error = caught;
+        }
+        expect(error, isA<ClaudeRunException>());
+        expect(
+          (error! as ClaudeRunException).stderr,
+          contains('--expand-environment=no'),
+        );
+        expect(
+          Directory('${harness.stateRoot}/$session/$runId').existsSync(),
+          isFalse,
+        );
+        if (log.existsSync()) {
+          final argv = log.readAsStringSync();
+          expect(argv, isNot(contains('sk-secret-value-123')));
+          expect(argv, isNot(contains('proxy.invalid')));
+        }
+      });
 
       test(
         '[${shell.name}] probe reads KillUserProcesses from the logind Manager',
@@ -357,6 +584,10 @@ exit 0
         );
         _writeExecutable(File('${shim.path}/busctl'), '#!/bin/sh\nexit 1\n');
         _writeExecutable(File('${shim.path}/systemd-run'), r'''#!/bin/sh
+if [ "$1" = "--help" ]; then
+  printf '%s\n' '--setenv=NAME[=VALUE] --expand-environment=BOOL --user --collect --quiet'
+  exit 0
+fi
 if [ -n "${SYSTEMD_RUN_LOG:-}" ]; then
   printf '%s\n' "$*" >> "$SYSTEMD_RUN_LOG"
 fi
@@ -483,4 +714,85 @@ exit 0
 void _writeExecutable(File file, String text) {
   file.writeAsStringSync(text);
   Process.runSync('chmod', ['755', file.path]);
+}
+
+void _writeFaithfulSystemdRun(File file) {
+  _writeExecutable(file, r'''#!/usr/bin/env python3
+import json, os, re, subprocess, sys
+argv = sys.argv[1:]
+if '--help' in argv:
+    if os.environ.get('SYSTEMD_RUN_NO_EXPAND') == '1':
+        print('--setenv=NAME[=VALUE] --user --collect --quiet --unit=NAME')
+    else:
+        print('--setenv=NAME[=VALUE] --expand-environment=BOOL --user --collect --quiet --unit=NAME')
+    sys.exit(0)
+log = os.environ.get('SYSTEMD_RUN_LOG')
+if log:
+    with open(log, 'a', encoding='utf-8') as handle:
+        handle.write(json.dumps(argv) + '\n')
+expand = True
+i = 0
+selected = {}
+while i < len(argv):
+    arg = argv[i]
+    if arg == '--expand-environment=no':
+        expand = False
+        i += 1
+        continue
+    if arg == '--expand-environment=yes':
+        expand = True
+        i += 1
+        continue
+    if arg in ('--user', '--collect', '--quiet'):
+        i += 1
+        continue
+    if arg.startswith('--unit='):
+        i += 1
+        continue
+    if arg.startswith('--setenv='):
+        spec = arg[len('--setenv='):]
+        if '=' in spec:
+            name, value = spec.split('=', 1)
+            selected[name] = value
+        else:
+            selected[spec] = os.environ.get(spec, '')
+        i += 1
+        continue
+    if arg == '--':
+        i += 1
+        break
+    if arg.startswith('--'):
+        i += 1
+        continue
+    break
+command = argv[i:]
+base = {
+    'PATH': '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+    'HOME': os.environ.get('HOME', '/tmp'),
+    'USER': os.environ.get('USER', 'user'),
+    'LANG': os.environ.get('LANG', 'C.UTF-8'),
+    'TMPDIR': os.environ.get('TMPDIR', '/tmp'),
+}
+child = dict(base)
+child.update(selected)
+if expand:
+    pattern = re.compile(r'\$\$|\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)')
+    def substitute(match):
+        if match.group(0) == '$$':
+            return '$'
+        name = match.group(1) or match.group(2)
+        return child.get(name, '')
+    command = [pattern.sub(substitute, part) for part in command]
+if not command:
+    sys.exit(1)
+subprocess.Popen(
+    command,
+    env=child,
+    stdin=subprocess.DEVNULL,
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL,
+    start_new_session=True,
+)
+sys.exit(0)
+''');
 }

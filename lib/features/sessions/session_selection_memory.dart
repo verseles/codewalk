@@ -42,7 +42,10 @@ final class PendingSelectionSwitch {
       selection.modelId == model.id &&
           selection.modelProviderId == model.providerId &&
           selection.modelVariant == variant,
-    (_, final agent?) => (selection.agentId ?? selection.modeId) == agent.id,
+    (_, final agent?) =>
+      agent.kind.known == CatalogKind.mode
+          ? selection.modeId == agent.id
+          : selection.agentId == agent.id,
     _ => false,
   };
 
@@ -78,25 +81,28 @@ final class PendingSelectionSwitch {
       }
     }
     if (agent case final agent?) {
-      final previous = before?.agentId;
+      final isMode = agent.kind.known == CatalogKind.mode;
+      final previous = isMode ? before?.modeId : before?.agentId;
       await store.recordAgent(
         server,
         project,
         agent.id,
         previous: previous == agent.id ? null : previous,
       );
-      // The agent left keeps the model it was using.
-      if ((previous, beforeModel) case (
-        final previous?,
-        final model?,
-      ) when previous != agent.id) {
-        await store.rememberAgentModel(
-          server,
-          project,
-          previous,
-          model,
-          before?.modelVariant,
-        );
+      // The agent left keeps the model it was using; a mode is not an agent.
+      if (!isMode) {
+        if ((previous, beforeModel) case (
+          final previous?,
+          final model?,
+        ) when previous != agent.id) {
+          await store.rememberAgentModel(
+            server,
+            project,
+            previous,
+            model,
+            before?.modelVariant,
+          );
+        }
       }
     }
   }

@@ -52,12 +52,16 @@ final class ClaudeOutbox implements PromptOutbox {
   }
 
   Future<List<_Prompt>> _load(String key) async {
-    final raw = await store.read(key);
-    if (raw == null) return [];
-    return [
-      for (final row in jsonDecode(raw) as List<Object?>)
-        _Prompt.read(row as Map<String, Object?>),
-    ];
+    try {
+      final raw = await store.read(key);
+      if (raw == null) return [];
+      return [
+        for (final row in jsonDecode(raw) as List<Object?>)
+          _Prompt.read(row as Map<String, Object?>),
+      ];
+    } on Object {
+      throw StateError('Saved prompts are unreadable.');
+    }
   }
 
   Future<bool> _save(String key, List<_Prompt> prompts) async {

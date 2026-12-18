@@ -144,11 +144,15 @@ mixin ClaudeSessionEngine {
           }
         }
       }
-      ClaudeHistoryPage? page;
+      final ClaudeHistoryPage? page;
       try {
         page = await history.newest(ref.nativeId);
       } on Object {
-        page = null;
+        if (isCurrentWatch(ref, watch) && watch.generation == gen) {
+          watch.phase = ClaudeWatchPhase.failed;
+          mark(ref);
+        }
+        return;
       }
       if (!isCurrentWatch(ref, watch) || watch.generation != gen) return;
       watch.directory ??= page?.directory;
@@ -516,6 +520,29 @@ mixin ClaudeSessionEngine {
     String? reason,
   }) async {
     if (!isCurrentWatch(ref, watch)) return;
+    final open = <String, DomainOwner>{};
+    for (final request
+        in store.peek(ref)?.interactions ?? const <InteractionRequest>[]) {
+      open[request.id.value] = request.owner;
+    }
+    for (final id in watch.requests.keys) {
+      open.putIfAbsent(id, () => SessionOwner(ref));
+    }
+    final endMeta = reason == null ? 'run.ended' : 'run.ended:$reason';
+    for (final entry in open.entries) {
+      reduceEvent(
+        ref,
+        InteractionResolved(
+          meta: meta(ref, endMeta),
+          resolution: InteractionResolution(
+            id: InteractionId(entry.key),
+            owner: entry.value,
+            kind: const OpenValue.known(InteractionResolutionKind.cancelled),
+            resolvedAt: now(),
+          ),
+        ),
+      );
+    }
     watch
       ..run = null
       ..runPid = null
@@ -608,12 +635,10 @@ mixin ClaudeSessionEngine {
       next: nextPosition,
       receivedAt: now(),
     );
-    if (frame is UserMessage || frame is AssistantMessage || frame is Result) {}
     if (events.isNotEmpty) {
       for (final event in events) {
         reduceEvent(ref, event);
       }
-      if (frame is AssistantMessage) {}
       mark(ref);
     }
     if (frame is PermissionRequest) {

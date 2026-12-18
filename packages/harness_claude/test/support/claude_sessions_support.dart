@@ -91,6 +91,7 @@ final class FakeClaudeHistory implements ClaudeHistoryPages {
   final olderPages = <String, Map<String, ClaudeHistoryPage>>{};
   final newestCalls = <String>[];
   final olderCalls = <String>[];
+  bool failNewest = false;
 
   void setNewest(
     String sessionId,
@@ -115,6 +116,7 @@ final class FakeClaudeHistory implements ClaudeHistoryPages {
   @override
   Future<ClaudeHistoryPage?> newest(String sessionId) async {
     newestCalls.add(sessionId);
+    if (failNewest) throw StateError('history read failed');
     final page = newestPages[sessionId];
     if (page == null) return null;
     return ClaudeHistoryPage(
@@ -222,12 +224,15 @@ final class TrackingClaudeShell implements ClaudeShell {
   String? agentsOverride;
   bool failAgentsBeforeLaunch = false;
   int launchCalls = 0;
+  int followStarts = 0;
   bool failStateOnce = false;
   void Function(List<String> args)? beforeStop;
 
   @override
-  Future<ClaudeProcess> start(String script, List<String> args) =>
-      inner.start(script, args);
+  Future<ClaudeProcess> start(String script, List<String> args) {
+    if (script == claudeFollowScript) followStarts++;
+    return inner.start(script, args);
+  }
 
   @override
   Future<ClaudeShellResult> run(
