@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
 
 import 'app_server_client.dart';
-import 'byte_channel.dart';
 import 'codex_endpoint.dart';
 import 'codex_json.dart';
 import 'codex_ssh.dart';

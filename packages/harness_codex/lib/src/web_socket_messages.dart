@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'byte_channel.dart';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
 
 /// Why the WebSocket over a [ByteChannel] ended.
 enum WebSocketFailure { refused, malformed, tooLarge, closed }

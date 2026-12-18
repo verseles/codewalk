@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'byte_channel.dart';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
+
 import 'codex_json.dart';
 import 'web_socket_messages.dart';
 

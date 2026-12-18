@@ -53,9 +53,11 @@ void main() {
       const packages = [
         'codewalk_core',
         'codewalk_net',
+        'codewalk_ssh',
         'harness_opencode',
         'harness_host',
         'harness_codex',
+        'harness_claude',
       ];
       write('pubspec.yaml', '''
 name: codewalk
@@ -152,7 +154,7 @@ abstract class State<T> {}
   test('real CLI accepts explicit workspace and pure foundation', () async {
     final result = await run();
     expect(result.exitCode, 0, reason: result.stderr.toString());
-    expect(result.stdout.toString(), contains('5 workspace packages'));
+    expect(result.stdout.toString(), contains('6 workspace packages'));
   });
 
   for (final uri in [

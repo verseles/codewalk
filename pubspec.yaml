@@ -26,6 +26,7 @@ environment:
 workspace:
   - packages/codewalk_core
   - packages/codewalk_net
+  - packages/codewalk_ssh
   - packages/harness_opencode
   - packages/harness_host
   - packages/harness_codex

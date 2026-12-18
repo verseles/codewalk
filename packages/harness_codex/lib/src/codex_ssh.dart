@@ -1,35 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:codewalk_core/codewalk_core.dart';
-import 'package:dartssh2/dartssh2.dart';
-
-import 'byte_channel.dart';
-
-/// The public key a server proves to own, as in `known_hosts`.
-final class SshHostKey {
-  const SshHostKey({required this.type, required this.key});
-
-  /// Reads what [toString] wrote.
-  static SshHostKey? parse(String text) => switch (text.split(' ')) {
-    [final type, final key] when type.isNotEmpty && key.isNotEmpty =>
-      SshHostKey(type: type, key: key),
-    _ => null,
-  };
-
-  final String type;
-
-  /// The key blob, in base64.
-  final String key;
-
-  @override
-  bool operator ==(Object other) => other is SshHostKey && key == other.key;
-  @override
-  int get hashCode => key.hashCode;
-  @override
-  String toString() => '$type $key';
-}
+import 'package:codewalk_ssh/codewalk_ssh.dart';
+import 'package:dartssh2/dartssh2.dart' show SSHSocket;
 
 enum CodexSshFailure {
   unreachable,
@@ -64,7 +38,7 @@ final class CodexSshException implements Exception {
 /// One SSH connection to the machine Codex runs on; each [open] is one
 /// channel to the daemon the terminal uses too.
 final class CodexSsh {
-  CodexSsh._(this._client, this._start, this._timeout);
+  CodexSsh._(this._connection, this._start, this._timeout);
 
   static Future<CodexSsh> connect({
     required String host,
@@ -74,64 +48,21 @@ final class CodexSsh {
     String startCommand = daemonStart,
     Future<SSHSocket> Function(String host, int port, Duration timeout)? dial,
   }) async {
-    final identities = _identities(login);
-    final identity = login.identity;
-    final confirmed = identity == null ? null : SshHostKey.parse(identity);
-    final SSHSocket socket;
     try {
-      socket =
-          await (dial?.call(host, port, timeout) ??
-              SSHSocket.connect(host, port, timeout: timeout));
-    } on Object {
-      throw const CodexSshException(CodexSshFailure.unreachable);
-    }
-    CodexSshException? refused;
-    final client = SSHClient(
-      socket,
-      username: login.user,
-      algorithms: SSHAlgorithms(hostkey: _hostKeyOrder(confirmed)),
-      handshakeTimeout: timeout,
-      authTimeout: timeout,
-      identities: identities,
-      onPasswordRequest: login.password == null ? null : () => login.password,
-      // Servers that ask for the password as a question (PAM).
-      onUserInfoRequest: login.password == null
-          ? null
-          : (request) => [
-              for (final prompt in request.prompts)
-                prompt.echo ? '' : login.password!,
-            ],
-      onVerifyHostKeyBlob: (type, fingerprint, blob) {
-        final key = SshHostKey(type: type, key: base64.encode(blob));
-        if (key == confirmed) return true;
-        refused = CodexSshException(
-          identity == null
-              ? CodexSshFailure.unknownHostKey
-              : CodexSshFailure.changedHostKey,
-          hostKey: key,
-          fingerprint: utf8.decode(fingerprint, allowMalformed: true),
-        );
-        return false;
-      },
-    );
-    unawaited(client.done.then((_) {}, onError: (Object _) {}));
-    try {
-      await client.authenticated;
-      return CodexSsh._(client, startCommand, timeout);
-    } on Object catch (error) {
-      unawaited(client.close().then((_) {}, onError: (Object _) {}));
-      throw refused ??
-          CodexSshException(
-            // Any other end, before or during the sign-in, says nothing of
-            // the password or the key.
-            error is SSHAuthFailError
-                ? CodexSshFailure.refusedLogin
-                : CodexSshFailure.unreachable,
-          );
+      final connection = await SshConnection.connect(
+        host: host,
+        port: port,
+        login: login,
+        timeout: timeout,
+        dial: dial,
+      );
+      return CodexSsh._(connection, startCommand, timeout);
+    } on SshException catch (error) {
+      throw _codexFailure(error);
     }
   }
 
-  final SSHClient _client;
+  final SshConnection _connection;
   final String _start;
   final Duration _timeout;
   String? _socketPath;
@@ -142,7 +73,7 @@ final class CodexSsh {
   static const daemonStart =
       r'''"$SHELL" -lc 'exec /bin/sh -c "PATH=\"\$PATH:\$HOME/.local/bin:\$HOME/.codex/bin:/opt/homebrew/bin:/usr/local/bin\"; exec codex app-server daemon start"' ''';
 
-  Future<void> get done => _client.done.then((_) {}, onError: (Object _) {});
+  Future<void> get done => _connection.done;
 
   /// A new channel to the app-server, which may start it first.
   Future<ByteChannel> open() async {
@@ -161,28 +92,24 @@ final class CodexSsh {
     return channel;
   }
 
-  Future<void> close() => _client.close();
+  Future<void> close() => _connection.close();
 
   Future<ByteChannel> _channel(String path) async {
     try {
-      return _ForwardedChannel(
-        await _client.forwardLocalUnix(path).timeout(_timeout),
-      );
-    } on SSHChannelOpenError {
-      throw const CodexSshException(CodexSshFailure.socketRefused);
-    } on Object {
-      throw const CodexSshException(CodexSshFailure.disconnected);
+      return await _connection.forwardLocalUnix(path);
+    } on SshException catch (error) {
+      throw _codexFailure(error);
     }
   }
 
   Future<String> _startDaemon() async {
-    final SSHRunResult result;
+    final SshRunResult result;
     try {
       // The first start after an update may download the new version.
-      result = await _client.runWithResult(_start).timeout(_timeout * 4);
+      result = await _connection.run(_start, timeout: _timeout * 4);
     } on TimeoutException {
       throw const CodexSshException(CodexSshFailure.daemonFailed);
-    } on Object {
+    } on SshException {
       throw const CodexSshException(CodexSshFailure.disconnected);
     }
     final path = codexSocketPath(
@@ -195,40 +122,22 @@ final class CodexSsh {
           : CodexSshFailure.daemonFailed,
     );
   }
-
-  /// The type of the [confirmed] key first, as OpenSSH does: a server that
-  /// gained a key of another type is still the same server.
-  static List<SSHHostkeyType> _hostKeyOrder(SshHostKey? confirmed) {
-    final usual = const SSHAlgorithms().hostkey;
-    final type = confirmed?.type;
-    if (type == null) return usual;
-    bool same(SSHHostkeyType offered) =>
-        offered.name == type ||
-        (type.contains('rsa') && offered.name.startsWith('rsa-sha2-'));
-    return [...usual.where(same), ...usual.where((type) => !same(type))];
-  }
-
-  static List<SSHKeyPair>? _identities(SshAccess login) {
-    final pem = login.privateKey;
-    if (pem == null) return null;
-    try {
-      final passphrase = login.passphrase;
-      if (SSHKeyPair.isEncryptedPem(pem) && (passphrase ?? '').isEmpty) {
-        throw const CodexSshException(CodexSshFailure.passphraseNeeded);
-      }
-      return SSHKeyPair.fromPem(
-        pem,
-        SSHKeyPair.isEncryptedPem(pem) ? passphrase : null,
-      );
-    } on CodexSshException {
-      rethrow;
-    } on SSHKeyDecryptError {
-      throw const CodexSshException(CodexSshFailure.passphraseNeeded);
-    } on Object {
-      throw const CodexSshException(CodexSshFailure.invalidPrivateKey);
-    }
-  }
 }
+
+CodexSshException _codexFailure(SshException error) => CodexSshException(
+  switch (error.failure) {
+    SshFailure.unreachable => CodexSshFailure.unreachable,
+    SshFailure.unknownHostKey => CodexSshFailure.unknownHostKey,
+    SshFailure.changedHostKey => CodexSshFailure.changedHostKey,
+    SshFailure.invalidPrivateKey => CodexSshFailure.invalidPrivateKey,
+    SshFailure.passphraseNeeded => CodexSshFailure.passphraseNeeded,
+    SshFailure.refusedLogin => CodexSshFailure.refusedLogin,
+    SshFailure.channelRefused => CodexSshFailure.socketRefused,
+    SshFailure.disconnected => CodexSshFailure.disconnected,
+  },
+  hostKey: error.hostKey,
+  fingerprint: error.fingerprint,
+);
 
 /// The socket in the answer of `codex app-server daemon start`, which a login
 /// shell may precede with a greeting.
@@ -251,17 +160,4 @@ String? codexSocketPath(String output) {
     }
   }
   return null;
-}
-
-final class _ForwardedChannel implements ByteChannel {
-  _ForwardedChannel(this._channel);
-  final SSHForwardChannel _channel;
-
-  @override
-  Stream<List<int>> get input => _channel.stream;
-  @override
-  void add(List<int> bytes) =>
-      _channel.sink.add(bytes is Uint8List ? bytes : Uint8List.fromList(bytes));
-  @override
-  Future<void> close() => _channel.close().then((_) {}, onError: (Object _) {});
 }
