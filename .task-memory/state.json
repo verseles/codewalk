@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 21,
+  "artifact_seq": 23,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -339,6 +339,38 @@
       "stage": "CONT21",
       "supersedes": null,
       "title": "C1 codewalk_ssh"
+    },
+    "A0022": {
+      "active": true,
+      "bytes": 239,
+      "created_at": "2026-12-18T01:18:16Z",
+      "evidence": "git status em ~/.cache/codewalk-cc",
+      "id": "A0022",
+      "impact": "C3a atrasa; sem perda",
+      "origin": "senior ses_d795d6e04ffeeyrheM5ulKIH6w",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0022.md",
+      "purpose": "Protocolo e mapeamento do harness_claude",
+      "rerun_when": "retomada pela cadeia de reserva",
+      "sha256": "829b2d99a7839c70984a00a8fd5ccf0b10f9e227163e05ee290786ac4ff0b59e",
+      "stage": "CONT23",
+      "supersedes": null,
+      "title": "C3a interrompida por cota"
+    },
+    "A0023": {
+      "active": true,
+      "bytes": 521,
+      "created_at": "2026-12-18T01:41:12Z",
+      "evidence": "/tmp/opencode/cc-plan/c3a-harness-claude.log",
+      "id": "A0023",
+      "impact": "Base de C3b e C5-C9",
+      "origin": "senior ses_d79455922ffex8lL7g6HI4QNPB (reserva deepseek-v4.1-flash#high)",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0023.md",
+      "purpose": "Protocolo stream-json e mapeamento canonico",
+      "rerun_when": "gravacoes ou modelo canonico mudarem",
+      "sha256": "69c1987704214ceeeb6185b5ce80fbe74bc95dd396f542fa74dd549c9ca3f7d9",
+      "stage": "CONT23",
+      "supersedes": null,
+      "title": "C3a protocolo e mapeamento do harness_claude"
     }
   },
   "checklist": [
@@ -544,24 +576,24 @@
       "depends": [],
       "id": "CONT21",
       "label": "C1 pacote codewalk_ssh compartilhado (Codex sem mudanca)",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "C1 codewalk_ssh em fd3c665e; part of do Unrestricted corrigido em ce432010",
+      "status": "done",
+      "validation": "Codex fake 86, live 86; pacotes ok"
     },
     {
       "depends": [],
       "id": "CONT22",
       "label": "C2 gravador e gravacoes do Claude Code (#246)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "C2 gravador e gravacoes 2.1.322 e 2.1.350 em 5786d5f6",
+      "status": "done",
+      "validation": "integridade das gravacoes ok"
     },
     {
       "depends": [],
       "id": "CONT23",
       "label": "C3 nucleo harness_claude: protocolo, mapeamento, lancador, execucoes, fake",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -966,18 +998,15 @@
     {
       "at": "2026-12-18T00:49:44Z",
       "text": "Specs prontas: C3a (pacote harness_claude, protocolo e mapeamento puros, testes por gravacoes) e C3b (scripts sh do lancador/escritor/follow com trava por mkdir, ClaudeShell local/SSH, gerenciador de execucoes, fake_claude.py, testes em dash e bash)."
+    },
+    {
+      "at": "2026-12-18T01:18:32Z",
+      "text": "C3a: modelo padrao do senior sem cota (ChatGPT); retomada pela cadeia de reserva a partir do trabalho parcial (~1800 linhas em packages/harness_claude), com a correcao do part of."
     }
   ],
-  "generation": 150,
-  "next_action": "C1 (senior ses_d79621bffffeL9vRawphFu8CLE) e C3a (senior ses_d795d6e04ffeeyrheM5ulKIH6w) rodando",
-  "pending_operation": {
-    "expected_bytes": 4000,
-    "expected_seconds": 3600,
-    "id": "op_0be61e670b22",
-    "kind": "subagent",
-    "prepared_at": "2026-12-18T01:06:18Z",
-    "purpose": "Restante: C3a (protocolo e mapeamento do harness_claude) rodando"
-  },
+  "generation": 157,
+  "next_action": "Aguardar C3a retomada (ses_d79455922ffex8lL7g6HI4QNPB, deepseek-v4.1-flash#high); se falhar, reserva 2 (nvidia/moonshotai/kimi-k3.1-pro#max), depois 3 (claude-agent/opus#medium); depois C3b",
+  "pending_operation": null,
   "queued_followups": [
     {
       "at": "2026-12-17T14:37:18Z",
@@ -995,7 +1024,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T01:06:18Z",
+  "updated_at": "2026-12-18T01:41:12Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -1107,6 +1136,13 @@
       "check": "C0 docs",
       "criterion": null,
       "evidence": "f29bc934 em ~/.cache/codewalk-cc: ADR-073 + emendas D01/D02/D13/6.12/6.13/7/7.2/11.2/17; trava portatil (mkdir) no lugar de flock no ADR",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-18T01:08:51Z",
+      "check": "C1 + correcao do part of",
+      "criterion": null,
+      "evidence": "fd3c665e (codewalk_ssh: ssh 9, codex pacote 54+1, live 56, Flutter codex 86/86 fake e live, arquitetura 153) e ce432010 (codex_unrestricted sem part of; 107 fake, 86 live; analyze limpo)",
       "outcome": "pass"
     }
   ]
