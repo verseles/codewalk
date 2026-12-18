@@ -2,7 +2,15 @@
 library;
 
 export 'package:dartssh2/dartssh2.dart'
-    show SftpClient, SftpFileAttrs, SftpFileMode, SftpName;
+    show
+        SftpAbortError,
+        SftpClient,
+        SftpFileAttrs,
+        SftpFileMode,
+        SftpFileOpenMode,
+        SftpName,
+        SftpStatusCode,
+        SftpStatusError;
 
 export 'src/byte_channel.dart';
 export 'src/ssh_connection.dart'
