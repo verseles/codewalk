@@ -421,6 +421,83 @@ void main() {
     expect(work.owner, const SessionOwner(child, origin: session));
     expect(work.status.known, WorkStatus.completed);
   });
+  test('root and child-stream tasks emit work their store accepts', () {
+    const session = SessionRef(
+      HostId('host'),
+      HarnessInstanceId('harness'),
+      'root',
+    );
+    const childSession = SessionRef(
+      HostId('host'),
+      HarnessInstanceId('harness'),
+      'child-agent',
+    );
+    final reducer = ClaudeEvents(session: session);
+    var seq = BigInt.zero;
+    List<SessionEvent> project(ClaudeJson frame) => reducer.project(
+      ClaudeFrame.parse(jsonEncode(frame)),
+      next: () =>
+          StreamPosition(id: 'root', epoch: 'epoch', seq: seq += BigInt.one),
+      receivedAt: DateTime.utc(2026),
+    );
+    final rootEvents = project({
+      'type': 'system',
+      'subtype': 'task_started',
+      'task_id': 'root-task',
+      'task_type': 'local_agent',
+      'status': 'running',
+      'description': 'Root work',
+      'session_id': 'root',
+      'uuid': 'u-root',
+    });
+    final childEvents = project({
+      'type': 'system',
+      'subtype': 'task_started',
+      'task_id': 'child-task',
+      'task_type': 'local_agent',
+      'status': 'running',
+      'description': 'Child work',
+      'parent_tool_use_id': 'toolu_child',
+      'agent_id': 'child-agent',
+      'session_id': 'root',
+      'uuid': 'u-child',
+    });
+    final rootWork = rootEvents.whereType<WorkChanged>().single;
+    expect(rootWork.items.map((item) => item.id.value), ['root-task']);
+    final childWork = childEvents.whereType<WorkChanged>().single;
+    expect(childWork.items.map((item) => item.id.value), ['child-task']);
+    expect(
+      childWork.meta.owner,
+      const SessionOwner(childSession, origin: session),
+    );
+
+    final store = SessionStore(maxSessions: 2)
+      ..open(session)
+      ..open(childSession);
+    for (final event in rootEvents) {
+      final reduction = store.apply(session, event);
+      expect(reduction.effects.whereType<Rehydrate>(), isEmpty);
+      expect(reduction.effects.whereType<Refetch>(), isEmpty);
+    }
+    for (final event in childEvents) {
+      final reduction = store.apply(childSession, event);
+      expect(reduction.effects.whereType<Rehydrate>(), isEmpty);
+      expect(reduction.effects.whereType<Refetch>(), isEmpty);
+    }
+    final rootItem = store.peek(session)!.work.single;
+    expect(rootItem.id.value, 'root-task');
+    expect(rootItem.parent, session);
+    final childItem = store.peek(childSession)!.work.single;
+    expect(childItem.id.value, 'child-task');
+    expect(childItem.parent, childSession);
+    expect(
+      childItem.owner,
+      const SessionOwner(
+        SessionRef(HostId('host'), HarnessInstanceId('harness'), 'child-task'),
+        origin: session,
+      ),
+    );
+  });
   test(
     'auto approval refuses user interactions and canonical tokens do not overlap',
     () {

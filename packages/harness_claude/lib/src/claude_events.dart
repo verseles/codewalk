@@ -446,6 +446,10 @@ final class ClaudeEvents {
     final delivery = switch (frame.state) {
       'queued' => DeliveryState.queued,
       'started' || 'completed' => DeliveryState.delivered,
+      'cancelled'
+          when previous?.state == 'started' ||
+              _replayedInputs.containsKey(id) =>
+        DeliveryState.delivered,
       'cancelled' => DeliveryState.cancelled,
       _ => null,
     };
@@ -752,9 +756,7 @@ final class ClaudeEvents {
               kind: OpenValue.known(
                 compact ? NoticeKind.compaction : NoticeKind.system,
               ),
-              text: compact
-                  ? 'Context compacted'
-                  : safeText(nonempty(data['text']) ?? '', 4000),
+              text: compact ? '' : safeText(nonempty(data['text']) ?? '', 4000),
               compaction: !compact
                   ? null
                   : CompactionInfo(
@@ -809,7 +811,12 @@ final class ClaudeEvents {
           'task_notification' ||
           'task_progress':
         _task(data, frame.subtype, p, events);
-        events.add(WorkChanged(meta: p.meta(), items: _work.values));
+        events.add(
+          WorkChanged(
+            meta: p.meta(),
+            items: _work.values.where((item) => item.parent == p.owner.session),
+          ),
+        );
       case 'background_tasks_changed':
         final remaining = <String>{};
         for (final task in objects(data['tasks'])) {
@@ -824,7 +831,12 @@ final class ClaudeEvents {
         _background
           ..clear()
           ..addAll(remaining);
-        events.add(WorkChanged(meta: p.meta(), items: _work.values));
+        events.add(
+          WorkChanged(
+            meta: p.meta(),
+            items: _work.values.where((item) => item.parent == p.owner.session),
+          ),
+        );
       default:
         events.add(p.unknown('system:${frame.subtype}', frame.raw));
     }
@@ -863,17 +875,11 @@ final class ClaudeEvents {
       _ => previous?.status.known ?? WorkStatus.running,
     };
     final title = nonempty(data['description'] ?? patch['description']);
-    final parentId = nonempty(data['parent_task_id']);
-    final parent = p.owner.session == session
-        ? session
-        : parentId == null
-        ? previous?.parent ?? session
-        : _childSession(parentId);
+    final parent = p.owner.session;
+    final origin = p.owner.origin ?? parent;
     _work[id] = WorkItem(
       id: WorkId(id),
-      owner: child == null
-          ? SessionOwner(parent)
-          : SessionOwner(child, origin: parent),
+      owner: child == null ? p.owner : SessionOwner(child, origin: origin),
       status: OpenValue.known(status),
       completionScope: const OpenValue.known(CompletionScope.work),
       parent: parent,

@@ -287,7 +287,14 @@ void _fakeCodexUnrestricted() {
             permissionModes: _AllowAllMode(),
           );
           await live.start();
-          for (var i = 0; i < 400 && !live.composer.canSend; i++) {
+          for (
+            var i = 0;
+            i < 400 &&
+                (!live.composer.canSend ||
+                    !live.supportsUnrestricted ||
+                    !live.canEnableUnrestricted);
+            i++
+          ) {
             await Future<void>.delayed(const Duration(milliseconds: 5));
           }
         });
@@ -295,6 +302,8 @@ void _fakeCodexUnrestricted() {
         addTearDown(workspace.dispose);
         addTearDown(live.dispose);
         expect(live.composer.canSend, isTrue);
+        expect(live.supportsUnrestricted, isTrue);
+        expect(live.canEnableUnrestricted, isTrue);
         await tester.pumpWidget(
           WorkspaceFirstPromptDelivery(
             workspace: workspace,
@@ -306,8 +315,7 @@ void _fakeCodexUnrestricted() {
         for (
           var i = 0;
           i < 50 &&
-              (fake.receivedCount('turn/start') == 0 ||
-                  live.composer.sending);
+              (fake.receivedCount('turn/start') == 0 || live.composer.sending);
           i++
         ) {
           await tester.pump(const Duration(milliseconds: 10));

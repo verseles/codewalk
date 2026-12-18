@@ -169,7 +169,7 @@ void _verify(String scenario, _Replay r) {
       );
       expect(
         r.items.whereType<UserInput>().last.delivery.known,
-        DeliveryState.cancelled,
+        DeliveryState.delivered,
       );
       expect(
         r.events
@@ -368,6 +368,7 @@ void _verify(String scenario, _Replay r) {
       final notice = r.items.whereType<Notice>().single;
       expect(notice.kind.known, NoticeKind.compaction);
       expect(notice.compaction?.trigger?.known, CompactionTrigger.requested);
+      expect(notice.text, isEmpty);
       expect(r.items.whereType<UserInput>().last.text, '/compact');
       expect(
         r.items.whereType<UserInput>().map((item) => item.id.value).toSet(),
