@@ -2011,11 +2011,22 @@
     {
       "at": "2026-12-18T21:10:57Z",
       "text": "Bloco 3 r2: 11 correcoes commitadas em codewalk-b3r 82b210f6 (gate verde no neo pelo senior). Metricas rodada 2 gravadas (rvw_20261218T143445Z_b7b5b60b r2: alto valor GPT-6.3-astra-low-F+Kimi; uteis DeepSeek/Gemini-neon/GPT-6-luna/SubqSavant; invalidos CC-haiku/Inkling2Mini; falhas 3 -S timeout). Senior r2b (5 itens Kimi, b3fix-r2b-spec.md) em ses_d7501cdc0ffeR9SMTmbCW4Feu8, op_5acf6c41291f. Sem re-review: itens r2b sao warnings/sugestao (cap de rodadas). Depois: commit r2b, push bloco 3, watch-ci, goldens, C12 restante, C13."
+    },
+    {
+      "at": "2026-12-18T21:56:49Z",
+      "text": "BLOCO 3 PUBLICADO: origin/main = 1b274e1f (3a3c29f5 + 12 commits; r2 82b210f6, r2b 1b274e1f); make watch-ci disparado em codewalk-b3r. Workflow Goldens run 50396652764 em 1b274e1f; watch+download em segundo plano (sh_28b284b6a001UVln2BKr02mGR4) para /tmp/opencode/cc-plan/goldens-1b274e1f/artifact."
     }
   ],
-  "generation": 326,
-  "next_action": "Ao voltar ses_d7501cdc0ffeR9SMTmbCW4Feu8: capture op_5acf6c41291f, conferir diff, commit r2b, push codewalk-b3r HEAD para origin/main e make watch-ci",
-  "pending_operation": null,
+  "generation": 328,
+  "next_action": "Ao fim do Goldens: comparar RGB decodificado dos PNGs do artefato com os do repo, commitar so os diferentes (esperados subagents_popin_desktop_light/mobile_light), push, gate no SHA no neo; em paralelo suite ao vivo mercury 2.1.350 e conferencia docs C12",
+  "pending_operation": {
+    "expected_bytes": 12000,
+    "expected_seconds": 2400,
+    "id": "op_ce2707d0797d",
+    "kind": "subagent",
+    "prepared_at": "2026-12-18T21:57:03Z",
+    "purpose": "C12: suite ao vivo mercury (claude 2.1.352 + mock) e auditoria docs vs codigo em 1b274e1f"
+  },
   "queued_followups": [
     {
       "at": "2026-12-17T14:37:18Z",
@@ -2074,7 +2085,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T21:56:15Z",
+  "updated_at": "2026-12-18T21:57:03Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
