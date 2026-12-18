@@ -94,6 +94,11 @@ String _firstTimestamp(File file) {
 String _uuidFromInt(int value) =>
     '00000000-0000-4000-8000-${value.toRadixString(16).padLeft(12, '0')}';
 
+void _writeExecutable(File file, String text) {
+  file.writeAsStringSync(text);
+  Process.runSync('chmod', ['755', file.path]);
+}
+
 Map<String, Object?> _userLine(
   String uuid,
   String parent,
@@ -1138,6 +1143,219 @@ exec "\$REAL_HEAD" "\$@"
               .toList();
           expect(staged, isEmpty);
         }
+      });
+
+      test(
+        '[${shellInfo.name}] locate finds a subagent by a validated agent token',
+        () async {
+          final harness = TestHarness.create(shellInfo, installClaude: false);
+          addTearDown(harness.dispose);
+          final config = harness.config.path;
+          final mainId = claudeUuid();
+          final agentId = 'ab4a047b39a28f2a6';
+          final main = File(
+            '$config/projects/-recording-project/$mainId.jsonl',
+          );
+          main.parent.createSync(recursive: true);
+          final mainUser = _userLine(_uuidFromInt(71), '', 'main prompt');
+          mainUser['parentUuid'] = null;
+          main.writeAsStringSync('${jsonEncode(mainUser)}\n');
+          final sub = File(
+            '$config/projects/-recording-project/$mainId/subagents/'
+            'agent-$agentId.jsonl',
+          );
+          sub.parent.createSync(recursive: true);
+          final user = _userLine(_uuidFromInt(72), '', 'subagent prompt');
+          user['parentUuid'] = null;
+          sub.writeAsStringSync('${jsonEncode(user)}\n');
+
+          final local = _localShell(harness);
+          final located = await local.run(claudeLocateScript, [
+            config,
+            agentId,
+            'subagent',
+          ]);
+          expect(located.exitCode, 0, reason: located.stderrText);
+          expect(
+            (jsonDecode(located.stdoutText) as Map)['path'],
+            'projects/-recording-project/$mainId/subagents/agent-$agentId.jsonl',
+          );
+          for (final bad in [
+            '../$agentId',
+            '.',
+            '..',
+            '...',
+            'bad/id',
+            'bad id',
+            'a' * 201,
+          ]) {
+            final refused = await local.run(claudeLocateScript, [
+              config,
+              bad,
+              'subagent',
+            ]);
+            expect(refused.exitCode, 64, reason: bad);
+          }
+          final refusedMain = await local.run(claudeLocateScript, [
+            config,
+            agentId,
+            'main',
+          ]);
+          expect(refusedMain.exitCode, 64);
+
+          final tracking = _TrackingShell(local);
+          final transcripts = ClaudeTranscripts(
+            shell: tracking,
+            harness: _harness,
+            configRoot: config,
+            version: '2.1.350',
+          );
+          final page = await transcripts.newest(agentId);
+          expect(page, isNotNull);
+          expect(
+            page!.items.whereType<UserInput>().single.text,
+            'subagent prompt',
+          );
+          expect(tracking.scripts, contains(claudeLocateScript));
+          expect(tracking.scripts, isNot(contains(claudeSessionsScript)));
+          expect(await transcripts.newest('bad/id'), isNull);
+          expect(await transcripts.newest('.'), isNull);
+        },
+      );
+
+      test(
+        '[${shellInfo.name}] sessions listing stages privately and cleans up',
+        () async {
+          final harness = TestHarness.create(shellInfo, installClaude: false);
+          addTearDown(harness.dispose);
+          final config = harness.config.path;
+          const id = '00000000-0000-4000-8000-000000000018';
+          final file = File('$config/projects/-recording-project/$id.jsonl');
+          file.parent.createSync(recursive: true);
+          final user = _userLine(_uuidFromInt(73), '', 'private prompt');
+          user['parentUuid'] = null;
+          file.writeAsStringSync('${jsonEncode(user)}\n');
+          final temp = Directory('/tmp/opencode').createTempSync('cc-mode-');
+          addTearDown(() => temp.deleteSync(recursive: true));
+          final realHead =
+              (Process.runSync('/bin/sh', ['-c', 'command -v head']).stdout
+                      as String)
+                  .trim();
+          final log = File('${temp.path}/modes.log');
+          final shim = File('${temp.path}/head');
+          _writeExecutable(shim, '''#!/bin/sh
+base="\$XDG_STATE_HOME/codewalk/claude"
+modeof() { stat -c %a "\$1" 2>/dev/null || stat -f %Lp "\$1"; }
+{
+  [ -d "\$base" ] && printf 'base=%s\\n' "\$(modeof "\$base")"
+  for d in "\$base"/sessions.*; do
+    [ -d "\$d" ] || continue
+    printf 'stage=%s\\n' "\$(modeof "\$d")"
+    for f in "\$d"/head "\$d"/tail; do
+      [ -f "\$f" ] && printf 'file=%s\\n' "\$(modeof "\$f")"
+    done
+  done
+} >> "\$MODE_LOG"
+exec "\$REAL_HEAD" "\$@"''');
+          final environment = {
+            ...harness.env,
+            'PATH': '${temp.path}:${harness.env['PATH']}',
+            'MODE_LOG': log.path,
+            'REAL_HEAD': realHead,
+          };
+          final local = LocalClaudeShell(
+            sh: shellInfo.path,
+            environment: environment,
+          );
+          final result = await local.run(claudeSessionsScript, [config]);
+          expect(result.exitCode, 0, reason: result.stderrText);
+          final lines = log.readAsLinesSync();
+          expect(lines, contains('base=700'));
+          expect(lines, contains('stage=700'));
+          final files = lines.where((line) => line.startsWith('file=')).toSet();
+          expect(files, isNotEmpty);
+          expect(files, {'file=600'});
+          final stateRoot = Directory(harness.stateRoot);
+          if (stateRoot.existsSync()) {
+            final staged = stateRoot.listSync().where(
+              (entity) => entity.path.split('/').last.startsWith('sessions.'),
+            );
+            expect(staged, isEmpty);
+          }
+        },
+      );
+
+      test(
+        '[${shellInfo.name}] sessions listing removes old leftover stages',
+        () async {
+          final harness = TestHarness.create(shellInfo, installClaude: false);
+          addTearDown(harness.dispose);
+          final config = harness.config.path;
+          const id = '00000000-0000-4000-8000-000000000019';
+          final file = File('$config/projects/-recording-project/$id.jsonl');
+          file.parent.createSync(recursive: true);
+          final user = _userLine(_uuidFromInt(74), '', 'leftover prompt');
+          user['parentUuid'] = null;
+          file.writeAsStringSync('${jsonEncode(user)}\n');
+          final base = Directory(harness.stateRoot)
+            ..createSync(recursive: true);
+          final old = Directory('${base.path}/sessions.111')..createSync();
+          final oldFile = File('${old.path}/head')
+            ..writeAsStringSync('old excerpt');
+          final fresh = Directory('${base.path}/sessions.222')..createSync();
+          final freshFile = File('${fresh.path}/head')
+            ..writeAsStringSync('fresh excerpt');
+          final touched = Process.runSync('touch', [
+            '-d',
+            '20 minutes ago',
+            old.path,
+            oldFile.path,
+          ]);
+          expect(touched.exitCode, 0);
+          final result = await _localShell(
+            harness,
+          ).run(claudeSessionsScript, [config]);
+          expect(result.exitCode, 0, reason: result.stderrText);
+          expect(old.existsSync(), isFalse);
+          expect(fresh.existsSync(), isTrue);
+          expect(freshFile.readAsStringSync(), 'fresh excerpt');
+        },
+      );
+
+      test('[${shellInfo.name}] sessions listing fails on an unwritable '
+          'state root', () async {
+        final harness = TestHarness.create(shellInfo, installClaude: false);
+        addTearDown(harness.dispose);
+        final config = harness.config.path;
+        const id = '00000000-0000-4000-8000-000000000020';
+        final file = File('$config/projects/-recording-project/$id.jsonl');
+        file.parent.createSync(recursive: true);
+        final user = _userLine(_uuidFromInt(75), '', 'unwritable prompt');
+        user['parentUuid'] = null;
+        file.writeAsStringSync('${jsonEncode(user)}\n');
+        final base = Directory(harness.stateRoot)..createSync(recursive: true);
+        Process.runSync('chmod', ['500', base.path]);
+        addTearDown(() {
+          try {
+            Process.runSync('chmod', ['700', base.path]);
+          } on Object {
+            // Already restored by teardown.
+          }
+        });
+        final local = _localShell(harness);
+        final result = await local.run(claudeSessionsScript, [config]);
+        expect(result.exitCode, isNot(0));
+        expect(result.stdout, isEmpty);
+        final transcripts = ClaudeTranscripts(
+          shell: local,
+          harness: _harness,
+          configRoot: config,
+          version: '2.1.350',
+        );
+        await expectLater(
+          transcripts.list(),
+          throwsA(isA<ClaudeTranscriptException>()),
+        );
       });
     }
   });

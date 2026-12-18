@@ -1,0 +1,591 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:harness_claude/harness_claude.dart';
+import 'package:harness_claude/src/claude_session_core.dart';
+import 'package:test/test.dart';
+
+import 'support/claude_harness.dart';
+import 'support/claude_sessions_support.dart';
+
+ClaudeSessionsCore _core(
+  TestHarness harness,
+  ClaudeHistoryPages history, {
+  ClaudeRuns? runs,
+  Duration ownershipInterval = const Duration(hours: 1),
+  bool startTimers = false,
+}) => ClaudeSessionsCore(
+  runs: runs ?? sessionsRuns(harness),
+  harness: sessionHarnessRef,
+  history: history,
+  claudePath: harness.claudePath,
+  authorizeLaunch: (directory) async => directory,
+  ownershipInterval: ownershipInterval,
+  runCheckInterval: const Duration(milliseconds: 100),
+  stopRequestTimeout: const Duration(milliseconds: 500),
+  controlAnswerTimeout: const Duration(seconds: 4),
+  attachRetryDelay: const Duration(milliseconds: 20),
+  uncertainRetryDelay: const Duration(milliseconds: 20),
+  startTimers: startTimers,
+);
+
+final class _DroppableFollowShell implements ClaudeShell {
+  _DroppableFollowShell(this.inner);
+
+  final ClaudeShell inner;
+  final follows = <ClaudeProcess>[];
+
+  @override
+  Future<ClaudeProcess> start(String script, List<String> args) async {
+    final process = await inner.start(script, args);
+    if (identical(script, claudeFollowScript)) follows.add(process);
+    return process;
+  }
+
+  @override
+  Future<ClaudeShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) => inner.run(script, args, stdin: stdin, timeout: timeout);
+
+  void dropLatest() {
+    if (follows.isNotEmpty) follows.last.kill();
+  }
+}
+
+bool _hasAssistant(ClaudeSessionsCore sessions, SessionRef ref) {
+  final state = sessions.store.peek(ref);
+  return state != null &&
+      state.timeline.whereType<AssistantText>().any(
+        (item) => item.complete && item.text.contains('391'),
+      );
+}
+
+Future<void> _waitForStore(
+  ClaudeSessionsCore sessions,
+  SessionRef ref,
+  bool Function(SessionState state) condition, {
+  Duration timeout = const Duration(seconds: 15),
+  String reason = 'store state',
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (true) {
+    final state = sessions.store.peek(ref);
+    if (state != null && condition(state)) return;
+    if (DateTime.now().isAfter(deadline)) {
+      throw TimeoutException('Timed out waiting for $reason');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
+
+void main() {
+  for (final shell in availableShells()) {
+    group('[${shell.name}] ownership recovery', () {
+      test('an attached own run re-attaches after a dropped follower while '
+          'ownership was unknown', () async {
+        final harness = makeSessionsHarness(shell);
+        final history = FakeClaudeHistory();
+        final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+        final dropper = _DroppableFollowShell(tracking);
+        final runs = ClaudeRuns(shell: dropper, stateRoot: harness.stateRoot);
+        final sessions = _core(harness, history, runs: runs);
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final created = await sessions.create(project: projectRef(harness));
+        final ref = created.ref;
+        await waitFor(() => sessions.catalog(ref) != null);
+        await waitFor(() => sessions.isAttached(ref));
+        final run = sessions.liveRun(ref)!;
+
+        tracking.failAgents = true;
+        expect(await sessions.refreshOwnership(ref), isTrue);
+        dropper.dropLatest();
+        await waitFor(() => !sessions.isAttached(ref), reason: 'follower drop');
+        expect(sessions.liveRun(ref)?.runId, run.runId);
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        expect(sessions.liveRun(ref)?.runId, run.runId);
+
+        tracking.failAgents = false;
+        await waitFor(
+          () => sessions.isAttached(ref),
+          timeout: const Duration(seconds: 8),
+          reason: 'reattached after ownership read recovered',
+        );
+        expect(sessions.liveRun(ref)?.runId, run.runId);
+        expect(
+          (await sessions.send(
+            ref,
+            const CommandId('after-reattach'),
+            text: 'SCRIPT:text',
+          )).state.known,
+          ReceiptState.accepted,
+        );
+        await waitFor(
+          () => _hasAssistant(sessions, ref),
+          timeout: const Duration(seconds: 8),
+          reason: 'answer after reattach',
+        );
+      });
+
+      test('wake keeps a working follower while ownership is unknown and a '
+          'send re-probes once', () async {
+        final harness = makeSessionsHarness(shell);
+        final history = FakeClaudeHistory();
+        final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+        final runs = ClaudeRuns(shell: tracking, stateRoot: harness.stateRoot);
+        final sessions = _core(harness, history, runs: runs);
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final created = await sessions.create(project: projectRef(harness));
+        final ref = created.ref;
+        await waitFor(() => sessions.catalog(ref) != null);
+        await waitFor(() => sessions.isAttached(ref));
+        final run = sessions.liveRun(ref)!;
+
+        tracking.failAgents = true;
+        expect(await sessions.refreshOwnership(ref), isTrue);
+        await sessions.reattach(ref);
+        expect(sessions.isAttached(ref), isTrue);
+        expect(sessions.liveRun(ref)?.runId, run.runId);
+
+        final reads = tracking.counts[claudeAgentsScript] ?? 0;
+        final refused = await sessions.send(
+          ref,
+          const CommandId('probe'),
+          text: 'SCRIPT:text',
+        );
+        expect(refused.state.known, ReceiptState.unavailable);
+        expect(refused.unavailable?.reason, 'ownershipUnavailable');
+        expect(tracking.counts[claudeAgentsScript] ?? 0, reads + 1);
+        expect(sessions.liveRun(ref)?.runId, run.runId);
+
+        tracking.failAgents = false;
+        final accepted = await sessions.send(
+          ref,
+          const CommandId('after-read'),
+          text: 'SCRIPT:text',
+        );
+        expect(accepted.state.known, ReceiptState.accepted);
+        await waitFor(
+          () => _hasAssistant(sessions, ref),
+          timeout: const Duration(seconds: 8),
+          reason: 'answer after ownership read',
+        );
+      });
+
+      test('interrupt, stopRun, cancelQueued and answer succeed on an attached '
+          'own run while ownership is unknown', () async {
+        final harness = makeSessionsHarness(
+          shell,
+          extraEnv: {
+            'FAKE_CLAUDE_SLOW_FIRST_DELAY': '0.2',
+            'FAKE_CLAUDE_SLOW_DELAY': '0.5',
+          },
+        );
+        final history = FakeClaudeHistory();
+        final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+        final runs = ClaudeRuns(shell: tracking, stateRoot: harness.stateRoot);
+        final sessions = _core(harness, history, runs: runs);
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final created = await sessions.create(project: projectRef(harness));
+        final ref = created.ref;
+        await waitFor(() => sessions.catalog(ref) != null);
+        await waitFor(() => sessions.isAttached(ref));
+
+        expect(
+          (await sessions.send(
+            ref,
+            const CommandId('slow'),
+            text: 'SCRIPT:slow',
+          )).state.known,
+          ReceiptState.accepted,
+        );
+        await _waitForStore(
+          sessions,
+          ref,
+          (s) => s.timeline.whereType<AssistantText>().any(
+            (item) => item.text.isNotEmpty,
+          ),
+          reason: 'slow turn streaming',
+        );
+        final queuedId = const CommandId('queued');
+        expect(
+          (await sessions.send(ref, queuedId, text: 'SCRIPT:text')).state.known,
+          ReceiptState.accepted,
+        );
+        final queuedUuid = claudeMessageUuid(queuedId);
+        await _waitForStore(
+          sessions,
+          ref,
+          (s) => s.pending.any((item) => item.id.value == queuedUuid),
+          reason: 'second prompt queued',
+        );
+
+        tracking.failAgents = true;
+        expect(await sessions.refreshOwnership(ref), isTrue);
+        final cancelled = await sessions.cancelQueued(
+          ref,
+          const CommandId('cancel-queued'),
+          ItemId(queuedUuid),
+        );
+        expect(cancelled.state.known, ReceiptState.accepted);
+        await _waitForStore(
+          sessions,
+          ref,
+          (s) => s.timeline.whereType<UserInput>().any(
+            (item) =>
+                item.id.value == queuedUuid &&
+                item.delivery.known == DeliveryState.cancelled,
+          ),
+          reason: 'queued prompt cancelled while unknown',
+        );
+        final interrupted = await sessions.interrupt(
+          ref,
+          const CommandId('interrupt'),
+        );
+        expect(interrupted.state.known, ReceiptState.accepted);
+        await _waitForStore(
+          sessions,
+          ref,
+          (s) =>
+              s.execution?.kind.known == ExecutionKind.idle &&
+              s.execution?.lastOutcome?.kind.known ==
+                  ExecutionOutcomeKind.interrupted,
+          timeout: const Duration(seconds: 8),
+          reason: 'turn interrupted while unknown',
+        );
+        final stopped = await sessions.stopRun(
+          ref,
+          const CommandId('stop-run'),
+        );
+        expect(stopped.state.known, ReceiptState.accepted);
+        await waitFor(
+          () => sessions.liveRun(ref) == null,
+          timeout: const Duration(seconds: 8),
+          reason: 'run stopped while unknown',
+        );
+
+        tracking.failAgents = false;
+        final second = await sessions.create(project: projectRef(harness));
+        final answerRef = second.ref;
+        await waitFor(() => sessions.catalog(answerRef) != null);
+        await waitFor(() => sessions.isAttached(answerRef));
+        expect(
+          (await sessions.send(
+            answerRef,
+            const CommandId('ask'),
+            text: 'SCRIPT:sh',
+          )).state.known,
+          ReceiptState.accepted,
+        );
+        InteractionRequest? request;
+        await _waitForStore(sessions, answerRef, (s) {
+          for (final open in s.interactions) {
+            if (open.kind.known == InteractionKind.permission) {
+              request = open;
+              return true;
+            }
+          }
+          return false;
+        }, reason: 'permission request open');
+        tracking.failAgents = true;
+        expect(await sessions.refreshOwnership(answerRef), isTrue);
+        final answered = await sessions.answer(
+          answerRef,
+          request!.id,
+          ApprovalResponse('allow'),
+        );
+        expect(answered.state.known, ReceiptState.accepted);
+        await _waitForStore(
+          sessions,
+          answerRef,
+          (s) =>
+              s.interactions.isEmpty &&
+              s.execution?.kind.known == ExecutionKind.idle,
+          timeout: const Duration(seconds: 8),
+          reason: 'answered while unknown',
+        );
+      });
+
+      test(
+        'a send that would launch is refused until an ownership read succeeds',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell)
+            ..failAgents = true;
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = _core(harness, history, runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final session = claudeUuid();
+          final ref = sessionRef(session);
+          sessions.watch(ref, directory: harness.project.path);
+          await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+          final refused = await sessions.send(
+            ref,
+            const CommandId('blocked'),
+            text: 'SCRIPT:text',
+          );
+          expect(refused.state.known, ReceiptState.unavailable);
+          expect(refused.unavailable?.reason, 'ownershipUnavailable');
+          expect(sessions.liveRun(ref), isNull);
+
+          tracking.failAgents = false;
+          expect(await sessions.refreshOwnership(ref), isFalse);
+          final accepted = await sessions.send(
+            ref,
+            const CommandId('allowed'),
+            text: 'SCRIPT:text',
+          );
+          expect(accepted.state.known, ReceiptState.accepted);
+          await waitFor(
+            () => _hasAssistant(sessions, ref),
+            timeout: const Duration(seconds: 8),
+            reason: 'answer after ownership read',
+          );
+        },
+      );
+
+      test(
+        'an ownership tick that clears unknown starts the follower for a held '
+        'run',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = _core(harness, history, runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final created = await sessions.create(project: projectRef(harness));
+          final ref = created.ref;
+          await waitFor(() => sessions.catalog(ref) != null);
+          await waitFor(() => sessions.isAttached(ref));
+          final watch = sessions.watches[ref]!;
+          final run = watch.run!;
+
+          tracking.failAgents = true;
+          expect(await sessions.refreshOwnership(ref), isTrue);
+          await sessions.detach(ref, watch);
+          expect(watch.run?.runId, run.runId);
+          expect(watch.attached, isFalse);
+          expect(watch.reattachPending, isFalse);
+
+          tracking.failAgents = false;
+          await sessions.ownershipTick();
+          await waitFor(
+            () => watch.attached && sessions.isAttached(ref),
+            timeout: const Duration(seconds: 8),
+            reason: 'follower restarted by ownership tick',
+          );
+          expect(sessions.liveRun(ref)?.runId, run.runId);
+        },
+      );
+
+      test(
+        'adoption resets the previous run state, cost baseline and requests',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = _core(
+            harness,
+            history,
+            runs: runs,
+            ownershipInterval: const Duration(milliseconds: 100),
+            startTimers: true,
+          );
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final session = claudeUuid();
+          final ref = sessionRef(session);
+          sessions.watch(ref, directory: harness.project.path);
+          await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+          expect(sessions.liveRun(ref), isNull);
+
+          final first = await harness.launch(sessionId: session, manager: runs);
+          await waitFor(
+            () =>
+                sessions.liveRun(ref)?.runId == first.runId &&
+                sessions.isAttached(ref),
+            timeout: const Duration(seconds: 8),
+            reason: 'first run adopted',
+          );
+          expect(
+            (await sessions.send(
+              ref,
+              const CommandId('first-turn'),
+              text: 'SCRIPT:text',
+            )).state.known,
+            ReceiptState.accepted,
+          );
+          await _waitForStore(
+            sessions,
+            ref,
+            (s) =>
+                s.execution?.kind.known == ExecutionKind.idle &&
+                s.usage.any((u) => u.cost != null),
+            timeout: const Duration(seconds: 8),
+            reason: 'first run cost observed',
+          );
+          final costsBefore = [
+            for (final usage in sessions.store.peek(ref)!.usage)
+              if (usage.cost != null) usage.cost!.amount,
+          ];
+          expect(costsBefore, isNotEmpty);
+
+          final pid = (await first.state()).meta!.pid!;
+          Process.killPid(pid, ProcessSignal.sigkill);
+          await waitFor(
+            () => sessions.liveRun(ref) == null,
+            timeout: const Duration(seconds: 8),
+            reason: 'first run ended',
+          );
+
+          final watch = sessions.watches[ref]!;
+          final oldEvents = watch.events;
+          final staleControl = Completer<ControlAnswer?>();
+          final staleTimer = Timer(const Duration(hours: 1), () {});
+          final staleRequest =
+              ClaudeFrame.parse(
+                    jsonEncode({
+                      'type': 'control_request',
+                      'request_id': 'stale-request',
+                      'request': {
+                        'subtype': 'can_use_tool',
+                        'tool_name': 'Bash',
+                        'input': <String, Object?>{},
+                      },
+                    }),
+                  )
+                  as PermissionRequest;
+          watch
+            ..requests['stale-request'] = staleRequest
+            ..resolved.add('stale-resolved')
+            ..stopRequested = true
+            ..stopTimer = staleTimer
+            ..pendingControls['stale-control'] = staleControl
+            ..cursor = ClaudeCursor(runId: first.runId, offset: 1);
+
+          final second = await harness.launch(
+            sessionId: session,
+            manager: runs,
+          );
+          await waitFor(
+            () =>
+                sessions.liveRun(ref)?.runId == second.runId &&
+                sessions.isAttached(ref),
+            timeout: const Duration(seconds: 8),
+            reason: 'second run adopted',
+          );
+          expect(identical(watch.events, oldEvents), isFalse);
+          expect(watch.requests.containsKey('stale-request'), isFalse);
+          expect(watch.resolved, isNot(contains('stale-resolved')));
+          expect(watch.stopRequested, isFalse);
+          expect(staleTimer.isActive, isFalse);
+          expect(staleControl.isCompleted, isTrue);
+          expect(watch.cursor?.runId, second.runId);
+
+          expect(
+            (await sessions.send(
+              ref,
+              const CommandId('second-turn'),
+              text: 'SCRIPT:text',
+            )).state.known,
+            ReceiptState.accepted,
+          );
+          await _waitForStore(
+            sessions,
+            ref,
+            (s) =>
+                s.execution?.kind.known == ExecutionKind.idle &&
+                s.usage.where((u) => u.cost != null).length >
+                    costsBefore.length,
+            timeout: const Duration(seconds: 8),
+            reason: 'second run cost observed',
+          );
+          final costsAfter = [
+            for (final usage in sessions.store.peek(ref)!.usage)
+              if (usage.cost != null) usage.cost!.amount,
+          ];
+          expect(costsAfter.skip(costsBefore.length), [0.0025]);
+
+          expect(
+            (await sessions.send(
+              ref,
+              const CommandId('second-sh'),
+              text: 'SCRIPT:sh',
+            )).state.known,
+            ReceiptState.accepted,
+          );
+          InteractionRequest? request;
+          await _waitForStore(
+            sessions,
+            ref,
+            (s) {
+              for (final open in s.interactions) {
+                if (open.kind.known == InteractionKind.permission) {
+                  request = open;
+                  return true;
+                }
+              }
+              return false;
+            },
+            timeout: const Duration(seconds: 8),
+            reason: 'permission request on adopted run',
+          );
+          final answered = await sessions.answer(
+            ref,
+            request!.id,
+            ApprovalResponse('allow'),
+          );
+          expect(answered.state.known, ReceiptState.accepted);
+          await _waitForStore(
+            sessions,
+            ref,
+            (s) =>
+                s.interactions.isEmpty &&
+                s.execution?.kind.known == ExecutionKind.idle,
+            timeout: const Duration(seconds: 8),
+            reason: 'permission answer on adopted run',
+          );
+        },
+      );
+    });
+  }
+}

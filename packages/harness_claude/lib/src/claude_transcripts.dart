@@ -104,17 +104,10 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
   Future<({String path, int size})?> _locate(String sessionId) async {
     if (!isClaudeUuid(sessionId)) {
       // Subagent transcripts use short agent ids, not session UUIDs.
-      if (!RegExp(r'^[A-Za-z0-9_-]{1,200}$').hasMatch(sessionId)) {
+      if (!isClaudeToken(sessionId) || RegExp(r'^\.+$').hasMatch(sessionId)) {
         return null;
       }
-      for (final lite in await list()) {
-        final name = lite.path.split('/').last;
-        if (name == 'agent-$sessionId.jsonl' &&
-            lite.path.contains('/subagents/')) {
-          return (path: lite.path, size: lite.size);
-        }
-      }
-      return null;
+      return _locateKind(sessionId, 'subagent');
     }
     final main = await _locateKind(sessionId, 'main');
     if (main != null) return main;

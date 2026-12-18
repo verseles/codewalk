@@ -178,12 +178,14 @@ void main() {
     Future<(SessionLiveController, LiveHandle)> open({
       List<ModelEntry>? models,
       List<CatalogEntry> modes = const [],
+      List<CatalogEntry>? agents,
       Selection? initial,
       Selection Function(Selection current, String agent)? onAgent,
       bool composer = false,
     }) async {
       final offered = models ?? [_alpha, _beta, _gamma];
-      final agents = [_agent('build'), _agent('plan'), _agent('docs')];
+      final agentEntries =
+          agents ?? [_agent('build'), _agent('plan'), _agent('docs')];
       final summary = CatalogSource(
         profile('a'),
       ).row('one', directory: _project);
@@ -212,7 +214,7 @@ void main() {
                     agentId: 'build',
                   ),
               models: offered,
-              agents: agents,
+              agents: agentEntries,
               modes: modes,
             );
       await opening;
@@ -245,7 +247,7 @@ void main() {
                   modelId: current.modelId,
                   modelProviderId: current.modelProviderId,
                   modelVariant: current.modelVariant,
-                  modeId: mode?.id,
+                  modeId: mode == null ? current.modeId : mode.id,
                   agentId: mode == null ? agent : null,
                 );
           } else {
@@ -254,7 +256,7 @@ void main() {
           return SessionSelectionState(
             selection: next,
             models: offered,
-            agents: agents,
+            agents: agentEntries,
             modes: modes,
           );
         };
@@ -380,6 +382,62 @@ void main() {
       ]);
       expect(handle.selectionState.selection?.modeId, 'edit');
       expect(handle.selectionState.selection?.agentId, isNull);
+    });
+
+    test(
+      'the cycle visits every mode and agent when both stay selected',
+      () async {
+        final modes = [
+          for (final id in ['ask', 'edit'])
+            CatalogEntry(
+              id: id,
+              kind: const OpenValue.known(CatalogKind.mode),
+              label: id,
+            ),
+        ];
+        final (live, handle) = await open(
+          modes: modes,
+          initial: const Selection(
+            modelId: 'alpha',
+            modelProviderId: 'prov',
+            modeId: 'ask',
+            agentId: 'build',
+          ),
+        );
+        for (var i = 0; i < 5; i++) {
+          if (i > 0) now = now.add(const Duration(seconds: 1));
+          await live.cycleAgent();
+        }
+        expect(switches(handle), [
+          'agent:edit',
+          'agent:build',
+          'agent:plan',
+          'agent:docs',
+          'agent:ask',
+        ]);
+      },
+    );
+
+    test('a modes-only session cycles every mode', () async {
+      final modes = [
+        for (final id in ['ask', 'edit'])
+          CatalogEntry(
+            id: id,
+            kind: const OpenValue.known(CatalogKind.mode),
+            label: id,
+          ),
+      ];
+      final (live, handle) = await open(
+        agents: const [],
+        modes: modes,
+        initial: const Selection(
+          modelId: 'alpha',
+          modelProviderId: 'prov',
+          modeId: 'ask',
+        ),
+      );
+      await live.cycleAgent();
+      expect(switches(handle), ['agent:edit']);
     });
 
     test('switching back to an agent restores its model and variant', () async {

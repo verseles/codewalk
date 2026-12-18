@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 48,
+  "artifact_seq": 57,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -796,6 +796,150 @@
       "stage": "CONT29",
       "supersedes": null,
       "title": "Correcoes b2: app e gravador"
+    },
+    "A0049": {
+      "active": true,
+      "bytes": 1426,
+      "created_at": "2026-12-18T07:19:25Z",
+      "evidence": "/tmp/opencode/cc-plan/b2fix-pkg-validation.log",
+      "id": "A0049",
+      "impact": "Correcoes do bloco 2 completas; integrar com 6dfc1d29 e revalidar",
+      "origin": "senior ses_d78362185ffe7MbOUendxyhVV5 (deepseek)",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0049.md",
+      "purpose": "F1-F8,F12-F22,F25,F28 + causas dos testes instaveis",
+      "rerun_when": "diff mudar",
+      "sha256": "d23d09d88a3b55358dd44c0f9ebfc733f75bbef9b38f8c3a11992e187245ee19",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Correcoes b2: pacote e servidor + 2 instaveis"
+    },
+    "A0050": {
+      "active": true,
+      "bytes": 105,
+      "created_at": "2026-12-18T07:35:51Z",
+      "evidence": "/tmp/opencode/cc-plan/gate-b2r2-native.log",
+      "id": "A0050",
+      "impact": "Bloco 2 pronto para push assim que a re-revisao convergir",
+      "origin": "junior+tester ses_d77f7e3e2ffenCF9p1weArLOBr",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0050.md",
+      "purpose": "Gate local na SHA da re-revisao",
+      "rerun_when": "novo commit no bloco 2",
+      "sha256": "b8bb098c729fa4c198b2b7c6b500ebbf100e7c26d35ae209b8d2125f2218d55d",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Gate do bloco 2 corrigido (739e195f)"
+    },
+    "A0051": {
+      "active": true,
+      "bytes": 1661,
+      "created_at": "2026-12-18T07:43:57Z",
+      "evidence": "/tmp/opencode/cc-plan/review-b2/r2-findings.txt",
+      "id": "A0051",
+      "impact": "Rodada de correcoes r2 (concorrencia/seguranca) -> rodada 3 permitida (2a re-revisao); depois so com critical validado",
+      "origin": "helper_batch job codewalk-claude-block2-20261218T052908Z-7baa (w004 + w005)",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0051.md",
+      "purpose": "ART-REVIEW-REPORTS + JUDGMENT da rodada 2 do bloco 2",
+      "rerun_when": "respostas -S",
+      "sha256": "5409bcee520de6cb18395bffe76f7d812edaddb3359444f7f378f2f50717bf9f",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Revisao b2 rodada 2: relatorios e julgamento"
+    },
+    "A0052": {
+      "active": true,
+      "bytes": 669,
+      "created_at": "2026-12-18T07:57:20Z",
+      "evidence": "/tmp/opencode/cc-plan/b3r-gate-neo.log",
+      "id": "A0052",
+      "impact": "Bloco 3 integrado e verde (salvo goldens a atualizar via workflow)",
+      "origin": "senior ses_d77f4d1fdffebffXJMb4nG3jYC (deepseek)",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0052.md",
+      "purpose": "Validacao completa + gate do bloco 3 sobre o bloco 2 corrigido",
+      "rerun_when": "rebase sobre as correcoes r2 do bloco 2",
+      "sha256": "73ca44a780e2eee3e750daeb77e7f2808c9f1d518af549c6baace9bc4dacd114",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Validacao do bloco 3 rebaseado (3bea12a6)"
+    },
+    "A0053": {
+      "active": true,
+      "bytes": 964,
+      "created_at": "2026-12-18T14:32:44Z",
+      "evidence": "git worktree list; /tmp/opencode/helper-out sem codewalk; /tmp/opencode/cc-plan inexistente",
+      "id": "A0053",
+      "impact": "Horas de trabalho nao commitado refeitas; commits intactos",
+      "origin": "senior R1-R10 ses_d77e45154ffeomZr2z6R1KCjaT; awaits r2; revisao bloco 3 w001-run; C12 (3 subagentes)",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0053.md",
+      "purpose": "R1-R10, -S da r2, revisao bloco 3 e C12",
+      "rerun_when": "nova limpeza de cache",
+      "sha256": "6f2820e7f95b5363251187866d6fd0221e3a0be3a1419a5216b089566a672e93",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Resultados da pausa e incidente de limpeza (~14:28 UTC)"
+    },
+    "A0054": {
+      "active": true,
+      "bytes": 590,
+      "created_at": "2026-12-18T15:03:03Z",
+      "evidence": "index w001-run; c41d2922",
+      "id": "A0054",
+      "impact": "C12 pronta para cherry-pick; relatorios r1 para julgar",
+      "origin": "C12 ses_d766d5ce*; helper batch codewalk-claude-block3-20261218T143445Z-e4e8 w001-run",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0054.md",
+      "purpose": "Reexecucao pos-incidente: C12 e revisao bloco 3 r1",
+      "rerun_when": "novo commit no bloco 3",
+      "sha256": "25ed3d3080b755e44f24719a85a82eed7f56bb6c6383b6f6080bcdfa746bd6a9",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "C12 reexecutada + revisao bloco 3 rodada 1 (6 entregues)"
+    },
+    "A0055": {
+      "active": true,
+      "bytes": 528,
+      "created_at": "2026-12-18T15:21:45Z",
+      "evidence": "await-20261218T152128-fc58.json; w002-continue/index.json",
+      "id": "A0055",
+      "impact": "Rodada 1 do bloco 3 completa: 7 relatorios validos para julgar",
+      "origin": "helper_batch await codewalk-claude-block3-20261218T143445Z-e4e8",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0055.md",
+      "purpose": "Restante pos-incidente: await dos 5 -S do bloco 3",
+      "rerun_when": "correcoes do bloco 3",
+      "sha256": "be6c1164a14a214b39b07fae99fdb75bf93ba438450b4b963631a202e0286135",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Bloco 3 r1: SubqSavant entregue (-S); 4 -S estouraram 2690s"
+    },
+    "A0056": {
+      "active": true,
+      "bytes": 912,
+      "created_at": "2026-12-18T15:24:20Z",
+      "evidence": "/tmp/opencode/cc-plan/b3fix-r1-spec.md; b3-r1-findings.txt; b3-r1-recover-findings.txt; ids-r1.json",
+      "id": "A0056",
+      "impact": "Bloco 3 precisa de correcoes antes do merge; base final ainda aguarda R1-R10",
+      "origin": "7 relatorios validos (job codewalk-claude-block3-20261218T143445Z-e4e8)",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0056.md",
+      "purpose": "Concluir julgamento/metricas da rodada 1 do bloco 3",
+      "rerun_when": "correcoes aplicadas -> rodada 2",
+      "sha256": "6917a5af6b91d23c059ce26aea47fd65a5e5bca1b1d61a9d938e1b0f63fe9e0d",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Revisao bloco 3 rodada 1: julgamento"
+    },
+    "A0057": {
+      "active": true,
+      "bytes": 911,
+      "created_at": "2026-12-18T15:58:00Z",
+      "evidence": "/tmp/opencode/cc-plan/b2r2-report.log",
+      "id": "A0057",
+      "impact": "Bloco 2 pronto para commit e rodada 3",
+      "origin": "senior ses_d766d5cf5ffeiamaDjAAC4QWBp em codewalk-cc",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0057.md",
+      "purpose": "Aguardar reexecucao R1-R10 em codewalk-cc",
+      "rerun_when": "correcoes da rodada 3",
+      "sha256": "5c401ff7cac182cc68a075ec5317f0ff598fcc8dce406cc034f1ad377728ff8f",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Bloco 2 R1-R10 refeitas e validadas no neo"
     }
   },
   "checklist": [
@@ -1559,17 +1703,61 @@
     {
       "at": "2026-12-18T06:31:39Z",
       "text": "Bloco 3 montado em codewalk-b3 sobre 11588656: f640fd68 (C9/C10-pkg), 25a1c1b7 (C11 isolada), 4d5d465f (B3a), 2719c4fe (B3b cherry-pick de d27ede52; conflitos aditivos em claude_live_handle.dart e claude_live_app_test.dart resolvidos pelo main como uniao; flutter analyze claude + pacote limpo). Falta: rebase sobre o bloco 2 corrigido (apos push), corrigir as 2 regressoes ('truncated run log', 'wake re-attaches'), revisao do bloco 3, gate e push."
+    },
+    {
+      "at": "2026-12-18T06:44:50Z",
+      "text": "Correcoes app do bloco 2 commitadas em codewalk-b2app 6dfc1d29 (23 arquivos; sem nome de harness em lib/features|lib/shared). Os testes 'truncated run log' (fake) e 'wake re-attaches' (live) sao instaveis ja na base 11588656 (passaram no gate e na C6b; falham sob carga no neo) -> investigacao e correcao da causa pedidas ao senior do pacote (ses_d78362185ffe7MbOUendxyhVV5), com 5 execucoes seguidas sob carga; sem apenas aumentar timeouts. Bloqueia o push do bloco 2 (CI instavel)."
+    },
+    {
+      "at": "2026-12-18T07:22:30Z",
+      "text": "Bloco 2 com correcoes integradas em codewalk-cc: 165368b1 (pacote) + 739e195f (app, cherry-pick de 6dfc1d29); flutter analyze lib + test/v2/sessions + pacote limpo. Revisao b2 rodada 2 (re-revisao obrigatoria): onda continue com manifesto /tmp/opencode/cc-plan/review-b2/manifest-r2.json (resume payload-r2.md: CC-opus-F, CC-sonnet, CC-haiku, Gemini-hydrogen, Gemini-neon, 5 -S; DeepSeek pulado pelo pico 06-10 UTC sexta; start payload-r2-fresh.md: 3 GPT se a cota voltou; Inkling2Mini fora da revisao: invalid-unrecovered). Worktree da revisao movida para 739e195f. Gate no neo em paralelo. INCIDENTE: ~07:18 UTC a limpeza final do senior do pacote apagou /tmp/opencode/cc-plan (specs, neo-runs.md, payloads, logs); recriados neo-runs.md (com regra de nao apagar arquivos alheios), payload.md e payload-r2*.md; helper-out, helper-batch e evidencias intactos."
+    },
+    {
+      "at": "2026-12-18T07:24:28Z",
+      "text": "Bloco 3 rebaseado sobre o bloco 2 corrigido em ~/.cache/codewalk-b3r: e0ad7681 (C9/C10-pkg; conflito aditivo em fake_claude.py), 886f3c98 (C11 isolada), 58222016 (B3a; conflitos em session_live_controller imports, claude_slot campos [_retries da F23 + conjuntos da B3a, sem _retry antigo], live_fakes [trustGate + workStop]), 56b2f765 (B3b; conflitos em claude_outbox [onRowsChanged + blobs/attachments; dismiss faz _rowsChanged e _unpin], claude_slot [onRowsChanged + blobs; close cancela _retries e fecha terminals], claude_session_core/claude_sessions [authorizeLaunch obrigatorio + rememberImage]). Resolvidos pelo main como uniao. Analise completa rodando; depois validacao completa no neo (senior) antes da revisao do bloco 3."
+    },
+    {
+      "at": "2026-12-18T07:26:08Z",
+      "text": "Bloco 3 rebaseado: 3bea12a6 em codewalk-b3r (3 correcoes de integracao do main: action source recusa qualquer launch [authorizeLaunch: (_) async => null], teste live do C9/C10 autoriza o proprio, import nao usado); dart analyze pacote e flutter analyze limpos. Validacao completa + gate do bloco 3 no neo despachada ao senior ses_d77f4d1fdffebffXJMb4nG3jYC (spec /tmp/opencode/cc-plan/b3r-validate-spec.md), coberta por op_440cb7b93597 junto com a re-revisao b2 e o gate b2."
+    },
+    {
+      "at": "2026-12-18T07:44:17Z",
+      "text": "Correcoes r2 do bloco 2 (R1-R10, spec /tmp/opencode/cc-plan/b2fix-r2-spec.md) despachadas ao senior ses_d77e45154ffeomZr2z6R1KCjaT em codewalk-cc (739e195f), com gate completo no neo. Metricas b2 r2 gravadas (rereview, 8 helpers: alto valor CC-opus-F, CC-sonnet, Gemini-neon; uteis Gemini-hydrogen, SubqSavant-S; falha GPT x3). Depois: commit, rodada 3 (2a re-revisao, ultima salvo critical validado) e push do bloco 2."
+    },
+    {
+      "at": "2026-12-18T07:58:22Z",
+      "text": "R0004 resolvido: as duas falhas do bloco 3 ('truncated run log' e 'wake re-attaches') vinham de corridas corrigidas em 165368b1; no bloco 3 rebaseado (3bea12a6) harness_claude 180 ok em dash e bash e CLAUDE_LIVE 71 ok no neo (A0052). Goldens subagents_popin_* regenerados pelo senior no neo foram descartados do worktree (copia em /tmp/opencode/cc-plan/goldens-neo/); seguem pelo workflow Goldens apos o push do bloco 3."
+    },
+    {
+      "at": "2026-12-18T08:02:33Z",
+      "text": "Revisao do bloco 3 adiantada em paralelo as correcoes R1-R10 do bloco 2 (economiza ~1h30): job codewalk-claude-block3-20261218T080225Z-01c8, ROLE 'INDEPENDENT CODE REVIEW HELPER', WORK ITEM codewalk-claude-block3, dir /home/ubuntu/.cache/codewalk-review-b3 (worktree destacada em 3bea12a6, base 739e195f), payload /tmp/opencode/cc-plan/review-b3/payload.md (R1-R10 declarados fora do limite), roster = todos os helper* habilitados via helper_batch run --all (DeepSeek pulado pelo pico ate 10:00 UTC; GPT provavelmente sem cota), reviewer-metrics rvw_20261218T080225Z_e8c37dd3. Ao rebasear o bloco 3 sobre o bloco 2 final, conferir que CLAUDE_CODE_ENABLE_TODO_TOOLS=1 chega ao run sob systemd-run (R6). A operacao pendente op_9df8f886edb6 cobre -S r2 e R1-R10; esta onda entra no proximo prepare."
+    },
+    {
+      "at": "2026-12-18T08:06:49Z",
+      "text": "C12 adiantada em paralelo (sem depender das correcoes): worktree ~/.cache/codewalk-c12 em 3bea12a6. Tres frentes por arquivo: C12-code (senior; spec /tmp/opencode/cc-plan/c12-code-spec.md: remover claudeCodeReady/claudeReady, Claude Code disponivel fora do navegador, testes hosts), C12-ADR (senior com skill adr; spec c12-adr-spec.md: emenda ADR-073 com copia por transcricao como o SDK em vez de --fork-session, vigia por execucao 24 h, busca do binario em shell de login, CLAUDE_CODE_ENABLE_TODO_TOOLS, KillUserProcesses via logind Manager + env no systemd-run, limites ocultos/custo estimado, undo so arquivos; entrada v2-plan 17), C12-docs (pleno; spec c12-docs-spec.md: BEHAVIOR 'V2 Claude Code servers' + README). Depois cherry-pick sobre o bloco 3 final; conferir docs contra o comportamento final. Captura logada (R0003) segue pendente do dono (A/B/C), decidir na C13."
+    },
+    {
+      "at": "2026-12-18T14:32:44Z",
+      "text": "Retomada apos pausa (~08:00-14:30 UTC): incidente de limpeza apagou areas nao commitadas. Commits 739e195f (bloco 2) e 3bea12a6 (bloco 3 rebaseado) seguem no repo; worktrees recriadas em ~/.cache. Reexecutar em paralelo: senior R1-R10 em codewalk-cc (spec reconstruida; 14:30 UTC, sem pico DeepSeek), bloco 3 revisao r1 em codewalk-review-b3 (payload reconstruido), C12 code/ADR/docs em codewalk-c12. Commits logo ao terminar cada frente."
+    },
+    {
+      "at": "2026-12-18T14:34:54Z",
+      "text": "Incidente ~14:28 UTC apagou ~/.cache/codewalk-* e /tmp/opencode/cc-plan/helper-out (codewalk). Commits intactos: 739e195f (bloco 2 + correcoes r1) e 3bea12a6 (bloco 3 rebaseado). Worktrees recriadas. Reexecutando: R1-R10 em codewalk-cc (senior ses_d766d5cf5ffeiamaDjAAC4QWBp), C12 code/ADR/docs em codewalk-c12 (ses_d766d5ceeffeixTRx3KxezXxmC, ses_d766d5ce6ffeAen6ztZjZMrSzS, ses_d766d5ce4ffeixMWeOtTiGN0Gy), revisao bloco 3 r1 em codewalk-review-b3 (job codewalk-claude-block3-20261218T143445Z-e4e8, work item codewalk-claude-block3, rvw_20261218T143445Z_b7b5b60b, payload reconstruido). 4 helpers desabilitados externamente as 13:27 UTC (CC-opus-F, CC-sonnet, GPT-6.2-sol-medium, Gemini-hydrogen); elegiveis agora 11: CC-haiku, DeepSeek, GPT-6-luna, GPT-6.3-astra-low-F, Gemini-neon, Inkling-2-small-S, Inkling2Mini, Kimi-S, MiniMax-S, Step-S, SubqSavant-S. -S da r2 (Kimi, Step) e relatorios anteriores perdidos. Commits logo que cada frente terminar."
+    },
+    {
+      "at": "2026-12-18T14:40:15Z",
+      "text": "C12 reexecutada e commitada: c41d2922 em codewalk-c12 (destacado em 3bea12a6): Claude Code disponivel em Add server fora do navegador (claudeCodeReady/claudeReady removidos; hosts 157 ok), BEHAVIOR V2 Claude Code servers + README (2 h ocioso sem ninguem / 24 h vigia), emenda ADR-073 (7 pontos, decisoes 2 e 5 corrigidas) e linha no v2-plan §17. Pendente: cherry-pick sobre o bloco 3 final, conferir docs contra R1-R10, suite ao vivo mercury, decisao A/B/C da captura logada (R0003), matriz manual Android."
     }
   ],
-  "generation": 260,
-  "next_action": "Aguardar correcoes b2 (pkg + app), B3a, B3b, -S; integrar correcoes, gate, re-revisao",
+  "generation": 291,
+  "next_action": "Reexecutar R1-R10 (senior codewalk-cc), revisao bloco 3 r1 e C12 em paralelo",
   "pending_operation": {
-    "expected_bytes": 8000,
-    "expected_seconds": 4200,
-    "id": "op_dee722a0cd9f",
+    "expected_bytes": 25000,
+    "expected_seconds": 3600,
+    "id": "op_1ae6e5c6fda6",
     "kind": "subagent",
-    "prepared_at": "2026-12-18T06:44:40Z",
-    "purpose": "Restante: correcoes b2 pkg (ses_d78362185ffe7MbOUendxyhVV5) + investigacao dos 2 testes instaveis"
+    "prepared_at": "2026-12-18T15:58:01Z",
+    "purpose": "Commit R1-R10 em codewalk-cc, rodada 3 do bloco 2, rebase do bloco 3 e correcoes do bloco 3"
   },
   "queued_followups": [
     {
@@ -1612,8 +1800,16 @@
       "id": "R0004",
       "mitigation": "Bisseccao no neo (11588656 vs f640fd68 vs 25a1c1b7) e correcao no bloco 3 apos o rebase sobre o bloco 2 corrigido; nao bloqueia o push do bloco 2.",
       "stage": "CONT29",
-      "status": "open",
+      "status": "resolved",
       "text": "Base do bloco 3 (25a1c1b7 = 11588656 + C9/C10-pkg + C11 isolada) quebra 2 testes que passavam em 11588656: fake 'truncated run log' (3/3) e live 'wake re-attaches'."
+    },
+    {
+      "at": "2026-12-18T14:32:44Z",
+      "id": "R0005",
+      "mitigation": "Worktrees recriadas de 739e195f e 3bea12a6; reexecutar R1-R10 e C12 e recomitar logo; rodar de novo a rodada 1 do bloco 3; commits frequentes antes de qualquer pausa",
+      "stage": "CONT29",
+      "status": "open",
+      "text": "Incidente ~14:28 UTC: worktrees ~/.cache/codewalk-* e /tmp/opencode/cc-plan/helper-out apagados; R1-R10 e C12 nao commitados e relatorios da revisao do bloco 3 perdidos"
     }
   ],
   "schema": 1,
@@ -1621,7 +1817,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T06:44:40Z",
+  "updated_at": "2026-12-18T15:58:01Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -1789,6 +1985,13 @@
       "check": "Base do bloco 3 (25a1c1b7) analisada",
       "criterion": null,
       "evidence": "mercury: flutter pub get ok; dart analyze --fatal-infos packages/harness_claude ok; flutter analyze lib/platform/sessions/claude lib/shared/sessions lib/features/sessions codewalk_ssh codewalk_core ok",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-18T07:35:51Z",
+      "check": "Gate do bloco 2 corrigido",
+      "criterion": null,
+      "evidence": "neo 739e195f: make check 0 (202 s), make v2-native-check 0 (545 s); log /tmp/opencode/cc-plan/gate-b2r2-native.log",
       "outcome": "pass"
     }
   ]

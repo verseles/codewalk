@@ -23,6 +23,7 @@ final class SessionLiveSelection {
   final String _server;
   final String? Function() _project;
   final SelectionCycle _cycle;
+  String? _cycledStance;
 
   /// The next model: favorites, then recents, then the current provider's
   /// models, like the retained reference's `mod+m`.
@@ -92,7 +93,16 @@ final class SessionLiveSelection {
     if (!_host.canChangeSelection) return;
     final state = _host.selectionState;
     final project = _project();
-    final current = state.stances.where(state.selectsStance).firstOrNull;
+    final remembered = _cycledStance;
+    final rememberedEntry = remembered == null
+        ? null
+        : state.stances
+              .where(
+                (entry) => entry.id == remembered && state.selectsStance(entry),
+              )
+              .firstOrNull;
+    final current =
+        rememberedEntry ?? state.stances.where(state.selectsStance).firstOrNull;
     final next = _cycle.next(
       SelectionCycleDomain.agent,
       current: current?.id,
@@ -105,6 +115,7 @@ final class SessionLiveSelection {
     final agent = state.stances.where((a) => a.id == next).firstOrNull;
     if (agent == null || next == current?.id) return;
     await _host.selectAgent(agent);
+    _cycledStance = agent.id;
   }
 
   /// This server's favorite models, in the order they were starred.

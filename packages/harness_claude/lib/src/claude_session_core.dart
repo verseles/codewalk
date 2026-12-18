@@ -259,6 +259,10 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
       await refresh(ref);
       return;
     }
+    await refreshOwnershipFor(ref, watch);
+    if (!isCurrentWatch(ref, watch) || watch.run != run) return;
+    if (watch.readOnly) return;
+    if (watch.ownershipUnknown && watch.attached) return;
     await detach(ref, watch);
     if (!isCurrentWatch(ref, watch) || watch.run != run) return;
     await startFollower(ref, watch, run, cursor: watch.cursor);
@@ -471,8 +475,29 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
       return claudeUnavailable(id, ref, 'session.send', 'notWatched');
     }
     await waitHydrated(ref, watch);
-    if (watch.readOnly || watch.ownershipUnknown) {
+    if (watch.readOnly) {
       return claudeUnavailable(id, ref, 'session.send', 'ownershipUnavailable');
+    }
+    if (watch.ownershipUnknown) {
+      if (!claudeAttachedOwnRun(watch)) {
+        return claudeUnavailable(
+          id,
+          ref,
+          'session.send',
+          'ownershipUnavailable',
+        );
+      }
+      await refreshOwnershipFor(ref, watch);
+      if (!isCurrentWatch(ref, watch) ||
+          watch.readOnly ||
+          watch.ownershipUnknown) {
+        return claudeUnavailable(
+          id,
+          ref,
+          'session.send',
+          'ownershipUnavailable',
+        );
+      }
     }
     final invalid = claudeValidateLaunchSelection(watch.selection);
     if (invalid != null) {
@@ -517,7 +542,8 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     if (watch == null || closed) {
       return claudeUnavailable(id, ref, 'session.cancelQueued', 'notWatched');
     }
-    if (watch.readOnly || watch.ownershipUnknown) {
+    if (watch.readOnly ||
+        (watch.ownershipUnknown && !claudeAttachedOwnRun(watch))) {
       return claudeUnavailable(
         id,
         ref,
@@ -548,7 +574,8 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     if (watch == null || closed) {
       return claudeUnavailable(id, ref, 'session.interrupt', 'notWatched');
     }
-    if (watch.readOnly || watch.ownershipUnknown) {
+    if (watch.readOnly ||
+        (watch.ownershipUnknown && !claudeAttachedOwnRun(watch))) {
       return claudeUnavailable(
         id,
         ref,
@@ -600,7 +627,9 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
   /// Ends the run with SIGTERM through the stop script (all three ids match).
   Future<CommandReceipt> stopRun(SessionRef ref, CommandId id) async {
     final watch = watches[ref];
-    if (watch != null && (watch.readOnly || watch.ownershipUnknown)) {
+    if (watch != null &&
+        (watch.readOnly ||
+            (watch.ownershipUnknown && !claudeAttachedOwnRun(watch)))) {
       return claudeUnavailable(id, ref, 'session.stop', 'ownershipUnavailable');
     }
     ClaudeRun? run = watch?.run;
@@ -659,7 +688,8 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
         'notWatched',
       );
     }
-    if (watch.readOnly || watch.ownershipUnknown) {
+    if (watch.readOnly ||
+        (watch.ownershipUnknown && !claudeAttachedOwnRun(watch))) {
       return claudeUnavailable(
         commandId,
         ref,

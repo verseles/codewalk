@@ -14,6 +14,11 @@ import 'claude_session_scripts.dart';
 import 'claude_session_support.dart';
 import 'claude_session_core.dart';
 
+/// Whether [watch] follows its own live run and may write to our FIFO even
+/// while an ownership read fails.
+bool claudeAttachedOwnRun(ClaudeWatch watch) =>
+    !watch.readOnly && watch.run != null && watch.attached;
+
 /// Hydration, following, re-attachment and run lifecycle of [ClaudeSessions].
 mixin ClaudeSessionEngine {
   ClaudeRuns get runs;
@@ -247,10 +252,7 @@ mixin ClaudeSessionEngine {
     ClaudeCursor? cursor,
     int? catchupBoundary,
   }) async {
-    if (!isCurrentWatch(ref, watch) ||
-        watch.readOnly ||
-        watch.ownershipUnknown ||
-        watch.run != run) {
+    if (!isCurrentWatch(ref, watch) || watch.readOnly || watch.run != run) {
       return;
     }
     final gen = ++watch.attachGeneration;
@@ -411,7 +413,20 @@ mixin ClaudeSessionEngine {
             watch.resyncing) {
           return;
         }
-        if (await refreshOwnershipFor(ref, watch)) return;
+        final blocked = await refreshOwnershipFor(ref, watch);
+        if (!isCurrentWatch(ref, watch) ||
+            watch.run != run ||
+            watch.attached ||
+            watch.reconnectToken != token) {
+          return;
+        }
+        if (watch.ownershipUnknown) {
+          delay = Duration(
+            milliseconds: min(2000, max(10, delay.inMilliseconds * 2)),
+          );
+          continue;
+        }
+        if (blocked || watch.readOnly) return;
         final status = await safeState(run);
         if (!isCurrentWatch(ref, watch) ||
             watch.run != run ||
@@ -693,7 +708,8 @@ mixin ClaudeSessionEngine {
     SessionRef ref,
     ClaudeWatch watch,
   ) async {
-    if (watch.readOnly || watch.ownershipUnknown) return null;
+    if (watch.readOnly) return null;
+    if (watch.ownershipUnknown && !claudeAttachedOwnRun(watch)) return null;
     final run = watch.run;
     if (run == null) return null;
     final status = await safeState(run);
@@ -705,7 +721,10 @@ mixin ClaudeSessionEngine {
     if (!watch.attached && !watch.reattachPending && !watch.resyncing) {
       if (await refreshOwnershipFor(ref, watch)) return null;
     }
-    return watch.readOnly || watch.ownershipUnknown ? null : run;
+    return watch.readOnly ||
+            (watch.ownershipUnknown && !claudeAttachedOwnRun(watch))
+        ? null
+        : run;
   }
 
   Future<ClaudeRun?> ensureRun(
@@ -1098,7 +1117,17 @@ mixin ClaudeSessionEngine {
     watch
       ..run = run
       ..runPid = info.meta?.pid
-      ..relaunchPending = false;
+      ..relaunchPending = false
+      ..stopRequested = false
+      ..resendInterruptAfterInit = false
+      ..resendInterruptUsed = false
+      ..cursor = null
+      ..catchupBoundary = 0
+      ..requests.clear()
+      ..resolved.clear();
+    cancelStop(watch);
+    failPendingControls(watch);
+    watch.events = ClaudeEvents(session: ref, version: version);
     final ownership = claudeOwnership(
       now: now(),
       external: null,
@@ -1156,6 +1185,7 @@ mixin ClaudeSessionEngine {
     );
     final external = claudeExternalOwner(ref, found, ownPids);
     final hadExternal = watch.externalOwner != null;
+    final wasUnknown = watch.ownershipUnknown;
     watch
       ..ownershipUnknown = false
       ..externalOwner = external;
@@ -1201,6 +1231,13 @@ mixin ClaudeSessionEngine {
     setOwnership(ref, watch, ownership);
     if (hadExternal && watch.run == null && !watch.resyncing) {
       scheduleResync(ref, watch, 'owner-ended');
+    }
+    if (wasUnknown &&
+        watch.run != null &&
+        !watch.attached &&
+        !watch.reattachPending &&
+        !watch.resyncing) {
+      await startFollower(ref, watch, watch.run!, cursor: watch.cursor);
     }
     return false;
   }

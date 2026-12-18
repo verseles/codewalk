@@ -110,18 +110,20 @@ linger=null
 if command -v loginctl >/dev/null 2>&1; then
   user=$(id -un 2>/dev/null || printf '%s' "${USER:-}")
   if [ -n "$user" ]; then
-    lout=$(loginctl show-user "$user" -p KillUserProcesses -p Linger 2>/dev/null || true)
-    value=$(printf '%s\n' "$lout" | sed -n 's/^KillUserProcesses=//p' | head -n 1 | tr -d '\r ')
-    case "$value" in
-      yes|true|1) killup=true ;;
-      no|false|0) killup=false ;;
-    esac
-    value=$(printf '%s\n' "$lout" | sed -n 's/^Linger=//p' | head -n 1 | tr -d '\r ')
+    value=$(loginctl show-user "$user" -p Linger 2>/dev/null | sed -n 's/^Linger=//p' | head -n 1 | tr -d '\r ')
     case "$value" in
       yes|true|1) linger=true ;;
       no|false|0) linger=false ;;
     esac
   fi
+fi
+if command -v busctl >/dev/null 2>&1; then
+  out=$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager KillUserProcesses 2>/dev/null || true)
+  value=$(printf '%s\n' "$out" | sed -n 's/^b[[:space:]]*//p' | head -n 1 | tr -d '\r ')
+  case "$value" in
+    true) killup=true ;;
+    false) killup=false ;;
+  esac
 fi
 
 claude_json=null
@@ -280,8 +282,30 @@ acquire_lock() {
       continue
     fi
     if mkdir "$l.reap" 2>/dev/null; then
-      rm -rf "$l" 2>/dev/null || true
+      printf '%s\n' "$$" > "$l.reap/pid"
+      printf '%s\n' "$boot" > "$l.reap/boot"
+      np=$(cat "$l/pid" 2>/dev/null || true)
+      nb=$(cat "$l/boot" 2>/dev/null || true)
+      if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ]; then
+        rm -rf "$l" 2>/dev/null || true
+      fi
+      rm -f "$l.reap/pid" "$l.reap/boot"
       rmdir "$l.reap" 2>/dev/null || rm -rf "$l.reap" 2>/dev/null || true
+    else
+      rp=$(cat "$l.reap/pid" 2>/dev/null || true)
+      rb=$(cat "$l.reap/boot" 2>/dev/null || true)
+      reap_dead=0
+      case "$rp" in
+        ''|*[!0-9]*) reap_dead=1 ;;
+        *)
+          if ! kill -0 "$rp" 2>/dev/null || { [ -n "$rb" ] && [ "$rb" != "$boot" ]; }; then
+            reap_dead=1
+          fi
+          ;;
+      esac
+      if [ "$reap_dead" = 1 ] || [ -n "$(find "$l.reap" -prune -mmin +0.5 2>/dev/null)" ]; then
+        rm -rf "$l.reap" 2>/dev/null || true
+      fi
     fi
     missing=0
     sleep 0.01
@@ -354,17 +378,19 @@ runner='p=$1; shift; in=$1; shift; out=$1; shift; err=$1; shift; proj=$1; shift;
 pidfile="$rdir/.pid"
 
 detach=
-killup=no
+killup=unknown
 linger=no
 if command -v loginctl >/dev/null 2>&1; then
   user=$(id -un 2>/dev/null || printf '%s' "${USER:-}")
   if [ -n "$user" ]; then
-    lout=$(loginctl show-user "$user" -p KillUserProcesses -p Linger 2>/dev/null || true)
-    k=$(printf '%s\n' "$lout" | sed -n 's/^KillUserProcesses=//p' | head -n 1 | tr -d '\r ')
-    l=$(printf '%s\n' "$lout" | sed -n 's/^Linger=//p' | head -n 1 | tr -d '\r ')
-    case "$k" in yes|true|1) killup=yes ;; esac
+    l=$(loginctl show-user "$user" -p Linger 2>/dev/null | sed -n 's/^Linger=//p' | head -n 1 | tr -d '\r ')
     case "$l" in yes|true|1) linger=yes ;; esac
   fi
+fi
+if command -v busctl >/dev/null 2>&1; then
+  out=$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager KillUserProcesses 2>/dev/null || true)
+  k=$(printf '%s\n' "$out" | sed -n 's/^b[[:space:]]*//p' | head -n 1 | tr -d '\r ')
+  case "$k" in true) killup=yes ;; false) killup=no ;; esac
 fi
 if [ "$killup" = yes ]; then
   if [ "$linger" = yes ] && command -v systemd-run >/dev/null 2>&1; then
@@ -372,6 +398,8 @@ if [ "$killup" = yes ]; then
   else
     fail_run 'KillUserProcesses=yes requires lingering and systemd-run'
   fi
+elif [ "$killup" = unknown ] && [ "$linger" = yes ] && command -v systemd-run >/dev/null 2>&1; then
+  detach=systemd
 elif command -v setsid >/dev/null 2>&1; then
   detach=setsid
 elif command -v perl >/dev/null 2>&1; then
@@ -380,8 +408,31 @@ else
   fail_run 'no way to detach the run (no setsid, perl or systemd-run)'
 fi
 
+launch_with_systemd() {
+  set -- sh "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@"
+  set -- sh -c "$runner" "$@"
+  envs=$(env 2>/dev/null || true)
+  oldifs=$IFS
+  set -f
+  IFS='
+'
+  for line in $envs; do
+    name=${line%%=*}
+    val=${line#*=}
+    case "$name" in
+      PATH|CLAUDE_CONFIG_DIR|ANTHROPIC_*|CLAUDE_CODE_*|HTTP_PROXY|HTTPS_PROXY|NO_PROXY|ALL_PROXY|http_proxy|https_proxy|no_proxy|all_proxy)
+        set -- "--setenv=$name=$val" "$@"
+        ;;
+    esac
+  done
+  IFS=$oldifs
+  set +f
+  set -- systemd-run --user --collect --quiet --unit="codewalk-claude-$run" "$@"
+  "$@" </dev/null >/dev/null 2>&1 || fail_run 'systemd-run failed to start claude'
+}
+
 if [ "$detach" = systemd ]; then
-  systemd-run --user --collect --quiet --unit="codewalk-claude-$run" --setenv=CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING=true sh -c "$runner" sh "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 || fail_run 'systemd-run failed to start claude'
+  launch_with_systemd "$@"
 elif [ "$detach" = setsid ]; then
   if command -v nohup >/dev/null 2>&1; then
     setsid nohup sh -c "$runner" sh "$pidfile" "$rdir/in" "$rdir/out.jsonl" "$rdir/err.log" "$project" "$@" </dev/null >/dev/null 2>&1 &
@@ -582,8 +633,30 @@ while [ "$n" -lt 200 ]; do
     continue
   fi
   if mkdir "$lock.reap" 2>/dev/null; then
-    rm -rf "$lock" 2>/dev/null || true
+    printf "%s\n" "$$" > "$lock.reap/pid"
+    printf "%s\n" "$boot" > "$lock.reap/boot"
+    np=$(cat "$lock/pid" 2>/dev/null || true)
+    nb=$(cat "$lock/boot" 2>/dev/null || true)
+    if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ]; then
+      rm -rf "$lock" 2>/dev/null || true
+    fi
+    rm -f "$lock.reap/pid" "$lock.reap/boot"
     rmdir "$lock.reap" 2>/dev/null || rm -rf "$lock.reap" 2>/dev/null || true
+  else
+    rp=$(cat "$lock.reap/pid" 2>/dev/null || true)
+    rb=$(cat "$lock.reap/boot" 2>/dev/null || true)
+    reap_dead=0
+    case "$rp" in
+      ""|*[!0-9]*) reap_dead=1 ;;
+      *)
+        if ! kill -0 "$rp" 2>/dev/null || { [ -n "$rb" ] && [ "$rb" != "$boot" ]; }; then
+          reap_dead=1
+        fi
+        ;;
+    esac
+    if [ "$reap_dead" = 1 ] || [ -n "$(find "$lock.reap" -prune -mmin +0.5 2>/dev/null)" ]; then
+      rm -rf "$lock.reap" 2>/dev/null || true
+    fi
   fi
   missing=0
   sleep 0.01
@@ -642,17 +715,19 @@ if [ "$copier_code" -ne 0 ]; then
 fi
 finish 0'
 
-wkillup=no
+wkillup=unknown
 wlinger=no
 if command -v loginctl >/dev/null 2>&1; then
   wuser=$(id -un 2>/dev/null || printf '%s' "${USER:-}")
   if [ -n "$wuser" ]; then
-    wlout=$(loginctl show-user "$wuser" -p KillUserProcesses -p Linger 2>/dev/null || true)
-    wk=$(printf '%s\n' "$wlout" | sed -n 's/^KillUserProcesses=//p' | head -n 1 | tr -d '\r ')
-    wl=$(printf '%s\n' "$wlout" | sed -n 's/^Linger=//p' | head -n 1 | tr -d '\r ')
-    case "$wk" in yes|true|1) wkillup=yes ;; esac
+    wl=$(loginctl show-user "$wuser" -p Linger 2>/dev/null | sed -n 's/^Linger=//p' | head -n 1 | tr -d '\r ')
     case "$wl" in yes|true|1) wlinger=yes ;; esac
   fi
+fi
+if command -v busctl >/dev/null 2>&1; then
+  wout=$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager KillUserProcesses 2>/dev/null || true)
+  wk=$(printf '%s\n' "$wout" | sed -n 's/^b[[:space:]]*//p' | head -n 1 | tr -d '\r ')
+  case "$wk" in true) wkillup=yes ;; false) wkillup=no ;; esac
 fi
 if [ "$wkillup" = yes ]; then
   if [ "$wlinger" = yes ] && command -v systemd-run >/dev/null 2>&1; then
@@ -661,6 +736,8 @@ if [ "$wkillup" = yes ]; then
     rm -f "$part"
     exit 1
   fi
+elif [ "$wkillup" = unknown ] && [ "$wlinger" = yes ] && command -v systemd-run >/dev/null 2>&1; then
+  systemd-run --user --collect --quiet --unit="codewalk-claude-write-$(basename "$rdir")-$$" sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
 elif command -v setsid >/dev/null 2>&1; then
   setsid sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
 elif command -v perl >/dev/null 2>&1; then
@@ -1055,6 +1132,18 @@ is_uuid() {
   printf '%s\n' "$1" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 }
 
+is_token() {
+  [ "${#1}" -le 200 ] || return 1
+  case "$1" in
+    *[!A-Za-z0-9._:-]*) return 1 ;;
+  esac
+  case "$1" in
+    *[!.]*) ;;
+    *) return 1 ;;
+  esac
+  return 0
+}
+
 json_escape() {
   printf '%s' "$1" | awk 'BEGIN { ORS = "" } {
     gsub(/\\/, "\\\\")
@@ -1066,9 +1155,9 @@ json_escape() {
   }'
 }
 
-is_uuid "$session" || exit 64
 case "$kind" in
-  main|subagent) ;;
+  main) is_uuid "$session" || exit 64 ;;
+  subagent) is_uuid "$session" || is_token "$session" || exit 64 ;;
   *) exit 64 ;;
 esac
 
@@ -1111,6 +1200,7 @@ exit 4
 ///
 /// Arguments: config root (absolute).
 const claudeSessionsScript = r'''set -u
+umask 077
 if [ "$#" -lt 1 ]; then
   exit 64
 fi
@@ -1123,6 +1213,13 @@ root=${root%/}
 [ -n "$root" ] || root=/
 buf=65536
 stage=
+base="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+for d in "$base"/sessions.*; do
+  [ -d "$d" ] || continue
+  if [ -n "$(find "$d" -prune -mmin +10 2>/dev/null)" ]; then
+    rm -rf "$d" 2>/dev/null || true
+  fi
+done
 cleanup() {
   if [ -n "$stage" ]; then
     rm -rf "$stage" 2>/dev/null || true
@@ -1147,8 +1244,12 @@ ensure_stage() {
   if [ -n "$stage" ]; then
     return 0
   fi
-  base="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
-  mkdir -p "$base" 2>/dev/null || return 1
+  if [ ! -d "$base" ]; then
+    mkdir -p "$base" 2>/dev/null || return 1
+  fi
+  if [ -w "$base" ]; then
+    chmod 700 "$base" 2>/dev/null || true
+  fi
   stage="$base/sessions.$$"
   rm -rf "$stage" 2>/dev/null || true
   mkdir "$stage" 2>/dev/null || {
@@ -1180,7 +1281,10 @@ emit() {
     -*|*[!0-9]*) mtime=0 ;;
   esac
   ms=$((mtime * 1000))
-  ensure_stage || return 0
+  if ! ensure_stage; then
+    echo 'cannot create transcript stage directory' >&2
+    exit 1
+  fi
   hf="$stage/head"
   tf="$stage/tail"
   rm -f "$hf" "$tf"

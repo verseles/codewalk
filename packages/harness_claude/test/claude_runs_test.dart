@@ -21,6 +21,11 @@ Future<void> _waitUntil(
   }
 }
 
+void _writeExecutable(File file, String text) {
+  file.writeAsStringSync(text);
+  Process.runSync('chmod', ['755', file.path]);
+}
+
 List<String> _lineTexts(List<ClaudeAttachmentEvent> events) => [
   for (final event in events)
     if (event is ClaudeLogLineEvent) event.line,
@@ -737,6 +742,164 @@ void main() {
         final pid = (jsonDecode(winner.stdoutText) as Map)['pid'] as int;
         Process.killPid(pid, ProcessSignal.sigkill);
       });
+
+      test(
+        'a dead reaper does not block recovering a stale launch lock',
+        () async {
+          harness = make();
+          final session = claudeUuid();
+          final lock = Directory('${harness.stateRoot}/$session/.launch.lock')
+            ..createSync(recursive: true);
+          File('${lock.path}/pid').writeAsStringSync('999999\n');
+          File('${lock.path}/boot').writeAsStringSync('oldboot\n');
+          final reap = Directory('${lock.path}.reap')..createSync();
+          File('${reap.path}/pid').writeAsStringSync('999998\n');
+          File('${reap.path}/boot').writeAsStringSync('oldboot\n');
+          final result = await harness.runs().shell.run(claudeLaunchScript, [
+            harness.claudePath,
+            session,
+            claudeUuid(),
+            'session-id',
+            'default',
+            '',
+            '',
+            '',
+            harness.project.path,
+          ]);
+          expect(result.exitCode, 0, reason: result.stderrText);
+          expect(lock.existsSync(), isFalse);
+          expect(reap.existsSync(), isFalse);
+          final pid = (jsonDecode(result.stdoutText) as Map)['pid'] as int;
+          Process.killPid(pid, ProcessSignal.sigkill);
+        },
+      );
+
+      test('an aged reaper is stale even while its pid lives', () async {
+        harness = make();
+        final sleeper = await Process.start('sleep', ['120']);
+        addTearDown(() {
+          Process.killPid(sleeper.pid, ProcessSignal.sigkill);
+        });
+        final boot = File(
+          '/proc/sys/kernel/random/boot_id',
+        ).readAsStringSync().trim();
+        final session = claudeUuid();
+        final lock = Directory('${harness.stateRoot}/$session/.launch.lock')
+          ..createSync(recursive: true);
+        File('${lock.path}/pid').writeAsStringSync('999999\n');
+        File('${lock.path}/boot').writeAsStringSync('oldboot\n');
+        final reap = Directory('${lock.path}.reap')..createSync();
+        File('${reap.path}/pid').writeAsStringSync('${sleeper.pid}\n');
+        File('${reap.path}/boot').writeAsStringSync('$boot\n');
+        Process.runSync('touch', ['-d', '2 minutes ago', reap.path]);
+        final result = await harness.runs().shell.run(claudeLaunchScript, [
+          harness.claudePath,
+          session,
+          claudeUuid(),
+          'session-id',
+          'default',
+          '',
+          '',
+          '',
+          harness.project.path,
+        ]);
+        expect(result.exitCode, 0, reason: result.stderrText);
+        expect(lock.existsSync(), isFalse);
+        expect(reap.existsSync(), isFalse);
+        final pid = (jsonDecode(result.stdoutText) as Map)['pid'] as int;
+        Process.killPid(pid, ProcessSignal.sigkill);
+      });
+
+      test(
+        'a reaper leaves a lock that changed owner after it was observed',
+        () async {
+          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          addTearDown(() => temp.deleteSync(recursive: true));
+          final shim = Directory('${temp.path}/bin')..createSync();
+          final realCat =
+              (Process.runSync('/bin/sh', ['-c', 'command -v cat']).stdout
+                      as String)
+                  .trim();
+          final sleeper = await Process.start('sleep', ['120']);
+          addTearDown(() {
+            Process.killPid(sleeper.pid, ProcessSignal.sigkill);
+          });
+          final boot = File(
+            '/proc/sys/kernel/random/boot_id',
+          ).readAsStringSync().trim();
+          final harness = make();
+          final session = claudeUuid();
+          final lock = Directory('${harness.stateRoot}/$session/.launch.lock')
+            ..createSync(recursive: true);
+          File('${lock.path}/pid').writeAsStringSync('999999\n');
+          File('${lock.path}/boot').writeAsStringSync('oldboot\n');
+          _writeExecutable(File('${shim.path}/cat'), r'''#!/bin/sh
+if [ -n "${STALE_LOCK_BOOT:-}" ] && [ "$1" = "$STALE_LOCK_BOOT" ] && [ ! -f "$STALE_SWAP_DONE" ]; then
+  "$REAL_CAT" "$@"
+  code=$?
+  printf '%s\n' "$LIVE_PID" > "$STALE_LOCK_PID.tmp" && mv "$STALE_LOCK_PID.tmp" "$STALE_LOCK_PID"
+  printf '%s\n' "$LIVE_BOOT" > "$STALE_LOCK_BOOT.tmp" && mv "$STALE_LOCK_BOOT.tmp" "$STALE_LOCK_BOOT"
+  : > "$STALE_SWAP_DONE"
+  exit "$code"
+fi
+exec "$REAL_CAT" "$@"''');
+          harness.env.addAll({
+            'PATH': '${shim.path}:${harness.env['PATH']}',
+            'REAL_CAT': realCat,
+            'STALE_LOCK_BOOT': '${lock.path}/boot',
+            'STALE_LOCK_PID': '${lock.path}/pid',
+            'STALE_SWAP_DONE': '${temp.path}/swapped',
+            'LIVE_PID': '${sleeper.pid}',
+            'LIVE_BOOT': boot,
+          });
+          final launch = harness.runs().shell.run(claudeLaunchScript, [
+            harness.claudePath,
+            session,
+            claudeUuid(),
+            'session-id',
+            'default',
+            '',
+            '',
+            '',
+            harness.project.path,
+          ]);
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          expect(
+            File('${lock.path}/pid').readAsStringSync().trim(),
+            '${sleeper.pid}',
+          );
+          expect(lock.existsSync(), isTrue);
+          Process.killPid(sleeper.pid, ProcessSignal.sigkill);
+          await sleeper.exitCode;
+          final result = await launch.timeout(const Duration(seconds: 8));
+          expect(result.exitCode, 0, reason: result.stderrText);
+          expect(lock.existsSync(), isFalse);
+          final pid = (jsonDecode(result.stdoutText) as Map)['pid'] as int;
+          Process.killPid(pid, ProcessSignal.sigkill);
+        },
+      );
+
+      test(
+        'a dead reaper under the run lock does not block the writer',
+        () async {
+          harness = make();
+          final run = await harness.launch();
+          final lock = Directory('${run.runDir}/lock')..createSync();
+          File('${lock.path}/pid').writeAsStringSync('999999\n');
+          File('${lock.path}/boot').writeAsStringSync('oldboot\n');
+          final reap = Directory('${lock.path}.reap')..createSync();
+          File('${reap.path}/pid').writeAsStringSync('999998\n');
+          File('${reap.path}/boot').writeAsStringSync('oldboot\n');
+          final uuid = claudeUuid();
+          expect(
+            await run.sendLine(userLine(uuid, 'SCRIPT:text')),
+            ClaudeSendOutcome.written,
+          );
+          expect(lock.existsSync(), isFalse);
+          expect(reap.existsSync(), isFalse);
+          await run.stop();
+        },
+      );
     });
   }
 

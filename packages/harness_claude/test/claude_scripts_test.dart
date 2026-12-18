@@ -163,7 +163,11 @@ void main() {
           final shim = Directory('${temp.path}/bin')..createSync();
           _writeExecutable(
             File('${shim.path}/loginctl'),
-            '#!/bin/sh\nprintf "KillUserProcesses=yes\\nLinger=no\\n"\n',
+            '#!/bin/sh\nprintf "Linger=no\\n"\n',
+          );
+          _writeExecutable(
+            File('${shim.path}/busctl'),
+            '#!/bin/sh\nprintf "b true\\n"\n',
           );
           final harness = TestHarness.create(
             shell,
@@ -204,7 +208,11 @@ void main() {
           final shim = Directory('${temp.path}/bin')..createSync();
           _writeExecutable(
             File('${shim.path}/loginctl'),
-            '#!/bin/sh\nprintf "KillUserProcesses=yes\\nLinger=yes\\n"\n',
+            '#!/bin/sh\nprintf "Linger=yes\\n"\n',
+          );
+          _writeExecutable(
+            File('${shim.path}/busctl'),
+            '#!/bin/sh\nprintf "b true\\n"\n',
           );
           _writeExecutable(File('${shim.path}/systemd-run'), r'''#!/bin/sh
 if [ -n "${SYSTEMD_RUN_LOG:-}" ]; then
@@ -224,6 +232,19 @@ exit 0
           final environment = {
             'PATH': '${shim.path}:/usr/bin:/bin',
             'SYSTEMD_RUN_LOG': log.path,
+            'ANTHROPIC_API_KEY': 'test-ant-key',
+            'ANTHROPIC_BASE_URL': 'http://127.0.0.1:9',
+            'ANTHROPIC_PATTERN': "value with space and 'quote' and *",
+            'CLAUDE_CODE_TEST_FLAG': 'on',
+            'HTTP_PROXY': 'http://proxy.invalid:8080',
+            'HTTPS_PROXY': 'https://proxy.invalid:8443',
+            'NO_PROXY': 'localhost,127.0.0.1',
+            'ALL_PROXY': 'socks5://proxy.invalid:1080',
+            'http_proxy': 'http://lower.invalid:8080',
+            'https_proxy': 'https://lower.invalid:8443',
+            'no_proxy': 'lower.local',
+            'all_proxy': 'socks5://lower.invalid:1080',
+            'SECRET_OTHER': 'not-forwarded',
           };
           final harness = TestHarness.create(shell, extraEnv: environment);
           addTearDown(harness.dispose);
@@ -236,6 +257,32 @@ exit 0
                 log.readAsStringSync().contains('--unit=$unit'),
             reason: 'systemd launch',
           );
+          final launchLine = log.readAsLinesSync().firstWhere(
+            (line) => line.contains('--unit=$unit '),
+          );
+          for (final variable in {
+            'CLAUDE_CONFIG_DIR': harness.config.path,
+            'PATH': '${shim.path}:/usr/bin:/bin',
+            'ANTHROPIC_API_KEY': 'test-ant-key',
+            'ANTHROPIC_BASE_URL': 'http://127.0.0.1:9',
+            'ANTHROPIC_PATTERN': "value with space and 'quote' and *",
+            'CLAUDE_CODE_TEST_FLAG': 'on',
+            'HTTP_PROXY': 'http://proxy.invalid:8080',
+            'HTTPS_PROXY': 'https://proxy.invalid:8443',
+            'NO_PROXY': 'localhost,127.0.0.1',
+            'ALL_PROXY': 'socks5://proxy.invalid:1080',
+            'http_proxy': 'http://lower.invalid:8080',
+            'https_proxy': 'https://lower.invalid:8443',
+            'no_proxy': 'lower.local',
+            'all_proxy': 'socks5://lower.invalid:1080',
+          }.entries) {
+            expect(
+              launchLine,
+              contains('--setenv=${variable.key}=${variable.value}'),
+              reason: variable.key,
+            );
+          }
+          expect(launchLine, isNot(contains('SECRET_OTHER')));
           await waitFor(
             () => log.readAsStringSync().contains(
               '--unit=codewalk-claude-watch-${run.runId}',
@@ -254,6 +301,123 @@ exit 0
             reason: 'systemd writer',
           );
           expect((await run.state()).alive, isTrue);
+          await run.stop();
+        },
+      );
+
+      test(
+        '[${shell.name}] probe reads KillUserProcesses from the logind Manager',
+        () async {
+          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          addTearDown(() => temp.deleteSync(recursive: true));
+          final shim = Directory('${temp.path}/bin')..createSync();
+          _writeExecutable(
+            File('${shim.path}/loginctl'),
+            '#!/bin/sh\nprintf "Linger=no\\n"\n',
+          );
+          _writeExecutable(
+            File('${shim.path}/busctl'),
+            '#!/bin/sh\nprintf "b true\\n"\n',
+          );
+          final harness = TestHarness.create(
+            shell,
+            installClaude: false,
+            extraEnv: {'PATH': '${shim.path}:/usr/bin:/bin'},
+          );
+          addTearDown(harness.dispose);
+          final raw = await harness.runs().shell.run(
+            claudeProbeScript,
+            const [],
+          );
+          expect(raw.exitCode, 0, reason: raw.stderrText);
+          final decoded = jsonDecode(raw.stdoutText) as Map;
+          expect(decoded['killUserProcesses'], isTrue);
+          expect(decoded['linger'], isFalse);
+          _writeExecutable(
+            File('${shim.path}/busctl'),
+            '#!/bin/sh\nprintf "b false\\n"\n',
+          );
+          final rawFalse = await harness.runs().shell.run(
+            claudeProbeScript,
+            const [],
+          );
+          final decodedFalse = jsonDecode(rawFalse.stdoutText) as Map;
+          expect(decodedFalse['killUserProcesses'], isFalse);
+        },
+      );
+
+      test('[${shell.name}] unknown KillUserProcesses uses systemd-run when '
+          'lingering', () async {
+        final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+        addTearDown(() => temp.deleteSync(recursive: true));
+        final shim = Directory('${temp.path}/bin')..createSync();
+        _writeExecutable(
+          File('${shim.path}/loginctl'),
+          '#!/bin/sh\nprintf "Linger=yes\\n"\n',
+        );
+        _writeExecutable(File('${shim.path}/busctl'), '#!/bin/sh\nexit 1\n');
+        _writeExecutable(File('${shim.path}/systemd-run'), r'''#!/bin/sh
+if [ -n "${SYSTEMD_RUN_LOG:-}" ]; then
+  printf '%s\n' "$*" >> "$SYSTEMD_RUN_LOG"
+fi
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --unit=*|--user|--collect|--quiet) shift ;;
+    --*) shift ;;
+    *) break ;;
+  esac
+done
+nohup "$@" </dev/null >/dev/null 2>&1 &
+exit 0
+''');
+        final log = File('${temp.path}/systemd.log');
+        final harness = TestHarness.create(
+          shell,
+          extraEnv: {
+            'PATH': '${shim.path}:/usr/bin:/bin',
+            'SYSTEMD_RUN_LOG': log.path,
+          },
+        );
+        addTearDown(harness.dispose);
+        final runs = harness.runs();
+        final run = await harness.launch(manager: runs);
+        final unit = 'codewalk-claude-${run.runId}';
+        await waitFor(
+          () =>
+              log.existsSync() &&
+              log.readAsStringSync().contains('--unit=$unit '),
+          reason: 'systemd launch with unknown kill value',
+        );
+        await run.stop();
+      });
+
+      test(
+        '[${shell.name}] unknown KillUserProcesses without linger uses setsid',
+        () async {
+          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          addTearDown(() => temp.deleteSync(recursive: true));
+          final shim = Directory('${temp.path}/bin')..createSync();
+          _writeExecutable(
+            File('${shim.path}/loginctl'),
+            '#!/bin/sh\nprintf "Linger=no\\n"\n',
+          );
+          _writeExecutable(File('${shim.path}/busctl'), '#!/bin/sh\nexit 1\n');
+          _writeExecutable(
+            File('${shim.path}/systemd-run'),
+            '#!/bin/sh\nprintf used >> "\$SYSTEMD_RUN_LOG"\nexit 1\n',
+          );
+          final log = File('${temp.path}/systemd.log');
+          final harness = TestHarness.create(
+            shell,
+            extraEnv: {
+              'PATH': '${shim.path}:/usr/bin:/bin',
+              'SYSTEMD_RUN_LOG': log.path,
+            },
+          );
+          addTearDown(harness.dispose);
+          final runs = harness.runs();
+          final run = await harness.launch(manager: runs);
+          expect(log.existsSync(), isFalse);
           await run.stop();
         },
       );
@@ -297,6 +461,15 @@ exit 0
     expect(probe(linger: false).canDetach, isFalse);
     expect(probe(systemd: false).canDetach, isFalse);
     expect(probe(kill: false, linger: false, systemd: false).canDetach, isTrue);
+
+    ClaudeProbe unknown({required bool linger, required bool systemd}) =>
+        ClaudeProbe.fromJson({
+          'helpers': {'systemd-run': systemd, 'setsid': false, 'perl': false},
+          'killUserProcesses': null,
+          'linger': linger,
+        });
+    expect(unknown(linger: true, systemd: true).canDetach, isTrue);
+    expect(unknown(linger: false, systemd: true).canDetach, isFalse);
   });
 
   test('the watchdog defaults to a 60 second interval', () {

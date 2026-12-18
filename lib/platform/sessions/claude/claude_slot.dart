@@ -316,10 +316,6 @@ final class ClaudeSlot {
         _scheduleSettle(ref, const Duration(milliseconds: 50));
         return;
       }
-      if (!canSend(ref)) {
-        _scheduleSettle(ref, const Duration(seconds: 1));
-        return;
-      }
       _settle(ref);
     });
   }

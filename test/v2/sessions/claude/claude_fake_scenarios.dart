@@ -263,6 +263,90 @@ void defineFakeClaudeScenarios() {
     );
 
     test(
+      'an idle read-only session schedules no repeating settle timer',
+      () async {
+        final counts = _CountingStore();
+        final h = await env(payloads: counts);
+        final (ref, first) = await create(h);
+        first.close();
+        target.setAgents([
+          {
+            'pid': 424242,
+            'sessionId': ref.nativeId,
+            'cwd': target.project,
+            'status': 'idle',
+            'kind': 'interactive',
+          },
+        ]);
+        var oneSecondTimers = 0;
+        await runZoned(
+          () async {
+            final waiting =
+                await h.directory.open(
+                      profile: claudeProfile,
+                      credential: claudeCredential,
+                      session: ref,
+                    )
+                    as ClaudeLiveHandle;
+            addTearDown(waiting.close);
+            await until(
+              () => waiting.current.phase == SessionLivePhase.live,
+              'read-only live view',
+            );
+            expect(
+              waiting.current.state!.info!.ownership.kind,
+              OwnershipKind.runningElsewhere,
+            );
+            await Future<void>.delayed(const Duration(milliseconds: 3600));
+          },
+          zoneSpecification: ZoneSpecification(
+            createTimer: (self, parent, zone, duration, f) {
+              if (duration == const Duration(seconds: 1)) oneSecondTimers++;
+              return parent.createTimer(zone, duration, f);
+            },
+          ),
+        );
+        expect(oneSecondTimers, 1);
+      },
+    );
+
+    test('a pending row while read-only replays once sendable', () async {
+      final shell = _FlakyWriteShell(target.shell);
+      final h = await env(shell: shell);
+      final (_, handle) = await create(h);
+      shell.failNextWrites = 4;
+      final submitted = await send(handle, 'SCRIPT:text');
+      expect(submitted.entry?.state, SubmissionKind.uncertain);
+      target.setAgents([
+        {
+          'pid': 424242,
+          'sessionId': handle.session.nativeId,
+          'cwd': target.project,
+          'status': 'idle',
+          'kind': 'interactive',
+        },
+      ]);
+      h.directory.wake(resumed: true);
+      await until(
+        () =>
+            handle.outbox == null &&
+            handle.current.state?.info?.ownership.kind ==
+                OwnershipKind.runningElsewhere,
+        'read-only with pending row',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      expect(answers(handle), 0);
+      target.setAgents(const []);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      h.directory.wake(resumed: true);
+      await until(
+        () => answers(handle) >= 1,
+        'pending row replayed once sendable',
+      );
+      expect(handle.current.state!.timeline.whereType<UserInput>().length, 1);
+    });
+
+    test(
       'an uncertain send is reconciled with the same UUID and runs once',
       () async {
         final shell = _FlakyWriteShell(target.shell);
