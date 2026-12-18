@@ -6,7 +6,10 @@ import 'package:harness_claude/harness_claude.dart';
 
 import '../../../shared/sessions/session_activity.dart';
 import '../../../shared/sessions/session_catalog_source.dart';
+import '../../../shared/sessions/session_composer_catalog.dart';
+import 'claude_composer_catalog.dart';
 import 'claude_files.dart';
+import 'claude_models.dart';
 import 'claude_servers.dart';
 import 'claude_support.dart';
 
@@ -18,7 +21,10 @@ import 'claude_support.dart';
 /// Reads are on demand and cached for [refreshInterval] (30 s by default);
 /// the source starts no timer, so it never reads while nobody shows the list.
 final class ClaudeCatalogSource
-    implements SessionCatalogSource, SessionListCapabilitySource {
+    implements
+        SessionCatalogSource,
+        SessionListCapabilitySource,
+        SessionComposerCatalogSource {
   ClaudeCatalogSource(
     EndpointProfile profile,
     EndpointCredential credential, {
@@ -155,7 +161,7 @@ final class ClaudeCatalogSource
       version: version,
       now: _now,
     );
-    final base = await transcripts.summaries();
+    final base = [...await transcripts.summaries()];
 
     var runsKnown = true;
     var infos = const <ClaudeRunInfo>[];
@@ -184,6 +190,19 @@ final class ClaudeCatalogSource
       }
     }
 
+    final created = server.data.created;
+    for (final row in base) {
+      created.remove(row.info.ref.nativeId);
+    }
+    if (runsKnown) {
+      final alive = {
+        for (final run in infos)
+          if (run.alive) run.sessionId,
+      };
+      created.removeWhere((id, _) => !alive.contains(id));
+    }
+    base.addAll(created.values);
+    base.sort(_byRecent);
     final ownership = <String, OwnershipInfo>{};
     final running = <SessionRef>{};
     final ownPidsCache = <String, Set<int>>{};
@@ -303,6 +322,8 @@ final class ClaudeCatalogSource
       for (final row in snapshot.summaries) {
         if (row.info.ref == ref) return _withOwnership(row, snapshot);
       }
+      final created = server.data.created[ref.nativeId];
+      if (created?.info.ref == ref) return created!;
       throw const SessionCatalogException(SessionCatalogFailure.notFound);
     });
   });
@@ -570,11 +591,27 @@ final class ClaudeCatalogSource
   @override
   Future<DraftDefaults> draftDefaults({required String directory}) async {
     if (_closed) return const DraftDefaults(supportsAgents: false);
-    return const DraftDefaults(
-      selection: Selection(permissionMode: 'default'),
-      supportsAgents: false,
+    const native = Selection(permissionMode: 'default');
+    final catalog = _initialize;
+    return DraftDefaults(
+      selection: claudeAppSelection(native),
+      models: claudeModels(catalog),
+      agents: claudeEntries(catalog?.agents, CatalogKind.agent),
+      modes: claudeModes(catalog, native),
+      providers: claudeProviders,
+      supportsAgents: catalog?.agents.isNotEmpty == true,
     );
   }
+
+  ClaudeInitialize? get _initialize {
+    final server = _lease?.server;
+    return _closed || server == null ? null : server.data.catalog;
+  }
+
+  late final _composerCatalog = ClaudeComposerCatalog(() => _initialize);
+  @override
+  SessionComposerCatalog? get composerCatalog =>
+      _closed ? null : _composerCatalog;
 
   @override
   void close() {

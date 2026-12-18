@@ -1,4 +1,11 @@
 {
+  "projectTrustTitle": "क्या आपको इस प्रोजेक्ट पर भरोसा है?",
+  "projectTrustBody": "यहाँ सत्र शुरू करने से प्रोजेक्ट की सेटिंग, हुक और टूल सर्वर पर चल सकते हैं। सिर्फ़ उन्हीं प्रोजेक्ट के साथ जारी रखें जिन पर आपको भरोसा है।",
+  "projectTrustContinue": "भरोसा करें और जारी रखें",
+  "permissionPolicyAsk": "पूछें",
+  "permissionPolicyAcceptEdits": "बदलाव स्वीकार करें",
+  "permissionPolicyPlan": "योजना",
+  "permissionPolicyAuto": "स्वचालित",
   "@@locale": "hi",
   "reportCount": "उप-एजेंट के {count} जवाब",
   "reportFailures": "विफल: {count}",

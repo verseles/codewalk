@@ -31,6 +31,7 @@ import 'composer_mention_picker.dart';
 import 'composer_quick_replies.dart';
 import 'composer_text_controller.dart';
 import 'composer_voice_button.dart';
+import 'project_trust_dialog.dart';
 import 'session_builtin_commands.dart';
 import 'session_command_picker.dart';
 import 'session_composer_controller.dart';
@@ -435,6 +436,7 @@ class _SessionComposerState extends State<SessionComposer> {
 
   /// Guards `_send` while awaiting a lazy command catalog load (#292).
   bool _resolvingCommand = false;
+  bool _confirmingTrust = false;
 
   Future<void> _continue() async {
     if (!_canContinue) return;
@@ -478,7 +480,7 @@ class _SessionComposerState extends State<SessionComposer> {
     final attachments = widget.controller.live.attachments;
     final command = parseSessionBuiltinCommand(sent);
     if (command != null) return _run(command);
-    if (_resolvingCommand) return;
+    if (_resolvingCommand || _confirmingTrust) return;
     final sessionRef = widget.controller.session;
     if (_completion.supportsCommands &&
         RegExp(r'^\s*/\S+').hasMatch(sent) &&
@@ -500,6 +502,24 @@ class _SessionComposerState extends State<SessionComposer> {
       widget.controller.reportCommandCatalogFailed();
       return;
     }
+    if (widget.controller.live.projectTrust case final trust?) {
+      bool current() =>
+          mounted &&
+          draft.text == sent &&
+          widget.controller.session == sessionRef &&
+          identical(widget.controller.live.projectTrust, trust) &&
+          (isCurrent?.call() ?? true);
+      _confirmingTrust = true;
+      try {
+        if (!await confirmProjectTrust(context, trust, isCurrent: current) ||
+            !current()) {
+          return;
+        }
+      } finally {
+        _confirmingTrust = false;
+      }
+    }
+    if (!mounted) return;
     final queue = context.read<AppPreferencesController?>()?.composerQueue;
     final delivery = queue == true ? Delivery.queue : Delivery.steer;
     final serverCmd = _completion.parseServerCommand(sent);

@@ -160,15 +160,25 @@ final class WorkspaceDraftSelection extends ChangeNotifier
     bool restoreModel = true,
   }) async {
     if (!canChangeSelection) return;
-    _picked = agent.kind.known == CatalogKind.mode
-        // A mode changes how the same model works.
-        ? Selection(
-            modelId: selection?.modelId,
-            modelProviderId: selection?.modelProviderId,
-            modelVariant: selection?.modelVariant,
-            modeId: agent.id,
-          )
-        : _defaults.agentModels[agent.id] ?? Selection(agentId: agent.id);
+    if (agent.kind.known == CatalogKind.mode) {
+      _picked = Selection(
+        modelId: selection?.modelId,
+        modelProviderId: selection?.modelProviderId,
+        modelVariant: selection?.modelVariant,
+        modeId: agent.id,
+        agentId: selection?.agentId,
+      );
+    } else {
+      final picked =
+          _defaults.agentModels[agent.id] ?? Selection(agentId: agent.id);
+      _picked = Selection(
+        modelId: picked.modelId,
+        modelProviderId: picked.modelProviderId,
+        modelVariant: picked.modelVariant,
+        agentId: agent.id,
+        modeId: selection?.modeId,
+      );
+    }
     _notify();
   }
 

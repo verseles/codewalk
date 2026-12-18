@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../shared/sessions/project_trust.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_activity.dart';
 import '../../shared/sessions/session_catalog_changes.dart';
@@ -324,6 +325,11 @@ class SessionsController extends ChangeNotifier {
   /// The endpoint's support for the session actions.
   SessionActionSupport get actionSupport => _commands.support;
 
+  ProjectTrustSource? get projectTrust => switch (_actions) {
+    final ProjectTrustSource source => source,
+    _ => null,
+  };
+
   /// The outcome of the last command that did not go through.
   SessionActionOutcome? get actionFailure => _commands.failure;
 
@@ -331,8 +337,7 @@ class SessionsController extends ChangeNotifier {
   /// reconciles it.
   bool get actionUncertain => _commands.uncertain;
 
-  /// A change is waiting for its re-read, so the loaded rows may be
-  /// outdated and no action is offered.
+  /// A change awaits re-reading, so the loaded rows may be outdated.
   bool get reconciling => _livePending;
 
   /// Whether a command for this row is in flight.
@@ -341,11 +346,10 @@ class SessionsController extends ChangeNotifier {
   /// Whether a create is in flight.
   bool get creating => _commands.creating;
 
-  /// Why the create is not offered, in the plan's precedence: the create in
-  /// flight, then the endpoint's support, then the currency of the rows.
+  /// Create availability: in-flight creation, endpoint support, row currency.
   SessionActionReason get createReason {
     if (_commands.creating) return SessionActionReason.commandInFlight;
-    final support = _commands.support.reason;
+    final support = _commands.support.createReason;
     if (support != SessionActionReason.none) return support;
     if (!loaded || stale || behind || _livePending || _quietRefreshing) {
       return SessionActionReason.listNotCurrent;

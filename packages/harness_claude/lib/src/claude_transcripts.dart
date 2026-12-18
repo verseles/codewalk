@@ -173,6 +173,11 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
     ];
     return ClaudeHistoryPage(
       items: items,
+      directory: candidates.reversed
+          .map((entry) => entry.json['cwd'])
+          .whereType<String>()
+          .where((path) => path.startsWith('/'))
+          .firstOrNull,
       olderCursor: start > 0 ? HistoryCursor('${selected.first.offset}') : null,
       skippedLines: skipped,
     );

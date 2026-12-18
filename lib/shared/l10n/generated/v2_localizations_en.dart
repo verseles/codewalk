@@ -12,6 +12,28 @@ class V2LocalizationsEn extends V2Localizations {
   V2LocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get projectTrustTitle => 'Trust this project?';
+
+  @override
+  String get projectTrustBody =>
+      'Starting a session here lets the project’s own settings, hooks and tools run on the server. Only continue with projects you trust.';
+
+  @override
+  String get projectTrustContinue => 'Trust and continue';
+
+  @override
+  String get permissionPolicyAsk => 'Ask';
+
+  @override
+  String get permissionPolicyAcceptEdits => 'Accept edits';
+
+  @override
+  String get permissionPolicyPlan => 'Plan';
+
+  @override
+  String get permissionPolicyAuto => 'Auto';
+
+  @override
   String reportCount(int count) {
     return '$count subagent replies';
   }

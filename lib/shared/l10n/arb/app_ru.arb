@@ -1,4 +1,11 @@
 {
+  "projectTrustTitle": "Доверяете этому проекту?",
+  "projectTrustBody": "При запуске сеанса на сервере могут применяться настройки проекта и выполняться его обработчики и инструменты. Продолжайте только с проектами, которым доверяете.",
+  "projectTrustContinue": "Доверять и продолжить",
+  "permissionPolicyAsk": "Спрашивать",
+  "permissionPolicyAcceptEdits": "Принимать правки",
+  "permissionPolicyPlan": "Планировать",
+  "permissionPolicyAuto": "Авто",
   "@@locale": "ru",
   "reportCount": "Ответы субагентов: {count}",
   "reportFailures": "Ошибки: {count}",

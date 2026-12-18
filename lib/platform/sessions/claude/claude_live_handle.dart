@@ -1,0 +1,312 @@
+import 'dart:async';
+
+import 'package:codewalk_core/codewalk_core.dart';
+
+import '../../../shared/sessions/command_ids.dart';
+import '../../../shared/sessions/project_trust.dart';
+import '../../../shared/sessions/prompt_outbox.dart';
+import '../../../shared/sessions/session_composer_catalog.dart';
+import '../../../shared/sessions/session_live_source.dart';
+import '../../../shared/sessions/session_permission_reply.dart';
+import '../../../shared/sessions/session_plan.dart';
+import '../../../shared/sessions/session_selection.dart';
+import '../../../shared/sessions/session_stop.dart';
+import '../../../shared/sessions/session_unrestricted.dart';
+import 'claude_composer_catalog.dart';
+import 'claude_models.dart';
+import 'claude_slot.dart';
+
+/// One screen's lease on a watched Claude Code session.
+final class ClaudeLiveHandle
+    implements
+        SessionLiveHandle,
+        ProjectTrustSource,
+        SessionComposerCatalogSource,
+        SessionCommandSource,
+        SessionCommandPort,
+        SessionPlanSource {
+  ClaudeLiveHandle(this._slot, this.session, {required this.watching});
+
+  final ClaudeSlot _slot;
+  final bool watching;
+  @override
+  final SessionRef session;
+  final _views = StreamController<SessionLiveView>.broadcast();
+  bool _closed = false;
+
+  void emit(SessionLiveView view) {
+    if (!_closed) _views.add(view);
+  }
+
+  void detach() {
+    if (_closed) return;
+    _closed = true;
+    _views.add(current);
+    unawaited(_views.close());
+  }
+
+  @override
+  SessionLiveView get current => _closed
+      ? SessionLiveView(session: session, phase: SessionLivePhase.closed)
+      : _slot.view(session);
+
+  @override
+  Stream<SessionLiveView> get updates => Stream.multi((listener) {
+    listener.add(current);
+    final subscription = _views.stream.listen(
+      listener.add,
+      onDone: listener.close,
+    );
+    listener.onCancel = subscription.cancel;
+  });
+
+  @override
+  void prioritize() {
+    if (!_closed) _slot.sessions.prioritize(session);
+  }
+
+  @override
+  void deprioritize() {}
+
+  bool get _mutable => !_closed && !_slot.readOnly(session);
+
+  @override
+  PromptOutbox? get outbox => _mutable ? _slot.outbox : null;
+
+  @override
+  Future<ProjectTrustGate?> projectTrust({String? directory}) =>
+      _slot.trustFor(session, () => _mutable);
+
+  @override
+  SessionStopState get stopState =>
+      _closed ? const SessionStopState() : _slot.stopState(session);
+  @override
+  bool get canStop => _mutable && _slot.canStop(session);
+  @override
+  Future<void> stop({required CommandId id}) async {
+    if (canStop) await _slot.stop(session, id);
+  }
+
+  @override
+  bool get supportsReplies => _mutable;
+  @override
+  SessionPermissionReplyState replyState(
+    InteractionId id, {
+    SessionRef? owner,
+  }) => _closed || (owner != null && owner != session)
+      ? const SessionPermissionReplyState()
+      : _slot.replyState(session, id);
+  @override
+  bool canReply(InteractionRequest request) =>
+      _mutable && _slot.canReply(session, request);
+
+  @override
+  Future<void> reply({
+    required InteractionRequest request,
+    required ApprovalResponse response,
+    required CommandId id,
+  }) async {
+    if (canReply(request) &&
+        request.choices.any((choice) => choice.id == response.choiceId)) {
+      await _slot.reply(
+        session,
+        request,
+        response,
+        id,
+        allowed: () => !_closed,
+      );
+    }
+  }
+
+  @override
+  bool canReplyForm(InteractionRequest request) =>
+      request.form != null && canReply(request);
+  @override
+  Future<void> replyForm({
+    required InteractionRequest request,
+    required FormResponse response,
+    required CommandId id,
+  }) async {
+    if (canReplyForm(request)) {
+      await _slot.reply(
+        session,
+        request,
+        response,
+        id,
+        allowed: () => !_closed,
+      );
+    }
+  }
+
+  @override
+  Future<void> dismissForm({
+    required InteractionRequest request,
+    required CommandId id,
+  }) async {
+    if (canReplyForm(request)) {
+      await _slot.reply(
+        session,
+        request,
+        ApprovalResponse('deny'),
+        id,
+        allowed: () => !_closed,
+      );
+    }
+  }
+
+  @override
+  SessionUnrestrictedControl get unrestrictedControl =>
+      SessionUnrestrictedControl.autoApprove;
+  @override
+  bool get supportsUnrestricted => false;
+  @override
+  SessionUnrestrictedState get unrestrictedState =>
+      const SessionUnrestrictedState(
+        phase: SessionUnrestrictedPhase.unavailable,
+      );
+  @override
+  bool get canEnableUnrestricted => false;
+  @override
+  bool get canDisableUnrestricted => false;
+  @override
+  bool get canRefreshUnrestricted => false;
+  @override
+  Future<void> enableUnrestricted({required CommandId id}) async {}
+  @override
+  Future<void> disableUnrestricted({required CommandId id}) async {}
+  @override
+  Future<void> refreshUnrestricted() async {}
+
+  @override
+  bool get supportsSelection => _mutable;
+  @override
+  SessionSelectionState get selectionState => _mutable
+      ? _slot.selectionState(session)
+      : const SessionSelectionState(agentsSupported: false);
+  @override
+  bool get canChangeSelection => _mutable && _slot.canChangeSelection(session);
+
+  @override
+  Future<void> selectModel({
+    required String modelId,
+    required String providerId,
+    String? variant,
+    required CommandId id,
+  }) async {
+    if (!canChangeSelection || providerId != claudeProvider) return;
+    final model = selectionState.models
+        .where((model) => model.id == modelId)
+        .firstOrNull;
+    if (model == null ||
+        (variant != null && !model.variants.contains(variant))) {
+      return;
+    }
+    await _slot.changeSelection(session, () async {
+      final receipt = await _slot.sessions.setModel(session, modelId, id);
+      if (receipt.state.known != ReceiptState.accepted) return receipt;
+      return _slot.sessions.setEffort(session, variant, id);
+    });
+  }
+
+  @override
+  Future<void> selectAgent({
+    required String agentId,
+    required CommandId id,
+  }) async {
+    if (!canChangeSelection) return;
+    final state = selectionState;
+    if (state.modes.any((entry) => entry.id == agentId)) {
+      await _slot.changeSelection(
+        session,
+        () => _slot.sessions.setPermissionMode(session, agentId, id),
+      );
+    } else if (state.agents.any((entry) => entry.id == agentId)) {
+      await _slot.changeSelection(
+        session,
+        () => _slot.sessions.setAgent(session, agentId, id),
+      );
+    }
+  }
+
+  @override
+  Future<void> refreshSelection() async {
+    if (_mutable) await _slot.refreshSelection(session);
+  }
+
+  @override
+  SessionOlderHistoryState get olderHistory =>
+      _closed ? const SessionOlderHistoryState() : _slot.older(session);
+  @override
+  bool get canLoadOlderHistory =>
+      !_closed && _slot.sessions.canLoadOlder(session);
+  @override
+  Future<void> loadOlderHistory() async {
+    if (canLoadOlderHistory) await _slot.loadOlder(session);
+  }
+
+  @override
+  String? nativeMessageOf(ItemId id) =>
+      _slot.sessions.store.peek(session)?.item(id) is UserInput
+      ? id.value
+      : null;
+
+  late final _catalog = ClaudeComposerCatalog(() => _slot.catalogFor(session));
+  @override
+  SessionComposerCatalog? get composerCatalog => _closed ? null : _catalog;
+
+  @override
+  Map<String, Capability> get planCapabilities => _closed
+      ? const {}
+      : {for (final key in PlanCapabilities.keys) key: claudeNativeCapability};
+
+  @override
+  SessionCommandPort? get commands =>
+      _mutable &&
+          _catalog.composerCapabilities().containsKey(
+            ComposerCapabilities.commands,
+          )
+      ? this
+      : null;
+
+  @override
+  bool get canRun => _mutable && _slot.canSend(session);
+
+  @override
+  Future<SessionCommandOutcome> run({
+    required String name,
+    String arguments = '',
+    Delivery? delivery,
+    List<MentionRef> mentions = const [],
+  }) async {
+    if (!canRun) return SessionCommandOutcome.unavailable;
+    final catalog = _slot.catalogFor(session);
+    if (catalog?.commands.any((command) => command.name == name) != true) {
+      return SessionCommandOutcome.notFound;
+    }
+    try {
+      if (await projectTrust() != null || !canRun) {
+        return SessionCommandOutcome.unavailable;
+      }
+      final receipt = await _slot.sessions.send(
+        session,
+        mintCommandId(),
+        text: arguments.isEmpty ? '/$name' : '/$name $arguments',
+      );
+      return switch (receipt.state.known) {
+        ReceiptState.accepted => SessionCommandOutcome.accepted,
+        ReceiptState.rejected => SessionCommandOutcome.rejected,
+        ReceiptState.unavailable => SessionCommandOutcome.unavailable,
+        _ => SessionCommandOutcome.uncertain,
+      };
+    } on Object {
+      return SessionCommandOutcome.unavailable;
+    }
+  }
+
+  @override
+  void close() {
+    if (_closed) return;
+    detach();
+    _slot.release(this);
+  }
+}

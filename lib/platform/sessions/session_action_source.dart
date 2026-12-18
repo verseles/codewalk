@@ -1,4 +1,5 @@
 import 'package:codewalk_core/codewalk_core.dart';
+import '../../shared/sessions/project_trust.dart';
 import '../../shared/sessions/session_actions.dart';
 import 'claude/claude_entry.dart';
 import 'codex/codex_entry.dart';
@@ -9,18 +10,86 @@ SessionActionSource createSessionActionSource(
   EndpointCredential credential,
   EndpointProber prober, {
   void Function(SessionRef session)? onDeleted,
-}) => profile.endpoint.scheme == 'ssh'
-    ? profile.harnessKind == 'claude'
-          ? claudeActionSource(profile, credential, onDeleted: onDeleted) ??
-                _NoSshActions(profile)
-          : codexActionSource(profile, credential, onDeleted: onDeleted) ??
-                _NoSshActions(profile)
-    : platform.createSessionActionSource(
-        profile,
-        credential,
-        prober,
-        onDeleted: onDeleted,
-      );
+  SessionCreationPort? creation,
+}) {
+  final source = profile.endpoint.scheme == 'ssh'
+      ? profile.harnessKind == 'claude'
+            ? claudeActionSource(profile, credential, onDeleted: onDeleted) ??
+                  _NoSshActions(profile)
+            : codexActionSource(profile, credential, onDeleted: onDeleted) ??
+                  _NoSshActions(profile)
+      : platform.createSessionActionSource(
+          profile,
+          credential,
+          prober,
+          onDeleted: onDeleted,
+        );
+  return creation == null ? source : _CreationActions(source, creation);
+}
+
+final class _CreationActions
+    implements SessionActionSource, ProjectTrustSource {
+  _CreationActions(this._source, this._creation);
+  final SessionActionSource _source;
+  final SessionCreationPort _creation;
+  bool _closed = false;
+
+  @override
+  HarnessRef get harness => _source.harness;
+
+  @override
+  Future<SessionActionSupport> support() async => SessionActionSupport(
+    (await _source.support()).reason,
+    createReason: await _creation.createReason(),
+  );
+
+  @override
+  Future<ProjectTrustGate?> projectTrust({String? directory}) async {
+    final gate = await _creation.projectTrust(directory: directory);
+    if (gate == null) return null;
+    return ProjectTrustGate(
+      directory: gate.directory,
+      approve: () async => !_closed && await gate.approve(),
+    );
+  }
+
+  @override
+  Future<SessionCreateResult> create({
+    required String directory,
+    String? title,
+    Selection? initialSelection,
+  }) => _closed
+      ? Future.value(
+          const SessionCreateResult(SessionActionOutcome.unavailable),
+        )
+      : _creation.create(
+          directory: directory,
+          title: title,
+          initialSelection: initialSelection,
+        );
+
+  @override
+  SessionViewState viewState(SessionSummary row) => _source.viewState(row);
+  @override
+  Future<int?> childCount(SessionSummary row) => _source.childCount(row);
+  @override
+  Future<SessionActionOutcome> rename(SessionSummary row, String title) =>
+      _source.rename(row, title);
+  @override
+  Future<SessionActionOutcome> delete(SessionSummary row) =>
+      _source.delete(row);
+  @override
+  Future<SessionCreateResult> fork(SessionSummary row, {ItemId? before}) =>
+      _source.fork(row, before: before);
+  @override
+  Future<SessionActionOutcome> markViewed(SessionSummary row) =>
+      _source.markViewed(row);
+  @override
+  void close() {
+    _closed = true;
+    _source.close();
+  }
+}
 
 /// Where SSH cannot be opened, a server of that kind offers nothing.
 final class _NoSshActions implements SessionActionSource {

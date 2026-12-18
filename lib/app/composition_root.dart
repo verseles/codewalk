@@ -161,17 +161,7 @@ AppDependencies createAppDependencies({
     final store? => SessionSnapshotStore(store, now: sessionClock),
     null => null,
   };
-  // The session actions of a profile: the endpoint's own commands.
   final prober = endpointProber ?? createEndpointProber();
-  final actionFactory =
-      sessionActionFactory ??
-      (profile, credential) => createSessionActionSource(
-        profile,
-        credential,
-        prober,
-        onDeleted: (session) =>
-            unawaited(snapshots?.forget(profile, 'session', session.nativeId)),
-      );
   locator.registerSingleton<DiagnosticsController>(
     diagnostics ?? DiagnosticsController(),
   );
@@ -226,6 +216,22 @@ AppDependencies createAppDependencies({
         unrestrictedOwnership: unrestrictedOwnership,
         snapshots: snapshots,
       ))();
+  final actionFactory =
+      sessionActionFactory ??
+      (profile, credential) => createSessionActionSource(
+        profile,
+        credential,
+        prober,
+        creation: switch (liveDirectory) {
+          final SessionCreationDirectory directory => directory.creationFor(
+            profile,
+            credential,
+          ),
+          _ => null,
+        },
+        onDeleted: (session) =>
+            unawaited(snapshots?.forget(profile, 'session', session.nativeId)),
+      );
   void Function()? disposeProfileBindings;
   if (liveDirectory != null) {
     final hosts = locator<HostsController>();

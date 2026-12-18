@@ -1,4 +1,11 @@
 {
+  "projectTrustTitle": "Faire confiance à ce projet ?",
+  "projectTrustBody": "Démarrer une session ici permet aux paramètres, scripts d’événement et outils du projet de s’exécuter sur le serveur. Continuez uniquement avec des projets de confiance.",
+  "projectTrustContinue": "Faire confiance et continuer",
+  "permissionPolicyAsk": "Demander",
+  "permissionPolicyAcceptEdits": "Accepter les modifications",
+  "permissionPolicyPlan": "Planifier",
+  "permissionPolicyAuto": "Auto",
   "@@locale": "fr",
   "reportCount": "{count} réponses de sous-agents",
   "reportFailures": "Échecs : {count}",

@@ -118,7 +118,7 @@ void main() {
         isA<SessionLiveException>().having(
           (error) => error.failure,
           'failure',
-          SessionLiveFailure.unsupportedPlatform,
+          SessionLiveFailure.authenticationRequired,
         ),
       ),
     );

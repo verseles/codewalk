@@ -125,6 +125,48 @@ abstract class V2Localizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @projectTrustTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust this project?'**
+  String get projectTrustTitle;
+
+  /// No description provided for @projectTrustBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting a session here lets the project’s own settings, hooks and tools run on the server. Only continue with projects you trust.'**
+  String get projectTrustBody;
+
+  /// No description provided for @projectTrustContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust and continue'**
+  String get projectTrustContinue;
+
+  /// No description provided for @permissionPolicyAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get permissionPolicyAsk;
+
+  /// No description provided for @permissionPolicyAcceptEdits.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept edits'**
+  String get permissionPolicyAcceptEdits;
+
+  /// No description provided for @permissionPolicyPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get permissionPolicyPlan;
+
+  /// No description provided for @permissionPolicyAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get permissionPolicyAuto;
+
   /// No description provided for @reportCount.
   ///
   /// In en, this message translates to:

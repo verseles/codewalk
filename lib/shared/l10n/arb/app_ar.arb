@@ -1,4 +1,11 @@
 {
+  "projectTrustTitle": "هل تثق بهذا المشروع؟",
+  "projectTrustBody": "يتيح بدء جلسة هنا تشغيل إعدادات المشروع وخطافاته وأدواته على الخادم. تابع فقط مع المشاريع التي تثق بها.",
+  "projectTrustContinue": "الثقة والمتابعة",
+  "permissionPolicyAsk": "اسأل",
+  "permissionPolicyAcceptEdits": "قبول التعديلات",
+  "permissionPolicyPlan": "التخطيط",
+  "permissionPolicyAuto": "تلقائي",
   "reportCount": "ردود الوكلاء الفرعيين: {count}",
   "reportFailures": "حالات الفشل: {count}",
   "reportUnnamed": "رد وكيل فرعي",

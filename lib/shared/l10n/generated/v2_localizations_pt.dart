@@ -12,6 +12,28 @@ class V2LocalizationsPt extends V2Localizations {
   V2LocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
+  String get projectTrustTitle => 'Confia neste projeto?';
+
+  @override
+  String get projectTrustBody =>
+      'Iniciar uma sessão aqui permite que as configurações, os hooks e as ferramentas do projeto sejam executados no servidor. Continue apenas com projetos em que confia.';
+
+  @override
+  String get projectTrustContinue => 'Confiar e continuar';
+
+  @override
+  String get permissionPolicyAsk => 'Perguntar';
+
+  @override
+  String get permissionPolicyAcceptEdits => 'Aceitar edições';
+
+  @override
+  String get permissionPolicyPlan => 'Planejar';
+
+  @override
+  String get permissionPolicyAuto => 'Automático';
+
+  @override
   String reportCount(int count) {
     return '$count respostas de subagentes';
   }

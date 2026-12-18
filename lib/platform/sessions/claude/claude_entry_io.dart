@@ -11,6 +11,7 @@ import '../../storage/payload_store.dart';
 import 'claude_action_source.dart';
 import 'claude_catalog_source.dart';
 import 'claude_history_source.dart';
+import 'claude_live_directory.dart';
 
 // C4 makes Claude Code a server the app can probe and route. Its catalog,
 // history, live sessions and actions arrive in C5-C7; until then each entry
@@ -39,7 +40,11 @@ SessionLiveDirectory? claudeLiveDirectory({
   AttachmentBlobRepository? blobs,
   PermissionModePolicy? permissionModes,
   DateTime Function()? now,
-}) => null;
+}) => ClaudeLiveDirectory(
+  payloads: payloads,
+  permissionModes: permissionModes,
+  now: now,
+);
 
 ProviderQuotaSource? claudeQuotaSource(
   EndpointProfile profile,

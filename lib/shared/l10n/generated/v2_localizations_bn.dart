@@ -12,6 +12,28 @@ class V2LocalizationsBn extends V2Localizations {
   V2LocalizationsBn([String locale = 'bn']) : super(locale);
 
   @override
+  String get projectTrustTitle => 'এই প্রকল্পকে বিশ্বাস করেন?';
+
+  @override
+  String get projectTrustBody =>
+      'এখানে সেশন শুরু করলে প্রকল্পের নিজস্ব সেটিংস, হুক এবং টুল সার্ভারে চলতে পারে। শুধু যেসব প্রকল্পকে বিশ্বাস করেন সেগুলির সঙ্গেই এগিয়ে যান।';
+
+  @override
+  String get projectTrustContinue => 'বিশ্বাস করে এগিয়ে যান';
+
+  @override
+  String get permissionPolicyAsk => 'জিজ্ঞাসা করুন';
+
+  @override
+  String get permissionPolicyAcceptEdits => 'সম্পাদনা গ্রহণ করুন';
+
+  @override
+  String get permissionPolicyPlan => 'পরিকল্পনা';
+
+  @override
+  String get permissionPolicyAuto => 'স্বয়ংক্রিয়';
+
+  @override
   String reportCount(int count) {
     return 'সাব-এজেন্টের $countটি উত্তর';
   }

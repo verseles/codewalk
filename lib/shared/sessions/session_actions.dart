@@ -1,5 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
+import 'project_trust.dart';
+
 typedef SessionActionFactory =
     SessionActionSource Function(
       EndpointProfile profile,
@@ -39,11 +41,31 @@ enum SessionViewState { unknown, unread, read }
 /// The support is probed once per profile: a capability is never discovered by
 /// trying a mutation.
 final class SessionActionSupport {
-  const SessionActionSupport(this.reason);
+  const SessionActionSupport(this.reason, {SessionActionReason? createReason})
+    : createReason = createReason ?? reason;
   final SessionActionReason reason;
+  final SessionActionReason createReason;
 
   /// The endpoint's own commands are available.
   bool get available => reason == SessionActionReason.none;
+}
+
+/// Live adapters whose creation needs the same run owner as the live view.
+abstract interface class SessionCreationPort implements ProjectTrustSource {
+  Future<SessionActionReason> createReason();
+
+  Future<SessionCreateResult> create({
+    required String directory,
+    String? title,
+    Selection? initialSelection,
+  });
+}
+
+abstract interface class SessionCreationDirectory {
+  SessionCreationPort? creationFor(
+    EndpointProfile profile,
+    EndpointCredential credential,
+  );
 }
 
 /// The outcome of one session action.

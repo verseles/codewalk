@@ -9,11 +9,13 @@ import 'package:codewalk_core/codewalk_core.dart';
 final class ClaudeHistoryPage {
   const ClaudeHistoryPage({
     required this.items,
+    this.directory,
     this.olderCursor,
     this.skippedLines = 0,
   });
 
   final List<TimelineItem> items;
+  final String? directory;
 
   /// Where the page before this one starts; null when this page reaches the
   /// start of the session.

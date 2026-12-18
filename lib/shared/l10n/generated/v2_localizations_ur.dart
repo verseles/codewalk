@@ -12,6 +12,28 @@ class V2LocalizationsUr extends V2Localizations {
   V2LocalizationsUr([String locale = 'ur']) : super(locale);
 
   @override
+  String get projectTrustTitle => 'کیا آپ کو اس پروجیکٹ پر بھروسا ہے؟';
+
+  @override
+  String get projectTrustBody =>
+      'یہاں سیشن شروع کرنے سے پروجیکٹ کی ترتیبات، ہکس اور ٹولز سرور پر چل سکتے ہیں۔ صرف ان پروجیکٹس کے ساتھ آگے بڑھیں جن پر آپ کو بھروسا ہے۔';
+
+  @override
+  String get projectTrustContinue => 'بھروسا کریں اور جاری رکھیں';
+
+  @override
+  String get permissionPolicyAsk => 'پوچھیں';
+
+  @override
+  String get permissionPolicyAcceptEdits => 'تبدیلیاں قبول کریں';
+
+  @override
+  String get permissionPolicyPlan => 'منصوبہ بنائیں';
+
+  @override
+  String get permissionPolicyAuto => 'خودکار';
+
+  @override
   String reportCount(int count) {
     return 'ذیلی ایجنٹوں کے جوابات: $count';
   }

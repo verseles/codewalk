@@ -17,6 +17,7 @@ final class ClaudeSessions {
     required ClaudeHistoryPages history,
     required String claudePath,
     String version = '2.1.350',
+    Future<String?> Function(String directory)? authorizeLaunch,
     int maxSessions = 64,
     DateTime Function()? now,
     Duration stopRequestTimeout = const Duration(seconds: 10),
@@ -35,6 +36,7 @@ final class ClaudeSessions {
          history: history,
          claudePath: claudePath,
          version: version,
+         authorizeLaunch: authorizeLaunch,
          maxSessions: maxSessions,
          now: now,
          stopRequestTimeout: stopRequestTimeout,
@@ -89,6 +91,7 @@ final class ClaudeSessions {
   void prioritize(SessionRef? ref) => _core.prioritize(ref);
   Future<void> refresh(SessionRef ref, {bool replace = false}) =>
       _core.refresh(ref, replace: replace);
+  Future<void> reattach(SessionRef ref) => _core.reattach(ref);
   void apply(SessionRef ref, SessionEvent Function(EventMeta meta) event) =>
       _core.apply(ref, event);
   bool canLoadOlder(SessionRef ref) => _core.canLoadOlder(ref);
@@ -133,7 +136,8 @@ final class ClaudeSessions {
     InteractionId id,
     InteractionResponse? response, {
     CommandId? command,
-  }) => _core.answer(ref, id, response, command: command);
+    bool Function()? isCurrent,
+  }) => _core.answer(ref, id, response, command: command, isCurrent: isCurrent);
 
   Future<List<CommandReceipt>> allowAll(
     SessionRef ref, {
@@ -151,7 +155,7 @@ final class ClaudeSessions {
 
   Future<CommandReceipt> setEffort(
     SessionRef ref,
-    String effort,
+    String? effort,
     CommandId id,
   ) => _core.setEffort(ref, effort, id);
 

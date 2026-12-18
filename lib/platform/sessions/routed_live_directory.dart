@@ -1,5 +1,6 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
+import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_catalog_changes.dart';
 import '../../shared/sessions/session_live_source.dart';
 
@@ -7,7 +8,10 @@ import '../../shared/sessions/session_live_source.dart';
 /// servers reached over SSH to [claude], other SSH servers to [ssh], and
 /// every other to [web].
 final class RoutedLiveDirectory
-    implements SessionLiveDirectory, SessionSnapshotSource {
+    implements
+        SessionLiveDirectory,
+        SessionSnapshotSource,
+        SessionCreationDirectory {
   RoutedLiveDirectory({
     required this.web,
     required this.ssh,
@@ -26,6 +30,18 @@ final class RoutedLiveDirectory
 
   SessionLiveDirectory _of(EndpointProfile profile) =>
       isClaude(profile) ? claude : (isSsh(profile) ? ssh : web);
+
+  @override
+  SessionCreationPort? creationFor(
+    EndpointProfile profile,
+    EndpointCredential credential,
+  ) => switch (_of(profile)) {
+    final SessionCreationDirectory directory => directory.creationFor(
+      profile,
+      credential,
+    ),
+    _ => null,
+  };
 
   /// Each side hears only of its own servers; the other's are not removed
   /// ones, so neither forgets anything of them.

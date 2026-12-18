@@ -73,8 +73,15 @@ final class SessionSelectionState {
   /// False for a harness without agents: nothing of them is shown.
   final bool agentsSupported;
 
-  /// What is picked beside the model: the modes, else the agents.
-  List<CatalogEntry> get stances => modes.isNotEmpty ? modes : agents;
+  /// What is picked beside the model. Some harnesses offer both independently.
+  List<CatalogEntry> get stances =>
+      modes.isEmpty ? agents : (agents.isEmpty ? modes : [...modes, ...agents]);
+
+  bool selectsStance(CatalogEntry entry) =>
+      entry.id ==
+      (entry.kind.known == CatalogKind.mode
+          ? selection?.modeId
+          : selection?.agentId);
 
   /// The id of the one in use; null for the harness's default.
   String? get stance =>

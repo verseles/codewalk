@@ -20,6 +20,7 @@ mixin ClaudeSessionEngine {
   ClaudeHistoryPages get history;
   SessionStore get store;
   String get claudePath;
+  Future<String?> Function(String directory)? get authorizeLaunch;
   String get version;
   void setVersion(String value);
   bool get closed;
@@ -45,6 +46,7 @@ mixin ClaudeSessionEngine {
     String? permissionMode,
     String? modelId,
     String? effort,
+    bool clearEffort = false,
     String? agentId,
   });
   void rememberInput(ClaudeWatch watch, String line);
@@ -125,6 +127,7 @@ mixin ClaudeSessionEngine {
         page = null;
       }
       if (!isCurrentWatch(ref, watch) || watch.generation != gen) return;
+      watch.directory ??= page?.directory;
       final boundary = SnapshotBoundary(
         owner: SessionOwner(ref),
         hydrationGeneration: generation,
@@ -705,6 +708,10 @@ mixin ClaudeSessionEngine {
     final chosen = watch.selection;
     final invalid = claudeValidateLaunchSelection(chosen);
     if (invalid != null) return null;
+    final authorized = authorizeLaunch == null
+        ? dir
+        : await authorizeLaunch!(dir);
+    if (authorized == null || !isCurrentWatch(ref, watch)) return null;
     final ClaudeRun run;
     try {
       run = await runs.launch(
@@ -716,7 +723,7 @@ mixin ClaudeSessionEngine {
         model: claudeLaunchModel(chosen.modelId),
         effort: chosen.effort,
         agent: chosen.agentId,
-        projectDir: dir,
+        projectDir: authorized,
       );
     } on Object {
       return null;

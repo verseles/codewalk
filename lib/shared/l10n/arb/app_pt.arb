@@ -1,4 +1,11 @@
 {
+  "projectTrustTitle": "Confia neste projeto?",
+  "projectTrustBody": "Iniciar uma sessão aqui permite que as configurações, os hooks e as ferramentas do projeto sejam executados no servidor. Continue apenas com projetos em que confia.",
+  "projectTrustContinue": "Confiar e continuar",
+  "permissionPolicyAsk": "Perguntar",
+  "permissionPolicyAcceptEdits": "Aceitar edições",
+  "permissionPolicyPlan": "Planejar",
+  "permissionPolicyAuto": "Automático",
   "@@locale": "pt",
   "reportCount": "{count} respostas de subagentes",
   "reportFailures": "Falhas: {count}",

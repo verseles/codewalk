@@ -72,7 +72,7 @@ class SessionCommands {
     if (source == null || creating) {
       return const SessionCreateResult(SessionActionOutcome.unavailable);
     }
-    if (!current() || support.reason != SessionActionReason.none) {
+    if (!current() || support.createReason != SessionActionReason.none) {
       // Nothing was sent, so the list keeps no failure notice: the dialog
       // says why the create was refused and the user retries.
       return const SessionCreateResult(SessionActionOutcome.unavailable);

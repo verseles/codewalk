@@ -9,6 +9,7 @@ export 'src/claude_history_pages.dart';
 export 'src/claude_initialize.dart';
 export 'src/claude_interactions.dart';
 export 'src/claude_items.dart';
+export 'src/claude_json.dart' show safeText;
 export 'src/claude_local_shell.dart';
 export 'src/claude_probe.dart';
 export 'src/claude_protocol.dart';

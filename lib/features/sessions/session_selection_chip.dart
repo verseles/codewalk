@@ -153,9 +153,27 @@ String sessionSelectionLabel(
   if (!state.hasStances) return modelText;
   final agentText = agentId == null
       ? l10n.liveSelectionDefault
-      : _label(agent?.label, agentId);
-  return '$modelText · $agentText';
+      : agent == null
+      ? agentId
+      : _stanceLabel(agent, l10n);
+  final additionalAgent = state.modes.isEmpty
+      ? null
+      : state.agents.where(state.selectsStance).firstOrNull;
+  return [
+    modelText,
+    agentText,
+    if (additionalAgent != null) _stanceLabel(additionalAgent, l10n),
+  ].join(' · ');
 }
+
+String _stanceLabel(CatalogEntry entry, V2Localizations l10n) =>
+    switch (entry.metadata?.value) {
+      {'permissionPolicy': 'ask'} => l10n.permissionPolicyAsk,
+      {'permissionPolicy': 'acceptEdits'} => l10n.permissionPolicyAcceptEdits,
+      {'permissionPolicy': 'plan'} => l10n.permissionPolicyPlan,
+      {'permissionPolicy': 'auto'} => l10n.permissionPolicyAuto,
+      _ => _label(entry.label, entry.id),
+    };
 
 String sessionSelectionReason(
   SessionSelectionUnavailable reason,
@@ -485,7 +503,7 @@ class _SelectionPanelState extends State<_SelectionPanel> {
           identical(model, offeredModel) && variant == currentVariant
           ? Navigator.of(context).pop()
           : pick(_Pick.model(model, variant));
-      void pickAgent(CatalogEntry agent) => agent.id == agentId
+      void pickAgent(CatalogEntry agent) => state.selectsStance(agent)
           ? Navigator.of(context).pop()
           : pick(_Pick.agent(agent));
       Widget header(String text) => Padding(
@@ -683,9 +701,9 @@ class _SelectionPanelState extends State<_SelectionPanel> {
                               agent.id,
                             ),
                           ),
-                          label: Text(_label(agent.label, agent.id)),
+                          label: Text(_stanceLabel(agent, l10n)),
                           tooltip: agent.description,
-                          selected: agent.id == agentId,
+                          selected: state.selectsStance(agent),
                           onSelected: enabled ? (_) => pickAgent(agent) : null,
                         ),
                       ),

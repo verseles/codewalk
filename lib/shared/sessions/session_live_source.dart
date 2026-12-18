@@ -9,6 +9,7 @@ import 'session_unrestricted.dart';
 
 enum SessionLiveFailure {
   authenticationRequired,
+  harnessSignedOut,
   unavailable,
   notFound,
   rateLimited,

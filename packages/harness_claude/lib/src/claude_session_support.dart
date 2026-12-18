@@ -304,6 +304,7 @@ Selection claudeWithSelection(
   String? permissionMode,
   String? modelId,
   String? effort,
+  bool clearEffort = false,
   String? agentId,
 }) => Selection(
   permissionMode: permissionMode ?? now.permissionMode,
@@ -311,7 +312,7 @@ Selection claudeWithSelection(
   modelProviderId: now.modelProviderId,
   modelVariant: now.modelVariant,
   agentId: agentId ?? now.agentId,
-  effort: effort ?? now.effort,
+  effort: clearEffort ? null : effort ?? now.effort,
   modeId: now.modeId,
   metadata: now.metadata,
 );

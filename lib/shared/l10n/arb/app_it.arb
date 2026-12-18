@@ -1,4 +1,11 @@
 {
+  "projectTrustTitle": "Ti fidi di questo progetto?",
+  "projectTrustBody": "Avviare una sessione qui consente l’esecuzione delle impostazioni, degli hook e degli strumenti del progetto sul server. Continua solo con progetti di cui ti fidi.",
+  "projectTrustContinue": "Fidati e continua",
+  "permissionPolicyAsk": "Chiedi",
+  "permissionPolicyAcceptEdits": "Accetta modifiche",
+  "permissionPolicyPlan": "Pianifica",
+  "permissionPolicyAuto": "Automatico",
   "@@locale": "it",
   "reportCount": "{count} risposte dei sottoagenti",
   "reportFailures": "Errori: {count}",

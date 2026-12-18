@@ -289,6 +289,7 @@ String? liveFailureLabel(V2Localizations l10n, SessionLiveFailure? failure) =>
     switch (failure) {
       null => null,
       SessionLiveFailure.authenticationRequired => l10n.hostsAuthRequired,
+      SessionLiveFailure.harnessSignedOut => l10n.sshHarnessSignedOut,
       SessionLiveFailure.timeout => l10n.sessionsTimeout,
       SessionLiveFailure.rateLimited => l10n.sessionsRateLimited,
       SessionLiveFailure.notFound => l10n.liveEvicted,

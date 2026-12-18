@@ -8,6 +8,7 @@ import '../../platform/sessions/attachment_staging_store.dart';
 import '../../platform/sessions/model_preference_store.dart';
 import '../../platform/sessions/workspace_draft_store.dart';
 import '../../shared/sessions/command_ids.dart';
+import '../../shared/sessions/project_trust.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_catalog_source.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
@@ -504,6 +505,8 @@ class WorkspaceDraftController extends ChangeNotifier {
     List<MentionRef>? mentions,
     ({String name, String arguments, int argumentsOffset})? serverCommand,
     bool Function()? isCurrent,
+    Future<bool> Function(ProjectTrustSource, String, bool Function())?
+    confirmTrust,
   }) async {
     final key = _currentKey;
     final profile = _catalog.selectedProfile;
@@ -529,6 +532,13 @@ class WorkspaceDraftController extends ChangeNotifier {
     _notice = WorkspaceDraftNotice.none;
     _notify();
     try {
+      if (_catalog.projectTrust case final trust?) {
+        if (confirmTrust == null ||
+            !await confirmTrust(trust, key.canonicalDirectory, going) ||
+            !going()) {
+          return false;
+        }
+      }
       final sendMentions = List<MentionRef>.unmodifiable(mentions ?? _mentions);
       if (!await _store.setAttemptFence(
         key,

@@ -7,6 +7,7 @@ import '../../platform/sessions/model_preference_store.dart';
 import '../../platform/sessions/session_draft_store.dart';
 import '../../shared/sessions/command_ids.dart';
 import '../../shared/sessions/permission_mode.dart';
+import '../../shared/sessions/project_trust.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
@@ -43,8 +44,7 @@ import 'sync_quiet.dart';
 
 export 'session_execution_observer.dart' show SessionExecutionNotice;
 
-/// Owns one screen's live lease. Prompts and Stop require explicit user actions;
-/// observing, reconnecting and closing never mutate the server.
+/// Owns one screen's live lease; prompts and Stop require explicit actions.
 class SessionLiveController extends ChangeNotifier
     implements SessionSelectionHost {
   SessionLiveController({
@@ -501,6 +501,7 @@ class SessionLiveController extends ChangeNotifier
 
   SessionState? get state => view?.state;
   PromptOutbox? get outbox => _handle?.outbox;
+  ProjectTrustSource? get projectTrust => _open<ProjectTrustSource>();
   SessionTurnActionPort? get turnActions => _handle?.turnActions;
   SessionShellPort? get shells => _handle?.shells;
   SessionStopState get stopState =>

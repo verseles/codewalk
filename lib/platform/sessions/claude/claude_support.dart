@@ -6,6 +6,7 @@ import 'package:harness_claude/harness_claude.dart';
 
 import '../../../shared/sessions/session_catalog_source.dart';
 import '../../../shared/sessions/session_history_source.dart';
+import '../../../shared/sessions/session_live_source.dart';
 import 'claude_files.dart';
 import 'claude_servers.dart';
 
@@ -21,6 +22,25 @@ enum ClaudeFailureKind {
   timeout,
   cancelled,
 }
+
+SessionLiveFailure claudeLiveFailure(ClaudeFailureKind kind) => switch (kind) {
+  ClaudeFailureKind.authenticationRequired =>
+    SessionLiveFailure.authenticationRequired,
+  ClaudeFailureKind.connection => SessionLiveFailure.connection,
+  ClaudeFailureKind.incompatibleResponse =>
+    SessionLiveFailure.incompatibleResponse,
+  ClaudeFailureKind.unsupportedPlatform =>
+    SessionLiveFailure.unsupportedPlatform,
+  ClaudeFailureKind.unavailable => SessionLiveFailure.unavailable,
+  ClaudeFailureKind.notFound => SessionLiveFailure.notFound,
+  ClaudeFailureKind.timeout => SessionLiveFailure.timeout,
+  ClaudeFailureKind.cancelled => SessionLiveFailure.cancelled,
+};
+
+SessionLiveFailure claudeLiveRefusal(ClaudeServer server) =>
+    server.assessment?.status == EndpointStatus.harnessSignedOut
+    ? SessionLiveFailure.harnessSignedOut
+    : claudeLiveFailure(claudeAssessmentFailure(server.assessment?.status));
 
 ClaudeFailureKind claudeFailureKind(Object error, ClaudeServer? server) {
   if (error is SessionCatalogException) {

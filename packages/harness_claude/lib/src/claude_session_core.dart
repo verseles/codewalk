@@ -21,6 +21,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     required this.history,
     required this.claudePath,
     String version = '2.1.350',
+    this.authorizeLaunch,
     int maxSessions = 64,
     DateTime Function()? now,
     this.stopRequestTimeout = const Duration(seconds: 10),
@@ -57,6 +58,8 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
   final ClaudeHistoryPages history;
   @override
   final String claudePath;
+  @override
+  final Future<String?> Function(String directory)? authorizeLaunch;
   @override
   final SessionStore store;
 
@@ -244,6 +247,22 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     await future;
   }
 
+  /// Reopens a follower from its last completed line after an app wake.
+  Future<void> reattach(SessionRef ref) async {
+    final watch = watches[ref];
+    if (watch == null || closed || watch.phase == ClaudeWatchPhase.reading) {
+      return;
+    }
+    final run = watch.run;
+    if (run == null || watch.phase == ClaudeWatchPhase.failed) {
+      await refresh(ref);
+      return;
+    }
+    await detach(ref, watch);
+    if (!isCurrentWatch(ref, watch) || watch.run != run) return;
+    await startFollower(ref, watch, run, cursor: watch.cursor);
+  }
+
   /// Applies what an action's own answer already tells, at this point of the
   /// stream.
   void apply(SessionRef ref, SessionEvent Function(EventMeta meta) event) {
@@ -377,8 +396,6 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
         receipt: claudeRejected(commandId, ref, 'invalidSelection', invalid),
       );
     }
-    final dir = project.canonicalDirectory;
-    projectDirs[sessionId] = dir;
     final agents = await runs.agents(claudePath).then(claudeParseAgents);
     final external = claudeExternalOwner(ref, agents, const {});
     if (external != null) {
@@ -393,6 +410,21 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
       );
     }
     final ClaudeRun run;
+    final dir = authorizeLaunch == null
+        ? project.canonicalDirectory
+        : await authorizeLaunch!(project.canonicalDirectory);
+    if (dir == null || closed) {
+      return ClaudeCreateResult(
+        ref: ref,
+        receipt: claudeUnavailable(
+          commandId,
+          ref,
+          'session.create',
+          'projectTrustRequired',
+        ),
+      );
+    }
+    projectDirs[sessionId] = dir;
     try {
       run = await runs.launch(
         claudePath: claudePath,
@@ -623,6 +655,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     InteractionId id,
     InteractionResponse? response, {
     CommandId? command,
+    bool Function()? isCurrent,
   }) async {
     final commandId = command ?? CommandId(claudeNewId());
     final watch = watches[ref];
@@ -677,12 +710,22 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
         'runUnavailable',
       );
     }
+    if (isCurrent?.call() == false) {
+      return claudeUnavailable(
+        commandId,
+        ref,
+        'interaction.answer',
+        'notWatched',
+      );
+    }
     var outcome = await run.sendAnswer(open.requestId, line);
     var attempts = 0;
     while (outcome == ClaudeSendOutcome.uncertain && attempts < 3) {
       attempts++;
       await Future<void>.delayed(uncertainRetryDelay);
-      if (closed || !isCurrentWatch(ref, watch)) break;
+      if (closed || !isCurrentWatch(ref, watch) || isCurrent?.call() == false) {
+        break;
+      }
       outcome = await run.sendAnswer(open.requestId, line);
     }
     switch (outcome) {
@@ -856,7 +899,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
   /// next send.
   Future<CommandReceipt> setEffort(
     SessionRef ref,
-    String effort,
+    String? effort,
     CommandId id,
   ) async {
     final watch = watches[ref];
@@ -871,7 +914,8 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
         'ownershipUnavailable',
       );
     }
-    if (!claudeEffortOffered(watch.selection, watch.catalog, effort)) {
+    if (effort != null &&
+        !claudeEffortOffered(watch.selection, watch.catalog, effort)) {
       return claudeRejected(
         id,
         ref,
@@ -879,8 +923,10 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
         'The effort level is not offered',
       );
     }
-    updateSelection(ref, watch, effort: effort);
-    _markRelaunch(watch);
+    if (effort != watch.selection.effort) {
+      updateSelection(ref, watch, effort: effort, clearEffort: effort == null);
+      _markRelaunch(watch);
+    }
     return claudeAccepted(id, ref);
   }
 
@@ -1110,6 +1156,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     String? permissionMode,
     String? modelId,
     String? effort,
+    bool clearEffort = false,
     String? agentId,
   }) {
     final now = watch.selection;
@@ -1118,6 +1165,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
       permissionMode: permissionMode,
       modelId: modelId,
       effort: effort,
+      clearEffort: clearEffort,
       agentId: agentId,
     );
     if (claudeSameSelection(now, next)) return;

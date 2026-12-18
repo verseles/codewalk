@@ -4,6 +4,8 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:harness_claude/harness_claude.dart';
 
+import 'claude_live_data.dart';
+
 enum ClaudeServerPhase { connecting, live, waiting, refused, closed }
 
 typedef ClaudeConnect =
@@ -18,8 +20,11 @@ final class ClaudeServer {
     this._access,
     this._backoff,
     this._now,
-  ) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
-    _runs = ClaudeRuns(shell: _PooledShell(this));
+    ClaudeShell? runShell,
+    ClaudeLiveData? data,
+  ) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)),
+      data = data ?? ClaudeLiveData() {
+    _runs = ClaudeRuns(shell: runShell ?? _PooledShell(this));
   }
 
   factory ClaudeServer(
@@ -28,6 +33,8 @@ final class ClaudeServer {
     required SshAccess access,
     List<int> backoff = const [1, 2, 4, 8, 15, 30],
     DateTime Function()? now,
+    ClaudeShell? runShell,
+    ClaudeLiveData? data,
   }) {
     final server = ClaudeServer._(
       profile,
@@ -35,6 +42,8 @@ final class ClaudeServer {
       access,
       backoff,
       now ?? DateTime.now,
+      runShell,
+      data,
     );
     unawaited(server._connectNow());
     return server;
@@ -50,6 +59,8 @@ final class ClaudeServer {
     required SshAccess access,
     List<int> backoff = const [1, 2, 4, 8, 15, 30],
     DateTime Function()? now,
+    ClaudeShell? runShell,
+    ClaudeLiveData? data,
   }) {
     final server = ClaudeServer._(
       profile,
@@ -57,6 +68,8 @@ final class ClaudeServer {
       access,
       backoff,
       now ?? DateTime.now,
+      runShell,
+      data,
     );
     server._adopt(connection, assessment, probe);
     return server;
@@ -64,6 +77,7 @@ final class ClaudeServer {
 
   final EndpointProfile profile;
   final HarnessRef harness;
+  final ClaudeLiveData data;
   final ClaudeConnect _connect;
   final SshAccess _access;
   final List<int> _backoff;
@@ -83,6 +97,7 @@ final class ClaudeServer {
   bool _closed = false;
 
   ClaudeServerPhase get phase => _phase;
+  Stream<ClaudeServerPhase> get changes => _changes.stream;
 
   /// What the last connection found.
   EndpointAssessment? get assessment => _assessment;
@@ -336,6 +351,7 @@ final class ClaudeServers {
     this.linger = const Duration(seconds: 20),
     this.now,
     this.backoff = const [1, 2, 4, 8, 15, 30],
+    this.runShell,
   }) : _connect = connect ?? connectClaudeSsh;
 
   /// The servers of the running app.
@@ -345,8 +361,10 @@ final class ClaudeServers {
   final Duration linger;
   final DateTime Function()? now;
   final List<int> backoff;
+  final ClaudeShell? runShell;
   final _entries = <String, _Entry>{};
   final _recovered = <String, _Recovered>{};
+  final _data = <String, ClaudeLiveData>{};
 
   static String _key(Uri endpoint, String secret) => '$endpoint $secret';
 
@@ -371,6 +389,8 @@ final class ClaudeServers {
               access: access,
               backoff: backoff,
               now: now,
+              runShell: runShell,
+              data: _data.putIfAbsent(profile.id, ClaudeLiveData.new),
             )
           : ClaudeServer(
               profile,
@@ -378,6 +398,8 @@ final class ClaudeServers {
               access: access,
               backoff: backoff,
               now: now,
+              runShell: runShell,
+              data: _data.putIfAbsent(profile.id, ClaudeLiveData.new),
             );
       recovered?.cancel();
       entry = _entries[key] = _Entry(key, server);

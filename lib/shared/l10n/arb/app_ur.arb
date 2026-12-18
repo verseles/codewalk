@@ -1,4 +1,11 @@
 {
+  "projectTrustTitle": "کیا آپ کو اس پروجیکٹ پر بھروسا ہے؟",
+  "projectTrustBody": "یہاں سیشن شروع کرنے سے پروجیکٹ کی ترتیبات، ہکس اور ٹولز سرور پر چل سکتے ہیں۔ صرف ان پروجیکٹس کے ساتھ آگے بڑھیں جن پر آپ کو بھروسا ہے۔",
+  "projectTrustContinue": "بھروسا کریں اور جاری رکھیں",
+  "permissionPolicyAsk": "پوچھیں",
+  "permissionPolicyAcceptEdits": "تبدیلیاں قبول کریں",
+  "permissionPolicyPlan": "منصوبہ بنائیں",
+  "permissionPolicyAuto": "خودکار",
   "@@locale": "ur",
   "reportCount": "ذیلی ایجنٹوں کے جوابات: {count}",
   "reportFailures": "ناکام: {count}",
