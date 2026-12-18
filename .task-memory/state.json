@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 13,
+  "artifact_seq": 19,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -211,6 +211,102 @@
       "stage": "CONT18",
       "supersedes": null,
       "title": "Unrestricted B implementado (senior)"
+    },
+    "A0014": {
+      "active": true,
+      "bytes": 81,
+      "created_at": "2026-12-17T23:09:09Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-claude-code-harness-plan-20261217T222108Z-ce64/await-20261217T230903-c73b.json",
+      "id": "A0014",
+      "impact": "9 planos entregues ate agora",
+      "origin": "helper_batch await",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0014.md",
+      "purpose": "Coletar Kimi e Step",
+      "rerun_when": "nunca",
+      "sha256": "93ef1e31cd0ee50b5285782712d6b1ab11606a31781ea7c28a02cc9a46b67eab",
+      "stage": "CONT18",
+      "supersedes": null,
+      "title": "Planners lentos w001 (await)"
+    },
+    "A0015": {
+      "active": true,
+      "bytes": 289,
+      "created_at": "2026-12-17T23:34:25Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-claude-code-harness-plan-20261217T222108Z-ce64/w002-continue/index.json",
+      "id": "A0015",
+      "impact": "12 planos para julgar",
+      "origin": "helper_batch continue w002",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0015.md",
+      "purpose": "Retomada unica dos 6 que falharam",
+      "rerun_when": "nunca",
+      "sha256": "7ed6e87f0e4cc53326c280e886cb76748ce780dd0a4209f49811efee09d11227",
+      "stage": "CONT18",
+      "supersedes": null,
+      "title": "Recuperacao w002 dos planners"
+    },
+    "A0016": {
+      "active": true,
+      "bytes": 166,
+      "created_at": "2026-12-17T23:52:31Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-claude-code-harness-plan-20261217T222108Z-ce64/w003-continue/index.json",
+      "id": "A0016",
+      "impact": "Leitura completa possivel",
+      "origin": "helper_batch continue w003",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0016.md",
+      "purpose": "Retomada unica do Kimi",
+      "rerun_when": "nunca",
+      "sha256": "a51ef5bb434ddb82a273922462adb91821faac99319d2a766caacc1fc61d6183",
+      "stage": "CONT18",
+      "supersedes": null,
+      "title": "Kimi entregou (w003)"
+    },
+    "A0017": {
+      "active": true,
+      "bytes": 63,
+      "created_at": "2026-12-17T23:53:29Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-claude-code-harness-plan-20261217T222108Z-ce64/helperGPT-6.3-astra-low-F/002.md",
+      "id": "A0017",
+      "impact": "Fecha o julgamento da rodada 1 do planejamento",
+      "origin": "helper_batch continue --wait-all w004",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0017.md",
+      "purpose": "Troca unica de dissent sobre topologia",
+      "rerun_when": "nunca",
+      "sha256": "f5ecb85f26c9c2d168fab982daa151cc6eef697cfce4c5c06fa8f9793667fe1b",
+      "stage": "CONT18",
+      "supersedes": null,
+      "title": "Dissent GPT-6.3-astra-low-F (w004)"
+    },
+    "A0018": {
+      "active": true,
+      "bytes": 18477,
+      "created_at": "2026-12-17T23:54:33Z",
+      "evidence": "~/.cache/codewalk-claude-evidence/HANDOFF.md; FACTS.md; planos em /tmp/opencode/helper-out/codewalk-claude-code-harness-plan-20261217T222108Z-ce64/",
+      "id": "A0018",
+      "impact": "Guia a implementacao inteira do harness Claude Code",
+      "origin": "orquestrador, sintese de 13 planos + dissent astra-F",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0018.md",
+      "purpose": "Plano unico executavel C0-C13",
+      "rerun_when": "dono responder B, ou experimento contradizer D2-D6",
+      "sha256": "d00fe5b434552f2469fa412fbce6f3ba24a6d3a71f3ef0bd068ce0720681cd34",
+      "stage": "CONT18",
+      "supersedes": null,
+      "title": "ART-EXECUTION-HANDOFF Claude Code harness"
+    },
+    "A0019": {
+      "active": true,
+      "bytes": 492,
+      "created_at": "2026-12-18T00:03:39Z",
+      "evidence": "/tmp/opencode/cc-plan/c2-validation.log",
+      "id": "A0019",
+      "impact": "Base dos fakes e do mapeamento (C3+)",
+      "origin": "senior ses_d799154fdffeCGlOM2trBXyXvO",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0019.md",
+      "purpose": "#246 camada 1",
+      "rerun_when": "nova versao do CLI ou cenario novo",
+      "sha256": "9d71eda54a661882121166b7c4ecf0bce8dfd39219b1d12fe6fedf21ac58536c",
+      "stage": "CONT18",
+      "supersedes": null,
+      "title": "C2 gravador e gravacoes do Claude Code"
     }
   },
   "checklist": [
@@ -654,18 +750,35 @@
     {
       "at": "2026-12-17T22:49:32Z",
       "text": "Os 6 falharam com 'OpenCode exited with code 1. Failed to execute statement' (banco do OpenCode sob 16 sessoes; nao e cota): retomados uma vez na mesma sessao com o payload completo + contexto da falha (/tmp/opencode/cc-plan/payload-retry.md). Op pendente op_37b47ed0a4f6 cobre await + recuperacao + senior."
+    },
+    {
+      "at": "2026-12-17T23:36:47Z",
+      "text": "Leitura w001+w002 (12 planos): 9 pelo SSH direto (fable-F, opus-F, haiku, sonnet, deepseek, hydrogen, neon, step, subq), 3 pelo Host (luna, sol, astra-F). Decisao pretendida: SSH direto, um claude -p destacado por sessao (lancador sh fixo, FIFO, log append-only, replay por offset), historico das transcricoes (leitor do SDK oficial), trust por projeto antes do 1o processo, ADR-073 emenda D01/D02/D13/6.12 so para Claude Code; Host fica para push/aprovacoes 24/7/Web. Motivo: preferencia do dono no ADR-072, Host inexistente, evidencia do processo destacado. Dissent com astra-F pendente (chave ocupada pela onda do Kimi)."
+    },
+    {
+      "at": "2026-12-17T23:40:48Z",
+      "text": "Experimentos (FACTS.md, secao 'Experiments of 2026-12-17 night'): initialize repetido devolve pending_permission_requests no envelope; resposta duplicada ignorada; interrupt com pedido pendente gera control_cancel_request; --resume mantem session id e uuid ja executado nao roda de novo; LINHA PARCIAL NA FIFO MATA O PROCESSO (escrita so de linhas inteiras, preparadas no servidor e copiadas sob trava); linha de 200 KB ok; neo: setsid nohup e systemd-run --user sobrevivem ao logout (KillUserProcesses false, Linger yes); sh -lc quebra no neo, sh -c e bash -lc acham o claude; neo tem claude 2.1.322 sem login; mercury 2.1.350 logado."
+    },
+    {
+      "at": "2026-12-17T23:44:33Z",
+      "text": "Rascunho do handoff em /tmp/opencode/cc-plan/handoff.md (D1-D19, etapas C0-C13, blocos de revisao B1-B4). Experimentos extras: AskUserQuestion via can_use_tool requires_user_interaction, resposta em updatedInput.answers; ExitPlanMode com input vazio no pedido, texto do plano no tool_use do assistente (mesmo tool_use_id) ou no arquivo de plano."
+    },
+    {
+      "at": "2026-12-17T23:45:27Z",
+      "text": "Spec da C1 (packages/codewalk_ssh: SshConnection connect/run/start/forwardLocalUnix/sftp/shell; CodexSsh vira wrapper, API do harness_codex mantida) em /tmp/opencode/cc-plan/c1-spec.md."
+    },
+    {
+      "at": "2026-12-17T23:53:23Z",
+      "text": "Leitura completa (13 planos; Kimi tambem SSH direto: 10x3). Fable-F, haiku, neon, step e subq apontam como bloqueio a aprovacao do dono para emendar D01/D02/ADR-072 dec. 6 (Claude Code pelo SSH direto); pergunta A/B enviada ao dono, recomendacao A. Real-login para #246 (G1) fica para C2/C12 (mercury esta logado com claude.ai)."
+    },
+    {
+      "at": "2026-12-17T23:54:05Z",
+      "text": "ART-PLANNER-ASSESSMENT r1: alto valor opus-F (arquitetura, lancador, mapeamento, testes em 3 camadas), fable-F (escritor preparado, bloqueio de aceite do dono, experimentos), astra-F (condicoes do dissent), haiku (injecao no lancador, allowlist de credenciais); uteis: sonnet, deepseek, luna, sol, hydrogen, neon, kimi, step, subq; falhas tecnicas: Inkling-2-small, Inkling2Mini, MiniMax (tempo). Dissent astra-F: agree em topologia, ADR-073, aceite do Host e gates; disagree parcial no item 3 com objecao residual acatada como requisito (sem mudar a direcao). reviewer-metrics r1 gravado."
     }
   ],
-  "generation": 114,
-  "next_action": "Aguardar: await w001 (Kimi, Step), continue de recuperacao (6 helpers) e senior ses_d79cdee02ffePw81FIw00TboZj (Unrestricted B). Ao primeiro retorno: tm capture e novo prepare para o restante. Ler os planos so quando nenhum helper sem S estiver pendente.",
-  "pending_operation": {
-    "expected_bytes": 200000,
-    "expected_seconds": 2700,
-    "id": "op_7fde13384459",
-    "kind": "subagent",
-    "prepared_at": "2026-12-17T23:03:39Z",
-    "purpose": "Restante: await dos lentos (Kimi, Step) e continue de recuperacao dos 6 planners"
-  },
+  "generation": 133,
+  "next_action": "Finalizar handoff com as condicoes do astra (CAS da resposta no servidor, checagem de dono externo continua, cursor com geracao/truncamento/retencao e testes de recuperacao, emendar D02 e §11.2) e captura-lo; aguardar A/B do dono para C0/C1",
+  "pending_operation": null,
   "queued_followups": [
     {
       "at": "2026-12-17T14:37:18Z",
@@ -683,7 +796,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-17T23:03:39Z",
+  "updated_at": "2026-12-18T00:03:39Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -760,6 +873,20 @@
       "check": "Gate final bbc0d80a (neo)",
       "criterion": null,
       "evidence": "check 166 s, v2-native-check 436 s, v2-web-check 33 s, exit 0",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T23:05:17Z",
+      "check": "Unrestricted B (Codex) focado",
+      "criterion": null,
+      "evidence": "bbeceb0b em ~/.cache/codewalk-cc: analyze limpo; 106/106 (codex + session_composer_controls); l10n --check ok; arquivos < 1500 linhas. Revisao junto do 1o bloco do Claude Code.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-17T23:06:51Z",
+      "check": "Unrestricted B no Codex real",
+      "criterion": null,
+      "evidence": "ef7e41f5 (~/.cache/codewalk-cc): cenario compartilhado novo liga e desliga; CODEX_LIVE=1 86/86 no Codex 0.173 instalado; fake 86/86.",
       "outcome": "pass"
     }
   ]

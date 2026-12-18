@@ -1,0 +1,27 @@
+{
+  "claude": "2.1.322",
+  "os": "linux",
+  "arch": "x86_64",
+  "recorded": "2026-12-18T00:04:35Z",
+  "topology": "stream-json over stdio, detached process with a FIFO",
+  "model": "mock Messages API (tool/claude/mock_messages.py); no real model was called",
+  "scenarios": [
+    "approval-allow",
+    "approval-deny",
+    "compact",
+    "controls",
+    "error",
+    "goal",
+    "initialize-pending",
+    "interrupt",
+    "interrupt-pending",
+    "plan",
+    "question",
+    "queue",
+    "resume",
+    "task",
+    "text",
+    "todo",
+    "write-edit"
+  ]
+}
