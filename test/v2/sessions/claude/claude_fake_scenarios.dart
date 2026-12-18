@@ -521,6 +521,105 @@ void defineFakeClaudeScenarios() {
     );
 
     test(
+      'loading an older compaction notice does not end a running compaction',
+      () async {
+        final h = await env();
+        final creation = h.directory.creationFor(
+          claudeProfile,
+          claudeCredential,
+        );
+        final gate = await creation.projectTrust(directory: target.project);
+        if (gate != null) expect(await gate.approve(), isTrue);
+        const sessionId = '12121212-1212-4121-8121-121212121212';
+        String uuid(String prefix, int value) =>
+            '00000000-0000-4000-8000-${(value + prefix.length).toRadixString(16).padLeft(12, '0')}';
+        final u0 = uuid('u0', 1);
+        final a0 = uuid('a0', 2);
+        final old = uuid('old', 3);
+        final entries = <Map<String, Object?>>[
+          _seedUser(u0, null, 'SCRIPT:text', target.project, sessionId),
+          _seedAssistantText(a0, u0, 'ANSWER', target.project, sessionId),
+          {
+            'type': 'system',
+            'subtype': 'compact_boundary',
+            'uuid': old,
+            'parentUuid': a0,
+            'sessionId': sessionId,
+            'cwd': target.project,
+            'timestamp': '2026-01-01T00:00:02.000Z',
+            'compactMetadata': {'trigger': 'manual'},
+          },
+        ];
+        var parent = old;
+        var counter = 10;
+        for (var i = 0; i < 28; i++) {
+          final u = uuid('u', counter++);
+          final a = uuid('a', counter++);
+          entries
+            ..add(
+              _seedUser(u, parent, 'SCRIPT:text $i', target.project, sessionId),
+            )
+            ..add(
+              _seedAssistantText(a, u, 'ANSWER $i', target.project, sessionId),
+            );
+          parent = a;
+        }
+        _seedTranscript(target, sessionId, entries);
+        target.environment['FAKE_CLAUDE_COMPACT_DELAY'] = '2.0';
+        final ref = SessionRef(
+          HostId(claudeProfile.id),
+          HarnessInstanceId(claudeProfile.id),
+          sessionId,
+        );
+        final handle = await open(h, ref);
+        await until(
+          () =>
+              handle.canLoadOlderHistory &&
+              !handle.current.state!.timeline.any(
+                (item) =>
+                    item is Notice && item.kind.known == NoticeKind.compaction,
+              ),
+          'newest page without the old compaction notice',
+        );
+        final turns = handle.turnActions!;
+        final first = await turns.compact(id: mintCommandId());
+        expect(first.applied, isTrue, reason: '${first.receipt?.error}');
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        expect(turns.state.compacting, isTrue);
+        await handle.loadOlderHistory();
+        await until(
+          () => handle.current.state!.timeline.any(
+            (item) =>
+                item is Notice &&
+                item.kind.known == NoticeKind.compaction &&
+                item.status.known == ItemStatus.completed,
+          ),
+          'older compaction notice loaded',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        expect(
+          turns.state.compacting,
+          isTrue,
+          reason: 'older page notice must not end compaction',
+        );
+        await until(
+          () =>
+              handle.current.state!.timeline
+                      .whereType<Notice>()
+                      .where(
+                        (item) =>
+                            item.kind.known == NoticeKind.compaction &&
+                            item.status.known == ItemStatus.completed,
+                      )
+                      .length ==
+                  2 &&
+              !turns.state.compacting,
+          'new compaction notice',
+        );
+      },
+    );
+
+    test(
       'undo is unavailable on idle history without an attached run',
       () async {
         final h = await env();

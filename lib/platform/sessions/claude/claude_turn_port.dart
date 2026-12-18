@@ -94,33 +94,11 @@ final class ClaudeTurnPort implements SessionTurnActionPort {
       receipt: receipt,
       applied:
           known == ReceiptState.accepted || known == ReceiptState.duplicate,
-      unavailable: _receiptUnavailable(receipt),
+      unavailable: claudeTurnReceiptUnavailable(
+        receipt,
+        SessionTurnAction.undo,
+      ),
     );
-  }
-
-  static SessionTurnUnavailable? _receiptUnavailable(CommandReceipt? receipt) {
-    if (receipt == null) return SessionTurnUnavailable.offline;
-    switch (receipt.state.known) {
-      case ReceiptState.accepted:
-      case ReceiptState.duplicate:
-        return null;
-      case ReceiptState.rejected:
-        return switch (receipt.error?.rawType) {
-          'sessionBusy' => SessionTurnUnavailable.busy,
-          _ => SessionTurnUnavailable.targetUnknown,
-        };
-      case ReceiptState.unavailable:
-        return switch (receipt.reason) {
-          'sessionBusy' => SessionTurnUnavailable.busy,
-          'checkpointUnavailable' ||
-          'invalidCheckpoint' => SessionTurnUnavailable.targetUnknown,
-          _ => SessionTurnUnavailable.offline,
-        };
-      case ReceiptState.uncertain:
-      case ReceiptState.unknown:
-      case null:
-        return SessionTurnUnavailable.unconfirmed;
-    }
   }
 
   @override
@@ -149,7 +127,10 @@ final class ClaudeTurnPort implements SessionTurnActionPort {
       receipt: receipt,
       applied:
           known == ReceiptState.accepted || known == ReceiptState.duplicate,
-      unavailable: _receiptUnavailable(receipt),
+      unavailable: claudeTurnReceiptUnavailable(
+        receipt,
+        SessionTurnAction.compact,
+      ),
     );
   }
 
@@ -163,4 +144,39 @@ final class ClaudeTurnPort implements SessionTurnActionPort {
 
   @override
   Future<void> refresh() => _slot.sessions.refresh(_ref);
+}
+
+/// Maps a receipt to the turn refusal to show. Rewind checkpoint errors keep
+/// [SessionTurnUnavailable.targetUnknown]; a compact send refusal is an
+/// offline or busy condition, never "nothing to undo".
+SessionTurnUnavailable? claudeTurnReceiptUnavailable(
+  CommandReceipt? receipt,
+  SessionTurnAction action,
+) {
+  if (receipt == null) return SessionTurnUnavailable.offline;
+  final compact = action == SessionTurnAction.compact;
+  switch (receipt.state.known) {
+    case ReceiptState.accepted:
+    case ReceiptState.duplicate:
+      return null;
+    case ReceiptState.rejected:
+      return switch (receipt.error?.rawType) {
+        'sessionBusy' => SessionTurnUnavailable.busy,
+        'launchFailed' when compact => SessionTurnUnavailable.offline,
+        'invalidSelection' when compact => SessionTurnUnavailable.busy,
+        _ when compact => SessionTurnUnavailable.offline,
+        _ => SessionTurnUnavailable.targetUnknown,
+      };
+    case ReceiptState.unavailable:
+      return switch (receipt.reason) {
+        'sessionBusy' => SessionTurnUnavailable.busy,
+        'checkpointUnavailable' || 'invalidCheckpoint' when !compact =>
+          SessionTurnUnavailable.targetUnknown,
+        _ => SessionTurnUnavailable.offline,
+      };
+    case ReceiptState.uncertain:
+    case ReceiptState.unknown:
+    case null:
+      return SessionTurnUnavailable.unconfirmed;
+  }
 }

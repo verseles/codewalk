@@ -196,6 +196,8 @@ ClaudeForkTranscript claudeForkTranscript(
   };
   final forkedSessionId = newUuid();
   final nowIso = (now ?? DateTime.now()).toUtc().toIso8601String();
+  final sourceUploads = '/codewalk/claude/$sourceSessionId/uploads/';
+  final targetUploads = '/codewalk/claude/$forkedSessionId/uploads/';
   final lines = <String>[];
 
   for (var index = 0; index < writable.length; index++) {
@@ -248,7 +250,15 @@ ClaudeForkTranscript claudeForkTranscript(
     ]) {
       forked.remove(key);
     }
-    lines.add(jsonEncode(forked));
+    lines.add(
+      jsonEncode(
+        _rewriteUploadReferences(
+          forked.cast<String, Object?>(),
+          sourceUploads,
+          targetUploads,
+        ),
+      ),
+    );
   }
 
   if (replacements.isNotEmpty) {
@@ -256,7 +266,11 @@ ClaudeForkTranscript claudeForkTranscript(
       jsonEncode({
         'type': 'content-replacement',
         'sessionId': forkedSessionId,
-        'replacements': replacements,
+        'replacements': _rewriteUploadValue(
+          replacements,
+          sourceUploads,
+          targetUploads,
+        ),
         'uuid': newUuid(),
         'timestamp': nowIso,
       }),
@@ -275,6 +289,48 @@ ClaudeForkTranscript claudeForkTranscript(
     sessionId: forkedSessionId,
     bytes: utf8.encode('${lines.join('\n')}\n'),
   );
+}
+
+Map<String, Object?> _rewriteUploadReferences(
+  Map<String, Object?> entry,
+  String from,
+  String to,
+) {
+  var changed = false;
+  final out = <String, Object?>{};
+  for (final MapEntry(:key, :value) in entry.entries) {
+    final rewritten = _rewriteUploadValue(value, from, to);
+    if (!identical(rewritten, value)) changed = true;
+    out[key] = rewritten;
+  }
+  return changed ? out : entry;
+}
+
+Object? _rewriteUploadValue(Object? value, String from, String to) {
+  if (value is String) {
+    return value.contains(from) ? value.replaceAll(from, to) : value;
+  }
+  if (value is List) {
+    var changed = false;
+    final out = <Object?>[];
+    for (final item in value) {
+      final rewritten = _rewriteUploadValue(item, from, to);
+      if (!identical(rewritten, item)) changed = true;
+      out.add(rewritten);
+    }
+    return changed ? out : value;
+  }
+  if (value is Map<String, Object?>) {
+    var changed = false;
+    final out = <String, Object?>{};
+    for (final MapEntry(key: key, value: item) in value.entries) {
+      final rewritten = _rewriteUploadValue(item, from, to);
+      if (!identical(rewritten, item)) changed = true;
+      out[key] = rewritten;
+    }
+    return changed ? out : value;
+  }
+  return value;
 }
 
 Set<String> _toolUseIds(ClaudeJson entry) {

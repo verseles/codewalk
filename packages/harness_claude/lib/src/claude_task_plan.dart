@@ -1,6 +1,67 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_json.dart';
+import 'claude_protocol.dart';
+
+/// The task payload for one result block: the frame-level metadata when the
+/// frame holds a single result, otherwise the block's own confirmed text.
+Object? claudeTaskResultPayload(
+  ToolCall tool,
+  ClaudeBlock block,
+  Object? details,
+) {
+  final direct = object(details);
+  if (direct.isNotEmpty) return direct;
+  if (tool.rawName != 'TaskCreate' && tool.rawName != 'TaskUpdate') {
+    return details;
+  }
+  final text = _toolResultText(block);
+  if (text == null) return const {};
+  final line = text.split('\n').first.trim();
+  final input = object(tool.input?.value);
+  if (tool.rawName == 'TaskCreate') {
+    final match = RegExp(
+      r'^Task #(\S+) created successfully:\s*(.+)$',
+    ).firstMatch(line);
+    final id = match?.group(1);
+    final subject = nonempty(match?.group(2));
+    if (id == null || subject == null) return const {};
+    final inputId = nonempty(input['id']);
+    if (inputId != null && inputId != id) return const {};
+    return {
+      'task': {'id': id, 'subject': subject},
+    };
+  }
+  final match = RegExp(r'^Updated task #(\S+)(?:\s+(.*))?$').firstMatch(line);
+  final id = match?.group(1);
+  if (id == null) return const {};
+  final inputId = nonempty(input['taskId']);
+  if (inputId != null && inputId != id) return const {};
+  final fields = (match?.group(2) ?? '')
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((field) => field.isNotEmpty)
+      .toList();
+  final status = nonempty(input['status']);
+  final changedStatus = fields.contains('status') || fields.contains('deleted');
+  return {
+    'success': true,
+    'taskId': id,
+    'updatedFields': fields,
+    if (status != null && changedStatus) 'statusChange': {'to': status},
+  };
+}
+
+String? _toolResultText(ClaudeBlock block) {
+  final content = block.content;
+  if (content is String) return content;
+  final parts = <String>[];
+  for (final part in objects(content)) {
+    final text = part['text'];
+    if (text is String && text.isNotEmpty) parts.add(text);
+  }
+  return parts.isEmpty ? null : parts.join('\n');
+}
 
 /// The task-tool results are separate from worker lifecycle notifications.
 final class ClaudeTaskPlan {

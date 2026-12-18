@@ -433,6 +433,116 @@ void main() {
         );
       });
 
+      test(
+        'a copy keeps referenced uploads after the source is deleted',
+        () async {
+          final id = claudeUuid();
+          final file = sourceFile(id);
+          final uploads = Directory('${rig.stateRoot}/$id/uploads')
+            ..createSync(recursive: true);
+          final upload = File('${uploads.path}/file-1.txt')
+            ..writeAsStringSync('attached bytes');
+          final entries = transcriptEntries(id);
+          entries[0] = {
+            ...entries[0],
+            'message': {
+              'role': 'user',
+              'content': '[Attached file: ${upload.path}]',
+            },
+          };
+          writeEntries(file, entries);
+          final copy = await sessions.fork(sessionRef(id), title: 'Copy');
+          expect(
+            copy.receipt.state.known,
+            ReceiptState.accepted,
+            reason: '${copy.receipt.error}',
+          );
+          final copyUpload =
+              '${rig.stateRoot}/${copy.ref.nativeId}/uploads/file-1.txt';
+          final copied = File(copyUpload);
+          expect(copied.existsSync(), isTrue);
+          expect(copied.readAsStringSync(), 'attached bytes');
+          expect(copied.statSync().mode & 0x1FF, 0x180);
+          final copyHistory = await transcripts.newest(copy.ref.nativeId);
+          final text = copyHistory!.items.whereType<UserInput>().first.text;
+          expect(text, contains('[Attached file: $copyUpload]'));
+          expect(text, isNot(contains('${rig.stateRoot}/$id/uploads/')));
+
+          expect(
+            await sessions.delete(sessionRef(id)),
+            ClaudeMutationOutcome.applied,
+          );
+          expect(Directory('${rig.stateRoot}/$id').existsSync(), isFalse);
+          expect(File(copyUpload).readAsStringSync(), 'attached bytes');
+          final reference = RegExp(
+            r'\[Attached file: ([^\]]+)\]',
+          ).firstMatch(text)!.group(1)!;
+          expect(File(reference).existsSync(), isTrue);
+        },
+      );
+
+      test(
+        'uploads script stays confined and never overwrites or follows links',
+        () async {
+          final source = claudeUuid();
+          final target = claudeUuid();
+          expect(
+            (await runs.shell.run(claudeForkUploadsScript, [
+              claudeUuid(),
+              target,
+            ])).exitCode,
+            0,
+          );
+          expect(Directory('${rig.stateRoot}/$target').existsSync(), isFalse);
+          final uploads = Directory('${rig.stateRoot}/$source/uploads')
+            ..createSync(recursive: true);
+          final file = File('${uploads.path}/note.txt')
+            ..writeAsStringSync('hello');
+          final outside = File('${rig.temp.path}/outside')
+            ..writeAsStringSync('safe');
+          Link('${uploads.path}/escape.txt').createSync(outside.path);
+          expect(
+            (await runs.shell.run(claudeForkUploadsScript, [
+              source,
+              target,
+            ])).exitCode,
+            64,
+          );
+          expect(Directory('${rig.stateRoot}/$target').existsSync(), isFalse);
+          expect(outside.readAsStringSync(), 'safe');
+          Link('${uploads.path}/escape.txt').deleteSync();
+
+          final existing = Directory('${rig.stateRoot}/$target')
+            ..createSync(recursive: true);
+          File('${existing.path}/keep.txt').writeAsStringSync('keep');
+          expect(
+            (await runs.shell.run(claudeForkUploadsScript, [
+              source,
+              target,
+            ])).exitCode,
+            64,
+          );
+          expect(File('${existing.path}/keep.txt').readAsStringSync(), 'keep');
+          existing.deleteSync(recursive: true);
+
+          final ok = await runs.shell.run(claudeForkUploadsScript, [
+            source,
+            target,
+          ]);
+          expect(ok.exitCode, 0);
+          final copied = File('${rig.stateRoot}/$target/uploads/note.txt');
+          expect(copied.readAsStringSync(), 'hello');
+          expect(copied.statSync().mode & 0x1FF, 0x180);
+          expect(
+            Directory('${rig.stateRoot}/$target').statSync().mode & 0x1FF,
+            0x1C0,
+          );
+          final copiedDir = Directory('${rig.stateRoot}/$target/uploads');
+          expect(copiedDir.statSync().mode & 0x1FF, 0x1C0);
+          expect(file.readAsStringSync(), 'hello');
+        },
+      );
+
       test('scripts confine paths and refuse existing targets', () async {
         final id = claudeUuid();
         final file = sourceFile(id);

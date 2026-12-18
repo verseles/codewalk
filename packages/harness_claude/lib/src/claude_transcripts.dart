@@ -168,15 +168,18 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
     }
     final List<ClaudeTranscriptEntry> chain;
     final int skipped;
+    final bool complete;
     if (size <= claudeTranscriptWholeReadLimit) {
       final bytes = await _read(path, 0, size);
       final parsed = parseClaudeTranscriptLines(bytes, baseOffset: 0);
       chain = buildClaudeTranscriptChain(parsed.entries);
       skipped = parsed.skippedLines;
+      complete = true;
     } else {
       final loaded = await _readChunked(path, size, endOffset);
       chain = loaded.chain;
       skipped = loaded.skipped;
+      complete = loaded.complete;
     }
     final candidates = chain
         .where((entry) => entry.offset < endOffset)
@@ -196,9 +199,9 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
       version: version,
       selectedOffsets: selectedOffsets,
       rememberImage: rememberImage,
-      planOwner: SessionOwner(
-        SessionRef(harness.host, harness.harness, sessionId),
-      ),
+      planOwner: complete
+          ? SessionOwner(SessionRef(harness.host, harness.harness, sessionId))
+          : null,
       onPlan: (snapshot) => plan = snapshot,
     );
     final byOffset = <int, List<TimelineItem>>{};
@@ -223,12 +226,10 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
 
   /// Reads bytes backwards from [cut] (with a bounded lookahead past it so
   /// results pair with the page's calls) until the page at [cut] and its
-  /// chain prefix are known.
-  Future<({List<ClaudeTranscriptEntry> chain, int skipped})> _readChunked(
-    String path,
-    int size,
-    int cut,
-  ) async {
+  /// chain prefix are known. [complete] is false when the chain still does
+  /// not reach its root and only the page cut was satisfied.
+  Future<({List<ClaudeTranscriptEntry> chain, int skipped, bool complete})>
+  _readChunked(String path, int size, int cut) async {
     const chunk = 256 * 1024;
     const lookahead = 256 * 1024;
     final end = cut + lookahead < size ? cut + lookahead : size;
@@ -267,7 +268,11 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
               (rootParent == null || byUuid.containsKey(rootParent)));
       final beforeCut = chain.where((entry) => entry.offset < cut).length;
       if (rootKnown || beforeCut > pageSize) {
-        return (chain: chain, skipped: parsed.skippedLines);
+        return (
+          chain: chain,
+          skipped: parsed.skippedLines,
+          complete: rootKnown,
+        );
       }
     }
   }

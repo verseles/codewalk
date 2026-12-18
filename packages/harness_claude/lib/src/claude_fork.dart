@@ -44,6 +44,18 @@ Future<bool> claudeRemoveForkedTranscript(
   }
 }
 
+Future<bool> claudeRemoveForkedUploads(
+  ClaudeShell shell,
+  String sessionId,
+) async {
+  try {
+    final result = await shell.run(claudeForkRemoveUploadsScript, [sessionId]);
+    return result.exitCode == 0;
+  } on Object {
+    return false;
+  }
+}
+
 Future<ClaudeForkFileOutcome> claudeForkTranscriptFile({
   required ClaudeShell shell,
   required HarnessRef harness,
@@ -148,6 +160,20 @@ Future<ClaudeForkFileOutcome> claudeForkTranscriptFile({
       code: 'writeFailed',
       message: detail.isEmpty
           ? 'The copy transcript could not be written'
+          : detail,
+    );
+  }
+  final uploads = await shell.run(claudeForkUploadsScript, [
+    sourceSessionId,
+    transcript.sessionId,
+  ]);
+  if (uploads.exitCode != 0) {
+    await claudeRemoveForkedTranscript(shell, transcript.sessionId);
+    final detail = uploads.stderrText.trim();
+    return ClaudeForkFileOutcome.failed(
+      code: 'writeFailed',
+      message: detail.isEmpty
+          ? 'The copied attachments could not be written'
           : detail,
     );
   }

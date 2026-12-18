@@ -128,6 +128,7 @@ mixin ClaudeSessionFork {
     final dir = hinted ?? outcome.sourceCwd;
     if (dir == null || !dir.startsWith('/') || dir.contains('\u0000')) {
       await claudeRemoveForkedTranscript(runs.shell, sessionId);
+      await claudeRemoveForkedUploads(runs.shell, sessionId);
       return ClaudeCreateResult(
         ref: source,
         receipt: claudeUnavailable(
@@ -151,6 +152,7 @@ mixin ClaudeSessionFork {
       }
       projectDirs.remove(sessionId);
       await claudeRemoveForkedTranscript(runs.shell, sessionId);
+      await claudeRemoveForkedUploads(runs.shell, sessionId);
     }
 
     if (closed) {

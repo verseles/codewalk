@@ -90,7 +90,8 @@ final class ClaudeSlot {
   final turnActions = <SessionRef>{};
   final compacting = <SessionRef>{};
   final _compactingRunning = <SessionRef>{};
-  final _compactionBaseline = <SessionRef, Set<ItemId>>{};
+  final _compactionBaseline =
+      <SessionRef, ({Set<ItemId> notices, ItemId? oldest})>{};
   final stoppingWork = <(SessionRef, WorkId)>{};
   bool _waking = false;
 
@@ -268,14 +269,18 @@ final class ClaudeSlot {
 
   void beginCompacting(SessionRef ref) {
     compacting.add(ref);
-    _compactionBaseline[ref] = {
-      for (final item
-          in sessions.store.peek(ref)?.timeline ?? const <TimelineItem>[])
-        if (item is Notice &&
-            item.kind.known == NoticeKind.compaction &&
-            item.status.known == ItemStatus.completed)
-          item.id,
-    };
+    final timeline =
+        sessions.store.peek(ref)?.timeline ?? const <TimelineItem>[];
+    _compactionBaseline[ref] = (
+      notices: {
+        for (final item in timeline)
+          if (item is Notice &&
+              item.kind.known == NoticeKind.compaction &&
+              item.status.known == ItemStatus.completed)
+            item.id,
+      },
+      oldest: timeline.isEmpty ? null : timeline.first.id,
+    );
   }
 
   void endCompacting(SessionRef ref) {
@@ -381,16 +386,29 @@ final class ClaudeSlot {
       if (kind == ExecutionKind.running || kind == ExecutionKind.retrying) {
         _compactingRunning.add(ref);
       }
-      final baseline = _compactionBaseline[ref] ?? const <ItemId>{};
-      final fresh =
-          current?.timeline.any(
-            (item) =>
-                item is Notice &&
-                item.kind.known == NoticeKind.compaction &&
-                item.status.known == ItemStatus.completed &&
-                !baseline.contains(item.id),
-          ) ??
-          false;
+      final baseline = _compactionBaseline[ref];
+      var fresh = false;
+      final timeline = current?.timeline ?? const <TimelineItem>[];
+      if (baseline != null) {
+        // Older history pages prepend rows before the oldest row present when
+        // compaction started; only a notice after that row is newly produced.
+        final oldest = baseline.oldest;
+        final boundary = oldest == null
+            ? -1
+            : timeline.indexWhere((item) => item.id == oldest);
+        for (var index = 0; index < timeline.length; index++) {
+          final item = timeline[index];
+          if (item is! Notice ||
+              item.kind.known != NoticeKind.compaction ||
+              item.status.known != ItemStatus.completed ||
+              baseline.notices.contains(item.id)) {
+            continue;
+          }
+          if (boundary >= 0 && index <= boundary) continue;
+          fresh = true;
+          break;
+        }
+      }
       if (fresh ||
           (kind == ExecutionKind.idle && _compactingRunning.remove(ref))) {
         endCompacting(ref);

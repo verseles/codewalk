@@ -131,6 +131,118 @@ if [ -L "$out" ] || [ ! -f "$out" ]; then
 fi
 ''';
 
+/// Copies a session's uploaded attachments into the target session's private
+/// uploads directory.
+///
+/// Arguments: source session UUID, target session UUID. Exit codes: 0 copied
+/// or source missing, 4 invalid state root, 64 invalid or refused path,
+/// 1 copy failure.
+const claudeForkUploadsScript = r'''set -u
+umask 077
+if [ "$#" -lt 2 ]; then
+  exit 64
+fi
+source=$1
+target=$2
+is_uuid() {
+  printf '%s\n' "$1" |
+    grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+}
+is_uuid "$source" || exit 64
+is_uuid "$target" || exit 64
+[ "$source" != "$target" ] || exit 64
+state="${XDG_STATE_HOME:-$HOME/.local/state}"
+case "$state" in /*) ;; *) exit 64 ;; esac
+[ -e "$state" ] || [ -L "$state" ] || exit 0
+state=$(cd "$state" 2>/dev/null && pwd -P) || exit 64
+base="$state/codewalk"
+[ -e "$base" ] || [ -L "$base" ] || exit 0
+[ ! -L "$base" ] && [ -d "$base" ] || exit 64
+root="$base/claude"
+[ -e "$root" ] || [ -L "$root" ] || exit 0
+[ ! -L "$root" ] && [ -d "$root" ] || exit 64
+srcdir="$root/$source"
+[ -e "$srcdir" ] || [ -L "$srcdir" ] || exit 0
+[ ! -L "$srcdir" ] && [ -d "$srcdir" ] || exit 64
+src="$srcdir/uploads"
+[ -e "$src" ] || [ -L "$src" ] || exit 0
+[ ! -L "$src" ] && [ -d "$src" ] || exit 64
+dst="$root/$target"
+if [ -L "$dst" ] || [ -e "$dst" ]; then
+  exit 64
+fi
+for f in "$src"/* "$src"/.[!.]* "$src"/..?*; do
+  [ -e "$f" ] || [ -L "$f" ] || continue
+  [ ! -L "$f" ] && [ -f "$f" ] || exit 64
+done
+created=0
+cleanup() {
+  if [ "$created" = 1 ]; then
+    rm -rf "$dst" 2>/dev/null || true
+    created=0
+  fi
+}
+trap cleanup 0
+trap 'cleanup; exit 1' 1 2 15
+mkdir "$dst" || exit 1
+created=1
+dstup="$dst/uploads"
+mkdir "$dstup" || exit 1
+for f in "$src"/* "$src"/.[!.]* "$src"/..?*; do
+  [ -e "$f" ] || [ -L "$f" ] || continue
+  [ ! -L "$f" ] && [ -f "$f" ] || exit 64
+  name=${f##*/}
+  case "$name" in ''|.|..|*/*) exit 64 ;; esac
+  out="$dstup/$name"
+  if [ -L "$out" ] || [ -e "$out" ]; then
+    exit 64
+  fi
+  if ! (set -C; cat "$f" > "$out") 2>/dev/null; then
+    exit 1
+  fi
+  if [ -L "$out" ] || [ ! -f "$out" ]; then
+    exit 64
+  fi
+done
+created=0
+exit 0
+''';
+
+/// Removes the uploads directory a fork copied into its target session.
+///
+/// Arguments: target session UUID. Exit codes: 0 removed, 4 missing or
+/// invalid state root, 64 invalid or refused path, 1 removal failure.
+const claudeForkRemoveUploadsScript = r'''set -u
+if [ "$#" -lt 1 ]; then
+  exit 64
+fi
+target=$1
+is_uuid() {
+  printf '%s\n' "$1" |
+    grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+}
+is_uuid "$target" || exit 64
+state="${XDG_STATE_HOME:-$HOME/.local/state}"
+case "$state" in /*) ;; *) exit 64 ;; esac
+[ -e "$state" ] || [ -L "$state" ] || exit 4
+state=$(cd "$state" 2>/dev/null && pwd -P) || exit 64
+base="$state/codewalk"
+[ -e "$base" ] || [ -L "$base" ] || exit 4
+[ ! -L "$base" ] && [ -d "$base" ] || exit 64
+root="$base/claude"
+[ -e "$root" ] || [ -L "$root" ] || exit 4
+[ ! -L "$root" ] && [ -d "$root" ] || exit 64
+dst="$root/$target"
+[ -e "$dst" ] || [ -L "$dst" ] || exit 4
+[ ! -L "$dst" ] && [ -d "$dst" ] || exit 64
+upload="$dst/uploads"
+if [ -e "$upload" ] || [ -L "$upload" ]; then
+  [ ! -L "$upload" ] && [ -d "$upload" ] || exit 64
+  rm -rf "$upload" || exit 1
+fi
+rmdir "$dst" 2>/dev/null || true
+''';
+
 /// Removes a copy transcript a failed fork already wrote.
 ///
 /// Arguments: target session UUID. Exit codes: 0 removed, 4 missing,

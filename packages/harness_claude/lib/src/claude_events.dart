@@ -399,7 +399,11 @@ final class ClaudeEvents {
         owned.item = claudeToolResult(owned.item, block, details);
         events.add(p.forOwner(owned.owner).upsert(owned.item));
         if (!block.isError && owned.owner.session == session) {
-          final plan = _taskPlan.observe(owned.item, details, owned.owner);
+          final plan = _taskPlan.observe(
+            owned.item,
+            claudeTaskResultPayload(owned.item, block, details),
+            owned.owner,
+          );
           if (plan != null) {
             events.add(
               PlanChanged(meta: p.forOwner(owned.owner).meta(), plan: plan),

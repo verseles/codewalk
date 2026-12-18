@@ -622,7 +622,11 @@ List<ClaudeHistoryRecord> claudeTranscriptHistoryRecords(
             if (result != null) {
               tool = claudeToolResult(tool, result.block, result.details);
               if (taskPlan != null && !result.block.isError) {
-                final plan = taskPlan.observe(tool, result.details, planOwner!);
+                final plan = taskPlan.observe(
+                  tool,
+                  claudeTaskResultPayload(tool, result.block, result.details),
+                  planOwner!,
+                );
                 if (plan != null) onPlan?.call(plan);
               }
             }

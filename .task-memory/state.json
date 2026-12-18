@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 71,
+  "artifact_seq": 72,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1164,6 +1164,22 @@
       "stage": "CONT29",
       "supersedes": null,
       "title": "Correcoes r2 do bloco 3 (11 itens) feitas, gate verde no neo"
+    },
+    "A0072": {
+      "active": true,
+      "bytes": 546,
+      "created_at": "2026-12-18T21:56:15Z",
+      "evidence": "/tmp/opencode/cc-plan/b3r2b-report.log",
+      "id": "A0072",
+      "impact": "Bloco 3 pronto para commit e push",
+      "origin": "senior ses_d7501cdc0ffeR9SMTmbCW4Feu8 em codewalk-b3r",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0072.md",
+      "purpose": "Correcoes r2b do bloco 3",
+      "rerun_when": "falha de CI",
+      "sha256": "bcbc21f5a77e1a5827bac89c4b4e252ff3129a8d3afb2a4ecc055982bee60fb8",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Correcoes r2b do bloco 3 (5 itens) feitas, gate verde no neo"
     }
   },
   "checklist": [
@@ -1991,10 +2007,14 @@
     {
       "at": "2026-12-18T20:01:09Z",
       "text": "Bloco 3 rodada 2 (f4fa5185) julgada parcialmente: 7 entregues (CC-haiku invalido de novo em cerca; 2a perda -> excluido sem retry; DeepSeek, GPT-6-luna, GPT-6.3-astra-low-F, Gemini-neon, Inkling2Mini (bloqueou sem ler nada: inutil), SubqSavant approve); 4 -S liberados (Inkling-2-small, Kimi, MiniMax, Step) em await. Aceitos 11 achados: 2 criticos (negacao de credenciais fail-open com configRoot nulo/..; validacao frouxa do agents no script de mutacao) + 8 warnings (mention vazio lista sem filtro, createReason versionUnverified, BEHAVIOR ! shell falso, adopting sem rememberImage, plano ao vivo apaga plano hidratado, corte para em progress, watch leak no fork, reap de staging quebrado em SFTP real, delete cleanup) = 11. Sem objecao de fronteira (tudo do F aceito). Spec /tmp/opencode/cc-plan/b3fix-r2-spec.md pronto; despachar apos validacao f4fa5185 (ses_d75573071ffeVJ1CwcITbXCH77)."
+    },
+    {
+      "at": "2026-12-18T21:10:57Z",
+      "text": "Bloco 3 r2: 11 correcoes commitadas em codewalk-b3r 82b210f6 (gate verde no neo pelo senior). Metricas rodada 2 gravadas (rvw_20261218T143445Z_b7b5b60b r2: alto valor GPT-6.3-astra-low-F+Kimi; uteis DeepSeek/Gemini-neon/GPT-6-luna/SubqSavant; invalidos CC-haiku/Inkling2Mini; falhas 3 -S timeout). Senior r2b (5 itens Kimi, b3fix-r2b-spec.md) em ses_d7501cdc0ffeR9SMTmbCW4Feu8, op_5acf6c41291f. Sem re-review: itens r2b sao warnings/sugestao (cap de rodadas). Depois: commit r2b, push bloco 3, watch-ci, goldens, C12 restante, C13."
     }
   ],
-  "generation": 323,
-  "next_action": "Reexecutar R1-R10 (senior codewalk-cc), revisao bloco 3 r1 e C12 em paralelo",
+  "generation": 326,
+  "next_action": "Ao voltar ses_d7501cdc0ffeR9SMTmbCW4Feu8: capture op_5acf6c41291f, conferir diff, commit r2b, push codewalk-b3r HEAD para origin/main e make watch-ci",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2054,7 +2074,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T21:10:28Z",
+  "updated_at": "2026-12-18T21:56:15Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
