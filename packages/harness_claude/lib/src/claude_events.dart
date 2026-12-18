@@ -30,9 +30,8 @@ final class ClaudeEvents {
   bool _busy = false;
   final _seenFrames = <String>{};
   final _receipts = <String, ({String state, DeliveryState delivery})>{};
-  final _inputs = <String, UserMessage>{};
-  final _replayedInputs = <String, UserMessage>{};
-  final _promptAttachments = <String, List<AttachmentRef>>{};
+  final _inputs = <String, _StoredInput>{};
+  final _replayedInputs = <String, _StoredInput>{};
   final _anchors = <(SessionRef, String), MessageAnchor>{};
   final _streams = <(SessionRef, String), _MessageStream>{};
   final _activeMessages = <SessionRef, String>{};
@@ -46,11 +45,18 @@ final class ClaudeEvents {
   final _requests = <String, InteractionRequest>{};
   final _resolved = <String>{};
 
-  /// Retain the original prompt for queue receipts, which carry only its UUID.
-  /// An observer without the input journal can still project the receipt.
+  /// Retain what queue receipts and replays need of the original prompt,
+  /// whose frame carries only its UUID: its text and attachment references,
+  /// never its raw image payloads.
   void rememberInput(UserMessage input) {
-    _inputs.putIfAbsent(input.id, () => input);
+    _inputs.putIfAbsent(input.id, () => _storeInput(input));
   }
+
+  _StoredInput _storeInput(UserMessage input) => _StoredInput(
+    text: input.text,
+    attachments: List.unmodifiable(claudePromptImages(input, rememberImage)),
+    writtenAt: input.writtenAt,
+  );
 
   List<SessionEvent> project(
     ClaudeFrame frame, {
@@ -409,28 +415,25 @@ final class ClaudeEvents {
       return;
     }
     if (_replayedInputs.containsKey(frame.id)) return;
-    _replayedInputs[frame.id] = frame;
-    final input = _inputs[frame.id] ?? frame;
+    final remembered = _inputs[frame.id];
+    final stored = remembered ?? _storeInput(frame);
+    _replayedInputs[frame.id] = _StoredInput(
+      text: stored.text,
+      attachments: stored.attachments,
+      writtenAt: frame.writtenAt,
+    );
     events.add(
       p.upsert(
         _userItem(
           p,
           frame.id,
-          input.text,
+          stored.text,
           _receipts[frame.id]?.delivery ?? DeliveryState.delivered,
           confirmed: true,
           createdAt: frame.writtenAt,
-          attachments: _imagesOf(frame.id, input),
+          attachments: stored.attachments,
         ),
       ),
-    );
-  }
-
-  List<AttachmentRef> _imagesOf(String id, UserMessage? frame) {
-    if (frame == null || rememberImage == null) return const [];
-    return _promptAttachments.putIfAbsent(
-      id,
-      () => claudePromptImages(frame, rememberImage),
     );
   }
 
@@ -515,7 +518,7 @@ final class ClaudeEvents {
           delivery,
           confirmed: replayed != null,
           createdAt: replayed?.writtenAt,
-          attachments: _imagesOf(id, input),
+          attachments: input?.attachments ?? const [],
         ),
       ),
     );
@@ -930,6 +933,17 @@ final class ClaudeEvents {
     );
     if (child != null && toolId != null) _linkChild(toolId, child, p, events);
   }
+}
+
+final class _StoredInput {
+  const _StoredInput({
+    required this.text,
+    required this.attachments,
+    this.writtenAt,
+  });
+  final String text;
+  final List<AttachmentRef> attachments;
+  final DateTime? writtenAt;
 }
 
 final class _MessageStream {

@@ -59,6 +59,179 @@ void main() {
     expect(user.attachments, hasLength(1));
   });
 
+  test('fork boundaries keep image-only prompts without storing images', () {
+    const sessionId = '11111111-1111-4111-8111-111111111111';
+    const u0 = '22222222-2222-4222-8222-222222222222';
+    const a0 = '33333333-3333-4333-8333-333333333333';
+    const u1 = '44444444-4444-4444-8444-444444444444';
+    const a1 = '55555555-5555-4555-8555-555555555555';
+    const u2 = '66666666-6666-4666-8666-666666666666';
+    final imageData =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aJ1sAAAAASUVORK5CYII=';
+    Map<String, Object?> user(String uuid, String? parent, Object content) => {
+      'type': 'user',
+      'uuid': uuid,
+      'parentUuid': parent,
+      'sessionId': sessionId,
+      'cwd': '/project',
+      'timestamp': '2026-01-01T00:00:00.000Z',
+      'message': {'role': 'user', 'content': content},
+    };
+    Map<String, Object?> assistant(String uuid, String parent, String text) => {
+      'type': 'assistant',
+      'uuid': uuid,
+      'parentUuid': parent,
+      'sessionId': sessionId,
+      'cwd': '/project',
+      'timestamp': '2026-01-01T00:00:01.000Z',
+      'message': {
+        'id': 'msg_$uuid',
+        'type': 'message',
+        'role': 'assistant',
+        'model': 'claude-sonnet-5-5',
+        'content': [
+          {'type': 'text', 'text': text},
+        ],
+        'usage': <String, Object?>{},
+      },
+    };
+    final source = utf8.encode(
+      '${[
+        user(u0, null, 'FIRST'),
+        assistant(a0, u0, 'ANSWER'),
+        user(u1, a0, [
+          {
+            'type': 'image',
+            'source': {'type': 'base64', 'media_type': 'image/png', 'data': imageData},
+          },
+        ]),
+        assistant(a1, u1, 'SEEN'),
+        user(u2, a1, 'AFTER'),
+      ].map(jsonEncode).join('\n')}\n',
+    );
+    final parsed = parseClaudeTranscriptLines(source);
+    final chain = buildClaudeTranscriptChain(parsed.entries);
+    final records = claudeTranscriptHistoryRecords(
+      chain,
+      harness: _session.harnessRef,
+      version: '2.1.350',
+      rememberImage: claudeImagePlaceholder,
+    );
+    final inputs = records
+        .map((record) => record.item)
+        .whereType<UserInput>()
+        .toList();
+    expect(inputs.map((item) => item.id.value), [u0, u1, u2]);
+    expect(inputs[1].text, '');
+    expect(inputs[1].attachments.single.content.id, 'claude-image:$u1:image:0');
+    expect(
+      claudeForkEntryUuid(
+        source,
+        itemId: inputs[1].id,
+        harness: _session.harnessRef,
+        version: '2.1.350',
+      ),
+      u1,
+    );
+    final after = claudeForkTranscript(
+      source,
+      sourceSessionId: sessionId,
+      title: 'After',
+      upToUuid: u1,
+      now: DateTime.utc(2026, 1, 2),
+    );
+    expect(utf8.decode(after.bytes), contains(imageData));
+    final beforeIndex = records.indexWhere(
+      (record) => record.item.id == inputs[1].id,
+    );
+    final beforeItem = records[beforeIndex - 1].item;
+    expect(
+      claudeForkEntryUuid(
+        source,
+        itemId: beforeItem.id,
+        harness: _session.harnessRef,
+        version: '2.1.350',
+      ),
+      a0,
+    );
+    final before = claudeForkTranscript(
+      source,
+      sourceSessionId: sessionId,
+      title: 'Before',
+      upToUuid: a0,
+      now: DateTime.utc(2026, 1, 2),
+    );
+    expect(utf8.decode(before.bytes), isNot(contains(imageData)));
+  });
+
+  test('remembered inputs precompute attachments once across replays', () {
+    var calls = 0;
+    AttachmentRef? remember(String id, ClaudeImage image) {
+      calls++;
+      return _remember(id, image);
+    }
+
+    final events = ClaudeEvents(
+      session: _session,
+      version: '2.1.350',
+      rememberImage: remember,
+    );
+    final line = userLine(
+      'u9',
+      '',
+      sessionId: _session.nativeId,
+      images: [_image],
+    );
+    final frame = ClaudeFrame.parse(line) as UserMessage;
+    events.rememberInput(frame);
+    expect(calls, 1);
+    events.rememberInput(ClaudeFrame.parse(line) as UserMessage);
+    expect(calls, 1);
+    final replay = ClaudeFrame.parse(
+      jsonEncode({
+        'type': 'user',
+        'uuid': 'u9',
+        'isReplay': true,
+        'message': {
+          'role': 'user',
+          'content': [
+            {
+              'type': 'image',
+              'source': {
+                'type': 'base64',
+                'media_type': 'image/png',
+                'data': _image.base64Data,
+              },
+            },
+          ],
+        },
+      }),
+    );
+    var seq = BigInt.zero;
+    final projected = events
+        .project(
+          replay,
+          next: () =>
+              StreamPosition(id: 'id', epoch: 'epoch', seq: seq += BigInt.one),
+          receivedAt: DateTime.utc(2026),
+        )
+        .whereType<ItemUpserted>()
+        .map((event) => event.item)
+        .whereType<UserInput>()
+        .single;
+    expect(calls, 1);
+    expect(projected.text, '');
+    expect(projected.attachments.single.content.id, 'claude-image:u9:image:0');
+    final again = events.project(
+      replay,
+      next: () =>
+          StreamPosition(id: 'id', epoch: 'epoch', seq: seq += BigInt.one),
+      receivedAt: DateTime.utc(2026),
+    );
+    expect(again, isEmpty);
+    expect(calls, 1);
+  });
+
   test('live receipts carry the image of the remembered user line', () {
     final events = ClaudeEvents(session: _session, rememberImage: _remember);
     final line = userLine(

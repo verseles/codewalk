@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:codewalk/platform/sessions/claude/claude_action_source.dart';
 import 'package:codewalk/platform/sessions/claude/claude_catalog_source.dart';
 import 'package:codewalk/platform/sessions/claude/claude_history_source.dart';
 import 'package:codewalk/platform/sessions/claude/claude_live_directory.dart';
@@ -308,6 +309,29 @@ void defineFakeClaudeWorkspaceScenarios() {
               .map((entry) => entry.ref.path)
               .single,
           'src/note.md',
+        );
+        expect(
+          (await files.find('note').result).map((entry) => entry.ref.path),
+          ['src/note.md'],
+        );
+        expect(
+          (await files.find('readme').result),
+          isEmpty,
+          reason: 'the live completion search skips large trees',
+        );
+        final srcMatches = (await files.find('src').result)
+            .map((entry) => entry.ref.path)
+            .toList();
+        expect(srcMatches.first, 'src/');
+        expect(srcMatches, contains('src/note.md'));
+        final allSuggestions = await files.find('').result;
+        expect(
+          allSuggestions.map((entry) => entry.ref.path),
+          containsAll(['a.txt', 'src/']),
+        );
+        expect(
+          allSuggestions.map((entry) => entry.ref.path),
+          isNot(contains('node_modules/')),
         );
         expect(
           (await files.list(path: 'in').result)
@@ -634,6 +658,72 @@ void defineFakeClaudeWorkspaceScenarios() {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
       expect(entry?.state, SubmissionKind.delivered);
+    });
+
+    test('actions rename and delete through the live slot watch', () async {
+      final rig = await _startRig();
+      addTearDown(rig.dispose);
+      final handle = rig.handle;
+      final ref = handle.session;
+      final actions = ClaudeActionSource(
+        claudeProfile,
+        claudeCredential,
+        servers: rig.servers,
+      );
+      addTearDown(actions.close);
+      final submitted = await handle.outbox!.submit(
+        session: handle.session,
+        commandId: mintCommandId(),
+        draft: PromptDraft(text: 'SCRIPT:text'),
+        delivery: Delivery.immediate,
+      );
+      expect(submitted.entry, isNotNull, reason: submitted.refusal);
+      await until(
+        () => handle.current.state!.timeline.whereType<AssistantText>().any(
+          (item) => item.complete && item.text.contains('391'),
+        ),
+        'turn answer',
+      );
+      for (final pid in rig.target.runPids) {
+        try {
+          Process.killPid(pid, ProcessSignal.sigkill);
+        } on Object {
+          // Already gone.
+        }
+      }
+      await until(() => rig.target.runPids.isEmpty, 'run dead');
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      final row = SessionSummary(
+        info: handle.current.state!.info!,
+        updatedAt: DateTime.now(),
+        createdAt: DateTime.now(),
+      );
+      expect(
+        await actions.rename(row, 'Live renamed'),
+        SessionActionOutcome.accepted,
+      );
+      await until(
+        () => handle.current.state!.info!.title == 'Live renamed',
+        'live renamed title',
+      );
+      expect(await actions.delete(row), SessionActionOutcome.accepted);
+      final transcripts = Directory('${rig.target.configRoot}/projects')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((file) => file.path.endsWith('/${ref.nativeId}.jsonl'));
+      expect(transcripts, isEmpty);
+      final outbox = handle.outbox;
+      if (outbox != null) {
+        final submitted = await outbox.submit(
+          session: handle.session,
+          commandId: mintCommandId(),
+          draft: PromptDraft(text: 'SCRIPT:text'),
+          delivery: Delivery.immediate,
+        );
+        expect(submitted.entry, isNull);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(rig.target.runPids, isEmpty);
     });
 
     test(

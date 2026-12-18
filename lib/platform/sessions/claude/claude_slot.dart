@@ -90,6 +90,7 @@ final class ClaudeSlot {
   final turnActions = <SessionRef>{};
   final compacting = <SessionRef>{};
   final _compactingRunning = <SessionRef>{};
+  final _compactionBaseline = <SessionRef, Set<ItemId>>{};
   final stoppingWork = <(SessionRef, WorkId)>{};
   bool _waking = false;
 
@@ -124,6 +125,7 @@ final class ClaudeSlot {
       now: now,
       authorizeLaunch: _authorize,
     );
+    data.liveSessions = sessions;
     if (payloads case final store?) {
       outbox = ClaudeOutbox(
         sessions: sessions,
@@ -210,12 +212,15 @@ final class ClaudeSlot {
     );
     final ref = result.ref;
     if (result.receipt.state.known != ReceiptState.accepted) {
-      return SessionCreateResult(switch (result.receipt.state.known) {
+      final known = result.receipt.state.known;
+      if (known == ReceiptState.uncertain) data.changed();
+      return SessionCreateResult(switch (known) {
         ReceiptState.rejected => SessionActionOutcome.rejected,
         ReceiptState.uncertain => SessionActionOutcome.uncertain,
         _ => SessionActionOutcome.unavailable,
       });
     }
+    data.changed();
     final state = sessions.store.peek(ref);
     if (state?.info case final info?) {
       data.created[ref.nativeId] = SessionSummary(
@@ -261,6 +266,24 @@ final class ClaudeSlot {
     );
   }
 
+  void beginCompacting(SessionRef ref) {
+    compacting.add(ref);
+    _compactionBaseline[ref] = {
+      for (final item
+          in sessions.store.peek(ref)?.timeline ?? const <TimelineItem>[])
+        if (item is Notice &&
+            item.kind.known == NoticeKind.compaction &&
+            item.status.known == ItemStatus.completed)
+          item.id,
+    };
+  }
+
+  void endCompacting(SessionRef ref) {
+    compacting.remove(ref);
+    _compactingRunning.remove(ref);
+    _compactionBaseline.remove(ref);
+  }
+
   void release(ClaudeLiveHandle handle) {
     if (!handles.remove(handle)) return;
     final ref = handle.session;
@@ -275,6 +298,7 @@ final class ClaudeSlot {
       turnActions.remove(ref);
       compacting.remove(ref);
       _compactingRunning.remove(ref);
+      _compactionBaseline.remove(ref);
       stoppingWork.removeWhere((key) => key.$1 == ref);
     }
     onIdle();
@@ -357,15 +381,19 @@ final class ClaudeSlot {
       if (kind == ExecutionKind.running || kind == ExecutionKind.retrying) {
         _compactingRunning.add(ref);
       }
-      final notice = current?.timeline.any(
-        (item) =>
-            item is Notice &&
-            item.kind.known == NoticeKind.compaction &&
-            item.status.known == ItemStatus.completed,
-      );
-      if (notice == true ||
+      final baseline = _compactionBaseline[ref] ?? const <ItemId>{};
+      final fresh =
+          current?.timeline.any(
+            (item) =>
+                item is Notice &&
+                item.kind.known == NoticeKind.compaction &&
+                item.status.known == ItemStatus.completed &&
+                !baseline.contains(item.id),
+          ) ??
+          false;
+      if (fresh ||
           (kind == ExecutionKind.idle && _compactingRunning.remove(ref))) {
-        compacting.remove(ref);
+        endCompacting(ref);
       }
     }
     ensureGoalObserved(ref);
@@ -700,7 +728,10 @@ final class ClaudeSlot {
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }
-    if (_started) await sessions.close();
+    if (_started) {
+      if (identical(data.liveSessions, sessions)) data.liveSessions = null;
+      await sessions.close();
+    }
     lease.release();
   }
 }

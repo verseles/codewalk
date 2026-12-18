@@ -1668,6 +1668,10 @@ class V2LocalizationsFr extends V2Localizations {
       'Cette session n\'a rien à marquer comme vu.';
 
   @override
+  String get sessionsActionUnavailableServer =>
+      'Le point de terminaison est indisponible.';
+
+  @override
   String get sessionsActionUnread => 'Non lu';
 
   @override

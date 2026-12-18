@@ -1641,6 +1641,9 @@ class V2LocalizationsEn extends V2Localizations {
       'This session has nothing to mark as viewed.';
 
   @override
+  String get sessionsActionUnavailableServer => 'The endpoint is unavailable.';
+
+  @override
   String get sessionsActionUnread => 'Unread';
 
   @override

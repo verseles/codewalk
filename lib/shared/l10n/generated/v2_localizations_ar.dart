@@ -1629,6 +1629,9 @@ class V2LocalizationsAr extends V2Localizations {
       'لا يوجد في هذه الجلسة ما يمكن تعليمه كمقروء.';
 
   @override
+  String get sessionsActionUnavailableServer => 'نقطة النهاية غير متاحة.';
+
+  @override
   String get sessionsActionUnread => 'غير مقروء';
 
   @override

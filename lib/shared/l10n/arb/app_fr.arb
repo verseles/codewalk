@@ -1451,6 +1451,10 @@
   "@sessionsActionUnavailableMarker": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionUnavailableServer": "Le point de terminaison est indisponible.",
+  "@sessionsActionUnavailableServer": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionUnread": "Non lu",
   "@sessionsActionUnread": {
     "description": "V2 bounded read-only session catalog"

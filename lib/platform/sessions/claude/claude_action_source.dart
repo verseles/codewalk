@@ -8,6 +8,31 @@ import '../../../shared/sessions/session_actions.dart';
 import 'claude_servers.dart';
 import 'claude_support.dart';
 
+/// The list action support implied by an observed endpoint assessment, with
+/// versionUnverified reserved for a version that was not genuinely observed.
+SessionActionReason claudeActionRefusal(
+  EndpointStatus? status,
+) => switch (status) {
+  EndpointStatus.authenticationRequired ||
+  EndpointStatus.credentialUnusable ||
+  EndpointStatus.identityUnconfirmed ||
+  EndpointStatus.identityChanged ||
+  EndpointStatus.harnessSignedOut => SessionActionReason.authenticationRequired,
+  EndpointStatus.unsupportedPlatform ||
+  EndpointStatus.sshUnsupported ||
+  EndpointStatus.belowMinimum ||
+  EndpointStatus.legacyServer ||
+  EndpointStatus.harnessMissing => SessionActionReason.unsupportedPlatform,
+  EndpointStatus.serviceStarting ||
+  EndpointStatus.serviceStopping ||
+  EndpointStatus.serviceFailed ||
+  EndpointStatus.serviceUnavailable ||
+  EndpointStatus.unreachable ||
+  EndpointStatus.cancelled ||
+  EndpointStatus.compatible => SessionActionReason.unavailable,
+  EndpointStatus.unrecognized || null => SessionActionReason.versionUnverified,
+};
+
 /// What the list can do with Claude Code sessions: rename and delete their
 /// transcripts, and continue in a copy without starting a process.
 final class ClaudeActionSource implements SessionActionSource {
@@ -17,6 +42,7 @@ final class ClaudeActionSource implements SessionActionSource {
     ClaudeServers? servers,
     this.onDeleted,
     L10nBridge? localizations,
+    this.pageSize = claudeHistoryPageEntries,
   }) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)),
        _l10n = localizations ?? L10nBridge() {
     try {
@@ -30,22 +56,13 @@ final class ClaudeActionSource implements SessionActionSource {
   final HarnessRef harness;
   final void Function(SessionRef session)? onDeleted;
   final L10nBridge _l10n;
+  final int pageSize;
   late final ClaudeLease? _lease;
   ClaudeSessions? _sessionsInstance;
   bool _closed = false;
 
   SessionActionSupport _refusal(ClaudeServer server) =>
-      SessionActionSupport(switch (server.assessment?.status) {
-        EndpointStatus.authenticationRequired ||
-        EndpointStatus.credentialUnusable ||
-        EndpointStatus.identityUnconfirmed ||
-        EndpointStatus.identityChanged ||
-        EndpointStatus.harnessSignedOut =>
-          SessionActionReason.authenticationRequired,
-        EndpointStatus.unsupportedPlatform || EndpointStatus.sshUnsupported =>
-          SessionActionReason.unsupportedPlatform,
-        _ => SessionActionReason.versionUnverified,
-      });
+      SessionActionSupport(claudeActionRefusal(server.assessment?.status));
 
   @override
   Future<SessionActionSupport> support() async {
@@ -102,6 +119,9 @@ final class ClaudeActionSource implements SessionActionSource {
 
   ClaudeSessions? _sessions(ClaudeServer server) {
     if (_closed) return null;
+    // An open screen's slot already watches these sessions; its watches,
+    // titles and run state must see the mutation.
+    if (server.data.liveSessions case final live?) return live;
     final existing = _sessionsInstance;
     if (existing != null) return existing;
     final path = server.claudePath;
@@ -121,8 +141,11 @@ final class ClaudeActionSource implements SessionActionSource {
         harness: server.harness,
         configRoot: configRoot,
         version: version,
+        pageSize: pageSize,
+        rememberImage: claudeImagePlaceholder,
       ),
       claudePath: path,
+      rememberImage: claudeImagePlaceholder,
       version: version,
       // Rename, delete and copy never start a run; any launch is refused.
       authorizeLaunch: (_) async => null,
@@ -163,7 +186,13 @@ final class ClaudeActionSource implements SessionActionSource {
     final sessions = await _readySessions();
     if (sessions == null) return SessionActionOutcome.unavailable;
     try {
-      return _mutationOutcome(await sessions.rename(row.info.ref, title));
+      final outcome = _mutationOutcome(
+        await sessions.rename(row.info.ref, title),
+      );
+      if (outcome == SessionActionOutcome.accepted) {
+        _lease?.server.data.changed();
+      }
+      return outcome;
     } on Object {
       return SessionActionOutcome.unavailable;
     }
@@ -176,6 +205,8 @@ final class ClaudeActionSource implements SessionActionSource {
     try {
       final outcome = _mutationOutcome(await sessions.delete(row.info.ref));
       if (outcome == SessionActionOutcome.accepted) {
+        _lease?.server.data.created.remove(row.info.ref.nativeId);
+        _lease?.server.data.changed();
         onDeleted?.call(row.info.ref);
       }
       return outcome;
@@ -198,11 +229,13 @@ final class ClaudeActionSource implements SessionActionSource {
         final index = items.indexWhere((item) => item.id == before);
         if (index > 0) return items[index - 1].meta.id;
         if (index == 0) {
-          final cursor = page.olderCursor;
-          if (cursor == null) return null;
-          final older = await sessions.history.older(sessionId, cursor);
-          if (older.items.isEmpty) return null;
-          return older.items.last.meta.id;
+          var older = page;
+          while (true) {
+            final cursor = older.olderCursor;
+            if (cursor == null) return null;
+            older = await sessions.history.older(sessionId, cursor);
+            if (older.items.isNotEmpty) return older.items.last.meta.id;
+          }
         }
         final cursor = page.olderCursor;
         if (cursor == null) return null;
@@ -245,6 +278,10 @@ final class ClaudeActionSource implements SessionActionSource {
         ReceiptState.rejected => SessionActionOutcome.rejected,
         _ => SessionActionOutcome.unavailable,
       };
+      if (outcome == SessionActionOutcome.accepted ||
+          outcome == SessionActionOutcome.uncertain) {
+        _lease?.server.data.changed();
+      }
       return SessionCreateResult(
         outcome,
         outcome == SessionActionOutcome.accepted ? result.ref : null,

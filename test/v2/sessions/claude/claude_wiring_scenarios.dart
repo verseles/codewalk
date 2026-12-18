@@ -327,7 +327,14 @@ void defineSharedClaudeWiringScenarios({
         final (_, handle) = await _create(h);
         final goals = handle.goals;
         expect(goals, isNotNull);
-        expect(goals!.capabilities.keys, [GoalCapabilities.start]);
+        expect(goals!.capabilities.keys, [
+          GoalCapabilities.start,
+          GoalCapabilities.startAgain,
+        ]);
+        expect(
+          goals.capabilities[GoalCapabilities.startAgain]?.isAvailable,
+          isTrue,
+        );
         expect(goals.accepts('  '), isFalse);
         expect(goals.accepts('x' * 4001), isFalse);
         expect(goals.accepts('a\nb'), isFalse);
@@ -359,6 +366,20 @@ void defineSharedClaudeWiringScenarios({
           handle.current.state!.goal!.goal!.status.known,
           GoalStatus.active,
         );
+        const replacement = 'Say that 6 times 7 is 42.';
+        await until(() => goals.canAct, 'goal can start again');
+        expect(
+          await goals.act(SessionGoalAction.start, objective: replacement),
+          SessionGoalOutcome.done,
+        );
+        await until(
+          () =>
+              handle.current.state!.timeline.whereType<UserInput>().any(
+                (item) => item.text == '/goal $replacement',
+              ) &&
+              handle.current.state!.goal?.goal?.objective == replacement,
+          'replacement goal prompt and state',
+        );
       },
     );
 
@@ -374,6 +395,10 @@ void defineSharedClaudeWiringScenarios({
         ]),
       );
       expect(
+        identical(handle.usageCapabilities, handle.usageCapabilities),
+        isTrue,
+      );
+      expect(
         handle.usageCapabilities.containsKey(UsageCapabilities.quota),
         isFalse,
       );
@@ -382,6 +407,8 @@ void defineSharedClaudeWiringScenarios({
       expect(handle.shells, isNull);
       expect(handle.turnActions, isNotNull);
       expect(claudeQuotaSource(claudeProfile, claudeCredential), isNull);
+      handle.close();
+      expect(handle.usageCapabilities, isEmpty);
     });
   });
 }

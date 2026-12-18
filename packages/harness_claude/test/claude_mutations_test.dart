@@ -12,6 +12,7 @@ void main() {
     group(shell.name, () {
       late TestHarness rig;
       late File agents;
+      late File agentsAll;
       late ClaudeRuns runs;
       late ClaudeTranscripts transcripts;
       late ClaudeSessions sessions;
@@ -19,7 +20,14 @@ void main() {
       setUp(() {
         rig = makeSessionsHarness(shell);
         agents = File('${rig.temp.path}/agents.json')..writeAsStringSync('[]');
-        runs = rig.runs(environment: {'FAKE_CLAUDE_AGENTS_FILE': agents.path});
+        agentsAll = File('${rig.temp.path}/agents-all.json')
+          ..writeAsStringSync('[]');
+        runs = rig.runs(
+          environment: {
+            'FAKE_CLAUDE_AGENTS_FILE': agents.path,
+            'FAKE_CLAUDE_AGENTS_ALL_FILE': agentsAll.path,
+          },
+        );
         transcripts = ClaudeTranscripts(
           shell: runs.shell,
           harness: sessionHarnessRef,
@@ -59,16 +67,18 @@ void main() {
         );
       }
 
-      void setForeignOwner(String id) => agents.writeAsStringSync(
-        jsonEncode([
+      void setForeignOwner(String id) {
+        final owner = jsonEncode([
           {
             'sessionId': id,
             'kind': 'interactive',
             'pid': pid,
             'cwd': rig.project.path,
           },
-        ]),
-      );
+        ]);
+        agents.writeAsStringSync(owner);
+        agentsAll.writeAsStringSync(owner);
+      }
 
       test(
         'append exact JSON title and delete the session and children',
@@ -111,6 +121,128 @@ void main() {
           expect(transcript(ref.nativeId).existsSync(), isTrue);
         }
       });
+
+      test(
+        'external owners visible only under --all block mutations',
+        () async {
+          final id = claudeUuid();
+          final ref = sessionRef(id);
+          final file = transcript(id);
+          writeTranscript(file, id);
+          agents.writeAsStringSync('[]');
+          agentsAll.writeAsStringSync(
+            jsonEncode([
+              {
+                'sessionId': id,
+                'kind': 'interactive',
+                'pid': pid,
+                'cwd': rig.project.path,
+              },
+            ]),
+          );
+          expect(
+            await sessions.rename(ref, 'No rename'),
+            ClaudeMutationOutcome.inUse,
+          );
+          expect(await sessions.delete(ref), ClaudeMutationOutcome.inUse);
+          expect(file.existsSync(), isTrue);
+        },
+      );
+
+      test('unavailable or malformed agent output fails closed', () async {
+        final id = claudeUuid();
+        final ref = sessionRef(id);
+        final file = transcript(id);
+        writeTranscript(file, id);
+        agents.writeAsStringSync('not json');
+        agentsAll.writeAsStringSync('not json');
+        expect(
+          await sessions.rename(ref, 'No rename'),
+          ClaudeMutationOutcome.unavailable,
+        );
+        expect(await sessions.delete(ref), ClaudeMutationOutcome.unavailable);
+        expect(file.existsSync(), isTrue);
+      });
+
+      test(
+        'stale locks with a stale reap serialize concurrent mutations',
+        () async {
+          final id = claudeUuid();
+          final ref = sessionRef(id);
+          final file = transcript(id);
+          writeTranscript(file, id);
+          final sdir = Directory('${rig.stateRoot}/$id')
+            ..createSync(recursive: true);
+          addTearDown(() {
+            if (sdir.existsSync()) sdir.deleteSync(recursive: true);
+          });
+          final lock = Directory('${sdir.path}/.launch.lock')..createSync();
+          File('${lock.path}/pid').writeAsStringSync('999999\n');
+          File('${lock.path}/boot').writeAsStringSync('old-boot\n');
+          final reap = Directory('${sdir.path}/.launch.lock.reap')
+            ..createSync();
+          File('${reap.path}/pid').writeAsStringSync('999998\n');
+          File('${reap.path}/boot').writeAsStringSync('old-boot\n');
+          final outcomes = await Future.wait([
+            sessions.rename(ref, 'First'),
+            sessions.rename(ref, 'Second'),
+          ]);
+          expect(outcomes, everyElement(ClaudeMutationOutcome.applied));
+          expect(lock.existsSync(), isFalse);
+          expect(reap.existsSync(), isFalse);
+          expect(file.existsSync(), isTrue);
+        },
+      );
+
+      test('a live lock holder is never reaped', () async {
+        final bootFile = File('/proc/sys/kernel/random/boot_id');
+        if (!bootFile.existsSync()) return;
+        final boot = bootFile.readAsStringSync().trim();
+        final id = claudeUuid();
+        final ref = sessionRef(id);
+        final file = transcript(id);
+        writeTranscript(file, id);
+        final sdir = Directory('${rig.stateRoot}/$id')
+          ..createSync(recursive: true);
+        addTearDown(() {
+          if (sdir.existsSync()) sdir.deleteSync(recursive: true);
+        });
+        final lock = Directory('${sdir.path}/.launch.lock')..createSync();
+        File('${lock.path}/pid').writeAsStringSync('$pid\n');
+        File('${lock.path}/boot').writeAsStringSync('$boot\n');
+        expect(
+          await sessions.rename(ref, 'Blocked'),
+          ClaudeMutationOutcome.inUse,
+        );
+        expect(lock.existsSync(), isTrue);
+        expect(File('${lock.path}/pid').readAsStringSync().trim(), '$pid');
+        expect(File('${lock.path}/boot').readAsStringSync().trim(), boot);
+        expect(file.existsSync(), isTrue);
+      });
+
+      test(
+        'delete also removes CodeWalk state without following links',
+        () async {
+          final id = claudeUuid();
+          final ref = sessionRef(id);
+          final file = transcript(id);
+          writeTranscript(file, id);
+          final sdir = Directory('${rig.stateRoot}/$id')
+            ..createSync(recursive: true);
+          final uploads = Directory('${sdir.path}/uploads')..createSync();
+          File('${uploads.path}/secret.txt').writeAsStringSync('private');
+          final runDir = Directory('${sdir.path}/${claudeUuid()}')
+            ..createSync();
+          File('${runDir.path}/in.jsonl').writeAsStringSync('journal\n');
+          final outside = File('${rig.temp.path}/outside')
+            ..writeAsStringSync('keep');
+          Link('${sdir.path}/escape').createSync(outside.path);
+          expect(await sessions.delete(ref), ClaudeMutationOutcome.applied);
+          expect(file.existsSync(), isFalse);
+          expect(sdir.existsSync(), isFalse);
+          expect(outside.readAsStringSync(), 'keep');
+        },
+      );
 
       test('mutations refuse unsafe filenames or sibling links', () async {
         final id = claudeUuid();

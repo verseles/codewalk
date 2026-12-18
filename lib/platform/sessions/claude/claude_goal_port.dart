@@ -17,8 +17,12 @@ final class ClaudeGoalPort implements SessionGoalPort {
   bool _busy = false;
 
   @override
-  Map<String, Capability> get capabilities =>
-      _open() ? {GoalCapabilities.start: claudeNativeCapability} : const {};
+  Map<String, Capability> get capabilities => _open()
+      ? {
+          GoalCapabilities.start: claudeNativeCapability,
+          GoalCapabilities.startAgain: claudeNativeCapability,
+        }
+      : const {};
 
   @override
   bool get canAct => _open() && _slot.canSend(_ref) && !_busy;

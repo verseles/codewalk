@@ -8,11 +8,12 @@ final class ClaudeTaskPlan {
 
   PlanSnapshot? observe(ToolCall tool, Object? details, SessionOwner owner) {
     final body = object(details);
+    final input = object(tool.input?.value);
     switch (tool.rawName) {
       case 'TaskCreate':
         final task = object(body['task']);
-        final id = nonempty(task['id']);
-        final title = nonempty(task['subject']);
+        final id = nonempty(task['id']) ?? nonempty(input['id']);
+        final title = nonempty(task['subject']) ?? nonempty(input['subject']);
         if (id == null || title == null) return null;
         _entries[id] = PlanEntry(
           id: id,
@@ -21,24 +22,31 @@ final class ClaudeTaskPlan {
         );
       case 'TaskUpdate':
         if (body['success'] != true) return null;
-        final id = nonempty(body['taskId']);
+        final id = nonempty(body['taskId']) ?? nonempty(input['taskId']);
+        if (id == null) return null;
         final existing = _entries[id];
-        if (existing == null) return null;
         final fields = strings(body['updatedFields']);
         final title = fields.contains('subject')
-            ? nonempty(object(tool.input?.value)['subject'])
+            ? nonempty(input['subject'])
             : null;
-        final status = switch (object(body['statusChange'])['to']) {
-          'pending' => PlanStatus.pending,
-          'in_progress' => PlanStatus.inProgress,
-          'completed' => PlanStatus.completed,
-          _ => existing.status.known!,
-        };
-        _entries[id!] = PlanEntry(
-          id: id,
-          title: title == null ? existing.title : safeText(title, 400),
-          status: OpenValue.known(status),
-        );
+        final to = object(body['statusChange'])['to'];
+        if (to == 'deleted') {
+          _entries.remove(id);
+        } else {
+          final status = switch (to) {
+            'pending' => PlanStatus.pending,
+            'in_progress' => PlanStatus.inProgress,
+            'completed' => PlanStatus.completed,
+            'cancelled' => PlanStatus.cancelled,
+            _ => existing?.status.known ?? PlanStatus.unknown,
+          };
+          final titleText = title == null ? null : safeText(title, 400);
+          _entries[id] = PlanEntry(
+            id: id,
+            title: titleText ?? existing?.title ?? safeText(id, 400),
+            status: OpenValue.known(status),
+          );
+        }
       default:
         return null;
     }

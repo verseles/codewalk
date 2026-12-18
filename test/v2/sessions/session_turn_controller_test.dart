@@ -340,6 +340,29 @@ void main() {
     },
   );
 
+  test('file-only undo without UI fails closed and sends no rewind', () async {
+    final rig = CatalogRig();
+    await rig.save('a');
+    await rig.sessions.initialize();
+    final directory = LiveDirectory();
+    final summary = CatalogSource(profile('a')).row('one');
+    final ref = summary.info.ref;
+    final live = SessionLiveController(
+      hosts: rig.hosts,
+      profile: profile('a'),
+      summary: summary,
+      directory: directory,
+    );
+    addTearDown(live.dispose);
+    final port = _FakePort()..state = const SessionTurnState(filesOnly: true);
+    final start = live.start();
+    directory.grant(ref, turnActions: port);
+    await start;
+    final result = await live.turn.stageUndo(target: _turn('msg_1', ref: ref));
+    expect(result.applied, isFalse);
+    expect(port.staged, isEmpty);
+  });
+
   test('a session without the turn port cannot undo (#539)', () async {
     final rig = CatalogRig();
     await rig.save('a');

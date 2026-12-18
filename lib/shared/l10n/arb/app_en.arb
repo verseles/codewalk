@@ -2001,6 +2001,10 @@
   "@sessionsActionUnavailableMarker": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionUnavailableServer": "The endpoint is unavailable.",
+  "@sessionsActionUnavailableServer": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionUnread": "Unread",
   "@sessionsActionUnread": {
     "description": "V2 bounded read-only session catalog"

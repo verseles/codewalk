@@ -1451,6 +1451,10 @@
   "@sessionsActionUnavailableMarker": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionUnavailableServer": "Der Endpunkt ist nicht verfügbar.",
+  "@sessionsActionUnavailableServer": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionUnread": "Ungelesen",
   "@sessionsActionUnread": {
     "description": "V2 bounded read-only session catalog"

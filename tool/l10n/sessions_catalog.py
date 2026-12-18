@@ -35,6 +35,7 @@ NEW_KEYS = (
     "sessionsActionUnavailableList",
     "sessionsActionUnavailableBusy",
     "sessionsActionUnavailableMarker",
+    "sessionsActionUnavailableServer",
     "sessionsActionUnread",
     "sessionsActionPending",
     "sessionsActionFailed",

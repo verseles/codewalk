@@ -657,6 +657,110 @@ void main() {
     );
   }
 
+  for (final width in [390.0, 1280.0]) {
+    testWidgets(
+      width < 600
+          ? 'workspace overflow hides redo for a files-only turn port'
+          : 'workspace toolbar hides redo for a files-only turn port',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final rig = CatalogRig();
+        await rig.save('a');
+        await rig.sessions.initialize();
+        final selecting = rig.sessions.selectProfile('profile_a');
+        final source = rig.sources.single;
+        final row = source.row('one');
+        source.respond([row]);
+        await selecting;
+        final directory = LiveDirectory();
+        final ref = row.info.ref;
+        final port = _FakePort()
+          ..state = const SessionTurnState(filesOnly: true);
+        final live = SessionLiveController(
+          hosts: rig.hosts,
+          profile: profile('a'),
+          summary: row,
+          directory: directory,
+        );
+        addTearDown(live.dispose);
+        final start = live.start();
+        directory.grant(ref, turnActions: port);
+        await start;
+        final tabs = SessionTabsController(
+          catalog: rig.sessions,
+          store: SessionTabsStore(
+            store: V2MetadataStore(backend: FakeMetadataBackend()),
+          ),
+        );
+        addTearDown(tabs.dispose);
+        await tabs.initialize();
+        final health = EndpointHealthController(
+          hosts: rig.hosts,
+          now: () => tester.binding.clock.now().toUtc(),
+        );
+        addTearDown(health.dispose);
+        final chrome = WorkspaceChromeController(
+          health: health,
+          catalog: rig.sessions,
+          tabs: tabs,
+        );
+        addTearDown(chrome.dispose);
+        tabs.live(ref, () => live);
+        chrome.locationChanged('/s/${ref.host.value}/${ref.nativeId}');
+        final preferences = AppPreferencesController();
+        addTearDown(preferences.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: V2Localizations.localizationsDelegates,
+            supportedLocales: V2Localizations.supportedLocales,
+            home: MultiProvider(
+              providers: [
+                ChangeNotifierProvider<AppPreferencesController?>.value(
+                  value: preferences,
+                ),
+                ChangeNotifierProvider<SessionsController?>.value(
+                  value: rig.sessions,
+                ),
+                ChangeNotifierProvider<WorkspaceChromeController?>.value(
+                  value: chrome,
+                ),
+              ],
+              child: Scaffold(
+                appBar: AppBar(
+                  actions: [WorkspaceAppBarActions(compact: width < 600)],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        if (width < 600) {
+          await tester.tap(find.byKey(const ValueKey('workspace-actions')));
+          await tester.pumpAndSettle();
+        }
+        expect(find.byKey(const ValueKey('turn-menu-undo')), findsOneWidget);
+        expect(find.byKey(const ValueKey('turn-menu-compact')), findsOneWidget);
+        expect(find.byKey(const ValueKey('turn-menu-redo-next')), findsNothing);
+        expect(find.byKey(const ValueKey('turn-menu-redo-all')), findsNothing);
+        preferences
+          ..setAppBarPinned(WorkspacePinnedAction.redoNext, true)
+          ..setAppBarPinned(WorkspacePinnedAction.redoAll, true);
+        await tester.pump();
+        expect(
+          find.byKey(const ValueKey('workspace-pinned-redoNext')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('workspace-pinned-redoAll')),
+          findsNothing,
+        );
+      },
+    );
+  }
+
   // v1 keeps "Undo last turn" listed and disabled on the home screen.
   for (final width in [390.0, 1280.0]) {
     testWidgets(

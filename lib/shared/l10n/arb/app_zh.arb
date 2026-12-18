@@ -1451,6 +1451,10 @@
   "@sessionsActionUnavailableMarker": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionUnavailableServer": "端点不可用。",
+  "@sessionsActionUnavailableServer": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionUnread": "未读",
   "@sessionsActionUnread": {
     "description": "V2 bounded read-only session catalog"

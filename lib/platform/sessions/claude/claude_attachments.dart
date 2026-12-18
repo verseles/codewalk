@@ -55,6 +55,8 @@ final class ClaudeAttachments
   };
   static final _digest = RegExp(r'^[0-9a-f]{64}$');
   static final _control = RegExp(r'[\x00-\x1f\x7f]');
+  static const stateHomeScript =
+      r'''printf '%s' "${XDG_STATE_HOME:-${HOME:?}/.local/state}"''';
   static const _tooLarge = ClaudePromptRefused('attachmentTooLarge');
   static const _missing = ClaudePromptRefused('attachmentMissing');
   static const _uploadFailed = ClaudePromptRefused('uploadFailed');
@@ -75,7 +77,7 @@ final class ClaudeAttachments
   static Future<ClaudeUploadTarget> _uploadTarget(ClaudeServer server) async {
     final connection = await server.ready();
     final result = await connection.run(
-      r'''printf '%s' "${XDG_STATE_HOME:-${HOME:?}/.local/state}"''',
+      claudeShellCommand(stateHomeScript, const []),
       timeout: const Duration(seconds: 20),
     );
     if (result.exitCode != 0) throw _uploadFailed;
@@ -104,7 +106,10 @@ final class ClaudeAttachments
     for (final file in draft.attachments) {
       if (file.location case final point?) {
         final accuracy = point.accuracyMeters;
-        final label = point.label?.replaceAll('"', "'");
+        final rawLabel = point.label;
+        final label = rawLabel == null
+            ? null
+            : claudeForkNormalizeTitle(rawLabel.replaceAll('"', "'"));
         notes.add(
           '[Location: ${point.latitude}, ${point.longitude}'
           '${accuracy == null ? '' : ' (±$accuracy m)'}'

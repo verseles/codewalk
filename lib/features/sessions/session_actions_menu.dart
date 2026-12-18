@@ -317,6 +317,7 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
         l10n.sessionsActionUnavailablePlatform,
       SessionActionReason.authenticationRequired =>
         l10n.sessionsActionUnavailableAuth,
+      SessionActionReason.unavailable => l10n.sessionsActionUnavailableServer,
       SessionActionReason.listNotCurrent => l10n.sessionsActionUnavailableList,
       SessionActionReason.commandInFlight => l10n.sessionsActionUnavailableBusy,
       SessionActionReason.noIdleMarker => l10n.sessionsActionUnavailableMarker,

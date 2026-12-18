@@ -1542,6 +1542,9 @@ class V2LocalizationsZh extends V2Localizations {
   String get sessionsActionUnavailableMarker => '此会话没有可标记为已读的内容。';
 
   @override
+  String get sessionsActionUnavailableServer => '端点不可用。';
+
+  @override
   String get sessionsActionUnread => '未读';
 
   @override

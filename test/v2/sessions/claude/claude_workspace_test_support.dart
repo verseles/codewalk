@@ -32,6 +32,7 @@ final class LocalWorkspaceSftp implements ClaudeWorkspaceSftp {
         kind: ClaudeWorkspaceFileKind.link,
         size: null,
         permissions: null,
+        modifiedAt: null,
       );
     }
     final stat = await FileStat.stat(path);
@@ -43,6 +44,7 @@ final class LocalWorkspaceSftp implements ClaudeWorkspaceSftp {
       },
       size: stat.size,
       permissions: stat.mode & 0xFFF,
+      modifiedAt: stat.modified.millisecondsSinceEpoch ~/ 1000,
     );
   }
 

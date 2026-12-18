@@ -220,8 +220,9 @@ class SessionTurnController extends ChangeNotifier
       } else if (context != null && context.mounted) {
         confirmed = await confirmRewindFilesDialog(context);
       } else {
-        // No UI is attached: the caller decides.
-        confirmed = true;
+        // Restoring files needs explicit consent; without UI or callback,
+        // fail closed and send no rewind.
+        return const shared.SessionTurnResult();
       }
       if (!confirmed || _disposed) {
         return const shared.SessionTurnResult();
@@ -393,14 +394,17 @@ class SessionTurnController extends ChangeNotifier
   }
 
   @override
-  Future<void> run(builtin.SessionTurnAction action) async {
+  Future<void> run(
+    builtin.SessionTurnAction action, {
+    BuildContext? context,
+  }) async {
     switch (action) {
       case builtin.SessionTurnAction.undo:
-        await undoLast();
+        await undoLast(context: context);
       case builtin.SessionTurnAction.redo:
-        await redoNext();
+        await redoNext(context: context);
       case builtin.SessionTurnAction.compact:
-        await compact();
+        await compact(context: context);
     }
   }
 

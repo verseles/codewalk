@@ -1450,6 +1450,10 @@
   "@sessionsActionUnavailableMarker": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionUnavailableServer": "نقطة النهاية غير متاحة.",
+  "@sessionsActionUnavailableServer": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionUnread": "غير مقروء",
   "@sessionsActionUnread": {
     "description": "V2 bounded read-only session catalog"

@@ -12,10 +12,15 @@ final class ClaudeHistoryPage {
     this.directory,
     this.olderCursor,
     this.skippedLines = 0,
+    this.plan,
   });
 
   final List<TimelineItem> items;
   final String? directory;
+
+  /// The task plan rebuilt from the transcript's TaskCreate/TaskUpdate
+  /// results, when the transcript carries one.
+  final PlanSnapshot? plan;
 
   /// Where the page before this one starts; null when this page reaches the
   /// start of the session.

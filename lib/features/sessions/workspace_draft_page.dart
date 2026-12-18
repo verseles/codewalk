@@ -334,6 +334,8 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
             l10n.sessionsActionUnavailablePlatform,
           SessionActionReason.authenticationRequired =>
             l10n.sessionsActionUnavailableAuth,
+          SessionActionReason.unavailable =>
+            l10n.sessionsActionUnavailableServer,
           // A failed read says what failed; only a list that is catching up
           // promises the sync (#532).
           SessionActionReason.listNotCurrent => switch (catalog?.failure) {

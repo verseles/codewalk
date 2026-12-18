@@ -1666,6 +1666,10 @@ class V2LocalizationsEs extends V2Localizations {
       'Esta sesión no tiene nada que marcar como leído.';
 
   @override
+  String get sessionsActionUnavailableServer =>
+      'El endpoint no está disponible.';
+
+  @override
   String get sessionsActionUnread => 'No leído';
 
   @override

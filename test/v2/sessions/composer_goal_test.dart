@@ -539,6 +539,45 @@ void main() {
       expect(replies.listShown, isTrue);
     });
 
+    testWidgets('a harness that can start again offers start with a goal', (
+      tester,
+    ) async {
+      final port = _Port(const [
+        GoalCapabilities.start,
+        GoalCapabilities.startAgain,
+      ]);
+      await open(
+        tester,
+        port: port,
+        goal: GoalObservation(_goal(GoalStatus.active)),
+      );
+      await plus(tester);
+      expect(find.byKey(_objective), findsOneWidget);
+      expect(find.byKey(_action('start')), findsOneWidget);
+      await tester.enterText(find.byKey(_objective), 'All tests passed');
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(_action('start')));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byKey(_action('start')));
+      await tester.pump();
+      expect(port.sent, [(SessionGoalAction.start, 'All tests passed')]);
+    });
+
+    testWidgets(
+      'a harness without startAgain hides start while a goal exists',
+      (tester) async {
+        final port = _Port();
+        await open(
+          tester,
+          port: port,
+          goal: GoalObservation(_goal(GoalStatus.active)),
+        );
+        await plus(tester);
+        expect(find.byKey(_objective), findsNothing);
+        expect(find.byKey(_action('start')), findsNothing);
+      },
+    );
+
     testWidgets('another harness: no rounds, no reason, stopped by a limit', (
       tester,
     ) async {

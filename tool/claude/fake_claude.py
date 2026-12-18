@@ -117,8 +117,10 @@ def auth_status() -> int:
     return 0
 
 
-def agents_output() -> int:
+def agents_output(show_all: bool = False) -> int:
     path = os.environ.get("FAKE_CLAUDE_AGENTS_FILE")
+    if show_all:
+        path = os.environ.get("FAKE_CLAUDE_AGENTS_ALL_FILE") or path
     if not path:
         emit([])
         return 0
@@ -126,8 +128,9 @@ def agents_output() -> int:
     if not p.is_file():
         sys.stderr.write(f"agents file not found: {path}\n")
         return 1
-    sys.stdout.write(p.read_text(encoding="utf-8"))
-    if not p.read_text(encoding="utf-8").endswith("\n"):
+    text = p.read_text(encoding="utf-8")
+    sys.stdout.write(text)
+    if not text.endswith("\n"):
         sys.stdout.write("\n")
     sys.stdout.flush()
     return 0
@@ -1289,6 +1292,9 @@ class FakeSession:
         self.emit_written(
             {"type": "system", "subtype": "status", "status": "compacting"}
         )
+        delay = float(os.environ.get("FAKE_CLAUDE_COMPACT_DELAY", "0") or "0")
+        if delay > 0:
+            time.sleep(delay)
         self.emit_written(
             {
                 "type": "system",
@@ -1678,7 +1684,7 @@ def main(argv: list[str]) -> int:
         sys.stderr.write("usage: claude auth status\n")
         return 2
     if argv[:1] == ["agents"]:
-        return agents_output()
+        return agents_output(show_all="--all" in argv[1:])
     opts = parse_stream_args(argv)
     session = FakeSession(opts)
     watch = os.environ.get("FAKE_CLAUDE_CLOSE_STDIN_ON_FILE")

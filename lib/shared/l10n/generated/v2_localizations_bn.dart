@@ -1632,6 +1632,9 @@ class V2LocalizationsBn extends V2Localizations {
       'এই সেশনে পঠিত হিসেবে চিহ্নিত করার মতো কিছু নেই।';
 
   @override
+  String get sessionsActionUnavailableServer => 'এন্ডপয়েন্টটি উপলব্ধ নয়।';
+
+  @override
   String get sessionsActionUnread => 'অপঠিত';
 
   @override

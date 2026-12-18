@@ -531,6 +531,89 @@ not json
     );
   });
 
+  test('cuts keep tool_use and tool_result pairs whole', () {
+    const sessionId = '11111111-1111-4111-8111-111111111111';
+    const u0 = '22222222-2222-4222-8222-222222222222';
+    const a1 = '33333333-3333-4333-8333-333333333333';
+    const r1 = '44444444-4444-4444-8444-444444444444';
+    const u2 = '55555555-5555-4555-8555-555555555555';
+    Map<String, Object?> user(String uuid, String? parent, Object content) => {
+      'type': 'user',
+      'uuid': uuid,
+      'parentUuid': parent,
+      'sessionId': sessionId,
+      'cwd': '/project',
+      'timestamp': '2026-01-01T00:00:00.000Z',
+      'message': {'role': 'user', 'content': content},
+    };
+    Map<String, Object?> assistant(String uuid, String parent) => {
+      'type': 'assistant',
+      'uuid': uuid,
+      'parentUuid': parent,
+      'sessionId': sessionId,
+      'cwd': '/project',
+      'timestamp': '2026-01-01T00:00:01.000Z',
+      'message': {
+        'id': 'msg_$uuid',
+        'type': 'message',
+        'role': 'assistant',
+        'model': 'claude-sonnet-5-5',
+        'content': [
+          {
+            'type': 'tool_use',
+            'id': 'toolu_1',
+            'name': 'Read',
+            'input': {'file_path': '/project/a'},
+          },
+        ],
+        'usage': <String, Object?>{},
+      },
+    };
+    final source = utf8.encode(
+      '${[
+        user(u0, null, 'FIRST'),
+        assistant(a1, u0),
+        user(r1, a1, [
+          {'type': 'tool_result', 'tool_use_id': 'toolu_1', 'content': 'file body'},
+        ]),
+        user(u2, r1, 'SECOND'),
+      ].map(jsonEncode).join('\n')}\n',
+    );
+    final forked = claudeForkTranscript(
+      source,
+      sourceSessionId: sessionId,
+      title: 'Pair',
+      upToUuid: a1,
+      now: DateTime.utc(2026, 1, 2),
+    );
+    final out = _entries(forked.bytes);
+    expect(
+      out.any(
+        (entry) =>
+            entry['uuid'] == r1 ||
+            (entry['type'] == 'user' && jsonEncode(entry).contains('toolu_1')),
+      ),
+      isTrue,
+    );
+    expect(jsonEncode(out), contains('toolu_1'));
+    expect(jsonEncode(out), isNot(contains('SECOND')));
+
+    final missingResult = utf8.encode(
+      '${[user(u0, null, 'FIRST'), assistant(a1, u0), user(r1, a1, 'SECOND')].map(jsonEncode).join('\n')}\n',
+    );
+    final safe = claudeForkTranscript(
+      missingResult,
+      sourceSessionId: sessionId,
+      title: 'No dangling call',
+      upToUuid: a1,
+      now: DateTime.utc(2026, 1, 2),
+    );
+    final safeOut = _entries(safe.bytes);
+    expect(jsonEncode(safeOut), isNot(contains('toolu_1')));
+    expect(jsonEncode(safeOut), contains('FIRST'));
+    expect(jsonEncode(safeOut), isNot(contains('SECOND')));
+  });
+
   test('empty input is rejected', () {
     expect(
       () => claudeForkTranscript(

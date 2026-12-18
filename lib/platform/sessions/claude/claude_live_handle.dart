@@ -286,6 +286,7 @@ final class ClaudeLiveHandle
   }
 
   (String, ClaudeProjectFiles)? _files;
+  (String, ProjectFiles)? _mentionFiles;
   (String, SessionTerminalPort)? _terminal;
   String? _lastRoot;
 
@@ -312,8 +313,16 @@ final class ClaudeLiveHandle
   @override
   ProjectFiles? projectFiles(String root) {
     final files = _filesFor(root);
-    if (files != null) _lastRoot = root;
-    return files;
+    if (files == null) return null;
+    _lastRoot = root;
+    final known = _mentionFiles;
+    if (known != null && known.$1 == root && known.$2 is _MentionProjectFiles) {
+      final view = known.$2 as _MentionProjectFiles;
+      if (identical(view.inner, files)) return view;
+    }
+    final view = _MentionProjectFiles(files);
+    _mentionFiles = (root, view);
+    return view;
   }
 
   @override
@@ -385,17 +394,18 @@ final class ClaudeLiveHandle
   SessionWorkStopPort? get workStop =>
       _mutable && _slot.isLive(session) ? _workStop : null;
 
+  late final Map<String, Capability> _usageCapabilities = {
+    for (final key in const [
+      UsageCapabilities.tokens,
+      UsageCapabilities.cost,
+      UsageCapabilities.context,
+    ])
+      key: claudeNativeCapability,
+  };
+
   @override
-  Map<String, Capability> get usageCapabilities => _closed
-      ? const {}
-      : {
-          for (final key in const [
-            UsageCapabilities.tokens,
-            UsageCapabilities.cost,
-            UsageCapabilities.context,
-          ])
-            key: claudeNativeCapability,
-        };
+  Map<String, Capability> get usageCapabilities =>
+      _closed ? const {} : _usageCapabilities;
 
   @override
   SessionCommandPort? get commands =>
@@ -447,4 +457,59 @@ final class ClaudeLiveHandle
     detach();
     _slot.release(this);
   }
+}
+
+/// The live composer's view of the project: mention-filtered search with
+/// directory paths ending in `/`, matching the composer catalog.
+final class _MentionProjectFiles implements ProjectFiles {
+  _MentionProjectFiles(this.inner);
+
+  final ClaudeProjectFiles inner;
+
+  @override
+  String get root => inner.root;
+
+  @override
+  bool get canFind => inner.canFind;
+
+  @override
+  ProjectFileRead<List<FileEntry>> list({String? path}) =>
+      inner.list(path: path);
+
+  @override
+  ProjectFileRead<List<FileEntry>> find(String query) =>
+      _MentionFindRead(inner.findMentions(query, limit: 200));
+
+  @override
+  ProjectFileRead<ProjectFileBytes> read(
+    String path, {
+    required int maxBytes,
+  }) => inner.read(path, maxBytes: maxBytes);
+}
+
+final class _MentionFindRead implements ProjectFileRead<List<FileEntry>> {
+  _MentionFindRead(this._inner);
+
+  final ProjectFileRead<List<FileEntry>> _inner;
+
+  @override
+  Future<List<FileEntry>> get result => _inner.result.then(
+    (entries) => [
+      for (final entry in entries)
+        if (entry.kind.known == FileKind.directory &&
+            !entry.ref.path.endsWith('/'))
+          FileEntry(
+            ref: FileRef(
+              project: entry.ref.project,
+              path: '${entry.ref.path}/',
+            ),
+            kind: entry.kind,
+          )
+        else
+          entry,
+    ],
+  );
+
+  @override
+  void cancel() => _inner.cancel();
 }

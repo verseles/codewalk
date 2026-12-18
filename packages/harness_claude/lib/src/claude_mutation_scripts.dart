@@ -64,7 +64,32 @@ acquire_lock() {
       n=$((n + 1))
       continue
     fi
-    rm -rf "$l" 2>/dev/null || true
+    if mkdir "$l.reap" 2>/dev/null; then
+      printf '%s\n' "$$" > "$l.reap/pid"
+      printf '%s\n' "$boot" > "$l.reap/boot"
+      np=$(cat "$l/pid" 2>/dev/null || true)
+      nb=$(cat "$l/boot" 2>/dev/null || true)
+      if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ]; then
+        rm -rf "$l" 2>/dev/null || true
+      fi
+      rm -f "$l.reap/pid" "$l.reap/boot"
+      rmdir "$l.reap" 2>/dev/null || rm -rf "$l.reap" 2>/dev/null || true
+    else
+      rp=$(cat "$l.reap/pid" 2>/dev/null || true)
+      rb=$(cat "$l.reap/boot" 2>/dev/null || true)
+      reap_dead=0
+      case "$rp" in
+        ''|*[!0-9]*) reap_dead=1 ;;
+        *)
+          if ! kill -0 "$rp" 2>/dev/null || { [ -n "$rb" ] && [ "$rb" != "$boot" ]; }; then
+            reap_dead=1
+          fi
+          ;;
+      esac
+      if [ "$reap_dead" = 1 ] || [ -n "$(find "$l.reap" -prune -mmin +0.5 2>/dev/null)" ]; then
+        rm -rf "$l.reap" 2>/dev/null || true
+      fi
+    fi
     missing=0
     sleep 0.01
     n=$((n + 1))
@@ -103,7 +128,7 @@ done
 
 # Claude's own processes do not take CodeWalk's lock. Probe them immediately
 # before changing the file, and refuse if the listing is unavailable.
-agents=$("$claude" agents --json 2>/dev/null) || exit 6
+agents=$("$claude" agents --json --all 2>/dev/null) || exit 6
 agents=$(printf '%s' "$agents" | tr -d '\n\r')
 printf '%s\n' "$agents" | grep -Eq '^[[:space:]]*\[.*\][[:space:]]*$' || exit 6
 if printf '%s\n' "$agents" |
@@ -130,7 +155,20 @@ case "$operation" in
       [ -d "$child" ] || exit 64
       rm -rf "$child" || exit 1
     fi
-    rm "$file"
+    rm "$file" || exit 1
+    # Remove CodeWalk's own state directory (uploads, run journals) while the
+    # session lock is held. The lock lives inside it, so release it last and
+    # remove the directory only if it is then empty.
+    [ ! -L "$sdir" ] || exit 64
+    if [ -d "$sdir" ]; then
+      for entry in "$sdir"/* "$sdir"/.[!.]* "$sdir"/..?*; do
+        [ -e "$entry" ] || [ -L "$entry" ] || continue
+        [ "${entry##*/}" = .launch.lock ] && continue
+        rm -rf "$entry" 2>/dev/null || exit 1
+      done
+      release_lock
+      rmdir "$sdir" 2>/dev/null || true
+    fi
     ;;
 esac
 ''';

@@ -11,6 +11,17 @@ typedef ClaudeRememberImage =
 String claudeImageAttachmentId(String messageId, int index) =>
     '$messageId:image:$index';
 
+/// A non-storing projection of an image block: a stable opaque reference
+/// without decoding or keeping its base64 payload.
+AttachmentRef? claudeImagePlaceholder(String id, ClaudeImage image) =>
+    AttachmentRef(
+      id: id,
+      mimeType: image.mediaType,
+      kind: const OpenValue.known(AttachmentKind.image),
+      availability: const OpenValue.known(AttachmentAvailability.ready),
+      content: OutputRef(id: 'claude-image:$id', mimeType: image.mediaType),
+    );
+
 /// The timeline attachment references for the image blocks carried by [frame].
 List<AttachmentRef> claudePromptImages(
   UserMessage frame,

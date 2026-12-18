@@ -10,6 +10,7 @@ typedef ClaudeWorkspaceStat = ({
   ClaudeWorkspaceFileKind kind,
   int? size,
   int? permissions,
+  int? modifiedAt,
 });
 
 typedef ClaudeWorkspaceSftpOpener = Future<ClaudeWorkspaceSftp> Function();
@@ -55,6 +56,7 @@ final class SftpClaudeWorkspace implements ClaudeWorkspaceSftp {
       },
       size: attrs.size,
       permissions: mode == null ? null : mode & 0xFFF,
+      modifiedAt: attrs.modifyTime,
     );
   }
 

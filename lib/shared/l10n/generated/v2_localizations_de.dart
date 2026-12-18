@@ -1675,6 +1675,10 @@ class V2LocalizationsDe extends V2Localizations {
       'Diese Sitzung hat nichts als gelesen zu markieren.';
 
   @override
+  String get sessionsActionUnavailableServer =>
+      'Der Endpunkt ist nicht verfügbar.';
+
+  @override
   String get sessionsActionUnread => 'Ungelesen';
 
   @override

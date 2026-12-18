@@ -32,6 +32,7 @@ Future<AppDependencies> _open(
   WidgetTester tester,
   FakeOutbox outbox, {
   shared.SessionTurnActionPort? turnActions,
+  TimelineItem Function(SessionRef ref)? item,
   Size size = const Size(1280, 800),
   Locale locale = const Locale('en'),
   double keyboard = 0,
@@ -95,6 +96,7 @@ Future<AppDependencies> _open(
       lastSyncedAt: DateTime.utc(2026, 10, 15, 12),
       state: liveState(
         ref,
+        items: [if (item != null) item(ref)],
         execution: const ExecutionState(
           kind: OpenValue.known(ExecutionKind.idle),
         ),
@@ -361,6 +363,45 @@ void main() {
     expect(find.text(_l10n.chatUndoNothing), findsOneWidget);
 
     expect(find.text(_l10n.commandUnavailableHere), findsNothing);
+    expect(_submits(outbox), isEmpty);
+  });
+
+  testWidgets('/undo for files confirms and cancel sends no rewind', (
+    tester,
+  ) async {
+    final outbox = FakeOutbox();
+    final port = _RecordingTurnPort()
+      ..state = const shared.SessionTurnState(filesOnly: true);
+    await _open(
+      tester,
+      outbox,
+      turnActions: port,
+      item: (ref) => UserInput(
+        meta: ItemMeta(
+          id: const ItemId('user-1'),
+          generation: 'user-1',
+          status: const OpenValue.known(ItemStatus.completed),
+          source: SourceProvenance(
+            harness: ref.harnessRef,
+            version: '1',
+            nativeType: 'user',
+          ),
+          anchor: MessageAnchor(
+            message: MessageRef('msg-1'),
+            orderKey: 'msg-1',
+          ),
+        ),
+        text: 'prompt',
+        delivery: const OpenValue.known(DeliveryState.delivered),
+        confirmed: true,
+      ),
+    );
+    await _sendTyped(tester, '/undo');
+    expect(find.text('Restore files?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('turn-rewind-files-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('Restore files?'), findsNothing);
+    expect(port.calls, isEmpty);
     expect(_submits(outbox), isEmpty);
   });
 

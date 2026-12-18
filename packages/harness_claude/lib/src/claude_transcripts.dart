@@ -138,7 +138,7 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
   Future<ClaudeHistoryPage?> newest(String sessionId) async {
     final located = await _locate(sessionId);
     if (located == null) return null;
-    return _page(located.path, located.size, located.size);
+    return _page(located.path, located.size, located.size, sessionId);
   }
 
   @override
@@ -154,10 +154,15 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
     if (located == null) return const ClaudeHistoryPage(items: []);
     final cut = end > located.size ? located.size : end;
     if (cut == 0) return const ClaudeHistoryPage(items: []);
-    return _page(located.path, located.size, cut);
+    return _page(located.path, located.size, cut, sessionId);
   }
 
-  Future<ClaudeHistoryPage> _page(String path, int size, int endOffset) async {
+  Future<ClaudeHistoryPage> _page(
+    String path,
+    int size,
+    int endOffset,
+    String sessionId,
+  ) async {
     if (size == 0 || endOffset == 0) {
       return const ClaudeHistoryPage(items: []);
     }
@@ -184,12 +189,17 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
         : 0;
     final selected = candidates.sublist(start);
     final selectedOffsets = {for (final entry in selected) entry.offset};
+    PlanSnapshot? plan;
     final records = claudeTranscriptHistoryRecords(
       chain,
       harness: harness,
       version: version,
       selectedOffsets: selectedOffsets,
       rememberImage: rememberImage,
+      planOwner: SessionOwner(
+        SessionRef(harness.host, harness.harness, sessionId),
+      ),
+      onPlan: (snapshot) => plan = snapshot,
     );
     final byOffset = <int, List<TimelineItem>>{};
     for (final record in records) {
@@ -207,6 +217,7 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
           .firstOrNull,
       olderCursor: start > 0 ? HistoryCursor('${selected.first.offset}') : null,
       skippedLines: skipped,
+      plan: plan,
     );
   }
 

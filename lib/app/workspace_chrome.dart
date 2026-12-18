@@ -239,6 +239,12 @@ class WorkspaceAppBarActions extends StatefulWidget {
 class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
   bool get compact => widget.compact;
 
+  /// A live session whose turn port has no redo (Claude Code restores files
+  /// only) hides redo instead of showing it disabled.
+  static bool _hidesRedo(SessionLiveController? live) =>
+      live != null &&
+      (live.turn.port == null || live.turn.port!.state.filesOnly);
+
   /// The menu's rows, so a dragged one knows where the others are and keeps
   /// its gesture as it moves among them.
   final _rows = {
@@ -324,11 +330,11 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
             ? () => unawaited(live.turn.undoLast(context: context))
             : null,
       WorkspacePinnedAction.redoNext =>
-        live != null && live.turn.canRedoNext
+        !_hidesRedo(live) && live != null && live.turn.canRedoNext
             ? () => unawaited(live.turn.redoNext(context: context))
             : null,
       WorkspacePinnedAction.redoAll =>
-        live != null && live.turn.canRedoAll
+        !_hidesRedo(live) && live != null && live.turn.canRedoAll
             ? () => unawaited(live.turn.redoAll(context: context))
             : null,
       WorkspacePinnedAction.compactContext =>
@@ -440,7 +446,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
         WorkspacePinnedAction.terminal => live?.terminal?.canOpen == true,
         WorkspacePinnedAction.sideQuestions => live?.sideQuestions != null,
         WorkspacePinnedAction.redoNext ||
-        WorkspacePinnedAction.redoAll ||
+        WorkspacePinnedAction.redoAll => live != null && !_hidesRedo(live),
         WorkspacePinnedAction.compactContext => live != null,
         _ => true,
       };
@@ -479,8 +485,8 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
       WorkspacePinnedAction.terminal =>
         !wide && (live?.terminal?.canOpen == true || pins.contains(action)),
       WorkspacePinnedAction.search || WorkspacePinnedAction.undo => !wide,
-      WorkspacePinnedAction.redoNext ||
-      WorkspacePinnedAction.redoAll ||
+      WorkspacePinnedAction.redoNext || WorkspacePinnedAction.redoAll =>
+        !_hidesRedo(live) && !wide && (live != null || pins.contains(action)),
       WorkspacePinnedAction.compactContext =>
         !wide && (live != null || pins.contains(action)),
       _ => true,
@@ -608,22 +614,25 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
                       : null,
                 ),
                 if (live != null) ...[
-                  IconButton(
-                    key: const ValueKey('turn-menu-redo-next'),
-                    tooltip: l.chatRedoLastTurn,
-                    icon: const Icon(Symbols.redo_rounded),
-                    onPressed: live.turn.canRedoNext
-                        ? () => unawaited(live.turn.redoNext(context: context))
-                        : null,
-                  ),
-                  IconButton(
-                    key: const ValueKey('turn-menu-redo-all'),
-                    tooltip: l.chatRedoAll,
-                    icon: const Icon(Symbols.fast_forward),
-                    onPressed: live.turn.canRedoAll
-                        ? () => unawaited(live.turn.redoAll(context: context))
-                        : null,
-                  ),
+                  if (!_hidesRedo(live))
+                    IconButton(
+                      key: const ValueKey('turn-menu-redo-next'),
+                      tooltip: l.chatRedoLastTurn,
+                      icon: const Icon(Symbols.redo_rounded),
+                      onPressed: live.turn.canRedoNext
+                          ? () =>
+                                unawaited(live.turn.redoNext(context: context))
+                          : null,
+                    ),
+                  if (!_hidesRedo(live))
+                    IconButton(
+                      key: const ValueKey('turn-menu-redo-all'),
+                      tooltip: l.chatRedoAll,
+                      icon: const Icon(Symbols.fast_forward),
+                      onPressed: live.turn.canRedoAll
+                          ? () => unawaited(live.turn.redoAll(context: context))
+                          : null,
+                    ),
                   IconButton(
                     key: const ValueKey('turn-menu-compact'),
                     tooltip: l.chatCompactContext,

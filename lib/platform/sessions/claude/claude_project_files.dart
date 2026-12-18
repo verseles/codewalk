@@ -14,21 +14,29 @@ import 'claude_workspace_sftp.dart';
 
 /// Read and guarded overwrite ports for one session project.
 final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
-  ClaudeProjectFiles(this.project, this._usable, this._open);
+  ClaudeProjectFiles(
+    this.project,
+    this._usable,
+    this._open, {
+    String? configRoot,
+  }) : _configRoot = configRoot;
 
   ClaudeProjectFiles.forServer(
     ClaudeServer server,
     String root,
-    bool Function() usable,
-  ) : this(
-        ProjectRef(server.harness.host, root),
-        usable,
-        () => openClaudeWorkspaceSftp(server),
-      );
+    bool Function() usable, {
+    String? configRoot,
+  }) : this(
+         ProjectRef(server.harness.host, root),
+         usable,
+         () => openClaudeWorkspaceSftp(server),
+         configRoot: configRoot,
+       );
 
   final ProjectRef project;
   final bool Function() _usable;
   final ClaudeWorkspaceSftpOpener _open;
+  final String? _configRoot;
   String? _canonicalRoot;
   Future<void> _previousWrite = Future.value();
 
@@ -37,6 +45,8 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
   static const _invalid = ProjectFileException(ProjectFileFailure.invalid);
   static const _missing = ProjectFileException(ProjectFileFailure.notFound);
   static const _large = ProjectFileException(ProjectFileFailure.tooLarge);
+  static const _stagingAgeSeconds = 300;
+  static final _stagingName = RegExp(r'^\.codewalk-cmd_[0-9a-f]{32}$');
 
   @override
   String get root => project.canonicalDirectory;
@@ -86,13 +96,105 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
     String base,
     String path, {
     ProjectFileException outside = _invalid,
+    Set<String> denied = const {},
   }) async {
     final real = await files.canonical(path);
     if (real == null) throw _missing;
-    if (claudeCleanAbsolute(real) != real || !claudePathInside(base, real)) {
+    if (claudeCleanAbsolute(real) != real ||
+        !claudePathInside(base, real) ||
+        _isDenied(denied, real)) {
       throw outside;
     }
     return real;
+  }
+
+  static String? _claudeJsonSibling(String root) {
+    if (root == '/.claude' || root.endsWith('/.claude')) return '$root.json';
+    return null;
+  }
+
+  /// Canonical paths this project must never expose: the server's Claude
+  /// config root and, for the default `.claude` layout, its sibling
+  /// `claude.json` (which holds credentials).
+  Future<Set<String>> _denied(ClaudeWorkspaceSftp files) async {
+    final raw = _configRoot;
+    if (raw == null) return const {};
+    final cleaned = claudeCleanAbsolute(raw);
+    if (cleaned == null) return const {};
+    final denied = <String>{cleaned};
+    final canonical = await files.canonical(cleaned);
+    if (canonical != null) denied.add(canonical);
+    for (final root in [cleaned, ?canonical]) {
+      final sibling = _claudeJsonSibling(root);
+      if (sibling == null) continue;
+      denied.add(sibling);
+      final realSibling = await files.canonical(sibling);
+      if (realSibling != null) denied.add(realSibling);
+    }
+    return denied;
+  }
+
+  static bool _isDenied(Set<String> denied, String real) {
+    if (denied.isEmpty) return false;
+    for (final path in denied) {
+      if (real == path || claudePathInside(path, real)) return true;
+    }
+    return false;
+  }
+
+  static bool _isStagingName(String name) => _stagingName.hasMatch(name);
+
+  static bool _isOldStaging(ClaudeWorkspaceStat stat) {
+    final modified = stat.modifiedAt;
+    if (modified == null) return false;
+    return DateTime.now().millisecondsSinceEpoch ~/ 1000 - modified >=
+        _stagingAgeSeconds;
+  }
+
+  Future<void> _reapStagingPath(ClaudeWorkspaceSftp files, String path) async {
+    try {
+      final stat = await files.lstat(path);
+      if (stat?.kind != ClaudeWorkspaceFileKind.directory ||
+          stat?.permissions != 0x1C0 ||
+          await files.canonical(path) != path) {
+        return;
+      }
+      final entries = await files.entries(path).toList();
+      if (entries.length > 1) return;
+      if (entries.length == 1) {
+        final only = entries.single;
+        if (only.name != 'edit' ||
+            only.stat.kind != ClaudeWorkspaceFileKind.file) {
+          return;
+        }
+        await files
+            .removeFile(claudeWorkspaceChild(path, 'edit'))
+            .onError((_, _) {});
+      }
+      await files.removeDirectory(path).onError((_, _) {});
+    } on Object {
+      // A staging directory that cannot be listed or removed is left alone.
+    }
+  }
+
+  Future<void> _reapStagingIn(
+    ClaudeWorkspaceSftp files,
+    String directory,
+  ) async {
+    final stale = <String>[];
+    try {
+      await for (final child in files.entries(directory)) {
+        if (!_isStagingName(child.name)) continue;
+        if (_isOldStaging(child.stat)) {
+          stale.add(claudeWorkspaceChild(directory, child.name));
+        }
+      }
+    } on Object {
+      return;
+    }
+    for (final path in stale) {
+      await _reapStagingPath(files, path);
+    }
   }
 
   FileEntry _entry(String path, ClaudeWorkspaceStat stat) => FileEntry(
@@ -106,28 +208,49 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
         final name = path == null ? null : _relative(path);
         if (path != null && name == null) throw _invalid;
         final base = await _root(files);
+        final denied = await _denied(files);
+        if (_isDenied(denied, base)) throw _invalid;
         final directory = name == null
             ? base
-            : await _inside(files, base, claudeWorkspaceChild(base, name));
+            : await _inside(
+                files,
+                base,
+                claudeWorkspaceChild(base, name),
+                denied: denied,
+              );
         if (!_isDir(await files.lstat(directory))) throw _missing;
         final entries = <FileEntry>[];
+        final stale = <String>[];
         await for (final entry in files.entries(directory)) {
           job.check();
           if (!_validName(entry.name)) continue;
           final child = claudeWorkspaceChild(directory, entry.name);
+          if (_isStagingName(entry.name)) {
+            if (_isOldStaging(entry.stat)) stale.add(child);
+            continue;
+          }
           var stat = entry.stat;
           if (stat.kind == ClaudeWorkspaceFileKind.link) {
             final real = await files.canonical(child);
-            if (real == null || !claudePathInside(base, real)) continue;
+            if (real == null ||
+                !claudePathInside(base, real) ||
+                _isDenied(denied, real)) {
+              continue;
+            }
             final target = await files.lstat(real);
             if (target == null) continue;
             stat = target;
+          } else if (_isDenied(denied, child)) {
+            continue;
           }
           if (_isFile(stat) || _isDir(stat)) {
             entries.add(
               _entry(name == null ? entry.name : '$name/${entry.name}', stat),
             );
           }
+        }
+        for (final path in stale) {
+          await _reapStagingPath(files, path);
         }
         return entries;
       });
@@ -166,6 +289,8 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
   }) => _read((job, files) async {
     if (limit == 0) return const [];
     final base = await _root(files);
+    final denied = await _denied(files);
+    if (_isDenied(denied, base)) throw _invalid;
     final needle = query.trim().toLowerCase();
     final queue = Queue<({String relative, int depth})>()
       ..add((relative: '', depth: 0));
@@ -184,17 +309,24 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
           await files.canonical(directory) != directory) {
         continue;
       }
+      final stale = <String>[];
       try {
         await for (final child in files.entries(directory)) {
           job.check();
           if (++scanned > 4000) break;
           final name = child.name;
           if (!_validName(name) || name == '.git') continue;
+          final childPath = claudeWorkspaceChild(directory, name);
+          if (_isStagingName(name)) {
+            if (_isOldStaging(child.stat)) stale.add(childPath);
+            continue;
+          }
           final stat = child.stat;
           final isDirectory = _isDir(stat);
           if (!isDirectory && !_isFile(stat)) {
             continue; // Never walk or suggest links.
           }
+          if (_isDenied(denied, childPath)) continue;
           final path = relative.isEmpty ? name : '$relative/$name';
           if (mentions &&
               (_mentionControl.hasMatch(path) ||
@@ -225,6 +357,10 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
           rethrow;
         }
         // A subtree might be unreadable or vanish while the search is running.
+      } finally {
+        for (final path in stale) {
+          await _reapStagingPath(files, path);
+        }
       }
     }
     found.sort((a, b) {
@@ -244,7 +380,14 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
       throw _invalid;
     }
     final base = await _root(files);
-    final at = await _inside(files, base, claudeWorkspaceChild(base, name));
+    final denied = await _denied(files);
+    if (_isDenied(denied, base)) throw _invalid;
+    final at = await _inside(
+      files,
+      base,
+      claudeWorkspaceChild(base, name),
+      denied: denied,
+    );
     final stat = await files.lstat(at);
     if (!_isFile(stat)) throw _missing;
     job.check();
@@ -292,6 +435,8 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
       if (name == null) throw invalid;
       if (payload == null) throw _large;
       final base = await _root(files);
+      final denied = await _denied(files);
+      if (_isDenied(denied, base)) throw invalid;
       final slash = name.lastIndexOf('/');
       Future<(String, ClaudeWorkspaceStat)> resolve() async {
         const outside = ProjectFileException(ProjectFileFailure.unauthorized);
@@ -302,6 +447,7 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
                 base,
                 claudeWorkspaceChild(base, name.substring(0, slash)),
                 outside: outside,
+                denied: denied,
               );
         final requested = claudeWorkspaceChild(
           parent,
@@ -311,7 +457,13 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
         if (original?.kind == ClaudeWorkspaceFileKind.link) throw untrusted;
         if (original == null) throw _missing;
         if (!_isFile(original) || original.permissions == null) throw invalid;
-        final at = await _inside(files, base, requested, outside: outside);
+        final at = await _inside(
+          files,
+          base,
+          requested,
+          outside: outside,
+          denied: denied,
+        );
         if (at != requested || original.permissions! > 0x1FF) throw untrusted;
         return (at, original);
       }
@@ -327,6 +479,7 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
         throw conflict;
       }
       final parent = at.substring(0, at.lastIndexOf('/'));
+      await _reapStagingIn(files, parent);
       final staging = '$parent/.codewalk-${mintCommandId().value}';
       final temp = '$staging/edit';
       job.check();

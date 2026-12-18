@@ -196,6 +196,9 @@ mixin ClaudeSessionEngine {
             complete: true,
           ),
           selection: SnapshotValue(value: watch.selection, boundary: boundary),
+          plan: page?.plan == null
+              ? null
+              : SnapshotValue(value: page!.plan!, boundary: boundary),
           nextHistoryCursor: page?.olderCursor,
           hasMoreHistory: hasOlder,
         ),

@@ -32,12 +32,25 @@ final class ClaudeForkFileOutcome {
 
 /// Reads the source transcript, transforms it in Dart and writes the copy
 /// next to it. No Claude process runs and the source file is only read.
+Future<bool> claudeRemoveForkedTranscript(
+  ClaudeShell shell,
+  String sessionId,
+) async {
+  try {
+    final result = await shell.run(claudeForkRemoveScript, [sessionId]);
+    return result.exitCode == 0;
+  } on Object {
+    return false;
+  }
+}
+
 Future<ClaudeForkFileOutcome> claudeForkTranscriptFile({
   required ClaudeShell shell,
   required HarnessRef harness,
   required String version,
   required String sourceSessionId,
   required String title,
+  String? directory,
   ItemId? upTo,
   DateTime? now,
   String Function()? newUuid,
@@ -69,6 +82,16 @@ Future<ClaudeForkFileOutcome> claudeForkTranscriptFile({
     return const ClaudeForkFileOutcome.failed(
       code: 'notFound',
       message: 'The session transcript was not found',
+    );
+  }
+  final sourceCwd = claudeForkTranscriptCwd(sourceBytes);
+  final projectDir = directory ?? sourceCwd;
+  if (projectDir == null ||
+      !projectDir.startsWith('/') ||
+      projectDir.contains('\u0000')) {
+    return const ClaudeForkFileOutcome.failed(
+      code: 'sourceUnavailable',
+      message: 'The session project directory is unavailable',
     );
   }
   String? upToUuid;
@@ -131,6 +154,6 @@ Future<ClaudeForkFileOutcome> claudeForkTranscriptFile({
   return ClaudeForkFileOutcome.written(
     sessionId: transcript.sessionId,
     byteCount: transcript.bytes.length,
-    sourceCwd: claudeForkTranscriptCwd(sourceBytes),
+    sourceCwd: sourceCwd,
   );
 }

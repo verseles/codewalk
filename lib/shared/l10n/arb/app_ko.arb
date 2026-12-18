@@ -1451,6 +1451,10 @@
   "@sessionsActionUnavailableMarker": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionUnavailableServer": "엔드포인트를 사용할 수 없습니다.",
+  "@sessionsActionUnavailableServer": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionUnread": "읽지 않음",
   "@sessionsActionUnread": {
     "description": "V2 bounded read-only session catalog"

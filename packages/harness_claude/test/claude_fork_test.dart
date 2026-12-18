@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -376,6 +377,62 @@ void main() {
         },
       );
 
+      test('fork refuses a missing project directory without a copy', () async {
+        final id = claudeUuid();
+        final file = sourceFile(id);
+        final entries = [
+          for (final entry in transcriptEntries(id)) {...entry}..remove('cwd'),
+        ];
+        writeEntries(file, entries);
+        final copy = await sessions.fork(sessionRef(id), title: 'No dir');
+        expect(copy.receipt.state.known, ReceiptState.unavailable);
+        expect(copy.receipt.reason, 'sourceUnavailable');
+        expect(
+          Directory(
+            file.parent.path,
+          ).listSync().whereType<File>().map((entry) => entry.path).toList(),
+          [file.path],
+        );
+      });
+
+      test('a fork closed mid-way leaves no copy or watch', () async {
+        final id = claudeUuid();
+        final file = sourceFile(id);
+        writeEntries(file, transcriptEntries(id));
+        final before = Directory(
+          file.parent.path,
+        ).listSync().whereType<File>().map((entry) => entry.path).toSet();
+        final entered = Completer<void>();
+        final release = Completer<void>();
+        final blocking = _BlockingHistory(
+          transcripts,
+          onNewest: () {
+            if (!entered.isCompleted) entered.complete();
+            return release.future;
+          },
+        );
+        final forkSessions = makeSessions(
+          rig,
+          blocking,
+          runs: runs,
+          startTimers: false,
+        );
+        addTearDown(forkSessions.close);
+        final future = forkSessions.fork(sessionRef(id), title: 'Closed');
+        await entered.future.timeout(const Duration(seconds: 10));
+        await forkSessions.close();
+        release.complete();
+        final result = await future;
+        expect(result.receipt.state.known, ReceiptState.unavailable);
+        expect(result.receipt.reason, 'closed');
+        expect(
+          Directory(
+            file.parent.path,
+          ).listSync().whereType<File>().map((entry) => entry.path).toSet(),
+          before,
+        );
+      });
+
       test('scripts confine paths and refuse existing targets', () async {
         final id = claudeUuid();
         final file = sourceFile(id);
@@ -430,6 +487,12 @@ void main() {
           File('${file.parent.path}/$newTarget.jsonl').existsSync(),
           isFalse,
         );
+        expect(
+          Directory(
+            file.parent.path,
+          ).listSync().where((entry) => entry.path.contains('.codewalk-fork-')),
+          isEmpty,
+        );
         final ok = await runs.shell.run(claudeForkWriteScript, [
           id,
           newTarget,
@@ -466,4 +529,21 @@ void main() {
       });
     });
   }
+}
+
+final class _BlockingHistory implements ClaudeHistoryPages {
+  _BlockingHistory(this._inner, {required this.onNewest});
+
+  final ClaudeHistoryPages _inner;
+  final Future<void> Function() onNewest;
+
+  @override
+  Future<ClaudeHistoryPage?> newest(String sessionId) async {
+    await onNewest();
+    return _inner.newest(sessionId);
+  }
+
+  @override
+  Future<ClaudeHistoryPage> older(String sessionId, HistoryCursor cursor) =>
+      _inner.older(sessionId, cursor);
 }

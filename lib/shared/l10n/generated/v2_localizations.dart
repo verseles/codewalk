@@ -3050,6 +3050,12 @@ abstract class V2Localizations {
   /// V2 bounded read-only session catalog
   ///
   /// In en, this message translates to:
+  /// **'The endpoint is unavailable.'**
+  String get sessionsActionUnavailableServer;
+
+  /// V2 bounded read-only session catalog
+  ///
+  /// In en, this message translates to:
   /// **'Unread'**
   String get sessionsActionUnread;
 

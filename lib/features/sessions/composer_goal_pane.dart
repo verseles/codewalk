@@ -60,10 +60,15 @@ class ComposerGoalPane extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (goal.goal case final set?)
-              ..._set(context, l10n, set)
-            else if (!readOnly)
+            if (goal.goal case final set?) ..._set(context, l10n, set),
+            if (!readOnly && goal.offers(SessionGoalAction.start)) ...[
+              if (goal.goal != null) ...[
+                const SizedBox(height: 12),
+                const Divider(height: 1),
+                const SizedBox(height: 12),
+              ],
               ..._start(context, l10n),
+            ],
             if (readOnly && goal.goal != null) ...[
               const SizedBox(height: 12),
               _Muted(l10n.goalReadOnly),

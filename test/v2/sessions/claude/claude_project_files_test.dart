@@ -278,4 +278,167 @@ void main() {
       expect(ClaudeFileMentions.capabilities(available: false), isEmpty);
     },
   );
+
+  test('denies Claude config and claude.json from a home project', () async {
+    final home = Directory('${temp.path}/home')..createSync();
+    final config = Directory('${home.path}/.claude')..createSync();
+    File('${config.path}/.credentials.json').writeAsStringSync('secret');
+    File(
+      '${home.path}/.claude.json',
+    ).writeAsStringSync('{"oauthToken":"secret"}');
+    File('${home.path}/notes.txt').writeAsStringSync('ok');
+    Link('${home.path}/alias').createSync('${config.path}/.credentials.json');
+    Link('${home.path}/cfg').createSync(config.path);
+    final guarded = ClaudeProjectFiles(
+      ProjectRef(const HostId('host'), home.path),
+      () => true,
+      () async => LocalWorkspaceSftp(),
+      configRoot: config.path,
+    );
+    expect((await guarded.list().result).map((entry) => entry.ref.path), [
+      'notes.txt',
+    ]);
+    expect(await guarded.find('credential').result, isEmpty);
+    expect((await guarded.find('').result).map((entry) => entry.ref.path), [
+      'notes.txt',
+    ]);
+    for (final path in [
+      '.claude/.credentials.json',
+      '.claude.json',
+      'alias',
+      'cfg/.credentials.json',
+    ]) {
+      await expectLater(
+        guarded.read(path, maxBytes: 100).result,
+        throwsA(_readFails(ProjectFileFailure.invalid)),
+      );
+    }
+    await expectLater(
+      guarded.list(path: '.claude').result,
+      throwsA(_readFails(ProjectFileFailure.invalid)),
+    );
+    await expectLater(
+      guarded
+          .write(
+            '.claude/new.txt',
+            bytes: utf8.encode('x'),
+            forceOverwrite: true,
+          )
+          .result,
+      throwsA(_writeFails(ProjectFileWriteFailure.untrusted)),
+    );
+    await expectLater(
+      guarded
+          .write('.claude.json', bytes: utf8.encode('x'), forceOverwrite: true)
+          .result,
+      throwsA(_writeFails(ProjectFileWriteFailure.untrusted)),
+    );
+    expect(File('${home.path}/notes.txt').readAsStringSync(), 'ok');
+    expect(
+      File('${config.path}/.credentials.json').readAsStringSync(),
+      'secret',
+    );
+    expect(
+      File('${home.path}/.claude.json').readAsStringSync(),
+      '{"oauthToken":"secret"}',
+    );
+  });
+
+  test('denies Claude config when the project is its ancestor', () async {
+    final home = Directory('${temp.path}/ancestor')..createSync();
+    final config = Directory('${home.path}/.claude')..createSync();
+    File('${config.path}/.credentials.json').writeAsStringSync('secret');
+    File('${home.path}/.claude.json').writeAsStringSync('{}');
+    final guarded = ClaudeProjectFiles(
+      ProjectRef(const HostId('host'), temp.path),
+      () => true,
+      () async => LocalWorkspaceSftp(),
+      configRoot: config.path,
+    );
+    final listed = await guarded.list().result;
+    expect(
+      listed.where((entry) => entry.ref.path.contains('.claude')),
+      isEmpty,
+    );
+    expect(
+      await guarded.findMentions('credential', limit: 200).result,
+      isEmpty,
+    );
+    final all = await guarded.findMentions('', limit: 200).result;
+    expect(all.where((entry) => entry.ref.path.contains('.claude')), isEmpty);
+    await expectLater(
+      guarded.read('ancestor/.claude/.credentials.json', maxBytes: 100).result,
+      throwsA(_readFails(ProjectFileFailure.invalid)),
+    );
+    await expectLater(
+      guarded.list(path: 'ancestor/.claude').result,
+      throwsA(_readFails(ProjectFileFailure.invalid)),
+    );
+  });
+
+  test(
+    'reaps stale staging directories safely at list, find and write',
+    () async {
+      Future<void> stale(String parent, String hex, {int files = 1}) async {
+        final dir = Directory('$parent/.codewalk-cmd_$hex')..createSync();
+        if (files >= 1) {
+          final edit = File('${dir.path}/edit')..writeAsStringSync('partial');
+          await LocalWorkspaceSftp.mode(edit.path, 0x180);
+        }
+        if (files >= 2) {
+          File('${dir.path}/other').writeAsStringSync('keep');
+        }
+        await LocalWorkspaceSftp.mode(dir.path, 0x1C0);
+        final touched = Process.runSync('touch', [
+          '-d',
+          '10 minutes ago',
+          dir.path,
+        ]);
+        expect(touched.exitCode, 0);
+      }
+
+      final editStale = Directory('$root/.codewalk-cmd_${'a' * 32}');
+      final emptyStale = Directory('$root/.codewalk-cmd_${'b' * 32}');
+      final extraStale = Directory('$root/.codewalk-cmd_${'c' * 32}');
+      final fresh = Directory('$root/.codewalk-cmd_${'d' * 32}');
+      final outside = Directory('${temp.path}/outside-dir')..createSync();
+      final linkStale = Link('$root/.codewalk-cmd_${'e' * 32}')
+        ..createSync(outside.path);
+      await stale(root, 'a' * 32);
+      await stale(root, 'b' * 32, files: 0);
+      await stale(root, 'c' * 32, files: 2);
+      fresh.createSync();
+      await LocalWorkspaceSftp.mode(fresh.path, 0x1C0);
+
+      final listed = await files.list().result;
+      expect(
+        listed.where((entry) => entry.ref.path.startsWith('.codewalk-')),
+        isEmpty,
+      );
+      expect(editStale.existsSync(), isFalse);
+      expect(emptyStale.existsSync(), isFalse);
+      expect(extraStale.existsSync(), isTrue);
+      expect(fresh.existsSync(), isTrue);
+      expect(linkStale.existsSync(), isTrue);
+      expect(outside.existsSync(), isTrue);
+
+      final findStale = Directory('$root/src/.codewalk-cmd_${'f' * 32}');
+      await stale('$root/src', 'f' * 32);
+      final found = await files.find('readme').result;
+      expect(found.map((entry) => entry.ref.path), contains('src/readme.md'));
+      expect(findStale.existsSync(), isFalse);
+
+      final writeStale = Directory('$root/src/.codewalk-cmd_${'1' * 32}');
+      await stale('$root/src', '1' * 32);
+      await files
+          .write(
+            'src/readme.md',
+            bytes: utf8.encode('changed'),
+            expectedBaseline: utf8.encode('hello'),
+          )
+          .result;
+      expect(writeStale.existsSync(), isFalse);
+      expect(File('$root/src/readme.md').readAsStringSync(), 'changed');
+    },
+  );
 }

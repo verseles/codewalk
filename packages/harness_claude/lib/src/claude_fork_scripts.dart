@@ -95,17 +95,74 @@ out="$dir/$target.jsonl"
 if [ -L "$out" ] || [ -e "$out" ]; then
   exit 64
 fi
-set -C
-if ! cat > "$out"; then
-  exit 1
-fi
-if [ -L "$out" ] || [ ! -f "$out" ]; then
-  rm -f "$out"
+tmp="$dir/.codewalk-fork-$target.$$"
+if [ -L "$tmp" ] || [ -e "$tmp" ]; then
   exit 64
 fi
-size=$(wc -c < "$out" | tr -d ' \t\r\n')
-if [ "$size" != "$length" ]; then
-  rm -f "$out"
+cleanup() {
+  if [ -n "$tmp" ]; then
+    rm -f "$tmp" 2>/dev/null || true
+    tmp=
+  fi
+}
+trap cleanup 0
+trap 'cleanup; exit 1' 1 2 15
+set -C
+if ! cat > "$tmp"; then
   exit 1
 fi
+if [ -L "$tmp" ] || [ ! -f "$tmp" ]; then
+  exit 64
+fi
+size=$(wc -c < "$tmp" | tr -d ' \t\r\n')
+if [ "$size" != "$length" ]; then
+  exit 1
+fi
+if [ -L "$out" ] || [ -e "$out" ]; then
+  exit 64
+fi
+if ! ln "$tmp" "$out" 2>/dev/null; then
+  exit 64
+fi
+rm -f "$tmp" 2>/dev/null || true
+tmp=
+if [ -L "$out" ] || [ ! -f "$out" ]; then
+  exit 64
+fi
+''';
+
+/// Removes a copy transcript a failed fork already wrote.
+///
+/// Arguments: target session UUID. Exit codes: 0 removed, 4 missing,
+/// 64 invalid or refused path, 1 removal failure.
+const claudeForkRemoveScript = r'''set -u
+if [ "$#" -lt 1 ]; then
+  exit 64
+fi
+target=$1
+config="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+case "$config" in /*) ;; *) exit 64 ;; esac
+is_uuid() {
+  printf '%s\n' "$1" |
+    grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+}
+is_uuid "$target" || exit 64
+config=$(cd "$config" 2>/dev/null && pwd -P) || exit 4
+projects="$config/projects"
+[ ! -L "$projects" ] || exit 64
+[ -d "$projects" ] || exit 4
+removed=0
+for candidate in "$projects"/*/"$target.jsonl"; do
+  [ -e "$candidate" ] || [ -L "$candidate" ] || continue
+  [ ! -L "$candidate" ] || exit 64
+  parent=${candidate%/*}
+  [ ! -L "$parent" ] || exit 64
+  [ -f "$candidate" ] || exit 64
+  pdir=$(cd "$parent" 2>/dev/null && pwd -P) || exit 64
+  case "$pdir" in "$projects"/*) ;; *) exit 64 ;; esac
+  [ "$removed" = 0 ] || exit 64
+  rm -f "$pdir/$target.jsonl" || exit 1
+  removed=1
+done
+[ "$removed" = 1 ] || exit 4
 ''';

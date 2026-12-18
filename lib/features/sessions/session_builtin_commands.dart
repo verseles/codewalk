@@ -121,7 +121,7 @@ abstract interface class SessionTurnActions {
   /// Why [action] cannot run now, or null when it can.
   SessionTurnActionUnavailable? unavailable(SessionTurnAction action);
 
-  Future<void> run(SessionTurnAction action);
+  Future<void> run(SessionTurnAction action, {BuildContext? context});
 }
 
 final class _UnboundSessionTurnActions implements SessionTurnActions {
@@ -132,7 +132,7 @@ final class _UnboundSessionTurnActions implements SessionTurnActions {
       SessionTurnActionUnavailable.notYetAvailable;
 
   @override
-  Future<void> run(SessionTurnAction action) async {}
+  Future<void> run(SessionTurnAction action, {BuildContext? context}) async {}
 }
 
 const SessionTurnActions unboundSessionTurnActions =
@@ -208,7 +208,7 @@ Future<void> runSessionBuiltinCommand(
       final reason = live == null
           ? SessionTurnActionUnavailable.needsConversation
           : actions.unavailable(action);
-      if (reason == null) return actions.run(action);
+      if (reason == null) return actions.run(action, context: context);
       tell(switch (reason) {
         SessionTurnActionUnavailable.notYetAvailable =>
           l10n.commandNotYetAvailable,

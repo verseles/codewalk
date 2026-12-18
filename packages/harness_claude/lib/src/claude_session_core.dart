@@ -226,6 +226,11 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
   void unwatch(SessionRef ref) {
     final watch = watches[ref];
     if (watch == null || --watch.holds > 0) return;
+    _removeWatch(ref, watch);
+  }
+
+  void _removeWatch(SessionRef ref, ClaudeWatch watch) {
+    if (!identical(watches[ref], watch)) return;
     watches.remove(ref);
     watch.attachGeneration++;
     watch.reconnectToken++;
@@ -510,9 +515,11 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
       claudePath: claudePath,
     );
     final outcome = await mutations.delete(ref.nativeId);
-    if (outcome == ClaudeMutationOutcome.applied && !closed) {
+    if (outcome == ClaudeMutationOutcome.applied) {
       projectDirs.remove(ref.nativeId);
-      lists.add(ClaudeListChange.sessions);
+      final watch = watches[ref];
+      if (watch != null) _removeWatch(ref, watch);
+      if (!closed) lists.add(ClaudeListChange.sessions);
     }
     return outcome;
   }

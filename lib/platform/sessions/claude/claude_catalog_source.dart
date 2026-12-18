@@ -139,14 +139,16 @@ final class ClaudeCatalogSource
     final cached = _snapshot;
     final at = _snapshotAt;
     if (cached != null &&
+        cached.revision == server.data.revision &&
         at != null &&
         refreshInterval > Duration.zero &&
         _now().difference(at) < refreshInterval) {
       return cached;
     }
     return _guard(server, () async {
+      final revision = server.data.revision;
       await _ensureReady(server);
-      final fresh = await _buildSnapshot(server);
+      final fresh = await _buildSnapshot(server, revision);
       if (_closed) {
         throw const SessionCatalogException(SessionCatalogFailure.cancelled);
       }
@@ -156,7 +158,10 @@ final class ClaudeCatalogSource
     });
   }
 
-  Future<_ClaudeSnapshot> _buildSnapshot(ClaudeServer server) async {
+  Future<_ClaudeSnapshot> _buildSnapshot(
+    ClaudeServer server,
+    int revision,
+  ) async {
     final configRoot = claudeConfigRoot(server);
     final version = claudeVersion(server);
     final readAt = _now();
@@ -241,6 +246,7 @@ final class ClaudeCatalogSource
       ownership: ownership,
       running: running,
       runningKnown: runsKnown && agentsKnown,
+      revision: revision,
     );
   }
 
@@ -651,12 +657,14 @@ final class _ClaudeSnapshot {
     required this.ownership,
     required this.running,
     required this.runningKnown,
+    required this.revision,
   });
 
   final List<SessionSummary> summaries;
   final Map<String, OwnershipInfo> ownership;
   final Set<SessionRef> running;
   final bool runningKnown;
+  final int revision;
 }
 
 /// A read whose result no longer matters once cancelled; the scripts finish

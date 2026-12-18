@@ -6,6 +6,7 @@ import 'claude_images.dart';
 import 'claude_items.dart';
 import 'claude_json.dart';
 import 'claude_protocol.dart';
+import 'claude_task_plan.dart';
 
 /// Entries per history page unless the caller asks for another size.
 const claudeHistoryPageEntries = 50;
@@ -397,7 +398,10 @@ List<ClaudeHistoryRecord> claudeTranscriptHistoryRecords(
   required String version,
   Set<int>? selectedOffsets,
   ClaudeRememberImage? rememberImage,
+  SessionOwner? planOwner,
+  void Function(PlanSnapshot plan)? onPlan,
 }) {
+  final taskPlan = planOwner == null ? null : ClaudeTaskPlan();
   final results = <String, ({ClaudeBlock block, Object? details})>{};
   for (final entry in chain) {
     if (entry.type != 'user') continue;
@@ -617,6 +621,10 @@ List<ClaudeHistoryRecord> claudeTranscriptHistoryRecords(
             }
             if (result != null) {
               tool = claudeToolResult(tool, result.block, result.details);
+              if (taskPlan != null && !result.block.isError) {
+                final plan = taskPlan.observe(tool, result.details, planOwner!);
+                if (plan != null) onPlan?.call(plan);
+              }
             }
             if (wanted(offset)) {
               records.add(ClaudeHistoryRecord(offset, tool));

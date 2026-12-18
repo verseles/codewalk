@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:codewalk/platform/sessions/claude/claude_live_directory.dart';
@@ -11,6 +12,7 @@ import 'package:codewalk/shared/sessions/prompt_outbox.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_stop.dart';
+import 'package:codewalk/shared/sessions/session_turn_actions.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harness_claude/harness_claude.dart';
@@ -427,6 +429,176 @@ void defineFakeClaudeScenarios() {
     );
 
     test(
+      'an older completed compaction notice does not hide a new compaction',
+      () async {
+        final h = await env();
+        final creation = h.directory.creationFor(
+          claudeProfile,
+          claudeCredential,
+        );
+        final gate = await creation.projectTrust(directory: target.project);
+        if (gate != null) expect(await gate.approve(), isTrue);
+        const sessionId = '11111111-1111-4111-8111-111111111111';
+        const u0 = '22222222-2222-4222-8222-222222222222';
+        const a0 = '33333333-3333-4333-8333-333333333333';
+        const old = '44444444-4444-4444-8444-444444444444';
+        const u1 = '55555555-5555-4555-8555-555555555555';
+        const a1 = '66666666-6666-4666-8666-666666666666';
+        _seedTranscript(target, sessionId, [
+          _seedUser(u0, null, 'SCRIPT:text', target.project, sessionId),
+          _seedAssistantText(a0, u0, 'ANSWER', target.project, sessionId),
+          {
+            'type': 'system',
+            'subtype': 'compact_boundary',
+            'uuid': old,
+            'parentUuid': a0,
+            'sessionId': sessionId,
+            'cwd': target.project,
+            'timestamp': '2026-01-01T00:00:02.000Z',
+            'compactMetadata': {'trigger': 'manual'},
+          },
+          _seedUser(u1, old, 'SCRIPT:text', target.project, sessionId),
+          _seedAssistantText(a1, u1, 'ANSWER', target.project, sessionId),
+        ]);
+        target.environment['FAKE_CLAUDE_COMPACT_DELAY'] = '1.0';
+        final ref = SessionRef(
+          HostId(claudeProfile.id),
+          HarnessInstanceId(claudeProfile.id),
+          sessionId,
+        );
+        final handle = await open(h, ref);
+        await until(
+          () =>
+              handle.current.state!.timeline
+                  .whereType<Notice>()
+                  .where(
+                    (item) =>
+                        item.kind.known == NoticeKind.compaction &&
+                        item.status.known == ItemStatus.completed,
+                  )
+                  .length ==
+              1,
+          'older compaction notice',
+        );
+        final turns = handle.turnActions!;
+        final first = await turns.compact(id: mintCommandId());
+        expect(first.applied, isTrue, reason: '${first.receipt?.error}');
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        expect(turns.state.compacting, isTrue);
+        await until(
+          () =>
+              handle.current.state!.timeline
+                      .whereType<Notice>()
+                      .where(
+                        (item) =>
+                            item.kind.known == NoticeKind.compaction &&
+                            item.status.known == ItemStatus.completed,
+                      )
+                      .length ==
+                  2 &&
+              !turns.state.compacting,
+          'first compaction notice',
+        );
+        final second = await turns.compact(id: mintCommandId());
+        expect(second.applied, isTrue, reason: '${second.receipt?.error}');
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        expect(turns.state.compacting, isTrue);
+        await until(
+          () =>
+              handle.current.state!.timeline
+                      .whereType<Notice>()
+                      .where(
+                        (item) =>
+                            item.kind.known == NoticeKind.compaction &&
+                            item.status.known == ItemStatus.completed,
+                      )
+                      .length ==
+                  3 &&
+              !turns.state.compacting,
+          'second compaction notice',
+        );
+      },
+    );
+
+    test(
+      'undo is unavailable on idle history without an attached run',
+      () async {
+        final h = await env();
+        const sessionId = '77777777-7777-4777-8777-777777777777';
+        const u0 = '88888888-8888-4888-8888-888888888888';
+        const a0 = '99999999-9999-4999-8999-999999999999';
+        _seedTranscript(target, sessionId, [
+          _seedUser(u0, null, 'FIRST', target.project, sessionId),
+          _seedAssistantText(a0, u0, 'ANSWER', target.project, sessionId),
+        ]);
+        final ref = SessionRef(
+          HostId(claudeProfile.id),
+          HarnessInstanceId(claudeProfile.id),
+          sessionId,
+        );
+        final handle = await open(h, ref);
+        final turns = handle.turnActions!;
+        expect(turns.state.filesOnly, isTrue);
+        expect(
+          turns.unavailable(SessionTurnAction.undo),
+          SessionTurnUnavailable.offline,
+        );
+        expect(
+          turns.unavailable(SessionTurnAction.redoNext),
+          SessionTurnUnavailable.noRevert,
+        );
+        final visible = handle.current.state!.timeline
+            .whereType<UserInput>()
+            .length;
+        expect(visible, 1);
+      },
+    );
+
+    test('rewind refusal maps to targetUnknown instead of silence', () async {
+      final h = await env();
+      final (_, handle) = await create(h);
+      await send(handle, 'SCRIPT:text');
+      await waitAnswer(handle);
+      await waitSettled(handle);
+      final turns = handle.turnActions!;
+      final input = handle.current.state!.timeline.whereType<UserInput>().last;
+      final result = await turns.stage(input.id, id: mintCommandId());
+      expect(result.applied, isFalse);
+      expect(result.receipt?.state.known, ReceiptState.unavailable);
+      expect(result.receipt?.reason, 'checkpointUnavailable');
+      expect(result.unavailable, SessionTurnUnavailable.targetUnknown);
+    });
+
+    test('the task plan is rebuilt from the transcript on restart', () async {
+      final h = await env();
+      const sessionId = '4f24b48e-90cc-4952-9a45-288bbc85e01a';
+      final fixture = File(
+        'test/contract/fixtures/claude/2.1.350/transcripts-linux-work/'
+        'todo-tools/projects/-recording-project/$sessionId.jsonl',
+      );
+      final directory = Directory(
+        '${target.configRoot}/projects/-recording-project',
+      )..createSync(recursive: true);
+      File(
+        '${directory.path}/$sessionId.jsonl',
+      ).writeAsBytesSync(fixture.readAsBytesSync());
+      final ref = SessionRef(
+        HostId(claudeProfile.id),
+        HarnessInstanceId(claudeProfile.id),
+        sessionId,
+      );
+      final handle = await open(h, ref);
+      await until(
+        () =>
+            handle.current.state?.plan?.entries.length == 1 &&
+            handle.current.state!.plan!.entries.single.status.known ==
+                PlanStatus.completed,
+        'history task plan',
+      );
+      expect(handle.current.state!.plan!.entries.single.title, 'Record a task');
+    });
+
+    test(
       'a truncated run log triggers a resync and the session keeps working',
       () async {
         final h = await env();
@@ -462,6 +634,59 @@ void defineFakeClaudeScenarios() {
       },
     );
   });
+}
+
+Map<String, Object?> _seedUser(
+  String uuid,
+  String? parent,
+  Object content,
+  String cwd,
+  String sessionId,
+) => {
+  'type': 'user',
+  'uuid': uuid,
+  'parentUuid': parent,
+  'sessionId': sessionId,
+  'cwd': cwd,
+  'timestamp': '2026-01-01T00:00:00.000Z',
+  'message': {'role': 'user', 'content': content},
+};
+
+Map<String, Object?> _seedAssistantText(
+  String uuid,
+  String parent,
+  String text,
+  String cwd,
+  String sessionId,
+) => {
+  'type': 'assistant',
+  'uuid': uuid,
+  'parentUuid': parent,
+  'sessionId': sessionId,
+  'cwd': cwd,
+  'timestamp': '2026-01-01T00:00:01.000Z',
+  'message': {
+    'id': 'msg_$uuid',
+    'type': 'message',
+    'role': 'assistant',
+    'model': 'claude-sonnet-5-5',
+    'content': [
+      {'type': 'text', 'text': text},
+    ],
+    'usage': <String, Object?>{},
+  },
+};
+
+void _seedTranscript(
+  FakeClaudeTarget target,
+  String sessionId,
+  List<Map<String, Object?>> entries,
+) {
+  final directory = Directory('${target.configRoot}/projects/-seed')
+    ..createSync(recursive: true);
+  File(
+    '${directory.path}/$sessionId.jsonl',
+  ).writeAsStringSync('${entries.map(jsonEncode).join('\n')}\n');
 }
 
 final class _FlakyWriteShell implements ClaudeShell {

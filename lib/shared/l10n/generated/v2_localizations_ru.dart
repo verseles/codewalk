@@ -1653,6 +1653,9 @@ class V2LocalizationsRu extends V2Localizations {
       'В этой сессии нечего отмечать прочитанным.';
 
   @override
+  String get sessionsActionUnavailableServer => 'Конечная точка недоступна.';
+
+  @override
   String get sessionsActionUnread => 'Не прочитано';
 
   @override

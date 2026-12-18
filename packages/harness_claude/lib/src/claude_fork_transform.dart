@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:codewalk_core/codewalk_core.dart';
 
+import 'claude_images.dart';
 import 'claude_json.dart';
 import 'claude_transcript_parser.dart';
 
@@ -95,6 +96,7 @@ String? claudeForkEntryUuid(
     chain,
     harness: harness,
     version: version,
+    rememberImage: claudeImagePlaceholder,
   );
   for (final record in records) {
     if (record.item.meta.id == itemId) {
@@ -172,7 +174,7 @@ ClaudeForkTranscript claudeForkTranscript(
         'Message $upToUuid not found in session $sourceSessionId',
       );
     }
-    main = main.sublist(0, cutoff + 1);
+    main = _cutWithToolPairs(main, cutoff + 1);
   }
 
   final uuidMapping = <String, String>{};
@@ -273,6 +275,71 @@ ClaudeForkTranscript claudeForkTranscript(
     sessionId: forkedSessionId,
     bytes: utf8.encode('${lines.join('\n')}\n'),
   );
+}
+
+Set<String> _toolUseIds(ClaudeJson entry) {
+  if (entry['type'] != 'assistant') return const {};
+  final content = object(entry['message'])['content'];
+  if (content is! List) return const {};
+  final ids = <String>{};
+  for (final block in content) {
+    if (block is ClaudeJson &&
+        block['type'] == 'tool_use' &&
+        block['id'] is String) {
+      ids.add(block['id']! as String);
+    }
+  }
+  return ids;
+}
+
+Set<String> _toolResultIds(ClaudeJson entry) {
+  if (entry['type'] != 'user') return const {};
+  final content = object(entry['message'])['content'];
+  if (content is! List) return const {};
+  final ids = <String>{};
+  for (final block in content) {
+    if (block is ClaudeJson &&
+        block['type'] == 'tool_result' &&
+        block['tool_use_id'] is String) {
+      ids.add(block['tool_use_id']! as String);
+    }
+  }
+  return ids;
+}
+
+/// Keeps the inclusive cut at [end] without leaving a tool call without its
+/// result: results of calls inside the cut are included, and a call that has
+/// no result anywhere is dropped with the entry that introduced it.
+List<ClaudeJson> _cutWithToolPairs(List<ClaudeJson> main, int end) {
+  var cut = end;
+  while (cut > 0) {
+    final uses = <String>{};
+    final results = <String>{};
+    for (var i = 0; i < cut; i++) {
+      uses.addAll(_toolUseIds(main[i]));
+      results.addAll(_toolResultIds(main[i]));
+    }
+    final pending = uses.difference(results);
+    if (pending.isEmpty) return main.sublist(0, cut);
+    var cursor = cut;
+    while (cursor < main.length && pending.isNotEmpty) {
+      final ids = _toolResultIds(main[cursor]);
+      if (ids.isEmpty || ids.intersection(pending).isEmpty) break;
+      pending.removeAll(ids);
+      cursor++;
+    }
+    if (pending.isEmpty) return main.sublist(0, cursor);
+    var owner = -1;
+    for (var i = cut - 1; i >= 0; i--) {
+      if (_toolUseIds(main[i]).any(pending.contains)) {
+        owner = i;
+        break;
+      }
+    }
+    if (owner < 0) return const [];
+    cut = owner;
+  }
+  return const [];
 }
 
 Object? _remapKept(Object? value, Map<String, String> newUuids) {

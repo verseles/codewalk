@@ -1,14 +1,18 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:codewalk/platform/sessions/claude/claude_attachments.dart';
+import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
 import 'package:codewalk/platform/storage/attachment_blob_store.dart';
 import 'package:codewalk/shared/sessions/session_attachments.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harness_claude/harness_claude.dart';
 
+import 'claude_sources_support.dart';
 import 'claude_workspace_test_support.dart';
 
 const _session = '9507619d-ac28-449c-b0a6-06969ad074aa';
@@ -235,6 +239,68 @@ void main() {
     );
   });
 
+  test('sanitizes location labels like the copy title', () async {
+    final point = GeoPoint(
+      latitude: 1.5,
+      longitude: -2.5,
+      accuracyMeters: 12,
+      label: 'a"b\u2028c\u0085d',
+    );
+    final location = AttachmentRef(
+      id: 'loc',
+      mimeType: 'application/geo+json',
+      kind: const OpenValue.known(AttachmentKind.location),
+      location: point,
+      name: point.label,
+      availability: const OpenValue.known(AttachmentAvailability.ready),
+      content: OutputRef(id: 'geo:loc', mimeType: 'application/geo+json'),
+    );
+    final prepared = await attachments.encode(
+      PromptDraft(text: '', attachments: [location]),
+      sessionId: _session,
+    );
+    expect(prepared.text, contains('12.0'));
+    expect(prepared.text, contains('"a\'b c d"'));
+    expect(prepared.text, isNot(contains('\u2028')));
+    expect(prepared.text, isNot(contains('\u0085')));
+    expect(prepared.text, isNot(contains('\n')));
+    expect(prepared.text.split('\n'), hasLength(1));
+  });
+
+  test('probes the state root through sh -c with no arguments', () async {
+    final connection = _ProbeConnection();
+    addTearDown(connection.close);
+    final server = ClaudeServer.adopted(
+      claudeTestProfile,
+      connection: connection,
+      assessment: const EndpointAssessment(
+        EndpointStatus.compatible,
+        version: '2.1.350',
+      ),
+      connect: (_, _) async => connection,
+      access: SshAccess.decode(claudeTestCredential.secret),
+    );
+    addTearDown(server.close);
+    final file = await _stage(blobs, utf8.encode('note'), 'note.txt');
+    final upload = ClaudeAttachments.forServer(
+      server,
+      blobs: blobs,
+      usable: () => true,
+    );
+    await expectLater(
+      upload.encode(
+        PromptDraft(text: 'Read', attachments: [file]),
+        sessionId: _session,
+      ),
+      throwsA(_refusal('uploadFailed')),
+    );
+    expect(connection.commands, [
+      claudeShellCommand(ClaudeAttachments.stateHomeScript, const []),
+    ]);
+    expect(connection.commands.single, startsWith("sh -c '"));
+    expect(connection.commands.single, endsWith(' sh'));
+  });
+
   test(
     'reports accepted kinds and hides media/uploads with a closed lease',
     () {
@@ -254,4 +320,34 @@ void main() {
       expect(attachments.supportsMediaRead, isFalse);
     },
   );
+}
+
+final class _ProbeConnection implements SshConnection {
+  final List<String> commands = [];
+  final _done = Completer<void>();
+
+  @override
+  Future<void> get done => _done.future;
+
+  @override
+  Future<void> close() async {
+    if (!_done.isCompleted) _done.complete();
+  }
+
+  @override
+  Future<SshRunResult> run(
+    String command, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async {
+    commands.add(command);
+    return SshRunResult(
+      stdout: utf8.encode('/tmp/state'),
+      stderr: const [],
+      exitCode: 0,
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

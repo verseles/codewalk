@@ -1569,6 +1569,9 @@ class V2LocalizationsJa extends V2Localizations {
   String get sessionsActionUnavailableMarker => 'このセッションには既読にする対象がありません。';
 
   @override
+  String get sessionsActionUnavailableServer => 'エンドポイントは利用できません。';
+
+  @override
   String get sessionsActionUnread => '未読';
 
   @override

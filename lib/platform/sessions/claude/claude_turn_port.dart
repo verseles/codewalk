@@ -28,6 +28,9 @@ final class ClaudeTurnPort implements SessionTurnActionPort {
       return SessionTurnUnavailable.noRevert;
     }
     if (!_open() || !_slot.isLive(_ref)) return SessionTurnUnavailable.offline;
+    if (action == SessionTurnAction.undo && !_slot.sessions.isAttached(_ref)) {
+      return SessionTurnUnavailable.offline;
+    }
     if (_pending ||
         (action == SessionTurnAction.compact &&
             _slot.compacting.contains(_ref))) {
@@ -91,8 +94,33 @@ final class ClaudeTurnPort implements SessionTurnActionPort {
       receipt: receipt,
       applied:
           known == ReceiptState.accepted || known == ReceiptState.duplicate,
-      unavailable: receipt == null ? SessionTurnUnavailable.offline : null,
+      unavailable: _receiptUnavailable(receipt),
     );
+  }
+
+  static SessionTurnUnavailable? _receiptUnavailable(CommandReceipt? receipt) {
+    if (receipt == null) return SessionTurnUnavailable.offline;
+    switch (receipt.state.known) {
+      case ReceiptState.accepted:
+      case ReceiptState.duplicate:
+        return null;
+      case ReceiptState.rejected:
+        return switch (receipt.error?.rawType) {
+          'sessionBusy' => SessionTurnUnavailable.busy,
+          _ => SessionTurnUnavailable.targetUnknown,
+        };
+      case ReceiptState.unavailable:
+        return switch (receipt.reason) {
+          'sessionBusy' => SessionTurnUnavailable.busy,
+          'checkpointUnavailable' ||
+          'invalidCheckpoint' => SessionTurnUnavailable.targetUnknown,
+          _ => SessionTurnUnavailable.offline,
+        };
+      case ReceiptState.uncertain:
+      case ReceiptState.unknown:
+      case null:
+        return SessionTurnUnavailable.unconfirmed;
+    }
   }
 
   @override
@@ -101,7 +129,7 @@ final class ClaudeTurnPort implements SessionTurnActionPort {
       return SessionTurnResult(unavailable: reason);
     }
     _slot.turnActions.add(_ref);
-    _slot.compacting.add(_ref);
+    _slot.beginCompacting(_ref);
     _slot.publish(_ref);
     CommandReceipt? receipt;
     try {
@@ -112,7 +140,7 @@ final class ClaudeTurnPort implements SessionTurnActionPort {
       _slot.turnActions.remove(_ref);
       final known = receipt?.state.known;
       if (known != ReceiptState.accepted && known != ReceiptState.duplicate) {
-        _slot.compacting.remove(_ref);
+        _slot.endCompacting(_ref);
       }
       if (!_slot.closed) _slot.publish(_ref);
     }
@@ -121,7 +149,7 @@ final class ClaudeTurnPort implements SessionTurnActionPort {
       receipt: receipt,
       applied:
           known == ReceiptState.accepted || known == ReceiptState.duplicate,
-      unavailable: receipt == null ? SessionTurnUnavailable.offline : null,
+      unavailable: _receiptUnavailable(receipt),
     );
   }
 

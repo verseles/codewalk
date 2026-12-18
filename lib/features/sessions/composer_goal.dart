@@ -68,9 +68,12 @@ final class ComposerGoal extends ChangeNotifier {
       return false;
     }
     final goal = this.goal;
+    final startAgain =
+        port?.capabilities[GoalCapabilities.startAgain]?.isAvailable == true;
     return switch (action) {
       // A sub-conversation works for its parent; it starts no goal.
-      SessionGoalAction.start => goal == null && !controller.isChild,
+      SessionGoalAction.start =>
+        !controller.isChild && (goal == null || startAgain),
       SessionGoalAction.pause => goal?.isActive ?? false,
       SessionGoalAction.resume => goal != null && _stopped(goal),
       SessionGoalAction.clear => goal != null,

@@ -1451,6 +1451,10 @@
   "@sessionsActionUnavailableMarker": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionUnavailableServer": "এন্ডপয়েন্টটি উপলব্ধ নয়।",
+  "@sessionsActionUnavailableServer": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionUnread": "অপঠিত",
   "@sessionsActionUnread": {
     "description": "V2 bounded read-only session catalog"

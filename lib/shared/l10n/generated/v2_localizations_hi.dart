@@ -1642,6 +1642,9 @@ class V2LocalizationsHi extends V2Localizations {
       'इस सत्र में पढ़े हुए के रूप में चिह्नित करने को कुछ नहीं है।';
 
   @override
+  String get sessionsActionUnavailableServer => 'एंडपॉइंट उपलब्ध नहीं है।';
+
+  @override
   String get sessionsActionUnread => 'अपठित';
 
   @override

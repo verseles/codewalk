@@ -1670,6 +1670,9 @@ class V2LocalizationsIt extends V2Localizations {
       'Questa sessione non ha nulla da segnare come letto.';
 
   @override
+  String get sessionsActionUnavailableServer => 'L’endpoint non è disponibile.';
+
+  @override
   String get sessionsActionUnread => 'Non letto';
 
   @override

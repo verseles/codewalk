@@ -1451,6 +1451,10 @@
   "@sessionsActionUnavailableMarker": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionUnavailableServer": "एंडपॉइंट उपलब्ध नहीं है।",
+  "@sessionsActionUnavailableServer": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionUnread": "अपठित",
   "@sessionsActionUnread": {
     "description": "V2 bounded read-only session catalog"

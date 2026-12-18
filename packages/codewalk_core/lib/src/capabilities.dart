@@ -45,6 +45,13 @@ abstract final class GoalCapabilities {
   static const resume = 'goal.resume';
   static const clear = 'goal.clear';
 
+  /// An optional capability: the harness accepts a new `start` while a goal
+  /// already exists, replacing it. Harnesses that omit it keep start offered
+  /// only while no goal is set.
+  static const startAgain = 'goal.startAgain';
+
+  /// The actions harnesses offer without additional opt-in. [startAgain] is
+  /// checked separately by a harness that supports it.
   static const keys = <String>[start, pause, resume, clear];
 }
 

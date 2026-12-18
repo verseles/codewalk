@@ -97,11 +97,23 @@ mixin ClaudeSessionFork {
       version: version,
       sourceSessionId: source.nativeId,
       title: cleanTitle,
+      directory: hinted,
       upTo: upTo,
       now: now(),
       newUuid: claudeNewId,
     );
     if (!outcome.ok) {
+      if (outcome.code == 'sourceUnavailable') {
+        return ClaudeCreateResult(
+          ref: source,
+          receipt: claudeUnavailable(
+            commandId,
+            source,
+            'session.fork',
+            'sourceUnavailable',
+          ),
+        );
+      }
       return ClaudeCreateResult(
         ref: source,
         receipt: claudeRejected(
@@ -112,8 +124,10 @@ mixin ClaudeSessionFork {
         ),
       );
     }
+    final sessionId = outcome.sessionId!;
     final dir = hinted ?? outcome.sourceCwd;
     if (dir == null || !dir.startsWith('/') || dir.contains('\u0000')) {
+      await claudeRemoveForkedTranscript(runs.shell, sessionId);
       return ClaudeCreateResult(
         ref: source,
         receipt: claudeUnavailable(
@@ -124,96 +138,151 @@ mixin ClaudeSessionFork {
         ),
       );
     }
-    final sessionId = outcome.sessionId!;
     final ref = SessionRef(harness.host, harness.harness, sessionId);
-    projectDirs[sessionId] = dir;
-    final watch = ClaudeWatch(ref, dir)
-      ..title = cleanTitle
-      ..selection = chosen;
-    watches[ref] = watch;
-    store.open(ref);
-    final observedAt = now();
-    final ownership = claudeOwnership(
-      now: observedAt,
-      external: null,
-      ownLive: false,
-      runId: null,
-    );
-    ClaudeHistoryPage? page;
-    try {
-      page = await history.newest(sessionId);
-    } on Object {
-      page = null;
+    var opened = false;
+    Future<void> discardCopy() async {
+      watches.remove(ref);
+      if (opened) {
+        try {
+          store.close(ref);
+        } on Object {
+          // The store may already be closed.
+        }
+      }
+      projectDirs.remove(sessionId);
+      await claudeRemoveForkedTranscript(runs.shell, sessionId);
     }
-    const generation = 'fork';
-    final readStart = nextPosition();
-    store.startHydration(ref, generation: generation, readStart: readStart);
-    final boundary = SnapshotBoundary(
-      owner: SessionOwner(ref),
-      hydrationGeneration: generation,
-      readStart: readStart,
-      readStartedAt: observedAt,
-      source: SourceProvenance(
-        harness: harness,
-        version: version,
-        nativeType: 'fork',
-      ),
-      authority: const OpenValue.known(SnapshotAuthority.authoritative),
-    );
-    store.applySnapshot(
-      ref,
-      SessionSnapshot(
-        ref: ref,
+
+    if (closed) {
+      await discardCopy();
+      return ClaudeCreateResult(
+        ref: source,
+        receipt: claudeUnavailable(commandId, source, 'session.fork', 'closed'),
+      );
+    }
+    try {
+      projectDirs[sessionId] = dir;
+      final watch = ClaudeWatch(ref, dir)
+        ..title = cleanTitle
+        ..selection = chosen;
+      watches[ref] = watch;
+      store.open(ref);
+      opened = true;
+      final observedAt = now();
+      final ownership = claudeOwnership(
+        now: observedAt,
+        external: null,
+        ownLive: false,
+        runId: null,
+      );
+      ClaudeHistoryPage? page;
+      try {
+        page = await history.newest(sessionId);
+      } on Object {
+        page = null;
+      }
+      if (closed) {
+        await discardCopy();
+        return ClaudeCreateResult(
+          ref: source,
+          receipt: claudeUnavailable(
+            commandId,
+            source,
+            'session.fork',
+            'closed',
+          ),
+        );
+      }
+      const generation = 'fork';
+      final readStart = nextPosition();
+      store.startHydration(ref, generation: generation, readStart: readStart);
+      final boundary = SnapshotBoundary(
+        owner: SessionOwner(ref),
         hydrationGeneration: generation,
-        info: SnapshotValue(
-          value: SessionInfo(
-            ref: ref,
-            title: cleanTitle,
-            ownership: ownership,
-            project: ProjectRef(ref.host, dir),
-            lineage: const SessionLineage(),
+        readStart: readStart,
+        readStartedAt: observedAt,
+        source: SourceProvenance(
+          harness: harness,
+          version: version,
+          nativeType: 'fork',
+        ),
+        authority: const OpenValue.known(SnapshotAuthority.authoritative),
+      );
+      store.applySnapshot(
+        ref,
+        SessionSnapshot(
+          ref: ref,
+          hydrationGeneration: generation,
+          info: SnapshotValue(
+            value: SessionInfo(
+              ref: ref,
+              title: cleanTitle,
+              ownership: ownership,
+              project: ProjectRef(ref.host, dir),
+              lineage: const SessionLineage(),
+            ),
+            boundary: boundary,
           ),
-          boundary: boundary,
-        ),
-        execution: SnapshotValue(
-          value: ExecutionState(
-            kind: const OpenValue.known(ExecutionKind.idle),
+          execution: SnapshotValue(
+            value: ExecutionState(
+              kind: const OpenValue.known(ExecutionKind.idle),
+            ),
+            boundary: boundary,
           ),
-          boundary: boundary,
+          timeline: SnapshotCollection(
+            values: page?.items ?? const <TimelineItem>[],
+            boundary: boundary,
+            complete: true,
+          ),
+          interactions: SnapshotCollection(
+            values: const <InteractionRequest>[],
+            boundary: boundary,
+            complete: true,
+          ),
+          selection: SnapshotValue(value: chosen, boundary: boundary),
+          plan: page?.plan == null
+              ? null
+              : SnapshotValue(value: page!.plan!, boundary: boundary),
+          nextHistoryCursor: page?.olderCursor,
+          hasMoreHistory: page?.olderCursor != null,
         ),
-        timeline: SnapshotCollection(
-          values: page?.items ?? const <TimelineItem>[],
-          boundary: boundary,
-          complete: true,
-        ),
-        interactions: SnapshotCollection(
-          values: const <InteractionRequest>[],
-          boundary: boundary,
-          complete: true,
-        ),
-        selection: SnapshotValue(value: chosen, boundary: boundary),
-        nextHistoryCursor: page?.olderCursor,
-        hasMoreHistory: page?.olderCursor != null,
-      ),
-    );
-    watch
-      ..ownership = ownership
-      ..externalOwner = null
-      ..readOnly = false
-      ..run = null
-      ..runPid = null
-      ..events = ClaudeEvents(
-        session: ref,
-        version: version,
-        rememberImage: rememberImage,
-      )
-      ..syncedAt = now()
-      ..phase = ClaudeWatchPhase.live;
-    lists.add(ClaudeListChange.sessions);
-    mark(ref);
-    return ClaudeCreateResult(
-      ref: ref,
-      receipt: claudeAccepted(commandId, ref, nativeRef: sessionId),
-    );
+      );
+      watch
+        ..ownership = ownership
+        ..externalOwner = null
+        ..readOnly = false
+        ..run = null
+        ..runPid = null
+        ..events = ClaudeEvents(
+          session: ref,
+          version: version,
+          rememberImage: rememberImage,
+        )
+        ..syncedAt = now()
+        ..phase = ClaudeWatchPhase.live;
+      lists.add(ClaudeListChange.sessions);
+      mark(ref);
+      return ClaudeCreateResult(
+        ref: ref,
+        receipt: claudeAccepted(commandId, ref, nativeRef: sessionId),
+      );
+    } on Object catch (error) {
+      await discardCopy();
+      if (closed) {
+        return ClaudeCreateResult(
+          ref: source,
+          receipt: claudeUnavailable(
+            commandId,
+            source,
+            'session.fork',
+            'closed',
+          ),
+        );
+      }
+      return ClaudeCreateResult(
+        ref: source,
+        receipt: claudeRejected(commandId, source, 'forkFailed', '$error'),
+      );
+    }
   }
 }

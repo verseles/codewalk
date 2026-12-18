@@ -1572,6 +1572,9 @@ class V2LocalizationsKo extends V2Localizations {
   String get sessionsActionUnavailableMarker => '이 세션에는 읽음으로 표시할 항목이 없습니다.';
 
   @override
+  String get sessionsActionUnavailableServer => '엔드포인트를 사용할 수 없습니다.';
+
+  @override
   String get sessionsActionUnread => '읽지 않음';
 
   @override

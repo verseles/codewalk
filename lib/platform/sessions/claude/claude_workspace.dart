@@ -4,6 +4,7 @@ import '../../../shared/sessions/session_attachments.dart';
 import 'claude_attachments.dart';
 import 'claude_project_files.dart';
 import 'claude_servers.dart';
+import 'claude_support.dart';
 import 'claude_terminal.dart';
 import 'claude_workspace_sftp.dart';
 
@@ -32,6 +33,13 @@ ClaudeProjectFiles claudeProjectFilesFor(
   openSftp == null
       ? () => openClaudeWorkspaceSftp(server)
       : () => openSftp(server),
+  configRoot: () {
+    try {
+      return claudeConfigRoot(server);
+    } on FormatException {
+      return null;
+    }
+  }(),
 );
 
 ClaudeAttachments claudeAttachmentsFor(

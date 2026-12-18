@@ -1451,6 +1451,10 @@
   "@sessionsActionUnavailableMarker": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionUnavailableServer": "اینڈ پوائنٹ دستیاب نہیں ہے۔",
+  "@sessionsActionUnavailableServer": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionUnread": "غیر پڑھا ہوا",
   "@sessionsActionUnread": {
     "description": "V2 bounded read-only session catalog"

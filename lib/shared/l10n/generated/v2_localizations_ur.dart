@@ -1640,6 +1640,9 @@ class V2LocalizationsUr extends V2Localizations {
       'اس سیشن میں پڑھا ہوا دکھانے کے لیے کچھ نہیں ہے۔';
 
   @override
+  String get sessionsActionUnavailableServer => 'اینڈ پوائنٹ دستیاب نہیں ہے۔';
+
+  @override
   String get sessionsActionUnread => 'غیر پڑھا ہوا';
 
   @override

@@ -23,6 +23,9 @@ enum SessionActionReason {
   /// The profile's credential was refused by the endpoint.
   authenticationRequired,
 
+  /// The endpoint answered that it is unavailable or could not be reached.
+  unavailable,
+
   /// The loaded rows are not the endpoint's current answer.
   listNotCurrent,
 
