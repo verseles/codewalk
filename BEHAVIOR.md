@@ -1077,17 +1077,41 @@ A goal is an objective the harness pursues by itself, turn after turn, until it 
 - **Then** Codex tells how full the context is only while a conversation answers: one opened for the first time since the app started shows it from its next answer on
 - **Then** cost, redo, agents and server commands are not shown; in a browser a saved Codex server says it needs the installed app
 
+### V2 Claude Code servers
+
+- **Given** a saved Claude Code server (ADR-073), in the Android or desktop apps
+- **When** the app reaches it
+- **Then** one SSH connection per server goes to the same Claude Code the terminal on that machine uses, signed in as the user; nothing of CodeWalk is installed there, and conversations begun in either place are the same ones; Claude Code 2.1.322 is the oldest accepted, and a server running Windows is not supported
+- **Then** answering runs one detached `claude` process per active conversation on the server; it keeps running when the app goes away and the app re-attaches to it on return; an idle run nobody is watching is ended after 2 hours, and a run whose input and output have both been untouched for 24 hours is ended by its watchdog on the server
+- **Then** the list, search, projects (the directories its conversations were held in) and history never start a conversation's `claude` process
+- **Then** a conversation that was started in a terminal, or that another `claude` process holds, is read-only here; continuing it is offered as Continue in a copy
+- **Then** before the first run in a project, the app asks once per project and device whether to trust that project, because `claude -p` does not ask; Cancel sends nothing and keeps the draft
+- **Then** sending, queueing, stopping, questions, approvals, Allow all, starting a goal, compacting, renaming, copying, deleting, slash commands, skills, `@` files, the file browser and editor, the terminal and the `!` shell work as on an OpenCode server, except for what follows
+- **Then** the models Claude Code offers are picked with their effort levels where a model has them, beside its permission modes (Ask, Accept edits, Plan, and Auto where the model supports it) and its agents; a change applies while a run is attached, otherwise from the next run
+- **Then** a permission request shows the tool and the input it was called with; a question arrives as a form, and asking to leave plan mode arrives as a plan approval holding the plan
+- **Then** Allow all, on by default, answers each ordinary tool permission once, one at a time, only while the conversation is open in the app; it never answers a question or a plan approval, and it saves no persistent rule
+- **Then** stopping shows "Stop requested…" until the turn ends; a prompt waiting in the queue can be cancelled before it runs
+- **Then** a prompt whose answer was lost is sent again with the same message identity, and Claude Code does not run that identity twice, so the prompt never runs twice
+- **Then** renaming and deleting work from the list without starting anything; deleting is refused while the conversation is running here or held by another process elsewhere; Continue in a copy starts a new conversation in the same project, titled with the localized "(copy)" suffix
+- **Then** undo restores the project's files to the checkpoint of the message it is pressed on and keeps the conversation whole; there is no redo
+- **Then** a goal can be started, as an objective of up to 4,000 characters sent to Claude Code; there is no pause, resume or clear for it here
+- **Then** commands the agent left running in the background are listed and can be stopped, and Claude Code's own task list shows as the task list
+- **Then** usage shows the tokens of each turn and an estimated cost, and how full the context is when Claude Code reports it; the account's usage limits are not shown
+- **Then** images travel inside the message; any other file is uploaded to a private folder on the server and named in the message by its path, up to 8 files and 20 MiB for the whole message
+- **Then** the terminal is a shell over the same SSH connection: it ends when the connection does
+- **Then** there is no Unrestricted switch; in a browser a saved Claude Code server says it is reached over SSH, which a browser cannot open, and needs the Android or desktop app
+
 ### V2 endpoint profiles and compatibility
 
 - **Given** the user opens `/hosts` in the explicit v2 app
 - **When** native profile storage is available
 - **Then** saved servers retain their labels, authored URLs, proxy paths and ports across restarts; passwords remain in the origin/profile-scoped credential vault, never in profile metadata
-- **Then** each saved server keeps the harness chosen when it was added (OpenCode today); servers saved before that choice read as OpenCode, the kind is fixed when the server is added and never changes its binding (#504)
+- **Then** each saved server keeps the harness chosen when it was added (OpenCode, Codex or Claude Code); servers saved before that choice read as OpenCode, the kind is fixed when the server is added and never changes its binding (#504)
 - **Then** servers of any harness other than OpenCode are kept in a catalog of their own, which builds before it never read, so none of them opens such a server as OpenCode; it is there again after an update, and records of it that cannot be read stay on the device and hide no OpenCode server (#530)
-- **Given** a harness reached over SSH (ADR-072; Codex today), the add screen asks for address, port (22), user, and a password or a pasted private key with its passphrase
+- **Given** a harness reached over SSH (ADR-072; Codex and Claude Code today), the add screen asks for address, port (22), user, and a password or a pasted private key with its passphrase
 - **Then** the first check stops before signing in and shows the server's SHA-256 fingerprint once; nothing is saved until the user confirms it, and a change of anything typed asks again; a server whose key later differs is refused, with nothing sent and no way around it
 - **Then** an unreadable key, a wrong passphrase, a refused sign-in, an unreachable address and a machine without the harness each say so; the first two never offer Save anyway, and no failure does before the identity was confirmed; a web server's address cannot become an SSH one, nor the reverse; sign-in and confirmed identity are kept together in the device's secure storage
-- **Then** one Add server action opens a single add screen, the `/pair` route on every width (a full page on compact windows, a dialog over the server list from 600 dp, where a tap beside it closes it, to the server list when a link opened it), which Pair again and Renew also open (#506): a harness picker on top (OpenCode selected; Codex beside it, listed but disabled in a browser, which opens no SSH connection), then a Pairing link | Manual switch that opens on the pairing link; the add screen never shows the server version, and a successful save closes it and returns to where it opened, or to the server list when a link opened it directly, even under a dialog over the app (#504); a pairing link arriving while the Manual form checks drops that check, whose late answer neither saves nor closes the screen, and shows the link mode
+- **Then** one Add server action opens a single add screen, the `/pair` route on every width (a full page on compact windows, a dialog over the server list from 600 dp, where a tap beside it closes it, to the server list when a link opened it), which Pair again and Renew also open (#506): a harness picker on top (OpenCode selected; Codex and Claude Code beside it, listed but disabled in a browser, which opens no SSH connection), then a Pairing link | Manual switch that opens on the pairing link; the add screen never shows the server version, and a successful save closes it and returns to where it opened, or to the server list when a link opened it directly, even under a dialog over the app (#504); a pairing link arriving while the Manual form checks drops that check, whose late answer neither saves nor closes the screen, and shows the link mode
 - **Then** each saved server keeps localized check and delete actions; an in-flight saved-server check shows progress and disables repeated checks
 - **Then** a catalog read failure displays a retry action rather than claiming there are no saved servers; malformed records and future schemas are preserved
 

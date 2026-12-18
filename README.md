@@ -4,7 +4,7 @@
 
 # CodeWalk
 
-**A native client for [OpenCode](https://github.com/anomalyco/opencode) and [Codex](https://github.com/openai/codex), on your phone, desktop, and browser.**
+**A native client for [OpenCode](https://github.com/anomalyco/opencode), [Codex](https://github.com/openai/codex) and Claude Code, on your phone, desktop, and browser.**
 
 [Install](#install) · [Connect](#connect-to-your-server) · [Features](#features) · [Releases](https://github.com/verseles/codewalk/releases) · [Telegram](https://t.me/codewalkapp)
 
@@ -14,7 +14,7 @@
 
 Your computer or server runs the agents; CodeWalk lets you follow and steer them from any device. Start a task at your desk, then read the answer, approve a command, or send the next prompt from your phone.
 
-CodeWalk 2 needs **OpenCode 2.0.20 or later**, or **Codex 0.166 or later** (over SSH, from the Android and desktop apps). Still on OpenCode 1? [Stay on CodeWalk 1](#channels-migration-and-uninstall).
+CodeWalk 2 needs **OpenCode 2.0.20 or later**, **Codex 0.166 or later**, or **Claude Code 2.1.322 or later** (Codex and Claude Code over SSH, from the Android and desktop apps). Still on OpenCode 1? [Stay on CodeWalk 1](#channels-migration-and-uninstall).
 
 <details>
 <summary>Watch it on a phone</summary>
@@ -110,6 +110,10 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
 You see the same conversations as in the terminal. A browser cannot open SSH connections, so this needs the Android or desktop app.
+
+### A Claude Code server
+
+Choose **Claude Code** in **Add server**, then enter the computer's address, your user, and a password or private key. It must accept SSH and have Claude Code signed in; nothing of CodeWalk is installed there. Compare the fingerprint CodeWalk shows with the computer's, which you get with the command shown under **A Codex server** above. The first time CodeWalk runs a conversation in a project there, it asks you to trust that project. You see the same conversations as in the terminal. A browser cannot open SSH connections, so this needs the Android or desktop app.
 
 ### From the browser
 
