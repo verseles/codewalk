@@ -28,16 +28,9 @@ final _credential = EndpointCredential(
 void main() {
   test('the catalog factory routes Claude Code, Codex and legacy SSH', () {
     final claude = _profile('claude', 'claude');
-    expect(
-      () => createSessionCatalogSource(claude, _credential),
-      throwsA(
-        isA<SessionCatalogException>().having(
-          (error) => error.failure,
-          'failure',
-          SessionCatalogFailure.unsupportedPlatform,
-        ),
-      ),
-    );
+    final claudeSource = createSessionCatalogSource(claude, _credential);
+    expect(claudeSource, isA<SessionCatalogSource>());
+    claudeSource.close();
     for (final kind in ['codex', null]) {
       final source = createSessionCatalogSource(
         _profile('k$kind', kind),
@@ -55,16 +48,13 @@ void main() {
       HarnessInstanceId(claude.id),
       'session-one',
     );
-    expect(
-      () => createSessionHistorySource(claude, _credential, session),
-      throwsA(
-        isA<SessionHistoryException>().having(
-          (error) => error.failure,
-          'failure',
-          SessionHistoryFailure.unsupportedPlatform,
-        ),
-      ),
+    final claudeSource = createSessionHistorySource(
+      claude,
+      _credential,
+      session,
     );
+    expect(claudeSource, isA<SessionHistorySource>());
+    claudeSource.close();
     for (final kind in ['codex', null]) {
       final profile = _profile('h$kind', kind);
       final source = createSessionHistorySource(
@@ -91,7 +81,7 @@ void main() {
     expect(claudeSource, isA<SessionActionSource>());
     expect(
       (await claudeSource.support()).reason,
-      SessionActionReason.unsupportedPlatform,
+      SessionActionReason.authenticationRequired,
     );
     claudeSource.close();
     for (final kind in ['codex', null]) {

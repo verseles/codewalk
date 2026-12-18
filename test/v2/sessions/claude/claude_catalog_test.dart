@@ -1,0 +1,647 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:codewalk/platform/sessions/claude/claude_action_source.dart';
+import 'package:codewalk/platform/sessions/claude/claude_catalog_source.dart';
+import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
+import 'package:codewalk/shared/sessions/session_actions.dart';
+import 'package:codewalk/shared/sessions/session_catalog_source.dart';
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'claude_sources_support.dart';
+
+List<String> _titles(Page<SessionSummary> page) => [
+  for (final row in page.items) row.info.title,
+];
+
+void main() {
+  test('list is newest first, filtered by directory and locally searchable, '
+      'paged, and reads one summary', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    seedScenario(
+      harness,
+      'task',
+      modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 10),
+    );
+    seedScenario(
+      harness,
+      'text',
+      modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 20),
+    );
+    seedScenario(
+      harness,
+      'write-edit',
+      modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 30),
+    );
+    seedScenario(
+      harness,
+      'plan',
+      slug: '-recording-other',
+      replaceCwd: '/recording/other',
+      modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 40),
+    );
+    final connection = connectionFor(harness);
+    final source = catalogFor(connection);
+    addTearDown(() async {
+      source.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+
+    final all = await source.list(SessionQuery()).result;
+    expect(_titles(all), [
+      'SCRIPT:plan',
+      'SCRIPT:edit',
+      'SCRIPT:text',
+      'SCRIPT:task',
+    ]);
+    expect(all.nextCursor, isNull);
+
+    const project = '/recording/project';
+    final filtered = await source
+        .list(
+          SessionQuery(project: ProjectRef(claudeTestHarness.host, project)),
+        )
+        .result;
+    expect(_titles(filtered), ['SCRIPT:edit', 'SCRIPT:text', 'SCRIPT:task']);
+
+    final searched = await source
+        .list(
+          SessionQuery(
+            search: '  edit ',
+            project: ProjectRef(claudeTestHarness.host, project),
+          ),
+        )
+        .result;
+    expect(_titles(searched), ['SCRIPT:edit']);
+
+    final first = await source
+        .list(
+          SessionQuery(
+            project: ProjectRef(claudeTestHarness.host, project),
+            limit: 2,
+          ),
+        )
+        .result;
+    expect(_titles(first), ['SCRIPT:edit', 'SCRIPT:text']);
+    expect(first.nextCursor, '2');
+    final second = await source
+        .list(
+          SessionQuery(
+            project: ProjectRef(claudeTestHarness.host, project),
+            limit: 2,
+            cursor: first.nextCursor,
+          ),
+        )
+        .result;
+    expect(_titles(second), ['SCRIPT:task']);
+    expect(second.nextCursor, isNull);
+
+    await expectLater(
+      source.list(SessionQuery(cursor: 'bad')).result,
+      throwsA(
+        isA<SessionCatalogException>().having(
+          (error) => error.failure,
+          'failure',
+          SessionCatalogFailure.invalidCursor,
+        ),
+      ),
+    );
+
+    final expected = {
+      for (final row in await transcriptsFor(harness).summaries())
+        row.info.ref.nativeId: row,
+    };
+    final read = await source.read(claudeTestRef(taskSessionId)).result;
+    final want = expected[taskSessionId]!;
+    expect(read.info.title, 'SCRIPT:task');
+    expect(read.info.project?.canonicalDirectory, project);
+    expect((read.info.metadata?.toJson() as Map)['branch'], 'HEAD');
+    expect(read.createdAt, want.createdAt);
+    expect(read.updatedAt, want.updatedAt);
+    expect(read.info.ownership.kind, OwnershipKind.savedHistory);
+    expect(read.archivedAt, isNull);
+
+    await expectLater(
+      source.read(claudeTestRef('00000000-0000-4000-8000-000000000099')).result,
+      throwsA(
+        isA<SessionCatalogException>().having(
+          (error) => error.failure,
+          'failure',
+          SessionCatalogFailure.notFound,
+        ),
+      ),
+    );
+    expect(
+      (await source
+              .list(SessionQuery(parent: claudeTestRef(taskSessionId)))
+              .result)
+          .items,
+      isEmpty,
+    );
+  });
+
+  test('projects are the distinct transcript directories, most recent '
+      'first', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    seedScenario(
+      harness,
+      'task',
+      modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 10),
+    );
+    seedScenario(
+      harness,
+      'text',
+      modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 20),
+    );
+    seedScenario(
+      harness,
+      'plan',
+      slug: '-recording-other',
+      replaceCwd: '/recording/other',
+      modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 30),
+    );
+    final connection = connectionFor(harness);
+    final source = catalogFor(connection);
+    addTearDown(() async {
+      source.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    final projects = await source.projects().result;
+    expect(projects.map((p) => p.ref.canonicalDirectory).toList(), [
+      '/recording/other',
+      '/recording/project',
+    ]);
+  });
+
+  test('draft defaults and capabilities name what Claude Code lacks', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    final connection = connectionFor(harness);
+    final source = catalogFor(connection);
+    addTearDown(() async {
+      source.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    final defaults = await source.draftDefaults(
+      directory: harness.project.path,
+    );
+    expect(defaults.model, isNull);
+    expect(defaults.selection?.modelId, isNull);
+    expect(defaults.selection?.permissionMode, 'default');
+    expect(defaults.models, isEmpty);
+    expect(defaults.agents, isEmpty);
+    expect(defaults.supportsAgents, isFalse);
+
+    final search = source.listCapabilities[SessionListCapabilities.search]!;
+    expect(search.support.known, Support.unavailable);
+    expect(search.isAvailable, isFalse);
+    expect(search.semantics, contains('locally'));
+    expect((search.constraints.toJson() as Map)['archive'], isFalse);
+    expect(source.listCapabilities.length, 1);
+  });
+
+  test('activity and ownership see CodeWalk runs and foreign agents', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    seedScenario(
+      harness,
+      'task',
+      modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 10),
+    );
+    seedScenario(
+      harness,
+      'text',
+      modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 20),
+    );
+    seedScenario(
+      harness,
+      'write-edit',
+      modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 30),
+    );
+    final agentsFile = File('${harness.temp.path}/agents.json')
+      ..writeAsStringSync('[]');
+    harness.env['FAKE_CLAUDE_AGENTS_FILE'] = agentsFile.path;
+    final run = await harness.launch(
+      sessionId: taskSessionId,
+      projectDir: harness.project.path,
+    );
+    expect(run.pid, isNotNull);
+    agentsFile.writeAsStringSync(
+      jsonEncode([
+        {
+          'pid': run.pid,
+          'sessionId': taskSessionId,
+          'cwd': '/recording/project',
+          'status': 'busy',
+          'kind': 'interactive',
+        },
+        {
+          'pid': 424242,
+          'sessionId': textSessionId,
+          'cwd': '/recording/project',
+          'status': 'busy',
+          'kind': 'interactive',
+        },
+        {
+          'pid': 424243,
+          'sessionId': writeEditSessionId,
+          'cwd': '/recording/project',
+          'status': 'idle',
+          'kind': 'interactive',
+        },
+      ]),
+    );
+    final connection = connectionFor(harness);
+    final source = catalogFor(connection, refreshInterval: Duration.zero);
+    addTearDown(() async {
+      source.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+
+    final rows = {
+      for (final row in (await source.list(SessionQuery()).result).items)
+        row.info.ref.nativeId: row,
+    };
+    final own = rows[taskSessionId]!;
+    final foreign = rows[textSessionId]!;
+    final idleForeign = rows[writeEditSessionId]!;
+    expect(own.info.ownership.kind, OwnershipKind.liveShared);
+    expect(foreign.info.ownership.kind, OwnershipKind.runningElsewhere);
+    expect(foreign.info.ownership.proof?.source, 'claude-agents');
+    expect(foreign.info.ownership.proof?.reference, '424242');
+    expect(idleForeign.info.ownership.kind, OwnershipKind.runningElsewhere);
+    expect(idleForeign.info.ownership.proof?.reference, '424243');
+
+    final activity = await source.activity(directory: '/recording/project');
+    expect(activity.running, isNotNull);
+    expect(activity.running, contains(claudeTestRef(taskSessionId)));
+    expect(activity.running, contains(claudeTestRef(textSessionId)));
+    expect(
+      activity.running,
+      isNot(contains(claudeTestRef(writeEditSessionId))),
+    );
+    expect(activity.runs(own), isTrue);
+    expect(activity.runs(foreign), isTrue);
+    expect(activity.runs(idleForeign), isFalse);
+    expect(activity.waiting, isEmpty);
+  });
+
+  test('reads are cached for at most 30 s and start no timer', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    seedScenario(harness, 'text');
+    var now = DateTime.utc(2026, 1, 1, 0, 0);
+    final connection = connectionFor(harness);
+    final source = catalogFor(
+      connection,
+      now: () => now,
+      refreshInterval: const Duration(seconds: 30),
+    );
+    addTearDown(() async {
+      source.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    int sessions() => connection.commands
+        .where((command) => scriptNamesOf(command).containsKey('sessions'))
+        .length;
+
+    await source.list(SessionQuery()).result;
+    expect(sessions(), 1);
+    await source.list(SessionQuery()).result;
+    await source.read(claudeTestRef(textSessionId)).result;
+    await source.projects().result;
+    await source.activity();
+    expect(sessions(), 1);
+
+    now = now.add(const Duration(seconds: 29));
+    await source.list(SessionQuery()).result;
+    expect(sessions(), 1);
+
+    now = now.add(const Duration(seconds: 2));
+    await source.list(SessionQuery()).result;
+    expect(sessions(), 2);
+    await source.activity();
+    expect(sessions(), 2);
+  });
+
+  test('directory listing and search are confined, skip hidden and '
+      'symlink entries, and allow an explicit absolute path', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    final files = LocalTestFiles('${harness.temp.path}/fs/home');
+    final home = files.homePath;
+    files
+      ..dir('project/sub')
+      ..dir('project/.hidden')
+      ..dir('project/.git')
+      ..write('project/a.txt', 'a')
+      ..write('project/sub/b.txt', 'b')
+      ..write('project/.hidden/secret.txt', 'secret')
+      ..write('project/.git/config', 'git');
+    final outside = Directory('${harness.temp.path}/outside')
+      ..createSync(recursive: true);
+    File('${outside.path}/secret.txt').writeAsStringSync('outside');
+    Link('$home/project/link').createSync(outside.path);
+    Link('$home/project/link.txt').createSync('${outside.path}/secret.txt');
+    final connection = connectionFor(harness);
+    final source = catalogFor(connection, files: (_) async => files);
+    addTearDown(() async {
+      source.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+
+    expect((await source.location().result).canonicalDirectory, home);
+    expect(
+      (await source.location(directory: '$home/project').result)
+          .canonicalDirectory,
+      '$home/project',
+    );
+    await expectLater(
+      source.location(directory: '$home/missing').result,
+      throwsA(
+        isA<SessionCatalogException>().having(
+          (error) => error.failure,
+          'failure',
+          SessionCatalogFailure.notFound,
+        ),
+      ),
+    );
+    await expectLater(
+      source.location(directory: '$home/project/a.txt').result,
+      throwsA(isA<SessionCatalogException>()),
+    );
+
+    final direct = await source.listDirectory(home).result;
+    expect(direct.map((e) => (e.ref.path, e.kind.known)).toList(), [
+      ('project', FileKind.directory),
+    ]);
+    final project = await source.listDirectory(home, path: 'project').result;
+    expect(project.map((e) => e.ref.path).toList(), [
+      'project/a.txt',
+      'project/sub',
+    ]);
+    expect(
+      project.every((e) => e.ref.project.canonicalDirectory == home),
+      isTrue,
+    );
+    final absolute = await source
+        .listDirectory(home, path: '$home/project/sub')
+        .result;
+    expect(absolute.map((e) => e.ref.path).toList(), ['project/sub/b.txt']);
+
+    final outsideAbsolute = await source
+        .listDirectory(home, path: outside.path)
+        .result;
+    expect(outsideAbsolute.map((e) => e.ref.path).toList(), [
+      '${outside.path}/secret.txt',
+    ]);
+
+    for (final escape in [
+      '..',
+      '../outside',
+      'project/../outside',
+      'project/sub/../../outside',
+      'project/link',
+    ]) {
+      await expectLater(
+        source.listDirectory(home, path: escape).result,
+        throwsA(isA<SessionCatalogException>()),
+        reason: escape,
+      );
+    }
+    await expectLater(
+      source.listDirectory(home, path: 'project/link/secret.txt').result,
+      throwsA(isA<SessionCatalogException>()),
+    );
+
+    final found = await source.findDirectories(home, 'sub').result;
+    expect(found.map((e) => e.ref.path).toList(), ['project/sub']);
+    expect(found.every((e) => e.kind.known == FileKind.directory), isTrue);
+    expect(await source.findDirectories(home, 'hidden').result, isEmpty);
+    expect(await source.findDirectories(home, 'outside').result, isEmpty);
+  });
+
+  test('cancellation, bad credentials and a closed source fail the '
+      'canonical way', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    seedScenario(harness, 'text');
+    final connection = connectionFor(harness);
+    final source = catalogFor(connection);
+    addTearDown(() async {
+      source.close();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+
+    final listTask = source.list(SessionQuery());
+    listTask.cancel();
+    await expectLater(
+      listTask.result,
+      throwsA(
+        isA<SessionCatalogException>().having(
+          (error) => error.failure,
+          'failure',
+          SessionCatalogFailure.cancelled,
+        ),
+      ),
+    );
+    final readTask = source.read(claudeTestRef(textSessionId));
+    readTask.cancel();
+    await expectLater(
+      readTask.result,
+      throwsA(
+        isA<SessionCatalogException>().having(
+          (error) => error.failure,
+          'failure',
+          SessionCatalogFailure.cancelled,
+        ),
+      ),
+    );
+
+    final bad = ClaudeCatalogSource(
+      claudeTestProfile,
+      EndpointCredential(kind: EndpointAuthKind.sshLogin, secret: 'bad'),
+      servers: serversFor(connection),
+    );
+    await expectLater(
+      bad.list(SessionQuery()).result,
+      throwsA(
+        isA<SessionCatalogException>().having(
+          (error) => error.failure,
+          'failure',
+          SessionCatalogFailure.authenticationRequired,
+        ),
+      ),
+    );
+    bad.close();
+
+    final closed = ClaudeCatalogSource(
+      claudeTestProfile,
+      claudeTestCredential,
+      servers: serversFor(connection),
+    )..close();
+    await expectLater(
+      closed.list(SessionQuery()).result,
+      throwsA(
+        isA<SessionCatalogException>().having(
+          (error) => error.failure,
+          'failure',
+          SessionCatalogFailure.cancelled,
+        ),
+      ),
+    );
+    expect((await closed.activity()).running, isNull);
+  });
+
+  test('a dropped connection and a refused probe map to canonical '
+      'failures', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    seedScenario(harness, 'text');
+    final connection = connectionFor(harness);
+    final source = catalogFor(connection, refreshInterval: Duration.zero);
+    addTearDown(() async {
+      source.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    await source.list(SessionQuery()).result;
+    connection.drop();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await expectLater(
+      source.list(SessionQuery()).result,
+      throwsA(
+        isA<SessionCatalogException>().having(
+          (error) => error.failure,
+          'failure',
+          SessionCatalogFailure.connection,
+        ),
+      ),
+    );
+    expect((await source.activity()).running, isNull);
+
+    final unreachableServers = ClaudeServers(
+      linger: Duration.zero,
+      backoff: const [3600],
+      connect: (_, _) async => throw const SshException(SshFailure.unreachable),
+    );
+    final unreachable = ClaudeCatalogSource(
+      claudeTestProfile,
+      claudeTestCredential,
+      servers: unreachableServers,
+    );
+    final refusal = await unreachable
+        .list(SessionQuery())
+        .result
+        .then<Object?>((page) => page, onError: (Object error) => error);
+    expect(
+      refusal,
+      isA<SessionCatalogException>().having(
+        (error) => error.failure,
+        'failure',
+        anyOf(SessionCatalogFailure.connection, SessionCatalogFailure.timeout),
+      ),
+    );
+    unreachable.close();
+
+    final authServers = ClaudeServers(
+      linger: Duration.zero,
+      backoff: const [3600],
+      connect: (_, _) async =>
+          throw const SshException(SshFailure.refusedLogin),
+    );
+    final signedOut = ClaudeCatalogSource(
+      claudeTestProfile,
+      claudeTestCredential,
+      servers: authServers,
+    );
+    await expectLater(
+      signedOut.list(SessionQuery()).result,
+      throwsA(
+        isA<SessionCatalogException>().having(
+          (error) => error.failure,
+          'failure',
+          SessionCatalogFailure.authenticationRequired,
+        ),
+      ),
+    );
+    signedOut.close();
+
+    final oldHarness = makeClaudeHarness(
+      extraEnv: {'FAKE_CLAUDE_VERSION': '2.1.0'},
+    );
+    addTearDown(oldHarness.dispose);
+    final oldConn = connectionFor(oldHarness);
+    final old = catalogFor(oldConn);
+    addTearDown(() async {
+      old.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    await expectLater(
+      old.list(SessionQuery()).result,
+      throwsA(
+        isA<SessionCatalogException>().having(
+          (error) => error.failure,
+          'failure',
+          SessionCatalogFailure.incompatibleResponse,
+        ),
+      ),
+    );
+  });
+
+  test('actions answer unavailable and offer nothing yet', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    seedScenario(harness, 'text');
+    final connection = connectionFor(harness);
+    final servers = serversFor(connection);
+    final actions = ClaudeActionSource(
+      claudeTestProfile,
+      claudeTestCredential,
+      servers: servers,
+    );
+    addTearDown(actions.close);
+    final support = await actions.support();
+    expect(support.available, isFalse);
+    expect(support.reason, SessionActionReason.versionUnverified);
+    final row = SessionSummary(
+      info: SessionInfo(
+        ref: claudeTestRef(textSessionId),
+        title: 'SCRIPT:text',
+        ownership: const OwnershipInfo.unknown(reason: 'test'),
+      ),
+    );
+    expect(actions.viewState(row), SessionViewState.unknown);
+    expect(await actions.childCount(row), isNull);
+    expect(
+      (await actions.create(directory: harness.project.path)).outcome,
+      SessionActionOutcome.unavailable,
+    );
+    expect(
+      await actions.rename(row, 'Renamed'),
+      SessionActionOutcome.unavailable,
+    );
+    expect(await actions.delete(row), SessionActionOutcome.unavailable);
+    expect((await actions.fork(row)).outcome, SessionActionOutcome.unavailable);
+    expect(await actions.markViewed(row), SessionActionOutcome.unavailable);
+
+    final bad = ClaudeActionSource(
+      claudeTestProfile,
+      EndpointCredential(kind: EndpointAuthKind.sshLogin, secret: 'bad'),
+      servers: servers,
+    );
+    expect(
+      (await bad.support()).reason,
+      SessionActionReason.authenticationRequired,
+    );
+    bad.close();
+    actions.close();
+    expect(
+      (await actions.support()).reason,
+      SessionActionReason.authenticationRequired,
+    );
+  });
+}

@@ -1,0 +1,644 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:harness_claude/harness_claude.dart';
+
+import '../../../shared/sessions/session_activity.dart';
+import '../../../shared/sessions/session_catalog_source.dart';
+import 'claude_files.dart';
+import 'claude_servers.dart';
+import 'claude_support.dart';
+
+/// The conversations, projects and directories of one Claude Code server.
+///
+/// The list is derived from the transcripts under the config root, with the
+/// canonical summaries of the transcript parser. Running state and external
+/// owners come from CodeWalk's run directories and `claude agents --json`.
+/// Reads are on demand and cached for [refreshInterval] (30 s by default);
+/// the source starts no timer, so it never reads while nobody shows the list.
+final class ClaudeCatalogSource
+    implements SessionCatalogSource, SessionListCapabilitySource {
+  ClaudeCatalogSource(
+    EndpointProfile profile,
+    EndpointCredential credential, {
+    ClaudeServers? servers,
+    DateTime Function()? now,
+    this.refreshInterval = const Duration(seconds: 30),
+    ClaudeFilesOpener? files,
+  }) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)),
+       _now = now ?? DateTime.now,
+       _files = files ?? openClaudeSftpFiles {
+    if (refreshInterval.isNegative) {
+      throw ArgumentError.value(
+        refreshInterval,
+        'refreshInterval',
+        'Must not be negative',
+      );
+    }
+    try {
+      _lease = (servers ?? ClaudeServers.shared).acquire(profile, credential);
+    } on FormatException {
+      _lease = null;
+    }
+  }
+
+  @override
+  final HarnessRef harness;
+  final DateTime Function() _now;
+  final Duration refreshInterval;
+  final ClaudeFilesOpener _files;
+  late final ClaudeLease? _lease;
+  bool _closed = false;
+  DateTime? _snapshotAt;
+  _ClaudeSnapshot? _snapshot;
+
+  /// Claude Code has no server-side session search and no archive; titles
+  /// are filtered locally from the transcript list.
+  @override
+  Map<String, Capability> get listCapabilities => {
+    SessionListCapabilities.search: Capability(
+      support: const OpenValue.known(Support.unavailable),
+      verified: true,
+      reason: 'noServerSearch',
+      semantics:
+          'Claude Code has no server-side session search or archive; '
+          'titles are filtered locally',
+      constraints: const {'localFilter': true, 'archive': false},
+    ),
+  };
+
+  ClaudeServer _server() {
+    final lease = _lease;
+    if (lease == null) {
+      throw const SessionCatalogException(
+        SessionCatalogFailure.authenticationRequired,
+      );
+    }
+    if (_closed) {
+      throw const SessionCatalogException(SessionCatalogFailure.cancelled);
+    }
+    return lease.server;
+  }
+
+  void _ensureLive(ClaudeServer server) {
+    switch (server.phase) {
+      case ClaudeServerPhase.live:
+        if (server.connection == null) {
+          throw claudeServerUnavailable(server);
+        }
+      case ClaudeServerPhase.connecting:
+        break;
+      case ClaudeServerPhase.waiting:
+      case ClaudeServerPhase.refused:
+        throw claudeServerUnavailable(server);
+      case ClaudeServerPhase.closed:
+        throw const SessionCatalogException(SessionCatalogFailure.cancelled);
+    }
+  }
+
+  Future<void> _ensureReady(ClaudeServer server) async {
+    if (server.phase == ClaudeServerPhase.connecting) {
+      try {
+        await server.ready();
+      } on Object catch (error) {
+        throw claudeCatalogException(error, server);
+      }
+    }
+    _ensureLive(server);
+  }
+
+  Future<T> _guard<T>(ClaudeServer server, Future<T> Function() run) async {
+    try {
+      final value = await run();
+      if (_closed) {
+        throw const SessionCatalogException(SessionCatalogFailure.cancelled);
+      }
+      return value;
+    } on SessionCatalogException {
+      rethrow;
+    } on Object catch (error, stack) {
+      Error.throwWithStackTrace(claudeCatalogException(error, server), stack);
+    }
+  }
+
+  Future<_ClaudeSnapshot> _load() async {
+    final server = _server();
+    final cached = _snapshot;
+    final at = _snapshotAt;
+    if (cached != null &&
+        at != null &&
+        refreshInterval > Duration.zero &&
+        _now().difference(at) < refreshInterval) {
+      return cached;
+    }
+    return _guard(server, () async {
+      await _ensureReady(server);
+      final fresh = await _buildSnapshot(server);
+      if (_closed) {
+        throw const SessionCatalogException(SessionCatalogFailure.cancelled);
+      }
+      _snapshot = fresh;
+      _snapshotAt = _now();
+      return fresh;
+    });
+  }
+
+  Future<_ClaudeSnapshot> _buildSnapshot(ClaudeServer server) async {
+    final configRoot = claudeConfigRoot(server);
+    final version = claudeVersion(server);
+    final readAt = _now();
+    final transcripts = ClaudeTranscripts(
+      shell: server.runs.shell,
+      harness: harness,
+      configRoot: configRoot,
+      version: version,
+      now: _now,
+    );
+    final base = await transcripts.summaries();
+
+    var runsKnown = true;
+    var infos = const <ClaudeRunInfo>[];
+    try {
+      infos = await server.runs.listRuns();
+    } on Object catch (error) {
+      if (claudeFailureKind(error, server) == ClaudeFailureKind.connection) {
+        rethrow;
+      }
+      runsKnown = false;
+    }
+
+    var agentsKnown = true;
+    var agents = const <ClaudeAgent>[];
+    final claudePath = server.claudePath;
+    if (claudePath == null) {
+      agentsKnown = false;
+    } else {
+      try {
+        agents = claudeParseAgents(await server.runs.agents(claudePath));
+      } on Object catch (error) {
+        if (claudeFailureKind(error, server) == ClaudeFailureKind.connection) {
+          rethrow;
+        }
+        agentsKnown = false;
+      }
+    }
+
+    final ownership = <String, OwnershipInfo>{};
+    final running = <SessionRef>{};
+    final ownPidsCache = <String, Set<int>>{};
+    for (final row in base) {
+      final ref = row.info.ref;
+      final ownPids = ownPidsCache.putIfAbsent(
+        ref.nativeId,
+        () => claudeOwnPids(ref, infos),
+      );
+      final external = claudeExternalOwner(ref, agents, ownPids);
+      final live = claudeFindLiveRunInfo(ref, infos);
+      if (live != null) running.add(ref);
+      if (external != null || live != null) {
+        ownership[ref.nativeId] = claudeOwnership(
+          now: readAt,
+          external: external,
+          ownLive: live != null,
+          runId: live?.runId,
+        );
+      }
+    }
+    for (final agent in agents) {
+      final id = agent.sessionId;
+      if (id == null || id.isEmpty) continue;
+      if (agent.status?.toLowerCase() == 'idle') continue;
+      running.add(SessionRef(harness.host, harness.harness, id));
+    }
+    return _ClaudeSnapshot(
+      summaries: base,
+      ownership: ownership,
+      running: running,
+      runningKnown: runsKnown && agentsKnown,
+    );
+  }
+
+  SessionSummary _withOwnership(SessionSummary row, _ClaudeSnapshot snapshot) {
+    final ownership = snapshot.ownership[row.info.ref.nativeId];
+    if (ownership == null) return row;
+    return SessionSummary(
+      info: SessionInfo(
+        ref: row.info.ref,
+        title: row.info.title,
+        ownership: ownership,
+        project: row.info.project,
+        lineage: row.info.lineage,
+        metadata: row.info.metadata,
+      ),
+      execution: row.execution,
+      updatedAt: row.updatedAt,
+      createdAt: row.createdAt,
+      outcome: row.outcome,
+      view: row.view,
+      archivedAt: row.archivedAt,
+    );
+  }
+
+  List<SessionSummary> _filtered(_ClaudeSnapshot snapshot, SessionQuery query) {
+    if (query.parent != null) return const [];
+    final directory = query.project?.canonicalDirectory;
+    final term = query.search?.trim().toLowerCase();
+    final rows = [
+      for (final row in snapshot.summaries)
+        if ((directory == null ||
+                row.info.project?.canonicalDirectory == directory) &&
+            (term == null ||
+                term.isEmpty ||
+                row.info.title.toLowerCase().contains(term)))
+          _withOwnership(row, snapshot),
+    ];
+    rows.sort(_byRecent);
+    return rows;
+  }
+
+  static int _byRecent(SessionSummary a, SessionSummary b) {
+    final updated = _compareTime(a.updatedAt, b.updatedAt);
+    if (updated != 0) return updated;
+    final created = _compareTime(a.createdAt, b.createdAt);
+    if (created != 0) return created;
+    return a.info.ref.nativeId.compareTo(b.info.ref.nativeId);
+  }
+
+  static int _compareTime(DateTime? a, DateTime? b) {
+    if (a == null && b == null) return 0;
+    if (a == null) return 1;
+    if (b == null) return -1;
+    return b.compareTo(a);
+  }
+
+  @override
+  SessionCatalogTask list(SessionQuery query) => _Task(() async {
+    final server = _server();
+    return _guard(server, () async {
+      final offset = query.cursor == null ? 0 : int.tryParse(query.cursor!);
+      if (offset == null || offset < 0) {
+        throw const SessionCatalogException(
+          SessionCatalogFailure.invalidCursor,
+        );
+      }
+      final snapshot = await _load();
+      final rows = _filtered(snapshot, query);
+      if (offset >= rows.length) {
+        return Page(items: const <SessionSummary>[]);
+      }
+      final end = math.min(offset + query.limit, rows.length);
+      return Page(
+        items: rows.sublist(offset, end),
+        nextCursor: end < rows.length ? '$end' : null,
+      );
+    });
+  });
+
+  @override
+  SessionReadTask read(SessionRef ref) => _Read(() async {
+    final server = _server();
+    return _guard(server, () async {
+      final snapshot = await _load();
+      for (final row in snapshot.summaries) {
+        if (row.info.ref == ref) return _withOwnership(row, snapshot);
+      }
+      throw const SessionCatalogException(SessionCatalogFailure.notFound);
+    });
+  });
+
+  @override
+  Future<SessionActivity> activity({String? directory}) async {
+    try {
+      final snapshot = await _load();
+      if (_closed) return SessionActivity(directory: directory);
+      return SessionActivity(
+        running: snapshot.runningKnown ? snapshot.running : null,
+        directory: directory,
+        waiting: snapshot.runningKnown ? const <SessionRef>{} : null,
+      );
+    } on Object {
+      return SessionActivity(directory: directory);
+    }
+  }
+
+  @override
+  SessionCatalogRead<List<ProjectInfo>> projects() => _Job(() async {
+    final server = _server();
+    return _guard(server, () async {
+      final snapshot = await _load();
+      final rows = [...snapshot.summaries]..sort(_byRecent);
+      final seen = <String>{};
+      final projects = <ProjectInfo>[];
+      for (final row in rows) {
+        final directory = row.info.project?.canonicalDirectory;
+        if (directory == null || !seen.add(directory)) continue;
+        projects.add(ProjectInfo(ProjectRef(harness.host, directory)));
+      }
+      return projects;
+    });
+  });
+
+  @override
+  SessionCatalogRead<ProjectRef> location({
+    String? directory,
+  }) => _Job(() async {
+    final server = _server();
+    return _guard(server, () async {
+      await _ensureReady(server);
+      final files = await _files(server);
+      try {
+        if (directory != null) {
+          final clean = claudeCleanAbsolute(directory);
+          if (clean == null) {
+            throw const SessionCatalogException(SessionCatalogFailure.notFound);
+          }
+          final real = await files.canonical(clean);
+          if (real == null || await files.isDirectory(real) != true) {
+            throw const SessionCatalogException(SessionCatalogFailure.notFound);
+          }
+          return ProjectRef(harness.host, clean);
+        }
+        final home = await files.home();
+        final clean = home == null ? null : claudeCleanAbsolute(home);
+        if (clean == null) {
+          throw const SessionCatalogException(SessionCatalogFailure.notFound);
+        }
+        return ProjectRef(harness.host, clean);
+      } finally {
+        await files.close();
+      }
+    });
+  });
+
+  @override
+  SessionCatalogRead<List<FileEntry>> listDirectory(
+    String directory, {
+    String? path,
+  }) => _Job(() async {
+    final server = _server();
+    return _guard(server, () async {
+      await _ensureReady(server);
+      final base = claudeCleanAbsolute(directory);
+      if (base == null) {
+        throw const SessionCatalogException(SessionCatalogFailure.notFound);
+      }
+      final files = await _files(server);
+      try {
+        return await _listDirectory(files, base, path);
+      } finally {
+        await files.close();
+      }
+    });
+  });
+
+  Future<List<FileEntry>> _listDirectory(
+    ClaudeRemoteFiles files,
+    String base,
+    String? path,
+  ) async {
+    final realBase = await files.canonical(base);
+    if (realBase == null) {
+      throw const SessionCatalogException(SessionCatalogFailure.notFound);
+    }
+    final target = _resolveBrowse(base, path);
+    if (target == null) {
+      throw const SessionCatalogException(SessionCatalogFailure.notFound);
+    }
+    final realAt = await files.canonical(target.at);
+    if (realAt == null ||
+        (!target.absolute && !claudePathInside(realBase, realAt)) ||
+        await files.isDirectory(realAt) != true) {
+      throw const SessionCatalogException(SessionCatalogFailure.notFound);
+    }
+    final entries = await files.list(realAt);
+    if (entries == null) {
+      throw const SessionCatalogException(SessionCatalogFailure.notFound);
+    }
+    final prefix = claudeEntryPrefix(base, target.at);
+    final project = ProjectRef(harness.host, base);
+    final rows = <FileEntry>[];
+    for (final entry in entries) {
+      final name = entry.name;
+      if (name.isEmpty ||
+          name.contains('/') ||
+          name.startsWith('.') ||
+          entry.isSymbolicLink) {
+        continue;
+      }
+      rows.add(
+        FileEntry(
+          ref: FileRef(project: project, path: '$prefix$name'),
+          kind: OpenValue.known(
+            entry.isDirectory ? FileKind.directory : FileKind.file,
+          ),
+        ),
+      );
+    }
+    rows.sort(
+      (a, b) => a.ref.path.toLowerCase().compareTo(b.ref.path.toLowerCase()),
+    );
+    return rows;
+  }
+
+  ({String at, bool absolute})? _resolveBrowse(String base, String? path) {
+    if (path == null || path.isEmpty) {
+      return (at: base, absolute: false);
+    }
+    if (path.startsWith('/')) {
+      final clean = claudeCleanAbsolute(path);
+      return clean == null ? null : (at: clean, absolute: true);
+    }
+    final relative = claudeCleanRelative(path);
+    if (relative == null) return null;
+    if (relative.isEmpty) return (at: base, absolute: false);
+    return (
+      at: base == '/' ? '/$relative' : '$base/$relative',
+      absolute: false,
+    );
+  }
+
+  @override
+  SessionCatalogRead<List<FileEntry>> findDirectories(
+    String directory,
+    String query,
+  ) => _Job(() async {
+    final server = _server();
+    return _guard(server, () async {
+      await _ensureReady(server);
+      final base = claudeCleanAbsolute(directory);
+      if (base == null) {
+        throw const SessionCatalogException(SessionCatalogFailure.notFound);
+      }
+      final needle = query.trim().toLowerCase();
+      if (needle.isEmpty) return const <FileEntry>[];
+      final files = await _files(server);
+      try {
+        return await _findDirectories(files, base, needle);
+      } finally {
+        await files.close();
+      }
+    });
+  });
+
+  Future<List<FileEntry>> _findDirectories(
+    ClaudeRemoteFiles files,
+    String base,
+    String needle,
+  ) async {
+    final realBase = await files.canonical(base);
+    if (realBase == null || await files.isDirectory(realBase) != true) {
+      throw const SessionCatalogException(SessionCatalogFailure.notFound);
+    }
+    final queue = <({String absolute, String relative, int depth})>[
+      (absolute: realBase, relative: '', depth: 0),
+    ];
+    final found = <({String path, String name})>[];
+    var scanned = 0;
+    const maxDepth = 8;
+    const maxScanned = 4000;
+    const maxFound = 200;
+    while (queue.isNotEmpty &&
+        found.length < maxFound &&
+        scanned < maxScanned) {
+      final current = queue.removeAt(0);
+      final entries = await files.list(current.absolute);
+      if (entries == null) continue;
+      final sorted = [...entries]
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      for (final entry in sorted) {
+        if (scanned >= maxScanned || found.length >= maxFound) break;
+        final name = entry.name;
+        if (name.isEmpty ||
+            name.contains('/') ||
+            name.startsWith('.') ||
+            entry.isSymbolicLink ||
+            !entry.isDirectory) {
+          continue;
+        }
+        scanned++;
+        final relative = current.relative.isEmpty
+            ? name
+            : '${current.relative}/$name';
+        final absolute = current.absolute == '/'
+            ? '/$name'
+            : '${current.absolute}/$name';
+        final realChild = await files.canonical(absolute);
+        if (realChild == null || !claudePathInside(realBase, realChild)) {
+          continue;
+        }
+        found.add((path: relative, name: name));
+        if (current.depth < maxDepth) {
+          queue.add((
+            absolute: realChild,
+            relative: relative,
+            depth: current.depth + 1,
+          ));
+        }
+      }
+    }
+    int rank(String name, String path) {
+      final lowerName = name.toLowerCase();
+      final lowerPath = path.toLowerCase();
+      if (lowerName == needle) return 0;
+      if (lowerName.startsWith(needle)) return 1;
+      if (lowerPath.startsWith(needle)) return 2;
+      if (lowerName.contains(needle)) return 3;
+      return 4;
+    }
+
+    final matching =
+        [
+          for (final entry in found)
+            if (entry.name.toLowerCase().contains(needle) ||
+                entry.path.toLowerCase().contains(needle))
+              entry,
+        ]..sort((a, b) {
+          final byRank = rank(a.name, a.path).compareTo(rank(b.name, b.path));
+          return byRank != 0 ? byRank : a.path.compareTo(b.path);
+        });
+    final project = ProjectRef(harness.host, base);
+    return [
+      for (final entry in matching.take(50))
+        FileEntry(
+          ref: FileRef(project: project, path: entry.path),
+          kind: const OpenValue.known(FileKind.directory),
+        ),
+    ];
+  }
+
+  @override
+  Future<DraftDefaults> draftDefaults({required String directory}) async {
+    if (_closed) return const DraftDefaults(supportsAgents: false);
+    return const DraftDefaults(
+      selection: Selection(permissionMode: 'default'),
+      supportsAgents: false,
+    );
+  }
+
+  @override
+  void close() {
+    if (_closed) return;
+    _closed = true;
+    _snapshot = null;
+    _lease?.release();
+  }
+}
+
+final class _ClaudeSnapshot {
+  const _ClaudeSnapshot({
+    required this.summaries,
+    required this.ownership,
+    required this.running,
+    required this.runningKnown,
+  });
+
+  final List<SessionSummary> summaries;
+  final Map<String, OwnershipInfo> ownership;
+  final Set<SessionRef> running;
+  final bool runningKnown;
+}
+
+/// A read whose result no longer matters once cancelled; the scripts finish
+/// their one shot on the server.
+final class _Job<T> implements SessionCatalogRead<T> {
+  _Job(Future<T> Function() run) {
+    unawaited(
+      run().then(
+        (value) {
+          if (!_done.isCompleted) _done.complete(value);
+        },
+        onError: (Object error, StackTrace stack) {
+          if (_done.isCompleted) return;
+          _done.completeError(
+            error is SessionCatalogException
+                ? error
+                : const SessionCatalogException(
+                    SessionCatalogFailure.incompatibleResponse,
+                  ),
+            stack,
+          );
+        },
+      ),
+    );
+  }
+  final _done = Completer<T>();
+  @override
+  Future<T> get result => _done.future;
+  @override
+  void cancel() {
+    if (_done.isCompleted) return;
+    _done.completeError(
+      const SessionCatalogException(SessionCatalogFailure.cancelled),
+    );
+  }
+}
+
+final class _Task extends _Job<Page<SessionSummary>>
+    implements SessionCatalogTask {
+  _Task(super.run);
+}
+
+final class _Read extends _Job<SessionSummary> implements SessionReadTask {
+  _Read(super.run);
+}

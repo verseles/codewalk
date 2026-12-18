@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 36,
+  "artifact_seq": 37,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -590,6 +590,22 @@
       "stage": "CONT25",
       "supersedes": null,
       "title": "C2b captura logada: bloqueada"
+    },
+    "A0037": {
+      "active": true,
+      "bytes": 765,
+      "created_at": "2026-12-18T04:20:36Z",
+      "evidence": "/tmp/opencode/cc-plan/c5b-final.log",
+      "id": "A0037",
+      "impact": "Lista/historico do Claude prontos no app (oculto ate C12)",
+      "origin": "senior ses_d78c07540ffeUpI0fF5IviZw8S (deepseek)",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0037.md",
+      "purpose": "Fontes de catalogo/historico/acoes do Claude no app",
+      "rerun_when": "API de transcricoes mudar",
+      "sha256": "cc5c2f0b9a8b8a88dd74c1f2c4cc15da5df0841f4c319135995025973d9ef574",
+      "stage": "CONT25",
+      "supersedes": null,
+      "title": "C5b lista e historico no app"
     }
   },
   "checklist": [
@@ -1297,18 +1313,15 @@
     {
       "at": "2026-12-18T03:58:27Z",
       "text": "Pendencias do bloco 2 vindas da revisao b1: (a) claude_transcript_parser.dart:667 tambem usa texto 'Context compacted' -> '' no rebase (igual ao reducer); (b) README das gravacoes ja tem a linha 2.1.322 (C5a) -> sugestao atendida; (c) C6a deve passar sessionId real ao userLine apos o rebase; (d) _SshClaudeProcess.kill deve chamar SshProcess.close() apos o rebase. Metricas b1 r2 gravadas (rereview, 6 helpers)."
+    },
+    {
+      "at": "2026-12-18T04:11:36Z",
+      "text": "Pergunta ao dono via hey (~04:15 UTC), nao bloqueante ate C12: reautorizar captura logada (A recomendada: haiku, <=6 turnos, --permission-mode default, --setting-sources project, --strict-mcp-config, --disable-slash-commands; flags conferidas no claude --help 2.1.350), ou B beta, ou C emendar ADR. Gravador com modo --signed-in commitado em 089159dd."
     }
   ],
-  "generation": 213,
+  "generation": 215,
   "next_action": "Quando C2b e C5b voltarem: commits; rebase de codewalk-cc (6644bfaa..d9de8f68 + C2b/C5b) sobre origin/main 9a10f43e; aplicar pendencias (texto compactacao no parser, sessionId real, SshProcess.close no stop); despachar C6b",
-  "pending_operation": {
-    "expected_bytes": 6000,
-    "expected_seconds": 2400,
-    "id": "op_4e8aebc23772",
-    "kind": "subagent",
-    "prepared_at": "2026-12-18T04:11:20Z",
-    "purpose": "Restante em voo: C5b (lista/historico no app)"
-  },
+  "pending_operation": null,
   "queued_followups": [
     {
       "at": "2026-12-17T14:37:18Z",
@@ -1351,7 +1364,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T04:11:20Z",
+  "updated_at": "2026-12-18T04:20:36Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

@@ -8,6 +8,9 @@ import '../../../shared/sessions/session_catalog_source.dart';
 import '../../../shared/sessions/session_history_source.dart';
 import '../../../shared/sessions/session_live_source.dart';
 import '../../storage/payload_store.dart';
+import 'claude_action_source.dart';
+import 'claude_catalog_source.dart';
+import 'claude_history_source.dart';
 
 // C4 makes Claude Code a server the app can probe and route. Its catalog,
 // history, live sessions and actions arrive in C5-C7; until then each entry
@@ -17,19 +20,19 @@ import '../../storage/payload_store.dart';
 SessionCatalogSource? claudeCatalogSource(
   EndpointProfile profile,
   EndpointCredential credential,
-) => null;
+) => ClaudeCatalogSource(profile, credential);
 
 SessionActionSource? claudeActionSource(
   EndpointProfile profile,
   EndpointCredential credential, {
   void Function(SessionRef session)? onDeleted,
-}) => null;
+}) => ClaudeActionSource(profile, credential, onDeleted: onDeleted);
 
 SessionHistorySource? claudeHistorySource(
   EndpointProfile profile,
   EndpointCredential credential,
   SessionRef session,
-) => null;
+) => ClaudeHistorySource(profile, credential, session);
 
 SessionLiveDirectory? claudeLiveDirectory({
   PayloadStore? payloads,
