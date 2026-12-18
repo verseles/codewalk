@@ -302,7 +302,7 @@ acquire_lock() {
       if reap_owned "$l.reap"; then
         np=$(cat "$l/pid" 2>/dev/null || true)
         nb=$(cat "$l/boot" 2>/dev/null || true)
-        if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ]; then
+        if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ] && lock_stale "$l"; then
           rm -rf "$l" 2>/dev/null || true
         fi
         if reap_owned "$l.reap"; then
@@ -1228,7 +1228,8 @@ bool isClaudeUuid(String value) => RegExp(
 final _tokenPattern = RegExp(r'^[A-Za-z0-9._:-]{1,200}$');
 
 /// Whether [value] is safe as a request id argument to the write script.
-bool isClaudeToken(String value) => _tokenPattern.hasMatch(value);
+bool isClaudeToken(String value) =>
+    _tokenPattern.hasMatch(value) && !RegExp(r'^\.+$').hasMatch(value);
 
 final _launchTokenPattern = RegExp(r'^[A-Za-z0-9._:@/\[\]-]{1,200}$');
 

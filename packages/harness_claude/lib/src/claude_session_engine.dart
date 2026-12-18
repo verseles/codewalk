@@ -514,12 +514,11 @@ mixin ClaudeSessionEngine {
     }
   }
 
-  Future<void> markRunEnded(
+  void resolveOpenInteractions(
     SessionRef ref,
-    ClaudeWatch watch, {
-    String? reason,
-  }) async {
-    if (!isCurrentWatch(ref, watch)) return;
+    ClaudeWatch watch,
+    String label,
+  ) {
     final open = <String, DomainOwner>{};
     for (final request
         in store.peek(ref)?.interactions ?? const <InteractionRequest>[]) {
@@ -528,12 +527,11 @@ mixin ClaudeSessionEngine {
     for (final id in watch.requests.keys) {
       open.putIfAbsent(id, () => SessionOwner(ref));
     }
-    final endMeta = reason == null ? 'run.ended' : 'run.ended:$reason';
     for (final entry in open.entries) {
       reduceEvent(
         ref,
         InteractionResolved(
-          meta: meta(ref, endMeta),
+          meta: meta(ref, label),
           resolution: InteractionResolution(
             id: InteractionId(entry.key),
             owner: entry.value,
@@ -543,6 +541,19 @@ mixin ClaudeSessionEngine {
         ),
       );
     }
+  }
+
+  Future<void> markRunEnded(
+    SessionRef ref,
+    ClaudeWatch watch, {
+    String? reason,
+  }) async {
+    if (!isCurrentWatch(ref, watch)) return;
+    resolveOpenInteractions(
+      ref,
+      watch,
+      reason == null ? 'run.ended' : 'run.ended:$reason',
+    );
     watch
       ..run = null
       ..runPid = null
@@ -1139,6 +1150,7 @@ mixin ClaudeSessionEngine {
         watch.run != null) {
       return watch.run;
     }
+    resolveOpenInteractions(ref, watch, 'run.adopted');
     watch
       ..run = run
       ..runPid = info.meta?.pid
@@ -1224,6 +1236,7 @@ mixin ClaudeSessionEngine {
       );
       setOwnership(ref, watch, ownership);
       if (watch.attached || watch.run != null) {
+        resolveOpenInteractions(ref, watch, 'external.owner');
         watch
           ..run = null
           ..runPid = null

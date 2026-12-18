@@ -259,10 +259,14 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
       await refresh(ref);
       return;
     }
+    final wasAttached = watch.attached;
     await refreshOwnershipFor(ref, watch);
     if (!isCurrentWatch(ref, watch) || watch.run != run) return;
     if (watch.readOnly) return;
-    if (watch.attached) return;
+    if ((!wasAttached && watch.attached) ||
+        (watch.ownershipUnknown && watch.attached)) {
+      return;
+    }
     await detach(ref, watch);
     if (!isCurrentWatch(ref, watch) || watch.run != run) return;
     await startFollower(ref, watch, run, cursor: watch.cursor);

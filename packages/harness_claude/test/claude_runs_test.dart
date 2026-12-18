@@ -312,7 +312,38 @@ void main() {
           journalLines.where((line) => line.contains(request.requestId)).length,
           1,
         );
+        expect(
+          File(
+            '${run.runDir}/delivered/answer-${request.requestId}',
+          ).existsSync(),
+          isTrue,
+        );
         await attachment.close();
+        await run.stop();
+      });
+
+      test('an answer request id made only of dots is rejected', () async {
+        harness = make();
+        final run = await harness.launch();
+        final shell = harness.runs().shell;
+        final bytes = utf8.encode('{}\n');
+        for (final rid in ['.', '..', '...']) {
+          final result = await shell.run(claudeWriteScript, [
+            run.runDir,
+            '${bytes.length}',
+            'answer',
+            rid,
+          ], stdin: bytes);
+          expect(result.exitCode, 64, reason: 'rid $rid');
+          expect(
+            Directory('${run.runDir}/delivered').existsSync(),
+            isFalse,
+            reason: 'no marker for rid $rid',
+          );
+        }
+        expect(isClaudeToken('.'), isFalse);
+        expect(isClaudeToken('..'), isFalse);
+        expect(isClaudeToken('answer'), isTrue);
         await run.stop();
       });
 
@@ -384,7 +415,9 @@ exec "$REAL_CAT" "$@"
           1,
         );
         expect(
-          File('${run.runDir}/delivered/${request.requestId}').existsSync(),
+          File(
+            '${run.runDir}/delivered/answer-${request.requestId}',
+          ).existsSync(),
           isFalse,
         );
         await Future<void>.delayed(const Duration(milliseconds: 150));
@@ -406,7 +439,9 @@ exec "$REAL_CAT" "$@"
           reason: 'completed after the retry delivered the answer',
         );
         expect(
-          File('${run.runDir}/delivered/${request.requestId}').existsSync(),
+          File(
+            '${run.runDir}/delivered/answer-${request.requestId}',
+          ).existsSync(),
           isTrue,
         );
         expect(

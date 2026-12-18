@@ -36,6 +36,10 @@ case "$kind" in
     case "$rid" in
       ''|*[!A-Za-z0-9._:-]*) exit 64 ;;
     esac
+    case "$rid" in
+      *[!.]*) ;;
+      *) exit 64 ;;
+    esac
     ;;
   *) exit 64 ;;
 esac
@@ -145,7 +149,8 @@ while [ "$n" -lt 200 ]; do
     if reap_owned "$lock.reap"; then
       np=$(cat "$lock/pid" 2>/dev/null || true)
       nb=$(cat "$lock/boot" 2>/dev/null || true)
-      if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ]; then
+      if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ] &&
+        lock_stale "$lock"; then
         rm -rf "$lock" 2>/dev/null || true
       fi
       if reap_owned "$lock.reap"; then
@@ -182,7 +187,7 @@ if [ "$owned" != 1 ]; then
 fi
 reserved=0
 if [ "$kind" = answer ]; then
-  marker="$rdir/delivered/$rid"
+  marker="$rdir/delivered/answer-$rid"
   if [ -f "$rdir/in.jsonl" ] && grep -F -e "\"type\":\"control_response\"" "$rdir/in.jsonl" 2>/dev/null | grep -F -e "\"request_id\":\"$rid\"" >/dev/null 2>&1; then
     if grep -F -x -f "$part" "$rdir/in.jsonl" >/dev/null 2>&1; then
       if [ -f "$marker" ] && cmp -s "$part" "$marker"; then

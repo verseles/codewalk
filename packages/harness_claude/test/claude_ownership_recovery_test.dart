@@ -182,6 +182,18 @@ void main() {
           timeout: const Duration(seconds: 8),
           reason: 'answer after ownership read',
         );
+
+        expect(await sessions.refreshOwnership(ref), isFalse);
+        final followsBefore = tracking.followStarts;
+        await sessions.reattach(ref);
+        await waitFor(
+          () =>
+              tracking.followStarts == followsBefore + 1 &&
+              sessions.isAttached(ref),
+          timeout: const Duration(seconds: 8),
+          reason: 'fresh follower on normal wake',
+        );
+        expect(sessions.liveRun(ref)?.runId, run.runId);
       });
 
       test('interrupt, stopRun, cancelQueued and answer succeed on an attached '
@@ -652,6 +664,109 @@ void main() {
             sessions.store.peek(ref)!.interactions,
             isEmpty,
             reason: 'no stale card after adoption',
+          );
+        },
+      );
+
+      test(
+        'an external owner cancels the open request and adoption restores it',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final agentsFile = File('${harness.temp.path}/agents.json')
+            ..writeAsStringSync('[]');
+          harness.env['FAKE_CLAUDE_AGENTS_FILE'] = agentsFile.path;
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = _core(harness, history, runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final created = await sessions.create(project: projectRef(harness));
+          final ref = created.ref;
+          await waitFor(() => sessions.catalog(ref) != null);
+          await waitFor(() => sessions.isAttached(ref));
+          expect(
+            (await sessions.send(
+              ref,
+              const CommandId('permission'),
+              text: 'SCRIPT:sh',
+            )).state.known,
+            ReceiptState.accepted,
+          );
+          await _waitForStore(
+            sessions,
+            ref,
+            (s) => s.interactions.any(
+              (item) => item.kind.known == InteractionKind.permission,
+            ),
+            reason: 'open permission interaction',
+          );
+          final watch = sessions.watches[ref]!;
+          final request = watch.requests.values.single;
+          final run = sessions.liveRun(ref)!;
+
+          agentsFile.writeAsStringSync(
+            jsonEncode([
+              {
+                'pid': 555002,
+                'sessionId': ref.nativeId,
+                'cwd': harness.project.path,
+                'status': 'busy',
+                'kind': 'interactive',
+              },
+            ]),
+          );
+          expect(await sessions.refreshOwnership(ref), isTrue);
+          expect(watch.run, isNull);
+          expect(watch.requests, isEmpty);
+          expect(sessions.store.peek(ref)!.interactions, isEmpty);
+          expect(sessions.isReadOnly(ref), isTrue);
+
+          agentsFile.writeAsStringSync('[]');
+          expect(await sessions.refreshOwnership(ref), isFalse);
+          await waitFor(
+            () =>
+                sessions.liveRun(ref)?.runId == run.runId &&
+                sessions.isAttached(ref),
+            timeout: const Duration(seconds: 8),
+            reason: 'run adopted after external owner ended',
+          );
+          await _waitForStore(
+            sessions,
+            ref,
+            (s) => s.interactions.any(
+              (item) => item.id.value == request.requestId,
+            ),
+            timeout: const Duration(seconds: 8),
+            reason: 'pending permission restored after adoption',
+          );
+          final restored = sessions.store
+              .peek(ref)!
+              .interactions
+              .where((item) => item.id.value == request.requestId)
+              .toList();
+          expect(restored, hasLength(1));
+          expect(watch.requests.containsKey(request.requestId), isTrue);
+          final answered = await sessions.answer(
+            ref,
+            restored.single.id,
+            ApprovalResponse('allow'),
+          );
+          expect(answered.state.known, ReceiptState.accepted);
+          await _waitForStore(
+            sessions,
+            ref,
+            (s) =>
+                s.interactions.isEmpty &&
+                s.execution?.kind.known == ExecutionKind.idle,
+            timeout: const Duration(seconds: 8),
+            reason: 'permission answer after adoption',
           );
         },
       );

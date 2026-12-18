@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 61,
+  "artifact_seq": 66,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1004,6 +1004,86 @@
       "stage": "CONT29",
       "supersedes": null,
       "title": "Correcoes F1-F11 do bloco 2 feitas e validadas no neo"
+    },
+    "A0062": {
+      "active": true,
+      "bytes": 593,
+      "created_at": "2026-12-18T18:14:31Z",
+      "evidence": "w003-continue/index.json; logs GPT quota",
+      "id": "A0062",
+      "impact": "Aguardar relatorios rodada 4 e validacao bloco 3",
+      "origin": "helper batch codewalk-claude-block2-20261218T052908Z-7baa w003-continue",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0062.md",
+      "purpose": "Commit F1-F11, rebase bloco 3, rodada 4 do bloco 2 e validacao do bloco 3",
+      "rerun_when": "GPT resume e -S",
+      "sha256": "a8824ac2399d1fe8fb9d5ba6817f72a2391a79c620e981cfa1d3c7f91db9e093",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Rodada 4 bloco 2: 4 validos, 2 GPT sem cota, 3 -S liberados"
+    },
+    "A0063": {
+      "active": true,
+      "bytes": 990,
+      "created_at": "2026-12-18T18:15:04Z",
+      "evidence": "r4-findings.txt",
+      "id": "A0063",
+      "impact": "Bloco 2 tera commit unico r4 e push; bloco 3 aguardando validacao",
+      "origin": "helper batch codewalk-claude-block2-20261218T052908Z-7baa w003/w004 e await",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0063.md",
+      "purpose": "Restante: rodada 4 bloco 2",
+      "rerun_when": "replies -S tardios",
+      "sha256": "31a752062107502028fe182a8804e2de510846e4ea28ec29fc6ddf957fe0615b",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Rodada 4 bloco 2: 4 relatorios validos, GPT sem cota; 4 ajustes residuais aceitos"
+    },
+    "A0064": {
+      "active": true,
+      "bytes": 323,
+      "created_at": "2026-12-18T18:36:09Z",
+      "evidence": "await-20261218T183601-b62b.json",
+      "id": "A0064",
+      "impact": "Rodada 4 do bloco 2 completa (7 validos, 2 GPT sem cota)",
+      "origin": "helper_batch await codewalk-claude-block2-20261218T052908Z-7baa",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0064.md",
+      "purpose": "Restante rodada 4 bloco 2: await -S",
+      "rerun_when": "fixes r4",
+      "sha256": "d5595aec218af87f59fcf8ea1e4263a8e2c6a0712d7f3a884d8d000e6bc0df43",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Await rodada 4 bloco 2: 3 lentos entregues"
+    },
+    "A0065": {
+      "active": true,
+      "bytes": 736,
+      "created_at": "2026-12-18T18:51:17Z",
+      "evidence": "/tmp/opencode/cc-plan/b3v2-report.log",
+      "id": "A0065",
+      "impact": "Bloco 3 pronto para commit dos testes e rebase final sobre r4/r4b do bloco 2",
+      "origin": "senior ses_d75ad6410ffeu6C7CsY43UMgGt em codewalk-b3r",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0065.md",
+      "purpose": "Restante: validacao do bloco 3 rebaseado",
+      "rerun_when": "rebase final pos r4/r4b",
+      "sha256": "98e0ec53d0af47c8dce7f05794089914d8477ab2f1e95844e2a1b0f110d26dd6",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Validacao do bloco 3 (7025905d) verde no neo; 2 testes de graca adicionados"
+    },
+    "A0066": {
+      "active": true,
+      "bytes": 883,
+      "created_at": "2026-12-18T19:02:01Z",
+      "evidence": "/tmp/opencode/cc-plan/b2r4-gate-result.log",
+      "id": "A0066",
+      "impact": "Bloco 2 pronto para commit r4 e rodada r4b",
+      "origin": "senior ses_d75a25addffeBjkiC7q7BSs089 em codewalk-cc",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0066.md",
+      "purpose": "Correcoes r4 do bloco 2",
+      "rerun_when": "fixes r4b",
+      "sha256": "573b618c33253d28d307da58f00c35ffef0f64501069bde1e0bf9c267ccbab22",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Correcoes r4 do bloco 2 feitas e gate verde no neo"
     }
   },
   "checklist": [
@@ -1825,15 +1905,15 @@
       "text": "Bloco 3: correcoes da rodada 1 commitadas em codewalk-b3r: 2fee0d3c (23 itens; validacao neo: pacote 210 ok, gravacoes 8, sessoes ok, live 82, import_rules ok; make check/native so falham os 2 goldens pre-existentes subagents_popin_*_light). C12 cherry-pickada em seguida: 4698cbfe. Aguardando senior F1-F11 do bloco 2 em codewalk-cc (ja editando); depois commit, rebase de codewalk-b3r sobre o bloco 2 final, portar F3 (reap de lock) para o script de mutacao do bloco 3, validar e rodar revisao do bloco 3 rodada 2."
     }
   ],
-  "generation": 302,
+  "generation": 312,
   "next_action": "Reexecutar R1-R10 (senior codewalk-cc), revisao bloco 3 r1 e C12 em paralelo",
   "pending_operation": {
-    "expected_bytes": 25000,
+    "expected_bytes": 20000,
     "expected_seconds": 3600,
-    "id": "op_6e862b07a0ee",
+    "id": "op_39c96a8bc814",
     "kind": "subagent",
-    "prepared_at": "2026-12-18T18:01:17Z",
-    "purpose": "Commit F1-F11, rebase bloco 3, portar F3 no script de mutacao, validar e revisar bloco 2 rodada 4 / bloco 3 rodada 2"
+    "prepared_at": "2026-12-18T19:02:01Z",
+    "purpose": "Restante: fixes r4b do bloco 2 (novo senior) e push"
   },
   "queued_followups": [
     {
@@ -1893,7 +1973,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T18:01:17Z",
+  "updated_at": "2026-12-18T19:02:01Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
