@@ -743,6 +743,28 @@ exec "$REAL_CAT" "$@"
           'not-a-number',
         ]);
         expect(badFollow.exitCode, 64);
+        for (final dir in [
+          '/tmp/opencode/${claudeUuid()}/${claudeUuid()}',
+          '${harness.stateRoot}/not-a-uuid/${claudeUuid()}',
+          '${harness.stateRoot}/${claudeUuid()}/not-a-uuid',
+          '${harness.stateRoot}/${claudeUuid()}/${claudeUuid()}/extra',
+          '${harness.stateRoot}/${claudeUuid()}',
+        ]) {
+          expect(
+            (await shell.run(claudeStateScript, [dir])).exitCode,
+            64,
+            reason: 'state $dir',
+          );
+          expect(
+            (await shell.run(claudeFollowScript, [
+              dir,
+              run.runId,
+              '0',
+            ])).exitCode,
+            64,
+            reason: 'follow $dir',
+          );
+        }
         await run.stop();
       });
 

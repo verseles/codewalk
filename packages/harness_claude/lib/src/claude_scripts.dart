@@ -281,8 +281,8 @@ trap 'release_lock' 0
 
 acquire_lock() {
   l=$1
-  n=0
-  while [ "$n" -lt 200 ]; do
+  cs=0
+  while [ "$cs" -lt 3500 ]; do
     if mkdir "$l" 2>/dev/null; then
       printf '%s\n' "$$" > "$l/pid"
       printf '%s\n' "$boot" > "$l/boot"
@@ -292,8 +292,13 @@ acquire_lock() {
     lp=$(cat "$l/pid" 2>/dev/null || true)
     lb=$(cat "$l/boot" 2>/dev/null || true)
     if ! lock_stale "$l"; then
+      limit=1000
+      case "$lp" in
+        ''|*[!0-9]*) limit=3500 ;;
+      esac
+      [ "$cs" -lt "$limit" ] || return 1
       sleep 0.05
-      n=$((n + 1))
+      cs=$((cs + 5))
       continue
     fi
     if mkdir "$l.reap" 2>/dev/null; then
@@ -329,10 +334,16 @@ acquire_lock() {
             rm -rf "$l.reap" 2>/dev/null || true
           fi
         fi
+      else
+        limit=1000
+        case "$rp" in
+          ''|*[!0-9]*) limit=3500 ;;
+        esac
+        [ "$cs" -lt "$limit" ] || return 1
       fi
     fi
     sleep 0.01
-    n=$((n + 1))
+    cs=$((cs + 1))
   done
   return 1
 }
@@ -586,6 +597,27 @@ offset=$3
 case "$offset" in
   ''|*[!0-9]*) exit 64 ;;
 esac
+root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+is_uuid() {
+  [ "${#1}" -eq 36 ] || return 1
+  case "$1" in
+    *[!0-9a-fA-F-]*) return 1 ;;
+  esac
+  printf '%s\n' "$1" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+}
+case "$rdir" in
+  "$root"/*/*) ;;
+  *) exit 64 ;;
+esac
+rest=${rdir#"$root"/}
+path_session=${rest%%/*}
+path_run=${rest#*/}
+case "$path_run" in
+  */*) exit 64 ;;
+esac
+is_uuid "$path_session" || exit 64
+is_uuid "$path_run" || exit 64
+[ "$rdir" = "$root/$path_session/$path_run" ] || exit 64
 meta="$rdir/meta"
 out="$rdir/out.jsonl"
 resync() {
@@ -608,6 +640,27 @@ if [ "$#" -lt 1 ]; then
   exit 64
 fi
 rdir=$1
+root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+is_uuid() {
+  [ "${#1}" -eq 36 ] || return 1
+  case "$1" in
+    *[!0-9a-fA-F-]*) return 1 ;;
+  esac
+  printf '%s\n' "$1" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+}
+case "$rdir" in
+  "$root"/*/*) ;;
+  *) exit 64 ;;
+esac
+rest=${rdir#"$root"/}
+path_session=${rest%%/*}
+path_run=${rest#*/}
+case "$path_run" in
+  */*) exit 64 ;;
+esac
+is_uuid "$path_session" || exit 64
+is_uuid "$path_run" || exit 64
+[ "$rdir" = "$root/$path_session/$path_run" ] || exit 64
 meta_get() {
   [ -f "$1" ] || return 0
   sed -n "s/^$2=//p" "$1" 2>/dev/null | head -n 1 | tr -d '\r'

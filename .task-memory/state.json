@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 66,
+  "artifact_seq": 67,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1084,6 +1084,22 @@
       "stage": "CONT29",
       "supersedes": null,
       "title": "Correcoes r4 do bloco 2 feitas e gate verde no neo"
+    },
+    "A0067": {
+      "active": true,
+      "bytes": 674,
+      "created_at": "2026-12-18T19:36:35Z",
+      "evidence": "/tmp/opencode/cc-plan/b2r4b-report.log",
+      "id": "A0067",
+      "impact": "Bloco 2 pronto para commit e push",
+      "origin": "senior ses_d7577770bffeAGz1qIcthq7EsW em codewalk-cc",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0067.md",
+      "purpose": "Correcoes r4b do bloco 2",
+      "rerun_when": "rodada 5 se necessaria",
+      "sha256": "1b9e8bc07b157ffda4cae1cd5df6ff22b542cc964f2230e706936bc5541de591",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Correcoes r4b do bloco 2 feitas e gate verde no neo"
     }
   },
   "checklist": [
@@ -1905,15 +1921,15 @@
       "text": "Bloco 3: correcoes da rodada 1 commitadas em codewalk-b3r: 2fee0d3c (23 itens; validacao neo: pacote 210 ok, gravacoes 8, sessoes ok, live 82, import_rules ok; make check/native so falham os 2 goldens pre-existentes subagents_popin_*_light). C12 cherry-pickada em seguida: 4698cbfe. Aguardando senior F1-F11 do bloco 2 em codewalk-cc (ja editando); depois commit, rebase de codewalk-b3r sobre o bloco 2 final, portar F3 (reap de lock) para o script de mutacao do bloco 3, validar e rodar revisao do bloco 3 rodada 2."
     }
   ],
-  "generation": 312,
+  "generation": 314,
   "next_action": "Reexecutar R1-R10 (senior codewalk-cc), revisao bloco 3 r1 e C12 em paralelo",
   "pending_operation": {
-    "expected_bytes": 20000,
-    "expected_seconds": 3600,
-    "id": "op_39c96a8bc814",
+    "expected_bytes": 30000,
+    "expected_seconds": 5400,
+    "id": "op_23d3b81123c7",
     "kind": "subagent",
-    "prepared_at": "2026-12-18T19:02:01Z",
-    "purpose": "Restante: fixes r4b do bloco 2 (novo senior) e push"
+    "prepared_at": "2026-12-18T19:36:35Z",
+    "purpose": "Restante: commit r4b, push bloco 2, rebase bloco 3, revisao bloco 3 r2 e C13"
   },
   "queued_followups": [
     {
@@ -1973,7 +1989,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T19:02:01Z",
+  "updated_at": "2026-12-18T19:36:35Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

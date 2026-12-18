@@ -220,6 +220,7 @@ final class TrackingClaudeShell implements ClaudeShell {
   final counts = <String, int>{};
   final timeouts = <String, List<Duration?>>{};
   bool failAgents = false;
+  bool failListRuns = false;
   bool timeoutAgents = false;
   String? agentsOverride;
   bool failAgentsBeforeLaunch = false;
@@ -244,6 +245,9 @@ final class TrackingClaudeShell implements ClaudeShell {
     counts[script] = (counts[script] ?? 0) + 1;
     timeouts.putIfAbsent(script, () => []).add(timeout);
     if (script == claudeLaunchScript) launchCalls++;
+    if (script == claudeRunsScript && failListRuns) {
+      throw StateError('runs failed');
+    }
     if (script == claudeAgentsScript) {
       if (failAgents || (failAgentsBeforeLaunch && launchCalls == 0)) {
         throw StateError('agents failed');

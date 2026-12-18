@@ -168,6 +168,146 @@ exit 0
           await run.stop();
         },
       );
+
+      test(
+        'aged empty-owner locks are reaped past the live-owner wait limit',
+        () async {
+          final launchHarness = make();
+          final session = claudeUuid();
+          final lock = Directory(
+            '${launchHarness.stateRoot}/$session/.launch.lock',
+          )..createSync(recursive: true);
+          Process.runSync('touch', ['-d', '17 seconds ago', lock.path]);
+          final runs = launchHarness.runs();
+
+          final writeHarness = make();
+          final run = await writeHarness.launch();
+          final writeLock = Directory('${run.runDir}/lock')
+            ..createSync(recursive: true);
+          Process.runSync('touch', ['-d', '17 seconds ago', writeLock.path]);
+          final line = userLine(claudeUuid(), 'SCRIPT:text');
+
+          final launching = launchHarness.launch(
+            manager: runs,
+            sessionId: session,
+          );
+          final sending = run.sendLine(line);
+          final launched = await launching.timeout(const Duration(seconds: 25));
+          expect(launched.pid, isNotNull);
+          expect(lock.existsSync(), isFalse);
+          expect(
+            await sending.timeout(const Duration(seconds: 25)),
+            ClaudeSendOutcome.written,
+          );
+          final journal = File('${run.runDir}/in.jsonl').readAsStringSync();
+          expect(journal, contains(line.trim()));
+          expect(writeLock.existsSync(), isFalse);
+          await run.stop();
+        },
+        timeout: const Timeout(Duration(seconds: 60)),
+      );
+
+      test(
+        'aged empty reap markers are reaped within the extended budget',
+        () async {
+          final launchHarness = make();
+          final session = claudeUuid();
+          final lock = Directory(
+            '${launchHarness.stateRoot}/$session/.launch.lock',
+          )..createSync(recursive: true);
+          File('${lock.path}/pid').writeAsStringSync('999999999\n');
+          final reap = Directory('${lock.path}.reap')..createSync();
+          Process.runSync('touch', ['-d', '25 seconds ago', reap.path]);
+          final runs = launchHarness.runs();
+
+          final writeHarness = make();
+          final run = await writeHarness.launch();
+          final writeLock = Directory('${run.runDir}/lock')
+            ..createSync(recursive: true);
+          File('${writeLock.path}/pid').writeAsStringSync('999999999\n');
+          final writeReap = Directory('${writeLock.path}.reap')..createSync();
+          Process.runSync('touch', ['-d', '25 seconds ago', writeReap.path]);
+          final line = userLine(claudeUuid(), 'SCRIPT:text');
+
+          final launching = launchHarness.launch(
+            manager: runs,
+            sessionId: session,
+          );
+          final sending = run.sendLine(line);
+          final launched = await launching.timeout(const Duration(seconds: 20));
+          expect(launched.pid, isNotNull);
+          expect(lock.existsSync(), isFalse);
+          expect(reap.existsSync(), isFalse);
+          expect(
+            await sending.timeout(const Duration(seconds: 20)),
+            ClaudeSendOutcome.written,
+          );
+          final journal = File('${run.runDir}/in.jsonl').readAsStringSync();
+          expect(journal, contains(line.trim()));
+          expect(writeLock.existsSync(), isFalse);
+          await run.stop();
+        },
+        timeout: const Timeout(Duration(seconds: 45)),
+      );
+
+      test('a live-owner lock still times out promptly', () async {
+        final owner = await Process.start('sleep', ['60']);
+        addTearDown(() async {
+          owner.kill(ProcessSignal.sigkill);
+          await owner.exitCode;
+        });
+        final boot = File(
+          '/proc/sys/kernel/random/boot_id',
+        ).readAsStringSync().trim();
+
+        final launchHarness = make();
+        final session = claudeUuid();
+        final lock = Directory(
+          '${launchHarness.stateRoot}/$session/.launch.lock',
+        )..createSync(recursive: true);
+        File('${lock.path}/pid').writeAsStringSync('${owner.pid}\n');
+        File('${lock.path}/boot').writeAsStringSync('$boot\n');
+        final runs = launchHarness.runs();
+
+        final writeHarness = make();
+        final run = await writeHarness.launch();
+        final writeLock = Directory('${run.runDir}/lock')
+          ..createSync(recursive: true);
+        File('${writeLock.path}/pid').writeAsStringSync('${owner.pid}\n');
+        File('${writeLock.path}/boot').writeAsStringSync('$boot\n');
+        final line = userLine(claudeUuid(), 'SCRIPT:text');
+
+        Object? launchError;
+        final starting = launchHarness
+            .launch(manager: runs, sessionId: session)
+            .then<void>(
+              (_) {},
+              onError: (Object error) {
+                launchError = error;
+              },
+            );
+        ClaudeSendOutcome? outcome;
+        final sending = run.sendLine(line).then<void>((value) {
+          outcome = value;
+        });
+        final watch = Stopwatch()..start();
+        await Future.wait<void>([
+          starting,
+          sending,
+        ]).timeout(const Duration(seconds: 16));
+        watch.stop();
+        expect(launchError, isA<ClaudeRunException>());
+        expect(
+          (launchError! as ClaudeRunException).stderr,
+          contains('session launch lock timed out'),
+        );
+        expect(outcome, ClaudeSendOutcome.uncertain);
+        expect(watch.elapsed, greaterThanOrEqualTo(const Duration(seconds: 8)));
+        expect(watch.elapsed, lessThan(const Duration(seconds: 15)));
+        expect(lock.existsSync(), isTrue);
+        expect(writeLock.existsSync(), isTrue);
+        await run.stop();
+      });
     });
   }
 }

@@ -270,6 +270,9 @@ final class ClaudeOutbox implements PromptOutbox {
     Duration? wait;
     for (final row in rows) {
       if (row.terminal) continue;
+      // A cancellation fence stops replays; an untaken-back row has no
+      // event to wait for, so it must not keep a settle timer alive.
+      if (row.fence != CancellationFence.none && !row.takenBack) continue;
       pending = true;
       final candidate = _waitFor(row);
       if (wait == null || candidate < wait) wait = candidate;

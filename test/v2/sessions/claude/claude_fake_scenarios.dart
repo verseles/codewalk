@@ -310,6 +310,34 @@ void defineFakeClaudeScenarios() {
       },
     );
 
+    test(
+      'a fenced untaken-back row schedules no repeating settle timer',
+      () async {
+        final counts = _CountingStore();
+        final shell = _FlakyWriteShell(target.shell);
+        final h = await env(shell: shell, payloads: counts);
+        final (_, handle) = await create(h);
+        await Future<void>.delayed(const Duration(milliseconds: 1800));
+        shell.failNextWrites = 1000;
+        final id = mintCommandId();
+        final submitted = await handle.outbox!.submit(
+          session: handle.session,
+          commandId: id,
+          draft: PromptDraft(text: 'SCRIPT:text'),
+          delivery: Delivery.immediate,
+        );
+        expect(submitted.entry?.state, SubmissionKind.uncertain);
+        final cancelled = await handle.outbox!.cancel(handle.session, id);
+        expect(cancelled.entry?.fence, isNot(CancellationFence.none));
+        expect(cancelled.entry?.takenBack, isFalse);
+        expect(cancelled.entry?.state, isNot(SubmissionKind.cancelled));
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        counts.outboxReads = 0;
+        await Future<void>.delayed(const Duration(milliseconds: 2400));
+        expect(counts.outboxReads, 0, reason: 'fenced row polled on a timer');
+      },
+    );
+
     test('a pending row while read-only replays once sendable', () async {
       final shell = _FlakyWriteShell(target.shell);
       final h = await env(shell: shell);

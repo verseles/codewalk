@@ -61,6 +61,12 @@ mkdir -p "$rdir/msg" || exit 1
 
 part="$rdir/msg/$$.part"
 status="$rdir/msg/$$.status"
+fail_write() {
+  rm -f "$part"
+  printf '1\n' > "$status.tmp" && mv "$status.tmp" "$status"
+  printf '%s\n' "$1" >&2
+  exit 1
+}
 rm -f "$part" "$status"
 if ! cat > "$part"; then
   rm -f "$part"
@@ -128,8 +134,8 @@ finish() {
   exit "$code"
 }
 boot=$(boot_id)
-n=0
-while [ "$n" -lt 200 ]; do
+cs=0
+while [ "$cs" -lt 3500 ]; do
   if mkdir "$lock" 2>/dev/null; then
     printf "%s\n" "$$" > "$lock/pid"
     printf "%s\n" "$boot" > "$lock/boot"
@@ -139,8 +145,15 @@ while [ "$n" -lt 200 ]; do
   lp=$(cat "$lock/pid" 2>/dev/null || true)
   lb=$(cat "$lock/boot" 2>/dev/null || true)
   if ! lock_stale "$lock"; then
+    limit=1000
+    case "$lp" in
+      ""|*[!0-9]*) limit=3500 ;;
+    esac
+    if [ "$cs" -ge "$limit" ]; then
+      break
+    fi
     sleep 0.05
-    n=$((n + 1))
+    cs=$((cs + 5))
     continue
   fi
   if mkdir "$lock.reap" 2>/dev/null; then
@@ -177,10 +190,18 @@ while [ "$n" -lt 200 ]; do
           rm -rf "$lock.reap" 2>/dev/null || true
         fi
       fi
+    else
+      limit=1000
+      case "$rp" in
+        ""|*[!0-9]*) limit=3500 ;;
+      esac
+      if [ "$cs" -ge "$limit" ]; then
+        break
+      fi
     fi
   fi
   sleep 0.01
-  n=$((n + 1))
+  cs=$((cs + 1))
 done
 if [ "$owned" != 1 ]; then
   finish 6
@@ -268,20 +289,15 @@ fi
 if [ "$wkillup" = yes ]; then
   if [ "$wlinger" = yes ] && command -v systemd-run >/dev/null 2>&1; then
     if ! systemd-run --help 2>&1 | grep -q -- '--expand-environment'; then
-      rm -f "$part"
-      echo 'systemd-run lacks --expand-environment=no' >&2
-      exit 1
+      fail_write 'systemd-run lacks --expand-environment=no'
     fi
     systemd-run --user --collect --quiet --expand-environment=no --unit="codewalk-claude-write-$(basename "$rdir")-$$" sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
   else
-    rm -f "$part"
-    exit 1
+    fail_write 'KillUserProcesses=yes requires lingering and systemd-run'
   fi
 elif [ "$wkillup" = unknown ] && [ "$wlinger" = yes ] && command -v systemd-run >/dev/null 2>&1; then
   if ! systemd-run --help 2>&1 | grep -q -- '--expand-environment'; then
-    rm -f "$part"
-    echo 'systemd-run lacks --expand-environment=no' >&2
-    exit 1
+    fail_write 'systemd-run lacks --expand-environment=no'
   fi
   systemd-run --user --collect --quiet --expand-environment=no --unit="codewalk-claude-write-$(basename "$rdir")-$$" sh -c "$writer" sh "$rdir" "$kind" "$rid" "$part" "$status" </dev/null >/dev/null 2>&1 &
 elif command -v setsid >/dev/null 2>&1; then

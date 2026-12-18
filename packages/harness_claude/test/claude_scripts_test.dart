@@ -532,6 +532,68 @@ exit 0
         }
       });
 
+      test('[${shell.name}] writer fails fast when systemd-run is '
+          'unsupported or lingering is missing', () async {
+        for (final (busctl, loginctl, message) in [
+          (
+            'printf "b true\\n"',
+            'printf "Linger=yes\\n"',
+            '--expand-environment=no',
+          ),
+          ('exit 1', 'printf "Linger=yes\\n"', '--expand-environment=no'),
+          ('printf "b true\\n"', 'printf "Linger=no\\n"', 'KillUserProcesses'),
+        ]) {
+          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          addTearDown(() => temp.deleteSync(recursive: true));
+          final shim = Directory('${temp.path}/bin')..createSync();
+          _writeExecutable(
+            File('${shim.path}/loginctl'),
+            '#!/bin/sh\n$loginctl\n',
+          );
+          _writeExecutable(File('${shim.path}/busctl'), '#!/bin/sh\n$busctl\n');
+          _writeExecutable(File('${shim.path}/systemd-run'), r'''#!/bin/sh
+if [ "$1" = "--help" ]; then
+  printf '%s\n' '--setenv=NAME[=VALUE] --user --collect --quiet --unit=NAME'
+  exit 0
+fi
+exit 0
+''');
+          final harness = TestHarness.create(
+            shell,
+            extraEnv: {'PATH': '${shim.path}:/usr/bin:/bin'},
+          );
+          addTearDown(harness.dispose);
+          final rdir = Directory(
+            '${harness.stateRoot}/${claudeUuid()}/${claudeUuid()}',
+          )..createSync(recursive: true);
+          final bytes = utf8.encode(userLine(claudeUuid(), 'SCRIPT:text'));
+          final watch = Stopwatch()..start();
+          final result = await harness.runs().shell.run(
+            claudeWriteScript,
+            [rdir.path, '${bytes.length}', 'line', ''],
+            stdin: bytes,
+            timeout: const Duration(seconds: 8),
+          );
+          watch.stop();
+          expect(result.exitCode, 1, reason: message);
+          expect(result.stderrText, contains(message));
+          expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+          final files = Directory(
+            '${rdir.path}/msg',
+          ).listSync().whereType<File>().toList();
+          expect(
+            files.where((file) => file.path.endsWith('.part')),
+            isEmpty,
+            reason: 'no staged payload left',
+          );
+          final statuses = files
+              .where((file) => file.path.endsWith('.status'))
+              .toList();
+          expect(statuses, hasLength(1), reason: 'status written');
+          expect(statuses.single.readAsStringSync().trim(), '1');
+        }
+      });
+
       test(
         '[${shell.name}] probe reads KillUserProcesses from the logind Manager',
         () async {

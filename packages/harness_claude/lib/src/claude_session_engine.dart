@@ -105,12 +105,15 @@ mixin ClaudeSessionEngine {
         agentsKnown = false;
       }
       var infos = const <ClaudeRunInfo>[];
+      var infosKnown = true;
       try {
         infos = await runs.listRuns();
       } on Object {
         infos = const [];
+        infosKnown = false;
       }
       if (!isCurrentWatch(ref, watch) || watch.generation != gen) return;
+      final known = agentsKnown && infosKnown;
       final ownInfo = claudeFindLiveRunInfo(ref, infos);
       final ownPids = claudeOwnPids(
         ref,
@@ -118,10 +121,10 @@ mixin ClaudeSessionEngine {
         watchRunPid: watch.runPid,
         hasRun: watch.run != null,
       );
-      final external = agentsKnown
+      final external = known
           ? claudeExternalOwner(ref, agents, ownPids)
           : watch.externalOwner;
-      final ownership = agentsKnown
+      final ownership = known
           ? claudeOwnership(
               now: now(),
               external: external,
@@ -135,7 +138,7 @@ mixin ClaudeSessionEngine {
                   ownLive: ownInfo != null,
                   runId: ownInfo?.runId,
                 );
-      watch.ownershipUnknown = !agentsKnown;
+      watch.ownershipUnknown = !known;
       if (watch.directory == null) {
         for (final agent in agents) {
           if (agent.sessionId == ref.nativeId && agent.cwd != null) {
@@ -219,7 +222,7 @@ mixin ClaudeSessionEngine {
       );
       watch.syncedAt = now();
       watch.phase = ClaudeWatchPhase.live;
-      if (agentsKnown && external == null && ownInfo != null && attach) {
+      if (known && external == null && ownInfo != null && attach) {
         ClaudeRun? run;
         try {
           run = await runs.open(sessionId: ref.nativeId, runId: ownInfo.runId);
@@ -1210,7 +1213,8 @@ mixin ClaudeSessionEngine {
       try {
         runInfos = await runs.listRuns();
       } on Object {
-        runInfos = const [];
+        if (isCurrentWatch(ref, watch)) watch.ownershipUnknown = true;
+        return true;
       }
     }
     if (!isCurrentWatch(ref, watch)) return false;
@@ -1338,7 +1342,12 @@ mixin ClaudeSessionEngine {
     try {
       infos = await runs.listRuns();
     } on Object {
-      infos = const [];
+      for (final ref in watched) {
+        final watch = watches[ref];
+        if (watch == null || closed) continue;
+        watch.ownershipUnknown = true;
+      }
+      return;
     }
     for (final ref in orderedWatches()) {
       final watch = watches[ref];

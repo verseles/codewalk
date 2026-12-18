@@ -380,6 +380,76 @@ void main() {
         },
       );
 
+      test('a listRuns failure leaves a detached own run unknown instead of an '
+          'external owner and recovers on the next read', () async {
+        final harness = makeSessionsHarness(shell);
+        final history = FakeClaudeHistory();
+        final agentsFile = File('${harness.temp.path}/agents.json')
+          ..writeAsStringSync('[]');
+        harness.env['FAKE_CLAUDE_AGENTS_FILE'] = agentsFile.path;
+        final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+        final runs = ClaudeRuns(shell: tracking, stateRoot: harness.stateRoot);
+        final sessions = _core(harness, history, runs: runs);
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final session = claudeUuid();
+        final ref = sessionRef(session);
+        sessions.watch(ref, directory: harness.project.path);
+        await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+        final run = await harness.launch(sessionId: session, manager: runs);
+        final watch = sessions.watches[ref]!;
+        expect(watch.run, isNull);
+        agentsFile.writeAsStringSync(
+          jsonEncode([
+            {
+              'pid': run.pid,
+              'sessionId': session,
+              'cwd': harness.project.path,
+              'status': 'busy',
+              'kind': 'interactive',
+            },
+          ]),
+        );
+        tracking.failListRuns = true;
+        expect(await sessions.refreshOwnership(ref), isTrue);
+        expect(watch.ownershipUnknown, isTrue);
+        expect(sessions.externalOwner(ref), isNull);
+        expect(sessions.isReadOnly(ref), isFalse);
+        expect(
+          (await sessions.send(
+            ref,
+            const CommandId('blocked'),
+            text: 'SCRIPT:text',
+          )).state.known,
+          ReceiptState.unavailable,
+        );
+        expect(sessions.liveRun(ref), isNull);
+
+        tracking.failListRuns = false;
+        expect(await sessions.refreshOwnership(ref), isFalse);
+        expect(watch.ownershipUnknown, isFalse);
+        expect(sessions.externalOwner(ref), isNull);
+        await waitFor(
+          () => sessions.liveRun(ref)?.runId == run.runId,
+          reason: 'own run adopted after listRuns recovered',
+        );
+        await waitFor(
+          () => sessions.isAttached(ref),
+          reason: 'own run attached after listRuns recovered',
+        );
+        expect(
+          (await sessions.send(
+            ref,
+            const CommandId('allowed'),
+            text: 'SCRIPT:text',
+          )).state.known,
+          ReceiptState.accepted,
+        );
+      });
+
       test(
         'an ownership tick that clears unknown starts the follower for a held '
         'run',

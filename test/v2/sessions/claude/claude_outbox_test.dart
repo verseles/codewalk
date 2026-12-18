@@ -58,8 +58,10 @@ void main() {
   late ClaudeSessions sessions;
   late ClaudeOutbox outbox;
   late String key;
+  late DateTime currentTime;
 
   setUp(() async {
+    currentTime = DateTime.utc(2026, 12, 18);
     store = _MemoryStore();
     sessions = ClaudeSessions(
       runs: ClaudeRuns(
@@ -86,7 +88,7 @@ void main() {
       authorize: (_) async => true,
       isCurrent: () => true,
       queue: KeySerialExecutor(),
-      now: () => DateTime.utc(2026, 12, 18),
+      now: () => currentTime,
     );
     final digest = sha256.convert(
       utf8.encode(
@@ -145,5 +147,44 @@ void main() {
       expect(submitted.refusal, 'unreadable', reason: payload);
       expect(submitted.entry, isNull, reason: payload);
     }
+  });
+
+  test('a fenced untaken-back row does not keep a pending settle', () async {
+    final submitted = await outbox.submit(
+      session: session,
+      commandId: const CommandId('cmd_fenced'),
+      draft: PromptDraft(text: 'hello'),
+      delivery: Delivery.immediate,
+    );
+    expect(submitted.entry, isNotNull);
+    final cancelled = await outbox.cancel(
+      session,
+      const CommandId('cmd_fenced'),
+    );
+    expect(cancelled.entry?.fence, isNot(CancellationFence.none));
+    expect(cancelled.entry?.takenBack, isFalse);
+    expect(cancelled.entry?.state, isNot(SubmissionKind.cancelled));
+    currentTime = currentTime.add(const Duration(minutes: 5));
+    final result = await outbox.settleWithSchedule(session);
+    expect(result.changed, isFalse);
+    expect(result.pending, isFalse);
+    expect(result.wait, isNull);
+    expect((await outbox.entries(session)).single.replays, 0);
+  });
+
+  test('a pending row still replays and schedules a backed-off wait', () async {
+    final submitted = await outbox.submit(
+      session: session,
+      commandId: const CommandId('cmd_pending'),
+      draft: PromptDraft(text: 'hello'),
+      delivery: Delivery.immediate,
+    );
+    expect(submitted.entry?.state, SubmissionKind.uncertain);
+    currentTime = currentTime.add(const Duration(seconds: 2));
+    final result = await outbox.settleWithSchedule(session);
+    expect(result.changed, isTrue);
+    expect(result.pending, isTrue);
+    expect(result.wait, const Duration(seconds: 2));
+    expect((await outbox.entries(session)).single.replays, 1);
   });
 }
