@@ -101,13 +101,16 @@ class FakeProber implements EndpointProber {
     version: '2.0.22',
   );
   final tasks = <FakeProbeTask>[];
+  final kinds = <String?>[];
   Future<EndpointAssessment>? pendingResult;
   @override
   EndpointProbeTask start(
     Uri endpoint,
     String secret, {
     Duration? connectionTimeout,
+    String? harnessKind,
   }) {
+    kinds.add(harnessKind);
     final task = FakeProbeTask(pendingResult ?? Future.value(assessment));
     tasks.add(task);
     return task;

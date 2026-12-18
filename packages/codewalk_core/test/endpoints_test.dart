@@ -50,6 +50,19 @@ void main() {
     expect(kind('opencode').sameBinding(kind(null)), isTrue);
   });
 
+  test('an assessment carries why its platform is unsupported', () {
+    const assessment = EndpointAssessment(
+      EndpointStatus.unsupportedPlatform,
+      detail: EndpointDetail.cannotKeepRunning,
+    );
+    expect(assessment.canUse, isFalse);
+    expect(assessment.detail, EndpointDetail.cannotKeepRunning);
+    expect(
+      const EndpointAssessment(EndpointStatus.harnessSignedOut).canUse,
+      isFalse,
+    );
+  });
+
   test('harness options resolve legacy and coming-soon kinds', () {
     final options = HarnessOptions(const [
       HarnessOption(

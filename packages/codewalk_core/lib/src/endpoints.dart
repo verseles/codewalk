@@ -29,6 +29,18 @@ enum EndpointStatus {
 
   /// The machine answers, and the harness is not installed there.
   harnessMissing,
+
+  /// The harness is installed on the server and needs its own sign-in there.
+  harnessSignedOut,
+}
+
+/// Why a server's platform cannot be used, when the status alone cannot say.
+enum EndpointDetail {
+  /// The server's operating system is not one the harness runs on.
+  unsupportedSystem,
+
+  /// The server would end the harness's processes when the user disconnects.
+  cannotKeepRunning,
 }
 
 /// What a server proves to be, for the user to confirm once.
@@ -49,12 +61,16 @@ final class EndpointAssessment {
     this.retryAt,
     this.retryDeferred = false,
     this.identity,
+    this.detail,
   });
   final EndpointStatus status;
 
   /// Set with [EndpointStatus.identityUnconfirmed] and
   /// [EndpointStatus.identityChanged].
   final EndpointIdentity? identity;
+
+  /// More of why [status] is [EndpointStatus.unsupportedPlatform].
+  final EndpointDetail? detail;
   final String? version;
   final DateTime? retryAt;
   final bool retryDeferred;
@@ -151,10 +167,13 @@ abstract interface class EndpointProbeTask {
 }
 
 abstract interface class EndpointProber {
+  /// [harnessKind] is the chosen harness of a new server, or the saved kind
+  /// of an existing one; null follows the transport's default.
   EndpointProbeTask start(
     Uri endpoint,
     String secret, {
     Duration? connectionTimeout,
+    String? harnessKind,
   });
 }
 

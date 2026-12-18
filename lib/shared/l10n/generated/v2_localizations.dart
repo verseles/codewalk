@@ -7575,6 +7575,24 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'This server is reached over SSH, which a browser cannot open. Use the app for Android, Linux, macOS or Windows.'**
   String get sshNotInBrowser;
+
+  /// Claude Code over SSH (ADR-073)
+  ///
+  /// In en, this message translates to:
+  /// **'Claude Code is not signed in on this server. Sign in there with claude, then try again.'**
+  String get sshHarnessSignedOut;
+
+  /// Claude Code over SSH (ADR-073)
+  ///
+  /// In en, this message translates to:
+  /// **'CodeWalk can only run Claude Code on a Linux or macOS server. Use one of those.'**
+  String get sshUnsupportedServer;
+
+  /// Claude Code over SSH (ADR-073)
+  ///
+  /// In en, this message translates to:
+  /// **'This server would stop Claude Code when you disconnect. Allow your user to stay signed in (lingering), then try again.'**
+  String get sshCannotDetach;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

@@ -4383,4 +4383,16 @@ class V2LocalizationsFr extends V2Localizations {
   @override
   String get sshNotInBrowser =>
       'Ce serveur est joint par SSH, qu’un navigateur ne peut pas ouvrir. Utilisez l’application pour Android, Linux, macOS ou Windows.';
+
+  @override
+  String get sshHarnessSignedOut =>
+      'Claude Code n’est pas connecté sur ce serveur. Connectez-vous-y avec claude, puis réessayez.';
+
+  @override
+  String get sshUnsupportedServer =>
+      'CodeWalk ne peut exécuter Claude Code que sur un serveur Linux ou macOS. Utilisez-en un.';
+
+  @override
+  String get sshCannotDetach =>
+      'Ce serveur arrêterait Claude Code lorsque vous vous déconnectez. Autorisez votre utilisateur à rester connecté (linger), puis réessayez.';
 }

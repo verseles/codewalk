@@ -3,20 +3,29 @@ import 'package:codewalk_core/codewalk_core.dart';
 import '../../shared/sessions/session_catalog_changes.dart';
 import '../../shared/sessions/session_live_source.dart';
 
-/// Sends each server to the directory that speaks to it: the ones reached
-/// over SSH to [ssh], every other to [web].
+/// Sends each server to the directory that speaks to it: Claude Code
+/// servers reached over SSH to [claude], other SSH servers to [ssh], and
+/// every other to [web].
 final class RoutedLiveDirectory
     implements SessionLiveDirectory, SessionSnapshotSource {
-  RoutedLiveDirectory({required this.web, required this.ssh});
+  RoutedLiveDirectory({
+    required this.web,
+    required this.ssh,
+    this.claude = const NoSshDirectory(),
+  });
 
   final SessionLiveDirectory web;
   final SessionLiveDirectory ssh;
+  final SessionLiveDirectory claude;
+
+  static bool isClaude(EndpointProfile profile) =>
+      profile.endpoint.scheme == 'ssh' && profile.harnessKind == 'claude';
 
   static bool isSsh(EndpointProfile profile) =>
-      profile.endpoint.scheme == 'ssh';
+      profile.endpoint.scheme == 'ssh' && !isClaude(profile);
 
   SessionLiveDirectory _of(EndpointProfile profile) =>
-      isSsh(profile) ? ssh : web;
+      isClaude(profile) ? claude : (isSsh(profile) ? ssh : web);
 
   /// Each side hears only of its own servers; the other's are not removed
   /// ones, so neither forgets anything of them.
@@ -28,7 +37,7 @@ final class RoutedLiveDirectory
     bool complete = true,
     String? changingProfile,
   }) {
-    for (final side in [web, ssh]) {
+    for (final side in [web, ssh, claude]) {
       side.reconcileProfiles(
         profiles: [
           for (final profile in profiles)
@@ -77,10 +86,12 @@ final class RoutedLiveDirectory
   void wake({bool resumed = false}) {
     web.wake(resumed: resumed);
     ssh.wake(resumed: resumed);
+    claude.wake(resumed: resumed);
   }
 
   @override
-  Future<void> close() => Future.wait([web.close(), ssh.close()]);
+  Future<void> close() =>
+      Future.wait([web.close(), ssh.close(), claude.close()]);
 }
 
 /// Where SSH cannot be opened, a saved server of that kind says so.

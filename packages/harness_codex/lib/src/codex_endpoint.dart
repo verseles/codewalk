@@ -34,6 +34,7 @@ final class CodexEndpointProber implements EndpointProber {
     Uri endpoint,
     String secret, {
     Duration? connectionTimeout,
+    String? harnessKind,
   }) => _Probe(
     endpoint,
     secret,

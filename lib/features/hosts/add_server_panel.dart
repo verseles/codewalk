@@ -220,7 +220,11 @@ class _AddServerPanelState extends State<AddServerPanel> {
       _saveFailed = false;
     });
     _ownsProbe = true;
-    final result = await hosts.probe(endpoint, credential.secret);
+    final result = await hosts.probe(
+      endpoint,
+      credential.secret,
+      harnessKind: _kind ?? hosts.harnesses?.defaultKind,
+    );
     if (!mounted || attempt != _attempt) return;
     _ownsProbe = false;
     if (result != null) _checkedGeneration = hosts.checkGeneration;

@@ -8,6 +8,7 @@ import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/quotas/provider_quota_source.dart';
 import '../endpoints/endpoint_transport.dart';
+import '../sessions/claude/claude_entry.dart';
 import '../sessions/codex/codex_entry.dart';
 import 'provider_quota_readers.dart';
 
@@ -18,9 +19,13 @@ bool _handsOutLogins(EndpointProfile profile) =>
     profile.harnessKind == null || profile.harnessKind == 'opencode';
 
 /// Whether [profile]'s server tells of quotas: OpenCode (also the profiles
-/// saved before a harness was chosen) by its provider logins, Codex by itself.
+/// saved before a harness was chosen) by its provider logins, Codex by itself;
+/// Claude Code tells none yet.
 bool providerQuotaSupported(EndpointProfile profile) =>
-    _handsOutLogins(profile) || (!kIsWeb && profile.endpoint.scheme == 'ssh');
+    _handsOutLogins(profile) ||
+    (!kIsWeb &&
+        profile.endpoint.scheme == 'ssh' &&
+        profile.harnessKind != 'claude');
 
 /// Null for a server that tells nothing of them. The source of an OpenCode
 /// server reads its stored logins through the credential route, then asks each
@@ -29,7 +34,9 @@ ProviderQuotaSource? createProviderQuotaSource(
   EndpointProfile profile,
   EndpointCredential credential,
 ) => profile.endpoint.scheme == 'ssh'
-    ? codexQuotaSource(profile, credential)
+    ? profile.harnessKind == 'claude'
+          ? claudeQuotaSource(profile, credential)
+          : codexQuotaSource(profile, credential)
     : !_handsOutLogins(profile)
     ? null
     : OpenCodeProviderQuotaSource(

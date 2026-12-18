@@ -63,6 +63,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a harness signed out and unsupported servers say what to do', (
+    tester,
+  ) async {
+    final l = await V2Localizations.delegate.load(const Locale('en'));
+    await _show(tester, EndpointStatus.harnessSignedOut);
+    expect(find.text(l.sshHarnessSignedOut), findsOneWidget);
+    expect(find.byType(Chip), findsNothing);
+    for (final (detail, text) in [
+      (EndpointDetail.unsupportedSystem, l.sshUnsupportedServer),
+      (EndpointDetail.cannotKeepRunning, l.sshCannotDetach),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: EndpointStatusView(
+              assessment: EndpointAssessment(
+                EndpointStatus.unsupportedPlatform,
+                detail: detail,
+              ),
+              pageOrigin: () => null,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text(text), findsOneWidget);
+      expect(find.byType(Chip), findsNothing);
+    }
+  });
+
   testWidgets('other statuses keep their chip', (tester) async {
     await _show(tester, EndpointStatus.compatible);
     expect(find.byType(Chip), findsOneWidget);

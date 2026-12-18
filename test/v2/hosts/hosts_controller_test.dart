@@ -18,6 +18,7 @@ class GatedProber implements EndpointProber {
     Uri endpoint,
     String secret, {
     Duration? connectionTimeout,
+    String? harnessKind,
   }) {
     final reply = Completer<EndpointAssessment>();
     replies.add(reply);

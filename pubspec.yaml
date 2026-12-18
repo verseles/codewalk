@@ -41,9 +41,11 @@ workspace:
 dependencies:
   codewalk_core: ^0.0.0
   codewalk_net: ^0.0.0
+  codewalk_ssh: ^0.0.0
   harness_opencode: ^0.0.0
   harness_host: ^0.0.0
   harness_codex: ^0.0.0
+  harness_claude: ^0.0.0
   flutter:
     sdk: flutter
   flutter_localizations:

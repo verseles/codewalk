@@ -4318,4 +4318,16 @@ class V2LocalizationsEn extends V2Localizations {
   @override
   String get sshNotInBrowser =>
       'This server is reached over SSH, which a browser cannot open. Use the app for Android, Linux, macOS or Windows.';
+
+  @override
+  String get sshHarnessSignedOut =>
+      'Claude Code is not signed in on this server. Sign in there with claude, then try again.';
+
+  @override
+  String get sshUnsupportedServer =>
+      'CodeWalk can only run Claude Code on a Linux or macOS server. Use one of those.';
+
+  @override
+  String get sshCannotDetach =>
+      'This server would stop Claude Code when you disconnect. Allow your user to stay signed in (lingering), then try again.';
 }

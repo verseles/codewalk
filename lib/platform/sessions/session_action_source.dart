@@ -1,5 +1,6 @@
 import 'package:codewalk_core/codewalk_core.dart';
 import '../../shared/sessions/session_actions.dart';
+import 'claude/claude_entry.dart';
 import 'codex/codex_entry.dart';
 import 'session_action_source_connected.dart' as platform;
 
@@ -9,8 +10,11 @@ SessionActionSource createSessionActionSource(
   EndpointProber prober, {
   void Function(SessionRef session)? onDeleted,
 }) => profile.endpoint.scheme == 'ssh'
-    ? codexActionSource(profile, credential, onDeleted: onDeleted) ??
-          _NoSshActions(profile)
+    ? profile.harnessKind == 'claude'
+          ? claudeActionSource(profile, credential, onDeleted: onDeleted) ??
+                _NoSshActions(profile)
+          : codexActionSource(profile, credential, onDeleted: onDeleted) ??
+                _NoSshActions(profile)
     : platform.createSessionActionSource(
         profile,
         credential,

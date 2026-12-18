@@ -21,10 +21,16 @@ class _TrackingProber extends FakeProber {
     Uri endpoint,
     String secret, {
     Duration? connectionTimeout,
+    String? harnessKind,
   }) {
     endpoints.add(endpoint);
     secrets.add(secret);
-    return super.start(endpoint, secret, connectionTimeout: connectionTimeout);
+    return super.start(
+      endpoint,
+      secret,
+      connectionTimeout: connectionTimeout,
+      harnessKind: harnessKind,
+    );
   }
 }
 
@@ -560,9 +566,8 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('the harness picker offers OpenCode first, and Codex over SSH', (
-    tester,
-  ) async {
+  testWidgets('the harness picker offers OpenCode, Codex and Claude Code as '
+      'coming soon', (tester) async {
     final graph = createAppDependencies(
       initialLink: Uri(path: '/hosts'),
       profileRepository: MemoryProfiles(),
@@ -578,11 +583,12 @@ void main() {
     expect(picker.value, 'opencode');
     expect(
       [for (final item in picker.items!) (item.value, item.enabled)],
-      [('opencode', true), ('codex', true)],
+      [('opencode', true), ('codex', true), ('claude', false)],
     );
     expect(find.text('OpenCode'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('add-harness')));
     await tester.pumpAndSettle();
+    expect(find.text('Claude Code · Coming soon'), findsOneWidget);
     await tester.tap(find.text('Codex').last);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('ssh-user')), findsOneWidget);
@@ -590,10 +596,12 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  test('a browser lists Codex without offering it', () {
-    final codex = createConnectOptions(browser: true).resolve('codex')!;
-    expect(codex.selectable, isFalse);
-    expect(codex.availability, HarnessAvailability.notInBrowser);
+  test('a browser lists Codex and Claude Code without offering them', () {
+    for (final kind in ['codex', 'claude']) {
+      final option = createConnectOptions(browser: true).resolve(kind)!;
+      expect(option.selectable, isFalse);
+      expect(option.availability, HarnessAvailability.notInBrowser);
+    }
   });
 
   testWidgets('a save in flight cannot be cancelled and then closes', (

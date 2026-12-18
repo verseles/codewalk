@@ -40,6 +40,7 @@ final class _Prober implements EndpointProber {
     Uri endpoint,
     String secret, {
     Duration? connectionTimeout,
+    String? harnessKind,
   }) {
     final task = _Probe(endpoint, secret, connectionTimeout);
     calls.add(task);

@@ -38,7 +38,11 @@ String? endpointHealthReason(
     )) {
       (EndpointStatus.unreachable, final String origin) =>
         l.hostsWebUnreachable(origin),
-      (final status, _) => endpointStatusText(l, status),
+      (final status, _) => endpointStatusText(
+        l,
+        status,
+        view.assessment?.detail,
+      ),
     },
     _ => null,
   },

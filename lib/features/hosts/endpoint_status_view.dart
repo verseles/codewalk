@@ -7,26 +7,34 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 
-String endpointStatusText(V2Localizations l, EndpointStatus status) =>
-    switch (status) {
-      EndpointStatus.compatible => l.onboardingReady,
-      EndpointStatus.belowMinimum => l.hostsUpgradeRequired,
-      EndpointStatus.legacyServer => l.hostsLegacyExplanation,
-      EndpointStatus.authenticationRequired => l.hostsAuthRequired,
-      EndpointStatus.serviceStarting => l.onboardingStarting,
-      EndpointStatus.serviceStopping => l.onboardingStopping,
-      EndpointStatus.serviceFailed => l.onboardingFailed,
-      EndpointStatus.serviceUnavailable => l.onboardingNotAvailable,
-      EndpointStatus.unrecognized => l.onboardingCouldNotVerify,
-      EndpointStatus.unreachable => l.hostsTransportHelp,
-      EndpointStatus.cancelled => l.commonCancel,
-      EndpointStatus.unsupportedPlatform => l.hostsBrowserNeedsHttps,
-      EndpointStatus.sshUnsupported => l.sshNotInBrowser,
-      EndpointStatus.identityUnconfirmed => l.sshConfirmTitle,
-      EndpointStatus.identityChanged => l.sshChanged,
-      EndpointStatus.credentialUnusable => l.sshKeyUnusable,
-      EndpointStatus.harnessMissing => l.sshHarnessMissing,
-    };
+String endpointStatusText(
+  V2Localizations l,
+  EndpointStatus status, [
+  EndpointDetail? detail,
+]) => switch (status) {
+  EndpointStatus.compatible => l.onboardingReady,
+  EndpointStatus.belowMinimum => l.hostsUpgradeRequired,
+  EndpointStatus.legacyServer => l.hostsLegacyExplanation,
+  EndpointStatus.authenticationRequired => l.hostsAuthRequired,
+  EndpointStatus.serviceStarting => l.onboardingStarting,
+  EndpointStatus.serviceStopping => l.onboardingStopping,
+  EndpointStatus.serviceFailed => l.onboardingFailed,
+  EndpointStatus.serviceUnavailable => l.onboardingNotAvailable,
+  EndpointStatus.unrecognized => l.onboardingCouldNotVerify,
+  EndpointStatus.unreachable => l.hostsTransportHelp,
+  EndpointStatus.cancelled => l.commonCancel,
+  EndpointStatus.unsupportedPlatform => switch (detail) {
+    EndpointDetail.unsupportedSystem => l.sshUnsupportedServer,
+    EndpointDetail.cannotKeepRunning => l.sshCannotDetach,
+    null => l.hostsBrowserNeedsHttps,
+  },
+  EndpointStatus.sshUnsupported => l.sshNotInBrowser,
+  EndpointStatus.identityUnconfirmed => l.sshConfirmTitle,
+  EndpointStatus.identityChanged => l.sshChanged,
+  EndpointStatus.credentialUnusable => l.sshKeyUnusable,
+  EndpointStatus.harnessMissing => l.sshHarnessMissing,
+  EndpointStatus.harnessSignedOut => l.sshHarnessSignedOut,
+};
 
 /// The origin a server must allow (CORS) for this page to reach it; null
 /// outside a browser, where no such permission exists.
@@ -58,11 +66,18 @@ class EndpointStatusView extends StatelessWidget {
     // A chip shows one line, so the browser's sentences wrap as selectable
     // text: the CORS command is meant to be copied.
     final sentence = switch (assessment.status) {
+      EndpointStatus.unsupportedPlatform
+          when assessment.detail == EndpointDetail.unsupportedSystem =>
+        l.sshUnsupportedServer,
+      EndpointStatus.unsupportedPlatform
+          when assessment.detail == EndpointDetail.cannotKeepRunning =>
+        l.sshCannotDetach,
       EndpointStatus.unsupportedPlatform => l.hostsBrowserNeedsHttps,
       EndpointStatus.sshUnsupported => l.sshNotInBrowser,
       EndpointStatus.identityChanged => l.sshChanged,
       EndpointStatus.credentialUnusable => l.sshKeyUnusable,
       EndpointStatus.harnessMissing => l.sshHarnessMissing,
+      EndpointStatus.harnessSignedOut => l.sshHarnessSignedOut,
       EndpointStatus.unreachable when origin != null => l.hostsWebUnreachable(
         origin,
       ),
@@ -78,7 +93,7 @@ class EndpointStatusView extends StatelessWidget {
           else
             Chip(
               label: Text(
-                '${endpointStatusText(l, assessment.status)}${!showVersion || assessment.version == null ? '' : ' · ${assessment.version}'}',
+                '${endpointStatusText(l, assessment.status, assessment.detail)}${!showVersion || assessment.version == null ? '' : ' · ${assessment.version}'}',
               ),
             ),
           if (assessment.status == EndpointStatus.belowMinimum)

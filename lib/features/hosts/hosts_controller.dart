@@ -278,12 +278,16 @@ class HostsController extends ChangeNotifier {
     }
   }
 
-  Future<EndpointAssessment?> probe(Uri endpoint, String secret) =>
-      _probe(endpoint, secret, verifyForSave: true);
+  Future<EndpointAssessment?> probe(
+    Uri endpoint,
+    String secret, {
+    String? harnessKind,
+  }) => _probe(endpoint, secret, harnessKind: harnessKind, verifyForSave: true);
 
   Future<EndpointAssessment?> _probe(
     Uri endpoint,
     String secret, {
+    String? harnessKind,
     required bool verifyForSave,
   }) async {
     _cancelProbe(clearChecking: verifyForSave);
@@ -298,7 +302,11 @@ class HostsController extends ChangeNotifier {
         );
         return const EndpointAssessment(EndpointStatus.authenticationRequired);
       }
-      final task = _task = prober.start(validated, secret);
+      final task = _task = prober.start(
+        validated,
+        secret,
+        harnessKind: harnessKind,
+      );
       final result = await task.result;
       if (_disposed || generation != _generation) return null;
       _task = null;
@@ -513,7 +521,11 @@ class HostsController extends ChangeNotifier {
     try {
       final previous = await repository.readCredential(profile);
       if (isCurrent?.call() == false) return false;
-      final assessment = await probe(profile.endpoint, credential.secret);
+      final assessment = await probe(
+        profile.endpoint,
+        credential.secret,
+        harnessKind: profile.harnessKind,
+      );
       if (assessment?.canUse != true ||
           _disposed ||
           revision != _catalogRevision ||
@@ -574,7 +586,12 @@ class HostsController extends ChangeNotifier {
           ? Future.value(
               const EndpointAssessment(EndpointStatus.authenticationRequired),
             )
-          : _probe(profile.endpoint, secret, verifyForSave: false);
+          : _probe(
+              profile.endpoint,
+              secret,
+              harnessKind: profile.harnessKind,
+              verifyForSave: false,
+            );
       revision = _generation;
       final result = await pending;
       if (result != null &&

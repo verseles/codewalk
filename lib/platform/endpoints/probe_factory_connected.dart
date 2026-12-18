@@ -17,12 +17,14 @@ final class _Prober implements EndpointProber {
     Uri endpoint,
     String secret, {
     Duration? connectionTimeout,
+    String? harnessKind,
   }) => endpoint.scheme == 'ssh'
       // A browser opens no SSH connection.
       ? ssh.createSshProber()?.start(
               endpoint,
               secret,
               connectionTimeout: connectionTimeout,
+              harnessKind: harnessKind,
             ) ??
             const _Settled(EndpointAssessment(EndpointStatus.sshUnsupported))
       : blockedByBrowser(endpoint)

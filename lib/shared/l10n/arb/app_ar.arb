@@ -3008,5 +3008,8 @@
   "livePermissionAllowRule": "السماح بهذا دائمًا",
   "livePermissionReject": "رفض",
   "serversNotInBrowser": "ليس في المتصفح",
-  "sshNotInBrowser": "يُوصل إلى هذا الخادم عبر SSH، ولا يستطيع المتصفح فتحه. استخدم التطبيق على Android أو Linux أو macOS أو Windows."
+  "sshNotInBrowser": "يُوصل إلى هذا الخادم عبر SSH، ولا يستطيع المتصفح فتحه. استخدم التطبيق على Android أو Linux أو macOS أو Windows.",
+  "sshHarnessSignedOut": "Claude Code غير مسجّل الدخول على هذا الخادم. سجّل الدخول هناك بالأمر claude ثم أعد المحاولة.",
+  "sshUnsupportedServer": "لا يستطيع CodeWalk تشغيل Claude Code إلا على خادم Linux أو macOS. استخدم أحد هذين.",
+  "sshCannotDetach": "هذا الخادم سيوقف Claude Code عند قطع الاتصال. اسمح لمستخدمك بالبقاء مسجّل الدخول (linger) ثم أعد المحاولة."
 }

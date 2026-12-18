@@ -3009,5 +3009,8 @@
   "livePermissionAllowRule": "Всегда разрешать это",
   "livePermissionReject": "Отклонить",
   "serversNotInBrowser": "не в браузере",
-  "sshNotInBrowser": "Этот сервер доступен по SSH, который браузер открыть не может. Используйте приложение для Android, Linux, macOS или Windows."
+  "sshNotInBrowser": "Этот сервер доступен по SSH, который браузер открыть не может. Используйте приложение для Android, Linux, macOS или Windows.",
+  "sshHarnessSignedOut": "Claude Code не выполнил вход на этом сервере. Войдите там командой claude и повторите попытку.",
+  "sshUnsupportedServer": "CodeWalk может запускать Claude Code только на сервере Linux или macOS. Используйте такой сервер.",
+  "sshCannotDetach": "Этот сервер остановит Claude Code при отключении. Разрешите пользователю оставаться в системе (linger) и повторите попытку."
 }

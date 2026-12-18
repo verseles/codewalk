@@ -4278,4 +4278,16 @@ class V2LocalizationsAr extends V2Localizations {
   @override
   String get sshNotInBrowser =>
       'يُوصل إلى هذا الخادم عبر SSH، ولا يستطيع المتصفح فتحه. استخدم التطبيق على Android أو Linux أو macOS أو Windows.';
+
+  @override
+  String get sshHarnessSignedOut =>
+      'Claude Code غير مسجّل الدخول على هذا الخادم. سجّل الدخول هناك بالأمر claude ثم أعد المحاولة.';
+
+  @override
+  String get sshUnsupportedServer =>
+      'لا يستطيع CodeWalk تشغيل Claude Code إلا على خادم Linux أو macOS. استخدم أحد هذين.';
+
+  @override
+  String get sshCannotDetach =>
+      'هذا الخادم سيوقف Claude Code عند قطع الاتصال. اسمح لمستخدمك بالبقاء مسجّل الدخول (linger) ثم أعد المحاولة.';
 }

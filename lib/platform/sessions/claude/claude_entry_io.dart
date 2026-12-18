@@ -1,0 +1,44 @@
+import 'package:codewalk_core/codewalk_core.dart';
+
+import '../../../shared/quotas/provider_quota_source.dart';
+import '../../../shared/sessions/permission_mode.dart';
+import '../../../shared/sessions/session_actions.dart';
+import '../../../shared/sessions/session_attachments.dart';
+import '../../../shared/sessions/session_catalog_source.dart';
+import '../../../shared/sessions/session_history_source.dart';
+import '../../../shared/sessions/session_live_source.dart';
+import '../../storage/payload_store.dart';
+
+// C4 makes Claude Code a server the app can probe and route. Its catalog,
+// history, live sessions and actions arrive in C5-C7; until then each entry
+// answers like an SSH server without an adapter and the UI shows its usual
+// unavailable state.
+
+SessionCatalogSource? claudeCatalogSource(
+  EndpointProfile profile,
+  EndpointCredential credential,
+) => null;
+
+SessionActionSource? claudeActionSource(
+  EndpointProfile profile,
+  EndpointCredential credential, {
+  void Function(SessionRef session)? onDeleted,
+}) => null;
+
+SessionHistorySource? claudeHistorySource(
+  EndpointProfile profile,
+  EndpointCredential credential,
+  SessionRef session,
+) => null;
+
+SessionLiveDirectory? claudeLiveDirectory({
+  PayloadStore? payloads,
+  AttachmentBlobRepository? blobs,
+  PermissionModePolicy? permissionModes,
+  DateTime Function()? now,
+}) => null;
+
+ProviderQuotaSource? claudeQuotaSource(
+  EndpointProfile profile,
+  EndpointCredential credential,
+) => null;

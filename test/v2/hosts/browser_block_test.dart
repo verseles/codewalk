@@ -130,6 +130,7 @@ final class _Reach implements EndpointProber {
     Uri endpoint,
     String secret, {
     Duration? connectionTimeout,
+    String? harnessKind,
   }) => _Settled(EndpointAssessment(status));
 }
 

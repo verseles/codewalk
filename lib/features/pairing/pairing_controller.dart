@@ -173,7 +173,12 @@ class PairingController extends ChangeNotifier {
           isCurrent: () => !_disposed && generation == _generation,
         );
       } else {
-        final assessment = await hosts.probe(endpoint, credential.secret);
+        final kind = harnessKind ?? hosts.harnesses?.defaultKind;
+        final assessment = await hosts.probe(
+          endpoint,
+          credential.secret,
+          harnessKind: kind,
+        );
         if (!_disposed &&
             generation == _generation &&
             assessment?.canUse == true) {
@@ -182,7 +187,7 @@ class PairingController extends ChangeNotifier {
             label,
             credential,
             assessment!,
-            harnessKind: harnessKind,
+            harnessKind: kind,
           );
         }
       }

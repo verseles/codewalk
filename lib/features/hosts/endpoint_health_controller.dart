@@ -320,6 +320,7 @@ final class EndpointHealthController extends ChangeNotifier {
           EndpointStatus.identityChanged ||
           EndpointStatus.credentialUnusable ||
           EndpointStatus.harnessMissing ||
+          EndpointStatus.harnessSignedOut ||
           EndpointStatus.belowMinimum ||
           EndpointStatus.sshUnsupported => const Duration(minutes: 30),
           _ => const Duration(minutes: 2),
@@ -341,6 +342,7 @@ final class EndpointHealthController extends ChangeNotifier {
         record.profile.endpoint,
         credential.secret,
         connectionTimeout: connectionTimeout,
+        harnessKind: record.profile.harnessKind,
       );
       if (record.assessment == null) _watchSlow(record, generation);
       if (notify) _notify();

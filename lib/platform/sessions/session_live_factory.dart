@@ -5,6 +5,7 @@ import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_unrestricted.dart';
 import '../storage/payload_store.dart';
+import 'claude/claude_entry.dart';
 import 'codex/codex_entry.dart';
 import 'routed_live_directory.dart';
 import 'session_live_factory_connected.dart' as platform;
@@ -34,7 +35,17 @@ SessionLiveDirectory? createSessionLiveDirectory({
     permissionModes: permissionModes,
     now: now,
   );
+  final claude = claudeLiveDirectory(
+    payloads: payloads,
+    blobs: blobs,
+    permissionModes: permissionModes,
+    now: now,
+  );
   return web == null
       ? null
-      : RoutedLiveDirectory(web: web, ssh: ssh ?? const NoSshDirectory());
+      : RoutedLiveDirectory(
+          web: web,
+          ssh: ssh ?? const NoSshDirectory(),
+          claude: claude ?? const NoSshDirectory(),
+        );
 }

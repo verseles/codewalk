@@ -19,6 +19,7 @@ const _identity = EndpointIdentity(
 /// A server over SSH: it answers once its identity was confirmed.
 final class _SshProber implements EndpointProber {
   final asked = <(Uri, SshAccess)>[];
+  final kinds = <String?>[];
   bool offline = false;
   EndpointAssessment then = const EndpointAssessment(
     EndpointStatus.compatible,
@@ -30,9 +31,11 @@ final class _SshProber implements EndpointProber {
     Uri endpoint,
     String secret, {
     Duration? connectionTimeout,
+    String? harnessKind,
   }) {
     final access = SshAccess.decode(secret);
     asked.add((endpoint, access));
+    kinds.add(harnessKind);
     return FakeProbeTask(
       Future.value(
         offline
@@ -143,6 +146,7 @@ void main() {
     expect(profiles.profiles, isEmpty);
     expect(key('save-endpoint-anyway'), findsNothing);
     expect(prober.asked.single.$1, Uri.parse('ssh://desk.local:22/'));
+    expect(prober.kinds.single, 'desk');
 
     await tap(tester, 'ssh-confirm');
     expect(done, 1);

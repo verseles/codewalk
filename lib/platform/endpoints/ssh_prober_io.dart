@@ -1,9 +1,12 @@
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
+import 'package:harness_claude/harness_claude.dart';
 import 'package:harness_codex/harness_codex.dart';
 
+import '../sessions/claude/claude_servers.dart';
 import '../sessions/codex/codex_servers.dart';
 
-/// What answers over SSH today is Codex (ADR-072).
+/// What answers over SSH: Claude Code or Codex (ADR-072, ADR-073).
 EndpointProber? createSshProber() => const _SshProber();
 
 final class _SshProber implements EndpointProber {
@@ -14,17 +17,47 @@ final class _SshProber implements EndpointProber {
     Uri endpoint,
     String secret, {
     Duration? connectionTimeout,
-  }) => switch (CodexServers.shared.known(endpoint, secret)) {
-    // The open connection already tells.
-    final known? => _Known(known),
-    null => _Check(
+    String? harnessKind,
+  }) => harnessKind == 'claude'
+      ? _startClaude(endpoint, secret, connectionTimeout)
+      : switch (CodexServers.shared.known(endpoint, secret)) {
+          // The open connection already tells.
+          final known? => _Known(known),
+          null => _Check(
+            endpoint,
+            secret,
+            CodexEndpointProber(clientVersion: '2').start(
+              endpoint,
+              secret,
+              connectionTimeout: connectionTimeout,
+              harnessKind: harnessKind,
+            ),
+          ),
+        };
+
+  EndpointProbeTask _startClaude(
+    Uri endpoint,
+    String secret,
+    Duration? connectionTimeout,
+  ) {
+    final known = ClaudeServers.shared.known(endpoint, secret);
+    if (known != null) return _Known(known);
+    SshConnection? connection;
+    ClaudeProbe? details;
+    final probe = ClaudeEndpointProber(
+      adopt: (ssh, assessment, found) {
+        connection = ssh;
+        details = found;
+      },
+    ).start(endpoint, secret, connectionTimeout: connectionTimeout);
+    return _CheckClaude(
       endpoint,
       secret,
-      CodexEndpointProber(
-        clientVersion: '2',
-      ).start(endpoint, secret, connectionTimeout: connectionTimeout),
-    ),
-  };
+      probe,
+      connection: () => connection,
+      details: () => details,
+    );
+  }
 }
 
 final class _Known implements EndpointProbeTask {
@@ -46,6 +79,37 @@ final class _Check implements EndpointProbeTask {
   final EndpointProbeTask _probe;
   @override
   final Future<EndpointAssessment> result;
+  @override
+  void cancel() => _probe.cancel();
+}
+
+/// A Claude probe that hands its compatible connection to the pool.
+final class _CheckClaude implements EndpointProbeTask {
+  _CheckClaude(
+    Uri endpoint,
+    String secret,
+    this._probe, {
+    required SshConnection? Function() connection,
+    required ClaudeProbe? Function() details,
+  }) {
+    result = _probe.result.then((found) {
+      final ssh = connection();
+      if (found.canUse && ssh != null) {
+        ClaudeServers.shared.recovered(
+          endpoint,
+          secret,
+          ssh,
+          found,
+          probe: details(),
+        );
+      }
+      return found;
+    });
+  }
+
+  final EndpointProbeTask _probe;
+  @override
+  late final Future<EndpointAssessment> result;
   @override
   void cancel() => _probe.cancel();
 }

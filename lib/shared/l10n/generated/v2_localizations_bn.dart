@@ -4300,4 +4300,16 @@ class V2LocalizationsBn extends V2Localizations {
   @override
   String get sshNotInBrowser =>
       'এই সার্ভারে SSH দিয়ে যাওয়া হয়, যা ব্রাউজার খুলতে পারে না। Android, Linux, macOS বা Windows অ্যাপ ব্যবহার করুন।';
+
+  @override
+  String get sshHarnessSignedOut =>
+      'এই সার্ভারে Claude Code-এ সাইন ইন করা নেই। সেখানে claude চালিয়ে সাইন ইন করুন, তারপর আবার চেষ্টা করুন।';
+
+  @override
+  String get sshUnsupportedServer =>
+      'CodeWalk শুধুমাত্র Linux বা macOS সার্ভারে Claude Code চালাতে পারে। এমন সার্ভার ব্যবহার করুন।';
+
+  @override
+  String get sshCannotDetach =>
+      'সংযোগ বিচ্ছিন্ন হলে এই সার্ভার Claude Code বন্ধ করে দেবে। আপনার ব্যবহারকারীকে লগইন থাকতে দিন (linger), তারপর আবার চেষ্টা করুন।';
 }
