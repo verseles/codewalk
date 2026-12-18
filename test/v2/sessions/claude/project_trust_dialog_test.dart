@@ -77,6 +77,11 @@ void main() {
         ),
         findsOneWidget,
       );
+      final directory = tester.widget<SelectableText>(
+        find.byKey(const ValueKey('project-trust-directory')),
+      );
+      expect(directory.data, '/srv/project');
+      expect(directory.style?.fontFamily, 'monospace');
       expect(find.text('Cancel'), findsOneWidget);
       expect(find.text('Trust and continue'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
@@ -106,6 +111,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('trusted'), findsOneWidget);
     expect(approvals, 1);
+  });
+
+  testWidgets('a second confirmation while a dialog is open sends nothing', (
+    tester,
+  ) async {
+    var approvals = 0;
+    late Future<bool> second;
+    final source = _Source(
+      ProjectTrustGate(
+        directory: '/srv/project',
+        approve: () async {
+          approvals++;
+          return true;
+        },
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        supportedLocales: V2Localizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              key: const ValueKey('send'),
+              onPressed: () async {
+                final first = confirmProjectTrust(context, source);
+                second = confirmProjectTrust(context, source);
+                await first;
+              },
+              child: const Text('go'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('send')));
+    await tester.pumpAndSettle();
+    expect(find.text('Trust this project?'), findsOneWidget);
+    expect(await second, isFalse);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(approvals, 0);
   });
 
   testWidgets('a trusted project shows no dialog', (tester) async {

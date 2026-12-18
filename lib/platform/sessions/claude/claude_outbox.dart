@@ -22,6 +22,7 @@ final class ClaudeOutbox implements PromptOutbox {
     required this.isCurrent,
     required this.queue,
     required this.now,
+    this.onRowsChanged,
   });
 
   final ClaudeSessions sessions;
@@ -32,6 +33,12 @@ final class ClaudeOutbox implements PromptOutbox {
   final bool Function() isCurrent;
   final KeySerialExecutor queue;
   final DateTime Function() now;
+
+  /// Tells the lease holder that this session's rows changed, so a pending
+  /// row can need a settle even when the stream stays quiet.
+  final void Function(SessionRef session)? onRowsChanged;
+
+  void _rowsChanged(SessionRef session) => onRowsChanged?.call(session);
 
   static const _maxEntries = 24;
   static const _maxChars = 1024 * 1024;
@@ -131,12 +138,14 @@ final class ClaudeOutbox implements PromptOutbox {
         ..state = SubmissionKind.cancelled
         ..fence = CancellationFence.cancelled;
       await _save(key, rows);
+      _rowsChanged(session);
       return OutboxSubmission.recorded(_entry(session, prompt), sent: false);
     }
     final sent = canSend(session);
     if (sent) await _send(session, prompt);
     _observe(session, prompt);
     await _save(key, rows);
+    _rowsChanged(session);
     return OutboxSubmission.recorded(_entry(session, prompt), sent: sent);
   });
 
@@ -199,7 +208,9 @@ final class ClaudeOutbox implements PromptOutbox {
         final row = rows.where((p) => p.id == commandId).firstOrNull;
         if (row == null) return false;
         rows.remove(row);
-        return _save(key, rows);
+        final saved = await _save(key, rows);
+        if (saved) _rowsChanged(session);
+        return saved;
       });
 
   @override
@@ -209,7 +220,10 @@ final class ClaudeOutbox implements PromptOutbox {
         final row = rows.where((p) => p.id == id).firstOrNull;
         if (row == null) return const OutboxReconciliation.refused('notFound');
         final (changed, replayed) = await _reconcile(session, row);
-        if (changed) await _save(key, rows);
+        if (changed) {
+          await _save(key, rows);
+          _rowsChanged(session);
+        }
         return OutboxReconciliation.recorded(
           _entry(session, row),
           posts: replayed ? 1 : 0,
@@ -238,7 +252,9 @@ final class ClaudeOutbox implements PromptOutbox {
     return (true, true);
   }
 
-  Future<bool> settle(SessionRef ref) => _within(ref, (key) async {
+  Future<({bool changed, bool pending, Duration? wait})> settleWithSchedule(
+    SessionRef ref,
+  ) => _within(ref, (key) async {
     final rows = await _load(key);
     var dirty = false;
     for (final row in rows) {
@@ -246,8 +262,28 @@ final class ClaudeOutbox implements PromptOutbox {
       dirty |= changed;
     }
     if (dirty) await _save(key, rows);
-    return dirty;
+    var pending = false;
+    Duration? wait;
+    for (final row in rows) {
+      if (row.terminal) continue;
+      pending = true;
+      final candidate = _waitFor(row);
+      if (wait == null || candidate < wait) wait = candidate;
+    }
+    return (changed: dirty, pending: pending, wait: wait);
   });
+
+  Future<bool> settle(SessionRef ref) async =>
+      (await settleWithSchedule(ref)).changed;
+
+  Duration _waitFor(_Prompt row) {
+    if (row.fence != CancellationFence.none) return const Duration(seconds: 1);
+    final delay = Duration(seconds: 1 << row.replays.clamp(0, 5));
+    final remaining = delay - now().difference(row.updated);
+    return remaining > const Duration(milliseconds: 10)
+        ? remaining
+        : const Duration(seconds: 1);
+  }
 
   @override
   bool get cancelsPending => true;
@@ -277,6 +313,7 @@ final class ClaudeOutbox implements PromptOutbox {
     if (!await _save(key, rows)) {
       return const OutboxMutation.refused('notPersisted');
     }
+    _rowsChanged(session);
     if (canSend(session)) {
       await sessions.cancelQueued(session, mintCommandId(), ItemId(row.uuid));
       if (_observe(session, row)) await _save(key, rows);

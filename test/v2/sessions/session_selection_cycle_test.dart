@@ -177,6 +177,8 @@ void main() {
     /// [onAgent] decides the selection an agent switch leaves.
     Future<(SessionLiveController, LiveHandle)> open({
       List<ModelEntry>? models,
+      List<CatalogEntry> modes = const [],
+      Selection? initial,
       Selection Function(Selection current, String agent)? onAgent,
       bool composer = false,
     }) async {
@@ -202,13 +204,16 @@ void main() {
             )
             ..selectionAvailable = true
             ..selectionState = SessionSelectionState(
-              selection: const Selection(
-                modelId: 'alpha',
-                modelProviderId: 'prov',
-                agentId: 'build',
-              ),
+              selection:
+                  initial ??
+                  const Selection(
+                    modelId: 'alpha',
+                    modelProviderId: 'prov',
+                    agentId: 'build',
+                  ),
               models: offered,
               agents: agents,
+              modes: modes,
             );
       await opening;
       handle
@@ -233,13 +238,15 @@ void main() {
             );
           } else if (change.startsWith('agent:')) {
             final agent = change.substring(6);
+            final mode = modes.where((entry) => entry.id == agent).firstOrNull;
             next =
                 onAgent?.call(current, agent) ??
                 Selection(
                   modelId: current.modelId,
                   modelProviderId: current.modelProviderId,
                   modelVariant: current.modelVariant,
-                  agentId: agent,
+                  modeId: mode?.id,
+                  agentId: mode == null ? agent : null,
                 );
           } else {
             return handle.selectionState;
@@ -248,6 +255,7 @@ void main() {
             selection: next,
             models: offered,
             agents: agents,
+            modes: modes,
           );
         };
       await pumpEventQueue();
@@ -346,6 +354,32 @@ void main() {
       await live.cycleAgent(reverse: true);
       expect(switches(handle).last, 'agent:build');
       expect(preferences.agentRecents(_server, _project), ['build', 'plan']);
+    });
+
+    test('the cycle reaches modes and agents when both are offered', () async {
+      final modes = [
+        for (final id in ['ask', 'edit'])
+          CatalogEntry(
+            id: id,
+            kind: const OpenValue.known(CatalogKind.mode),
+            label: id,
+          ),
+      ];
+      final (live, handle) = await open(modes: modes);
+      expect(live.selectionState.stance, 'build');
+      await live.cycleAgent();
+      for (var i = 0; i < 3; i++) {
+        now = now.add(const Duration(seconds: 1));
+        await live.cycleAgent();
+      }
+      expect(switches(handle), [
+        'agent:plan',
+        'agent:docs',
+        'agent:ask',
+        'agent:edit',
+      ]);
+      expect(handle.selectionState.selection?.modeId, 'edit');
+      expect(handle.selectionState.selection?.agentId, isNull);
     });
 
     test('switching back to an agent restores its model and variant', () async {

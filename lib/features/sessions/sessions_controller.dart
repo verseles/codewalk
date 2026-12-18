@@ -14,6 +14,7 @@ import '../../shared/sessions/session_visibility.dart';
 import '../hosts/hosts_controller.dart';
 import 'project_catalog.dart';
 import 'session_activity_reader.dart';
+import 'session_catalog_actions.dart';
 import 'session_commands.dart';
 import 'session_context_refresh.dart';
 import 'session_kept.dart';
@@ -121,6 +122,28 @@ class SessionsController extends ChangeNotifier {
     changed: _markLiveChange,
   );
   SessionActionSource? get _actions => _commands.source;
+
+  late final _actionsApi = SessionCatalogActions(
+    commands: _commands,
+    alive: () => !_disposed,
+    listCurrent: () =>
+        loaded && !stale && !behind && !_livePending && !_quietRefreshing,
+    createCurrent: () =>
+        _ready(createSource: false) &&
+        loaded &&
+        !stale &&
+        !behind &&
+        !_livePending &&
+        !_quietRefreshing,
+    runCurrent: (ref) =>
+        _ready(createSource: false) &&
+        !stale &&
+        !behind &&
+        !_livePending &&
+        lists(ref),
+    notify: _notify,
+    supportChanged: _viewShown,
+  );
 
   /// The project context whose sessions the list reads, or null before one
   /// is chosen, when the list reads every session of the server.
@@ -323,39 +346,30 @@ class SessionsController extends ChangeNotifier {
   }
 
   /// The endpoint's support for the session actions.
-  SessionActionSupport get actionSupport => _commands.support;
+  SessionActionSupport get actionSupport => _actionsApi.actionSupport;
 
-  ProjectTrustSource? get projectTrust => switch (_actions) {
-    final ProjectTrustSource source => source,
-    _ => null,
-  };
+  ProjectTrustSource? get projectTrust => _actionsApi.projectTrust;
 
   /// The outcome of the last command that did not go through.
-  SessionActionOutcome? get actionFailure => _commands.failure;
+  SessionActionOutcome? get actionFailure => _actionsApi.actionFailure;
 
   /// A command whose answer was lost is waiting for the re-read that
   /// reconciles it.
-  bool get actionUncertain => _commands.uncertain;
+  bool get actionUncertain => _actionsApi.actionUncertain;
 
-  /// A change awaits re-reading, so the loaded rows may be outdated.
+  /// A change is waiting for its re-read, so the loaded rows may be
+  /// outdated and no action is offered.
   bool get reconciling => _livePending;
 
   /// Whether a command for this row is in flight.
-  bool actionPending(SessionRef ref) => _commands.pending(ref);
+  bool actionPending(SessionRef ref) => _actionsApi.actionPending(ref);
 
   /// Whether a create is in flight.
-  bool get creating => _commands.creating;
+  bool get creating => _actionsApi.creating;
 
-  /// Create availability: in-flight creation, endpoint support, row currency.
-  SessionActionReason get createReason {
-    if (_commands.creating) return SessionActionReason.commandInFlight;
-    final support = _commands.support.createReason;
-    if (support != SessionActionReason.none) return support;
-    if (!loaded || stale || behind || _livePending || _quietRefreshing) {
-      return SessionActionReason.listNotCurrent;
-    }
-    return SessionActionReason.none;
-  }
+  /// Why the create is not offered, in the plan's precedence: the create in
+  /// flight, then the endpoint's support, then the currency of the rows.
+  SessionActionReason get createReason => _actionsApi.createReason;
 
   /// The canonical directories the endpoint reported, in the order the server
   /// first showed them. They are the projects the user can start a session in.
@@ -438,7 +452,7 @@ class SessionsController extends ChangeNotifier {
     }
     final shown = row;
     unawaited(
-      _run(shown, (source) {
+      _actionsApi.run(shown, (source) {
         _viewSent = (ref, idle);
         return source.markViewed(shown);
       }, quiet: true),
@@ -1150,15 +1164,7 @@ class SessionsController extends ChangeNotifier {
     }
   }
 
-  Future<void> _probeActions() async {
-    final source = _actions;
-    if (source == null) return;
-    final support = await source.support();
-    if (_disposed || !identical(source, _actions)) return;
-    _commands.support = support;
-    _notify();
-    _viewShown();
-  }
+  Future<void> _probeActions() => _actionsApi.probe();
 
   /// Creates a session at the given canonical directory; see
   /// [SessionCommands.create].
@@ -1166,75 +1172,36 @@ class SessionsController extends ChangeNotifier {
     required String directory,
     String? title,
     Selection? initialSelection,
-  }) => _commands.create(
+  }) => _actionsApi.create(
     directory: directory,
     title: title,
     initialSelection: initialSelection,
-    current: () =>
-        _ready(createSource: false) &&
-        loaded &&
-        !stale &&
-        !behind &&
-        !_livePending &&
-        !_quietRefreshing,
   );
 
   /// Renames the row. The effect is observed by the authoritative re-read.
   Future<SessionActionOutcome> rename(SessionSummary row, String title) =>
-      _run(row, (source) => source.rename(row, title));
+      _actionsApi.rename(row, title);
 
   /// Deletes the row and its children.
   Future<SessionActionOutcome> delete(SessionSummary row) =>
-      _run(row, (source) => source.delete(row));
+      _actionsApi.delete(row);
 
   /// Copies the row's history into a new root session.
-  Future<SessionActionOutcome> fork(SessionSummary row) async =>
-      (await forkFrom(row)).outcome;
+  Future<SessionActionOutcome> fork(SessionSummary row) =>
+      _actionsApi.fork(row);
 
   /// Copies the row's history before [before], or all of it, into a new
   /// root session (#539); the result names it when the endpoint did.
-  Future<SessionCreateResult> forkFrom(
-    SessionSummary row, {
-    ItemId? before,
-  }) async {
-    SessionRef? created;
-    final outcome = await _run(row, (source) async {
-      final result = await source.fork(row, before: before);
-      created = result.session;
-      return result.outcome;
-    });
-    return SessionCreateResult(
-      outcome,
-      outcome == SessionActionOutcome.accepted ? created : null,
-    );
-  }
+  Future<SessionCreateResult> forkFrom(SessionSummary row, {ItemId? before}) =>
+      _actionsApi.forkFrom(row, before: before);
 
   /// Marks the row's idle transition as viewed.
   Future<SessionActionOutcome> markViewed(SessionSummary row) =>
-      _run(row, (source) => source.markViewed(row));
+      _actionsApi.markViewed(row);
 
   /// The direct children of the row, for the cascade warning. Null when the
   /// count could not be read.
-  Future<int?> childCount(SessionSummary row) async =>
-      _actions?.childCount(row);
-
-  /// Runs one command on [row] while the profile, the credential and the
-  /// rows are current and still list it; see [SessionCommands.run].
-  Future<SessionActionOutcome> _run(
-    SessionSummary row,
-    Future<SessionActionOutcome> Function(SessionActionSource source) command, {
-    bool quiet = false,
-  }) => _commands.run(
-    row,
-    command,
-    quiet: quiet,
-    current: () =>
-        _ready(createSource: false) &&
-        !stale &&
-        !behind &&
-        !_livePending &&
-        lists(row.info.ref),
-  );
+  Future<int?> childCount(SessionSummary row) => _actionsApi.childCount(row);
 
   /// Arms the automatic re-read.
   ///

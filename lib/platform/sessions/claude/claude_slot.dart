@@ -67,7 +67,7 @@ final class ClaudeSlot {
   final _selections = <SessionRef, SessionSelectionState>{};
   final _older = <SessionRef, SessionLiveFailure>{};
   final _settling = <SessionRef>{};
-  Timer? _retry;
+  final _retries = <SessionRef, Timer>{};
   bool _waking = false;
 
   Iterable<SessionRef> get _watched => {
@@ -112,12 +112,10 @@ final class ClaudeSlot {
         isCurrent: () => _current,
         queue: queue,
         now: now,
+        onRowsChanged: (ref) {
+          if (!closed) _scheduleSettle(ref, Duration.zero);
+        },
       );
-      _retry = Timer.periodic(const Duration(seconds: 1), (_) {
-        for (final ref in _watched) {
-          if (canSend(ref)) _settle(ref);
-        }
-      });
     }
     _started = true;
     _subscriptions
@@ -203,6 +201,9 @@ final class ClaudeSlot {
       directory: data.created[ref.nativeId]?.info.project?.canonicalDirectory,
     );
     considerAutoApproval();
+    // A row persisted by an earlier run is discovered once; after an idle
+    // settle no retry remains.
+    _scheduleSettle(ref, const Duration(seconds: 1));
     return handle;
   }
 
@@ -211,6 +212,7 @@ final class ClaudeSlot {
     final ref = handle.session;
     sessions.unwatch(ref);
     if (!_watched.contains(ref)) {
+      _retries.remove(ref)?.cancel();
       _stops.remove(ref);
       _older.remove(ref);
       _selections.remove(ref);
@@ -304,6 +306,24 @@ final class ClaudeSlot {
     _settle(ref);
   }
 
+  void _scheduleSettle(SessionRef ref, Duration delay) {
+    _retries.remove(ref)?.cancel();
+    if (closed || !_current || !_watched.contains(ref)) return;
+    _retries[ref] = Timer(delay, () {
+      _retries.remove(ref);
+      if (closed || !_current || !_watched.contains(ref)) return;
+      if (_settling.contains(ref)) {
+        _scheduleSettle(ref, const Duration(milliseconds: 50));
+        return;
+      }
+      if (!canSend(ref)) {
+        _scheduleSettle(ref, const Duration(seconds: 1));
+        return;
+      }
+      _settle(ref);
+    });
+  }
+
   void _settle(SessionRef ref) {
     final box = outbox;
     if (box == null ||
@@ -312,12 +332,22 @@ final class ClaudeSlot {
         !_settling.add(ref)) {
       return;
     }
+    _retries.remove(ref)?.cancel();
     unawaited(
       box
-          .settle(ref)
-          .then((changed) {
-            if (changed && !closed) publish(ref);
-          }, onError: (Object _) {})
+          .settleWithSchedule(ref)
+          .then(
+            (result) {
+              if (closed) return;
+              if (result.changed) publish(ref);
+              if (result.pending) {
+                _scheduleSettle(ref, result.wait ?? const Duration(seconds: 1));
+              }
+            },
+            onError: (Object _) {
+              if (!closed) _scheduleSettle(ref, const Duration(seconds: 1));
+            },
+          )
           .whenComplete(() => _settling.remove(ref)),
     );
   }
@@ -582,7 +612,10 @@ final class ClaudeSlot {
   Future<void> close() async {
     if (closed) return;
     closed = true;
-    _retry?.cancel();
+    for (final timer in _retries.values) {
+      timer.cancel();
+    }
+    _retries.clear();
     permissionModes?.removeListener(considerAutoApproval);
     for (final handle in handles) {
       handle.detach();

@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 49,
+  "artifact_seq": 48,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -796,22 +796,6 @@
       "stage": "CONT29",
       "supersedes": null,
       "title": "Correcoes b2: app e gravador"
-    },
-    "A0049": {
-      "active": true,
-      "bytes": 1426,
-      "created_at": "2026-12-18T07:19:25Z",
-      "evidence": "/tmp/opencode/cc-plan/b2fix-pkg-validation.log",
-      "id": "A0049",
-      "impact": "Correcoes do bloco 2 completas; integrar com 6dfc1d29 e revalidar",
-      "origin": "senior ses_d78362185ffe7MbOUendxyhVV5 (deepseek)",
-      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0049.md",
-      "purpose": "F1-F8,F12-F22,F25,F28 + causas dos testes instaveis",
-      "rerun_when": "diff mudar",
-      "sha256": "d23d09d88a3b55358dd44c0f9ebfc733f75bbef9b38f8c3a11992e187245ee19",
-      "stage": "CONT29",
-      "supersedes": null,
-      "title": "Correcoes b2: pacote e servidor + 2 instaveis"
     }
   },
   "checklist": [
@@ -1575,15 +1559,18 @@
     {
       "at": "2026-12-18T06:31:39Z",
       "text": "Bloco 3 montado em codewalk-b3 sobre 11588656: f640fd68 (C9/C10-pkg), 25a1c1b7 (C11 isolada), 4d5d465f (B3a), 2719c4fe (B3b cherry-pick de d27ede52; conflitos aditivos em claude_live_handle.dart e claude_live_app_test.dart resolvidos pelo main como uniao; flutter analyze claude + pacote limpo). Falta: rebase sobre o bloco 2 corrigido (apos push), corrigir as 2 regressoes ('truncated run log', 'wake re-attaches'), revisao do bloco 3, gate e push."
-    },
-    {
-      "at": "2026-12-18T06:44:50Z",
-      "text": "Correcoes app do bloco 2 commitadas em codewalk-b2app 6dfc1d29 (23 arquivos; sem nome de harness em lib/features|lib/shared). Os testes 'truncated run log' (fake) e 'wake re-attaches' (live) sao instaveis ja na base 11588656 (passaram no gate e na C6b; falham sob carga no neo) -> investigacao e correcao da causa pedidas ao senior do pacote (ses_d78362185ffe7MbOUendxyhVV5), com 5 execucoes seguidas sob carga; sem apenas aumentar timeouts. Bloqueia o push do bloco 2 (CI instavel)."
     }
   ],
-  "generation": 262,
+  "generation": 260,
   "next_action": "Aguardar correcoes b2 (pkg + app), B3a, B3b, -S; integrar correcoes, gate, re-revisao",
-  "pending_operation": null,
+  "pending_operation": {
+    "expected_bytes": 8000,
+    "expected_seconds": 4200,
+    "id": "op_dee722a0cd9f",
+    "kind": "subagent",
+    "prepared_at": "2026-12-18T06:44:40Z",
+    "purpose": "Restante: correcoes b2 pkg (ses_d78362185ffe7MbOUendxyhVV5) + investigacao dos 2 testes instaveis"
+  },
   "queued_followups": [
     {
       "at": "2026-12-17T14:37:18Z",
@@ -1634,7 +1621,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T07:19:25Z",
+  "updated_at": "2026-12-18T06:44:40Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

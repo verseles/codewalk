@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:codewalk/platform/sessions/claude/claude_action_source.dart';
 import 'package:codewalk/platform/sessions/claude/claude_catalog_source.dart';
+import 'package:codewalk/platform/sessions/claude/claude_files.dart';
 import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
@@ -425,6 +427,50 @@ void main() {
     expect(await source.findDirectories(home, 'outside').result, isEmpty);
   });
 
+  test('directory search keeps walking past 200 non-matches and stops when '
+      'cancelled', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    final files = LocalTestFiles('${harness.temp.path}/fs/home');
+    files.dir('project');
+    for (var i = 0; i < 230; i++) {
+      files.dir('project/dir${i.toString().padLeft(3, '0')}');
+    }
+    final connection = connectionFor(harness);
+    final source = catalogFor(connection, files: (_) async => files);
+    addTearDown(() async {
+      source.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    final found = await source.findDirectories(files.homePath, 'dir220').result;
+    expect(found.map((e) => e.ref.path).toList(), ['project/dir220']);
+
+    final slow = _SlowFiles();
+    final slowConnection = connectionFor(harness);
+    final slowSource = catalogFor(slowConnection, files: (_) async => slow);
+    addTearDown(() async {
+      slowSource.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    final task = slowSource.findDirectories(slow.homePath, 'match');
+    await slow.started.future;
+    task.cancel();
+    slow.release.complete();
+    await expectLater(
+      task.result,
+      throwsA(
+        isA<SessionCatalogException>().having(
+          (error) => error.failure,
+          'failure',
+          SessionCatalogFailure.cancelled,
+        ),
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(slow.lists, 1);
+    expect(slow.closed, isTrue);
+  });
+
   test('cancellation, bad credentials and a closed source fail the '
       'canonical way', () async {
     final harness = makeClaudeHarness();
@@ -644,4 +690,40 @@ void main() {
       SessionActionReason.authenticationRequired,
     );
   });
+}
+
+final class _SlowFiles implements ClaudeRemoteFiles {
+  final started = Completer<void>();
+  final release = Completer<void>();
+  int lists = 0;
+  bool closed = false;
+  String get homePath => '/slow';
+
+  @override
+  Future<String?> home() async => homePath;
+  @override
+  Future<String?> canonical(String path) async => path;
+  @override
+  Future<bool?> isDirectory(String path) async => true;
+  @override
+  Future<List<ClaudeFileEntry>?> list(String path) async {
+    lists++;
+    if (lists == 1) {
+      started.complete();
+      await release.future;
+      return const [
+        ClaudeFileEntry(
+          name: 'match',
+          isDirectory: true,
+          isSymbolicLink: false,
+        ),
+      ];
+    }
+    return const [];
+  }
+
+  @override
+  Future<void> close() async {
+    closed = true;
+  }
 }

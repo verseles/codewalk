@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../../shared/sessions/composer_mentions.dart';
 import '../../shared/sessions/permission_mode.dart';
 import '../../shared/sessions/session_unrestricted.dart';
+import 'project_trust_dialog.dart';
 import 'session_live_controller.dart';
 import 'workspace_draft_controller.dart';
 
@@ -67,6 +68,13 @@ class _DeliveryState extends State<WorkspaceFirstPromptDelivery> {
     }
     if (!await _rule(live)) return;
     if (!mounted || identical(_attempted, intent) || !w.owns(intent)) return;
+    if (live.projectTrust case final trust?) {
+      bool current() => mounted && w.owns(intent) && !live.disposed;
+      if (!await confirmProjectTrust(context, trust, isCurrent: current) ||
+          !current()) {
+        return;
+      }
+    }
     _attempted = intent;
     if (live.draft.text.isEmpty && intent.text.isNotEmpty) {
       live.draft.text = intent.text;

@@ -4,6 +4,8 @@ import 'package:codewalk/app/app_dependencies.dart';
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/sessions/composer_input.dart';
+import 'package:codewalk/shared/rendering/reply_code.dart';
+import 'package:codewalk/shared/sessions/project_trust.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/voice/speech_dictation.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -26,6 +28,7 @@ Future<({LiveHandle handle, SessionRef ref, AppDependencies graph})> _open(
   FakeOutbox outbox, {
   void Function(AppDependencies graph)? setUp,
   SpeechDictation? dictation,
+  ProjectTrustGate? trustGate,
 }) async {
   tester.view.physicalSize = const Size(1280, 800);
   tester.view.devicePixelRatio = 1;
@@ -57,7 +60,7 @@ Future<({LiveHandle handle, SessionRef ref, AppDependencies graph})> _open(
   await tester.pump();
   await tester.pump();
   final ref = row.info.ref;
-  final handle = directory.grant(ref, outbox: outbox);
+  final handle = directory.grant(ref, outbox: outbox, trustGate: trustGate);
   await tester.pump();
   handle.emit(
     SessionLiveView(
@@ -571,5 +574,101 @@ void main() {
     expect(find.text(l10n.composerQueueHint), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('Continue on an untrusted session asks before sending', (
+    tester,
+  ) async {
+    final outbox = FakeOutbox();
+    var approvals = 0;
+    final gate = ProjectTrustGate(
+      directory: '/srv/project',
+      approve: () async {
+        approvals++;
+        return true;
+      },
+    );
+    await _open(tester, outbox, dictation: _noVoice, trustGate: gate);
+    await tester.tap(_input);
+    await tester.pump();
+    await _doubleTap(tester, _send);
+    expect(find.text('Trust this project?'), findsOneWidget);
+    expect(
+      tester
+          .widget<SelectableText>(
+            find.byKey(const ValueKey('project-trust-directory')),
+          )
+          .data,
+      '/srv/project',
+    );
+    expect(_submits(outbox), isEmpty);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(_submits(outbox), isEmpty);
+    expect(approvals, 0);
+    expect(tester.widget<TextField>(_input).controller!.text, isEmpty);
+
+    await _doubleTap(tester, _send);
+    expect(find.text('Trust this project?'), findsOneWidget);
+    await tester.tap(find.text('Trust and continue'));
+    await tester.pumpAndSettle();
+    expect(_submits(outbox).single, endsWith(' continue'));
+    expect(approvals, 1);
+  });
+
+  testWidgets('a quick reply on an untrusted session asks before sending', (
+    tester,
+  ) async {
+    final outbox = FakeOutbox();
+    var approvals = 0;
+    final gate = ProjectTrustGate(
+      directory: '/srv/project',
+      approve: () async {
+        approvals++;
+        return true;
+      },
+    );
+    final opened = await _open(
+      tester,
+      outbox,
+      dictation: _noVoice,
+      trustGate: gate,
+    );
+    opened.handle.emit(
+      SessionLiveView(
+        session: opened.ref,
+        phase: SessionLivePhase.live,
+        lastSyncedAt: DateTime.utc(2026, 10, 15, 12),
+        state: liveState(
+          opened.ref,
+          execution: _execution(ExecutionKind.idle),
+          items: [
+            AssistantText(
+              meta: liveMeta(opened.ref, 'answer'),
+              text: 'Choose $replyCodeMark`yes`',
+              complete: true,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final reply = find.byKey(const ValueKey('reply-button-yes'));
+    expect(reply, findsOneWidget);
+    await tester.tap(reply);
+    await tester.pumpAndSettle();
+    expect(find.text('Trust this project?'), findsOneWidget);
+    expect(_submits(outbox), isEmpty);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(_submits(outbox), isEmpty);
+    expect(approvals, 0);
+
+    await tester.tap(reply);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Trust and continue'));
+    await tester.pumpAndSettle();
+    expect(_submits(outbox).single, endsWith(' yes'));
+    expect(approvals, 1);
   });
 }

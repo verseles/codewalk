@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:codewalk/platform/sessions/claude/claude_live_directory.dart';
 import 'package:codewalk/platform/sessions/claude/claude_live_handle.dart';
 import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
+import 'package:codewalk/platform/storage/payload_store.dart';
 import 'package:codewalk/shared/sessions/command_ids.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
 import 'package:codewalk/shared/sessions/prompt_outbox.dart';
@@ -21,7 +22,7 @@ typedef _Env = ({
   ClaudeUnderTest target,
   ClaudeServers servers,
   ClaudeFixedMode mode,
-  ClaudeMemoryStore payloads,
+  PayloadStore payloads,
   ClaudeLiveDirectory directory,
 });
 
@@ -43,7 +44,7 @@ void defineFakeClaudeScenarios() {
       await target.stop();
     });
 
-    Future<_Env> env({ClaudeShell? shell}) async {
+    Future<_Env> env({ClaudeShell? shell, PayloadStore? payloads}) async {
       final servers = ClaudeServers(
         linger: Duration.zero,
         backoff: const [3600],
@@ -51,7 +52,7 @@ void defineFakeClaudeScenarios() {
         runShell: shell ?? target.shell,
       );
       final mode = ClaudeFixedMode(PermissionMode.ask);
-      final payloads = ClaudeMemoryStore();
+      payloads ??= ClaudeMemoryStore();
       final directory = directoryOf(
         target: target,
         servers: servers,
@@ -227,6 +228,39 @@ void defineFakeClaudeScenarios() {
       await send(handle, 'SCRIPT:text');
       await waitAnswer(handle);
     });
+
+    test(
+      'an idle outbox is not polled and a pending row still replays',
+      () async {
+        final counts = _CountingStore();
+        final h = await env(payloads: counts);
+        final (_, _) = await create(h);
+        // Let the initial discovery settle finish, then watch an idle gap.
+        await Future<void>.delayed(const Duration(milliseconds: 1800));
+        counts.outboxReads = 0;
+        await Future<void>.delayed(const Duration(milliseconds: 2400));
+        expect(counts.outboxReads, 0, reason: 'idle outbox read on a timer');
+
+        final shell = _FlakyWriteShell(target.shell);
+        final pending = await env(shell: shell);
+        final (_, pendingHandle) = await create(pending);
+        shell.failNextWrites = 4;
+        final submitted = await send(pendingHandle, 'SCRIPT:text');
+        expect(submitted.entry?.state, SubmissionKind.uncertain);
+        await until(
+          () =>
+              pendingHandle.current.state?.timeline
+                  .whereType<AssistantText>()
+                  .any((item) => item.complete && item.text.contains('391')) ==
+              true,
+          'pending row replayed by timer',
+        );
+        expect(
+          pendingHandle.current.state!.timeline.whereType<UserInput>().length,
+          1,
+        );
+      },
+    );
 
     test(
       'an uncertain send is reconciled with the same UUID and runs once',
@@ -417,4 +451,25 @@ final class _PartialFollower implements ClaudeProcess {
   Future<int?> get exitCode => _exit.future;
   @override
   void kill() => _inner.kill();
+}
+
+final class _CountingStore implements PayloadStore {
+  final _inner = ClaudeMemoryStore();
+  int outboxReads = 0;
+
+  @override
+  Future<String?> read(String key) {
+    if (key.startsWith('cw2.claudeOutbox.')) outboxReads++;
+    return _inner.read(key);
+  }
+
+  @override
+  Future<bool> contains(String key) => _inner.contains(key);
+
+  @override
+  Future<PayloadWriteResult> write(String key, String value) =>
+      _inner.write(key, value);
+
+  @override
+  Future<void> remove(String key) => _inner.remove(key);
 }

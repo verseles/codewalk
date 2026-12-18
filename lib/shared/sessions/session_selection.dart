@@ -84,8 +84,13 @@ final class SessionSelectionState {
           : selection?.agentId);
 
   /// The id of the one in use; null for the harness's default.
-  String? get stance =>
-      modes.isNotEmpty ? selection?.modeId : selection?.agentId;
+  String? get stance {
+    for (final entry in stances) {
+      if (selectsStance(entry)) return entry.id;
+    }
+    // Nothing offered matches: keep the legacy half's raw id.
+    return modes.isNotEmpty ? selection?.modeId : selection?.agentId;
+  }
 
   /// Whether there is anything to pick beside the model at all.
   bool get hasStances => modes.isNotEmpty || agentsSupported;

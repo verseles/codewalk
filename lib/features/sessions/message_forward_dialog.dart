@@ -25,6 +25,7 @@ import 'message_forward_attachments.dart';
 import 'message_forward_search.dart';
 import 'message_selection_controller.dart';
 import 'project_contexts_controller.dart';
+import 'project_trust_dialog.dart';
 import 'session_attachment_scope.dart';
 import 'session_tab_strip.dart';
 import 'session_tabs_controller.dart';
@@ -343,6 +344,8 @@ class _ForwardMessageDialogState extends State<ForwardMessageDialog> {
       open: widget.open,
       available: _available,
       confirm: _confirm,
+      confirmTrust: (trust, current) =>
+          confirmProjectTrust(context, trust, isCurrent: current),
       offline: widget.offline,
       readyTimeout: widget.readyTimeout,
     )..addListener(_changed);

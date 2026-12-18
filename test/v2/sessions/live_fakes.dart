@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:codewalk/shared/sessions/project_trust.dart';
 import 'package:codewalk/shared/sessions/prompt_outbox.dart';
 import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
 import 'package:codewalk/shared/sessions/session_goal.dart';
@@ -424,6 +426,33 @@ class LiveHandle
       _select('refresh', null, supportsSelection);
 }
 
+final class TrustLiveHandle extends LiveHandle implements ProjectTrustSource {
+  TrustLiveHandle(
+    super.session, {
+    super.outbox,
+    super.turnActions,
+    super.shells,
+    super.terminalPort,
+    super.terminalCapabilities,
+    super.shellRun,
+    super.planCapabilities,
+    super.usageCapabilities,
+    super.projectFilesPort,
+    this.trustGate,
+  });
+
+  ProjectTrustGate? trustGate;
+  String? trustDirectory;
+  int trustLookups = 0;
+
+  @override
+  Future<ProjectTrustGate?> projectTrust({String? directory}) async {
+    trustLookups++;
+    trustDirectory = directory;
+    return trustGate;
+  }
+}
+
 class LiveDirectory implements SessionLiveDirectory {
   @override
   void reconcileProfiles({
@@ -462,16 +491,28 @@ class LiveDirectory implements SessionLiveDirectory {
     Map<String, Capability> terminalCapabilities = const {},
     SessionShellRunPort? shellRun,
     Map<String, Capability> usageCapabilities = const {},
+    ProjectTrustGate? trustGate,
   }) {
-    final handle = LiveHandle(
-      session,
-      outbox: outbox,
-      turnActions: turnActions,
-      terminalPort: terminalPort,
-      terminalCapabilities: terminalCapabilities,
-      shellRun: shellRun,
-      usageCapabilities: usageCapabilities,
-    );
+    final handle = trustGate == null
+        ? LiveHandle(
+            session,
+            outbox: outbox,
+            turnActions: turnActions,
+            terminalPort: terminalPort,
+            terminalCapabilities: terminalCapabilities,
+            shellRun: shellRun,
+            usageCapabilities: usageCapabilities,
+          )
+        : TrustLiveHandle(
+            session,
+            outbox: outbox,
+            turnActions: turnActions,
+            terminalPort: terminalPort,
+            terminalCapabilities: terminalCapabilities,
+            shellRun: shellRun,
+            usageCapabilities: usageCapabilities,
+            trustGate: trustGate,
+          );
     handles.add(handle);
     opens.last.complete(handle);
     return handle;

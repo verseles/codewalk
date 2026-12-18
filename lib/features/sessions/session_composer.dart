@@ -15,6 +15,7 @@ import '../../platform/sessions/goal_seen_store.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/composer_mentions.dart';
+import '../../shared/sessions/project_trust.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/theme/chat_appearance.dart';
@@ -367,8 +368,29 @@ class _SessionComposerState extends State<SessionComposer> {
   // finished send still updates it after an unmount.
   Future<void> _sendAgain(CommandId id) async {
     final draft = _text;
+    final live = widget.controller.live;
+    final trust = live.projectTrust;
+    if (trust != null) {
+      bool current() =>
+          mounted && identical(widget.controller.live.projectTrust, trust);
+      if (!await _confirmTrust(trust, current: current) || !current()) return;
+    }
     final text = await widget.controller.sendAgain(id);
     if (text != null && draft.text.isEmpty) draft.text = text;
+  }
+
+  Future<bool> _confirmTrust(
+    ProjectTrustSource trust, {
+    required bool Function() current,
+  }) async {
+    if (_confirmingTrust) return false;
+    _confirmingTrust = true;
+    try {
+      return await confirmProjectTrust(context, trust, isCurrent: current) &&
+          current();
+    } finally {
+      _confirmingTrust = false;
+    }
   }
 
   void _textChanged() => setState(() {});
@@ -439,7 +461,19 @@ class _SessionComposerState extends State<SessionComposer> {
   bool _confirmingTrust = false;
 
   Future<void> _continue() async {
-    if (!_canContinue) return;
+    if (!_canContinue || _confirmingTrust) return;
+    final live = widget.controller.live;
+    final trust = live.projectTrust;
+    final sessionRef = widget.controller.session;
+    if (trust != null) {
+      bool current() =>
+          mounted &&
+          widget.controller.session == sessionRef &&
+          identical(live.projectTrust, trust) &&
+          _canContinue;
+      if (!await _confirmTrust(trust, current: current) || !current()) return;
+    }
+    if (!mounted) return;
     // A new prompt ends the conversation's reading (#541).
     stopReadingIn(context, widget.controller.live.session);
     setState(() => _continuing = true);
@@ -509,14 +543,8 @@ class _SessionComposerState extends State<SessionComposer> {
           widget.controller.session == sessionRef &&
           identical(widget.controller.live.projectTrust, trust) &&
           (isCurrent?.call() ?? true);
-      _confirmingTrust = true;
-      try {
-        if (!await confirmProjectTrust(context, trust, isCurrent: current) ||
-            !current()) {
-          return;
-        }
-      } finally {
-        _confirmingTrust = false;
+      if (!await _confirmTrust(trust, current: current) || !current()) {
+        return;
       }
     }
     if (!mounted) return;

@@ -483,7 +483,7 @@ final class ClaudeCatalogSource
   SessionCatalogRead<List<FileEntry>> findDirectories(
     String directory,
     String query,
-  ) => _Job(() async {
+  ) => _Job.cancellable((cancelled) async {
     final server = _server();
     return _guard(server, () async {
       await _ensureReady(server);
@@ -495,7 +495,7 @@ final class ClaudeCatalogSource
       if (needle.isEmpty) return const <FileEntry>[];
       final files = await _files(server);
       try {
-        return await _findDirectories(files, base, needle);
+        return await _findDirectories(files, base, needle, cancelled);
       } finally {
         await files.close();
       }
@@ -506,6 +506,7 @@ final class ClaudeCatalogSource
     ClaudeRemoteFiles files,
     String base,
     String needle,
+    bool Function() cancelled,
   ) async {
     final realBase = await files.canonical(base);
     if (realBase == null || await files.isDirectory(realBase) != true) {
@@ -521,14 +522,18 @@ final class ClaudeCatalogSource
     const maxFound = 200;
     while (queue.isNotEmpty &&
         found.length < maxFound &&
-        scanned < maxScanned) {
+        scanned < maxScanned &&
+        !cancelled()) {
       final current = queue.removeAt(0);
       final entries = await files.list(current.absolute);
       if (entries == null) continue;
+      if (cancelled()) break;
       final sorted = [...entries]
         ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       for (final entry in sorted) {
-        if (scanned >= maxScanned || found.length >= maxFound) break;
+        if (scanned >= maxScanned || found.length >= maxFound || cancelled()) {
+          break;
+        }
         final name = entry.name;
         if (name.isEmpty ||
             name.contains('/') ||
@@ -544,14 +549,13 @@ final class ClaudeCatalogSource
         final absolute = current.absolute == '/'
             ? '/$name'
             : '${current.absolute}/$name';
-        final realChild = await files.canonical(absolute);
-        if (realChild == null || !claudePathInside(realBase, realChild)) {
-          continue;
+        if (name.toLowerCase().contains(needle) ||
+            relative.toLowerCase().contains(needle)) {
+          found.add((path: relative, name: name));
         }
-        found.add((path: relative, name: name));
         if (current.depth < maxDepth) {
           queue.add((
-            absolute: realChild,
+            absolute: absolute,
             relative: relative,
             depth: current.depth + 1,
           ));
@@ -568,16 +572,11 @@ final class ClaudeCatalogSource
       return 4;
     }
 
-    final matching =
-        [
-          for (final entry in found)
-            if (entry.name.toLowerCase().contains(needle) ||
-                entry.path.toLowerCase().contains(needle))
-              entry,
-        ]..sort((a, b) {
-          final byRank = rank(a.name, a.path).compareTo(rank(b.name, b.path));
-          return byRank != 0 ? byRank : a.path.compareTo(b.path);
-        });
+    final matching = [...found]
+      ..sort((a, b) {
+        final byRank = rank(a.name, a.path).compareTo(rank(b.name, b.path));
+        return byRank != 0 ? byRank : a.path.compareTo(b.path);
+      });
     final project = ProjectRef(harness.host, base);
     return [
       for (final entry in matching.take(50))
@@ -639,9 +638,14 @@ final class _ClaudeSnapshot {
 /// A read whose result no longer matters once cancelled; the scripts finish
 /// their one shot on the server.
 final class _Job<T> implements SessionCatalogRead<T> {
-  _Job(Future<T> Function() run) {
+  _Job(Future<T> Function() run) : this._((_) => run());
+
+  _Job.cancellable(Future<T> Function(bool Function() cancelled) run)
+    : this._(run);
+
+  _Job._(Future<T> Function(bool Function() cancelled) run) {
     unawaited(
-      run().then(
+      run(() => _done.isCompleted).then(
         (value) {
           if (!_done.isCompleted) _done.complete(value);
         },
