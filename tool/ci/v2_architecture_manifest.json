@@ -58,7 +58,7 @@
     "codewalk_ssh": ["codewalk_core"],
     "harness_opencode": ["codewalk_core", "codewalk_net"],
     "harness_host": ["codewalk_core", "codewalk_net"],
-    "harness_claude": ["codewalk_core"],
+    "harness_claude": ["codewalk_core", "codewalk_ssh"],
     "harness_codex": ["codewalk_core", "codewalk_net", "codewalk_ssh"]
   },
   "harnessNames": ["opencode", "codex", "claude", "claude_code", "pi", "muse", "grok", "dsh"]

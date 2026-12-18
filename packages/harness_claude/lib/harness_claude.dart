@@ -1,8 +1,15 @@
-/// Claude Code in CodeWalk: its stream-json protocol and canonical projection.
+/// Claude Code in CodeWalk: its stream-json protocol, canonical projection,
+/// server scripts, transports and run manager.
 library;
 
+export 'src/claude_cursor.dart';
 export 'src/claude_events.dart';
 export 'src/claude_initialize.dart';
 export 'src/claude_interactions.dart';
 export 'src/claude_items.dart';
+export 'src/claude_local_shell.dart';
+export 'src/claude_probe.dart';
 export 'src/claude_protocol.dart';
+export 'src/claude_runs.dart';
+export 'src/claude_scripts.dart';
+export 'src/claude_shell.dart';

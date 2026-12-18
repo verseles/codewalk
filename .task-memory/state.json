@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 35,
+  "artifact_seq": 26,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -430,150 +430,6 @@
       "stage": "CONT23",
       "supersedes": null,
       "title": "C4 servidor Claude Code no app"
-    },
-    "A0027": {
-      "active": true,
-      "bytes": 954,
-      "created_at": "2026-12-18T03:00:53Z",
-      "evidence": "/tmp/opencode/helper-out/codewalk-claude-block1-20261218T022444Z-c301/",
-      "id": "A0027",
-      "impact": "Correcoes do bloco 1 antes do push",
-      "origin": "helper_batch job codewalk-claude-block1-20261218T022444Z-c301 (arquivos helper-out .../002.md e 001.md)",
-      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0027.md",
-      "purpose": "Revisao do bloco 1",
-      "rerun_when": "novas respostas tardias",
-      "sha256": "35a0c7f8de1ddeab4f5c1993a09c1c140694f9db66daf95d0bd89c03ba3cdc6c",
-      "stage": "CONT24",
-      "supersedes": null,
-      "title": "Revisao b1 w003: CC-haiku, Gemini-hydrogen, Gemini-neon"
-    },
-    "A0028": {
-      "active": true,
-      "bytes": 398,
-      "created_at": "2026-12-18T03:25:15Z",
-      "evidence": "index.json w003",
-      "id": "A0028",
-      "impact": "Nenhum novo achado; julgamento r1 mantido",
-      "origin": "helper_batch continue w003 (index /tmp/opencode/helper-batch-codewalk-claude-block1-20261218T022444Z-c301/w003-continue/index.json)",
-      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0028.md",
-      "purpose": "Fechamento da revisao b1",
-      "rerun_when": "Inkling2Mini reentregar",
-      "sha256": "9ec07f0f293d0fbfd60745a853bb67118eef9686e575c3caa6f1f1615b0aa966",
-      "stage": "CONT24",
-      "supersedes": null,
-      "title": "Onda b1 w003 fechada"
-    },
-    "A0029": {
-      "active": true,
-      "bytes": 525,
-      "created_at": "2026-12-18T03:28:06Z",
-      "evidence": "/tmp/opencode/helper-out/codewalk-claude-block1-20261218T022444Z-c301/helperInkling2Mini-max/001.md; SDK client.py:311-322, _internal/client.py:188-189",
-      "id": "A0029",
-      "impact": "Evita CLI encerrar na primeira mensagem",
-      "origin": "helper_batch continue w004, helper-out .../helperInkling2Mini-max/001.md",
-      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0029.md",
-      "purpose": "Revisao do bloco 1",
-      "rerun_when": "protocolo mudar",
-      "sha256": "94e03fcc97d2dae887b154c1fe2687050fc00a11a57d4abeba1a5a284e680481",
-      "stage": "CONT24",
-      "supersedes": null,
-      "title": "Revisao b1 tardia: Inkling2Mini (degrau 1)"
-    },
-    "A0030": {
-      "active": true,
-      "bytes": 780,
-      "created_at": "2026-12-18T03:41:30Z",
-      "evidence": "/tmp/opencode/cc-plan/c5a-validation.log",
-      "id": "A0030",
-      "impact": "Base de C5b, C6a (hidratacao) e C2b",
-      "origin": "senior ses_d78e9e869ffeoU7kBkuC572VHI (deepseek)",
-      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0030.md",
-      "purpose": "Lista e historico pelas transcricoes (pacote)",
-      "rerun_when": "formato de transcricao mudar",
-      "sha256": "0ebbab09cec38c82057d3739a041118fb7a889c0eb3125efa9815db4e77c8d82",
-      "stage": "CONT24",
-      "supersedes": null,
-      "title": "C5a transcricoes do Claude Code"
-    },
-    "A0031": {
-      "active": true,
-      "bytes": 666,
-      "created_at": "2026-12-18T03:42:28Z",
-      "evidence": "/tmp/opencode/cc-plan/b1fix.log",
-      "id": "A0031",
-      "impact": "Destrava push do bloco 1 apos gate + re-revisao",
-      "origin": "senior ses_d78e659acffenUK2cfwohxBr7u (deepseek) em ~/.cache/codewalk-b1fix",
-      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0031.md",
-      "purpose": "Correcoes julgadas da revisao b1",
-      "rerun_when": "diff mudar",
-      "sha256": "13d74b147b7721b66145e316058ed4d06009a9289b1d7b06eb51dcb38df82d6b",
-      "stage": "CONT24",
-      "supersedes": null,
-      "title": "Correcoes do bloco 1 (7 itens)"
-    },
-    "A0032": {
-      "active": true,
-      "bytes": 435,
-      "created_at": "2026-12-18T03:46:20Z",
-      "evidence": "resposta inline (YAML)",
-      "id": "A0032",
-      "impact": "Fortalece o unico guarda do fix critico",
-      "origin": "pleno claude-agent/opus#xhigh ses_d78f81021ffeNw6uKFXvHIeonR",
-      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0032.md",
-      "purpose": "Re-revisao do bloco 1 (5deee98b..0833ba7f)",
-      "rerun_when": "teste mudar",
-      "sha256": "c1ea151b534b01e5b5737a5f1beab8719682da5969010946ee119ce55280cce3",
-      "stage": "CONT24",
-      "supersedes": null,
-      "title": "Re-revisao b1 r2: CC-opus-5.5-xhigh-F (substituto)"
-    },
-    "A0033": {
-      "active": true,
-      "bytes": 549,
-      "created_at": "2026-12-18T03:57:53Z",
-      "evidence": "/tmp/opencode/helper-out/codewalk-claude-block1-20261218T022444Z-c301/",
-      "id": "A0033",
-      "impact": "4 correcoes locais antes do push; sem rodada 3 (regra do projeto: nao tocam concorrencia/seguranca/interface/persistencia/arquitetura)",
-      "origin": "helper_batch w005 index .../w005-continue/index.json",
-      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0033.md",
-      "purpose": "Re-revisao do bloco 1",
-      "rerun_when": "novas respostas",
-      "sha256": "c4ee589e760f497c3116908231c48facce4f3198d60889bd81ad625ac97d0ba3",
-      "stage": "CONT24",
-      "supersedes": null,
-      "title": "Re-revisao b1 r2 (onda w005)"
-    },
-    "A0034": {
-      "active": true,
-      "bytes": 846,
-      "created_at": "2026-12-18T04:03:05Z",
-      "evidence": "/tmp/opencode/cc-plan/c6a-neo-suite.log",
-      "id": "A0034",
-      "impact": "Base da C6b (app)",
-      "origin": "senior ses_d78e9d1c0ffeoHVfJlb6BH5Rkd (deepseek)",
-      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0034.md",
-      "purpose": "Sessoes ao vivo no pacote",
-      "rerun_when": "API do ClaudeSessions mudar",
-      "sha256": "76e0a95089fc7c478cdec8bb1b34cb7093ec493d93808d91faa36bc1e2bd7bbb",
-      "stage": "CONT24",
-      "supersedes": null,
-      "title": "C6a ClaudeSessions"
-    },
-    "A0035": {
-      "active": true,
-      "bytes": 459,
-      "created_at": "2026-12-18T04:04:35Z",
-      "evidence": "/tmp/opencode/cc-plan/b1fix-r2.log",
-      "id": "A0035",
-      "impact": "Bloco 1 pronto para push",
-      "origin": "senior ses_d78e659acffenUK2cfwohxBr7u",
-      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0035.md",
-      "purpose": "Achados aceitos da re-revisao b1",
-      "rerun_when": "diff mudar",
-      "sha256": "0b57f37e99524634614e64f52af6b415d579457630e4eabd8b451136ac620717",
-      "stage": "CONT24",
-      "supersedes": null,
-      "title": "Correcoes r2 do bloco 1"
     }
   },
   "checklist": [
@@ -795,16 +651,16 @@
       "depends": [],
       "id": "CONT23",
       "label": "C3 nucleo harness_claude: protocolo, mapeamento, lancador, execucoes, fake",
-      "outcome": "C3 nucleo: C3a 5647d827, C3b 6644bfaa; C4 3045502b e costura c20e17fe adiantados",
-      "status": "done",
-      "validation": "neo: harness_claude 99, core 392, flutter 253, import_rules ok"
+      "outcome": "",
+      "status": "current",
+      "validation": ""
     },
     {
       "depends": [],
       "id": "CONT24",
       "label": "Revisao do bloco 1 (C0-C3 + Unrestricted B), correcoes e push",
       "outcome": "",
-      "status": "current",
+      "status": "pending",
       "validation": ""
     },
     {
@@ -1249,49 +1105,17 @@
     {
       "at": "2026-12-18T02:50:23Z",
       "text": "Dono: 'coisas pesadas faz no neo' (2026-12-18 ~02:50 UTC): suites de teste, rigs fake/live, import_rules, gravacoes e gates rodam no neo (copia propria por tarefa em ~/.cache/codewalk-cc-runs/<task>-<ts> via rsync, PATH com ~/.cache/codewalk-640/flutter e ~/.cargo, apagada no fim); no mercury so edicoes, analyze de arquivos tocados e testes pequenos de um arquivo. Procedimento em /tmp/opencode/cc-plan/neo-runs.md; enviado a C3b e C4; anexado as specs C5a, C5b, C6a, C6b, C9-C10, C11. Live 2.1.350 so no mercury, uma vez na C12."
-    },
-    {
-      "at": "2026-12-18T03:02:38Z",
-      "text": "JUDGMENT b1 r1 ACEITOS (sem dissent: nada do CC-opus-F contrariado; astra-F caiu por cota): F1 CRIT workspace_first_prompt _rule so com unrestrictedControl==autoApprove + teste; F2 import test 7 (4a87f0dc); F8 _task parent_task_id escopado na raiz; F9 error_during_execution interrupted so com terminal_reason aborted*/ausente, senao failed; F10 SshProcess.close() aditivo; F11 requisitos Codex sem cache de falha transitoria (fail-open mantido); F12 slug/sanitizador do gravador -> C5a."
-    },
-    {
-      "at": "2026-12-18T03:02:39Z",
-      "text": "JUDGMENT b1 r1 REJEITADOS: F3 switch oculto em efeito (Codex impoe requisitos; spec do dono); F4 reconnect limpa settings (baixo valor); F5/F7 idempotencia sem uuid (quadros reais tem uuid; concorda com CC-opus-F); F6 part of em helper de teste (padrao existente). Correcoes: senior ses_d78e659acffenUK2cfwohxBr7u em ~/.cache/codewalk-b1fix (4a87f0dc), spec /tmp/opencode/cc-plan/b1fix-spec.md; depois commit, gate neo, push, rebase de codewalk-cc."
-    },
-    {
-      "at": "2026-12-18T03:24:19Z",
-      "text": "Pergunta ao dono via hey (~03:27 UTC), nao bloqueante ate C12: ADR-073/11.2 exige captura com conta logada antes do GA do Claude Code. Opcoes: A (recomendada) captura curta no mercury com a conta claude.ai (projeto descartavel, ~6 turnos, modelo barato, redigida); B liberar marcado beta; C emendar ADR-073 dispensando. Criterios de aceite da #337 anexados as specs C5b (historico sem runtime; sem arquivos de credencial) e C6b (hooks/MCP em projeto descartavel sem consentimento; corrida de interrupcao; credenciais sentinela)."
-    },
-    {
-      "at": "2026-12-18T03:25:35Z",
-      "text": "Dono respondeu 'a' (~03:30 UTC): autoriza captura curta com conta claude.ai logada no mercury (claude 2.1.350, config padrao ~/.claude so pelo proprio CLI): projeto descartavel em /tmp/opencode, ~6 turnos, modelo mais barato (haiku), gravacoes sem dados de conta (account/email/org redigidos), transcricoes do projeto descartavel apagadas no fim. Etapa C2b depois da C5a (gravador em edicao); requisito do GA (ADR-073 11.2) antes da C12."
-    },
-    {
-      "at": "2026-12-18T03:44:06Z",
-      "text": "Commits: C5a 37819ec9 em codewalk-cc (separado da C6a por trechos: probe configRoot + scripts sessions/read; watchdog/in.jsonl/fake ficaram para C6a); correcoes b1 0833ba7f em codewalk-b1fix (sobre 4a87f0dc). Em voo: gate neo cc-b1fix (log /tmp/opencode/cc-plan/gate-b1fix.log); re-revisao b1 r2 (helper_batch w005 com 10 helpers + substituto nativo CC-opus ses_d78f81021ffeNw6uKFXvHIeonR; payload /tmp/opencode/cc-plan/review-b1/payload-r2.md; worktree de revisao em 0833ba7f); C2b senior ses_d78c094e8ffeiMLFHJ6mHVGa9K; C5b senior ses_d78c07540ffeUpI0fF5IviZw8S; C6a ses_d78e9d1c0ffeoHVfJlb6BH5Rkd."
-    },
-    {
-      "at": "2026-12-18T03:53:04Z",
-      "text": "R0001 resolvido: contagem de pacotes corrigida em 4a87f0dc e gate completo verde em 0833ba7f."
-    },
-    {
-      "at": "2026-12-18T03:57:53Z",
-      "text": "JUDGMENT b1 r2 ACEITOS: (1) WARN _receipt mantem delivered se o comando ja comecou (cancelled so se cancelado na fila) + ajustar teste de gravacao interrupt (CC-sonnet); (2) SUG aviso compact_boundary com texto '' (CC-sonnet); (3) SUG _task/WorkChanged so itens do dono do fluxo (Gemini-neon); (4) SUG teste do 1o prompt afirma supportsUnrestricted/canEnableUnrestricted antes (CC-opus-F); (5) SUG README 2.1.322 -> bloco 2 (SubqSavant-S). Sem rodada 3: correcoes nao tocam concorrencia/seguranca/interface/persistencia/arquitetura (regra do projeto); validar com checagens focadas no neo. Inkling2Mini: invalid-delivery nao recuperada (rodada convergiu; dono: nao esperar)."
-    },
-    {
-      "at": "2026-12-18T03:58:27Z",
-      "text": "Pendencias do bloco 2 vindas da revisao b1: (a) claude_transcript_parser.dart:667 tambem usa texto 'Context compacted' -> '' no rebase (igual ao reducer); (b) README das gravacoes ja tem a linha 2.1.322 (C5a) -> sugestao atendida; (c) C6a deve passar sessionId real ao userLine apos o rebase; (d) _SshClaudeProcess.kill deve chamar SshProcess.close() apos o rebase. Metricas b1 r2 gravadas (rereview, 6 helpers)."
     }
   ],
-  "generation": 208,
-  "next_action": "Ao convergir r2 + gate verde: push origin main de 0833ba7f (git -C ~/.cache/codewalk-b1fix push origin HEAD:main), make watch-ci, comentar #337/#246; depois rebase de codewalk-cc (6644bfaa..37819ec9 + C6a) sobre 0833ba7f.",
+  "generation": 179,
+  "next_action": "Em voo: onda b1 w2 (continue, 10 helpers, payload-resume.md); C3b retomada (ses_d79303151ffeEJq6e5Qz5jfNj0); C4 retomada (ses_d79055ac0ffeQ8kOzcxjL6phjL); HB51 ses_d78f9f741ffemfKRdN3L6EoOuh, HB87 ses_d78f9ecc1ffeCsQ3PEosof03sh. Gemini-hydrogen ja entregou (001.md). Depois: julgar b1, corrigir, gate v2-native-check no neo em 4a87f0dc+fixes, push.",
   "pending_operation": {
-    "expected_bytes": 8000,
-    "expected_seconds": 3600,
-    "id": "op_9ce549993536",
+    "expected_bytes": 12000,
+    "expected_seconds": 4200,
+    "id": "op_67eb91b8a141",
     "kind": "subagent",
-    "prepared_at": "2026-12-18T04:04:36Z",
-    "purpose": "Restante em voo: C2b (captura logada), C5b (lista/historico no app)"
+    "prepared_at": "2026-12-18T02:57:18Z",
+    "purpose": "Restante em voo: onda b1 w003; C5a e C6a a despachar em paralelo"
   },
   "queued_followups": [
     {
@@ -1310,7 +1134,7 @@
       "id": "R0001",
       "mitigation": "make check exit=0 189s; make v2-native-check exit=2 296s: tool/ci/test/import_rules_test.dart:157 esperava '6 workspace packages', CLI diz 7 (harness_claude entrou na C3a sem atualizar o teste). Log neo ~/.cache/codewalk-640/v2-native-check.log; local /tmp/opencode/cc-plan/gate-b1.log",
       "stage": "CONT23",
-      "status": "resolved",
+      "status": "open",
       "text": "Validation failed: Gate neo bloco 1 (5647d827)"
     },
     {
@@ -1327,7 +1151,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T04:04:36Z",
+  "updated_at": "2026-12-18T02:57:18Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -1461,20 +1285,6 @@
       "criterion": null,
       "evidence": "make check exit=0 189s; make v2-native-check exit=2 296s: tool/ci/test/import_rules_test.dart:157 esperava '6 workspace packages', CLI diz 7 (harness_claude entrou na C3a sem atualizar o teste). Log neo ~/.cache/codewalk-640/v2-native-check.log; local /tmp/opencode/cc-plan/gate-b1.log",
       "outcome": "fail"
-    },
-    {
-      "at": "2026-12-18T02:58:32Z",
-      "check": "C3b + C4 commits",
-      "criterion": null,
-      "evidence": "6644bfaa C3b (19 arquivos; neo dart test 99, import_rules ok); 3045502b C4 (67 arquivos; neo harness_claude 99, codewalk_core 392, flutter test codex+hosts+claude 253, import_rules ok; l10n --check ok); c20e17fe costura ClaudeHistoryPages (analyze ok)",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-12-18T03:53:03Z",
-      "check": "Gate neo bloco 1 com correcoes (0833ba7f)",
-      "criterion": null,
-      "evidence": "bash gate.sh cc-b1fix check v2-native-check: check exit=0 136s; v2-native-check exit=0 446s (log /tmp/opencode/cc-plan/gate-b1fix.log)",
-      "outcome": "pass"
     }
   ]
 }

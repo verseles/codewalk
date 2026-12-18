@@ -1,0 +1,109 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
+
+import 'claude_scripts.dart';
+
+/// The separate output streams and exit status of one script run.
+final class ClaudeShellResult {
+  const ClaudeShellResult({
+    required this.exitCode,
+    required this.stdout,
+    required this.stderr,
+  });
+
+  final int? exitCode;
+  final List<int> stdout;
+  final List<int> stderr;
+
+  String get stdoutText => utf8.decode(stdout, allowMalformed: true);
+  String get stderrText => utf8.decode(stderr, allowMalformed: true);
+}
+
+/// A process's writable input. Closing it sends EOF.
+abstract interface class ClaudeStdin {
+  void add(List<int> bytes);
+  Future<void> close();
+}
+
+/// A started script process with byte streams, input, exit status and kill.
+abstract interface class ClaudeProcess {
+  Stream<List<int>> get stdout;
+  Stream<List<int>> get stderr;
+  ClaudeStdin get stdin;
+  Future<int?> get exitCode;
+  void kill();
+}
+
+/// Where CodeWalk's fixed `sh` scripts run: locally or on an SSH server.
+abstract interface class ClaudeShell {
+  /// Runs [script] with [args] as `sh -c <script> sh <args...>`.
+  Future<ClaudeShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  });
+
+  /// Starts [script] with [args] and streams its output until it ends.
+  Future<ClaudeProcess> start(String script, List<String> args);
+}
+
+/// Runs the scripts on a remote server through an SSH connection.
+final class SshClaudeShell implements ClaudeShell {
+  SshClaudeShell(this.connection);
+
+  final SshConnection connection;
+
+  @override
+  Future<ClaudeShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async {
+    final result = await connection.run(
+      claudeShellCommand(script, args),
+      stdin: stdin,
+      timeout: timeout,
+    );
+    return ClaudeShellResult(
+      exitCode: result.exitCode,
+      stdout: result.stdout,
+      stderr: result.stderr,
+    );
+  }
+
+  @override
+  Future<ClaudeProcess> start(String script, List<String> args) async =>
+      _SshClaudeProcess(
+        await connection.start(claudeShellCommand(script, args)),
+      );
+}
+
+final class _SshClaudeProcess implements ClaudeProcess {
+  _SshClaudeProcess(this._process) : stdin = _SshClaudeStdin(_process.stdin);
+
+  final SshProcess _process;
+
+  @override
+  final ClaudeStdin stdin;
+  @override
+  Stream<List<int>> get stdout => _process.stdout;
+  @override
+  Stream<List<int>> get stderr => _process.stderr;
+  @override
+  Future<int?> get exitCode => _process.exitCode;
+  @override
+  void kill() => _process.kill();
+}
+
+final class _SshClaudeStdin implements ClaudeStdin {
+  _SshClaudeStdin(this._stdin);
+
+  final SshStdin _stdin;
+  @override
+  void add(List<int> bytes) => _stdin.add(bytes);
+  @override
+  Future<void> close() => _stdin.close();
+}
