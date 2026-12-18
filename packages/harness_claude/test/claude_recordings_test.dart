@@ -21,7 +21,7 @@ void main() {
           .whereType<File>()
           .where(
             (file) =>
-                file.path.contains('/scenarios-') &&
+                file.path.contains('/scenarios-linux/') &&
                 file.path.endsWith('.jsonl'),
           )
           .toList()

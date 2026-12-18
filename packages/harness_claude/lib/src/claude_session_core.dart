@@ -4,8 +4,10 @@ import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_cursor.dart';
 import 'claude_events.dart';
+import 'claude_fork_session.dart';
 import 'claude_history_pages.dart';
 import 'claude_initialize.dart';
+import 'claude_mutations.dart';
 import 'claude_protocol.dart';
 import 'claude_runs.dart';
 import 'claude_scripts.dart';
@@ -14,7 +16,7 @@ import 'claude_session_support.dart';
 
 /// Follows the live sessions of one Claude Code server and keeps each watched
 /// session's canonical state current from its transcript and its run log.
-class ClaudeSessionsCore with ClaudeSessionEngine {
+class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
   ClaudeSessionsCore({
     required this.runs,
     required this.harness,
@@ -53,6 +55,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
 
   @override
   final ClaudeRuns runs;
+  @override
   final HarnessRef harness;
   @override
   final ClaudeHistoryPages history;
@@ -463,6 +466,107 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
       ref: ref,
       receipt: claudeAccepted(commandId, ref, nativeRef: sessionId),
     );
+  }
+
+  Future<ClaudeMutationOutcome> rename(SessionRef ref, String title) async {
+    if (closed || ref.harnessRef != harness) {
+      return ClaudeMutationOutcome.refused;
+    }
+    final mutations = ClaudeSessionMutations(
+      runs: runs,
+      claudePath: claudePath,
+    );
+    final outcome = await mutations.rename(ref.nativeId, title);
+    if (outcome == ClaudeMutationOutcome.applied && !closed) {
+      final watch = watches[ref];
+      if (watch != null) {
+        watch.title = title.trim();
+        final owner = watch.ownership;
+        if (owner != null) {
+          apply(
+            ref,
+            (meta) => SessionInfoChanged(
+              meta: meta,
+              info: sessionInfo(ref, watch, owner),
+            ),
+          );
+        }
+      }
+      lists.add(ClaudeListChange.sessions);
+    }
+    return outcome;
+  }
+
+  Future<ClaudeMutationOutcome> delete(SessionRef ref) async {
+    if (closed || ref.harnessRef != harness) {
+      return ClaudeMutationOutcome.refused;
+    }
+    final mutations = ClaudeSessionMutations(
+      runs: runs,
+      claudePath: claudePath,
+    );
+    final outcome = await mutations.delete(ref.nativeId);
+    if (outcome == ClaudeMutationOutcome.applied && !closed) {
+      projectDirs.remove(ref.nativeId);
+      lists.add(ClaudeListChange.sessions);
+    }
+    return outcome;
+  }
+
+  Future<CommandReceipt> stopTask(SessionRef ref, CommandId id, WorkId task) =>
+      _workControl(ref, id, 'stop_task', {'task_id': task.value}, task: task);
+
+  Future<CommandReceipt> rewindFiles(
+    SessionRef ref,
+    CommandId id,
+    ItemId checkpoint,
+  ) {
+    if (!isClaudeUuid(checkpoint.value)) {
+      return Future.value(
+        claudeUnavailable(id, ref, 'rewind_files', 'invalidCheckpoint'),
+      );
+    }
+    return _workControl(ref, id, 'rewind_files', {
+      'user_message_id': checkpoint.value,
+    });
+  }
+
+  Future<CommandReceipt> _workControl(
+    SessionRef ref,
+    CommandId id,
+    String subtype,
+    ClaudeJson params, {
+    WorkId? task,
+  }) async {
+    final watch = watches[ref];
+    if (watch == null || closed || watch.readOnly || !watch.attached) {
+      return claudeUnavailable(id, ref, subtype, 'runUnavailable');
+    }
+    final run = await attachedRunOrNull(ref, watch);
+    if (run == null || !isCurrentWatch(ref, watch) || watch.run != run) {
+      return claudeUnavailable(id, ref, subtype, 'runUnavailable');
+    }
+    final state = store.peek(ref);
+    if (task != null) {
+      if (!(state?.work.any(
+            (item) => item.id == task && item.canStop == true,
+          ) ??
+          false)) {
+        return claudeUnavailable(id, ref, subtype, 'taskNotRunning');
+      }
+    } else if (state?.execution?.kind.known != ExecutionKind.idle ||
+        state!.pending.isNotEmpty ||
+        state.work.any(
+          (item) => switch (item.status.known) {
+            WorkStatus.queued ||
+            WorkStatus.running ||
+            WorkStatus.waiting => true,
+            _ => false,
+          },
+        )) {
+      return claudeUnavailable(id, ref, subtype, 'sessionBusy');
+    }
+    return _controlRequest(ref, watch, run, id, subtype, params, retry: false);
   }
 
   /// Sends a user prompt. The message UUID derives from [id], so a retry of
@@ -1126,13 +1230,16 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
     ClaudeRun run,
     CommandId id,
     String subtype,
-    ClaudeJson params,
-  ) async {
+    ClaudeJson params, {
+    bool retry = true,
+  }) async {
     final requestId = claudeNewId();
     final completer = Completer<ControlAnswer?>();
     watch.pendingControls[requestId] = completer;
     final line = controlLine(requestId, subtype, params);
-    final outcome = await writeWithRetry(run, line);
+    final outcome = retry
+        ? await writeWithRetry(run, line)
+        : await run.sendLine(line);
     if (outcome != ClaudeSendOutcome.written) {
       watch.pendingControls.remove(requestId);
       return claudeSendReceipt(id, ref, outcome, nativeRef: requestId);
@@ -1154,6 +1261,9 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
         answer.errorCode ?? 'controlRefused',
         answer.error ?? 'The control request was refused',
       );
+    }
+    if (subtype == 'rewind_files' && answer.body['canRewind'] != true) {
+      return claudeUnavailable(id, ref, subtype, 'checkpointUnavailable');
     }
     return claudeAccepted(id, ref, nativeRef: requestId);
   }

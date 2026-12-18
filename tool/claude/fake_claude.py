@@ -1378,7 +1378,19 @@ def _watch_close_stdin(path: str) -> None:
     os._exit(0)
 
 
+def record_invocation(argv: list[str]) -> None:
+    path = os.environ.get("FAKE_CLAUDE_INVOCATIONS")
+    if not path:
+        return
+    try:
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(argv) + "\n")
+    except OSError:
+        pass
+
+
 def main(argv: list[str]) -> int:
+    record_invocation(argv)
     if "--version" in argv and not any(arg in ("-p", "--print") for arg in argv):
         sys.stdout.write(f"{version()} (Claude Code)\n")
         sys.stdout.flush()

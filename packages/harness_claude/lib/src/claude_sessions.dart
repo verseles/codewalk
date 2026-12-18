@@ -2,6 +2,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_history_pages.dart';
 import 'claude_initialize.dart';
+import 'claude_mutations.dart';
 import 'claude_protocol.dart';
 import 'claude_runs.dart';
 import 'claude_session_core.dart';
@@ -110,6 +111,37 @@ final class ClaudeSessions {
     id: id,
     title: title,
   );
+
+  Future<ClaudeCreateResult> fork(
+    SessionRef source, {
+    required String title,
+    ItemId? upTo,
+    String? directory,
+    Selection? selection,
+    CommandId? id,
+  }) => _core.fork(
+    source,
+    title: title,
+    upTo: upTo,
+    directory: directory,
+    selection: selection,
+    id: id,
+  );
+
+  Future<ClaudeMutationOutcome> rename(SessionRef ref, String title) =>
+      _core.rename(ref, title);
+
+  Future<ClaudeMutationOutcome> delete(SessionRef ref) => _core.delete(ref);
+
+  Future<CommandReceipt> stopTask(SessionRef ref, CommandId id, WorkId task) =>
+      _core.stopTask(ref, id, task);
+
+  /// Restores files at the user message's checkpoint; keeps the conversation.
+  Future<CommandReceipt> rewindFiles(
+    SessionRef ref,
+    CommandId id,
+    ItemId checkpoint,
+  ) => _core.rewindFiles(ref, id, checkpoint);
 
   Future<CommandReceipt> send(
     SessionRef ref,

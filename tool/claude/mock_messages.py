@@ -60,6 +60,20 @@ TOOLS = {
             "prompt": "SCRIPT:text sub",
         },
     ),
+    "background": (
+        "Task",
+        {
+            "description": "Run a background agent",
+            "subagent_type": "general-purpose",
+            "prompt": "SCRIPT:slow",
+            "run_in_background": True,
+        },
+    ),
+    "taskcreate": (
+        "TaskCreate",
+        {"subject": "Record a task", "description": "Test print mode tasks"},
+    ),
+    "taskupdate": ("TaskUpdate", {"taskId": "1", "status": "completed"}),
 }
 
 
@@ -93,7 +107,11 @@ class MessagesServer(ThreadingHTTPServer):
         with self.lock:
             with self.log.open("a") as log:
                 log.write(f"{route} stream={body.get('stream')} script={name}\n")
-            if name == "error" and body.get("stream") and not self.failed_once:
+            if (
+                name in ("error", "ratelimit")
+                and body.get("stream")
+                and not self.failed_once
+            ):
                 self.failed_once = True
                 return True
         return False
@@ -160,6 +178,9 @@ class MessagesHandler(BaseHTTPRequestHandler):
             )
             return
         if fail:
+            headers = {"Retry-After": "1"}
+            if name == "ratelimit":
+                headers.update(self.rate_limit_headers("rejected"))
             self.reply(
                 429,
                 {
@@ -169,7 +190,7 @@ class MessagesHandler(BaseHTTPRequestHandler):
                         "message": "Mock rate limit",
                     },
                 },
-                **{"Retry-After": "1"},
+                **headers,
             )
             return
 
@@ -198,6 +219,9 @@ class MessagesHandler(BaseHTTPRequestHandler):
 
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
+        if name == "ratelimit":
+            for header, value in self.rate_limit_headers("allowed_warning").items():
+                self.send_header(header, value)
         self.send_header("Connection", "close")
         self.end_headers()
         self.close_connection = True
@@ -218,6 +242,20 @@ class MessagesHandler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             # An interrupted turn disconnects in the middle of a stream.
             pass
+
+    @staticmethod
+    def rate_limit_headers(status):
+        reset = str(int(time.time()) + 3600)
+        return {
+            "anthropic-ratelimit-requests-limit": "100",
+            "anthropic-ratelimit-requests-remaining": "0",
+            "anthropic-ratelimit-unified-status": status,
+            "anthropic-ratelimit-unified-reset": reset,
+            "anthropic-ratelimit-unified-representative-claim": "five_hour",
+            "anthropic-ratelimit-unified-5h-status": status,
+            "anthropic-ratelimit-unified-5h-utilization": "0.91",
+            "anthropic-ratelimit-unified-5h-reset": reset,
+        }
 
 
 def main():

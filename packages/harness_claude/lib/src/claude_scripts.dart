@@ -432,6 +432,7 @@ if [ -n "$agent" ]; then
 fi
 
 export CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING=true
+export CLAUDE_CODE_ENABLE_TODO_TOOLS=1
 runner='p=$1; shift; in=$1; shift; out=$1; shift; err=$1; shift; proj=$1; shift; echo "$$" > "$p.tmp" && mv "$p.tmp" "$p" || exit 1; exec 3<>"$in" || exit 1; cd "$proj" || exit 1; exec "$@" <&3 >>"$out" 2>>"$err"'
 pidfile="$rdir/.pid"
 

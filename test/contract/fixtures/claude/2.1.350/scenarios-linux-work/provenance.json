@@ -1,0 +1,13 @@
+{
+  "claude": "2.1.350",
+  "os": "linux",
+  "arch": "aarch64",
+  "recorded": "2026-12-18T04:37:09Z",
+  "scenarios": [
+    "rate-limit",
+    "rewind",
+    "stop-task",
+    "todo-tools",
+    "usage"
+  ]
+}

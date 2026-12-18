@@ -34,6 +34,7 @@ final class WorkItem {
     this.source,
     this.startedAt,
     this.completedAt,
+    this.canStop,
   });
 
   final WorkId id;
@@ -52,6 +53,9 @@ final class WorkItem {
   /// When the harness reported this work's own run ending, set only while
   /// [status] is terminal; never a parent's or a notice's end.
   final DateTime? completedAt;
+
+  /// Whether the harness offers a stop action for this observed work item.
+  final bool? canStop;
 }
 
 enum PlanStatus { pending, inProgress, completed, cancelled, unknown }

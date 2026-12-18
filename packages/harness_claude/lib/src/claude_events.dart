@@ -5,6 +5,7 @@ import 'claude_interactions.dart';
 import 'claude_items.dart';
 import 'claude_json.dart';
 import 'claude_protocol.dart';
+import 'claude_task_plan.dart';
 
 /// Projects a single process's ordered stdout. For another process use a new
 /// reducer, even when --resume keeps the same session. The caller owns the
@@ -33,6 +34,7 @@ final class ClaudeEvents {
   final _activeMessages = <SessionRef, String>{};
   final _tools = <String, _OwnedTool>{};
   final _plans = <String, String>{};
+  final _taskPlan = ClaudeTaskPlan();
   final _children = <String, SessionRef>{};
   final _work = <String, WorkItem>{};
   final _runIds = <String, String>{};
@@ -384,6 +386,14 @@ final class ClaudeEvents {
         }
         owned.item = claudeToolResult(owned.item, block, details);
         events.add(p.forOwner(owned.owner).upsert(owned.item));
+        if (!block.isError && owned.owner.session == session) {
+          final plan = _taskPlan.observe(owned.item, details, owned.owner);
+          if (plan != null) {
+            events.add(
+              PlanChanged(meta: p.forOwner(owned.owner).meta(), plan: plan),
+            );
+          }
+        }
       }
     }
     if (results.isNotEmpty ||
@@ -877,6 +887,11 @@ final class ClaudeEvents {
     final title = nonempty(data['description'] ?? patch['description']);
     final parent = p.owner.session;
     final origin = p.owner.origin ?? parent;
+    final background =
+        data['is_backgrounded'] == true ||
+        subtype == 'background_tasks_changed' ||
+        _background.contains(id) ||
+        previous?.canStop == true;
     _work[id] = WorkItem(
       id: WorkId(id),
       owner: child == null ? p.owner : SessionOwner(child, origin: origin),
@@ -886,6 +901,7 @@ final class ClaudeEvents {
       child: child,
       title: title == null ? previous?.title : safeText(title, 400),
       source: p.source,
+      canStop: background && status == WorkStatus.running,
       startedAt: subtype == 'task_started' ? p.writtenAt : previous?.startedAt,
       completedAt: switch (status) {
         WorkStatus.completed ||

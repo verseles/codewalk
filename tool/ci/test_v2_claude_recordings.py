@@ -44,7 +44,8 @@ class ClaudeRecordings(unittest.TestCase):
                 self.assertEqual(provenance["scenarios"], scenarios)
                 self.assertEqual(provenance["claude"], folder.parent.name)
                 self.assertEqual(
-                    provenance["os"], folder.name.removeprefix("scenarios-")
+                    provenance["os"],
+                    folder.name.removeprefix("scenarios-").split("-", 1)[0],
                 )
 
     def test_every_frame_is_readable_and_every_client_call_is_answered_once(self):
@@ -125,9 +126,7 @@ class ClaudeRecordings(unittest.TestCase):
                     projects = root / "projects"
                     self.assertTrue(projects.is_dir())
                     files = [path for path in root.rglob("*") if path.is_file()]
-                    self.assertTrue(
-                        any(path.name.endswith(".jsonl") for path in files)
-                    )
+                    self.assertTrue(any(path.name.endswith(".jsonl") for path in files))
                     for path in files:
                         text = path.read_text(encoding="utf-8")
                         if path.name.endswith(".jsonl") or path.name.endswith(

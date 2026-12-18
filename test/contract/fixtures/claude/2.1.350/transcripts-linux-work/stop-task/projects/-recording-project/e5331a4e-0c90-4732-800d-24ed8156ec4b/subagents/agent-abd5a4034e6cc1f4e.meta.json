@@ -1,0 +1,1 @@
+{"agentType":"general-purpose","isBuiltIn":true,"launchedWithDefaults":true,"description":"Run a background agent","toolUseId":"toolu_2d02132de0484c49b192bec014cf0e8e","spawnDepth":1,"requestShape":"background","requestNonInteractive":true,"model":"claude-sonnet-5-5","modelNotNamed":true,"pickedEffortModel":"claude-sonnet-5-5","stoppedByUser":true}
