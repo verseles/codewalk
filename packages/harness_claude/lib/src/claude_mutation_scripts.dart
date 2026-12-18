@@ -30,18 +30,40 @@ boot_id() {
 }
 boot=$(boot_id)
 LOCK_DIR=
+lock_aged() {
+  [ -n "$(find "$1" -prune -mmin +0.5 2>/dev/null)" ]
+}
+reap_owned() {
+  [ "$(cat "$1/pid" 2>/dev/null || true)" = "$$" ] &&
+    [ "$(cat "$1/boot" 2>/dev/null || true)" = "$boot" ]
+}
+lock_stale() {
+  sl=$1
+  slp=$(cat "$sl/pid" 2>/dev/null || true)
+  slb=$(cat "$sl/boot" 2>/dev/null || true)
+  case "$slp" in
+    ''|*[!0-9]*) lock_aged "$sl" ;;
+    *)
+      ! kill -0 "$slp" 2>/dev/null ||
+        { [ -n "$slb" ] && [ "$slb" != "$boot" ]; }
+      ;;
+  esac
+}
 release_lock() {
   if [ -n "$LOCK_DIR" ]; then
-    rm -f "$LOCK_DIR/pid" "$LOCK_DIR/boot"
-    rmdir "$LOCK_DIR" 2>/dev/null || rm -rf "$LOCK_DIR"
+    if [ "$(cat "$LOCK_DIR/pid" 2>/dev/null || true)" = "$$" ] &&
+      [ "$(cat "$LOCK_DIR/boot" 2>/dev/null || true)" = "$boot" ]; then
+      rm -f "$LOCK_DIR/pid" "$LOCK_DIR/boot"
+      rmdir "$LOCK_DIR" 2>/dev/null || rm -rf "$LOCK_DIR"
+    fi
     LOCK_DIR=
   fi
 }
 trap 'release_lock' 0
+
 acquire_lock() {
   l=$1
   n=0
-  missing=0
   while [ "$n" -lt 200 ]; do
     if mkdir "$l" 2>/dev/null; then
       printf '%s\n' "$$" > "$l/pid"
@@ -51,15 +73,7 @@ acquire_lock() {
     fi
     lp=$(cat "$l/pid" 2>/dev/null || true)
     lb=$(cat "$l/boot" 2>/dev/null || true)
-    if [ -z "$lp" ]; then
-      missing=$((missing + 1))
-      if [ "$missing" -lt 20 ]; then
-        sleep 0.05
-        n=$((n + 1))
-        continue
-      fi
-    elif kill -0 "$lp" 2>/dev/null && { [ -z "$lb" ] || [ "$lb" = "$boot" ]; }; then
-      missing=0
+    if ! lock_stale "$l"; then
       sleep 0.05
       n=$((n + 1))
       continue
@@ -67,35 +81,44 @@ acquire_lock() {
     if mkdir "$l.reap" 2>/dev/null; then
       printf '%s\n' "$$" > "$l.reap/pid"
       printf '%s\n' "$boot" > "$l.reap/boot"
-      np=$(cat "$l/pid" 2>/dev/null || true)
-      nb=$(cat "$l/boot" 2>/dev/null || true)
-      if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ]; then
-        rm -rf "$l" 2>/dev/null || true
+      if reap_owned "$l.reap"; then
+        np=$(cat "$l/pid" 2>/dev/null || true)
+        nb=$(cat "$l/boot" 2>/dev/null || true)
+        if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ]; then
+          rm -rf "$l" 2>/dev/null || true
+        fi
+        if reap_owned "$l.reap"; then
+          rm -f "$l.reap/pid" "$l.reap/boot"
+          rmdir "$l.reap" 2>/dev/null || rm -rf "$l.reap" 2>/dev/null || true
+        fi
       fi
-      rm -f "$l.reap/pid" "$l.reap/boot"
-      rmdir "$l.reap" 2>/dev/null || rm -rf "$l.reap" 2>/dev/null || true
     else
       rp=$(cat "$l.reap/pid" 2>/dev/null || true)
       rb=$(cat "$l.reap/boot" 2>/dev/null || true)
-      reap_dead=0
+      reap_gone=0
       case "$rp" in
-        ''|*[!0-9]*) reap_dead=1 ;;
+        ''|*[!0-9]*) ;;
         *)
           if ! kill -0 "$rp" 2>/dev/null || { [ -n "$rb" ] && [ "$rb" != "$boot" ]; }; then
-            reap_dead=1
+            reap_gone=1
           fi
           ;;
       esac
-      if [ "$reap_dead" = 1 ] || [ -n "$(find "$l.reap" -prune -mmin +0.5 2>/dev/null)" ]; then
-        rm -rf "$l.reap" 2>/dev/null || true
+      if [ "$reap_gone" = 1 ] || lock_aged "$l.reap"; then
+        if [ "$(cat "$l.reap/pid" 2>/dev/null || true)" = "$rp" ] &&
+          [ "$(cat "$l.reap/boot" 2>/dev/null || true)" = "$rb" ]; then
+          if [ "$reap_gone" = 1 ] || lock_aged "$l.reap"; then
+            rm -rf "$l.reap" 2>/dev/null || true
+          fi
+        fi
       fi
     fi
-    missing=0
     sleep 0.01
     n=$((n + 1))
   done
   return 1
 }
+
 [ -n "$boot" ] || exit 6
 sdir="$root/$session"
 mkdir -p "$root" || exit 1
