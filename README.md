@@ -113,7 +113,7 @@ You see the same conversations as in the terminal. A browser cannot open SSH con
 
 ### A Claude Code server
 
-Choose **Claude Code** in **Add server**, then enter the computer's address, your user, and a password or private key. It must accept SSH and have Claude Code signed in; nothing of CodeWalk is installed there. Compare the fingerprint CodeWalk shows with the computer's, which you get with the command shown under **A Codex server** above. The first time CodeWalk runs a conversation in a project there, it asks you to trust that project. You see the same conversations as in the terminal. A browser cannot open SSH connections, so this needs the Android or desktop app.
+Choose **Claude Code** in **Add server**, then enter the computer's address, your user, and a password or private key. It must be a Linux or macOS computer that accepts SSH, with Claude Code signed in, a POSIX `sh`, and a way to keep runs detached (`setsid`, Perl `setsid`, or `systemd-run --user`; with `KillUserProcesses=yes`, lingering enabled and systemd 254 or newer); SFTP is needed for files and attachments. Nothing is installed there beyond CodeWalk's state directory under `~/.local/state/codewalk/claude` (or `XDG_STATE_HOME`). Compare the fingerprint CodeWalk shows with the computer's, which you get with the command shown under **A Codex server** above. The first time CodeWalk runs a conversation in a project there, it asks you to trust that project. You see the same conversations as in the terminal. A browser cannot open SSH connections, so this needs the Android or desktop app.
 
 ### From the browser
 

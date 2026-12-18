@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 72,
+  "artifact_seq": 73,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1180,6 +1180,22 @@
       "stage": "CONT29",
       "supersedes": null,
       "title": "Correcoes r2b do bloco 3 (5 itens) feitas, gate verde no neo"
+    },
+    "A0073": {
+      "active": true,
+      "bytes": 871,
+      "created_at": "2026-12-18T22:01:08Z",
+      "evidence": "resposta do pleno com file:line",
+      "id": "A0073",
+      "impact": "Correcoes de docs antes da release",
+      "origin": "pleno ses_d74d728e2ffempyaU5vT8zIlw2",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0073.md",
+      "purpose": "C12 auditoria docs",
+      "rerun_when": "docs mudarem",
+      "sha256": "5a64cc3eb69a7e77d41207f6b96a07fa2e6edab88873068d01b7f04a7e4d56d7",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Auditoria docs Claude Code vs codigo (1b274e1f): 11 divergencias"
     }
   },
   "checklist": [
@@ -2015,17 +2031,25 @@
     {
       "at": "2026-12-18T21:56:49Z",
       "text": "BLOCO 3 PUBLICADO: origin/main = 1b274e1f (3a3c29f5 + 12 commits; r2 82b210f6, r2b 1b274e1f); make watch-ci disparado em codewalk-b3r. Workflow Goldens run 50396652764 em 1b274e1f; watch+download em segundo plano (sh_28b284b6a001UVln2BKr02mGR4) para /tmp/opencode/cc-plan/goldens-1b274e1f/artifact."
+    },
+    {
+      "at": "2026-12-18T21:58:59Z",
+      "text": "Gate final adiado para o SHA com correcoes de docs C12 + release-notes (release exige gate no SHA exato; docs-only nao exige gate proprio). origin/main = a3f22ad5."
+    },
+    {
+      "at": "2026-12-18T21:59:24Z",
+      "text": "Suite ao vivo mercury 1a rodada: 72 ok, 5 falhas todas 'No claude executable found' por PATH fixo /home/helio/.local/bin em test/v2/sessions/claude/claude_target.dart:282 (bug do helper de teste, nao do produto). Corrigido para $HOME/.local/bin em codewalk-b3r (sem commit; analyze ok); rerun no junior ses_d74d74d36ffeJrAtYZzuWZP9lZ (log c12-live-mercury2.log). op_ce2707d0797d segue pendente ate auditoria docs + rerun."
     }
   ],
-  "generation": 328,
-  "next_action": "Ao fim do Goldens: comparar RGB decodificado dos PNGs do artefato com os do repo, commitar so os diferentes (esperados subagents_popin_desktop_light/mobile_light), push, gate no SHA no neo; em paralelo suite ao vivo mercury 2.1.350 e conferencia docs C12",
+  "generation": 333,
+  "next_action": "Aguardar junior suite ao vivo mercury (ses_d74d74d36ffeJrAtYZzuWZP9lZ) e pleno auditoria docs (ses_d74d728e2ffempyaU5vT8zIlw2); capturar op_ce2707d0797d; corrigir docs; escrever release-notes; gate no neo; release minor",
   "pending_operation": {
-    "expected_bytes": 12000,
-    "expected_seconds": 2400,
-    "id": "op_ce2707d0797d",
+    "expected_bytes": 4000,
+    "expected_seconds": 1800,
+    "id": "op_95bcc7a92f20",
     "kind": "subagent",
-    "prepared_at": "2026-12-18T21:57:03Z",
-    "purpose": "C12: suite ao vivo mercury (claude 2.1.352 + mock) e auditoria docs vs codigo em 1b274e1f"
+    "prepared_at": "2026-12-18T22:01:08Z",
+    "purpose": "Rerun suite ao vivo mercury (ses_d74d74d36ffeJrAtYZzuWZP9lZ)"
   },
   "queued_followups": [
     {
@@ -2085,7 +2109,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T21:57:03Z",
+  "updated_at": "2026-12-18T22:01:08Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -2260,6 +2284,13 @@
       "check": "Gate do bloco 2 corrigido",
       "criterion": null,
       "evidence": "neo 739e195f: make check 0 (202 s), make v2-native-check 0 (545 s); log /tmp/opencode/cc-plan/gate-b2r2-native.log",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-18T21:58:59Z",
+      "check": "Goldens workflow 50396652764 em 1b274e1f",
+      "criterion": null,
+      "evidence": "38 PNGs; so subagents_popin_mobile_light/desktop_light com RGB diferente (180 px cada, icone 18x18 da linha em execucao); commit a3f22ad5 pushado; make watch-ci disparado",
       "outcome": "pass"
     }
   ]

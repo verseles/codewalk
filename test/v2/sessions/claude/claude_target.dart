@@ -278,8 +278,10 @@ final class LiveClaudeTarget implements ClaudeUnderTest {
     final result = Process.runSync(
       '/bin/sh',
       ['-c', 'command -v claude'],
-      environment: const {
-        'PATH': '/usr/local/bin:/usr/bin:/bin:/home/helio/.local/bin',
+      environment: {
+        'PATH':
+            '/usr/local/bin:/usr/bin:/bin:'
+            '${Platform.environment['HOME']}/.local/bin',
       },
     );
     final path = (result.stdout as String).trim();
