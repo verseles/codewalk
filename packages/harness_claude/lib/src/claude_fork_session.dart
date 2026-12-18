@@ -257,6 +257,7 @@ mixin ClaudeSessionFork {
           session: ref,
           version: version,
           rememberImage: rememberImage,
+          plan: page?.plan,
         )
         ..syncedAt = now()
         ..phase = ClaudeWatchPhase.live;

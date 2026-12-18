@@ -5,6 +5,7 @@ import 'package:harness_claude/harness_claude.dart';
 
 import '../../../shared/l10n/l10n_bridge.dart';
 import '../../../shared/sessions/session_actions.dart';
+import '../../../shared/sessions/session_live_source.dart';
 import 'claude_servers.dart';
 import 'claude_support.dart';
 
@@ -32,6 +33,26 @@ SessionActionReason claudeActionRefusal(
   EndpointStatus.compatible => SessionActionReason.unavailable,
   EndpointStatus.unrecognized || null => SessionActionReason.versionUnverified,
 };
+
+/// Why a Claude Code session cannot be created, reusing the action refusal
+/// mapping; versionUnverified stays only for an unknown or unrecognized
+/// version.
+SessionActionReason claudeCreationReason(
+  EndpointStatus? status,
+  SessionLiveFailure failure,
+) {
+  if (status != null) return claudeActionRefusal(status);
+  return switch (failure) {
+    SessionLiveFailure.authenticationRequired ||
+    SessionLiveFailure.harnessSignedOut =>
+      SessionActionReason.authenticationRequired,
+    SessionLiveFailure.unsupportedPlatform =>
+      SessionActionReason.unsupportedPlatform,
+    SessionLiveFailure.incompatibleResponse =>
+      SessionActionReason.versionUnverified,
+    _ => SessionActionReason.unavailable,
+  };
+}
 
 /// What the list can do with Claude Code sessions: rename and delete their
 /// transcripts, and continue in a copy without starting a process.
@@ -278,6 +299,9 @@ final class ClaudeActionSource implements SessionActionSource {
         ReceiptState.rejected => SessionActionOutcome.rejected,
         _ => SessionActionOutcome.unavailable,
       };
+      if (outcome == SessionActionOutcome.accepted) {
+        sessions.unwatch(result.ref);
+      }
       if (outcome == SessionActionOutcome.accepted ||
           outcome == SessionActionOutcome.uncertain) {
         _lease?.server.data.changed();

@@ -302,7 +302,15 @@ void defineFakeClaudeWorkspaceScenarios() {
         final listed = await files.list().result;
         expect(
           listed.map((entry) => entry.ref.path),
-          containsAll(['a.txt', 'src']),
+          containsAll(['a.txt', 'src/']),
+        );
+        expect(
+          listed.map((entry) => entry.ref.path),
+          isNot(contains('node_modules/')),
+        );
+        expect(
+          listed.where((entry) => entry.ref.path.endsWith('/')),
+          isNotEmpty,
         );
         expect(
           (await files.list(path: 'src').result)
@@ -725,6 +733,70 @@ void defineFakeClaudeWorkspaceScenarios() {
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(rig.target.runPids, isEmpty);
     });
+
+    test(
+      'fork releases its initial watch on the shared live sessions',
+      () async {
+        final rig = await _startRig();
+        addTearDown(rig.dispose);
+        final handle = rig.handle;
+        final submitted = await handle.outbox!.submit(
+          session: handle.session,
+          commandId: mintCommandId(),
+          draft: PromptDraft(text: 'SCRIPT:text'),
+          delivery: Delivery.immediate,
+        );
+        expect(submitted.entry, isNotNull, reason: submitted.refusal);
+        await until(
+          () => handle.current.state!.timeline.whereType<AssistantText>().any(
+            (item) => item.complete && item.text.contains('391'),
+          ),
+          'fork source turn',
+        );
+        for (final pid in rig.target.runPids) {
+          try {
+            Process.killPid(pid, ProcessSignal.sigkill);
+          } on Object {
+            // Already gone.
+          }
+        }
+        await until(() => rig.target.runPids.isEmpty, 'fork source run dead');
+        final lease = rig.servers.acquire(claudeProfile, claudeCredential);
+        addTearDown(lease.release);
+        final sessions = lease.server.data.liveSessions!;
+        final actions = ClaudeActionSource(
+          claudeProfile,
+          claudeCredential,
+          servers: rig.servers,
+        );
+        addTearDown(actions.close);
+        final row = SessionSummary(
+          info: handle.current.state!.info!,
+          updatedAt: DateTime.now(),
+          createdAt: DateTime.now(),
+        );
+        final forked = await actions.fork(row);
+        expect(forked.outcome, SessionActionOutcome.accepted);
+        final copy = forked.session!;
+        expect(sessions.store.peek(copy), isNull);
+        final copyHandle =
+            await rig.directory.open(
+                  profile: claudeProfile,
+                  credential: claudeCredential,
+                  session: copy,
+                )
+                as ClaudeLiveHandle;
+        addTearDown(copyHandle.close);
+        await until(
+          () => copyHandle.current.phase == SessionLivePhase.live,
+          'copy handle live',
+        );
+        expect(sessions.store.peek(copy), isNotNull);
+        copyHandle.close();
+        expect(sessions.store.peek(copy), isNull);
+        expect(handle.current.phase, SessionLivePhase.live);
+      },
+    );
 
     test(
       'terminal opens in the project, closes, and user shell stays hidden',

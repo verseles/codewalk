@@ -984,6 +984,76 @@ void main() {
         expect((await runA.state()).alive, isFalse);
       });
 
+      test('an adopted run keeps image attachments on later prompts', () async {
+        final harness = makeSessionsHarness(shell);
+        final history = FakeClaudeHistory();
+        const image = ClaudeImage(
+          mediaType: 'image/png',
+          base64Data: 'iVBORw==',
+        );
+        final sessionsB = makeSessions(
+          harness,
+          history,
+          rememberImage: (id, picture) => AttachmentRef(
+            id: id,
+            mimeType: picture.mediaType,
+            kind: const OpenValue.known(AttachmentKind.image),
+            availability: const OpenValue.known(AttachmentAvailability.ready),
+            content: OutputRef(
+              id: 'claude-image:$id',
+              mimeType: picture.mediaType,
+            ),
+          ),
+        );
+        addTearDown(() async {
+          await sessionsB.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final session = claudeUuid();
+        final ref = sessionRef(session);
+        sessionsB.watch(ref, directory: harness.project.path);
+        await waitFor(() => sessionsB.phase(ref) == ClaudeWatchPhase.live);
+        expect(sessionsB.liveRun(ref), isNull);
+        final runA = await harness.launch(sessionId: session);
+        await waitFor(
+          () =>
+              sessionsB.liveRun(ref)?.runId == runA.runId &&
+              sessionsB.isAttached(ref),
+          timeout: const Duration(seconds: 8),
+          reason: 'B adopted A run',
+        );
+        const command = CommandId('b-image');
+        final sent = await sessionsB.send(
+          ref,
+          command,
+          text: 'Look',
+          images: const [image],
+        );
+        expect(sent.state.known, ReceiptState.accepted);
+        final uuid = claudeMessageUuid(command);
+        await waitForStore(
+          sessionsB,
+          ref,
+          (s) => s.timeline.whereType<UserInput>().any(
+            (item) => item.id.value == uuid,
+          ),
+          reason: 'adopted image prompt',
+        );
+        final prompt = sessionsB.store
+            .peek(ref)!
+            .timeline
+            .whereType<UserInput>()
+            .singleWhere((item) => item.id.value == uuid);
+        expect(prompt.text, 'Look');
+        expect(prompt.attachments, hasLength(1));
+        expect(
+          prompt.attachments.single.content.id,
+          'claude-image:${claudeImageAttachmentId(uuid, 1)}',
+        );
+        expect((await runA.state()).alive, isTrue);
+      });
+
       test(
         'ownership tick calls agents only while a session is watched',
         () async {

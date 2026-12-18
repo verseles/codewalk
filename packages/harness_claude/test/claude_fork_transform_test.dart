@@ -614,6 +614,87 @@ not json
     expect(jsonEncode(safeOut), isNot(contains('SECOND')));
   });
 
+  test('cuts keep a tool result across progress entries', () {
+    const sessionId = '11111111-1111-4111-8111-111111111111';
+    const u0 = '22222222-2222-4222-8222-222222222222';
+    const a1 = '33333333-3333-4333-8333-333333333333';
+    const p1 = '44444444-4444-4444-8444-444444444444';
+    const r1 = '55555555-5555-4555-8555-555555555555';
+    const u2 = '66666666-6666-4666-8666-666666666666';
+    Map<String, Object?> user(String uuid, String? parent, Object content) => {
+      'type': 'user',
+      'uuid': uuid,
+      'parentUuid': parent,
+      'sessionId': sessionId,
+      'cwd': '/project',
+      'timestamp': '2026-01-01T00:00:00.000Z',
+      'message': {'role': 'user', 'content': content},
+    };
+    final source = utf8.encode(
+      '${[
+        user(u0, null, 'FIRST'),
+        {
+          'type': 'assistant',
+          'uuid': a1,
+          'parentUuid': u0,
+          'sessionId': sessionId,
+          'cwd': '/project',
+          'timestamp': '2026-01-01T00:00:01.000Z',
+          'message': {
+            'id': 'msg_a1',
+            'type': 'message',
+            'role': 'assistant',
+            'model': 'claude-sonnet-5-5',
+            'content': [
+              {
+                'type': 'tool_use',
+                'id': 'toolu_progress',
+                'name': 'Read',
+                'input': {'file_path': '/project/a'},
+              },
+            ],
+            'usage': <String, Object?>{},
+          },
+        },
+        {
+          'type': 'progress',
+          'uuid': p1,
+          'parentUuid': a1,
+          'sessionId': sessionId,
+          'cwd': '/project',
+          'timestamp': '2026-01-01T00:00:02.000Z',
+          'data': {'type': 'agent_progress'},
+        },
+        user(r1, p1, [
+          {'type': 'tool_result', 'tool_use_id': 'toolu_progress', 'content': 'file body'},
+        ]),
+        user(u2, r1, 'SECOND'),
+      ].map(jsonEncode).join('\n')}\n',
+    );
+    final forked = claudeForkTranscript(
+      source,
+      sourceSessionId: sessionId,
+      title: 'Progress pair',
+      upToUuid: a1,
+      now: DateTime.utc(2026, 1, 2),
+    );
+    final out = _entries(forked.bytes);
+    expect(jsonEncode(out), contains('toolu_progress'));
+    expect(jsonEncode(out), isNot(contains('SECOND')));
+    expect(out.where((entry) => entry['type'] == 'progress'), isEmpty);
+    final assistant = out.singleWhere(
+      (entry) =>
+          entry['type'] == 'assistant' &&
+          (entry['forkedFrom'] as Map?)?['messageUuid'] == a1,
+    );
+    final result = out.singleWhere(
+      (entry) =>
+          entry['type'] == 'user' &&
+          jsonEncode(entry).contains('toolu_progress'),
+    );
+    expect(result['parentUuid'], assistant['uuid']);
+  });
+
   test('empty input is rejected', () {
     expect(
       () => claudeForkTranscript(

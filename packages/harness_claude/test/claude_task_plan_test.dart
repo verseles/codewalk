@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:codewalk_core/codewalk_core.dart';
@@ -85,6 +86,108 @@ void main() {
     expect(entry.id, '9');
     expect(entry.title, 'Late task');
     expect(entry.status.known, PlanStatus.inProgress);
+  });
+
+  test('a restored two-task plan survives an update to one task', () {
+    final snapshot = PlanSnapshot(
+      owner: _owner,
+      entries: [
+        PlanEntry(
+          id: '1',
+          title: 'First',
+          status: const OpenValue.known(PlanStatus.pending),
+        ),
+        PlanEntry(
+          id: '2',
+          title: 'Second',
+          status: const OpenValue.known(PlanStatus.inProgress),
+        ),
+      ],
+    );
+    final plan = ClaudeTaskPlan(snapshot);
+    final observed = plan.observe(
+      _tool('TaskUpdate', {'taskId': '1', 'status': 'completed'}, seq: 1),
+      {
+        'success': true,
+        'taskId': '1',
+        'updatedFields': ['status'],
+        'statusChange': {'from': 'pending', 'to': 'completed'},
+      },
+      _owner,
+    )!;
+    expect(observed.entries.map((entry) => entry.id), ['1', '2']);
+    expect(observed.entries.first.title, 'First');
+    expect(observed.entries.first.status.known, PlanStatus.completed);
+    expect(observed.entries.last.title, 'Second');
+    expect(observed.entries.last.status.known, PlanStatus.inProgress);
+  });
+
+  test('events seed the task plan and emit both tasks on a live update', () {
+    final snapshot = PlanSnapshot(
+      owner: _owner,
+      entries: [
+        PlanEntry(
+          id: '1',
+          title: 'First',
+          status: const OpenValue.known(PlanStatus.pending),
+        ),
+        PlanEntry(
+          id: '2',
+          title: 'Second',
+          status: const OpenValue.known(PlanStatus.inProgress),
+        ),
+      ],
+    );
+    final events = ClaudeEvents(session: _ref, plan: snapshot);
+    var seq = BigInt.zero;
+    List<SessionEvent> project(Map<String, Object?> frame) => events.project(
+      ClaudeFrame.parse(jsonEncode(frame)),
+      next: () =>
+          StreamPosition(id: 'id', epoch: 'epoch', seq: seq += BigInt.one),
+      receivedAt: DateTime.utc(2026),
+    );
+    project({
+      'type': 'assistant',
+      'uuid': 'task-a',
+      'sessionId': _sessionId,
+      'message': {
+        'id': 'msg_task',
+        'role': 'assistant',
+        'content': [
+          {
+            'type': 'tool_use',
+            'id': 'toolu_task',
+            'name': 'TaskUpdate',
+            'input': {'taskId': '1', 'status': 'completed'},
+          },
+        ],
+      },
+    });
+    final changed = project({
+      'type': 'user',
+      'uuid': 'task-u',
+      'parentUuid': 'task-a',
+      'sessionId': _sessionId,
+      'message': {
+        'role': 'user',
+        'content': [
+          {'type': 'tool_result', 'tool_use_id': 'toolu_task', 'content': 'ok'},
+        ],
+      },
+      'tool_use_result': {
+        'success': true,
+        'taskId': '1',
+        'updatedFields': ['status'],
+        'statusChange': {'from': 'pending', 'to': 'completed'},
+      },
+    }).whereType<PlanChanged>().toList();
+    expect(changed, hasLength(1));
+    final plan = changed.single.plan;
+    expect(plan.entries.map((entry) => entry.id), ['1', '2']);
+    expect(plan.entries.first.title, 'First');
+    expect(plan.entries.first.status.known, PlanStatus.completed);
+    expect(plan.entries.last.title, 'Second');
+    expect(plan.entries.last.status.known, PlanStatus.inProgress);
   });
 
   test('deleted removes the task and unknown status keeps the old one', () {

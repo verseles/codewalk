@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:codewalk/platform/sessions/claude/claude_action_source.dart';
 import 'package:codewalk/platform/sessions/claude/claude_catalog_source.dart';
+import 'package:codewalk/platform/sessions/claude/claude_live_directory.dart';
 import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
+import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -129,6 +131,37 @@ void main() {
         SessionActionReason.versionUnverified,
       );
       expect(claudeActionRefusal(null), SessionActionReason.versionUnverified);
+      expect(
+        claudeActionRefusal(EndpointStatus.compatible),
+        SessionActionReason.unavailable,
+      );
+    });
+
+    test('creation reasons reuse the refusal table and failure kinds', () {
+      for (final status in EndpointStatus.values) {
+        expect(
+          claudeCreationReason(status, SessionLiveFailure.incompatibleResponse),
+          claudeActionRefusal(status),
+          reason: '$status',
+        );
+      }
+      for (final failure in SessionLiveFailure.values) {
+        final expected = switch (failure) {
+          SessionLiveFailure.authenticationRequired ||
+          SessionLiveFailure.harnessSignedOut =>
+            SessionActionReason.authenticationRequired,
+          SessionLiveFailure.unsupportedPlatform =>
+            SessionActionReason.unsupportedPlatform,
+          SessionLiveFailure.incompatibleResponse =>
+            SessionActionReason.versionUnverified,
+          _ => SessionActionReason.unavailable,
+        };
+        expect(
+          claudeCreationReason(null, failure),
+          expected,
+          reason: '$failure',
+        );
+      }
     });
   });
 
@@ -136,11 +169,13 @@ void main() {
     late TestHarness harness;
     late LocalTestConnection connection;
     late ClaudeServers servers;
+    SessionRef? deletedRef;
 
     setUp(() {
       harness = makeClaudeHarness();
       connection = connectionFor(harness);
       servers = serversFor(connection);
+      deletedRef = null;
     });
 
     tearDown(() async {
@@ -185,6 +220,99 @@ void main() {
         );
       },
     );
+
+    test('createReason reports connected unhealthy servers', () async {
+      Future<SessionActionReason> reasonFor(TestHarness harness) async {
+        final servers = serversFor(connectionFor(harness));
+        final directory = ClaudeLiveDirectory(servers: servers);
+        addTearDown(directory.close);
+        return directory
+            .creationFor(claudeTestProfile, claudeTestCredential)
+            .createReason();
+      }
+
+      final healthy = makeClaudeHarness();
+      addTearDown(healthy.dispose);
+      expect(await reasonFor(healthy), SessionActionReason.none);
+
+      final old = makeClaudeHarness(extraEnv: {'FAKE_CLAUDE_VERSION': '2.1.0'});
+      addTearDown(old.dispose);
+      expect(await reasonFor(old), SessionActionReason.unsupportedPlatform);
+
+      final unknown = makeClaudeHarness(
+        extraEnv: {'FAKE_CLAUDE_VERSION': 'banana'},
+      );
+      addTearDown(unknown.dispose);
+      expect(await reasonFor(unknown), SessionActionReason.versionUnverified);
+
+      final signedOut = makeClaudeHarness(
+        extraEnv: {'FAKE_CLAUDE_LOGGED_IN': '0'},
+      );
+      addTearDown(signedOut.dispose);
+      expect(
+        await reasonFor(signedOut),
+        SessionActionReason.authenticationRequired,
+      );
+
+      final missing = TestHarness.create(
+        availableShells().first,
+        installClaude: false,
+      );
+      addTearDown(missing.dispose);
+      expect(await reasonFor(missing), SessionActionReason.unsupportedPlatform);
+
+      final unreachableServers = ClaudeServers(
+        linger: Duration.zero,
+        backoff: const [3600],
+        connect: (_, _) async =>
+            throw const SshException(SshFailure.unreachable),
+      );
+      final unreachable = ClaudeLiveDirectory(servers: unreachableServers);
+      addTearDown(unreachable.close);
+      expect(
+        await unreachable
+            .creationFor(claudeTestProfile, claudeTestCredential)
+            .createReason(),
+        SessionActionReason.unavailable,
+      );
+    });
+
+    test('delete commits even when Claude state cleanup fails', () async {
+      final sessionId = claudeUuid();
+      final ref = claudeTestRef(sessionId);
+      final file = _writeTranscript(harness, sessionId, [
+        _user(claudeUuid(), null, 'FIRST', harness.project.path, sessionId),
+      ]);
+      final stateDir = Directory('${harness.stateRoot}/$sessionId')
+        ..createSync(recursive: true);
+      final blocked = Directory('${stateDir.path}/blocked')..createSync();
+      File('${blocked.path}/keep').writeAsStringSync('keep');
+      Process.runSync('chmod', ['500', blocked.path]);
+      addTearDown(() {
+        if (blocked.existsSync()) {
+          Process.runSync('chmod', ['700', blocked.path]);
+        }
+        if (stateDir.existsSync()) stateDir.deleteSync(recursive: true);
+      });
+      final actions = ClaudeActionSource(
+        claudeTestProfile,
+        claudeTestCredential,
+        servers: servers,
+        onDeleted: (deleted) => deletedRef = deleted,
+      );
+      addTearDown(actions.close);
+      final lease = servers.acquire(claudeTestProfile, claudeTestCredential);
+      addTearDown(lease.release);
+      await lease.server.ready();
+      final row = _row(ref, 'Cleanup');
+      lease.server.data.created[sessionId] = row;
+      final revision = lease.server.data.revision;
+      expect(await actions.delete(row), SessionActionOutcome.accepted);
+      expect(file.existsSync(), isFalse);
+      expect(deletedRef, ref);
+      expect(lease.server.data.created.containsKey(sessionId), isFalse);
+      expect(lease.server.data.revision, greaterThan(revision));
+    });
 
     test('catalog cache is bypassed after rename, fork and delete', () async {
       seedScenario(harness, 'write-edit');

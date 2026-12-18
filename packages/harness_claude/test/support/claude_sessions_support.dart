@@ -44,6 +44,7 @@ ClaudeSessions makeSessions(
   ClaudeHistoryPages history, {
   Map<String, String> extraEnv = const {},
   ClaudeRuns? runs,
+  ClaudeRememberImage? rememberImage,
   String version = '2.1.350',
   int maxSessions = 64,
   DateTime Function()? now,
@@ -64,6 +65,7 @@ ClaudeSessions makeSessions(
   history: history,
   claudePath: harness.claudePath,
   authorizeLaunch: authorizeLaunch ?? (directory) async => directory,
+  rememberImage: rememberImage,
   version: version,
   maxSessions: maxSessions,
   now: now,

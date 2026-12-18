@@ -19,7 +19,9 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
     this._usable,
     this._open, {
     String? configRoot,
-  }) : _configRoot = configRoot;
+    String? Function()? configRootOf,
+  }) : _configRoot =
+           configRootOf ?? (configRoot == null ? null : () => configRoot);
 
   ClaudeProjectFiles.forServer(
     ClaudeServer server,
@@ -36,7 +38,7 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
   final ProjectRef project;
   final bool Function() _usable;
   final ClaudeWorkspaceSftpOpener _open;
-  final String? _configRoot;
+  final String? Function()? _configRoot;
   String? _canonicalRoot;
   Future<void> _previousWrite = Future.value();
 
@@ -113,18 +115,49 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
     return null;
   }
 
+  /// Absolute [raw] with `.` and `..` resolved lexically, or null when it is
+  /// not an absolute path or carries NUL.
+  static String? _cleanConfigRoot(String raw) {
+    if (raw.isEmpty || !raw.startsWith('/') || raw.contains('\u0000')) {
+      return null;
+    }
+    final parts = <String>[];
+    for (final part in raw.split('/').skip(1)) {
+      if (part.isEmpty || part == '.') continue;
+      if (part == '..') {
+        if (parts.isNotEmpty) parts.removeLast();
+        continue;
+      }
+      parts.add(part);
+    }
+    return parts.isEmpty ? '/' : '/${parts.join('/')}';
+  }
+
   /// Canonical paths this project must never expose: the server's Claude
   /// config root and, for the default `.claude` layout, its sibling
-  /// `claude.json` (which holds credentials).
+  /// `claude.json` (which holds credentials). Fails closed when the root
+  /// cannot be read or canonicalized.
   Future<Set<String>> _denied(ClaudeWorkspaceSftp files) async {
-    final raw = _configRoot;
-    if (raw == null) return const {};
-    final cleaned = claudeCleanAbsolute(raw);
-    if (cleaned == null) return const {};
-    final denied = <String>{cleaned};
-    final canonical = await files.canonical(cleaned);
-    if (canonical != null) denied.add(canonical);
-    for (final root in [cleaned, ?canonical]) {
+    String? raw;
+    try {
+      raw = _configRoot?.call();
+    } on FormatException {
+      raw = null;
+    }
+    if (raw == null) {
+      throw const ProjectFileException(ProjectFileFailure.unavailable);
+    }
+    final cleaned = _cleanConfigRoot(raw);
+    if (cleaned == null) {
+      throw const ProjectFileException(ProjectFileFailure.unavailable);
+    }
+    final canonical = await files.canonical(raw);
+    if (canonical == null || claudeCleanAbsolute(canonical) != canonical) {
+      throw const ProjectFileException(ProjectFileFailure.unavailable);
+    }
+    final roots = <String>{cleaned, canonical};
+    final denied = <String>{...roots};
+    for (final root in roots) {
       final sibling = _claudeJsonSibling(root);
       if (sibling == null) continue;
       denied.add(sibling);
@@ -159,7 +192,11 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
           await files.canonical(path) != path) {
         return;
       }
-      final entries = await files.entries(path).toList();
+      final entries = <({String name, ClaudeWorkspaceStat stat})>[];
+      await for (final entry in files.entries(path)) {
+        if (entry.name == '.' || entry.name == '..') continue;
+        entries.add(entry);
+      }
       if (entries.length > 1) return;
       if (entries.length == 1) {
         final only = entries.single;
@@ -220,15 +257,11 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
               );
         if (!_isDir(await files.lstat(directory))) throw _missing;
         final entries = <FileEntry>[];
-        final stale = <String>[];
         await for (final entry in files.entries(directory)) {
           job.check();
           if (!_validName(entry.name)) continue;
           final child = claudeWorkspaceChild(directory, entry.name);
-          if (_isStagingName(entry.name)) {
-            if (_isOldStaging(entry.stat)) stale.add(child);
-            continue;
-          }
+          if (_isStagingName(entry.name)) continue;
           var stat = entry.stat;
           if (stat.kind == ClaudeWorkspaceFileKind.link) {
             final real = await files.canonical(child);
@@ -248,9 +281,6 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
               _entry(name == null ? entry.name : '$name/${entry.name}', stat),
             );
           }
-        }
-        for (final path in stale) {
-          await _reapStagingPath(files, path);
         }
         return entries;
       });
@@ -309,7 +339,6 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
           await files.canonical(directory) != directory) {
         continue;
       }
-      final stale = <String>[];
       try {
         await for (final child in files.entries(directory)) {
           job.check();
@@ -317,10 +346,7 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
           final name = child.name;
           if (!_validName(name) || name == '.git') continue;
           final childPath = claudeWorkspaceChild(directory, name);
-          if (_isStagingName(name)) {
-            if (_isOldStaging(child.stat)) stale.add(childPath);
-            continue;
-          }
+          if (_isStagingName(name)) continue;
           final stat = child.stat;
           final isDirectory = _isDir(stat);
           if (!isDirectory && !_isFile(stat)) {
@@ -357,10 +383,6 @@ final class ClaudeProjectFiles implements ProjectFiles, ProjectFileWriter {
           rethrow;
         }
         // A subtree might be unreadable or vanish while the search is running.
-      } finally {
-        for (final path in stale) {
-          await _reapStagingPath(files, path);
-        }
       }
     }
     found.sort((a, b) {

@@ -5,12 +5,97 @@ import 'dart:typed_data';
 
 import 'package:codewalk/platform/sessions/claude/claude_mentions.dart';
 import 'package:codewalk/platform/sessions/claude/claude_project_files.dart';
+import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
+import 'package:codewalk/platform/sessions/claude/claude_workspace.dart';
+import 'package:codewalk/platform/sessions/claude/claude_workspace_sftp.dart';
 import 'package:codewalk/shared/sessions/composer_mentions.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'claude_workspace_test_support.dart';
+
+final class _ProbeConnection implements SshConnection {
+  _ProbeConnection(this.answer);
+  final Map<String, Object?> answer;
+  final _done = Completer<void>();
+  bool closed = false;
+
+  @override
+  Future<void> get done => _done.future;
+
+  @override
+  Future<void> close() async {
+    closed = true;
+    if (!_done.isCompleted) _done.complete();
+  }
+
+  @override
+  Future<SshRunResult> run(
+    String command, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async => SshRunResult(
+    stdout: utf8.encode(jsonEncode(answer)),
+    stderr: const [],
+    exitCode: 0,
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _DotEntriesSftp implements ClaudeWorkspaceSftp {
+  _DotEntriesSftp(this._inner);
+  final ClaudeWorkspaceSftp _inner;
+
+  Future<ClaudeWorkspaceStat?> _dotStat() => _inner.lstat('/');
+
+  @override
+  Stream<({String name, ClaudeWorkspaceStat stat})> entries(
+    String directory,
+  ) async* {
+    final dot = await _dotStat();
+    if (dot != null) {
+      yield (name: '.', stat: dot);
+      yield (name: '..', stat: dot);
+    }
+    yield* _inner.entries(directory);
+  }
+
+  @override
+  Future<String?> canonical(String path) => _inner.canonical(path);
+  @override
+  Future<ClaudeWorkspaceStat?> lstat(String path) => _inner.lstat(path);
+  @override
+  Future<Uint8List> read(String path, {required int limit}) =>
+      _inner.read(path, limit: limit);
+  @override
+  Future<void> checkWritable(String path) => _inner.checkWritable(path);
+  @override
+  Future<void> mkdirPrivate(String path) => _inner.mkdirPrivate(path);
+  @override
+  Future<void> createFile(String path, Uint8List bytes, {required int mode}) =>
+      _inner.createFile(path, bytes, mode: mode);
+  @override
+  Future<void> rename(String source, String target) =>
+      _inner.rename(source, target);
+  @override
+  Future<void> removeFile(String path) => _inner.removeFile(path);
+  @override
+  Future<void> removeDirectory(String path) => _inner.removeDirectory(path);
+  @override
+  Future<void> close() => _inner.close();
+}
+
+Future<void> _until(bool Function() test) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 5));
+  while (!test()) {
+    if (DateTime.now().isAfter(deadline)) fail('timed out');
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
 
 Matcher _readFails(ProjectFileFailure failure) => isA<ProjectFileException>()
     .having((error) => error.failure, 'failure', failure);
@@ -35,12 +120,14 @@ void main() {
     await Directory('$root/src').create(recursive: true);
     await File('$root/src/readme.md').writeAsString('hello');
     await File('${temp.path}/secret').writeAsString('private');
+    final config = Directory('${temp.path}/config')..createSync();
     sftp = LocalWorkspaceSftp();
     usable = true;
     files = ClaudeProjectFiles(
       ProjectRef(const HostId('host'), root),
       () => usable,
       () async => sftp,
+      configRoot: config.path,
     );
   });
 
@@ -376,8 +463,130 @@ void main() {
     );
   });
 
+  test('config root resolves lazily, canonicalizes and fails closed', () async {
+    final home = Directory('${temp.path}/lazy')..createSync();
+    final config = Directory('${home.path}/.claude')..createSync();
+    File('${config.path}/.credentials.json').writeAsStringSync('secret');
+    File('${home.path}/.claude.json').writeAsStringSync('{}');
+    File('${home.path}/notes.txt').writeAsStringSync('ok');
+    Link('${home.path}/alias').createSync('${config.path}/.credentials.json');
+    Directory('${home.path}/work').createSync();
+
+    final dotted = ClaudeProjectFiles(
+      ProjectRef(const HostId('host'), home.path),
+      () => true,
+      () async => LocalWorkspaceSftp(),
+      configRoot: '${home.path}/work/../.claude',
+    );
+    expect(
+      (await dotted.list().result).map((entry) => entry.ref.path),
+      unorderedEquals(['notes.txt', 'work']),
+    );
+    for (final path in ['.claude/.credentials.json', '.claude.json', 'alias']) {
+      await expectLater(
+        dotted.read(path, maxBytes: 100).result,
+        throwsA(_readFails(ProjectFileFailure.invalid)),
+      );
+    }
+
+    final missing = ClaudeProjectFiles(
+      ProjectRef(const HostId('host'), home.path),
+      () => true,
+      () async => LocalWorkspaceSftp(),
+      configRoot: '${home.path}/missing/.claude',
+    );
+    await expectLater(
+      missing.list().result,
+      throwsA(_readFails(ProjectFileFailure.unavailable)),
+    );
+    final unset = ClaudeProjectFiles(
+      ProjectRef(const HostId('host'), home.path),
+      () => true,
+      () async => LocalWorkspaceSftp(),
+      configRootOf: () => null,
+    );
+    await expectLater(
+      unset.list().result,
+      throwsA(_readFails(ProjectFileFailure.unavailable)),
+    );
+    await expectLater(
+      unset.read('notes.txt', maxBytes: 100).result,
+      throwsA(_readFails(ProjectFileFailure.unavailable)),
+    );
+  });
+
+  test('project files fail closed while the probe is null and deny after '
+      'reconnect', () async {
+    final home = Directory('${temp.path}/reconnect')..createSync();
+    final config = Directory('${home.path}/.claude')..createSync();
+    File('${config.path}/.credentials.json').writeAsStringSync('secret');
+    File('${home.path}/.claude.json').writeAsStringSync('{}');
+    File('${home.path}/notes.txt').writeAsStringSync('ok');
+    Link('${home.path}/alias').createSync('${config.path}/.credentials.json');
+    var attempts = 0;
+    final connection = _ProbeConnection({
+      'os': 'linux',
+      'arch': 'x86_64',
+      'shell': '/bin/bash',
+      'claude': '/usr/bin/claude',
+      'version': '2.1.350 (Claude Code)',
+      'auth': {
+        'loggedIn': true,
+        'authMethod': 'claude.ai',
+        'apiProvider': 'firstParty',
+      },
+      'helpers': {'setsid': true, 'tail': true},
+      'killUserProcesses': false,
+      'linger': null,
+      'stateRoot': '${temp.path}/state/codewalk/claude',
+      'configRoot': config.path,
+    });
+    final server = ClaudeServer(
+      EndpointProfile(
+        id: 'profile_claude1',
+        label: 'Desk',
+        endpoint: Uri(scheme: 'ssh', host: 'desk.local', port: 22),
+        harnessKind: 'claude',
+      ),
+      connect: (_, _) async {
+        if (attempts++ == 0) {
+          throw const SshException(SshFailure.unreachable);
+        }
+        return connection;
+      },
+      access: SshAccess.decode(
+        const SshAccess.password(user: 'me', password: 'x').encode(),
+      ),
+      backoff: const [3600],
+    );
+    addTearDown(server.close);
+    await _until(() => server.phase == ClaudeServerPhase.waiting);
+    expect(server.probe, isNull);
+    final files = claudeProjectFilesFor(
+      server,
+      ProjectRef(const HostId('host'), home.path),
+      () => true,
+      openSftp: (_) async => LocalWorkspaceSftp(),
+    );
+    await expectLater(
+      files.list().result,
+      throwsA(_readFails(ProjectFileFailure.unavailable)),
+    );
+    server.wake();
+    await _until(() => server.phase == ClaudeServerPhase.live);
+    expect((await files.list().result).map((entry) => entry.ref.path), [
+      'notes.txt',
+    ]);
+    for (final path in ['.claude/.credentials.json', '.claude.json', 'alias']) {
+      await expectLater(
+        files.read(path, maxBytes: 100).result,
+        throwsA(_readFails(ProjectFileFailure.invalid)),
+      );
+    }
+  });
+
   test(
-    'reaps stale staging directories safely at list, find and write',
+    'reaps stale staging directories safely only on write with real entries',
     () async {
       Future<void> stale(String parent, String hex, {int files = 1}) async {
         final dir = Directory('$parent/.codewalk-cmd_$hex')..createSync();
@@ -415,8 +624,8 @@ void main() {
         listed.where((entry) => entry.ref.path.startsWith('.codewalk-')),
         isEmpty,
       );
-      expect(editStale.existsSync(), isFalse);
-      expect(emptyStale.existsSync(), isFalse);
+      expect(editStale.existsSync(), isTrue);
+      expect(emptyStale.existsSync(), isTrue);
       expect(extraStale.existsSync(), isTrue);
       expect(fresh.existsSync(), isTrue);
       expect(linkStale.existsSync(), isTrue);
@@ -426,17 +635,24 @@ void main() {
       await stale('$root/src', 'f' * 32);
       final found = await files.find('readme').result;
       expect(found.map((entry) => entry.ref.path), contains('src/readme.md'));
-      expect(findStale.existsSync(), isFalse);
+      expect(findStale.existsSync(), isTrue);
 
       final writeStale = Directory('$root/src/.codewalk-cmd_${'1' * 32}');
       await stale('$root/src', '1' * 32);
-      await files
+      final withDots = ClaudeProjectFiles(
+        ProjectRef(const HostId('host'), root),
+        () => true,
+        () async => _DotEntriesSftp(LocalWorkspaceSftp()),
+        configRoot: '${temp.path}/config',
+      );
+      await withDots
           .write(
             'src/readme.md',
             bytes: utf8.encode('changed'),
             expectedBaseline: utf8.encode('hello'),
           )
           .result;
+      expect(findStale.existsSync(), isFalse);
       expect(writeStale.existsSync(), isFalse);
       expect(File('$root/src/readme.md').readAsStringSync(), 'changed');
     },

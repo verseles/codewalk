@@ -4,6 +4,14 @@ import 'claude_json.dart';
 
 /// The task-tool results are separate from worker lifecycle notifications.
 final class ClaudeTaskPlan {
+  ClaudeTaskPlan([PlanSnapshot? initial]) {
+    if (initial != null) {
+      for (final entry in initial.entries) {
+        _entries[entry.id] = entry;
+      }
+    }
+  }
+
   final _entries = <String, PlanEntry>{};
 
   PlanSnapshot? observe(ToolCall tool, Object? details, SessionOwner owner) {

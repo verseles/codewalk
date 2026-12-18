@@ -323,6 +323,10 @@ List<ClaudeJson> _cutWithToolPairs(List<ClaudeJson> main, int end) {
     if (pending.isEmpty) return main.sublist(0, cut);
     var cursor = cut;
     while (cursor < main.length && pending.isNotEmpty) {
+      if (main[cursor]['type'] == 'progress') {
+        cursor++;
+        continue;
+      }
       final ids = _toolResultIds(main[cursor]);
       if (ids.isEmpty || ids.intersection(pending).isEmpty) break;
       pending.removeAll(ids);

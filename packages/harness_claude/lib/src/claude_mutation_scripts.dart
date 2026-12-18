@@ -163,8 +163,180 @@ done
 # Claude's own processes do not take CodeWalk's lock. Probe them immediately
 # before changing the file, and refuse if the listing is unavailable.
 agents=$("$claude" agents --json --all 2>/dev/null) || exit 6
-agents=$(printf '%s' "$agents" | tr -d '\n\r')
-printf '%s\n' "$agents" | grep -Eq '^[[:space:]]*\[.*\][[:space:]]*$' || exit 6
+agents=$(printf '%s' "$agents" | tr -d '\n\r') || exit 6
+printf '%s' "$agents" | awk '
+BEGIN { bad = 0; input = "" }
+{ input = input $0 }
+function ws(   c) {
+  while (pos <= n) {
+    c = substr(s, pos, 1)
+    if (c == " " || c == "\t") pos++
+    else break
+  }
+}
+function expect_word(word,   got) {
+  got = substr(s, pos, length(word))
+  if (got != word) { bad = 1; return }
+  pos += length(word)
+}
+function parse_string(   c, out, h) {
+  if (substr(s, pos, 1) != "\"") { bad = 1; return "" }
+  pos++
+  out = ""
+  while (pos <= n) {
+    c = substr(s, pos, 1)
+    if (c == "\"") { pos++; return out }
+    if (c == "\\") {
+      pos++
+      if (pos > n) { bad = 1; return "" }
+      c = substr(s, pos, 1)
+      if (c == "\"" || c == "\\" || c == "/") out = out c
+      else if (c == "b") out = out "b"
+      else if (c == "f") out = out "f"
+      else if (c == "n") out = out "n"
+      else if (c == "r") out = out "r"
+      else if (c == "t") out = out "t"
+      else if (c == "u") {
+        h = substr(s, pos + 1, 4)
+        if (h !~ /^[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]$/) { bad = 1; return "" }
+        out = out "u"
+        pos += 4
+      } else { bad = 1; return "" }
+      pos++
+      continue
+    }
+    if (c < " ") { bad = 1; return "" }
+    out = out c
+    pos++
+  }
+  bad = 1
+  return ""
+}
+function parse_number(   start, c) {
+  start = pos
+  if (substr(s, pos, 1) == "-") pos++
+  if (pos > n) { bad = 1; return "" }
+  c = substr(s, pos, 1)
+  if (c == "0") { pos++ }
+  else if (c ~ /[1-9]/) {
+    while (pos <= n && substr(s, pos, 1) ~ /[0-9]/) pos++
+  } else { bad = 1; return "" }
+  if (substr(s, pos, 1) == ".") {
+    pos++
+    if (substr(s, pos, 1) !~ /[0-9]/) { bad = 1; return "" }
+    while (pos <= n && substr(s, pos, 1) ~ /[0-9]/) pos++
+  }
+  if (substr(s, pos, 1) == "e" || substr(s, pos, 1) == "E") {
+    pos++
+    if (substr(s, pos, 1) == "+" || substr(s, pos, 1) == "-") pos++
+    if (substr(s, pos, 1) !~ /[0-9]/) { bad = 1; return "" }
+    while (pos <= n && substr(s, pos, 1) ~ /[0-9]/) pos++
+  }
+  return substr(s, start, pos - start)
+}
+function parse_value(depth,   c) {
+  if (bad) return
+  if (depth > 64) { bad = 1; return }
+  ws()
+  c = substr(s, pos, 1)
+  if (c == "\"") { parse_string(); return }
+  if (c == "{") { parse_object(depth + 1, 0); return }
+  if (c == "[") { parse_array(depth + 1, 0); return }
+  if (c == "t") { expect_word("true"); return }
+  if (c == "f") { expect_word("false"); return }
+  if (c == "n") { expect_word("null"); return }
+  if (c == "-" || c ~ /[0-9]/) { parse_number(); return }
+  bad = 1
+}
+function parse_object(depth, top,   key, c, raw) {
+  pos++
+  ws()
+  if (substr(s, pos, 1) == "}") {
+    pos++
+    if (top && (!sidOk || !pidOk)) bad = 1
+    return
+  }
+  while (pos <= n && !bad) {
+    ws()
+    key = parse_string()
+    if (bad) return
+    ws()
+    if (substr(s, pos, 1) != ":") { bad = 1; return }
+    pos++
+    ws()
+    if (top && (key == "sessionId" || key == "session_id")) {
+      if (substr(s, pos, 1) != "\"") { bad = 1; return }
+      if (parse_string() != "") sidOk = 1
+      if (bad) return
+    } else if (top && key == "pid") {
+      c = substr(s, pos, 1)
+      if (!(c == "-" || c ~ /[0-9]/)) { bad = 1; return }
+      raw = parse_number()
+      if (bad) return
+      if (raw !~ /^[1-9][0-9]*$/) { bad = 1; return }
+      pidOk = 1
+    } else {
+      parse_value(depth + 1)
+      if (bad) return
+    }
+    ws()
+    c = substr(s, pos, 1)
+    if (c == ",") {
+      pos++
+      ws()
+      if (substr(s, pos, 1) == "}") { bad = 1; return }
+      continue
+    }
+    if (c == "}") { pos++; break }
+    bad = 1
+    return
+  }
+  if (bad) return
+  if (top && (!sidOk || !pidOk)) bad = 1
+}
+function parse_array(depth, top,   c) {
+  pos++
+  ws()
+  if (substr(s, pos, 1) == "]") { pos++; return }
+  while (pos <= n && !bad) {
+    ws()
+    if (top) {
+      if (substr(s, pos, 1) != "{") { bad = 1; return }
+      sidOk = 0
+      pidOk = 0
+      parse_object(depth + 1, 1)
+      if (bad) return
+    } else {
+      parse_value(depth + 1)
+      if (bad) return
+    }
+    ws()
+    c = substr(s, pos, 1)
+    if (c == ",") {
+      pos++
+      ws()
+      if (substr(s, pos, 1) == "]") { bad = 1; return }
+      continue
+    }
+    if (c == "]") { pos++; break }
+    bad = 1
+    return
+  }
+}
+END {
+  if (bad) exit 1
+  s = input
+  n = length(s)
+  pos = 1
+  ws()
+  if (substr(s, pos, 1) != "[") exit 1
+  parse_array(0, 1)
+  if (bad) exit 1
+  ws()
+  if (pos <= n) exit 1
+  exit 0
+}
+' || exit 6
 if printf '%s\n' "$agents" |
     grep -Eiq '"session_?[Ii]d"[[:space:]]*:[[:space:]]*"'"$session"'"'; then
   exit 5
@@ -198,7 +370,8 @@ case "$operation" in
       for entry in "$sdir"/* "$sdir"/.[!.]* "$sdir"/..?*; do
         [ -e "$entry" ] || [ -L "$entry" ] || continue
         [ "${entry##*/}" = .launch.lock ] && continue
-        rm -rf "$entry" 2>/dev/null || exit 1
+        rm -rf "$entry" 2>/dev/null ||
+          printf '%s\n' "codewalk: state cleanup incomplete: $entry" >&2
       done
       release_lock
       rmdir "$sdir" 2>/dev/null || true

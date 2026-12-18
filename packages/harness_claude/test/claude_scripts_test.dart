@@ -735,6 +735,33 @@ exit 0
           ]);
           expect(() => claudeParseAgents('not json'), throwsFormatException);
           expect(() => claudeParseAgents(''), throwsFormatException);
+          for (final bad in [
+            '[{}]',
+            '[1]',
+            '[{"sessionId":"abc"}]',
+            '[{"pid":42}]',
+            '[{"sessionId":"","pid":42}]',
+            '[{"sessionId":"abc","pid":0}]',
+            '[{"sessionId":"abc","pid":"42"}]',
+            '[{"sessionId":42,"pid":42}]',
+            '[{"sessionId":"abc","pid":42}, null]',
+          ]) {
+            expect(
+              () => claudeParseAgents(bad),
+              throwsFormatException,
+              reason: bad,
+            );
+          }
+          expect(
+            claudeParseAgents(
+              '[{"session_id":"abc","pid":42}]',
+            ).single.sessionId,
+            'abc',
+          );
+          expect(
+            claudeParseAgents('[{"sessionId":"abc","pid":42}]').single.pid,
+            42,
+          );
         },
       );
     }

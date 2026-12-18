@@ -19,8 +19,10 @@ final class ClaudeEvents {
     String? version,
     num? previousCostUsd = 0,
     this.rememberImage,
+    PlanSnapshot? plan,
   }) : _version = version,
-       _cumulativeCost = count(previousCostUsd);
+       _cumulativeCost = count(previousCostUsd),
+       _taskPlan = ClaudeTaskPlan(plan);
 
   final SessionRef session;
   final ClaudeRememberImage? rememberImage;
@@ -37,7 +39,7 @@ final class ClaudeEvents {
   final _activeMessages = <SessionRef, String>{};
   final _tools = <String, _OwnedTool>{};
   final _plans = <String, String>{};
-  final _taskPlan = ClaudeTaskPlan();
+  final ClaudeTaskPlan _taskPlan;
   final _children = <String, SessionRef>{};
   final _work = <String, WorkItem>{};
   final _runIds = <String, String>{};

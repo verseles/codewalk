@@ -33,13 +33,13 @@ ClaudeProjectFiles claudeProjectFilesFor(
   openSftp == null
       ? () => openClaudeWorkspaceSftp(server)
       : () => openSftp(server),
-  configRoot: () {
+  configRootOf: () {
     try {
       return claudeConfigRoot(server);
     } on FormatException {
       return null;
     }
-  }(),
+  },
 );
 
 ClaudeAttachments claudeAttachmentsFor(

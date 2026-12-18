@@ -10,6 +10,7 @@ import '../../../shared/sessions/session_catalog_changes.dart';
 import '../../../shared/sessions/session_live_source.dart';
 import '../../storage/payload_store.dart';
 import '../../storage/storage_support.dart';
+import 'claude_action_source.dart';
 import 'claude_files.dart';
 import 'claude_project_trust.dart';
 import 'claude_servers.dart';
@@ -111,8 +112,9 @@ final class ClaudeLiveDirectory
   Future<T> _with<T>(
     EndpointProfile profile,
     EndpointCredential credential,
-    FutureOr<T> Function(ClaudeSlot) use,
-  ) async {
+    FutureOr<T> Function(ClaudeSlot) use, {
+    Object Function(ClaudeServer server, Object error)? onFailure,
+  }) async {
     if (!_current(profile, credential)) {
       throw const SessionLiveException(SessionLiveFailure.sourceChanged);
     }
@@ -174,6 +176,7 @@ final class ClaudeLiveDirectory
     } on SessionLiveException {
       rethrow;
     } on Object catch (error) {
+      if (onFailure != null) throw onFailure(slot.server, error);
       throw SessionLiveException(
         slot.server.phase == ClaudeServerPhase.refused
             ? claudeLiveRefusal(slot.server)
@@ -224,6 +227,34 @@ final class ClaudeLiveDirectory
     }
   }
 
+  /// Whether a new session can be created on this server and, if not, the
+  /// fitting refusal reason from its observed assessment.
+  Future<SessionActionReason> creationReason(
+    EndpointProfile profile,
+    EndpointCredential credential,
+  ) async {
+    try {
+      await _with(
+        profile,
+        credential,
+        (_) {},
+        onFailure: (server, error) => _ClaudeCreationFailure(
+          claudeCreationReason(
+            server.assessment?.status,
+            server.phase == ClaudeServerPhase.refused
+                ? claudeLiveRefusal(server)
+                : claudeLiveFailure(claudeFailureKind(error, server)),
+          ),
+        ),
+      );
+      return SessionActionReason.none;
+    } on _ClaudeCreationFailure catch (failure) {
+      return failure.reason;
+    } on SessionLiveException catch (error) {
+      return claudeCreationReason(null, error.failure);
+    }
+  }
+
   @override
   Future<void> close() async {
     if (_closed) return;
@@ -235,6 +266,11 @@ final class ClaudeLiveDirectory
   }
 }
 
+final class _ClaudeCreationFailure implements Exception {
+  const _ClaudeCreationFailure(this.reason);
+  final SessionActionReason reason;
+}
+
 final class _ClaudeCreation implements SessionCreationPort {
   const _ClaudeCreation(this._directory, this._profile, this._credential);
   final ClaudeLiveDirectory _directory;
@@ -242,21 +278,8 @@ final class _ClaudeCreation implements SessionCreationPort {
   final EndpointCredential _credential;
 
   @override
-  Future<SessionActionReason> createReason() async {
-    try {
-      await _directory._with(_profile, _credential, (_) {});
-      return SessionActionReason.none;
-    } on SessionLiveException catch (error) {
-      return switch (error.failure) {
-        SessionLiveFailure.authenticationRequired ||
-        SessionLiveFailure.harnessSignedOut =>
-          SessionActionReason.authenticationRequired,
-        SessionLiveFailure.unsupportedPlatform =>
-          SessionActionReason.unsupportedPlatform,
-        _ => SessionActionReason.versionUnverified,
-      };
-    }
-  }
+  Future<SessionActionReason> createReason() =>
+      _directory.creationReason(_profile, _credential);
 
   @override
   Future<ProjectTrustGate?> projectTrust({String? directory}) async {

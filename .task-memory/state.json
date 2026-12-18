@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 67,
+  "artifact_seq": 71,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1100,6 +1100,70 @@
       "stage": "CONT29",
       "supersedes": null,
       "title": "Correcoes r4b do bloco 2 feitas e gate verde no neo"
+    },
+    "A0068": {
+      "active": true,
+      "bytes": 646,
+      "created_at": "2026-12-18T19:59:24Z",
+      "evidence": "w004-continue/index.json; push-block2.log",
+      "id": "A0068",
+      "impact": "Bloco 2 no ar; bloco 3 em revisao r2",
+      "origin": "push codewalk-cc + helper batch codewalk-claude-block3-20261218T143445Z-e4e8 w004-continue",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0068.md",
+      "purpose": "Push bloco 2, rebase bloco 3, revisao r2 e validacao bloco 3",
+      "rerun_when": "await -S e validacao",
+      "sha256": "a2a818810895fedb4f12dd525fc3a1ee84a250691959f1ff859765e13ca0158c",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Bloco 2 publicado (3a3c29f5); bloco 3 f4fa5185 rodada 2: 7 entregues, 4 -S liberados"
+    },
+    "A0069": {
+      "active": true,
+      "bytes": 710,
+      "created_at": "2026-12-18T20:10:07Z",
+      "evidence": "/tmp/opencode/cc-plan/b3v3-make-check2.log",
+      "id": "A0069",
+      "impact": "Base do bloco 3 f4fa5185 verde para receber correcoes r2",
+      "origin": "senior ses_d75573071ffeVJ1CwcITbXCH77 em codewalk-b3r",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0069.md",
+      "purpose": "Validacao completa do bloco 3 final f4fa5185",
+      "rerun_when": "correcoes r2 aplicadas",
+      "sha256": "2cf8ddc8c6d7ff6d53951fe766c33bf5fb18279b0243b8c963c9dc4e774c804e",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Validacao do bloco 3 final f4fa5185 verde no neo"
+    },
+    "A0070": {
+      "active": true,
+      "bytes": 382,
+      "created_at": "2026-12-18T20:23:10Z",
+      "evidence": "await-20261218T202304-607f.json",
+      "id": "A0070",
+      "impact": "Rodada 2 do bloco 3 com 6 relatorios aproveitaveis apos ler Kimi",
+      "origin": "helper_batch await codewalk-claude-block3-20261218T143445Z-e4e8",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0070.md",
+      "purpose": "Restante: await -S rodada 2 do bloco 3",
+      "rerun_when": "correcoes r2",
+      "sha256": "34590c92ac1d239fe86f99d70256852826fcb60aa263e2d9be8fff5fdbb98147",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Await r2 bloco 3: Kimi entregue; 3 -S estouraram"
+    },
+    "A0071": {
+      "active": true,
+      "bytes": 743,
+      "created_at": "2026-12-18T21:10:28Z",
+      "evidence": "/tmp/opencode/cc-plan/b3r2-summary.log",
+      "id": "A0071",
+      "impact": "Bloco 3 pronto para commit r2 e rodada r2b",
+      "origin": "senior ses_d75393830ffet6Uf2Gzy7WV38X em codewalk-b3r",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0071.md",
+      "purpose": "Correcoes r2 do bloco 3",
+      "rerun_when": "fixes r2b",
+      "sha256": "d44ebb25a018e2c7e44da03e3532129b956949a12c62841e458708dc86d6c1fb",
+      "stage": "CONT29",
+      "supersedes": null,
+      "title": "Correcoes r2 do bloco 3 (11 itens) feitas, gate verde no neo"
     }
   },
   "checklist": [
@@ -1919,18 +1983,19 @@
     {
       "at": "2026-12-18T17:49:23Z",
       "text": "Bloco 3: correcoes da rodada 1 commitadas em codewalk-b3r: 2fee0d3c (23 itens; validacao neo: pacote 210 ok, gravacoes 8, sessoes ok, live 82, import_rules ok; make check/native so falham os 2 goldens pre-existentes subagents_popin_*_light). C12 cherry-pickada em seguida: 4698cbfe. Aguardando senior F1-F11 do bloco 2 em codewalk-cc (ja editando); depois commit, rebase de codewalk-b3r sobre o bloco 2 final, portar F3 (reap de lock) para o script de mutacao do bloco 3, validar e rodar revisao do bloco 3 rodada 2."
+    },
+    {
+      "at": "2026-12-18T19:38:14Z",
+      "text": "BLOCO 2 PUBLICADO: origin/main = 3a3c29f5 (9a10f43e + 15 commits: bloco 2, rodadas 1-3, r4 c22914f5, r4b 3a3c29f5); make watch-ci disparado em codewalk-cc. Bloco 3 rebaseado sobre 3a3c29f5 em codewalk-b3r: f4fa5185 (inclui C12 a102aece, testes de lock df733675 e sync final do lock do script de mutacao); review-b3 em f4fa5185. Rodada 2 da revisao do bloco 3 despachada (job codewalk-claude-block3-20261218T143445Z-e4e8, 11 helpers resume, payload-r2.md, rvw_20261218T143445Z_b7b5b60b). Validacao completa de f4fa5185 no neo despachada ao senior ses_d75573071ffeVJ1CwcITbXCH77. Pendencias: julgar rodada 2, corrigir, push do bloco 3, workflow Goldens + commit PNGs, suíte ao vivo mercury (2.1.350), decisao A/B/C R0003, matriz Android, C13 release."
+    },
+    {
+      "at": "2026-12-18T20:01:09Z",
+      "text": "Bloco 3 rodada 2 (f4fa5185) julgada parcialmente: 7 entregues (CC-haiku invalido de novo em cerca; 2a perda -> excluido sem retry; DeepSeek, GPT-6-luna, GPT-6.3-astra-low-F, Gemini-neon, Inkling2Mini (bloqueou sem ler nada: inutil), SubqSavant approve); 4 -S liberados (Inkling-2-small, Kimi, MiniMax, Step) em await. Aceitos 11 achados: 2 criticos (negacao de credenciais fail-open com configRoot nulo/..; validacao frouxa do agents no script de mutacao) + 8 warnings (mention vazio lista sem filtro, createReason versionUnverified, BEHAVIOR ! shell falso, adopting sem rememberImage, plano ao vivo apaga plano hidratado, corte para em progress, watch leak no fork, reap de staging quebrado em SFTP real, delete cleanup) = 11. Sem objecao de fronteira (tudo do F aceito). Spec /tmp/opencode/cc-plan/b3fix-r2-spec.md pronto; despachar apos validacao f4fa5185 (ses_d75573071ffeVJ1CwcITbXCH77)."
     }
   ],
-  "generation": 314,
+  "generation": 323,
   "next_action": "Reexecutar R1-R10 (senior codewalk-cc), revisao bloco 3 r1 e C12 em paralelo",
-  "pending_operation": {
-    "expected_bytes": 30000,
-    "expected_seconds": 5400,
-    "id": "op_23d3b81123c7",
-    "kind": "subagent",
-    "prepared_at": "2026-12-18T19:36:35Z",
-    "purpose": "Restante: commit r4b, push bloco 2, rebase bloco 3, revisao bloco 3 r2 e C13"
-  },
+  "pending_operation": null,
   "queued_followups": [
     {
       "at": "2026-12-17T14:37:18Z",
@@ -1989,7 +2054,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T19:36:35Z",
+  "updated_at": "2026-12-18T21:10:28Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

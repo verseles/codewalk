@@ -225,6 +225,7 @@ mixin ClaudeSessionEngine {
         version: version,
         previousCostUsd: ownInfo != null && ownInfo.outSize > 0 ? null : 0,
         rememberImage: rememberImage,
+        plan: page?.plan,
       );
       watch.syncedAt = now();
       watch.phase = ClaudeWatchPhase.live;
@@ -919,6 +920,7 @@ mixin ClaudeSessionEngine {
       session: ref,
       version: version,
       rememberImage: rememberImage,
+      plan: store.peek(ref)?.plan,
     );
     final ownership = claudeOwnership(
       now: now(),
@@ -1177,7 +1179,12 @@ mixin ClaudeSessionEngine {
       ..resolved.clear();
     cancelStop(watch);
     failPendingControls(watch);
-    watch.events = ClaudeEvents(session: ref, version: version);
+    watch.events = ClaudeEvents(
+      session: ref,
+      version: version,
+      rememberImage: rememberImage,
+      plan: store.peek(ref)?.plan,
+    );
     final ownership = claudeOwnership(
       now: now(),
       external: null,

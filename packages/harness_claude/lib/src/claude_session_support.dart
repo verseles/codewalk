@@ -126,10 +126,35 @@ List<ClaudeAgent> claudeParseAgents(String text) {
   if (decoded is! List) {
     throw const FormatException('agents returned a non-list');
   }
-  return [
-    for (final entry in decoded)
-      if (entry is Map) ?ClaudeAgent.fromJson(Map<String, Object?>.from(entry)),
-  ];
+  final agents = <ClaudeAgent>[];
+  for (final entry in decoded) {
+    if (entry is! Map) {
+      throw const FormatException('agents returned a non-object element');
+    }
+    final json = Map<String, Object?>.from(entry);
+    final sessionId = json['sessionId'];
+    final altId = json['session_id'];
+    if (sessionId != null && sessionId is! String) {
+      throw const FormatException('agents returned a non-string session id');
+    }
+    if (altId != null && altId is! String) {
+      throw const FormatException('agents returned a non-string session id');
+    }
+    final id = nonempty(sessionId) ?? nonempty(altId);
+    if (id == null) {
+      throw const FormatException(
+        'agents returned an entry without a session id',
+      );
+    }
+    final agent = ClaudeAgent.fromJson({...json, 'sessionId': id});
+    if (agent == null) {
+      throw const FormatException(
+        'agents returned an entry without a valid pid',
+      );
+    }
+    agents.add(agent);
+  }
+  return agents;
 }
 
 Set<int> claudeOwnPids(

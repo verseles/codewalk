@@ -473,8 +473,9 @@ final class _MentionProjectFiles implements ProjectFiles {
   bool get canFind => inner.canFind;
 
   @override
-  ProjectFileRead<List<FileEntry>> list({String? path}) =>
-      inner.list(path: path);
+  ProjectFileRead<List<FileEntry>> list({String? path}) => path == null
+      ? _MentionFindRead(inner.findMentions('', limit: 200))
+      : inner.list(path: path);
 
   @override
   ProjectFileRead<List<FileEntry>> find(String query) =>

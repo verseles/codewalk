@@ -151,16 +151,45 @@ void main() {
 
       test('unavailable or malformed agent output fails closed', () async {
         final id = claudeUuid();
+        final other = claudeUuid();
         final ref = sessionRef(id);
         final file = transcript(id);
         writeTranscript(file, id);
-        agents.writeAsStringSync('not json');
-        agentsAll.writeAsStringSync('not json');
-        expect(
-          await sessions.rename(ref, 'No rename'),
-          ClaudeMutationOutcome.unavailable,
-        );
+        final malformed = [
+          'not json',
+          '[invalid]',
+          '[{}]',
+          '[{"sessionId":"$id"}]',
+          '[{"pid":$pid}]',
+          '[{"sessionId":"","pid":$pid}]',
+          '[{"sessionId":"$id","pid":"$pid"}]',
+          '[{"sessionId":"$id","pid":0}]',
+          '[{"sessionId":"$id","pid":$pid.0}]',
+          '[{"sessionId":42,"pid":$pid}]',
+          '[{"sessionId":"$id","pid":$pid}, "x"]',
+          '[{"sessionId":"$id","pid":$pid}] trailing',
+          '[{"sessionId":"$other"}]',
+        ];
+        for (final output in malformed) {
+          agents.writeAsStringSync(output);
+          agentsAll.writeAsStringSync(output);
+          expect(
+            await sessions.rename(ref, 'No rename'),
+            ClaudeMutationOutcome.unavailable,
+            reason: output,
+          );
+          expect(file.existsSync(), isTrue, reason: output);
+        }
+        agents.writeAsStringSync('[{}]');
+        agentsAll.writeAsStringSync('[{}]');
         expect(await sessions.delete(ref), ClaudeMutationOutcome.unavailable);
+        expect(file.existsSync(), isTrue);
+        agents.writeAsStringSync('[{"sessionId":"$other","pid":$pid}]');
+        agentsAll.writeAsStringSync('[{"session_id":"$other","pid":$pid}]');
+        expect(
+          await sessions.rename(ref, 'Renamed'),
+          ClaudeMutationOutcome.applied,
+        );
         expect(file.existsSync(), isTrue);
       });
 
@@ -307,6 +336,30 @@ void main() {
           expect(file.existsSync(), isFalse);
           expect(sdir.existsSync(), isFalse);
           expect(outside.readAsStringSync(), 'keep');
+        },
+      );
+
+      test(
+        'delete reports committed deletion when state cleanup fails',
+        () async {
+          final id = claudeUuid();
+          final ref = sessionRef(id);
+          final file = transcript(id);
+          writeTranscript(file, id);
+          final sdir = Directory('${rig.stateRoot}/$id')
+            ..createSync(recursive: true);
+          final blocked = Directory('${sdir.path}/blocked')..createSync();
+          File('${blocked.path}/keep').writeAsStringSync('private');
+          Process.runSync('chmod', ['500', blocked.path]);
+          addTearDown(() {
+            if (blocked.existsSync()) {
+              Process.runSync('chmod', ['700', blocked.path]);
+            }
+            if (sdir.existsSync()) sdir.deleteSync(recursive: true);
+          });
+          expect(await sessions.delete(ref), ClaudeMutationOutcome.applied);
+          expect(file.existsSync(), isFalse);
+          expect(blocked.existsSync(), isTrue);
         },
       );
 
