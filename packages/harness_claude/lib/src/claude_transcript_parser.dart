@@ -664,7 +664,7 @@ List<ClaudeHistoryRecord> claudeTranscriptHistoryRecords(
                   turn: turn,
                 ),
                 kind: const OpenValue.known(NoticeKind.compaction),
-                text: 'Context compacted',
+                text: '',
                 compaction: CompactionInfo(
                   trigger: trigger == null ? null : OpenValue.known(trigger),
                 ),

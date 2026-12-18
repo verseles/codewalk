@@ -95,7 +95,11 @@ final class _SshClaudeProcess implements ClaudeProcess {
   @override
   Future<int?> get exitCode => _process.exitCode;
   @override
-  void kill() => _process.kill();
+  void kill() {
+    _process.kill();
+    // OpenSSH may ignore the signal; closing the channel ends the command.
+    _process.close();
+  }
 }
 
 final class _SshClaudeStdin implements ClaudeStdin {

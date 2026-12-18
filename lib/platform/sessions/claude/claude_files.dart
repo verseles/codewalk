@@ -56,12 +56,10 @@ Future<ClaudeRemoteFiles> openClaudeSftpFiles(ClaudeServer server) async {
   return SftpClaudeFiles.open(connection);
 }
 
-/// The SFTP implementation. `SftpClient` is not named here because the app
-/// does not depend on the SSH package directly; the inferred member types
-/// come from `codewalk_ssh`.
+/// The SFTP implementation over `codewalk_ssh`.
 final class SftpClaudeFiles implements ClaudeRemoteFiles {
   SftpClaudeFiles._(this._sftp);
-  final dynamic _sftp;
+  final SftpClient _sftp;
 
   static Future<ClaudeRemoteFiles> open(SshConnection connection) async {
     try {
@@ -101,7 +99,7 @@ final class SftpClaudeFiles implements ClaudeRemoteFiles {
   Future<String?> canonical(String path) async {
     try {
       final result = await _sftp.absolute(path);
-      return result is String && result.isNotEmpty ? result : null;
+      return result.isNotEmpty ? result : null;
     } on SshException {
       rethrow;
     } on Object catch (error) {
@@ -113,11 +111,8 @@ final class SftpClaudeFiles implements ClaudeRemoteFiles {
   @override
   Future<bool?> isDirectory(String path) async {
     try {
-      final attrs = await _sftp.stat(path);
-      final mode = attrs.mode;
-      final value = mode?.value;
-      if (value is int) return (value & _typeMask) == _directoryType;
-      return false;
+      final value = (await _sftp.stat(path)).mode?.value;
+      return value != null && (value & _typeMask) == _directoryType;
     } on SshException {
       rethrow;
     } on Object catch (error) {
@@ -130,22 +125,15 @@ final class SftpClaudeFiles implements ClaudeRemoteFiles {
   Future<List<ClaudeFileEntry>?> list(String path) async {
     try {
       final raw = await _sftp.listdir(path);
-      if (raw is! List) {
-        throw const ClaudeFileException(
-          ClaudeFileFailure.incompatible,
-          'SFTP listdir returned a non-list',
-        );
-      }
       final entries = <ClaudeFileEntry>[];
       for (final item in raw) {
         final name = item.filename;
-        if (name is! String || name.isEmpty) continue;
+        if (name.isEmpty) continue;
         final longname = item.longname;
-        final mode = item.attr?.mode;
-        final value = mode?.value;
-        final type = value is int
+        final value = item.attr.mode?.value;
+        final type = value != null
             ? value & _typeMask
-            : longname is String && longname.isNotEmpty
+            : longname.isNotEmpty
             ? switch (longname[0]) {
                 'd' => _directoryType,
                 'l' => _linkType,

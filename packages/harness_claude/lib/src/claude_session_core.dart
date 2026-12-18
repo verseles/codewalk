@@ -457,7 +457,13 @@ class ClaudeSessionsCore with ClaudeSessionEngine {
       return claudeUnavailable(id, ref, 'session.send', 'ownershipUnavailable');
     }
     final uuid = claudeMessageUuid(id);
-    final line = userLine(uuid, text, images: images, priority: priority);
+    final line = userLine(
+      uuid,
+      text,
+      sessionId: ref.nativeId,
+      images: images,
+      priority: priority,
+    );
     final ClaudeRun? run;
     try {
       run = await ensureRun(ref, watch);
