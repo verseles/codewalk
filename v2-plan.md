@@ -97,8 +97,8 @@ Each decision lists what was decided, why, what was rejected, and when to revisi
 
 | ID | Topic | Final decision (short) | Who decided |
 |---|---|---|---|
-| D01 | Connection architecture | Hybrid: OpenCode direct; Codex direct over SSH (ADR-072); CodeWalk Host translates the other harnesses; direct adapters allowed for future harness servers; path to universal gateway preserved | Product owner (option A + clauses; Codex amended 2026-12-17) |
-| D02 | Release phases | v2.0 OpenCode only, with gates G1–G5; the Android/Linux MVP beta needs G3/G4/provisional G5 and G1/G2/final G5 follow it; v2.1 Host + Codex; v2.2 Claude + Pi; v2.3 Grok + Muse; dsh experimental; Codex ships before the Host, without G1's Claude part or G5 | Product owner ("A with gates"; MVP gate placement amended 2026-10-21; Codex amended 2026-12-17) |
+| D01 | Connection architecture | Hybrid: OpenCode direct; Codex and Claude Code direct over SSH (ADR-072 and ADR-073); CodeWalk Host translates the other harnesses; direct adapters allowed for future harness servers; path to universal gateway preserved | Product owner (option A + clauses; Codex amended 2026-12-17; Claude Code amended 2026-12-18) |
+| D02 | Release phases | v2.0 OpenCode only, with gates G1–G5; the Android/Linux MVP beta needs G3/G4/provisional G5 and G1/G2/final G5 follow it; v2.1 Host + Codex; v2.2 Claude + Pi; v2.3 Grok + Muse; dsh experimental; Codex ships before the Host, without G1's Claude part or G5; direct Claude Code does not wait for the Host or G5 | Product owner ("A with gates"; MVP gate placement amended 2026-10-21; Codex amended 2026-12-17; Claude Code amended 2026-12-18) |
 | D03 | Rewrite strategy | New skeleton in this repo; legacy `v1` branch now; `main` retains v1 reference code until validated replacement/cutover; selective reuse | Product owner (option A); initial main contents delegated to orchestrator |
 | D04 | App identity and legacy | Same app ID; real native v1.266 cohort before MVP; full stable transition after MVP; routine maintenance freezes at acceptance with finite transition-completion exception; legacy stays downloadable | Product owner (option C; split-transition amendment 2026-10-08) |
 | D05 | Allow-all | ON by default for all sessions; automatic one-time approval; switchable modes per harness capability | Product owner (refined) |
@@ -143,6 +143,8 @@ Each decision lists what was decided, why, what was rejected, and when to revisi
 
 **Amendment, 2026-12-17 (product owner, ADR-072).** Codex gets a direct adapter, `packages/harness_codex`: the app opens an SSH connection to the user's machine and speaks the official app-server protocol to its shared daemon. No CodeWalk program runs on the server. The Host stays the plan for Claude Code and the others, for push, and for approvals while no app is open.
 
+**Amendment, 2026-12-18 (product owner, ADR-073).** Claude Code also gets a direct adapter, `packages/harness_claude`. The app uses the shared `packages/codewalk_ssh` transport to reach the user's installed `claude` CLI. There is no CodeWalk program to install. The Host stays the plan for push, approvals while no app is open, the Web and the other harnesses.
+
 ### D02 — Release phases: v2.0 OpenCode only, with five gates
 
 **Decision.** v2.0 GA = complete OpenCode v2 client on all six platforms (iOS subject to prerequisites, §15). Its earlier usable MVP is Android/Linux only and requires G3, G4 and the provisional G5 revision; G1, G2 and the final G5 are the first post-MVP phase, required before any other post-MVP feature, v2.1 Host work and GA (owner amendment, 2026-10-21). Web/Chrome/Safari, iOS, Windows and macOS follow MVP. v2.1 = CodeWalk Host + Codex (+ OpenCode observer and push sinks). v2.2 = Claude Code + Pi. v2.3 = Grok Build + Muse Code. dsh stays experimental.
@@ -161,6 +163,8 @@ Each decision lists what was decided, why, what was rejected, and when to revisi
 **Revisit if** spikes SP-02/SP-03 show Codex or Claude are much cheaper than expected, or user demand for Claude Code is urgent.
 
 **Amendment, 2026-12-17 (product owner, ADR-072).** Codex does not wait for the Host, the Claude Code recordings (#246) or the final CHP (#265). For it, G1 and G2 mean OpenCode and Codex. The gates stand for the Host and every harness behind it.
+
+**Amendment, 2026-12-18 (product owner, ADR-073).** Direct Claude Code does not wait for the Host or the final CHP (#265). For Claude Code, G1 and G2 use the #246 recordings: mock-backed now, with a signed-in capture before GA. G3 and G4 are unchanged. G5 is not a prerequisite for the direct adapter.
 
 ### D03 — New skeleton, same repository
 
@@ -269,13 +273,15 @@ This document is in English. The app keeps its 14 locales.
 |---|---|---|---|
 | OpenCode | Shared service lists all sessions | Yes, natively | **Yes** — by default every local OpenCode client, including the TUI, uses one shared per-user service [V docs] |
 | Codex | `thread/list` on the shared daemon | `thread/resume` | **Yes** — via the shared daemon; pending approvals are replayed on rejoin [V] |
-| Claude Code | SDK `listSessions` (local history) | SDK resume / fork | **No** — history resume only; never spoof the TUI identity [V] |
+| Claude Code | Saved transcripts and `claude agents --json --all` | `--resume` when idle; `--fork-session` for a copy | **No** — terminal sessions are history-level; CodeWalk's own runs re-attach live (ADR-073) |
 | Pi | SDK session manager (host) | `switch_session` / fork | **No** — history resume only |
 | Muse | `session/list` | `session/resume` (writer lease) | Lease-dependent; `sessionInUse` blocks [V] |
 | Grok | `session/list` + extensions | `session/load` | Only when both clients use the same `serve`/leader [H] |
 | dsh | Root sessions only | Resume without transcript replay | **No** |
 
 Unsafe concurrent writing (two writers on one Claude or Pi transcript) MUST be prevented: when CodeWalk cannot establish that a session is idle, it offers "read history" and "fork" instead of "continue".
+
+**Amendment, 2026-12-18 (product owner, ADR-073).** CodeWalk re-attaches live to the Claude Code runs it started. Sessions started in a terminal are history-level and read-only while a terminal holds them, with "Continue in a copy."
 
 ### D14 — Unified session list
 
@@ -873,6 +879,8 @@ A harness MAY get a direct adapter in the app (bypassing the host) only when **a
 
 Codex meets the rule through SSH (ADR-072): its daemon is official, SSH authenticates and encrypts, the sessions are the terminal's own, a reconnect reads an authoritative snapshot, and the Web is excluded. Otherwise the harness goes through the host. The host MAY still connect to such servers (for 24/7 approvals and attention). *Why:* every direct adapter is another protocol translated in Dart and released through app stores; it must buy real value. Grok's `agent serve` is a candidate once it meets the rule (today: no TLS, single shared secret).
 
+**Amendment, 2026-12-18 (product owner, ADR-073).** Claude Code meets the rule only with ADR-073's exception: it uses the official stream-json CLI over authenticated SSH, but has no official server (condition 1) or shared live terminal sessions (condition 3). Condition 4 holds through the run-ID and byte-offset cursor, gap and truncation detection, resync from transcript history and pending requests, and version-pinned recordings. Condition 5 holds because the Web is excluded.
+
 ### 6.13 Per-harness integration notes
 
 **Codex (v2.1).** Attach to the **shared daemon** (start it with `codex app-server daemon start` if absent): either connect to its Unix socket with WebSocket framing or spawn the official `codex app-server proxy` and speak over its stdio (needed on Windows if Node cannot reach the socket path) [U SP-09/V21-005]. Never present a separately started `--listen ws://` server as an attachment to the default daemon's live sessions. Negotiate against the **connected app-server's** reported version (the daemon's when attached to it), not the CLI's. Route every notification by `threadId`. `thread/list` with explicit `sourceKinds` (cli, vscode, exec, appServer, subAgent) so terminal threads appear. Approvals: "Allow all" answers `accept` (never `acceptForSession` or policy amendments, which persist); Unrestricted = `approvalPolicy: "never"` plus an explicit, separate sandbox choice (`danger-full-access` shown in red); respect `configRequirements/read`. Wire enum spellings differ from docs (`on-request`, `workspace-write`) [V]. Steer with the expected active turn id; queue only when the experimental API is negotiated. Usage from `thread/tokenUsage/updated`; quota from `account/rateLimits/*` (sparse updates merged by window id; `ordinaryUsageAllowed: null` means unknown). No file undo (`thread/rollback` was removed); "Branch from here" = fork. `command/exec` terminals die with their connection; the host keeps that connection while phones come and go. Child threads may reject direct input (`canAcceptDirectInput`). Images as data URLs or host paths, never HTTP URLs. Use `clientInfo.name = "codewalk"`; local/open-source use only (no commercial relay) per Codex terms [V `plan/20` §6].
@@ -881,7 +889,9 @@ Codex meets the rule through SSH (ADR-072): its daemon is official, SSH authenti
 
 **Native listener option, still behind the host.** SP-02 also verifies a dedicated authenticated `codex app-server --listen ws://…` with the TUI explicitly using `codex --remote` (§3.3). If that option is supported later, the host connects to the selected app-server and negotiates its version; the app still speaks CHP. Keep daemon-attached and dedicated-listener sessions/ownership distinct, and never imply that the latter controls an already-running default daemon. Do not run the same live thread concurrently through independent app-server processes without verified ownership behavior [U SP-02].
 
-**Claude Code (v2.2).** One long-lived `query()` in streaming-input mode per open session, inside the host, driving the user's installed, unmodified `claude` binary (`pathToClaudeCodeExecutable`; do not bundle the proprietary SDK/CLI until licensing is cleared, `V22-004`). Always pass `permissionMode` explicitly, `includePartialMessages: true`, `enableFileCheckpointing: true`, `perTaskStopAffordance: true` (only with a stop control in the UI), `forwardSubagentText: true`, and the user's environment. `canUseTool` and elicitation become interaction requests; AskUserQuestion and plan approval are never automatic; "Allow all" allows without `updatedPermissions` (no persistent rules); Unrestricted = `bypassPermissions` only if permitted (refused as root). External sessions: `listSessions` (+`getSessionMessages`) and resume when the transcript is idle; otherwise read-only/fork; never override `CLAUDE_CODE_ENTRYPOINT` to appear in the terminal picker. Interrupt race (#98713): if a stop is ignored, re-send it after the next `system/init` and show "stop requested". Usage: `total_cost_usd` is cumulative (never sum it); quota from `rate_limit_event`; experimental usage pull only behind the connector framework. Authentication only through Anthropic's official host flow or a user API key; CodeWalk never offers a Claude login or touches tokens; naming must not imply an official Anthropic product.
+**Claude Code (v2.2).** **Superseded for the direct adapter by ADR-073.** One long-lived `query()` in streaming-input mode per open session, inside the host, driving the user's installed, unmodified `claude` binary (`pathToClaudeCodeExecutable`; do not bundle the proprietary SDK/CLI until licensing is cleared, `V22-004`). Always pass `permissionMode` explicitly, `includePartialMessages: true`, `enableFileCheckpointing: true`, `perTaskStopAffordance: true` (only with a stop control in the UI), `forwardSubagentText: true`, and the user's environment. `canUseTool` and elicitation become interaction requests; AskUserQuestion and plan approval are never automatic; "Allow all" allows without `updatedPermissions` (no persistent rules); Unrestricted = `bypassPermissions` only if permitted (refused as root). External sessions: `listSessions` (+`getSessionMessages`) and resume when the transcript is idle; otherwise read-only/fork; never override `CLAUDE_CODE_ENTRYPOINT` to appear in the terminal picker. Interrupt race (#98713): if a stop is ignored, re-send it after the next `system/init` and show "stop requested". Usage: `total_cost_usd` is cumulative (never sum it); quota from `rate_limit_event`; experimental usage pull only behind the connector framework. Authentication only through Anthropic's official host flow or a user API key; CodeWalk never offers a Claude login or touches tokens; naming must not imply an official Anthropic product.
+
+**Claude Code, observed on 2.1.322 and 2.1.350 (2026-12-18); wins over the paragraph above where they differ.** `initialize` returns models with effort levels, commands, agents, account and capabilities. A repeated `initialize` lists pending requests. Duplicate answers are ignored. A UUID never runs twice, even after `--resume`; a partial input line exits the process. `AskUserQuestion` and `ExitPlanMode` arrive as `can_use_tool` with `requires_user_interaction`. The `ExitPlanMode` request has empty input; the plan text is in the assistant's `tool_use`. `TodoWrite` is disabled in `-p`. An interrupt with a pending request emits `control_cancel_request`. `command_lifecycle` reports `queued`, `started`, `completed` and `cancelled`.
 
 **Claude project activation.** The research snapshot records that SDK/headless execution skips the workspace trust dialog and can load project hooks/MCP [V `plan/21` §9; revalidate in SP-03]. Reading saved history does not authorize starting that runtime. Before the first activation of a new canonical project on that harness instance, obtain and persist the user's project-trust choice, explaining that project code/configuration can run. Keep trust separate from tool permission modes, including Allow all. If the required trust cannot be established, offer history reading without runtime activation; test this boundary with a disposable project's hooks/MCP before `V22-002`.
 
@@ -937,15 +947,15 @@ Legend: **N** native · **E** experimental upstream · **X** vendor extension ·
 | Capability | OpenCode v2 | Codex | Claude Code | Pi | Muse Code | Grok Build | dsh |
 |---|---|---|---|---|---|---|---|
 | Release | v2.0 | v2.1 | v2.2 | v2.2 | v2.3 | v2.3 | experimental |
-| Surface | HTTP + SSE `/api/*` (direct) | app-server v2 JSON-RPC via shared daemon, over SSH (direct) | Agent SDK in host | RPC JSONL stdio | MSP v1 stdio | ACP v1 + `x.ai/*` | ACP v1 stdio |
+| Surface | HTTP + SSE `/api/*` (direct) | app-server v2 JSON-RPC via shared daemon, over SSH (direct) | stream-json CLI over SSH (direct) | RPC JSONL stdio | MSP v1 stdio | ACP v1 + `x.ai/*` | ACP v1 stdio |
 | Discover external sessions | N | N (`sourceKinds`) | N (local history) | H (SDK) | N | N/X | P (roots) |
-| Live attach to a running terminal session | N | N | — | — | ? (lease) | ? (shared serve) | — |
+| Live attach | N | N | N for CodeWalk runs, — for terminal sessions | — | ? (lease) | ? (shared serve) | — |
 | Streaming text / reasoning | N (`ended` authoritative) | N | N (main thread) | N | N | N | P (committed chunks) |
 | Tool calls and output | N | N | N | N | N | N | P |
 | Approvals | N once/always/reject | N accept/session/decline/cancel | N `canUseTool` | — (none by design) | N server-minted choices | N ACP options | P one-shot |
 | Native unrestricted mode | N session wildcard | N `never` + full access (sandbox separate) | N `bypassPermissions` | inherent | N `allowAll` (policy may forbid) | N always-approve (deny rules remain) | — |
 | Questions / forms | N forms | E user input | N AskUserQuestion, elicitation | X extension UI | N `userInput` | X `ask_user_question` | — |
-| Agent task list / plan | E (`todowrite` calls) | N plan updates (plan mode E) | P (model-dependent) | — | N todos, goals | N plan | — |
+| Agent task list / plan | E (`todowrite` calls) | N plan updates (plan mode E) | — (`TodoWrite` disabled in `-p`) | — | N todos, goals | N plan | — |
 | Session goal | N (`/goal` plugin) | N `thread/goal/*` | ? | — | N goals | ? | — |
 | Subagents / background work | N children + background | N child threads | N tasks + stop | — | N | X | — |
 | Steer / queue | N / N | N / E | N (mid-turn queue) | N / N | N / N | X / X | — / — |
@@ -968,7 +978,7 @@ Legend: **N** native · **E** experimental upstream · **X** vendor extension ·
 | Archive | L | N | L | L | L | L | L |
 | Delete | N (children cascade) | N | N | — (L hide) | N | X | — |
 
-Pins: OpenCode 2.0.21/2.0.22; Codex CLI 0.159.3, daemon 0.160.0; Claude SDK 0.3.287 / CLI 2.1.287; Pi 1.0.0; Muse 1.4.2 (MSP v1, fingerprint `sha256:61afea…68e2`); Grok 1.0.46 (registry 1.0.47); dsh 0.2.0-rc.2; ACP schema 1.24.1. Each harness's spike refreshes its column before its adapter is built.
+Pins: OpenCode 2.0.21/2.0.22; Codex CLI 0.159.3, daemon 0.160.0; Claude SDK 0.3.287 / CLI 2.1.287 (Host research), Claude Code 2.1.322–2.1.350 (direct); Pi 1.0.0; Muse 1.4.2 (MSP v1, fingerprint `sha256:61afea…68e2`); Grok 1.0.46 (registry 1.0.47); dsh 0.2.0-rc.2; ACP schema 1.24.1. Each harness's spike refreshes its column before its adapter is built.
 
 ### 7.1 Codex, feature by feature (2026-12-17)
 
@@ -1015,6 +1025,58 @@ Every CodeWalk feature on Codex over SSH (ADR-072): **same** behavior, **differe
 | Unrestricted | Different | Separate from local Auto-approve, with a sandbox warning and confirmation. Applies from the next turn; hidden when server requirements disallow it. |
 | Drafts, input history, quick replies, dictation, read aloud, forward, message image, render mode, appearance, language, tabs, panes, shortcuts | Same | Local to the app |
 | Web | Hidden | A browser has no SSH; the server type says so (4) |
+
+### 7.2 Claude Code, feature by feature (2026-12-18)
+
+Every CodeWalk feature on Claude Code over SSH (ADR-073): **same** behavior, **different** in the way named, or **hidden**. A missing capability hides its feature.
+
+| CodeWalk feature | On Claude Code | How, and the stage that delivers it |
+|---|---|---|
+| Server health, reconnect | Different | SSH; `claude --version`, `claude auth status` and the system in the probe; host key and login are the Codex screens (C4) |
+| Managed install, pairing link | Hidden | SSH address and login instead (C4) |
+| Projects, project icons | Different | Grouped by the transcripts' `cwd` (C5) |
+| Session list, grouping, activity marks | Different | Transcripts under `~/.claude/projects`, `claude agents --json --all` and CodeWalk's run directories; refreshed only while visible (C5) |
+| Session search, conversation search | Different | Server search hidden; titles filtered locally; inside a conversation, over what is loaded (C5) |
+| History, older pages | Different | Transcript pages read like the official SDK; CodeWalk runs merge their live log by uuid (C5) |
+| Sessions started in a terminal | Different | Read-only while a terminal holds them, with "Continue in a copy"; resumed when idle (C5, C10) |
+| Streaming text and reasoning | Same | Stream deltas, then the whole assistant message (C6) |
+| Tool and shell results | Same | `tool_use` and `tool_result` (C6) |
+| Create, send, Stop | Same | One detached `claude -p` per session; `interrupt`, sent again after the next `system/init` if ignored (C6) |
+| Steer and queue | Different | A message sent while busy waits for the tool calls or the next turn; `cancel_async_message` takes a queued one back; edit and reorder hidden (C6) |
+| Prompt without a confirmed answer | Different | Sent again with the same uuid, which never runs twice (C6) |
+| Project trust | Different | Asked before the first run in a project; reading history never starts a run (C7) |
+| Approvals | Different | `can_use_tool`: allow with the original input, or deny with a message (C7) |
+| Allow all | Same | On at first; one allow per request while a client is attached; never for questions or plan approval (C7) |
+| Questions | Same | `AskUserQuestion`, answered with `updatedInput.answers`; MCP elicitation hidden until recorded (C7) |
+| Plan approval | Different | `ExitPlanMode`; the plan text comes from the assistant's tool call (C7) |
+| Permission modes | Different | Default, accept edits and plan (auto when offered) (C7) |
+| Model, favorites, recents, cycling | Same | `initialize` models, `set_model` (C8) |
+| Effort | Same | Each model's effort levels; set when the run starts (C8) |
+| Agent selector, agent notes, agent colors | Same | `initialize` agents; set when the run starts (C8) |
+| Server slash commands | Different | `initialize` commands, sent as prompts; terminal-only commands hidden (C8) |
+| Skills | Same | `initialize` skills (C8) |
+| Tokens, context | Same | Result usage and `get_context_usage` (C9) |
+| Cost | Different | `total_cost_usd` per turn, labelled as an estimate (C9) |
+| Quotas | Different | Rate-limit events and `api_retry` usage limits; last value with its time (C9) |
+| Session diff | Different | Write and Edit patches per turn (C9) |
+| Subagents, sub-conversations | Different | Task children by `parent_tool_use_id`, read-only (C9) |
+| Background work | Different | `task_started`, `task_updated`, `task_notification`; `stop_task` (C9) |
+| Task list | Hidden | `TodoWrite` is disabled in `-p` (observed) |
+| Goal | Different | `/goal` as a prompt; pause and resume hidden (C10) |
+| Compaction | Same | `/compact` and `compact_boundary` (C10) |
+| Quick question (`/btw`) | Hidden | Until a side question is recorded (C10) |
+| Rename, delete, fork | Different | Transcript changes as the official SDK makes them; `--fork-session`; refused while a process holds the session (C10) |
+| Undo, rewind | Different | `rewind_files` restores files changed by Write and Edit; the conversation rewinds by branching (C10) |
+| Redo | Hidden | No equivalent |
+| Images | Same | Base64 image blocks (C11) |
+| Other attachments | Different | Uploaded over SFTP and named by path (C11) |
+| `@` files, file browser, file editing | Different | SFTP, with the same confinement as on Codex (C11) |
+| Terminal | Different | SSH PTY shell in the project directory; ends with the connection (C11) |
+| Shell mode of the message box | Hidden | Until `!command` is recorded (C11) |
+| Unrestricted | Hidden | `bypassPermissions`; a separate switch like Codex's is a follow-up |
+| Fast mode, output styles | Hidden | Not in this release |
+| Drafts, input history, quick replies, dictation, read aloud, forward, message image, render mode, appearance, language, tabs, panes, shortcuts | Same | Local to the app |
+| Web | Hidden | A browser has no SSH; the server type says so (C4) |
 
 ---
 
@@ -1232,6 +1294,8 @@ The v2.0 release is **blocked** until all five pass. Each gate is a work item in
 | **G3** Fake harness | A scripted fake adapter with a different capability set (no undo, no terminal, no queue, history-only external sessions, no forms) drives the same screens in widget tests | Proves the UI really follows capabilities | `V2-024` |
 | **G4** Architecture rules in CI | Import boundaries, no harness-name branching in features, no `part of`, file-size limit on the explicitly governed new surface (§6.3); v2 cannot import retained legacy code | Stops coupling from creeping back without deleting the reference baseline prematurely | `V2-021` |
 | **G5** Host protocol ready | CHP v1 JSON Schema, named canonical payload definitions and example frames exist and are validated by Dart tests; G2 and G5 refer to the same final schema revision | The v2.1 host adapter has an app-facing contract; server packaging remains a v2.1 gate, not an implicit v2.0 prerequisite | `V2-025` |
+
+**Amendment, 2026-12-18 (product owner, ADR-073).** Direct Claude Code does not wait for the Host or the final CHP (#265). For Claude Code, G1 and G2 use the #246 recordings: mock-backed now, with a signed-in capture before GA. G3 and G4 are unchanged. G5 is not a prerequisite because the direct adapter speaks no CHP.
 
 **Bandwidth checkpoint (G-BW, not a gate):** if `V2-005` measures that the unfiltered global event stream is too costly on cellular with several concurrent sessions, the OpenCode pass-through with coalescing moves to the top of v2.1.
 
@@ -1581,6 +1645,7 @@ Implementation will contradict some details. When it does:
 | 2026-12-17 | Conversations and lists show at once after a restart (#452): the adapter keeps the newest history page and the head list page as the endpoint answered them (bounded, native only, own folder out of backups) and projects them again on open, under the version that answered. The result is a stale view beside the live one, never the store's state, so no canonical type is serialized, nothing can be answered from it and the first read replaces it whole. Optional seams `SessionSnapshotSource` and `SessionCatalogSnapshotSource`: a harness without them opens as before. On the Web, staged attachments and large prompts persist in IndexedDB (#559) | §6.5, V2-027; `lib/platform/sessions`, `packages/harness_opencode` | Owner requests #452, #559 |
 | 2026-12-17 | Session goals (#641), harness-neutral: canonical `SessionGoal`, `GoalStatus` (active, paused, blocked, limited, complete) and `GoalObservation` in `SessionState.goal` (null = unread or a harness without goals), event `GoalChanged`, `GoalCapabilities` with start, pause, resume and clear apart, because a harness may lack any of them; optional `UserInput.createdAt` and `UserInput.automatic` (sent by the harness in the user's place). OpenCode maps its `opencode.goal` plugin RPC, event and `/goal` commands; Codex's `thread/goal/*` needs only the same event and port. | §6.5, §6.7, §7, BEHAVIOR | Observed on OpenCode 2.5.1 with a free model: set, rounds, met, pause, resume, replace, interrupt, clear, fork, child, files; source `packages/core/src/plugin/goal.ts` |
 | 2026-12-17 | Codex goes straight from the app over SSH (ADR-072), before the Host and without waiting for #246 or #265; G1 and G2 mean OpenCode and Codex for it. "Allow all" starts on. What a harness lacks is hidden, not shown disabled. Build order: decisions, permanent recordings (#245), old builds (#530), SSH, mapping, read, live, approvals, selector, enable; then quotas, subagents, thread actions, files, terminal. | D01, D02, §3.3, §6.12, §6.13, §7 | Owner decision after ten independent plans and tests on Codex 0.166, 0.173 and 0.178 |
+| 2026-12-18 | Claude Code goes straight from the app over SSH (ADR-073). CodeWalk re-attaches to its own detached runs; terminal sessions are history-level. G1 and G2 use #246, with a signed-in capture before GA; the Host and G5 are not prerequisites. The direct adapter excludes the Web. | D01, D02, D13, §6.12, §6.13, §7, §7.2, §11.2 | Owner decision (option A) after mock-backed observations on Claude Code 2.1.322 and 2.1.350 |
 | 2026-12-17 | Harness-neutral additions for Codex: `CatalogKind.mode` and `SessionSelectionState.modes`, picked where agents would be (an adapter without agents says so and nothing of them shows); `HarnessAvailability.notInBrowser`; a conversation shared live carries no ownership remark. Unrestricted stays hidden on Codex: there it would also drop the sandbox. §7.1 says what each feature became. |
 | 2026-12-17 | Codex Unrestricted is a separate switch with an explicit warning and confirmation (owner decision, option B). `SessionUnrestrictedControl` lets the UI distinguish a separate sandbox bypass from OpenCode's existing Auto-approve control. The separate switch is hidden without `supportsUnrestricted`, leaving local Auto-approve available. | §7.1, BEHAVIOR | Owner decision 2026-12-17 |
 

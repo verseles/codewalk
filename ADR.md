@@ -4547,3 +4547,42 @@ Codex CLI has a native app-server (JSON-RPC) served by a shared daemon on a Unix
 - Still to prove: SSH on Android, password login, bad mobile networks, sleep and resume, `codex` found by a non-interactive shell, macOS and Windows servers.
 - ❌ Not available on the Web, where the browser has no SSH; the screen shows why.
 - **Rollback:** the harness kind is not selectable until enabled; disabling it again hides Codex servers without touching OpenCode.
+
+## ADR-073: Claude Code over SSH, Straight from the App (2026-12-18)
+
+**Status**: Accepted (product owner decision, option A)
+
+**Related**: ADR-058 (harness-neutral architecture), ADR-059 (default-on Allow all), ADR-061 (reserved CodeWalk Host and CHP), ADR-072 (Codex over SSH), #337 (Claude Code adapter), #246 (Claude Code recordings), #265 (final CHP); `v2-plan.md` D01, D02, D13, §6.12, §6.13, §7, §11.2, §17.
+
+### Context
+
+Claude Code has no shared daemon with a structured protocol. `claude --bg` sessions can only be attached to from a terminal, and Remote Control has no public protocol. The official programmable surface is `claude -p --input-format stream-json --output-format stream-json`, the protocol the Agent SDK speaks over stdio. D01 and D02 planned the CodeWalk Host for Claude Code. The Host is not built: `packages/harness_host` is a placeholder and #322–#332 are open. As with Codex, the owner wants no CodeWalk program to install, update or supervise on the server.
+
+### Decision
+
+1. **Package and transport.** A new Dart package, `packages/harness_claude`, connects directly over SSH. Extract the shared transport into `packages/codewalk_ssh` from `packages/harness_codex`; Codex behavior stays the same.
+2. **Runs.** Use one detached, unmodified `claude -p` stream-json process per active session. Send a fixed POSIX `sh` launcher on the SSH exec's stdin with validated arguments. Under `${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude/<session>/<run>/` (`umask 077`), keep an input FIFO held open, an append-only `out.jsonl`, `err.log` and `meta`. Always pass `--verbose --include-partial-messages --replay-user-messages --permission-prompt-tool stdio --permission-mode <mode>` and either `--session-id` or `--resume`. Set `CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING=true`. Never use `--bare`: it ignores the claude.ai login. Detach with `setsid nohup` on Linux, `systemd-run --user` where logind kills user processes, or Perl `setsid` on macOS. Windows servers are unsupported.
+3. **Input.** Write whole lines only. A detached writer stages each write on the server, checks its length and copies it into the FIFO under a portable lock (an atomic `mkdir`; macOS has no `flock`). Answers use compare-and-set so only one answer per request reaches the process.
+4. **Replay.** The cursor is a run ID and a byte offset. A changed run ID, shorter file or missing file triggers a resync: read a transcript page and send a fresh `initialize` to recover pending requests. Bound retention through rotation and pruning.
+5. **Ownership.** Allow one writer per session. Check `claude agents --json --all` before each launch and attach, and while a run is active. Sessions held by a process CodeWalk did not start are read-only, with "Continue in a copy" (`--fork-session`). CodeWalk re-attaches live to its own runs; sessions started in a terminal are history-level.
+6. **Project trust.** `-p` skips Claude Code's trust dialog, so CodeWalk asks before the first run in a project. Reading history never starts a run.
+7. **Approvals.** "Allow all" starts on (ADR-059) and answers one request at a time while a client is attached. It never answers questions or plan approvals and writes no persistent rules.
+8. **Version policy.** Minimum Claude Code 2.1.322. Recordings of 2.1.322 and 2.1.350 show the same message kinds. Features follow the capabilities listed by `initialize` and `system/init`; a missing capability hides its feature. The Web is excluded because a browser has no SSH; the app shows why.
+9. **Scope of the amendment.** D01, D02, D13, §6.12, §6.13 and §11.2 change for Claude Code only. Waive §6.12 conditions 1 (official server) and 3 (shared live sessions). Condition 4 holds through the run-ID cursor, gap and truncation detection, resync and version-pinned recordings. Condition 5 holds by excluding the Web. For Claude Code, G1 and G2 are met through the #246 recordings: mock-backed recordings now, with a signed-in capture before GA. G3 and G4 stay unchanged. G5 (#265) is not a prerequisite because the direct adapter speaks no CHP. The Host stays the plan for push, approvals while no app is open, the Web and the other harnesses.
+
+### Rationale
+
+- **Host first** requires an installed, supervised program and the Host is not built. **Foreground stdio over SSH** loses the turn and pending requests when the connection drops.
+- **`--bg` or Remote Control** offer no public structured interface. **The Agent SDK in a small bridge** still requires an installed program.
+- Observed on 2026-12-17 and 2026-12-18 with CLI 2.1.322 and 2.1.350 and a mock Messages API: a detached process runs without a client and another client can take over. A repeated `initialize` lists pending permission requests. Duplicate answers are ignored, and a UUID that already ran does not run again, even after `--resume`. A partial input line exits the process. On Ubuntu, both `setsid nohup` and `systemd-run --user` survive SSH logout.
+
+### Consequences
+
+- ✅ Claude Code works from the app without installing CodeWalk on the server. It uses the user's own sessions and login.
+- ✅ Same canonical model and capability-driven UI as the other harnesses (ADR-058).
+- ⚠️ Approvals wait while no app is open, and there is no push.
+- ⚠️ Each active session uses one `claude` process on the server. Idle processes are evicted.
+- ⚠️ Transcripts are an internal format that can change between versions. Read them as the official SDK does, tolerate unknown entries and keep recordings per version.
+- ⚠️ Still to prove: Android on mobile networks, macOS servers and a real account's limit events.
+- ❌ No Web support. Windows servers are unsupported.
+- **Rollback:** the harness kind is not selectable until enabled. Disabling it hides Claude Code servers without touching OpenCode or Codex.
