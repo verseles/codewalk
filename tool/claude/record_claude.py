@@ -460,10 +460,73 @@ def mock(root, project):
             worker.join()
 
 
+MAX_SLUG = 200
+_SLUG_RE = re.compile(r"[^a-zA-Z0-9]")
+LOCAL_OR_SECRET = re.compile(
+    r'(?<!/recording)/home(?:/|")|/tmp/|[^a-z0-9/]-tmp-[a-z0-9-]+'
+    r"|-tmp-[a-z0-9-]+-project|claude-\d+/"
+    r"|/Users/|sk-ant-|(?<![\w.+-])(?!noreply@anthropic\.com\b)[\w.+-]+@[\w.-]+\.[a-z]{2,}",
+    re.IGNORECASE,
+)
+
+
+def _simple_hash(text):
+    """The CLI's hash suffix for project directory names over 200 chars."""
+    value = 0
+    for char in text:
+        value = ((value << 5) - value + ord(char)) & 0xFFFFFFFF
+        if value >= 0x80000000:
+            value -= 0x100000000
+    value = abs(value)
+    if value == 0:
+        return "0"
+    digits = "0123456789abcdefghijklmnopqrstuvwxyz"
+    out = []
+    while value:
+        out.append(digits[value % 36])
+        value //= 36
+    return "".join(reversed(out))
+
+
+def claude_project_slug(path):
+    """The directory name Claude Code gives a project: every non-alphanumeric
+    character becomes a hyphen, truncated with a hash past 200 characters."""
+    full = _SLUG_RE.sub("-", str(path))
+    if len(full) <= MAX_SLUG:
+        return full
+    return f"{full[:MAX_SLUG]}-{_simple_hash(str(path))}"
+
+
+def placeholders(root, project, config, system_home, temp):
+    slug = claude_project_slug(project)
+    return [
+        (str(config), "/recording/config"),
+        (str(project), "/recording/project"),
+        (str(system_home), "/recording/home"),
+        (str(temp), "/recording/temp"),
+        (str(root), "/recording"),
+        (slug, "-recording-project"),
+    ]
+
+
+TASK_OUTPUT = re.compile(r"/(?:tmp|recording/temp)/claude-\d+/(?:-recording-project/)?")
+TASK_OUTPUT_LEFTOVER = re.compile(r"/(?:tmp|recording/temp)/claude-\d+/")
+
+
+def clean_text(value, pairs):
+    for old, new in pairs:
+        value = value.replace(old, new)
+    value = TASK_OUTPUT.sub("/recording/task-output/", value)
+    return TASK_OUTPUT_LEFTOVER.sub("/recording/temp/", value)
+
+
 def sanitize(record, root, project):
-    project_slug = str(project).replace("/", "-")
-    task_path = re.compile(
-        r"/(?:tmp|recording/temp)/claude-\d+/" + re.escape(project_slug) + "/"
+    pairs = placeholders(
+        root,
+        project,
+        root / "home",
+        root / "user",
+        root / "temp",
     )
 
     def clean(value):
@@ -481,12 +544,7 @@ def sanitize(record, root, project):
         if isinstance(value, list):
             return [clean(item) for item in value]
         if isinstance(value, str):
-            value = value.replace(str(project), "/recording/project").replace(
-                str(root), "/recording"
-            )
-            return task_path.sub("/recording/task-output/", value).replace(
-                project_slug, "-recording-project"
-            )
+            return clean_text(value, pairs)
         return value
 
     serial = (
@@ -496,16 +554,53 @@ def sanitize(record, root, project):
         )
         + "\n"
     )
-    if re.search(
-        r'(?<!/recording)/home(?:/|")|/tmp/|/Users/|sk-ant-|[\w.+-]+@[\w.-]+\.[a-z]{2,}',
-        serial,
-        re.IGNORECASE,
-    ):
+    if LOCAL_OR_SECRET.search(serial):
         raise RuntimeError("a local path or credential survived the sanitizer")
     return serial
 
 
-def record(cli, name, out):
+def copy_transcripts(env, root, project, out):
+    """Copy one run's project transcripts, with local paths replaced."""
+    config = Path(env["CLAUDE_CONFIG_DIR"])
+    system_home = Path(env["HOME"])
+    temp = Path(env["TMPDIR"])
+    projects = config / "projects"
+    if not projects.is_dir():
+        return 0
+    pairs = [
+        (old.encode(), new.encode())
+        for old, new in placeholders(root, project, config, system_home, temp)
+    ]
+    copied = 0
+    for source in sorted(projects.rglob("*")):
+        if not source.is_file():
+            continue
+        relative = source.relative_to(config).as_posix()
+        for old, new in placeholders(root, project, config, system_home, temp):
+            relative = relative.replace(old, new)
+        raw = source.read_bytes()
+        for old, new in pairs:
+            raw = raw.replace(old, new)
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            raise RuntimeError(f"transcript is not UTF-8: {source.name}")
+        text = clean_text(text, [])
+        match = LOCAL_OR_SECRET.search(text)
+        if match:
+            start = max(0, match.start() - 60)
+            raise RuntimeError(
+                f"a local path survived in {source.name}: "
+                f"{match.group(0)!r} in {text[start:match.end() + 80]!r}"
+            )
+        destination = out / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(text, encoding="utf-8")
+        copied += 1
+    return copied
+
+
+def record(cli, name, out, transcripts_out):
     with tempfile.TemporaryDirectory(prefix=f"{name}-", dir=ROOT) as directory:
         root = Path(directory)
         project = root / "project"
@@ -547,7 +642,8 @@ def record(cli, name, out):
         (out / f"{name}.jsonl").write_text(
             sanitize(frames, root, project), encoding="utf-8"
         )
-        return len(frames)
+        copied = copy_transcripts(env, root, project, transcripts_out / name)
+        return len(frames), copied
 
 
 def version(cli):
@@ -569,6 +665,7 @@ def version(cli):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--transcripts-out", type=Path)
     parser.add_argument("scenarios", nargs="*")
     args = parser.parse_args()
     names = args.scenarios or list(SCENARIOS)
@@ -589,14 +686,30 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     if any(path.name != "README.md" for path in args.out.iterdir()):
         parser.error("--out must be empty (an existing README.md is allowed)")
+    transcripts_out = args.transcripts_out
+    if transcripts_out is None:
+        name = args.out.name
+        siblings = {
+            "scenarios": "transcripts",
+        }
+        for prefix, replacement in siblings.items():
+            if name.startswith(prefix):
+                name = replacement + name[len(prefix) :]
+                break
+        transcripts_out = args.out.with_name(name)
+    transcripts_out.mkdir(parents=True, exist_ok=True)
+    if any(path.name != "README.md" for path in transcripts_out.iterdir()):
+        parser.error(
+            "--transcripts-out must be empty (an existing README.md is allowed)"
+        )
 
     failed = []
     for name in names:
         try:
-            print(
-                f"{name}: {record(os.path.abspath(cli), name, args.out)} frames",
-                flush=True,
+            frames, copied = record(
+                os.path.abspath(cli), name, args.out, transcripts_out
             )
+            print(f"{name}: {frames} frames, {copied} transcripts", flush=True)
         except Exception as error:
             failed.append(name)
             print(f"{name}: FAILED {type(error).__name__}: {error}", flush=True)
@@ -623,6 +736,15 @@ def main():
         for path in sorted(args.out.iterdir())
     ]
     (args.out / "SHA256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8")
+    transcript_sums = [
+        f"{hashlib.sha256(path.read_bytes()).hexdigest()}  "
+        f"{path.relative_to(transcripts_out).as_posix()}"
+        for path in sorted(transcripts_out.rglob("*"))
+        if path.is_file() and path.name != "SHA256SUMS"
+    ]
+    (transcripts_out / "SHA256SUMS").write_text(
+        "\n".join(transcript_sums) + "\n", encoding="utf-8"
+    )
     return 0
 
 

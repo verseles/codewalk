@@ -33,3 +33,6 @@ systems. The synthetic HTTP 429 is retry evidence only.
 Recorded on an Ubuntu x86_64 machine with the same recorder and mock as the
 2.1.350 captures. Every scenario produced the same kinds of messages as
 2.1.350; this is the oldest version observed so far.
+
+Each scenario was recorded together with its transcript tree under
+`../transcripts-linux/`; see that directory's README.

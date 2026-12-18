@@ -19,7 +19,11 @@ void main() {
       Directory('${root.path}/test/contract/fixtures/claude')
           .listSync(recursive: true)
           .whereType<File>()
-          .where((file) => file.path.endsWith('.jsonl'))
+          .where(
+            (file) =>
+                file.path.contains('/scenarios-') &&
+                file.path.endsWith('.jsonl'),
+          )
           .toList()
         ..sort((a, b) => a.path.compareTo(b.path));
   test('both versions have all recorded scenarios', () {

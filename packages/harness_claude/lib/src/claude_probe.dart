@@ -14,6 +14,7 @@ final class ClaudeProbe {
     this.killUserProcesses,
     this.linger,
     this.stateRoot,
+    this.configRoot,
   );
 
   factory ClaudeProbe.fromJson(ClaudeJson json) => ClaudeProbe._(
@@ -30,6 +31,7 @@ final class ClaudeProbe {
     _bool(json['killUserProcesses']),
     _bool(json['linger']),
     nonempty(json['stateRoot']) ?? '',
+    nonempty(json['configRoot']) ?? '',
   );
 
   final String? os;
@@ -44,6 +46,10 @@ final class ClaudeProbe {
   final bool? killUserProcesses;
   final bool? linger;
   final String stateRoot;
+
+  /// The directory Claude Code keeps transcripts under:
+  /// `$CLAUDE_CONFIG_DIR` or `$HOME/.claude`.
+  final String configRoot;
 
   bool get hasSetsid => helpers['setsid'] == true;
   bool get hasPerl => helpers['perl'] == true;

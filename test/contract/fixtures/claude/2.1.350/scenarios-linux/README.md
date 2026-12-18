@@ -29,3 +29,6 @@ The captures show this CLI's stdio protocol and behavior with scripted
 responses. They do not show a real account, a real-plan `rate_limit_event`,
 a terminal session, real-model output or timing, SSH, or other operating
 systems. The synthetic HTTP 429 is retry evidence only.
+
+Each scenario was recorded together with its transcript tree under
+`../transcripts-linux/`; see that directory's README.

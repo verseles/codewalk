@@ -1,0 +1,1 @@
+{"agentType":"general-purpose","isBuiltIn":true,"launchedWithDefaults":true,"description":"Answer a question","toolUseId":"toolu_7a3eba03aa2d49ec966d95221f8be9bb","spawnDepth":1,"requestShape":"background","requestNonInteractive":true,"model":"claude-sonnet-5-5","modelNotNamed":true,"pickedEffortModel":"claude-sonnet-5-5","finished":true}

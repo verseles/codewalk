@@ -1,0 +1,227 @@
+import 'package:codewalk_core/codewalk_core.dart';
+
+import 'claude_history_pages.dart';
+import 'claude_scripts.dart';
+import 'claude_shell.dart';
+import 'claude_transcript_parser.dart';
+import 'claude_transcript_summary.dart';
+
+/// A transcript read failed: the script refused the path or the shell failed.
+final class ClaudeTranscriptException implements Exception {
+  const ClaudeTranscriptException(this.message, {this.exitCode});
+
+  final String message;
+  final int? exitCode;
+
+  @override
+  String toString() =>
+      'ClaudeTranscriptException($message${exitCode == null ? '' : ', exit $exitCode'})';
+}
+
+/// Reads Claude Code transcripts through the `sessions` and `read` scripts and
+/// serves their history pages, newest first, with stable byte-offset cursors.
+final class ClaudeTranscripts implements ClaudeHistoryPages {
+  ClaudeTranscripts({
+    required this.shell,
+    required this.harness,
+    required this.configRoot,
+    required this.version,
+    DateTime Function()? now,
+    this.pageSize = claudeHistoryPageEntries,
+  }) : _now = now ?? DateTime.now {
+    if (!configRoot.startsWith('/')) {
+      throw ArgumentError.value(configRoot, 'configRoot', 'Must be absolute');
+    }
+    if (pageSize <= 0) {
+      throw ArgumentError.value(pageSize, 'pageSize', 'Must be positive');
+    }
+  }
+
+  final ClaudeShell shell;
+  final HarnessRef harness;
+
+  /// The directory transcripts live under: `$CLAUDE_CONFIG_DIR` or
+  /// `$HOME/.claude`, as the probe reports it.
+  final String configRoot;
+  final String version;
+  final int pageSize;
+  final DateTime Function() _now;
+
+  /// Lists every transcript the `sessions` script reports.
+  Future<List<ClaudeTranscriptLite>> list() async {
+    final result = await shell.run(claudeSessionsScript, [configRoot]);
+    if (result.exitCode != 0) {
+      throw ClaudeTranscriptException(
+        'sessions failed: ${result.stderrText.trim()}',
+        exitCode: result.exitCode,
+      );
+    }
+    return parseClaudeTranscriptsListing(result.stdout);
+  }
+
+  /// The canonical summaries of all sessions under [configRoot].
+  Future<List<SessionSummary>> summaries() async {
+    final readAt = _now();
+    final result = <SessionSummary>[];
+    for (final lite in await list()) {
+      final summary = claudeTranscriptSummary(
+        lite,
+        harness: harness,
+        version: version,
+        readAt: readAt,
+      );
+      if (summary != null) result.add(summary);
+    }
+    return result;
+  }
+
+  Future<({String path, int size})?> _locate(String sessionId) async {
+    if (!RegExp(r'^[A-Za-z0-9_-]{1,200}$').hasMatch(sessionId)) return null;
+    ({String path, int size})? child;
+    for (final lite in await list()) {
+      final name = lite.path.split('/').last;
+      if (name == '$sessionId.jsonl') {
+        return (path: lite.path, size: lite.size);
+      }
+      if (name == 'agent-$sessionId.jsonl' &&
+          lite.path.contains('/subagents/')) {
+        child ??= (path: lite.path, size: lite.size);
+      }
+    }
+    return child;
+  }
+
+  Future<List<int>> _read(String path, int offset, int length) async {
+    if (length <= 0) return const [];
+    final result = await shell.run(claudeReadScript, [
+      configRoot,
+      path,
+      '$offset',
+      '$length',
+    ]);
+    if (result.exitCode != 0) {
+      throw ClaudeTranscriptException(
+        'read ${result.stderrText.trim()}',
+        exitCode: result.exitCode,
+      );
+    }
+    return result.stdout;
+  }
+
+  @override
+  Future<ClaudeHistoryPage?> newest(String sessionId) async {
+    final located = await _locate(sessionId);
+    if (located == null) return null;
+    return _page(located.path, located.size, located.size);
+  }
+
+  @override
+  Future<ClaudeHistoryPage> older(
+    String sessionId,
+    HistoryCursor cursor,
+  ) async {
+    final end = int.tryParse(cursor.value);
+    if (end == null || end < 0) {
+      throw FormatException('Invalid Claude history cursor', cursor.value);
+    }
+    final located = await _locate(sessionId);
+    if (located == null) return const ClaudeHistoryPage(items: []);
+    final cut = end > located.size ? located.size : end;
+    if (cut == 0) return const ClaudeHistoryPage(items: []);
+    return _page(located.path, located.size, cut);
+  }
+
+  Future<ClaudeHistoryPage> _page(String path, int size, int endOffset) async {
+    if (size == 0 || endOffset == 0) {
+      return const ClaudeHistoryPage(items: []);
+    }
+    final List<ClaudeTranscriptEntry> chain;
+    final int skipped;
+    if (size <= claudeTranscriptWholeReadLimit) {
+      final bytes = await _read(path, 0, size);
+      final parsed = parseClaudeTranscriptLines(bytes, baseOffset: 0);
+      chain = buildClaudeTranscriptChain(parsed.entries);
+      skipped = parsed.skippedLines;
+    } else {
+      final loaded = await _readChunked(path, endOffset);
+      chain = loaded.chain;
+      skipped = loaded.skipped;
+    }
+    final candidates = chain
+        .where((entry) => entry.offset < endOffset)
+        .toList();
+    if (candidates.isEmpty) {
+      return ClaudeHistoryPage(items: const [], skippedLines: skipped);
+    }
+    final start = candidates.length > pageSize
+        ? candidates.length - pageSize
+        : 0;
+    final selected = candidates.sublist(start);
+    final selectedOffsets = {for (final entry in selected) entry.offset};
+    final records = claudeTranscriptHistoryRecords(
+      chain,
+      harness: harness,
+      version: version,
+      selectedOffsets: selectedOffsets,
+    );
+    final byOffset = <int, List<TimelineItem>>{};
+    for (final record in records) {
+      byOffset.putIfAbsent(record.offset, () => []).add(record.item);
+    }
+    final items = <TimelineItem>[
+      for (final entry in selected) ...?byOffset[entry.offset],
+    ];
+    return ClaudeHistoryPage(
+      items: items,
+      olderCursor: start > 0 ? HistoryCursor('${selected.first.offset}') : null,
+      skippedLines: skipped,
+    );
+  }
+
+  /// Reads bytes backwards from [cut] in bounded chunks until the page at
+  /// [cut] and its chain prefix are known.
+  Future<({List<ClaudeTranscriptEntry> chain, int skipped})> _readChunked(
+    String path,
+    int cut,
+  ) async {
+    const chunk = 256 * 1024;
+    var rawStart = cut;
+    var raw = <int>[];
+    while (true) {
+      if (rawStart > 0) {
+        final from = rawStart > chunk ? rawStart - chunk : 0;
+        final bytes = await _read(path, from, rawStart - from);
+        raw = [...bytes, ...raw];
+        rawStart = from;
+      }
+      if (raw.isEmpty) {
+        return (chain: const <ClaudeTranscriptEntry>[], skipped: 0);
+      }
+      var parseFrom = 0;
+      if (rawStart > 0) {
+        final newline = raw.indexOf(0x0a);
+        if (newline < 0) {
+          // One line longer than a chunk: keep reading earlier bytes.
+          continue;
+        }
+        parseFrom = newline + 1;
+      }
+      final parsed = parseClaudeTranscriptLines(
+        raw.sublist(parseFrom),
+        baseOffset: rawStart + parseFrom,
+      );
+      final byUuid = <String, ClaudeTranscriptEntry>{
+        for (final entry in parsed.entries) entry.uuid: entry,
+      };
+      final chain = buildClaudeTranscriptChain(parsed.entries);
+      final rootKnown =
+          rawStart == 0 ||
+          chain.isEmpty ||
+          chain.first.parentUuid == null ||
+          byUuid.containsKey(chain.first.parentUuid);
+      if (rootKnown || chain.length > pageSize) {
+        return (chain: chain, skipped: parsed.skippedLines);
+      }
+    }
+  }
+}

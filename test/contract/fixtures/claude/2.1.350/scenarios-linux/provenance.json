@@ -2,7 +2,7 @@
   "claude": "2.1.350",
   "os": "linux",
   "arch": "aarch64",
-  "recorded": "2026-12-18T00:02:09Z",
+  "recorded": "2026-12-18T03:19:33Z",
   "topology": "stream-json over stdio, detached process with a FIFO",
   "model": "mock Messages API (tool/claude/mock_messages.py); no real model was called",
   "scenarios": [

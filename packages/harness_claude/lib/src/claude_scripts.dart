@@ -38,6 +38,7 @@ const claudeLaunchAgents = {
 /// What the server probe reports before a connection is accepted.
 const claudeProbeScript = r'''set -u
 root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
+config="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 os=$(uname -s 2>/dev/null | tr '[:upper:]' '[:lower:]')
 arch=$(uname -m 2>/dev/null)
 shell=${SHELL:-}
@@ -156,7 +157,8 @@ printf '"auth":{"loggedIn":%s,"authMethod":%s,"apiProvider":%s},' "$logged" "$au
 printf '"helpers":{"setsid":%s,"perl":%s,"systemd-run":%s,"tail":%s,"mkfifo":%s},' "$(has setsid)" "$(has perl)" "$(has systemd-run)" "$(has tail)" "$(has mkfifo)"
 printf '"killUserProcesses":%s,' "$killup"
 printf '"linger":%s,' "$linger"
-printf '"stateRoot":"%s"' "$(json_escape "$root")"
+printf '"stateRoot":"%s",' "$(json_escape "$root")"
+printf '"configRoot":"%s"' "$(json_escape "$config")"
 printf '}\n'
 ''';
 
@@ -927,5 +929,135 @@ String claudeShellCommand(String script, Iterable<String> args) {
       ..write(' ')
       ..write(claudeShellQuote(argument));
   }
+/// Lists every transcript under the config root in one pass: a JSON header
+/// line per file with its relative path, size, mtime and head/tail byte
+/// lengths, followed by exactly those raw bytes.
+///
+/// Arguments: config root (absolute).
+const claudeSessionsScript = r'''set -u
+if [ "$#" -lt 1 ]; then
+  exit 64
+fi
+root=$1
+case "$root" in
+  /*) ;;
+  *) exit 64 ;;
+esac
+buf=65536
+
+json_escape() {
+  printf '%s' "$1" | awk 'BEGIN { ORS = "" } {
+    gsub(/\\/, "\\\\")
+    gsub(/"/, "\\\"")
+    gsub(/\t/, "\\t")
+    gsub(/\r/, "\\r")
+    if (NR > 1) printf "\\n"
+    printf "%s", $0
+  }'
+}
+
+emit() {
+  f=$1
+  [ -f "$f" ] || return 0
+  [ -L "$f" ] && return 0
+  rel=${f#"$root"/}
+  size=$(wc -c < "$f" 2>/dev/null | tr -d ' \t\r\n')
+  case "$size" in
+    ''|*[!0-9]*) return 0 ;;
+  esac
+  mtime=$(stat -c %Y "$f" 2>/dev/null || stat -f %m "$f" 2>/dev/null || printf 0)
+  case "$mtime" in
+    ''|*[!0-9]*) mtime=0 ;;
+  esac
+  case "$mtime" in
+    -*|*[!0-9]*) mtime=0 ;;
+  esac
+  ms=$((mtime * 1000))
+  if [ "$size" -le "$buf" ]; then
+    head=$size
+    tail=$size
+  else
+    head=$buf
+    tail=$buf
+  fi
+  printf '{"path":"%s","size":%s,"mtimeMs":%s,"head":%s,"tail":%s}\n' \
+    "$(json_escape "$rel")" "$size" "$ms" "$head" "$tail"
+  if [ "$head" -gt 0 ]; then
+    head -c "$head" "$f" 2>/dev/null || true
+  fi
+  if [ "$tail" -gt 0 ]; then
+    if [ "$size" -le "$buf" ]; then
+      head -c "$tail" "$f" 2>/dev/null || true
+    else
+      tail -c "$tail" "$f" 2>/dev/null || true
+    fi
+  fi
+}
+
+for f in \
+  "$root"/projects/*/*.jsonl \
+  "$root"/projects/*/*/subagents/agent-*.jsonl \
+  "$root"/projects/*/*/subagents/*/agent-*.jsonl \
+  "$root"/projects/*/*/subagents/*/*/agent-*.jsonl; do
+  emit "$f"
+done
+''';
+
+/// Prints exactly [offset, offset + length) bytes of a transcript.
+///
+/// Arguments: config root, path relative to the root under `projects/`,
+/// offset, length. Refuses paths outside `<root>/projects/`, any `..` or `.`
+/// component, and symlinks; exits 64 on a refused path, 4 on a missing file.
+const claudeReadScript = r'''set -u
+if [ "$#" -lt 4 ]; then
+  exit 64
+fi
+root=$1
+rel=$2
+offset=$3
+length=$4
+
+case "$root" in
+  /*) ;;
+  *) exit 64 ;;
+esac
+case "$offset" in
+  ''|*[!0-9]*) exit 64 ;;
+esac
+case "$length" in
+  ''|*[!0-9]*) exit 64 ;;
+esac
+case "$rel" in
+  projects/*) ;;
+  *) exit 64 ;;
+esac
+case "/$rel/" in
+  *//*|*/../*|*/./*) exit 64 ;;
+esac
+case "$rel" in
+  *'
+'*) exit 64 ;;
+esac
+root_real=$(cd "$root" 2>/dev/null && pwd -P) || exit 64
+projects="$root_real/projects"
+target="$root_real/$rel"
+parent=$(dirname "$target")
+base=$(basename "$target")
+pdir=$(cd "$parent" 2>/dev/null && pwd -P) || exit 4
+case "$pdir" in
+  "$projects"|"$projects"/*) ;;
+  *) exit 64 ;;
+esac
+file="$pdir/$base"
+[ -L "$file" ] && exit 64
+[ -f "$file" ] || exit 4
+if [ "$length" -eq 0 ]; then
+  exit 0
+fi
+start=$((offset + 1))
+tail -c "+$start" "$file" 2>/dev/null | head -c "$length" 2>/dev/null
+exit 0
+''';
+
   return buffer.toString();
 }
