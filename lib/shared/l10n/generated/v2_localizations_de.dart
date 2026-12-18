@@ -4432,4 +4432,19 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String get sshCannotDetach =>
       'Dieser Server würde Claude Code beim Trennen beenden. Erlaube deinem Benutzer, angemeldet zu bleiben (Linger), und versuche es erneut.';
+
+  @override
+  String sessionCopyTitle(String title) {
+    return '$title (Kopie)';
+  }
+
+  @override
+  String get turnRewindFilesTitle => 'Dateien wiederherstellen?';
+
+  @override
+  String get turnRewindFilesMessage =>
+      'Von dieser und späteren Nachrichten geänderte Dateien kehren in ihren Zustand davor zurück. Die Unterhaltung bleibt unverändert.';
+
+  @override
+  String get turnRewindFilesConfirm => 'Dateien wiederherstellen';
 }

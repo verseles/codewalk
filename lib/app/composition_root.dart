@@ -229,6 +229,7 @@ AppDependencies createAppDependencies({
           ),
           _ => null,
         },
+        localizations: locator<L10nBridge>(),
         onDeleted: (session) =>
             unawaited(snapshots?.forget(profile, 'session', session.nativeId)),
       );

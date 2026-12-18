@@ -268,6 +268,7 @@ class FakeSession:
         )
         self.reader = LineReader()
         self.seen: set[str] = set()
+        self.last_transcript_uuid: str | None = None
         self.total_usage = {"input_tokens": 0, "output_tokens": 0}
         self.turn_usage = {"input_tokens": 0, "output_tokens": 0}
         self.total_cost = 0.0
@@ -282,6 +283,9 @@ class FakeSession:
         self.stubborn = False
         self.mute = False
         self.eof = False
+        self.pending_tasks: dict[str, dict] = {}
+        self.stopped_task = False
+        self.checkpoints: dict[str, tuple[str, bytes | None]] = {}
         if opts.get("resume"):
             self.load_transcript()
 
@@ -386,7 +390,12 @@ class FakeSession:
         )
 
     def emit_user_tool_result(
-        self, tool_use_id: str, content: str, *, is_error: bool
+        self,
+        tool_use_id: str,
+        content: str,
+        *,
+        is_error: bool,
+        tool_use_result: dict | None = None,
     ) -> None:
         block = {
             "tool_use_id": tool_use_id,
@@ -400,7 +409,9 @@ class FakeSession:
                 "type": "user",
                 "message": {"role": "user", "content": [block]},
                 "parent_tool_use_id": None,
-                "tool_use_result": {"content": content},
+                "tool_use_result": tool_use_result
+                if tool_use_result is not None
+                else {"content": content},
             },
             timestamp=True,
         )
@@ -613,6 +624,7 @@ class FakeSession:
                 entry = json.loads(line)
                 if isinstance(entry, dict) and isinstance(entry.get("uuid"), str):
                     self.seen.add(entry["uuid"])
+                    self.last_transcript_uuid = entry["uuid"]
         except (OSError, ValueError):
             return
 
@@ -622,8 +634,11 @@ class FakeSession:
             entry = {
                 "type": "user",
                 "uuid": command_uuid,
+                "parentUuid": self.last_transcript_uuid,
+                "isSidechain": False,
                 "message": frame.get("message"),
                 "session_id": self.session_id,
+                "cwd": self.cwd,
                 "parent_tool_use_id": None,
                 "timestamp": now_iso(),
             }
@@ -631,6 +646,7 @@ class FakeSession:
                 handle.write(
                     json.dumps(entry, ensure_ascii=False, separators=(",", ":")) + "\n"
                 )
+            self.last_transcript_uuid = command_uuid
         except OSError:
             pass
 
@@ -690,6 +706,9 @@ class FakeSession:
         return ""
 
     def behavior_of(self, text: str) -> str:
+        stripped = text.strip()
+        if stripped == "/compact" or stripped.startswith("/compact "):
+            return "compact"
         match = re.search(r"SCRIPT:(\w+)", text)
         return match.group(1) if match else "text"
 
@@ -881,6 +900,72 @@ class FakeSession:
                 }
             )
             return
+        if subtype == "rewind_files":
+            target = request.get("user_message_id")
+            checkpoint = (
+                self.checkpoints.get(target) if isinstance(target, str) else None
+            )
+            if checkpoint is not None:
+                path, before = checkpoint
+                try:
+                    if before is None:
+                        Path(path).unlink(missing_ok=True)
+                    else:
+                        Path(path).write_bytes(before)
+                except OSError:
+                    pass
+            self.emit_control(
+                {
+                    "type": "control_response",
+                    "response": {
+                        "subtype": "success",
+                        "request_id": request_id,
+                        "response": {
+                            "canRewind": checkpoint is not None,
+                            "skippedLinks": 0,
+                        },
+                    },
+                }
+            )
+            return
+        if subtype == "stop_task":
+            task_id = request.get("task_id")
+            if isinstance(task_id, str):
+                self.emit_written(
+                    {
+                        "type": "system",
+                        "subtype": "task_updated",
+                        "task_id": task_id,
+                        "patch": {"status": "killed"},
+                    }
+                )
+                self.emit_written(
+                    {
+                        "type": "system",
+                        "subtype": "task_notification",
+                        "task_id": task_id,
+                        "status": "stopped",
+                    }
+                )
+                self.emit_written(
+                    {
+                        "type": "system",
+                        "subtype": "background_tasks_changed",
+                        "tasks": [],
+                    }
+                )
+                self.stopped_task = True
+            self.emit_control(
+                {
+                    "type": "control_response",
+                    "response": {
+                        "subtype": "success",
+                        "request_id": request_id,
+                        "response": {"task_id": task_id, "stopped": True},
+                    },
+                }
+            )
+            return
         if subtype == "cancel_async_message":
             target = request.get("message_uuid")
             cancelled = False
@@ -1018,10 +1103,202 @@ class FakeSession:
             self.run_mute()
         elif behavior in ("sh", "deny", "ask", "plan"):
             self.run_tool(command_uuid, behavior)
+        elif behavior in ("write", "edit"):
+            self.run_file_tool(command_uuid, behavior)
+        elif behavior in ("taskcreate", "taskupdate"):
+            self.run_task_tool(command_uuid, behavior)
+        elif behavior == "background":
+            self.run_background_task(command_uuid)
+        elif behavior == "compact":
+            self.run_compact(command_uuid)
         else:
             self.run_plain_text(command_uuid)
         self.busy = False
         self.current_command = None
+
+    def run_file_tool(self, command_uuid: str, behavior: str) -> None:
+        path = os.path.join(self.cwd, "sample.txt")
+        try:
+            before = Path(path).read_bytes() if os.path.exists(path) else None
+        except OSError:
+            before = None
+        self.checkpoints[command_uuid] = (path, before)
+        tool_name = "Write" if behavior == "write" else "Edit"
+        if behavior == "write":
+            tool_input = {"file_path": path, "content": "before\n"}
+            details = {"type": "create", "filePath": path, "content": "before\n"}
+            content = "File created successfully"
+        else:
+            tool_input = {
+                "file_path": path,
+                "old_string": "before",
+                "new_string": "after",
+            }
+            details = {
+                "filePath": path,
+                "oldString": "before",
+                "newString": "after",
+                "originalFile": "before\n",
+            }
+            content = "File updated"
+        try:
+            if behavior == "write":
+                Path(path).write_text("before\n", encoding="utf-8")
+            else:
+                text = Path(path).read_text(encoding="utf-8")
+                Path(path).write_text(
+                    text.replace("before", "after", 1), encoding="utf-8"
+                )
+        except OSError:
+            pass
+        message_id = f"msg_{uuid.uuid4().hex}"
+        tool_use_id = f"toolu_{uuid.uuid4().hex}"
+        self.begin_model_call()
+        self.emit_assistant(
+            message_id,
+            [
+                {
+                    "type": "tool_use",
+                    "id": tool_use_id,
+                    "name": tool_name,
+                    "input": tool_input,
+                }
+            ],
+        )
+        self.emit_user_tool_result(
+            tool_use_id,
+            content,
+            is_error=False,
+            tool_use_result=details,
+        )
+        self.run_plain_text(command_uuid, status=True)
+
+    def run_task_tool(self, command_uuid: str, behavior: str) -> None:
+        message_id = f"msg_{uuid.uuid4().hex}"
+        tool_use_id = f"toolu_{uuid.uuid4().hex}"
+        if behavior == "taskcreate":
+            tool_input = {
+                "subject": "Record a task",
+                "description": "Test print mode tasks",
+            }
+            details = {
+                "task": {
+                    "id": "1",
+                    "subject": "Record a task",
+                    "description": "Test print mode tasks",
+                }
+            }
+            content = "Task #1 created successfully: Record a task"
+        else:
+            tool_input = {"taskId": "1", "status": "completed"}
+            details = {
+                "success": True,
+                "taskId": "1",
+                "updatedFields": ["status"],
+                "statusChange": {"from": "pending", "to": "completed"},
+            }
+            content = "Updated task #1 status"
+        self.begin_model_call()
+        self.emit_assistant(
+            message_id,
+            [
+                {
+                    "type": "tool_use",
+                    "id": tool_use_id,
+                    "name": "TaskCreate" if behavior == "taskcreate" else "TaskUpdate",
+                    "input": tool_input,
+                }
+            ],
+        )
+        self.emit_user_tool_result(
+            tool_use_id,
+            content,
+            is_error=False,
+            tool_use_result=details,
+        )
+        self.run_plain_text(command_uuid, status=True)
+
+    def run_background_task(self, command_uuid: str) -> None:
+        self.stopped_task = False
+        task_id = uuid.uuid4().hex[:17]
+        message_id = f"msg_{uuid.uuid4().hex}"
+        tool_use_id = f"toolu_{uuid.uuid4().hex}"
+        self.begin_model_call()
+        self.emit_assistant(
+            message_id,
+            [
+                {
+                    "type": "tool_use",
+                    "id": tool_use_id,
+                    "name": "Task",
+                    "input": {
+                        "description": "Run a background agent",
+                        "run_in_background": True,
+                        "prompt": "SCRIPT:slow",
+                    },
+                }
+            ],
+        )
+        self.emit_written(
+            {
+                "type": "system",
+                "subtype": "background_tasks_changed",
+                "tasks": [
+                    {
+                        "task_id": task_id,
+                        "run_id": "run-fake",
+                        "task_type": "local_agent",
+                        "subagent_type": "general-purpose",
+                        "description": "Run a background agent",
+                    }
+                ],
+            }
+        )
+        self.emit_written(
+            {
+                "type": "system",
+                "subtype": "task_started",
+                "task_id": task_id,
+                "run_id": "run-fake",
+                "tool_use_id": tool_use_id,
+                "description": "Run a background agent",
+                "subagent_type": "general-purpose",
+                "is_backgrounded": True,
+                "task_type": "local_agent",
+                "prompt": "SCRIPT:slow",
+            }
+        )
+        self.emit_user_tool_result(
+            tool_use_id,
+            "Async agent launched",
+            is_error=False,
+            tool_use_result={
+                "isAsync": True,
+                "status": "async_launched",
+                "agentId": task_id,
+                "description": "Run a background agent",
+            },
+        )
+        while not self.stopped_task:
+            result = self.pump(0.05)
+            if result == "eof":
+                return
+        self.run_plain_text(command_uuid, status=True)
+
+    def run_compact(self, command_uuid: str) -> None:
+        self.emit_written(
+            {"type": "system", "subtype": "status", "status": "compacting"}
+        )
+        self.emit_written(
+            {
+                "type": "system",
+                "subtype": "compact_boundary",
+                "compact_metadata": {"trigger": "manual"},
+            }
+        )
+        self.begin_model_call()
+        self.emit_result("success", False, "end_turn", "")
+        self.emit_lifecycle(command_uuid, "completed")
 
     def run_plain_text(self, command_uuid: str, *, status: bool = False) -> None:
         if status:

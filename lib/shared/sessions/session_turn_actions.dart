@@ -30,12 +30,16 @@ final class SessionTurnState {
     this.unavailable,
     this.compacting = false,
     this.sendUnavailable,
+    this.filesOnly = false,
   });
   final SessionTurnPhase phase;
   final RevertState? revert;
   final CommandReceipt? receipt;
   final SessionTurnUnavailable? unavailable;
   final bool compacting;
+
+  /// Undo restores files only: the conversation stays as it is.
+  final bool filesOnly;
 
   /// A staged replacement would commit the cut before sending. Ordinary
   /// non-staged prompts can still use their harness's normal queue.

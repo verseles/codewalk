@@ -68,6 +68,10 @@ final class ClaudeSlot {
   final _older = <SessionRef, SessionLiveFailure>{};
   final _settling = <SessionRef>{};
   final _retries = <SessionRef, Timer>{};
+  final turnActions = <SessionRef>{};
+  final compacting = <SessionRef>{};
+  final _compactingRunning = <SessionRef>{};
+  final stoppingWork = <(SessionRef, WorkId)>{};
   bool _waking = false;
 
   Iterable<SessionRef> get _watched => {
@@ -200,11 +204,28 @@ final class ClaudeSlot {
       ref,
       directory: data.created[ref.nativeId]?.info.project?.canonicalDirectory,
     );
+    ensureGoalObserved(ref);
     considerAutoApproval();
     // A row persisted by an earlier run is discovered once; after an idle
     // settle no retry remains.
     _scheduleSettle(ref, const Duration(seconds: 1));
     return handle;
+  }
+
+  bool isLive(SessionRef ref) =>
+      _current && _phase(ref).$1 == SessionLivePhase.live;
+
+  /// Claude Code goals are plain `/goal` prompts; the harness reports no goal
+  /// events, so an empty observation lets the canonical goal UI offer setting.
+  void ensureGoalObserved(SessionRef ref) {
+    if (closed) return;
+    final state = sessions.store.peek(ref);
+    if (state == null || state.goal != null) return;
+    sessions.apply(
+      ref,
+      (meta) =>
+          GoalChanged(meta: meta, observation: const GoalObservation(null)),
+    );
   }
 
   void release(ClaudeLiveHandle handle) {
@@ -218,6 +239,10 @@ final class ClaudeSlot {
       _selections.remove(ref);
       _replies.removeWhere((key, _) => key.$1 == ref);
       _autoAttempted.removeWhere((key) => key.$1 == ref);
+      turnActions.remove(ref);
+      compacting.remove(ref);
+      _compactingRunning.remove(ref);
+      stoppingWork.removeWhere((key) => key.$1 == ref);
     }
     onIdle();
   }
@@ -293,6 +318,24 @@ final class ClaudeSlot {
         if (other != ref) publish(other);
       }
     }
+    final current = sessions.store.peek(ref);
+    if (compacting.contains(ref)) {
+      final kind = current?.execution?.kind.known;
+      if (kind == ExecutionKind.running || kind == ExecutionKind.retrying) {
+        _compactingRunning.add(ref);
+      }
+      final notice = current?.timeline.any(
+        (item) =>
+            item is Notice &&
+            item.kind.known == NoticeKind.compaction &&
+            item.status.known == ItemStatus.completed,
+      );
+      if (notice == true ||
+          (kind == ExecutionKind.idle && _compactingRunning.remove(ref))) {
+        compacting.remove(ref);
+      }
+    }
+    ensureGoalObserved(ref);
     if (sessions.store.peek(ref)?.execution?.kind.known == ExecutionKind.idle &&
         stopState(ref).phase != SessionStopPhase.requesting &&
         !sessions.stopRequested(ref)) {

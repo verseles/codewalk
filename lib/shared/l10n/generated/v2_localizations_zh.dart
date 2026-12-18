@@ -4096,4 +4096,18 @@ class V2LocalizationsZh extends V2Localizations {
   @override
   String get sshCannotDetach =>
       '断开连接时此服务器会停止 Claude Code。请允许你的用户保持登录（linger），然后重试。';
+
+  @override
+  String sessionCopyTitle(String title) {
+    return '$title（副本）';
+  }
+
+  @override
+  String get turnRewindFilesTitle => '恢复文件？';
+
+  @override
+  String get turnRewindFilesMessage => '由这条消息及后续轮次更改的文件将恢复到这条消息之前的状态。对话内容保持不变。';
+
+  @override
+  String get turnRewindFilesConfirm => '恢复文件';
 }

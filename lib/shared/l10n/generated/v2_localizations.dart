@@ -7635,6 +7635,30 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'This server would stop Claude Code when you disconnect. Allow your user to stay signed in (lingering), then try again.'**
   String get sshCannotDetach;
+
+  /// Title of a session copied by Continue in a copy
+  ///
+  /// In en, this message translates to:
+  /// **'{title} (copy)'**
+  String sessionCopyTitle(String title);
+
+  /// File-only undo confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Restore files?'**
+  String get turnRewindFilesTitle;
+
+  /// File-only undo confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Files changed by this message and later turns return to how they were before it. The conversation stays as it is.'**
+  String get turnRewindFilesMessage;
+
+  /// File-only undo confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Restore files'**
+  String get turnRewindFilesConfirm;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

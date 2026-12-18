@@ -5225,5 +5225,26 @@
   "sshCannotDetach": "This server would stop Claude Code when you disconnect. Allow your user to stay signed in (lingering), then try again.",
   "@sshCannotDetach": {
     "description": "Claude Code over SSH (ADR-073)"
+  },
+  "sessionCopyTitle": "{title} (copy)",
+  "@sessionCopyTitle": {
+    "description": "Title of a session copied by Continue in a copy",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "turnRewindFilesTitle": "Restore files?",
+  "@turnRewindFilesTitle": {
+    "description": "File-only undo confirmation"
+  },
+  "turnRewindFilesMessage": "Files changed by this message and later turns return to how they were before it. The conversation stays as it is.",
+  "@turnRewindFilesMessage": {
+    "description": "File-only undo confirmation"
+  },
+  "turnRewindFilesConfirm": "Restore files",
+  "@turnRewindFilesConfirm": {
+    "description": "File-only undo confirmation"
   }
 }

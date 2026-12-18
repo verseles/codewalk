@@ -4402,4 +4402,19 @@ class V2LocalizationsEs extends V2Localizations {
   @override
   String get sshCannotDetach =>
       'Este servidor detendría Claude Code al desconectarte. Permite que tu usuario siga conectado (linger) y vuelve a intentarlo.';
+
+  @override
+  String sessionCopyTitle(String title) {
+    return '$title (copia)';
+  }
+
+  @override
+  String get turnRewindFilesTitle => '¿Restaurar archivos?';
+
+  @override
+  String get turnRewindFilesMessage =>
+      'Los archivos modificados por este mensaje y los siguientes vuelven a como estaban antes de él. La conversación permanece igual.';
+
+  @override
+  String get turnRewindFilesConfirm => 'Restaurar archivos';
 }

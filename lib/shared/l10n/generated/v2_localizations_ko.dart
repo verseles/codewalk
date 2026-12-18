@@ -4160,4 +4160,19 @@ class V2LocalizationsKo extends V2Localizations {
   @override
   String get sshCannotDetach =>
       '이 서버는 연결이 끊기면 Claude Code를 중지합니다. 사용자가 계속 로그인 상태를 유지하도록 설정(linger)한 뒤 다시 시도하세요.';
+
+  @override
+  String sessionCopyTitle(String title) {
+    return '$title (사본)';
+  }
+
+  @override
+  String get turnRewindFilesTitle => '파일을 복원하시겠습니까?';
+
+  @override
+  String get turnRewindFilesMessage =>
+      '이 메시지와 이후 턴에서 변경된 파일이 이 메시지 이전 상태로 돌아갑니다. 대화는 그대로 유지됩니다.';
+
+  @override
+  String get turnRewindFilesConfirm => '파일 복원';
 }

@@ -4334,4 +4334,19 @@ class V2LocalizationsBn extends V2Localizations {
   @override
   String get sshCannotDetach =>
       'সংযোগ বিচ্ছিন্ন হলে এই সার্ভার Claude Code বন্ধ করে দেবে। আপনার ব্যবহারকারীকে লগইন থাকতে দিন (linger), তারপর আবার চেষ্টা করুন।';
+
+  @override
+  String sessionCopyTitle(String title) {
+    return '$title (কপি)';
+  }
+
+  @override
+  String get turnRewindFilesTitle => 'ফাইলগুলি পুনরুদ্ধার করবেন?';
+
+  @override
+  String get turnRewindFilesMessage =>
+      'এই বার্তা এবং পরের ধাপে পরিবর্তিত ফাইলগুলি এর আগের অবস্থায় ফিরে আসবে। কথোপকথন অপরিবর্তিত থাকবে।';
+
+  @override
+  String get turnRewindFilesConfirm => 'ফাইল পুনরুদ্ধার করুন';
 }

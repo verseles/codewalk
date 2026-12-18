@@ -638,58 +638,60 @@ void main() {
     );
   });
 
-  test('actions answer unavailable and offer nothing yet', () async {
-    final harness = makeClaudeHarness();
-    addTearDown(harness.dispose);
-    seedScenario(harness, 'text');
-    final connection = connectionFor(harness);
-    final servers = serversFor(connection);
-    final actions = ClaudeActionSource(
-      claudeTestProfile,
-      claudeTestCredential,
-      servers: servers,
-    );
-    addTearDown(actions.close);
-    final support = await actions.support();
-    expect(support.available, isFalse);
-    expect(support.reason, SessionActionReason.versionUnverified);
-    final row = SessionSummary(
-      info: SessionInfo(
-        ref: claudeTestRef(textSessionId),
-        title: 'SCRIPT:text',
-        ownership: const OwnershipInfo.unknown(reason: 'test'),
-      ),
-    );
-    expect(actions.viewState(row), SessionViewState.unknown);
-    expect(await actions.childCount(row), isNull);
-    expect(
-      (await actions.create(directory: harness.project.path)).outcome,
-      SessionActionOutcome.unavailable,
-    );
-    expect(
-      await actions.rename(row, 'Renamed'),
-      SessionActionOutcome.unavailable,
-    );
-    expect(await actions.delete(row), SessionActionOutcome.unavailable);
-    expect((await actions.fork(row)).outcome, SessionActionOutcome.unavailable);
-    expect(await actions.markViewed(row), SessionActionOutcome.unavailable);
+  test(
+    'actions are available for a live server and refuse a closed lease',
+    () async {
+      final harness = makeClaudeHarness();
+      addTearDown(harness.dispose);
+      seedScenario(harness, 'text');
+      final connection = connectionFor(harness);
+      final servers = serversFor(connection);
+      final actions = ClaudeActionSource(
+        claudeTestProfile,
+        claudeTestCredential,
+        servers: servers,
+      );
+      addTearDown(actions.close);
+      final support = await actions.support();
+      expect(support.available, isTrue);
+      expect(support.reason, SessionActionReason.none);
+      final row = SessionSummary(
+        info: SessionInfo(
+          ref: claudeTestRef(textSessionId),
+          title: 'SCRIPT:text',
+          ownership: const OwnershipInfo.unknown(reason: 'test'),
+        ),
+      );
+      expect(actions.viewState(row), SessionViewState.unknown);
+      expect(await actions.childCount(row), isNull);
+      expect(
+        (await actions.create(directory: harness.project.path)).outcome,
+        SessionActionOutcome.unavailable,
+      );
+      expect(await actions.markViewed(row), SessionActionOutcome.unavailable);
+      expect(
+        await actions.rename(row, 'Renamed'),
+        SessionActionOutcome.accepted,
+      );
+      expect((await actions.fork(row)).outcome, SessionActionOutcome.accepted);
 
-    final bad = ClaudeActionSource(
-      claudeTestProfile,
-      EndpointCredential(kind: EndpointAuthKind.sshLogin, secret: 'bad'),
-      servers: servers,
-    );
-    expect(
-      (await bad.support()).reason,
-      SessionActionReason.authenticationRequired,
-    );
-    bad.close();
-    actions.close();
-    expect(
-      (await actions.support()).reason,
-      SessionActionReason.authenticationRequired,
-    );
-  });
+      final bad = ClaudeActionSource(
+        claudeTestProfile,
+        EndpointCredential(kind: EndpointAuthKind.sshLogin, secret: 'bad'),
+        servers: servers,
+      );
+      expect(
+        (await bad.support()).reason,
+        SessionActionReason.authenticationRequired,
+      );
+      bad.close();
+      actions.close();
+      expect(
+        (await actions.support()).reason,
+        SessionActionReason.authenticationRequired,
+      );
+    },
+  );
 }
 
 final class _SlowFiles implements ClaudeRemoteFiles {

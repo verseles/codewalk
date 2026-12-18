@@ -4415,4 +4415,19 @@ class V2LocalizationsIt extends V2Localizations {
   @override
   String get sshCannotDetach =>
       'Questo server interromperebbe Claude Code quando ti disconnetti. Consenti al tuo utente di restare connesso (linger), poi riprova.';
+
+  @override
+  String sessionCopyTitle(String title) {
+    return '$title (copia)';
+  }
+
+  @override
+  String get turnRewindFilesTitle => 'Ripristinare i file?';
+
+  @override
+  String get turnRewindFilesMessage =>
+      'I file modificati da questo messaggio e dai successivi tornano a com’erano prima. La conversazione resta invariata.';
+
+  @override
+  String get turnRewindFilesConfirm => 'Ripristina file';
 }

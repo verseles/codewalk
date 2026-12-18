@@ -4383,4 +4383,19 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get sshCannotDetach =>
       'Этот сервер остановит Claude Code при отключении. Разрешите пользователю оставаться в системе (linger) и повторите попытку.';
+
+  @override
+  String sessionCopyTitle(String title) {
+    return '$title (копия)';
+  }
+
+  @override
+  String get turnRewindFilesTitle => 'Восстановить файлы?';
+
+  @override
+  String get turnRewindFilesMessage =>
+      'Файлы, изменённые этим и последующими сообщениями, вернутся к состоянию до него. Беседа останется как есть.';
+
+  @override
+  String get turnRewindFilesConfirm => 'Восстановить файлы';
 }

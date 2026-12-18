@@ -4159,4 +4159,19 @@ class V2LocalizationsJa extends V2Localizations {
   @override
   String get sshCannotDetach =>
       'このサーバーでは切断時に Claude Code が停止します。ユーザーがログインしたままになるよう設定（linger）してから、もう一度お試しください。';
+
+  @override
+  String sessionCopyTitle(String title) {
+    return '$title（コピー）';
+  }
+
+  @override
+  String get turnRewindFilesTitle => 'ファイルを復元しますか？';
+
+  @override
+  String get turnRewindFilesMessage =>
+      'このメッセージ以降で変更されたファイルが、このメッセージより前の状態に戻ります。会話はそのまま残ります。';
+
+  @override
+  String get turnRewindFilesConfirm => 'ファイルを復元';
 }

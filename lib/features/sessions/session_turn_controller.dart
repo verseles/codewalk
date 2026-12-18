@@ -36,6 +36,31 @@ Future<bool> confirmReplaceDraftDialog(BuildContext context) async {
   return result ?? false;
 }
 
+/// Shows the confirmation dialog before restoring files with the conversation left as it is.
+Future<bool> confirmRewindFilesDialog(BuildContext context) async {
+  final l = context.v2L10n;
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l.turnRewindFilesTitle),
+      content: Text(l.turnRewindFilesMessage),
+      actions: [
+        TextButton(
+          key: const ValueKey('turn-rewind-files-cancel'),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l.commonCancel),
+        ),
+        TextButton(
+          key: const ValueKey('turn-rewind-files-confirm'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l.turnRewindFilesConfirm),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
+}
+
 /// Tracks draft revisions and provenance, coordinating undo/redo/compact actions.
 class SessionTurnController extends ChangeNotifier
     implements builtin.SessionTurnActions {
@@ -186,30 +211,47 @@ class SessionTurnController extends ChangeNotifier
 
     final initialRevision = _revision;
     final currentDraft = live.draft.text;
-    final isUntouched = hasUntouchedRestoredText;
-    final needsConfirm =
-        currentDraft.trim().isNotEmpty &&
-        !isUntouched &&
-        currentDraft != target.text;
-
-    if (needsConfirm) {
-      final confirmFn = confirm ?? confirmReplaceDraft;
+    final filesOnly = port.state.filesOnly;
+    if (filesOnly) {
+      final confirmFn = confirm;
       final bool confirmed;
       if (confirmFn != null) {
         confirmed = await confirmFn();
       } else if (context != null && context.mounted) {
-        confirmed = await confirmReplaceDraftDialog(context);
+        confirmed = await confirmRewindFilesDialog(context);
       } else {
-        return const shared.SessionTurnResult();
+        // No UI is attached: the caller decides.
+        confirmed = true;
       }
       if (!confirmed || _disposed) {
         return const shared.SessionTurnResult();
+      }
+    } else {
+      final isUntouched = hasUntouchedRestoredText;
+      final needsConfirm =
+          currentDraft.trim().isNotEmpty &&
+          !isUntouched &&
+          currentDraft != target.text;
+
+      if (needsConfirm) {
+        final confirmFn = confirm ?? confirmReplaceDraft;
+        final bool confirmed;
+        if (confirmFn != null) {
+          confirmed = await confirmFn();
+        } else if (context != null && context.mounted) {
+          confirmed = await confirmReplaceDraftDialog(context);
+        } else {
+          return const shared.SessionTurnResult();
+        }
+        if (!confirmed || _disposed) {
+          return const shared.SessionTurnResult();
+        }
       }
     }
 
     final result = await port.stage(target.id, id: _commandIds());
     if (result.applied && !_disposed) {
-      if (_revision == initialRevision) {
+      if (!filesOnly && _revision == initialRevision) {
         // A harness may cut more than the message: all of it comes back.
         _setRestoredDraft(result.restored?.text ?? target.text);
       }

@@ -6,15 +6,22 @@ import '../../../shared/sessions/command_ids.dart';
 import '../../../shared/sessions/project_trust.dart';
 import '../../../shared/sessions/prompt_outbox.dart';
 import '../../../shared/sessions/session_composer_catalog.dart';
+import '../../../shared/sessions/session_goal.dart';
 import '../../../shared/sessions/session_live_source.dart';
 import '../../../shared/sessions/session_permission_reply.dart';
 import '../../../shared/sessions/session_plan.dart';
 import '../../../shared/sessions/session_selection.dart';
 import '../../../shared/sessions/session_stop.dart';
+import '../../../shared/sessions/session_turn_actions.dart';
 import '../../../shared/sessions/session_unrestricted.dart';
+import '../../../shared/sessions/session_usage.dart';
+import '../../../shared/sessions/session_work_stop.dart';
 import 'claude_composer_catalog.dart';
+import 'claude_goal_port.dart';
 import 'claude_models.dart';
 import 'claude_slot.dart';
+import 'claude_turn_port.dart';
+import 'claude_work_stop.dart';
 
 /// One screen's lease on a watched Claude Code session.
 final class ClaudeLiveHandle
@@ -24,7 +31,11 @@ final class ClaudeLiveHandle
         SessionComposerCatalogSource,
         SessionCommandSource,
         SessionCommandPort,
-        SessionPlanSource {
+        SessionPlanSource,
+        SessionGoalSource,
+        SessionTurnActionSource,
+        SessionUsageSource,
+        SessionWorkStopSource {
   ClaudeLiveHandle(this._slot, this.session, {required this.watching});
 
   final ClaudeSlot _slot;
@@ -258,6 +269,35 @@ final class ClaudeLiveHandle
   Map<String, Capability> get planCapabilities => _closed
       ? const {}
       : {for (final key in PlanCapabilities.keys) key: claudeNativeCapability};
+
+  late final _turn = ClaudeTurnPort(_slot, session, () => _mutable);
+  @override
+  SessionTurnActionPort? get turnActions => _mutable ? _turn : null;
+
+  late final _goalPort = ClaudeGoalPort(_slot, session, () => _mutable);
+  @override
+  SessionGoalPort? get goals => _mutable ? _goalPort : null;
+
+  late final _workStop = ClaudeWorkStopPort(
+    _slot,
+    session,
+    () => _mutable && _slot.isLive(session),
+  );
+  @override
+  SessionWorkStopPort? get workStop =>
+      _mutable && _slot.isLive(session) ? _workStop : null;
+
+  @override
+  Map<String, Capability> get usageCapabilities => _closed
+      ? const {}
+      : {
+          for (final key in const [
+            UsageCapabilities.tokens,
+            UsageCapabilities.cost,
+            UsageCapabilities.context,
+          ])
+            key: claudeNativeCapability,
+        };
 
   @override
   SessionCommandPort? get commands =>

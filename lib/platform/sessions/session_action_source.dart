@@ -1,4 +1,5 @@
 import 'package:codewalk_core/codewalk_core.dart';
+import '../../shared/l10n/l10n_bridge.dart';
 import '../../shared/sessions/project_trust.dart';
 import '../../shared/sessions/session_actions.dart';
 import 'claude/claude_entry.dart';
@@ -11,10 +12,16 @@ SessionActionSource createSessionActionSource(
   EndpointProber prober, {
   void Function(SessionRef session)? onDeleted,
   SessionCreationPort? creation,
+  L10nBridge? localizations,
 }) {
   final source = profile.endpoint.scheme == 'ssh'
       ? profile.harnessKind == 'claude'
-            ? claudeActionSource(profile, credential, onDeleted: onDeleted) ??
+            ? claudeActionSource(
+                    profile,
+                    credential,
+                    onDeleted: onDeleted,
+                    localizations: localizations,
+                  ) ??
                   _NoSshActions(profile)
             : codexActionSource(profile, credential, onDeleted: onDeleted) ??
                   _NoSshActions(profile)

@@ -3019,5 +3019,26 @@
   "sshNotInBrowser": "Этот сервер доступен по SSH, который браузер открыть не может. Используйте приложение для Android, Linux, macOS или Windows.",
   "sshHarnessSignedOut": "Claude Code не выполнил вход на этом сервере. Войдите там командой claude и повторите попытку.",
   "sshUnsupportedServer": "CodeWalk может запускать Claude Code только на сервере Linux или macOS. Используйте такой сервер.",
-  "sshCannotDetach": "Этот сервер остановит Claude Code при отключении. Разрешите пользователю оставаться в системе (linger) и повторите попытку."
+  "sshCannotDetach": "Этот сервер остановит Claude Code при отключении. Разрешите пользователю оставаться в системе (linger) и повторите попытку.",
+  "sessionCopyTitle": "{title} (копия)",
+  "@sessionCopyTitle": {
+    "description": "Title of a session copied by Continue in a copy",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "turnRewindFilesTitle": "Восстановить файлы?",
+  "@turnRewindFilesTitle": {
+    "description": "File-only undo confirmation"
+  },
+  "turnRewindFilesMessage": "Файлы, изменённые этим и последующими сообщениями, вернутся к состоянию до него. Беседа останется как есть.",
+  "@turnRewindFilesMessage": {
+    "description": "File-only undo confirmation"
+  },
+  "turnRewindFilesConfirm": "Восстановить файлы",
+  "@turnRewindFilesConfirm": {
+    "description": "File-only undo confirmation"
+  }
 }

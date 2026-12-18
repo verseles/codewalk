@@ -3019,5 +3019,26 @@
   "sshNotInBrowser": "اس سرور تک SSH کے ذریعے پہنچا جاتا ہے، جسے براؤزر نہیں کھول سکتا۔ Android، Linux، macOS یا Windows ایپ استعمال کریں۔",
   "sshHarnessSignedOut": "اس سرور پر Claude Code میں سائن ان نہیں ہے۔ وہاں claude چلا کر سائن ان کریں، پھر دوبارہ کوشش کریں۔",
   "sshUnsupportedServer": "CodeWalk صرف Linux یا macOS سرور پر Claude Code چلا سکتا ہے۔ ایسا سرور استعمال کریں۔",
-  "sshCannotDetach": "رابطہ منقطع ہونے پر یہ سرور Claude Code کو روک دے گا۔ اپنے صارف کو لاگ ان رہنے دیں (linger)، پھر دوبارہ کوشش کریں۔"
+  "sshCannotDetach": "رابطہ منقطع ہونے پر یہ سرور Claude Code کو روک دے گا۔ اپنے صارف کو لاگ ان رہنے دیں (linger)، پھر دوبارہ کوشش کریں۔",
+  "sessionCopyTitle": "{title} (نقل)",
+  "@sessionCopyTitle": {
+    "description": "Title of a session copied by Continue in a copy",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "turnRewindFilesTitle": "فائلیں بحال کریں؟",
+  "@turnRewindFilesTitle": {
+    "description": "File-only undo confirmation"
+  },
+  "turnRewindFilesMessage": "اس پیغام اور بعد کے موڑ سے بدلی ہوئی فائلیں اس سے پہلے کی حالت میں واپس آ جائیں گی۔ گفتگو ویسی ہی رہے گی۔",
+  "@turnRewindFilesMessage": {
+    "description": "File-only undo confirmation"
+  },
+  "turnRewindFilesConfirm": "فائلیں بحال کریں",
+  "@turnRewindFilesConfirm": {
+    "description": "File-only undo confirmation"
+  }
 }

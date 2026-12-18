@@ -16,6 +16,7 @@ import 'package:codewalk/shared/sessions/session_terminal.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
 import 'package:codewalk/shared/sessions/session_unrestricted.dart';
 import 'package:codewalk/shared/sessions/session_usage.dart';
+import 'package:codewalk/shared/sessions/session_work_stop.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 
@@ -32,7 +33,8 @@ class LiveHandle
         SessionUsageSource,
         SessionProjectFilesSource,
         SessionSideQuestionSource,
-        SessionGoalSource {
+        SessionGoalSource,
+        SessionWorkStopSource {
   LiveHandle(
     this.session, {
     this.outbox,
@@ -72,6 +74,8 @@ class LiveHandle
   SessionSideQuestionPort? sideQuestions;
   @override
   SessionGoalPort? goals;
+  @override
+  SessionWorkStopPort? workStop;
   bool stopAvailable = false;
   Future<SessionStopState> Function(CommandId)? stopAction;
   final stops = <CommandId>[];
@@ -492,6 +496,7 @@ class LiveDirectory implements SessionLiveDirectory {
     SessionShellRunPort? shellRun,
     Map<String, Capability> usageCapabilities = const {},
     ProjectTrustGate? trustGate,
+    SessionWorkStopPort? workStop,
   }) {
     final handle = trustGate == null
         ? LiveHandle(
@@ -513,6 +518,7 @@ class LiveDirectory implements SessionLiveDirectory {
             usageCapabilities: usageCapabilities,
             trustGate: trustGate,
           );
+    handle.workStop = workStop;
     handles.add(handle);
     opens.last.complete(handle);
     return handle;

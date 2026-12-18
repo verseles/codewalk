@@ -1,18 +1,24 @@
-import 'package:codewalk_core/codewalk_core.dart';
+import 'dart:async';
 
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:harness_claude/harness_claude.dart';
+
+import '../../../shared/l10n/l10n_bridge.dart';
 import '../../../shared/sessions/session_actions.dart';
 import 'claude_servers.dart';
+import 'claude_support.dart';
 
-/// What the list can do with Claude Code sessions. Mutations (rename, delete)
-/// arrive in C10 and "Continue in a copy" needs a detached run, so every
-/// action answers unavailable and the list offers none of them yet.
+/// What the list can do with Claude Code sessions: rename and delete their
+/// transcripts, and continue in a copy without starting a process.
 final class ClaudeActionSource implements SessionActionSource {
   ClaudeActionSource(
     EndpointProfile profile,
     EndpointCredential credential, {
     ClaudeServers? servers,
     this.onDeleted,
-  }) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
+    L10nBridge? localizations,
+  }) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)),
+       _l10n = localizations ?? L10nBridge() {
     try {
       _lease = (servers ?? ClaudeServers.shared).acquire(profile, credential);
     } on FormatException {
@@ -23,7 +29,9 @@ final class ClaudeActionSource implements SessionActionSource {
   @override
   final HarnessRef harness;
   final void Function(SessionRef session)? onDeleted;
+  final L10nBridge _l10n;
   late final ClaudeLease? _lease;
+  ClaudeSessions? _sessionsInstance;
   bool _closed = false;
 
   SessionActionSupport _refusal(ClaudeServer server) =>
@@ -50,9 +58,9 @@ final class ClaudeActionSource implements SessionActionSource {
     final server = lease.server;
     switch (server.phase) {
       case ClaudeServerPhase.live:
-        return const SessionActionSupport(
-          SessionActionReason.versionUnverified,
-        );
+        return server.assessment?.canUse == true
+            ? const SessionActionSupport(SessionActionReason.none)
+            : _refusal(server);
       case ClaudeServerPhase.connecting:
         try {
           await server.ready();
@@ -69,9 +77,9 @@ final class ClaudeActionSource implements SessionActionSource {
             SessionActionReason.authenticationRequired,
           );
         }
-        return const SessionActionSupport(
-          SessionActionReason.versionUnverified,
-        );
+        return server.assessment?.canUse == true && server.claudePath != null
+            ? const SessionActionSupport(SessionActionReason.none)
+            : _refusal(server);
       case ClaudeServerPhase.waiting:
       case ClaudeServerPhase.refused:
         return _refusal(server);
@@ -92,6 +100,55 @@ final class ClaudeActionSource implements SessionActionSource {
   @override
   Future<int?> childCount(SessionSummary row) async => null;
 
+  ClaudeSessions? _sessions(ClaudeServer server) {
+    if (_closed) return null;
+    final existing = _sessionsInstance;
+    if (existing != null) return existing;
+    final path = server.claudePath;
+    if (path == null) return null;
+    final String configRoot;
+    try {
+      configRoot = claudeConfigRoot(server);
+    } on FormatException {
+      return null;
+    }
+    final version = claudeVersion(server);
+    return _sessionsInstance = ClaudeSessions(
+      runs: server.runs,
+      harness: server.harness,
+      history: ClaudeTranscripts(
+        shell: server.runs.shell,
+        harness: server.harness,
+        configRoot: configRoot,
+        version: version,
+      ),
+      claudePath: path,
+      version: version,
+      startTimers: false,
+    );
+  }
+
+  Future<ClaudeSessions?> _readySessions() async {
+    final lease = _lease;
+    if (lease == null) return null;
+    try {
+      await lease.server.ready();
+    } on Object {
+      return null;
+    }
+    if (_closed || lease.server.phase != ClaudeServerPhase.live) return null;
+    return _sessions(lease.server);
+  }
+
+  static SessionActionOutcome _mutationOutcome(ClaudeMutationOutcome outcome) =>
+      switch (outcome) {
+        ClaudeMutationOutcome.applied => SessionActionOutcome.accepted,
+        ClaudeMutationOutcome.unavailable => SessionActionOutcome.unavailable,
+        ClaudeMutationOutcome.notFound ||
+        ClaudeMutationOutcome.inUse ||
+        ClaudeMutationOutcome.refused => SessionActionOutcome.rejected,
+      };
+
   @override
   Future<SessionCreateResult> create({
     required String directory,
@@ -100,18 +157,100 @@ final class ClaudeActionSource implements SessionActionSource {
   }) async => const SessionCreateResult(SessionActionOutcome.unavailable);
 
   @override
-  Future<SessionActionOutcome> rename(SessionSummary row, String title) async =>
-      SessionActionOutcome.unavailable;
+  Future<SessionActionOutcome> rename(SessionSummary row, String title) async {
+    final sessions = await _readySessions();
+    if (sessions == null) return SessionActionOutcome.unavailable;
+    try {
+      return _mutationOutcome(await sessions.rename(row.info.ref, title));
+    } on Object {
+      return SessionActionOutcome.unavailable;
+    }
+  }
 
   @override
-  Future<SessionActionOutcome> delete(SessionSummary row) async =>
-      SessionActionOutcome.unavailable;
+  Future<SessionActionOutcome> delete(SessionSummary row) async {
+    final sessions = await _readySessions();
+    if (sessions == null) return SessionActionOutcome.unavailable;
+    try {
+      final outcome = _mutationOutcome(await sessions.delete(row.info.ref));
+      if (outcome == SessionActionOutcome.accepted) {
+        onDeleted?.call(row.info.ref);
+      }
+      return outcome;
+    } on Object {
+      return SessionActionOutcome.unavailable;
+    }
+  }
+
+  /// The transcript item just before [before], inclusive as `upTo`, or null
+  /// when it cannot be named in the source history.
+  Future<ItemId?> _upToBefore(
+    ClaudeSessions sessions,
+    String sessionId,
+    ItemId before,
+  ) async {
+    try {
+      var page = await sessions.history.newest(sessionId);
+      while (page != null) {
+        final items = page.items;
+        final index = items.indexWhere((item) => item.id == before);
+        if (index > 0) return items[index - 1].meta.id;
+        if (index == 0) {
+          final cursor = page.olderCursor;
+          if (cursor == null) return null;
+          final older = await sessions.history.older(sessionId, cursor);
+          if (older.items.isEmpty) return null;
+          return older.items.last.meta.id;
+        }
+        final cursor = page.olderCursor;
+        if (cursor == null) return null;
+        page = await sessions.history.older(sessionId, cursor);
+      }
+      return null;
+    } on Object {
+      return null;
+    }
+  }
 
   @override
-  Future<SessionCreateResult> fork(
-    SessionSummary row, {
-    ItemId? before,
-  }) async => const SessionCreateResult(SessionActionOutcome.unavailable);
+  Future<SessionCreateResult> fork(SessionSummary row, {ItemId? before}) async {
+    final sessions = await _readySessions();
+    if (sessions == null) {
+      return const SessionCreateResult(SessionActionOutcome.unavailable);
+    }
+    ItemId? upTo;
+    if (before != null) {
+      upTo = await _upToBefore(sessions, row.info.ref.nativeId, before);
+      if (upTo == null) {
+        return const SessionCreateResult(SessionActionOutcome.unavailable);
+      }
+    }
+    final base = row.info.title.trim();
+    final seed = base.isEmpty ? _l10n.current.sessionExportUntitled : base;
+    final title = _l10n.current.sessionCopyTitle(seed);
+    try {
+      final result = await sessions.fork(
+        row.info.ref,
+        title: title,
+        upTo: upTo,
+        directory: row.info.project?.canonicalDirectory,
+      );
+      final known = result.receipt.state.known;
+      final outcome = switch (known) {
+        ReceiptState.accepted ||
+        ReceiptState.duplicate => SessionActionOutcome.accepted,
+        ReceiptState.uncertain => SessionActionOutcome.uncertain,
+        ReceiptState.rejected => SessionActionOutcome.rejected,
+        _ => SessionActionOutcome.unavailable,
+      };
+      return SessionCreateResult(
+        outcome,
+        outcome == SessionActionOutcome.accepted ? result.ref : null,
+      );
+    } on Object {
+      return const SessionCreateResult(SessionActionOutcome.unavailable);
+    }
+  }
 
   @override
   Future<SessionActionOutcome> markViewed(SessionSummary row) async =>
@@ -121,6 +260,9 @@ final class ClaudeActionSource implements SessionActionSource {
   void close() {
     if (_closed) return;
     _closed = true;
+    final sessions = _sessionsInstance;
+    _sessionsInstance = null;
+    if (sessions != null) unawaited(sessions.close());
     _lease?.release();
   }
 }

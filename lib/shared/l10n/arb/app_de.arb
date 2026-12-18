@@ -3019,5 +3019,26 @@
   "sshNotInBrowser": "Dieser Server wird über SSH erreicht, was ein Browser nicht öffnen kann. Nutze die App für Android, Linux, macOS oder Windows.",
   "sshHarnessSignedOut": "Claude Code ist auf diesem Server nicht angemeldet. Melde dich dort mit claude an und versuche es erneut.",
   "sshUnsupportedServer": "CodeWalk kann Claude Code nur auf einem Linux- oder macOS-Server ausführen. Verwende einen davon.",
-  "sshCannotDetach": "Dieser Server würde Claude Code beim Trennen beenden. Erlaube deinem Benutzer, angemeldet zu bleiben (Linger), und versuche es erneut."
+  "sshCannotDetach": "Dieser Server würde Claude Code beim Trennen beenden. Erlaube deinem Benutzer, angemeldet zu bleiben (Linger), und versuche es erneut.",
+  "sessionCopyTitle": "{title} (Kopie)",
+  "@sessionCopyTitle": {
+    "description": "Title of a session copied by Continue in a copy",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "turnRewindFilesTitle": "Dateien wiederherstellen?",
+  "@turnRewindFilesTitle": {
+    "description": "File-only undo confirmation"
+  },
+  "turnRewindFilesMessage": "Von dieser und späteren Nachrichten geänderte Dateien kehren in ihren Zustand davor zurück. Die Unterhaltung bleibt unverändert.",
+  "@turnRewindFilesMessage": {
+    "description": "File-only undo confirmation"
+  },
+  "turnRewindFilesConfirm": "Dateien wiederherstellen",
+  "@turnRewindFilesConfirm": {
+    "description": "File-only undo confirmation"
+  }
 }

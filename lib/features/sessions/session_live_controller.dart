@@ -25,6 +25,7 @@ import '../../shared/sessions/session_terminal.dart';
 import '../../shared/sessions/session_turn_actions.dart';
 import '../../shared/sessions/session_unrestricted.dart';
 import '../../shared/sessions/session_usage.dart';
+import '../../shared/sessions/session_work_stop.dart';
 import '../hosts/endpoint_health_controller.dart';
 import '../hosts/hosts_controller.dart';
 import 'composer_attachments_controller.dart';
@@ -36,6 +37,8 @@ import 'session_kept.dart';
 import 'session_live_interaction_drafts.dart';
 import 'session_live_scroll.dart';
 import 'session_live_selection.dart';
+import 'session_live_usage_cache.dart';
+import 'session_selection_cycle.dart';
 import 'session_selection_host.dart';
 import 'session_selection_memory.dart';
 import 'session_shell_recorder.dart';
@@ -49,6 +52,7 @@ export 'session_execution_observer.dart' show SessionExecutionNotice;
 /// Owns one screen's live lease. Prompts and Stop require explicit user actions;
 /// observing, reconnecting and closing never mutate the server.
 class SessionLiveController extends ChangeNotifier
+    with SessionLiveUsageCache
     implements SessionSelectionHost {
   SessionLiveController({
     required this.hosts,
@@ -228,35 +232,13 @@ class SessionLiveController extends ChangeNotifier
 
   /// Canonical usage capabilities declared by the active live handle; empty
   /// when unavailable or before a handle is bound.
+  @override
   Map<String, Capability> get usageCapabilities =>
       _handle?.usageCapabilities ?? const {};
 
-  SessionState? _cachedUsageState;
-  SessionSelectionState? _cachedUsageSelection;
-  Map<String, Capability>? _cachedUsageCapabilities;
-  SessionUsageView? _cachedUsageView;
-
-  /// Canonical, harness-neutral view of context occupancy, tokens, cost and quota.
-  SessionUsageView get usageView {
-    final currentState = state;
-    final currentSelection = selectionState;
-    final currentCapabilities = usageCapabilities;
-    final cached = _cachedUsageView;
-    if (cached != null &&
-        identical(_cachedUsageState, currentState) &&
-        identical(_cachedUsageSelection, currentSelection) &&
-        identical(_cachedUsageCapabilities, currentCapabilities)) {
-      return cached;
-    }
-    _cachedUsageState = currentState;
-    _cachedUsageSelection = currentSelection;
-    _cachedUsageCapabilities = currentCapabilities;
-    return _cachedUsageView = resolveLiveSessionUsage(
-      state: currentState,
-      selection: currentSelection,
-      capabilities: currentCapabilities,
-    );
-  }
+  /// Explicit Stop for harness-observed background work; null when the
+  /// harness offers none.
+  SessionWorkStopPort? get workStop => _handle?.workStop;
 
   String _draftText = '';
   bool _draftEdited = false;
@@ -502,6 +484,7 @@ class SessionLiveController extends ChangeNotifier
     notifyListeners();
   }
 
+  @override
   SessionState? get state => view?.state;
   PromptOutbox? get outbox => _handle?.outbox;
   ProjectTrustSource? get projectTrust => _open<ProjectTrustSource>();

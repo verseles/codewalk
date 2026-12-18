@@ -4340,4 +4340,19 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get sshCannotDetach =>
       'رابطہ منقطع ہونے پر یہ سرور Claude Code کو روک دے گا۔ اپنے صارف کو لاگ ان رہنے دیں (linger)، پھر دوبارہ کوشش کریں۔';
+
+  @override
+  String sessionCopyTitle(String title) {
+    return '$title (نقل)';
+  }
+
+  @override
+  String get turnRewindFilesTitle => 'فائلیں بحال کریں؟';
+
+  @override
+  String get turnRewindFilesMessage =>
+      'اس پیغام اور بعد کے موڑ سے بدلی ہوئی فائلیں اس سے پہلے کی حالت میں واپس آ جائیں گی۔ گفتگو ویسی ہی رہے گی۔';
+
+  @override
+  String get turnRewindFilesConfirm => 'فائلیں بحال کریں';
 }

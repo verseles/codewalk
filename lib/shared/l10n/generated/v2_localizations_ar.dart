@@ -4312,4 +4312,19 @@ class V2LocalizationsAr extends V2Localizations {
   @override
   String get sshCannotDetach =>
       'هذا الخادم سيوقف Claude Code عند قطع الاتصال. اسمح لمستخدمك بالبقاء مسجّل الدخول (linger) ثم أعد المحاولة.';
+
+  @override
+  String sessionCopyTitle(String title) {
+    return '$title (نسخة)';
+  }
+
+  @override
+  String get turnRewindFilesTitle => 'استعادة الملفات؟';
+
+  @override
+  String get turnRewindFilesMessage =>
+      'تعود الملفات التي غيّرتها هذه الرسالة والرسائل التالية إلى حالتها قبلها. تبقى المحادثة كما هي.';
+
+  @override
+  String get turnRewindFilesConfirm => 'استعادة الملفات';
 }

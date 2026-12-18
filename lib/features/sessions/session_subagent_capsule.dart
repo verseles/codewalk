@@ -11,6 +11,7 @@ import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_shells.dart';
+import '../../shared/sessions/session_work_stop.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'session_capsule_shell_entries.dart';
 import 'session_live_controller.dart';
@@ -24,11 +25,14 @@ export 'session_capsule_shell_entries.dart';
 List<WorkItem> subagentWork(SessionState? state) => [
   if (state != null)
     for (final work in state.work)
-      if (work.child != null &&
-          work.child != state.ref &&
-          work.child!.harnessRef == state.ref.harnessRef &&
-          work.parent == state.ref &&
-          work.completionScope.known == CompletionScope.child)
+      if (work.parent == state.ref &&
+          work.completionScope.known != CompletionScope.notice &&
+          work.completionScope.known != CompletionScope.unknown &&
+          (work.child != null
+              ? work.child != state.ref &&
+                    work.child!.harnessRef == state.ref.harnessRef
+              : work.completionScope.known == CompletionScope.work &&
+                    work.canStop == true))
         work,
 ];
 
@@ -38,14 +42,15 @@ WorkStatus subagentStatus(
   bool current = true,
 }) {
   if (!current) return WorkStatus.unknown;
-  if (state.interactions.any(
-    (request) =>
-        (request.kind.known == InteractionKind.permission ||
-            request.kind.known == InteractionKind.form) &&
-        request.owner is SessionOwner &&
-        (request.owner as SessionOwner).session == work.child &&
-        (request.owner as SessionOwner).origin == state.ref,
-  )) {
+  if (work.child != null &&
+      state.interactions.any(
+        (request) =>
+            (request.kind.known == InteractionKind.permission ||
+                request.kind.known == InteractionKind.form) &&
+            request.owner is SessionOwner &&
+            (request.owner as SessionOwner).session == work.child &&
+            (request.owner as SessionOwner).origin == state.ref,
+      )) {
     return WorkStatus.waiting;
   }
   return work.status.known ?? WorkStatus.unknown;
@@ -547,6 +552,7 @@ class _SubagentPopin extends StatefulWidget {
 class _SubagentPopinState extends State<_SubagentPopin> {
   Timer? _elapsedTimer;
   SessionShellStopOutcome? _stopOutcome;
+  SessionWorkStopOutcome? _workStopOutcome;
 
   @override
   void initState() {
@@ -606,6 +612,20 @@ class _SubagentPopinState extends State<_SubagentPopin> {
       _stopOutcome =
           outcome == SessionShellStopOutcome.rejected ||
               outcome == SessionShellStopOutcome.uncertain
+          ? outcome
+          : null;
+    });
+  }
+
+  Future<void> _stopWork(WorkId work) async {
+    final port = widget.live.workStop;
+    if (port == null) return;
+    final outcome = await port.stop(work);
+    if (!mounted) return;
+    setState(() {
+      _workStopOutcome =
+          outcome == SessionWorkStopOutcome.rejected ||
+              outcome == SessionWorkStopOutcome.uncertain
           ? outcome
           : null;
     });
@@ -757,6 +777,11 @@ class _SubagentPopinState extends State<_SubagentPopin> {
               SessionShellStopOutcome.uncertain => l10n.liveStopUnconfirmed,
               _ => null,
             };
+            final workStopFeedback = switch (_workStopOutcome) {
+              SessionWorkStopOutcome.rejected => l10n.liveStopFailed,
+              SessionWorkStopOutcome.uncertain => l10n.liveStopUnconfirmed,
+              _ => null,
+            };
             // The kind's icon sits above the status, so all four tabs fit a
             // phone's pop-in without scrolling at the usual text size; the
             // tab grows with the text.
@@ -829,6 +854,20 @@ class _SubagentPopinState extends State<_SubagentPopin> {
                       ),
                     ),
                   ),
+                if (workStopFeedback != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        workStopFeedback,
+                        key: const ValueKey('work-stop-feedback'),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ),
                 Expanded(
                   child: TabBarView(
                     children: [
@@ -878,33 +917,20 @@ class _SubagentPopinState extends State<_SubagentPopin> {
   }) {
     if (subagents.isEmpty) return _empty(l10n.liveSubagentsEmpty);
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final workPort = widget.live.workStop;
     return ListView(
       padding: const EdgeInsets.all(8),
       children: [
         for (final (work, status) in subagents)
-          ListTile(
-            key: ValueKey('subagent-row-${work.child!.storageKey}'),
-            leading: const Icon(Symbols.smart_toy),
-            title: Text(
-              (work.title?.trim().isNotEmpty ?? false)
-                  ? work.title!
-                  : l10n.livePermissionChildBadge,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(switch (status) {
-              WorkStatus.running => l10n.liveRunning,
-              WorkStatus.queued => l10n.composerQueued,
-              WorkStatus.waiting => l10n.liveNeedsYou,
-              WorkStatus.completed => l10n.liveSubagentsCompleted,
-              WorkStatus.failed => l10n.statusFailed,
-              WorkStatus.cancelled => l10n.liveSubagentsCancelled,
-              WorkStatus.unknown => l10n.liveSubagentsUnknown,
-            }),
-            trailing: const Icon(Symbols.chevron_right),
-            onTap: enabled
-                ? () => widget.onAction(_OpenChildAction(work.child!))
-                : null,
+          _workRow(
+            work,
+            status,
+            l10n,
+            theme: theme,
+            scheme: scheme,
+            enabled: enabled,
+            workPort: workPort,
           ),
         Padding(
           padding: const EdgeInsets.all(8),
@@ -914,6 +940,61 @@ class _SubagentPopinState extends State<_SubagentPopin> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _workRow(
+    WorkItem work,
+    WorkStatus status,
+    V2Localizations l10n, {
+    required ThemeData theme,
+    required ColorScheme scheme,
+    required bool enabled,
+    required SessionWorkStopPort? workPort,
+  }) {
+    final stopping = workPort?.isStopping(work.id) ?? false;
+    final showStop = enabled && work.canStop == true && workPort != null;
+    final child = work.child;
+    return ListTile(
+      key: ValueKey(
+        child != null
+            ? 'subagent-row-${child.storageKey}'
+            : 'work-row-${work.id.value}',
+      ),
+      leading: Icon(
+        Symbols.smart_toy,
+        color: status == WorkStatus.running ? scheme.primary : null,
+      ),
+      title: Text(
+        (work.title?.trim().isNotEmpty ?? false)
+            ? work.title!
+            : l10n.livePermissionChildBadge,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(switch (status) {
+        WorkStatus.running => l10n.liveRunning,
+        WorkStatus.queued => l10n.composerQueued,
+        WorkStatus.waiting => l10n.liveNeedsYou,
+        WorkStatus.completed => l10n.liveSubagentsCompleted,
+        WorkStatus.failed => l10n.statusFailed,
+        WorkStatus.cancelled => l10n.liveSubagentsCancelled,
+        WorkStatus.unknown => l10n.liveSubagentsUnknown,
+      }),
+      trailing: showStop
+          ? IconButton(
+              key: ValueKey('work-stop-${work.id.value}'),
+              tooltip: stopping ? l10n.liveStopping : l10n.liveStop,
+              onPressed: stopping ? null : () => unawaited(_stopWork(work.id)),
+              icon: Icon(
+                Symbols.stop_circle,
+                color: stopping ? scheme.onSurfaceVariant : scheme.error,
+              ),
+            )
+          : (child != null ? const Icon(Symbols.chevron_right) : null),
+      onTap: enabled && child != null
+          ? () => widget.onAction(_OpenChildAction(child))
+          : null,
     );
   }
 

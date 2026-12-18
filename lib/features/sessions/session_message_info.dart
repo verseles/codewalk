@@ -365,7 +365,13 @@ class _MessageInfoRows extends StatelessWidget {
     final rawTps = tokensPerSecond ?? computeTurnTokensPerSecond([message]);
     final tps = rawTps != null && rawTps.isFinite && rawTps > 0 ? rawTps : null;
     final total = _tokenTotal(message.tokens);
-    final cost = message.cost?.amount?.toStringAsFixed(6);
+    final rawCost = message.cost?.amount?.toStringAsFixed(6);
+    final estimated = message.cost?.estimated == true;
+    final cost = rawCost == null
+        ? null
+        : estimated
+        ? '$rawCost (${l10n.contextUsageEstimated})'
+        : rawCost;
     final rows = <Widget>[
       if (elapsed != null) _InfoRow(Symbols.schedule, elapsed),
       if (tps != null)

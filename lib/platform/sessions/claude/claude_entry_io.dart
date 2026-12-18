@@ -1,5 +1,6 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
+import '../../../shared/l10n/l10n_bridge.dart';
 import '../../../shared/quotas/provider_quota_source.dart';
 import '../../../shared/sessions/permission_mode.dart';
 import '../../../shared/sessions/session_actions.dart';
@@ -27,7 +28,13 @@ SessionActionSource? claudeActionSource(
   EndpointProfile profile,
   EndpointCredential credential, {
   void Function(SessionRef session)? onDeleted,
-}) => ClaudeActionSource(profile, credential, onDeleted: onDeleted);
+  L10nBridge? localizations,
+}) => ClaudeActionSource(
+  profile,
+  credential,
+  onDeleted: onDeleted,
+  localizations: localizations,
+);
 
 SessionHistorySource? claudeHistorySource(
   EndpointProfile profile,
