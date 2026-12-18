@@ -5,6 +5,7 @@ library;
 export 'src/claude_cursor.dart';
 export 'src/claude_endpoint.dart';
 export 'src/claude_events.dart';
+export 'src/claude_history_pages.dart';
 export 'src/claude_initialize.dart';
 export 'src/claude_interactions.dart';
 export 'src/claude_items.dart';
