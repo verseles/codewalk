@@ -5,21 +5,28 @@ import 'package:codewalk_core/codewalk_core.dart';
 import '../../../shared/sessions/command_ids.dart';
 import '../../../shared/sessions/project_trust.dart';
 import '../../../shared/sessions/prompt_outbox.dart';
+import '../../../shared/sessions/session_attachments.dart';
 import '../../../shared/sessions/session_composer_catalog.dart';
 import '../../../shared/sessions/session_goal.dart';
 import '../../../shared/sessions/session_live_source.dart';
 import '../../../shared/sessions/session_permission_reply.dart';
 import '../../../shared/sessions/session_plan.dart';
+import '../../../shared/sessions/session_project_files.dart';
 import '../../../shared/sessions/session_selection.dart';
 import '../../../shared/sessions/session_stop.dart';
+import '../../../shared/sessions/session_terminal.dart';
 import '../../../shared/sessions/session_turn_actions.dart';
 import '../../../shared/sessions/session_unrestricted.dart';
 import '../../../shared/sessions/session_usage.dart';
 import '../../../shared/sessions/session_work_stop.dart';
+import 'claude_attachments.dart';
 import 'claude_composer_catalog.dart';
 import 'claude_goal_port.dart';
+import 'claude_mentions.dart';
 import 'claude_models.dart';
+import 'claude_project_files.dart';
 import 'claude_slot.dart';
+import 'claude_terminal.dart';
 import 'claude_turn_port.dart';
 import 'claude_work_stop.dart';
 
@@ -35,7 +42,11 @@ final class ClaudeLiveHandle
         SessionGoalSource,
         SessionTurnActionSource,
         SessionUsageSource,
-        SessionWorkStopSource {
+        SessionWorkStopSource,
+        SessionAttachmentSource,
+        SessionProjectFilesSource,
+        SessionProjectFileWriteSource,
+        SessionTerminalSource {
   ClaudeLiveHandle(this._slot, this.session, {required this.watching});
 
   final ClaudeSlot _slot;
@@ -261,9 +272,96 @@ final class ClaudeLiveHandle
       ? id.value
       : null;
 
-  late final _catalog = ClaudeComposerCatalog(() => _slot.catalogFor(session));
+  bool _inProject(String root) {
+    if (_closed) return false;
+    final view = _slot.view(session);
+    if (view.phase == SessionLivePhase.closed ||
+        view.phase == SessionLivePhase.evicted) {
+      return false;
+    }
+    final project =
+        _slot.directoryOf(session) ??
+        view.state?.info?.project?.canonicalDirectory;
+    return project == null || project == root;
+  }
+
+  (String, ClaudeProjectFiles)? _files;
+  (String, SessionTerminalPort)? _terminal;
+  String? _lastRoot;
+
+  ClaudeProjectFiles? _filesFor(String root) {
+    if (_closed || !_inProject(root)) return null;
+    final known = _files;
+    if (known != null && known.$1 == root) return known.$2;
+    final files = _slot.projectFilesFor(root, () => _inProject(root));
+    _files = (root, files);
+    return files;
+  }
+
+  late final _mentions = ClaudeFileMentions(
+    (directory) => _closed ? null : _filesFor(directory),
+  );
+  late final _catalog = ClaudeComposerCatalog(
+    () => _slot.catalogFor(session),
+    mentions: _mentions,
+    mentionFilesAvailable: () => !_closed,
+  );
   @override
   SessionComposerCatalog? get composerCatalog => _closed ? null : _catalog;
+
+  @override
+  ProjectFiles? projectFiles(String root) {
+    final files = _filesFor(root);
+    if (files != null) _lastRoot = root;
+    return files;
+  }
+
+  @override
+  Map<String, Capability> get fileCapabilities {
+    if (_closed) return const {};
+    final root = _slot.directoryOf(session) ?? _lastRoot;
+    if (root == null) return const {};
+    return _filesFor(root)?.fileCapabilities ?? const {};
+  }
+
+  @override
+  ProjectFileWriter? projectFileWriter(String root) {
+    if (_closed || !_inProject(root)) return null;
+    final files = _filesFor(root);
+    if (files == null ||
+        files.fileCapabilities[FileCapabilities.write]?.isAvailable != true) {
+      return null;
+    }
+    _lastRoot = root;
+    return files;
+  }
+
+  @override
+  Map<String, Capability> get terminalCapabilities =>
+      _closed ? const {} : ClaudeTerminals.capabilities(available: true);
+
+  @override
+  SessionTerminalPort? terminalFor(String root) {
+    if (_closed || !_inProject(root)) return null;
+    final known = _terminal;
+    if (known != null && known.$1 == root) return known.$2;
+    final port = _slot.terminals.port(root, () => _inProject(root));
+    _terminal = (root, port);
+    return port;
+  }
+
+  @override
+  ClaudeAttachments? get attachments {
+    if (_closed || _slot.attachments.attachments == null) return null;
+    return _slot.attachments;
+  }
+
+  @override
+  bool get supportsStageUpload =>
+      !_closed && _slot.attachments.supportsStageUpload;
+
+  @override
+  bool get supportsMediaRead => !_closed && _slot.attachments.supportsMediaRead;
 
   @override
   Map<String, Capability> get planCapabilities => _closed

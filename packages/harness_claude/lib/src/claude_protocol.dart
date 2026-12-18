@@ -178,6 +178,18 @@ final class ClaudeBlock {
   ClaudeJson get input => object(raw['input']);
   Object? get content => raw['content'];
   bool get isError => raw['is_error'] == true;
+
+  /// The base64 image this block carries, when it is one.
+  ClaudeImage? get image {
+    if (kind != ClaudeBlockKind.image) return null;
+    final source = object(raw['source']);
+    if (source['type'] != 'base64') return null;
+    final mediaType = nonempty(source['media_type']);
+    final data = nonempty(source['data']);
+    return mediaType == null || data == null
+        ? null
+        : ClaudeImage(mediaType: mediaType, base64Data: data);
+  }
 }
 
 List<ClaudeBlock> _blocks(Object? content) =>

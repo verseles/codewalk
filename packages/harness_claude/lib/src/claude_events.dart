@@ -1,5 +1,6 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
+import 'claude_images.dart';
 import 'claude_initialize.dart';
 import 'claude_interactions.dart';
 import 'claude_items.dart';
@@ -17,10 +18,12 @@ final class ClaudeEvents {
     required this.session,
     String? version,
     num? previousCostUsd = 0,
+    this.rememberImage,
   }) : _version = version,
        _cumulativeCost = count(previousCostUsd);
 
   final SessionRef session;
+  final ClaudeRememberImage? rememberImage;
   String? _version;
   num? _cumulativeCost;
   String? _activeCommand;
@@ -29,6 +32,7 @@ final class ClaudeEvents {
   final _receipts = <String, ({String state, DeliveryState delivery})>{};
   final _inputs = <String, UserMessage>{};
   final _replayedInputs = <String, UserMessage>{};
+  final _promptAttachments = <String, List<AttachmentRef>>{};
   final _anchors = <(SessionRef, String), MessageAnchor>{};
   final _streams = <(SessionRef, String), _MessageStream>{};
   final _activeMessages = <SessionRef, String>{};
@@ -406,17 +410,27 @@ final class ClaudeEvents {
     }
     if (_replayedInputs.containsKey(frame.id)) return;
     _replayedInputs[frame.id] = frame;
+    final input = _inputs[frame.id] ?? frame;
     events.add(
       p.upsert(
         _userItem(
           p,
           frame.id,
-          _inputs[frame.id]?.text ?? frame.text,
+          input.text,
           _receipts[frame.id]?.delivery ?? DeliveryState.delivered,
           confirmed: true,
           createdAt: frame.writtenAt,
+          attachments: _imagesOf(frame.id, input),
         ),
       ),
+    );
+  }
+
+  List<AttachmentRef> _imagesOf(String id, UserMessage? frame) {
+    if (frame == null || rememberImage == null) return const [];
+    return _promptAttachments.putIfAbsent(
+      id,
+      () => claudePromptImages(frame, rememberImage),
     );
   }
 
@@ -427,6 +441,7 @@ final class ClaudeEvents {
     DeliveryState delivery, {
     required bool confirmed,
     DateTime? createdAt,
+    List<AttachmentRef> attachments = const [],
   }) => UserInput(
     meta: _item(
       p,
@@ -440,6 +455,7 @@ final class ClaudeEvents {
       turn: id,
     ),
     text: text,
+    attachments: attachments,
     delivery: OpenValue.known(delivery),
     commandId: CommandId(id),
     confirmed: confirmed,
@@ -489,15 +505,17 @@ final class ClaudeEvents {
       events.add(p.execution(ExecutionKind.idle));
     }
     final replayed = _replayedInputs[id];
+    final input = _inputs[id] ?? replayed;
     events.add(
       p.upsert(
         _userItem(
           p,
           id,
-          _inputs[id]?.text ?? replayed?.text ?? '',
+          input?.text ?? '',
           delivery,
           confirmed: replayed != null,
           createdAt: replayed?.writtenAt,
+          attachments: _imagesOf(id, input),
         ),
       ),
     );

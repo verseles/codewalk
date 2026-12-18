@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
 
+import 'claude_images.dart';
 import 'claude_items.dart';
 import 'claude_json.dart';
 import 'claude_protocol.dart';
@@ -395,6 +396,7 @@ List<ClaudeHistoryRecord> claudeTranscriptHistoryRecords(
   required HarnessRef harness,
   required String version,
   Set<int>? selectedOffsets,
+  ClaudeRememberImage? rememberImage,
 }) {
   final results = <String, ({ClaudeBlock block, Object? details})>{};
   for (final entry in chain) {
@@ -422,13 +424,16 @@ List<ClaudeHistoryRecord> claudeTranscriptHistoryRecords(
     return frame;
   }
 
-  final promptByOffset = <int, String?>{};
+  final promptByOffset =
+      <int, ({String text, List<AttachmentRef> attachments})?>{};
   final turns = <int, String?>{};
   String? currentTurn;
   for (final entry in chain) {
     if (entry.type == 'user') {
       final frame = frameFor(entry);
-      final prompt = frame is UserMessage ? _promptText(entry, frame) : null;
+      final prompt = frame is UserMessage
+          ? _prompt(entry, frame, rememberImage)
+          : null;
       promptByOffset[entry.offset] = prompt;
       if (prompt != null) currentTurn = entry.uuid;
     }
@@ -514,7 +519,8 @@ List<ClaudeHistoryRecord> claudeTranscriptHistoryRecords(
               offset,
               UserInput(
                 meta: itemMeta,
-                text: prompt,
+                text: prompt.text,
+                attachments: prompt.attachments,
                 delivery: const OpenValue.known(DeliveryState.delivered),
                 commandId: CommandId(entry.uuid),
                 confirmed: true,
@@ -741,7 +747,11 @@ ClaudeFrame? _frame(ClaudeTranscriptEntry entry) {
 final _commandName = RegExp(r'<command-name>(.*?)</command-name>');
 final _commandArgs = RegExp(r'<command-args>(.*?)</command-args>');
 
-String? _promptText(ClaudeTranscriptEntry entry, UserMessage frame) {
+({String text, List<AttachmentRef> attachments})? _prompt(
+  ClaudeTranscriptEntry entry,
+  UserMessage frame,
+  ClaudeRememberImage? rememberImage,
+) {
   final json = entry.json;
   if (json['isMeta'] == true || json['isCompactSummary'] == true) return null;
   if (frame.synthetic || frame.localCommandOutput) return null;
@@ -757,6 +767,7 @@ String? _promptText(ClaudeTranscriptEntry entry, UserMessage frame) {
     final args = _commandArgs.firstMatch(text)?.group(1)?.trim() ?? '';
     text = args.isEmpty ? name : '$name $args';
   }
-  if (text.trim().isEmpty) return null;
-  return text;
+  final attachments = claudePromptImages(frame, rememberImage);
+  if (text.trim().isEmpty && attachments.isEmpty) return null;
+  return (text: text, attachments: attachments);
 }

@@ -7,6 +7,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'claude_cursor.dart';
 import 'claude_events.dart';
 import 'claude_history_pages.dart';
+import 'claude_images.dart';
 import 'claude_initialize.dart';
 import 'claude_protocol.dart';
 import 'claude_runs.dart';
@@ -23,6 +24,7 @@ bool claudeAttachedOwnRun(ClaudeWatch watch) =>
 mixin ClaudeSessionEngine {
   ClaudeRuns get runs;
   ClaudeHistoryPages get history;
+  ClaudeRememberImage? get rememberImage;
   SessionStore get store;
   String get claudePath;
   Future<String?> Function(String directory) get authorizeLaunch;
@@ -219,6 +221,7 @@ mixin ClaudeSessionEngine {
         session: ref,
         version: version,
         previousCostUsd: ownInfo != null && ownInfo.outSize > 0 ? null : 0,
+        rememberImage: rememberImage,
       );
       watch.syncedAt = now();
       watch.phase = ClaudeWatchPhase.live;
@@ -909,7 +912,11 @@ mixin ClaudeSessionEngine {
       ..resolved.clear();
     cancelStop(watch);
     failPendingControls(watch);
-    watch.events = ClaudeEvents(session: ref, version: version);
+    watch.events = ClaudeEvents(
+      session: ref,
+      version: version,
+      rememberImage: rememberImage,
+    );
     final ownership = claudeOwnership(
       now: now(),
       external: watch.externalOwner,

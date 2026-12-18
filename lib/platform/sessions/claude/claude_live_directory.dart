@@ -5,6 +5,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import '../../../shared/sessions/permission_mode.dart';
 import '../../../shared/sessions/project_trust.dart';
 import '../../../shared/sessions/session_actions.dart';
+import '../../../shared/sessions/session_attachments.dart';
 import '../../../shared/sessions/session_catalog_changes.dart';
 import '../../../shared/sessions/session_live_source.dart';
 import '../../storage/payload_store.dart';
@@ -14,6 +15,7 @@ import 'claude_project_trust.dart';
 import 'claude_servers.dart';
 import 'claude_slot.dart';
 import 'claude_support.dart';
+import 'claude_workspace.dart';
 
 /// One mutable session coordinator per saved Claude Code server.
 final class ClaudeLiveDirectory
@@ -22,8 +24,10 @@ final class ClaudeLiveDirectory
     ClaudeServers? servers,
     this.files = openClaudeSftpFiles,
     this.payloads,
+    this.blobs,
     this.permissionModes,
     DateTime Function()? now,
+    this.workspace = const ClaudeWorkspaceHooks(),
   }) : _servers = servers ?? ClaudeServers.shared,
        _trust = ClaudeProjectTrust(payloads),
        _now = now ?? DateTime.now;
@@ -32,7 +36,9 @@ final class ClaudeLiveDirectory
   final ClaudeProjectTrust _trust;
   final ClaudeFilesOpener files;
   final PayloadStore? payloads;
+  final AttachmentBlobRepository? blobs;
   final PermissionModePolicy? permissionModes;
+  final ClaudeWorkspaceHooks workspace;
   final DateTime Function() _now;
   final _queue = KeySerialExecutor();
   final _slots = <String, ClaudeSlot>{};
@@ -149,6 +155,8 @@ final class ClaudeLiveDirectory
         payloads: payloads,
         queue: _queue,
         now: _now,
+        blobs: blobs,
+        workspace: workspace,
       );
       return slot;
     });

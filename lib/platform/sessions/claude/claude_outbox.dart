@@ -5,9 +5,12 @@ import 'package:crypto/crypto.dart';
 import 'package:harness_claude/harness_claude.dart';
 
 import '../../../shared/sessions/command_ids.dart';
+import '../../../shared/sessions/composer_mentions.dart';
 import '../../../shared/sessions/prompt_outbox.dart';
+import '../../../shared/sessions/session_attachments.dart';
 import '../../storage/payload_store.dart';
 import '../../storage/storage_support.dart';
+import 'claude_attachments.dart';
 
 /// The local durable side of Claude's UUID-based prompt delivery. An admission
 /// is not a delivery: only a matching input in the stream or history settles
@@ -23,6 +26,8 @@ final class ClaudeOutbox implements PromptOutbox {
     required this.queue,
     required this.now,
     this.onRowsChanged,
+    this.blobs,
+    this.attachments,
   });
 
   final ClaudeSessions sessions;
@@ -33,6 +38,8 @@ final class ClaudeOutbox implements PromptOutbox {
   final bool Function() isCurrent;
   final KeySerialExecutor queue;
   final DateTime Function() now;
+  final AttachmentBlobRepository? blobs;
+  final ClaudeAttachments? attachments;
 
   /// Tells the lease holder that this session's rows changed, so a pending
   /// row can need a settle even when the stream stays quiet.
@@ -75,6 +82,9 @@ final class ClaudeOutbox implements PromptOutbox {
     commandId: prompt.id,
     messageId: prompt.uuid,
     text: prompt.text,
+    displayText: prompt.displayText,
+    attachments: prompt.attachments,
+    mentions: prompt.mentions,
     delivery: Delivery.queue,
     state: prompt.state == SubmissionKind.sending
         ? SubmissionKind.uncertain
@@ -100,11 +110,11 @@ final class ClaudeOutbox implements PromptOutbox {
     if (session.harnessRef != sessions.harness || !canSend(session)) {
       return const OutboxSubmission.refused('unavailable');
     }
-    if (draft.attachments.isNotEmpty) {
-      return const OutboxSubmission.refused('unsupportedAttachment');
-    }
-    if (draft.text.trim().isEmpty) {
+    if (draft.text.trim().isEmpty && draft.attachments.isEmpty) {
       return const OutboxSubmission.refused('emptyPrompt');
+    }
+    if (draft.attachments.isNotEmpty && attachments == null) {
+      return const OutboxSubmission.refused('unsupportedAttachment');
     }
     if (!await authorize(session)) {
       return const OutboxSubmission.refused('projectTrustRequired');
@@ -122,19 +132,66 @@ final class ClaudeOutbox implements PromptOutbox {
     if (!canSend(session) || isCurrent?.call() == false) {
       return const OutboxSubmission.refused('cancelledBeforeSend');
     }
+    var wireText = draft.text;
+    String? displayText;
+    var images = const <_StoredImage>[];
+    if (draft.attachments.isNotEmpty) {
+      final ClaudePreparedPrompt prepared;
+      try {
+        prepared = await attachments!.encode(
+          draft,
+          sessionId: session.nativeId,
+        );
+      } on ClaudePromptRefused catch (error) {
+        return OutboxSubmission.refused(error.reason);
+      } on Object {
+        return const OutboxSubmission.refused('uploadFailed');
+      }
+      wireText = prepared.text;
+      displayText = draft.text;
+      images = [
+        for (final image in prepared.images)
+          _StoredImage(
+            mediaType: image.mediaType,
+            sha256: sha256.convert(base64.decode(image.base64Data)).toString(),
+          ),
+      ];
+      if (images.isNotEmpty && blobs == null) {
+        return const OutboxSubmission.refused('notPersisted');
+      }
+      if (wireText.trim().isEmpty && images.isEmpty) {
+        return const OutboxSubmission.refused('emptyPrompt');
+      }
+      if (!canSend(session) || isCurrent?.call() == false) {
+        return const OutboxSubmission.refused('cancelledBeforeSend');
+      }
+    }
     while (rows.length >= _maxEntries) {
       final old = rows.indexWhere((p) => p.terminal && !p.takenBack);
       if (old < 0) return const OutboxSubmission.refused('full');
-      rows.removeAt(old);
+      _unpin(rows.removeAt(old).id);
     }
     final at = now();
-    final prompt = _Prompt(commandId, draft.text, at, at);
+    final prompt = _Prompt(commandId, wireText, at, at)
+      ..displayText = displayText
+      ..images = images
+      ..attachments = draft.attachments
+      ..mentions = draft.mentions;
+    if (images.isNotEmpty) {
+      try {
+        await blobs?.pin(_pinOwner(commandId), images.map((i) => i.sha256));
+      } on Object {
+        return const OutboxSubmission.refused('notPersisted');
+      }
+    }
     rows.add(prompt);
     try {
       if (!await _save(key, rows)) {
+        _unpin(commandId);
         return const OutboxSubmission.refused('full');
       }
     } on Object {
+      _unpin(commandId);
       return const OutboxSubmission.refused('notPersisted');
     }
     if (isCurrent?.call() == false || !this.isCurrent()) {
@@ -153,9 +210,32 @@ final class ClaudeOutbox implements PromptOutbox {
     return OutboxSubmission.recorded(_entry(session, prompt), sent: sent);
   });
 
+  static String _pinOwner(CommandId id) => 'claude-outbox:${id.value}';
+
+  void _unpin(CommandId id) => blobs?.unpin(_pinOwner(id)).ignore();
+
   Future<void> _send(SessionRef ref, _Prompt prompt) async {
     try {
-      final receipt = await sessions.send(ref, prompt.id, text: prompt.text);
+      final images = <ClaudeImage>[];
+      for (final stored in prompt.images) {
+        final bytes = await blobs?.readBytes(
+          stored.sha256,
+          maxBytes: ClaudeAttachments.maxBytes,
+        );
+        if (bytes == null) throw StateError('Missing outbox image');
+        images.add(
+          ClaudeImage(
+            mediaType: stored.mediaType,
+            base64Data: base64.encode(bytes),
+          ),
+        );
+      }
+      final receipt = await sessions.send(
+        ref,
+        prompt.id,
+        text: prompt.text,
+        images: images,
+      );
       final kind = receipt.state.known;
       final reason = receipt.error?.rawType ?? receipt.reason;
       prompt
@@ -213,7 +293,10 @@ final class ClaudeOutbox implements PromptOutbox {
         if (row == null) return false;
         rows.remove(row);
         final saved = await _save(key, rows);
-        if (saved) _rowsChanged(session);
+        if (saved) {
+          _rowsChanged(session);
+          _unpin(commandId);
+        }
         return saved;
       });
 
@@ -336,21 +419,48 @@ final class ClaudeOutbox implements PromptOutbox {
   ) async => const OutboxMutation.refused('unavailable');
 }
 
+final class _StoredImage {
+  const _StoredImage({required this.mediaType, required this.sha256});
+  final String mediaType;
+  final String sha256;
+}
+
 final class _Prompt {
   _Prompt(this.id, this.text, this.created, this.updated);
 
-  factory _Prompt.read(Map<String, Object?> json) =>
-      _Prompt(
-          CommandId(json['id']! as String),
-          json['text']! as String,
-          DateTime.parse(json['created']! as String),
-          DateTime.parse(json['updated']! as String),
-        )
-        ..state = SubmissionKind.values.byName(json['state']! as String)
-        ..reason = json['reason'] as String?
-        ..replays = json['replays']! as int
-        ..fence = CancellationFence.values.byName(json['fence']! as String)
-        ..takenBack = json['takenBack'] == true;
+  factory _Prompt.read(Map<String, Object?> json) {
+    final rawAttachments = json['attachments'];
+    final rawImages = json['images'];
+    return _Prompt(
+        CommandId(json['id']! as String),
+        json['text']! as String,
+        DateTime.parse(json['created']! as String),
+        DateTime.parse(json['updated']! as String),
+      )
+      ..state = SubmissionKind.values.byName(json['state']! as String)
+      ..reason = json['reason'] as String?
+      ..replays = json['replays']! as int
+      ..fence = CancellationFence.values.byName(json['fence']! as String)
+      ..takenBack = json['takenBack'] == true
+      ..displayText = json['displayText'] as String?
+      ..mentions = decodeMentionRefs(json['mentions'])
+      ..attachments = [
+        for (final value in rawAttachments is List ? rawAttachments : const [])
+          if (StagedAttachment.fromJson(value) case final staged?)
+            staged.toAttachmentRef(),
+      ]
+      ..images = [
+        for (final value in rawImages is List ? rawImages : const [])
+          if (value is Map &&
+              value['media_type'] is String &&
+              value['sha256'] is String &&
+              RegExp(r'^[0-9a-f]{64}$').hasMatch(value['sha256']! as String))
+            _StoredImage(
+              mediaType: value['media_type']! as String,
+              sha256: value['sha256']! as String,
+            ),
+      ];
+  }
 
   final CommandId id;
   final String text;
@@ -361,6 +471,10 @@ final class _Prompt {
   int replays = 0;
   CancellationFence fence = CancellationFence.none;
   bool takenBack = false;
+  String? displayText;
+  List<AttachmentRef> attachments = const [];
+  List<MentionRef> mentions = const [];
+  List<_StoredImage> images = const [];
 
   String get uuid => claudeMessageUuid(id);
   bool get terminal => switch (state) {
@@ -374,6 +488,18 @@ final class _Prompt {
   Map<String, Object?> get json => {
     'id': id.value,
     'text': text,
+    if (displayText != null) 'displayText': displayText,
+    if (attachments.isNotEmpty)
+      'attachments': [
+        for (final file in attachments)
+          ?StagedAttachment.fromAttachmentRef(file)?.toJson(),
+      ],
+    if (mentions.isNotEmpty) 'mentions': encodeMentionRefs(mentions),
+    if (images.isNotEmpty)
+      'images': [
+        for (final image in images)
+          {'media_type': image.mediaType, 'sha256': image.sha256},
+      ],
     'created': created.toIso8601String(),
     'updated': updated.toIso8601String(),
     'state': state.name,

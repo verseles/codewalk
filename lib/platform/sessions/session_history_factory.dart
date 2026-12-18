@@ -13,7 +13,7 @@ SessionHistorySource createSessionHistorySource(
   AttachmentBlobRepository? blobs,
 }) => profile.endpoint.scheme == 'ssh'
     ? profile.harnessKind == 'claude'
-          ? claudeHistorySource(profile, credential, session) ??
+          ? claudeHistorySource(profile, credential, session, blobs: blobs) ??
                 (throw const SessionHistoryException(
                   SessionHistoryFailure.unsupportedPlatform,
                 ))

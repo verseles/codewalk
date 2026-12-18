@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:codewalk/platform/sessions/claude/claude_live_directory.dart';
 import 'package:codewalk/platform/sessions/claude/claude_live_handle.dart';
 import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
+import 'package:codewalk/platform/storage/attachment_blob_store.dart';
 import 'package:codewalk/shared/sessions/command_ids.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
 import 'package:codewalk/shared/sessions/prompt_outbox.dart';
@@ -20,8 +22,13 @@ typedef ClaudeHarness = ({
   ClaudeServers servers,
   ClaudeFixedMode mode,
   ClaudeMemoryStore payloads,
+  MemoryAttachmentBlobStore blobs,
   ClaudeLiveDirectory directory,
 });
+
+final _onePixelPng = base64.decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aJ1sAAAAASUVORK5CYII=',
+);
 
 /// Runs the scenarios that must behave the same against the fake CLI and
 /// the installed one (`CLAUDE_LIVE=1`).
@@ -60,11 +67,13 @@ void defineSharedClaudeScenarios({
       final activeServers = servers ?? serversOf(target);
       final mode = ClaudeFixedMode(PermissionMode.ask);
       final payloads = store ?? ClaudeMemoryStore();
+      final blobs = MemoryAttachmentBlobStore();
       final directory = directoryOf(
         target: target,
         servers: activeServers,
         mode: mode,
         payloads: payloads,
+        blobs: blobs,
       );
       addTearDown(directory.close);
       return (
@@ -72,6 +81,7 @@ void defineSharedClaudeScenarios({
         servers: activeServers,
         mode: mode,
         payloads: payloads,
+        blobs: blobs,
         directory: directory,
       );
     }
@@ -616,6 +626,47 @@ void defineSharedClaudeScenarios({
           () => offline.selectionState.selection?.modeId == 'plan',
           'stored mode without run',
         );
+      },
+    );
+
+    test(
+      'an image prompt reaches the model as an image block and completes',
+      () async {
+        final h = await openHarness();
+        final (_, handle) = await create(h);
+        expect(handle.attachments, isNotNull);
+        expect(handle.attachments!.acceptsImages, isTrue);
+        expect(handle.attachments!.acceptsFiles, isTrue);
+        expect(handle.attachments!.acceptsAudio, isTrue);
+        expect(handle.attachments!.acceptsLocation, isTrue);
+        expect(handle.supportsStageUpload, isTrue);
+        expect(handle.supportsMediaRead, isTrue);
+        final saved = await h.blobs.putBytes(_onePixelPng);
+        final image = AttachmentRef(
+          id: 'dot',
+          name: 'dot.png',
+          mimeType: 'image/png',
+          content: OutputRef(id: 'local:${saved.sha256}'),
+        );
+        final submitted = await handle.outbox!.submit(
+          session: handle.session,
+          commandId: mintCommandId(),
+          draft: PromptDraft(text: 'SCRIPT:text', attachments: [image]),
+          delivery: Delivery.immediate,
+        );
+        expect(submitted.entry, isNotNull, reason: submitted.refusal);
+        await waitAnswer(handle);
+        if (!target.isFake) {
+          expect(target.mockRequestLog, contains('images=base64:image/png'));
+        } else {
+          final said = handle.current.state!.timeline
+              .whereType<UserInput>()
+              .single;
+          expect(said.attachments, hasLength(1));
+          expect(said.attachments.single.kind.known, AttachmentKind.image);
+          final read = await handle.attachments!.read(said.attachments.single);
+          expect(read!.bytes, _onePixelPng);
+        }
       },
     );
 

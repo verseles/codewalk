@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_history_pages.dart';
+import 'claude_images.dart';
 import 'claude_scripts.dart';
 import 'claude_shell.dart';
 import 'claude_transcript_parser.dart';
@@ -30,6 +31,7 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
     required this.version,
     DateTime Function()? now,
     this.pageSize = claudeHistoryPageEntries,
+    this.rememberImage,
   }) : _now = now ?? DateTime.now {
     if (!configRoot.startsWith('/')) {
       throw ArgumentError.value(configRoot, 'configRoot', 'Must be absolute');
@@ -47,6 +49,7 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
   final String configRoot;
   final String version;
   final int pageSize;
+  final ClaudeRememberImage? rememberImage;
   final DateTime Function() _now;
 
   /// Lists every transcript the `sessions` script reports.
@@ -186,6 +189,7 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
       harness: harness,
       version: version,
       selectedOffsets: selectedOffsets,
+      rememberImage: rememberImage,
     );
     final byOffset = <int, List<TimelineItem>>{};
     for (final record in records) {

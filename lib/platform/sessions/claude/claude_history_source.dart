@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_claude/harness_claude.dart';
 
+import '../../../shared/sessions/session_attachments.dart';
 import '../../../shared/sessions/session_history_source.dart';
+import 'claude_attachments.dart';
 import 'claude_servers.dart';
 import 'claude_support.dart';
 
@@ -11,15 +13,18 @@ import 'claude_support.dart';
 /// then older ones through the parser's byte-offset cursor. A child's agent
 /// transcript is read the same way as read-only history; this source never
 /// starts or writes a run.
-final class ClaudeHistorySource implements SessionHistorySource {
+final class ClaudeHistorySource
+    implements SessionHistorySource, SessionAttachmentSource {
   ClaudeHistorySource(
     EndpointProfile profile,
     EndpointCredential credential,
     this.session, {
     ClaudeServers? servers,
+    AttachmentBlobRepository? blobs,
     int pageSize = claudeHistoryPageEntries,
     DateTime Function()? now,
   }) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)),
+       _blobs = blobs,
        _pageSize = pageSize,
        _now = now {
     if (pageSize <= 0) {
@@ -37,9 +42,23 @@ final class ClaudeHistorySource implements SessionHistorySource {
   final HarnessRef harness;
   final int _pageSize;
   final DateTime Function()? _now;
+  final AttachmentBlobRepository? _blobs;
   late final ClaudeLease? _lease;
   bool _closed = false;
   final _tasks = <_HistoryTask>{};
+  late final _attachments = ClaudeAttachments(
+    blobs: _blobs,
+    usable: () => !_closed,
+  );
+
+  @override
+  AttachmentFacet? get attachments => _closed ? null : _attachments.attachments;
+
+  @override
+  bool get supportsStageUpload => false;
+
+  @override
+  bool get supportsMediaRead => !_closed;
 
   void _ensureLive(ClaudeServer server) {
     switch (server.phase) {
@@ -120,6 +139,7 @@ final class ClaudeHistorySource implements SessionHistorySource {
         version: claudeVersion(server),
         pageSize: _pageSize,
         now: _now ?? DateTime.now,
+        rememberImage: _attachments.rememberTranscriptImage,
       );
       final ClaudeHistoryPage page;
       if (cursor == null) {

@@ -1,7 +1,9 @@
 import 'package:codewalk/platform/sessions/claude/claude_live_directory.dart';
 import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
+import 'package:codewalk/platform/sessions/claude/claude_workspace.dart';
 import 'package:codewalk/platform/storage/payload_store.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
+import 'package:codewalk/shared/sessions/session_attachments.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,12 +26,16 @@ ClaudeLiveDirectory directoryOf({
   required ClaudeServers servers,
   required PermissionModePolicy mode,
   required PayloadStore payloads,
+  AttachmentBlobRepository? blobs,
+  ClaudeWorkspaceHooks workspace = const ClaudeWorkspaceHooks(),
   DateTime Function()? now,
 }) => ClaudeLiveDirectory(
   servers: servers,
   files: (_) async => LocalTestFiles('/'),
   payloads: payloads,
+  blobs: blobs,
   permissionModes: mode,
+  workspace: workspace,
   now: now ?? target.now,
 );
 

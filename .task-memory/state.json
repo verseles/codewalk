@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 46,
+  "artifact_seq": 45,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -748,22 +748,6 @@
       "stage": "CONT29",
       "supersedes": null,
       "title": "B3b ligacao C11 no app"
-    },
-    "A0046": {
-      "active": true,
-      "bytes": 1280,
-      "created_at": "2026-12-18T06:30:50Z",
-      "evidence": "/tmp/opencode/cc-plan/b3a-live-dir-neo.log",
-      "id": "A0046",
-      "impact": "Bloco 3 implementado (falta integrar sobre o bloco 2 corrigido)",
-      "origin": "senior ses_d785c7592ffetSP7Qk5qQM9ROB (deepseek)",
-      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0046.md",
-      "purpose": "Renomear/apagar/copiar, desfazer arquivos, goal, compactar, parar tarefas, custo estimado no app",
-      "rerun_when": "base mudar",
-      "sha256": "40c94b70dcaaa0853b1b16fd57618d650abc497428a5855e0c9527b5d7ed7c77",
-      "stage": "CONT29",
-      "supersedes": null,
-      "title": "B3a ligacao C9/C10 no app"
     }
   },
   "checklist": [
@@ -1519,21 +1503,17 @@
     {
       "at": "2026-12-18T06:15:00Z",
       "text": "Correcoes da rodada 1 do bloco 2 despachadas (deepseek): pacote/servidor F1-F8,F12-F22,F25,F28 -> senior ses_d78362185ffe7MbOUendxyhVV5 em codewalk-cc (spec /tmp/opencode/cc-plan/b2fix-pkg-spec.md); app/gravador F9,F10,F11,F23,F24,F26,F27 -> senior ses_d78360d1affeZZzaGlx0gGWfBW em codewalk-b2app (11588656; spec b2fix-app-spec.md). CC-sonnet#12 (versionUnverified) enviado ao B3a. Depois: commit das duas frentes em codewalk-cc, gate no neo, re-revisao (rodada 2) obrigatoria (concorrencia/seguranca/interfaces). Doc C12: ADR-073 registrar watchdog por run e busca do claude via shell de login. op_762cf18a812a cobre -S, Inkling, B3a, B3b e as 2 correcoes."
-    },
-    {
-      "at": "2026-12-18T06:16:02Z",
-      "text": "B3b commitado em codewalk-b3b d27ede52 (base 25a1c1b7). Regressoes da base do bloco 3 ('truncated run log' fake: 'Timed out waiting for answer after resync'; 'wake re-attaches' live) vem por eliminacao da C9/C10-pkg (f640fd68), ja que a C11 isolada so trouxe arquivos novos; investigar e corrigir na integracao do bloco 3 depois do push do bloco 2 (as correcoes b2 F3/F6/F20 mexem no mesmo caminho de resync/reattach)."
     }
   ],
-  "generation": 255,
+  "generation": 252,
   "next_action": "Aguardar correcoes b2 (pkg + app), B3a, B3b, -S; integrar correcoes, gate, re-revisao",
   "pending_operation": {
-    "expected_bytes": 30000,
-    "expected_seconds": 4800,
-    "id": "op_71401bd20643",
+    "expected_bytes": 40000,
+    "expected_seconds": 5400,
+    "id": "op_489741087915",
     "kind": "subagent",
-    "prepared_at": "2026-12-18T06:30:50Z",
-    "purpose": "Restante: -S da revisao b2, Inkling, correcoes b2 (pkg ses_d78362185ffe7MbOUendxyhVV5 + app ses_d78360d1affeZZzaGlx0gGWfBW)"
+    "prepared_at": "2026-12-18T06:15:45Z",
+    "purpose": "Restante: -S da revisao b2, Inkling, B3a, correcoes b2 (pkg + app) e bisseccao das 2 falhas da base do bloco 3"
   },
   "queued_followups": [
     {
@@ -1585,7 +1565,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T06:30:50Z",
+  "updated_at": "2026-12-18T06:15:45Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

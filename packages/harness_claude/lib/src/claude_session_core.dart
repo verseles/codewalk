@@ -6,6 +6,7 @@ import 'claude_cursor.dart';
 import 'claude_events.dart';
 import 'claude_fork_session.dart';
 import 'claude_history_pages.dart';
+import 'claude_images.dart';
 import 'claude_initialize.dart';
 import 'claude_mutations.dart';
 import 'claude_protocol.dart';
@@ -23,6 +24,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     required this.history,
     required this.claudePath,
     required this.authorizeLaunch,
+    this.rememberImage,
     String version = '2.1.350',
     int maxSessions = 64,
     DateTime Function()? now,
@@ -59,6 +61,8 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
   final HarnessRef harness;
   @override
   final ClaudeHistoryPages history;
+  @override
+  final ClaudeRememberImage? rememberImage;
   @override
   final String claudePath;
   @override

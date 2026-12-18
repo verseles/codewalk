@@ -1,6 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_history_pages.dart';
+import 'claude_images.dart';
 import 'claude_initialize.dart';
 import 'claude_mutations.dart';
 import 'claude_protocol.dart';
@@ -18,6 +19,7 @@ final class ClaudeSessions {
     required ClaudeHistoryPages history,
     required String claudePath,
     required Future<String?> Function(String directory) authorizeLaunch,
+    ClaudeRememberImage? rememberImage,
     String version = '2.1.350',
     int maxSessions = 64,
     DateTime Function()? now,
@@ -36,6 +38,7 @@ final class ClaudeSessions {
          harness: harness,
          history: history,
          claudePath: claudePath,
+         rememberImage: rememberImage,
          version: version,
          authorizeLaunch: authorizeLaunch,
          maxSessions: maxSessions,

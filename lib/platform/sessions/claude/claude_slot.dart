@@ -7,6 +7,7 @@ import '../../../shared/sessions/command_ids.dart';
 import '../../../shared/sessions/permission_mode.dart';
 import '../../../shared/sessions/project_trust.dart';
 import '../../../shared/sessions/session_actions.dart';
+import '../../../shared/sessions/session_attachments.dart';
 import '../../../shared/sessions/session_catalog_changes.dart';
 import '../../../shared/sessions/session_live_source.dart';
 import '../../../shared/sessions/session_permission_reply.dart';
@@ -14,14 +15,18 @@ import '../../../shared/sessions/session_selection.dart';
 import '../../../shared/sessions/session_stop.dart';
 import '../../storage/payload_store.dart';
 import '../../storage/storage_support.dart';
+import 'claude_attachments.dart';
 import 'claude_files.dart';
 import 'claude_live_data.dart';
 import 'claude_live_handle.dart';
 import 'claude_models.dart';
 import 'claude_outbox.dart';
+import 'claude_project_files.dart';
 import 'claude_project_trust.dart';
 import 'claude_servers.dart';
 import 'claude_support.dart';
+import 'claude_terminal.dart';
+import 'claude_workspace.dart';
 
 /// One server's shared watches, policy and mutation fences.
 final class ClaudeSlot {
@@ -37,6 +42,8 @@ final class ClaudeSlot {
     required this.payloads,
     required this.queue,
     required this.now,
+    this.blobs,
+    this.workspace = const ClaudeWorkspaceHooks(),
   });
 
   final ClaudeLease lease;
@@ -50,10 +57,22 @@ final class ClaudeSlot {
   final PayloadStore? payloads;
   final KeySerialExecutor queue;
   final DateTime Function() now;
+  final AttachmentBlobRepository? blobs;
+  final ClaudeWorkspaceHooks workspace;
   ClaudeServer get server => lease.server;
   ClaudeLiveData get data => server.data;
 
   late final ClaudeSessions sessions;
+  late final ClaudeAttachments attachments = claudeAttachmentsFor(
+    server,
+    blobs: blobs,
+    usable: () => !closed && _current,
+    openUploads: workspace.uploads,
+  );
+  late final ClaudeTerminals terminals = claudeTerminalsFor(
+    server,
+    open: workspace.pty,
+  );
   ClaudeOutbox? outbox;
   bool _started = false;
   bool closed = false;
@@ -97,8 +116,10 @@ final class ClaudeSlot {
         configRoot: claudeConfigRoot(server),
         version: claudeVersion(server),
         now: now,
+        rememberImage: attachments.rememberTranscriptImage,
       ),
       claudePath: path,
+      rememberImage: attachments.rememberTranscriptImage,
       version: claudeVersion(server),
       now: now,
       authorizeLaunch: _authorize,
@@ -119,6 +140,8 @@ final class ClaudeSlot {
         onRowsChanged: (ref) {
           if (!closed) _scheduleSettle(ref, Duration.zero);
         },
+        blobs: blobs,
+        attachments: attachments,
       );
     }
     _started = true;
@@ -132,6 +155,16 @@ final class ClaudeSlot {
   String? _directory(SessionRef ref) =>
       sessions.store.peek(ref)?.info?.project?.canonicalDirectory ??
       data.created[ref.nativeId]?.info.project?.canonicalDirectory;
+
+  String? directoryOf(SessionRef ref) => _directory(ref);
+
+  ClaudeProjectFiles projectFilesFor(String root, bool Function() usable) =>
+      claudeProjectFilesFor(
+        server,
+        ProjectRef(server.harness.host, root),
+        usable,
+        openSftp: workspace.sftp,
+      );
 
   Future<String?> _authorize(String directory) async {
     try {
@@ -655,6 +688,7 @@ final class ClaudeSlot {
       timer.cancel();
     }
     _retries.clear();
+    unawaited(terminals.close());
     permissionModes?.removeListener(considerAutoApproval);
     for (final handle in handles) {
       handle.detach();

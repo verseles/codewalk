@@ -8,6 +8,7 @@ export 'src/claude_events.dart';
 export 'src/claude_fork_scripts.dart';
 export 'src/claude_fork_transform.dart';
 export 'src/claude_history_pages.dart';
+export 'src/claude_images.dart';
 export 'src/claude_initialize.dart';
 export 'src/claude_interactions.dart';
 export 'src/claude_items.dart';

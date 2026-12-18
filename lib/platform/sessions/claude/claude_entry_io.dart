@@ -39,8 +39,9 @@ SessionActionSource? claudeActionSource(
 SessionHistorySource? claudeHistorySource(
   EndpointProfile profile,
   EndpointCredential credential,
-  SessionRef session,
-) => ClaudeHistorySource(profile, credential, session);
+  SessionRef session, {
+  AttachmentBlobRepository? blobs,
+}) => ClaudeHistorySource(profile, credential, session, blobs: blobs);
 
 SessionLiveDirectory? claudeLiveDirectory({
   PayloadStore? payloads,
@@ -49,6 +50,7 @@ SessionLiveDirectory? claudeLiveDirectory({
   DateTime Function()? now,
 }) => ClaudeLiveDirectory(
   payloads: payloads,
+  blobs: blobs,
   permissionModes: permissionModes,
   now: now,
 );

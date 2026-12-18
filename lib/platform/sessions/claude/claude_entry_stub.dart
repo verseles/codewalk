@@ -27,8 +27,9 @@ SessionActionSource? claudeActionSource(
 SessionHistorySource? claudeHistorySource(
   EndpointProfile profile,
   EndpointCredential credential,
-  SessionRef session,
-) => null;
+  SessionRef session, {
+  AttachmentBlobRepository? blobs,
+}) => null;
 
 SessionLiveDirectory? claudeLiveDirectory({
   PayloadStore? payloads,

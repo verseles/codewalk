@@ -9,9 +9,12 @@ import '../../../shared/sessions/session_catalog_source.dart';
 import '../../../shared/sessions/session_composer_catalog.dart';
 import 'claude_composer_catalog.dart';
 import 'claude_files.dart';
+import 'claude_mentions.dart';
 import 'claude_models.dart';
+import 'claude_project_files.dart';
 import 'claude_servers.dart';
 import 'claude_support.dart';
+import 'claude_workspace.dart';
 
 /// The conversations, projects and directories of one Claude Code server.
 ///
@@ -32,9 +35,11 @@ final class ClaudeCatalogSource
     DateTime Function()? now,
     this.refreshInterval = const Duration(seconds: 30),
     ClaudeFilesOpener? files,
+    ClaudeServerWorkspaceOpener? workspace,
   }) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)),
        _now = now ?? DateTime.now,
-       _files = files ?? openClaudeSftpFiles {
+       _files = files ?? openClaudeSftpFiles,
+       _workspace = workspace {
     if (refreshInterval.isNegative) {
       throw ArgumentError.value(
         refreshInterval,
@@ -54,6 +59,7 @@ final class ClaudeCatalogSource
   final DateTime Function() _now;
   final Duration refreshInterval;
   final ClaudeFilesOpener _files;
+  final ClaudeServerWorkspaceOpener? _workspace;
   late final ClaudeLease? _lease;
   bool _closed = false;
   DateTime? _snapshotAt;
@@ -607,7 +613,25 @@ final class ClaudeCatalogSource
     return _closed || server == null ? null : server.data.catalog;
   }
 
-  late final _composerCatalog = ClaudeComposerCatalog(() => _initialize);
+  ClaudeProjectFiles? _mentionFiles(String directory) {
+    final lease = _lease;
+    if (lease == null || _closed) return null;
+    final clean = claudeCleanAbsolute(directory);
+    if (clean == null) return null;
+    return claudeProjectFilesFor(
+      lease.server,
+      ProjectRef(harness.host, clean),
+      () => !_closed && lease.server.phase != ClaudeServerPhase.closed,
+      openSftp: _workspace,
+    );
+  }
+
+  late final _mentions = ClaudeFileMentions(_mentionFiles);
+  late final _composerCatalog = ClaudeComposerCatalog(
+    () => _initialize,
+    mentions: _mentions,
+    mentionFilesAvailable: () => !_closed && _lease != null,
+  );
   @override
   SessionComposerCatalog? get composerCatalog =>
       _closed ? null : _composerCatalog;

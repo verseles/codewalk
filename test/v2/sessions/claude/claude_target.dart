@@ -31,6 +31,10 @@ abstract interface class ClaudeUnderTest {
   /// Marks the isolated config as signed in or out (fake only).
   void setSignedIn(bool signedIn);
 
+  /// The Messages mock's request log when this is the live rig; empty for the
+  /// fake, which has no Messages mock.
+  String get mockRequestLog;
+
   Future<void> stop();
 }
 
@@ -85,6 +89,9 @@ final class FakeClaudeTarget implements ClaudeUnderTest {
   @override
   void setSignedIn(bool signedIn) =>
       _harness.env['FAKE_CLAUDE_LOGGED_IN'] = signedIn ? '1' : '0';
+
+  @override
+  String get mockRequestLog => '';
 
   @override
   Future<void> stop() async {
@@ -331,6 +338,12 @@ final class LiveClaudeTarget implements ClaudeUnderTest {
       throw UnsupportedError('live target');
   @override
   void setSignedIn(bool signedIn) => throw UnsupportedError('live target');
+
+  @override
+  String get mockRequestLog {
+    final file = File('${_root.path}/requests.log');
+    return file.existsSync() ? file.readAsStringSync() : '';
+  }
 
   @override
   Future<void> stop() async {

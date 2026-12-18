@@ -6,6 +6,7 @@ import 'claude_events.dart';
 import 'claude_fork.dart';
 import 'claude_fork_transform.dart';
 import 'claude_history_pages.dart';
+import 'claude_images.dart';
 import 'claude_runs.dart';
 import 'claude_scripts.dart';
 import 'claude_session_core.dart';
@@ -15,6 +16,7 @@ import 'claude_session_support.dart';
 mixin ClaudeSessionFork {
   ClaudeRuns get runs;
   ClaudeHistoryPages get history;
+  ClaudeRememberImage? get rememberImage;
   HarnessRef get harness;
   String get version;
   Map<SessionRef, ClaudeWatch> get watches;
@@ -200,7 +202,11 @@ mixin ClaudeSessionFork {
       ..readOnly = false
       ..run = null
       ..runPid = null
-      ..events = ClaudeEvents(session: ref, version: version)
+      ..events = ClaudeEvents(
+        session: ref,
+        version: version,
+        rememberImage: rememberImage,
+      )
       ..syncedAt = now()
       ..phase = ClaudeWatchPhase.live;
     lists.add(ClaudeListChange.sessions);

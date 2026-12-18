@@ -104,9 +104,30 @@ class MessagesServer(ThreadingHTTPServer):
         self.failed_once = False
 
     def record_request(self, route, body, name):
+        images = []
+        messages = body.get("messages", [])
+        if isinstance(messages, list):
+            for message in messages:
+                if not isinstance(message, dict) or message.get("role") != "user":
+                    continue
+                content = message.get("content", [])
+                if not isinstance(content, list):
+                    continue
+                for block in content:
+                    if not isinstance(block, dict) or block.get("type") != "image":
+                        continue
+                    source = block.get("source", {})
+                    if not isinstance(source, dict):
+                        continue
+                    kind = source.get("type", "unknown")
+                    media = source.get("media_type", "unknown")
+                    images.append(f"{kind}:{media}")
         with self.lock:
             with self.log.open("a") as log:
-                log.write(f"{route} stream={body.get('stream')} script={name}\n")
+                log.write(
+                    f"{route} stream={body.get('stream')} script={name} "
+                    f"images={','.join(images)}\n"
+                )
             if (
                 name in ("error", "ratelimit")
                 and body.get("stream")
