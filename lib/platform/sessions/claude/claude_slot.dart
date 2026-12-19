@@ -171,14 +171,16 @@ final class ClaudeSlot {
     if (!_current || !path.startsWith('/')) return null;
     try {
       final remote = await files(server);
+      String? canonical;
       try {
-        final canonical = await remote.canonical(path);
-        if (canonical == null || !canonical.startsWith('/')) return null;
-        final isDirectory = await remote.isDirectory(canonical) == true;
-        return isDirectory && _current ? canonical : null;
+        final resolved = await remote.canonical(path);
+        if (resolved == null || !resolved.startsWith('/')) return null;
+        final isDirectory = await remote.isDirectory(resolved) == true;
+        canonical = isDirectory ? resolved : null;
       } finally {
         await remote.close();
       }
+      return _current ? canonical : null;
     } on Object {
       return null;
     }

@@ -877,24 +877,20 @@ mixin ClaudeSessionEngine {
     if (watch.readOnly || watch.ownershipUnknown) return null;
     final chosen = watch.selection;
     if (claudeValidateLaunchSelection(chosen) != null) return null;
-    if (await refreshOwnershipFor(ref, watch)) return null;
-    if (watch.run != null) return watch.run;
     final dir = watch.directory ?? watch.systemCwd ?? projectDirs[ref.nativeId];
     if (dir == null) return null;
     final resolved = await resolveLaunchDirectory(dir);
     if (resolved == null) {
-      if (isCurrentWatch(ref, watch) &&
-          !watch.readOnly &&
-          !watch.ownershipUnknown) {
+      if (!isCurrentWatch(ref, watch)) return null;
+      if (watch.run != null) return watch.run;
+      if (!watch.readOnly && !watch.ownershipUnknown) {
         watch.launchRefusal = 'projectDirectoryUnavailable';
       }
       return null;
     }
-    if (!isCurrentWatch(ref, watch) ||
-        watch.readOnly ||
-        watch.ownershipUnknown) {
-      return null;
-    }
+    if (!isCurrentWatch(ref, watch)) return null;
+    if (await refreshOwnershipFor(ref, watch)) return null;
+    if (watch.readOnly || watch.ownershipUnknown) return null;
     if (watch.run != null) return watch.run;
     final ClaudeRun run;
     try {

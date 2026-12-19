@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 83,
+  "artifact_seq": 86,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1356,6 +1356,54 @@
       "stage": "CONT37",
       "supersedes": null,
       "title": "Correcoes r2 patch 2.40.1 (8 itens) feitas, gate verde no neo"
+    },
+    "A0084": {
+      "active": true,
+      "bytes": 167,
+      "created_at": "2026-12-19T03:27:19Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-claude-patch-2401-20261219T0024Z-7c3b/w004-continue/index.json",
+      "id": "A0084",
+      "impact": "Julgar r3",
+      "origin": "helper_batch w004-continue",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0084.md",
+      "purpose": "Re-review r3",
+      "rerun_when": "-",
+      "sha256": "9c0a1596225cd3c96f31f22ba1b519bb4f512da5ce58fadd3b53fe428126d82d",
+      "stage": "CONT37",
+      "supersedes": null,
+      "title": "Re-review r3 patch 2.40.1: 6 entregues"
+    },
+    "A0085": {
+      "active": true,
+      "bytes": 193,
+      "created_at": "2026-12-19T03:32:03Z",
+      "evidence": "/tmp/opencode/cc-plan/gatep3-make-check.log",
+      "id": "A0085",
+      "impact": "Base verde; gate final apos fix-p3",
+      "origin": "junior ses_d73b628b7ffewEl9qKxmd64G3X",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0085.md",
+      "purpose": "Gate em 78f549ce",
+      "rerun_when": "novo commit",
+      "sha256": "79eb7463b0445199c874f73f48a4ebf2f22e199641f94f814d8a282b59fb3eb1",
+      "stage": "CONT37",
+      "supersedes": null,
+      "title": "Gate neo verde em 78f549ce (base das correcoes finais)"
+    },
+    "A0086": {
+      "active": true,
+      "bytes": 273,
+      "created_at": "2026-12-19T03:55:34Z",
+      "evidence": "/tmp/opencode/cc-plan/fixp3-*.log",
+      "id": "A0086",
+      "impact": "Pronto para commit e gate final",
+      "origin": "senior ses_d73a88de1ffeFybOUYGHNtRu0n",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0086.md",
+      "purpose": "fix-p3",
+      "rerun_when": "-",
+      "sha256": "25ebd20f2db5503ce92c4c2ee6e34a15095d50469c44253c039c5efbf1ddfedc",
+      "stage": "CONT37",
+      "supersedes": null,
+      "title": "Correcoes finais fix-p3 aplicadas"
     }
   },
   "checklist": [
@@ -2291,10 +2339,26 @@
     {
       "at": "2026-12-19T02:40:59Z",
       "text": "Patch 2.40.1 r2 julgada (6 validos; Inkling2Mini failed; Inkling-2-small-S released). Sem critico. Aceitos: currency _current no resolver do slot (GPT-F, Gemini, luna, Subq), recheck readOnly/ownershipUnknown/run apos await no launchResume (CC, DeepSeek, Gemini), chaves com escape no awk (CC, luna), recusa definitiva de diretorio na retomada nao vira incerto (GPT-F), action source resolver null + try no create (CC, DeepSeek), assert de no-launch fraco (DeepSeek), SFTP duplicado no create e por prompt no outbox (Gemini, CC), reverter hunk de formatacao (CC); docs: clausula de diretorio ausente em BEHAVIOR/ADR-073 (CC) e SP-03 v2-plan:1308 (luna). Rejeitado: COPY nao lido pelo gerador (pre-existente, fora do escopo). Metricas r2 gravadas. Correcoes tocam concorrencia -> rodada 3 (2a re-review; depois so critico). Spec fix-p2-spec.md."
+    },
+    {
+      "at": "2026-12-19T03:12:53Z",
+      "text": "Correcoes r2 commitadas 78f549ce. Re-review r3 (ultima; depois so critico) com 8 helpers resume, payload-r3.md, mesmo job; gate no neo em 78f549ce em paralelo (gate-p3-spec.md)."
+    },
+    {
+      "at": "2026-12-19T03:27:40Z",
+      "text": "Patch 2.40.1 r3 (2a re-review) julgada: sem critico -> sem nova rodada. Aceitos: rejected so na 1a tentativa (todos os 6), _current apos remote.close no _canonical (GPT-F, luna), resolver antes da listagem de agents e reusar run proprio surgido em falha de resolucao (CC, luna), testes; docs qualificador 'sem run vivo' (CC). Metricas r3 gravadas. Correcoes com checagens focadas (spec fix-p3-spec.md), depois gate da release no SHA final."
+    },
+    {
+      "at": "2026-12-19T03:28:06Z",
+      "text": "Senior fix-p3 ses_d73a88de1ffeFybOUYGHNtRu0n despachado sem prepare proprio porque op_5eac38d4dee6 (gate em 78f549ce, ja obsoleto) segue pendente; capturar gate ao chegar e preparar para o fix-p3. ADR qualificacao via ses_d73d31593ffeLHnn2wTinQ2Kvr; BEHAVIOR qualificado por mim."
+    },
+    {
+      "at": "2026-12-19T03:50:46Z",
+      "text": "Dono vai dormir (2026-12-19): modo flow, seguir direto ate a release patch v2.40.1 sem pedir confirmacao: commit fix-p3, gate final no neo no SHA, push, cut_stable --bump patch + watch-release, hey final."
     }
   ],
-  "generation": 379,
-  "next_action": "Aguardar wave de revisao; julgar; corrigir; push; release patch",
+  "generation": 389,
+  "next_action": "Capturar gate 78f549ce; capturar fix-p3; commit; gate final no neo; push; release v2.40.1",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2362,7 +2426,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-19T03:12:25Z",
+  "updated_at": "2026-12-19T03:55:34Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

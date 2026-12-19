@@ -14,6 +14,7 @@ ClaudeSessionsCore _core(
   TestHarness harness,
   ClaudeHistoryPages history, {
   ClaudeRuns? runs,
+  Future<String?> Function(String directory)? resolveLaunchDirectory,
   Duration ownershipInterval = const Duration(hours: 1),
   bool startTimers = false,
 }) => ClaudeSessionsCore(
@@ -21,6 +22,7 @@ ClaudeSessionsCore _core(
   harness: sessionHarnessRef,
   history: history,
   claudePath: harness.claudePath,
+  resolveLaunchDirectory: resolveLaunchDirectory,
   ownershipInterval: ownershipInterval,
   runCheckInterval: const Duration(milliseconds: 100),
   stopRequestTimeout: const Duration(milliseconds: 500),
@@ -896,6 +898,57 @@ void main() {
           );
         },
       );
+
+      test('an own run appearing during a failing resolver is used instead of '
+          'refusing', () async {
+        final harness = makeSessionsHarness(shell);
+        final history = FakeClaudeHistory();
+        final agentsFile = File('${harness.temp.path}/agents.json')
+          ..writeAsStringSync('[]');
+        harness.env['FAKE_CLAUDE_AGENTS_FILE'] = agentsFile.path;
+        final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+        final runs = ClaudeRuns(shell: tracking, stateRoot: harness.stateRoot);
+        final entered = Completer<void>();
+        final release = Completer<void>();
+        final sessions = _core(
+          harness,
+          history,
+          runs: runs,
+          resolveLaunchDirectory: (_) async {
+            entered.complete();
+            await release.future;
+            return null;
+          },
+        );
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final session = claudeUuid();
+        final ref = sessionRef(session);
+        sessions.watch(ref, directory: harness.project.path);
+        await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+        final sending = sessions.send(
+          ref,
+          const CommandId('adopted-run'),
+          text: 'SCRIPT:text',
+        );
+        await entered.future;
+        final runA = await harness.launch(sessionId: session);
+        expect(await sessions.refreshOwnership(ref), isFalse);
+        expect(sessions.liveRun(ref)?.runId, runA.runId);
+        release.complete();
+        final receipt = await sending;
+        expect(receipt.state.known, ReceiptState.accepted);
+        expect(sessions.liveRun(ref)?.runId, runA.runId);
+        expect(tracking.launchCalls, 0);
+        final uuid = claudeMessageUuid(const CommandId('adopted-run'));
+        expect(
+          journalLines(runA).any((line) => line.contains('"uuid":"$uuid"')),
+          isTrue,
+        );
+      });
 
       test(
         'reattach attaches once when the ownership refresh already restarted '

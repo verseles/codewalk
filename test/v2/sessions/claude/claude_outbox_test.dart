@@ -409,6 +409,74 @@ void main() {
     expect(unknown.entry?.state, SubmissionKind.uncertain);
   });
 
+  test('a refused replay stays uncertain and still settles when its UUID is '
+      'journaled', () async {
+    final shell = _StaticShell();
+    final live = _liveSessions(
+      shell,
+      resolveLaunchDirectory: (_) async => null,
+    );
+    addTearDown(live.close);
+    live.watch(session, directory: '/tmp/opencode');
+    final deadline = DateTime.now().add(const Duration(seconds: 5));
+    while (live.phase(session) != ClaudeWatchPhase.live) {
+      if (DateTime.now().isAfter(deadline)) fail('refused watch not live');
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    const command = CommandId('cmd_replayed_refusal');
+    final uuid = claudeMessageUuid(command);
+    store.values[key] = jsonEncode([
+      {
+        'id': command.value,
+        'text': 'hello',
+        'created': currentTime.toIso8601String(),
+        'updated': currentTime.toIso8601String(),
+        'state': 'uncertain',
+        'reason': null,
+        'replays': 0,
+        'fence': 'none',
+        'takenBack': false,
+      },
+    ]);
+    final box = ClaudeOutbox(
+      sessions: live,
+      profile: profile,
+      store: store,
+      canSend: (_) => true,
+      projectAvailable: (_) async => true,
+      isCurrent: () => true,
+      queue: KeySerialExecutor(),
+      now: () => currentTime,
+    );
+    currentTime = currentTime.add(const Duration(seconds: 2));
+    final replayed = await box.reconcile(session, command);
+    expect(replayed.entry?.state, SubmissionKind.uncertain);
+    expect(replayed.entry?.reason, 'projectDirectoryUnavailable');
+    expect(shell.scripts.where((s) => s == claudeLaunchScript), isEmpty);
+
+    live.apply(
+      session,
+      (meta) => ItemUpserted(
+        meta: meta,
+        item: UserInput(
+          meta: ItemMeta(
+            id: ItemId(uuid),
+            generation: 'journal',
+            status: const OpenValue.known(ItemStatus.completed),
+            source: meta.source,
+          ),
+          text: 'hello',
+          delivery: const OpenValue.known(DeliveryState.delivered),
+          commandId: command,
+          confirmed: true,
+        ),
+      ),
+    );
+    final settled = await box.reconcile(session, command);
+    expect(settled.entry?.state, SubmissionKind.delivered);
+    expect(settled.entry?.reason, isNull);
+  });
+
   test('a live run skips the project preflight on submit and replay', () async {
     final sessionId = claudeNewId();
     final runId = claudeNewId();

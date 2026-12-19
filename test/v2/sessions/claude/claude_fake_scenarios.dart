@@ -37,6 +37,8 @@ final class _ProbeFiles implements ClaudeRemoteFiles {
   final canonicalPaths = <String>[];
   Completer<void>? gate;
   Completer<void>? entered;
+  Completer<void>? closeGate;
+  Completer<void>? closeEntered;
 
   @override
   Future<String?> home() => inner.home();
@@ -60,7 +62,15 @@ final class _ProbeFiles implements ClaudeRemoteFiles {
   Future<List<ClaudeFileEntry>?> list(String path) => inner.list(path);
 
   @override
-  Future<void> close() => inner.close();
+  Future<void> close() async {
+    final waitingForEntry = closeEntered;
+    if (waitingForEntry != null && !waitingForEntry.isCompleted) {
+      waitingForEntry.complete();
+    }
+    final waitForRelease = closeGate;
+    if (waitForRelease != null) await waitForRelease.future;
+    await inner.close();
+  }
 }
 
 void defineFakeClaudeScenarios() {
@@ -242,6 +252,33 @@ void defineFakeClaudeScenarios() {
           available: false,
         );
         files.gate!.complete();
+        final made = await creating;
+        expect(made.outcome, SessionActionOutcome.unavailable);
+        expect(
+          target.commands.where((command) => command == claudeLaunchScript),
+          isEmpty,
+        );
+        expect(target.runPids, isEmpty);
+      },
+    );
+
+    test(
+      'currency lost while closing the directory resolver launches nothing',
+      () async {
+        final files = _ProbeFiles(LocalTestFiles('/'))
+          ..closeGate = Completer<void>()
+          ..closeEntered = Completer<void>();
+        final h = await env(files: (_) async => files);
+        final creating = h.directory
+            .creationFor(claudeProfile, claudeCredential)
+            .create(directory: target.project, title: 'Closing');
+        await files.closeEntered!.future;
+        h.directory.reconcileProfiles(
+          profiles: [claudeProfile],
+          credentials: {claudeProfile.id: claudeCredential},
+          available: false,
+        );
+        files.closeGate!.complete();
         final made = await creating;
         expect(made.outcome, SessionActionOutcome.unavailable);
         expect(

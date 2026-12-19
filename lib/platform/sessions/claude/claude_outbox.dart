@@ -238,6 +238,10 @@ final class ClaudeOutbox implements PromptOutbox {
       );
       final kind = receipt.state.known;
       final reason = receipt.error?.rawType ?? receipt.reason;
+      final firstAttempt =
+          prompt.replays == 0 &&
+          prompt.state != SubmissionKind.admitted &&
+          prompt.state != SubmissionKind.uncertain;
       prompt
         ..state = switch (kind) {
           ReceiptState.accepted ||
@@ -245,7 +249,7 @@ final class ClaudeOutbox implements PromptOutbox {
           ReceiptState.rejected when reason != 'launchFailed' =>
             SubmissionKind.rejected,
           ReceiptState.unavailable
-              when reason == 'projectDirectoryUnavailable' =>
+              when reason == 'projectDirectoryUnavailable' && firstAttempt =>
             SubmissionKind.rejected,
           _ => SubmissionKind.uncertain,
         }
