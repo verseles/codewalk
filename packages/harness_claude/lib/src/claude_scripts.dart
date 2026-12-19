@@ -1086,45 +1086,83 @@ nl='
 json_escape() {
   case "$1" in
     *[\"\\]*|*[[:cntrl:]]*)
-      printf '%s' "$1" | awk 'BEGIN { ORS = "" } {
-        gsub(/\\/, "\\\\")
-        gsub(/"/, "\\\"")
-        gsub(/\t/, "\\t")
-        gsub(/\r/, "\\r")
-        if (NR > 1) printf "\\n"
-        printf "%s", $0
-      }'
+      esc_trailing=0
+      case "$1" in *"$nl") esc_trailing=1 ;; esac
+      json_out=$(printf '%s' "$1" | awk -v trailing="$esc_trailing" '
+        BEGIN {
+          for (i = 1; i < 32; i++) ord[sprintf("%c", i)] = i
+        }
+        {
+          if (NR > 1) printf "\\n"
+          out = ""
+          for (i = 1; i <= length($0); i++) {
+            c = substr($0, i, 1)
+            if (c == "\\") out = out "\\\\"
+            else if (c == "\"") out = out "\\\""
+            else if (c == "\t") out = out "\\t"
+            else if (c == "\r") out = out "\\r"
+            else if ((c in ord) && ord[c] < 32)
+              out = out sprintf("\\u%04x", ord[c])
+            else out = out c
+          }
+          printf "%s", out
+        }
+        END { if (trailing) printf "\\n" }
+      ')
       ;;
-    *) printf '%s' "$1" ;;
+    *) json_out=$1 ;;
   esac
 }
 
+root_real=$(cd "$root" 2>/dev/null && pwd -P) || root_real=''
+projects_root="$root_real/projects"
+# A directory the read script accepts: its resolved path must stay inside the
+# resolved root's projects directory, as claudeReadScript checks.
+dir_allowed() {
+  [ -n "$root_real" ] || return 1
+  [ -d "$1" ] || return 1
+  pdir=$(cd "$1" 2>/dev/null && pwd -P) || return 1
+  case "$pdir" in
+    "$projects_root"|"$projects_root"/*) return 0 ;;
+  esac
+  return 1
+}
+
 metadata_loop() {
-  for f in "$root"/projects/*/*.jsonl; do
-    [ -f "$f" ] && [ ! -L "$f" ] || continue
-    if [ "$gnu_stat" = 1 ]; then
-      pair=$(stat -c '%Y %s' "$f" 2>/dev/null) || continue
-    else
-      pair=$(stat -f '%m %z' "$f" 2>/dev/null) || continue
-    fi
-    mtime=${pair%% *}
-    case "$mtime" in -*) mtime=0 ;; esac
-    if [ -n "$before" ] && [ "$mtime" -ge "$before" ]; then continue; fi
-    size=${pair#* }
-    rel=${f#"$root"/}
-    # Escape record separators without changing spaces, tabs or backslashes.
-    case "$rel" in
-      *"$nl"*|*\\*)
-        rel=$(printf '%s' "$rel" | od -An -v -to1 |
-          awk 'BEGIN { ORS = "" } { for (i = 1; i <= NF; i++) printf "\\0%s", $i }')
-        ;;
-    esac
-    printf '%s %s %s\n' "$mtime" "$size" "$rel"
+  for d in "$root"/projects/*; do
+    dir_allowed "$d" || continue
+    for f in "$d"/*.jsonl; do
+      [ -f "$f" ] && [ ! -L "$f" ] || continue
+      if [ "$gnu_stat" = 1 ]; then
+        pair=$(stat -c '%Y %s' "$f" 2>/dev/null) || continue
+      else
+        pair=$(stat -f '%m %z' "$f" 2>/dev/null) || continue
+      fi
+      mtime=${pair%% *}
+      case "$mtime" in -*) mtime=0 ;; esac
+      if [ -n "$before" ] && [ "$mtime" -ge "$before" ]; then continue; fi
+      size=${pair#* }
+      rel=${f#"$root"/}
+      # Escape record separators without changing spaces, tabs or backslashes.
+      case "$rel" in
+        *"$nl"*|*\\*)
+          rel=$(printf '%s' "$rel" | od -An -v -to1 |
+            awk 'BEGIN { ORS = "" } { for (i = 1; i <= NF; i++) printf "\\0%s", $i }')
+          ;;
+      esac
+      printf '%s %s %s\n' "$mtime" "$size" "$rel"
+    done
   done
 }
 
 metadata_find() {
-  find -L "$root/projects" -mindepth 2 -maxdepth 2 -type f -name '*.jsonl' \
+  set --
+  for d in "$root"/projects/*; do
+    dir_allowed "$d" || continue
+    set -- "$@" "$d"
+  done
+  [ "$#" -gt 0 ] || return 0
+  find -L "$@" -mindepth 1 -maxdepth 1 -type f -name '*.jsonl' \
     ! -xtype l -printf '%T@ %s %p\0' 2>/dev/null |
     awk -v root="$root" -v before="$before" '
       BEGIN {
@@ -1176,7 +1214,8 @@ fi | sort -k1,1nr | (
     rel=${rest#* }
     case "$rel" in \\*) rel=$(printf '%b' "$rel") ;; esac
     f=$root/$rel
-    path=$(json_escape "$rel")
+    json_escape "$rel"
+    path=$json_out
     # Open both readers before writing the header so a concurrently removed
     # transcript cannot invalidate frames for its neighbors.
     if [ -f "$f" ] && [ ! -L "$f" ] && {

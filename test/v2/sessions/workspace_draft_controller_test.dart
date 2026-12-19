@@ -1,7 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:codewalk/features/hosts/endpoint_health_controller.dart';
+import 'package:codewalk/features/hosts/hosts_controller.dart';
+import 'package:codewalk/features/sessions/sessions_controller.dart';
 import 'package:codewalk/features/sessions/workspace_draft_controller.dart';
+import 'package:codewalk/platform/sessions/claude/claude_catalog_source.dart';
 import 'package:codewalk/platform/sessions/workspace_draft_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/platform/storage/payload_store.dart';
@@ -10,7 +15,9 @@ import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../hosts/fakes.dart';
 import '../storage/storage_fakes.dart';
+import 'claude/claude_sources_support.dart';
 import 'fakes.dart';
 
 Future<void> flush() => Future<void>.delayed(Duration.zero);
@@ -54,21 +61,6 @@ final class _Rig {
     ]);
     await select;
     await flush();
-  }
-
-  Future<void> settleLiveRead() async {
-    final source = catalogRig.sources.single;
-    for (var i = 0; i < 100; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 1));
-      final pending = source.tasks
-          .where((task) => !task.completion.isCompleted)
-          .toList();
-      if (pending.isNotEmpty) {
-        pending.last.completion.complete(Page<SessionSummary>(items: const []));
-        await flush();
-        return;
-      }
-    }
   }
 
   Future<void> completeCreatedRead({
@@ -625,72 +617,6 @@ void main() {
   );
 
   test(
-    'Reset keeps an uncertain created ref and the next send binds it without '
-    'creating again',
-    () async {
-      await rig.setupServerAndProjects();
-      await rig.controller.openDraft(directory: '/work/project-a');
-      rig.controller.draft.text = 'Bind the created session';
-      final ref = rig.catalogRig.sources.single
-          .row('created', directory: '/work/project-a')
-          .info
-          .ref;
-      rig.actions.createdSessionRef = ref;
-      rig.actions.outcomes['create'] = SessionActionOutcome.uncertain;
-      expect(
-        await rig.controller.sendFirstPrompt(onBound: (_, _, _) {}),
-        isFalse,
-      );
-      expect(rig.controller.status, WorkspaceDraftStatus.uncertain);
-      expect(rig.controller.entry?.createdSession, ref);
-
-      await rig.controller.discardAttempt();
-      expect(rig.controller.status, WorkspaceDraftStatus.ready);
-      expect(rig.controller.entry?.createdSession, ref);
-      await rig.settleLiveRead();
-      expect(rig.controller.canSend, isTrue);
-
-      SessionRef? boundRef;
-      final pending = rig.controller.sendFirstPrompt(
-        onBound: (session, _, _) => boundRef = session,
-      );
-      await rig.completeCreatedRead();
-      expect(await pending, isTrue);
-      expect(boundRef, ref);
-      expect(rig.controller.status, WorkspaceDraftStatus.bound);
-      expect(rig.actions.calls.where((call) => call == 'create'), hasLength(1));
-    },
-  );
-
-  test('Reset on an uncertain create without a ref still creates on the next '
-      'send', () async {
-    await rig.setupServerAndProjects();
-    await rig.controller.openDraft(directory: '/work/project-a');
-    rig.controller.draft.text = 'Create again';
-    rig.actions.outcomes['create'] = SessionActionOutcome.uncertain;
-    expect(
-      await rig.controller.sendFirstPrompt(onBound: (_, _, _) {}),
-      isFalse,
-    );
-    expect(rig.controller.entry?.createdSession, isNull);
-    await rig.controller.discardAttempt();
-    expect(rig.controller.status, WorkspaceDraftStatus.ready);
-    await rig.settleLiveRead();
-    expect(rig.controller.canSend, isTrue);
-    final ref = rig.catalogRig.sources.single
-        .row('created', directory: '/work/project-a')
-        .info
-        .ref;
-    rig.actions.outcomes['create'] = SessionActionOutcome.accepted;
-    rig.actions.createdSessionRef = ref;
-    final pending = rig.controller.sendFirstPrompt(onBound: (_, _, _) {});
-    await rig.completeCreatedRead();
-    expect(await pending, isTrue);
-    expect(rig.controller.status, WorkspaceDraftStatus.bound);
-    expect(rig.actions.calls.where((call) => call == 'create'), hasLength(2));
-  });
-
-  test(
     'refusal: status becomes failed and prompt kept without auto-retry',
     () async {
       await rig.setupServerAndProjects();
@@ -827,6 +753,116 @@ void main() {
       expect(await pending, isFalse);
       expect(bound, isFalse);
       expect(rig.actions.calls.where((call) => call == 'create'), hasLength(1));
+    },
+  );
+
+  test(
+    'uncertain create with an unregistered ref: Reset then send creates a new '
+    'conversation through the real Claude catalog',
+    () async {
+      final harness = makeClaudeHarness();
+      addTearDown(harness.dispose);
+      final connection = connectionFor(harness);
+      final servers = serversFor(connection);
+      final actions = FakeActionSource(
+        endpointSupport: const SessionActionSupport(SessionActionReason.none),
+      );
+      final repository = GatedProfiles();
+      final hosts = HostsController(
+        repository: repository,
+        prober: FakeProber(),
+      );
+      final sessions = SessionsController(
+        hosts: hosts,
+        sourceFactory: (profile, credential) => ClaudeCatalogSource(
+          profile,
+          credential,
+          servers: servers,
+          refreshInterval: Duration.zero,
+        ),
+        actionFactory: (_, _) => actions,
+        liveDebounce: Duration.zero,
+        liveMinInterval: Duration.zero,
+      );
+      final health = EndpointHealthController(hosts: hosts);
+      final backend = FakeMetadataBackend();
+      final metadata = V2MetadataStore(backend: backend);
+      final draftStore = WorkspaceDraftStore(
+        payloads: PreferencesPayloadStore(metadata),
+        index: metadata,
+        delay: const Duration(milliseconds: 10),
+      );
+      final controller = WorkspaceDraftController(
+        catalog: sessions,
+        health: health,
+        store: draftStore,
+      );
+      addTearDown(() async {
+        controller.dispose();
+        health.dispose();
+        sessions.dispose();
+        hosts.dispose();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      });
+
+      await repository.saveCredential(claudeTestProfile, claudeTestCredential);
+      await sessions.initialize();
+      await sessions.selectProfile(claudeTestProfile.id);
+      await controller.openDraft(directory: harness.project.path);
+      controller.draft.text = 'Create again after reset';
+
+      final unregistered = claudeTestRef(
+        '00000000-0000-4000-8000-000000000777',
+      );
+      actions.createdSessionRef = unregistered;
+      actions.outcomes['create'] = SessionActionOutcome.uncertain;
+      expect(await controller.sendFirstPrompt(onBound: (_, _, _) {}), isFalse);
+      expect(controller.status, WorkspaceDraftStatus.uncertain);
+      expect(controller.notice, WorkspaceDraftNotice.uncertain);
+      expect(controller.entry?.createdSession, unregistered);
+      expect(controller.canSend, isFalse);
+
+      await controller.discardAttempt();
+      expect(controller.status, WorkspaceDraftStatus.ready);
+      expect(controller.entry?.createdSession, isNull);
+      for (var i = 0; i < 400 && !controller.canSend; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(controller.canSend, isTrue);
+
+      const newId = '00000000-0000-4000-8000-000000000778';
+      final transcript = File(
+        '${harness.config.path}/projects/-recording-project/$newId.jsonl',
+      )..parent.createSync(recursive: true);
+      transcript.writeAsStringSync(
+        '${jsonEncode({
+          'parentUuid': null,
+          'isSidechain': false,
+          'type': 'user',
+          'message': {'role': 'user', 'content': 'new prompt'},
+          'uuid': '00000000-0000-4000-8000-000000000779',
+          'timestamp': '2026-12-18T00:00:00.000Z',
+          'sessionId': newId,
+          'version': '2.1.350',
+          'cwd': harness.project.path,
+          'gitBranch': 'HEAD',
+        })}\n',
+      );
+      transcript.setLastModifiedSync(DateTime.utc(2026, 12, 18));
+      final newRef = claudeTestRef(newId);
+      actions.createdSessionRef = newRef;
+      actions.outcomes['create'] = SessionActionOutcome.accepted;
+
+      SessionRef? bound;
+      expect(
+        await controller.sendFirstPrompt(
+          onBound: (session, _, _) => bound = session,
+        ),
+        isTrue,
+      );
+      expect(bound, newRef);
+      expect(controller.status, WorkspaceDraftStatus.bound);
+      expect(actions.calls.where((call) => call == 'create'), hasLength(2));
     },
   );
 }

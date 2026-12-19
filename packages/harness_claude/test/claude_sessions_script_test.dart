@@ -236,34 +236,48 @@ exit \$status
         },
       );
 
-      test('[${shellInfo.name}] listing follows symlinked projects and project '
-          'directories without listing symlink files', () async {
+      test('[${shellInfo.name}] listing offers only transcripts the read '
+          'script accepts', () async {
         final harness = TestHarness.create(shellInfo, installClaude: false);
         addTearDown(harness.dispose);
         final config = harness.config.path;
-        final realProjects = Directory('${harness.temp.path}/real-projects')
-          ..createSync(recursive: true);
-        Link('$config/projects').createSync(realProjects.path);
-        final direct = Directory('${realProjects.path}/-direct')
+        final internal = Directory('$config/projects/-internal')
           ..createSync(recursive: true);
         final directId = _uuidFromInt(260);
-        final directFile = File('${direct.path}/$directId.jsonl')
+        final directFile = File('${internal.path}/$directId.jsonl')
           ..writeAsStringSync(
             '${jsonEncode(_userLine(directId, '', 'direct prompt'))}\n',
           );
         directFile.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 10));
+        final hidden = Directory('$config/projects/.inside')
+          ..createSync(recursive: true);
+        final insideId = _uuidFromInt(261);
+        final pad = {
+          'type': 'system',
+          'subtype': 'pad',
+          'sessionId': insideId,
+          'pad': 'x' * 9000,
+        };
+        final insideFile = File('${hidden.path}/$insideId.jsonl')
+          ..writeAsStringSync(
+            '${jsonEncode(pad)}\n'
+            '${jsonEncode(_userLine(insideId, '', 'inside prompt'))}\n',
+          );
+        expect(insideFile.lengthSync(), greaterThan(8192));
+        insideFile.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 20));
+        Link('$config/projects/-insidelink').createSync(hidden.path);
         final external = Directory('${harness.temp.path}/external/-linked')
           ..createSync(recursive: true);
-        final linkedId = _uuidFromInt(261);
+        final linkedId = _uuidFromInt(262);
         final linkedFile = File('${external.path}/$linkedId.jsonl')
           ..writeAsStringSync(
             '${jsonEncode(_userLine(linkedId, '', 'linked prompt'))}\n',
           );
-        linkedFile.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 20));
-        Link('${realProjects.path}/-linked').createSync(external.path);
-        final linkId = _uuidFromInt(262);
-        Link('${direct.path}/$linkId.jsonl').createSync(directFile.path);
-        Link('${realProjects.path}/-loop').createSync(realProjects.path);
+        linkedFile.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 30));
+        Link('$config/projects/-linked').createSync(external.path);
+        final linkId = _uuidFromInt(263);
+        Link('${internal.path}/$linkId.jsonl').createSync(directFile.path);
+        Link('$config/projects/-loop').createSync('$config/projects');
 
         final temp = Directory('/tmp/opencode').createTempSync('cc-link-');
         addTearDown(() => temp.deleteSync(recursive: true));
@@ -281,12 +295,55 @@ exit \$status
           expect(result.exitCode, 0, reason: result.stderrText);
           final lites = parseClaudeTranscriptsListing(result.stdout);
           expect(lites.map((lite) => lite.path).toList(), [
-            'projects/-linked/$linkedId.jsonl',
-            'projects/-direct/$directId.jsonl',
+            'projects/-insidelink/$insideId.jsonl',
+            'projects/-internal/$directId.jsonl',
           ]);
-          expect(lites.first.head, contains('linked prompt'));
+          expect(lites.first.head, contains('inside prompt'));
           expect(lites.last.head, contains('direct prompt'));
         }
+
+        final local = _localShell(harness);
+        final refused = await local.run(claudeReadScript, [
+          config,
+          'projects/-linked/$linkedId.jsonl',
+          '0',
+          '10',
+        ]);
+        expect(refused.exitCode, 64);
+        expect(refused.stdout, isEmpty);
+        for (final rel in [
+          'projects/-insidelink/$insideId.jsonl',
+          'projects/-internal/$directId.jsonl',
+        ]) {
+          final size = File('$config/$rel').lengthSync();
+          final read = await local.run(claudeReadScript, [
+            config,
+            rel,
+            '0',
+            '$size',
+          ]);
+          expect(read.exitCode, 0, reason: read.stderrText);
+          expect(read.stdout, File('$config/$rel').readAsBytesSync());
+        }
+
+        final transcripts = ClaudeTranscripts(
+          shell: local,
+          harness: _harness,
+          configRoot: config,
+          version: '2.1.350',
+          now: () => DateTime.utc(2026, 12, 18),
+        );
+        final projects = await transcripts.projects();
+        expect(projects.map((entry) => entry.sessionId).toSet(), {
+          insideId,
+          directId,
+        });
+        expect(projects.map((entry) => entry.directory).toSet(), {
+          '/recording/project',
+        });
+        final history = await transcripts.newest(insideId);
+        expect(history, isNotNull);
+        expect(history!.items, isNotEmpty);
       });
 
       test('[${shellInfo.name}] projects mode retries once when a transcript '
@@ -421,8 +478,52 @@ exec "\$REAL_AWK" "\$@"
           );
           expect(awkLog.existsSync(), isTrue);
           expect(awkLog.readAsLinesSync(), isNotEmpty);
+          expect(claudeSessionsScript, isNot(contains(r'$(json_escape')));
+          expect(claudeSessionsScript, contains(r'path=$json_out'));
         },
       );
+
+      test('[${shellInfo.name}] control characters and a trailing newline are '
+          'escaped', () async {
+        final harness = TestHarness.create(shellInfo, installClaude: false);
+        addTearDown(harness.dispose);
+        final config = harness.config.path;
+        final ctrlId = _uuidFromInt(290);
+        final ctrl = File('$config/projects/-ctrl\u0001dir/$ctrlId.jsonl')
+          ..parent.createSync(recursive: true);
+        ctrl.writeAsStringSync(
+          '${jsonEncode(_userLine(ctrlId, '', 'ctrl prompt'))}\n',
+        );
+        ctrl.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 10));
+        final newlineId = _uuidFromInt(291);
+        final newline = File('$config/projects/-trail\n/$newlineId.jsonl')
+          ..parent.createSync(recursive: true);
+        newline.writeAsStringSync(
+          '${jsonEncode(_userLine(newlineId, '', 'newline prompt'))}\n',
+        );
+        newline.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 20));
+        final result = await _localShell(
+          harness,
+        ).run(claudeSessionsScript, [config]);
+        expect(result.exitCode, 0, reason: result.stderrText);
+        final lites = parseClaudeTranscriptsListing(result.stdout);
+        expect(lites.map((lite) => lite.path).toList(), [
+          'projects/-trail\n/$newlineId.jsonl',
+          'projects/-ctrl\u0001dir/$ctrlId.jsonl',
+        ]);
+
+        final script = claudeSessionsScript;
+        final start = script.indexOf('json_escape() {');
+        final end = script.indexOf('\nmetadata_loop() {', start);
+        expect(end, greaterThan(start));
+        final direct = await _localShell(harness).run(
+          '${script.substring(start, end)}\n'
+          'json_escape "\$1"\nprintf "%s" "\$json_out"',
+          ['a\u0001b\tc\nd\n'],
+        );
+        expect(direct.exitCode, 0, reason: direct.stderrText);
+        expect(direct.stdoutText, r'a\u0001b\tc\nd\n');
+      });
     });
   }
 }

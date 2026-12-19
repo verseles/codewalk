@@ -410,16 +410,8 @@ final class ClaudeCatalogSource
               DateTime? createdAt,
             })
           >[];
-      final complete = await snapshot.completeRows();
-      final List<ClaudeTranscriptProject> entries;
-      if (complete != null) {
-        for (final row in complete.rows) {
-          created.remove(row.info.ref.nativeId);
-        }
-        entries = complete.projects;
-      } else {
-        entries = await snapshot.transcripts.projects();
-      }
+      final complete = await snapshot.completeProjects();
+      final entries = complete ?? await snapshot.transcripts.projects();
       for (final entry in entries) {
         created.remove(entry.sessionId);
         rows.add((
@@ -780,15 +772,14 @@ final class _ClaudeSnapshot {
 
   final _pages = <DateTime?, Future<_TranscriptPage>>{};
 
-  /// The already-loaded rows and transcript projects when a previous full
-  /// page covered every transcript, so projects need not read again.
-  Future<({List<SessionSummary> rows, List<ClaudeTranscriptProject> projects})?>
-  completeRows() async {
+  /// The already-loaded transcript projects when a previous full page covered
+  /// every transcript, so projects need not read again.
+  Future<List<ClaudeTranscriptProject>?> completeProjects() async {
     final cached = _pages[null];
     if (cached == null) return null;
     try {
       final page = await cached;
-      return page.done ? (rows: page.rows, projects: page.projects) : null;
+      return page.done ? page.projects : null;
     } on Object {
       return null;
     }

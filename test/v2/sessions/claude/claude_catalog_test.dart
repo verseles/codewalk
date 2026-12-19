@@ -498,6 +498,72 @@ void main() {
     },
   );
 
+  test('projects keeps a created row for a summary-bearing cwd-less transcript '
+      'with and without a cached complete page', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    const id = '00000000-0000-4000-8000-000000000294';
+    final file = File(
+      '${harness.config.path}/projects/-recording-project/$id.jsonl',
+    )..parent.createSync(recursive: true);
+    final user = _catalogUserLine(id, '', 'cwd-less prompt')..remove('cwd');
+    file.writeAsStringSync('${jsonEncode(user)}\n');
+    file.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 10));
+    await harness.launch(sessionId: id, projectDir: harness.project.path);
+    final created = SessionSummary(
+      info: SessionInfo(
+        ref: claudeTestRef(id),
+        title: 'Created with a project',
+        project: ProjectRef(claudeTestHarness.host, '/recording/created'),
+        ownership: const OwnershipInfo.unknown(reason: 'test'),
+      ),
+      updatedAt: DateTime.utc(2026, 12, 18),
+      createdAt: DateTime.utc(2026, 12, 18),
+    );
+
+    final freshConnection = connectionFor(harness);
+    final freshServers = serversFor(freshConnection);
+    final freshLease = freshServers.acquire(
+      claudeTestProfile,
+      claudeTestCredential,
+    );
+    await freshLease.server.ready();
+    freshLease.server.data.created[id] = created;
+    final fresh = catalogFor(freshConnection, servers: freshServers);
+    addTearDown(() async {
+      fresh.close();
+      freshLease.release();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    final freshDirs = [
+      for (final project in await fresh.projects().result)
+        project.ref.canonicalDirectory,
+    ];
+    expect(freshDirs, ['/recording/created']);
+
+    final cachedConnection = connectionFor(harness);
+    final cachedServers = serversFor(cachedConnection);
+    final cachedLease = cachedServers.acquire(
+      claudeTestProfile,
+      claudeTestCredential,
+    );
+    await cachedLease.server.ready();
+    cachedLease.server.data.created[id] = created;
+    final cached = catalogFor(cachedConnection, servers: cachedServers);
+    addTearDown(() async {
+      cached.close();
+      cachedLease.release();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    final listed = await cached.list(SessionQuery()).result;
+    expect(listed.items.map((row) => row.info.ref.nativeId), contains(id));
+    final cachedDirs = [
+      for (final project in await cached.projects().result)
+        project.ref.canonicalDirectory,
+    ];
+    expect(cachedDirs, freshDirs);
+  });
+
   test('saved catalog contains no commands, agents or skills', () async {
     final backend = FakeMetadataBackend();
     final data = ClaudeLiveData(

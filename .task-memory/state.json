@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 98,
+  "artifact_seq": 101,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1654,6 +1654,54 @@
       "stage": "CONT40",
       "supersedes": null,
       "title": "fix-r2 12 itens aplicados, gate verde"
+    },
+    "A0099": {
+      "active": true,
+      "bytes": 126,
+      "created_at": "2026-12-19T16:52:42Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-claude-ux-20261219T115806Z-e064/w004-continue/index.json",
+      "id": "A0099",
+      "impact": "Julgar r3",
+      "origin": "helper_batch codewalk-claude-ux-20261219T115806Z-e064 w004",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0099.md",
+      "purpose": "r3",
+      "rerun_when": "-",
+      "sha256": "f4bf60bc81336a17cd65191da2092446629c7e3df9b29321e45989804dad517f",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "Re-review r3: 5 entregues"
+    },
+    "A0100": {
+      "active": true,
+      "bytes": 64,
+      "created_at": "2026-12-19T16:54:29Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-claude-ux-20261219T115806Z-e064/w005-continue/index.json",
+      "id": "A0100",
+      "impact": "Fechar julgamento r3",
+      "origin": "helper_batch w005",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0100.md",
+      "purpose": "dissent+rung",
+      "rerun_when": "-",
+      "sha256": "7f8f17bbf24bf3b0b5144df369f0ae561e15b815a3117974d139cebd80e823e7",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "Dissent GPT-F r3 + CC rung 1"
+    },
+    "A0101": {
+      "active": true,
+      "bytes": 458,
+      "created_at": "2026-12-19T17:38:41Z",
+      "evidence": "/tmp/opencode/cc-ux/fixr3-native-mercury.log",
+      "id": "A0101",
+      "impact": "Commit e rodada 4 so do critico",
+      "origin": "senior ses_d70c5aafaffeix93Ftvj4td612",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0101.md",
+      "purpose": "fix-r3",
+      "rerun_when": "-",
+      "sha256": "571c6a6e9d5d411d322ac0850c8a7706ed29fe0bcc86005da8c46c05490abd1b",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "fix-r3 aplicado"
     }
   },
   "checklist": [
@@ -2713,10 +2761,22 @@
     {
       "at": "2026-12-19T16:08:22Z",
       "text": "SubqSavant r2 (003.md) julgado: critico do mesmo runId e retry de projects ja cobertos; novo item 12 aceito (teste de stat de subagentes nao prova nada com GNU find) enviado ao senior fix-r2. Inkling-2-small falhou de novo (timeout). Metricas r2 regravadas com SubqSavant high-value."
+    },
+    {
+      "at": "2026-12-19T16:34:09Z",
+      "text": "Fix r2 commitado 291eb3a8 (docs BEHAVIOR/ADR ainda fora do commit). Re-review r3 (2a re-review, ultima salvo critico) com os mesmos 6 helpers, payload-r3.md."
+    },
+    {
+      "at": "2026-12-19T16:53:22Z",
+      "text": "R3 (2a re-review): critico validado (DeepSeek; GPT-F, SubqSavant como warning): fix 5 do r2 (draft reaproveita createdSession) deixa rascunho preso para sempre quando o slot fechou (sem data.created, read notFound) e permite duplicar prompt com novo command id (GPT-F) e ref de outro servidor (luna). Decisao pretendida: reverter fix 5 (controller/store harness-neutros voltam ao revisado), manter uncertain com ref so para o aviso. Warnings a aplicar sem nova rodada: symlink listado mas ilegivel (DS, luna) -> listagem so oferece o que o read aceita; escape de controles no awk (DS); regra de created consistente (DS). CC r3 invalid -> rung 1. Dissent com GPT-F (sugeriu nunca criar outra conversa silenciosamente) em wave --wait-all junto do rung CC. Rodada 4 obrigatoria so para o fix do critico."
+    },
+    {
+      "at": "2026-12-19T16:54:50Z",
+      "text": "R3 julgada. Dissent GPT-F: concorda nos 3 itens (sem objecao residual) com reverter fix 5. CC (rung 1 recuperado) recomenda a mesma reversao + json_escape sem subshell. Aceitos: reverter fix 5 (critico), listagem so oferece o que o read aceita (symlink), escape de todos os controles, json_escape por variavel, regra created consistente em projects. Metricas r3 gravadas (high DS, GPT-F; useful CC, luna, Subq). Rodada 4 so para o fix do critico. Spec fix-r3-spec.md."
     }
   ],
-  "generation": 434,
-  "next_action": "Senior aplica fix-r2",
+  "generation": 444,
+  "next_action": "Senior aplica fix-r3",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2777,6 +2837,14 @@
       "stage": "CONT29",
       "status": "resolved",
       "text": "Aprovacao de plano (ExitPlanMode) nao chega no rig ao vivo com Claude Code 2.1.352 no mercury (2 rodadas); 2.1.322 no neo passa. Pode ser mudanca de protocolo na versao nova."
+    },
+    {
+      "at": "2026-12-19T17:38:42Z",
+      "id": "R0007",
+      "mitigation": "Apagar quando o neo voltar",
+      "stage": "CONT40",
+      "status": "open",
+      "text": "Copia no neo ~/.cache/codewalk-cc-runs/fixr3-1797699798 ficou sem apagar (neo offline)"
     }
   ],
   "schema": 1,
@@ -2784,7 +2852,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-19T16:33:53Z",
+  "updated_at": "2026-12-19T17:38:42Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

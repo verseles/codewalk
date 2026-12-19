@@ -108,16 +108,15 @@ final class WorkspaceDraftEntry {
     WorkspaceDraftStatus? status,
     String? fenceCommandId,
     SessionRef? createdSession,
-    bool clearCreatedSession = false,
   }) => WorkspaceDraftEntry(
     key: key,
     text: text ?? this.text,
     mentions: mentions ?? this.mentions,
     status: status ?? this.status,
-    fenceCommandId: (status ?? this.status) == WorkspaceDraftStatus.ready
+    fenceCommandId: status == WorkspaceDraftStatus.ready
         ? null
         : fenceCommandId ?? this.fenceCommandId,
-    createdSession: clearCreatedSession
+    createdSession: status == WorkspaceDraftStatus.ready
         ? null
         : createdSession ?? this.createdSession,
   );
@@ -286,8 +285,7 @@ final class WorkspaceDraftStore {
           final current = _saved[key];
           if (value.isEmpty &&
               (current == null ||
-                  (current.status == WorkspaceDraftStatus.ready &&
-                      current.createdSession == null))) {
+                  current.status == WorkspaceDraftStatus.ready)) {
             await _remove(key);
             return;
           }
@@ -324,7 +322,6 @@ final class WorkspaceDraftStore {
           mentions: List<MentionRef>.unmodifiable(mentions),
           status: WorkspaceDraftStatus.creating,
           fenceCommandId: commandId,
-          createdSession: _saved[key]?.createdSession,
         ),
       );
       if (written) _ownAttempts[key] = commandId;
@@ -362,11 +359,7 @@ final class WorkspaceDraftStore {
       _owners[key]?.call(text);
     } else {
       await _persist(
-        current.copyWith(
-          text: edited,
-          status: WorkspaceDraftStatus.ready,
-          clearCreatedSession: true,
-        ),
+        current.copyWith(text: edited, status: WorkspaceDraftStatus.ready),
       );
     }
   });
