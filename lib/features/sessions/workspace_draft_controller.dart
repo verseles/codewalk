@@ -559,10 +559,13 @@ class WorkspaceDraftController extends ChangeNotifier {
         initialSelection: selection.selection,
       );
       final ref = result.session;
-      if (result.outcome != SessionActionOutcome.accepted ||
-          ref == null ||
-          ref.host.value != key.profileId ||
-          ref.harness.value != key.harnessId) {
+      final validRef =
+          ref != null &&
+              ref.host.value == key.profileId &&
+              ref.harness.value == key.harnessId
+          ? ref
+          : null;
+      if (result.outcome != SessionActionOutcome.accepted || validRef == null) {
         final state =
             const {
               SessionActionOutcome.rejected,
@@ -570,7 +573,13 @@ class WorkspaceDraftController extends ChangeNotifier {
             }.contains(result.outcome)
             ? WorkspaceDraftStatus.failed
             : WorkspaceDraftStatus.uncertain;
-        await _store.updateStatus(key, state);
+        await _store.updateStatus(
+          key,
+          state,
+          createdSession: state == WorkspaceDraftStatus.uncertain
+              ? validRef
+              : null,
+        );
         if (wanted()) {
           _entry = await _store.read(key);
           _notice = state == WorkspaceDraftStatus.uncertain
@@ -584,7 +593,7 @@ class WorkspaceDraftController extends ChangeNotifier {
       if (!await _store.updateStatus(
         key,
         WorkspaceDraftStatus.confirming,
-        createdSession: ref,
+        createdSession: validRef,
       )) {
         if (wanted()) _notice = WorkspaceDraftNotice.fenceFailed;
         return false;
@@ -593,14 +602,14 @@ class WorkspaceDraftController extends ChangeNotifier {
         await _store.updateStatus(key, WorkspaceDraftStatus.uncertain);
         return false;
       }
-      final task = _catalog.read(ref);
+      final task = _catalog.read(validRef);
       SessionSummary? summary;
       try {
         summary = await task?.result;
       } on Object {
         /* Keep the fenced text. */
       }
-      if (summary?.info.ref != ref || !wanted()) {
+      if (summary?.info.ref != validRef || !wanted()) {
         await _store.updateStatus(key, WorkspaceDraftStatus.uncertain);
         if (wanted()) {
           _entry = await _store.read(key);
@@ -611,7 +620,7 @@ class WorkspaceDraftController extends ChangeNotifier {
       if (!await _store.updateStatus(
             key,
             WorkspaceDraftStatus.bound,
-            createdSession: ref,
+            createdSession: validRef,
           ) ||
           !wanted()) {
         return false;
@@ -629,7 +638,7 @@ class WorkspaceDraftController extends ChangeNotifier {
         serverCommand: serverCommand,
       );
       _activeDraftContexts.remove(key);
-      onBound(ref, text, id);
+      onBound(validRef, text, id);
       return true;
     } on Object {
       await _store.updateStatus(key, WorkspaceDraftStatus.uncertain);

@@ -868,6 +868,13 @@ mixin ClaudeSessionEngine {
     if (watch.diedNeedsResync) {
       watch.diedNeedsResync = false;
       await hydrateSession(ref, watch, attach: false);
+      // A failed history read leaves the ownership it read unapplied; read
+      // it again so no launch follows a stale or missing observation.
+      if (!isCurrentWatch(ref, watch) ||
+          watch.phase != ClaudeWatchPhase.live ||
+          await refreshOwnershipFor(ref, watch)) {
+        return null;
+      }
     } else if (await refreshOwnershipFor(ref, watch)) {
       return null;
     }
@@ -924,12 +931,14 @@ mixin ClaudeSessionEngine {
     } on Object {
       return null;
     }
-    if (!isCurrentWatch(ref, watch) ||
-        watch.readOnly ||
-        watch.ownershipUnknown) {
+    if (!isCurrentWatch(ref, watch)) {
+      await _stopDiscardedRun(ref, run);
       return null;
     }
-    if (watch.run != null) return watch.run;
+    if (watch.run != null) {
+      await _stopDiscardedRun(ref, run);
+      return watch.run;
+    }
     watch
       ..run = run
       ..runPid = run.pid
@@ -973,6 +982,15 @@ mixin ClaudeSessionEngine {
             watch.ownershipUnknown
         ? null
         : watch.run;
+  }
+
+  /// Best-effort stop for a run launched after its watch stopped being usable.
+  Future<void> _stopDiscardedRun(SessionRef ref, ClaudeRun run) async {
+    try {
+      await run.stop(sessionId: ref.nativeId);
+    } on Object {
+      // Nothing follows a discarded run.
+    }
   }
 
   Future<bool> stopForRelaunch(

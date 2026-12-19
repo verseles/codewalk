@@ -35,23 +35,19 @@ final class ClaudeInitialize {
     return ClaudeInitialize._(json, const {});
   }
 
-  /// Only the picker catalog belongs in preferences.
+  /// Only what the draft model and mode pickers need belongs in preferences:
+  /// never commands, agents, skills or their free-form text.
   Map<String, Object?> toCatalog() => {
     'models': [
       for (final model in models)
         {
           'value': model.value,
           'displayName': model.displayName,
-          'description': model.description,
           'supportsEffort': model.supportsEffort,
           'supportedEffortLevels': model.supportedEffortLevels,
           'supportsAutoMode': model.supportsAutoMode,
-          'supportsFastMode': model.supportsFastMode,
         },
     ],
-    'commands': _catalogJson(commands),
-    'agents': _catalogJson(agents),
-    'skills': _catalogJson(skills),
   };
 
   final List<ClaudeModel> models;
@@ -67,15 +63,6 @@ final class ClaudeInitialize {
   final List<PermissionRequest> pendingPermissions;
   final List<PermissionRequest> pendingUserDialogs;
 }
-
-List<Map<String, String?>> _catalogJson(List<ClaudeCatalogEntry> entries) => [
-  for (final entry in entries)
-    {
-      'name': entry.name,
-      'description': entry.description,
-      'argumentHint': entry.argumentHint,
-    },
-];
 
 final class ClaudeModel {
   ClaudeModel._(ClaudeJson json)

@@ -1099,25 +1099,27 @@ void main() {
         victim.writeAsStringSync('${jsonEncode(user)}\n');
         final temp = Directory('/tmp/opencode').createTempSync('cc-head-');
         addTearDown(() => temp.deleteSync(recursive: true));
-        final realStat =
-            (Process.runSync('/bin/sh', ['-c', 'command -v stat']).stdout
+        final realSort =
+            (Process.runSync('/bin/sh', ['-c', 'command -v sort']).stdout
                     as String)
                 .trim();
-        final shim = File('${temp.path}/stat');
+        final shim = File('${temp.path}/sort');
         shim.writeAsStringSync('''#!/bin/sh
-"\$REAL_STAT" "\$@" || exit \$?
-for a in "\$@"; do
-  if [ "\$a" = "\$VICTIM" ]; then
-    rm -f "\$VICTIM"
-  fi
-done
+rows="\$SHIM_DIR/rows.\$\$" || exit 1
+cat > "\$rows"
+rm -f "\$VICTIM"
+"\$REAL_SORT" "\$@" < "\$rows"
+status=\$?
+rm -f "\$rows"
+exit \$status
 ''');
         Process.runSync('chmod', ['755', shim.path]);
         final env = {
           ...harness.env,
           'PATH': '${temp.path}:${harness.env['PATH']}',
           'VICTIM': victim.path,
-          'REAL_STAT': realStat,
+          'REAL_SORT': realSort,
+          'SHIM_DIR': temp.path,
         };
         final local = LocalClaudeShell(sh: shellInfo.path, environment: env);
         final result = await local.run(claudeSessionsScript, [config]);

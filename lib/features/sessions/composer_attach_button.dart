@@ -120,6 +120,7 @@ class _ComposerAttachButtonState extends State<ComposerAttachButton> {
         supportsAudio: widget.supportsAudio,
         supportsAttachments: !widget.onlyGoal,
         goal: widget.goal,
+        goalOnly: widget.onlyGoal,
         onAttach: (choice) {
           extras.close();
           unawaited(attachToComposer(context, widget.attachments, choice));

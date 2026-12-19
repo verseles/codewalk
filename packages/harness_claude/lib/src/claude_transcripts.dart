@@ -75,11 +75,39 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
   Future<List<SessionSummary>> summaries() async =>
       (await summaryPage(limit: 0)).rows;
 
+  /// The project directories and recency of every transcript, reading only
+  /// the start of each file and never its tail.
+  Future<List<ClaudeTranscriptProject>> projects() async {
+    final result = await shell.run(claudeSessionsScript, [
+      configRoot,
+      '0',
+      '',
+      'projects',
+    ]);
+    if (result.exitCode != 0) {
+      throw ClaudeTranscriptException(
+        'sessions failed: ${result.stderrText.trim()}',
+        exitCode: result.exitCode,
+      );
+    }
+    return [
+      for (final lite in parseClaudeTranscriptsListing(result.stdout))
+        ?claudeTranscriptProject(lite),
+    ];
+  }
+
   Future<({List<SessionSummary> rows, int count, DateTime? oldest})>
   summaryPage({required int limit, DateTime? before}) async {
     final readAt = _now();
     final result = <SessionSummary>[];
-    final lites = await list(limit: limit, before: before);
+    List<ClaudeTranscriptLite> lites;
+    try {
+      lites = await list(limit: limit, before: before);
+    } on FormatException {
+      // A transcript that changed while the page was framed made its declared
+      // lengths stale; one fresh listing sees the settled files.
+      lites = await list(limit: limit, before: before);
+    }
     for (final lite in lites) {
       final summary = claudeTranscriptSummary(
         lite,

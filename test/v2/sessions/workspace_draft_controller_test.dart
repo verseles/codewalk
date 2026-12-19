@@ -585,6 +585,31 @@ void main() {
   );
 
   test(
+    'uncertain create with a ref keeps the ref and never creates twice',
+    () async {
+      await rig.setupServerAndProjects();
+      await rig.controller.openDraft(directory: '/work/project-a');
+      rig.controller.draft.text = 'Uncertain but created';
+      final ref = rig.catalogRig.sources.single.row('created').info.ref;
+      rig.actions.createdSessionRef = ref;
+      rig.actions.outcomes['create'] = SessionActionOutcome.uncertain;
+
+      expect(
+        await rig.controller.sendFirstPrompt(onBound: (_, _, _) {}),
+        isFalse,
+      );
+      expect(rig.controller.status, WorkspaceDraftStatus.uncertain);
+      expect(rig.controller.notice, WorkspaceDraftNotice.uncertain);
+      expect(rig.controller.entry?.createdSession, ref);
+      expect(
+        await rig.controller.sendFirstPrompt(onBound: (_, _, _) {}),
+        isFalse,
+      );
+      expect(rig.actions.calls.where((call) => call == 'create'), hasLength(1));
+    },
+  );
+
+  test(
     'refusal: status becomes failed and prompt kept without auto-retry',
     () async {
       await rig.setupServerAndProjects();

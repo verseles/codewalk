@@ -1062,14 +1062,18 @@ exit 4
 /// raw head and tail bytes. A page includes all files tied at its final mtime
 /// so the caller can apply the transcript's creation-time tie-breaker.
 ///
-/// Arguments: config root (absolute), optional limit (0 = all), and an
-/// optional exclusive whole-second mtime boundary.
+/// Arguments: config root (absolute), optional limit (0 = all), an optional
+/// exclusive whole-second mtime boundary, and an optional mode: `full`
+/// (default) or `projects`, which reads only the start of each file for its
+/// cwd and emits no tail.
 const claudeSessionsScript = r'''set -u
 root=${1-}
 limit=${2-0}
 before=${3-}
+mode=${4-full}
 case "$limit" in ''|*[!0-9]*) exit 64 ;; esac
 case "$before" in *[!0-9]*) exit 64 ;; esac
+case "$mode" in full|projects) ;; *) exit 64 ;; esac
 case "$root" in
   /*) ;;
   *) exit 64 ;;
@@ -1090,10 +1094,10 @@ json_escape() {
   }'
 }
 
-metadata() {
+metadata_loop() {
   for f in "$root"/projects/*/*.jsonl; do
     [ -f "$f" ] && [ ! -L "$f" ] || continue
-    if [ "$gnu" = 1 ]; then
+    if [ "$gnu_stat" = 1 ]; then
       pair=$(stat -c '%Y %s' "$f" 2>/dev/null) || continue
     else
       pair=$(stat -f '%m %z' "$f" 2>/dev/null) || continue
@@ -1107,16 +1111,54 @@ metadata() {
     case "$rel" in
       *"$nl"*|*\\*)
         rel=$(printf '%s' "$rel" | od -An -v -to1 |
-          awk '{ for (i = 1; i <= NF; i++) printf "\\0%s", $i }')
+          awk 'BEGIN { ORS = "" } { for (i = 1; i <= NF; i++) printf "\\0%s", $i }')
         ;;
     esac
     printf '%s %s %s\n' "$mtime" "$size" "$rel"
   done
 }
 
-gnu=0
-if stat -c %s "$root/" >/dev/null 2>&1; then gnu=1; fi
-metadata | sort -k1,1nr | (
+metadata_find() {
+  find "$root/projects" -mindepth 2 -maxdepth 2 -type f -name '*.jsonl' \
+    -printf '%T@ %s %p\0' 2>/dev/null |
+    awk -v root="$root" -v before="$before" '
+      BEGIN {
+        RS = "\0"
+        for (i = 1; i < 256; i++) ord[sprintf("%c", i)] = i
+      }
+      length($0) == 0 { next }
+      {
+        line = $0
+        if (!match(line, /^-?[0-9]+(\.[0-9]+)? /)) next
+        stamp = substr(line, 1, RLENGTH - 1)
+        line = substr(line, RLENGTH + 1)
+        if (!match(line, /^[0-9]+ /)) next
+        size = substr(line, 1, RLENGTH - 1)
+        path = substr(line, RLENGTH + 1)
+        mtime = (stamp + 0 < 0) ? 0 : int(stamp + 0)
+        if (before != "" && mtime >= before + 0) next
+        rel = substr(path, length(root) + 2)
+        if (rel ~ /[\n\\]/) {
+          out = ""
+          for (i = 1; i <= length(rel); i++) {
+            out = out sprintf("\\0%03o", ord[substr(rel, i, 1)] + 0)
+          }
+          rel = out
+        }
+        printf "%d %d %s\n", mtime, size + 0, rel
+      }
+    '
+}
+
+gnu_stat=0
+if stat -c %s "$root/" >/dev/null 2>&1; then gnu_stat=1; fi
+gnu_find=0
+if find "$root/" -maxdepth 0 -printf '' >/dev/null 2>&1; then gnu_find=1; fi
+if [ "$gnu_find" = 1 ]; then
+  metadata_find
+else
+  metadata_loop
+fi | sort -k1,1nr | (
   emitted=0
   boundary=
   while IFS= read -r row; do
@@ -1135,7 +1177,9 @@ metadata | sort -k1,1nr | (
     if [ -f "$f" ] && [ ! -L "$f" ] && {
       hsize=$size
       tsize=0
-      if [ "$size" -gt 65536 ]; then
+      if [ "$mode" = projects ]; then
+        if [ "$hsize" -gt 8192 ]; then hsize=8192; fi
+      elif [ "$size" -gt 65536 ]; then
         hsize=65536
         tsize=65536
       fi

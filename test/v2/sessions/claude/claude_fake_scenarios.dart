@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:codewalk/platform/sessions/claude/claude_catalog_source.dart';
 import 'package:codewalk/platform/sessions/claude/claude_files.dart';
 import 'package:codewalk/platform/sessions/claude/claude_live_directory.dart';
 import 'package:codewalk/platform/sessions/claude/claude_live_handle.dart';
 import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
+import 'package:codewalk/platform/sessions/claude/claude_support.dart';
 import 'package:codewalk/platform/storage/payload_store.dart';
 import 'package:codewalk/shared/sessions/command_ids.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
@@ -29,6 +31,38 @@ typedef _Env = ({
   PayloadStore payloads,
   ClaudeLiveDirectory directory,
 });
+
+final class _FlipOnLaunchShell implements ClaudeShell {
+  _FlipOnLaunchShell(this.inner, this.onLaunch);
+
+  final ClaudeShell inner;
+  final void Function() onLaunch;
+  bool fired = false;
+
+  @override
+  Future<ClaudeProcess> start(String script, List<String> args) =>
+      inner.start(script, args);
+
+  @override
+  Future<ClaudeShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async {
+    final result = await inner.run(
+      script,
+      args,
+      stdin: stdin,
+      timeout: timeout,
+    );
+    if (script == claudeLaunchScript && !fired) {
+      fired = true;
+      onLaunch();
+    }
+    return result;
+  }
+}
 
 final class _ProbeFiles implements ClaudeRemoteFiles {
   _ProbeFiles(this.inner);
@@ -190,6 +224,60 @@ void defineFakeClaudeScenarios() {
           handle.current.state?.execution?.kind.known == ExecutionKind.idle,
       'turn and stop settled',
     );
+
+    test(
+      'creation that loses its slot after launch is uncertain with its ref',
+      () async {
+        late _Env h;
+        late _FlipOnLaunchShell shell;
+        shell = _FlipOnLaunchShell(target.shell, () {
+          h.directory.reconcileProfiles(
+            profiles: [claudeProfile],
+            credentials: {claudeProfile.id: claudeCredential},
+            available: false,
+          );
+        });
+        h = await env(shell: shell);
+        final made = await h.directory
+            .creationFor(claudeProfile, claudeCredential)
+            .create(directory: target.project, title: 'Lost slot');
+        expect(shell.fired, isTrue);
+        expect(made.outcome, SessionActionOutcome.uncertain);
+        expect(made.session, isNotNull);
+        expect(made.session!.host, claudeTestHarness.host);
+        expect(made.session!.harness, claudeTestHarness.harness);
+        expect(target.runPids, isNotEmpty);
+      },
+    );
+
+    test('initialize catalog is saved under the probed version for the next '
+        'draft', () async {
+      target.environment['FAKE_CLAUDE_INIT_VERSION'] = '9.9.9';
+      final h = await env();
+      final made = await h.directory
+          .creationFor(claudeProfile, claudeCredential)
+          .create(directory: target.project, title: 'Catalog');
+      expect(made.outcome, SessionActionOutcome.accepted);
+      final handle = await open(h, made.session!);
+      addTearDown(handle.close);
+      final lease = h.servers.acquire(claudeProfile, claudeCredential);
+      addTearDown(lease.release);
+      await lease.server.ready();
+      final version = claudeVersion(lease.server);
+      expect(version, isNot('9.9.9'));
+      await until(
+        () => lease.server.data.catalog(version) != null,
+        'catalog saved under the probed version',
+      );
+      final source = ClaudeCatalogSource(
+        claudeProfile,
+        claudeCredential,
+        servers: h.servers,
+      );
+      addTearDown(source.close);
+      final defaults = await source.draftDefaults(directory: target.project);
+      expect(defaults.models.map((model) => model.id), contains('default'));
+    });
 
     test('a symlinked project launches at its canonical directory', () async {
       final h = await env();

@@ -1027,4 +1027,78 @@ void main() {
       );
     });
   }
+
+  test('no selected model needs an identifiable default to offer Auto', () {
+    final catalog = ClaudeInitialize.fromCatalog({
+      'models': [
+        {'value': 'sonnet', 'supportsAutoMode': true},
+        {'value': 'haiku', 'supportsAutoMode': false},
+      ],
+    });
+    expect(claudeModelSupportsAuto(const Selection(), catalog), isFalse);
+    expect(claudeDefaultPermissionMode(const Selection(), catalog), 'default');
+    expect(
+      claudeModelSupportsAuto(const Selection(modelId: 'sonnet'), catalog),
+      isTrue,
+    );
+    final withDefault = ClaudeInitialize.fromCatalog({
+      'models': [
+        {'value': 'sonnet', 'supportsAutoMode': true},
+        {'value': 'default', 'supportsAutoMode': true},
+      ],
+    });
+    expect(claudeModelSupportsAuto(const Selection(), withDefault), isTrue);
+    expect(claudeDefaultPermissionMode(const Selection(), withDefault), 'auto');
+  });
+
+  test('catalog persistence keeps only model picker fields', () {
+    final catalog = ClaudeInitialize.fromCatalog({
+      'models': [
+        {
+          'value': 'default',
+          'displayName': 'Default',
+          'description': 'free-form model text',
+          'supportsEffort': true,
+          'supportedEffortLevels': ['high', 'max'],
+          'supportsAutoMode': true,
+          'supportsFastMode': true,
+        },
+      ],
+      'commands': [
+        {'name': 'goal', 'description': 'goal text', 'argumentHint': '<x>'},
+      ],
+      'agents': [
+        {'name': 'helper', 'description': 'agent text'},
+      ],
+      'skills': [
+        {'name': 'skill', 'description': 'skill text'},
+      ],
+    })!;
+    final saved = catalog.toCatalog();
+    expect(saved.keys, ['models']);
+    final models = saved['models']! as List;
+    final model = models.single as Map;
+    expect(
+      model.keys,
+      unorderedEquals([
+        'value',
+        'displayName',
+        'supportsEffort',
+        'supportedEffortLevels',
+        'supportsAutoMode',
+      ]),
+    );
+    final text = jsonEncode(saved);
+    expect(text, isNot(contains('commands')));
+    expect(text, isNot(contains('agents')));
+    expect(text, isNot(contains('skills')));
+    expect(text, isNot(contains('description')));
+    expect(text, isNot(contains('argumentHint')));
+    final restored = ClaudeInitialize.fromCatalog(saved)!;
+    expect(restored.models.single.value, 'default');
+    expect(restored.models.single.supportsAutoMode, isTrue);
+    expect(restored.commands, isEmpty);
+    expect(restored.agents, isEmpty);
+    expect(restored.skills, isEmpty);
+  });
 }

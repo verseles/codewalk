@@ -32,6 +32,64 @@ ClaudeSessionsCore _core(
   startTimers: startTimers,
 );
 
+final class _GatedHistory implements ClaudeHistoryPages {
+  _GatedHistory(this.inner);
+
+  final FakeClaudeHistory inner;
+  Completer<void>? gate;
+  Completer<void>? entered;
+
+  @override
+  Future<ClaudeHistoryPage?> newest(String sessionId) async {
+    final waiting = gate;
+    if (waiting != null) {
+      entered?.complete();
+      await waiting.future;
+      gate = null;
+    }
+    return inner.newest(sessionId);
+  }
+
+  @override
+  Future<ClaudeHistoryPage> older(String sessionId, HistoryCursor cursor) =>
+      inner.older(sessionId, cursor);
+}
+
+final class _GatedLaunchShell implements ClaudeShell {
+  _GatedLaunchShell(this.inner);
+
+  final ClaudeShell inner;
+  Completer<void>? entered;
+  Completer<void>? release;
+  void Function()? afterLaunch;
+
+  @override
+  Future<ClaudeProcess> start(String script, List<String> args) =>
+      inner.start(script, args);
+
+  @override
+  Future<ClaudeShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async {
+    if (script == claudeLaunchScript) {
+      entered?.complete();
+      await release!.future;
+      final result = await inner.run(
+        script,
+        args,
+        stdin: stdin,
+        timeout: timeout,
+      );
+      afterLaunch?.call();
+      return result;
+    }
+    return inner.run(script, args, stdin: stdin, timeout: timeout);
+  }
+}
+
 final class _DroppableFollowShell implements ClaudeShell {
   _DroppableFollowShell(this.inner);
 
@@ -839,6 +897,165 @@ void main() {
             timeout: const Duration(seconds: 8),
             reason: 'permission answer after adoption',
           );
+        },
+      );
+
+      test('an external owner appearing during the resync history read blocks '
+          'the launch', () async {
+        final harness = makeSessionsHarness(shell);
+        final agentsFile = File('${harness.temp.path}/agents.json')
+          ..writeAsStringSync('[]');
+        harness.env['FAKE_CLAUDE_AGENTS_FILE'] = agentsFile.path;
+        final history = _GatedHistory(FakeClaudeHistory());
+        final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+        final runs = ClaudeRuns(shell: tracking, stateRoot: harness.stateRoot);
+        final sessions = _core(harness, history, runs: runs);
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final ref = sessionRef(claudeUuid());
+        sessions.watch(ref, directory: harness.project.path);
+        await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+        final watch = sessions.watches[ref]!;
+        watch.diedNeedsResync = true;
+        history
+          ..gate = Completer<void>()
+          ..entered = Completer<void>();
+        final sending = sessions.send(
+          ref,
+          const CommandId('resync-owner'),
+          text: 'SCRIPT:text',
+        );
+        await history.entered!.future;
+        agentsFile.writeAsStringSync(
+          jsonEncode([
+            {
+              'pid': 555123,
+              'sessionId': ref.nativeId,
+              'cwd': harness.project.path,
+              'status': 'busy',
+              'kind': 'interactive',
+            },
+          ]),
+        );
+        history.gate!.complete();
+        await sending;
+        expect(tracking.launchCalls, 0);
+        expect(sessions.liveRun(ref), isNull);
+        expect(sessions.isReadOnly(ref), isTrue);
+      });
+
+      test('a failed resync history read with an external holder blocks the '
+          'launch', () async {
+        final harness = makeSessionsHarness(shell);
+        final agentsFile = File('${harness.temp.path}/agents.json')
+          ..writeAsStringSync('[]');
+        harness.env['FAKE_CLAUDE_AGENTS_FILE'] = agentsFile.path;
+        final history = FakeClaudeHistory();
+        final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+        final runs = ClaudeRuns(shell: tracking, stateRoot: harness.stateRoot);
+        final sessions = _core(harness, history, runs: runs);
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final ref = sessionRef(claudeUuid());
+        sessions.watch(ref, directory: harness.project.path);
+        await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+        sessions.watches[ref]!.diedNeedsResync = true;
+        history.failNewest = true;
+        agentsFile.writeAsStringSync(
+          jsonEncode([
+            {
+              'pid': 555124,
+              'sessionId': ref.nativeId,
+              'cwd': harness.project.path,
+              'status': 'busy',
+              'kind': 'interactive',
+            },
+          ]),
+        );
+        final receipt = await sessions.send(
+          ref,
+          const CommandId('resync-failed'),
+          text: 'SCRIPT:text',
+        );
+        expect(receipt.state.known, isNot(ReceiptState.accepted));
+        expect(tracking.launchCalls, 0);
+        expect(sessions.liveRun(ref), isNull);
+      });
+
+      test(
+        'a run launched while ownership flips to read-only stays recorded',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final gateShell = _GatedLaunchShell(tracking)
+            ..entered = Completer<void>()
+            ..release = Completer<void>();
+          final runs = ClaudeRuns(
+            shell: gateShell,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = _core(harness, FakeClaudeHistory(), runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final ref = sessionRef(claudeUuid());
+          sessions.watch(ref, directory: harness.project.path);
+          await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+          final watch = sessions.watches[ref]!;
+          gateShell.afterLaunch = () => watch.readOnly = true;
+          final sending = sessions.send(
+            ref,
+            const CommandId('flip-readonly'),
+            text: 'SCRIPT:text',
+          );
+          await gateShell.entered!.future;
+          gateShell.release!.complete();
+          await sending;
+          expect(sessions.liveRun(ref), isNotNull);
+          expect(tracking.counts[claudeStopScript] ?? 0, 0);
+        },
+      );
+
+      test(
+        'a run launched after its watch was removed is stopped, not orphaned',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final gateShell = _GatedLaunchShell(tracking)
+            ..entered = Completer<void>()
+            ..release = Completer<void>();
+          final runs = ClaudeRuns(
+            shell: gateShell,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = _core(harness, FakeClaudeHistory(), runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final ref = sessionRef(claudeUuid());
+          sessions.watch(ref, directory: harness.project.path);
+          await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+          final sending = sessions.send(
+            ref,
+            const CommandId('flip-removed'),
+            text: 'SCRIPT:text',
+          );
+          await gateShell.entered!.future;
+          sessions.unwatch(ref);
+          gateShell.release!.complete();
+          await sending;
+          expect(tracking.counts[claudeStopScript] ?? 0, 1);
+          expect(sessions.liveRun(ref), isNull);
         },
       );
 

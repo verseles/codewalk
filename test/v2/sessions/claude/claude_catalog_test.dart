@@ -6,6 +6,7 @@ import 'package:codewalk/features/sessions/workspace_draft_selection.dart';
 import 'package:codewalk/platform/sessions/claude/claude_action_source.dart';
 import 'package:codewalk/platform/sessions/claude/claude_catalog_source.dart';
 import 'package:codewalk/platform/sessions/claude/claude_files.dart';
+import 'package:codewalk/platform/sessions/claude/claude_live_data.dart';
 import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
@@ -195,6 +196,162 @@ void main() {
       '/recording/other',
       '/recording/project',
     ]);
+  });
+
+  test(
+    'read finds a created conversation before paging the transcripts',
+    () async {
+      final harness = makeClaudeHarness();
+      addTearDown(harness.dispose);
+      seedScenario(harness, 'text');
+      const id = '00000000-0000-4000-8000-000000000401';
+      await harness.launch(sessionId: id, projectDir: harness.project.path);
+      final connection = connectionFor(harness);
+      final servers = serversFor(connection);
+      final lease = servers.acquire(claudeTestProfile, claudeTestCredential);
+      await lease.server.ready();
+      final ref = claudeTestRef(id);
+      lease.server.data.created[id] = SessionSummary(
+        info: SessionInfo(
+          ref: ref,
+          title: 'Just created',
+          project: ProjectRef(claudeTestHarness.host, harness.project.path),
+          ownership: const OwnershipInfo.unknown(reason: 'test'),
+        ),
+        updatedAt: DateTime.utc(2026, 12, 18),
+        createdAt: DateTime.utc(2026, 12, 18),
+      );
+      final source = catalogFor(connection, servers: servers);
+      addTearDown(() async {
+        source.close();
+        lease.release();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      });
+      int sessionsCalls() => connection.commands
+          .where((command) => scriptNamesOf(command).containsKey('sessions'))
+          .length;
+      final created = await source.read(ref).result;
+      expect(created.info.title, 'Just created');
+      expect(sessionsCalls(), 0);
+
+      // The cached snapshot's created rows serve the read without paging too.
+      lease.server.data.created.remove(id);
+      final cached = await source.read(ref).result;
+      expect(cached.info.title, 'Just created');
+      expect(sessionsCalls(), 0);
+    },
+  );
+
+  test('projects reads only transcript heads and never tails', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    seedScenario(
+      harness,
+      'task',
+      modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 10),
+    );
+    seedScenario(
+      harness,
+      'text',
+      modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 20),
+    );
+    seedScenario(
+      harness,
+      'plan',
+      slug: '-recording-other',
+      replaceCwd: '/recording/other',
+      modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 30),
+    );
+    final local = LocalClaudeShell(
+      sh: harness.shellInfo.path,
+      environment: harness.env,
+    );
+    final capturing = _CapturingShell(local);
+    final connection = LocalTestConnection(capturing);
+    final source = catalogFor(connection);
+    addTearDown(() async {
+      source.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    final projects = await source.projects().result;
+    expect(projects.map((p) => p.ref.canonicalDirectory).toList(), [
+      '/recording/other',
+      '/recording/project',
+    ]);
+    final call = capturing.calls.singleWhere(
+      (entry) => scriptNamesOf(entry.$1).containsKey('sessions'),
+    );
+    expect(call.$1, endsWith("'projects'"));
+    final raw = call.$2;
+    var index = 0;
+    var frames = 0;
+    while (index < raw.length) {
+      final newline = raw.indexOf(0x0a, index);
+      expect(newline, greaterThan(0));
+      final header =
+          jsonDecode(utf8.decode(raw.sublist(index, newline))) as Map;
+      expect(header['tail'], 0);
+      expect(header['head'], lessThanOrEqualTo(8192));
+      frames++;
+      index = newline + 1 + (header['head'] as int);
+    }
+    expect(frames, greaterThan(0));
+    expect(
+      connection.commands.where(
+        (c) => scriptNamesOf(c).containsKey('sessions'),
+      ),
+      hasLength(1),
+    );
+  });
+
+  test('saved catalog contains no commands, agents or skills', () async {
+    final backend = FakeMetadataBackend();
+    final data = ClaudeLiveData(
+      catalogStore: V2MetadataStore(backend: backend),
+      catalogKey: 'cw2.claude.catalog.test',
+    );
+    final catalog = ClaudeInitialize.fromCatalog({
+      'models': [
+        {
+          'value': 'default',
+          'displayName': 'Default',
+          'description': 'free-form model text',
+          'supportsEffort': true,
+          'supportedEffortLevels': ['high'],
+          'supportsAutoMode': true,
+        },
+        {'value': 'haiku', 'displayName': 'Haiku', 'supportsAutoMode': false},
+      ],
+      'commands': [
+        {'name': 'goal', 'description': 'goal text', 'argumentHint': '<x>'},
+      ],
+      'agents': [
+        {'name': 'helper', 'description': 'agent text'},
+      ],
+      'skills': [
+        {'name': 'skill', 'description': 'skill text'},
+      ],
+    })!;
+    await data.saveCatalog('2.1.350', catalog);
+    final raw = backend.values['cw2.claude.catalog.test'];
+    expect(raw, isA<String>());
+    final saved = jsonDecode(raw! as String) as Map;
+    final body = saved['catalog'] as Map;
+    expect(body.keys, ['models']);
+    final text = jsonEncode(body);
+    expect(text, isNot(contains('commands')));
+    expect(text, isNot(contains('agents')));
+    expect(text, isNot(contains('skills')));
+    expect(text, isNot(contains('description')));
+    expect(text, isNot(contains('argumentHint')));
+    final loaded = await ClaudeLiveData(
+      catalogStore: V2MetadataStore(backend: backend),
+      catalogKey: 'cw2.claude.catalog.test',
+    ).loadCatalog('2.1.350');
+    expect(loaded?.models.map((m) => m.value), ['default', 'haiku']);
+    expect(loaded?.commands, isEmpty);
+    expect(loaded?.agents, isEmpty);
+    expect(loaded?.skills, isEmpty);
   });
 
   test('draft defaults and capabilities name what Claude Code lacks', () async {
@@ -791,6 +948,34 @@ void main() {
       );
     },
   );
+}
+
+final class _CapturingShell implements ClaudeShell {
+  _CapturingShell(this.inner);
+
+  final ClaudeShell inner;
+  final calls = <(String command, List<int> stdout)>[];
+
+  @override
+  Future<ClaudeProcess> start(String script, List<String> args) =>
+      inner.start(script, args);
+
+  @override
+  Future<ClaudeShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async {
+    final result = await inner.run(
+      script,
+      args,
+      stdin: stdin,
+      timeout: timeout,
+    );
+    calls.add((script, result.stdout));
+    return result;
+  }
 }
 
 final class _SlowFiles implements ClaudeRemoteFiles {

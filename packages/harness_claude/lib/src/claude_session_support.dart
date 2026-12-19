@@ -409,11 +409,9 @@ bool claudeModelOffered(String model) => isClaudeLaunchToken(model);
 bool claudeModelSupportsAuto(Selection selection, ClaudeInitialize? catalog) {
   if (catalog == null || catalog.models.isEmpty) return false;
   final modelId = selection.modelId;
-  final match = catalog.models.where((entry) => entry.value == modelId);
   final model = modelId != null
-      ? match.firstOrNull
-      : catalog.models.where((entry) => entry.value == 'default').firstOrNull ??
-            catalog.models.first;
+      ? catalog.models.where((entry) => entry.value == modelId).firstOrNull
+      : catalog.models.where((entry) => entry.value == 'default').firstOrNull;
   return model?.supportsAutoMode == true;
 }
 

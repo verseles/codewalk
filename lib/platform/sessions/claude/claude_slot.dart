@@ -122,9 +122,7 @@ final class ClaudeSlot {
       version: claudeVersion(server),
       onInitializeCatalog: (value) {
         if (!_current) return;
-        unawaited(
-          data.saveCatalog(value.version ?? claudeVersion(server), value),
-        );
+        unawaited(data.saveCatalog(claudeVersion(server), value));
         for (final ref in _watched) {
           publish(ref);
         }
@@ -222,7 +220,9 @@ final class ClaudeSlot {
     final ref = result.ref;
     if (!_current) {
       sessions.unwatch(ref);
-      return const SessionCreateResult(SessionActionOutcome.unavailable);
+      return result.receipt.state.known == ReceiptState.accepted
+          ? SessionCreateResult(SessionActionOutcome.uncertain, ref)
+          : const SessionCreateResult(SessionActionOutcome.unavailable);
     }
     if (result.receipt.state.known != ReceiptState.accepted) {
       final known = result.receipt.state.known;

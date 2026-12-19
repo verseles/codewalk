@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 91,
+  "artifact_seq": 95,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1542,6 +1542,70 @@
       "stage": "CONT40",
       "supersedes": null,
       "title": "Implementacao 5 itens Claude Code (2a tentativa DeepSeek apos cota ChatGPT)"
+    },
+    "A0092": {
+      "active": true,
+      "bytes": 219,
+      "created_at": "2026-12-19T13:01:47Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-claude-ux-20261219T115806Z-e064/w001-run/index.json",
+      "id": "A0092",
+      "impact": "Julgar r1",
+      "origin": "helper_batch codewalk-claude-ux-20261219T115806Z-e064 w001",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0092.md",
+      "purpose": "Revisao r1",
+      "rerun_when": "-",
+      "sha256": "e3de81918c80d095d204298830af19671073b459c33aca85fe0a99ddca433b35",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "Revisao r1 bloco 5 itens: 4 entregues"
+    },
+    "A0093": {
+      "active": true,
+      "bytes": 140,
+      "created_at": "2026-12-19T13:24:56Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-claude-ux-20261219T115806Z-e064/await-20261219T132449-bc14.json",
+      "id": "A0093",
+      "impact": "Julgar SubqSavant a tempo do fix-r1",
+      "origin": "helper_batch await",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0093.md",
+      "purpose": "r1 -S",
+      "rerun_when": "-",
+      "sha256": "11c5c471be032b3f758184af7db11b195daac2015494710185577514b553bf69",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "Revisao r1 -S: SubqSavant entregue, Inkling-2-small timeout"
+    },
+    "A0094": {
+      "active": true,
+      "bytes": 290,
+      "created_at": "2026-12-19T14:19:52Z",
+      "evidence": "/tmp/opencode/cc-ux/fixr1-check4.log",
+      "id": "A0094",
+      "impact": "Bloqueia commit ate entender a falha j20",
+      "origin": "senior ses_d719a4282ffeYAYSHxTZjshwb1",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0094.md",
+      "purpose": "fix-r1",
+      "rerun_when": "-",
+      "sha256": "aa09c384994f945a095abfe0e32133b2e9afa875d8caf0484ca05242bf518a6d",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "fix-r1 12 itens aplicados; make check j20 falha 4/4 num teste de cancelamento"
+    },
+    "A0095": {
+      "active": true,
+      "bytes": 278,
+      "created_at": "2026-12-19T15:22:45Z",
+      "evidence": "/tmp/opencode/cc-ux/fixr1b-work-check.log",
+      "id": "A0095",
+      "impact": "Commit liberado; follow-up: endurecer timing do rig",
+      "origin": "senior ses_d719a4282ffeYAYSHxTZjshwb1",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0095.md",
+      "purpose": "Investigar j20",
+      "rerun_when": "-",
+      "sha256": "63f17280c9d987be14fbef9cc8824a0bbe09db6b4385c114f31c58fd2dbf092e",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "Falha j20 queued-cancel: timing do rig, nao regressao"
     }
   },
   "checklist": [
@@ -2561,10 +2625,38 @@
     {
       "at": "2026-12-19T07:01:39Z",
       "text": "Dono escolheu item 4 = C: conversa nova abre em Auto quando o modelo suporta, senao Ask; Allow all inalterado. Sem planner (diagnostico concreto, sem trigger). Um senior implementa os 5 itens no clone codewalk-rel (spec /tmp/opencode/cc-ux/impl-spec.md); depois commit de fronteira + gate + reviewers (pedir autorizacao, modo passo a passo)."
+    },
+    {
+      "at": "2026-12-19T08:19:03Z",
+      "text": "Commit de fronteira do bloco 5 itens: base 3cf1a7fe11c57d84f29037070337e22526d05a57, head d3012521248bc41585ce797459962ad9dc15d6ce no clone codewalk-rel. Gate completo ja verde no neo sobre o mesmo conteudo (A0091). Pedindo autorizacao para despachar reviewers (modo passo a passo)."
+    },
+    {
+      "at": "2026-12-19T11:58:37Z",
+      "text": "Dono: 'Flow direto' (2026-12-19 ~12:00Z) -> modo flow do CodeWalk: sem gates de leitura/julgamento; ao final docs, push e release minor por padrao (make release V=stable + watch-release). Revisao: job key codewalk-claude-ux-20261219T115806Z-e064, review id rvw_20261219T115806Z_d7aa64fb, ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-claude-ux-5, dir /home/ubuntu/.cache/codewalk-rel, boundary 3cf1a7fe..d3012521, payload /tmp/opencode/cc-ux/review/payload.md, roster helper_batch run --all."
+    },
+    {
+      "at": "2026-12-19T13:02:30Z",
+      "text": "R1 julgada (4 entregues; 5 handshakes falharam; 2 -S liberados). Todos aceitos: resync sem ownership fresca (CC,DS,GPT-F), run lancado orfao se ownership muda (CC), goalOnly no painel read-only (CC,DS), read() pagina tudo antes do created (CC,DS), projects() le head+tail de tudo (CC), stat por arquivo -> find -printf (CC), ORS no od/awk (DS), transcript apagado no meio quebra a pagina (CC), create nao-current deve ser uncertain com ref (CC), catalogo persiste commands/agents/skills (luna,GPT-F), chave de versao do catalogo (CC), Auto com models.first sem default (GPT-F). Sem rejeicao de -F, sem dissent. Spec /tmp/opencode/cc-ux/fix-r1-spec.md. Correcoes tocam concorrencia/persistencia -> re-review r2."
+    },
+    {
+      "at": "2026-12-19T13:02:48Z",
+      "text": "Metricas r1 gravadas (high CC-haiku, DeepSeek, GPT-6.3-astra-low-F; useful luna; handshake-failed omitidos). Senior fix-r1 ses_d719a4282ffeYAYSHxTZjshwb1 despachado sem prepare proprio porque op_bd11bf03dc0d (await -S) segue pendente; capturar await ao chegar e preparar para o fix-r1."
+    },
+    {
+      "at": "2026-12-19T13:25:01Z",
+      "text": "SubqSavant r1 invalid-delivery (YAML quebrado linha 22); rung 1 do ladder em background. Inkling-2-small r1 timeout = falha tecnica. Captura do rung segue sob op do fix-r1 pendente; nao abrir outro prepare."
+    },
+    {
+      "at": "2026-12-19T13:25:38Z",
+      "text": "SubqSavant r1 recuperado no rung 1 (002.md, invalid-delivery outcome=recovered attempts=2): 1 sugestao read() pagina antes do created, ja coberta pelo item 4 do fix-r1. Metricas r1 regravadas com SubqSavant useful."
+    },
+    {
+      "at": "2026-12-19T14:20:00Z",
+      "text": "make check j20 falha 4/4 em claude_live_app_test 'a second send while busy is queued and can be cancelled' (Timed out waiting for queued prompt cancelled, claude_rig.dart:48) so apos fix-r1; d3012521 passou j20. Tratado como possivel regressao: senior investiga comparando d3012521 x arvore sob a mesma carga."
     }
   ],
-  "generation": 410,
-  "next_action": "Capturar implementacao do senior",
+  "generation": 425,
+  "next_action": "Capturar investigacao da falha j20",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2632,7 +2724,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-19T08:18:54Z",
+  "updated_at": "2026-12-19T15:22:45Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

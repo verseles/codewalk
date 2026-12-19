@@ -104,6 +104,43 @@ String? claudeTranscriptSessionId(String path) {
   return _uuidPattern.hasMatch(id) ? id : null;
 }
 
+/// One transcript's project directory and timestamps, read from the head.
+final class ClaudeTranscriptProject {
+  const ClaudeTranscriptProject({
+    required this.sessionId,
+    required this.directory,
+    required this.modifiedAt,
+    required this.createdAt,
+  });
+
+  final String sessionId;
+  final String directory;
+  final DateTime modifiedAt;
+  final DateTime? createdAt;
+}
+
+/// The project of one transcript from its head alone. Null for sidechain
+/// files and transcripts without a cwd in the head.
+ClaudeTranscriptProject? claudeTranscriptProject(ClaudeTranscriptLite lite) {
+  final id = claudeTranscriptSessionId(lite.path);
+  if (id == null) return null;
+  final firstNewline = lite.head.indexOf('\n');
+  final firstLine = firstNewline < 0
+      ? lite.head
+      : lite.head.substring(0, firstNewline);
+  if (_hasJsonTrue(firstLine, 'isSidechain')) return null;
+  final directory = nonempty(_firstStringField(lite.head, 'cwd'));
+  if (directory == null) return null;
+  final timestamp = nonempty(_firstStringField(lite.head, 'timestamp'));
+  final created = timestamp == null ? null : DateTime.tryParse(timestamp);
+  return ClaudeTranscriptProject(
+    sessionId: id,
+    directory: directory,
+    modifiedAt: lite.modifiedAt.toUtc(),
+    createdAt: created?.toUtc(),
+  );
+}
+
 /// The canonical summary of one transcript, derived from its lite read the
 /// way the Agent SDK's `_parse_session_info_from_lite` does. Null for
 /// sidechain files and metadata-only sessions with no summary.

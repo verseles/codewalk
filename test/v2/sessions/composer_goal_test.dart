@@ -320,9 +320,10 @@ void main() {
       showPageWithoutOutbox: true,
     );
     await plus(tester);
-    expect(find.byKey(_row), findsOneWidget);
-    await tester.tap(find.byKey(_row));
     await tester.pumpAndSettle();
+    expect(find.byKey(_pane), findsOneWidget);
+    expect(find.byKey(_action('start')), findsNothing);
+    expect(find.byKey(_objective), findsNothing);
     expect(find.byKey(_action('pause')), findsNothing);
     expect(find.byKey(_action('resume')), findsNothing);
     expect(find.byKey(_action('clear')), findsNothing);

@@ -780,7 +780,8 @@ class FakeSession:
             ],
             "account": {"apiKeySource": "ANTHROPIC_API_KEY"},
             "pid": os.getpid(),
-            "claude_code_version": self.version,
+            "claude_code_version": os.environ.get("FAKE_CLAUDE_INIT_VERSION")
+            or self.version,
             "current_permission_mode": self.permission_mode,
             "session_state": "requires_action" if pending else "idle",
             "capabilities": CAPABILITIES,

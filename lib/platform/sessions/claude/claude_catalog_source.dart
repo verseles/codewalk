@@ -364,6 +364,9 @@ final class ClaudeCatalogSource
     final server = _server();
     return _guard(server, () async {
       final snapshot = await _load();
+      final created =
+          server.data.created[ref.nativeId] ?? snapshot.created[ref.nativeId];
+      if (created?.info.ref == ref) return _withOwnership(created!, snapshot);
       DateTime? before;
       while (true) {
         final page = await snapshot.page(before, 64);
@@ -373,8 +376,6 @@ final class ClaudeCatalogSource
         if (page.done) break;
         before = page.oldest;
       }
-      final created = server.data.created[ref.nativeId];
-      if (created?.info.ref == ref) return created!;
       throw const SessionCatalogException(SessionCatalogFailure.notFound);
     });
   });
@@ -399,11 +400,59 @@ final class ClaudeCatalogSource
     final server = _server();
     return _guard(server, () async {
       final snapshot = await _load();
-      final rows = await _rows(snapshot);
+      final created = Map.of(snapshot.created);
+      final rows =
+          <
+            ({
+              String id,
+              String? directory,
+              DateTime? updatedAt,
+              DateTime? createdAt,
+            })
+          >[];
+      final complete = await snapshot.completeRows();
+      if (complete != null) {
+        for (final row in complete) {
+          created.remove(row.info.ref.nativeId);
+          rows.add((
+            id: row.info.ref.nativeId,
+            directory: row.info.project?.canonicalDirectory,
+            updatedAt: row.updatedAt,
+            createdAt: row.createdAt,
+          ));
+        }
+      } else {
+        final entries = await snapshot.transcripts.projects();
+        for (final entry in entries) {
+          snapshot.transcriptFound(entry.sessionId);
+          created.remove(entry.sessionId);
+          rows.add((
+            id: entry.sessionId,
+            directory: entry.directory,
+            updatedAt: entry.modifiedAt,
+            createdAt: entry.createdAt,
+          ));
+        }
+      }
+      for (final row in created.values) {
+        rows.add((
+          id: row.info.ref.nativeId,
+          directory: row.info.project?.canonicalDirectory,
+          updatedAt: row.updatedAt,
+          createdAt: row.createdAt,
+        ));
+      }
+      rows.sort((a, b) {
+        final updated = _compareTime(a.updatedAt, b.updatedAt);
+        if (updated != 0) return updated;
+        final made = _compareTime(a.createdAt, b.createdAt);
+        if (made != 0) return made;
+        return a.id.compareTo(b.id);
+      });
       final seen = <String>{};
       final projects = <ProjectInfo>[];
       for (final row in rows) {
-        final directory = row.info.project?.canonicalDirectory;
+        final directory = row.directory;
         if (directory == null || !seen.add(directory)) continue;
         projects.add(ProjectInfo(ProjectRef(harness.host, directory)));
       }
@@ -735,6 +784,19 @@ final class _ClaudeSnapshot {
   final int revision;
 
   final _pages = <DateTime?, Future<_TranscriptPage>>{};
+
+  /// The already-loaded rows when a previous full page covered every
+  /// transcript, so projects need not read the listing again.
+  Future<List<SessionSummary>?> completeRows() async {
+    final cached = _pages[null];
+    if (cached == null) return null;
+    try {
+      final page = await cached;
+      return page.done ? page.rows : null;
+    } on Object {
+      return null;
+    }
+  }
 
   Future<_TranscriptPage> page(
     DateTime? before,
