@@ -1,7 +1,4 @@
 {
-  "projectTrustTitle": "Diesem Projekt vertrauen?",
-  "projectTrustBody": "Wenn du hier eine Sitzung startest, können die Einstellungen, Hooks und Werkzeuge des Projekts auf dem Server ausgeführt werden. Fahre nur bei Projekten fort, denen du vertraust.",
-  "projectTrustContinue": "Vertrauen und fortfahren",
   "permissionPolicyAsk": "Nachfragen",
   "permissionPolicyAcceptEdits": "Änderungen akzeptieren",
   "permissionPolicyPlan": "Planen",

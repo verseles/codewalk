@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:codewalk_core/codewalk_core.dart';
 
 import '../../../shared/sessions/permission_mode.dart';
-import '../../../shared/sessions/project_trust.dart';
 import '../../../shared/sessions/session_actions.dart';
 import '../../../shared/sessions/session_attachments.dart';
 import '../../../shared/sessions/session_catalog_changes.dart';
@@ -11,8 +10,6 @@ import '../../../shared/sessions/session_live_source.dart';
 import '../../storage/payload_store.dart';
 import '../../storage/storage_support.dart';
 import 'claude_action_source.dart';
-import 'claude_files.dart';
-import 'claude_project_trust.dart';
 import 'claude_servers.dart';
 import 'claude_slot.dart';
 import 'claude_support.dart';
@@ -23,19 +20,15 @@ final class ClaudeLiveDirectory
     implements SessionLiveDirectory, SessionCreationDirectory {
   ClaudeLiveDirectory({
     ClaudeServers? servers,
-    this.files = openClaudeSftpFiles,
     this.payloads,
     this.blobs,
     this.permissionModes,
     DateTime Function()? now,
     this.workspace = const ClaudeWorkspaceHooks(),
   }) : _servers = servers ?? ClaudeServers.shared,
-       _trust = ClaudeProjectTrust(payloads),
        _now = now ?? DateTime.now;
 
   final ClaudeServers _servers;
-  final ClaudeProjectTrust _trust;
-  final ClaudeFilesOpener files;
   final PayloadStore? payloads;
   final AttachmentBlobRepository? blobs;
   final PermissionModePolicy? permissionModes;
@@ -84,11 +77,6 @@ final class ClaudeLiveDirectory
         if (credentials[id] case final credential?) {
           _credentials[id] = credential;
         }
-      }
-      if (complete) {
-        unawaited(
-          _trust.retain(_profiles.keys.toSet()).catchError((Object _) {}),
-        );
       }
     }
     for (final slot in _slots.values.toList()) {
@@ -145,8 +133,6 @@ final class ClaudeLiveDirectory
         lease: lease,
         profile: profile,
         credential: credential,
-        trust: _trust,
-        files: files,
         current: () =>
             _current(profile, credential) &&
             identical(_slots[profile.id], slot),
@@ -280,27 +266,6 @@ final class _ClaudeCreation implements SessionCreationPort {
   @override
   Future<SessionActionReason> createReason() =>
       _directory.creationReason(_profile, _credential);
-
-  @override
-  Future<ProjectTrustGate?> projectTrust({String? directory}) async {
-    if (directory == null) {
-      throw const SessionLiveException(SessionLiveFailure.unavailable);
-    }
-    final gate = await _directory._with(
-      _profile,
-      _credential,
-      (slot) => slot.projectTrust(directory, () => true),
-    );
-    if (gate == null) return null;
-    return ProjectTrustGate(
-      directory: gate.directory,
-      approve: () => _directory._with(_profile, _credential, (slot) async {
-        final current = await slot.projectTrust(directory, () => true);
-        if (current == null) return true;
-        return current.directory == gate.directory && await current.approve();
-      }),
-    );
-  }
 
   @override
   Future<SessionCreateResult> create({

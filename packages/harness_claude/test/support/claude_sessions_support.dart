@@ -58,13 +58,11 @@ ClaudeSessions makeSessions(
   Duration ownershipInterval = const Duration(milliseconds: 100),
   Duration runCheckInterval = const Duration(milliseconds: 100),
   bool startTimers = true,
-  Future<String?> Function(String directory)? authorizeLaunch,
 }) => ClaudeSessions(
   runs: runs ?? sessionsRuns(harness, extraEnv: extraEnv),
   harness: sessionHarnessRef,
   history: history,
   claudePath: harness.claudePath,
-  authorizeLaunch: authorizeLaunch ?? (directory) async => directory,
   rememberImage: rememberImage,
   version: version,
   maxSessions: maxSessions,

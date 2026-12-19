@@ -5,6 +5,7 @@ import 'package:harness_claude/harness_claude.dart';
 import 'package:test/test.dart';
 
 import 'support/claude_harness.dart';
+import 'support/claude_sessions_support.dart';
 
 void main() {
   group('shell quoting and validation', () {
@@ -738,11 +739,15 @@ exit 0
           for (final bad in [
             '[{}]',
             '[1]',
-            '[{"sessionId":"abc"}]',
+            '[{"sessionId":1}]',
             '[{"pid":42}]',
             '[{"sessionId":"","pid":42}]',
             '[{"sessionId":"abc","pid":0}]',
+            '[{"sessionId":"abc","pid":null}]',
             '[{"sessionId":"abc","pid":"42"}]',
+            '[{"sessionId":"x","pid":"7"}]',
+            '[{"sessionId":"x","pid":0}]',
+            '[{"sessionId":"x","pid":7.5}]',
             '[{"sessionId":42,"pid":42}]',
             '[{"sessionId":"abc","pid":42}, null]',
           ]) {
@@ -753,15 +758,55 @@ exit 0
             );
           }
           expect(
-            claudeParseAgents(
-              '[{"session_id":"abc","pid":42}]',
-            ).single.sessionId,
+            claudeParseAgents('[{"session_id":"abc","pid":42}]')
+                .single
+                .sessionId,
             'abc',
           );
           expect(
             claudeParseAgents('[{"sessionId":"abc","pid":42}]').single.pid,
             42,
           );
+          // Real Claude Code 2.1.352 shape, redacted: background agents have
+          // no pid.
+          const fixture =
+              '[{"id":"agent-1","cwd":"/redacted/a","kind":'
+              '"background","startedAt":1700000000,"sessionId":'
+              '"11111111-1111-4111-8111-111111111111","name":"bg",'
+              '"state":"running"},{"pid":165062,"cwd":"/redacted/b","kind":'
+              '"interactive","startedAt":1700000001,"sessionId":'
+              '"22222222-2222-4222-8222-222222222222","name":"one",'
+              '"status":"idle"},{"pid":194507,"cwd":"/redacted/c","kind":'
+              '"interactive","startedAt":1700000002,"sessionId":'
+              '"33333333-3333-4333-8333-333333333333","name":"two",'
+              '"status":"busy"}]';
+          final agents = claudeParseAgents(fixture);
+          expect(agents, hasLength(3));
+          expect(agents[0].pid, isNull);
+          expect(agents[1].pid, 165062);
+          expect(agents[2].pid, 194507);
+          final bgRef = sessionRef('11111111-1111-4111-8111-111111111111');
+          final bgOwner = claudeExternalOwner(bgRef, agents, {165062});
+          expect(bgOwner, isNotNull);
+          expect(bgOwner!.pid, isNull);
+          expect(bgOwner.kind, 'background');
+          expect(bgOwner.reason, isNot(contains('null')));
+          // A pid-less record for our session is still an external holder.
+          expect(claudeExternalOwner(bgRef, agents, {165062}), isNotNull);
+          final ownRef = sessionRef('22222222-2222-4222-8222-222222222222');
+          expect(claudeExternalOwner(ownRef, agents, {165062}), isNull);
+          // A pid-less agent is never "own", even beside our matching pid.
+          final mixed = claudeParseAgents(
+            '[{"sessionId":"22222222-2222-4222-8222-222222222222",'
+            '"kind":"background","id":"agent-2"},'
+            '{"pid":165062,"sessionId":'
+            '"22222222-2222-4222-8222-222222222222","kind":"interactive"}]',
+          );
+          final mixedOwner = claudeExternalOwner(ownRef, mixed, {165062});
+          expect(mixedOwner, isNotNull);
+          expect(mixedOwner!.pid, isNull);
+          final otherRef = sessionRef('33333333-3333-4333-8333-333333333333');
+          expect(claudeExternalOwner(otherRef, agents, {165062})!.pid, 194507);
         },
       );
     }

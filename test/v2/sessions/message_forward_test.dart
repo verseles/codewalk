@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:codewalk/features/sessions/message_forward.dart';
 import 'package:codewalk/features/sessions/message_selection_controller.dart';
 import 'package:codewalk/features/sessions/session_composer_controller.dart';
-import 'package:codewalk/shared/sessions/project_trust.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
@@ -239,7 +238,6 @@ void main() {
     late List<String> events;
     late Set<SessionRef> gone;
     _Port? port;
-    ProjectTrustGate? trustGate;
 
     setUp(() {
       outbox = FakeOutbox();
@@ -247,22 +245,13 @@ void main() {
       events = [];
       gone = {};
       port = null;
-      trustGate = null;
     });
 
     Future<SessionLiveHandle> open(SessionRef ref) async {
       // One lease at a time: the previous ones are closed.
       expect(handles.values.every((handle) => handle.closes == 1), isTrue);
       events.add('open ${ref.nativeId}');
-      final gate = trustGate;
-      final handle = gate == null
-          ? LiveHandle(ref, outbox: outbox, turnActions: port)
-          : TrustLiveHandle(
-              ref,
-              outbox: outbox,
-              turnActions: port,
-              trustGate: gate,
-            );
+      final handle = LiveHandle(ref, outbox: outbox, turnActions: port);
       handle.emit(
         SessionLiveView(
           session: ref,
@@ -278,11 +267,6 @@ void main() {
       List<String> ids, {
       bool Function()? offline,
       Future<bool> Function(SessionRef session, Future<void> ended)? confirm,
-      Future<bool> Function(
-        ProjectTrustSource source,
-        bool Function() isCurrent,
-      )?
-      confirmTrust,
       Duration timeout = const Duration(seconds: 20),
       List<AttachmentRef> attachments = const [],
     }) => MessageForwardRun(
@@ -292,7 +276,6 @@ void main() {
       open: open,
       available: (ref) => !gone.contains(ref),
       confirm: confirm,
-      confirmTrust: confirmTrust,
       offline: offline,
       readyTimeout: timeout,
     );
@@ -565,45 +548,6 @@ void main() {
       await forward.run();
       expect(forward.targets.first.miss, ForwardMiss.unavailable);
       expect(forward.targets.last.status, ForwardStatus.queued);
-    });
-
-    test('a target that needs project trust asks before posting', () async {
-      var approvals = 0;
-      trustGate = ProjectTrustGate(
-        directory: '/srv/project',
-        approve: () async {
-          approvals++;
-          return true;
-        },
-      );
-      var asked = 0;
-      final refused = run(
-        ['a'],
-        confirmTrust: (_, _) async {
-          asked++;
-          return false;
-        },
-      );
-      await refused.run();
-      expect(asked, 1);
-      expect(outbox.calls, isEmpty);
-      expect(refused.targets.single.status, ForwardStatus.failed);
-      expect(refused.targets.single.miss, ForwardMiss.refused);
-      expect(approvals, 0);
-
-      final trusted = run(
-        ['a'],
-        confirmTrust: (source, current) async {
-          asked++;
-          final gate = await source.projectTrust();
-          return current() && gate != null && await gate.approve();
-        },
-      );
-      await trusted.run();
-      expect(asked, 2);
-      expect(approvals, 1);
-      expect(outbox.calls, hasLength(1));
-      expect(trusted.targets.single.status, ForwardStatus.queued);
     });
 
     test('a lease that cannot open says why', () async {

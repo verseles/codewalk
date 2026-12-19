@@ -1,6 +1,5 @@
 import 'package:codewalk_core/codewalk_core.dart';
 import '../../shared/l10n/l10n_bridge.dart';
-import '../../shared/sessions/project_trust.dart';
 import '../../shared/sessions/session_actions.dart';
 import 'claude/claude_entry.dart';
 import 'codex/codex_entry.dart';
@@ -34,8 +33,7 @@ SessionActionSource createSessionActionSource(
   return creation == null ? source : _CreationActions(source, creation);
 }
 
-final class _CreationActions
-    implements SessionActionSource, ProjectTrustSource {
+final class _CreationActions implements SessionActionSource {
   _CreationActions(this._source, this._creation);
   final SessionActionSource _source;
   final SessionCreationPort _creation;
@@ -49,16 +47,6 @@ final class _CreationActions
     (await _source.support()).reason,
     createReason: await _creation.createReason(),
   );
-
-  @override
-  Future<ProjectTrustGate?> projectTrust({String? directory}) async {
-    final gate = await _creation.projectTrust(directory: directory);
-    if (gate == null) return null;
-    return ProjectTrustGate(
-      directory: gate.directory,
-      approve: () async => !_closed && await gate.approve(),
-    );
-  }
 
   @override
   Future<SessionCreateResult> create({

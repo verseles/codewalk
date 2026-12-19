@@ -21,7 +21,6 @@ ClaudeSessionsCore _core(
   harness: sessionHarnessRef,
   history: history,
   claudePath: harness.claudePath,
-  authorizeLaunch: (directory) async => directory,
   ownershipInterval: ownershipInterval,
   runCheckInterval: const Duration(milliseconds: 100),
   stopRequestTimeout: const Duration(milliseconds: 500),

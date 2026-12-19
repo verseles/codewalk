@@ -15,7 +15,6 @@ import '../../platform/sessions/goal_seen_store.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/composer_mentions.dart';
-import '../../shared/sessions/project_trust.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/theme/chat_appearance.dart';
@@ -32,7 +31,6 @@ import 'composer_mention_picker.dart';
 import 'composer_quick_replies.dart';
 import 'composer_text_controller.dart';
 import 'composer_voice_button.dart';
-import 'project_trust_dialog.dart';
 import 'session_builtin_commands.dart';
 import 'session_command_picker.dart';
 import 'session_composer_controller.dart';
@@ -368,29 +366,8 @@ class _SessionComposerState extends State<SessionComposer> {
   // finished send still updates it after an unmount.
   Future<void> _sendAgain(CommandId id) async {
     final draft = _text;
-    final live = widget.controller.live;
-    final trust = live.projectTrust;
-    if (trust != null) {
-      bool current() =>
-          mounted && identical(widget.controller.live.projectTrust, trust);
-      if (!await _confirmTrust(trust, current: current) || !current()) return;
-    }
     final text = await widget.controller.sendAgain(id);
     if (text != null && draft.text.isEmpty) draft.text = text;
-  }
-
-  Future<bool> _confirmTrust(
-    ProjectTrustSource trust, {
-    required bool Function() current,
-  }) async {
-    if (_confirmingTrust) return false;
-    _confirmingTrust = true;
-    try {
-      return await confirmProjectTrust(context, trust, isCurrent: current) &&
-          current();
-    } finally {
-      _confirmingTrust = false;
-    }
   }
 
   void _textChanged() => setState(() {});
@@ -458,21 +435,9 @@ class _SessionComposerState extends State<SessionComposer> {
 
   /// Guards `_send` while awaiting a lazy command catalog load (#292).
   bool _resolvingCommand = false;
-  bool _confirmingTrust = false;
 
   Future<void> _continue() async {
-    if (!_canContinue || _confirmingTrust) return;
-    final live = widget.controller.live;
-    final trust = live.projectTrust;
-    final sessionRef = widget.controller.session;
-    if (trust != null) {
-      bool current() =>
-          mounted &&
-          widget.controller.session == sessionRef &&
-          identical(live.projectTrust, trust) &&
-          _canContinue;
-      if (!await _confirmTrust(trust, current: current) || !current()) return;
-    }
+    if (!_canContinue) return;
     if (!mounted) return;
     // A new prompt ends the conversation's reading (#541).
     stopReadingIn(context, widget.controller.live.session);
@@ -514,7 +479,7 @@ class _SessionComposerState extends State<SessionComposer> {
     final attachments = widget.controller.live.attachments;
     final command = parseSessionBuiltinCommand(sent);
     if (command != null) return _run(command);
-    if (_resolvingCommand || _confirmingTrust) return;
+    if (_resolvingCommand) return;
     final sessionRef = widget.controller.session;
     if (_completion.supportsCommands &&
         RegExp(r'^\s*/\S+').hasMatch(sent) &&
@@ -535,17 +500,6 @@ class _SessionComposerState extends State<SessionComposer> {
     if (_completion.isAmbiguousSlashCommand(sent)) {
       widget.controller.reportCommandCatalogFailed();
       return;
-    }
-    if (widget.controller.live.projectTrust case final trust?) {
-      bool current() =>
-          mounted &&
-          draft.text == sent &&
-          widget.controller.session == sessionRef &&
-          identical(widget.controller.live.projectTrust, trust) &&
-          (isCurrent?.call() ?? true);
-      if (!await _confirmTrust(trust, current: current) || !current()) {
-        return;
-      }
     }
     if (!mounted) return;
     final queue = context.read<AppPreferencesController?>()?.composerQueue;

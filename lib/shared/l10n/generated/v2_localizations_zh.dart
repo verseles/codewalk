@@ -12,15 +12,6 @@ class V2LocalizationsZh extends V2Localizations {
   V2LocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get projectTrustTitle => '信任此项目吗？';
-
-  @override
-  String get projectTrustBody => '在此启动会话后，项目自己的设置、钩子和工具可以在服务器上运行。请只在你信任的项目中继续。';
-
-  @override
-  String get projectTrustContinue => '信任并继续';
-
-  @override
   String get permissionPolicyAsk => '询问';
 
   @override

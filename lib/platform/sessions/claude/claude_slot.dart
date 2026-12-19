@@ -5,7 +5,6 @@ import 'package:harness_claude/harness_claude.dart';
 
 import '../../../shared/sessions/command_ids.dart';
 import '../../../shared/sessions/permission_mode.dart';
-import '../../../shared/sessions/project_trust.dart';
 import '../../../shared/sessions/session_actions.dart';
 import '../../../shared/sessions/session_attachments.dart';
 import '../../../shared/sessions/session_catalog_changes.dart';
@@ -16,13 +15,11 @@ import '../../../shared/sessions/session_stop.dart';
 import '../../storage/payload_store.dart';
 import '../../storage/storage_support.dart';
 import 'claude_attachments.dart';
-import 'claude_files.dart';
 import 'claude_live_data.dart';
 import 'claude_live_handle.dart';
 import 'claude_models.dart';
 import 'claude_outbox.dart';
 import 'claude_project_files.dart';
-import 'claude_project_trust.dart';
 import 'claude_servers.dart';
 import 'claude_support.dart';
 import 'claude_terminal.dart';
@@ -34,8 +31,6 @@ final class ClaudeSlot {
     required this.lease,
     required this.profile,
     required this.credential,
-    required this.trust,
-    required this.files,
     required this.current,
     required this.onIdle,
     required this.permissionModes,
@@ -49,8 +44,6 @@ final class ClaudeSlot {
   final ClaudeLease lease;
   final EndpointProfile profile;
   final EndpointCredential credential;
-  final ClaudeProjectTrust trust;
-  final ClaudeFilesOpener files;
   final bool Function() current;
   final void Function() onIdle;
   final PermissionModePolicy? permissionModes;
@@ -124,7 +117,6 @@ final class ClaudeSlot {
       rememberImage: attachments.rememberTranscriptImage,
       version: claudeVersion(server),
       now: now,
-      authorizeLaunch: _authorize,
     );
     data.liveSessions = sessions;
     if (payloads case final store?) {
@@ -133,10 +125,6 @@ final class ClaudeSlot {
         profile: profile,
         store: store,
         canSend: canSend,
-        authorize: (ref) async {
-          final path = _directory(ref);
-          return path != null && await _authorize(path) != null;
-        },
         isCurrent: () => _current,
         queue: queue,
         now: now,
@@ -169,45 +157,16 @@ final class ClaudeSlot {
         openSftp: workspace.sftp,
       );
 
-  Future<String?> _authorize(String directory) async {
-    try {
-      return await trust.authorize(
-        profile,
-        server,
-        files,
-        directory,
-        () => _current,
-      );
-    } on Object {
-      return null;
-    }
-  }
-
-  Future<ProjectTrustGate?> projectTrust(
-    String directory,
-    bool Function() active,
-  ) =>
-      trust.gate(profile, server, files, directory, () => _current && active());
-
-  Future<ProjectTrustGate?> trustFor(SessionRef ref, bool Function() active) {
-    final directory = _directory(ref);
-    if (directory == null) {
-      throw const SessionLiveException(SessionLiveFailure.unavailable);
-    }
-    return projectTrust(directory, active);
-  }
-
   Future<SessionCreateResult> create(
     String directory,
     String? title,
     Selection? selection,
   ) async {
-    final path = await _authorize(directory);
-    if (path == null || !_current) {
+    if (!_current) {
       return const SessionCreateResult(SessionActionOutcome.unavailable);
     }
     final result = await sessions.create(
-      project: ProjectRef(server.harness.host, path),
+      project: ProjectRef(server.harness.host, directory),
       selection: claudeLaunchSelection(selection),
       title: title,
     );

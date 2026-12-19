@@ -12,16 +12,6 @@ class V2LocalizationsKo extends V2Localizations {
   V2LocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
-  String get projectTrustTitle => '이 프로젝트를 신뢰하나요?';
-
-  @override
-  String get projectTrustBody =>
-      '여기에서 세션을 시작하면 프로젝트의 설정, 훅, 도구가 서버에서 실행될 수 있습니다. 신뢰하는 프로젝트에서만 계속하세요.';
-
-  @override
-  String get projectTrustContinue => '신뢰하고 계속';
-
-  @override
   String get permissionPolicyAsk => '묻기';
 
   @override

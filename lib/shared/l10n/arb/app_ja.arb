@@ -1,7 +1,4 @@
 {
-  "projectTrustTitle": "このプロジェクトを信頼しますか？",
-  "projectTrustBody": "ここでセッションを開始すると、プロジェクト独自の設定、フック、ツールがサーバー上で使われます。信頼できるプロジェクトでのみ続行してください。",
-  "projectTrustContinue": "信頼して続行",
   "permissionPolicyAsk": "確認する",
   "permissionPolicyAcceptEdits": "編集を許可",
   "permissionPolicyPlan": "計画",

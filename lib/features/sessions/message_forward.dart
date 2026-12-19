@@ -4,7 +4,6 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../shared/sessions/command_ids.dart';
-import '../../shared/sessions/project_trust.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/server_path.dart';
 import '../../shared/sessions/session_live_source.dart';
@@ -130,7 +129,6 @@ class MessageForwardRun extends ChangeNotifier {
     required this.open,
     required this.available,
     this.confirm,
-    this.confirmTrust,
     this.offline,
     this.readyTimeout = const Duration(seconds: 20),
   }) : targets = [for (final row in targets) ForwardTarget(row)];
@@ -149,13 +147,6 @@ class MessageForwardRun extends ChangeNotifier {
   /// when it was archived or deleted meanwhile; throws when it cannot tell.
   /// The read may end once [ended] completes: the run no longer waits.
   final Future<bool> Function(SessionRef session, Future<void> ended)? confirm;
-
-  /// Confirms the project trust gate of [source] before the post.
-  final Future<bool> Function(
-    ProjectTrustSource source,
-    bool Function() isCurrent,
-  )?
-  confirmTrust;
 
   /// Whether the server is known to be offline now.
   final bool Function()? offline;
@@ -293,25 +284,6 @@ class MessageForwardRun extends ChangeNotifier {
       final opened = lease;
       final outbox = opened.outbox;
       if (outbox == null) return _fail(target, ForwardMiss.unavailable);
-      if (opened case final ProjectTrustSource trust) {
-        final confirmTrust = this.confirmTrust;
-        if (confirmTrust == null) {
-          return _fail(target, ForwardMiss.unavailable);
-        }
-        bool current() =>
-            !_stopped &&
-            opened.current.phase == SessionLivePhase.live &&
-            !opened.current.stale &&
-            !_holds(opened) &&
-            available(target.ref);
-        final trusted = await confirmTrust(trust, current);
-        if (_stopped) {
-          target.status = ForwardStatus.stopped;
-          return;
-        }
-        if (!trusted) return _fail(target, ForwardMiss.refused);
-        if (!current()) return _fail(target, ForwardMiss.busy);
-      }
       final OutboxSubmission submission;
       try {
         submission = await outbox.submit(

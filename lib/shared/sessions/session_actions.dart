@@ -1,7 +1,5 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
-import 'project_trust.dart';
-
 typedef SessionActionFactory =
     SessionActionSource Function(
       EndpointProfile profile,
@@ -54,7 +52,7 @@ final class SessionActionSupport {
 }
 
 /// Live adapters whose creation needs the same run owner as the live view.
-abstract interface class SessionCreationPort implements ProjectTrustSource {
+abstract interface class SessionCreationPort {
   Future<SessionActionReason> createReason();
 
   Future<SessionCreateResult> create({

@@ -12,16 +12,6 @@ class V2LocalizationsRu extends V2Localizations {
   V2LocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
-  String get projectTrustTitle => 'Доверяете этому проекту?';
-
-  @override
-  String get projectTrustBody =>
-      'При запуске сеанса на сервере могут применяться настройки проекта и выполняться его обработчики и инструменты. Продолжайте только с проектами, которым доверяете.';
-
-  @override
-  String get projectTrustContinue => 'Доверять и продолжить';
-
-  @override
   String get permissionPolicyAsk => 'Спрашивать';
 
   @override

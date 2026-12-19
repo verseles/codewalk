@@ -253,7 +253,7 @@ function parse_object(depth, top,   key, c, raw) {
   ws()
   if (substr(s, pos, 1) == "}") {
     pos++
-    if (top && (!sidOk || !pidOk)) bad = 1
+    if (top && !sidOk) bad = 1
     return
   }
   while (pos <= n && !bad) {
@@ -269,12 +269,12 @@ function parse_object(depth, top,   key, c, raw) {
       if (parse_string() != "") sidOk = 1
       if (bad) return
     } else if (top && key == "pid") {
+      # Background agents omit pid; when present it must be a positive int.
       c = substr(s, pos, 1)
       if (!(c == "-" || c ~ /[0-9]/)) { bad = 1; return }
       raw = parse_number()
       if (bad) return
       if (raw !~ /^[1-9][0-9]*$/) { bad = 1; return }
-      pidOk = 1
     } else {
       parse_value(depth + 1)
       if (bad) return
@@ -292,7 +292,7 @@ function parse_object(depth, top,   key, c, raw) {
     return
   }
   if (bad) return
-  if (top && (!sidOk || !pidOk)) bad = 1
+  if (top && !sidOk) bad = 1
 }
 function parse_array(depth, top,   c) {
   pos++
@@ -303,7 +303,6 @@ function parse_array(depth, top,   c) {
     if (top) {
       if (substr(s, pos, 1) != "{") { bad = 1; return }
       sidOk = 0
-      pidOk = 0
       parse_object(depth + 1, 1)
       if (bad) return
     } else {

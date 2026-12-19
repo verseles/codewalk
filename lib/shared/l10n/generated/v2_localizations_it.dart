@@ -12,16 +12,6 @@ class V2LocalizationsIt extends V2Localizations {
   V2LocalizationsIt([String locale = 'it']) : super(locale);
 
   @override
-  String get projectTrustTitle => 'Ti fidi di questo progetto?';
-
-  @override
-  String get projectTrustBody =>
-      'Avviare una sessione qui consente l’esecuzione delle impostazioni, degli hook e degli strumenti del progetto sul server. Continua solo con progetti di cui ti fidi.';
-
-  @override
-  String get projectTrustContinue => 'Fidati e continua';
-
-  @override
   String get permissionPolicyAsk => 'Chiedi';
 
   @override

@@ -1,7 +1,4 @@
 {
-  "projectTrustTitle": "هل تثق بهذا المشروع؟",
-  "projectTrustBody": "يتيح بدء جلسة هنا تشغيل إعدادات المشروع وخطافاته وأدواته على الخادم. تابع فقط مع المشاريع التي تثق بها.",
-  "projectTrustContinue": "الثقة والمتابعة",
   "permissionPolicyAsk": "اسأل",
   "permissionPolicyAcceptEdits": "قبول التعديلات",
   "permissionPolicyPlan": "التخطيط",

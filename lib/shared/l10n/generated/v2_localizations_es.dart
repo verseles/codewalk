@@ -12,16 +12,6 @@ class V2LocalizationsEs extends V2Localizations {
   V2LocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
-  String get projectTrustTitle => '¿Confías en este proyecto?';
-
-  @override
-  String get projectTrustBody =>
-      'Iniciar una sesión aquí permite que la configuración, los hooks y las herramientas del proyecto se ejecuten en el servidor. Continúa solo con proyectos en los que confíes.';
-
-  @override
-  String get projectTrustContinue => 'Confiar y continuar';
-
-  @override
   String get permissionPolicyAsk => 'Preguntar';
 
   @override

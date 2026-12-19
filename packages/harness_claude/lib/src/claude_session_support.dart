@@ -33,9 +33,11 @@ enum ClaudeWatchPhase {
 }
 
 /// One process `claude agents --json --all` reports for a session.
+///
+/// Background agents omit `pid` and report `id`/`state` instead.
 final class ClaudeAgent {
   const ClaudeAgent({
-    required this.pid,
+    this.pid,
     this.sessionId,
     this.cwd,
     this.status,
@@ -44,10 +46,11 @@ final class ClaudeAgent {
   });
 
   static ClaudeAgent? fromJson(ClaudeJson json) {
+    final hasPid = json.containsKey('pid');
     final pid = json['pid'];
-    if (pid is! int || pid <= 0) return null;
+    if (hasPid && (pid is! int || pid <= 0)) return null;
     return ClaudeAgent(
-      pid: pid,
+      pid: hasPid ? pid as int : null,
       sessionId: nonempty(json['sessionId'] ?? json['session_id']),
       cwd: nonempty(json['cwd']),
       status: nonempty(json['status']),
@@ -56,7 +59,7 @@ final class ClaudeAgent {
     );
   }
 
-  final int pid;
+  final int? pid;
   final String? sessionId;
   final String? cwd;
   final String? status;
@@ -67,7 +70,7 @@ final class ClaudeAgent {
 /// A process CodeWalk did not start that holds a session.
 final class ClaudeExternalOwner {
   const ClaudeExternalOwner({
-    required this.pid,
+    this.pid,
     this.sessionId,
     this.cwd,
     this.status,
@@ -75,7 +78,7 @@ final class ClaudeExternalOwner {
     this.name,
   });
 
-  final int pid;
+  final int? pid;
   final String? sessionId;
   final String? cwd;
   final String? status;
@@ -84,6 +87,10 @@ final class ClaudeExternalOwner {
 
   String get reason {
     final where = cwd == null ? '' : ' in ${cwd!}';
+    final pid = this.pid;
+    if (pid == null) {
+      return 'Another Claude Code process is using this session$where';
+    }
     return 'Another Claude Code process (pid $pid) is using this session$where';
   }
 }
@@ -185,9 +192,12 @@ ClaudeExternalOwner? claudeExternalOwner(
 ) {
   for (final agent in agents) {
     if (agent.sessionId != ref.nativeId) continue;
-    if (ownPids.contains(agent.pid)) continue;
+    final pid = agent.pid;
+    // A pid-less agent (Claude Code background agent) can never be our run:
+    // it holds the session externally.
+    if (pid != null && ownPids.contains(pid)) continue;
     return ClaudeExternalOwner(
-      pid: agent.pid,
+      pid: pid,
       sessionId: agent.sessionId,
       cwd: agent.cwd,
       status: agent.status,
@@ -227,7 +237,7 @@ OwnershipInfo claudeOwnership({
       proof: OwnershipProof(
         source: 'claude-agents',
         observedAt: now,
-        reference: '${external.pid}',
+        reference: external.pid?.toString() ?? external.kind ?? 'external',
       ),
     );
   }

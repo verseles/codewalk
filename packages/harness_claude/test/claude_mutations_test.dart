@@ -149,6 +149,56 @@ void main() {
         },
       );
 
+      test(
+        'pid-less background records block their own session but not others',
+        () async {
+          final id = claudeUuid();
+          final other = claudeUuid();
+          final ref = sessionRef(id);
+          final file = transcript(id);
+          writeTranscript(file, id);
+          writeTranscript(transcript(other), other);
+          final background = [
+            {
+              'id': 'agent-1',
+              'cwd': rig.project.path,
+              'kind': 'background',
+              'startedAt': 1700000000,
+              'sessionId': other,
+              'name': 'bg',
+              'state': 'running',
+            },
+          ];
+          agents.writeAsStringSync(jsonEncode(background));
+          agentsAll.writeAsStringSync(jsonEncode(background));
+          expect(
+            await sessions.rename(ref, 'Other session has a background agent'),
+            ClaudeMutationOutcome.applied,
+          );
+          expect(file.existsSync(), isTrue);
+
+          final target = [
+            {
+              'id': 'agent-2',
+              'cwd': rig.project.path,
+              'kind': 'background',
+              'startedAt': 1700000000,
+              'sessionId': id,
+              'name': 'bg',
+              'state': 'running',
+            },
+          ];
+          agents.writeAsStringSync(jsonEncode(target));
+          agentsAll.writeAsStringSync(jsonEncode(target));
+          expect(
+            await sessions.rename(ref, 'Blocked'),
+            ClaudeMutationOutcome.inUse,
+          );
+          expect(await sessions.delete(ref), ClaudeMutationOutcome.inUse);
+          expect(file.existsSync(), isTrue);
+        },
+      );
+
       test('unavailable or malformed agent output fails closed', () async {
         final id = claudeUuid();
         final other = claudeUuid();
@@ -159,16 +209,15 @@ void main() {
           'not json',
           '[invalid]',
           '[{}]',
-          '[{"sessionId":"$id"}]',
           '[{"pid":$pid}]',
           '[{"sessionId":"","pid":$pid}]',
+          '[{"sessionId":"$id","pid":null}]',
           '[{"sessionId":"$id","pid":"$pid"}]',
           '[{"sessionId":"$id","pid":0}]',
           '[{"sessionId":"$id","pid":$pid.0}]',
           '[{"sessionId":42,"pid":$pid}]',
           '[{"sessionId":"$id","pid":$pid}, "x"]',
           '[{"sessionId":"$id","pid":$pid}] trailing',
-          '[{"sessionId":"$other"}]',
         ];
         for (final output in malformed) {
           agents.writeAsStringSync(output);
@@ -191,6 +240,12 @@ void main() {
           ClaudeMutationOutcome.applied,
         );
         expect(file.existsSync(), isTrue);
+        agents.writeAsStringSync('[{"sessionId":"$other"}]');
+        agentsAll.writeAsStringSync('[{"session_id":"$other"}]');
+        expect(
+          await sessions.rename(ref, 'Renamed again'),
+          ClaudeMutationOutcome.applied,
+        );
       });
 
       test(

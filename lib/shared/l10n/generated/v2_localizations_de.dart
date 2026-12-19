@@ -12,16 +12,6 @@ class V2LocalizationsDe extends V2Localizations {
   V2LocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
-  String get projectTrustTitle => 'Diesem Projekt vertrauen?';
-
-  @override
-  String get projectTrustBody =>
-      'Wenn du hier eine Sitzung startest, können die Einstellungen, Hooks und Werkzeuge des Projekts auf dem Server ausgeführt werden. Fahre nur bei Projekten fort, denen du vertraust.';
-
-  @override
-  String get projectTrustContinue => 'Vertrauen und fortfahren';
-
-  @override
   String get permissionPolicyAsk => 'Nachfragen';
 
   @override

@@ -1,7 +1,4 @@
 {
-  "projectTrustTitle": "Trust this project?",
-  "projectTrustBody": "Starting a session here lets the project’s own settings, hooks and tools run on the server. Only continue with projects you trust.",
-  "projectTrustContinue": "Trust and continue",
   "permissionPolicyAsk": "Ask",
   "permissionPolicyAcceptEdits": "Accept edits",
   "permissionPolicyPlan": "Plan",

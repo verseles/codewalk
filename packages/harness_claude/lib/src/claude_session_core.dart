@@ -23,7 +23,6 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     required this.harness,
     required this.history,
     required this.claudePath,
-    required this.authorizeLaunch,
     this.rememberImage,
     String version = '2.1.350',
     int maxSessions = 64,
@@ -65,8 +64,6 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
   final ClaudeRememberImage? rememberImage;
   @override
   final String claudePath;
-  @override
-  final Future<String?> Function(String directory) authorizeLaunch;
   @override
   final SessionStore store;
 
@@ -417,19 +414,14 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
         receipt: claudeRejected(commandId, ref, 'invalidSelection', invalid),
       );
     }
-    final ClaudeRun run;
-    final dir = await authorizeLaunch(project.canonicalDirectory);
-    if (dir == null || closed) {
+    if (closed) {
       return ClaudeCreateResult(
         ref: ref,
-        receipt: claudeUnavailable(
-          commandId,
-          ref,
-          'session.create',
-          'projectTrustRequired',
-        ),
+        receipt: claudeUnavailable(commandId, ref, 'session.create', 'closed'),
       );
     }
+    final ClaudeRun run;
+    final dir = project.canonicalDirectory;
     projectDirs[sessionId] = dir;
     try {
       run = await runs.launch(

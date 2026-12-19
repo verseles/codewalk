@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:codewalk_core/codewalk_core.dart';
 
 import '../../../shared/sessions/command_ids.dart';
-import '../../../shared/sessions/project_trust.dart';
 import '../../../shared/sessions/prompt_outbox.dart';
 import '../../../shared/sessions/session_attachments.dart';
 import '../../../shared/sessions/session_composer_catalog.dart';
@@ -34,7 +33,6 @@ import 'claude_work_stop.dart';
 final class ClaudeLiveHandle
     implements
         SessionLiveHandle,
-        ProjectTrustSource,
         SessionComposerCatalogSource,
         SessionCommandSource,
         SessionCommandPort,
@@ -94,10 +92,6 @@ final class ClaudeLiveHandle
 
   @override
   PromptOutbox? get outbox => _mutable ? _slot.outbox : null;
-
-  @override
-  Future<ProjectTrustGate?> projectTrust({String? directory}) =>
-      _slot.trustFor(session, () => _mutable);
 
   @override
   SessionStopState get stopState =>
@@ -432,9 +426,7 @@ final class ClaudeLiveHandle
       return SessionCommandOutcome.notFound;
     }
     try {
-      if (await projectTrust() != null || !canRun) {
-        return SessionCommandOutcome.unavailable;
-      }
+      if (!canRun) return SessionCommandOutcome.unavailable;
       final receipt = await _slot.sessions.send(
         session,
         mintCommandId(),

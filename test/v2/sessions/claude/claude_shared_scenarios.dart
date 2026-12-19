@@ -89,12 +89,6 @@ void defineSharedClaudeScenarios({
     SessionCreationPort creation(ClaudeHarness h) =>
         h.directory.creationFor(claudeProfile, claudeCredential);
 
-    Future<void> trustProject(ClaudeHarness h, String directory) async {
-      final gate = await creation(h).projectTrust(directory: directory);
-      if (gate != null) expect(await gate.approve(), isTrue);
-      expect(await creation(h).projectTrust(directory: directory), isNull);
-    }
-
     Future<ClaudeLiveHandle> open(ClaudeHarness h, SessionRef ref) async {
       final handle =
           await h.directory.open(
@@ -116,7 +110,6 @@ void defineSharedClaudeScenarios({
       String? directory,
       Selection? selection,
     }) async {
-      await trustProject(h, directory ?? target.project);
       final created = await creation(h).create(
         directory: directory ?? target.project,
         title: 'Scenario',
@@ -174,18 +167,10 @@ void defineSharedClaudeScenarios({
     );
 
     test(
-      'a new project needs consent once, then creates and answers',
+      'a new project creates and answers without a trust prompt',
       () async {
         final h = await openHarness();
         final api = creation(h);
-        final gate = await api.projectTrust(directory: target.project);
-        expect(gate, isNotNull);
-        final refused = await api.create(directory: target.project);
-        expect(refused.outcome, SessionActionOutcome.unavailable);
-        expect(target.runPids, isEmpty);
-        expect(await gate!.approve(), isTrue);
-        expect(await api.projectTrust(directory: target.project), isNull);
-
         final created = await api.create(directory: target.project);
         expect(created.outcome, SessionActionOutcome.accepted);
         final handle = await open(h, created.session!);

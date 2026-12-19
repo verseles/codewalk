@@ -9,7 +9,6 @@ import '../../platform/sessions/model_preference_store.dart';
 import '../../platform/sessions/session_draft_store.dart';
 import '../../shared/sessions/command_ids.dart';
 import '../../shared/sessions/permission_mode.dart';
-import '../../shared/sessions/project_trust.dart';
 import '../../shared/sessions/prompt_outbox.dart';
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_composer_catalog.dart';
@@ -486,7 +485,6 @@ class SessionLiveController extends ChangeNotifier
   @override
   SessionState? get state => view?.state;
   PromptOutbox? get outbox => _handle?.outbox;
-  ProjectTrustSource? get projectTrust => _open<ProjectTrustSource>();
   SessionTurnActionPort? get turnActions => _handle?.turnActions;
   SessionShellPort? get shells => _handle?.shells;
   SessionStopState get stopState =>

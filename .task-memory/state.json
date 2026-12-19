@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 77,
+  "artifact_seq": 78,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1260,6 +1260,22 @@
       "stage": "CONT29",
       "supersedes": null,
       "title": "Captura logada 2.1.352: 4 cenarios, redacao corrigida, limpeza feita"
+    },
+    "A0078": {
+      "active": true,
+      "bytes": 756,
+      "created_at": "2026-12-19T00:20:41Z",
+      "evidence": "/tmp/opencode/cc-plan/fixbg-check2.log",
+      "id": "A0078",
+      "impact": "Patch v2.40.1 pronto para docs, revisao e release",
+      "origin": "senior ses_d747d04f3ffeVF4Ekk7OYS6ED8 em codewalk-rel",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0078.md",
+      "purpose": "Fix agents sem pid (background) + remocao do gate de confianca",
+      "rerun_when": "revisao",
+      "sha256": "f4582d38803713e1edce2e3127b67759c843b570ef6f51757a730c4f0765a98d",
+      "stage": "CONT37",
+      "supersedes": null,
+      "title": "Fix agents sem pid + remocao da confianca, gate verde no neo"
     }
   },
   "checklist": [
@@ -1529,9 +1545,9 @@
       "depends": [],
       "id": "CONT29",
       "label": "Revisao do bloco 2 (C4-C7), correcoes e push",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Bloco 2 publicado 3a3c29f5 apos 4 rodadas de revisao",
+      "status": "done",
+      "validation": "gate verde no neo por rodada"
     },
     {
       "depends": [],
@@ -1545,46 +1561,70 @@
       "depends": [],
       "id": "CONT31",
       "label": "C9 uso, custo, cotas, subagentes e trabalho em segundo plano",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "C9 uso/custo/tarefas no bloco 3",
+      "status": "done",
+      "validation": "gate a5f04a7a"
     },
     {
       "depends": [],
       "id": "CONT32",
       "label": "C10 renomear, apagar, copiar, desfazer arquivos, goal, compactar",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "C10 rename/delete/copia/undo/goal/compact no bloco 3",
+      "status": "done",
+      "validation": "gate a5f04a7a"
     },
     {
       "depends": [],
       "id": "CONT33",
       "label": "C11 arquivos, mencoes, anexos, imagens, terminal",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "C11 arquivos/mencoes/anexos/terminal no bloco 3",
+      "status": "done",
+      "validation": "gate a5f04a7a"
     },
     {
       "depends": [],
       "id": "CONT34",
       "label": "Revisao do bloco 3 (C8-C11), correcoes e push",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Bloco 3 revisado (2 rodadas, 39 correcoes) e publicado 1b274e1f; goldens a3f22ad5",
+      "status": "done",
+      "validation": "gate verde no neo"
     },
     {
       "depends": [],
       "id": "CONT35",
       "label": "C12 endurecimento, testes reais, BEHAVIOR, README, habilitar",
+      "outcome": "C12: Claude Code habilitado, docs auditadas e corrigidas (52518715), mock 2.1.352 (a5f04a7a), suite ao vivo mercury e captura logada A validadas",
+      "status": "done",
+      "validation": "live mercury 2.1.352 ok; captura 4 cenarios"
+    },
+    {
+      "depends": [],
+      "id": "CONT36",
+      "label": "C13 revisao final, notas e release minor",
+      "outcome": "v2.40.0 cortada 98ecc7fc/tag v2.40.0; #337 fechada; #246 comentada e aberta",
+      "status": "done",
+      "validation": "gate final verde em a5f04a7a; make watch-release disparado"
+    },
+    {
+      "depends": [],
+      "id": "CONT37",
+      "label": "Diagnosticar no servidor: modelos so Padrao, confianca pedida, envio incerto",
+      "outcome": "",
+      "status": "current",
+      "validation": ""
+    },
+    {
+      "depends": [],
+      "id": "CONT38",
+      "label": "Corrigir com testes e validar no neo",
       "outcome": "",
       "status": "pending",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT36",
-      "label": "C13 revisao final, notas e release minor",
+      "id": "CONT39",
+      "label": "Revisao, push e release patch",
       "outcome": "",
       "status": "pending",
       "validation": ""
@@ -2119,10 +2159,34 @@
     {
       "at": "2026-12-18T22:30:36Z",
       "text": "Captura logada roda em codewalk-review-b3 (detached a5f04a7a) para manter codewalk-b3r limpo no SHA do gate verde. Senior ses_d74b8c0bfffeWmf9RtiUAO6oy8, op_03a147def4ab. Se a captura nao revelar bug do adapter: release v2.40.0 em a5f04a7a; fixtures da captura entram depois em commit proprio (gravacoes testadas)."
+    },
+    {
+      "at": "2026-12-18T22:37:14Z",
+      "text": "RELEASE v2.40.0 cortada: commit 98ecc7fc, tag v2.40.0 (clone ~/.cache/codewalk-rel, pois o script exige branch main e o checkout do dono tem edicoes); gate verde em a5f04a7a; make watch-release disparado. Gravacoes da captura logada NAO commitadas: transcricoes contem o CLAUDE.md/AGENTS.md pessoais do dono e lista de conectores MCP (repo publico). Movidas para ~/.cache/codewalk-claude-evidence/signed-in-2.1.352 (0700) com o patch de redacao do recorder; review-b3 limpo. Follow-up: recorder precisa isolar memoria/instrucoes do usuario e MCP antes de gravacoes logadas irem ao repo."
+    },
+    {
+      "at": "2026-12-18T22:38:21Z",
+      "text": "R0005 resolvido: R1-R10 e C12 reexecutados, commitados e publicados; revisoes refeitas. R0006 resolvido: era o mock (arquivo de plano exigido pela 2.1.352), corrigido em a5f04a7a. Obs: R0004 foi marcado resolvido por engano de ID no lugar de R0006, mas sua causa (flakes) ja estava corrigida nos fixes do bloco 2."
+    },
+    {
+      "at": "2026-12-18T23:34:20Z",
+      "text": "Completed milestone preserved at 2026-12-18T22:38:21Z by agent: delivered=Harness Claude Code (SSH direto, ADR-073) em 3 blocos revisados e publicados, Codex Unrestricted B, release v2.40.0 (98ecc7fc, tag v2.40.0); #337 fechada, #246 comentada | validation=Gate final verde no neo em a5f04a7a (make check +3718, v2-native-check 7 pacotes, import_rules 870, l10n, live +92); suite ao vivo mercury 2.1.352 verde apos fix do mock; captura logada A em 4 cenarios sem bug do adapter | residual_risk=Publicacao do workflow Release informada por make watch-release (hey); gravacoes logadas nao commitadas (contem instrucoes pessoais) e guardadas em ~/.cache/codewalk-claude-evidence/signed-in-2.1.352, #246 segue aberta; approval allow/deny logado nao capturado; matriz manual Android pendente do dono; ROADMAP linha #337 nao editada (checkout do dono tem edicoes)"
+    },
+    {
+      "at": "2026-12-18T23:34:20Z",
+      "text": "Continuation request: instalei, porém, ao abrir um projeto, não lista os modelos disponíveis fica apenas \"padrão\" e mesmo assim, tentar enviar uma mensagem pergunta primeiro de confia no diretório (deveria aprovar automaticamente), e mesmo assim a mensagem não informa se foi enviada, e pergunta se deseja tentar enviar de novo \"(pode duplicar)\" | reason: Bugs do harness Claude Code entregue na v2.40.0, relatados pelo dono apos instalar"
+    },
+    {
+      "at": "2026-12-18T23:35:39Z",
+      "text": "Root cause dos 3 sintomas (so Padrao, envio incerto/pode duplicar): claudeParseAgents estrito (fix r2 item 2) exige pid em todo registro; claude agents --json --all real do 2.1.352 no mercury inclui agente kind=background sem pid (id/state) -> FormatException -> ownership desconhecida e catalogo falho; run lancada (pid 165062) mas in.jsonl vazio (nenhum initialize). Mesmo problema no validador awk do script de mutacao. Fix: pid opcional, se presente inteiro positivo; registro sem pid = dono externo da sua sessao. Pedido de confianca: comportamento atual por ADR (pergunta 1x por projeto/dispositivo); dono quer automatico -> decisao de produto."
+    },
+    {
+      "at": "2026-12-18T23:50:51Z",
+      "text": "Dono (2026-12-18): Claude Code sem pergunta inicial de confianca no projeto, como Codex/OpenCode/CodeWalk. Remover o gate de confianca (codigo, testes, l10n sem uso), atualizar BEHAVIOR/README e ADR-073 (via adr). Entra no mesmo patch do fix de agents sem pid."
     }
   ],
-  "generation": 347,
-  "next_action": "Capturar resultado da captura logada; sem bug: make release V=stable + make watch-release em codewalk-b3r",
+  "generation": 362,
+  "next_action": "Senior fix-agents-bg-spec.md em codewalk-rel; perguntar ao dono a regra da confianca",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2173,7 +2237,7 @@
       "id": "R0005",
       "mitigation": "Worktrees recriadas de 739e195f e 3bea12a6; reexecutar R1-R10 e C12 e recomitar logo; rodar de novo a rodada 1 do bloco 3; commits frequentes antes de qualquer pausa",
       "stage": "CONT29",
-      "status": "open",
+      "status": "resolved",
       "text": "Incidente ~14:28 UTC: worktrees ~/.cache/codewalk-* e /tmp/opencode/cc-plan/helper-out apagados; R1-R10 e C12 nao commitados e relatorios da revisao do bloco 3 perdidos"
     },
     {
@@ -2181,7 +2245,7 @@
       "id": "R0006",
       "mitigation": "Senior ses_d74d064beffeE8dJAqFpxyohUP investigando (spec c12-plan-rc-spec.md); release v2.40.0 segura ate root cause e eventual fix",
       "stage": "CONT29",
-      "status": "open",
+      "status": "resolved",
       "text": "Aprovacao de plano (ExitPlanMode) nao chega no rig ao vivo com Claude Code 2.1.352 no mercury (2 rodadas); 2.1.322 no neo passa. Pode ser mudanca de protocolo na versao nova."
     }
   ],
@@ -2190,7 +2254,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-18T22:36:12Z",
+  "updated_at": "2026-12-19T00:20:41Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

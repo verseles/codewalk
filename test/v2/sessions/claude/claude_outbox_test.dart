@@ -77,7 +77,6 @@ void main() {
       harness: harness,
       history: _NoHistory(),
       claudePath: '/bin/true',
-      authorizeLaunch: (_) async => null,
       startTimers: false,
     );
     outbox = ClaudeOutbox(
@@ -85,7 +84,6 @@ void main() {
       profile: profile,
       store: store,
       canSend: (_) => true,
-      authorize: (_) async => true,
       isCurrent: () => true,
       queue: KeySerialExecutor(),
       now: () => currentTime,

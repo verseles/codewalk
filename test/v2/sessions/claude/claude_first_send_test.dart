@@ -78,13 +78,14 @@ _openDisposable(ClaudeUnderTest target, {required String marker}) async {
   return (directory: directory, handle: handle, project: project);
 }
 
-void _defineTrustScenarios({
+void _defineFirstSendScenarios({
   required String label,
   required Future<ClaudeUnderTest> Function() start,
   required bool liveHook,
 }) {
   test(
-    '$label: history and a cancelled send start nothing; trust starts it',
+    '$label: reading history starts nothing; the first send in a never-seen '
+    'project launches without confirmation',
     () async {
       final target = await start();
       addTearDown(target.stop);
@@ -106,33 +107,16 @@ void _defineTrustScenarios({
       expect(target.runPids, isEmpty);
       expect(markerFile.existsSync(), isFalse);
 
-      // Pressing send before consent is refused before any launch.
-      final refused = await scenario.handle.outbox!.submit(
-        session: scenario.handle.session,
-        commandId: mintCommandId(),
-        draft: PromptDraft(text: 'SCRIPT:text'),
-        delivery: Delivery.immediate,
-      );
-      expect(refused.refusal, 'projectTrustRequired');
-      expect(refused.entry, isNull);
-      expect(target.runPids, isEmpty);
-      expect(markerFile.existsSync(), isFalse);
-
-      final gate = await scenario.handle.projectTrust();
-      expect(gate, isNotNull, reason: 'new project requires consent');
-      expect(await gate!.approve(), isTrue);
-      expect(await scenario.handle.projectTrust(), isNull);
-
+      // The very first send launches directly, with no trust confirmation.
       final sent = await scenario.handle.outbox!.submit(
         session: scenario.handle.session,
         commandId: mintCommandId(),
         draft: PromptDraft(text: 'SCRIPT:text'),
         delivery: Delivery.immediate,
       );
+      expect(sent.refusal, isNull);
       expect(sent.entry, isNotNull, reason: sent.refusal);
-      await until(() {
-        return target.runPids.isNotEmpty;
-      }, 'run started after consent');
+      await until(() => target.runPids.isNotEmpty, 'run started');
       if (liveHook) {
         await until(markerFile.existsSync, 'SessionStart hook marker');
       }
@@ -142,7 +126,7 @@ void _defineTrustScenarios({
                 .whereType<AssistantText>()
                 .any((item) => item.complete && item.text.contains('391')) ==
             true,
-        'answer after trust',
+        'answer to the first send',
       );
       // The isolated sentinel was never named by any script sent to the CLI.
       expect(target.commands, isNotEmpty);
@@ -159,13 +143,13 @@ void _defineTrustScenarios({
 }
 
 void main() {
-  _defineTrustScenarios(
+  _defineFirstSendScenarios(
     label: 'fake twin',
     start: FakeClaudeTarget.start,
     liveHook: false,
   );
   if (claudeLive) {
-    _defineTrustScenarios(
+    _defineFirstSendScenarios(
       label: 'installed Claude Code hook',
       start: LiveClaudeTarget.start,
       liveHook: true,

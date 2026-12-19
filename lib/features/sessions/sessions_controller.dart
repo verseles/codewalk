@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../shared/sessions/project_trust.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_activity.dart';
 import '../../shared/sessions/session_catalog_changes.dart';
@@ -348,7 +347,6 @@ class SessionsController extends ChangeNotifier {
   /// The endpoint's support for the session actions.
   SessionActionSupport get actionSupport => _actionsApi.actionSupport;
 
-  ProjectTrustSource? get projectTrust => _actionsApi.projectTrust;
 
   /// The outcome of the last command that did not go through.
   SessionActionOutcome? get actionFailure => _actionsApi.actionFailure;

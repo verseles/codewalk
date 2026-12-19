@@ -1187,25 +1187,6 @@ void main() {
         },
       );
 
-      test('authorizeLaunch can refuse a directory', () async {
-        final harness = makeSessionsHarness(shell);
-        final history = FakeClaudeHistory();
-        final sessions = makeSessions(
-          harness,
-          history,
-          authorizeLaunch: (_) async => null,
-        );
-        addTearDown(() async {
-          await sessions.close();
-          await killAllRuns(harness);
-          await harness.dispose();
-        });
-        final created = await sessions.create(project: projectRef(harness));
-        expect(created.receipt.state.known, ReceiptState.unavailable);
-        expect(created.receipt.unavailable?.reason, 'projectTrustRequired');
-        expect(await sessions.runs.listRuns(), isEmpty);
-      });
-
       test(
         'an invalid selection is rejected before any relaunch stop',
         () async {
@@ -1221,7 +1202,6 @@ void main() {
             harness: sessionHarnessRef,
             history: history,
             claudePath: harness.claudePath,
-            authorizeLaunch: (directory) async => directory,
             ownershipInterval: const Duration(milliseconds: 100),
             runCheckInterval: const Duration(milliseconds: 100),
           );

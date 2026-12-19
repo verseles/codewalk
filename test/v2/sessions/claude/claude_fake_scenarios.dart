@@ -89,8 +89,6 @@ void defineFakeClaudeScenarios() {
 
     Future<(SessionRef, ClaudeLiveHandle)> create(_Env h) async {
       final creation = h.directory.creationFor(claudeProfile, claudeCredential);
-      final gate = await creation.projectTrust(directory: target.project);
-      if (gate != null) expect(await gate.approve(), isTrue);
       final made = await creation.create(
         directory: target.project,
         title: 'Fake',
@@ -141,6 +139,32 @@ void defineFakeClaudeScenarios() {
           handle.stopState.phase != SessionStopPhase.requesting &&
           handle.current.state?.execution?.kind.known == ExecutionKind.idle,
       'turn and stop settled',
+    );
+
+    test(
+      'a background agent of another session blocks neither models nor send',
+      () async {
+        target.setAgents([
+          {
+            'id': 'agent-bg',
+            'cwd': target.project,
+            'kind': 'background',
+            'startedAt': 1700000000,
+            'sessionId': '11111111-1111-4111-8111-111111111111',
+            'name': 'bg',
+            'state': 'running',
+          },
+        ]);
+        final h = await env();
+        final (_, handle) = await create(h);
+        await until(
+          () => handle.selectionState.models.isNotEmpty,
+          'model catalog',
+        );
+        final submitted = await send(handle, 'SCRIPT:text');
+        expect(submitted.entry, isNotNull, reason: submitted.refusal);
+        await waitAnswer(handle);
+      },
     );
 
     test(
@@ -432,12 +456,6 @@ void defineFakeClaudeScenarios() {
       'an older completed compaction notice does not hide a new compaction',
       () async {
         final h = await env();
-        final creation = h.directory.creationFor(
-          claudeProfile,
-          claudeCredential,
-        );
-        final gate = await creation.projectTrust(directory: target.project);
-        if (gate != null) expect(await gate.approve(), isTrue);
         const sessionId = '11111111-1111-4111-8111-111111111111';
         const u0 = '22222222-2222-4222-8222-222222222222';
         const a0 = '33333333-3333-4333-8333-333333333333';
@@ -524,12 +542,6 @@ void defineFakeClaudeScenarios() {
       'loading an older compaction notice does not end a running compaction',
       () async {
         final h = await env();
-        final creation = h.directory.creationFor(
-          claudeProfile,
-          claudeCredential,
-        );
-        final gate = await creation.projectTrust(directory: target.project);
-        if (gate != null) expect(await gate.approve(), isTrue);
         const sessionId = '12121212-1212-4121-8121-121212121212';
         String uuid(String prefix, int value) =>
             '00000000-0000-4000-8000-${(value + prefix.length).toRadixString(16).padLeft(12, '0')}';

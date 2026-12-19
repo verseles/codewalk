@@ -12,16 +12,6 @@ class V2LocalizationsHi extends V2Localizations {
   V2LocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
-  String get projectTrustTitle => 'क्या आपको इस प्रोजेक्ट पर भरोसा है?';
-
-  @override
-  String get projectTrustBody =>
-      'यहाँ सत्र शुरू करने से प्रोजेक्ट की सेटिंग, हुक और टूल सर्वर पर चल सकते हैं। सिर्फ़ उन्हीं प्रोजेक्ट के साथ जारी रखें जिन पर आपको भरोसा है।';
-
-  @override
-  String get projectTrustContinue => 'भरोसा करें और जारी रखें';
-
-  @override
   String get permissionPolicyAsk => 'पूछें';
 
   @override

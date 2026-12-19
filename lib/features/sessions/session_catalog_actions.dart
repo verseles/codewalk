@@ -1,12 +1,11 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
-import '../../shared/sessions/project_trust.dart';
 import '../../shared/sessions/session_actions.dart';
 import 'session_commands.dart';
 
-/// The list's session actions: the endpoint's support, the project trust
-/// source and the commands that create and mutate sessions. The list supplies
-/// the currency checks and receives the support probes' notifications.
+/// The list's session actions: the endpoint's support and the commands that
+/// create and mutate sessions. The list supplies the currency checks and
+/// receives the support probes' notifications.
 final class SessionCatalogActions {
   SessionCatalogActions({
     required this.commands,
@@ -28,11 +27,6 @@ final class SessionCatalogActions {
 
   /// The endpoint's support for the session actions.
   SessionActionSupport get actionSupport => commands.support;
-
-  ProjectTrustSource? get projectTrust => switch (commands.source) {
-    final ProjectTrustSource source => source,
-    _ => null,
-  };
 
   /// The outcome of the last command that did not go through.
   SessionActionOutcome? get actionFailure => commands.failure;

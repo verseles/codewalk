@@ -12,16 +12,6 @@ class V2LocalizationsAr extends V2Localizations {
   V2LocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
-  String get projectTrustTitle => 'هل تثق بهذا المشروع؟';
-
-  @override
-  String get projectTrustBody =>
-      'يتيح بدء جلسة هنا تشغيل إعدادات المشروع وخطافاته وأدواته على الخادم. تابع فقط مع المشاريع التي تثق بها.';
-
-  @override
-  String get projectTrustContinue => 'الثقة والمتابعة';
-
-  @override
   String get permissionPolicyAsk => 'اسأل';
 
   @override

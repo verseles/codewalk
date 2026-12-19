@@ -22,7 +22,6 @@ import 'composer_mention_picker.dart';
 import 'composer_quick_replies.dart';
 import 'composer_text_controller.dart';
 import 'composer_voice_button.dart';
-import 'project_trust_dialog.dart';
 import 'session_builtin_commands.dart';
 import 'session_command_picker.dart';
 import 'session_composer_controls.dart';
@@ -259,12 +258,6 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
     ({String name, String arguments, int argumentsOffset})? serverCommand,
   }) => c.sendFirstPrompt(
     isCurrent: isCurrent,
-    confirmTrust: (source, directory, current) => confirmProjectTrust(
-      context,
-      source,
-      directory: directory,
-      isCurrent: current,
-    ),
     mentions: mentions,
     serverCommand: serverCommand,
     onBound: (ref, _, _) {

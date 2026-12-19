@@ -238,8 +238,6 @@ Future<_WorkspaceRig> _startRig({
   );
   addTearDown(directory.close);
   final creation = directory.creationFor(claudeProfile, claudeCredential);
-  final gate = await creation.projectTrust(directory: target.project);
-  if (gate != null) expect(await gate.approve(), isTrue);
   final made = await creation.create(
     directory: target.project,
     title: 'Workspace',

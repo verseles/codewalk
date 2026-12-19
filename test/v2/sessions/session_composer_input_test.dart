@@ -5,7 +5,6 @@ import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/sessions/composer_input.dart';
 import 'package:codewalk/shared/rendering/reply_code.dart';
-import 'package:codewalk/shared/sessions/project_trust.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/voice/speech_dictation.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -28,7 +27,6 @@ Future<({LiveHandle handle, SessionRef ref, AppDependencies graph})> _open(
   FakeOutbox outbox, {
   void Function(AppDependencies graph)? setUp,
   SpeechDictation? dictation,
-  ProjectTrustGate? trustGate,
 }) async {
   tester.view.physicalSize = const Size(1280, 800);
   tester.view.devicePixelRatio = 1;
@@ -60,7 +58,7 @@ Future<({LiveHandle handle, SessionRef ref, AppDependencies graph})> _open(
   await tester.pump();
   await tester.pump();
   final ref = row.info.ref;
-  final handle = directory.grant(ref, outbox: outbox, trustGate: trustGate);
+  final handle = directory.grant(ref, outbox: outbox);
   await tester.pump();
   handle.emit(
     SessionLiveView(
@@ -576,64 +574,21 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('Continue on an untrusted session asks before sending', (
-    tester,
-  ) async {
+  testWidgets('Continue sends without any confirmation dialog', (tester) async {
     final outbox = FakeOutbox();
-    var approvals = 0;
-    final gate = ProjectTrustGate(
-      directory: '/srv/project',
-      approve: () async {
-        approvals++;
-        return true;
-      },
-    );
-    await _open(tester, outbox, dictation: _noVoice, trustGate: gate);
+    await _open(tester, outbox, dictation: _noVoice);
     await tester.tap(_input);
     await tester.pump();
     await _doubleTap(tester, _send);
-    expect(find.text('Trust this project?'), findsOneWidget);
-    expect(
-      tester
-          .widget<SelectableText>(
-            find.byKey(const ValueKey('project-trust-directory')),
-          )
-          .data,
-      '/srv/project',
-    );
-    expect(_submits(outbox), isEmpty);
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(_submits(outbox), isEmpty);
-    expect(approvals, 0);
-    expect(tester.widget<TextField>(_input).controller!.text, isEmpty);
-
-    await _doubleTap(tester, _send);
-    expect(find.text('Trust this project?'), findsOneWidget);
-    await tester.tap(find.text('Trust and continue'));
-    await tester.pumpAndSettle();
+    expect(find.text('Trust this project?'), findsNothing);
     expect(_submits(outbox).single, endsWith(' continue'));
-    expect(approvals, 1);
   });
 
-  testWidgets('a quick reply on an untrusted session asks before sending', (
+  testWidgets('a quick reply sends without any confirmation dialog', (
     tester,
   ) async {
     final outbox = FakeOutbox();
-    var approvals = 0;
-    final gate = ProjectTrustGate(
-      directory: '/srv/project',
-      approve: () async {
-        approvals++;
-        return true;
-      },
-    );
-    final opened = await _open(
-      tester,
-      outbox,
-      dictation: _noVoice,
-      trustGate: gate,
-    );
+    final opened = await _open(tester, outbox, dictation: _noVoice);
     opened.handle.emit(
       SessionLiveView(
         session: opened.ref,
@@ -657,18 +612,7 @@ void main() {
     expect(reply, findsOneWidget);
     await tester.tap(reply);
     await tester.pumpAndSettle();
-    expect(find.text('Trust this project?'), findsOneWidget);
-    expect(_submits(outbox), isEmpty);
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(_submits(outbox), isEmpty);
-    expect(approvals, 0);
-
-    await tester.tap(reply);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Trust and continue'));
-    await tester.pumpAndSettle();
+    expect(find.text('Trust this project?'), findsNothing);
     expect(_submits(outbox).single, endsWith(' yes'));
-    expect(approvals, 1);
   });
 }

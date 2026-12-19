@@ -56,12 +56,6 @@ _WiringEnv _envOf(ClaudeUnderTest target) {
 SessionCreationPort _creation(_WiringEnv h) =>
     h.directory.creationFor(claudeProfile, claudeCredential);
 
-Future<void> _trustProject(_WiringEnv h) async {
-  final creation = _creation(h);
-  final gate = await creation.projectTrust(directory: h.target.project);
-  if (gate != null) expect(await gate.approve(), isTrue);
-}
-
 Future<ClaudeLiveHandle> _open(_WiringEnv h, SessionRef ref) async {
   final handle =
       await h.directory.open(
@@ -79,7 +73,6 @@ Future<(SessionRef, ClaudeLiveHandle)> _create(
   _WiringEnv h, {
   Selection? selection,
 }) async {
-  await _trustProject(h);
   final created = await _creation(h).create(
     directory: h.target.project,
     title: 'Scenario',

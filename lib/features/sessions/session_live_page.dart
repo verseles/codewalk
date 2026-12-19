@@ -43,7 +43,6 @@ import 'message_action_bar.dart';
 import 'message_forward_dialog.dart';
 import 'message_selection_bar.dart';
 import 'message_selection_controller.dart';
-import 'project_trust_dialog.dart';
 import 'session_attachment_scope.dart';
 import 'session_composer.dart';
 import 'session_composer_status.dart';
@@ -212,17 +211,6 @@ class _SessionLivePageState extends State<SessionLivePage>
     }
     _replying = true;
     try {
-      if (c.projectTrust case final trust?) {
-        bool current() =>
-            mounted &&
-            identical(c, widget.controller) &&
-            _replyFor == answer &&
-            _stillOffered(c, answer);
-        if (!await confirmProjectTrust(context, trust, isCurrent: current) ||
-            !current()) {
-          return;
-        }
-      }
       if (!mounted) return;
       // A new prompt ends the conversation's reading (#541).
       stopReadingIn(context, c.session);

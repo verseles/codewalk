@@ -1,7 +1,4 @@
 {
-  "projectTrustTitle": "이 프로젝트를 신뢰하나요?",
-  "projectTrustBody": "여기에서 세션을 시작하면 프로젝트의 설정, 훅, 도구가 서버에서 실행될 수 있습니다. 신뢰하는 프로젝트에서만 계속하세요.",
-  "projectTrustContinue": "신뢰하고 계속",
   "permissionPolicyAsk": "묻기",
   "permissionPolicyAcceptEdits": "편집 허용",
   "permissionPolicyPlan": "계획",

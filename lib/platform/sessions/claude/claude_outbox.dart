@@ -21,7 +21,6 @@ final class ClaudeOutbox implements PromptOutbox {
     required this.profile,
     required this.store,
     required this.canSend,
-    required this.authorize,
     required this.isCurrent,
     required this.queue,
     required this.now,
@@ -34,7 +33,6 @@ final class ClaudeOutbox implements PromptOutbox {
   final EndpointProfile profile;
   final PayloadStore store;
   final bool Function(SessionRef) canSend;
-  final Future<bool> Function(SessionRef) authorize;
   final bool Function() isCurrent;
   final KeySerialExecutor queue;
   final DateTime Function() now;
@@ -115,9 +113,6 @@ final class ClaudeOutbox implements PromptOutbox {
     }
     if (draft.attachments.isNotEmpty && attachments == null) {
       return const OutboxSubmission.refused('unsupportedAttachment');
-    }
-    if (!await authorize(session)) {
-      return const OutboxSubmission.refused('projectTrustRequired');
     }
     final List<_Prompt> rows;
     try {
@@ -329,8 +324,7 @@ final class ClaudeOutbox implements PromptOutbox {
     final delay = Duration(seconds: 1 << row.replays.clamp(0, 5).toInt());
     final item = sessions.store.peek(session)?.item(ItemId(row.uuid));
     if ((item is UserInput && item.delivery.known == DeliveryState.queued) ||
-        now().difference(row.updated) < delay ||
-        !await authorize(session)) {
+        now().difference(row.updated) < delay) {
       return (false, false);
     }
     ++row.replays;
