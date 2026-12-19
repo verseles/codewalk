@@ -8,6 +8,9 @@ import 'claude_json.dart';
 /// matching the official Agent SDK's lite read.
 const claudeTranscriptLiteBytes = 65536;
 
+/// Bytes the projects listing reads from each transcript's head.
+const claudeTranscriptProjectsHeadBytes = 8192;
+
 /// One transcript file as the `sessions` script reports it: its path relative
 /// to the config root, its size and mtime, and its decoded head and tail.
 final class ClaudeTranscriptLite {
@@ -119,15 +122,26 @@ final class ClaudeTranscriptProject {
   final DateTime? createdAt;
 }
 
+String _firstLine(String head) {
+  final newline = head.indexOf('\n');
+  return newline < 0 ? head : head.substring(0, newline);
+}
+
+/// Whether [lite] is an eligible main transcript whose small projects head
+/// may still hide a cwd further into the file.
+bool claudeTranscriptNeedsLargerHead(ClaudeTranscriptLite lite) {
+  if (claudeTranscriptSessionId(lite.path) == null) return false;
+  if (_hasJsonTrue(_firstLine(lite.head), 'isSidechain')) return false;
+  if (nonempty(_firstStringField(lite.head, 'cwd')) != null) return false;
+  return lite.size > claudeTranscriptProjectsHeadBytes;
+}
+
 /// The project of one transcript from its head alone. Null for sidechain
 /// files and transcripts without a cwd in the head.
 ClaudeTranscriptProject? claudeTranscriptProject(ClaudeTranscriptLite lite) {
   final id = claudeTranscriptSessionId(lite.path);
   if (id == null) return null;
-  final firstNewline = lite.head.indexOf('\n');
-  final firstLine = firstNewline < 0
-      ? lite.head
-      : lite.head.substring(0, firstNewline);
+  final firstLine = _firstLine(lite.head);
   if (_hasJsonTrue(firstLine, 'isSidechain')) return null;
   final directory = nonempty(_firstStringField(lite.head, 'cwd'));
   if (directory == null) return null;

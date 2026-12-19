@@ -61,7 +61,7 @@ final class _GatedLaunchShell implements ClaudeShell {
   final ClaudeShell inner;
   Completer<void>? entered;
   Completer<void>? release;
-  void Function()? afterLaunch;
+  FutureOr<void> Function()? afterLaunch;
 
   @override
   Future<ClaudeProcess> start(String script, List<String> args) =>
@@ -83,7 +83,7 @@ final class _GatedLaunchShell implements ClaudeShell {
         stdin: stdin,
         timeout: timeout,
       );
-      afterLaunch?.call();
+      await afterLaunch?.call();
       return result;
     }
     return inner.run(script, args, stdin: stdin, timeout: timeout);
@@ -986,10 +986,11 @@ void main() {
         expect(receipt.state.known, isNot(ReceiptState.accepted));
         expect(tracking.launchCalls, 0);
         expect(sessions.liveRun(ref), isNull);
+        expect(sessions.isReadOnly(ref), isTrue);
       });
 
       test(
-        'a run launched while ownership flips to read-only stays recorded',
+        'a run launched while ownership flips to read-only is stopped',
         () async {
           final harness = makeSessionsHarness(shell);
           final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
@@ -1018,11 +1019,185 @@ void main() {
           );
           await gateShell.entered!.future;
           gateShell.release!.complete();
-          await sending;
+          final receipt = await sending;
+          expect(receipt.state.known, isNot(ReceiptState.accepted));
+          expect(sessions.liveRun(ref), isNull);
+          expect(tracking.counts[claudeStopScript] ?? 0, 1);
+        },
+      );
+
+      test(
+        'a run launched while ownership is unknown stays recorded',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final gateShell = _GatedLaunchShell(tracking)
+            ..entered = Completer<void>()
+            ..release = Completer<void>();
+          final runs = ClaudeRuns(
+            shell: gateShell,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = _core(harness, FakeClaudeHistory(), runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final ref = sessionRef(claudeUuid());
+          sessions.watch(ref, directory: harness.project.path);
+          await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+          final watch = sessions.watches[ref]!;
+          gateShell.afterLaunch = () => watch.ownershipUnknown = true;
+          final sending = sessions.send(
+            ref,
+            const CommandId('flip-unknown'),
+            text: 'SCRIPT:text',
+          );
+          await gateShell.entered!.future;
+          gateShell.release!.complete();
+          final receipt = await sending;
+          expect(receipt.state.known, isNot(ReceiptState.accepted));
           expect(sessions.liveRun(ref), isNotNull);
           expect(tracking.counts[claudeStopScript] ?? 0, 0);
         },
       );
+
+      test(
+        'create closed during its launch is uncertain with its minted ref and '
+        'keeps the run for reopen',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final gateShell = _GatedLaunchShell(tracking)
+            ..entered = Completer<void>()
+            ..release = Completer<void>();
+          final runs = ClaudeRuns(
+            shell: gateShell,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = _core(harness, FakeClaudeHistory(), runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final creating = sessions.create(project: projectRef(harness));
+          await gateShell.entered!.future;
+          await sessions.close();
+          gateShell.release!.complete();
+          final made = await creating;
+          expect(made.receipt.state.known, ReceiptState.uncertain);
+          expect(made.ref.host, sessionHost);
+          expect(made.ref.harness, sessionHarness);
+          expect(tracking.counts[claudeStopScript] ?? 0, 0);
+
+          final reopened = _core(harness, FakeClaudeHistory(), runs: runs);
+          addTearDown(() async {
+            await reopened.close();
+          });
+          reopened.watch(made.ref, directory: harness.project.path);
+          await waitFor(
+            () => reopened.phase(made.ref) == ClaudeWatchPhase.live,
+          );
+          await waitFor(
+            () => reopened.liveRun(made.ref) != null,
+            reason: 'reopened session adopted its run',
+          );
+          expect(tracking.counts[claudeStopScript] ?? 0, 0);
+        },
+      );
+
+      test(
+        'a run adopted by an ownership tick during its launch is not stopped '
+        'and the send succeeds',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final gateShell = _GatedLaunchShell(tracking)
+            ..entered = Completer<void>()
+            ..release = Completer<void>();
+          final runs = ClaudeRuns(
+            shell: gateShell,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = _core(harness, history, runs: runs);
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final ref = sessionRef(claudeUuid());
+          sessions.watch(ref, directory: harness.project.path);
+          await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+          String? adoptedId;
+          gateShell.afterLaunch = () async {
+            await sessions.ownershipTick();
+            adoptedId = sessions.watches[ref]?.run?.runId;
+          };
+          final sending = sessions.send(
+            ref,
+            const CommandId('adopted-during-launch'),
+            text: 'SCRIPT:text',
+          );
+          await gateShell.entered!.future;
+          gateShell.release!.complete();
+          final receipt = await sending;
+          expect(receipt.state.known, ReceiptState.accepted);
+          expect(adoptedId, isNotNull);
+          expect(sessions.liveRun(ref)?.runId, adoptedId);
+          expect(tracking.counts[claudeStopScript] ?? 0, 0);
+          await waitFor(
+            () => _hasAssistant(sessions, ref),
+            timeout: const Duration(seconds: 8),
+            reason: 'answer on the adopted run',
+          );
+        },
+      );
+
+      test('a run adopted by a replacement watch during its launch is not '
+          'stopped', () async {
+        final harness = makeSessionsHarness(shell);
+        final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+        final gateShell = _GatedLaunchShell(tracking)
+          ..entered = Completer<void>()
+          ..release = Completer<void>();
+        final runs = ClaudeRuns(shell: gateShell, stateRoot: harness.stateRoot);
+        final sessions = _core(harness, FakeClaudeHistory(), runs: runs);
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final ref = sessionRef(claudeUuid());
+        sessions.watch(ref, directory: harness.project.path);
+        await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+        String? adoptedId;
+        gateShell.afterLaunch = () async {
+          sessions.unwatch(ref);
+          sessions.watch(ref, directory: harness.project.path);
+          await waitFor(
+            () =>
+                sessions.phase(ref) == ClaudeWatchPhase.live &&
+                sessions.watches[ref]?.run != null,
+            reason: 'replacement watch adopted the run',
+          );
+          await sessions.ownershipTick();
+          adoptedId = sessions.watches[ref]?.run?.runId;
+        };
+        final sending = sessions.send(
+          ref,
+          const CommandId('replaced-during-launch'),
+          text: 'SCRIPT:text',
+        );
+        await gateShell.entered!.future;
+        gateShell.release!.complete();
+        await sending;
+        expect(adoptedId, isNotNull);
+        expect(sessions.liveRun(ref)?.runId, adoptedId);
+        expect(tracking.counts[claudeStopScript] ?? 0, 0);
+      });
 
       test(
         'a run launched after its watch was removed is stopped, not orphaned',

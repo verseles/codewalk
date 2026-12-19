@@ -64,12 +64,14 @@ final class ComposerGoal extends ChangeNotifier {
   bool offers(SessionGoalAction action) {
     final controller = live();
     final port = controller.goals;
-    if (port?.capabilities[action.capability]?.isAvailable != true) {
+    if (port == null ||
+        !port.canAct ||
+        port.capabilities[action.capability]?.isAvailable != true) {
       return false;
     }
     final goal = this.goal;
     final startAgain =
-        port?.capabilities[GoalCapabilities.startAgain]?.isAvailable == true;
+        port.capabilities[GoalCapabilities.startAgain]?.isAvailable == true;
     return switch (action) {
       // A sub-conversation works for its parent; it starts no goal.
       SessionGoalAction.start =>

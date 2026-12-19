@@ -36,7 +36,7 @@ final class _FlipOnLaunchShell implements ClaudeShell {
   _FlipOnLaunchShell(this.inner, this.onLaunch);
 
   final ClaudeShell inner;
-  final void Function() onLaunch;
+  final FutureOr<void> Function() onLaunch;
   bool fired = false;
 
   @override
@@ -58,7 +58,7 @@ final class _FlipOnLaunchShell implements ClaudeShell {
     );
     if (script == claudeLaunchScript && !fired) {
       fired = true;
-      onLaunch();
+      await onLaunch();
     }
     return result;
   }
@@ -247,6 +247,32 @@ void defineFakeClaudeScenarios() {
         expect(made.session!.host, claudeTestHarness.host);
         expect(made.session!.harness, claudeTestHarness.harness);
         expect(target.runPids, isNotEmpty);
+      },
+    );
+
+    test(
+      'creation closed during launch keeps its minted ref and leaves the run '
+      'alive',
+      () async {
+        late _Env h;
+        late _FlipOnLaunchShell shell;
+        shell = _FlipOnLaunchShell(target.shell, () async {
+          await h.directory.close();
+        });
+        h = await env(shell: shell);
+        final made = await h.directory
+            .creationFor(claudeProfile, claudeCredential)
+            .create(directory: target.project, title: 'Closed');
+        expect(shell.fired, isTrue);
+        expect(made.outcome, SessionActionOutcome.uncertain);
+        expect(made.session, isNotNull);
+        expect(made.session!.host, claudeTestHarness.host);
+        expect(made.session!.harness, claudeTestHarness.harness);
+        expect(target.runPids, isNotEmpty);
+        expect(
+          target.commands.where((command) => command == claudeStopScript),
+          isEmpty,
+        );
       },
     );
 

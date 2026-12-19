@@ -1084,14 +1084,19 @@ nl='
 '
 
 json_escape() {
-  printf '%s' "$1" | awk 'BEGIN { ORS = "" } {
-    gsub(/\\/, "\\\\")
-    gsub(/"/, "\\\"")
-    gsub(/\t/, "\\t")
-    gsub(/\r/, "\\r")
-    if (NR > 1) printf "\\n"
-    printf "%s", $0
-  }'
+  case "$1" in
+    *[\"\\]*|*[[:cntrl:]]*)
+      printf '%s' "$1" | awk 'BEGIN { ORS = "" } {
+        gsub(/\\/, "\\\\")
+        gsub(/"/, "\\\"")
+        gsub(/\t/, "\\t")
+        gsub(/\r/, "\\r")
+        if (NR > 1) printf "\\n"
+        printf "%s", $0
+      }'
+      ;;
+    *) printf '%s' "$1" ;;
+  esac
 }
 
 metadata_loop() {
@@ -1119,8 +1124,8 @@ metadata_loop() {
 }
 
 metadata_find() {
-  find "$root/projects" -mindepth 2 -maxdepth 2 -type f -name '*.jsonl' \
-    -printf '%T@ %s %p\0' 2>/dev/null |
+  find -L "$root/projects" -mindepth 2 -maxdepth 2 -type f -name '*.jsonl' \
+    ! -xtype l -printf '%T@ %s %p\0' 2>/dev/null |
     awk -v root="$root" -v before="$before" '
       BEGIN {
         RS = "\0"

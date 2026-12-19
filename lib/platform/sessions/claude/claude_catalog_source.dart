@@ -411,28 +411,23 @@ final class ClaudeCatalogSource
             })
           >[];
       final complete = await snapshot.completeRows();
+      final List<ClaudeTranscriptProject> entries;
       if (complete != null) {
-        for (final row in complete) {
+        for (final row in complete.rows) {
           created.remove(row.info.ref.nativeId);
-          rows.add((
-            id: row.info.ref.nativeId,
-            directory: row.info.project?.canonicalDirectory,
-            updatedAt: row.updatedAt,
-            createdAt: row.createdAt,
-          ));
         }
+        entries = complete.projects;
       } else {
-        final entries = await snapshot.transcripts.projects();
-        for (final entry in entries) {
-          snapshot.transcriptFound(entry.sessionId);
-          created.remove(entry.sessionId);
-          rows.add((
-            id: entry.sessionId,
-            directory: entry.directory,
-            updatedAt: entry.modifiedAt,
-            createdAt: entry.createdAt,
-          ));
-        }
+        entries = await snapshot.transcripts.projects();
+      }
+      for (final entry in entries) {
+        created.remove(entry.sessionId);
+        rows.add((
+          id: entry.sessionId,
+          directory: entry.directory,
+          updatedAt: entry.modifiedAt,
+          createdAt: entry.createdAt,
+        ));
       }
       for (final row in created.values) {
         rows.add((
@@ -785,38 +780,46 @@ final class _ClaudeSnapshot {
 
   final _pages = <DateTime?, Future<_TranscriptPage>>{};
 
-  /// The already-loaded rows when a previous full page covered every
-  /// transcript, so projects need not read the listing again.
-  Future<List<SessionSummary>?> completeRows() async {
+  /// The already-loaded rows and transcript projects when a previous full
+  /// page covered every transcript, so projects need not read again.
+  Future<({List<SessionSummary> rows, List<ClaudeTranscriptProject> projects})?>
+  completeRows() async {
     final cached = _pages[null];
     if (cached == null) return null;
     try {
       final page = await cached;
-      return page.done ? page.rows : null;
+      return page.done ? (rows: page.rows, projects: page.projects) : null;
     } on Object {
       return null;
     }
   }
 
-  Future<_TranscriptPage> page(
-    DateTime? before,
-    int limit,
-  ) => _pages.putIfAbsent(before, () async {
-    try {
-      final page = await transcripts.summaryPage(before: before, limit: limit);
-      for (final row in page.rows) {
-        transcriptFound(row.info.ref.nativeId);
-      }
-      return (rows: page.rows, oldest: page.oldest, done: page.count < limit);
-    } on Object {
-      _pages.removeWhere((key, _) => key == before);
-      rethrow;
-    }
-  });
+  Future<_TranscriptPage> page(DateTime? before, int limit) =>
+      _pages.putIfAbsent(before, () async {
+        try {
+          final page = await transcripts.summaryPage(
+            before: before,
+            limit: limit,
+          );
+          for (final row in page.rows) {
+            transcriptFound(row.info.ref.nativeId);
+          }
+          return (
+            rows: page.rows,
+            projects: page.projects,
+            oldest: page.oldest,
+            done: page.count < limit,
+          );
+        } on Object {
+          _pages.removeWhere((key, _) => key == before);
+          rethrow;
+        }
+      });
 }
 
 typedef _TranscriptPage = ({
   List<SessionSummary> rows,
+  List<ClaudeTranscriptProject> projects,
   DateTime? oldest,
   bool done,
 });

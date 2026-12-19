@@ -471,9 +471,11 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
       );
     }
     if (closed) {
+      // The conversation exists: report its minted ref so the caller adopts
+      // it on reopen instead of creating another one.
       return ClaudeCreateResult(
         ref: ref,
-        receipt: claudeUnavailable(commandId, ref, 'session.create', 'closed'),
+        receipt: claudeUncertain(commandId, ref, 'closed'),
       );
     }
     final watch = ClaudeWatch(ref, dir)

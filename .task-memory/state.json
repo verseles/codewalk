@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 95,
+  "artifact_seq": 98,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1606,6 +1606,54 @@
       "stage": "CONT40",
       "supersedes": null,
       "title": "Falha j20 queued-cancel: timing do rig, nao regressao"
+    },
+    "A0096": {
+      "active": true,
+      "bytes": 107,
+      "created_at": "2026-12-19T15:36:21Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-claude-ux-20261219T115806Z-e064/w003-continue/index.json",
+      "id": "A0096",
+      "impact": "Julgar r2",
+      "origin": "helper_batch codewalk-claude-ux-20261219T115806Z-e064 w003",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0096.md",
+      "purpose": "r2",
+      "rerun_when": "-",
+      "sha256": "71b0e9e13522b5be5ecf64fdc5ddfdc897d79f53fbe4c401ee1548193e5b9477",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "Re-review r2: 4 entregues, 2 -S liberados"
+    },
+    "A0097": {
+      "active": true,
+      "bytes": 69,
+      "created_at": "2026-12-19T16:08:11Z",
+      "evidence": "/tmp/opencode/cc-ux/review/await2.log",
+      "id": "A0097",
+      "impact": "Julgar SubqSavant a tempo do fix-r2",
+      "origin": "helper_batch await",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0097.md",
+      "purpose": "r2 -S",
+      "rerun_when": "-",
+      "sha256": "a398e925eccafbbb94e9391469b8bb262dda1004cc5f4b0d210a646fbed168d8",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "r2 -S: SubqSavant entregue, Inkling-2-small falhou"
+    },
+    "A0098": {
+      "active": true,
+      "bytes": 541,
+      "created_at": "2026-12-19T16:33:53Z",
+      "evidence": "/tmp/opencode/cc-ux/fixr2-make-check.log",
+      "id": "A0098",
+      "impact": "Commit e re-review r3",
+      "origin": "senior ses_d710cf01effebrRXxKd8Qgp7NL",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0098.md",
+      "purpose": "fix-r2",
+      "rerun_when": "-",
+      "sha256": "1bcdacc1b4dc9222c470ae24501eaa158e68c5c0528bac76a4873b71a5fc8748",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "fix-r2 12 itens aplicados, gate verde"
     }
   },
   "checklist": [
@@ -2653,10 +2701,22 @@
     {
       "at": "2026-12-19T14:20:00Z",
       "text": "make check j20 falha 4/4 em claude_live_app_test 'a second send while busy is queued and can be cancelled' (Timed out waiting for queued prompt cancelled, claude_rig.dart:48) so apos fix-r1; d3012521 passou j20. Tratado como possivel regressao: senior investiga comparando d3012521 x arvore sob a mesma carga."
+    },
+    {
+      "at": "2026-12-19T15:23:03Z",
+      "text": "Fix r1 commitado 9ac99ce3. Re-review r2 (1a re-review) com 6 helpers resume (CC, DeepSeek, luna, GPT-F, SubqSavant-S, Inkling-2-small-S), payload-r2.md, mesmo job. Os 5 com handshake falho ficam fora deste job."
+    },
+    {
+      "at": "2026-12-19T15:36:58Z",
+      "text": "R2 (1a re-review) julgada, 4 entregues (-S pendentes): CRITICO validado (CC, DS, GPT-F): launchResume para o mesmo run ja adotado durante o launch (fix r1 #2). Aceitos tambem: watch trocado adotou o run (CC), readOnly apos launch deve parar o run (CC, luna), resync falho sem ownership atualizada (DS), create fechado durante launch -> uncertain com ref (DS, GPT-F; CC#10 'parar o run' rejeitado em favor disso, nao -F), draft uncertain sem bind cria 2a conversa (CC), find sem -L ignora symlink (CC), retry no projects() (DS, luna, GPT-F, CC), cwd alem de 8KiB (CC, luna, GPT-F), regra consistente de projetos (CC, DS), json_escape sem fork (CC), tile Goal vazio em read-only (CC). Sem rejeicao de -F. Spec fix-r2-spec.md. Rodada 3 (2a re-review) segue por concorrencia; depois so critico."
+    },
+    {
+      "at": "2026-12-19T16:08:22Z",
+      "text": "SubqSavant r2 (003.md) julgado: critico do mesmo runId e retry de projects ja cobertos; novo item 12 aceito (teste de stat de subagentes nao prova nada com GNU find) enviado ao senior fix-r2. Inkling-2-small falhou de novo (timeout). Metricas r2 regravadas com SubqSavant high-value."
     }
   ],
-  "generation": 425,
-  "next_action": "Capturar investigacao da falha j20",
+  "generation": 434,
+  "next_action": "Senior aplica fix-r2",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2724,7 +2784,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-19T15:22:45Z",
+  "updated_at": "2026-12-19T16:33:53Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

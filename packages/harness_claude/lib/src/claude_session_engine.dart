@@ -868,13 +868,12 @@ mixin ClaudeSessionEngine {
     if (watch.diedNeedsResync) {
       watch.diedNeedsResync = false;
       await hydrateSession(ref, watch, attach: false);
-      // A failed history read leaves the ownership it read unapplied; read
-      // it again so no launch follows a stale or missing observation.
-      if (!isCurrentWatch(ref, watch) ||
-          watch.phase != ClaudeWatchPhase.live ||
-          await refreshOwnershipFor(ref, watch)) {
-        return null;
-      }
+      if (!isCurrentWatch(ref, watch)) return null;
+      // A failed history read leaves ownership unapplied; read it again so
+      // readOnly/externalOwner are current before refusing the launch.
+      final failed = watch.phase != ClaudeWatchPhase.live;
+      if (await refreshOwnershipFor(ref, watch, adopt: !failed)) return null;
+      if (failed) return null;
     } else if (await refreshOwnershipFor(ref, watch)) {
       return null;
     }
@@ -931,13 +930,24 @@ mixin ClaudeSessionEngine {
     } on Object {
       return null;
     }
-    if (!isCurrentWatch(ref, watch)) {
+    final current = watches[ref];
+    final held = watch.run?.runId == run.runId
+        ? watch.run
+        : current?.run?.runId == run.runId
+        ? current!.run
+        : null;
+    if (held != null) return held;
+    if (!identical(current, watch)) {
       await _stopDiscardedRun(ref, run);
       return null;
     }
     if (watch.run != null) {
       await _stopDiscardedRun(ref, run);
       return watch.run;
+    }
+    if (watch.readOnly) {
+      await _stopDiscardedRun(ref, run);
+      return null;
     }
     watch
       ..run = run
@@ -1283,6 +1293,7 @@ mixin ClaudeSessionEngine {
     ClaudeWatch watch, {
     List<ClaudeAgent>? agents,
     List<ClaudeRunInfo>? infos,
+    bool adopt = true,
   }) async {
     if (!isCurrentWatch(ref, watch)) return true;
     final (found, runInfos) = await _ownershipListings(
@@ -1332,7 +1343,7 @@ mixin ClaudeSessionEngine {
       return true;
     }
     watch.readOnly = false;
-    if (watch.run == null && !watch.resyncing) {
+    if (adopt && watch.run == null && !watch.resyncing) {
       final info = claudeFindLiveRunInfo(ref, runInfos);
       if (info != null) {
         await adoptLiveRun(ref, watch, infos: runInfos);

@@ -23,6 +23,28 @@ List<String> _titles(Page<SessionSummary> page) => [
   for (final row in page.items) row.info.title,
 ];
 
+Map<String, Object?> _catalogUserLine(String id, String cwd, String text) => {
+  'parentUuid': null,
+  'isSidechain': false,
+  'type': 'user',
+  'message': {'role': 'user', 'content': text},
+  'uuid': '00000000-0000-4000-8000-${id.substring(24)}',
+  'timestamp': '2026-12-18T00:00:00.000Z',
+  'sessionId': id,
+  'version': '2.1.350',
+  'cwd': cwd,
+  'gitBranch': 'HEAD',
+};
+
+Map<String, Object?> _catalogMetaLine(String id, String cwd) => {
+  'type': 'system',
+  'subtype': 'init',
+  'sessionId': id,
+  'uuid': '00000000-0000-4000-8000-${id.substring(24)}',
+  'timestamp': '2026-12-18T00:00:00.000Z',
+  'cwd': cwd,
+};
+
 void main() {
   test('list is newest first, filtered by directory and locally searchable, '
       'paged, and reads one summary', () async {
@@ -303,6 +325,178 @@ void main() {
       hasLength(1),
     );
   });
+
+  test('projects finds a cwd beyond the 8 KiB head, with and without a cached '
+      'complete page', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    const deepId = '00000000-0000-4000-8000-000000000290';
+    const nearId = '00000000-0000-4000-8000-000000000291';
+    final root = '${harness.config.path}/projects/-recording-project';
+    final deep = File('$root/$deepId.jsonl')
+      ..parent.createSync(recursive: true);
+    final pad = {
+      'type': 'system',
+      'subtype': 'pad',
+      'sessionId': deepId,
+      'pad': 'x' * 9000,
+    };
+    deep.writeAsStringSync(
+      '${jsonEncode(pad)}\n'
+      '${jsonEncode(_catalogUserLine(deepId, '/recording/deep', 'deep prompt'))}\n',
+    );
+    deep.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 10));
+    final near = File('$root/$nearId.jsonl')
+      ..writeAsStringSync(
+        '${jsonEncode(_catalogUserLine(nearId, '/recording/near', 'near prompt'))}\n',
+      );
+    near.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 20));
+
+    final local = LocalClaudeShell(
+      sh: harness.shellInfo.path,
+      environment: harness.env,
+    );
+    final capturing = _CapturingShell(local);
+    final connection = LocalTestConnection(capturing);
+    final source = catalogFor(connection);
+    addTearDown(() async {
+      source.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    final deepSize = deep.lengthSync();
+    expect(deepSize, greaterThan(8192));
+    final projects = await source.projects().result;
+    expect(projects.map((p) => p.ref.canonicalDirectory).toSet(), {
+      '/recording/near',
+      '/recording/deep',
+    });
+    final reads = connection.commands
+        .where((command) => scriptNamesOf(command).containsKey('read'))
+        .toList();
+    expect(reads, hasLength(1));
+    expect(
+      reads.single,
+      contains(claudeShellQuote('projects/-recording-project/$deepId.jsonl')),
+    );
+    expect(reads.single, isNot(contains(nearId)));
+    expect(reads.single, endsWith(claudeShellQuote('$deepSize')));
+    expect(deepSize, lessThanOrEqualTo(65536));
+
+    final cachedCapturing = _CapturingShell(
+      LocalClaudeShell(sh: harness.shellInfo.path, environment: harness.env),
+    );
+    final cachedConnection = LocalTestConnection(cachedCapturing);
+    final cached = catalogFor(cachedConnection);
+    addTearDown(() async {
+      cached.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    final listed = await cached.list(SessionQuery()).result;
+    expect(_titles(listed), contains('deep prompt'));
+    final cachedProjects = await cached.projects().result;
+    expect(cachedProjects.map((p) => p.ref.canonicalDirectory).toSet(), {
+      '/recording/near',
+      '/recording/deep',
+    });
+    expect(
+      cachedConnection.commands.where(
+        (c) => scriptNamesOf(c).containsKey('sessions'),
+      ),
+      hasLength(1),
+    );
+  });
+
+  test(
+    'projects counts summary-less cwd transcripts the same with and without a '
+    'cached complete page',
+    () async {
+      final harness = makeClaudeHarness();
+      addTearDown(harness.dispose);
+      const id = '00000000-0000-4000-8000-000000000292';
+      final file = File(
+        '${harness.config.path}/projects/-recording-project/$id.jsonl',
+      )..parent.createSync(recursive: true);
+      file.writeAsStringSync(
+        '${jsonEncode(_catalogMetaLine(id, '/recording/metadata'))}\n',
+      );
+      file.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 10));
+
+      final freshConnection = connectionFor(harness);
+      final fresh = catalogFor(freshConnection);
+      addTearDown(() async {
+        fresh.close();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      });
+      final freshDirs = [
+        for (final project in await fresh.projects().result)
+          project.ref.canonicalDirectory,
+      ];
+      expect(freshDirs, ['/recording/metadata']);
+
+      final cachedConnection = connectionFor(harness);
+      final cached = catalogFor(cachedConnection);
+      addTearDown(() async {
+        cached.close();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      });
+      final listed = await cached.list(SessionQuery()).result;
+      expect(listed.items, isEmpty);
+      final cachedDirs = [
+        for (final project in await cached.projects().result)
+          project.ref.canonicalDirectory,
+      ];
+      expect(cachedDirs, freshDirs);
+    },
+  );
+
+  test(
+    'projects does not drop a created session that has no summary yet',
+    () async {
+      final harness = makeClaudeHarness();
+      addTearDown(harness.dispose);
+      const id = '00000000-0000-4000-8000-000000000293';
+      final file = File(
+        '${harness.config.path}/projects/-recording-project/$id.jsonl',
+      )..parent.createSync(recursive: true);
+      file.writeAsStringSync(
+        '${jsonEncode(_catalogMetaLine(id, '/recording/waiting'))}\n',
+      );
+      await harness.launch(sessionId: id, projectDir: harness.project.path);
+      final connection = connectionFor(harness);
+      final servers = serversFor(connection);
+      final lease = servers.acquire(claudeTestProfile, claudeTestCredential);
+      await lease.server.ready();
+      final ref = claudeTestRef(id);
+      lease.server.data.created[id] = SessionSummary(
+        info: SessionInfo(
+          ref: ref,
+          title: 'Waiting for its first prompt',
+          project: ProjectRef(claudeTestHarness.host, '/recording/waiting'),
+          ownership: const OwnershipInfo.unknown(reason: 'test'),
+        ),
+        updatedAt: DateTime.utc(2026, 12, 18),
+        createdAt: DateTime.utc(2026, 12, 18),
+      );
+      final source = catalogFor(
+        connection,
+        servers: servers,
+        refreshInterval: Duration.zero,
+      );
+      addTearDown(() async {
+        source.close();
+        lease.release();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      });
+      final projects = await source.projects().result;
+      expect(
+        projects.map((p) => p.ref.canonicalDirectory),
+        contains('/recording/waiting'),
+      );
+      expect(lease.server.data.created.containsKey(id), isTrue);
+      final listed = await source.list(SessionQuery()).result;
+      expect(listed.items.map((row) => row.info.ref.nativeId), contains(id));
+    },
+  );
 
   test('saved catalog contains no commands, agents or skills', () async {
     final backend = FakeMetadataBackend();
@@ -955,6 +1149,7 @@ final class _CapturingShell implements ClaudeShell {
 
   final ClaudeShell inner;
   final calls = <(String command, List<int> stdout)>[];
+  final runs = <({String script, List<String> args})>[];
 
   @override
   Future<ClaudeProcess> start(String script, List<String> args) =>
@@ -967,6 +1162,7 @@ final class _CapturingShell implements ClaudeShell {
     List<int>? stdin,
     Duration? timeout,
   }) async {
+    runs.add((script: script, args: List.of(args)));
     final result = await inner.run(
       script,
       args,

@@ -40,7 +40,7 @@ ValueKey<String> _action(String name) => ValueKey('composer-goal-$name');
 
 /// Any harness: it has the actions it is given, and answers as told.
 final class _Port implements SessionGoalPort {
-  _Port([this.keys = GoalCapabilities.keys]);
+  _Port([this.keys = GoalCapabilities.keys, this.canAct = true]);
 
   final List<String> keys;
   final sent = <(SessionGoalAction, String)>[];
@@ -56,7 +56,7 @@ final class _Port implements SessionGoalPort {
       ),
   };
   @override
-  bool get canAct => true;
+  final bool canAct;
   @override
   int get objectiveLimit => 40;
   @override
@@ -316,12 +316,45 @@ void main() {
     await open(
       tester,
       port: observed!.$1,
-      goal: observed.$2,
+      goal: GoalObservation(_goal(GoalStatus.active)),
       showPageWithoutOutbox: true,
     );
     await plus(tester);
-    await tester.pumpAndSettle();
     expect(find.byKey(_pane), findsOneWidget);
+    expect(find.text('All tests pass'), findsOneWidget);
+    expect(find.byKey(_action('start')), findsNothing);
+    expect(find.byKey(_objective), findsNothing);
+    expect(find.byKey(_action('pause')), findsNothing);
+    expect(find.byKey(_action('resume')), findsNothing);
+    expect(find.byKey(_action('clear')), findsNothing);
+  });
+
+  testWidgets('a read-only goal port with no goal shows no Goal tile', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      port: _Port(GoalCapabilities.keys, false),
+      goal: const GoalObservation(null),
+    );
+    expect(sign(Symbols.add), findsOneWidget);
+    await plus(tester);
+    expect(find.byKey(_row), findsNothing);
+    expect(find.byKey(_pane), findsNothing);
+  });
+
+  testWidgets('a read-only goal port with a goal shows its status tile', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      port: _Port(GoalCapabilities.keys, false),
+      goal: GoalObservation(_goal(GoalStatus.active)),
+    );
+    await plus(tester);
+    expect(find.byKey(_row), findsOneWidget);
+    expect(find.byKey(_pane), findsOneWidget);
+    expect(find.text('All tests pass'), findsOneWidget);
     expect(find.byKey(_action('start')), findsNothing);
     expect(find.byKey(_objective), findsNothing);
     expect(find.byKey(_action('pause')), findsNothing);

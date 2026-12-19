@@ -554,41 +554,62 @@ class WorkspaceDraftController extends ChangeNotifier {
         await _store.updateStatus(key, WorkspaceDraftStatus.ready);
         return false;
       }
-      final result = await _catalog.create(
-        directory: key.canonicalDirectory,
-        initialSelection: selection.selection,
-      );
-      final ref = result.session;
-      final validRef =
-          ref != null &&
-              ref.host.value == key.profileId &&
-              ref.harness.value == key.harnessId
-          ? ref
+      final kept = _entry?.createdSession;
+      final keptValid =
+          kept != null &&
+              kept.host.value == key.profileId &&
+              kept.harness.value == key.harnessId
+          ? kept
           : null;
-      if (result.outcome != SessionActionOutcome.accepted || validRef == null) {
-        final state =
-            const {
-              SessionActionOutcome.rejected,
-              SessionActionOutcome.unavailable,
-            }.contains(result.outcome)
-            ? WorkspaceDraftStatus.failed
-            : WorkspaceDraftStatus.uncertain;
-        await _store.updateStatus(
-          key,
-          state,
-          createdSession: state == WorkspaceDraftStatus.uncertain
-              ? validRef
-              : null,
-        );
+      final SessionRef validRef;
+      if (kept != null && keptValid == null) {
+        await _store.updateStatus(key, WorkspaceDraftStatus.uncertain);
         if (wanted()) {
           _entry = await _store.read(key);
-          _notice = state == WorkspaceDraftStatus.uncertain
-              ? WorkspaceDraftNotice.uncertain
-              : result.outcome == SessionActionOutcome.rejected
-              ? WorkspaceDraftNotice.rejected
-              : WorkspaceDraftNotice.unavailable;
+          _notice = WorkspaceDraftNotice.uncertain;
         }
         return false;
+      } else if (keptValid != null) {
+        validRef = keptValid;
+      } else {
+        final result = await _catalog.create(
+          directory: key.canonicalDirectory,
+          initialSelection: selection.selection,
+        );
+        final ref = result.session;
+        final created =
+            ref != null &&
+                ref.host.value == key.profileId &&
+                ref.harness.value == key.harnessId
+            ? ref
+            : null;
+        if (result.outcome != SessionActionOutcome.accepted ||
+            created == null) {
+          final state =
+              const {
+                SessionActionOutcome.rejected,
+                SessionActionOutcome.unavailable,
+              }.contains(result.outcome)
+              ? WorkspaceDraftStatus.failed
+              : WorkspaceDraftStatus.uncertain;
+          await _store.updateStatus(
+            key,
+            state,
+            createdSession: state == WorkspaceDraftStatus.uncertain
+                ? created
+                : null,
+          );
+          if (wanted()) {
+            _entry = await _store.read(key);
+            _notice = state == WorkspaceDraftStatus.uncertain
+                ? WorkspaceDraftNotice.uncertain
+                : result.outcome == SessionActionOutcome.rejected
+                ? WorkspaceDraftNotice.rejected
+                : WorkspaceDraftNotice.unavailable;
+          }
+          return false;
+        }
+        validRef = created;
       }
       if (!await _store.updateStatus(
         key,

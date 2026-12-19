@@ -1267,15 +1267,52 @@ printf '%s\\n' "\$*" >> "\$STAT_LOG"
 exec "\$REAL_STAT" "\$@"
 ''');
         Process.runSync('chmod', ['755', shim.path]);
+        final findEnv = {
+          ...harness.env,
+          'PATH': '${temp.path}:${harness.env['PATH']}',
+          'REAL_STAT': realStat,
+          'STAT_LOG': statLog.path,
+        };
         final local = LocalClaudeShell(
           sh: shellInfo.path,
+          environment: findEnv,
+        );
+        final allFind = await local.run(claudeSessionsScript, [config]);
+        expect(allFind.exitCode, 0, reason: allFind.stderrText);
+        final findPaths = parseClaudeTranscriptsListing(
+          allFind.stdout,
+        ).map((lite) => lite.path).toList();
+        expect(findPaths, hasLength(70));
+        expect(findPaths.where((path) => path.contains('subagents')), isEmpty);
+        expect(
+          findPaths.every(
+            (path) => RegExp(r'^projects/[^/]+/[^/]+\.jsonl$').hasMatch(path),
+          ),
+          isTrue,
+        );
+
+        final findDir = Directory('${temp.path}/find')
+          ..createSync(recursive: true);
+        final fakeFind = File('${findDir.path}/find')
+          ..writeAsStringSync('#!/bin/sh\nexit 1\n');
+        Process.runSync('chmod', ['755', fakeFind.path]);
+        final fallback = LocalClaudeShell(
+          sh: shellInfo.path,
           environment: {
-            ...harness.env,
-            'PATH': '${temp.path}:${harness.env['PATH']}',
-            'REAL_STAT': realStat,
-            'STAT_LOG': statLog.path,
+            ...findEnv,
+            'PATH': '${findDir.path}:${findEnv['PATH']}',
           },
         );
+        final allFallback = await fallback.run(claudeSessionsScript, [config]);
+        expect(allFallback.exitCode, 0, reason: allFallback.stderrText);
+        final fallbackPaths = parseClaudeTranscriptsListing(
+          allFallback.stdout,
+        ).map((lite) => lite.path).toList();
+        expect(fallbackPaths.toSet(), findPaths.toSet());
+        final statted = statLog.readAsLinesSync();
+        expect(statted, isNotEmpty);
+        expect(statted.where((line) => line.contains('subagents')), isEmpty);
+
         DateTime? before;
         for (final expected in [
           [69, 68, 67],
@@ -1292,15 +1329,20 @@ exec "\$REAL_STAT" "\$@"
             listed.map((lite) => lite.head),
             expected.map((i) => 'main $i\n'),
           );
+          expect(
+            listed.where((lite) => lite.path.contains('subagents')),
+            isEmpty,
+          );
           before = listed.last.modifiedAt;
           // The first transcript disappears between page requests without
           // shifting the mtime cursor past an unchanged conversation.
           final first = File('$config/${listed.first.path}');
           first.deleteSync();
         }
-        final statted = statLog.readAsLinesSync();
-        expect(statted, isNotEmpty);
-        expect(statted.where((line) => line.contains('subagents')), isEmpty);
+        expect(
+          statLog.readAsLinesSync().where((line) => line.contains('subagents')),
+          isEmpty,
+        );
         expect(base.listSync(), isEmpty);
       });
     }

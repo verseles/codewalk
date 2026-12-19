@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:codewalk_core/codewalk_core.dart';
 
@@ -52,24 +53,41 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
   final ClaudeRememberImage? rememberImage;
   final DateTime Function() _now;
 
-  /// Lists every transcript the `sessions` script reports.
-  Future<List<ClaudeTranscriptLite>> list({
-    int limit = 0,
+  Future<List<ClaudeTranscriptLite>> _listing(
+    int limit, {
     DateTime? before,
+    String? mode,
   }) async {
-    final result = await shell.run(claudeSessionsScript, [
-      configRoot,
-      '$limit',
-      if (before != null) '${before.millisecondsSinceEpoch ~/ 1000}',
-    ]);
-    if (result.exitCode != 0) {
-      throw ClaudeTranscriptException(
-        'sessions failed: ${result.stderrText.trim()}',
-        exitCode: result.exitCode,
+    final args = [configRoot, '$limit'];
+    if (before != null || mode != null) {
+      args.add(
+        before == null ? '' : '${before.millisecondsSinceEpoch ~/ 1000}',
       );
     }
-    return parseClaudeTranscriptsListing(result.stdout);
+    if (mode != null) args.add(mode);
+    Future<List<ClaudeTranscriptLite>> once() async {
+      final result = await shell.run(claudeSessionsScript, args);
+      if (result.exitCode != 0) {
+        throw ClaudeTranscriptException(
+          'sessions failed: ${result.stderrText.trim()}',
+          exitCode: result.exitCode,
+        );
+      }
+      return parseClaudeTranscriptsListing(result.stdout);
+    }
+
+    try {
+      return await once();
+    } on FormatException {
+      // A transcript that changed while the page was framed made its declared
+      // lengths stale; one fresh listing sees the settled files.
+      return await once();
+    }
   }
+
+  /// Lists every transcript the `sessions` script reports.
+  Future<List<ClaudeTranscriptLite>> list({int limit = 0, DateTime? before}) =>
+      _listing(limit, before: before);
 
   /// The canonical summaries of all sessions under [configRoot].
   Future<List<SessionSummary>> summaries() async =>
@@ -78,36 +96,51 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
   /// The project directories and recency of every transcript, reading only
   /// the start of each file and never its tail.
   Future<List<ClaudeTranscriptProject>> projects() async {
-    final result = await shell.run(claudeSessionsScript, [
-      configRoot,
-      '0',
-      '',
-      'projects',
-    ]);
-    if (result.exitCode != 0) {
-      throw ClaudeTranscriptException(
-        'sessions failed: ${result.stderrText.trim()}',
-        exitCode: result.exitCode,
+    final lites = await _listing(0, mode: 'projects');
+    final result = <ClaudeTranscriptProject>[];
+    for (final lite in lites) {
+      final project = claudeTranscriptProject(lite);
+      if (project != null) {
+        result.add(project);
+        continue;
+      }
+      if (!claudeTranscriptNeedsLargerHead(lite)) continue;
+      final List<int> bytes;
+      try {
+        bytes = await _read(
+          lite.path,
+          0,
+          math.min(lite.size, claudeTranscriptLiteBytes),
+        );
+      } on Object {
+        continue;
+      }
+      final expanded = claudeTranscriptProject(
+        ClaudeTranscriptLite(
+          path: lite.path,
+          size: lite.size,
+          modifiedAt: lite.modifiedAt,
+          head: utf8.decode(bytes, allowMalformed: true),
+          tail: '',
+        ),
       );
+      if (expanded != null) result.add(expanded);
     }
-    return [
-      for (final lite in parseClaudeTranscriptsListing(result.stdout))
-        ?claudeTranscriptProject(lite),
-    ];
+    return result;
   }
 
-  Future<({List<SessionSummary> rows, int count, DateTime? oldest})>
+  Future<
+    ({
+      List<SessionSummary> rows,
+      List<ClaudeTranscriptProject> projects,
+      int count,
+      DateTime? oldest,
+    })
+  >
   summaryPage({required int limit, DateTime? before}) async {
     final readAt = _now();
     final result = <SessionSummary>[];
-    List<ClaudeTranscriptLite> lites;
-    try {
-      lites = await list(limit: limit, before: before);
-    } on FormatException {
-      // A transcript that changed while the page was framed made its declared
-      // lengths stale; one fresh listing sees the settled files.
-      lites = await list(limit: limit, before: before);
-    }
+    final lites = await _listing(limit, before: before);
     for (final lite in lites) {
       final summary = claudeTranscriptSummary(
         lite,
@@ -119,6 +152,7 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
     }
     return (
       rows: result,
+      projects: [for (final lite in lites) ?claudeTranscriptProject(lite)],
       count: lites.length,
       oldest: lites.lastOrNull?.modifiedAt,
     );

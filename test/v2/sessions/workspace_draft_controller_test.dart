@@ -56,6 +56,21 @@ final class _Rig {
     await flush();
   }
 
+  Future<void> settleLiveRead() async {
+    final source = catalogRig.sources.single;
+    for (var i = 0; i < 100; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+      final pending = source.tasks
+          .where((task) => !task.completion.isCompleted)
+          .toList();
+      if (pending.isNotEmpty) {
+        pending.last.completion.complete(Page<SessionSummary>(items: const []));
+        await flush();
+        return;
+      }
+    }
+  }
+
   Future<void> completeCreatedRead({
     bool fail = false,
     bool mismatch = false,
@@ -608,6 +623,72 @@ void main() {
       expect(rig.actions.calls.where((call) => call == 'create'), hasLength(1));
     },
   );
+
+  test(
+    'Reset keeps an uncertain created ref and the next send binds it without '
+    'creating again',
+    () async {
+      await rig.setupServerAndProjects();
+      await rig.controller.openDraft(directory: '/work/project-a');
+      rig.controller.draft.text = 'Bind the created session';
+      final ref = rig.catalogRig.sources.single
+          .row('created', directory: '/work/project-a')
+          .info
+          .ref;
+      rig.actions.createdSessionRef = ref;
+      rig.actions.outcomes['create'] = SessionActionOutcome.uncertain;
+      expect(
+        await rig.controller.sendFirstPrompt(onBound: (_, _, _) {}),
+        isFalse,
+      );
+      expect(rig.controller.status, WorkspaceDraftStatus.uncertain);
+      expect(rig.controller.entry?.createdSession, ref);
+
+      await rig.controller.discardAttempt();
+      expect(rig.controller.status, WorkspaceDraftStatus.ready);
+      expect(rig.controller.entry?.createdSession, ref);
+      await rig.settleLiveRead();
+      expect(rig.controller.canSend, isTrue);
+
+      SessionRef? boundRef;
+      final pending = rig.controller.sendFirstPrompt(
+        onBound: (session, _, _) => boundRef = session,
+      );
+      await rig.completeCreatedRead();
+      expect(await pending, isTrue);
+      expect(boundRef, ref);
+      expect(rig.controller.status, WorkspaceDraftStatus.bound);
+      expect(rig.actions.calls.where((call) => call == 'create'), hasLength(1));
+    },
+  );
+
+  test('Reset on an uncertain create without a ref still creates on the next '
+      'send', () async {
+    await rig.setupServerAndProjects();
+    await rig.controller.openDraft(directory: '/work/project-a');
+    rig.controller.draft.text = 'Create again';
+    rig.actions.outcomes['create'] = SessionActionOutcome.uncertain;
+    expect(
+      await rig.controller.sendFirstPrompt(onBound: (_, _, _) {}),
+      isFalse,
+    );
+    expect(rig.controller.entry?.createdSession, isNull);
+    await rig.controller.discardAttempt();
+    expect(rig.controller.status, WorkspaceDraftStatus.ready);
+    await rig.settleLiveRead();
+    expect(rig.controller.canSend, isTrue);
+    final ref = rig.catalogRig.sources.single
+        .row('created', directory: '/work/project-a')
+        .info
+        .ref;
+    rig.actions.outcomes['create'] = SessionActionOutcome.accepted;
+    rig.actions.createdSessionRef = ref;
+    final pending = rig.controller.sendFirstPrompt(onBound: (_, _, _) {});
+    await rig.completeCreatedRead();
+    expect(await pending, isTrue);
+    expect(rig.controller.status, WorkspaceDraftStatus.bound);
+    expect(rig.actions.calls.where((call) => call == 'create'), hasLength(2));
+  });
 
   test(
     'refusal: status becomes failed and prompt kept without auto-retry',

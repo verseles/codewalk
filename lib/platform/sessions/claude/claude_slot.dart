@@ -220,7 +220,8 @@ final class ClaudeSlot {
     final ref = result.ref;
     if (!_current) {
       sessions.unwatch(ref);
-      return result.receipt.state.known == ReceiptState.accepted
+      final known = result.receipt.state.known;
+      return known == ReceiptState.accepted || known == ReceiptState.uncertain
           ? SessionCreateResult(SessionActionOutcome.uncertain, ref)
           : const SessionCreateResult(SessionActionOutcome.unavailable);
     }
