@@ -521,7 +521,15 @@ void main() {
     test('a cancel ends the call at once', () async {
       final silent = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(silent.close);
-      silent.listen((_) {});
+      // Hold every accepted socket open: a dropped one can end the exchange
+      // as offline before the cancel arrives.
+      final held = <Socket>[];
+      addTearDown(() {
+        for (final socket in held) {
+          socket.destroy();
+        }
+      });
+      silent.listen(held.add);
       final cancel = SpeechCancel();
       final asked =
           NvidiaAsr(

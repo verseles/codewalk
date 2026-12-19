@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 86,
+  "artifact_seq": 87,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1404,6 +1404,22 @@
       "stage": "CONT37",
       "supersedes": null,
       "title": "Correcoes finais fix-p3 aplicadas"
+    },
+    "A0087": {
+      "active": true,
+      "bytes": 321,
+      "created_at": "2026-12-19T04:16:42Z",
+      "evidence": "/tmp/opencode/cc-plan/gatep4-rerun-api-stt.log",
+      "id": "A0087",
+      "impact": "Release bloqueada ate entender a falha de voz (fora do patch)",
+      "origin": "junior ses_d738eff16ffexiZTdrYigl77wg",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0087.md",
+      "purpose": "Gate final v2.40.1",
+      "rerun_when": "investigacao",
+      "sha256": "17597372c127e9effdfd992f134c8d341957b6f83da33b227f2093f49f7ccd98",
+      "stage": "CONT37",
+      "supersedes": null,
+      "title": "Gate a6fbac70: make check falhou em api_stt_test NVIDIA cancel"
     }
   },
   "checklist": [
@@ -2357,7 +2373,7 @@
       "text": "Dono vai dormir (2026-12-19): modo flow, seguir direto ate a release patch v2.40.1 sem pedir confirmacao: commit fix-p3, gate final no neo no SHA, push, cut_stable --bump patch + watch-release, hey final."
     }
   ],
-  "generation": 389,
+  "generation": 391,
   "next_action": "Capturar gate 78f549ce; capturar fix-p3; commit; gate final no neo; push; release v2.40.1",
   "pending_operation": null,
   "queued_followups": [
@@ -2426,7 +2442,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-19T03:55:34Z",
+  "updated_at": "2026-12-19T04:16:42Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
