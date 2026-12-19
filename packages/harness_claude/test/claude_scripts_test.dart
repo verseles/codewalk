@@ -579,9 +579,10 @@ exit 0
           expect(result.exitCode, 1, reason: message);
           expect(result.stderrText, contains(message));
           expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
-          final files = Directory(
-            '${rdir.path}/msg',
-          ).listSync().whereType<File>().toList();
+          final files = Directory('${rdir.path}/msg')
+              .listSync()
+              .whereType<File>()
+              .toList();
           expect(
             files.where((file) => file.path.endsWith('.part')),
             isEmpty,
@@ -783,7 +784,9 @@ exit 0
           final agents = claudeParseAgents(fixture);
           expect(agents, hasLength(3));
           expect(agents[0].pid, isNull);
+          expect(agents[0].status, 'running');
           expect(agents[1].pid, 165062);
+          expect(agents[1].status, 'idle');
           expect(agents[2].pid, 194507);
           final bgRef = sessionRef('11111111-1111-4111-8111-111111111111');
           final bgOwner = claudeExternalOwner(bgRef, agents, {165062});

@@ -249,6 +249,29 @@ void main() {
       });
 
       test(
+        'escaped session ids in an agent listing fail closed without mutation',
+        () async {
+          final id = '1${claudeUuid().substring(1)}';
+          final ref = sessionRef(id);
+          final file = transcript(id);
+          writeTranscript(file, id);
+          final holder =
+              '[{"id":"agent-1","cwd":"${rig.project.path}",'
+              '"kind":"background","startedAt":1700000000,'
+              '"sessionId":"\\u0031${id.substring(1)}","name":"bg",'
+              '"state":"running"}]';
+          agents.writeAsStringSync(holder);
+          agentsAll.writeAsStringSync(holder);
+          expect(
+            await sessions.rename(ref, 'Blocked'),
+            ClaudeMutationOutcome.unavailable,
+          );
+          expect(await sessions.delete(ref), ClaudeMutationOutcome.unavailable);
+          expect(file.existsSync(), isTrue);
+        },
+      );
+
+      test(
         'stale locks with a stale reap serialize concurrent mutations',
         () async {
           final id = claudeUuid();

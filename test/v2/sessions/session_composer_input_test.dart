@@ -615,4 +615,46 @@ void main() {
     expect(find.text('Trust this project?'), findsNothing);
     expect(_submits(outbox).single, endsWith(' yes'));
   });
+
+  testWidgets('a reply whose offer ended before the tap is not sent', (
+    tester,
+  ) async {
+    final outbox = FakeOutbox();
+    final opened = await _open(tester, outbox, dictation: _noVoice);
+    AssistantText answer() => AssistantText(
+      meta: liveMeta(opened.ref, 'answer'),
+      text: 'Choose $replyCodeMark`yes`',
+      complete: true,
+    );
+    opened.handle.emit(
+      SessionLiveView(
+        session: opened.ref,
+        phase: SessionLivePhase.live,
+        lastSyncedAt: DateTime.utc(2026, 10, 15, 12),
+        state: liveState(
+          opened.ref,
+          execution: _execution(ExecutionKind.idle),
+          items: [answer()],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final reply = find.byKey(const ValueKey('reply-button-yes'));
+    expect(reply, findsOneWidget);
+    opened.handle.emit(
+      SessionLiveView(
+        session: opened.ref,
+        phase: SessionLivePhase.live,
+        lastSyncedAt: DateTime.utc(2026, 10, 15, 12),
+        state: liveState(
+          opened.ref,
+          execution: _execution(ExecutionKind.running),
+          items: [answer()],
+        ),
+      ),
+    );
+    await tester.tap(reply);
+    await tester.pumpAndSettle();
+    expect(_submits(outbox), isEmpty);
+  });
 }

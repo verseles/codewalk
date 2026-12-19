@@ -15,6 +15,7 @@ import '../../../shared/sessions/session_stop.dart';
 import '../../storage/payload_store.dart';
 import '../../storage/storage_support.dart';
 import 'claude_attachments.dart';
+import 'claude_files.dart';
 import 'claude_live_data.dart';
 import 'claude_live_handle.dart';
 import 'claude_models.dart';
@@ -31,6 +32,7 @@ final class ClaudeSlot {
     required this.lease,
     required this.profile,
     required this.credential,
+    required this.files,
     required this.current,
     required this.onIdle,
     required this.permissionModes,
@@ -44,6 +46,7 @@ final class ClaudeSlot {
   final ClaudeLease lease;
   final EndpointProfile profile;
   final EndpointCredential credential;
+  final ClaudeFilesOpener files;
   final bool Function() current;
   final void Function() onIdle;
   final PermissionModePolicy? permissionModes;
@@ -114,6 +117,7 @@ final class ClaudeSlot {
         rememberImage: attachments.rememberTranscriptImage,
       ),
       claudePath: path,
+      resolveLaunchDirectory: _canonical,
       rememberImage: attachments.rememberTranscriptImage,
       version: claudeVersion(server),
       now: now,
@@ -125,6 +129,12 @@ final class ClaudeSlot {
         profile: profile,
         store: store,
         canSend: canSend,
+        projectAvailable: (ref) async {
+          if (!_current) return false;
+          final path = _directory(ref);
+          if (path == null) return false;
+          return await _canonical(path) != null && _current;
+        },
         isCurrent: () => _current,
         queue: queue,
         now: now,
@@ -157,16 +167,36 @@ final class ClaudeSlot {
         openSftp: workspace.sftp,
       );
 
+  Future<String?> _canonical(String path) async {
+    if (!path.startsWith('/')) return null;
+    try {
+      final remote = await files(server);
+      try {
+        final canonical = await remote.canonical(path);
+        return canonical != null &&
+                canonical.startsWith('/') &&
+                await remote.isDirectory(canonical) == true
+            ? canonical
+            : null;
+      } finally {
+        await remote.close();
+      }
+    } on Object {
+      return null;
+    }
+  }
+
   Future<SessionCreateResult> create(
     String directory,
     String? title,
     Selection? selection,
   ) async {
-    if (!_current) {
+    final path = await _canonical(directory);
+    if (path == null || !_current) {
       return const SessionCreateResult(SessionActionOutcome.unavailable);
     }
     final result = await sessions.create(
-      project: ProjectRef(server.harness.host, directory),
+      project: ProjectRef(server.harness.host, path),
       selection: claudeLaunchSelection(selection),
       title: title,
     );

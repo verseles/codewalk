@@ -10,7 +10,6 @@ enum InteractionKind {
   form,
   planApproval,
   installationConsent,
-  projectTrust,
 }
 
 enum ApprovalScope { once, session, persistentProject, persistentRule }

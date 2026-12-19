@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 78,
+  "artifact_seq": 80,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1276,6 +1276,38 @@
       "stage": "CONT37",
       "supersedes": null,
       "title": "Fix agents sem pid + remocao da confianca, gate verde no neo"
+    },
+    "A0079": {
+      "active": true,
+      "bytes": 253,
+      "created_at": "2026-12-19T01:15:39Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-claude-patch-2401-20261219T0024Z-7c3b/w001-run/index.json",
+      "id": "A0079",
+      "impact": "Julgar rodada 1",
+      "origin": "helper_batch codewalk-claude-patch-2401-20261219T0024Z-7c3b w001-run",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0079.md",
+      "purpose": "Revisao do patch 2.40.1",
+      "rerun_when": "await/ladder",
+      "sha256": "1cc527e4bffbc0703fb022296db31c3ad16663a36a0651e0ef3960e7f837dd2e",
+      "stage": "CONT37",
+      "supersedes": null,
+      "title": "Revisao patch 2.40.1 rodada 1: 6 entregues"
+    },
+    "A0080": {
+      "active": true,
+      "bytes": 719,
+      "created_at": "2026-12-19T02:11:33Z",
+      "evidence": "/tmp/opencode/cc-plan/fixp1-neo-check2.log",
+      "id": "A0080",
+      "impact": "Pronto para conferencia, commit e release",
+      "origin": "senior ses_d7420f737ffe2JeWN6TTOBZiOq",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0080.md",
+      "purpose": "Correcoes rodada 1 do patch 2.40.1",
+      "rerun_when": "diff divergir",
+      "sha256": "8cbee23fba2bccf9b68a3534b80254a25b7c3bf5b5bf026e8ae042d86dc74812",
+      "stage": "CONT37",
+      "supersedes": null,
+      "title": "Correcoes r1 patch 2.40.1 (9 itens) feitas, gate verde no neo"
     }
   },
   "checklist": [
@@ -2183,10 +2215,30 @@
     {
       "at": "2026-12-18T23:50:51Z",
       "text": "Dono (2026-12-18): Claude Code sem pergunta inicial de confianca no projeto, como Codex/OpenCode/CodeWalk. Remover o gate de confianca (codigo, testes, l10n sem uso), atualizar BEHAVIOR/README e ADR-073 (via adr). Entra no mesmo patch do fix de agents sem pid."
+    },
+    {
+      "at": "2026-12-19T00:22:08Z",
+      "text": "Patch v2.40.1 commitado em codewalk-rel (base 98ecc7fc; SHA em /tmp/opencode/cc-plan/review-p1/sha.txt): agents sem pid + remocao da confianca + docs/ADR + notas. Revisao rvw_20261219T002150Z_d478238c, job codewalk-claude-patch-2.40.1-20261219T0022Z-5e1a, 11 helpers (CC-haiku, DeepSeek, GPT-6-luna, GPT-6.3-astra-low-F, Gemini-neon, Inkling-2-small-S, Inkling2Mini, Kimi-S, MiniMax-S, Step-S, SubqSavant-S), dir codewalk-rel, payload /tmp/opencode/cc-plan/review-p1/payload.md."
+    },
+    {
+      "at": "2026-12-19T00:22:29Z",
+      "text": "Job key corrigida (ponto invalido): codewalk-claude-patch-2401-20261219T0024Z-7c3b; mesmo roster, payload e dir; review SHA 3f1c073a."
+    },
+    {
+      "at": "2026-12-19T01:16:12Z",
+      "text": "Patch 2.40.1 rodada 1 julgada (6 validos: CC-haiku, DeepSeek, GPT-6-luna, GPT-6.3-astra-low-F, Gemini-neon, SubqSavant; Inkling-2-small-S em await; Inkling2Mini lost; Kimi/MiniMax/Step handshake falhou). Aceitos: escape unicode no sessionId do awk (F, warning), status??state, guards mortos (core:417, live_handle:429), limpar chave cw2.projectTrust.v1, enum InteractionKind.projectTrust morto, COPY do catalogo l10n, docs v2-plan (1047, 896/930 §6.13, 1501, ref §17) e BEHAVIOR:577. Rejeitado: CC-haiku #1 (run proprio sem pid) - refutado pela listagem real no mercury (pid 165062 do run do CodeWalk presente). Sem dissent (nada do F rejeitado). Spec fix-p1-spec.md."
+    },
+    {
+      "at": "2026-12-19T01:31:36Z",
+      "text": "Inkling2Mini recuperado no degrau 1 (approve). Aceitos +3 itens (enviados ao mesmo senior ses_d7420f737ffe2JeWN6TTOBZiOq como 7-9): canonicalizar/verificar diretorio via SFTP antes de lancar (perdido com o trust), garantir que a fonte de acoes (rename/delete/copia) nunca lanca run, checagem de resposta vencida em session_live_page. Docs BEHAVIOR:577 e v2-plan (896, 1047, 1414, 1501, ref §17) ja corrigidos por mim no clone."
+    },
+    {
+      "at": "2026-12-19T01:48:41Z",
+      "text": "Metricas rvw_20261219T002150Z_d478238c r1 gravadas: alto valor GPT-6.3-astra-low-F e Inkling2Mini (3 regressoes reais da remocao do trust); uteis DeepSeek, Gemini-neon, CC-haiku, GPT-6-luna, SubqSavant; falhas Inkling-2-small-S (timeout), Kimi/MiniMax/Step (handshake)."
     }
   ],
-  "generation": 362,
-  "next_action": "Senior fix-agents-bg-spec.md em codewalk-rel; perguntar ao dono a regra da confianca",
+  "generation": 371,
+  "next_action": "Aguardar wave de revisao; julgar; corrigir; push; release patch",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2254,7 +2306,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-19T00:20:41Z",
+  "updated_at": "2026-12-19T02:11:33Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

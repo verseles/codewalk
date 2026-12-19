@@ -15,6 +15,8 @@ import 'claude_scripts.dart';
 import 'claude_session_engine.dart';
 import 'claude_session_support.dart';
 
+Future<String?> _acceptLaunchDirectory(String directory) async => directory;
+
 /// Follows the live sessions of one Claude Code server and keeps each watched
 /// session's canonical state current from its transcript and its run log.
 class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
@@ -23,6 +25,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     required this.harness,
     required this.history,
     required this.claudePath,
+    Future<String?> Function(String directory)? resolveLaunchDirectory,
     this.rememberImage,
     String version = '2.1.350',
     int maxSessions = 64,
@@ -38,6 +41,8 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     this.runCheckInterval = const Duration(seconds: 5),
     bool startTimers = true,
   }) : store = SessionStore(maxSessions: maxSessions),
+       resolveLaunchDirectory =
+           resolveLaunchDirectory ?? _acceptLaunchDirectory,
        clock = now ?? DateTime.now,
        versionValue = version {
     if (startTimers) {
@@ -64,6 +69,8 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
   final ClaudeRememberImage? rememberImage;
   @override
   final String claudePath;
+  @override
+  final Future<String?> Function(String directory) resolveLaunchDirectory;
   @override
   final SessionStore store;
 
@@ -414,14 +421,19 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
         receipt: claudeRejected(commandId, ref, 'invalidSelection', invalid),
       );
     }
-    if (closed) {
+    final ClaudeRun run;
+    final dir = await resolveLaunchDirectory(project.canonicalDirectory);
+    if (dir == null || closed) {
       return ClaudeCreateResult(
         ref: ref,
-        receipt: claudeUnavailable(commandId, ref, 'session.create', 'closed'),
+        receipt: claudeUnavailable(
+          commandId,
+          ref,
+          'session.create',
+          closed ? 'closed' : 'projectDirectoryUnavailable',
+        ),
       );
     }
-    final ClaudeRun run;
-    final dir = project.canonicalDirectory;
     projectDirs[sessionId] = dir;
     try {
       run = await runs.launch(

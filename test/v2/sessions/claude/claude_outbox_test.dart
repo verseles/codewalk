@@ -59,10 +59,12 @@ void main() {
   late ClaudeOutbox outbox;
   late String key;
   late DateTime currentTime;
+  late bool projectAvailable;
 
   setUp(() async {
     currentTime = DateTime.utc(2026, 12, 18);
     store = _MemoryStore();
+    projectAvailable = true;
     sessions = ClaudeSessions(
       runs: ClaudeRuns(
         shell: LocalClaudeShell(
@@ -84,6 +86,7 @@ void main() {
       profile: profile,
       store: store,
       canSend: (_) => true,
+      projectAvailable: (_) async => projectAvailable,
       isCurrent: () => true,
       queue: KeySerialExecutor(),
       now: () => currentTime,
@@ -97,6 +100,19 @@ void main() {
   });
 
   tearDown(() => sessions.close());
+
+  test('an unavailable project refuses a prompt before recording it', () async {
+    projectAvailable = false;
+    final result = await outbox.submit(
+      session: session,
+      commandId: const CommandId('cmd_unavailable_project'),
+      draft: PromptDraft(text: 'hello'),
+      delivery: Delivery.immediate,
+    );
+    expect(result.refusal, 'projectDirectoryUnavailable');
+    expect(result.entry, isNull);
+    expect(await outbox.entries(session), isEmpty);
+  });
 
   test('malformed or foreign ledgers throw StateError on reads and '
       'mutations', () async {

@@ -1187,6 +1187,28 @@ void main() {
         },
       );
 
+      test('a launch directory resolver can refuse before launch', () async {
+        final harness = makeSessionsHarness(shell);
+        final history = FakeClaudeHistory();
+        final sessions = makeSessions(
+          harness,
+          history,
+          resolveLaunchDirectory: (_) async => null,
+        );
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final created = await sessions.create(project: projectRef(harness));
+        expect(created.receipt.state.known, ReceiptState.unavailable);
+        expect(
+          created.receipt.unavailable?.reason,
+          'projectDirectoryUnavailable',
+        );
+        expect(await sessionsRuns(harness).listRuns(), isEmpty);
+      });
+
       test(
         'an invalid selection is rejected before any relaunch stop',
         () async {

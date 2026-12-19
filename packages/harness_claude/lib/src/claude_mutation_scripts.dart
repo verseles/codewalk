@@ -179,7 +179,7 @@ function expect_word(word,   got) {
   if (got != word) { bad = 1; return }
   pos += length(word)
 }
-function parse_string(   c, out, h) {
+function parse_string(noesc,   c, out, h) {
   if (substr(s, pos, 1) != "\"") { bad = 1; return "" }
   pos++
   out = ""
@@ -187,6 +187,7 @@ function parse_string(   c, out, h) {
     c = substr(s, pos, 1)
     if (c == "\"") { pos++; return out }
     if (c == "\\") {
+      if (noesc) { bad = 1; return "" }
       pos++
       if (pos > n) { bad = 1; return "" }
       c = substr(s, pos, 1)
@@ -266,7 +267,8 @@ function parse_object(depth, top,   key, c, raw) {
     ws()
     if (top && (key == "sessionId" || key == "session_id")) {
       if (substr(s, pos, 1) != "\"") { bad = 1; return }
-      if (parse_string() != "") sidOk = 1
+      # The ownership check greps the raw JSON, so an escaped id could evade it.
+      if (parse_string(1) != "") sidOk = 1
       if (bad) return
     } else if (top && key == "pid") {
       # Background agents omit pid; when present it must be a positive int.

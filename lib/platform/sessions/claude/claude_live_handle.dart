@@ -426,7 +426,6 @@ final class ClaudeLiveHandle
       return SessionCommandOutcome.notFound;
     }
     try {
-      if (!canRun) return SessionCommandOutcome.unavailable;
       final receipt = await _slot.sessions.send(
         session,
         mintCommandId(),

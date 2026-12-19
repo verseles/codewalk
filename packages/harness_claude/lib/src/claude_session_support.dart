@@ -53,7 +53,7 @@ final class ClaudeAgent {
       pid: hasPid ? pid as int : null,
       sessionId: nonempty(json['sessionId'] ?? json['session_id']),
       cwd: nonempty(json['cwd']),
-      status: nonempty(json['status']),
+      status: nonempty(json['status'] ?? json['state']),
       kind: nonempty(json['kind']),
       name: nonempty(json['name'] ?? json['title']),
     );

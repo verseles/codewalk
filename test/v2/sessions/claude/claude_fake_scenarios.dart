@@ -141,6 +141,37 @@ void defineFakeClaudeScenarios() {
       'turn and stop settled',
     );
 
+    test('a symlinked project launches at its canonical directory', () async {
+      final h = await env();
+      final link = Link('${target.project}-link');
+      addTearDown(() {
+        if (link.existsSync()) link.deleteSync();
+      });
+      link.createSync(target.project);
+      final made = await h.directory
+          .creationFor(claudeProfile, claudeCredential)
+          .create(directory: link.path, title: 'Linked');
+      expect(made.outcome, SessionActionOutcome.accepted);
+      final handle = await open(h, made.session!);
+      expect(
+        handle.current.state?.info?.project?.canonicalDirectory,
+        target.project,
+      );
+    });
+
+    test('a missing project directory is refused before launch', () async {
+      final h = await env();
+      final made = await h.directory
+          .creationFor(claudeProfile, claudeCredential)
+          .create(directory: '${target.project}/missing', title: 'Missing');
+      expect(made.outcome, SessionActionOutcome.unavailable);
+      expect(
+        target.commands.where((command) => command == claudeLaunchScript),
+        isEmpty,
+      );
+      expect(target.runPids, isEmpty);
+    });
+
     test(
       'a background agent of another session blocks neither models nor send',
       () async {

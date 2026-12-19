@@ -27,6 +27,7 @@ mixin ClaudeSessionEngine {
   ClaudeRememberImage? get rememberImage;
   SessionStore get store;
   String get claudePath;
+  Future<String?> Function(String directory) get resolveLaunchDirectory;
   String get version;
   void setVersion(String value);
   bool get closed;
@@ -878,7 +879,9 @@ mixin ClaudeSessionEngine {
     if (await refreshOwnershipFor(ref, watch)) return null;
     if (watch.run != null) return watch.run;
     final dir = watch.directory ?? watch.systemCwd ?? projectDirs[ref.nativeId];
-    if (dir == null || !isCurrentWatch(ref, watch)) return null;
+    if (dir == null) return null;
+    final resolved = await resolveLaunchDirectory(dir);
+    if (resolved == null || !isCurrentWatch(ref, watch)) return null;
     final ClaudeRun run;
     try {
       run = await runs.launch(
@@ -890,7 +893,7 @@ mixin ClaudeSessionEngine {
         model: claudeLaunchModel(chosen.modelId),
         effort: chosen.effort,
         agent: chosen.agentId,
-        projectDir: dir,
+        projectDir: resolved,
       );
     } on ClaudeRunException catch (error) {
       if (error.exitCode == 4) {

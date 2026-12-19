@@ -31,6 +31,7 @@ ClaudeLiveDirectory directoryOf({
   DateTime Function()? now,
 }) => ClaudeLiveDirectory(
   servers: servers,
+  files: (_) async => LocalTestFiles('/'),
   payloads: payloads,
   blobs: blobs,
   permissionModes: mode,

@@ -10,6 +10,7 @@ import '../../../shared/sessions/session_live_source.dart';
 import '../../storage/payload_store.dart';
 import '../../storage/storage_support.dart';
 import 'claude_action_source.dart';
+import 'claude_files.dart';
 import 'claude_servers.dart';
 import 'claude_slot.dart';
 import 'claude_support.dart';
@@ -20,15 +21,21 @@ final class ClaudeLiveDirectory
     implements SessionLiveDirectory, SessionCreationDirectory {
   ClaudeLiveDirectory({
     ClaudeServers? servers,
+    this.files = openClaudeSftpFiles,
     this.payloads,
     this.blobs,
     this.permissionModes,
     DateTime Function()? now,
     this.workspace = const ClaudeWorkspaceHooks(),
   }) : _servers = servers ?? ClaudeServers.shared,
-       _now = now ?? DateTime.now;
+       _now = now ?? DateTime.now {
+    if (payloads case final store?) {
+      unawaited(store.remove('cw2.projectTrust.v1').catchError((Object _) {}));
+    }
+  }
 
   final ClaudeServers _servers;
+  final ClaudeFilesOpener files;
   final PayloadStore? payloads;
   final AttachmentBlobRepository? blobs;
   final PermissionModePolicy? permissionModes;
@@ -133,6 +140,7 @@ final class ClaudeLiveDirectory
         lease: lease,
         profile: profile,
         credential: credential,
+        files: files,
         current: () =>
             _current(profile, credential) &&
             identical(_slots[profile.id], slot),

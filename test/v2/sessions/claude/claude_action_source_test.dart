@@ -5,11 +5,13 @@ import 'package:codewalk/platform/sessions/claude/claude_action_source.dart';
 import 'package:codewalk/platform/sessions/claude/claude_catalog_source.dart';
 import 'package:codewalk/platform/sessions/claude/claude_live_directory.dart';
 import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
+import 'package:codewalk/platform/storage/payload_store.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:harness_claude/harness_claude.dart';
 
 import '../../../../packages/harness_claude/test/support/claude_harness.dart';
 import 'claude_sources_support.dart';
@@ -83,7 +85,45 @@ List<Map<String, Object?>> _jsonLines(File file) => [
       Map<String, Object?>.from(jsonDecode(line) as Map),
 ];
 
+final class _RemoveProbeStore implements PayloadStore {
+  _RemoveProbeStore({this.fail = false});
+  final bool fail;
+  final removals = <String>[];
+
+  @override
+  Future<String?> read(String key) async => null;
+  @override
+  Future<bool> contains(String key) async => false;
+  @override
+  Future<PayloadWriteResult> write(String key, String value) async =>
+      PayloadWriteResult.written;
+  @override
+  Future<void> remove(String key) async {
+    removals.add(key);
+    if (fail) throw StateError('unavailable');
+  }
+}
+
 void main() {
+  test(
+    'live directory start drops the stale project trust payload once',
+    () async {
+      final store = _RemoveProbeStore();
+      final directory = ClaudeLiveDirectory(payloads: store);
+      addTearDown(directory.close);
+      await Future<void>.delayed(Duration.zero);
+      expect(store.removals, ['cw2.projectTrust.v1']);
+    },
+  );
+
+  test('stale project trust cleanup is best-effort', () async {
+    final store = _RemoveProbeStore(fail: true);
+    final directory = ClaudeLiveDirectory(payloads: store);
+    addTearDown(directory.close);
+    await Future<void>.delayed(Duration.zero);
+    expect(store.removals, ['cw2.projectTrust.v1']);
+  });
+
   group('Claude action refusals', () {
     test('unhealthy assessments map to non-version reasons', () {
       for (final status in [
@@ -313,6 +353,45 @@ void main() {
       expect(lease.server.data.created.containsKey(sessionId), isFalse);
       expect(lease.server.data.revision, greaterThan(revision));
     });
+
+    test(
+      'action source mutations and copy never launch a claude run',
+      () async {
+        final sessionId = claudeUuid();
+        final file = _writeTranscript(harness, sessionId, [
+          _user(claudeUuid(), null, 'FIRST', harness.project.path, sessionId),
+        ]);
+        final connection = connectionFor(harness);
+        final servers = serversFor(connection);
+        final lease = servers.acquire(claudeTestProfile, claudeTestCredential);
+        addTearDown(lease.release);
+        await lease.server.ready();
+        final actions = ClaudeActionSource(
+          claudeTestProfile,
+          claudeTestCredential,
+          servers: servers,
+        );
+        addTearDown(actions.close);
+        final row = _row(claudeTestRef(sessionId), 'No launch');
+        expect(
+          (await actions.create(directory: harness.project.path)).outcome,
+          SessionActionOutcome.unavailable,
+        );
+        expect(
+          await actions.rename(row, 'No launch renamed'),
+          SessionActionOutcome.accepted,
+        );
+        final forked = await actions.fork(row);
+        expect(forked.outcome, SessionActionOutcome.accepted);
+        expect(await actions.delete(row), SessionActionOutcome.accepted);
+        expect(file.existsSync(), isFalse);
+        expect(
+          connection.commands.where((command) => command == claudeLaunchScript),
+          isEmpty,
+        );
+        expect(await lease.server.runs.listRuns(), isEmpty);
+      },
+    );
 
     test('catalog cache is bypassed after rename, fork and delete', () async {
       seedScenario(harness, 'write-edit');
