@@ -259,7 +259,7 @@ function parse_object(depth, top,   key, c, raw) {
   }
   while (pos <= n && !bad) {
     ws()
-    key = parse_string()
+    key = parse_string(1)
     if (bad) return
     ws()
     if (substr(s, pos, 1) != ":") { bad = 1; return }

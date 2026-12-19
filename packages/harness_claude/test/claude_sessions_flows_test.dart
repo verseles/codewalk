@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -1208,6 +1209,130 @@ void main() {
         );
         expect(await sessionsRuns(harness).listRuns(), isEmpty);
       });
+
+      test('a throwing launch directory resolver refuses create', () async {
+        final harness = makeSessionsHarness(shell);
+        final history = FakeClaudeHistory();
+        final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+        final runs = ClaudeRuns(shell: tracking, stateRoot: harness.stateRoot);
+        final sessions = makeSessions(
+          harness,
+          history,
+          runs: runs,
+          resolveLaunchDirectory: (_) async => throw StateError('sftp down'),
+        );
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final created = await sessions.create(project: projectRef(harness));
+        expect(created.receipt.state.known, ReceiptState.unavailable);
+        expect(
+          created.receipt.unavailable?.reason,
+          'projectDirectoryUnavailable',
+        );
+        expect(tracking.launchCalls, 0);
+        expect(await runs.listRuns(), isEmpty);
+      });
+
+      test(
+        'a resume directory refusal is a definite send unavailable',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final sessions = makeSessions(
+            harness,
+            history,
+            runs: runs,
+            resolveLaunchDirectory: (_) async => null,
+          );
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final ref = sessionRef(claudeUuid());
+          sessions.watch(ref, directory: harness.project.path);
+          await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+          final receipt = await sessions.send(
+            ref,
+            const CommandId('refused-resume'),
+            text: 'SCRIPT:text',
+          );
+          expect(receipt.state.known, ReceiptState.unavailable);
+          expect(receipt.unavailable?.reason, 'projectDirectoryUnavailable');
+          expect(tracking.launchCalls, 0);
+          expect(await runs.listRuns(), isEmpty);
+        },
+      );
+
+      test(
+        'ownership turning external during a delayed resolver refuses launch',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final agentsFile = File('${harness.temp.path}/agents.json')
+            ..writeAsStringSync('[]');
+          harness.env['FAKE_CLAUDE_AGENTS_FILE'] = agentsFile.path;
+          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final runs = ClaudeRuns(
+            shell: tracking,
+            stateRoot: harness.stateRoot,
+          );
+          final entered = Completer<void>();
+          final release = Completer<void>();
+          final sessions = makeSessions(
+            harness,
+            history,
+            runs: runs,
+            resolveLaunchDirectory: (_) async {
+              entered.complete();
+              await release.future;
+              return harness.project.path;
+            },
+          );
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final session = claudeUuid();
+          final ref = sessionRef(session);
+          sessions.watch(ref, directory: harness.project.path);
+          await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+          final sending = sessions.send(
+            ref,
+            const CommandId('delayed-resolver'),
+            text: 'SCRIPT:text',
+          );
+          await entered.future;
+          agentsFile.writeAsStringSync(
+            jsonEncode([
+              {
+                'pid': 424242,
+                'sessionId': session,
+                'cwd': harness.project.path,
+                'status': 'busy',
+                'kind': 'interactive',
+              },
+            ]),
+          );
+          expect(await sessions.refreshOwnership(ref), isTrue);
+          expect(sessions.isReadOnly(ref), isTrue);
+          release.complete();
+          final receipt = await sending;
+          expect(receipt.state.known, ReceiptState.unavailable);
+          expect(receipt.unavailable?.reason, 'ownershipUnavailable');
+          expect(tracking.launchCalls, 0);
+          expect(await runs.listRuns(), isEmpty);
+        },
+      );
 
       test(
         'an invalid selection is rejected before any relaunch stop',

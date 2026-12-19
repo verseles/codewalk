@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:codewalk/platform/sessions/claude/claude_outbox.dart';
@@ -39,6 +40,167 @@ final class _NoHistory implements ClaudeHistoryPages {
     String sessionId,
     HistoryCursor cursor,
   ) async => const ClaudeHistoryPage(items: []);
+}
+
+final class _StaticShell implements ClaudeShell {
+  final scripts = <String>[];
+
+  @override
+  Future<ClaudeShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async {
+    scripts.add(script);
+    final stdout = switch (script) {
+      claudeAgentsScript => '[]',
+      claudeRunsScript => '{"runs":[]}',
+      _ => '',
+    };
+    return ClaudeShellResult(
+      exitCode: 0,
+      stdout: utf8.encode(stdout),
+      stderr: const [],
+    );
+  }
+
+  @override
+  Future<ClaudeProcess> start(String script, List<String> args) =>
+      throw UnimplementedError('no launch expected');
+}
+
+final class _FakeStdin implements ClaudeStdin {
+  @override
+  void add(List<int> bytes) {}
+
+  @override
+  Future<void> close() async {}
+}
+
+final class _FakeProcess implements ClaudeProcess {
+  final _out = StreamController<List<int>>();
+  final _err = StreamController<List<int>>();
+  final _in = _FakeStdin();
+  final _exit = Completer<int?>();
+  bool _closed = false;
+
+  @override
+  Stream<List<int>> get stdout => _out.stream;
+  @override
+  Stream<List<int>> get stderr => _err.stream;
+  @override
+  ClaudeStdin get stdin => _in;
+  @override
+  Future<int?> get exitCode => _exit.future;
+
+  @override
+  void kill() {
+    if (_closed) return;
+    _closed = true;
+    if (!_out.isClosed) unawaited(_out.close());
+    if (!_err.isClosed) unawaited(_err.close());
+    if (!_exit.isCompleted) _exit.complete(0);
+  }
+}
+
+final class _LiveShell implements ClaudeShell {
+  _LiveShell(this.sessionId, this.runId);
+
+  final String sessionId;
+  final String runId;
+  final scripts = <String>[];
+  final processes = <_FakeProcess>[];
+  bool failWrites = false;
+
+  Map<String, Object?> get _meta => {
+    'pid': 4242,
+    'boot': 'boot',
+    'session': sessionId,
+    'run': runId,
+    'started': '2026-01-01T00:00:00Z',
+    'mode': 'default',
+  };
+
+  @override
+  Future<ClaudeShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async {
+    scripts.add(script);
+    if (script == claudeWriteScript && failWrites) {
+      throw StateError('channel dropped');
+    }
+    final stdout = switch (script) {
+      claudeAgentsScript => '[]',
+      claudeRunsScript => jsonEncode({
+        'runs': [
+          {
+            'dir': '/tmp/run',
+            'session': sessionId,
+            'run': runId,
+            'meta': _meta,
+            'alive': true,
+            'outSize': 0,
+          },
+        ],
+      }),
+      claudeStateScript => jsonEncode({
+        'meta': _meta,
+        'alive': true,
+        'outSize': 0,
+        'inSize': 0,
+      }),
+      claudeLaunchScript => jsonEncode({
+        'pid': 4242,
+        'boot': 'boot',
+        'run': args[2],
+      }),
+      _ => '',
+    };
+    return ClaudeShellResult(
+      exitCode: 0,
+      stdout: utf8.encode(stdout),
+      stderr: const [],
+    );
+  }
+
+  @override
+  Future<ClaudeProcess> start(String script, List<String> args) async {
+    scripts.add(script);
+    final process = _FakeProcess();
+    processes.add(process);
+    return process;
+  }
+}
+
+ClaudeSessions _liveSessions(
+  ClaudeShell shell, {
+  Future<String?> Function(String directory)? resolveLaunchDirectory,
+  Duration uncertainRetryDelay = const Duration(milliseconds: 50),
+}) => ClaudeSessions(
+  runs: ClaudeRuns(
+    shell: shell,
+    stateRoot: '/tmp/opencode/claude-outbox-state/codewalk/claude',
+  ),
+  harness: const HarnessRef(HostId('host'), HarnessInstanceId('claude')),
+  history: _NoHistory(),
+  claudePath: '/bin/true',
+  resolveLaunchDirectory: resolveLaunchDirectory,
+  uncertainRetryDelay: uncertainRetryDelay,
+  startTimers: false,
+);
+
+Future<void> _waitLive(ClaudeSessions sessions, SessionRef ref) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 5));
+  while (sessions.phase(ref) != ClaudeWatchPhase.live ||
+      sessions.liveRun(ref) == null ||
+      !sessions.isAttached(ref)) {
+    if (DateTime.now().isAfter(deadline)) fail('live session did not attach');
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
 }
 
 void main() {
@@ -200,5 +362,107 @@ void main() {
     expect(result.pending, isTrue);
     expect(result.wait, const Duration(seconds: 2));
     expect((await outbox.entries(session)).single.replays, 1);
+  });
+
+  test('a resume-time project refusal is rejected while unknown outcomes stay '
+      'uncertain', () async {
+    final shell = _StaticShell();
+    final live = _liveSessions(
+      shell,
+      resolveLaunchDirectory: (_) async => null,
+    );
+    addTearDown(live.close);
+    final refusedRef = SessionRef(harness.host, harness.harness, claudeNewId());
+    live.watch(refusedRef, directory: '/tmp/opencode');
+    final deadline = DateTime.now().add(const Duration(seconds: 5));
+    while (live.phase(refusedRef) != ClaudeWatchPhase.live) {
+      if (DateTime.now().isAfter(deadline)) fail('refused watch not live');
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    final box = ClaudeOutbox(
+      sessions: live,
+      profile: profile,
+      store: store,
+      canSend: (_) => true,
+      projectAvailable: (_) async => true,
+      isCurrent: () => true,
+      queue: KeySerialExecutor(),
+      now: () => currentTime,
+    );
+    final rejected = await box.submit(
+      session: refusedRef,
+      commandId: const CommandId('cmd_refused_resume'),
+      draft: PromptDraft(text: 'hello'),
+      delivery: Delivery.immediate,
+    );
+    expect(rejected.entry?.state, SubmissionKind.rejected);
+    expect(rejected.entry?.reason, 'projectDirectoryUnavailable');
+    expect(shell.scripts.where((s) => s == claudeLaunchScript), isEmpty);
+
+    final unknownRef = SessionRef(harness.host, harness.harness, claudeNewId());
+    final unknown = await box.submit(
+      session: unknownRef,
+      commandId: const CommandId('cmd_unknown_outcome'),
+      draft: PromptDraft(text: 'hello'),
+      delivery: Delivery.immediate,
+    );
+    expect(unknown.entry?.state, SubmissionKind.uncertain);
+  });
+
+  test('a live run skips the project preflight on submit and replay', () async {
+    final sessionId = claudeNewId();
+    final runId = claudeNewId();
+    final shell = _LiveShell(sessionId, runId);
+    final ref = SessionRef(harness.host, harness.harness, sessionId);
+    final live = _liveSessions(
+      shell,
+      uncertainRetryDelay: const Duration(milliseconds: 1),
+    );
+    addTearDown(live.close);
+    var calls = 0;
+    final box = ClaudeOutbox(
+      sessions: live,
+      profile: profile,
+      store: store,
+      canSend: (_) => true,
+      projectAvailable: (_) async {
+        calls++;
+        return false;
+      },
+      isCurrent: () => true,
+      queue: KeySerialExecutor(),
+      now: () => currentTime,
+    );
+    live.watch(ref, directory: '/tmp/opencode');
+    await _waitLive(live, ref);
+
+    final first = await box.submit(
+      session: ref,
+      commandId: const CommandId('cmd_live_first'),
+      draft: PromptDraft(text: 'hello'),
+      delivery: Delivery.immediate,
+    );
+    expect(first.refusal, isNull);
+    expect(first.entry?.state, SubmissionKind.admitted);
+    expect(calls, 0);
+
+    shell.failWrites = true;
+    final pending = await box.submit(
+      session: ref,
+      commandId: const CommandId('cmd_live_pending'),
+      draft: PromptDraft(text: 'second'),
+      delivery: Delivery.immediate,
+    );
+    expect(pending.entry?.state, SubmissionKind.uncertain);
+    shell.failWrites = false;
+    currentTime = currentTime.add(const Duration(seconds: 3));
+    calls = 0;
+    final reconciled = await box.reconcile(
+      ref,
+      const CommandId('cmd_live_pending'),
+    );
+    expect(reconciled.posts, 1);
+    expect(reconciled.entry?.state, SubmissionKind.admitted);
+    expect(calls, 0);
   });
 }

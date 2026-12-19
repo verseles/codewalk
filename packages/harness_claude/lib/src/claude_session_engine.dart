@@ -778,6 +778,7 @@ mixin ClaudeSessionEngine {
     ClaudeWatch watch, {
     bool relaunchIfNeeded = true,
   }) async {
+    watch.launchRefusal = null;
     if (watch.readOnly || watch.ownershipUnknown) return null;
     if (claudeValidateLaunchSelection(watch.selection) != null) return null;
     final existing = watch.run;
@@ -881,7 +882,20 @@ mixin ClaudeSessionEngine {
     final dir = watch.directory ?? watch.systemCwd ?? projectDirs[ref.nativeId];
     if (dir == null) return null;
     final resolved = await resolveLaunchDirectory(dir);
-    if (resolved == null || !isCurrentWatch(ref, watch)) return null;
+    if (resolved == null) {
+      if (isCurrentWatch(ref, watch) &&
+          !watch.readOnly &&
+          !watch.ownershipUnknown) {
+        watch.launchRefusal = 'projectDirectoryUnavailable';
+      }
+      return null;
+    }
+    if (!isCurrentWatch(ref, watch) ||
+        watch.readOnly ||
+        watch.ownershipUnknown) {
+      return null;
+    }
+    if (watch.run != null) return watch.run;
     final ClaudeRun run;
     try {
       run = await runs.launch(

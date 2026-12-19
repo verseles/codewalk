@@ -168,16 +168,14 @@ final class ClaudeSlot {
       );
 
   Future<String?> _canonical(String path) async {
-    if (!path.startsWith('/')) return null;
+    if (!_current || !path.startsWith('/')) return null;
     try {
       final remote = await files(server);
       try {
         final canonical = await remote.canonical(path);
-        return canonical != null &&
-                canonical.startsWith('/') &&
-                await remote.isDirectory(canonical) == true
-            ? canonical
-            : null;
+        if (canonical == null || !canonical.startsWith('/')) return null;
+        final isDirectory = await remote.isDirectory(canonical) == true;
+        return isDirectory && _current ? canonical : null;
       } finally {
         await remote.close();
       }
@@ -191,12 +189,11 @@ final class ClaudeSlot {
     String? title,
     Selection? selection,
   ) async {
-    final path = await _canonical(directory);
-    if (path == null || !_current) {
+    if (!_current) {
       return const SessionCreateResult(SessionActionOutcome.unavailable);
     }
     final result = await sessions.create(
-      project: ProjectRef(server.harness.host, path),
+      project: ProjectRef(server.harness.host, directory),
       selection: claudeLaunchSelection(selection),
       title: title,
     );

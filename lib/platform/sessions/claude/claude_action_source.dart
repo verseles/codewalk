@@ -166,6 +166,8 @@ final class ClaudeActionSource implements SessionActionSource {
         rememberImage: claudeImagePlaceholder,
       ),
       claudePath: path,
+      // Rename, delete and copy never start a run; any launch is refused.
+      resolveLaunchDirectory: (_) async => null,
       rememberImage: claudeImagePlaceholder,
       version: version,
       startTimers: false,

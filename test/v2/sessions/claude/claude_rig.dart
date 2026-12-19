@@ -1,3 +1,4 @@
+import 'package:codewalk/platform/sessions/claude/claude_files.dart';
 import 'package:codewalk/platform/sessions/claude/claude_live_directory.dart';
 import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
 import 'package:codewalk/platform/sessions/claude/claude_workspace.dart';
@@ -28,10 +29,11 @@ ClaudeLiveDirectory directoryOf({
   required PayloadStore payloads,
   AttachmentBlobRepository? blobs,
   ClaudeWorkspaceHooks workspace = const ClaudeWorkspaceHooks(),
+  ClaudeFilesOpener? files,
   DateTime Function()? now,
 }) => ClaudeLiveDirectory(
   servers: servers,
-  files: (_) async => LocalTestFiles('/'),
+  files: files ?? (_) async => LocalTestFiles('/'),
   payloads: payloads,
   blobs: blobs,
   permissionModes: mode,

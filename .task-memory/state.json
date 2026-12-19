@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 80,
+  "artifact_seq": 83,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1308,6 +1308,54 @@
       "stage": "CONT37",
       "supersedes": null,
       "title": "Correcoes r1 patch 2.40.1 (9 itens) feitas, gate verde no neo"
+    },
+    "A0081": {
+      "active": true,
+      "bytes": 162,
+      "created_at": "2026-12-19T02:39:26Z",
+      "evidence": "/tmp/opencode/cc-plan/gatep2-make-check.log",
+      "id": "A0081",
+      "impact": "aef746f6 apto a release se a re-review nao trouxer critico",
+      "origin": "junior ses_d73e6ef48ffeFBOIdxl9ropxxA",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0081.md",
+      "purpose": "Gate da release v2.40.1",
+      "rerun_when": "novo commit antes da tag",
+      "sha256": "cdba202f7dda17b3d59b749584415701001adca202843c64aad013673fd7386a",
+      "stage": "CONT37",
+      "supersedes": null,
+      "title": "Gate neo verde em aef746f6"
+    },
+    "A0082": {
+      "active": true,
+      "bytes": 167,
+      "created_at": "2026-12-19T02:40:26Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-claude-patch-2401-20261219T0024Z-7c3b/w003-continue/index.json",
+      "id": "A0082",
+      "impact": "Julgar r2",
+      "origin": "helper_batch w003-continue",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0082.md",
+      "purpose": "Re-review r2",
+      "rerun_when": "-",
+      "sha256": "bbba629fd1109cc84e5900492bc92fd82140a2be03dcb74e7bc7cc5ccdd2e123",
+      "stage": "CONT37",
+      "supersedes": null,
+      "title": "Re-review r2 patch 2.40.1: 6 entregues"
+    },
+    "A0083": {
+      "active": true,
+      "bytes": 563,
+      "created_at": "2026-12-19T03:12:25Z",
+      "evidence": "/tmp/opencode/cc-plan/fixp2-*.log",
+      "id": "A0083",
+      "impact": "Pronto para commit e re-review r3",
+      "origin": "senior ses_d73d34bc9ffeO4d4dqvyAX6qAr",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0083.md",
+      "purpose": "Correcoes r2 patch 2.40.1",
+      "rerun_when": "r3",
+      "sha256": "2bf6ba4f6e87787439e56657d083a133873cf782a9efc2f9839413647429bdce",
+      "stage": "CONT37",
+      "supersedes": null,
+      "title": "Correcoes r2 patch 2.40.1 (8 itens) feitas, gate verde no neo"
     }
   },
   "checklist": [
@@ -2235,9 +2283,17 @@
     {
       "at": "2026-12-19T01:48:41Z",
       "text": "Metricas rvw_20261219T002150Z_d478238c r1 gravadas: alto valor GPT-6.3-astra-low-F e Inkling2Mini (3 regressoes reais da remocao do trust); uteis DeepSeek, Gemini-neon, CC-haiku, GPT-6-luna, SubqSavant; falhas Inkling-2-small-S (timeout), Kimi/MiniMax/Step (handshake)."
+    },
+    {
+      "at": "2026-12-19T02:19:36Z",
+      "text": "Patch 2.40.1: correcoes r1 commitadas aef746f6 (inclui renomeacao projectTrustRequired->projectDirectoryUnavailable e motivo closed). Falhas de 'unwatched old idle runs' e 'catch-up result' no mercury tambem ocorrem em 3f1c073a (instaveis no ARM). Re-review r2 obrigatoria (interface resolveLaunchDirectory + seguranca awk): job codewalk-claude-patch-2401-20261219T0024Z-7c3b, 8 helpers resume (Kimi/MiniMax/Step fora: sem sessao), payload-r2.md. Gate no neo em aef746f6 em paralelo (gate-p2-spec.md)."
+    },
+    {
+      "at": "2026-12-19T02:40:59Z",
+      "text": "Patch 2.40.1 r2 julgada (6 validos; Inkling2Mini failed; Inkling-2-small-S released). Sem critico. Aceitos: currency _current no resolver do slot (GPT-F, Gemini, luna, Subq), recheck readOnly/ownershipUnknown/run apos await no launchResume (CC, DeepSeek, Gemini), chaves com escape no awk (CC, luna), recusa definitiva de diretorio na retomada nao vira incerto (GPT-F), action source resolver null + try no create (CC, DeepSeek), assert de no-launch fraco (DeepSeek), SFTP duplicado no create e por prompt no outbox (Gemini, CC), reverter hunk de formatacao (CC); docs: clausula de diretorio ausente em BEHAVIOR/ADR-073 (CC) e SP-03 v2-plan:1308 (luna). Rejeitado: COPY nao lido pelo gerador (pre-existente, fora do escopo). Metricas r2 gravadas. Correcoes tocam concorrencia -> rodada 3 (2a re-review; depois so critico). Spec fix-p2-spec.md."
     }
   ],
-  "generation": 371,
+  "generation": 379,
   "next_action": "Aguardar wave de revisao; julgar; corrigir; push; release patch",
   "pending_operation": null,
   "queued_followups": [
@@ -2306,7 +2362,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-19T02:11:33Z",
+  "updated_at": "2026-12-19T03:12:25Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

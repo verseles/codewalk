@@ -11,7 +11,6 @@ import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:harness_claude/harness_claude.dart';
 
 import '../../../../packages/harness_claude/test/support/claude_harness.dart';
 import 'claude_sources_support.dart';
@@ -386,7 +385,9 @@ void main() {
         expect(await actions.delete(row), SessionActionOutcome.accepted);
         expect(file.existsSync(), isFalse);
         expect(
-          connection.commands.where((command) => command == claudeLaunchScript),
+          connection.commands
+              .where((command) => scriptNamesOf(command).containsKey('launch'))
+              .toList(),
           isEmpty,
         );
         expect(await lease.server.runs.listRuns(), isEmpty);

@@ -422,7 +422,12 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
       );
     }
     final ClaudeRun run;
-    final dir = await resolveLaunchDirectory(project.canonicalDirectory);
+    String? dir;
+    try {
+      dir = await resolveLaunchDirectory(project.canonicalDirectory);
+    } on Object {
+      dir = null;
+    }
     if (dir == null || closed) {
       return ClaudeCreateResult(
         ref: ref,
@@ -641,13 +646,15 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
       return claudeRejected(id, ref, 'launchFailed', '$error');
     }
     if (run == null) {
+      final refusal = watch.launchRefusal;
+      watch.launchRefusal = null;
       return claudeUnavailable(
         id,
         ref,
         'session.send',
         watch.readOnly || watch.ownershipUnknown
             ? 'ownershipUnavailable'
-            : 'runUnavailable',
+            : refusal ?? 'runUnavailable',
       );
     }
     rememberInput(watch, line);
@@ -1430,6 +1437,7 @@ final class ClaudeWatch {
   int systemInitsSinceStop = 0;
   bool relaunchPending = false;
   bool diedNeedsResync = false;
+  String? launchRefusal;
   Future<void>? pendingContextUsage;
   final requests = <String, PermissionRequest>{};
   final resolved = <String>{};

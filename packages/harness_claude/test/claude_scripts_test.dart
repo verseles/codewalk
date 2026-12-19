@@ -579,10 +579,9 @@ exit 0
           expect(result.exitCode, 1, reason: message);
           expect(result.stderrText, contains(message));
           expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
-          final files = Directory('${rdir.path}/msg')
-              .listSync()
-              .whereType<File>()
-              .toList();
+          final files = Directory(
+            '${rdir.path}/msg',
+          ).listSync().whereType<File>().toList();
           expect(
             files.where((file) => file.path.endsWith('.part')),
             isEmpty,
@@ -759,9 +758,9 @@ exit 0
             );
           }
           expect(
-            claudeParseAgents('[{"session_id":"abc","pid":42}]')
-                .single
-                .sessionId,
+            claudeParseAgents(
+              '[{"session_id":"abc","pid":42}]',
+            ).single.sessionId,
             'abc',
           );
           expect(

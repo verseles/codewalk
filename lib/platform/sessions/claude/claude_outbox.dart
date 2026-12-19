@@ -116,7 +116,7 @@ final class ClaudeOutbox implements PromptOutbox {
     if (draft.attachments.isNotEmpty && attachments == null) {
       return const OutboxSubmission.refused('unsupportedAttachment');
     }
-    if (!await projectAvailable(session)) {
+    if (sessions.liveRun(session) == null && !await projectAvailable(session)) {
       return const OutboxSubmission.refused('projectDirectoryUnavailable');
     }
     final List<_Prompt> rows;
@@ -244,6 +244,9 @@ final class ClaudeOutbox implements PromptOutbox {
           ReceiptState.duplicate => SubmissionKind.admitted,
           ReceiptState.rejected when reason != 'launchFailed' =>
             SubmissionKind.rejected,
+          ReceiptState.unavailable
+              when reason == 'projectDirectoryUnavailable' =>
+            SubmissionKind.rejected,
           _ => SubmissionKind.uncertain,
         }
         ..reason = reason
@@ -330,7 +333,8 @@ final class ClaudeOutbox implements PromptOutbox {
     final item = sessions.store.peek(session)?.item(ItemId(row.uuid));
     if ((item is UserInput && item.delivery.known == DeliveryState.queued) ||
         now().difference(row.updated) < delay ||
-        !await projectAvailable(session)) {
+        (sessions.liveRun(session) == null &&
+            !await projectAvailable(session))) {
       return (false, false);
     }
     ++row.replays;

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:codewalk/platform/sessions/claude/claude_files.dart';
 import 'package:codewalk/platform/sessions/claude/claude_live_directory.dart';
 import 'package:codewalk/platform/sessions/claude/claude_live_handle.dart';
 import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harness_claude/harness_claude.dart';
 
 import 'claude_rig.dart';
+import 'claude_sources_support.dart';
 import 'claude_target.dart';
 
 typedef _Env = ({
@@ -27,6 +29,39 @@ typedef _Env = ({
   PayloadStore payloads,
   ClaudeLiveDirectory directory,
 });
+
+final class _ProbeFiles implements ClaudeRemoteFiles {
+  _ProbeFiles(this.inner);
+
+  final LocalTestFiles inner;
+  final canonicalPaths = <String>[];
+  Completer<void>? gate;
+  Completer<void>? entered;
+
+  @override
+  Future<String?> home() => inner.home();
+
+  @override
+  Future<String?> canonical(String path) async {
+    canonicalPaths.add(path);
+    final waitingForEntry = entered;
+    if (waitingForEntry != null && !waitingForEntry.isCompleted) {
+      waitingForEntry.complete();
+    }
+    final waitForRelease = gate;
+    if (waitForRelease != null) await waitForRelease.future;
+    return inner.canonical(path);
+  }
+
+  @override
+  Future<bool?> isDirectory(String path) => inner.isDirectory(path);
+
+  @override
+  Future<List<ClaudeFileEntry>?> list(String path) => inner.list(path);
+
+  @override
+  Future<void> close() => inner.close();
+}
 
 void defineFakeClaudeScenarios() {
   group('fake-only Claude scenarios', () {
@@ -46,7 +81,11 @@ void defineFakeClaudeScenarios() {
       await target.stop();
     });
 
-    Future<_Env> env({ClaudeShell? shell, PayloadStore? payloads}) async {
+    Future<_Env> env({
+      ClaudeShell? shell,
+      PayloadStore? payloads,
+      ClaudeFilesOpener? files,
+    }) async {
       final servers = ClaudeServers(
         linger: Duration.zero,
         backoff: const [3600],
@@ -60,6 +99,7 @@ void defineFakeClaudeScenarios() {
         servers: servers,
         mode: mode,
         payloads: payloads,
+        files: files,
       );
       addTearDown(directory.close);
       return (
@@ -171,6 +211,46 @@ void defineFakeClaudeScenarios() {
       );
       expect(target.runPids, isEmpty);
     });
+
+    test(
+      'creation resolves the project directory with one SFTP walk',
+      () async {
+        final files = _ProbeFiles(LocalTestFiles('/'));
+        final h = await env(files: (_) async => files);
+        final made = await h.directory
+            .creationFor(claudeProfile, claudeCredential)
+            .create(directory: target.project, title: 'Single resolution');
+        expect(made.outcome, SessionActionOutcome.accepted);
+        expect(files.canonicalPaths, [target.project]);
+      },
+    );
+
+    test(
+      'a pending directory resolution that loses currency launches nothing',
+      () async {
+        final files = _ProbeFiles(LocalTestFiles('/'))
+          ..gate = Completer<void>()
+          ..entered = Completer<void>();
+        final h = await env(files: (_) async => files);
+        final creating = h.directory
+            .creationFor(claudeProfile, claudeCredential)
+            .create(directory: target.project, title: 'Pending');
+        await files.entered!.future;
+        h.directory.reconcileProfiles(
+          profiles: [claudeProfile],
+          credentials: {claudeProfile.id: claudeCredential},
+          available: false,
+        );
+        files.gate!.complete();
+        final made = await creating;
+        expect(made.outcome, SessionActionOutcome.unavailable);
+        expect(
+          target.commands.where((command) => command == claudeLaunchScript),
+          isEmpty,
+        );
+        expect(target.runPids, isEmpty);
+      },
+    );
 
     test(
       'a background agent of another session blocks neither models nor send',

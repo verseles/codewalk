@@ -272,6 +272,36 @@ void main() {
       );
 
       test(
+        'escaped keys in an agent listing fail closed without mutation',
+        () async {
+          final id = claudeUuid();
+          final other = claudeUuid();
+          final ref = sessionRef(id);
+          final file = transcript(id);
+          writeTranscript(file, id);
+          final outputs = [
+            '[{"sessionId":"$other","sessi\\u006fnId":"$id"}]',
+            '[{"sessionId":"$other","p\\u0069d":"not-a-pid"}]',
+          ];
+          for (final output in outputs) {
+            agents.writeAsStringSync(output);
+            agentsAll.writeAsStringSync(output);
+            expect(
+              await sessions.rename(ref, 'Blocked'),
+              ClaudeMutationOutcome.unavailable,
+              reason: output,
+            );
+            expect(
+              await sessions.delete(ref),
+              ClaudeMutationOutcome.unavailable,
+              reason: output,
+            );
+            expect(file.existsSync(), isTrue, reason: output);
+          }
+        },
+      );
+
+      test(
         'stale locks with a stale reap serialize concurrent mutations',
         () async {
           final id = claudeUuid();
