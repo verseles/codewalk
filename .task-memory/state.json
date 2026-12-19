@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 87,
+  "artifact_seq": 88,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1420,6 +1420,22 @@
       "stage": "CONT37",
       "supersedes": null,
       "title": "Gate a6fbac70: make check falhou em api_stt_test NVIDIA cancel"
+    },
+    "A0088": {
+      "active": true,
+      "bytes": 158,
+      "created_at": "2026-12-19T04:43:24Z",
+      "evidence": "/tmp/opencode/cc-plan/gatep5-make-check.log",
+      "id": "A0088",
+      "impact": "SHA apto para a tag v2.40.1",
+      "origin": "junior ses_d7375df8affehWGHj5qmiMJQdQ",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0088.md",
+      "purpose": "Gate final v2.40.1",
+      "rerun_when": "novo commit",
+      "sha256": "503fb88375fa5833d692461125901496947db01890c830ccf950ac94d3555c6e",
+      "stage": "CONT37",
+      "supersedes": null,
+      "title": "Gate final verde em 9410bdd5"
     }
   },
   "checklist": [
@@ -2371,9 +2387,13 @@
     {
       "at": "2026-12-19T03:50:46Z",
       "text": "Dono vai dormir (2026-12-19): modo flow, seguir direto ate a release patch v2.40.1 sem pedir confirmacao: commit fix-p3, gate final no neo no SHA, push, cut_stable --bump patch + watch-release, hey final."
+    },
+    {
+      "at": "2026-12-19T04:23:07Z",
+      "text": "Falha do gate a6fbac70 era teste instavel pre-existente (api_stt_test NVIDIA cancel: servidor falso descartava o socket aceito; offline antes do cancel). Corrigido so no teste (mantem sockets abertos) em commit proprio; 10/10 mercury+neo e arquivo inteiro ok. Gate final no SHA novo."
     }
   ],
-  "generation": 391,
+  "generation": 394,
   "next_action": "Capturar gate 78f549ce; capturar fix-p3; commit; gate final no neo; push; release v2.40.1",
   "pending_operation": null,
   "queued_followups": [
@@ -2442,7 +2462,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-19T04:16:42Z",
+  "updated_at": "2026-12-19T04:43:24Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

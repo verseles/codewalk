@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.40.1 - 2026-12-19
+
+> 📣 Claude Code servers work again when Claude Code has background agents running, and the first message in a project starts right away, with no trust question.
+
+### Claude Code
+
+- **Models and sending fixed:** when Claude Code was running a background agent on the computer, CodeWalk refused its whole list of running sessions. The model picker then showed only **Default**, and a message stayed unconfirmed and offered to be sent again. Background agents are now understood, and the session they hold stays read-only here.
+- **No trust question:** sending the first message in a project starts the conversation directly, as with Codex and OpenCode servers.
+
 ## v2.40.0 - 2026-12-18
 
 > 📣 CodeWalk now speaks to Claude Code. Add your computer over SSH and carry on your Claude Code conversations from your phone or desktop: send, queue, approve, answer questions, compact, undo file edits, browse files and open a terminal. Nothing to install there.
