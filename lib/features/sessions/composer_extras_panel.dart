@@ -59,6 +59,7 @@ class ComposerExtrasPanel extends StatelessWidget {
     required this.room,
     required this.onAttach,
     this.supportsAudio = true,
+    this.supportsAttachments = true,
     this.replies,
     this.goal,
     this.goalOnly = false,
@@ -68,6 +69,7 @@ class ComposerExtrasPanel extends StatelessWidget {
   final Size room;
   final ValueChanged<ComposerAttachChoice> onAttach;
   final bool supportsAudio;
+  final bool supportsAttachments;
 
   /// Null where quick replies are not kept: attachments only.
   final QuickRepliesView? replies;
@@ -107,21 +109,27 @@ class ComposerExtrasPanel extends StatelessWidget {
     final goalShown = goal != null && (goalOnly || controller.goalShown);
     final repliesShown = !goalShown && (replies?.shown ?? false);
     final shown = goalShown || repliesShown;
-    final attach = [
-      (ComposerAttachChoice.image, Symbols.image, l10n.composerAttachImage),
-      (ComposerAttachChoice.file, Symbols.draft, l10n.composerAttachFile),
-      if (supportsAudio)
-        (
-          ComposerAttachChoice.audio,
-          Symbols.audio_file,
-          l10n.composerAttachAudio,
-        ),
-      (
-        ComposerAttachChoice.location,
-        Symbols.location_on,
-        l10n.composerAttachLocation,
-      ),
-    ];
+    final attach = supportsAttachments
+        ? [
+            (
+              ComposerAttachChoice.image,
+              Symbols.image,
+              l10n.composerAttachImage,
+            ),
+            (ComposerAttachChoice.file, Symbols.draft, l10n.composerAttachFile),
+            if (supportsAudio)
+              (
+                ComposerAttachChoice.audio,
+                Symbols.audio_file,
+                l10n.composerAttachAudio,
+              ),
+            (
+              ComposerAttachChoice.location,
+              Symbols.location_on,
+              l10n.composerAttachLocation,
+            ),
+          ]
+        : const <(ComposerAttachChoice, IconData, String)>[];
     final labels = min(
       room.width,
       64 + MediaQuery.textScalerOf(context).scale(164),

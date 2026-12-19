@@ -2,27 +2,21 @@ import 'claude_json.dart';
 import 'claude_protocol.dart' show ControlAnswer, PermissionRequest;
 
 final class ClaudeInitialize {
-  ClaudeInitialize._(ControlAnswer answer)
-    : models = List.unmodifiable(
-        objects(answer.body['models']).map(ClaudeModel._),
-      ),
+  ClaudeInitialize._(ClaudeJson body, ClaudeJson envelope)
+    : models = List.unmodifiable(objects(body['models']).map(ClaudeModel._)),
       commands = List.unmodifiable(
-        objects(answer.body['commands']).map(ClaudeCatalogEntry._),
+        objects(body['commands']).map(ClaudeCatalogEntry._),
       ),
-      agents = _catalog(answer.body['agents']),
-      skills = _catalog(answer.body['skills']),
-      currentPermissionMode = nonempty(answer.body['current_permission_mode']),
-      sessionState = nonempty(answer.body['session_state']),
-      workInFlight = Map.unmodifiable(object(answer.body['work_in_flight'])),
-      capabilities = strings(answer.body['capabilities']),
-      version = nonempty(answer.body['claude_code_version']),
-      account = _account(object(answer.body['account'])),
-      pendingPermissions = _pending(
-        answer.envelope['pending_permission_requests'],
-      ),
-      pendingUserDialogs = _pending(
-        answer.envelope['pending_user_dialog_requests'],
-      );
+      agents = _catalog(body['agents']),
+      skills = _catalog(body['skills']),
+      currentPermissionMode = nonempty(body['current_permission_mode']),
+      sessionState = nonempty(body['session_state']),
+      workInFlight = Map.unmodifiable(object(body['work_in_flight'])),
+      capabilities = strings(body['capabilities']),
+      version = nonempty(body['claude_code_version']),
+      account = _account(object(body['account'])),
+      pendingPermissions = _pending(envelope['pending_permission_requests']),
+      pendingUserDialogs = _pending(envelope['pending_user_dialog_requests']);
 
   static ClaudeInitialize? fromAnswer(ControlAnswer answer) {
     if (!answer.success ||
@@ -31,8 +25,34 @@ final class ClaudeInitialize {
             answer.envelope.containsKey('pending_permission_requests'))) {
       return null;
     }
-    return ClaudeInitialize._(answer);
+    return ClaudeInitialize._(answer.body, answer.envelope);
   }
+
+  /// Reconstitutes a catalog without restoring transient session state.
+  static ClaudeInitialize? fromCatalog(Object? value) {
+    final json = object(value);
+    if (json['models'] is! List<Object?>) return null;
+    return ClaudeInitialize._(json, const {});
+  }
+
+  /// Only the picker catalog belongs in preferences.
+  Map<String, Object?> toCatalog() => {
+    'models': [
+      for (final model in models)
+        {
+          'value': model.value,
+          'displayName': model.displayName,
+          'description': model.description,
+          'supportsEffort': model.supportsEffort,
+          'supportedEffortLevels': model.supportedEffortLevels,
+          'supportsAutoMode': model.supportsAutoMode,
+          'supportsFastMode': model.supportsFastMode,
+        },
+    ],
+    'commands': _catalogJson(commands),
+    'agents': _catalogJson(agents),
+    'skills': _catalogJson(skills),
+  };
 
   final List<ClaudeModel> models;
   final List<ClaudeCatalogEntry> commands;
@@ -47,6 +67,15 @@ final class ClaudeInitialize {
   final List<PermissionRequest> pendingPermissions;
   final List<PermissionRequest> pendingUserDialogs;
 }
+
+List<Map<String, String?>> _catalogJson(List<ClaudeCatalogEntry> entries) => [
+  for (final entry in entries)
+    {
+      'name': entry.name,
+      'description': entry.description,
+      'argumentHint': entry.argumentHint,
+    },
+];
 
 final class ClaudeModel {
   ClaudeModel._(ClaudeJson json)

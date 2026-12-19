@@ -63,6 +63,7 @@ class SessionComposer extends StatefulWidget {
     required this.maxHeight,
     this.focusNode,
     this.voiceKey,
+    this.onlyGoal = false,
   });
   final SessionComposerController controller;
 
@@ -80,6 +81,9 @@ class SessionComposer extends StatefulWidget {
 
   /// The mic's key, so the page can start a dictation (#621).
   final GlobalKey<ComposerVoiceButtonState>? voiceKey;
+
+  /// A conversation without a prompt outbox can still expose its goal.
+  final bool onlyGoal;
   @override
   State<SessionComposer> createState() => _SessionComposerState();
 }
@@ -776,6 +780,16 @@ class _SessionComposerState extends State<SessionComposer> {
         _completion.mergeMentions(restored, notify: false);
       }
       final l10n = context.v2L10n;
+      if (widget.onlyGoal) {
+        context.watch<GoalSeenStore?>();
+        return _goal.available
+            ? ComposerAttachButton(
+                attachments: c.live.attachments,
+                onlyGoal: true,
+                goal: _goal,
+              )
+            : const SizedBox.shrink();
+      }
       final state = c.live.state;
       final chips = c.chips(state);
       final rows = c.rows(state, chips);

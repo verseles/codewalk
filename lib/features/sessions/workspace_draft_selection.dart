@@ -36,6 +36,7 @@ final class WorkspaceDraftSelection extends ChangeNotifier
   final String? Function() _project;
   DraftDefaults _defaults = const DraftDefaults();
   Selection? _picked;
+  String? _explicitMode;
   bool _loading = false;
   bool _disposed = false;
 
@@ -43,12 +44,29 @@ final class WorkspaceDraftSelection extends ChangeNotifier
   final ModelPreferenceStore? modelPreferences;
 
   /// What the first send applies: the user's pick, else the defaults.
-  Selection? get selection => _picked ?? _defaults.selection;
+  Selection? get selection {
+    final picked = _picked ?? _defaults.selection;
+    final options = _defaults.modelModes?.call(picked);
+    if (options == null) return picked;
+    final explicit = _explicitMode;
+    final mode = options.modes.any((entry) => entry.id == explicit)
+        ? explicit
+        : options.defaultId;
+    return Selection(
+      agentId: picked?.agentId,
+      modelId: picked?.modelId,
+      modelProviderId: picked?.modelProviderId,
+      modelVariant: picked?.modelVariant,
+      modeId: mode,
+      permissionMode: mode,
+    );
+  }
 
   /// New defaults for a newly opened draft or location drop an earlier pick.
   void reset(DraftDefaults defaults, {required bool loading}) {
     _defaults = defaults;
     _picked = null;
+    _explicitMode = null;
     _loading = loading;
     _notify();
   }
@@ -97,7 +115,7 @@ final class WorkspaceDraftSelection extends ChangeNotifier
     selection: _loading ? null : selection,
     models: _defaults.models,
     agents: _defaults.agents,
-    modes: _defaults.modes,
+    modes: _defaults.modelModes?.call(selection).modes ?? _defaults.modes,
     agentsSupported: _defaults.supportsAgents,
     providers: _defaults.providers,
     loading: _loading,
@@ -161,6 +179,7 @@ final class WorkspaceDraftSelection extends ChangeNotifier
   }) async {
     if (!canChangeSelection) return;
     if (agent.kind.known == CatalogKind.mode) {
+      _explicitMode = agent.id;
       _picked = Selection(
         modelId: selection?.modelId,
         modelProviderId: selection?.modelProviderId,

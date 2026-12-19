@@ -35,6 +35,7 @@ class ComposerAttachButton extends StatefulWidget {
     this.supportsAudio = true,
     this.extras,
     this.goal,
+    this.onlyGoal = false,
   });
 
   final ComposerAttachmentsController attachments;
@@ -45,6 +46,7 @@ class ComposerAttachButton extends StatefulWidget {
   /// one of its own.
   final ComposerExtrasController? extras;
   final ComposerGoal? goal;
+  final bool onlyGoal;
 
   @override
   State<ComposerAttachButton> createState() => _ComposerAttachButtonState();
@@ -83,7 +85,9 @@ class _ComposerAttachButtonState extends State<ComposerAttachButton> {
             groupId: extras,
             child: IconButton(
               focusNode: extras.plus,
-              tooltip: set == null
+              tooltip: widget.onlyGoal
+                  ? l10n.goalTitle
+                  : set == null
                   ? l10n.composerAttach
                   : '${l10n.composerAttach}, ${goalStatusLabel(l10n, set)}',
               padding: EdgeInsets.zero,
@@ -114,6 +118,8 @@ class _ComposerAttachButtonState extends State<ComposerAttachButton> {
         controller: extras,
         room: room,
         supportsAudio: widget.supportsAudio,
+        supportsAttachments: !widget.onlyGoal,
+        goal: widget.goal,
         onAttach: (choice) {
           extras.close();
           unawaited(attachToComposer(context, widget.attachments, choice));

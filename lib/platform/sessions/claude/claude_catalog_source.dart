@@ -172,25 +172,27 @@ final class ClaudeCatalogSource
       version: version,
       now: _now,
     );
-    final base = [...await transcripts.summaries()];
-
     var runsKnown = true;
     var infos = const <ClaudeRunInfo>[];
-    try {
-      infos = await server.runs.listRuns();
-    } on Object catch (error) {
-      if (claudeFailureKind(error, server) == ClaudeFailureKind.connection) {
-        rethrow;
+    Future<void> loadRuns() async {
+      try {
+        infos = await server.runs.listRuns();
+      } on Object catch (error) {
+        if (claudeFailureKind(error, server) == ClaudeFailureKind.connection) {
+          rethrow;
+        }
+        runsKnown = false;
       }
-      runsKnown = false;
     }
 
     var agentsKnown = true;
     var agents = const <ClaudeAgent>[];
-    final claudePath = server.claudePath;
-    if (claudePath == null) {
-      agentsKnown = false;
-    } else {
+    Future<void> loadAgents() async {
+      final claudePath = server.claudePath;
+      if (claudePath == null) {
+        agentsKnown = false;
+        return;
+      }
       try {
         agents = claudeParseAgents(await server.runs.agents(claudePath));
       } on Object catch (error) {
@@ -201,28 +203,26 @@ final class ClaudeCatalogSource
       }
     }
 
+    await Future.wait([loadRuns(), loadAgents()]);
+
     final created = server.data.created;
-    for (final row in base) {
-      created.remove(row.info.ref.nativeId);
-    }
-    if (runsKnown) {
+    if (runsKnown && revision == server.data.revision) {
       final alive = {
         for (final run in infos)
           if (run.alive) run.sessionId,
       };
       created.removeWhere((id, _) => !alive.contains(id));
     }
-    base.addAll(created.values);
-    base.sort(_byRecent);
     final ownership = <String, OwnershipInfo>{};
     final running = <SessionRef>{};
-    final ownPidsCache = <String, Set<int>>{};
-    for (final row in base) {
-      final ref = row.info.ref;
-      final ownPids = ownPidsCache.putIfAbsent(
-        ref.nativeId,
-        () => claudeOwnPids(ref, infos),
-      );
+    final ids = {
+      for (final run in infos) run.sessionId,
+      for (final agent in agents)
+        if (agent.sessionId case final id? when id.isNotEmpty) id,
+    };
+    for (final id in ids) {
+      final ref = SessionRef(harness.host, harness.harness, id);
+      final ownPids = claudeOwnPids(ref, infos);
       final external = claudeExternalOwner(ref, agents, ownPids);
       final live = claudeFindLiveRunInfo(ref, infos);
       if (live != null) running.add(ref);
@@ -242,7 +242,11 @@ final class ClaudeCatalogSource
       running.add(SessionRef(harness.host, harness.harness, id));
     }
     return _ClaudeSnapshot(
-      summaries: base,
+      transcripts: transcripts,
+      created: Map.of(created),
+      transcriptFound: (id) {
+        if (revision == server.data.revision) created.remove(id);
+      },
       ownership: ownership,
       running: running,
       runningKnown: runsKnown && agentsKnown,
@@ -271,21 +275,46 @@ final class ClaudeCatalogSource
     );
   }
 
-  List<SessionSummary> _filtered(_ClaudeSnapshot snapshot, SessionQuery query) {
-    if (query.parent != null) return const [];
-    final directory = query.project?.canonicalDirectory;
-    final term = query.search?.trim().toLowerCase();
-    final rows = [
-      for (final row in snapshot.summaries)
-        if ((directory == null ||
-                row.info.project?.canonicalDirectory == directory) &&
-            (term == null ||
-                term.isEmpty ||
-                row.info.title.toLowerCase().contains(term)))
-          _withOwnership(row, snapshot),
-    ];
-    rows.sort(_byRecent);
-    return rows;
+  Future<List<SessionSummary>> _rows(
+    _ClaudeSnapshot snapshot, {
+    SessionQuery? query,
+    int? needed,
+  }) async {
+    if (query?.parent != null) return const [];
+    final directory = query?.project?.canonicalDirectory;
+    final term = query?.search?.trim().toLowerCase();
+    var limit = needed == null ? 64 : math.min(needed, 64);
+    final created = Map.of(snapshot.created);
+    final matches = <SessionSummary>[];
+    bool includes(SessionSummary row) =>
+        (directory == null ||
+            row.info.project?.canonicalDirectory == directory) &&
+        (term == null ||
+            term.isEmpty ||
+            row.info.title.toLowerCase().contains(term));
+    DateTime? before;
+    while (true) {
+      final page = await snapshot.page(before, limit);
+      before = page.oldest;
+      for (final row in page.rows) {
+        created.remove(row.info.ref.nativeId);
+        if (includes(row)) matches.add(_withOwnership(row, snapshot));
+      }
+      final rows = [
+        ...matches,
+        for (final row in created.values)
+          if (includes(row)) _withOwnership(row, snapshot),
+      ]..sort(_byRecent);
+      if (page.done ||
+          (needed != null &&
+              rows.length >= needed &&
+              _compareTime(rows[needed - 1].updatedAt, page.oldest) <= 0)) {
+        return rows;
+      }
+      // A sparse project or title search may need to scan many older files.
+      // Start with the visible page and grow only when it wasn't enough.
+      limit = math.min(limit * 2, 64);
+    }
   }
 
   static int _byRecent(SessionSummary a, SessionSummary b) {
@@ -314,7 +343,11 @@ final class ClaudeCatalogSource
         );
       }
       final snapshot = await _load();
-      final rows = _filtered(snapshot, query);
+      final rows = await _rows(
+        snapshot,
+        query: query,
+        needed: offset + query.limit + 1,
+      );
       if (offset >= rows.length) {
         return Page(items: const <SessionSummary>[]);
       }
@@ -331,8 +364,14 @@ final class ClaudeCatalogSource
     final server = _server();
     return _guard(server, () async {
       final snapshot = await _load();
-      for (final row in snapshot.summaries) {
-        if (row.info.ref == ref) return _withOwnership(row, snapshot);
+      DateTime? before;
+      while (true) {
+        final page = await snapshot.page(before, 64);
+        for (final row in page.rows) {
+          if (row.info.ref == ref) return _withOwnership(row, snapshot);
+        }
+        if (page.done) break;
+        before = page.oldest;
       }
       final created = server.data.created[ref.nativeId];
       if (created?.info.ref == ref) return created!;
@@ -360,7 +399,7 @@ final class ClaudeCatalogSource
     final server = _server();
     return _guard(server, () async {
       final snapshot = await _load();
-      final rows = [...snapshot.summaries]..sort(_byRecent);
+      final rows = await _rows(snapshot);
       final seen = <String>{};
       final projects = <ProjectInfo>[];
       for (final row in rows) {
@@ -602,13 +641,36 @@ final class ClaudeCatalogSource
   @override
   Future<DraftDefaults> draftDefaults({required String directory}) async {
     if (_closed) return const DraftDefaults(supportsAgents: false);
-    const native = Selection(permissionMode: 'default');
-    final catalog = _initialize;
+    final server = _lease?.server;
+    ClaudeInitialize? catalog;
+    if (server != null &&
+        (server.phase == ClaudeServerPhase.connecting ||
+            server.phase == ClaudeServerPhase.live)) {
+      try {
+        await server.ready();
+        final version = claudeVersion(server);
+        final saved = await server.data.loadCatalog(version);
+        if (version == claudeVersion(server)) catalog = saved;
+      } on Object {
+        // A draft can still be shown without an available catalog.
+      }
+    }
+    if (_closed) return const DraftDefaults(supportsAgents: false);
+    const model = Selection();
+    final defaultMode = claudeDefaultPermissionMode(model, catalog);
+    final native = Selection(permissionMode: defaultMode);
     return DraftDefaults(
       selection: claudeAppSelection(native),
       models: claudeModels(catalog),
       agents: claudeEntries(catalog?.agents, CatalogKind.agent),
       modes: claudeModes(catalog, native),
+      modelModes: (selection) {
+        final selected = selection ?? model;
+        return (
+          modes: claudeModes(catalog, selected),
+          defaultId: claudeDefaultPermissionMode(selected, catalog),
+        );
+      },
       providers: claudeProviders,
       supportsAgents: catalog?.agents.isNotEmpty == true,
     );
@@ -616,7 +678,9 @@ final class ClaudeCatalogSource
 
   ClaudeInitialize? get _initialize {
     final server = _lease?.server;
-    return _closed || server == null ? null : server.data.catalog;
+    return _closed || server == null
+        ? null
+        : server.data.catalog(claudeVersion(server));
   }
 
   ClaudeProjectFiles? _mentionFiles(String directory) {
@@ -652,20 +716,48 @@ final class ClaudeCatalogSource
 }
 
 final class _ClaudeSnapshot {
-  const _ClaudeSnapshot({
-    required this.summaries,
+  _ClaudeSnapshot({
+    required this.transcripts,
+    required this.created,
+    required this.transcriptFound,
     required this.ownership,
     required this.running,
     required this.runningKnown,
     required this.revision,
   });
 
-  final List<SessionSummary> summaries;
+  final ClaudeTranscripts transcripts;
+  final Map<String, SessionSummary> created;
+  final void Function(String) transcriptFound;
   final Map<String, OwnershipInfo> ownership;
   final Set<SessionRef> running;
   final bool runningKnown;
   final int revision;
+
+  final _pages = <DateTime?, Future<_TranscriptPage>>{};
+
+  Future<_TranscriptPage> page(
+    DateTime? before,
+    int limit,
+  ) => _pages.putIfAbsent(before, () async {
+    try {
+      final page = await transcripts.summaryPage(before: before, limit: limit);
+      for (final row in page.rows) {
+        transcriptFound(row.info.ref.nativeId);
+      }
+      return (rows: page.rows, oldest: page.oldest, done: page.count < limit);
+    } on Object {
+      _pages.removeWhere((key, _) => key == before);
+      rethrow;
+    }
+  });
 }
+
+typedef _TranscriptPage = ({
+  List<SessionSummary> rows,
+  DateTime? oldest,
+  bool done,
+});
 
 /// A read whose result no longer matters once cancelled; the scripts finish
 /// their one shot on the server.

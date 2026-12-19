@@ -27,6 +27,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     required this.claudePath,
     Future<String?> Function(String directory)? resolveLaunchDirectory,
     this.rememberImage,
+    this.onInitializeCatalog,
     String version = '2.1.350',
     int maxSessions = 64,
     DateTime Function()? now,
@@ -67,6 +68,10 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
   final ClaudeHistoryPages history;
   @override
   final ClaudeRememberImage? rememberImage;
+  final void Function(ClaudeInitialize)? onInitializeCatalog;
+
+  @override
+  void initialized(ClaudeInitialize value) => onInitializeCatalog?.call(value);
   @override
   final String claudePath;
   @override
@@ -401,6 +406,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
   Future<ClaudeCreateResult> create({
     required ProjectRef project,
     Selection? selection,
+    ClaudeInitialize? catalog,
     CommandId? id,
     String? title,
   }) async {
@@ -413,7 +419,13 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
         receipt: claudeUnavailable(commandId, ref, 'session.create', 'closed'),
       );
     }
-    final chosen = claudeNormalizeSelection(selection);
+    final launchSelection = selection ?? const Selection();
+    final chosen = claudeWithSelection(
+      launchSelection,
+      permissionMode:
+          launchSelection.permissionMode ??
+          claudeDefaultPermissionMode(launchSelection, catalog ?? lastCatalog),
+    );
     final invalid = claudeValidateLaunchSelection(chosen);
     if (invalid != null) {
       return ClaudeCreateResult(
@@ -458,6 +470,12 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
         receipt: claudeRejected(commandId, ref, 'launchFailed', '$error'),
       );
     }
+    if (closed) {
+      return ClaudeCreateResult(
+        ref: ref,
+        receipt: claudeUnavailable(commandId, ref, 'session.create', 'closed'),
+      );
+    }
     final watch = ClaudeWatch(ref, dir)
       ..title = title
       ..selection = chosen
@@ -466,23 +484,26 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     watches[ref] = watch;
     store.open(ref);
     watch.phase = ClaudeWatchPhase.reading;
-    final future = hydrateSession(ref, watch);
+    final future = hydrateSession(ref, watch, firstRun: true);
     watch.hydrateFuture = future;
-    await future;
-    // Wait for the initialize answer that carries the catalog, when it comes.
-    final deadline = DateTime.now().add(const Duration(seconds: 5));
-    while (!closed &&
-        isCurrentWatch(ref, watch) &&
-        watch.catalog == null &&
-        watch.attached &&
-        DateTime.now().isBefore(deadline)) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
+    unawaited(future);
     lists.add(ClaudeListChange.sessions);
     lists.add(ClaudeListChange.runs);
     return ClaudeCreateResult(
       ref: ref,
       receipt: claudeAccepted(commandId, ref, nativeRef: sessionId),
+      project: ProjectRef(project.host, dir),
+    );
+  }
+
+  Future<void> finishCreating(SessionRef ref) async {
+    final watch = watches[ref];
+    if (watch == null) return;
+    await watch.hydrateFuture;
+    if (!isCurrentWatch(ref, watch) || watch.catalog != null) return;
+    await watch.attachment?.initialized.timeout(
+      const Duration(seconds: 5),
+      onTimeout: () => null,
     );
   }
 
@@ -603,8 +624,11 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
       return claudeUnavailable(id, ref, 'session.send', 'notWatched');
     }
     await waitHydrated(ref, watch);
-    if (watch.readOnly) {
+    if (!isCurrentWatch(ref, watch) || watch.readOnly) {
       return claudeUnavailable(id, ref, 'session.send', 'ownershipUnavailable');
+    }
+    if (watch.phase == ClaudeWatchPhase.reading || watch.resyncing) {
+      return claudeUnavailable(id, ref, 'session.send', 'runUnavailable');
     }
     if (watch.ownershipUnknown) {
       if (!claudeAttachedOwnRun(watch)) {
@@ -645,16 +669,19 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     } on Object catch (error) {
       return claudeRejected(id, ref, 'launchFailed', '$error');
     }
-    if (run == null) {
+    if (!isCurrentWatch(ref, watch) ||
+        watch.readOnly ||
+        watch.ownershipUnknown) {
+      return claudeUnavailable(id, ref, 'session.send', 'ownershipUnavailable');
+    }
+    if (run == null || watch.run != run) {
       final refusal = watch.launchRefusal;
       watch.launchRefusal = null;
       return claudeUnavailable(
         id,
         ref,
         'session.send',
-        watch.readOnly || watch.ownershipUnknown
-            ? 'ownershipUnavailable'
-            : refusal ?? 'runUnavailable',
+        refusal ?? 'runUnavailable',
       );
     }
     rememberInput(watch, line);

@@ -443,7 +443,7 @@ void defineFakeClaudeWiringScenarios() {
       final readOnly = await _open(h, ref);
       expect(readOnly.outbox, isNull);
       expect(readOnly.turnActions, isNull);
-      expect(readOnly.goals, isNull);
+      expect(readOnly.goals?.canAct, isFalse);
       expect(readOnly.workStop, isNull);
       final row = (await _catalogRow(h, ref))!;
       final copy = await actions.fork(row);
@@ -531,7 +531,8 @@ void defineFakeClaudeWiringScenarios() {
       expect(current.supportsCost, isTrue);
       expect(current.supportsQuota, isFalse);
       expect(current.cost!.estimated, isTrue);
-      expect(current.cost!.amount, 0.0025);
+      // Keeping the original creation watch gives both turns a cost baseline.
+      expect(current.cost!.amount, 0.005);
       expect(
         handle.current.state!.usage.any(
           (observation) =>

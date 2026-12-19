@@ -375,9 +375,9 @@ final class ClaudeLiveHandle
   @override
   SessionTurnActionPort? get turnActions => _mutable ? _turn : null;
 
-  late final _goalPort = ClaudeGoalPort(_slot, session, () => _mutable);
+  late final _goalPort = ClaudeGoalPort(_slot, session, () => !_closed);
   @override
-  SessionGoalPort? get goals => _mutable ? _goalPort : null;
+  SessionGoalPort? get goals => _closed ? null : _goalPort;
 
   late final _workStop = ClaudeWorkStopPort(
     _slot,

@@ -1058,40 +1058,26 @@ fi
 exit 4
 ''';
 
-/// Lists every transcript under the config root in one pass: a JSON header
-/// line per file with its relative path, size, mtime and head/tail byte
-/// lengths, followed by exactly those raw bytes.
+/// Lists main transcripts newest first. Each JSON header is followed by the
+/// raw head and tail bytes. A page includes all files tied at its final mtime
+/// so the caller can apply the transcript's creation-time tie-breaker.
 ///
-/// Arguments: config root (absolute).
+/// Arguments: config root (absolute), optional limit (0 = all), and an
+/// optional exclusive whole-second mtime boundary.
 const claudeSessionsScript = r'''set -u
-umask 077
-if [ "$#" -lt 1 ]; then
-  exit 64
-fi
-root=$1
+root=${1-}
+limit=${2-0}
+before=${3-}
+case "$limit" in ''|*[!0-9]*) exit 64 ;; esac
+case "$before" in *[!0-9]*) exit 64 ;; esac
 case "$root" in
   /*) ;;
   *) exit 64 ;;
 esac
 root=${root%/}
-[ -n "$root" ] || root=/
-buf=65536
-stage=
-base="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/claude"
-for d in "$base"/sessions.*; do
-  [ -d "$d" ] || continue
-  if [ -n "$(find "$d" -prune -mmin +10 2>/dev/null)" ]; then
-    rm -rf "$d" 2>/dev/null || true
-  fi
-done
-cleanup() {
-  if [ -n "$stage" ]; then
-    rm -rf "$stage" 2>/dev/null || true
-    rmdir "$(dirname "$stage")" 2>/dev/null || true
-    stage=
-  fi
-}
-trap cleanup 0 1 2 15
+export LC_ALL=C
+nl='
+'
 
 json_escape() {
   printf '%s' "$1" | awk 'BEGIN { ORS = "" } {
@@ -1104,118 +1090,70 @@ json_escape() {
   }'
 }
 
-ensure_stage() {
-  if [ -n "$stage" ]; then
-    return 0
-  fi
-  if [ ! -d "$base" ]; then
-    mkdir -p "$base" 2>/dev/null || return 1
-  fi
-  if [ -w "$base" ]; then
-    chmod 700 "$base" 2>/dev/null || true
-  fi
-  stage="$base/sessions.$$"
-  rm -rf "$stage" 2>/dev/null || true
-  mkdir "$stage" 2>/dev/null || {
-    stage=
-    return 1
-  }
-  return 0
-}
-
-emit() {
-  f=$1
-  [ -f "$f" ] || return 0
-  [ -L "$f" ] && return 0
-  rel=${f#"$root"/}
-  case "$rel" in
-    projects/*) ;;
-    *) return 0 ;;
-  esac
-  size=$(stat -c %s "$f" 2>/dev/null || stat -f %z "$f" 2>/dev/null || wc -c < "$f" 2>/dev/null)
-  size=$(printf '%s' "$size" | tr -d ' \t\r\n')
-  case "$size" in
-    ''|*[!0-9]*) return 0 ;;
-  esac
-  mtime=$(stat -c %Y "$f" 2>/dev/null || stat -f %m "$f" 2>/dev/null || printf 0)
-  case "$mtime" in
-    ''|*[!0-9]*) mtime=0 ;;
-  esac
-  case "$mtime" in
-    -*|*[!0-9]*) mtime=0 ;;
-  esac
-  ms=$((mtime * 1000))
-  if ! ensure_stage; then
-    echo 'cannot create transcript stage directory' >&2
-    exit 1
-  fi
-  hf="$stage/head"
-  tf="$stage/tail"
-  rm -f "$hf" "$tf"
-  if [ "$size" -le "$buf" ]; then
-    if [ "$size" -gt 0 ]; then
-      head -c "$size" "$f" > "$hf" 2>/dev/null || {
-        rm -f "$hf"
-        return 0
-      }
+metadata() {
+  for f in "$root"/projects/*/*.jsonl; do
+    [ -f "$f" ] && [ ! -L "$f" ] || continue
+    if [ "$gnu" = 1 ]; then
+      pair=$(stat -c '%Y %s' "$f" 2>/dev/null) || continue
     else
-      : > "$hf" || return 0
+      pair=$(stat -f '%m %z' "$f" 2>/dev/null) || continue
     fi
-    hsize=$(wc -c < "$hf" 2>/dev/null | tr -d ' \t\r\n')
-    case "$hsize" in
-      ''|*[!0-9]*)
-        rm -f "$hf"
-        return 0
+    mtime=${pair%% *}
+    case "$mtime" in -*) mtime=0 ;; esac
+    if [ -n "$before" ] && [ "$mtime" -ge "$before" ]; then continue; fi
+    size=${pair#* }
+    rel=${f#"$root"/}
+    # Escape record separators without changing spaces, tabs or backslashes.
+    case "$rel" in
+      *"$nl"*|*\\*)
+        rel=$(printf '%s' "$rel" | od -An -v -to1 |
+          awk '{ for (i = 1; i <= NF; i++) printf "\\0%s", $i }')
         ;;
     esac
-    if [ "$size" -gt 0 ] && [ "$hsize" -eq 0 ]; then
-      rm -f "$hf"
-      return 0
-    fi
-    printf '{"path":"%s","size":%s,"mtimeMs":%s,"head":%s,"tail":0}\n' \
-      "$(json_escape "$rel")" "$size" "$ms" "$hsize"
-    if [ "$hsize" -gt 0 ]; then
-      cat "$hf" 2>/dev/null || true
-    fi
-    rm -f "$hf"
-  else
-    head -c "$buf" "$f" > "$hf" 2>/dev/null || {
-      rm -f "$hf"
-      return 0
-    }
-    tail -c "$buf" "$f" > "$tf" 2>/dev/null || {
-      rm -f "$hf" "$tf"
-      return 0
-    }
-    hsize=$(wc -c < "$hf" 2>/dev/null | tr -d ' \t\r\n')
-    tsize=$(wc -c < "$tf" 2>/dev/null | tr -d ' \t\r\n')
-    case "$hsize" in
-      ''|*[!0-9]*)
-        rm -f "$hf" "$tf"
-        return 0
-        ;;
-    esac
-    case "$tsize" in
-      ''|*[!0-9]*)
-        rm -f "$hf" "$tf"
-        return 0
-        ;;
-    esac
-    printf '{"path":"%s","size":%s,"mtimeMs":%s,"head":%s,"tail":%s}\n' \
-      "$(json_escape "$rel")" "$size" "$ms" "$hsize" "$tsize"
-    cat "$hf" 2>/dev/null || true
-    cat "$tf" 2>/dev/null || true
-    rm -f "$hf" "$tf"
-  fi
+    printf '%s %s %s\n' "$mtime" "$size" "$rel"
+  done
 }
 
-for f in \
-  "$root"/projects/*/*.jsonl \
-  "$root"/projects/*/*/subagents/agent-*.jsonl \
-  "$root"/projects/*/*/subagents/*/agent-*.jsonl \
-  "$root"/projects/*/*/subagents/*/*/agent-*.jsonl; do
-  emit "$f"
-done
+gnu=0
+if stat -c %s "$root/" >/dev/null 2>&1; then gnu=1; fi
+metadata | sort -k1,1nr | (
+  emitted=0
+  boundary=
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    mtime=${row%% *}
+    if [ "$limit" -gt 0 ] && [ "$emitted" -ge "$limit" ] &&
+       [ "$mtime" != "$boundary" ]; then break; fi
+    rest=${row#* }
+    size=${rest%% *}
+    rel=${rest#* }
+    case "$rel" in \\*) rel=$(printf '%b' "$rel") ;; esac
+    f=$root/$rel
+    path=$(json_escape "$rel")
+    # Open both readers before writing the header so a concurrently removed
+    # transcript cannot invalidate frames for its neighbors.
+    if [ -f "$f" ] && [ ! -L "$f" ] && {
+      hsize=$size
+      tsize=0
+      if [ "$size" -gt 65536 ]; then
+        hsize=65536
+        tsize=65536
+      fi
+      printf '{"path":"%s","size":%s,"mtimeMs":%s,"head":%s,"tail":%s}\n' \
+        "$path" "$size" "$((mtime * 1000))" "$hsize" "$tsize"
+      head -c "$hsize" <&3 || exit 1
+      if [ "$tsize" -gt 0 ]; then tail -c "$tsize" <&4 || exit 1; fi
+    } 3< "$f" 4< "$f"; then
+      :
+    else
+      # Keep the file's place in the page if it disappeared after stat.
+      printf '{"path":"%s","size":0,"mtimeMs":%s,"head":0,"tail":0}\n' \
+        "$path" "$((mtime * 1000))"
+    fi
+    emitted=$((emitted + 1))
+    boundary=$mtime
+  done
+)
 ''';
 
 /// Prints exactly [offset, offset + length) bytes of a transcript.

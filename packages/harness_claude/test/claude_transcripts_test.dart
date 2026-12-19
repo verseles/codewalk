@@ -94,11 +94,6 @@ String _firstTimestamp(File file) {
 String _uuidFromInt(int value) =>
     '00000000-0000-4000-8000-${value.toRadixString(16).padLeft(12, '0')}';
 
-void _writeExecutable(File file, String text) {
-  file.writeAsStringSync(text);
-  Process.runSync('chmod', ['755', file.path]);
-}
-
 Map<String, Object?> _userLine(
   String uuid,
   String parent,
@@ -880,7 +875,6 @@ void main() {
             lites.map((lite) => lite.path).toList()..sort(),
             [
               'projects/-recording-project/$id.jsonl',
-              'projects/-recording-project/$id/subagents/agent-abc.jsonl',
               'projects/-recording-project/big.jsonl',
             ]..sort(),
           );
@@ -1087,8 +1081,8 @@ void main() {
         },
       );
 
-      test('[${shellInfo.name}] sessions listing skips a file deleted while '
-          'emitting', () async {
+      test('[${shellInfo.name}] sessions listing keeps framing when a file '
+          'is deleted after stat', () async {
         final harness = TestHarness.create(shellInfo, installClaude: false);
         addTearDown(harness.dispose);
         final config = harness.config.path;
@@ -1105,34 +1099,40 @@ void main() {
         victim.writeAsStringSync('${jsonEncode(user)}\n');
         final temp = Directory('/tmp/opencode').createTempSync('cc-head-');
         addTearDown(() => temp.deleteSync(recursive: true));
-        final realHead =
-            (Process.runSync('/bin/sh', ['-c', 'command -v head']).stdout
+        final realStat =
+            (Process.runSync('/bin/sh', ['-c', 'command -v stat']).stdout
                     as String)
                 .trim();
-        final shim = File('${temp.path}/head');
+        final shim = File('${temp.path}/stat');
         shim.writeAsStringSync('''#!/bin/sh
+"\$REAL_STAT" "\$@" || exit \$?
 for a in "\$@"; do
   if [ "\$a" = "\$VICTIM" ]; then
     rm -f "\$VICTIM"
   fi
 done
-exec "\$REAL_HEAD" "\$@"
 ''');
         Process.runSync('chmod', ['755', shim.path]);
         final env = {
           ...harness.env,
           'PATH': '${temp.path}:${harness.env['PATH']}',
           'VICTIM': victim.path,
-          'REAL_HEAD': realHead,
+          'REAL_STAT': realStat,
         };
         final local = LocalClaudeShell(sh: shellInfo.path, environment: env);
         final result = await local.run(claudeSessionsScript, [config]);
         expect(result.exitCode, 0, reason: result.stderrText);
         final lites = parseClaudeTranscriptsListing(result.stdout);
-        expect(lites.map((lite) => lite.path).toList(), [
-          'projects/-recording-project/$goodId.jsonl',
-        ]);
-        expect(lites.single.head, contains('good prompt'));
+        expect(
+          lites.singleWhere((lite) => lite.path.endsWith('$goodId.jsonl')).head,
+          contains('good prompt'),
+        );
+        expect(
+          lites
+              .singleWhere((lite) => lite.path.endsWith('$victimId.jsonl'))
+              .head,
+          isEmpty,
+        );
         final stateRoot = Directory(harness.stateRoot);
         if (stateRoot.existsSync()) {
           final staged = stateRoot
@@ -1223,116 +1223,24 @@ exec "\$REAL_HEAD" "\$@"
         },
       );
 
-      test(
-        '[${shellInfo.name}] sessions listing stages privately and cleans up',
-        () async {
-          final harness = TestHarness.create(shellInfo, installClaude: false);
-          addTearDown(harness.dispose);
-          final config = harness.config.path;
-          const id = '00000000-0000-4000-8000-000000000018';
-          final file = File('$config/projects/-recording-project/$id.jsonl');
-          file.parent.createSync(recursive: true);
-          final user = _userLine(_uuidFromInt(73), '', 'private prompt');
-          user['parentUuid'] = null;
-          file.writeAsStringSync('${jsonEncode(user)}\n');
-          final temp = Directory('/tmp/opencode').createTempSync('cc-mode-');
-          addTearDown(() => temp.deleteSync(recursive: true));
-          final realHead =
-              (Process.runSync('/bin/sh', ['-c', 'command -v head']).stdout
-                      as String)
-                  .trim();
-          final log = File('${temp.path}/modes.log');
-          final shim = File('${temp.path}/head');
-          _writeExecutable(shim, '''#!/bin/sh
-base="\$XDG_STATE_HOME/codewalk/claude"
-modeof() { stat -c %a "\$1" 2>/dev/null || stat -f %Lp "\$1"; }
-{
-  [ -d "\$base" ] && printf 'base=%s\\n' "\$(modeof "\$base")"
-  for d in "\$base"/sessions.*; do
-    [ -d "\$d" ] || continue
-    printf 'stage=%s\\n' "\$(modeof "\$d")"
-    for f in "\$d"/head "\$d"/tail; do
-      [ -f "\$f" ] && printf 'file=%s\\n' "\$(modeof "\$f")"
-    done
-  done
-} >> "\$MODE_LOG"
-exec "\$REAL_HEAD" "\$@"''');
-          final environment = {
-            ...harness.env,
-            'PATH': '${temp.path}:${harness.env['PATH']}',
-            'MODE_LOG': log.path,
-            'REAL_HEAD': realHead,
-          };
-          final local = LocalClaudeShell(
-            sh: shellInfo.path,
-            environment: environment,
-          );
-          final result = await local.run(claudeSessionsScript, [config]);
-          expect(result.exitCode, 0, reason: result.stderrText);
-          final lines = log.readAsLinesSync();
-          expect(lines, contains('base=700'));
-          expect(lines, contains('stage=700'));
-          final files = lines.where((line) => line.startsWith('file=')).toSet();
-          expect(files, isNotEmpty);
-          expect(files, {'file=600'});
-          final stateRoot = Directory(harness.stateRoot);
-          if (stateRoot.existsSync()) {
-            final staged = stateRoot.listSync().where(
-              (entity) => entity.path.split('/').last.startsWith('sessions.'),
-            );
-            expect(staged, isEmpty);
-          }
-        },
-      );
-
-      test(
-        '[${shellInfo.name}] sessions listing removes old leftover stages',
-        () async {
-          final harness = TestHarness.create(shellInfo, installClaude: false);
-          addTearDown(harness.dispose);
-          final config = harness.config.path;
-          const id = '00000000-0000-4000-8000-000000000019';
-          final file = File('$config/projects/-recording-project/$id.jsonl');
-          file.parent.createSync(recursive: true);
-          final user = _userLine(_uuidFromInt(74), '', 'leftover prompt');
-          user['parentUuid'] = null;
-          file.writeAsStringSync('${jsonEncode(user)}\n');
-          final base = Directory(harness.stateRoot)
-            ..createSync(recursive: true);
-          final old = Directory('${base.path}/sessions.111')..createSync();
-          final oldFile = File('${old.path}/head')
-            ..writeAsStringSync('old excerpt');
-          final fresh = Directory('${base.path}/sessions.222')..createSync();
-          final freshFile = File('${fresh.path}/head')
-            ..writeAsStringSync('fresh excerpt');
-          final touched = Process.runSync('touch', [
-            '-d',
-            '20 minutes ago',
-            old.path,
-            oldFile.path,
-          ]);
-          expect(touched.exitCode, 0);
-          final result = await _localShell(
-            harness,
-          ).run(claudeSessionsScript, [config]);
-          expect(result.exitCode, 0, reason: result.stderrText);
-          expect(old.existsSync(), isFalse);
-          expect(fresh.existsSync(), isTrue);
-          expect(freshFile.readAsStringSync(), 'fresh excerpt');
-        },
-      );
-
-      test('[${shellInfo.name}] sessions listing fails on an unwritable '
-          'state root', () async {
+      test('[${shellInfo.name}] sessions list only the requested main '
+          'transcripts and need no writable state', () async {
         final harness = TestHarness.create(shellInfo, installClaude: false);
         addTearDown(harness.dispose);
         final config = harness.config.path;
-        const id = '00000000-0000-4000-8000-000000000020';
-        final file = File('$config/projects/-recording-project/$id.jsonl');
-        file.parent.createSync(recursive: true);
-        final user = _userLine(_uuidFromInt(75), '', 'unwritable prompt');
-        user['parentUuid'] = null;
-        file.writeAsStringSync('${jsonEncode(user)}\n');
+        for (var i = 0; i < 70; i++) {
+          final id = _uuidFromInt(100 + i);
+          final file = File('$config/projects/-recording-project/$id.jsonl');
+          file.parent.createSync(recursive: true);
+          file.writeAsStringSync('main $i\n');
+          file.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, i));
+          final sub = File(
+            '${file.path.substring(0, file.path.length - 6)}'
+            '/subagents/agent-$i.jsonl',
+          );
+          sub.parent.createSync(recursive: true);
+          sub.writeAsStringSync('sub $i\n');
+        }
         final base = Directory(harness.stateRoot)..createSync(recursive: true);
         Process.runSync('chmod', ['500', base.path]);
         addTearDown(() {
@@ -1342,20 +1250,56 @@ exec "\$REAL_HEAD" "\$@"''');
             // Already restored by teardown.
           }
         });
-        final local = _localShell(harness);
-        final result = await local.run(claudeSessionsScript, [config]);
-        expect(result.exitCode, isNot(0));
-        expect(result.stdout, isEmpty);
-        final transcripts = ClaudeTranscripts(
-          shell: local,
-          harness: _harness,
-          configRoot: config,
-          version: '2.1.350',
+        // Every path the script stats goes through this log: subagent files
+        // must never even be looked at, not merely be left out of the output.
+        final temp = Directory('/tmp/opencode').createTempSync('cc-list-');
+        addTearDown(() => temp.deleteSync(recursive: true));
+        final realStat =
+            (Process.runSync('/bin/sh', ['-c', 'command -v stat']).stdout
+                    as String)
+                .trim();
+        final statLog = File('${temp.path}/stats.log');
+        final shim = File('${temp.path}/stat')
+          ..writeAsStringSync('''#!/bin/sh
+printf '%s\\n' "\$*" >> "\$STAT_LOG"
+exec "\$REAL_STAT" "\$@"
+''');
+        Process.runSync('chmod', ['755', shim.path]);
+        final local = LocalClaudeShell(
+          sh: shellInfo.path,
+          environment: {
+            ...harness.env,
+            'PATH': '${temp.path}:${harness.env['PATH']}',
+            'REAL_STAT': realStat,
+            'STAT_LOG': statLog.path,
+          },
         );
-        await expectLater(
-          transcripts.list(),
-          throwsA(isA<ClaudeTranscriptException>()),
-        );
+        DateTime? before;
+        for (final expected in [
+          [69, 68, 67],
+          [66, 65, 64],
+        ]) {
+          final result = await local.run(claudeSessionsScript, [
+            config,
+            '3',
+            if (before != null) '${before.millisecondsSinceEpoch ~/ 1000}',
+          ]);
+          expect(result.exitCode, 0, reason: result.stderrText);
+          final listed = parseClaudeTranscriptsListing(result.stdout);
+          expect(
+            listed.map((lite) => lite.head),
+            expected.map((i) => 'main $i\n'),
+          );
+          before = listed.last.modifiedAt;
+          // The first transcript disappears between page requests without
+          // shifting the mtime cursor past an unchanged conversation.
+          final first = File('$config/${listed.first.path}');
+          first.deleteSync();
+        }
+        final statted = statLog.readAsLinesSync();
+        expect(statted, isNotEmpty);
+        expect(statted.where((line) => line.contains('subagents')), isEmpty);
+        expect(base.listSync(), isEmpty);
       });
     }
   });

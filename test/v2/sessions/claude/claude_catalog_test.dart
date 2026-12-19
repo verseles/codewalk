@@ -2,16 +2,20 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:codewalk/features/sessions/workspace_draft_selection.dart';
 import 'package:codewalk/platform/sessions/claude/claude_action_source.dart';
 import 'package:codewalk/platform/sessions/claude/claude_catalog_source.dart';
 import 'package:codewalk/platform/sessions/claude/claude_files.dart';
 import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
+import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:harness_claude/harness_claude.dart';
 
+import '../../storage/storage_fakes.dart';
 import 'claude_sources_support.dart';
 
 List<String> _titles(Page<SessionSummary> page) => [
@@ -51,6 +55,20 @@ void main() {
       source.close();
       await Future<void>.delayed(const Duration(milliseconds: 20));
     });
+
+    final recent = await source.list(SessionQuery(limit: 1)).result;
+    expect(_titles(recent), ['SCRIPT:plan']);
+    expect(recent.nextCursor, '1');
+    final recentReads = connection.commands.where(
+      (command) => command.contains(claudeShellQuote(claudeSessionsScript)),
+    );
+    expect(recentReads.single, endsWith("'2'"));
+
+    final deepSearch = await source
+        .list(SessionQuery(search: 'task', limit: 1))
+        .result;
+    expect(_titles(deepSearch), ['SCRIPT:task']);
+    expect(deepSearch.nextCursor, isNull);
 
     final all = await source.list(SessionQuery()).result;
     expect(_titles(all), [
@@ -205,6 +223,87 @@ void main() {
     expect((search.constraints.toJson() as Map)['archive'], isFalse);
     expect(source.listCapabilities.length, 1);
   });
+
+  test(
+    'drafts restore the last catalog only for the same server version',
+    () async {
+      final backend = FakeMetadataBackend();
+      final catalog = ClaudeInitialize.fromCatalog({
+        'models': [
+          {
+            'value': 'default',
+            'displayName': 'Default',
+            'supportsAutoMode': true,
+          },
+          {'value': 'haiku', 'displayName': 'Haiku', 'supportsAutoMode': false},
+        ],
+      })!;
+      final first = makeClaudeHarness();
+      addTearDown(first.dispose);
+      final firstServers = ClaudeServers(
+        linger: Duration.zero,
+        connect: (_, _) async => connectionFor(first),
+        catalogStore: V2MetadataStore(backend: backend),
+      );
+      final lease = firstServers.acquire(
+        claudeTestProfile,
+        claudeTestCredential,
+      );
+      await lease.server.ready();
+      await lease.server.data.saveCatalog('2.1.350', catalog);
+      lease.release();
+
+      Future<DraftDefaults> reopen(String version) async {
+        final fresh = makeClaudeHarness(
+          extraEnv: {'FAKE_CLAUDE_VERSION': version},
+        );
+        addTearDown(fresh.dispose);
+        final connection = connectionFor(fresh);
+        final source = catalogFor(
+          connection,
+          servers: ClaudeServers(
+            linger: Duration.zero,
+            connect: (_, _) async => connection,
+            catalogStore: V2MetadataStore(backend: backend),
+          ),
+        );
+        try {
+          return await source.draftDefaults(directory: fresh.project.path);
+        } finally {
+          source.close();
+        }
+      }
+
+      final defaults = await reopen('2.1.350');
+      expect(defaults.models.map((model) => model.id), ['default', 'haiku']);
+      expect(defaults.selection?.modeId, 'auto');
+      final draft = WorkspaceDraftSelection(
+        canChange: () => true,
+        refresh: () async {},
+        profileId: () => null,
+        project: () => null,
+      );
+      addTearDown(draft.dispose);
+      draft.reset(defaults, loading: false);
+      await draft.selectModel(defaults.models.last);
+      expect(draft.selection?.modelId, 'haiku');
+      expect(draft.selection?.modeId, 'default');
+      expect(
+        draft.selectionState.modes.map((mode) => mode.id),
+        isNot(contains('auto')),
+      );
+      await draft.selectModel(defaults.models.first);
+      expect(draft.selection?.modeId, 'auto');
+      await draft.selectAgent(draft.selectionState.modes.first);
+      await draft.selectModel(defaults.models.last);
+      await draft.selectModel(defaults.models.first);
+      expect(draft.selection?.modeId, 'default');
+
+      final upgraded = await reopen('2.1.351');
+      expect(upgraded.models, isEmpty);
+      expect(upgraded.selection?.modeId, 'default');
+    },
+  );
 
   test('activity and ownership see CodeWalk runs and foreign agents', () async {
     final harness = makeClaudeHarness();

@@ -20,6 +20,7 @@ final class ClaudeSessions {
     required String claudePath,
     Future<String?> Function(String directory)? resolveLaunchDirectory,
     ClaudeRememberImage? rememberImage,
+    void Function(ClaudeInitialize)? onInitializeCatalog,
     String version = '2.1.350',
     int maxSessions = 64,
     DateTime Function()? now,
@@ -40,6 +41,7 @@ final class ClaudeSessions {
          claudePath: claudePath,
          resolveLaunchDirectory: resolveLaunchDirectory,
          rememberImage: rememberImage,
+         onInitializeCatalog: onInitializeCatalog,
          version: version,
          maxSessions: maxSessions,
          now: now,
@@ -106,14 +108,18 @@ final class ClaudeSessions {
   Future<ClaudeCreateResult> create({
     required ProjectRef project,
     Selection? selection,
+    ClaudeInitialize? catalog,
     CommandId? id,
     String? title,
   }) => _core.create(
     project: project,
     selection: selection,
+    catalog: catalog,
     id: id,
     title: title,
   );
+
+  Future<void> finishCreating(SessionRef ref) => _core.finishCreating(ref);
 
   Future<ClaudeCreateResult> fork(
     SessionRef source, {

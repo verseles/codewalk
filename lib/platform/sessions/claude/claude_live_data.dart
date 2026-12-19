@@ -1,9 +1,53 @@
+import 'dart:convert';
+
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_claude/harness_claude.dart';
 
+import '../../storage/metadata_store.dart';
+
 /// Process-local knowledge of a server's runs beyond one slot lifetime.
 final class ClaudeLiveData {
-  ClaudeInitialize? catalog;
+  ClaudeLiveData({this.catalogStore, this.catalogKey});
+
+  final V2MetadataStore? catalogStore;
+  final String? catalogKey;
+  (String, ClaudeInitialize)? _catalog;
+
+  ClaudeInitialize? catalog(String version) =>
+      _catalog?.$1 == version ? _catalog?.$2 : null;
+
+  Future<ClaudeInitialize?> loadCatalog(String version) async {
+    final cached = catalog(version);
+    final key = catalogKey;
+    if (cached != null || key == null || version == 'unreported') return cached;
+    final previous = _catalog;
+    try {
+      final raw = await catalogStore?.read(key);
+      if (previous != _catalog) return catalog(version);
+      final saved = raw is String ? jsonDecode(raw) : null;
+      if (saved is! Map || saved['version'] != version) return null;
+      final decoded = ClaudeInitialize.fromCatalog(saved['catalog']);
+      if (decoded != null) _catalog = (version, decoded);
+    } on Object {
+      // Unavailable storage and old or corrupt data are empty caches.
+    }
+    return catalog(version);
+  }
+
+  Future<void> saveCatalog(String version, ClaudeInitialize value) async {
+    _catalog = (version, value);
+    final key = catalogKey;
+    if (key == null || version == 'unreported') return;
+    try {
+      await catalogStore?.write(
+        key,
+        jsonEncode({'version': version, 'catalog': value.toCatalog()}),
+      );
+    } on Object {
+      // The current process can still use the catalog.
+    }
+  }
+
   final created = <String, SessionSummary>{};
 
   /// Incremented whenever a session create, fork, rename or delete was

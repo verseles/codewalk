@@ -118,10 +118,15 @@ final class ClaudeRunStatus {
 
 /// Result of creating a new Claude Code session.
 final class ClaudeCreateResult {
-  const ClaudeCreateResult({required this.ref, required this.receipt});
+  const ClaudeCreateResult({
+    required this.ref,
+    required this.receipt,
+    this.project,
+  });
 
   final SessionRef ref;
   final CommandReceipt receipt;
+  final ProjectRef? project;
 }
 
 List<ClaudeAgent> claudeParseAgents(String text) {
@@ -405,12 +410,17 @@ bool claudeModelSupportsAuto(Selection selection, ClaudeInitialize? catalog) {
   if (catalog == null || catalog.models.isEmpty) return false;
   final modelId = selection.modelId;
   final match = catalog.models.where((entry) => entry.value == modelId);
-  final model = match.isNotEmpty
-      ? match.first
+  final model = modelId != null
+      ? match.firstOrNull
       : catalog.models.where((entry) => entry.value == 'default').firstOrNull ??
             catalog.models.first;
-  return model.supportsAutoMode == true;
+  return model?.supportsAutoMode == true;
 }
+
+String claudeDefaultPermissionMode(
+  Selection selection,
+  ClaudeInitialize? catalog,
+) => claudeModelSupportsAuto(selection, catalog) ? 'auto' : 'default';
 
 bool claudeEffortOffered(
   Selection selection,

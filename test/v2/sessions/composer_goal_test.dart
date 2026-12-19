@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:codewalk/features/hosts/endpoint_health_controller.dart';
 import 'package:codewalk/features/sessions/composer_goal.dart';
 import 'package:codewalk/features/sessions/composer_goal_icon.dart';
 import 'package:codewalk/features/sessions/session_composer.dart';
 import 'package:codewalk/features/sessions/session_live_controller.dart';
+import 'package:codewalk/features/sessions/session_live_page.dart';
+import 'package:codewalk/platform/sessions/claude/claude_live_directory.dart';
 import 'package:codewalk/platform/sessions/goal_seen_store.dart';
 import 'package:codewalk/platform/sessions/quick_reply_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
@@ -21,6 +25,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../storage/storage_fakes.dart';
+import 'claude/claude_sources_support.dart';
 import 'composer_fakes.dart';
 import 'fakes.dart';
 import 'live_fakes.dart';
@@ -167,7 +172,7 @@ void main() {
 
   Future<void> open(
     WidgetTester tester, {
-    _Port? port,
+    SessionGoalPort? port,
     GoalObservation? goal,
     Size size = const Size(390, 844),
     String? parent,
@@ -175,6 +180,7 @@ void main() {
     bool repliesShown = false,
     Locale locale = const Locale('en'),
     EndpointHealthController? health,
+    bool showPageWithoutOutbox = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -204,7 +210,10 @@ void main() {
     );
     addTearDown(live.dispose);
     final opening = live.start();
-    handle = directory.grant(live.session, outbox: FakeOutbox())..goals = port;
+    handle = directory.grant(
+      live.session,
+      outbox: showPageWithoutOutbox ? null : FakeOutbox(),
+    )..goals = port;
     await opening;
     await tester.pumpWidget(
       MultiProvider(
@@ -220,16 +229,18 @@ void main() {
             data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
             child: child!,
           ),
-          home: Scaffold(
-            body: Align(
-              alignment: Alignment.bottomCenter,
-              child: SessionComposer(
-                controller: live.composer,
-                text: live.draft,
-                maxHeight: size.height * .8,
-              ),
-            ),
-          ),
+          home: showPageWithoutOutbox
+              ? SessionLivePage(controller: live, ownsController: false)
+              : Scaffold(
+                  body: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: SessionComposer(
+                      controller: live.composer,
+                      text: live.draft,
+                      maxHeight: size.height * .8,
+                    ),
+                  ),
+                ),
         ),
       ),
     );
@@ -260,6 +271,61 @@ void main() {
     await plus(tester);
     expect(find.byKey(_panel), findsOneWidget);
     expect(find.byKey(_row), findsNothing);
+  });
+
+  testWidgets('Claude Code shows its native Goal tile even when another '
+      'process owns the conversation', (tester) async {
+    final observed = await tester.runAsync(() async {
+      final harness = makeClaudeHarness();
+      addTearDown(harness.dispose);
+      final agents = File('${harness.temp.path}/agents.json')
+        ..writeAsStringSync(
+          jsonEncode([
+            {
+              'pid': 424242,
+              'sessionId': textSessionId,
+              'kind': 'interactive',
+              'cwd': harness.project.path,
+              'status': 'busy',
+            },
+          ]),
+        );
+      harness.env['FAKE_CLAUDE_AGENTS_FILE'] = agents.path;
+      final directory = ClaudeLiveDirectory(
+        servers: serversFor(connectionFor(harness)),
+      );
+      addTearDown(directory.close);
+      final handle = await directory.open(
+        profile: claudeTestProfile,
+        credential: claudeTestCredential,
+        session: claudeTestRef(textSessionId),
+      );
+      addTearDown(handle.close);
+      final view = await handle.updates
+          .firstWhere((view) => view.phase == SessionLivePhase.live)
+          .timeout(const Duration(seconds: 5));
+      final goals = (handle as SessionGoalSource).goals;
+      expect(goals, isNotNull);
+      expect(goals!.canAct, isFalse);
+      expect(
+        goals.capabilities.keys,
+        unorderedEquals([GoalCapabilities.start, GoalCapabilities.startAgain]),
+      );
+      return (goals, view.state?.goal);
+    });
+    await open(
+      tester,
+      port: observed!.$1,
+      goal: observed.$2,
+      showPageWithoutOutbox: true,
+    );
+    await plus(tester);
+    expect(find.byKey(_row), findsOneWidget);
+    await tester.tap(find.byKey(_row));
+    await tester.pumpAndSettle();
+    expect(find.byKey(_action('pause')), findsNothing);
+    expect(find.byKey(_action('resume')), findsNothing);
+    expect(find.byKey(_action('clear')), findsNothing);
   });
 
   testWidgets('the + follows the goal', (tester) async {

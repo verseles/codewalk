@@ -30,6 +30,7 @@ mixin ClaudeSessionEngine {
   Future<String?> Function(String directory) get resolveLaunchDirectory;
   String get version;
   void setVersion(String value);
+  void initialized(ClaudeInitialize value);
   bool get closed;
   Map<SessionRef, ClaudeWatch> get watches;
   StreamController<ClaudeListChange> get lists;
@@ -60,12 +61,12 @@ mixin ClaudeSessionEngine {
   void failPendingControls(ClaudeWatch watch);
   List<SessionRef> orderedWatches();
 
-  ClaudeInitialize? _lastCatalog;
+  ClaudeInitialize? lastCatalog;
 
   /// The catalog the last initialize answered on this server, used when a
   /// watch's own catalog was cleared.
   ClaudeInitialize? catalogOf(ClaudeWatch watch) =>
-      watch.catalog ?? _lastCatalog;
+      watch.catalog ?? lastCatalog;
 
   bool _isCurrentAttachment(
     SessionRef ref,
@@ -87,6 +88,7 @@ mixin ClaudeSessionEngine {
     SessionRef ref,
     ClaudeWatch watch, {
     bool attach = true,
+    bool firstRun = false,
   }) async {
     if (!isCurrentWatch(ref, watch)) return;
     final gen = ++watch.generation;
@@ -99,23 +101,11 @@ mixin ClaudeSessionEngine {
       store.startHydration(ref, generation: generation, readStart: readStart);
       await detach(ref, watch);
       if (!isCurrentWatch(ref, watch) || watch.generation != gen) return;
-      var agents = const <ClaudeAgent>[];
-      var agentsKnown = true;
-      try {
-        agents = claudeParseAgents(await runs.agents(claudePath));
-      } on Object {
-        agentsKnown = false;
-      }
-      var infos = const <ClaudeRunInfo>[];
-      var infosKnown = true;
-      try {
-        infos = await runs.listRuns();
-      } on Object {
-        infos = const [];
-        infosKnown = false;
-      }
+      final (foundAgents, foundInfos) = await _ownershipListings();
       if (!isCurrentWatch(ref, watch) || watch.generation != gen) return;
-      final known = agentsKnown && infosKnown;
+      final agents = foundAgents ?? const <ClaudeAgent>[];
+      final infos = foundInfos ?? const <ClaudeRunInfo>[];
+      final known = foundAgents != null && foundInfos != null;
       final ownInfo = claudeFindLiveRunInfo(ref, infos);
       final ownPids = claudeOwnPids(
         ref,
@@ -223,12 +213,13 @@ mixin ClaudeSessionEngine {
       watch.events = ClaudeEvents(
         session: ref,
         version: version,
-        previousCostUsd: ownInfo != null && ownInfo.outSize > 0 ? null : 0,
+        previousCostUsd: !firstRun && ownInfo != null && ownInfo.outSize > 0
+            ? null
+            : 0,
         rememberImage: rememberImage,
         plan: page?.plan,
       );
       watch.syncedAt = now();
-      watch.phase = ClaudeWatchPhase.live;
       if (known && external == null && ownInfo != null && attach) {
         ClaudeRun? run;
         try {
@@ -250,7 +241,10 @@ mixin ClaudeSessionEngine {
           );
         }
       }
-      mark(ref);
+      if (isCurrentWatch(ref, watch) && watch.generation == gen) {
+        watch.phase = ClaudeWatchPhase.live;
+        mark(ref);
+      }
     } on Object {
       if (isCurrentWatch(ref, watch) && watch.generation == gen) {
         watch.phase = ClaudeWatchPhase.failed;
@@ -320,7 +314,7 @@ mixin ClaudeSessionEngine {
   ) {
     if (!isCurrentWatch(ref, watch)) return;
     watch.catalog = initialize;
-    _lastCatalog = initialize;
+    lastCatalog = initialize;
     if (initialize.version != null) setVersion(initialize.version!);
     for (final request in [
       ...initialize.pendingPermissions,
@@ -336,6 +330,7 @@ mixin ClaudeSessionEngine {
         permissionMode: initialize.currentPermissionMode,
       );
     }
+    initialized(initialize);
     mark(ref);
   }
 
@@ -856,42 +851,58 @@ mixin ClaudeSessionEngine {
         }
       }
     }
-    if (watch.readOnly || watch.ownershipUnknown) return null;
-    if (await refreshOwnershipFor(ref, watch)) return null;
+    if (!isCurrentWatch(ref, watch) ||
+        watch.readOnly ||
+        watch.ownershipUnknown) {
+      return null;
+    }
+    final dir = watch.directory ?? watch.systemCwd ?? projectDirs[ref.nativeId];
+    final resolved = dir == null ? null : await resolveLaunchDirectory(dir);
+    if (!isCurrentWatch(ref, watch) ||
+        watch.readOnly ||
+        watch.ownershipUnknown) {
+      return null;
+    }
+    // One ownership observation can adopt a run or allow a launch. Read it
+    // after directory resolution so that round trip cannot stale the result.
+    if (watch.diedNeedsResync) {
+      watch.diedNeedsResync = false;
+      await hydrateSession(ref, watch, attach: false);
+    } else if (await refreshOwnershipFor(ref, watch)) {
+      return null;
+    }
+    if (!isCurrentWatch(ref, watch) ||
+        watch.readOnly ||
+        watch.ownershipUnknown) {
+      return null;
+    }
     final adopted = watch.run;
     if (adopted != null) {
       if (!watch.attached && !watch.reattachPending && !watch.resyncing) {
         await startFollower(ref, watch, adopted, cursor: watch.cursor);
       }
-      return watch.readOnly || watch.ownershipUnknown ? null : adopted;
+      return !isCurrentWatch(ref, watch) ||
+              watch.readOnly ||
+              watch.ownershipUnknown
+          ? null
+          : watch.run;
     }
-    if (watch.diedNeedsResync) {
-      watch.diedNeedsResync = false;
-      await hydrateSession(ref, watch, attach: false);
-      if (watch.readOnly || watch.ownershipUnknown) return null;
-    }
-    return launchResume(ref, watch);
+    return launchResume(ref, watch, resolved);
   }
 
-  Future<ClaudeRun?> launchResume(SessionRef ref, ClaudeWatch watch) async {
-    if (watch.readOnly || watch.ownershipUnknown) return null;
-    final chosen = watch.selection;
-    if (claudeValidateLaunchSelection(chosen) != null) return null;
-    final dir = watch.directory ?? watch.systemCwd ?? projectDirs[ref.nativeId];
-    if (dir == null) return null;
-    final resolved = await resolveLaunchDirectory(dir);
-    if (resolved == null) {
-      if (!isCurrentWatch(ref, watch)) return null;
-      if (watch.run != null) return watch.run;
-      if (!watch.readOnly && !watch.ownershipUnknown) {
-        watch.launchRefusal = 'projectDirectoryUnavailable';
-      }
-      return null;
-    }
-    if (!isCurrentWatch(ref, watch)) return null;
-    if (await refreshOwnershipFor(ref, watch)) return null;
+  Future<ClaudeRun?> launchResume(
+    SessionRef ref,
+    ClaudeWatch watch,
+    String? resolved,
+  ) async {
     if (watch.readOnly || watch.ownershipUnknown) return null;
     if (watch.run != null) return watch.run;
+    if (resolved == null) {
+      watch.launchRefusal = 'projectDirectoryUnavailable';
+      return null;
+    }
+    final chosen = watch.selection;
+    if (claudeValidateLaunchSelection(chosen) != null) return null;
     final ClaudeRun run;
     try {
       run = await runs.launch(
@@ -913,6 +924,12 @@ mixin ClaudeSessionEngine {
     } on Object {
       return null;
     }
+    if (!isCurrentWatch(ref, watch) ||
+        watch.readOnly ||
+        watch.ownershipUnknown) {
+      return null;
+    }
+    if (watch.run != null) return watch.run;
     watch
       ..run = run
       ..runPid = run.pid
@@ -951,7 +968,11 @@ mixin ClaudeSessionEngine {
     lists.add(ClaudeListChange.runs);
     mark(ref);
     await startFollower(ref, watch, run, catchupBoundary: 0);
-    return run;
+    return !isCurrentWatch(ref, watch) ||
+            watch.readOnly ||
+            watch.ownershipUnknown
+        ? null
+        : watch.run;
   }
 
   Future<bool> stopForRelaunch(
@@ -1216,35 +1237,45 @@ mixin ClaudeSessionEngine {
     return run;
   }
 
+  Future<(List<ClaudeAgent>?, List<ClaudeRunInfo>?)> _ownershipListings({
+    List<ClaudeAgent>? agents,
+    List<ClaudeRunInfo>? infos,
+  }) async {
+    Future<T?> read<T>(Future<T> Function() operation) async {
+      try {
+        return await operation();
+      } on Object {
+        return null;
+      }
+    }
+
+    final (found, runInfos) = await (
+      agents != null
+          ? Future<List<ClaudeAgent>?>.value(agents)
+          : read(() async => claudeParseAgents(await runs.agents(claudePath))),
+      infos != null
+          ? Future<List<ClaudeRunInfo>?>.value(infos)
+          : read(runs.listRuns),
+    ).wait;
+    return (found, runInfos);
+  }
+
   Future<bool> refreshOwnershipFor(
     SessionRef ref,
     ClaudeWatch watch, {
     List<ClaudeAgent>? agents,
     List<ClaudeRunInfo>? infos,
   }) async {
-    if (!isCurrentWatch(ref, watch)) return false;
-    List<ClaudeAgent> found;
-    if (agents != null) {
-      found = agents;
-    } else {
-      try {
-        found = claudeParseAgents(await runs.agents(claudePath));
-      } on Object {
-        if (isCurrentWatch(ref, watch)) watch.ownershipUnknown = true;
-        return true;
-      }
+    if (!isCurrentWatch(ref, watch)) return true;
+    final (found, runInfos) = await _ownershipListings(
+      agents: agents,
+      infos: infos,
+    );
+    if (!isCurrentWatch(ref, watch)) return true;
+    if (found == null || runInfos == null) {
+      watch.ownershipUnknown = true;
+      return true;
     }
-    if (!isCurrentWatch(ref, watch)) return false;
-    var runInfos = infos;
-    if (runInfos == null) {
-      try {
-        runInfos = await runs.listRuns();
-      } on Object {
-        if (isCurrentWatch(ref, watch)) watch.ownershipUnknown = true;
-        return true;
-      }
-    }
-    if (!isCurrentWatch(ref, watch)) return false;
     final ownPids = claudeOwnPids(
       ref,
       runInfos,
@@ -1354,21 +1385,8 @@ mixin ClaudeSessionEngine {
     if (closed) return;
     final watched = orderedWatches();
     if (watched.isEmpty) return;
-    var agents = const <ClaudeAgent>[];
-    try {
-      agents = claudeParseAgents(await runs.agents(claudePath));
-    } on Object {
-      for (final ref in watched) {
-        final watch = watches[ref];
-        if (watch == null || closed) continue;
-        watch.ownershipUnknown = true;
-      }
-      return;
-    }
-    var infos = const <ClaudeRunInfo>[];
-    try {
-      infos = await runs.listRuns();
-    } on Object {
+    final (agents, infos) = await _ownershipListings();
+    if (agents == null || infos == null) {
       for (final ref in watched) {
         final watch = watches[ref];
         if (watch == null || closed) continue;

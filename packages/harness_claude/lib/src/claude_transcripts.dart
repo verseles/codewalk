@@ -53,8 +53,15 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
   final DateTime Function() _now;
 
   /// Lists every transcript the `sessions` script reports.
-  Future<List<ClaudeTranscriptLite>> list() async {
-    final result = await shell.run(claudeSessionsScript, [configRoot]);
+  Future<List<ClaudeTranscriptLite>> list({
+    int limit = 0,
+    DateTime? before,
+  }) async {
+    final result = await shell.run(claudeSessionsScript, [
+      configRoot,
+      '$limit',
+      if (before != null) '${before.millisecondsSinceEpoch ~/ 1000}',
+    ]);
     if (result.exitCode != 0) {
       throw ClaudeTranscriptException(
         'sessions failed: ${result.stderrText.trim()}',
@@ -65,10 +72,15 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
   }
 
   /// The canonical summaries of all sessions under [configRoot].
-  Future<List<SessionSummary>> summaries() async {
+  Future<List<SessionSummary>> summaries() async =>
+      (await summaryPage(limit: 0)).rows;
+
+  Future<({List<SessionSummary> rows, int count, DateTime? oldest})>
+  summaryPage({required int limit, DateTime? before}) async {
     final readAt = _now();
     final result = <SessionSummary>[];
-    for (final lite in await list()) {
+    final lites = await list(limit: limit, before: before);
+    for (final lite in lites) {
       final summary = claudeTranscriptSummary(
         lite,
         harness: harness,
@@ -77,7 +89,11 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
       );
       if (summary != null) result.add(summary);
     }
-    return result;
+    return (
+      rows: result,
+      count: lites.length,
+      oldest: lites.lastOrNull?.modifiedAt,
+    );
   }
 
   Future<({String path, int size})?> _locateKind(

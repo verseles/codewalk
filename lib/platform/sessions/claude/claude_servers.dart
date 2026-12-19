@@ -4,6 +4,8 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:harness_claude/harness_claude.dart';
 
+import '../../storage/metadata_store.dart';
+import '../../storage/preferences_backend.dart';
 import 'claude_live_data.dart';
 
 enum ClaudeServerPhase { connecting, live, waiting, refused, closed }
@@ -352,16 +354,20 @@ final class ClaudeServers {
     this.now,
     this.backoff = const [1, 2, 4, 8, 15, 30],
     this.runShell,
+    this.catalogStore,
   }) : _connect = connect ?? connectClaudeSsh;
 
   /// The servers of the running app.
-  static final shared = ClaudeServers();
+  static final shared = ClaudeServers(
+    catalogStore: V2MetadataStore(backend: PreferencesMetadataBackend()),
+  );
 
   final ClaudeConnect _connect;
   final Duration linger;
   final DateTime Function()? now;
   final List<int> backoff;
   final ClaudeShell? runShell;
+  final V2MetadataStore? catalogStore;
   final _entries = <String, _Entry>{};
   final _recovered = <String, _Recovered>{};
   final _data = <String, ClaudeLiveData>{};
@@ -379,6 +385,13 @@ final class ClaudeServers {
         _entries.remove(key);
         unawaited(entry.server.close());
       }
+      final data = _data.putIfAbsent(
+        profile.id,
+        () => ClaudeLiveData(
+          catalogStore: catalogStore,
+          catalogKey: 'cw2.claude.catalog.${profile.id}',
+        ),
+      );
       final server = recovered != null
           ? ClaudeServer.adopted(
               profile,
@@ -390,7 +403,7 @@ final class ClaudeServers {
               backoff: backoff,
               now: now,
               runShell: runShell,
-              data: _data.putIfAbsent(profile.id, ClaudeLiveData.new),
+              data: data,
             )
           : ClaudeServer(
               profile,
@@ -399,7 +412,7 @@ final class ClaudeServers {
               backoff: backoff,
               now: now,
               runShell: runShell,
-              data: _data.putIfAbsent(profile.id, ClaudeLiveData.new),
+              data: data,
             );
       recovered?.cancel();
       entry = _entries[key] = _Entry(key, server);

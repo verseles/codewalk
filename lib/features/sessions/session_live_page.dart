@@ -1377,6 +1377,18 @@ class _SessionLivePageState extends State<SessionLivePage>
                                                   ),
                                                 ),
                                               ),
+                                              if (c.goals != null)
+                                                Align(
+                                                  alignment:
+                                                      AlignmentDirectional
+                                                          .centerStart,
+                                                  child: SessionComposer(
+                                                    controller: c.composer,
+                                                    text: c.draft,
+                                                    maxHeight: composerBudget,
+                                                    onlyGoal: true,
+                                                  ),
+                                                ),
                                               if (c.canStop || c.stopping)
                                                 SessionStopButton(live: c),
                                               SessionStopNotice(live: c),

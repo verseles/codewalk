@@ -104,6 +104,7 @@ final class DraftDefaults {
     this.selection,
     this.agents = const [],
     this.modes = const [],
+    this.modelModes,
     this.supportsAgents = true,
     this.models = const [],
     this.agentModels = const {},
@@ -130,6 +131,10 @@ final class DraftDefaults {
   /// The modes of a harness that has those instead of agents, and whether it
   /// has agents at all.
   final List<CatalogEntry> modes;
+
+  /// Optional model-dependent modes and their default for this draft.
+  final ({List<CatalogEntry> modes, String defaultId}) Function(Selection?)?
+  modelModes;
   final bool supportsAgents;
   final List<ModelEntry> models;
 

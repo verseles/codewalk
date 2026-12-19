@@ -227,8 +227,10 @@ final class TrackingClaudeShell implements ClaudeShell {
   String? agentsOverride;
   bool failAgentsBeforeLaunch = false;
   int launchCalls = 0;
+  List<String>? launchArgs;
   int followStarts = 0;
   bool failStateOnce = false;
+  Future<void> Function()? beforeListRuns;
   void Function(List<String> args)? beforeStop;
 
   @override
@@ -246,10 +248,14 @@ final class TrackingClaudeShell implements ClaudeShell {
   }) async {
     counts[script] = (counts[script] ?? 0) + 1;
     timeouts.putIfAbsent(script, () => []).add(timeout);
-    if (script == claudeLaunchScript) launchCalls++;
+    if (script == claudeLaunchScript) {
+      launchCalls++;
+      launchArgs = args;
+    }
     if (script == claudeRunsScript && failListRuns) {
       throw StateError('runs failed');
     }
+    if (script == claudeRunsScript) await beforeListRuns?.call();
     if (script == claudeAgentsScript) {
       if (failAgents || (failAgentsBeforeLaunch && launchCalls == 0)) {
         throw StateError('agents failed');

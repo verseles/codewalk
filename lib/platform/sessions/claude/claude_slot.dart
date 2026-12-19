@@ -120,6 +120,15 @@ final class ClaudeSlot {
       resolveLaunchDirectory: _canonical,
       rememberImage: attachments.rememberTranscriptImage,
       version: claudeVersion(server),
+      onInitializeCatalog: (value) {
+        if (!_current) return;
+        unawaited(
+          data.saveCatalog(value.version ?? claudeVersion(server), value),
+        );
+        for (final ref in _watched) {
+          publish(ref);
+        }
+      },
       now: now,
     );
     data.liveSessions = sessions;
@@ -194,12 +203,27 @@ final class ClaudeSlot {
     if (!_current) {
       return const SessionCreateResult(SessionActionOutcome.unavailable);
     }
+    final version = claudeVersion(server);
+    final catalog = await data.loadCatalog(version);
+    if (!_current || version != claudeVersion(server)) {
+      return const SessionCreateResult(SessionActionOutcome.unavailable);
+    }
+    final chosen = claudeLaunchSelection(selection);
     final result = await sessions.create(
       project: ProjectRef(server.harness.host, directory),
-      selection: claudeLaunchSelection(selection),
+      selection: claudeWithSelection(
+        chosen,
+        permissionMode:
+            chosen.permissionMode ??
+            claudeDefaultPermissionMode(chosen, catalog),
+      ),
       title: title,
     );
     final ref = result.ref;
+    if (!_current) {
+      sessions.unwatch(ref);
+      return const SessionCreateResult(SessionActionOutcome.unavailable);
+    }
     if (result.receipt.state.known != ReceiptState.accepted) {
       final known = result.receipt.state.known;
       if (known == ReceiptState.uncertain) data.changed();
@@ -210,17 +234,33 @@ final class ClaudeSlot {
       });
     }
     data.changed();
-    final state = sessions.store.peek(ref);
-    if (state?.info case final info?) {
-      data.created[ref.nativeId] = SessionSummary(
-        info: info,
-        updatedAt: now(),
-        createdAt: now(),
-        execution: state?.execution,
-      );
-    }
-    data.catalog = sessions.catalog(ref) ?? data.catalog;
-    sessions.unwatch(ref);
+    final createdAt = now();
+    final run = sessions.liveRun(ref);
+    data.created[ref.nativeId] = SessionSummary(
+      info: SessionInfo(
+        ref: ref,
+        title: title ?? 'Claude Code',
+        project: result.project,
+        ownership: claudeOwnership(
+          now: createdAt,
+          external: null,
+          ownLive: run != null,
+          runId: run?.runId,
+        ),
+      ),
+      updatedAt: createdAt,
+      createdAt: createdAt,
+    );
+    // Keep the creating watch alive until its initialize can seed the picker;
+    // opening the session in the meantime shares the same watch.
+    opening++;
+    unawaited(
+      sessions.finishCreating(ref).whenComplete(() {
+        sessions.unwatch(ref);
+        opening--;
+        onIdle();
+      }),
+    );
     return SessionCreateResult(SessionActionOutcome.accepted, ref);
   }
 
@@ -361,13 +401,6 @@ final class ClaudeSlot {
   }
 
   void _changed(SessionRef ref) {
-    final catalog = sessions.catalog(ref);
-    if (catalog != null && !identical(catalog, data.catalog)) {
-      data.catalog = catalog;
-      for (final other in _watched) {
-        if (other != ref) publish(other);
-      }
-    }
     final current = sessions.store.peek(ref);
     if (compacting.contains(ref)) {
       final kind = current?.execution?.kind.known;
@@ -628,7 +661,7 @@ final class ClaudeSlot {
   }
 
   ClaudeInitialize? catalogFor(SessionRef ref) =>
-      sessions.catalog(ref) ?? data.catalog;
+      sessions.catalog(ref) ?? data.catalog(claudeVersion(server));
 
   SessionSelectionState selectionState(SessionRef ref) {
     final native = sessions.selection(ref);

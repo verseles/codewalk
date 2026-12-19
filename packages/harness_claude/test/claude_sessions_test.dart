@@ -105,6 +105,91 @@ void main() {
         },
       );
 
+      test(
+        'create launches the chosen model and its default or explicit mode',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final transport = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final sessions = makeSessions(
+            harness,
+            FakeClaudeHistory(),
+            runs: ClaudeRuns(shell: transport, stateRoot: harness.stateRoot),
+            startTimers: false,
+          );
+          addTearDown(() async {
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+          final catalog = ClaudeInitialize.fromCatalog({
+            'models': [
+              {'value': 'default', 'supportsAutoMode': true},
+              {'value': 'sonnet', 'supportsAutoMode': true},
+              {'value': 'haiku', 'supportsAutoMode': false},
+            ],
+          });
+          for (final (selection, mode, model) in const [
+            (Selection(), 'auto', ''),
+            (Selection(modelId: 'sonnet'), 'auto', 'sonnet'),
+            (Selection(modelId: 'haiku'), 'default', 'haiku'),
+            (
+              Selection(modelId: 'sonnet', permissionMode: 'plan'),
+              'plan',
+              'sonnet',
+            ),
+          ]) {
+            final result = await sessions.create(
+              project: projectRef(harness),
+              selection: selection,
+              catalog: catalog,
+            );
+            expect(result.receipt.state.known, ReceiptState.accepted);
+            expect(transport.launchArgs?.sublist(4, 6), [mode, model]);
+            await sessions.finishCreating(result.ref);
+            sessions.unwatch(result.ref);
+          }
+        },
+      );
+
+      test(
+        'create returns while hydrate and the catalog are still pending',
+        () async {
+          final harness = makeSessionsHarness(shell);
+          final history = FakeClaudeHistory();
+          final transport = TrackingClaudeShell(sessionsRuns(harness).shell);
+          final gate = Completer<void>();
+          transport.beforeListRuns = () => gate.future;
+          final sessions = makeSessions(
+            harness,
+            history,
+            runs: ClaudeRuns(shell: transport, stateRoot: harness.stateRoot),
+            resolveLaunchDirectory: (_) async => harness.project.path,
+            startTimers: false,
+          );
+          addTearDown(() async {
+            if (!gate.isCompleted) gate.complete();
+            await sessions.close();
+            await killAllRuns(harness);
+            await harness.dispose();
+          });
+
+          final created = await sessions
+              .create(
+                project: ProjectRef(
+                  sessionHost,
+                  '${harness.project.path}-alias',
+                ),
+              )
+              .timeout(const Duration(seconds: 3));
+          expect(created.receipt.state.known, ReceiptState.accepted);
+          expect(created.project, projectRef(harness));
+          expect(sessions.catalog(created.ref), isNull);
+          gate.complete();
+          await sessions.finishCreating(created.ref);
+          expect(sessions.catalog(created.ref)?.models, isNotEmpty);
+        },
+      );
+
       test('watch merges a transcript with the live log without duplicates '
           'and loads older pages', () async {
         final harness = makeSessionsHarness(shell);
