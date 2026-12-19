@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 101,
+  "artifact_seq": 105,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1702,6 +1702,70 @@
       "stage": "CONT40",
       "supersedes": null,
       "title": "fix-r3 aplicado"
+    },
+    "A0102": {
+      "active": true,
+      "bytes": 86,
+      "created_at": "2026-12-19T17:49:36Z",
+      "evidence": "/tmp/opencode/helper-batch-codewalk-claude-ux-20261219T115806Z-e064/w006-continue/index.json",
+      "id": "A0102",
+      "impact": "Julgar r4",
+      "origin": "helper_batch w006",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0102.md",
+      "purpose": "r4",
+      "rerun_when": "-",
+      "sha256": "c2a5c1d3493b8fd3435e606219f71c1db9ca8a4cd60b7ecf80b50771a28fca2b",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "Rodada 4: 5 entregues"
+    },
+    "A0103": {
+      "active": true,
+      "bytes": 112,
+      "created_at": "2026-12-19T17:50:14Z",
+      "evidence": "/tmp/opencode/cc-ux/gate-check.log",
+      "id": "A0103",
+      "impact": "Gate final sera no SHA apos fix-r4",
+      "origin": "junior ses_d709d0183ffegk9xL6Hjb18Cma",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0103.md",
+      "purpose": "gate",
+      "rerun_when": "novo SHA",
+      "sha256": "7280548da08b80fe940832595331b08b6f1b7b94de7b25e775aa26649d51bdaf",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "Gate c6922775 abortado (superado)"
+    },
+    "A0104": {
+      "active": true,
+      "bytes": 271,
+      "created_at": "2026-12-19T17:58:41Z",
+      "evidence": "/tmp/opencode/cc-ux/fixr4-dash.log",
+      "id": "A0104",
+      "impact": "Commit e gate final",
+      "origin": "senior ses_d70931a8dffeziUu3cJCs0FdUY",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0104.md",
+      "purpose": "fix-r4",
+      "rerun_when": "-",
+      "sha256": "26013b9be214c60dc9e816bab9b1e8e2891ca01ac154d42248b4a8934d042eec",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "fix-r4 aplicado"
+    },
+    "A0105": {
+      "active": true,
+      "bytes": 213,
+      "created_at": "2026-12-19T18:05:21Z",
+      "evidence": "/tmp/opencode/cc-ux/fixr4b-dash.log",
+      "id": "A0105",
+      "impact": "Commit e gate final",
+      "origin": "senior ses_d70931a8dffeziUu3cJCs0FdUY",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0105.md",
+      "purpose": "fix-r4b",
+      "rerun_when": "-",
+      "sha256": "c5f56a1c983eccf6bb77500c1049d4ca3b09bebd2f71b044a7372042f7527593",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "fix-r4b reaplicado no codewalk-rel"
     }
   },
   "checklist": [
@@ -2773,10 +2837,22 @@
     {
       "at": "2026-12-19T16:54:50Z",
       "text": "R3 julgada. Dissent GPT-F: concorda nos 3 itens (sem objecao residual) com reverter fix 5. CC (rung 1 recuperado) recomenda a mesma reversao + json_escape sem subshell. Aceitos: reverter fix 5 (critico), listagem so oferece o que o read aceita (symlink), escape de todos os controles, json_escape por variavel, regra created consistente em projects. Metricas r3 gravadas (high DS, GPT-F; useful CC, luna, Subq). Rodada 4 so para o fix do critico. Spec fix-r3-spec.md."
+    },
+    {
+      "at": "2026-12-19T17:39:06Z",
+      "text": "fix-r3 commitado f82b2c45; docs+notas commitados por cima. Rodada 4 so do critico com 5 helpers (Inkling-2-small fora: falhou 3 rodadas). Neo offline: gate final no mercury com TEST_TIMEOUT=20m via junior, em paralelo."
+    },
+    {
+      "at": "2026-12-19T17:50:01Z",
+      "text": "R4 julgada: sem critico -> nenhuma rodada nova. Reversao do fix 5 confirmada por todos. Aceitos (warnings, so checagens focadas): pasta com quebra de linha listada mas ilegivel (todos), captura pwd -P perde newline final permitindo irmao 'projects\\n' fora da arvore (GPT-F, seguranca; aplicar tambem no read/locate se igual), texto do rascunho incerto com ref deve ser workspaceDraftUncertain (CC). Gate em c6922775 abortado (sera superado). Spec fix-r4-spec.md; neo offline -> tudo no mercury."
+    },
+    {
+      "at": "2026-12-19T17:58:56Z",
+      "text": "fix-r4 se perdeu: senior (DeepSeek v4.1 Flash, ses_d70931a8dffeziUu3cJCs0FdUY) editou so o clone temporario e o apagou; codewalk-rel ficou limpo. Spec era ambigua (clone temporario so para validar). Mesmo senior reaplicando direto no codewalk-rel; creating mantem o aviso anterior."
     }
   ],
-  "generation": 444,
-  "next_action": "Senior aplica fix-r3",
+  "generation": 455,
+  "next_action": "Conferir diff do fix-r4b; commit; gate final mercury",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2852,7 +2928,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-19T17:38:42Z",
+  "updated_at": "2026-12-19T18:05:21Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

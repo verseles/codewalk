@@ -1016,6 +1016,26 @@ void main() {
   );
 
   testWidgets(
+    'an uncertain draft with a created ref still shows the uncertain copy',
+    (tester) async {
+      await open(tester);
+      actions.outcomes['create'] = SessionActionOutcome.uncertain;
+      await startSend(tester, waitForRead: false);
+      await waitFor(
+        tester,
+        () => app.workspaceDrafts!.status == WorkspaceDraftStatus.uncertain,
+      );
+      expect(app.workspaceDrafts!.entry?.createdSession, isNotNull);
+      final l10n = tester
+          .element(find.byKey(const ValueKey('workspace-draft')))
+          .v2L10n;
+      expect(find.text(l10n.workspaceDraftUncertain), findsOneWidget);
+      expect(find.text(l10n.composerNotConfirmed), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
     'empty server requires an explicit absolute directory before send',
     (tester) async {
       await open(tester, empty: true);

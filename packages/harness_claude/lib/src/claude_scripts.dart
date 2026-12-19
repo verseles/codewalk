@@ -1114,14 +1114,18 @@ json_escape() {
   esac
 }
 
-root_real=$(cd "$root" 2>/dev/null && pwd -P) || root_real=''
+root_real=$(cd -- "$root" 2>/dev/null && pwd -P && printf x) || root_real=''
+root_real=${root_real%x}
+root_real=${root_real%?}
 projects_root="$root_real/projects"
 # A directory the read script accepts: its resolved path must stay inside the
 # resolved root's projects directory, as claudeReadScript checks.
 dir_allowed() {
   [ -n "$root_real" ] || return 1
   [ -d "$1" ] || return 1
-  pdir=$(cd "$1" 2>/dev/null && pwd -P) || return 1
+  pdir=$(cd -- "$1" 2>/dev/null && pwd -P && printf x) || return 1
+  pdir=${pdir%x}
+  pdir=${pdir%?}
   case "$pdir" in
     "$projects_root"|"$projects_root"/*) return 0 ;;
   esac
@@ -1130,8 +1134,12 @@ dir_allowed() {
 
 metadata_loop() {
   for d in "$root"/projects/*; do
+    rel=${d#"$root"/}
+    case "$rel" in *"$nl"*) continue ;; esac
     dir_allowed "$d" || continue
     for f in "$d"/*.jsonl; do
+      rel=${f#"$root"/}
+      case "$rel" in *"$nl"*) continue ;; esac
       [ -f "$f" ] && [ ! -L "$f" ] || continue
       if [ "$gnu_stat" = 1 ]; then
         pair=$(stat -c '%Y %s' "$f" 2>/dev/null) || continue
@@ -1142,10 +1150,9 @@ metadata_loop() {
       case "$mtime" in -*) mtime=0 ;; esac
       if [ -n "$before" ] && [ "$mtime" -ge "$before" ]; then continue; fi
       size=${pair#* }
-      rel=${f#"$root"/}
       # Escape record separators without changing spaces, tabs or backslashes.
       case "$rel" in
-        *"$nl"*|*\\*)
+        *\\*)
           rel=$(printf '%s' "$rel" | od -An -v -to1 |
             awk 'BEGIN { ORS = "" } { for (i = 1; i <= NF; i++) printf "\\0%s", $i }')
           ;;
@@ -1158,13 +1165,15 @@ metadata_loop() {
 metadata_find() {
   set --
   for d in "$root"/projects/*; do
+    rel=${d#"$root"/}
+    case "$rel" in *"$nl"*) continue ;; esac
     dir_allowed "$d" || continue
     set -- "$@" "$d"
   done
   [ "$#" -gt 0 ] || return 0
   find -L "$@" -mindepth 1 -maxdepth 1 -type f -name '*.jsonl' \
     ! -xtype l -printf '%T@ %s %p\0' 2>/dev/null |
-    awk -v root="$root" -v before="$before" '
+    awk -v root="$root" -v before="$before" -v nl="$nl" '
       BEGIN {
         RS = "\0"
         for (i = 1; i < 256; i++) ord[sprintf("%c", i)] = i
@@ -1181,7 +1190,8 @@ metadata_find() {
         mtime = (stamp + 0 < 0) ? 0 : int(stamp + 0)
         if (before != "" && mtime >= before + 0) next
         rel = substr(path, length(root) + 2)
-        if (rel ~ /[\n\\]/) {
+        if (index(rel, nl) > 0) next
+        if (rel ~ /[\\]/) {
           out = ""
           for (i = 1; i <= length(rel); i++) {
             out = out sprintf("\\0%03o", ord[substr(rel, i, 1)] + 0)
@@ -1279,12 +1289,16 @@ case "$rel" in
   *'
 '*) exit 64 ;;
 esac
-root_real=$(cd "$root" 2>/dev/null && pwd -P) || exit 64
+root_real=$(cd -- "$root" 2>/dev/null && pwd -P && printf x) || exit 64
+root_real=${root_real%x}
+root_real=${root_real%?}
 projects="$root_real/projects"
 target="$root_real/$rel"
 parent=$(dirname "$target")
 base=$(basename "$target")
-pdir=$(cd "$parent" 2>/dev/null && pwd -P) || exit 4
+pdir=$(cd -- "$parent" 2>/dev/null && pwd -P && printf x) || exit 4
+pdir=${pdir%x}
+pdir=${pdir%?}
 case "$pdir" in
   "$projects"|"$projects"/*) ;;
   *) exit 64 ;;

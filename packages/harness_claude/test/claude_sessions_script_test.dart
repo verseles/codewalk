@@ -79,57 +79,76 @@ void main() {
         },
       );
 
-      test(
-        '[${shellInfo.name}] sessions listing frames paths with newlines and '
-        'backslashes',
-        () async {
-          final harness = TestHarness.create(shellInfo, installClaude: false);
-          addTearDown(harness.dispose);
-          final config = harness.config.path;
-          final slug = '-recording\nline\\slash';
-          const weirdId = '00000000-0000-4000-8000-000000000222';
-          const goodId = '00000000-0000-4000-8000-000000000223';
-          final weird = File('$config/projects/$slug/$weirdId.jsonl');
-          weird.parent.createSync(recursive: true);
-          weird.writeAsStringSync(
-            '${jsonEncode(_userLine(weirdId, '', 'weird prompt'))}\n',
-          );
-          weird.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 10));
-          final good = File('$config/projects/-recording-project/$goodId.jsonl')
-            ..parent.createSync(recursive: true);
-          good.writeAsStringSync(
-            '${jsonEncode(_userLine(goodId, '', 'good prompt'))}\n',
-          );
-          good.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 20));
+      test('[${shellInfo.name}] sessions listing skips newline folders and '
+          'transcripts and frames backslashes', () async {
+        final harness = TestHarness.create(shellInfo, installClaude: false);
+        addTearDown(harness.dispose);
+        final config = harness.config.path;
+        final slug = '-recording\\slash';
+        const weirdId = '00000000-0000-4000-8000-000000000222';
+        const goodId = '00000000-0000-4000-8000-000000000223';
+        final weird = File('$config/projects/$slug/$weirdId.jsonl');
+        weird.parent.createSync(recursive: true);
+        weird.writeAsStringSync(
+          '${jsonEncode(_userLine(weirdId, '', 'weird prompt'))}\n',
+        );
+        weird.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 10));
+        final good = File('$config/projects/-recording-project/$goodId.jsonl')
+          ..parent.createSync(recursive: true);
+        good.writeAsStringSync(
+          '${jsonEncode(_userLine(goodId, '', 'good prompt'))}\n',
+        );
+        good.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 20));
+        final newlineSlug = '-recording\nline';
+        final newlineFolder = File(
+          '$config/projects/$newlineSlug/$weirdId.jsonl',
+        )..parent.createSync(recursive: true);
+        newlineFolder.writeAsStringSync(
+          '${jsonEncode(_userLine(weirdId, '', 'newline folder'))}\n',
+        );
+        newlineFolder.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 30));
+        final newlineFile =
+            File(
+              '${good.parent.path}/00000000-0000-4000-8000-000000000224\nx.jsonl',
+            )..writeAsStringSync(
+              '${jsonEncode(_userLine(goodId, '', 'newline file'))}\n',
+            );
+        newlineFile.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 40));
 
-          final temp = Directory('/tmp/opencode').createTempSync('cc-find-');
-          addTearDown(() => temp.deleteSync(recursive: true));
-          final fakeFind = File('${temp.path}/find')
-            ..writeAsStringSync('#!/bin/sh\nexit 1\n');
-          Process.runSync('chmod', ['755', fakeFind.path]);
-          for (final env in [
-            harness.env,
-            {...harness.env, 'PATH': '${temp.path}:${harness.env['PATH']}'},
-          ]) {
-            final result = await LocalClaudeShell(
-              sh: shellInfo.path,
-              environment: env,
-            ).run(claudeSessionsScript, [config]);
-            expect(result.exitCode, 0, reason: result.stderrText);
-            final lites = parseClaudeTranscriptsListing(result.stdout);
-            expect(lites, hasLength(2));
-            final byPath = {for (final lite in lites) lite.path: lite};
-            expect(
-              byPath['projects/$slug/$weirdId.jsonl']?.head,
-              contains('weird prompt'),
-            );
-            expect(
-              byPath['projects/-recording-project/$goodId.jsonl']?.head,
-              contains('good prompt'),
-            );
-          }
-        },
-      );
+        final temp = Directory('/tmp/opencode').createTempSync('cc-find-');
+        addTearDown(() => temp.deleteSync(recursive: true));
+        final fakeFind = File('${temp.path}/find')
+          ..writeAsStringSync('#!/bin/sh\nexit 1\n');
+        Process.runSync('chmod', ['755', fakeFind.path]);
+        for (final env in [
+          harness.env,
+          {...harness.env, 'PATH': '${temp.path}:${harness.env['PATH']}'},
+        ]) {
+          final result = await LocalClaudeShell(
+            sh: shellInfo.path,
+            environment: env,
+          ).run(claudeSessionsScript, [config]);
+          expect(result.exitCode, 0, reason: result.stderrText);
+          final lites = parseClaudeTranscriptsListing(result.stdout);
+          expect(lites, hasLength(2));
+          final byPath = {for (final lite in lites) lite.path: lite};
+          expect(
+            byPath.keys,
+            unorderedEquals([
+              'projects/$slug/$weirdId.jsonl',
+              'projects/-recording-project/$goodId.jsonl',
+            ]),
+          );
+          expect(
+            byPath['projects/$slug/$weirdId.jsonl']?.head,
+            contains('weird prompt'),
+          );
+          expect(
+            byPath['projects/-recording-project/$goodId.jsonl']?.head,
+            contains('good prompt'),
+          );
+        }
+      });
 
       test(
         '[${shellInfo.name}] projects mode reads a small head and no tail',
@@ -346,6 +365,49 @@ exit \$status
         expect(history!.items, isNotEmpty);
       });
 
+      test('[${shellInfo.name}] a project symlink to a sibling named projects '
+          'with a trailing newline is neither listed nor readable', () async {
+        final harness = TestHarness.create(shellInfo, installClaude: false);
+        addTearDown(harness.dispose);
+        final config = harness.config.path;
+        Directory('$config/projects').createSync(recursive: true);
+        final sibling = Directory('$config/projects\n')
+          ..createSync(recursive: true);
+        final id = _uuidFromInt(264);
+        final file = File('${sibling.path}/$id.jsonl')
+          ..writeAsStringSync(
+            '${jsonEncode(_userLine(id, '', 'sibling prompt'))}\n',
+          );
+        file.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 10));
+        Link('$config/projects/-trailing').createSync(sibling.path);
+
+        final temp = Directory('/tmp/opencode').createTempSync('cc-link-');
+        addTearDown(() => temp.deleteSync(recursive: true));
+        final fakeFind = File('${temp.path}/find')
+          ..writeAsStringSync('#!/bin/sh\nexit 1\n');
+        Process.runSync('chmod', ['755', fakeFind.path]);
+        for (final env in [
+          harness.env,
+          {...harness.env, 'PATH': '${temp.path}:${harness.env['PATH']}'},
+        ]) {
+          final result = await LocalClaudeShell(
+            sh: shellInfo.path,
+            environment: env,
+          ).run(claudeSessionsScript, [config]);
+          expect(result.exitCode, 0, reason: result.stderrText);
+          expect(parseClaudeTranscriptsListing(result.stdout), isEmpty);
+        }
+
+        final read = await _localShell(harness).run(claudeReadScript, [
+          config,
+          'projects/-trailing/$id.jsonl',
+          '0',
+          '10',
+        ]);
+        expect(read.exitCode, 64);
+        expect(read.stdout, isEmpty);
+      });
+
       test('[${shellInfo.name}] projects mode retries once when a transcript '
           'truncated between metadata and read', () async {
         final harness = TestHarness.create(shellInfo, installClaude: false);
@@ -508,7 +570,6 @@ exec "\$REAL_AWK" "\$@"
         expect(result.exitCode, 0, reason: result.stderrText);
         final lites = parseClaudeTranscriptsListing(result.stdout);
         expect(lites.map((lite) => lite.path).toList(), [
-          'projects/-trail\n/$newlineId.jsonl',
           'projects/-ctrl\u0001dir/$ctrlId.jsonl',
         ]);
 

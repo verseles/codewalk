@@ -307,7 +307,9 @@ class _WorkspaceDraftPageState extends State<WorkspaceDraftPage> {
             }.contains(c.status);
         final failed = c.status == WorkspaceDraftStatus.failed;
         final notice = uncertain
-            ? c.entry?.createdSession != null
+            ? c.status == WorkspaceDraftStatus.bound ||
+                      (c.status == WorkspaceDraftStatus.creating &&
+                          c.entry?.createdSession != null)
                   ? l10n.composerNotConfirmed
                   : l10n.workspaceDraftUncertain
             : switch (c.notice) {
