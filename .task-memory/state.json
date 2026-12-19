@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 105,
+  "artifact_seq": 106,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1766,6 +1766,22 @@
       "stage": "CONT40",
       "supersedes": null,
       "title": "fix-r4b reaplicado no codewalk-rel"
+    },
+    "A0106": {
+      "active": true,
+      "bytes": 369,
+      "created_at": "2026-12-19T18:50:55Z",
+      "evidence": "/tmp/opencode/cc-ux/gate2-rerun-claude_sessions_flows_test.log",
+      "id": "A0106",
+      "impact": "Confirmar que falham igual em 3cf1a7fe no mercury",
+      "origin": "junior ses_d7084bfb0ffep2FSIsMJAxcvrM",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0106.md",
+      "purpose": "Gate final v2.41.0",
+      "rerun_when": "-",
+      "sha256": "009f6500bf7a163696362582d2bde6300242ce02507232a6e1797cd42dc80af4",
+      "stage": "CONT40",
+      "supersedes": null,
+      "title": "Gate mercury 2dad1cca: tudo verde exceto 2 testes de pacote conhecidos"
     }
   },
   "checklist": [
@@ -2851,7 +2867,7 @@
       "text": "fix-r4 se perdeu: senior (DeepSeek v4.1 Flash, ses_d70931a8dffeziUu3cJCs0FdUY) editou so o clone temporario e o apagou; codewalk-rel ficou limpo. Spec era ambigua (clone temporario so para validar). Mesmo senior reaplicando direto no codewalk-rel; creating mantem o aviso anterior."
     }
   ],
-  "generation": 455,
+  "generation": 458,
   "next_action": "Conferir diff do fix-r4b; commit; gate final mercury",
   "pending_operation": null,
   "queued_followups": [
@@ -2928,7 +2944,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-19T18:05:21Z",
+  "updated_at": "2026-12-19T18:52:14Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -3125,6 +3141,13 @@
       "criterion": null,
       "evidence": "0 valores de identidade da conta nos 13 arquivos (so noreply@anthropic.com do prompt); commands_changed e rate_limit_event -> UnknownEvent so em diagnostics (claude_events.dart:878,125; session_reducer.dart:391), nao renderizados",
       "outcome": "pass"
+    },
+    {
+      "at": "2026-12-19T18:52:14Z",
+      "check": "2 testes ARM de claude_sessions_flows_test na base v2.40.1 (3cf1a7fe) no mercury",
+      "criterion": null,
+      "evidence": "catch-up 0/2, idle 1/2 tambem falham na base: falha pre-existente so do ARM; nao bloqueia (neo offline).",
+      "outcome": "info"
     }
   ]
 }
