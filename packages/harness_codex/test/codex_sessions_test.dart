@@ -49,7 +49,11 @@ final class _Rig {
       dial: () async {
         final server = FakeAppServer()..answer = _answer;
         servers.add(server);
-        return (channel: server as ByteChannel, close: () async {});
+        return (
+          channel: server as ByteChannel,
+          close: () async {},
+          runIcons: null,
+        );
       },
     );
     sessions = CodexSessions(link: link, harness: harnessRef);

@@ -94,6 +94,14 @@ final class CodexSsh {
 
   Future<void> close() => _connection.close();
 
+  Future<String> runIcons(List<String> roots, Duration timeout) async {
+    final result = await _connection.run(
+      shellCommand(projectIconsScript, roots),
+      timeout: timeout,
+    );
+    return utf8.decode(result.stdout, allowMalformed: true);
+  }
+
   Future<ByteChannel> _channel(String path) async {
     try {
       return await _connection.forwardLocalUnix(path);

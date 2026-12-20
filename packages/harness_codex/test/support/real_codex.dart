@@ -85,6 +85,7 @@ trust_level = "trusted"
     lines.add(socket);
     return (
       channel: _SocketChannel(socket) as ByteChannel,
+      runIcons: null,
       close: () async => socket.destroy(),
     );
   }

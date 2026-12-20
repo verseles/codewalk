@@ -224,6 +224,7 @@ final class CodexCatalogSource
   /// Codex keeps no list of directories people worked in but its threads.
   @override
   SessionCatalogRead<List<ProjectInfo>> projects() => _Job(() async {
+    final link = _server().link;
     final directories = <String>{};
     String? cursor;
     for (var page = 0; page < 10; page++) {
@@ -240,9 +241,13 @@ final class CodexCatalogSource
       cursor = jsonText(answer['nextCursor']);
       if (cursor == null) break;
     }
+    final icons = await link.projectIcons(directories);
     return [
       for (final directory in directories)
-        ProjectInfo(ProjectRef(harness.host, directory)),
+        ProjectInfo(
+          ProjectRef(harness.host, directory),
+          icon: icons[directory],
+        ),
     ];
   });
 

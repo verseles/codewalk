@@ -138,12 +138,15 @@ final class FakeCodex implements CodexUnderTest {
   @override
   String escalated(String command) => RealCodex.escalated(command);
 
+  Future<String> Function(List<String>, Duration)? runIcons;
+
   @override
   Future<CodexLine> dial() async {
     final conn = _FakeConn(this);
     _connections.add(conn);
     return (
       channel: conn.server as ByteChannel,
+      runIcons: runIcons,
       close: () async => conn.shut(),
     );
   }

@@ -2,7 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 
-import 'claude_scripts.dart';
+const claudeShellQuote = shellQuote;
+const claudeShellCommand = shellCommand;
+
+Future<Map<String, Uri>> claudeProjectIcons(
+  ClaudeShell shell,
+  Iterable<String> projects,
+) => readProjectIcons((roots, timeout) async {
+  final result = await shell.run(projectIconsScript, roots, timeout: timeout);
+  return result.stdoutText;
+}, projects);
 
 /// The separate output streams and exit status of one script run.
 final class ClaudeShellResult {

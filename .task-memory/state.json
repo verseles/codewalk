@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 110,
+  "artifact_seq": 111,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1846,6 +1846,22 @@
       "stage": "CONT48",
       "supersedes": null,
       "title": "2 testes pré-existentes corrigidos"
+    },
+    "A0111": {
+      "active": true,
+      "bytes": 256,
+      "created_at": "2026-12-20T01:01:46Z",
+      "evidence": "/tmp/opencode/cc-fix5/gate2-check-rerun.log /tmp/opencode/cc-fix5/gate2-native-rerun.log",
+      "id": "A0111",
+      "impact": "Ver se é regressão do bloco ou do neo",
+      "origin": "junior ses_d6f18e5d6ffeNzuiuvrc4yq27Z",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0111.md",
+      "purpose": "gate",
+      "rerun_when": "-",
+      "sha256": "ad05fe582635350e51f8687941eede05e6e9b1fb41466062a651fb5e1752279d",
+      "stage": "CONT48",
+      "supersedes": null,
+      "title": "Gate neo 5ac8f3a6: Timer pendente em testes de sessão"
     }
   },
   "checklist": [
@@ -3025,10 +3041,18 @@
     {
       "at": "2026-12-20T00:33:16Z",
       "text": "Gate 428aae65: as 2 falhas estão em arquivos que o bloco não tocou (terminal_extra_keys_test, claude_script_locks_test:306 limite 15s). Rodando os 2 na base 55817a4a no neo para provar se são anteriores."
+    },
+    {
+      "at": "2026-12-20T00:45:06Z",
+      "text": "Dono escolheu A: levar o favicon do projeto ao Codex neste bloco. Gate 5ac8f3a6 segue rodando (sinal do restante); senior valida o Codex no mercury para não disputar o neo com o gate."
+    },
+    {
+      "at": "2026-12-20T00:45:31Z",
+      "text": "Senior ícone Codex despachado ses_d6f16e0acffe5ya3ZaDdn8qJxt (spec /tmp/opencode/cc-fix5/codex-icon-spec.md), sem prepare porque o gate op_b1c8549f5925 está pendente; resultado será registrado por capture após o gate."
     }
   ],
-  "generation": 488,
-  "next_action": "Ler resultado da base; decidir correção; perguntas pendentes ao dono: ícone Codex (A/B) e autorização de revisão",
+  "generation": 493,
+  "next_action": "Capturar gate 5ac8f3a6; depois resultado do senior Codex; novo gate no SHA final; pedir autorização de revisão",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -3097,6 +3121,14 @@
       "stage": "CONT40",
       "status": "accepted",
       "text": "Copia no neo ~/.cache/codewalk-cc-runs/fixr3-1797699798 ficou sem apagar (neo offline)"
+    },
+    {
+      "at": "2026-12-20T01:02:05Z",
+      "id": "R0008",
+      "mitigation": "Atualizar o Flutter do neo para 3.50.1 com autorização do dono, ou rodar o gate no mercury",
+      "stage": "CONT48",
+      "status": "open",
+      "text": "Gate no neo inválido: neo tem Flutter 3.47.9, o projeto fixa 3.50.1 (ci.yml:7, mercury 3.50.1). As falhas de Timer pendente e variável de depuração só aparecem lá; o bloco não tocou lib/features."
     }
   ],
   "schema": 1,
@@ -3104,7 +3136,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-20T00:43:05Z",
+  "updated_at": "2026-12-20T01:02:05Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

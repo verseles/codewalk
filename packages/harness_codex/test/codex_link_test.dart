@@ -33,7 +33,11 @@ final class _Rig {
         if (fail case final failure?) throw failure;
         final server = FakeAppServer();
         servers.add(server);
-        return (channel: server as ByteChannel, close: () async => hungUp++);
+        return (
+          channel: server as ByteChannel,
+          close: () async => hungUp++,
+          runIcons: null,
+        );
       },
     );
     link.changes.listen(phases.add);
@@ -151,7 +155,11 @@ void main() {
       throwsA(isA<CodexCallException>()),
     );
     await link.close();
-    gate.complete((channel: server, close: () async => hungUp++));
+    gate.complete((
+      channel: server,
+      close: () async => hungUp++,
+      runIcons: null,
+    ));
     await Future<void>.delayed(const Duration(milliseconds: 5));
     await waiting;
     expect(hungUp, 1);

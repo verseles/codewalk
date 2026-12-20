@@ -669,6 +669,13 @@ void _fakeCodexRegression2() {
 
   test('projects come from more than one hundred threads', () async {
     final fake = FakeCodex();
+    const png =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    final batches = <List<String>>[];
+    fake.runIcons = (roots, timeout) async {
+      batches.add(roots);
+      return '${roots.indexOf('/fake/old') + 1} $png\n';
+    };
     addTearDown(fake.stop);
     final rig = _Rig(fake);
     addTearDown(rig.close);
@@ -677,10 +684,26 @@ void _fakeCodexRegression2() {
       fake.seedThread('/fake/project', name: 'p$i');
     }
     final projects = await rig.catalog.projects().result;
+    expect(batches.single, unorderedEquals(['/fake/project', '/fake/old']));
+    final icons = {for (final p in projects) p.ref.canonicalDirectory: p.icon};
+    expect(icons['/fake/old']?.data?.contentAsBytes(), base64Decode(png));
+    expect(icons['/fake/project'], isNull);
     expect(
       projects.map((project) => project.ref.canonicalDirectory),
       containsAll(['/fake/project', '/fake/old']),
     );
+  });
+
+  test('failed favicon discovery keeps the projects visible', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    fake.runIcons = (_, _) async => throw TimeoutException('icons');
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    fake.seedThread('/fake/project', name: 'one');
+    final project = (await rig.catalog.projects().result).single;
+    expect(project.ref.canonicalDirectory, '/fake/project');
+    expect(project.icon, isNull);
   });
 
   test('a failed model list says serviceUnavailable, not loading', () async {

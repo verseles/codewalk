@@ -1330,25 +1330,3 @@ final _launchTokenPattern = RegExp(r'^[A-Za-z0-9._:@/\[\]-]{1,200}$');
 /// Whether [value] is a safe model id or agent name for the launch script.
 bool isClaudeLaunchToken(String value) =>
     !value.startsWith('-') && _launchTokenPattern.hasMatch(value);
-
-/// Quotes [value] for a POSIX shell: single quotes, with `'\''` for a quote.
-String claudeShellQuote(String value) {
-  if (value.contains('\u0000')) {
-    throw ArgumentError.value(value, 'value', 'NUL cannot cross a shell');
-  }
-  return "'${value.replaceAll("'", r"'\''")}'";
-}
-
-/// Builds the remote command string:
-/// `sh -c <script> sh <args...>` with every part single-quoted.
-String claudeShellCommand(String script, Iterable<String> args) {
-  final buffer = StringBuffer('sh -c ')
-    ..write(claudeShellQuote(script))
-    ..write(' sh');
-  for (final argument in args) {
-    buffer
-      ..write(' ')
-      ..write(claudeShellQuote(argument));
-  }
-  return buffer.toString();
-}

@@ -1,11 +1,12 @@
 import 'dart:convert';
 
-import 'claude_shell.dart';
+typedef ProjectIconRun =
+    Future<String> Function(List<String> roots, Duration timeout);
 
-/// Claude Code has no project image field. Read conventional PNG favicons
+/// Read conventional PNG favicons
 /// in one bounded trip, without following links or executing project code.
-Future<Map<String, Uri>> claudeProjectIcons(
-  ClaudeShell shell,
+Future<Map<String, Uri>> readProjectIcons(
+  ProjectIconRun? run,
   Iterable<String> projects,
 ) async {
   final roots = projects
@@ -19,14 +20,10 @@ Future<Map<String, Uri>> claudeProjectIcons(
       .take(64)
       .toList();
   final icons = <String, Uri>{};
-  if (roots.isEmpty) return icons;
+  if (roots.isEmpty || run == null) return icons;
   try {
-    final result = await shell.run(
-      claudeProjectIconsScript,
-      roots,
-      timeout: const Duration(seconds: 4),
-    );
-    for (final line in const LineSplitter().convert(result.stdoutText)) {
+    final output = await run(roots, const Duration(seconds: 4));
+    for (final line in const LineSplitter().convert(output)) {
       final fields = line.split(' ');
       if (fields.length != 2) continue;
       final index = int.tryParse(fields.first);
@@ -49,7 +46,7 @@ Future<Map<String, Uri>> claudeProjectIcons(
   return icons;
 }
 
-const claudeProjectIconsScript = r'''
+const projectIconsScript = r'''
 i=0
 for root do
   i=$((i+1))

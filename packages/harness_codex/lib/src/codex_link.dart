@@ -9,7 +9,11 @@ import 'codex_json.dart';
 import 'codex_ssh.dart';
 
 /// An open way to the app-server: a channel, and what carries it.
-typedef CodexLine = ({ByteChannel channel, Future<void> Function() close});
+typedef CodexLine = ({
+  ByteChannel channel,
+  Future<void> Function() close,
+  ProjectIconRun? runIcons,
+});
 
 enum CodexLinkPhase {
   connecting,
@@ -49,7 +53,11 @@ final class CodexLink {
     dial: () async {
       final ssh = await connectCodexSsh(endpoint, access);
       try {
-        return (channel: await ssh.open(), close: ssh.close);
+        return (
+          channel: await ssh.open(),
+          close: ssh.close,
+          runIcons: ssh.runIcons,
+        );
       } on Object {
         unawaited(ssh.close().then((_) {}, onError: (Object _) {}));
         rethrow;
@@ -80,6 +88,9 @@ final class CodexLink {
   bool _probing = false;
 
   CodexLinkPhase get phase => _phase;
+
+  Future<Map<String, Uri>> projectIcons(Iterable<String> directories) =>
+      readProjectIcons(_line?.runIcons, directories);
 
   /// What the last try found; its status says why a link is refused.
   EndpointAssessment? get assessment => _assessment;
