@@ -234,7 +234,7 @@ description of this code.
 
 ### V2 project icons
 
-- **Given** the selected server supplies an optional project image
+- **Given** the selected server supplies an optional project image, or, for Claude Code and Codex servers reached over SSH, the project has a `favicon.png` (PNG up to 48 KB) in its root, `public/` or `web/` folder, read in one bounded trip over that connection without following links and skipped while the server is disconnected
 - **When** a project row, grouped header, matching picker result or default session-tab icon is shown
 - **Then** its existing icon slot shows that image, including SVG and supported raster formats; custom session icons and attention marks keep precedence
 - **Then** a missing, invalid, oversized or unavailable image keeps the themed folder or source glyph, without blocking the project or its conversations; a harness without project images needs no extra capability or control
@@ -1094,9 +1094,10 @@ A goal is an objective the harness pursues by itself, turn after turn, until it 
 - **Then** a prompt whose answer was lost is sent again with the same message identity, and Claude Code does not run that identity twice, so the prompt never runs twice
 - **Then** renaming and deleting work from the list without starting anything, and are refused while the conversation is running here or held by another process elsewhere; Continue in a copy starts a new conversation in the same project, titled with the localized "(copy)" suffix, and copies its uploaded attachments into the copy's private uploads folder with their paths rewritten; the copy is removed if that fails
 - **Then** undo restores the project's files to the checkpoint of the message it is pressed on and keeps the conversation whole; the app first confirms that only files are restored and sends nothing without that confirmation; there is no redo
-- **Then** a goal can be started, as an objective of up to 4,000 characters sent to Claude Code, from the composer's Goal control as on other servers; there is no pause, resume or clear for it here, and a read-only conversation shows the goal's status without starting one
+- **Then** a goal can be started, as an objective of up to 4,000 characters sent to Claude Code, from the composer's Goal control as on other servers or typed as `/goal <objective>`; it shows as met once Claude Code reports its condition met, in the open conversation and on reopening, and a queued goal that is cancelled before it starts leaves the previous goal in place; `/goal clear` is not taken as an objective; there is no pause, resume or clear for it here, and a read-only conversation shows the goal's status without starting one
+- **Then** the conversation's title at the top is the one the list shows, taken from the transcript or the name another `claude` process gave it, never a generic "Claude Code"
 - **Then** commands the agent left running in the background are listed and can be stopped, and Claude Code's own task list shows as the task list
-- **Then** usage shows the tokens of each turn and an estimated cost, and how full the context is when Claude Code reports it; the account's usage limits are not shown
+- **Then** usage shows the tokens of each turn and an estimated cost, and how full the context is when Claude Code reports it; the limits of the account the server's Claude Code is signed in to are read with that Claude Code's `/usage` over the same SSH connection, as on OpenCode servers, and nothing is shown when they cannot be read
 - **Then** images travel inside the message; any other file is uploaded to a private folder on the server and named in the message by its path, up to 8 files and 20 MiB for the whole message; an image whose base64 form exceeds 5,000,000 characters is refused
 - **Then** the file browser, search, `@` files and the editor never expose the Claude configuration directory or, for the default layout, its sibling `claude.json`; when that directory cannot be determined, files are unavailable rather than shown
 - **Then** the terminal is a shell over the same SSH connection: it ends when the connection does

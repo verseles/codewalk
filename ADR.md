@@ -4575,6 +4575,14 @@ Codex CLI has a native app-server (JSON-RPC) served by a shared daemon on a Unix
 - **Default permission mode.** A new Claude Code conversation starts in the Auto permission mode when the chosen model supports it, otherwise Ask; a mode picked by hand is kept. CodeWalk's Allow all (ADR-059) is unchanged and stays a separate local policy.
 - **Kept model catalog.** The app keeps, per saved server and Claude Code version, the model catalog the last run's `initialize` reported — only model value, display name, effort support and levels, and Auto support; never commands, agents, skills or descriptions — so a new conversation can choose a model before its first message. With nothing kept, no model list is shown until a run reports one.
 
+**Amendment (2026-12-20, owner decision).** The Usage bullet of the 2026-12-18 amendment is superseded; the rest stands.
+
+- **Usage.** Limits no longer stay hidden until Claude Code emits a rate-limit event: CodeWalk reads the account limits by running the server's own Claude Code `/usage` over the same SSH connection (the same reading OpenCode servers already use, ADR-066 provider quota), with Claude's own command constant in `packages/harness_claude` (`claude_usage.dart`); when it cannot read them nothing is shown. Risk: the print-mode output is undocumented and may change; rollback is the quota source returning no quota.
+- **Goals.** A goal's met or active status is read from the transcript's `goal_status` attachment (`met: true` → complete; `met: false` with a reason stays active), live at turn end and on reopening. A typed `/goal <objective>` is tracked like the Goal control; `/goal clear|pause|resume` are not objectives; a queued `/goal` cancelled before it starts restores the previous goal; objectives are stored redacted.
+- **Title.** The session title comes from the transcript or listing, or from the name another `claude` process gave it, never the "Claude Code" placeholder.
+- **Project icons.** Claude Code and Codex servers reached over SSH read an optional `favicon.png` (root, `public/`, `web/`; PNG ≤48 KB; ≤256 KB total output; no symlinks; skipped while disconnected) through a shared reader in `packages/codewalk_ssh`; the canonical field is `ProjectInfo.icon`; no new capability (a missing icon keeps the folder glyph).
+- **Terminal.** The SSH terminal had a decoder bug with `Uint8List` streams; fixed, no decision change.
+
 ### Context
 
 Claude Code has no shared daemon with a structured protocol. `claude --bg` sessions can only be attached to from a terminal, and Remote Control has no public protocol. The official programmable surface is `claude -p --input-format stream-json --output-format stream-json`, the protocol the Agent SDK speaks over stdio. D01 and D02 planned the CodeWalk Host for Claude Code. The Host is not built: `packages/harness_host` is a placeholder and #322–#332 are open. As with Codex, the owner wants no CodeWalk program to install, update or supervise on the server.
@@ -4604,6 +4612,6 @@ Claude Code has no shared daemon with a structured protocol. `claude --bg` sessi
 - ⚠️ Approvals wait while no app is open, and there is no push.
 - ⚠️ Each active session uses one `claude` process on the server. Idle processes are evicted.
 - ⚠️ Transcripts are an internal format that can change between versions. Read them as the official SDK does, tolerate unknown entries and keep recordings per version.
-- ⚠️ Still to prove: Android on mobile networks, macOS servers and a real account's limit events.
+- ⚠️ Still to prove: Android on mobile networks and macOS servers.
 - ❌ No Web support. Windows servers are unsupported.
 - **Rollback:** the harness kind is not selectable until enabled. Disabling it hides Claude Code servers without touching OpenCode or Codex.
