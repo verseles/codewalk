@@ -691,47 +691,16 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
       );
     }
     rememberInput(watch, line);
-    if (goal != null) beginGoalSend(watch, uuid);
-    final outcome = await sendWithReconcile(ref, watch, run, uuid, line);
-    final receipt = claudeSendReceipt(id, ref, outcome, nativeRef: uuid);
-    if (goal != null) finishGoalSend(ref, watch, uuid, goal, receipt);
-    return receipt;
-  }
-
-  /// Cancels a queued message by its message UUID (the canonical [input] id).
-  Future<CommandReceipt> cancelQueued(
-    SessionRef ref,
-    CommandId id,
-    ItemId input,
-  ) async {
-    final watch = watches[ref];
-    if (watch == null || closed) {
-      return claudeUnavailable(id, ref, 'session.cancelQueued', 'notWatched');
+    if (goal != null) beginGoalSend(ref, watch, uuid);
+    CommandReceipt? receipt;
+    try {
+      final outcome = await sendWithReconcile(ref, watch, run, uuid, line);
+      receipt = claudeSendReceipt(id, ref, outcome, nativeRef: uuid);
+      if (goal != null) finishGoalSend(ref, watch, uuid, goal, receipt);
+      return receipt;
+    } finally {
+      if (goal != null && receipt == null) forgetGoalSend(watch, uuid);
     }
-    if (watch.readOnly ||
-        (watch.ownershipUnknown && !claudeAttachedOwnRun(watch))) {
-      return claudeUnavailable(
-        id,
-        ref,
-        'session.cancelQueued',
-        'ownershipUnavailable',
-      );
-    }
-    final run = await attachedRunOrNull(ref, watch);
-    if (run == null) {
-      return claudeUnavailable(
-        id,
-        ref,
-        'session.cancelQueued',
-        'runUnavailable',
-      );
-    }
-    final requestId = claudeNewId();
-    final line = controlLine(requestId, 'cancel_async_message', {
-      'message_uuid': input.value,
-    });
-    final outcome = await writeWithRetry(run, line);
-    return claudeSendReceipt(id, ref, outcome, nativeRef: requestId);
   }
 
   /// Requests the current turn to stop. The run stays alive.
@@ -1483,5 +1452,6 @@ final class ClaudeWatch {
   final requests = <String, PermissionRequest>{};
   final resolved = <String>{};
   final pendingControls = <String, Completer<ControlAnswer?>>{};
-  final pendingGoals = <String>{};
+  final pendingGoals = <String, GoalObservation>{};
+  final optimisticGoals = <String, SessionGoal>{};
 }

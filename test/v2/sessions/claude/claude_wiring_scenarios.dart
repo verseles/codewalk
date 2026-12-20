@@ -503,9 +503,10 @@ void defineFakeClaudeWiringScenarios() {
         final (ref, handle) = await _create(h);
         final commands = handle.commands;
         expect(commands, isNotNull);
-        const objective = 'Finish token=abc123 SCRIPT:slow';
+        const rawObjective = 'Finish token=abc123 SCRIPT:slow';
+        final objective = redactCredentialText(rawObjective);
         expect(
-          await commands!.run(name: 'goal', arguments: objective),
+          await commands!.run(name: 'goal', arguments: rawObjective),
           SessionCommandOutcome.accepted,
         );
         await until(
@@ -518,7 +519,7 @@ void defineFakeClaudeWiringScenarios() {
         await _appendMetGoal(
           target,
           ref,
-          objective,
+          rawObjective,
           uuid: '00000000-0000-4000-8000-000000000031',
         );
         await until(

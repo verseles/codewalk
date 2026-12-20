@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_claude/harness_claude.dart';
 import 'package:harness_claude/src/claude_session_core.dart';
+import 'package:harness_claude/src/claude_session_observed.dart';
 import 'package:test/test.dart';
 
 import 'support/claude_harness.dart';

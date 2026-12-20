@@ -152,7 +152,14 @@ mixin ClaudeSessionEngine {
       }
       if (!isCurrentWatch(ref, watch) || watch.generation != gen) return;
       watch.directory ??= page?.directory;
-      watch.listedTitle = page?.title ?? watch.listedTitle;
+      final ownerName = external?.name;
+      if (ownerName != null) {
+        watch
+          ..title = ownerName
+          ..listedTitle = ownerName;
+      } else {
+        watch.listedTitle = page?.title ?? watch.listedTitle;
+      }
       final boundary = SnapshotBoundary(
         owner: SessionOwner(ref),
         hydrationGeneration: generation,
@@ -195,7 +202,7 @@ mixin ClaudeSessionEngine {
           hasMoreHistory: hasOlder,
         ),
       );
-      observeGoal(ref, page?.goal);
+      if (watch.pendingGoals.isEmpty) observeGoal(ref, page?.goal);
       watch
         ..catalog = null
         ..ownership = ownership
@@ -676,7 +683,7 @@ mixin ClaudeSessionEngine {
     } else if (frame is Result) {
       onResult(ref, watch);
     } else if (frame is CommandLifecycle) {
-      noteGoalLifecycle(watch, frame.commandUuid, frame.state);
+      noteGoalLifecycle(ref, watch, frame.commandUuid, frame.state);
       lists.add(ClaudeListChange.activity);
       if (frame.state == 'completed' || frame.state == 'cancelled') {
         lists.add(ClaudeListChange.sessions);
@@ -1396,29 +1403,6 @@ mixin ClaudeSessionEngine {
     mark(ref);
   }
 
-  SessionInfo sessionInfo(
-    SessionRef ref,
-    ClaudeWatch watch,
-    OwnershipInfo ownership,
-  ) {
-    final existing = store.peek(ref)?.info;
-    // A placeholder kept from an earlier projection never hides a real title.
-    final title =
-        watch.listedTitle ??
-        watch.title ??
-        existing?.title ??
-        claudeUntitledSessionTitle;
-    final dir = watch.directory ?? watch.systemCwd;
-    return SessionInfo(
-      ref: ref,
-      title: title,
-      ownership: ownership,
-      project: dir == null ? existing?.project : ProjectRef(ref.host, dir),
-      lineage: existing?.lineage ?? const SessionLineage(),
-      metadata: existing?.metadata,
-    );
-  }
-
   // --- periodic checks ------------------------------------------------------
 
   Future<void> ownershipTick() async {
@@ -1439,32 +1423,7 @@ mixin ClaudeSessionEngine {
       if (watch == null || closed) continue;
       if (watch.phase == ClaudeWatchPhase.reading) continue;
       await refreshOwnershipFor(ref, watch, agents: agents, infos: infos);
-      final after = watch.externalOwner;
-      if (after?.name != null && watch.title != after!.name) {
-        watch.title = after.name;
-        watch.listedTitle = after.name;
-        if (store.peek(ref) != null) {
-          reduceEvent(
-            ref,
-            SessionInfoChanged(
-              meta: meta(ref, 'title'),
-              info: sessionInfo(
-                ref,
-                watch,
-                watch.ownership ??
-                    claudeOwnership(
-                      now: now(),
-                      external: after,
-                      ownLive: false,
-                      runId: watch.run?.runId,
-                    ),
-              ),
-            ),
-          );
-          lists.add(ClaudeListChange.sessions);
-          mark(ref);
-        }
-      }
+      reassertOwnerTitle(ref, watch);
     }
   }
 

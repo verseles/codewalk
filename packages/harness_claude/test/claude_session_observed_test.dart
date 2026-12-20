@@ -3,10 +3,32 @@ import 'dart:io';
 
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_claude/harness_claude.dart';
+import 'package:harness_claude/src/claude_session_core.dart';
+import 'package:harness_claude/src/claude_session_observed.dart';
 import 'package:test/test.dart';
 
 import 'support/claude_harness.dart';
 import 'support/claude_sessions_support.dart';
+
+final class _ThrowingGoalSendSessions extends ClaudeSessionsCore {
+  _ThrowingGoalSendSessions({
+    required super.runs,
+    required super.harness,
+    required super.history,
+    required super.claudePath,
+  });
+
+  @override
+  Future<ClaudeSendOutcome> sendWithReconcile(
+    SessionRef ref,
+    ClaudeWatch watch,
+    ClaudeRun run,
+    String uuid,
+    String line,
+  ) async {
+    throw StateError('send failed');
+  }
+}
 
 SessionGoal _goal(
   GoalStatus status, {
@@ -196,6 +218,225 @@ void main() {
       () => sessions.store.peek(ref)!.info!.title == 'Named elsewhere',
       reason: 'external owner title',
     );
+    sessions.observeListed(ref, title: 'Listed after owner');
+    expect(sessions.store.peek(ref)!.info!.title, 'Named elsewhere');
+    await sessions.refresh(ref);
+    expect(sessions.store.peek(ref)!.info!.title, 'Named elsewhere');
+  });
+
+  test('a known /goal subcommand is not an objective', () async {
+    expect(claudeGoalObjective('/goal clear'), isNull);
+    expect(claudeGoalObjective('/goal pause'), isNull);
+    expect(claudeGoalObjective('/goal Ship it'), 'Ship it');
+    final t = setup();
+    final created = await t.sessions.create(
+      project: projectRef(t.harness),
+      title: 'Named',
+    );
+    final ref = created.ref;
+    await waitFor(() => t.sessions.catalog(ref) != null);
+    expect(
+      (await t.sessions.send(
+        ref,
+        const CommandId('goal-clear'),
+        text: '/goal clear',
+      )).state.known,
+      ReceiptState.accepted,
+    );
+    expect(t.sessions.store.peek(ref)!.goal?.goal, isNull);
+  });
+
+  test('a send that throws clears its pending /goal uuid', () async {
+    final harness = makeSessionsHarness(shell);
+    final history = FakeClaudeHistory();
+    final sessions = _ThrowingGoalSendSessions(
+      runs: sessionsRuns(harness),
+      harness: sessionHarnessRef,
+      history: history,
+      claudePath: harness.claudePath,
+    );
+    addTearDown(() async {
+      await sessions.close();
+      await killAllRuns(harness);
+      await harness.dispose();
+    });
+    final created = await sessions.create(
+      project: projectRef(harness),
+      title: 'Named',
+    );
+    final ref = created.ref;
+    await waitFor(() => sessions.catalog(ref) != null);
+    history.setNewest(
+      ref.nativeId,
+      const [],
+      goal: _goal(GoalStatus.complete, objective: 'Old objective'),
+    );
+    await expectLater(
+      sessions.send(
+        ref,
+        const CommandId('goal-throw'),
+        text: '/goal Finish later',
+      ),
+      throwsStateError,
+    );
+    expect(sessions.watches[ref]!.pendingGoals, isEmpty);
+    await sessions.refresh(ref);
+    expect(sessions.store.peek(ref)!.goal!.goal!.objective, 'Old objective');
+  });
+
+  test(
+    'a cancelled queued /goal restores the goal it replaced, or none',
+    () async {
+      for (final previous in [
+        _goal(GoalStatus.active, id: 'claude:old', objective: 'Old objective'),
+        null,
+      ]) {
+        final harness = makeSessionsHarness(shell);
+        final history = FakeClaudeHistory();
+        final sessions = makeSessions(harness, history);
+        addTearDown(() async {
+          await sessions.close();
+          await killAllRuns(harness);
+          await harness.dispose();
+        });
+        final created = await sessions.create(
+          project: projectRef(harness),
+          title: 'Named',
+        );
+        final ref = created.ref;
+        await waitFor(() => sessions.catalog(ref) != null);
+        if (previous != null) {
+          sessions.apply(
+            ref,
+            (meta) =>
+                GoalChanged(meta: meta, observation: GoalObservation(previous)),
+          );
+        }
+        history.setNewest(ref.nativeId, const [], goal: previous);
+        await sessions.send(
+          ref,
+          const CommandId('turn-mute'),
+          text: 'SCRIPT:mute',
+        );
+        const objective = 'Finish later';
+        final goalCommand = const CommandId('goal-cancelled');
+        expect(
+          (await sessions.send(
+            ref,
+            goalCommand,
+            text: '/goal $objective',
+          )).state.known,
+          ReceiptState.accepted,
+        );
+        await waitForStore(
+          sessions,
+          ref,
+          (s) =>
+              s.goal?.goal?.objective == objective &&
+              s.goal?.goal?.status.known == GoalStatus.active,
+          reason: 'optimistic queued goal',
+        );
+        expect(
+          (await sessions.cancelQueued(
+            ref,
+            const CommandId('cancel-goal'),
+            ItemId(claudeMessageUuid(goalCommand)),
+          )).state.known,
+          ReceiptState.accepted,
+        );
+        final expected = GoalObservation(previous);
+        await waitForStore(
+          sessions,
+          ref,
+          (s) => s.goal == expected,
+          reason: 'cancelled queued goal restores $previous',
+        );
+      }
+    },
+  );
+
+  test('hydration while a /goal is pending keeps the queued goal until its '
+      'turn ends', () async {
+    final harness = makeSessionsHarness(shell);
+    final history = FakeClaudeHistory();
+    final sessions = ClaudeSessionsCore(
+      runs: sessionsRuns(harness),
+      harness: sessionHarnessRef,
+      history: history,
+      claudePath: harness.claudePath,
+      startTimers: false,
+    );
+    addTearDown(() async {
+      await sessions.close();
+      await harness.dispose();
+    });
+    final id = claudeUuid();
+    final ref = sessionRef(id);
+    final old = _goal(
+      GoalStatus.complete,
+      id: 'claude:old',
+      objective: 'Old objective',
+    );
+    history.setNewest(id, const [], goal: old, title: 'Named');
+    sessions.watch(ref, title: 'Named');
+    await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+    expect(sessions.store.peek(ref)!.goal?.goal, old);
+    final watch = sessions.watches[ref]!;
+    const objective = 'Finish after resync';
+    final uuid = claudeUuid();
+    sessions.beginGoalSend(ref, watch, uuid);
+    sessions.finishGoalSend(
+      ref,
+      watch,
+      uuid,
+      objective,
+      claudeAccepted(const CommandId('goal-hydrate'), ref),
+    );
+    expect(sessions.store.peek(ref)!.goal?.goal?.objective, objective);
+    expect(
+      sessions.store.peek(ref)!.goal?.goal?.status.known,
+      GoalStatus.active,
+    );
+    await sessions.refresh(ref);
+    expect(sessions.store.peek(ref)!.goal?.goal?.objective, objective);
+    expect(
+      sessions.store.peek(ref)!.goal?.goal?.status.known,
+      GoalStatus.active,
+    );
+    sessions.noteGoalLifecycle(ref, watch, uuid, 'started');
+    history.setNewest(
+      id,
+      const [],
+      goal: _goal(GoalStatus.complete, objective: objective),
+      title: 'Named',
+    );
+    await sessions.refresh(ref);
+    expect(sessions.store.peek(ref)!.goal?.goal?.objective, objective);
+    expect(
+      sessions.store.peek(ref)!.goal?.goal?.status.known,
+      GoalStatus.complete,
+    );
+  });
+
+  test('a typed /goal stores the redacted objective', () async {
+    final t = setup();
+    final created = await t.sessions.create(
+      project: projectRef(t.harness),
+      title: 'Named',
+    );
+    final ref = created.ref;
+    await waitFor(() => t.sessions.catalog(ref) != null);
+    const raw = 'Ship with token=abc123 and keep going';
+    final redacted = redactCredentialText(raw);
+    expect(
+      (await t.sessions.send(
+        ref,
+        const CommandId('goal-credential'),
+        text: '/goal $raw',
+      )).state.known,
+      ReceiptState.accepted,
+    );
+    expect(t.sessions.store.peek(ref)!.goal!.goal!.objective, redacted);
   });
 
   test('a credential-like objective the transcript redacts still reaches '

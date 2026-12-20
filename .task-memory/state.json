@@ -3085,10 +3085,30 @@
     {
       "at": "2026-12-20T02:45:43Z",
       "text": "R1: Inkling-2-small-max-S falhou no await (sem entrega); falha técnica, ignorado nesta rodada (outros relatórios existem)."
+    },
+    {
+      "at": "2026-12-20T02:54:59Z",
+      "text": "fix-rv1 commitado 7d930e9e (engine 1499 linhas). R2 obrigatória (fix 3 mexe em comportamento/concorrência do goal ao vivo): resume dos 7 com sessão (CC, DS, Inkling2Mini, Subq, luna, GPT-F, Inkling-2-small); handshake falhos ficam fora."
+    },
+    {
+      "at": "2026-12-20T03:22:53Z",
+      "text": "R2 w002: CC 8064, DS 4177, Subq 4896 entregues; Inkling2Mini lost (rung 1); GPT luna/F failed de novo (cota); Inkling-2-small-S liberado."
+    },
+    {
+      "at": "2026-12-20T03:23:12Z",
+      "text": "R2 parcial: DS1 (eco do /goal na fila apaga pendente) REJEITADO: a linha 12 do queue.jsonl é d:'>' (escrita do app), o eco real do Claude é a linha 67, depois de started (64). Aceitos: DS2 reafirmar nome externo quando listedTitle difere; Subq1 '/goal clear' não é objetivo; Subq2 try/finally remove pendente se o envio lança; Subq3 extrair parte do engine (1499). CC r2 inválido -> rung 1 depois do rung do Inkling2Mini."
+    },
+    {
+      "at": "2026-12-20T04:08:04Z",
+      "text": "Inkling2Mini rung 1 falhou -> excluído da rodada (perda não recuperada). Rung 1 inválido para CC-haiku."
+    },
+    {
+      "at": "2026-12-20T04:09:31Z",
+      "text": "R2 julgada. CC rung 1 recuperado. Aceitos: nome externo reafirmado quando listedTitle difere (DS2, CC5); '/goal clear' (Subq1); try/finally no envio (Subq2, CC4); /goal na fila cancelado restaura o goal anterior (CC1); hidratação não sobrescreve goal pendente (CC2); objetivo guardado já redigido (CC3); extrair parte do engine 1499 (Subq3). Rejeitado DS1 (direção do frame lida errada; eco real na linha 67 após started). Falhas: GPT luna/F cota, Inkling2Mini perda não recuperada, Inkling-2-small-S sem entrega. R3 (2a re-revisão) obrigatória: mexe em concorrência do goal. Spec fix-rv2-spec.md."
     }
   ],
-  "generation": 504,
-  "next_action": "Aguardar fix-rv1 e gate",
+  "generation": 509,
+  "next_action": "Senior (DeepSeek backup) fix-rv2",
   "pending_operation": {
     "expected_bytes": 3000,
     "expected_seconds": 2400,
@@ -3179,7 +3199,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-20T02:45:43Z",
+  "updated_at": "2026-12-20T04:09:31Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
