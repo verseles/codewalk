@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 108,
+  "artifact_seq": 110,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1814,6 +1814,38 @@
       "stage": "CONT46",
       "supersedes": null,
       "title": "Senior fix5-resume: 5 correções Claude Code"
+    },
+    "A0109": {
+      "active": true,
+      "bytes": 200,
+      "created_at": "2026-12-20T00:33:05Z",
+      "evidence": "/tmp/opencode/cc-fix5/gate-check-rerun.log /tmp/opencode/cc-fix5/gate-native-rerun.log",
+      "id": "A0109",
+      "impact": "Ver se falham na base 55817a4a",
+      "origin": "junior ses_d6f2ebd39ffe856Gq0CVbZGzdC",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0109.md",
+      "purpose": "gate",
+      "rerun_when": "-",
+      "sha256": "fe8d8145912b738002390837571ef4da42531a85dae705f98419636522ae59f7",
+      "stage": "CONT48",
+      "supersedes": null,
+      "title": "Gate neo 428aae65: 2 falhas"
+    },
+    "A0110": {
+      "active": true,
+      "bytes": 187,
+      "created_at": "2026-12-20T00:43:05Z",
+      "evidence": "/tmp/opencode/cc-fix5/tf-*.log",
+      "id": "A0110",
+      "impact": "Commit próprio e gate",
+      "origin": "senior ses_d6f1e4e78ffet0zVyGnKI7ZOcz",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0110.md",
+      "purpose": "test-fix",
+      "rerun_when": "-",
+      "sha256": "6b85a1bca1ccf5020debe2463ab12b0e6517cae54ed90c11cd9d30bf5f16110c",
+      "stage": "CONT48",
+      "supersedes": null,
+      "title": "2 testes pré-existentes corrigidos"
     }
   },
   "checklist": [
@@ -2219,24 +2251,24 @@
       "depends": [],
       "id": "CONT46",
       "label": "Corrigir o Goal cumprido que segue em andamento",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Goal, título, ícone e terminal em 428aae65",
+      "status": "done",
+      "validation": "senior: harness 429, app 141 no neo"
     },
     {
       "depends": [],
       "id": "CONT47",
       "label": "Mostrar a cota do Claude Code no botão de contexto",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "Cota via /usage SSH (claude_quota_source.dart) em 428aae65",
+      "status": "done",
+      "validation": "quota 12 no neo"
     },
     {
       "depends": [],
       "id": "CONT48",
       "label": "Validar o bloco com checagens focadas e gate",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     },
     {
@@ -2985,10 +3017,18 @@
     {
       "at": "2026-12-20T00:01:59Z",
       "text": "Dono corrigiu: pediu verificar se o harness Codex tem problemas similares aos 5 do Claude Code. Despachar pleno read-only (código + protocolo real do codex 0.173.0 em dir descartável), em paralelo ao senior fix5. Spec /tmp/opencode/cc-fix5/codex-check.md. Pendente de op: senior op_6a68925dde45 (só uma op permitida) -> resultado do pleno registrado por validate/checkpoint ao chegar."
+    },
+    {
+      "at": "2026-12-20T00:19:29Z",
+      "text": "Commit de fronteira 428aae65 (base 55817a4a). Senior excluiu 2 suítes CLAUDE_LIVE achando que mandam prompt real; na verdade usam mock_messages.py com credencial falsa -> o gate roda a suíte inteira. Ícone: OpenCode traz ícone do servidor; Claude agora lê favicon PNG via SSH; Codex não tem ícone de imagem (pleno avaliou só o projeto) -> perguntar ao dono se estende ao Codex. Gate neo via junior ses_d6f2ebd39ffe856Gq0CVbZGzdC."
+    },
+    {
+      "at": "2026-12-20T00:33:16Z",
+      "text": "Gate 428aae65: as 2 falhas estão em arquivos que o bloco não tocou (terminal_extra_keys_test, claude_script_locks_test:306 limite 15s). Rodando os 2 na base 55817a4a no neo para provar se são anteriores."
     }
   ],
-  "generation": 479,
-  "next_action": "Aguardar senior fix5 e pleno codex-check",
+  "generation": 488,
+  "next_action": "Ler resultado da base; decidir correção; perguntas pendentes ao dono: ícone Codex (A/B) e autorização de revisão",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -3064,7 +3104,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-20T00:18:41Z",
+  "updated_at": "2026-12-20T00:43:05Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -3274,6 +3314,13 @@
       "check": "Codex @55817a4a tem os 5 problemas do Claude Code? (pleno ses_d6f3e8ab6ffeYoZxxYGAaq3m5K + app-server real 0.173.0)",
       "criterion": null,
       "evidence": "Não nos 5: goal complete via thread/goal/updated e goal/get; cota via account/rateLimits/read (observado); título name??preview, conversa nova mostra Sem título só até o reload após o 1o turno; projeto do cwd mantido no rename; terminal via _project+terminalFor. 118 testes codex verdes. Logs /tmp/opencode/cc-fix5/codex-probe.log codex-tests.log",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-20T00:37:14Z",
+      "check": "2 falhas do gate 428aae65 na base 55817a4a no neo",
+      "criterion": null,
+      "evidence": "Base também falha: terminal_extra_keys_test (Android with keyboard inset...) e claude_script_locks_test 15.10s>15s (2/2). Anteriores ao bloco; corrigir em commit próprio.",
       "outcome": "info"
     }
   ]

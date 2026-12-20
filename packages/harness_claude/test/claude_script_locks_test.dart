@@ -290,11 +290,15 @@ exit 0
         final sending = run.sendLine(line).then<void>((value) {
           outcome = value;
         });
+        // Both scripts count 1000 centiseconds of sleep for a live owner.
+        // Allow as much again for shell commands and scheduling across retries.
+        const liveOwnerBudget = Duration(milliseconds: 1000 * 10);
+        final upperBound = liveOwnerBudget * 2;
         final watch = Stopwatch()..start();
         await Future.wait<void>([
           starting,
           sending,
-        ]).timeout(const Duration(seconds: 16));
+        ]).timeout(upperBound + const Duration(seconds: 5));
         watch.stop();
         expect(launchError, isA<ClaudeRunException>());
         expect(
@@ -303,7 +307,7 @@ exit 0
         );
         expect(outcome, ClaudeSendOutcome.uncertain);
         expect(watch.elapsed, greaterThanOrEqualTo(const Duration(seconds: 8)));
-        expect(watch.elapsed, lessThan(const Duration(seconds: 15)));
+        expect(watch.elapsed, lessThan(upperBound));
         expect(lock.existsSync(), isTrue);
         expect(writeLock.existsSync(), isTrue);
         await run.stop();

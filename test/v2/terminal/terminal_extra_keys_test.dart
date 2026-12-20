@@ -79,10 +79,22 @@ Widget _wrap(Widget child, {double width = 360}) => MaterialApp(
   ),
 );
 
+// Some Flutter bindings check foundation globals before addTearDown runs.
+WidgetTesterCallback _restorePlatform(WidgetTesterCallback body) {
+  return (tester) async {
+    final previous = debugDefaultTargetPlatformOverride;
+    try {
+      await body(tester);
+    } finally {
+      debugDefaultTargetPlatformOverride = previous;
+    }
+  };
+}
+
 void main() {
   testWidgets(
     'hidden on desktop and hidden on Android when keyboard inset is zero',
-    (tester) async {
+    _restorePlatform((tester) async {
       final session = _MockSession();
       addTearDown(session.dispose);
       final controller = SessionTerminalController(
@@ -102,16 +114,13 @@ void main() {
       tester.view.viewInsets = FakeViewPadding.zero;
       await tester.pumpWidget(_wrap(TerminalExtraKeys(controller: controller)));
       expect(find.byKey(const ValueKey('terminal-extra-keys')), findsNothing);
-
-      debugDefaultTargetPlatformOverride = null;
-    },
+    }),
   );
 
   testWidgets(
     'Android with keyboard inset shows bar, one-shot Ctrl/Alt, arrow hold-repeat (400ms -> 50ms), and wraps cleanly at 24dp floor',
-    (tester) async {
+    _restorePlatform((tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       addTearDown(tester.view.reset);
 
       tester.view.physicalSize = const Size(360, 640);
@@ -199,6 +208,6 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
       expect(find.byType(Wrap), findsOneWidget);
-    },
+    }),
   );
 }
