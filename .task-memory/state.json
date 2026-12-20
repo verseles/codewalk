@@ -3049,11 +3049,54 @@
     {
       "at": "2026-12-20T00:45:31Z",
       "text": "Senior ícone Codex despachado ses_d6f16e0acffe5ya3ZaDdn8qJxt (spec /tmp/opencode/cc-fix5/codex-icon-spec.md), sem prepare porque o gate op_b1c8549f5925 está pendente; resultado será registrado por capture após o gate."
+    },
+    {
+      "at": "2026-12-20T01:03:04Z",
+      "text": "Senior Codex ícone (ses_d6f16e0acffe5ya3ZaDdn8qJxt) entregue: leitor compartilhado em packages/codewalk_ssh/lib/src/project_icons.dart (+shell_command.dart), Codex em codex_catalog_source.dart:244-249 e codex_ssh.dart:97; Claude mantém claudeProjectIcons como invólucro. Mercury: analyze e import_rules ok; app 107, Codex 54, SSH 12. Suíte Claude inteira estourou tempo no ARM (414), falhas repassaram isoladas. Commit 6727542c81b82c69a047e9f6f2abfb00f1317b9a."
+    },
+    {
+      "at": "2026-12-20T01:05:34Z",
+      "text": "Dono: 'atualizar sempre' -> A e regra permanente: manter o Flutter do neo na versão fixada em ci.yml (FLUTTER_VERSION). Atualizando ~/flutter do neo 3.47.9 -> 3.50.1 (git fetch + checkout da tag). Propor a regra no AGENTS.md ao fim."
+    },
+    {
+      "at": "2026-12-20T01:18:40Z",
+      "text": "Dono: 'Flow direto' -> modo flow, sem gates de autorização. Conforme AGENTS.md do projeto: revisores em paralelo ao gate, aplicar achados, docs, squash, push e release minor v2.42.0 + watch-release."
+    },
+    {
+      "at": "2026-12-20T01:19:09Z",
+      "text": "Revisão r1 (flow): review_id rvw_20261220T011845Z_70c008fb, job key codewalk-claude-goal-quota-20261220T011909Z-f5d3, dir /home/ubuntu/codewalk-rel, ROLE INDEPENDENT CODE REVIEW HELPER, WORK ITEM codewalk-claude-goal-quota, boundary 55817a4a..6727542c, todos os helper* via helper_batch run --all; payload /tmp/opencode/cc-fix5/review/payload.md. Sem prepare: gate op_b48101f98082 pendente; capturar revisão depois do gate."
+    },
+    {
+      "at": "2026-12-20T01:38:12Z",
+      "text": "Dono: ao final, manter ~/MEGA/WORK/codewalk atualizado (pull). Plano: após o push/release, git pull --ff-only lá preservando as edições do dono (ROADMAP.md, skills-lock.json, .agents/...); .task-memory/ viva é guardada antes e restaurada depois, porque o pull a sobrescreveria."
+    },
+    {
+      "at": "2026-12-20T02:33:27Z",
+      "text": "Revisão r1 wave w001: entregues CC-haiku 7254, DeepSeek 5546, Inkling2Mini 5723, SubqSavant 3206; falharam GPT-6-luna e GPT-6.3-astra-low-F (Resume); handshake falhou Gemini, Kimi, MiniMax, Step; Inkling-2-small-S liberado (await). Index /tmp/opencode/helper-batch-codewalk-claude-goal-quota-20261220T011909Z-f5d3/w001-run/index.json"
+    },
+    {
+      "at": "2026-12-20T02:34:16Z",
+      "text": "R1 julgada (4 relatórios; GPT-luna e GPT-F falharam por cota ChatGPT, sem stand-in do mesmo modelo; Gemini/Kimi/MiniMax/Step handshake; Inkling-2-small-S aguardando). Aceitos: 1 título externo sombreado por listedTitle (CC,DS,Ink); 2 objetivo com credencial redigida não casa (CC,Subq); 3 /goal digitado não aparece ao vivo em conversa com título (DS); 4 ícones esperam conexão até 20s (DS); 5 teto total na saída de ícones (CC); 6 comando de cota próprio do Claude (CC); docs BEHAVIOR/ADR-073 cota (Ink, etapa de docs). Rejeitados: goal_status nunca escrito (especulativo), blocked (met:false+reason é 'ainda não', continua ativo), saída de /usage sem teto (pequena, comando nosso), janela >2MiB (aceito), releitura de não titulados e cache de ícones (custo baixo). Sem -F entregue -> sem dissent. Spec /tmp/opencode/cc-fix5/fix-rv1-spec.md."
+    },
+    {
+      "at": "2026-12-20T02:34:36Z",
+      "text": "Senior padrão (ChatGPT) caiu por cota; backup 1 DeepSeek v4.1 Flash high despachado: ses_d6eb2fe39ffevgO4scgjsqw80P (fix-rv1)."
+    },
+    {
+      "at": "2026-12-20T02:45:43Z",
+      "text": "R1: Inkling-2-small-max-S falhou no await (sem entrega); falha técnica, ignorado nesta rodada (outros relatórios existem)."
     }
   ],
-  "generation": 493,
-  "next_action": "Capturar gate 5ac8f3a6; depois resultado do senior Codex; novo gate no SHA final; pedir autorização de revisão",
-  "pending_operation": null,
+  "generation": 504,
+  "next_action": "Aguardar fix-rv1 e gate",
+  "pending_operation": {
+    "expected_bytes": 3000,
+    "expected_seconds": 2400,
+    "id": "op_b48101f98082",
+    "kind": "subagent",
+    "prepared_at": "2026-12-20T01:09:22Z",
+    "purpose": "Gate neo 6727542c (Flutter 3.50.1)"
+  },
   "queued_followups": [
     {
       "at": "2026-12-17T14:37:18Z",
@@ -3136,7 +3179,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-20T01:02:05Z",
+  "updated_at": "2026-12-20T02:45:43Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -3354,6 +3397,13 @@
       "criterion": null,
       "evidence": "Base também falha: terminal_extra_keys_test (Android with keyboard inset...) e claude_script_locks_test 15.10s>15s (2/2). Anteriores ao bloco; corrigir em commit próprio.",
       "outcome": "info"
+    },
+    {
+      "at": "2026-12-20T01:09:22Z",
+      "check": "Flutter do neo atualizado",
+      "criterion": null,
+      "evidence": "checkout 3.50.1 + precache linux/android rc=0",
+      "outcome": "pass"
     }
   ]
 }

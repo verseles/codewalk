@@ -25,3 +25,4 @@ export 'src/claude_shell.dart';
 export 'src/claude_transcript_parser.dart';
 export 'src/claude_transcript_summary.dart';
 export 'src/claude_transcripts.dart';
+export 'src/claude_usage.dart';

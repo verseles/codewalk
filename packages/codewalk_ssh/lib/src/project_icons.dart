@@ -48,6 +48,9 @@ Future<Map<String, Uri>> readProjectIcons(
 
 const projectIconsScript = r'''
 i=0
+total=0
+limit=262144
+stop=0
 for root do
   i=$((i+1))
   [ -d "$root" ] && [ ! -L "$root" ] || continue
@@ -56,10 +59,16 @@ for root do
     [ ! -L "$dir" ] && [ ! -L "$file" ] && [ -f "$file" ] && [ -r "$file" ] || continue
     size=$(wc -c < "$file") || continue
     [ "$size" -gt 0 ] && [ "$size" -le 48000 ] || continue
-    printf '%s ' "$i"
-    dd if="$file" bs=48000 count=1 2>/dev/null | base64 | tr -d '\n'
-    printf '\n'
+    encoded=$(dd if="$file" bs=48000 count=1 2>/dev/null | base64 | tr -d '\n')
+    line="$i $encoded"
+    if [ $((total + ${#line} + 1)) -gt "$limit" ]; then
+      stop=1
+      break
+    fi
+    printf '%s\n' "$line"
+    total=$((total + ${#line} + 1))
     break
   done
+  [ "$stop" -eq 0 ] || break
 done
 ''';

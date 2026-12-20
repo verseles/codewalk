@@ -61,20 +61,6 @@ final class ClaudeGoalPort implements SessionGoalPort {
       switch (receipt.state.known) {
         case ReceiptState.accepted:
         case ReceiptState.duplicate:
-          _slot.sessions.apply(
-            _ref,
-            (meta) => GoalChanged(
-              meta: meta,
-              observation: GoalObservation(
-                SessionGoal(
-                  id: 'claude:${_slot.now().microsecondsSinceEpoch}',
-                  objective: text,
-                  status: const OpenValue.known(GoalStatus.active),
-                  updatedAt: _slot.now().toUtc(),
-                ),
-              ),
-            ),
-          );
           _slot.publish(_ref);
           return SessionGoalOutcome.done;
         case ReceiptState.rejected:

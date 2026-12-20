@@ -1,8 +1,7 @@
 import 'dart:async';
 
 import 'package:codewalk_core/codewalk_core.dart';
-import 'package:harness_opencode/harness_opencode.dart'
-    show OpenCodeClaudeUsageClient;
+import 'package:harness_claude/harness_claude.dart' show claudeUsageCommand;
 
 import '../../shared/quotas/provider_quota_source.dart';
 import '../sessions/claude/claude_models.dart';
@@ -27,10 +26,10 @@ final class ClaudeQuotaSource implements ProviderQuotaSource {
     }
   }
 
-  /// The command an OpenCode server runs for the same report, started from
-  /// the Claude Code the probe found, in the home directory and without input.
+  /// Claude Code's own `/usage` command, started from the Claude Code the
+  /// probe found, in the home directory and without input.
   static final script = () {
-    const command = OpenCodeClaudeUsageClient.command;
+    const command = claudeUsageCommand;
     assert(command.startsWith('claude '));
     return 'cd "\$HOME" 2>/dev/null || cd /; '
         'exec "\$1" ${command.substring('claude '.length)} </dev/null';

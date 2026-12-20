@@ -458,7 +458,9 @@ final class ClaudeCatalogSource
         final directory = row.directory;
         if (directory != null) seen.add(directory);
       }
-      final icons = await claudeProjectIcons(server.runs.shell, seen);
+      final icons = server.connection == null
+          ? const <String, Uri>{}
+          : await claudeProjectIcons(server.runs.shell, seen);
       return [
         for (final directory in seen)
           ProjectInfo(

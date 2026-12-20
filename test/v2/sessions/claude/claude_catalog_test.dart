@@ -264,6 +264,49 @@ void main() {
     },
   );
 
+  test('projects skips icons while the server is disconnected', () async {
+    final harness = makeClaudeHarness();
+    addTearDown(harness.dispose);
+    seedScenario(
+      harness,
+      'text',
+      replaceCwd: harness.project.path,
+      modifiedAt: DateTime.utc(2026, 1, 1, 0, 0, 20),
+    );
+    const png =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    File(
+      '${harness.project.path}/favicon.png',
+    ).writeAsBytesSync(base64Decode(png));
+    final connection = connectionFor(harness);
+    final source = catalogFor(connection);
+    addTearDown(() async {
+      source.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    await source.list(SessionQuery()).result;
+    final online = await source.projects().result;
+    expect(online.single.icon?.data?.contentAsBytes(), isNotNull);
+    final iconRuns = connection.commands
+        .where((command) => scriptNamesOf(command).containsKey('icons'))
+        .length;
+    expect(iconRuns, 1);
+
+    connection.drop();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final watch = Stopwatch()..start();
+    final offline = await source.projects().result;
+    watch.stop();
+    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(offline.single.icon, isNull);
+    expect(
+      connection.commands
+          .where((command) => scriptNamesOf(command).containsKey('icons'))
+          .length,
+      iconRuns,
+    );
+  });
+
   test('projects reads only transcript heads and never tails', () async {
     final harness = makeClaudeHarness();
     addTearDown(harness.dispose);

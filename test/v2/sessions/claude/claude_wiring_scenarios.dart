@@ -11,6 +11,7 @@ import 'package:codewalk/shared/sessions/command_ids.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
 import 'package:codewalk/shared/sessions/prompt_outbox.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
+import 'package:codewalk/shared/sessions/session_composer_catalog.dart';
 import 'package:codewalk/shared/sessions/session_goal.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_shells.dart';
@@ -149,6 +150,37 @@ Future<List<String>> _userTexts(ClaudeLiveHandle handle) async => [
   for (final item in handle.current.state!.timeline.whereType<UserInput>())
     item.text,
 ];
+
+Future<void> _appendMetGoal(
+  ClaudeUnderTest target,
+  SessionRef ref,
+  String objective, {
+  required String uuid,
+}) async {
+  final projects = Directory('${target.configRoot}/projects');
+  File? transcript;
+  await until(() {
+    if (!projects.existsSync()) return false;
+    transcript = projects
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((file) => file.path.endsWith('/${ref.nativeId}.jsonl'))
+        .firstOrNull;
+    return transcript?.readAsStringSync().endsWith('\n') == true;
+  }, 'transcript for ${ref.nativeId}');
+  final parent = jsonDecode(transcript!.readAsLinesSync().last) as Map;
+  transcript!.writeAsStringSync(
+    '${jsonEncode({
+      'type': 'attachment',
+      'uuid': uuid,
+      'parentUuid': parent['uuid'],
+      'sessionId': ref.nativeId,
+      'timestamp': DateTime.now().toUtc().toIso8601String(),
+      'attachment': {'type': 'goal_status', 'condition': objective, 'met': true},
+    })}\n',
+    mode: FileMode.append,
+  );
+}
 
 void defineSharedClaudeWiringScenarios({
   required String label,
@@ -461,6 +493,68 @@ void defineFakeClaudeWiringScenarios() {
         expect(
           reopened.current.state!.goal?.goal?.status.known,
           GoalStatus.complete,
+        );
+      },
+    );
+    test(
+      'a typed /goal command shows the goal at once and reads met later',
+      () async {
+        final h = _envOf(target);
+        final (ref, handle) = await _create(h);
+        final commands = handle.commands;
+        expect(commands, isNotNull);
+        const objective = 'Finish token=abc123 SCRIPT:slow';
+        expect(
+          await commands!.run(name: 'goal', arguments: objective),
+          SessionCommandOutcome.accepted,
+        );
+        await until(
+          () =>
+              handle.current.state!.goal?.goal?.objective == objective &&
+              handle.current.state!.goal?.goal?.status.known ==
+                  GoalStatus.active,
+          'optimistic goal from a typed command',
+        );
+        await _appendMetGoal(
+          target,
+          ref,
+          objective,
+          uuid: '00000000-0000-4000-8000-000000000031',
+        );
+        await until(
+          () =>
+              handle.current.state!.goal?.goal?.status.known ==
+              GoalStatus.complete,
+          'typed command goal met',
+        );
+      },
+    );
+    test(
+      'a typed /goal prompt shows the goal at once and reads met later',
+      () async {
+        final h = _envOf(target);
+        final (ref, handle) = await _create(h);
+        const objective = 'Finish the second release SCRIPT:slow';
+        final submitted = await _submit(handle, '/goal $objective');
+        expect(submitted.entry, isNotNull, reason: submitted.refusal);
+        await until(
+          () =>
+              handle.current.state!.goal?.goal?.objective == objective &&
+              handle.current.state!.goal?.goal?.status.known ==
+                  GoalStatus.active,
+          'optimistic goal from a typed prompt',
+        );
+        await _appendMetGoal(
+          target,
+          ref,
+          objective,
+          uuid: '00000000-0000-4000-8000-000000000032',
+        );
+        await until(
+          () =>
+              handle.current.state!.goal?.goal?.status.known ==
+              GoalStatus.complete,
+          'typed prompt goal met',
         );
       },
     );

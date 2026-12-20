@@ -661,6 +661,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
       return claudeRejected(id, ref, 'invalidSelection', invalid);
     }
     final uuid = claudeMessageUuid(id);
+    final goal = claudeGoalObjective(text);
     final line = userLine(
       uuid,
       text,
@@ -690,8 +691,11 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
       );
     }
     rememberInput(watch, line);
+    if (goal != null) beginGoalSend(watch, uuid);
     final outcome = await sendWithReconcile(ref, watch, run, uuid, line);
-    return claudeSendReceipt(id, ref, outcome, nativeRef: uuid);
+    final receipt = claudeSendReceipt(id, ref, outcome, nativeRef: uuid);
+    if (goal != null) finishGoalSend(ref, watch, uuid, goal, receipt);
+    return receipt;
   }
 
   /// Cancels a queued message by its message UUID (the canonical [input] id).
@@ -1443,8 +1447,8 @@ final class ClaudeWatch {
   Selection selection;
   String? title;
 
-  /// The title the transcript or the session list derives, used while no
-  /// name of the session's own is known.
+  /// The newest known title: the transcript's or list's, a rename, or an
+  /// external owner's name, shown over the watch's earlier title.
   String? listedTitle;
   int observation = 0;
   ClaudeExternalOwner? externalOwner;
@@ -1479,4 +1483,5 @@ final class ClaudeWatch {
   final requests = <String, PermissionRequest>{};
   final resolved = <String>{};
   final pendingControls = <String, Completer<ControlAnswer?>>{};
+  final pendingGoals = <String>{};
 }

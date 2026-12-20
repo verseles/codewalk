@@ -660,6 +660,7 @@ mixin ClaudeSessionEngine {
       }
       mark(ref);
     }
+    if (frame is UserMessage) noteGoalInput(watch, frame.id);
     if (frame is PermissionRequest) {
       watch.requests[frame.requestId] = frame;
       watch.resolved.remove(frame.requestId);
@@ -675,6 +676,7 @@ mixin ClaudeSessionEngine {
     } else if (frame is Result) {
       onResult(ref, watch);
     } else if (frame is CommandLifecycle) {
+      noteGoalLifecycle(watch, frame.commandUuid, frame.state);
       lists.add(ClaudeListChange.activity);
       if (frame.state == 'completed' || frame.state == 'cancelled') {
         lists.add(ClaudeListChange.sessions);
@@ -1440,6 +1442,7 @@ mixin ClaudeSessionEngine {
       final after = watch.externalOwner;
       if (after?.name != null && watch.title != after!.name) {
         watch.title = after.name;
+        watch.listedTitle = after.name;
         if (store.peek(ref) != null) {
           reduceEvent(
             ref,
