@@ -364,6 +364,10 @@ void defineSharedClaudeWiringScenarios({
         expect(goals.accepts('x' * 4001), isFalse);
         expect(goals.accepts('a\nb'), isFalse);
         expect(goals.accepts('/clear'), isFalse);
+        for (final word in ['clear', ' Pause ', 'RESUME']) {
+          expect(goals.accepts(word), isFalse, reason: word);
+        }
+        expect(goals.accepts('clear the cache'), isTrue);
         expect(goals.accepts('Ship the release'), isTrue);
         expect(
           await goals.act(SessionGoalAction.clear),

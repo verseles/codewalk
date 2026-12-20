@@ -1452,6 +1452,8 @@ final class ClaudeWatch {
   final requests = <String, PermissionRequest>{};
   final resolved = <String>{};
   final pendingControls = <String, Completer<ControlAnswer?>>{};
-  final pendingGoals = <String, GoalObservation>{};
+  final pendingGoals = <String>{};
   final optimisticGoals = <String, SessionGoal>{};
+  final seenGoals = <String, bool>{};
+  bool goalRefreshWithheld = false;
 }

@@ -1,4 +1,5 @@
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:harness_claude/harness_claude.dart' show claudeGoalSubcommand;
 
 import '../../../shared/sessions/command_ids.dart';
 import '../../../shared/sessions/session_goal.dart';
@@ -38,7 +39,8 @@ final class ClaudeGoalPort implements SessionGoalPort {
         text.length <= objectiveLimit &&
         !text.contains('\n') &&
         !text.contains('\r') &&
-        !text.startsWith('/');
+        !text.startsWith('/') &&
+        !claudeGoalSubcommand(text);
   }
 
   @override

@@ -202,7 +202,7 @@ mixin ClaudeSessionEngine {
           hasMoreHistory: hasOlder,
         ),
       );
-      if (watch.pendingGoals.isEmpty) observeGoal(ref, page?.goal);
+      observeHydratedGoal(ref, watch, page?.goal);
       watch
         ..catalog = null
         ..ownership = ownership
@@ -612,6 +612,7 @@ mixin ClaudeSessionEngine {
         ),
       );
     }
+    if (reason != 'follow-ended') endGoalSends(ref, watch);
     lists.add(ClaudeListChange.runs);
     lists.add(ClaudeListChange.sessions);
     lists.add(ClaudeListChange.activity);

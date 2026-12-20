@@ -3105,10 +3105,30 @@
     {
       "at": "2026-12-20T04:09:31Z",
       "text": "R2 julgada. CC rung 1 recuperado. Aceitos: nome externo reafirmado quando listedTitle difere (DS2, CC5); '/goal clear' (Subq1); try/finally no envio (Subq2, CC4); /goal na fila cancelado restaura o goal anterior (CC1); hidratação não sobrescreve goal pendente (CC2); objetivo guardado já redigido (CC3); extrair parte do engine 1499 (Subq3). Rejeitado DS1 (direção do frame lida errada; eco real na linha 67 após started). Falhas: GPT luna/F cota, Inkling2Mini perda não recuperada, Inkling-2-small-S sem entrega. R3 (2a re-revisão) obrigatória: mexe em concorrência do goal. Spec fix-rv2-spec.md."
+    },
+    {
+      "at": "2026-12-20T04:52:42Z",
+      "text": "fix-rv2 commitado 176c7fdc65b093490424d0f1aa8ec48b996b3a71 (engine 1458, core 1457). R3 (2a re-revisão, última salvo crítico): CC, DS, Subq, luna, GPT-F (Inkling2Mini fora: perda não recuperada; Inkling-2-small fora: sem entrega 2 rodadas)."
+    },
+    {
+      "at": "2026-12-20T05:01:18Z",
+      "text": "R3 w005: 5 entregues (CC 004, DS 003, Subq 003, luna 001, GPT-F 001; cota ChatGPT voltou)."
+    },
+    {
+      "at": "2026-12-20T05:01:46Z",
+      "text": "R3 (2a re-revisão) julgada: sem crítico validado -> nenhuma rodada nova; aplicar warnings com checagens focadas. Aceitos: recibo atrasado recria pendente (CC1,luna2,GPT-F1); fim do run não limpa pendentes (CC2,DS2,Subq2,luna3,GPT-F2); restauração por snapshot (A/B, met durante pendência: CC3,DS1,Subq1,luna1,GPT-F3) -> reler transcrição; guarda por objetivo igual (GPT-F4) e goal retido na hidratação (DS3) -> sem aplicar enquanto pendente + 1 refresh ao limpar; Goal control aceita clear/pause/resume (DS4); symlink intermediário no root do ícone (GPT-F5). Nenhuma posição -F rejeitada -> sem dissent. Spec fix-rv3-spec.md."
+    },
+    {
+      "at": "2026-12-20T05:04:12Z",
+      "text": "Senior fix-rv3 com DeepSeek (backup 1) caiu: cota semanal do OpenCode Go esgotada, sem edições. Backup 2 Kimi K3.1 Pro (nvidia) despachado: ses_d6e2a1ac4ffeFjXJidOMKZiU4L. Próximo na cadeia, se falhar: claude-agent/opus#medium."
+    },
+    {
+      "at": "2026-12-20T05:24:27Z",
+      "text": "Backup 2 Kimi (nvidia) falhou: timeout de cabeçalhos, sem edições. Backup 3 claude-agent/opus#medium."
     }
   ],
-  "generation": 509,
-  "next_action": "Senior (DeepSeek backup) fix-rv2",
+  "generation": 514,
+  "next_action": "Conferir diff fix-rv3",
   "pending_operation": {
     "expected_bytes": 3000,
     "expected_seconds": 2400,
@@ -3199,7 +3219,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-20T04:09:31Z",
+  "updated_at": "2026-12-20T05:24:27Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",

@@ -4,6 +4,17 @@ import 'dart:io';
 import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:test/test.dart';
 
+final png = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0];
+
+ProjectIconRun run(String shell) => (roots, timeout) async {
+  final command = shellCommand(projectIconsScript, roots);
+  final result = await Process.run(shell, [
+    '-c',
+    command.replaceFirst('sh -c', '$shell -c'),
+  ]).timeout(timeout);
+  return result.stdout as String;
+};
+
 void main() {
   for (final shell in ['/bin/dash', '/bin/bash']) {
     if (!File(shell).existsSync()) continue;
@@ -25,6 +36,23 @@ void main() {
       }, ['relative', '/bad/../path', root, ...List.filled(64, '/missing')]);
       expect(icons.keys, [root]);
       expect(icons[root]!.data!.contentAsBytes(), bytes);
+    });
+
+    test('$shell: a root reached through a symlink has no icon', () async {
+      final home = await Directory.systemTemp.createTemp('icon link ');
+      addTearDown(() => home.delete(recursive: true));
+      final real = await Directory(
+        '${home.path}/real/app',
+      ).create(recursive: true);
+      await File('${real.path}/favicon.png').writeAsBytes(png);
+      await Link('${home.path}/via').create('${home.path}/real');
+      await Link('${home.path}/app-link').create(real.path);
+      final icons = await readProjectIcons(run(shell), [
+        '${home.path}/via/app',
+        '${home.path}/app-link/',
+        '${real.path}/',
+      ]);
+      expect(icons.keys, ['${real.path}/']);
     });
 
     test('$shell: caps total icon output at 256 KB', () async {

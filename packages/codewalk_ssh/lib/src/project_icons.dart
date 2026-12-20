@@ -51,12 +51,19 @@ i=0
 total=0
 limit=262144
 stop=0
+physical() {
+  real=$(cd -- "$1" 2>/dev/null && pwd -P && printf x) || return 1
+  real=${real%x}
+  [ "${real%?}" = "$1" ]
+}
 for root do
   i=$((i+1))
-  [ -d "$root" ] && [ ! -L "$root" ] || continue
-  for dir in "$root" "$root/public" "$root/web"; do
+  while case "$root" in */) true ;; *) false ;; esac; do root=${root%/}; done
+  [ -n "$root" ] || root=/
+  physical "$root" || continue
+  for dir in "$root" "${root%/}/public" "${root%/}/web"; do
     file="$dir/favicon.png"
-    [ ! -L "$dir" ] && [ ! -L "$file" ] && [ -f "$file" ] && [ -r "$file" ] || continue
+    physical "$dir" && [ ! -L "$file" ] && [ -f "$file" ] && [ -r "$file" ] || continue
     size=$(wc -c < "$file") || continue
     [ "$size" -gt 0 ] && [ "$size" -le 48000 ] || continue
     encoded=$(dd if="$file" bs=48000 count=1 2>/dev/null | base64 | tr -d '\n')

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'claude_json.dart';
@@ -8,14 +10,13 @@ import 'claude_session_engine.dart';
 import 'claude_session_support.dart';
 
 const _goalObjectiveLimit = 4000;
-const _goalSubcommands = {'clear', 'pause', 'resume'};
 
 /// The objective of a `/goal <objective>` prompt or command, or null when
 /// [text] is not one or names a known `/goal` subcommand.
 String? claudeGoalObjective(String text) {
   if (!text.startsWith('/goal ')) return null;
   final objective = text.substring('/goal '.length).trim();
-  if (objective.isEmpty || _goalSubcommands.contains(objective)) return null;
+  if (objective.isEmpty || claudeGoalSubcommand(objective)) return null;
   return objective;
 }
 
@@ -112,25 +113,44 @@ extension ClaudeSessionObserved on ClaudeSessionEngine {
   /// one leaves the current goal, an optimistic one say, untouched.
   void observeGoal(SessionRef ref, SessionGoal? goal) {
     if (goal == null) return;
+    showGoal(ref, GoalObservation(goal), 'attachment:goal_status');
+  }
+
+  void showGoal(SessionRef ref, GoalObservation observation, String label) {
+    if (store.peek(ref) == null || store.peek(ref)!.goal == observation) {
+      return;
+    }
     reduceEvent(
       ref,
-      GoalChanged(
-        meta: meta(ref, 'attachment:goal_status'),
-        observation: GoalObservation(goal),
-      ),
+      GoalChanged(meta: meta(ref, label), observation: observation),
     );
     mark(ref);
   }
 
-  /// Remember a sent `/goal` until its turn starts, so an older transcript
-  /// goal cannot replace the optimistic one while it waits in the queue.
+  /// The goal a hydration read, unless a sent `/goal` still waits: then the
+  /// transcript is read again once nothing waits.
+  void observeHydratedGoal(
+    SessionRef ref,
+    ClaudeWatch watch,
+    SessionGoal? goal,
+  ) {
+    if (watch.pendingGoals.isEmpty) {
+      observeGoal(ref, goal);
+    } else {
+      watch.goalRefreshWithheld = true;
+    }
+  }
+
+  /// Remember a sent `/goal` until its turn starts, so no transcript goal
+  /// replaces the optimistic one while it waits in the queue.
   void beginGoalSend(SessionRef ref, ClaudeWatch watch, String uuid) {
-    watch.pendingGoals[uuid] =
-        store.peek(ref)?.goal ?? const GoalObservation(null);
+    watch.pendingGoals.add(uuid);
   }
 
   /// Shows a sent `/goal` active at once, as the goal port does, and leaves
-  /// the refresh at turn end to replace it with the transcript's goal.
+  /// the refresh at turn end to replace it with the transcript's goal. A
+  /// receipt that arrives after the `/goal` was cancelled changes nothing,
+  /// and after its turn started it no longer waits in the queue.
   void finishGoalSend(
     SessionRef ref,
     ClaudeWatch watch,
@@ -141,7 +161,8 @@ extension ClaudeSessionObserved on ClaudeSessionEngine {
     final known = receipt.state.known;
     final applied =
         known == ReceiptState.accepted || known == ReceiptState.duplicate;
-    if (!applied || closed || !isCurrentWatch(ref, watch)) {
+    final seen = watch.seenGoals.remove(uuid);
+    if (seen == true || !applied || closed || !isCurrentWatch(ref, watch)) {
       forgetGoalSend(watch, uuid);
       return;
     }
@@ -151,23 +172,34 @@ extension ClaudeSessionObserved on ClaudeSessionEngine {
       status: const OpenValue.known(GoalStatus.active),
       updatedAt: now().toUtc(),
     );
-    watch.pendingGoals[uuid] =
-        store.peek(ref)?.goal ?? const GoalObservation(null);
-    watch.optimisticGoals[uuid] = optimistic;
-    reduceEvent(
-      ref,
-      GoalChanged(
-        meta: meta(ref, 'goal'),
-        observation: GoalObservation(optimistic),
-      ),
-    );
-    mark(ref);
+    if (seen == null) {
+      watch.pendingGoals.add(uuid);
+      watch.optimisticGoals[uuid] = optimistic;
+    } else {
+      // Its turn already started: the hint shows until that turn ends.
+      watch.goalRefreshWithheld = true;
+    }
+    showGoal(ref, GoalObservation(optimistic), 'goal');
   }
 
   /// Drops a pending `/goal` whose send produced no receipt.
   void forgetGoalSend(ClaudeWatch watch, String uuid) {
     watch.pendingGoals.remove(uuid);
     watch.optimisticGoals.remove(uuid);
+    watch.seenGoals.remove(uuid);
+  }
+
+  /// A run that ended for good took its queued `/goal`s with it: the
+  /// transcript says again what the goal is.
+  void endGoalSends(SessionRef ref, ClaudeWatch watch) {
+    final had = watch.pendingGoals.isNotEmpty || watch.goalRefreshWithheld;
+    watch
+      ..pendingGoals.clear()
+      ..optimisticGoals.clear()
+      ..seenGoals.clear();
+    if (had || store.peek(ref)?.goal?.goal?.isActive == true) {
+      unawaited(refreshGoal(ref, watch));
+    }
   }
 
   void noteGoalLifecycle(
@@ -176,23 +208,56 @@ extension ClaudeSessionObserved on ClaudeSessionEngine {
     String uuid,
     String state,
   ) {
-    if (state == 'cancelled' && watch.pendingGoals.containsKey(uuid)) {
-      final previous = watch.pendingGoals.remove(uuid)!;
-      final optimistic = watch.optimisticGoals.remove(uuid);
-      if (optimistic != null && store.peek(ref)?.goal?.goal == optimistic) {
-        reduceEvent(
-          ref,
-          GoalChanged(meta: meta(ref, 'goal.cancelled'), observation: previous),
-        );
-        mark(ref);
+    if (state == 'queued' || !watch.pendingGoals.remove(uuid)) return;
+    final optimistic = watch.optimisticGoals.remove(uuid);
+    // A receipt still on its way must not wait for this turn again, nor show
+    // a goal that was cancelled or already ran.
+    if (optimistic == null) watch.seenGoals[uuid] = state != 'started';
+    // The refresh at the end of a started turn reads the transcript.
+    if (state == 'started') return;
+    if (state == 'cancelled' &&
+        optimistic != null &&
+        store.peek(ref)?.goal?.goal == optimistic) {
+      final next = watch.optimisticGoals.values.lastOrNull;
+      if (next != null) {
+        showGoal(ref, GoalObservation(next), 'goal.cancelled');
+      } else {
+        unawaited(refreshGoal(ref, watch));
       }
-      return;
+    } else if (watch.pendingGoals.isEmpty && watch.goalRefreshWithheld) {
+      unawaited(refreshGoal(ref, watch));
     }
-    if (state != 'queued') forgetGoalSend(watch, uuid);
   }
 
+  /// The echo of a sent `/goal` means its turn started; the refresh at that
+  /// turn's end reads what a pending `/goal` withheld.
   void noteGoalInput(ClaudeWatch watch, String uuid) {
-    forgetGoalSend(watch, uuid);
+    if (!watch.pendingGoals.remove(uuid)) return;
+    if (watch.optimisticGoals.remove(uuid) == null) {
+      watch.seenGoals[uuid] = false;
+    }
+  }
+
+  /// Applies the transcript's newest goal, or none, unless a `/goal` waits.
+  Future<void> refreshGoal(SessionRef ref, ClaudeWatch watch) async {
+    final observation = ++watch.observation;
+    final generation = watch.generation;
+    final page = await history
+        .newest(ref.nativeId)
+        .catchError((Object _) => null);
+    if (page == null ||
+        closed ||
+        !isCurrentWatch(ref, watch) ||
+        watch.generation != generation ||
+        watch.observation != observation) {
+      return;
+    }
+    if (watch.pendingGoals.isNotEmpty) {
+      watch.goalRefreshWithheld = true;
+      return;
+    }
+    watch.goalRefreshWithheld = false;
+    showGoal(ref, GoalObservation(page.goal), 'goal.refresh');
   }
 
   /// Cancels a queued message by its message UUID (the canonical [input] id).
@@ -232,13 +297,16 @@ extension ClaudeSessionObserved on ClaudeSessionEngine {
   }
 
   /// The first prompt can name the session before the list refreshes. The
-  /// Stop hook also writes the outcome of an active goal only to disk.
+  /// Stop hook also writes the outcome of an active goal only to disk. While
+  /// a sent `/goal` waits, no transcript goal applies; a later turn end reads
+  /// it again.
   Future<void> refreshAfterTurn(SessionRef ref, ClaudeWatch watch) async {
     final current = store.peek(ref)?.goal?.goal;
     final unnamed = watch.listedTitle == null && watch.title == null;
-    final pendingGoal = watch.pendingGoals.isNotEmpty;
+    if (!unnamed && current?.isActive != true && !watch.goalRefreshWithheld) {
+      return;
+    }
     final observation = ++watch.observation;
-    if (!unnamed && current?.isActive != true) return;
     final generation = watch.generation;
     final page = await history
         .newest(ref.nativeId)
@@ -253,14 +321,12 @@ extension ClaudeSessionObserved on ClaudeSessionEngine {
     if (unnamed && watch.listedTitle == null && watch.title == null) {
       observeListed(ref, title: page.title, directory: page.directory);
     }
-    if (!identical(current, store.peek(ref)?.goal?.goal)) return;
-    final goal = page.goal;
-    if (current?.isActive == true &&
-        goal != null &&
-        current!.objective != goal.objective &&
-        pendingGoal) {
+    if (watch.pendingGoals.isNotEmpty) {
+      watch.goalRefreshWithheld = true;
       return;
     }
-    observeGoal(ref, goal);
+    if (!identical(current, store.peek(ref)?.goal?.goal)) return;
+    watch.goalRefreshWithheld = false;
+    observeGoal(ref, page.goal);
   }
 }

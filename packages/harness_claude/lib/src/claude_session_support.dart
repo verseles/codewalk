@@ -14,6 +14,11 @@ const idleTailBytes = 262144;
 /// list names it.
 const claudeUntitledSessionTitle = 'Claude Code';
 
+/// Whether [objective] is a word `/goal` reserves (`clear`, `pause` or
+/// `resume`, in any case) instead of an objective.
+bool claudeGoalSubcommand(String objective) =>
+    const {'clear', 'pause', 'resume'}.contains(objective.trim().toLowerCase());
+
 /// Something a Claude Code session list shows changed.
 enum ClaudeListChange {
   /// A session appeared, went away or changed its title.

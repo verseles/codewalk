@@ -39,6 +39,7 @@ SessionGoal _goal(
 
 void main() {
   final shell = availableShells().first;
+  group('goal tracking', () => _goalTrackingTests(shell));
 
   ({TestHarness harness, FakeClaudeHistory history, ClaudeSessions sessions})
   setup() {
@@ -638,5 +639,199 @@ void main() {
     final goal = sessions.store.peek(ref)!.goal!.goal!;
     expect(goal.objective, objective);
     expect(goal.status.known, GoalStatus.active);
+  });
+}
+
+typedef _Shell = ({String name, String path});
+
+typedef _Unit = ({
+  ClaudeSessionsCore sessions,
+  FakeClaudeHistory history,
+  SessionRef ref,
+  ClaudeWatch watch,
+});
+
+Future<_Unit> _unit(_Shell shell, SessionGoal? transcript) async {
+  final harness = makeSessionsHarness(shell);
+  final history = FakeClaudeHistory();
+  final sessions = ClaudeSessionsCore(
+    runs: sessionsRuns(harness),
+    harness: sessionHarnessRef,
+    history: history,
+    claudePath: harness.claudePath,
+    startTimers: false,
+  );
+  addTearDown(() async {
+    await sessions.close();
+    await harness.dispose();
+  });
+  final id = claudeUuid();
+  final ref = sessionRef(id);
+  history.setNewest(id, const [], goal: transcript, title: 'Named');
+  sessions.watch(ref, title: 'Named');
+  await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
+  return (
+    sessions: sessions,
+    history: history,
+    ref: ref,
+    watch: sessions.watches[ref]!,
+  );
+}
+
+extension on _Unit {
+  SessionGoal? get shown => sessions.store.peek(ref)!.goal?.goal;
+
+  void transcript(SessionGoal? goal) =>
+      history.setNewest(ref.nativeId, const [], goal: goal, title: 'Named');
+
+  String queue(String objective) {
+    final uuid = claudeUuid();
+    sessions.beginGoalSend(ref, watch, uuid);
+    sessions.finishGoalSend(
+      ref,
+      watch,
+      uuid,
+      objective,
+      claudeAccepted(CommandId('goal-$uuid'), ref),
+    );
+    return uuid;
+  }
+}
+
+void _goalTrackingTests(_Shell shell) {
+  final old = _goal(
+    GoalStatus.active,
+    id: 'claude:old',
+    objective: 'Old objective',
+  );
+
+  test('a receipt that arrives after its /goal started, ran or was '
+      'cancelled never makes it wait in the queue again', () async {
+    for (final state in ['started', 'input', 'completed', 'cancelled']) {
+      final u = await _unit(shell, old);
+      final uuid = claudeUuid();
+      u.sessions.beginGoalSend(u.ref, u.watch, uuid);
+      if (state == 'input') {
+        u.sessions.noteGoalInput(u.watch, uuid);
+      } else {
+        u.sessions.noteGoalLifecycle(u.ref, u.watch, uuid, state);
+      }
+      u.sessions.finishGoalSend(
+        u.ref,
+        u.watch,
+        uuid,
+        'Late receipt',
+        claudeAccepted(const CommandId('goal-late'), u.ref),
+      );
+      expect(u.watch.pendingGoals, isEmpty, reason: state);
+      expect(u.watch.optimisticGoals, isEmpty, reason: state);
+      expect(u.watch.seenGoals, isEmpty, reason: state);
+      final running = state == 'started' || state == 'input';
+      // A running turn shows the hint until its end reads the transcript.
+      expect(u.shown?.objective, running ? 'Late receipt' : old.objective);
+      final met = _goal(GoalStatus.complete, objective: 'Late receipt');
+      u.transcript(met);
+      await u.sessions.refreshAfterTurn(u.ref, u.watch);
+      expect(u.shown, met, reason: state);
+    }
+  });
+
+  test('a run that ends for good drops queued /goals and the transcript '
+      'goal applies again', () async {
+    final u = await _unit(shell, old);
+    u.queue('Queued objective');
+    expect(u.shown?.objective, 'Queued objective');
+    await u.sessions.markRunEnded(u.ref, u.watch, reason: 'follow-ended');
+    expect(u.watch.pendingGoals, isNotEmpty);
+    final done = _goal(GoalStatus.complete, id: 'claude:done');
+    u.transcript(done);
+    await u.sessions.markRunEnded(u.ref, u.watch, reason: 'dead');
+    expect(u.watch.pendingGoals, isEmpty);
+    expect(u.watch.optimisticGoals, isEmpty);
+    await waitFor(() => u.shown == done, reason: 'transcript goal after end');
+    final later = _goal(GoalStatus.active, id: 'claude:later');
+    u.transcript(later);
+    await u.sessions.refresh(u.ref);
+    expect(u.shown, later);
+  });
+
+  test('cancelling queued /goals in either order never shows a cancelled '
+      'goal', () async {
+    for (final aFirst in [true, false]) {
+      final u = await _unit(shell, old);
+      final a = u.queue('Goal A');
+      final b = u.queue('Goal B');
+      expect(u.shown?.objective, 'Goal B');
+      u.sessions.noteGoalLifecycle(u.ref, u.watch, aFirst ? a : b, 'cancelled');
+      expect(u.shown?.objective, aFirst ? 'Goal B' : 'Goal A');
+      u.sessions.noteGoalLifecycle(u.ref, u.watch, aFirst ? b : a, 'cancelled');
+      await waitFor(() => u.shown == old, reason: 'transcript goal, $aFirst');
+      expect(u.watch.pendingGoals, isEmpty);
+    }
+  });
+
+  test('a goal the transcript marks met while a /goal waits shows met once '
+      'that /goal is cancelled', () async {
+    final u = await _unit(shell, old);
+    final uuid = u.queue('Queued objective');
+    final met = _goal(
+      GoalStatus.complete,
+      id: 'claude:old',
+      objective: 'Old objective',
+    );
+    u.transcript(met);
+    await u.sessions.refreshAfterTurn(u.ref, u.watch);
+    expect(u.shown?.objective, 'Queued objective');
+    expect(u.watch.goalRefreshWithheld, isTrue);
+    u.sessions.noteGoalLifecycle(u.ref, u.watch, uuid, 'cancelled');
+    await waitFor(() => u.shown == met, reason: 'met goal after cancel');
+  });
+
+  test('restarting a met objective keeps the new goal active until its own '
+      'turn ends', () async {
+    final metOld = _goal(GoalStatus.complete, id: 'claude:first');
+    final u = await _unit(shell, metOld);
+    expect(u.shown, metOld);
+    final uuid = u.queue(metOld.objective);
+    await u.sessions.refreshAfterTurn(u.ref, u.watch);
+    expect(u.shown?.status.known, GoalStatus.active);
+    u.sessions.noteGoalLifecycle(u.ref, u.watch, uuid, 'started');
+    expect(u.shown?.status.known, GoalStatus.active);
+    final metNew = _goal(GoalStatus.complete, id: 'claude:second');
+    u.transcript(metNew);
+    await u.sessions.refreshAfterTurn(u.ref, u.watch);
+    expect(u.shown, metNew);
+  });
+
+  test('a resync while a /goal waits applies the transcript goal once '
+      'nothing waits', () async {
+    final newer = _goal(GoalStatus.complete, id: 'claude:newer');
+    // The receipt has not arrived when the queued /goal is cancelled.
+    final u = await _unit(shell, old);
+    final uuid = claudeUuid();
+    u.sessions.beginGoalSend(u.ref, u.watch, uuid);
+    u.transcript(newer);
+    await u.sessions.refresh(u.ref);
+    expect(u.shown, old);
+    u.sessions.noteGoalLifecycle(u.ref, u.watch, uuid, 'cancelled');
+    await waitFor(() => u.shown == newer, reason: 'withheld refresh');
+    expect(u.watch.goalRefreshWithheld, isFalse);
+
+    // The queued /goal ran: its turn end reads the transcript.
+    final v = await _unit(shell, old);
+    final queued = v.queue('Queued objective');
+    v.transcript(newer);
+    await v.sessions.refresh(v.ref);
+    expect(v.shown?.objective, 'Queued objective');
+    v.sessions.noteGoalLifecycle(v.ref, v.watch, queued, 'started');
+    await v.sessions.refreshAfterTurn(v.ref, v.watch);
+    expect(v.shown, newer);
+  });
+
+  test('a reserved /goal word in any case is no objective', () {
+    for (final word in ['clear', 'Pause', ' RESUME ']) {
+      expect(claudeGoalObjective('/goal $word'), isNull, reason: word);
+    }
+    expect(claudeGoalObjective('/goal clear the cache'), 'clear the cache');
   });
 }
