@@ -14,6 +14,7 @@ import 'claude_runs.dart';
 import 'claude_session_scripts.dart';
 import 'claude_session_support.dart';
 import 'claude_session_core.dart';
+import 'claude_session_observed.dart';
 
 /// Whether [watch] follows its own live run and may write to our FIFO even
 /// while an ownership read fails.
@@ -151,6 +152,7 @@ mixin ClaudeSessionEngine {
       }
       if (!isCurrentWatch(ref, watch) || watch.generation != gen) return;
       watch.directory ??= page?.directory;
+      watch.listedTitle = page?.title ?? watch.listedTitle;
       final boundary = SnapshotBoundary(
         owner: SessionOwner(ref),
         hydrationGeneration: generation,
@@ -193,6 +195,7 @@ mixin ClaudeSessionEngine {
           hasMoreHistory: hasOlder,
         ),
       );
+      observeGoal(ref, page?.goal);
       watch
         ..catalog = null
         ..ownership = ownership
@@ -633,7 +636,7 @@ mixin ClaudeSessionEngine {
       if (frame.cwd != null) {
         watch.systemCwd = frame.cwd;
         if (watch.directory == null) {
-          watch.directory = frame.cwd;
+          observeListed(ref, directory: frame.cwd);
           projectDirs[ref.nativeId] = frame.cwd!;
         }
       }
@@ -691,6 +694,7 @@ mixin ClaudeSessionEngine {
     cancelStop(watch);
     lists.add(ClaudeListChange.activity);
     if (watch.catchupBoundary == null) {
+      unawaited(refreshAfterTurn(ref, watch));
       final write = sendContextUsage(ref, watch);
       watch.pendingContextUsage = write;
       unawaited(
@@ -1396,13 +1400,18 @@ mixin ClaudeSessionEngine {
     OwnershipInfo ownership,
   ) {
     final existing = store.peek(ref)?.info;
-    final title = watch.title ?? existing?.title ?? 'Claude Code';
+    // A placeholder kept from an earlier projection never hides a real title.
+    final title =
+        watch.listedTitle ??
+        watch.title ??
+        existing?.title ??
+        claudeUntitledSessionTitle;
     final dir = watch.directory ?? watch.systemCwd;
     return SessionInfo(
       ref: ref,
       title: title,
       ownership: ownership,
-      project: dir == null ? null : ProjectRef(ref.host, dir),
+      project: dir == null ? existing?.project : ProjectRef(ref.host, dir),
       lineage: existing?.lineage ?? const SessionLineage(),
       metadata: existing?.metadata,
     );

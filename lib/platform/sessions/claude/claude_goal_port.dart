@@ -6,7 +6,8 @@ import 'claude_composer_catalog.dart';
 import 'claude_slot.dart';
 
 /// Claude Code's goal is only `/goal <objective>` sent as a prompt: there is
-/// no pause, resume or clear.
+/// no pause, resume or clear. An accepted prompt shows the goal active at once;
+/// the `goal_status` the transcript then reports, met or not, replaces it.
 final class ClaudeGoalPort implements SessionGoalPort {
   ClaudeGoalPort(this._slot, this._ref, this._open);
   final ClaudeSlot _slot;

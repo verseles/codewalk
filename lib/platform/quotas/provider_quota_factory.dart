@@ -19,13 +19,10 @@ bool _handsOutLogins(EndpointProfile profile) =>
     profile.harnessKind == null || profile.harnessKind == 'opencode';
 
 /// Whether [profile]'s server tells of quotas: OpenCode (also the profiles
-/// saved before a harness was chosen) by its provider logins, Codex by itself;
-/// Claude Code tells none yet.
+/// saved before a harness was chosen) by its provider logins, Codex and
+/// Claude Code over SSH by themselves.
 bool providerQuotaSupported(EndpointProfile profile) =>
-    _handsOutLogins(profile) ||
-    (!kIsWeb &&
-        profile.endpoint.scheme == 'ssh' &&
-        profile.harnessKind != 'claude');
+    _handsOutLogins(profile) || (!kIsWeb && profile.endpoint.scheme == 'ssh');
 
 /// Null for a server that tells nothing of them. The source of an OpenCode
 /// server reads its stored logins through the credential route, then asks each

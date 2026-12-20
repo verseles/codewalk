@@ -13,6 +13,8 @@ final class ClaudeHistoryPage {
     this.olderCursor,
     this.skippedLines = 0,
     this.plan,
+    this.goal,
+    this.title,
   });
 
   final List<TimelineItem> items;
@@ -21,6 +23,14 @@ final class ClaudeHistoryPage {
   /// The task plan rebuilt from the transcript's TaskCreate/TaskUpdate
   /// results, when the transcript carries one.
   final PlanSnapshot? plan;
+
+  /// The goal the newest page's transcript last reported; null when it
+  /// reports none or the page is an older one.
+  final SessionGoal? goal;
+
+  /// The session's title as the session list derives it from the transcript;
+  /// null when unknown or the page is an older one.
+  final String? title;
 
   /// Where the page before this one starts; null when this page reaches the
   /// start of the session.

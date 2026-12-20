@@ -1,8 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:codewalk/platform/sessions/claude/claude_action_source.dart';
 import 'package:codewalk/platform/sessions/claude/claude_catalog_source.dart';
-import 'package:codewalk/platform/sessions/claude/claude_entry_io.dart';
 import 'package:codewalk/platform/sessions/claude/claude_live_directory.dart';
 import 'package:codewalk/platform/sessions/claude/claude_live_handle.dart';
 import 'package:codewalk/platform/sessions/claude/claude_servers.dart';
@@ -399,7 +399,6 @@ void defineSharedClaudeWiringScenarios({
       expect(handle is SessionSideQuestionSource, isFalse);
       expect(handle.shells, isNull);
       expect(handle.turnActions, isNotNull);
-      expect(claudeQuotaSource(claudeProfile, claudeCredential), isNull);
       handle.close();
       expect(handle.usageCapabilities, isEmpty);
     });
@@ -413,6 +412,98 @@ void defineFakeClaudeWiringScenarios() {
     setUp(() async {
       target = await FakeClaudeTarget.start();
     });
+    test(
+      'a met goal settles on the live result and stays complete on reopen',
+      () async {
+        final h = _envOf(target);
+        final (ref, handle) = await _create(h);
+        final goals = handle.goals!;
+        await until(() => goals.canAct);
+        const objective = 'Finish SCRIPT:slow';
+        expect(
+          await goals.act(SessionGoalAction.start, objective: objective),
+          SessionGoalOutcome.done,
+        );
+        expect(handle.current.state!.goal!.goal!.isActive, isTrue);
+        final projects = Directory('${target.configRoot}/projects');
+        File? transcript;
+        await until(() {
+          if (!projects.existsSync()) return false;
+          transcript = projects
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((f) => f.path.endsWith('/${ref.nativeId}.jsonl'))
+              .firstOrNull;
+          return transcript?.readAsStringSync().endsWith('\n') == true;
+        });
+        final parent = jsonDecode(transcript!.readAsLinesSync().last) as Map;
+        final met = jsonEncode({
+          'type': 'attachment',
+          'uuid': '00000000-0000-4000-8000-000000000023',
+          'parentUuid': parent['uuid'],
+          'sessionId': ref.nativeId,
+          'timestamp': DateTime.now().toUtc().toIso8601String(),
+          'attachment': {
+            'type': 'goal_status',
+            'condition': objective,
+            'met': true,
+          },
+        });
+        transcript!.writeAsStringSync('$met\n', mode: FileMode.append);
+        await until(
+          () =>
+              handle.current.state!.goal?.goal?.status.known ==
+              GoalStatus.complete,
+          'goal settled',
+        );
+        handle.close();
+        final reopened = await _open(_envOf(target), ref);
+        expect(
+          reopened.current.state!.goal?.goal?.status.known,
+          GoalStatus.complete,
+        );
+      },
+    );
+    test(
+      'an untitled session follows the list and keeps its SSH project',
+      () async {
+        final h = _envOf(target);
+        final made = await _creation(h).create(directory: target.project);
+        final ref = made.session!;
+        final handle = await _open(h, ref);
+        void checkProject(ClaudeLiveHandle live) {
+          final root = live.current.state!.info!.project!.canonicalDirectory;
+          expect(root, target.project);
+          expect(live.terminalFor(root)?.canOpen, isTrue);
+        }
+
+        checkProject(handle);
+        await _sendTurn(handle, 'SCRIPT:text initial title');
+        final row = (await _catalogRow(h, ref))!;
+        expect(row.info.title, isNot('Claude Code'));
+        expect(handle.current.state!.info!.title, row.info.title);
+        checkProject(handle);
+        const png =
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+        File(
+          '${target.project}/favicon.png',
+        ).writeAsBytesSync(base64Decode(png));
+        final catalog = ClaudeCatalogSource(
+          claudeProfile,
+          claudeCredential,
+          servers: h.servers,
+        );
+        addTearDown(catalog.close);
+        final project = (await catalog.projects().result).single;
+        expect((await catalog.read(ref).result).info.title, row.info.title);
+        expect(project.ref, row.info.project);
+        expect(project.icon?.data?.contentAsBytes(), base64Decode(png));
+        handle.close();
+        final reopened = await _open(h, ref);
+        expect(reopened.current.state!.info!.title, row.info.title);
+        checkProject(reopened);
+      },
+    );
     tearDown(() async {
       for (final pid in target.runPids) {
         try {

@@ -7,6 +7,7 @@ import 'claude_mutations.dart';
 import 'claude_protocol.dart';
 import 'claude_runs.dart';
 import 'claude_session_core.dart';
+import 'claude_session_observed.dart';
 import 'claude_session_support.dart';
 
 /// Follows the live sessions of one Claude Code server: hydrates each watched
@@ -91,8 +92,14 @@ final class ClaudeSessions {
   bool canAutoApprove(SessionRef ref, InteractionId id) =>
       _core.canAutoApprove(ref, id);
 
-  void watch(SessionRef ref, {String? directory}) =>
-      _core.watch(ref, directory: directory);
+  /// Follows [ref]; [directory] and [title] are what the session list knows
+  /// of it, used until the transcript or the live run tells more.
+  void watch(SessionRef ref, {String? directory, String? title}) =>
+      _core.watch(ref, directory: directory, title: title);
+
+  /// Updates a watched session with what the session list read for it.
+  void observeListed(SessionRef ref, {String? title, String? directory}) =>
+      _core.observeListed(ref, title: title, directory: directory);
   void unwatch(SessionRef ref) => _core.unwatch(ref);
   void prioritize(SessionRef? ref) => _core.prioritize(ref);
   Future<void> refresh(SessionRef ref, {bool replace = false}) =>

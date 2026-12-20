@@ -50,6 +50,25 @@ final class ClaudeLiveData {
 
   final created = <String, SessionSummary>{};
 
+  final _listed = <String, ({String title, String? directory})>{};
+
+  /// What the session list last read for session [id] from its transcript.
+  ({String title, String? directory})? listed(String id) => _listed[id];
+
+  /// Keep recent listing hints across slot changes, not every search result.
+  void observeListed(SessionSummary row) {
+    final id = row.info.ref.nativeId;
+    final directory = row.info.project?.canonicalDirectory;
+    _listed.remove(id);
+    _listed[id] = (title: row.info.title, directory: directory);
+    if (_listed.length > 512) _listed.remove(_listed.keys.first);
+    liveSessions?.observeListed(
+      row.info.ref,
+      title: row.info.title,
+      directory: directory,
+    );
+  }
+
   /// Incremented whenever a session create, fork, rename or delete was
   /// accepted or left uncertain, so the catalog bypasses its cached snapshot.
   int revision = 0;

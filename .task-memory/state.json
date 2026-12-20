@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 106,
+  "artifact_seq": 108,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1782,6 +1782,38 @@
       "stage": "CONT40",
       "supersedes": null,
       "title": "Gate mercury 2dad1cca: tudo verde exceto 2 testes de pacote conhecidos"
+    },
+    "A0107": {
+      "active": true,
+      "bytes": 346,
+      "created_at": "2026-12-20T00:00:15Z",
+      "evidence": "/tmp/opencode/cc-fix5/tgoal.log /tmp/opencode/cc-fix5/observed.log",
+      "id": "A0107",
+      "impact": "Retomar com novo senior a partir da árvore",
+      "origin": "senior desconhecido, sessão perdida",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0107.md",
+      "purpose": "5 correções Claude Code",
+      "rerun_when": "-",
+      "sha256": "6570eee93878e18a3a64fdf9b86f2be944f5b54857d6b1e45ebce0efef8efedb",
+      "stage": "CONT46",
+      "supersedes": null,
+      "title": "Senior fix5 parou no meio (sem relatório)"
+    },
+    "A0108": {
+      "active": true,
+      "bytes": 343,
+      "created_at": "2026-12-20T00:18:41Z",
+      "evidence": "/tmp/opencode/cc-fix5/r-*.log",
+      "id": "A0108",
+      "impact": "Conferir diff, commit, gate",
+      "origin": "senior ses_d6f3fbfd5ffeek8cDTMIb7VQMb",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0108.md",
+      "purpose": "5 correções",
+      "rerun_when": "árvore mudar",
+      "sha256": "3be538ac428381f986ba80c39dc639fb0b7f6f550b8612d0d28ea2c392a428c4",
+      "stage": "CONT46",
+      "supersedes": null,
+      "title": "Senior fix5-resume: 5 correções Claude Code"
     }
   },
   "checklist": [
@@ -2139,38 +2171,86 @@
       "depends": [],
       "id": "CONT40",
       "label": "Claude Code: lista de conversas recentes lenta",
+      "outcome": "Listagem paginada por mtime no servidor sem subagentes: 13.4s -> ~0.06s",
+      "status": "done",
+      "validation": "gate mercury 2dad1cca: make check, import_rules, l10n, live 103; native so 2 testes ARM pre-existentes (falham na base)"
+    },
+    {
+      "depends": [],
+      "id": "CONT41",
+      "label": "Claude Code: escolher modelo em conversa nova antes do primeiro envio",
+      "outcome": "Catalogo de modelos persistido por servidor+versao",
+      "status": "done",
+      "validation": "gate mercury 2dad1cca: make check, import_rules, l10n, live 103; native so 2 testes ARM pre-existentes (falham na base)"
+    },
+    {
+      "depends": [],
+      "id": "CONT42",
+      "label": "Claude Code: primeiro envio trava alguns segundos",
+      "outcome": "1o envio com 1 leitura de dono, listagens em paralelo, create sem esperar hydrate",
+      "status": "done",
+      "validation": "gate mercury 2dad1cca: make check, import_rules, l10n, live 103; native so 2 testes ARM pre-existentes (falham na base)"
+    },
+    {
+      "depends": [],
+      "id": "CONT43",
+      "label": "Claude Code: modo padrao coerente com aprovar automatico (Allow all)",
+      "outcome": "Auto por padrao se o modelo suporta, senao Ask (decisao C do dono)",
+      "status": "done",
+      "validation": "gate mercury 2dad1cca: make check, import_rules, l10n, live 103; native so 2 testes ARM pre-existentes (falham na base)"
+    },
+    {
+      "depends": [],
+      "id": "CONT44",
+      "label": "Claude Code: botao de Goal no composer",
+      "outcome": "Goal no composer do Claude Code; v2.41.0 cortada (tag v2.41.0, release 55817a4a, codigo 2dad1cca)",
+      "status": "done",
+      "validation": "gate mercury 2dad1cca: make check, import_rules, l10n, live 103; native so 2 testes ARM pre-existentes (falham na base); 4 rodadas de revisao"
+    },
+    {
+      "depends": [],
+      "id": "CONT45",
+      "label": "Diagnosticar o Goal preso em andamento e a cota ausente no Claude Code",
+      "outcome": "5 causas achadas: goal_status ignorado; claudeQuotaSource null + filtro exclui claude; sessionInfo usa placeholder 'Claude Code' e descarta existing.project (claude_session_engine.dart:1393), o que tira ícone e terminal",
+      "status": "done",
+      "validation": "leitura do clone 55817a4a + transcrição b2534d83"
+    },
+    {
+      "depends": [],
+      "id": "CONT46",
+      "label": "Corrigir o Goal cumprido que segue em andamento",
       "outcome": "",
       "status": "current",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT41",
-      "label": "Claude Code: escolher modelo em conversa nova antes do primeiro envio",
+      "id": "CONT47",
+      "label": "Mostrar a cota do Claude Code no botão de contexto",
       "outcome": "",
       "status": "pending",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT42",
-      "label": "Claude Code: primeiro envio trava alguns segundos",
+      "id": "CONT48",
+      "label": "Validar o bloco com checagens focadas e gate",
       "outcome": "",
       "status": "pending",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT43",
-      "label": "Claude Code: modo padrao coerente com aprovar automatico (Allow all)",
+      "id": "CONT49",
+      "label": "Revisar o bloco com os reviewers (gates do dono)",
       "outcome": "",
       "status": "pending",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT44",
-      "label": "Claude Code: botao de Goal no composer",
+      "id": "CONT50",
+      "label": "Atualizar docs e entregar",
       "outcome": "",
       "status": "pending",
       "validation": ""
@@ -2865,10 +2945,50 @@
     {
       "at": "2026-12-19T17:58:56Z",
       "text": "fix-r4 se perdeu: senior (DeepSeek v4.1 Flash, ses_d70931a8dffeziUu3cJCs0FdUY) editou so o clone temporario e o apagou; codewalk-rel ficou limpo. Spec era ambigua (clone temporario so para validar). Mesmo senior reaplicando direto no codewalk-rel; creating mantem o aviso anterior."
+    },
+    {
+      "at": "2026-12-19T21:24:04Z",
+      "text": "Completed milestone preserved at 2026-12-19T18:52:44Z by agent: delivered=v2.41.0 (tag v2.41.0, release 55817a4a, codigo 2dad1cca): Claude Code com lista recente rapida (13s->0.06s), modelo antes do 1o envio (catalogo so de modelos por servidor+versao), 1o envio com menos idas SSH, Auto por padrao quando o modelo suporta, Goal no composer; docs BEHAVIOR e ADR-073 | validation=Gate no mercury (neo offline) em 2dad1cca: make check, import_rules, l10n, live Claude 103 verdes; v2-native-check so com 2 testes ARM de claude_sessions_flows_test que tambem falham na base 3cf1a7fe; 4 rodadas de revisao, ultima sem critico | residual_risk=Sem gate x86 (neo offline); copia no neo ~/.cache/codewalk-cc-runs/fixr3-1797699798 a apagar (R0007 aceito); teste de rig queued-cancel sensivel a carga; 2 testes de pacote instaveis no ARM; Reset em criacao incerta pode deixar uma conversa vazia ociosa ate o sweep de 2h; publicacao avisada pelo watch-release"
+    },
+    {
+      "at": "2026-12-19T21:24:04Z",
+      "text": "Continuation request: Isso prova que o TM precisa ser reaberto pois o goal se mostra pra mim aqui no goal como em andamento. Outro problema é que no botão de contexto ele não mostra a cota do próprio Claude Code, mas em servidores OpenCode ele mostra usando o cli oficial do Claude Code que é a maneira que conexão direta com o Claude Code funciona. Fica incoerente. | reason: Correção direta da entrega v2.41.0 (Goal no composer do Claude Code segue em andamento após cumprido) e coerência da cota no botão de contexto do mesmo harness Claude Code."
+    },
+    {
+      "at": "2026-12-19T21:26:47Z",
+      "text": "Dono acrescentou na etapa 1 (verbatim): 'Na Sidebar mostra o título correto, mas no alto mostra simplesmente claude code.' | 'Não mostra o ícone do projeto' | 'Uso de terminal aparece como indisponível, mas é básico, já que a conexão é via SSH.' Mesmo bloco (uma implementação, uma revisão): título no topo e ícone do projeto entram na etapa do Goal; terminal entra na etapa da cota."
+    },
+    {
+      "at": "2026-12-19T21:28:26Z",
+      "text": "Diagnóstico parcial: transcrição grava attachment goal_status (sentinel met:false ao definir; met:true ao cumprir, 21:07:11); ClaudeGoalPort (lib/platform/sessions/claude/claude_goal_port.dart:71) só publica GoalStatus.active, nada lê met:true. Cota: ProviderQuotaController (ADR-066) filtrado por providerQuotaSupported (provider_quota_factory.dart:24), a conferir. Clone de trabalho ~/codewalk-rel em 55817a4a."
+    },
+    {
+      "at": "2026-12-19T21:32:42Z",
+      "text": "Diagnóstico (clone 55817a4a): 1 Goal: transcript tem attachment goal_status met:true; parser pula attachment (claude_transcript_parser.dart:505), ClaudeGoalPort só publica active. 2 Cota: claudeQuotaSource retorna null (claude_entry_io.dart:58) e providerQuotaSupported exclui harnessKind claude (provider_quota_factory.dart:24); OpenCode usa readClaudeUsage (/usage) via SSH, reaproveitável. 3 Título: data.created guarda 'Claude Code' provisório (claude_slot.dart:243), nunca trocado pelo título da listagem. 4/5 Ícone e terminal: dependem de info.project.canonicalDirectory (_project no controller; terminalFor nulo => 'Terminal indisponível'); hipótese: project ausente no summary criado/vivo, a confirmar."
+    },
+    {
+      "at": "2026-12-19T21:36:36Z",
+      "text": "Dono pediu comparar com o Codex. Leitura do clone: Codex não tem as mesmas causas. Goal vem do protocolo com status complete (codex_threads.dart:134-139); cota via CodexQuotaSource e suportada no filtro; título de thread name/preview, atualizado em thread/name/updated; projeto do cwd da thread e mantido no rename (codex_events.dart:194); terminal depende só de info.project. Falta confirmar ao vivo num servidor Codex real."
+    },
+    {
+      "at": "2026-12-19T21:40:07Z",
+      "text": "neo online (x86_64, 20 threads): gate e builds do bloco vão para lá, em checkout temporário do commit. Cópia ~/MEGA/WORK/codewalk do neo igual à do mercury (5deee98b, mesmos 4 arquivos modificados): Syncthing ok. ~/.cache/codewalk-codex-evidence/PLAN.md não existe no neo nem no mercury."
+    },
+    {
+      "at": "2026-12-20T00:00:42Z",
+      "text": "Dono pediu retomar. Cópia neo fixr3-1797699798 apagada (R0007). Novo senior com spec /tmp/opencode/cc-fix5/spec.md continua a árvore ~/codewalk-rel (5 itens); validação pesada no neo em cópia própria."
+    },
+    {
+      "at": "2026-12-20T00:00:52Z",
+      "text": "Senior fix5-resume despachado: ses_d6f3fbfd5ffeek8cDTMIb7VQMb (modelo padrão do senior)."
+    },
+    {
+      "at": "2026-12-20T00:01:59Z",
+      "text": "Dono corrigiu: pediu verificar se o harness Codex tem problemas similares aos 5 do Claude Code. Despachar pleno read-only (código + protocolo real do codex 0.173.0 em dir descartável), em paralelo ao senior fix5. Spec /tmp/opencode/cc-fix5/codex-check.md. Pendente de op: senior op_6a68925dde45 (só uma op permitida) -> resultado do pleno registrado por validate/checkpoint ao chegar."
     }
   ],
-  "generation": 458,
-  "next_action": "Conferir diff do fix-r4b; commit; gate final mercury",
+  "generation": 479,
+  "next_action": "Aguardar senior fix5 e pleno codex-check",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -2935,7 +3055,7 @@
       "id": "R0007",
       "mitigation": "Apagar quando o neo voltar",
       "stage": "CONT40",
-      "status": "open",
+      "status": "accepted",
       "text": "Copia no neo ~/.cache/codewalk-cc-runs/fixr3-1797699798 ficou sem apagar (neo offline)"
     }
   ],
@@ -2944,7 +3064,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-19T18:52:14Z",
+  "updated_at": "2026-12-20T00:18:41Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -3147,6 +3267,13 @@
       "check": "2 testes ARM de claude_sessions_flows_test na base v2.40.1 (3cf1a7fe) no mercury",
       "criterion": null,
       "evidence": "catch-up 0/2, idle 1/2 tambem falham na base: falha pre-existente so do ARM; nao bloqueia (neo offline).",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-20T00:05:45Z",
+      "check": "Codex @55817a4a tem os 5 problemas do Claude Code? (pleno ses_d6f3e8ab6ffeYoZxxYGAaq3m5K + app-server real 0.173.0)",
+      "criterion": null,
+      "evidence": "Não nos 5: goal complete via thread/goal/updated e goal/get; cota via account/rateLimits/read (observado); título name??preview, conversa nova mostra Sem título só até o reload após o 1o turno; projeto do cwd mantido no rename; terminal via _project+terminalFor. 118 testes codex verdes. Logs /tmp/opencode/cc-fix5/codex-probe.log codex-tests.log",
       "outcome": "info"
     }
   ]

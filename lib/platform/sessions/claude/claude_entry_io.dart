@@ -8,6 +8,7 @@ import '../../../shared/sessions/session_attachments.dart';
 import '../../../shared/sessions/session_catalog_source.dart';
 import '../../../shared/sessions/session_history_source.dart';
 import '../../../shared/sessions/session_live_source.dart';
+import '../../quotas/claude_quota_source.dart';
 import '../../storage/payload_store.dart';
 import 'claude_action_source.dart';
 import 'claude_catalog_source.dart';
@@ -58,4 +59,4 @@ SessionLiveDirectory? claudeLiveDirectory({
 ProviderQuotaSource? claudeQuotaSource(
   EndpointProfile profile,
   EndpointCredential credential,
-) => null;
+) => ClaudeQuotaSource(profile, credential);

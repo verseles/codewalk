@@ -240,7 +240,7 @@ final class ClaudeSlot {
     data.created[ref.nativeId] = SessionSummary(
       info: SessionInfo(
         ref: ref,
-        title: title ?? 'Claude Code',
+        title: title ?? claudeUntitledSessionTitle,
         project: result.project,
         ownership: claudeOwnership(
           now: createdAt,
@@ -268,9 +268,15 @@ final class ClaudeSlot {
   ClaudeLiveHandle open(SessionRef ref, {required bool watching}) {
     final handle = ClaudeLiveHandle(this, ref, watching: watching);
     handles.add(handle);
+    // A listed session's transcript names its project and title before the
+    // watch reads it, so the session opens in its project.
+    final listed = data.listed(ref.nativeId);
     sessions.watch(
       ref,
-      directory: data.created[ref.nativeId]?.info.project?.canonicalDirectory,
+      directory:
+          data.created[ref.nativeId]?.info.project?.canonicalDirectory ??
+          listed?.directory,
+      title: listed?.title,
     );
     ensureGoalObserved(ref);
     considerAutoApproval();
@@ -283,8 +289,10 @@ final class ClaudeSlot {
   bool isLive(SessionRef ref) =>
       _current && _phase(ref).$1 == SessionLivePhase.live;
 
-  /// Claude Code goals are plain `/goal` prompts; the harness reports no goal
-  /// events, so an empty observation lets the canonical goal UI offer setting.
+  /// Claude Code sets a goal with a `/goal` prompt and reports it only in the
+  /// transcript, which the watch reads on hydration and after each turn while
+  /// a goal is active. Until one is read, an empty observation lets the
+  /// canonical goal UI offer setting one.
   void ensureGoalObserved(SessionRef ref) {
     if (closed) return;
     final state = sessions.store.peek(ref);

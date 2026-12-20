@@ -7,6 +7,7 @@ import 'claude_history_pages.dart';
 import 'claude_images.dart';
 import 'claude_scripts.dart';
 import 'claude_shell.dart';
+import 'claude_transcript_goal.dart';
 import 'claude_transcript_parser.dart';
 import 'claude_transcript_summary.dart';
 
@@ -244,21 +245,39 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
     if (size == 0 || endOffset == 0) {
       return const ClaudeHistoryPage(items: []);
     }
+    final List<ClaudeTranscriptEntry> entries;
     final List<ClaudeTranscriptEntry> chain;
     final int skipped;
     final bool complete;
+    final List<int> head;
+    final List<int> tail;
     if (size <= claudeTranscriptWholeReadLimit) {
       final bytes = await _read(path, 0, size);
       final parsed = parseClaudeTranscriptLines(bytes, baseOffset: 0);
+      entries = parsed.entries;
       chain = buildClaudeTranscriptChain(parsed.entries);
       skipped = parsed.skippedLines;
       complete = true;
+      head = bytes.sublist(
+        0,
+        math.min(bytes.length, claudeTranscriptLiteBytes),
+      );
+      tail = bytes.sublist(
+        math.max(0, bytes.length - claudeTranscriptLiteBytes),
+      );
     } else {
       final loaded = await _readChunked(path, size, endOffset);
+      entries = loaded.entries;
       chain = loaded.chain;
       skipped = loaded.skipped;
       complete = loaded.complete;
+      head = endOffset == size
+          ? await _read(path, 0, math.min(size, claudeTranscriptLiteBytes))
+          : const [];
+      tail = loaded.tail;
     }
+    // Only the newest page describes the session as it is now.
+    final newest = endOffset == size;
     final candidates = chain
         .where((entry) => entry.offset < endOffset)
         .toList();
@@ -289,16 +308,43 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
     final items = <TimelineItem>[
       for (final entry in selected) ...?byOffset[entry.offset],
     ];
+    final summary = newest ? _summary(path, size, head, tail) : null;
     return ClaudeHistoryPage(
       items: items,
-      directory: candidates.reversed
-          .map((entry) => entry.json['cwd'])
-          .whereType<String>()
-          .where((path) => path.startsWith('/'))
-          .firstOrNull,
+      directory:
+          summary?.info.project?.canonicalDirectory ??
+          candidates.reversed
+              .map((entry) => entry.json['cwd'])
+              .whereType<String>()
+              .where((path) => path.startsWith('/'))
+              .firstOrNull,
       olderCursor: start > 0 ? HistoryCursor('${selected.first.offset}') : null,
       skippedLines: skipped,
       plan: plan,
+      goal: newest ? claudeTranscriptGoal(entries, chain) : null,
+      title: summary?.info.title,
+    );
+  }
+
+  /// Use the same title and initial project as the session list.
+  SessionSummary? _summary(
+    String path,
+    int size,
+    List<int> head,
+    List<int> tail,
+  ) {
+    final readAt = _now();
+    return claudeTranscriptSummary(
+      ClaudeTranscriptLite(
+        path: path,
+        size: size,
+        modifiedAt: readAt,
+        head: utf8.decode(head, allowMalformed: true),
+        tail: utf8.decode(tail, allowMalformed: true),
+      ),
+      harness: harness,
+      version: version,
+      readAt: readAt,
     );
   }
 
@@ -306,7 +352,15 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
   /// results pair with the page's calls) until the page at [cut] and its
   /// chain prefix are known. [complete] is false when the chain still does
   /// not reach its root and only the page cut was satisfied.
-  Future<({List<ClaudeTranscriptEntry> chain, int skipped, bool complete})>
+  Future<
+    ({
+      List<ClaudeTranscriptEntry> entries,
+      List<ClaudeTranscriptEntry> chain,
+      int skipped,
+      bool complete,
+      List<int> tail,
+    })
+  >
   _readChunked(String path, int size, int cut) async {
     const chunk = 256 * 1024;
     const lookahead = 256 * 1024;
@@ -347,9 +401,13 @@ final class ClaudeTranscripts implements ClaudeHistoryPages {
       final beforeCut = chain.where((entry) => entry.offset < cut).length;
       if (rootKnown || beforeCut > pageSize) {
         return (
+          entries: parsed.entries,
           chain: chain,
           skipped: parsed.skippedLines,
           complete: rootKnown,
+          tail: end == size
+              ? raw.sublist(math.max(0, raw.length - claudeTranscriptLiteBytes))
+              : const <int>[],
         );
       }
     }

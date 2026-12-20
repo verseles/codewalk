@@ -279,8 +279,10 @@ final class _ClaudeTerminal implements SessionTerminalSession {
       final done = Completer<void>();
       _drains.add(done);
       _readers.add(
-        stream
-            .transform(const Utf8Decoder(allowMalformed: true))
+        // SSH exposes Stream<Uint8List>; transform checks the narrower
+        // element type at runtime. Bind the decoder to the byte stream.
+        const Utf8Decoder(allowMalformed: true)
+            .bind(stream)
             .listen(
               _deliver,
               onDone: done.complete,

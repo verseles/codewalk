@@ -13,6 +13,7 @@ import 'claude_protocol.dart';
 import 'claude_runs.dart';
 import 'claude_scripts.dart';
 import 'claude_session_engine.dart';
+import 'claude_session_observed.dart';
 import 'claude_session_support.dart';
 
 Future<String?> _acceptLaunchDirectory(String directory) async => directory;
@@ -212,7 +213,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
   ///
   /// [directory] is the project directory used when a later send has to
   /// launch a run for a session that has none.
-  void watch(SessionRef ref, {String? directory}) {
+  void watch(SessionRef ref, {String? directory, String? title}) {
     if (closed) return;
     if (directory != null) {
       projectDirs[ref.nativeId] = directory;
@@ -220,11 +221,12 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     final known = watches[ref];
     if (known != null) {
       known.holds++;
-      if (directory != null) known.directory ??= directory;
+      observeListed(ref, title: title, directory: directory);
       return;
     }
     store.open(ref);
-    final watch = ClaudeWatch(ref, directory ?? projectDirs[ref.nativeId]);
+    final watch = ClaudeWatch(ref, directory ?? projectDirs[ref.nativeId])
+      ..listedTitle = title;
     watches[ref] = watch;
     watch.phase = ClaudeWatchPhase.reading;
     final future = hydrateSession(ref, watch);
@@ -522,6 +524,7 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
       final watch = watches[ref];
       if (watch != null) {
         watch.title = title.trim();
+        watch.listedTitle = watch.title;
         final owner = watch.ownership;
         if (owner != null) {
           apply(
@@ -1439,6 +1442,11 @@ final class ClaudeWatch {
   ClaudeInitialize? catalog;
   Selection selection;
   String? title;
+
+  /// The title the transcript or the session list derives, used while no
+  /// name of the session's own is known.
+  String? listedTitle;
+  int observation = 0;
   ClaudeExternalOwner? externalOwner;
   OwnershipInfo? ownership;
   bool readOnly = false;

@@ -89,7 +89,15 @@ ProjectRef projectRef(TestHarness harness) =>
 
 final class FakeClaudeHistory implements ClaudeHistoryPages {
   final newestPages =
-      <String, ({List<TimelineItem> items, String? olderCursor})>{};
+      <
+        String,
+        ({
+          List<TimelineItem> items,
+          String? olderCursor,
+          SessionGoal? goal,
+          String? title,
+        })
+      >{};
   final olderPages = <String, Map<String, ClaudeHistoryPage>>{};
   final newestCalls = <String>[];
   final olderCalls = <String>[];
@@ -99,8 +107,15 @@ final class FakeClaudeHistory implements ClaudeHistoryPages {
     String sessionId,
     List<TimelineItem> items, {
     String? olderCursor,
+    SessionGoal? goal,
+    String? title,
   }) {
-    newestPages[sessionId] = (items: items, olderCursor: olderCursor);
+    newestPages[sessionId] = (
+      items: items,
+      olderCursor: olderCursor,
+      goal: goal,
+      title: title,
+    );
   }
 
   void setOlder(
@@ -126,6 +141,8 @@ final class FakeClaudeHistory implements ClaudeHistoryPages {
       olderCursor: page.olderCursor == null
           ? null
           : HistoryCursor(page.olderCursor!),
+      goal: page.goal,
+      title: page.title,
     );
   }
 

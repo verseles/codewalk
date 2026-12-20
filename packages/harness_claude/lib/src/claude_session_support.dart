@@ -10,6 +10,10 @@ import 'claude_scripts.dart';
 
 const idleTailBytes = 262144;
 
+/// The title a Claude Code session shows until its transcript or the session
+/// list names it.
+const claudeUntitledSessionTitle = 'Claude Code';
+
 /// Something a Claude Code session list shows changed.
 enum ClaudeListChange {
   /// A session appeared, went away or changed its title.

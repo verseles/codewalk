@@ -557,6 +557,10 @@ void main() {
     });
     final listed = await cached.list(SessionQuery()).result;
     expect(listed.items.map((row) => row.info.ref.nativeId), contains(id));
+    final saved = (await cached.read(claudeTestRef(id)).result).info;
+    expect(saved.title, 'cwd-less prompt');
+    expect(saved.project, created.info.project);
+    expect(listed.items.single.info.project, saved.project);
     final cachedDirs = [
       for (final project in await cached.projects().result)
         project.ref.canonicalDirectory,

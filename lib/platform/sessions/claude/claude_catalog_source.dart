@@ -244,8 +244,15 @@ final class ClaudeCatalogSource
     return _ClaudeSnapshot(
       transcripts: transcripts,
       created: Map.of(created),
-      transcriptFound: (id) {
-        if (revision == server.data.revision) created.remove(id);
+      transcriptFound: (row, keepCreated) {
+        if (revision != server.data.revision) return;
+        final id = row.info.ref.nativeId;
+        if (keepCreated) {
+          created[id] = row;
+        } else {
+          created.remove(id);
+        }
+        server.data.observeListed(row);
       },
       ownership: ownership,
       running: running,
@@ -254,15 +261,25 @@ final class ClaudeCatalogSource
     );
   }
 
-  SessionSummary _withOwnership(SessionSummary row, _ClaudeSnapshot snapshot) {
-    final ownership = snapshot.ownership[row.info.ref.nativeId];
-    if (ownership == null) return row;
+  SessionSummary _withOwnership(SessionSummary row, _ClaudeSnapshot snapshot) =>
+      _withProject(
+        row,
+        row.info.project,
+        snapshot.ownership[row.info.ref.nativeId],
+      );
+
+  static SessionSummary _withProject(
+    SessionSummary row,
+    ProjectRef? project, [
+    OwnershipInfo? ownership,
+  ]) {
+    if (ownership == null && project == row.info.project) return row;
     return SessionSummary(
       info: SessionInfo(
         ref: row.info.ref,
         title: row.info.title,
-        ownership: ownership,
-        project: row.info.project,
+        ownership: ownership ?? row.info.ownership,
+        project: project,
         lineage: row.info.lineage,
         metadata: row.info.metadata,
       ),
@@ -437,13 +454,18 @@ final class ClaudeCatalogSource
         return a.id.compareTo(b.id);
       });
       final seen = <String>{};
-      final projects = <ProjectInfo>[];
       for (final row in rows) {
         final directory = row.directory;
-        if (directory == null || !seen.add(directory)) continue;
-        projects.add(ProjectInfo(ProjectRef(harness.host, directory)));
+        if (directory != null) seen.add(directory);
       }
-      return projects;
+      final icons = await claudeProjectIcons(server.runs.shell, seen);
+      return [
+        for (final directory in seen)
+          ProjectInfo(
+            ProjectRef(harness.host, directory),
+            icon: icons[directory],
+          ),
+      ];
     });
   });
 
@@ -764,7 +786,7 @@ final class _ClaudeSnapshot {
 
   final ClaudeTranscripts transcripts;
   final Map<String, SessionSummary> created;
-  final void Function(String) transcriptFound;
+  final void Function(SessionSummary row, bool keepCreated) transcriptFound;
   final Map<String, OwnershipInfo> ownership;
   final Set<SessionRef> running;
   final bool runningKnown;
@@ -785,27 +807,39 @@ final class _ClaudeSnapshot {
     }
   }
 
-  Future<_TranscriptPage> page(DateTime? before, int limit) =>
-      _pages.putIfAbsent(before, () async {
-        try {
-          final page = await transcripts.summaryPage(
-            before: before,
-            limit: limit,
-          );
-          for (final row in page.rows) {
-            transcriptFound(row.info.ref.nativeId);
-          }
-          return (
-            rows: page.rows,
-            projects: page.projects,
-            oldest: page.oldest,
-            done: page.count < limit,
-          );
-        } on Object {
-          _pages.removeWhere((key, _) => key == before);
-          rethrow;
+  Future<_TranscriptPage> page(
+    DateTime? before,
+    int limit,
+  ) => _pages.putIfAbsent(before, () async {
+    try {
+      final page = await transcripts.summaryPage(before: before, limit: limit);
+      final rows = <SessionSummary>[];
+      for (final raw in page.rows) {
+        final id = raw.info.ref.nativeId;
+        final row = ClaudeCatalogSource._withProject(
+          raw,
+          raw.info.project ?? created[id]?.info.project,
+        );
+        final keepCreated = raw.info.project == null && created.containsKey(id);
+        if (keepCreated) {
+          created[id] = row;
+        } else {
+          created.remove(id);
         }
-      });
+        rows.add(row);
+        transcriptFound(row, keepCreated);
+      }
+      return (
+        rows: rows,
+        projects: page.projects,
+        oldest: page.oldest,
+        done: page.count < limit,
+      );
+    } on Object {
+      _pages.removeWhere((key, _) => key == before);
+      rethrow;
+    }
+  });
 }
 
 typedef _TranscriptPage = ({

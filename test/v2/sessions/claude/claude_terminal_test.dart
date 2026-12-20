@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:codewalk/platform/sessions/claude/claude_terminal.dart';
 import 'package:codewalk/shared/sessions/session_terminal.dart';
@@ -19,8 +20,9 @@ final class _Connection implements SshConnection {
 }
 
 final class _Pty implements ClaudePty {
-  final out = StreamController<List<int>>();
-  final err = StreamController<List<int>>();
+  // Match the actual SSH session's stream type, including its runtime type.
+  final out = StreamController<Uint8List>();
+  final err = StreamController<Uint8List>();
   final exit = Completer<int?>();
   final input = <int>[];
   final sizes = <(int, int)>[];
@@ -92,8 +94,8 @@ void main() {
       expect(pty.sizes.last, (110, 40));
       expect(pty.input, [...utf8.encode('é'), 13]);
       final output = terminal.output.join();
-      pty.out.add([0xC3]);
-      pty.out.add([0xA9]);
+      pty.out.add(Uint8List.fromList([0xC3]));
+      pty.out.add(Uint8List.fromList([0xA9]));
       pty.exit.complete(3);
       unawaited(pty.out.close());
       unawaited(pty.err.close());

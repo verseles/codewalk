@@ -167,10 +167,12 @@ void main() {
     expect(prober.kinds.last, 'claude');
   });
 
-  test('quotas are none for Claude Code and stay for Codex', () {
+  test('both Claude Code and Codex expose provider quotas over SSH', () {
     final claude = _profile('claude', 'claude');
-    expect(providerQuotaSupported(claude), isFalse);
-    expect(createProviderQuotaSource(claude, _credential), isNull);
+    expect(providerQuotaSupported(claude), isTrue);
+    final usage = createProviderQuotaSource(claude, _credential);
+    expect(usage, isNotNull);
+    usage?.close();
     final codex = _profile('codex', 'codex');
     expect(providerQuotaSupported(codex), isTrue);
     final source = createProviderQuotaSource(codex, _credential);
