@@ -47,7 +47,7 @@ CodeWalk's `flow` extends the global `flow` (keeping necessary pre-implementatio
 4. In parallel, run the local gate and all eligible reviewers under the `reviewer` skill.
 5. Judge the reports and apply the accepted findings in one commit. Re-review only when the fixes touch concurrency, security, interfaces, persistence or architecture; otherwise validate them with focused checks.
 6. Evaluate the helpers used (per global `flow`, including the `hey` summary paragraph), update `BEHAVIOR.md` and the Issue, delete the line from `ROADMAP.md`, and squash the loop under the general conditions.
-7. `git push origin main`. For `flow`, cut a **`minor`** release by default (following `Releases on main`: commit & push `release-notes/vX.Y.Z.md`, then `make release V=stable` + `make watch-release`), unless the owner specifies `patch` or `no release`. For `avançar`, skip release and run `make watch-ci`. Finish with a `hey` stating the outcome and next line.
+7. `git push origin main`. For `flow`, cut a **`minor`** release by default (following `Releases on main`: commit & push `release-notes/vX.Y.Z.md`, then `make release V=stable` + `make watch-release`), unless the owner specifies `patch` or `no release`. For `avançar`, skip release and run `make watch-ci`. Then bring the owner's checkout `~/MEGA/WORK/codewalk` to the pushed tip with `git pull --ff-only`, keeping the owner's uncommitted edits and the live `.task-memory/` (copy it aside, restore the committed copy, pull, put the live copy back); if a fast-forward is impossible or an owner edit would be overwritten, report it instead of forcing. Finish with a `hey` stating the outcome and next line.
 
 A blocked line stays in place with its blocker noted; take the next line that does not depend on it, or report the pending owner action.
 
@@ -135,6 +135,7 @@ CodeWalk 2 serves many harnesses. OpenCode is only the first adapter; Codex, Cla
 ## Validation
 
 - Prepend `export PATH="$HOME/flutter/bin:$PATH"` to Flutter commands in every shell.
+- Before any build, test or gate on any machine, check that its `~/flutter` is the `FLUTTER_VERSION` pinned in `.github/workflows/ci.yml`; if not, update it first (`git -C ~/flutter fetch --tags && git -C ~/flutter checkout <version> && flutter precache`). An older SDK gives false failures (neo's 3.47.9 failed debug-variable and pending-Timer tests during v2.42.0).
 - The local gate is `make check TEST_JOBS=$(nproc)`, plus `make v2-native-check` when `packages/`, the architecture rules or the CHP changed. Run it once the code is stable. Add `make v2-web-check` (Chrome) when the browser transport, `browser_reach`, `sse_batches`, `test/web/` or browser storage changed; on this host point `CHROME_EXECUTABLE` at a `--no-sandbox` wrapper, as CI does.
 - Do not use `make precommit`. After reviewer micro-fixes, use focused checks; rerun the gate only when a fix touches shared infrastructure, dependencies, generated files, l10n or build configuration.
 - Static text and docs changes need no gate unless they affect build or release instructions.

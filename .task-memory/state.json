@@ -2315,24 +2315,40 @@
       "depends": [],
       "id": "CONT48",
       "label": "Validar o bloco com checagens focadas e gate",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Gate final verde salvo instabilidade de carga anterior",
+      "status": "done",
+      "validation": "gate neo 0deaf4b0 (Flutter 3.50.1): check, import_rules 879, l10n, live 105 verdes; native só 2 testes de carga que falham igual na base 55817a4a"
     },
     {
       "depends": [],
       "id": "CONT49",
       "label": "Revisar o bloco com os reviewers (gates do dono)",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
+      "outcome": "3 rodadas (r1, r2, r3 sem crítico); fixes 7d930e9e, 176c7fdc, cd5f3c7a",
+      "status": "done",
+      "validation": "gate neo 0deaf4b0 (Flutter 3.50.1): check, import_rules 879, l10n, live 105 verdes; native só 2 testes de carga que falham igual na base 55817a4a"
     },
     {
       "depends": [],
       "id": "CONT50",
       "label": "Atualizar docs e entregar",
+      "outcome": "Docs BEHAVIOR e ADR-073; v2.42.0 cortada (tag, release c4287003, código 0deaf4b0); pasta do dono em c4287003",
+      "status": "done",
+      "validation": "gate neo 0deaf4b0 (Flutter 3.50.1): check, import_rules 879, l10n, live 105 verdes; native só 2 testes de carga que falham igual na base 55817a4a"
+    },
+    {
+      "depends": [],
+      "id": "CONT51",
+      "label": "Adicionar as 2 regras ao AGENTS.md do projeto, commit e push",
+      "outcome": "2 regras no AGENTS.md (Flutter fixado em qualquer máquina; pull da pasta do dono no fim)",
+      "status": "done",
+      "validation": "docs-only"
+    },
+    {
+      "depends": [],
+      "id": "CONT52",
+      "label": "Atualizar a pasta do dono com pull",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     }
   ],
@@ -3169,10 +3185,22 @@
     {
       "at": "2026-12-20T06:36:33Z",
       "text": "Gate final 0deaf4b0 aceito: check, rules, l10n, live verdes; native só com 2 testes de claude_sessions_test sensíveis a carga, que falham igual na base. Sem squash: 5ac8f3a6 é correção de testes pré-existentes (commit próprio) e o SHA liberado deve ser o validado (mesma decisão da v2.40.1). Push, release minor v2.42.0, watch-release, Issue do teste instável, pull da pasta do dono."
+    },
+    {
+      "at": "2026-12-20T06:37:46Z",
+      "text": "R0008 resolvido: Flutter do neo atualizado para 3.50.1 e gate final rodou nele."
+    },
+    {
+      "at": "2026-12-20T07:01:09Z",
+      "text": "Completed milestone preserved at 2026-12-20T06:37:46Z by agent: delivered=v2.42.0 (tag v2.42.0, release c4287003, código 0deaf4b0): Claude Code com Goal cumprido lido da transcrição (inclusive /goal digitado, fila cancelada, run morto), cota via /usage SSH, título real no topo, ícone por favicon.png, terminal SSH corrigido; Codex com ícone de projeto pelo leitor compartilhado em codewalk_ssh; 2 testes pré-existentes corrigidos; Flutter do neo em 3.50.1; BEHAVIOR e ADR-073 emendada; ~/MEGA/WORK/codewalk em c4287003 | validation=Gate neo 0deaf4b0: make check, import_rules 879, l10n, live Claude 105 verdes; v2-native-check só com 2 testes de claude_sessions_test sensíveis a carga que falham igual na base 55817a4a; 3 rodadas de revisão, a última sem crítico; Codex conferido no app-server real 0.173.0 | residual_risk=Saída do /usage em modo print não é documentada; testes de claude_sessions_test instáveis sob carga (Issue em criação); publicação avisada pelo watch-release; Goal otimista ainda depende da ordem de frames do Claude Code 2.1.352"
+    },
+    {
+      "at": "2026-12-20T07:01:09Z",
+      "text": "Continuation request: ambos, mas o flutter é em qualquer máquina | reason: Sugestões de AGENTS.md do fim do mesmo flow (v2.42.0): alinhar Flutter ao ci.yml em qualquer máquina e pull da pasta do dono no fim"
     }
   ],
-  "generation": 522,
-  "next_action": "Push origin main e cut_stable",
+  "generation": 529,
+  "next_action": "Commit, push e pull",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -3247,7 +3275,7 @@
       "id": "R0008",
       "mitigation": "Atualizar o Flutter do neo para 3.50.1 com autorização do dono, ou rodar o gate no mercury",
       "stage": "CONT48",
-      "status": "open",
+      "status": "resolved",
       "text": "Gate no neo inválido: neo tem Flutter 3.47.9, o projeto fixa 3.50.1 (ci.yml:7, mercury 3.50.1). As falhas de Timer pendente e variável de depuração só aparecem lá; o bloco não tocou lib/features."
     }
   ],
@@ -3256,7 +3284,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-20T06:36:33Z",
+  "updated_at": "2026-12-20T07:01:22Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
