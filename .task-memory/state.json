@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 111,
+  "artifact_seq": 113,
   "artifacts": {
     "A0001": {
       "active": false,
@@ -1862,6 +1862,38 @@
       "stage": "CONT48",
       "supersedes": null,
       "title": "Gate neo 5ac8f3a6: Timer pendente em testes de sessão"
+    },
+    "A0112": {
+      "active": true,
+      "bytes": 162,
+      "created_at": "2026-12-20T05:53:10Z",
+      "evidence": "neo:~/.cache/codewalk-gate-6727542c-logs/check.log (apagado)",
+      "id": "A0112",
+      "impact": "Gate final no SHA 0deaf4b0",
+      "origin": "junior ses_d6f00d6aaffe0hkk1oSRiBpSlc",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0112.md",
+      "purpose": "gate",
+      "rerun_when": "-",
+      "sha256": "c9fd3b23ea82906b4c5bc4485379adc64eaadf59ae9734ae8962a58532d15bb1",
+      "stage": "CONT48",
+      "supersedes": null,
+      "title": "Gate 6727542c abandonado"
+    },
+    "A0113": {
+      "active": true,
+      "bytes": 147,
+      "created_at": "2026-12-20T06:11:13Z",
+      "evidence": "/tmp/opencode/cc-fix5/final-0deaf4b0/native.log:778,853",
+      "id": "A0113",
+      "impact": "Provar se é pré-existente",
+      "origin": "junior haiku ses_d6dfca8bbffemxpqIttsTYlyKN",
+      "path": "artifacts/tm_20261217T120130Z_4ae1effe/A0113.md",
+      "purpose": "gate",
+      "rerun_when": "-",
+      "sha256": "a28c1517418ba829d15b5537090224c1019ee2f5580e3182902fd340b4d93186",
+      "stage": "CONT48",
+      "supersedes": null,
+      "title": "Gate final neo 0deaf4b0"
     }
   },
   "checklist": [
@@ -3125,18 +3157,23 @@
     {
       "at": "2026-12-20T05:24:27Z",
       "text": "Backup 2 Kimi (nvidia) falhou: timeout de cabeçalhos, sem edições. Backup 3 claude-agent/opus#medium."
+    },
+    {
+      "at": "2026-12-20T05:52:49Z",
+      "text": "fix-rv3 (Opus, backup 3, ses_d6e17614bffeLhqsUX729mCCGe) aceito com desvio justificado no item 1 (goal já iniciado ao chegar o recibo segue ativo; sem isso quebravam os testes de mostrar o goal na hora). Neo: harness 294 x2, ssh 16, app 233, live 105, import_rules 879. claude_sessions_test em concorrência total estoura tempo também na base 176c7fdc. Commits de código + docs; HEAD 0deaf4b01e9a131dcd8cbe4220349d13b4504af7."
+    },
+    {
+      "at": "2026-12-20T05:53:43Z",
+      "text": "Junior padrão caiu (cota semanal OpenCode Go). Backups 1 (subq, também Go) e 2 (qwen nvidia, timeouts recentes) pulados pela mesma causa evidente; backup 3 claude-agent/haiku#max roda /tmp/opencode/cc-fix5/gate.sh 0deaf4b0."
+    },
+    {
+      "at": "2026-12-20T06:36:33Z",
+      "text": "Gate final 0deaf4b0 aceito: check, rules, l10n, live verdes; native só com 2 testes de claude_sessions_test sensíveis a carga, que falham igual na base. Sem squash: 5ac8f3a6 é correção de testes pré-existentes (commit próprio) e o SHA liberado deve ser o validado (mesma decisão da v2.40.1). Push, release minor v2.42.0, watch-release, Issue do teste instável, pull da pasta do dono."
     }
   ],
-  "generation": 514,
-  "next_action": "Conferir diff fix-rv3",
-  "pending_operation": {
-    "expected_bytes": 3000,
-    "expected_seconds": 2400,
-    "id": "op_b48101f98082",
-    "kind": "subagent",
-    "prepared_at": "2026-12-20T01:09:22Z",
-    "purpose": "Gate neo 6727542c (Flutter 3.50.1)"
-  },
+  "generation": 522,
+  "next_action": "Push origin main e cut_stable",
+  "pending_operation": null,
   "queued_followups": [
     {
       "at": "2026-12-17T14:37:18Z",
@@ -3219,7 +3256,7 @@
   "status": "in_progress",
   "task_id": "tm_20261217T120130Z_4ae1effe",
   "title": "Harness Codex: pesquisa, testes reais e plano",
-  "updated_at": "2026-12-20T05:24:27Z",
+  "updated_at": "2026-12-20T06:36:33Z",
   "validations": [
     {
       "at": "2026-12-17T13:23:07Z",
@@ -3444,6 +3481,20 @@
       "criterion": null,
       "evidence": "checkout 3.50.1 + precache linux/android rc=0",
       "outcome": "pass"
+    },
+    {
+      "at": "2026-12-20T06:22:11Z",
+      "check": "claude_sessions_test.dart sozinho no neo, base 55817a4a vs 0deaf4b0, 3x cada",
+      "criterion": null,
+      "evidence": "6/6 passaram (+32). A falha do gate é por carga; falta comparar a suíte inteira do pacote nas duas.",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-20T06:36:33Z",
+      "check": "Suíte harness_claude inteira (concorrência total) no neo, base 55817a4a vs 0deaf4b0, 2x cada",
+      "criterion": null,
+      "evidence": "Base falha nas 2 rodadas no mesmo '[dash] queued sends wait and cancelQueued cancels the second' (+ lock test já corrigido no bloco); final falha nele e 1x no interrupt mid-turn. Instabilidade por carga anterior ao bloco; não bloqueia; vira Issue.",
+      "outcome": "info"
     }
   ]
 }

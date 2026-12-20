@@ -2,6 +2,22 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.42.0 - 2026-12-20
+
+> 📣 Claude Code servers catch up: a met goal shows as met, the context button shows your Claude limits, the top bar shows the real title, projects get their icon and the terminal works. Codex projects get their icon too.
+
+### Claude Code
+
+- **Goals finish:** a goal Claude Code meets now shows as met, both in the open conversation and when you reopen it. A goal typed as `/goal <objective>` is tracked like one started from the Goal control, and cancelling a queued goal before it starts keeps the previous one.
+- **Usage limits:** the context button shows the limits of the account the server's Claude Code is signed in to, read with its own `/usage` over the same SSH connection, as on OpenCode servers.
+- **Title:** the top bar shows the conversation's real title, the same as the list, instead of "Claude Code".
+- **Project icons:** a project with a `favicon.png` in its root, `public/` or `web/` folder shows it as its icon.
+- **Terminal:** the terminal opens and works over the server's SSH connection.
+
+### Codex
+
+- **Project icons:** Codex projects show their `favicon.png` as an icon, the same way.
+
 ## v2.41.0 - 2026-12-19
 
 > 📣 Claude Code servers are much faster: recent conversations open in a fraction of a second, a new conversation lets you pick its model first and starts in Auto, the first message goes out sooner, and the Goal control is here.
