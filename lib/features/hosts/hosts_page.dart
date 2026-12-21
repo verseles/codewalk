@@ -283,7 +283,11 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
     final version = view.assessment?.version ?? saved?.version;
     final harness = hosts.harnesses?.resolve(profile.harnessKind)?.displayName;
     final detail = [?harness, ?version].join(' ');
-    final reason = endpointHealthReason(l, view);
+    final reason = endpointHealthReason(
+      l,
+      view,
+      harnessName: hosts.harnessDisplayName(profile.harnessKind),
+    );
     final quiet = text.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
     final expiry = credential?.kind == EndpointAuthKind.paired
         ? credential?.expiresAt
@@ -733,7 +737,12 @@ class _ProfileDialogState extends State<_ProfileDialog> {
                     child: AppIndeterminateBar(),
                   ),
                 if (_assessment case final assessment?)
-                  EndpointStatusView(assessment: assessment),
+                  EndpointStatusView(
+                    assessment: assessment,
+                    harnessName: widget.hosts.harnessDisplayName(
+                      widget.repair.harnessKind,
+                    ),
+                  ),
                 if (_saveFailed) Text(l.hostsProfileStorageError),
               ],
             ),

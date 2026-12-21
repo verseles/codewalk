@@ -6,12 +6,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
+import 'hosts_controller.dart';
 
 String endpointStatusText(
   V2Localizations l,
-  EndpointStatus status, [
+  EndpointStatus status, {
   EndpointDetail? detail,
-]) => switch (status) {
+  String harnessName = unknownHarnessName,
+}) => switch (status) {
   EndpointStatus.compatible => l.onboardingReady,
   EndpointStatus.belowMinimum => l.hostsUpgradeRequired,
   EndpointStatus.legacyServer => l.hostsLegacyExplanation,
@@ -24,8 +26,8 @@ String endpointStatusText(
   EndpointStatus.unreachable => l.hostsTransportHelp,
   EndpointStatus.cancelled => l.commonCancel,
   EndpointStatus.unsupportedPlatform => switch (detail) {
-    EndpointDetail.unsupportedSystem => l.sshUnsupportedServer,
-    EndpointDetail.cannotKeepRunning => l.sshCannotDetach,
+    EndpointDetail.unsupportedSystem => l.sshUnsupportedServer(harnessName),
+    EndpointDetail.cannotKeepRunning => l.sshCannotDetach(harnessName),
     null => l.hostsBrowserNeedsHttps,
   },
   EndpointStatus.sshUnsupported => l.sshNotInBrowser,
@@ -33,7 +35,7 @@ String endpointStatusText(
   EndpointStatus.identityChanged => l.sshChanged,
   EndpointStatus.credentialUnusable => l.sshKeyUnusable,
   EndpointStatus.harnessMissing => l.sshHarnessMissing,
-  EndpointStatus.harnessSignedOut => l.sshHarnessSignedOut,
+  EndpointStatus.harnessSignedOut => l.sshHarnessSignedOut(harnessName),
 };
 
 /// The origin a server must allow (CORS) for this page to reach it; null
@@ -49,8 +51,12 @@ class EndpointStatusView extends StatelessWidget {
     required this.assessment,
     this.showVersion = true,
     this.pageOrigin = browserPageOrigin,
+    this.harnessName = unknownHarnessName,
   });
   final EndpointAssessment assessment;
+
+  /// The product name of the server's harness, shown in its messages.
+  final String harnessName;
 
   /// Replaceable so tests can stand in for a browser page.
   final String? Function() pageOrigin;
@@ -68,16 +74,16 @@ class EndpointStatusView extends StatelessWidget {
     final sentence = switch (assessment.status) {
       EndpointStatus.unsupportedPlatform
           when assessment.detail == EndpointDetail.unsupportedSystem =>
-        l.sshUnsupportedServer,
+        l.sshUnsupportedServer(harnessName),
       EndpointStatus.unsupportedPlatform
           when assessment.detail == EndpointDetail.cannotKeepRunning =>
-        l.sshCannotDetach,
+        l.sshCannotDetach(harnessName),
       EndpointStatus.unsupportedPlatform => l.hostsBrowserNeedsHttps,
       EndpointStatus.sshUnsupported => l.sshNotInBrowser,
       EndpointStatus.identityChanged => l.sshChanged,
       EndpointStatus.credentialUnusable => l.sshKeyUnusable,
       EndpointStatus.harnessMissing => l.sshHarnessMissing,
-      EndpointStatus.harnessSignedOut => l.sshHarnessSignedOut,
+      EndpointStatus.harnessSignedOut => l.sshHarnessSignedOut(harnessName),
       EndpointStatus.unreachable when origin != null => l.hostsWebUnreachable(
         origin,
       ),
@@ -93,7 +99,7 @@ class EndpointStatusView extends StatelessWidget {
           else
             Chip(
               label: Text(
-                '${endpointStatusText(l, assessment.status, assessment.detail)}${!showVersion || assessment.version == null ? '' : ' · ${assessment.version}'}',
+                '${endpointStatusText(l, assessment.status, detail: assessment.detail, harnessName: harnessName)}${!showVersion || assessment.version == null ? '' : ' · ${assessment.version}'}',
               ),
             ),
           if (assessment.status == EndpointStatus.belowMinimum)

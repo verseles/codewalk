@@ -10,7 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 Future<void> _show(
   WidgetTester tester,
   EndpointStatus status, {
+  EndpointDetail? detail,
   String? origin,
+  String? harnessName,
 }) async {
   tester.view.physicalSize = const Size(360, 640);
   tester.view.devicePixelRatio = 1;
@@ -22,8 +24,9 @@ Future<void> _show(
       locale: const Locale('en'),
       home: Scaffold(
         body: EndpointStatusView(
-          assessment: EndpointAssessment(status),
+          assessment: EndpointAssessment(status, detail: detail),
           pageOrigin: () => origin,
+          harnessName: harnessName ?? 'the harness',
         ),
       ),
     ),
@@ -66,13 +69,15 @@ void main() {
   testWidgets('a harness signed out and unsupported servers say what to do', (
     tester,
   ) async {
+    const harness = 'Codex';
     final l = await V2Localizations.delegate.load(const Locale('en'));
-    await _show(tester, EndpointStatus.harnessSignedOut);
-    expect(find.text(l.sshHarnessSignedOut), findsOneWidget);
+    await _show(tester, EndpointStatus.harnessSignedOut, harnessName: harness);
+    expect(find.text(l.sshHarnessSignedOut(harness)), findsOneWidget);
+    expect(find.textContaining(harness), findsOneWidget);
     expect(find.byType(Chip), findsNothing);
     for (final (detail, text) in [
-      (EndpointDetail.unsupportedSystem, l.sshUnsupportedServer),
-      (EndpointDetail.cannotKeepRunning, l.sshCannotDetach),
+      (EndpointDetail.unsupportedSystem, l.sshUnsupportedServer(harness)),
+      (EndpointDetail.cannotKeepRunning, l.sshCannotDetach(harness)),
     ]) {
       await tester.pumpWidget(
         MaterialApp(
@@ -86,6 +91,7 @@ void main() {
                 detail: detail,
               ),
               pageOrigin: () => null,
+              harnessName: harness,
             ),
           ),
         ),
@@ -120,6 +126,20 @@ void main() {
     expect(
       endpointHealthReason(l, view, pageOrigin: () => null),
       l.hostsTransportHelp,
+    );
+  });
+
+  test('a health reason names the server harness', () async {
+    final l = await V2Localizations.delegate.load(const Locale('en'));
+    const view = EndpointHealthView(
+      assessment: EndpointAssessment(
+        EndpointStatus.unsupportedPlatform,
+        detail: EndpointDetail.unsupportedSystem,
+      ),
+    );
+    expect(
+      endpointHealthReason(l, view, harnessName: 'Codex'),
+      l.sshUnsupportedServer('Codex'),
     );
   });
 }

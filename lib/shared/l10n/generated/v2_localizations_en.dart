@@ -4335,16 +4335,19 @@ class V2LocalizationsEn extends V2Localizations {
       'This server is reached over SSH, which a browser cannot open. Use the app for Android, Linux, macOS or Windows.';
 
   @override
-  String get sshHarnessSignedOut =>
-      'Claude Code is not signed in on this server. Sign in there with claude, then try again.';
+  String sshHarnessSignedOut(String harness) {
+    return '$harness is not signed in on this server. Sign in there in a terminal, then try again.';
+  }
 
   @override
-  String get sshUnsupportedServer =>
-      'CodeWalk can only run Claude Code on a Linux or macOS server. Use one of those.';
+  String sshUnsupportedServer(String harness) {
+    return 'CodeWalk cannot run $harness on this server’s operating system.';
+  }
 
   @override
-  String get sshCannotDetach =>
-      'This server would stop Claude Code when you disconnect. Allow your user to stay signed in (lingering), then try again.';
+  String sshCannotDetach(String harness) {
+    return 'This server would stop $harness when you disconnect. Allow your user to stay signed in (lingering), then try again.';
+  }
 
   @override
   String sessionCopyTitle(String title) {

@@ -2,6 +2,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import '../../shared/l10n/l10n_bridge.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../endpoints/ssh_harness.dart';
+import 'antigravity/antigravity_entry.dart';
 import 'claude/claude_entry.dart';
 import 'codex/codex_entry.dart';
 import 'session_action_source_connected.dart' as platform;
@@ -17,6 +18,12 @@ SessionActionSource createSessionActionSource(
   final source = profile.endpoint.scheme == 'ssh'
       ? switch (sshHarnessOf(profile.harnessKind)) {
               SshHarness.claude => claudeActionSource(
+                profile,
+                credential,
+                onDeleted: onDeleted,
+                localizations: localizations,
+              ),
+              SshHarness.antigravity => antigravityActionSource(
                 profile,
                 credential,
                 onDeleted: onDeleted,

@@ -7606,23 +7606,23 @@ abstract class V2Localizations {
   /// **'This server is reached over SSH, which a browser cannot open. Use the app for Android, Linux, macOS or Windows.'**
   String get sshNotInBrowser;
 
-  /// Claude Code over SSH (ADR-073)
+  /// A harness over SSH is not signed in (ADR-073)
   ///
   /// In en, this message translates to:
-  /// **'Claude Code is not signed in on this server. Sign in there with claude, then try again.'**
-  String get sshHarnessSignedOut;
+  /// **'{harness} is not signed in on this server. Sign in there in a terminal, then try again.'**
+  String sshHarnessSignedOut(String harness);
 
-  /// Claude Code over SSH (ADR-073)
+  /// A harness over SSH on an unsupported system (ADR-073)
   ///
   /// In en, this message translates to:
-  /// **'CodeWalk can only run Claude Code on a Linux or macOS server. Use one of those.'**
-  String get sshUnsupportedServer;
+  /// **'CodeWalk cannot run {harness} on this server’s operating system.'**
+  String sshUnsupportedServer(String harness);
 
-  /// Claude Code over SSH (ADR-073)
+  /// A harness over SSH would stop on disconnect (ADR-073)
   ///
   /// In en, this message translates to:
-  /// **'This server would stop Claude Code when you disconnect. Allow your user to stay signed in (lingering), then try again.'**
-  String get sshCannotDetach;
+  /// **'This server would stop {harness} when you disconnect. Allow your user to stay signed in (lingering), then try again.'**
+  String sshCannotDetach(String harness);
 
   /// Title of a session copied by Continue in a copy
   ///

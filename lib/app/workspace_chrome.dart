@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../features/files/project_file_editor_controller.dart';
 import '../features/files/project_files_page.dart';
 import '../features/hosts/endpoint_health_view.dart';
+import '../features/hosts/hosts_controller.dart';
 import '../features/sessions/session_context_usage.dart';
 import '../features/sessions/session_live_controller.dart';
 import '../features/sessions/session_side_questions.dart';
@@ -691,7 +692,14 @@ class _WorkspaceWarningObserverState extends State<WorkspaceWarningObserver> {
       final profile = controller.takeWarning();
       if (profile == null) return;
       final l = context.v2L10n;
-      final reason = endpointHealthReason(l, controller.health.view(profile));
+      final hosts = context.read<HostsController?>();
+      final reason = endpointHealthReason(
+        l,
+        controller.health.view(profile),
+        harnessName:
+            hosts?.harnessDisplayName(profile.harnessKind) ??
+            unknownHarnessName,
+      );
       if (reason == null) return;
       showAppSnackBar(
         ScaffoldMessenger.maybeOf(context),

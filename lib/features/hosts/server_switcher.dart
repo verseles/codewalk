@@ -13,6 +13,7 @@ import '../../shared/widgets/app_snack_bar.dart';
 import '../sessions/sessions_controller.dart';
 import 'endpoint_health_controller.dart';
 import 'endpoint_health_view.dart';
+import 'hosts_controller.dart';
 
 List<EndpointProfile> filterSavedServers(
   List<EndpointProfile> profiles,
@@ -38,6 +39,7 @@ Future<bool> selectWorkspaceServer(
   if (catalog == null) return false;
   final workspace = context.read<WorkspaceController?>();
   final health = context.read<EndpointHealthController?>();
+  final hosts = context.read<HostsController?>();
   final l = context.v2L10n;
   final messenger = ScaffoldMessenger.maybeOf(context);
   final result = workspace != null
@@ -55,7 +57,13 @@ Future<bool> selectWorkspaceServer(
   }
   if (result != ServerSwitchResult.busy) {
     final reason = result == ServerSwitchResult.unhealthy && health != null
-        ? endpointHealthReason(l, health.view(profile))
+        ? endpointHealthReason(
+            l,
+            health.view(profile),
+            harnessName:
+                hosts?.harnessDisplayName(profile.harnessKind) ??
+                unknownHarnessName,
+          )
         : l.hostsProfileStorageError;
     showAppSnackBar(messenger, reason ?? l.hostsTransportHelp);
   }

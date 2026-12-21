@@ -3018,9 +3018,9 @@
   "livePermissionReject": "拒否",
   "serversNotInBrowser": "ブラウザーでは不可",
   "sshNotInBrowser": "このサーバーには SSH で接続しますが、ブラウザーでは開けません。Android、Linux、macOS、Windows のアプリをお使いください。",
-  "sshHarnessSignedOut": "このサーバーでは Claude Code にサインインしていません。サーバーで claude を実行してサインインし、もう一度お試しください。",
-  "sshUnsupportedServer": "CodeWalk は Linux または macOS のサーバーでのみ Claude Code を実行できます。いずれかのサーバーをお使いください。",
-  "sshCannotDetach": "このサーバーでは切断時に Claude Code が停止します。ユーザーがログインしたままになるよう設定（linger）してから、もう一度お試しください。",
+  "sshHarnessSignedOut": "このサーバーでは {harness} にサインインしていません。サーバーのターミナルでサインインし、もう一度お試しください。",
+  "sshUnsupportedServer": "CodeWalk はこのサーバーのオペレーティングシステムでは {harness} を実行できません。",
+  "sshCannotDetach": "このサーバーでは切断時に {harness} が停止します。ユーザーがログインしたままになるよう設定（linger）してから、もう一度お試しください。",
   "sessionCopyTitle": "{title}（コピー）",
   "@sessionCopyTitle": {
     "description": "Title of a session copied by Continue in a copy",

@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 10,
+  "artifact_seq": 12,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -160,6 +160,38 @@
       "stage": "CONT7",
       "supersedes": null,
       "title": "Fase 3 unidade C pronta (runs, fachada, prober)"
+    },
+    "A0011": {
+      "active": true,
+      "bytes": 482,
+      "created_at": "2026-12-21T03:01:21Z",
+      "evidence": "generate_v2_localizations.py --check rc=0; diff ARB so 3 chaves; 70 testes focados verdes (subagente)",
+      "id": "A0011",
+      "impact": "Mensagens corretas para Codex/Claude/Antigravity",
+      "origin": "senior deepseek-v4.1-flash#high ses_d697a7b9effe1UIM5KovK6kB4G",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0011.md",
+      "purpose": "l10n harness-neutral",
+      "rerun_when": "strings mudarem",
+      "sha256": "c2710d450d00a07f3ebfb51852bb61f80a477e823d72c4e2e53352560d7637b6",
+      "stage": "CONT9",
+      "supersedes": null,
+      "title": "Fase 4 D3: strings SSH neutras {harness}"
+    },
+    "A0012": {
+      "active": true,
+      "bytes": 447,
+      "created_at": "2026-12-21T03:34:56Z",
+      "evidence": "subagente: format/analyze limpos, 47 testes verdes",
+      "id": "A0012",
+      "impact": "Fase 4 e extras da Fase 5 (SFTP/PTY/favicon) cobertos",
+      "origin": "senior deepseek-v4.1-flash#high ses_d697a8875ffesWusG1h3zqLVpC",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0012.md",
+      "purpose": "lib/platform/sessions/antigravity + roteamento + cota + comingSoon",
+      "rerun_when": "plataforma mudar",
+      "sha256": "8cc0192f268af897da21c98a4347895562e2c0fcf1904b2a9c62800f0f5a0ef1",
+      "stage": "CONT9",
+      "supersedes": null,
+      "title": "Fase 4 D1: plataforma Antigravity"
     }
   },
   "checklist": [
@@ -414,10 +446,26 @@
     {
       "at": "2026-12-21T02:33:31Z",
       "text": "Unidade C: senior padrao falhou por cota ChatGPT (ses_d69983dfeffe4wqNM9YD6AQ1xG) apos criar ~2.1k linhas parciais (runs, session_engine, sessions, history, sessions_test; analyze limpo); retomada com backup 1 opencode-go/deepseek-v4.1-flash#high (ses_d698da464ffeOmb7CW8ogIumrC) revisando e completando."
+    },
+    {
+      "at": "2026-12-21T02:54:27Z",
+      "text": "Commit checkpoint d6fc2b67 (base 49468265) com pacote+roteamento+cota Q2+docs. Fase 4: senior padrao (GPT) segue sem cota (falhou D1 ses_d697abb08ffefjTqXX7xy4KyxL e D3 ses_d697aadefffecyD8f4zKWz4U1X sem alteracoes); relancados no backup deepseek-v4.1-flash#high: D1 ses_d697a8875ffesWusG1h3zqLVpC (lib/platform/sessions/antigravity, spec /tmp/opencode/agy-f0/unit_d1.md) e D3 ses_d697a7b9effe1UIM5KovK6kB4G (l10n {harness}, spec unit_d3.md)."
+    },
+    {
+      "at": "2026-12-21T03:00:15Z",
+      "text": "Dono (pico DeepSeek): D1/D3 atuais no DeepSeek terminam normalmente (STOP enviado por engano e revogado com CORRECTION); proximas tarefas senior usam backup 2 nvidia/moonshotai/kimi-k3.1-pro#max enquanto GPT sem cota e DeepSeek em pico."
+    },
+    {
+      "at": "2026-12-21T03:10:04Z",
+      "text": "Regra do dono: pico DeepSeek seg-sex 01-04 e 06-10 UTC -> nenhum modelo DeepSeek em papel algum (helpers, backups pulados, overrides). D1 em curso no DeepSeek termina por instrucao explicita anterior do dono; proximos senior: Kimi k3.1 pro (backup 2), depois claude-agent/opus#medium."
+    },
+    {
+      "at": "2026-12-21T03:27:58Z",
+      "text": "Dono: trabalho de senior daqui em diante feito pelo proprio orquestrador (sem Kimi/Opus). D1 em curso no DeepSeek termina normalmente."
     }
   ],
-  "generation": 62,
-  "next_action": "Fase 4: spec da unidade D (lib/platform/sessions/antigravity) + l10n + connect option comingSoon",
+  "generation": 70,
+  "next_action": "Aguardar D1 e D3; verificar; Fase 5 extras; gate em neo; reviewer",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -431,7 +479,7 @@
   "status": "in_progress",
   "task_id": "tm_20261220T231210Z_652e1a67",
   "title": "Teste preliminar do harness Antigravity (agy)",
-  "updated_at": "2026-12-21T02:52:50Z",
+  "updated_at": "2026-12-21T03:34:56Z",
   "validations": [
     {
       "at": "2026-12-20T23:17:25Z",

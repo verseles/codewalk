@@ -12,6 +12,7 @@ import '../pairing/pairing_controller.dart';
 import 'add_server_panel.dart';
 import 'endpoint_health_controller.dart';
 import 'endpoint_status_view.dart';
+import 'hosts_controller.dart';
 
 String healthStatusText(V2Localizations l, EndpointHealthStatus status) =>
     switch (status) {
@@ -27,6 +28,7 @@ String? endpointHealthReason(
   V2Localizations l,
   EndpointHealthView view, {
   String? Function() pageOrigin = browserPageOrigin,
+  String harnessName = unknownHarnessName,
 }) => switch (view.credentialFailure) {
   EndpointCredentialFailure.missing => l.healthCredentialMissing,
   EndpointCredentialFailure.unreadable => l.healthCredentialUnreadable,
@@ -41,7 +43,8 @@ String? endpointHealthReason(
       (final status, _) => endpointStatusText(
         l,
         status,
-        view.assessment?.detail,
+        detail: view.assessment?.detail,
+        harnessName: harnessName,
       ),
     },
     _ => null,
@@ -111,7 +114,12 @@ class EndpointHealthRecovery extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.v2L10n;
     final view = health.view(profile);
-    final reason = endpointHealthReason(l, view);
+    final harnessName =
+        context.read<HostsController?>()?.harnessDisplayName(
+          profile.harnessKind,
+        ) ??
+        unknownHarnessName;
+    final reason = endpointHealthReason(l, view, harnessName: harnessName);
     if (reason == null) return const SizedBox.shrink();
     final pairing = context.read<PairingController?>();
     return Semantics(

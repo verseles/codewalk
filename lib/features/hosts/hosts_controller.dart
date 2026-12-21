@@ -6,6 +6,9 @@ import 'package:flutter/foundation.dart';
 
 import '../../shared/diagnostics/diagnostics_controller.dart';
 
+/// Shown for a harness this build has no option for.
+const unknownHarnessName = 'the harness';
+
 class HostsController extends ChangeNotifier {
   HostsController({
     required this.repository,
@@ -24,6 +27,11 @@ class HostsController extends ChangeNotifier {
   /// The harnesses the add flow offers. Without it new profiles are saved
   /// without a harness kind.
   final HarnessOptions? harnesses;
+
+  /// The product name of the harness [kind] names, or [unknownHarnessName]
+  /// when this build has no option for it.
+  String harnessDisplayName(String? kind) =>
+      harnesses?.resolve(kind)?.displayName ?? unknownHarnessName;
   final String Function() _createId;
   List<EndpointProfile> _profiles = const [];
   List<EndpointProfile> get profiles => _profiles;

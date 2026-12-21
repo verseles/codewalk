@@ -3,6 +3,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import '../../shared/sessions/session_attachments.dart';
 import '../../shared/sessions/session_history_source.dart';
 import '../endpoints/ssh_harness.dart';
+import 'antigravity/antigravity_entry.dart';
 import 'claude/claude_entry.dart';
 import 'codex/codex_entry.dart';
 import 'session_history_factory_connected.dart' as platform;
@@ -15,6 +16,12 @@ SessionHistorySource createSessionHistorySource(
 }) => profile.endpoint.scheme == 'ssh'
     ? switch (sshHarnessOf(profile.harnessKind)) {
             SshHarness.claude => claudeHistorySource(
+              profile,
+              credential,
+              session,
+              blobs: blobs,
+            ),
+            SshHarness.antigravity => antigravityHistorySource(
               profile,
               credential,
               session,

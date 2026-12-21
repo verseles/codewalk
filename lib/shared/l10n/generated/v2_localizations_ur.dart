@@ -4323,16 +4323,19 @@ class V2LocalizationsUr extends V2Localizations {
       'اس سرور تک SSH کے ذریعے پہنچا جاتا ہے، جسے براؤزر نہیں کھول سکتا۔ Android، Linux، macOS یا Windows ایپ استعمال کریں۔';
 
   @override
-  String get sshHarnessSignedOut =>
-      'اس سرور پر Claude Code میں سائن ان نہیں ہے۔ وہاں claude چلا کر سائن ان کریں، پھر دوبارہ کوشش کریں۔';
+  String sshHarnessSignedOut(String harness) {
+    return 'اس سرور پر $harness میں سائن ان نہیں ہے۔ وہاں ٹرمینل میں سائن ان کریں، پھر دوبارہ کوشش کریں۔';
+  }
 
   @override
-  String get sshUnsupportedServer =>
-      'CodeWalk صرف Linux یا macOS سرور پر Claude Code چلا سکتا ہے۔ ایسا سرور استعمال کریں۔';
+  String sshUnsupportedServer(String harness) {
+    return 'CodeWalk اس سرور کے آپریٹنگ سسٹم پر $harness نہیں چلا سکتا۔';
+  }
 
   @override
-  String get sshCannotDetach =>
-      'رابطہ منقطع ہونے پر یہ سرور Claude Code کو روک دے گا۔ اپنے صارف کو لاگ ان رہنے دیں (linger)، پھر دوبارہ کوشش کریں۔';
+  String sshCannotDetach(String harness) {
+    return 'رابطہ منقطع ہونے پر یہ سرور $harness کو روک دے گا۔ اپنے صارف کو لاگ ان رہنے دیں (linger)، پھر دوبارہ کوشش کریں۔';
+  }
 
   @override
   String sessionCopyTitle(String title) {

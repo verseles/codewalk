@@ -17,6 +17,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_stop.dart';
 import '../../shared/theme/chat_appearance.dart';
+import '../hosts/hosts_controller.dart';
 import '../voice/read_aloud_controller.dart';
 import 'leaf_wind_icon.dart';
 import 'session_live_controller.dart';
@@ -192,7 +193,12 @@ ComposerActivity? composerActivity(SessionState? state, V2Localizations l10n) {
 ComposerActivity? liveStatus(SessionLiveController live, V2Localizations l10n) {
   ComposerActivity status(ComposerStatusKind kind, String label) =>
       (kind: kind, label: label);
-  if (liveFailureLabel(l10n, live.failure) case final failure?) {
+  if (liveFailureLabel(
+        l10n,
+        live.failure,
+        harnessName: live.hosts.harnessDisplayName(live.profile.harnessKind),
+      )
+      case final failure?) {
     return status(ComposerStatusKind.connection, failure);
   }
   final phase = live.phase;
@@ -285,20 +291,23 @@ DateTime? liveRetryAt(SessionLiveController live) {
 }
 
 /// The reason a live view could not be opened, or null when it opened.
-String? liveFailureLabel(V2Localizations l10n, SessionLiveFailure? failure) =>
-    switch (failure) {
-      null => null,
-      SessionLiveFailure.authenticationRequired => l10n.hostsAuthRequired,
-      SessionLiveFailure.harnessSignedOut => l10n.sshHarnessSignedOut,
-      SessionLiveFailure.timeout => l10n.sessionsTimeout,
-      SessionLiveFailure.rateLimited => l10n.sessionsRateLimited,
-      SessionLiveFailure.notFound => l10n.liveEvicted,
-      // An unsupported server version reads as Offline (owner, 2026-11-10).
-      SessionLiveFailure.incompatibleResponse => l10n.statusOffline,
-      SessionLiveFailure.capacity => l10n.liveCapacity,
-      SessionLiveFailure.sourceChanged => l10n.liveSourceChanged,
-      _ => l10n.liveUnavailable,
-    };
+String? liveFailureLabel(
+  V2Localizations l10n,
+  SessionLiveFailure? failure, {
+  String harnessName = unknownHarnessName,
+}) => switch (failure) {
+  null => null,
+  SessionLiveFailure.authenticationRequired => l10n.hostsAuthRequired,
+  SessionLiveFailure.harnessSignedOut => l10n.sshHarnessSignedOut(harnessName),
+  SessionLiveFailure.timeout => l10n.sessionsTimeout,
+  SessionLiveFailure.rateLimited => l10n.sessionsRateLimited,
+  SessionLiveFailure.notFound => l10n.liveEvicted,
+  // An unsupported server version reads as Offline (owner, 2026-11-10).
+  SessionLiveFailure.incompatibleResponse => l10n.statusOffline,
+  SessionLiveFailure.capacity => l10n.liveCapacity,
+  SessionLiveFailure.sourceChanged => l10n.liveSourceChanged,
+  _ => l10n.liveUnavailable,
+};
 
 /// The label of a live view's [phase].
 String livePhaseLabel(V2Localizations l10n, SessionLivePhase phase) =>

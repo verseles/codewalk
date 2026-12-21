@@ -6,8 +6,9 @@ import '../../shared/sessions/session_live_source.dart';
 import '../endpoints/ssh_harness.dart';
 
 /// Sends each server to the directory that speaks to it: Claude Code
-/// servers reached over SSH to [claude], Codex servers to [ssh], and every
-/// server not reached over SSH to [web].
+/// servers reached over SSH to [claude], Antigravity servers to
+/// [antigravity], Codex servers to [ssh], and every server not reached over
+/// SSH to [web].
 final class RoutedLiveDirectory
     implements
         SessionLiveDirectory,
@@ -17,11 +18,13 @@ final class RoutedLiveDirectory
     required this.web,
     required this.ssh,
     this.claude = const NoSshDirectory(),
+    this.antigravity = const NoSshDirectory(),
   });
 
   final SessionLiveDirectory web;
   final SessionLiveDirectory ssh;
   final SessionLiveDirectory claude;
+  final SessionLiveDirectory antigravity;
 
   /// An SSH server of a harness this build does not know reaches none.
   static const SessionLiveDirectory _unknown = NoSshDirectory();
@@ -31,6 +34,7 @@ final class RoutedLiveDirectory
       ? web
       : switch (sshHarnessOf(profile.harnessKind)) {
           SshHarness.claude => claude,
+          SshHarness.antigravity => antigravity,
           SshHarness.codex => ssh,
           null => _unknown,
         };
@@ -57,7 +61,7 @@ final class RoutedLiveDirectory
     bool complete = true,
     String? changingProfile,
   }) {
-    for (final side in [web, ssh, claude]) {
+    for (final side in [web, ssh, claude, antigravity]) {
       side.reconcileProfiles(
         profiles: [
           for (final profile in profiles)
@@ -107,11 +111,16 @@ final class RoutedLiveDirectory
     web.wake(resumed: resumed);
     ssh.wake(resumed: resumed);
     claude.wake(resumed: resumed);
+    antigravity.wake(resumed: resumed);
   }
 
   @override
-  Future<void> close() =>
-      Future.wait([web.close(), ssh.close(), claude.close()]);
+  Future<void> close() => Future.wait([
+    web.close(),
+    ssh.close(),
+    claude.close(),
+    antigravity.close(),
+  ]);
 }
 
 /// Where SSH cannot be opened, a saved server of that kind says so.

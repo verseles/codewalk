@@ -4416,16 +4416,19 @@ class V2LocalizationsDe extends V2Localizations {
       'Dieser Server wird über SSH erreicht, was ein Browser nicht öffnen kann. Nutze die App für Android, Linux, macOS oder Windows.';
 
   @override
-  String get sshHarnessSignedOut =>
-      'Claude Code ist auf diesem Server nicht angemeldet. Melde dich dort mit claude an und versuche es erneut.';
+  String sshHarnessSignedOut(String harness) {
+    return '$harness ist auf diesem Server nicht angemeldet. Melde dich dort in einem Terminal an und versuche es erneut.';
+  }
 
   @override
-  String get sshUnsupportedServer =>
-      'CodeWalk kann Claude Code nur auf einem Linux- oder macOS-Server ausführen. Verwende einen davon.';
+  String sshUnsupportedServer(String harness) {
+    return 'CodeWalk kann $harness nicht auf dem Betriebssystem dieses Servers ausführen.';
+  }
 
   @override
-  String get sshCannotDetach =>
-      'Dieser Server würde Claude Code beim Trennen beenden. Erlaube deinem Benutzer, angemeldet zu bleiben (Linger), und versuche es erneut.';
+  String sshCannotDetach(String harness) {
+    return 'Dieser Server würde $harness beim Trennen beenden. Erlaube deinem Benutzer, angemeldet zu bleiben (Linger), und versuche es erneut.';
+  }
 
   @override
   String sessionCopyTitle(String title) {

@@ -31,4 +31,14 @@ HarnessOptions createConnectOptions({bool browser = kIsWeb}) => HarnessOptions([
         : HarnessAvailability.available,
     methods: const {HarnessConnectMethod.ssh},
   ),
+  HarnessOption(
+    kind: 'antigravity',
+    displayName: 'Antigravity',
+    // ADR-074 rollback flag: change comingSoon to available to select it.
+    // Reached over SSH, which a browser cannot open.
+    availability: browser
+        ? HarnessAvailability.notInBrowser
+        : HarnessAvailability.comingSoon,
+    methods: const {HarnessConnectMethod.ssh},
+  ),
 ], defaultKind: 'opencode');

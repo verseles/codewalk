@@ -3017,9 +3017,9 @@
   "livePermissionReject": "رفض",
   "serversNotInBrowser": "ليس في المتصفح",
   "sshNotInBrowser": "يُوصل إلى هذا الخادم عبر SSH، ولا يستطيع المتصفح فتحه. استخدم التطبيق على Android أو Linux أو macOS أو Windows.",
-  "sshHarnessSignedOut": "Claude Code غير مسجّل الدخول على هذا الخادم. سجّل الدخول هناك بالأمر claude ثم أعد المحاولة.",
-  "sshUnsupportedServer": "لا يستطيع CodeWalk تشغيل Claude Code إلا على خادم Linux أو macOS. استخدم أحد هذين.",
-  "sshCannotDetach": "هذا الخادم سيوقف Claude Code عند قطع الاتصال. اسمح لمستخدمك بالبقاء مسجّل الدخول (linger) ثم أعد المحاولة.",
+  "sshHarnessSignedOut": "{harness} غير مسجّل الدخول على هذا الخادم. سجّل الدخول هناك عبر الطرفية ثم أعد المحاولة.",
+  "sshUnsupportedServer": "لا يستطيع CodeWalk تشغيل {harness} على نظام تشغيل هذا الخادم.",
+  "sshCannotDetach": "هذا الخادم سيوقف {harness} عند قطع الاتصال. اسمح لمستخدمك بالبقاء مسجّل الدخول (linger) ثم أعد المحاولة.",
   "sessionCopyTitle": "{title} (نسخة)",
   "@sessionCopyTitle": {
     "description": "Title of a session copied by Continue in a copy",

@@ -1,7 +1,7 @@
-/// The harnesses this build reaches over SSH (ADR-072, ADR-073). Routers
+/// The harnesses this build reaches over SSH (ADR-072, ADR-073, ADR-074). Routers
 /// switch over it exhaustively, so a new one cannot fall into another's
 /// adapter unnoticed.
-enum SshHarness { codex, claude }
+enum SshHarness { codex, claude, antigravity }
 
 /// The harness an SSH server's saved [kind] speaks. Profiles without a kind
 /// predate the choice and are Codex's, the first harness reached over SSH;
@@ -9,6 +9,7 @@ enum SshHarness { codex, claude }
 /// none.
 SshHarness? sshHarnessOf(String? kind) => switch (kind) {
   'claude' => SshHarness.claude,
+  'antigravity' => SshHarness.antigravity,
   'codex' || null => SshHarness.codex,
   _ => null,
 };

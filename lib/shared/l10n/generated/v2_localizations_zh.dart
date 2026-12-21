@@ -4080,16 +4080,19 @@ class V2LocalizationsZh extends V2Localizations {
       '此服务器通过 SSH 连接，浏览器无法打开。请使用 Android、Linux、macOS 或 Windows 应用。';
 
   @override
-  String get sshHarnessSignedOut =>
-      '此服务器上的 Claude Code 未登录。请在那里用 claude 登录，然后重试。';
+  String sshHarnessSignedOut(String harness) {
+    return '此服务器上的 $harness 未登录。请在那里通过终端登录，然后重试。';
+  }
 
   @override
-  String get sshUnsupportedServer =>
-      'CodeWalk 只能在 Linux 或 macOS 服务器上运行 Claude Code。请使用这类服务器。';
+  String sshUnsupportedServer(String harness) {
+    return 'CodeWalk 无法在此服务器的操作系统上运行 $harness。';
+  }
 
   @override
-  String get sshCannotDetach =>
-      '断开连接时此服务器会停止 Claude Code。请允许你的用户保持登录（linger），然后重试。';
+  String sshCannotDetach(String harness) {
+    return '断开连接时此服务器会停止 $harness。请允许你的用户保持登录（linger），然后重试。';
+  }
 
   @override
   String sessionCopyTitle(String title) {

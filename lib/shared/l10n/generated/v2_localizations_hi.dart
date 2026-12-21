@@ -4331,16 +4331,19 @@ class V2LocalizationsHi extends V2Localizations {
       'इस सर्वर तक SSH से पहुँचा जाता है, जिसे ब्राउज़र नहीं खोल सकता। Android, Linux, macOS या Windows ऐप का उपयोग करें।';
 
   @override
-  String get sshHarnessSignedOut =>
-      'इस सर्वर पर Claude Code में साइन इन नहीं है। वहाँ claude चलाकर साइन इन करें, फिर दोबारा कोशिश करें।';
+  String sshHarnessSignedOut(String harness) {
+    return 'इस सर्वर पर $harness में साइन इन नहीं है। वहाँ टर्मिनल में साइन इन करें, फिर दोबारा कोशिश करें।';
+  }
 
   @override
-  String get sshUnsupportedServer =>
-      'CodeWalk केवल Linux या macOS सर्वर पर ही Claude Code चला सकता है। ऐसा सर्वर उपयोग करें।';
+  String sshUnsupportedServer(String harness) {
+    return 'CodeWalk इस सर्वर के ऑपरेटिंग सिस्टम पर $harness नहीं चला सकता।';
+  }
 
   @override
-  String get sshCannotDetach =>
-      'डिस्कनेक्ट होने पर यह सर्वर Claude Code को रोक देगा। अपने उपयोगकर्ता को लॉग इन रहने दें (linger), फिर दोबारा कोशिश करें।';
+  String sshCannotDetach(String harness) {
+    return 'डिस्कनेक्ट होने पर यह सर्वर $harness को रोक देगा। अपने उपयोगकर्ता को लॉग इन रहने दें (linger), फिर दोबारा कोशिश करें।';
+  }
 
   @override
   String sessionCopyTitle(String title) {

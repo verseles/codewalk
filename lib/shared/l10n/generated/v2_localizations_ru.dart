@@ -4366,16 +4366,19 @@ class V2LocalizationsRu extends V2Localizations {
       'Этот сервер доступен по SSH, который браузер открыть не может. Используйте приложение для Android, Linux, macOS или Windows.';
 
   @override
-  String get sshHarnessSignedOut =>
-      'Claude Code не выполнил вход на этом сервере. Войдите там командой claude и повторите попытку.';
+  String sshHarnessSignedOut(String harness) {
+    return 'Для $harness не выполнен вход на этом сервере. Войдите там через терминал и повторите попытку.';
+  }
 
   @override
-  String get sshUnsupportedServer =>
-      'CodeWalk может запускать Claude Code только на сервере Linux или macOS. Используйте такой сервер.';
+  String sshUnsupportedServer(String harness) {
+    return 'CodeWalk не может запускать $harness в операционной системе этого сервера.';
+  }
 
   @override
-  String get sshCannotDetach =>
-      'Этот сервер остановит Claude Code при отключении. Разрешите пользователю оставаться в системе (linger) и повторите попытку.';
+  String sshCannotDetach(String harness) {
+    return 'Этот сервер остановит $harness при отключении. Разрешите пользователю оставаться в системе (linger) и повторите попытку.';
+  }
 
   @override
   String sessionCopyTitle(String title) {

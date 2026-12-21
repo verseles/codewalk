@@ -9,6 +9,7 @@ import 'package:harness_opencode/harness_opencode.dart';
 import '../../shared/quotas/provider_quota_source.dart';
 import '../endpoints/endpoint_transport.dart';
 import '../endpoints/ssh_harness.dart';
+import '../sessions/antigravity/antigravity_entry.dart';
 import '../sessions/claude/claude_entry.dart';
 import '../sessions/codex/codex_entry.dart';
 import 'provider_quota_readers.dart';
@@ -37,6 +38,7 @@ ProviderQuotaSource? createProviderQuotaSource(
 ) => profile.endpoint.scheme == 'ssh'
     ? switch (sshHarnessOf(profile.harnessKind)) {
         SshHarness.claude => claudeQuotaSource(profile, credential),
+        SshHarness.antigravity => antigravityQuotaSource(profile, credential),
         SshHarness.codex => codexQuotaSource(profile, credential),
         null => null,
       }

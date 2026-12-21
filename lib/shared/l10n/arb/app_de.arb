@@ -3018,9 +3018,9 @@
   "livePermissionReject": "Ablehnen",
   "serversNotInBrowser": "nicht im Browser",
   "sshNotInBrowser": "Dieser Server wird über SSH erreicht, was ein Browser nicht öffnen kann. Nutze die App für Android, Linux, macOS oder Windows.",
-  "sshHarnessSignedOut": "Claude Code ist auf diesem Server nicht angemeldet. Melde dich dort mit claude an und versuche es erneut.",
-  "sshUnsupportedServer": "CodeWalk kann Claude Code nur auf einem Linux- oder macOS-Server ausführen. Verwende einen davon.",
-  "sshCannotDetach": "Dieser Server würde Claude Code beim Trennen beenden. Erlaube deinem Benutzer, angemeldet zu bleiben (Linger), und versuche es erneut.",
+  "sshHarnessSignedOut": "{harness} ist auf diesem Server nicht angemeldet. Melde dich dort in einem Terminal an und versuche es erneut.",
+  "sshUnsupportedServer": "CodeWalk kann {harness} nicht auf dem Betriebssystem dieses Servers ausführen.",
+  "sshCannotDetach": "Dieser Server würde {harness} beim Trennen beenden. Erlaube deinem Benutzer, angemeldet zu bleiben (Linger), und versuche es erneut.",
   "sessionCopyTitle": "{title} (Kopie)",
   "@sessionCopyTitle": {
     "description": "Title of a session copied by Continue in a copy",

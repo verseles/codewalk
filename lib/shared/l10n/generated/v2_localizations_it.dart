@@ -4398,16 +4398,19 @@ class V2LocalizationsIt extends V2Localizations {
       'Questo server si raggiunge via SSH, che un browser non può aprire. Usa l’app per Android, Linux, macOS o Windows.';
 
   @override
-  String get sshHarnessSignedOut =>
-      'Claude Code non ha l’accesso attivo su questo server. Accedi lì con claude, poi riprova.';
+  String sshHarnessSignedOut(String harness) {
+    return '$harness non ha l’accesso attivo su questo server. Accedi lì in un terminale, poi riprova.';
+  }
 
   @override
-  String get sshUnsupportedServer =>
-      'CodeWalk può eseguire Claude Code solo su un server Linux o macOS. Usane uno.';
+  String sshUnsupportedServer(String harness) {
+    return 'CodeWalk non può eseguire $harness sul sistema operativo di questo server.';
+  }
 
   @override
-  String get sshCannotDetach =>
-      'Questo server interromperebbe Claude Code quando ti disconnetti. Consenti al tuo utente di restare connesso (linger), poi riprova.';
+  String sshCannotDetach(String harness) {
+    return 'Questo server interromperebbe $harness quando ti disconnetti. Consenti al tuo utente di restare connesso (linger), poi riprova.';
+  }
 
   @override
   String sessionCopyTitle(String title) {

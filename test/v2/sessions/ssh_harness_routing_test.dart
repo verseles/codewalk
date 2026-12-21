@@ -36,6 +36,7 @@ final _credential = EndpointCredential(
 void main() {
   test('saved kinds map to their SSH harness, unknown ones to none', () {
     expect(sshHarnessOf('claude'), SshHarness.claude);
+    expect(sshHarnessOf('antigravity'), SshHarness.antigravity);
     expect(sshHarnessOf('codex'), SshHarness.codex);
     // Saved before a harness was chosen: Codex came first over SSH.
     expect(sshHarnessOf(null), SshHarness.codex);

@@ -415,7 +415,7 @@ class _AddServerPanelState extends State<AddServerPanel> {
             const SizedBox(height: 16),
           ],
           if (method == HarnessConnectMethod.pairingLink)
-            _linkForm(context, pairing)
+            _linkForm(context, pairing, hosts)
           else
             _manualForm(context, hosts),
         ],
@@ -423,7 +423,11 @@ class _AddServerPanelState extends State<AddServerPanel> {
     );
   }
 
-  Widget _linkForm(BuildContext context, PairingController pairing) {
+  Widget _linkForm(
+    BuildContext context,
+    PairingController pairing,
+    HostsController hosts,
+  ) {
     final l = context.v2L10n;
     final candidate = pairing.candidate;
     final profile = pairing.target;
@@ -484,7 +488,13 @@ class _AddServerPanelState extends State<AddServerPanel> {
         if (pairing.storageError) Text(l.hostsProfileStorageError),
         if (pairing.receipt case final receipt?) ...[
           if (receipt.assessment case final assessment?)
-            EndpointStatusView(assessment: assessment, showVersion: false),
+            EndpointStatusView(
+              assessment: assessment,
+              showVersion: false,
+              harnessName: hosts.harnessDisplayName(
+                profile?.harnessKind ?? _kind ?? hosts.harnesses?.defaultKind,
+              ),
+            ),
           if (receipt.credential?.expiresAt case final expiry?)
             Text('${l.pairingExpires}: ${expiry.toLocal()}'),
           // A browser refusal or a failed reach check already says why
@@ -623,7 +633,13 @@ class _AddServerPanelState extends State<AddServerPanel> {
                       },
               )
             else if (shown != null) ...[
-              EndpointStatusView(assessment: shown, showVersion: false),
+              EndpointStatusView(
+                assessment: shown,
+                showVersion: false,
+                harnessName: hosts.harnessDisplayName(
+                  _kind ?? hosts.harnesses?.defaultKind,
+                ),
+              ),
               // A server that asked to wait over a day is not checked
               // again automatically, so it gets no such promise.
               if (saveAnyway && !failure.retryDeferred)

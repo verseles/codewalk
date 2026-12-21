@@ -172,6 +172,14 @@ void main() {
       liveFailureLabel(l10n, SessionLiveFailure.incompatibleResponse),
       l10n.statusOffline,
     );
+    expect(
+      liveFailureLabel(
+        l10n,
+        SessionLiveFailure.harnessSignedOut,
+        harnessName: 'Codex',
+      ),
+      l10n.sshHarnessSignedOut('Codex'),
+    );
     expect(find.text(l10n.liveIncompatible), findsNothing);
   });
 

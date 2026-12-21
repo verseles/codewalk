@@ -18,4 +18,17 @@ void main() {
     expect(option.availability, HarnessAvailability.notInBrowser);
     expect(option.selectable, isFalse);
   });
+
+  test('Antigravity is offered for SSH as coming soon, not selectable', () {
+    final desktop = createConnectOptions(
+      browser: false,
+    ).resolve('antigravity')!;
+    expect(desktop.displayName, 'Antigravity');
+    expect(desktop.availability, HarnessAvailability.comingSoon);
+    expect(desktop.methods, {HarnessConnectMethod.ssh});
+    expect(desktop.selectable, isFalse);
+    final browser = createConnectOptions(browser: true).resolve('antigravity')!;
+    expect(browser.availability, HarnessAvailability.notInBrowser);
+    expect(browser.selectable, isFalse);
+  });
 }

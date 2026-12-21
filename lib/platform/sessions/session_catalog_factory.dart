@@ -1,6 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 import '../../shared/sessions/session_catalog_source.dart';
 import '../endpoints/ssh_harness.dart';
+import 'antigravity/antigravity_entry.dart';
 import 'claude/claude_entry.dart';
 import 'codex/codex_entry.dart';
 import 'session_catalog_factory_connected.dart' as platform;
@@ -13,6 +14,10 @@ SessionCatalogSource createSessionCatalogSource(
 }) => profile.endpoint.scheme == 'ssh'
     ? switch (sshHarnessOf(profile.harnessKind)) {
             SshHarness.claude => claudeCatalogSource(profile, credential),
+            SshHarness.antigravity => antigravityCatalogSource(
+              profile,
+              credential,
+            ),
             SshHarness.codex => codexCatalogSource(profile, credential),
             null => null,
           } ??

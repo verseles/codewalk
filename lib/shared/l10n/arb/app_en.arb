@@ -5215,17 +5215,32 @@
   "@sshNotInBrowser": {
     "description": "Adding a server over SSH (ADR-072)"
   },
-  "sshHarnessSignedOut": "Claude Code is not signed in on this server. Sign in there with claude, then try again.",
+  "sshHarnessSignedOut": "{harness} is not signed in on this server. Sign in there in a terminal, then try again.",
   "@sshHarnessSignedOut": {
-    "description": "Claude Code over SSH (ADR-073)"
+    "description": "A harness over SSH is not signed in (ADR-073)",
+    "placeholders": {
+      "harness": {
+        "type": "String"
+      }
+    }
   },
-  "sshUnsupportedServer": "CodeWalk can only run Claude Code on a Linux or macOS server. Use one of those.",
+  "sshUnsupportedServer": "CodeWalk cannot run {harness} on this server’s operating system.",
   "@sshUnsupportedServer": {
-    "description": "Claude Code over SSH (ADR-073)"
+    "description": "A harness over SSH on an unsupported system (ADR-073)",
+    "placeholders": {
+      "harness": {
+        "type": "String"
+      }
+    }
   },
-  "sshCannotDetach": "This server would stop Claude Code when you disconnect. Allow your user to stay signed in (lingering), then try again.",
+  "sshCannotDetach": "This server would stop {harness} when you disconnect. Allow your user to stay signed in (lingering), then try again.",
   "@sshCannotDetach": {
-    "description": "Claude Code over SSH (ADR-073)"
+    "description": "A harness over SSH would stop on disconnect (ADR-073)",
+    "placeholders": {
+      "harness": {
+        "type": "String"
+      }
+    }
   },
   "sessionCopyTitle": "{title} (copy)",
   "@sessionCopyTitle": {
