@@ -259,7 +259,12 @@ final class AntigravitySessions {
 
   Future<void> refresh(SessionRef ref, {bool replace = false}) async {
     final w = _watches[ref];
-    if (w != null) await w.serial(() => _hydrate(w));
+    if (w != null) {
+      await w.serial(() async {
+        w.resetRetry();
+        await _hydrate(w);
+      });
+    }
   }
 
   Future<void> reattach(SessionRef ref) => refresh(ref);
@@ -355,7 +360,11 @@ final class AntigravitySessions {
         if (!_current(w) || w.phase != AntigravityWatchPhase.live) {
           throw const _Unavailable('historyUnavailable');
         }
-        if (selection != null) _choose(w, _merge(w.selection, selection));
+        if (selection != null) {
+          final chosen = _merge(w.selection, selection);
+          await _rememberSelection(w, chosen);
+          _choose(w, chosen);
+        }
         if (source == null) await _ensureRun(w);
       });
       return (
@@ -445,8 +454,17 @@ final class AntigravitySessions {
       });
   Future<CommandReceipt> stopRun(SessionRef ref, CommandId id) =>
       _mutate(ref, id, (w) async {
-        if (w.run == null) throw const _Unavailable('runDead');
-        await w.run!.stop();
+        final live = w.run == null
+            ? (await runs.listRuns(
+                ref.nativeId,
+              )).where((r) => r.alive).firstOrNull
+            : null;
+        final run =
+            w.run ??
+            (live == null
+                ? throw const _Unavailable('runDead')
+                : await runs.open(sessionId: ref.nativeId, runId: live.runId));
+        await run.stop();
         await _hydrate(w);
         if (!_closed) _lists.add(AntigravityListChange.runs);
         return _accepted(ref, id);
@@ -522,6 +540,7 @@ final class AntigravitySessions {
         await _control(w, AcpRequest(_ids.next(), call.method, call.params));
       }
     }
+    await _rememberSelection(w, next);
     _choose(w, next);
     return _accepted(ref, id);
   });
@@ -567,9 +586,9 @@ final class AntigravitySessions {
       final ref = SessionRef(harness.host, harness.harness, state.sessionId);
       if (!state.alive || _closed || _watches.containsKey(ref)) continue;
       final unwatched = _unwatched[state.sessionId];
-      final since = unwatched != null && unwatched.isAfter(state.started)
+      final since = unwatched != null && unwatched.isAfter(state.lastActivity)
           ? unwatched
-          : state.started;
+          : state.lastActivity;
       if (_now().difference(since) < idleUnwatchedLimit &&
           state.outSize <= rotateOutBytes) {
         continue;
@@ -616,6 +635,8 @@ final class AntigravitySessions {
         }
       } on AntigravityRunException {
         // Skip a vanished or unreadable run; never infer idle from a failed read.
+      } on FormatException {
+        // An inconsistent journal also cannot prove that the run is idle.
       }
     }
     if (stopped.isNotEmpty && !_closed) _lists.add(AntigravityListChange.runs);
@@ -699,6 +720,21 @@ final class _Watch {
   String? directory, title;
   int holds = 1;
   bool owned = false, scheduled = false, ticking = false, resumed = false;
+  int retryCount = 0;
+  DateTime? retryAt;
+
+  void resetRetry() {
+    retryCount = 0;
+    retryAt = null;
+  }
+
+  Duration deferRetry(DateTime now) {
+    final delay = Duration(seconds: 1 << retryCount.clamp(0, 8));
+    retryCount++;
+    retryAt = now.add(delay);
+    return delay;
+  }
+
   AntigravityWatchPhase phase = AntigravityWatchPhase.reading;
   DateTime? syncedAt;
   Selection selection = const Selection();
@@ -802,7 +838,11 @@ extension _Engine on AntigravitySessions {
       w.commands = loaded.commands;
       w.catalog = loaded.catalog;
       if (w.syncedAt == null) {
-        w.selection = w.catalog?.selection ?? const Selection();
+        final remembered = w.owned ? await _rememberedSelection(w) : null;
+        w.selection = _merge(
+          w.catalog?.selection ?? const Selection(),
+          remembered ?? const Selection(),
+        );
       }
       w.historyLength = loaded.items.length;
       AntigravityJournal? journal;
@@ -824,6 +864,7 @@ extension _Engine on AntigravitySessions {
           } on FormatException {
             // A truncated log cannot prove a prompt or permission is open.
           }
+          if (journal == null) w.deferRetry(_now());
         }
       }
       _check(w);
@@ -875,7 +916,9 @@ extension _Engine on AntigravitySessions {
       _check(w);
       w.syncedAt = _now();
       w.phase = AntigravityWatchPhase.live;
+      if (w.run == null && journal == null && !w.owned) w.resetRetry();
     } on Object {
+      w.deferRetry(_now());
       w.phase = AntigravityWatchPhase.failed;
       w.run = null;
       w.events = null;
@@ -884,6 +927,39 @@ extension _Engine on AntigravitySessions {
       await w.detach();
     } finally {
       _mark(w);
+    }
+  }
+
+  Future<Selection?> _rememberedSelection(_Watch w) async {
+    final result = await runs.shell.run(antigravitySelectionScript, [
+      w.ref.nativeId,
+    ]);
+    if (result.exitCode != 0 || result.stdout.length > 16384) return null;
+    try {
+      final value = object(jsonDecode(utf8.decode(result.stdout)));
+      String? field(String name) =>
+          value[name] is String ? value[name] as String : null;
+      return Selection(
+        modelId: field('model'),
+        effort: field('effort'),
+        modeId: field('mode'),
+      );
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> _rememberSelection(_Watch w, Selection selection) async {
+    final result = await runs.shell.run(antigravitySelectionScript, [
+      w.ref.nativeId,
+      jsonEncode({
+        'model': selection.modelId,
+        'effort': selection.effort,
+        'mode': selection.modeId,
+      }),
+    ]);
+    if (result.exitCode != 0) {
+      throw AntigravityRunException('save selection', result.exitCode);
     }
   }
 
@@ -1125,11 +1201,18 @@ extension _Engine on AntigravitySessions {
     void dropped() {
       if (!_current(w) || w.attachment != a) return;
       w.attachment = null;
+      final delay = w.deferRetry(_now());
       _mark(w);
       unawaited(
-        w.serial(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 250));
-          if (_current(w) && w.attachment == null) await _hydrate(w);
+        Future<void>.delayed(delay, () async {
+          if (!_current(w)) return;
+          await w.serial(() async {
+            if (_current(w) &&
+                w.attachment == null &&
+                w.retryAt?.isAfter(_now()) != true) {
+              await _hydrate(w);
+            }
+          });
         }),
       );
     }
@@ -1144,6 +1227,7 @@ extension _Engine on AntigravitySessions {
           return;
         }
         if (w.scheduled || a.cursor.offset <= (w.journal?.outSize ?? 0)) return;
+        w.resetRetry();
         w.scheduled = true;
         unawaited(
           w.serial(() async {
@@ -1159,7 +1243,11 @@ extension _Engine on AntigravitySessions {
 
   void _tick() {
     for (final w in _watches.values) {
-      if (w.ticking) continue;
+      if (w.ticking ||
+          (!w.owned && w.phase == AntigravityWatchPhase.live) ||
+          w.retryAt?.isAfter(_now()) == true) {
+        continue;
+      }
       w.ticking = true;
       unawaited(
         w.serial(() async {
@@ -1168,7 +1256,8 @@ extension _Engine on AntigravitySessions {
             final states = await runs.listRuns(w.ref.nativeId);
             final live = states.where((r) => r.alive).firstOrNull;
             if (live?.runId != w.run?.runId ||
-                w.phase == AntigravityWatchPhase.failed) {
+                w.phase == AntigravityWatchPhase.failed ||
+                (live != null && w.attachment == null)) {
               await _hydrate(w);
             } else if (live != null &&
                 (live.inSize != w.journal?.inSize ||

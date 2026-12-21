@@ -696,9 +696,7 @@ class _WorkspaceWarningObserverState extends State<WorkspaceWarningObserver> {
       final reason = endpointHealthReason(
         l,
         controller.health.view(profile),
-        harnessName:
-            hosts?.harnessDisplayName(profile.harnessKind) ??
-            unknownHarnessName,
+        harnessName: hosts?.harnessDisplayNameOf(profile) ?? unknownHarnessName,
       );
       if (reason == null) return;
       showAppSnackBar(

@@ -45,18 +45,33 @@ final class HarnessOption {
 /// The harnesses this build offers, in display order, with the one that
 /// profiles saved before the choice existed belong to.
 final class HarnessOptions {
-  HarnessOptions(Iterable<HarnessOption> options, {required this.defaultKind})
-    : options = List.unmodifiable(options) {
+  HarnessOptions(
+    Iterable<HarnessOption> options, {
+    required this.defaultKind,
+    this.sshDefaultKind,
+  }) : options = List.unmodifiable(options) {
     final kinds = this.options.map((option) => option.kind).toSet();
     if (kinds.length != this.options.length ||
         !kinds.every(EndpointProfile.isHarnessKind) ||
-        !(resolve(defaultKind)?.selectable ?? false)) {
+        !(resolve(defaultKind)?.selectable ?? false) ||
+        (sshDefaultKind != null && !kinds.contains(sshDefaultKind))) {
       throw ArgumentError('Harness options need unique kinds and a default.');
     }
   }
 
   final List<HarnessOption> options;
   final String defaultKind;
+
+  /// The kind SSH profiles saved without one belong to; null when they
+  /// belong to [defaultKind] like the others.
+  final String? sshDefaultKind;
+
+  /// The option for [profile]'s saved kind, minding that a profile reached
+  /// over SSH without a kind belongs to [sshDefaultKind].
+  HarnessOption? resolveProfile(EndpointProfile profile) => resolve(
+    profile.harnessKind ??
+        (profile.endpoint.scheme == 'ssh' ? sshDefaultKind : null),
+  );
 
   HarnessOption get defaultOption => resolve(defaultKind)!;
 

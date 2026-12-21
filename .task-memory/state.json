@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 12,
+  "artifact_seq": 13,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -192,6 +192,22 @@
       "stage": "CONT9",
       "supersedes": null,
       "title": "Fase 4 D1: plataforma Antigravity"
+    },
+    "A0013": {
+      "active": true,
+      "bytes": 591,
+      "created_at": "2026-12-21T04:37:38Z",
+      "evidence": "index.json",
+      "id": "A0013",
+      "impact": "4 relatorios para julgar",
+      "origin": "helper_batch w001 job antigravity-ssh-harness-review-20261221T033613Z-5149",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0013.md",
+      "purpose": "Review round 1 boundary 49468265..19d5df89",
+      "rerun_when": "nova onda",
+      "sha256": "e8df8c1104df31e9b63b081d9ebf89551ed1b4b79aeab95c13ed87b19872cab7",
+      "stage": "CONT9",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER round 1 antigravity-ssh-harness-review"
     }
   },
   "checklist": [
@@ -466,18 +482,23 @@
     {
       "at": "2026-12-21T03:36:54Z",
       "text": "Review round 1: boundary 49468265..19d5df89 (d6fc2b67+19d5df89); WORK ITEM antigravity-ssh-harness-review; job key antigravity-ssh-harness-review-20261221T033613Z-5149; review_id rvw_20261221T033613Z_e70831fb; payload /tmp/opencode/agy-review/payload.md; helper_batch.py run --all (pico DeepSeek ate 04:00 UTC: batch pula DeepSeek); dir /home/ubuntu/MEGA/WORK/codewalk. Gate neo em paralelo (sh_296abc1b3001e9cnO18Doq2VTD, log /tmp/opencode/agy-f0/gate.log)."
+    },
+    {
+      "at": "2026-12-21T04:38:41Z",
+      "text": "ART-REVIEW-JUDGMENT r1: aceitos F1 sweep idle por mtime in/out (opus-F,haiku); F2 backoff exponencial em _tick/dropped (opus-F,gemini); F3 harnessDisplayName null-SSH->Codex (gemini); F4 outbox sem replay de admitted/uncertain + teto (gemini); F5 .reap envelhecido (gemini); F6 journal append atomico + stopRun fallback + sweep catch por run (haiku); F7 selecao por sessao persistida (luna); F8 _tick pula watches nao-owned (haiku); F9 sugestoes writer env minimo, prune .start.*, validar $6 oneshot, tirar GOOGLE_CLOUD_PROJECT do probe. Rejeitado F10 logs ativos sem limite (mesma politica Claude ADR-073; ajustar texto ADR-074). Adiado F11 releitura completa do journal -> Issue follow-up. Sem dissent: unico -F entregue (opus) teve tudo aceito."
+    },
+    {
+      "at": "2026-12-21T05:19:02Z",
+      "text": "SubqSavant r1 entregue: /tmp/opencode/helper-out/antigravity-ssh-harness-review-20261221T033613Z-5149/helperSubqSavant-14-max-S/001.md. Base 49468265 reproduziu flakes Claude isolado 2/2 runs, incluindo create/stream e interrupt; F3 implementado, endpoints 6/6."
+    },
+    {
+      "at": "2026-12-21T05:25:30Z",
+      "text": "Base 49468265 reproduziu flakes harness_claude no neo em 2/2 rodadas, sem Antigravity. Fixes locais: nome SSH legado via HarnessOptions.resolveProfile, reconciliation sem replay ACP, catálogo sem null assertion, backoff, idle por mtime, journal fail-closed+stop fallback, reaper Linux flock sobre diretório, persistência de seleção, env mínimo/limpeza/validação dos scripts. Testes de regressão de seleção e outbox adicionados; rodar novamente antes da re-revisão. SubqSavant tardio achou null assertion validado e corrigido."
     }
   ],
-  "generation": 73,
-  "next_action": "Aguardar onda de review e gate; capturar; julgar",
-  "pending_operation": {
-    "expected_bytes": 60000,
-    "expected_seconds": 2700,
-    "id": "op_7d51cac333a6",
-    "kind": "subagent",
-    "prepared_at": "2026-12-21T03:36:54Z",
-    "purpose": "Review round 1 helper batch antigravity-ssh-harness-review"
-  },
+  "generation": 79,
+  "next_action": "Concluir validação dos fixes, registrar avaliação tardia, commitar revisão; re-review e gate no neo.",
+  "pending_operation": null,
   "queued_followups": [],
   "request": {
     "bytes": 200,
@@ -499,7 +520,7 @@
   "status": "in_progress",
   "task_id": "tm_20261220T231210Z_652e1a67",
   "title": "Teste preliminar do harness Antigravity (agy)",
-  "updated_at": "2026-12-21T03:44:30Z",
+  "updated_at": "2026-12-21T05:26:42Z",
   "validations": [
     {
       "at": "2026-12-20T23:17:25Z",
@@ -584,6 +605,20 @@
       "criterion": null,
       "evidence": "scripted_screens_no_branch: 'agy' em harnessNames acusou string AGY antiga em session_model_chip_label.dart:34; import_rules: 3 arquivos part-of no pacote. Corrigido em 94288ace (manifest so 'antigravity'; scripts com fragmentos antigravitySh* ocultos no barrel; engine fundido em sessions.dart 1187 linhas). Gate 2 rodando (log /tmp/opencode/agy-f0/gate2.log).",
       "outcome": "fail"
+    },
+    {
+      "at": "2026-12-21T04:10:51Z",
+      "check": "Gate neo make check (1e64e25f)",
+      "criterion": null,
+      "evidence": "make check TEST_JOBS=20 rc=0 em neo no 1e64e25f. v2-native-check falhou so em import_rules_test ('7 workspace packages' -> 8); corrigido em af60046b, native-check rodando (log /tmp/opencode/agy-f0/gate4.log). Falhas harness_claude do gate 2 nao reproduziram isoladas (dart test rc=0) nem no gate 3.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-21T05:26:42Z",
+      "check": "Correções da revisão inicial",
+      "criterion": null,
+      "evidence": "analyze pacote limpo; 34 testes unitários + 1 smoke opt-in ignorado; 71 testes focados Flutter; regressões novas de seleção reaplicada após terminar run e outbox sem replay passaram. Neo confirmou flakes Claude no commit-base 49468265.",
+      "outcome": "pass"
     }
   ]
 }

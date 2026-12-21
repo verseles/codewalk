@@ -61,8 +61,7 @@ Future<bool> selectWorkspaceServer(
             l,
             health.view(profile),
             harnessName:
-                hosts?.harnessDisplayName(profile.harnessKind) ??
-                unknownHarnessName,
+                hosts?.harnessDisplayNameOf(profile) ?? unknownHarnessName,
           )
         : l.hostsProfileStorageError;
     showAppSnackBar(messenger, reason ?? l.hostsTransportHelp);

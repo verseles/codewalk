@@ -196,7 +196,7 @@ ComposerActivity? liveStatus(SessionLiveController live, V2Localizations l10n) {
   if (liveFailureLabel(
         l10n,
         live.failure,
-        harnessName: live.hosts.harnessDisplayName(live.profile.harnessKind),
+        harnessName: live.hosts.harnessDisplayNameOf(live.profile),
       )
       case final failure?) {
     return status(ComposerStatusKind.connection, failure);

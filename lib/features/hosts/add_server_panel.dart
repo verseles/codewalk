@@ -491,9 +491,11 @@ class _AddServerPanelState extends State<AddServerPanel> {
             EndpointStatusView(
               assessment: assessment,
               showVersion: false,
-              harnessName: hosts.harnessDisplayName(
-                profile?.harnessKind ?? _kind ?? hosts.harnesses?.defaultKind,
-              ),
+              harnessName: profile == null
+                  ? hosts.harnessDisplayName(
+                      _kind ?? hosts.harnesses?.defaultKind,
+                    )
+                  : hosts.harnessDisplayNameOf(profile),
             ),
           if (receipt.credential?.expiresAt case final expiry?)
             Text('${l.pairingExpires}: ${expiry.toLocal()}'),

@@ -36,6 +36,10 @@ final class AntigravityRunState {
       runId = data['run'] as String,
       pid = data['pid'] as int,
       started = DateTime.parse(data['started'] as String),
+      lastActivity = DateTime.fromMillisecondsSinceEpoch(
+        (data['activity'] as int) * 1000,
+        isUtc: true,
+      ),
       alive = data['alive'] as bool,
       inSize = data['inSize'] as int,
       outSize = data['outSize'] as int {
@@ -43,7 +47,7 @@ final class AntigravityRunState {
   }
   final String sessionId, runId;
   final int pid, inSize, outSize;
-  final DateTime started;
+  final DateTime started, lastActivity;
   final bool alive;
 }
 

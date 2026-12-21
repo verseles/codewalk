@@ -310,68 +310,24 @@ final class AntigravityOutbox implements PromptOutbox {
         final rows = await _load(key);
         final row = rows.where((p) => p.id == id).firstOrNull;
         if (row == null) return const OutboxReconciliation.refused('notFound');
-        final (changed, replayed) = await _reconcile(session, row);
-        if (changed) {
+        if (_observe(session, row)) {
           await _save(key, rows);
           _rowsChanged(session);
         }
-        return OutboxReconciliation.recorded(
-          _entry(session, row),
-          posts: replayed ? 1 : 0,
-        );
+        return OutboxReconciliation.recorded(_entry(session, row), posts: 0);
       });
 
-  Future<(bool, bool)> _reconcile(SessionRef session, _Prompt row) async {
-    if (_observe(session, row)) return (true, false);
-    if (!canSend(session) ||
-        row.terminal ||
-        row.fence != CancellationFence.none) {
-      return (false, false);
-    }
-    final delay = Duration(seconds: 1 << row.replays.clamp(0, 5).toInt());
-    if (now().difference(row.updated) < delay) return (false, false);
-    if (sessions.liveRun(session) == null && !await projectAvailable(session)) {
-      return (false, false);
-    }
-    ++row.replays;
-    await _send(session, row);
-    _observe(session, row);
-    return (true, true);
-  }
-
-  Future<({bool changed, bool pending, Duration? wait})> settleWithSchedule(
-    SessionRef ref,
-  ) => _within(ref, (key) async {
+  // ACP has no durable prompt idempotency key. Even a row saved just before
+  // sending may have reached the CLI; reconcile it from observations only.
+  Future<bool> settle(SessionRef ref) => _within(ref, (key) async {
     final rows = await _load(key);
     var dirty = false;
     for (final row in rows) {
-      final (changed, _) = await _reconcile(ref, row);
-      dirty |= changed;
+      dirty |= _observe(ref, row);
     }
     if (dirty) await _save(key, rows);
-    var pending = false;
-    Duration? wait;
-    for (final row in rows) {
-      if (row.terminal) continue;
-      if (row.fence != CancellationFence.none && !row.takenBack) continue;
-      pending = true;
-      final candidate = _waitFor(row);
-      if (wait == null || candidate < wait) wait = candidate;
-    }
-    return (changed: dirty, pending: pending, wait: wait);
+    return dirty;
   });
-
-  Future<bool> settle(SessionRef ref) async =>
-      (await settleWithSchedule(ref)).changed;
-
-  Duration _waitFor(_Prompt row) {
-    if (row.fence != CancellationFence.none) return const Duration(seconds: 1);
-    final delay = Duration(seconds: 1 << row.replays.clamp(0, 5));
-    final remaining = delay - now().difference(row.updated);
-    return remaining > const Duration(milliseconds: 10)
-        ? remaining
-        : const Duration(seconds: 1);
-  }
 
   @override
   bool get cancelsPending => false;

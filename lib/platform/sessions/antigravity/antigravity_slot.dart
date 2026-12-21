@@ -336,7 +336,7 @@ final class AntigravitySlot {
     final current = data.catalog(version);
     final snapshot = live != null
         ? AntigravityCatalog.fromLive(version, live, commands)
-        : current!.withCommands([
+        : (current ?? AntigravityCatalog.empty(version)).withCommands([
             for (final entry in antigravityCommandEntries(commands)) entry.id,
           ]);
     final json = jsonEncode(snapshot.toJson());
@@ -385,14 +385,11 @@ final class AntigravitySlot {
     _retries.remove(ref)?.cancel();
     unawaited(
       box
-          .settleWithSchedule(ref)
+          .settle(ref)
           .then(
-            (result) {
+            (changed) {
               if (closed) return;
-              if (result.changed) publish(ref);
-              if (result.pending) {
-                _scheduleSettle(ref, result.wait ?? const Duration(seconds: 1));
-              }
+              if (changed) publish(ref);
             },
             onError: (Object _) {
               if (!closed) _scheduleSettle(ref, const Duration(seconds: 1));

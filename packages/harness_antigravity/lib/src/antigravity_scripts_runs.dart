@@ -62,7 +62,9 @@ acquire() {
   while ! mkdir "$lock" 2>/dev/null; do
     [ "$tries" -lt 200 ] || exit 6
     tries=$((tries+1))
-    if mkdir "$sd/.reap" 2>/dev/null; then
+    # The reaper's advisory lock is released even if its process is killed.
+    (
+      flock -n 9 || exit 0
       old=$(cat "$lock/owner" 2>/dev/null || :)
       stale=false
       if [ -n "$old" ]; then
@@ -77,8 +79,7 @@ END
         rm -f "$lock/owner" "$lock/owner.tmp"
         rmdir "$lock" 2>/dev/null || :
       fi
-      rmdir "$sd/.reap"
-    fi
+    ) 9<"$sd"
     sleep 0.05
   done
   printf '%s\n' "$owner" > "$lock/owner.tmp"
@@ -100,8 +101,12 @@ detach() {
     names=$(env | sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' | sort -u)
     for name in $names; do
       case "$name" in
-        SSH_CONNECTION|PATH|HOME|XDG_*|HTTP_PROXY|HTTPS_PROXY|NO_PROXY|ALL_PROXY|http_proxy|https_proxy|no_proxy|all_proxy|GEMINI_*|GOOGLE_*|AGY_*)
+        PATH|HOME|XDG_*)
           printenv "$name" >/dev/null && set -- "--setenv=$name" "$@" ;;
+        SSH_CONNECTION|HTTP_PROXY|HTTPS_PROXY|NO_PROXY|ALL_PROXY|http_proxy|https_proxy|no_proxy|all_proxy|GEMINI_*|GOOGLE_*|AGY_*)
+          if [ "${writer_only:-false}" = false ] && printenv "$name" >/dev/null; then
+            set -- "--setenv=$name" "$@"
+          fi ;;
       esac
     done
     systemd-run --user --collect --quiet --expand-environment=no "$@" </dev/null >/dev/null
@@ -161,6 +166,7 @@ for n in "$3" "$4" "$5"; do case "$n" in ''|*[!0-9]*) exit 64 ;; esac; done
 acquire
 trap unlock EXIT
 matches || exit 5
+[ ! -e "$rd/.writing" ] || exit 5
 for f in in.jsonl out.jsonl offsets base; do
   [ -f "$rd/$f" ] && [ ! -L "$rd/$f" ] || exit 5
 done
@@ -180,6 +186,26 @@ suffix() {
 suffix offsets "$5" "$x"
 suffix in.jsonl "$3" "$i"
 suffix out.jsonl "$4" "$o"
+''';
+
+/// Read or atomically replace the remembered selection of an owned session.
+const antigravitySelectionScript =
+    antigravityShState +
+    r'''
+[ "$#" -ge 1 ] || exit 64
+session_dir "$1"
+[ -f "$sd/owned" ] && [ ! -L "$sd/owned" ] || exit 8
+if [ "$#" = 1 ]; then
+  if [ -f "$sd/selection" ] && [ ! -L "$sd/selection" ]; then
+    head -c 16385 "$sd/selection"
+  fi
+else
+  [ "$#" = 2 ] && [ "${#2}" -le 16384 ] || exit 64
+  tmp=$(mktemp "$sd/.selection.XXXXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+  printf '%s\n' "$2" > "$tmp"
+  mv -f "$tmp" "$sd/selection"
+fi
 ''';
 
 /// Arguments: zero or more session ids. Without ids, list all owned sessions.
@@ -276,7 +302,8 @@ exec "$1" acp <&3 >>"$rd/out.jsonl" 2>>"$rd/err.log"
 AGY_RUN
 )
 detach sh -c "$runner" sh "$1" "$2" "$3" "$4" "$result" "$version" \
-  "${CODEWALK_AGY_WATCHDOG_MINUTES:-1440}" "${CODEWALK_AGY_WATCHDOG_INTERVAL:-60}" "${5:-0}"
+  "${CODEWALK_AGY_WATCHDOG_MINUTES:-1440}" "${CODEWALK_AGY_WATCHDOG_INTERVAL:-60}" "${5:-0}" ||
+  { rm -rf "$result"; exit 1; }
 i=0
 while [ ! -s "$result/status" ]; do
   [ "$i" -lt 400 ] || exit 1
@@ -325,8 +352,11 @@ report() {
   case "$pid" in ''|0*|*[!0-9]*) return 0 ;; esac
   started=$(meta started)
   case "$started" in *[!0-9TZ:-]*) return 0 ;; esac
-  printf '{"session":"%s","run":"%s","pid":%s,"started":"%s","alive":%s,"inSize":%s,"outSize":%s}\n' \
-    "$session" "$run" "$pid" "$started" "$live" "$(size "$rd/in.jsonl")" "$(size "$rd/out.jsonl")"
+  input_time=$(stat -c %Y "$rd/in.jsonl" 2>/dev/null || printf 0)
+  output_time=$(stat -c %Y "$rd/out.jsonl" 2>/dev/null || printf 0)
+  [ "$input_time" -le "$output_time" ] || output_time=$input_time
+  printf '{"session":"%s","run":"%s","pid":%s,"started":"%s","alive":%s,"inSize":%s,"outSize":%s,"activity":%s}\n' \
+    "$session" "$run" "$pid" "$started" "$live" "$(size "$rd/in.jsonl")" "$(size "$rd/out.jsonl")" "$output_time"
 }
 case "$#" in
   0) set -- "$root"/*/*/meta ;;
@@ -377,6 +407,11 @@ const antigravityPruneScript =
     r'''
 [ "$#" = 1 ] || exit 64
 case "$1" in ''|*[!0-9]*) exit 64 ;; esac
+for stage in "$root"/*/.start.*; do
+  [ -d "$stage" ] && [ ! -L "$stage" ] || continue
+  [ -n "$(find "$stage" -prune -mmin +10 -print)" ] || continue
+  rm -rf "$stage"
+done
 for file in "$root"/*/*/meta; do
   [ -f "$file" ] || continue
   dir=${file%/meta}; parent=${dir%/*}

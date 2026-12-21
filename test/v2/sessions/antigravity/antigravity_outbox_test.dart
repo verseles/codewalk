@@ -54,6 +54,40 @@ void main() {
     expect(await outbox.entries(ref), isEmpty);
   });
 
+  test('saved outbox rows are reconciled without resending', () async {
+    final harness = AgyHarness();
+    addTearDown(harness.dispose);
+    final sessions = AntigravitySessions(
+      runs: AntigravityRuns(shell: harness.shell),
+      harness: antigravityTestHarness,
+      agyPath: harness.agy,
+      startTimers: false,
+    );
+    addTearDown(sessions.close);
+    final store = AgyMemoryStore();
+    final ref = antigravityTestRef('s_ledger');
+    final key =
+        'cw2.antigravityOutbox.${sha256.convert(utf8.encode('${antigravityProfile.bindingRevision}|${antigravityProfile.endpoint}|${ref.storageKey}'))}';
+    final outbox = AntigravityOutbox(
+      sessions: sessions,
+      profile: antigravityProfile,
+      store: store,
+      canSend: (_) => true,
+      projectAvailable: (_) async => fail('reconciliation attempted a send'),
+      isCurrent: () => true,
+      queue: KeySerialExecutor(),
+      now: () => DateTime.utc(2026, 12, 21),
+    );
+    for (final state in ['sending', 'admitted', 'uncertain']) {
+      store.values[key] =
+          '[{"id":"cmd_1","text":"hello","created":"2026-12-20T00:00:00Z",'
+          '"updated":"2026-12-20T00:00:00Z","state":"$state",'
+          '"replays":0,"fence":"none","takenBack":false}]';
+      await outbox.reconcile(ref, const CommandId('cmd_1'));
+      expect(await outbox.settle(ref), isFalse);
+    }
+  });
+
   test('malformed ledgers throw StateError on reads and mutations', () async {
     final harness = AgyHarness();
     addTearDown(harness.dispose);

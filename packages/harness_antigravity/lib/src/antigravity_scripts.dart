@@ -67,10 +67,10 @@ printf '{"os":%s,"arch":%s,"home":%s,"stateRoot":%s,"agy":%s,"version":%s,' \
   "$(quote "${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/antigravity")" \
   "$(quote "$agy")" "$(quote "$version")"
 printf '"killUserProcesses":%s,"linger":%s,"sshConnectionSet":%s,"helpers":{' "$killup" "$linger" "$ssh"
-for name in setsid perl systemd-run tail timeout; do printf '"%s":%s,' "$name" "$(has "$name")"; done
+for name in setsid perl systemd-run tail timeout flock; do printf '"%s":%s,' "$name" "$(has "$name")"; done
 printf '"mkfifo":%s},"apiKeyEnv":[' "$(has mkfifo)"
 sep=
-for name in GEMINI_API_KEY GOOGLE_API_KEY GOOGLE_GENAI_USE_VERTEXAI GOOGLE_CLOUD_PROJECT; do
+for name in GEMINI_API_KEY GOOGLE_API_KEY GOOGLE_GENAI_USE_VERTEXAI; do
   if printenv "$name" >/dev/null 2>&1; then
     printf '%s"%s"' "$sep" "$name"
     sep=,
@@ -205,6 +205,7 @@ case "$2" in /*) cd "$2" || exit 64 ;; *) exit 64 ;; esac
 case "$3" in cw.*) ;; *) exit 64 ;; esac
 case "$4" in ''|0*|*[!0-9]*) exit 64 ;; esac
 case "$5" in ''|*[!0-9]*) exit 64 ;; esac
+case "$6" in ''|load|list|fork) ;; *) exit 64 ;; esac
 [ "$5" -le 16777216 ] || exit 2
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT

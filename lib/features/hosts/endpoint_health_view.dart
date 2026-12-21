@@ -115,9 +115,7 @@ class EndpointHealthRecovery extends StatelessWidget {
     final l = context.v2L10n;
     final view = health.view(profile);
     final harnessName =
-        context.read<HostsController?>()?.harnessDisplayName(
-          profile.harnessKind,
-        ) ??
+        context.read<HostsController?>()?.harnessDisplayNameOf(profile) ??
         unknownHarnessName;
     final reason = endpointHealthReason(l, view, harnessName: harnessName);
     if (reason == null) return const SizedBox.shrink();

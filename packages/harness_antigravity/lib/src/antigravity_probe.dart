@@ -64,6 +64,7 @@ final class AntigravityProbe {
             'tail',
             'mkfifo',
             'timeout',
+            'flock',
           ])
             key: values[key] == true,
       });
@@ -101,7 +102,8 @@ final class AntigravityProbe {
       sshConnectionSet &&
       helpers['tail'] == true &&
       helpers['mkfifo'] == true &&
-      helpers['timeout'] == true;
+      helpers['timeout'] == true &&
+      helpers['flock'] == true;
 
   Future<AntigravityLogin> checkLogin(AntigravityShell shell) async {
     final directory = home;

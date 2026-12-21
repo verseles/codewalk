@@ -32,6 +32,11 @@ class HostsController extends ChangeNotifier {
   /// when this build has no option for it.
   String harnessDisplayName(String? kind) =>
       harnesses?.resolve(kind)?.displayName ?? unknownHarnessName;
+
+  /// The product name of the harness a saved [profile] speaks, minding that
+  /// an SSH profile without a kind is not the default harness's.
+  String harnessDisplayNameOf(EndpointProfile profile) =>
+      harnesses?.resolveProfile(profile)?.displayName ?? unknownHarnessName;
   final String Function() _createId;
   List<EndpointProfile> _profiles = const [];
   List<EndpointProfile> get profiles => _profiles;

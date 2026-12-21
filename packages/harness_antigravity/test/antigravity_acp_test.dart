@@ -89,6 +89,7 @@ void main() {
         'mkfifo': true,
         'tail': true,
         'timeout': true,
+        'flock': true,
       },
     });
     for (final v in ['1.6.0', 'v1.6.1', '1.5.99', '0.99.99']) {

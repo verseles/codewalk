@@ -229,6 +229,37 @@ void main() {
   );
 
   test(
+    'a fresh client reapplies the saved selection after a run stops',
+    () async {
+      final created = await sessions.create(
+        project: project,
+        selection: const Selection(
+          modelId: 'gem',
+          effort: 'low',
+          modeId: 'plan',
+        ),
+      );
+      accepted(created.receipt);
+      final ref = created.ref;
+      accepted(await sessions.stopRun(ref, const CommandId('stop')));
+      final next = client();
+      addTearDown(next.close);
+      next.watch(ref);
+      await next.finishCreating(ref);
+      expect(next.selection(ref).modeId, 'plan');
+      expect(next.selection(ref).effort, 'low');
+      final before = calls(AcpMethod.setConfigOption).length;
+      accepted(await next.send(ref, id, text: 'hello'));
+      expect(
+        calls(
+          AcpMethod.setConfigOption,
+        ).skip(before).map((c) => c.params['value']),
+        ['gem', 'low', 'plan'],
+      );
+    },
+  );
+
+  test(
     'Allow all only selects once; form decline; eviction skips busy and watched runs',
     () async {
       final created = await sessions.create(project: project);
@@ -415,6 +446,7 @@ void main() {
           'systemd-run': false,
           'tail': true,
           'timeout': true,
+          'flock': true,
           'mkfifo': true,
         },
       });

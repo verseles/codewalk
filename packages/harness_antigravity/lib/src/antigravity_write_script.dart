@@ -71,6 +71,7 @@ run_dir "$1" "$2"
 stage=$3
 finish() {
   code=$?
+  if [ "${writing:-0}" = 1 ] && alive; then kill -TERM "$pid" || :; fi
   if [ -n "${owner:-}" ]; then unlock; fi
   printf '%s\n' "$code" > "$stage/status"
 }
@@ -85,17 +86,17 @@ if [ -f "$stage/id" ]; then
   else [ "$?" = 1 ] || exit 1; fi
 fi
 : > "$rd/.writing"
+writing=1
 if [ -f "$stage/id" ]; then cat "$stage/id" >> "$rd/answers.log"; fi
 # The boundary places steering and answers between the correct output lines.
 wc -c < "$rd/out.jsonl" >> "$rd/offsets"
 cat "$stage/line" >> "$rd/in.jsonl"
-if ! timeout -k 1 30 sh -c 'cat "$1" > "$2"' sh "$stage/line" "$rd/in"; then
-  if alive; then kill -TERM "$pid" || :; fi
-  exit 4
-fi
+timeout -k 1 30 sh -c 'cat "$1" > "$2"' sh "$stage/line" "$rd/in" || exit 4
 rm "$rd/.writing"
+writing=0
 AGY_WRITE
 )
+writer_only=true
 detach sh -c "$writer" sh "$1" "$2" "$stage"
 trap - EXIT
 i=0

@@ -104,4 +104,45 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('an SSH profile without a kind belongs to the SSH default', () {
+    final options = HarnessOptions(
+      const [
+        HarnessOption(
+          kind: 'alpha',
+          displayName: 'Alpha',
+          availability: HarnessAvailability.available,
+          methods: {HarnessConnectMethod.manualPassword},
+        ),
+        HarnessOption(
+          kind: 'beta',
+          displayName: 'Beta',
+          availability: HarnessAvailability.available,
+          methods: {HarnessConnectMethod.ssh},
+        ),
+      ],
+      defaultKind: 'alpha',
+      sshDefaultKind: 'beta',
+    );
+    EndpointProfile profile(String uri, [String? kind]) => EndpointProfile(
+      id: 'profile_0001',
+      label: 'Server',
+      endpoint: Uri.parse(uri),
+      harnessKind: kind,
+    );
+    expect(options.resolveProfile(profile('ssh://h:22/'))?.kind, 'beta');
+    expect(options.resolveProfile(profile('http://h:4096/'))?.kind, 'alpha');
+    expect(
+      options.resolveProfile(profile('ssh://h:22/', 'alpha'))?.kind,
+      'alpha',
+    );
+    expect(
+      () => HarnessOptions(
+        options.options,
+        defaultKind: 'alpha',
+        sshDefaultKind: 'gamma',
+      ),
+      throwsArgumentError,
+    );
+  });
 }
