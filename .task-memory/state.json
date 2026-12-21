@@ -468,7 +468,7 @@
       "text": "Review round 1: boundary 49468265..19d5df89 (d6fc2b67+19d5df89); WORK ITEM antigravity-ssh-harness-review; job key antigravity-ssh-harness-review-20261221T033613Z-5149; review_id rvw_20261221T033613Z_e70831fb; payload /tmp/opencode/agy-review/payload.md; helper_batch.py run --all (pico DeepSeek ate 04:00 UTC: batch pula DeepSeek); dir /home/ubuntu/MEGA/WORK/codewalk. Gate neo em paralelo (sh_296abc1b3001e9cnO18Doq2VTD, log /tmp/opencode/agy-f0/gate.log)."
     }
   ],
-  "generation": 72,
+  "generation": 73,
   "next_action": "Aguardar onda de review e gate; capturar; julgar",
   "pending_operation": {
     "expected_bytes": 60000,
@@ -484,13 +484,22 @@
     "path": "requests/tm_20261220T231210Z_652e1a67.txt",
     "sha256": "772be6a11569c167eccd171894120615dd4c4626dd1d307da302a6262eef0412"
   },
-  "risks": [],
+  "risks": [
+    {
+      "at": "2026-12-21T03:44:30Z",
+      "id": "R0001",
+      "mitigation": "scripted_screens_no_branch: 'agy' em harnessNames acusou string AGY antiga em session_model_chip_label.dart:34; import_rules: 3 arquivos part-of no pacote. Corrigido em 94288ace (manifest so 'antigravity'; scripts com fragmentos antigravitySh* ocultos no barrel; engine fundido em sessions.dart 1187 linhas). Gate 2 rodando (log /tmp/opencode/agy-f0/gate2.log).",
+      "stage": "CONT9",
+      "status": "open",
+      "text": "Validation failed: Gate neo 19d5df89"
+    }
+  ],
   "schema": 1,
   "started_at": "2026-12-20T23:12:10Z",
   "status": "in_progress",
   "task_id": "tm_20261220T231210Z_652e1a67",
   "title": "Teste preliminar do harness Antigravity (agy)",
-  "updated_at": "2026-12-21T03:36:54Z",
+  "updated_at": "2026-12-21T03:44:30Z",
   "validations": [
     {
       "at": "2026-12-20T23:17:25Z",
@@ -568,6 +577,13 @@
       "criterion": null,
       "evidence": "11s: create+resume+reapply, turno PONG, aprovacao allow_once -> live.txt=live-42, history.newest 2 UserInput, stopRun accepted; sem agy acp/units restantes; conversa limpa",
       "outcome": "pass"
+    },
+    {
+      "at": "2026-12-21T03:44:30Z",
+      "check": "Gate neo 19d5df89",
+      "criterion": null,
+      "evidence": "scripted_screens_no_branch: 'agy' em harnessNames acusou string AGY antiga em session_model_chip_label.dart:34; import_rules: 3 arquivos part-of no pacote. Corrigido em 94288ace (manifest so 'antigravity'; scripts com fragmentos antigravitySh* ocultos no barrel; engine fundido em sessions.dart 1187 linhas). Gate 2 rodando (log /tmp/opencode/agy-f0/gate2.log).",
+      "outcome": "fail"
     }
   ]
 }

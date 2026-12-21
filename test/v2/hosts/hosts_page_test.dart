@@ -566,9 +566,8 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('the harness picker offers OpenCode, Codex and Claude Code', (
-    tester,
-  ) async {
+  testWidgets('the harness picker offers OpenCode, Codex and Claude Code, '
+      'with Antigravity coming soon', (tester) async {
     final graph = createAppDependencies(
       initialLink: Uri(path: '/hosts'),
       profileRepository: MemoryProfiles(),
@@ -584,12 +583,19 @@ void main() {
     expect(picker.value, 'opencode');
     expect(
       [for (final item in picker.items!) (item.value, item.enabled)],
-      [('opencode', true), ('codex', true), ('claude', true)],
+      [
+        ('opencode', true),
+        ('codex', true),
+        ('claude', true),
+        // Not selectable until enabled (ADR-074).
+        ('antigravity', false),
+      ],
     );
     expect(find.text('OpenCode'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('add-harness')));
     await tester.pumpAndSettle();
     expect(find.text('Claude Code · Coming soon'), findsNothing);
+    expect(find.text('Antigravity · Coming soon'), findsOneWidget);
     await tester.tap(find.text('Codex').last);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('ssh-user')), findsOneWidget);
