@@ -2,6 +2,16 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.44.0 - 2026-12-21
+
+> 📣 Closed Antigravity CLI conversations can now be resumed directly in CodeWalk over SSH. Conversations currently open in another `agy` process stay read-only and unlock automatically once closed.
+
+### Antigravity over SSH
+
+- **Resume closed terminal conversations:** Antigravity conversations started outside CodeWalk are no longer permanently read-only. Once closed in the terminal or IDE, you can send messages and change model, effort or mode directly in CodeWalk (claiming the conversation on write).
+- **Safe handoff while open elsewhere:** CodeWalk checks the advisory lock that interactive `agy` holds on `~/.gemini/antigravity-cli/presence/<session>.lock` (failing closed on symlinks, missing `flock`, or invalid paths). Conversations open in another `agy` process stay marked as running elsewhere, refuse prompts, selection changes and approvals cleanly without getting stuck as unconfirmed (while Stop and Interrupt can still end CodeWalk's own live run), and unlock automatically once closed — including if a terminal opens a conversation whose idle CodeWalk run was still alive.
+- **No live terminal sync:** `agy acp` still cannot live-sync with an interactive terminal `agy` session, though multiple CodeWalk screens attached to the same server stay in sync.
+
 ## v2.43.1 - 2026-12-21
 
 > 📣 Antigravity servers over SSH are now selectable when adding a server on Android and desktop (Linux servers running agy 1.6.1+; disabled in browsers).
