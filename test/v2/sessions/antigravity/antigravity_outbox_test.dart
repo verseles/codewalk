@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:codewalk/platform/sessions/antigravity/antigravity_live_handle.dart';
@@ -287,6 +288,71 @@ void main() {
             .attachments,
         isNotEmpty,
       );
+    },
+  );
+
+  test(
+    'a prompt refused as heldExternally settles as rejected, not uncertain',
+    () async {
+      final harness = AgyHarness();
+      addTearDown(harness.dispose);
+      const id = 's-held-outbox';
+      harness.writeSession(
+        id: id,
+        cwd: harness.project,
+        title: 'Held',
+        messages: [
+          {'role': 'user', 'text': 'OLD'},
+          {'role': 'assistant', 'text': 'REPLY'},
+        ],
+      );
+      final sessions = AntigravitySessions(
+        runs: AntigravityRuns(shell: harness.shell),
+        harness: antigravityTestHarness,
+        agyPath: harness.agy,
+        startTimers: false,
+        resolveLaunchDirectory: (dir) async => dir,
+      );
+      addTearDown(sessions.close);
+      final ref = antigravityTestRef(id);
+      sessions.watch(ref, directory: harness.project);
+      await sessions.finishCreating(ref);
+      final outbox = AntigravityOutbox(
+        sessions: sessions,
+        profile: antigravityProfile,
+        store: AgyMemoryStore(),
+        canSend: (_) => true,
+        projectAvailable: (_) async => true,
+        isCurrent: () => true,
+        queue: KeySerialExecutor(),
+        now: () => DateTime.utc(2026, 12, 21),
+      );
+      final pdir = Directory('${harness.home}/.gemini/antigravity-cli/presence')
+        ..createSync(recursive: true);
+      final lockPath = '${pdir.path}/$id.lock';
+      File(lockPath).writeAsStringSync('');
+      final holder = await Process.start('flock', [
+        '-x',
+        lockPath,
+        'sh',
+        '-c',
+        'echo ready; read _',
+      ]);
+      addTearDown(holder.kill);
+      await holder.stdout
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .first;
+      final submitted = await outbox.submit(
+        session: ref,
+        commandId: const CommandId('cmd_held'),
+        draft: PromptDraft(text: 'keep me'),
+        delivery: Delivery.steer,
+      );
+      expect(submitted.entry?.state, SubmissionKind.rejected);
+      expect(submitted.entry?.reason, 'heldExternally');
+      holder.stdin.writeln();
+      expect(await holder.exitCode, 0);
     },
   );
 }

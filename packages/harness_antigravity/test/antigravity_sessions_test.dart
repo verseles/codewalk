@@ -273,6 +273,52 @@ void main() {
   );
 
   test(
+    'select claims a closed external session; a live owned run refuses writes once held elsewhere',
+    () async {
+      final pdir = Directory('${h.home}/.gemini/antigravity-cli/presence')
+        ..createSync(recursive: true);
+      final s = ref('closed-ext');
+      sessions.watch(s, directory: h.project);
+      await sessions.finishCreating(s);
+      expect(sessions.ownership(s)?.kind, OwnershipKind.savedHistory);
+      accepted(await sessions.setModel(s, 'gem', id));
+      expect(sessions.ownership(s)?.kind, OwnershipKind.hostOwned);
+      expect(sessions.ownership(s)?.proof?.source, 'antigravity-owned');
+      accepted(await sessions.send(s, const CommandId('first'), text: 'hi'));
+      expect(sessions.liveRun(s), isNotNull);
+      final lockPath = '${pdir.path}/closed-ext.lock';
+      File(lockPath).writeAsStringSync('');
+      final holder = await Process.start('flock', [
+        '-x',
+        lockPath,
+        'sh',
+        '-c',
+        'echo ready; read _',
+      ]);
+      addTearDown(holder.kill);
+      await holder.stdout
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .first;
+      final refused = await sessions.send(
+        s,
+        const CommandId('blocked'),
+        text: 'nope',
+      );
+      expect(refused.state.known, ReceiptState.unavailable);
+      expect(refused.reason, 'heldExternally');
+      expect(sessions.isReadOnly(s), isTrue);
+      expect(sessions.ownership(s)?.kind, OwnershipKind.runningElsewhere);
+      expect(sessions.ownership(s)?.proof?.source, 'antigravity-presence');
+      holder.stdin.writeln();
+      expect(await holder.exitCode, 0);
+      expect(await sessions.refreshOwnership(s), isTrue);
+      expect(sessions.isReadOnly(s), isFalse);
+      expect(sessions.ownership(s)?.kind, OwnershipKind.liveShared);
+    },
+  );
+
+  test(
     'a fresh client reapplies the saved selection after a run stops',
     () async {
       final created = await sessions.create(

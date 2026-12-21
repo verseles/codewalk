@@ -55,18 +55,18 @@ OwnershipInfo antigravityOwnership(
   DateTime now, {
   bool held = false,
 }) => OwnershipInfo.known(
-  run != null
-      ? OwnershipKind.liveShared
-      : held
+  held
       ? OwnershipKind.runningElsewhere
+      : run != null
+      ? OwnershipKind.liveShared
       : owned
       ? OwnershipKind.hostOwned
       : OwnershipKind.savedHistory,
   proof: OwnershipProof(
-    source: run != null || owned
-        ? 'antigravity-owned'
-        : held
+    source: held
         ? 'antigravity-presence'
+        : run != null || owned
+        ? 'antigravity-owned'
         : 'antigravity-history',
     observedAt: now,
     reference: run,
@@ -246,9 +246,7 @@ final class AntigravityHistory {
         if (e.exitCode != 64 && e.exitCode != AcpError.sessionNotFound) rethrow;
       }
     }
-    final held = await runs.held(
-      entries.keys.where((id) => !live.containsKey(id)),
-    );
+    final held = await runs.held(entries.keys);
     final rows = <String, AntigravityListing>{};
     for (final entry in entries.entries) {
       final id = entry.key;
@@ -262,7 +260,7 @@ final class AntigravityHistory {
           owned.contains(id),
           run?.runId,
           _now(),
-          held: run == null && held.contains(id),
+          held: held.contains(id),
         ),
       );
       rows[id] = (

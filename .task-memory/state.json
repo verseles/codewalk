@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 16,
+  "artifact_seq": 17,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -256,6 +256,22 @@
       "stage": "CONT12",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER antigravity-enable-review (023176c45)"
+    },
+    "A0017": {
+      "active": true,
+      "bytes": 402,
+      "created_at": "2026-12-21T07:39:32Z",
+      "evidence": "w001-continue/index.json",
+      "id": "A0017",
+      "impact": "3 relatorios para julgar juntos",
+      "origin": "helper_batch.py w001-continue",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0017.md",
+      "purpose": "Review round 1 antigravity-presence-lock (1373ab9a1..54b85bfc5)",
+      "rerun_when": "nova onda se fixes materiais",
+      "sha256": "b6111e792a02376a839c59d18fd9abfb0b50663a3a0703bbc610f6048c4a15a4",
+      "stage": "CONT14",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER round 1 antigravity-presence-lock (54b85bfc5)"
     }
   },
   "checklist": [
@@ -650,10 +666,22 @@
     {
       "at": "2026-12-21T07:15:38Z",
       "text": "Dono escolheu opcao A: emendar ADR-074 decisao 6 para checar flock -n em ~/.gemini/antigravity-cli/presence/<sid>.lock, liberando conversas fechadas do terminal/IDE para envio no CodeWalk e mantendo read-only apenas as realmente abertas em outro processo (mesmo comportamento do Claude Code). Pico DeepSeek ativo (06:00-10:00 UTC)."
+    },
+    {
+      "at": "2026-12-21T07:19:59Z",
+      "text": "Boundary local commitada: 54b85bfc5 (base 1373ab9a1). 11 arquivos de codigo/testes/docs (ADR-074 emenda, BEHAVIOR, README, harness_antigravity, antigravity_live_app_test). Testes focados verdes: 37/37 harness_antigravity + 6/6 app tests; analyze 0 issues; antigravity_sessions.dart=1414 linhas. Modo step-by-step ativo: aguardando Gate 1 (Dispatch) para enviar review."
+    },
+    {
+      "at": "2026-12-21T07:27:58Z",
+      "text": "Modo flow ativado ('flow Direto ignore lentos e problemáticos'). Review op_fb861301b1d1 (rvw_20261221T072749Z_282814dc) boundary 1373ab9a1..54b85bfc5: job key antigravity-presence-lock-20261221T072800Z-f3a9, dir /home/ubuntu/MEGA/WORK/codewalk, ROLE 'INDEPENDENT CODE REVIEW HELPER', WORK ITEM 'antigravity-presence-lock', roster=[haiku, opus-F, luna, gemini]. Excluidos pelo dono/pico: 4 -S (Kimi, MiniMax, Step-5, SubqSavant), astra (cota dupla r1/r2), DeepSeek (pico 06:00-10:00 UTC)."
+    },
+    {
+      "at": "2026-12-21T07:40:05Z",
+      "text": "ART-REVIEW-JUDGMENT r1 antigravity-presence-lock (54b85bfc5): 3 entregues (todos high-value: haiku, opus-F, gemini), 1 failed handshake cota ChatGPT (luna). Sem dissent (ambos achados de opus-F aceitos). Aceitos: W1 antigravity_outbox.dart mapear heldExternally -> rejected (haiku,gemini); W2 checar runs.held tambem com w.run vivo em list/_hydrate/_ensureRun/_tick/_mutate/isReadOnly/ownership (opus-F); W3 refreshOwnership dentro de w.serial (haiku,gemini); S1 flock -s -n (opus-F); S2 command -v flock antes de -e + guarda dir/exec nos pais (gemini); S3 proof.source alinhado ao kind (gemini); S4 preservar heldExternally durante _hydrate + fase!=live !owned readonly (gemini); S5 _claim emitir SessionInfoChanged + AntigravityListChange.sessions (haiku,gemini); S6 restamp periodico 60s de runningElsewhere (haiku); S7 ajustar texto ADR-074 item 6 + $HOME confiavel (haiku); S8 testes HOME/symlink/flock-s/select-claim/live-run-held/outbox-rejected (haiku,gemini)."
     }
   ],
-  "generation": 114,
-  "next_action": "Testar empiricamente se agy acp 1.6.1 adquire flock em presence/<sid>.lock e projetar a mudanca minima em harness_antigravity + emenda ADR-074 + BEHAVIOR.md + testes.",
+  "generation": 121,
+  "next_action": "Registrar reviewer-metrics r1, enviar hey, aplicar todos os fixes aceitos + testes, commitar nova boundary, rodar re-review r2 (haiku, opus-F, gemini) e gate neo em paralelo.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -676,7 +704,7 @@
   "status": "in_progress",
   "task_id": "tm_20261220T231210Z_652e1a67",
   "title": "Teste preliminar do harness Antigravity (agy)",
-  "updated_at": "2026-12-21T07:19:39Z",
+  "updated_at": "2026-12-21T07:42:19Z",
   "validations": [
     {
       "at": "2026-12-20T23:17:25Z",
@@ -809,6 +837,20 @@
       "check": "Testes focados presence-lock (harness_antigravity + app tests)",
       "criterion": null,
       "evidence": "harness_antigravity: dart analyze 0 issues, dart test 37/37 (~1 live skip); antigravity_live_app_test + antigravity_catalog_test: flutter analyze 0 issues, flutter test 6/6. antigravity_sessions.dart = 1414 linhas (<1500).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-21T07:36:50Z",
+      "check": "Gate neo em 54b85bfc5 (make check + v2-architecture + harness_antigravity)",
+      "criterion": null,
+      "evidence": "neo 54b85bfc (bundle incremental 9.0 KB, 8m42s): make check rc=0 (analyze 4<=4, python CI/release, flutter test), make v2-architecture rc=0 (928 Dart, 8 packages), packages/harness_antigravity 37/37 (~1 live skip).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-21T07:42:19Z",
+      "check": "Fixes r1 presence-lock + testes focados + release-notes/v2.44.0.md",
+      "criterion": null,
+      "evidence": "dart format 0 changed; harness_antigravity dart analyze 0 issues, dart test 38/38 (~1 live skip); antigravity_outbox_test + antigravity_live_app_test + antigravity_catalog_test flutter analyze 0 issues, flutter test 12/12. antigravity_sessions.dart=1435 (<1500). release-notes/v2.44.0.md 193/300 chars.",
       "outcome": "pass"
     }
   ]

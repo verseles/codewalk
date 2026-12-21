@@ -400,6 +400,57 @@ void main() {
         (await h.execute(antigravityHeldScript, ['sym', 'dir'])).stdoutText,
         'sym\ndir\n',
       );
+
+      // Two concurrent shared probes do not block each other.
+      final shared = await Process.start('flock', [
+        '-s',
+        lock,
+        'sh',
+        '-c',
+        'echo ready; read _',
+      ]);
+      addTearDown(shared.kill);
+      await shared.stdout
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .first;
+      expect((await h.execute(antigravityHeldScript, ['s1'])).stdoutText, '');
+      shared.stdin.writeln();
+      expect(await shared.exitCode, 0);
+
+      // Relative or unset HOME fails closed even when XDG_STATE_HOME is valid.
+      for (final env in [
+        {'XDG_STATE_HOME': '${h.home}/state', 'HOME': 'relative'},
+        {'XDG_STATE_HOME': '${h.home}/state'},
+      ]) {
+        final bad = LocalAntigravityShell(
+          includeParentEnvironment: false,
+          workingDirectory: h.home,
+          environment: {'PATH': '${h.home}:/usr/bin:/bin', ...env},
+        );
+        expect(
+          (await bad.run(antigravityHeldScript, ['s1'])).stdoutText,
+          's1\n',
+        );
+      }
+
+      // Symlinked .gemini parent fails closed.
+      final symHome = Directory.systemTemp.createTempSync('cw-agy-sym-');
+      addTearDown(() => symHome.deleteSync(recursive: true));
+      Link('${symHome.path}/.gemini').createSync('${h.home}/.gemini');
+      final symShell = LocalAntigravityShell(
+        includeParentEnvironment: false,
+        workingDirectory: h.home,
+        environment: {
+          'HOME': symHome.path,
+          'PATH': '${h.home}:/usr/bin:/bin',
+          'XDG_STATE_HOME': '${h.home}/state',
+        },
+      );
+      expect(
+        (await symShell.run(antigravityHeldScript, ['s1'])).stdoutText,
+        's1\n',
+      );
     },
   );
 }

@@ -125,17 +125,17 @@ const antigravityShPresence = r'''
 # while a conversation is open; agy acp does not create or lock it.
 presence_held() {
   session_dir "$1"
+  command -v flock >/dev/null || return 0
   case "${HOME:-}" in /*) ;; *) return 0 ;; esac
-  pdir="$HOME/.gemini/antigravity-cli/presence"
-  plock="$pdir/$session.lock"
-  if [ -L "$HOME/.gemini" ] || [ -L "$HOME/.gemini/antigravity-cli" ] ||
-     [ -L "$pdir" ] || [ -L "$plock" ]; then
-    return 0
-  fi
+  for d in "$HOME/.gemini" "$HOME/.gemini/antigravity-cli" "$HOME/.gemini/antigravity-cli/presence"; do
+    [ ! -L "$d" ] || return 0
+    [ ! -e "$d" ] || { [ -d "$d" ] && [ -x "$d" ]; } || return 0
+  done
+  plock="$HOME/.gemini/antigravity-cli/presence/$session.lock"
+  [ ! -L "$plock" ] || return 0
   [ -e "$plock" ] || return 1
   [ -f "$plock" ] || return 0
-  command -v flock >/dev/null || return 0
-  ! flock -n "$plock" true
+  ! flock -s -n "$plock" true
 }
 ''';
 

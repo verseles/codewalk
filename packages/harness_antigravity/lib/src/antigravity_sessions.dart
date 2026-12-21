@@ -114,8 +114,10 @@ final class AntigravitySessions {
   bool isReadOnly(SessionRef ref) {
     final w = _watches[ref];
     if (w == null) return true;
+    if (w.heldExternally) return true;
     if (w.run != null) return false;
-    return w.heldExternally || w.directory == null;
+    return w.directory == null ||
+        (w.phase != AntigravityWatchPhase.live && !w.owned);
   }
 
   bool stopRequested(SessionRef ref) =>
@@ -242,23 +244,25 @@ final class AntigravitySessions {
   Future<bool> refreshOwnership(SessionRef ref) async {
     final w = _watches[ref];
     if (_closed || w == null) return false;
-    final owned = (await runs.owned(ref.nativeId)).contains(ref.nativeId);
-    final held =
-        w.run == null &&
-        (await runs.held([ref.nativeId])).contains(ref.nativeId);
-    if (!_current(w) || (owned == w.owned && held == w.heldExternally)) {
-      return false;
-    }
-    w.owned = owned;
-    w.heldExternally = held;
-    if (store.peek(ref) != null) {
-      store.apply(
-        ref,
-        SessionInfoChanged(meta: _meta(w, 'ownership'), info: _info(w)),
-      );
-    }
-    _mark(w);
-    return true;
+    return w.serial(() async {
+      if (!_current(w)) return false;
+      final owned = (await runs.owned(ref.nativeId)).contains(ref.nativeId);
+      final held = (await runs.held([ref.nativeId])).contains(ref.nativeId);
+      if (!_current(w) || (owned == w.owned && held == w.heldExternally)) {
+        return false;
+      }
+      w.owned = owned;
+      w.heldExternally = held;
+      w.heldStampedAt = held ? _now() : null;
+      if (store.peek(ref) != null) {
+        store.apply(
+          ref,
+          SessionInfoChanged(meta: _meta(w, 'ownership'), info: _info(w)),
+        );
+      }
+      _mark(w);
+      return true;
+    });
   }
 
   void unwatch(SessionRef ref) {
@@ -413,7 +417,7 @@ final class AntigravitySessions {
       try {
         if (!_current(w) ||
             w.phase != AntigravityWatchPhase.live ||
-            (w.run == null && w.heldExternally) ||
+            w.heldExternally ||
             (!w.owned && !allowClaim)) {
           throw _Unavailable(
             w.heldExternally ? 'heldExternally' : 'ownershipUnavailable',
@@ -785,6 +789,7 @@ final class _Watch {
       scheduled = false,
       ticking = false,
       resumed = false;
+  DateTime? heldStampedAt;
   int retryCount = 0;
   DateTime? retryAt;
 
@@ -898,7 +903,6 @@ extension _Engine on AntigravitySessions {
       w.controls.clear();
       w.resumed = false;
       w.owned = (await runs.owned(ref.nativeId)).contains(ref.nativeId);
-      w.heldExternally = false;
       final cwd = (await runs.directories())[ref.nativeId] ?? w.directory;
       if (cwd == null) throw const _Unavailable('projectDirectoryUnavailable');
       w.directory = _directories[ref.nativeId] = cwd;
@@ -942,11 +946,9 @@ extension _Engine on AntigravitySessions {
           if (journal == null) w.deferRetry(_now());
         }
       }
-      if (w.run == null) {
-        w.heldExternally = (await runs.held([
-          ref.nativeId,
-        ])).contains(ref.nativeId);
-      }
+      final held = (await runs.held([ref.nativeId])).contains(ref.nativeId);
+      w.heldExternally = held;
+      w.heldStampedAt = held ? _now() : null;
       _check(w);
       // A load coalesces text and omits images. Its stable prefix ends at
       // the ordinal recorded before resume. Replace only the run's suffix.
@@ -1056,8 +1058,8 @@ extension _Engine on AntigravitySessions {
     w.resumed = false;
   }
 
-  void _markHeld(_Watch w) {
-    w.heldExternally = true;
+  void _stampOwnership(_Watch w) {
+    if (w.heldExternally) w.heldStampedAt = _now();
     if (store.peek(w.ref) != null) {
       store.apply(
         w.ref,
@@ -1067,11 +1069,19 @@ extension _Engine on AntigravitySessions {
     _mark(w);
   }
 
+  void _markHeld(_Watch w) {
+    w.heldExternally = true;
+    _stampOwnership(w);
+  }
+
   Future<void> _claim(_Watch w, String cwd) async {
     try {
       await runs.own(w.ref.nativeId, cwd);
       w.owned = true;
       w.heldExternally = false;
+      w.heldStampedAt = null;
+      _lists.add(AntigravityListChange.sessions);
+      _stampOwnership(w);
     } on AntigravityRunException catch (error) {
       if (error.exitCode != 9) rethrow;
       _markHeld(w);
@@ -1098,10 +1108,14 @@ extension _Engine on AntigravitySessions {
     if (w.phase != AntigravityWatchPhase.live) {
       throw const _Unavailable('ownershipUnavailable');
     }
-    if (w.run == null && w.heldExternally) {
+    if (w.heldExternally) {
       throw const _Unavailable('heldExternally');
     }
     if (w.run != null) {
+      if ((await runs.held([w.ref.nativeId])).contains(w.ref.nativeId)) {
+        _markHeld(w);
+        throw const _Unavailable('heldExternally');
+      }
       if (!w.resumed || w.attachment == null) {
         throw const _Unavailable('runNotReady');
       }
@@ -1371,26 +1385,35 @@ extension _Engine on AntigravitySessions {
         w.serial(() async {
           try {
             if (!_current(w)) return;
+            final held = (await runs.held([
+              w.ref.nativeId,
+            ])).contains(w.ref.nativeId);
             if (!w.owned && w.heldExternally) {
-              final held = (await runs.held([
-                w.ref.nativeId,
-              ])).contains(w.ref.nativeId);
-              if (!held) await _hydrate(w);
+              if (!held) {
+                await _hydrate(w);
+              } else if (w.heldStampedAt == null ||
+                  _now().difference(w.heldStampedAt!) >=
+                      const Duration(seconds: 60)) {
+                _stampOwnership(w);
+              }
               return;
+            }
+            if (held != w.heldExternally) {
+              if (held) {
+                _markHeld(w);
+              } else {
+                await _hydrate(w);
+              }
+              return;
+            }
+            if (held &&
+                (w.heldStampedAt == null ||
+                    _now().difference(w.heldStampedAt!) >=
+                        const Duration(seconds: 60))) {
+              _stampOwnership(w);
             }
             final states = await runs.listRuns(w.ref.nativeId);
             final live = states.where((r) => r.alive).firstOrNull;
-            if (live == null &&
-                w.run == null &&
-                w.phase == AntigravityWatchPhase.live) {
-              final held = (await runs.held([
-                w.ref.nativeId,
-              ])).contains(w.ref.nativeId);
-              if (held != w.heldExternally) {
-                await _hydrate(w);
-                return;
-              }
-            }
             if (live?.runId != w.run?.runId ||
                 w.phase == AntigravityWatchPhase.failed ||
                 (live != null && w.attachment == null)) {
