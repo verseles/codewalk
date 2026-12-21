@@ -1,6 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 import '../../shared/l10n/l10n_bridge.dart';
 import '../../shared/sessions/session_actions.dart';
+import '../endpoints/ssh_harness.dart';
 import 'claude/claude_entry.dart';
 import 'codex/codex_entry.dart';
 import 'session_action_source_connected.dart' as platform;
@@ -14,16 +15,21 @@ SessionActionSource createSessionActionSource(
   L10nBridge? localizations,
 }) {
   final source = profile.endpoint.scheme == 'ssh'
-      ? profile.harnessKind == 'claude'
-            ? claudeActionSource(
-                    profile,
-                    credential,
-                    onDeleted: onDeleted,
-                    localizations: localizations,
-                  ) ??
-                  _NoSshActions(profile)
-            : codexActionSource(profile, credential, onDeleted: onDeleted) ??
-                  _NoSshActions(profile)
+      ? switch (sshHarnessOf(profile.harnessKind)) {
+              SshHarness.claude => claudeActionSource(
+                profile,
+                credential,
+                onDeleted: onDeleted,
+                localizations: localizations,
+              ),
+              SshHarness.codex => codexActionSource(
+                profile,
+                credential,
+                onDeleted: onDeleted,
+              ),
+              null => null,
+            } ??
+            _NoSshActions(profile)
       : platform.createSessionActionSource(
           profile,
           credential,

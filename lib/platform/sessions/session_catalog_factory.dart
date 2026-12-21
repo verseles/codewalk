@@ -1,5 +1,6 @@
 import 'package:codewalk_core/codewalk_core.dart';
 import '../../shared/sessions/session_catalog_source.dart';
+import '../endpoints/ssh_harness.dart';
 import 'claude/claude_entry.dart';
 import 'codex/codex_entry.dart';
 import 'session_catalog_factory_connected.dart' as platform;
@@ -10,15 +11,14 @@ SessionCatalogSource createSessionCatalogSource(
   EndpointCredential credential, {
   SessionSnapshotStore? snapshots,
 }) => profile.endpoint.scheme == 'ssh'
-    ? profile.harnessKind == 'claude'
-          ? claudeCatalogSource(profile, credential) ??
-                (throw const SessionCatalogException(
-                  SessionCatalogFailure.unsupportedPlatform,
-                ))
-          : codexCatalogSource(profile, credential) ??
-                (throw const SessionCatalogException(
-                  SessionCatalogFailure.unsupportedPlatform,
-                ))
+    ? switch (sshHarnessOf(profile.harnessKind)) {
+            SshHarness.claude => claudeCatalogSource(profile, credential),
+            SshHarness.codex => codexCatalogSource(profile, credential),
+            null => null,
+          } ??
+          (throw const SessionCatalogException(
+            SessionCatalogFailure.unsupportedPlatform,
+          ))
     : platform.createSessionCatalogSource(
         profile,
         credential,

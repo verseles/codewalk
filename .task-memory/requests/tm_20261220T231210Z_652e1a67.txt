@@ -1,0 +1,1 @@
+Agora que adicionamos o harness Codex e Claude Code, quero adiciona o Antigravity, faz um teste preliminar, será usando ssh também, mas pode usar essa máquina pra testar comandos diretamente no agy

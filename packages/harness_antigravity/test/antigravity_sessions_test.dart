@@ -1,0 +1,493 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
+import 'package:harness_antigravity/harness_antigravity.dart';
+import 'package:test/test.dart';
+
+import 'support/antigravity_harness.dart';
+
+const host = HostId('test');
+const harness = HarnessRef(host, HarnessInstanceId('agy'));
+const id = CommandId('test');
+SessionRef ref(String native) => SessionRef(host, harness.harness, native);
+void accepted(CommandReceipt receipt) => expect(
+  receipt.state.known,
+  ReceiptState.accepted,
+  reason: receipt.error?.rawType,
+);
+
+Future<void> until(bool Function() condition) async {
+  final clock = Stopwatch()..start();
+  while (!condition()) {
+    if (clock.elapsed > const Duration(seconds: 6)) {
+      fail('Session state did not settle');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+  }
+}
+
+void main() {
+  late AgyHarness h;
+  late AntigravitySessions sessions;
+  late AntigravityRuns runs;
+  late ProjectRef project;
+  late DateTime now;
+  AntigravitySessions client({bool resolve = true}) => AntigravitySessions(
+    runs: runs,
+    harness: harness,
+    agyPath: h.agy,
+    startTimers: false,
+    now: () => now,
+    resolveLaunchDirectory: (dir) async => resolve ? dir : null,
+  );
+  List<AcpRequest> calls(String method) => File('${h.home}/calls')
+      .readAsLinesSync()
+      .map(AcpMessage.parse)
+      .whereType<AcpRequest>()
+      .where((m) => m.method == method)
+      .toList();
+  setUp(() {
+    h = AgyHarness(extra: {'FULL': '1'});
+    now = DateTime.now().toUtc();
+    runs = AntigravityRuns(shell: h.shell);
+    sessions = client();
+    project = ProjectRef(host, h.project);
+  });
+  tearDown(() async {
+    await sessions.close();
+    await h.dispose();
+  });
+
+  test(
+    'create, ordered config, steering, reattach, CAS, form and cancel',
+    () async {
+      final created = await sessions.create(
+        project: project,
+        selection: const Selection(
+          modelId: 'gem',
+          effort: 'low',
+          modeId: 'plan',
+        ),
+      );
+      accepted(created.receipt);
+      final s = created.ref;
+      expect(sessions.isAttached(s), isTrue);
+      expect(calls(AcpMethod.setConfigOption).map((c) => c.params['value']), [
+        'gem',
+        'low',
+        'plan',
+      ]);
+      expect(
+        (await sessions.setPermissionMode(s, 'auto', id)).state.known,
+        ReceiptState.rejected,
+      );
+      accepted(
+        await sessions.send(
+          s,
+          id,
+          text: 'run',
+          images: [
+            (bytes: [1, 2], mimeType: 'image/png'),
+          ],
+          resources: [
+            (
+              uri: Uri.file('/tmp/doc'),
+              mimeType: 'text/plain',
+              text: 'content',
+            ),
+          ],
+        ),
+      );
+      expect(calls(AcpMethod.prompt).single.params['prompt'], hasLength(3));
+      SessionState state() => sessions.store.peek(s)!;
+      await until(() => state().interactions.isNotEmpty);
+      final permission = state().interactions.single.id;
+      expect(sessions.canAutoApprove(s, permission), isTrue);
+      expect(await sessions.allowAll(s, clientAttached: false), isEmpty);
+      accepted(await sessions.send(s, const CommandId('steer'), text: 'steer'));
+      await until(
+        () => state().timeline.whereType<AssistantText>().length == 2,
+      );
+      expect(state().timeline.whereType<TurnOutcome>(), isEmpty);
+      await sessions.reattach(s);
+      expect(sessions.selection(s).modeId, 'plan');
+      expect(sessions.selection(s).effort, 'low');
+      expect(state().interactions.single.id, permission);
+      expect(state().timeline.whereType<UserInput>().map((i) => i.text), [
+        'run',
+        'steer',
+      ]);
+      final other = client();
+      addTearDown(other.close);
+      other.watch(s);
+      await other.finishCreating(s);
+      expect(other.isAttached(s), isTrue);
+      expect(other.store.peek(s)!.interactions.single.id, permission);
+      expect(other.request(s, permission), isNotNull);
+      final answers = await Future.wait([
+        sessions.answer(s, permission, ApprovalResponse('yes')),
+        other.answer(s, permission, ApprovalResponse('no')),
+      ]);
+      expect(
+        answers.where((r) => r.state.known == ReceiptState.accepted),
+        hasLength(1),
+      );
+      await until(() => state().interactions.any((i) => i.form != null));
+      await sessions.reattach(s);
+      expect(await sessions.allowAll(s, clientAttached: true), isEmpty);
+      expect(state().interactions.single.form, isNotNull);
+      accepted(await sessions.interrupt(s, id));
+      await until(() => state().execution?.kind.known == ExecutionKind.idle);
+      expect(state().interactions, isEmpty);
+      expect(
+        state().timeline.whereType<TurnOutcome>().single.kind.known,
+        OutcomeKind.interrupted,
+      );
+      final run = sessions.liveRun(s)!;
+      expect(
+        await run.sendAnswer('1', AcpResponse('1', {}).encode()),
+        AntigravitySendOutcome.alreadyAnswered,
+      );
+      final attachment = await run.attach(
+        cursor: AntigravityCursor(runId: 'old', offset: 12),
+      );
+      expect(await attachment.events.single, isA<AntigravityResyncRequired>());
+      final short = await run.attach(
+        cursor: AntigravityCursor(runId: run.runId, offset: 999999),
+      );
+      expect(await short.events.single, isA<AntigravityResyncRequired>());
+      accepted(await sessions.stopRun(s, id));
+      expect(sessions.isAttached(s), isFalse);
+      expect(state().timeline.whereType<AssistantText>().single.text, 'saved');
+    },
+  );
+
+  test(
+    'catalog is scoped; external history only; fork opens a writable copy',
+    () async {
+      File('${h.home}/list').writeAsStringSync(
+        jsonEncode({
+          'sessions': [
+            {
+              'sessionId': 'external',
+              'cwd': h.project,
+              'title': 'Title',
+              'updatedAt': '2026-12-21T00:00:00Z',
+            },
+            {'sessionId': 'elsewhere', 'cwd': '/elsewhere'},
+            {'sessionId': 'missing', 'cwd': h.project},
+          ],
+        }),
+      );
+      final rows = await sessions.listSessions(
+        directories: [h.project, h.project],
+      );
+      expect(rows, hasLength(2));
+      expect(calls(AcpMethod.list).single.params['cwd'], h.project);
+      final source = rows.first.summary.info.ref;
+      expect(rows.first.summary.info.title, 'Title');
+      sessions.watch(source);
+      await sessions.finishCreating(source);
+      expect(sessions.isReadOnly(source), isTrue);
+      expect(sessions.store.peek(source)!.timeline, hasLength(2));
+      expect(
+        (await sessions.send(source, id, text: 'no')).state.known,
+        ReceiptState.unavailable,
+      );
+      expect(await runs.listRuns(), isEmpty);
+      sessions.observeListed(source, title: 'Listed title');
+      expect(sessions.store.peek(source)!.info!.title, 'Listed title');
+      await runs.own('external', h.project);
+      expect(await sessions.refreshOwnership(source), isTrue);
+      expect(sessions.isReadOnly(source), isFalse);
+      expect(await sessions.refreshOwnership(source), isFalse);
+      final missing = ref('missing');
+      sessions.watch(missing);
+      await sessions.finishCreating(missing);
+      expect(sessions.phase(missing), AntigravityWatchPhase.failed);
+      expect(await sessions.listSessions(), hasLength(1));
+      final copy = await sessions.fork(source);
+      accepted(copy.receipt);
+      expect(sessions.isReadOnly(copy.ref), isFalse);
+      expect(await runs.listRuns(), isEmpty);
+      accepted(await sessions.setEffort(copy.ref, 'low', id));
+      accepted(await sessions.send(copy.ref, id, text: 'first'));
+      expect(calls(AcpMethod.resume).single.params['sessionId'], 'copy');
+      expect(
+        calls(AcpMethod.setConfigOption).map((c) => c.params['value']),
+        contains('low'),
+      );
+      final listed = await clientList(runs, h);
+      expect(
+        listed.singleWhere((r) => r.summary.info.ref == copy.ref).run?.alive,
+        isTrue,
+      );
+    },
+  );
+
+  test(
+    'Allow all only selects once; form decline; eviction skips busy and watched runs',
+    () async {
+      final created = await sessions.create(project: project);
+      accepted(created.receipt);
+      final s = created.ref;
+      accepted(await sessions.send(s, id, text: 'hello'));
+      await until(() => sessions.store.peek(s)!.interactions.isNotEmpty);
+      accepted((await sessions.allowAll(s, clientAttached: true)).single);
+      await until(
+        () => sessions.store.peek(s)!.interactions.any((i) => i.form != null),
+      );
+      sessions.unwatch(s);
+      now = now.add(const Duration(hours: 3));
+      expect((await sessions.sweepIdleRuns()).stoppedRunIds, isEmpty);
+      sessions.watch(s);
+      await sessions.finishCreating(s);
+      final form = sessions.store.peek(s)!.interactions.single;
+      accepted(await sessions.answer(s, form.id, null, decline: true));
+      await until(
+        () =>
+            sessions.store.peek(s)!.execution?.kind.known == ExecutionKind.idle,
+      );
+      expect((await sessions.sweepIdleRuns()).stoppedRunIds, isEmpty);
+      sessions.unwatch(s);
+      expect((await sessions.sweepIdleRuns()).stoppedRunIds, isEmpty);
+      now = now.add(const Duration(hours: 3));
+      expect((await sessions.sweepIdleRuns()).stoppedRunIds, hasLength(1));
+      expect((await runs.listRuns()).single.alive, isFalse);
+    },
+  );
+
+  test(
+    'missing log resyncs from history and a restored log reattaches',
+    () async {
+      final created = await sessions.create(project: project);
+      accepted(created.receipt);
+      final s = created.ref;
+      final run = sessions.liveRun(s)!;
+      final out = File('${h.session}/${run.runId}/out.jsonl');
+      final saved = out.readAsBytesSync();
+      out.deleteSync();
+      await sessions.reattach(s);
+      expect(sessions.isAttached(s), isFalse);
+      expect(
+        sessions.store.peek(s)!.timeline.whereType<AssistantText>().single.text,
+        'saved',
+      );
+      expect(sessions.commands(s).single.id, 'compact');
+      out.writeAsBytesSync(saved);
+      await sessions.reattach(s);
+      expect(sessions.liveRun(s)?.runId, run.runId);
+      expect(sessions.isAttached(s), isTrue);
+      final adopted = await runs.launch(
+        agyPath: h.agy,
+        sessionId: s.nativeId,
+        projectDir: h.project,
+      );
+      expect(adopted.launched, isFalse);
+      expect(adopted.runId, run.runId);
+    },
+  );
+
+  test('history page replays load without starting a run', () async {
+    await runs.own('s1', h.project);
+    final history = AntigravityHistory(
+      runs: runs,
+      harness: harness,
+      agyPath: h.agy,
+    );
+    final page = await history.newest('s1', directory: h.project);
+    expect(page.items.whereType<UserInput>().single.text, 'history');
+    expect(page.items.whereType<AssistantText>().single.text, 'saved');
+    expect(page.title, 'Saved title');
+    expect(page.commands.single.id, 'compact');
+    expect(page.usage?.context?.used, 120);
+    expect(page.olderCursor, isNull);
+    expect(page.features.load, isTrue);
+    expect(page.features.resume, isTrue);
+    expect(await runs.listRuns(), isEmpty);
+    final loaded = await history.newest('s1');
+    expect(loaded.items.whereType<AssistantText>().single.text, 'saved');
+  });
+
+  test('facade reports unavailable mutations and reads listed hints', () async {
+    final created = await sessions.create(project: project);
+    accepted(created.receipt);
+    final s = created.ref;
+    sessions.observeListed(s, title: 'Renamed', directory: h.project);
+    expect(sessions.store.peek(s)!.info!.title, 'Renamed');
+    expect(
+      await sessions.rename(s, 'x'),
+      AntigravityMutationOutcome.unavailable,
+    );
+    expect(await sessions.delete(s), AntigravityMutationOutcome.unavailable);
+    for (final receipt in [
+      await sessions.setAgent(s, 'a', id),
+      await sessions.stopTask(s, id, const WorkId('w')),
+      await sessions.rewindFiles(s, id, const ItemId('i')),
+      await sessions.cancelQueued(s, id, const ItemId('i')),
+    ]) {
+      expect(receipt.state.known, ReceiptState.unavailable);
+    }
+    expect(sessions.canLoadOlder(s), isFalse);
+    expect(sessions.isLoadingOlder(s), isFalse);
+    await sessions.loadOlder(s);
+    sessions.prioritize(s);
+    sessions.apply(
+      s,
+      (meta) => SelectionChanged(meta: meta, selection: sessions.selection(s)),
+    );
+  });
+
+  test('missing project refuses before creation', () async {
+    final blocked = client(resolve: false);
+    addTearDown(blocked.close);
+    final result = await blocked.create(project: project);
+    expect(result.receipt.state.known, ReceiptState.unavailable);
+    expect(await runs.owned(), isEmpty);
+  });
+
+  test(
+    'endpoint probe maps platform, login, version, protocol and cancellation',
+    () async {
+      final endpoint = Uri.parse('ssh://server:22');
+      final secret = const SshAccess.password(
+        user: 'test',
+        password: 'test',
+      ).encode();
+      final prober = AntigravityEndpointProber(shell: h.shell);
+      expect(
+        (await prober.start(endpoint, secret).result).status,
+        EndpointStatus.compatible,
+      );
+      final cancelled = prober.start(endpoint, secret)..cancel();
+      expect((await cancelled.result).status, EndpointStatus.cancelled);
+      for (final entry in [
+        ({'LOGIN': 'out'}, EndpointStatus.harnessSignedOut),
+        ({'VERSION': '1.6.0'}, EndpointStatus.belowMinimum),
+        ({'PROTOCOL': '2'}, EndpointStatus.unrecognized),
+      ]) {
+        final fake = AgyHarness(extra: entry.$1);
+        addTearDown(fake.dispose);
+        final task = AntigravityEndpointProber(
+          shell: fake.shell,
+        ).start(endpoint, secret);
+        expect((await task.result).status, entry.$2);
+      }
+      EndpointAssessment check(AcpJson json) => antigravityAssessment(
+        AntigravityProbe.fromJson(json),
+        AntigravityLogin.signedIn,
+      );
+      expect(check({'os': 'darwin'}).status, EndpointStatus.harnessMissing);
+      expect(
+        check({'os': 'darwin', 'agy': '/agy', 'version': '1.6.1'}).detail,
+        EndpointDetail.unsupportedSystem,
+      );
+      expect(check({'os': 'linux'}).status, EndpointStatus.harnessMissing);
+      expect(
+        check({'os': 'linux', 'agy': '/agy', 'version': '1.6.0'}).status,
+        EndpointStatus.belowMinimum,
+      );
+      expect(
+        check({'os': 'linux', 'agy': '/agy', 'version': 'bad'}).status,
+        EndpointStatus.unrecognized,
+      );
+      expect(
+        check({'os': 'linux', 'agy': '/agy', 'version': '1.6.1'}).detail,
+        EndpointDetail.cannotKeepRunning,
+      );
+      final probe = jsonEncode({
+        'os': 'linux',
+        'arch': 'x86_64',
+        'home': '/home/me',
+        'stateRoot': '/home/me/state',
+        'agy': '/usr/bin/agy',
+        'version': '1.6.1',
+        'killUserProcesses': false,
+        'linger': true,
+        'sshConnectionSet': true,
+        'apiKeyEnv': <String>[],
+        'helpers': {
+          'setsid': true,
+          'perl': false,
+          'systemd-run': false,
+          'tail': true,
+          'timeout': true,
+          'mkfifo': true,
+        },
+      });
+      final connection = _FakeSsh(probe: probe);
+      SshConnection? adopted;
+      final connected = await AntigravityEndpointProber(
+        connector: (uri, access) async => connection,
+        adopt: (connection, assessment, probe) => adopted = connection,
+      ).start(endpoint, secret).result;
+      expect(connected.status, EndpointStatus.compatible);
+      expect(adopted, same(connection));
+      expect(connection.closed, isFalse);
+      final refused = _FakeSsh(probe: probe, signedOut: true);
+      SshConnection? refusedAdopt;
+      final signedOut = await AntigravityEndpointProber(
+        connector: (uri, access) async => refused,
+        adopt: (connection, assessment, probe) => refusedAdopt = connection,
+      ).start(endpoint, secret).result;
+      expect(signedOut.status, EndpointStatus.harnessSignedOut);
+      expect(refusedAdopt, isNull);
+      expect(refused.closed, isTrue);
+    },
+  );
+}
+
+final class _FakeSsh implements SshConnection {
+  _FakeSsh({required this.probe, this.signedOut = false});
+  final String probe;
+  final bool signedOut;
+  bool closed = false;
+  final _done = Completer<void>();
+
+  @override
+  Future<void> get done => _done.future;
+
+  @override
+  Future<void> close() async {
+    closed = true;
+    if (!_done.isCompleted) _done.complete();
+  }
+
+  @override
+  Future<SshRunResult> run(
+    String command, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async {
+    if (command.contains('cw.login.2')) {
+      final lines = [
+        '{"jsonrpc":"2.0","id":"cw.login.1","result":{"protocolVersion":1,"agentCapabilities":{}}}',
+        if (signedOut)
+          '{"jsonrpc":"2.0","id":"cw.login.2","error":{"code":-32000,"message":"Authentication required"}}'
+        else
+          '{"jsonrpc":"2.0","id":"cw.login.2","result":{"sessions":[]}}',
+      ];
+      return SshRunResult(
+        stdout: utf8.encode('${lines.join('\n')}\n'),
+        stderr: const [],
+        exitCode: 0,
+      );
+    }
+    return SshRunResult(
+      stdout: utf8.encode(probe),
+      stderr: const [],
+      exitCode: 0,
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Future<List<AntigravityListing>> clientList(
+  AntigravityRuns runs,
+  AgyHarness h,
+) => AntigravityHistory(runs: runs, harness: harness, agyPath: h.agy).list([]);

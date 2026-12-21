@@ -14,8 +14,14 @@ final class OpenCodeAntigravityUsageClient {
 
   final OpenCodeFixedShellClient _shell;
 
-  /// The fixed command; a server without the CLI exits 127.
-  static const command = 'agy usage --json';
+  /// The fixed command; a server without the CLI exits 127. It runs under
+  /// `sh` whatever the user's shell, and when `agy usage` fails while an
+  /// API-key login is in the environment (no usage for those, and the same
+  /// sign-in message as when signed out) it adds `codewalk:api-key-login`.
+  static const command =
+      r"sh -c 'agy usage --json || { s=$?; "
+      r'[ -n "${GEMINI_API_KEY:-}${GOOGLE_API_KEY:-}${GOOGLE_GENAI_USE_VERTEXAI:-}" ]'
+      r" && echo codewalk:api-key-login; exit $s; }'";
 
   /// Runs the command and returns its output after cleanup. Shell failures
   /// throw an [OpenCodeFixedShellException].

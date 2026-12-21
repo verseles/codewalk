@@ -8,6 +8,7 @@ import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/quotas/provider_quota_source.dart';
 import '../endpoints/endpoint_transport.dart';
+import '../endpoints/ssh_harness.dart';
 import '../sessions/claude/claude_entry.dart';
 import '../sessions/codex/codex_entry.dart';
 import 'provider_quota_readers.dart';
@@ -22,7 +23,10 @@ bool _handsOutLogins(EndpointProfile profile) =>
 /// saved before a harness was chosen) by its provider logins, Codex and
 /// Claude Code over SSH by themselves.
 bool providerQuotaSupported(EndpointProfile profile) =>
-    _handsOutLogins(profile) || (!kIsWeb && profile.endpoint.scheme == 'ssh');
+    _handsOutLogins(profile) ||
+    (!kIsWeb &&
+        profile.endpoint.scheme == 'ssh' &&
+        sshHarnessOf(profile.harnessKind) != null);
 
 /// Null for a server that tells nothing of them. The source of an OpenCode
 /// server reads its stored logins through the credential route, then asks each
@@ -31,9 +35,11 @@ ProviderQuotaSource? createProviderQuotaSource(
   EndpointProfile profile,
   EndpointCredential credential,
 ) => profile.endpoint.scheme == 'ssh'
-    ? profile.harnessKind == 'claude'
-          ? claudeQuotaSource(profile, credential)
-          : codexQuotaSource(profile, credential)
+    ? switch (sshHarnessOf(profile.harnessKind)) {
+        SshHarness.claude => claudeQuotaSource(profile, credential),
+        SshHarness.codex => codexQuotaSource(profile, credential),
+        null => null,
+      }
     : !_handsOutLogins(profile)
     ? null
     : OpenCodeProviderQuotaSource(

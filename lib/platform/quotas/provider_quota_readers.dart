@@ -610,14 +610,22 @@ readClaudeUsage(String output, int? exit) {
       : (status: ProviderQuotaStatus.ok, windows: windows);
 }
 
+/// The line the Antigravity usage command adds when `agy usage` failed while
+/// the environment holds an API-key login, for which the CLI has no usage
+/// and prints the same sign-in message as when signed out (ADR-066).
+const antigravityApiKeyMarker = 'codewalk:api-key-login';
+
 /// What the server's Antigravity CLI reported through `agy usage` (#566): the
-/// plan's Gemini windows, or an honest failure. The group it shares with
-/// other vendors' models is not Gemini's, and is left out.
+/// plan's windows of both its groups, Gemini's and the one it shares with
+/// other vendors' models, each named by its group (ADR-066, 2026-12-21), or
+/// an honest failure.
 ({ProviderQuotaStatus status, List<ProviderQuotaWindow> windows})
 readAntigravityUsage(String output, int? exit) {
   const none = <ProviderQuotaWindow>[];
   List<Object?>? groups;
+  var apiKey = false;
   for (final line in const LineSplitter().convert(output)) {
+    if (line.trim() == antigravityApiKeyMarker) apiKey = true;
     if (!line.trimLeft().startsWith('{')) continue;
     try {
       if (jsonDecode(line) case {
@@ -631,9 +639,11 @@ readAntigravityUsage(String output, int? exit) {
   }
   if (groups == null) {
     return (
-      // Signed out, it says so in words and fails.
-      status: exit != null && exit != 0
-          ? ProviderQuotaStatus.loginExpired
+      status: apiKey || exit == 127
+          ? ProviderQuotaStatus.unsupportedLogin
+          // Signed out, it says so in words and fails.
+          : exit != null && exit != 0
+          ? ProviderQuotaStatus.notConnected
           : ProviderQuotaStatus.unknownAnswer,
       windows: none,
     );
@@ -641,8 +651,10 @@ readAntigravityUsage(String output, int? exit) {
   final windows = <ProviderQuotaWindow>[];
   for (final group in groups) {
     if (group is! Map || group['buckets'] is! List) continue;
+    final name = group['name'];
+    final scope = name is String && name.trim().isNotEmpty ? name.trim() : null;
     for (final bucket in group['buckets'] as List) {
-      if (bucket is! Map || !'${bucket['id']}'.startsWith('gemini')) continue;
+      if (bucket is! Map) continue;
       // One that does not apply now, as the five hours once the week is
       // used up, would show room there is not.
       if (bucket['disabled'] == true) continue;
@@ -656,6 +668,7 @@ readAntigravityUsage(String output, int? exit) {
               ? QuotaWindowKind.weekly
               : QuotaWindowKind.rolling,
           length: window == 'weekly' ? null : const Duration(hours: 5),
+          scope: scope,
           usedPercent: (1 - left) * 100,
           resetsAt: _instant(bucket['reset_time']),
         ),

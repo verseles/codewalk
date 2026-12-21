@@ -97,7 +97,7 @@ Each decision lists what was decided, why, what was rejected, and when to revisi
 
 | ID | Topic | Final decision (short) | Who decided |
 |---|---|---|---|
-| D01 | Connection architecture | Hybrid: OpenCode direct; Codex and Claude Code direct over SSH (ADR-072 and ADR-073); CodeWalk Host translates the other harnesses; direct adapters allowed for future harness servers; path to universal gateway preserved | Product owner (option A + clauses; Codex amended 2026-12-17; Claude Code amended 2026-12-18) |
+| D01 | Connection architecture | Hybrid: OpenCode direct; Codex, Claude Code and Antigravity CLI direct over SSH (ADR-072, ADR-073 and ADR-074); CodeWalk Host translates the other harnesses; direct adapters allowed for future harness servers; path to universal gateway preserved | Product owner (option A + clauses; Codex amended 2026-12-17; Claude Code amended 2026-12-18; Antigravity amended 2026-12-21) |
 | D02 | Release phases | v2.0 OpenCode only, with gates G1–G5; the Android/Linux MVP beta needs G3/G4/provisional G5 and G1/G2/final G5 follow it; v2.1 Host + Codex; v2.2 Claude + Pi; v2.3 Grok + Muse; dsh experimental; Codex ships before the Host, without G1's Claude part or G5; direct Claude Code does not wait for the Host or G5 | Product owner ("A with gates"; MVP gate placement amended 2026-10-21; Codex amended 2026-12-17; Claude Code amended 2026-12-18) |
 | D03 | Rewrite strategy | New skeleton in this repo; legacy `v1` branch now; `main` retains v1 reference code until validated replacement/cutover; selective reuse | Product owner (option A); initial main contents delegated to orchestrator |
 | D04 | App identity and legacy | Same app ID; real native v1.266 cohort before MVP; full stable transition after MVP; routine maintenance freezes at acceptance with finite transition-completion exception; legacy stays downloadable | Product owner (option C; split-transition amendment 2026-10-08) |
@@ -145,6 +145,8 @@ Each decision lists what was decided, why, what was rejected, and when to revisi
 
 **Amendment, 2026-12-18 (product owner, ADR-073).** Claude Code also gets a direct adapter, `packages/harness_claude`. The app uses the shared `packages/codewalk_ssh` transport to reach the user's installed `claude` CLI. There is no CodeWalk program to install. The Host stays the plan for push, approvals while no app is open, the Web and the other harnesses.
 
+**Amendment, 2026-12-21 (product owner, ADR-074).** Antigravity CLI also gets a direct adapter, `packages/harness_antigravity`, speaking ACP v1 to the user's installed `agy acp` over the shared `codewalk_ssh` transport. Nothing of CodeWalk is installed on the server. The Host stays the plan for push, approvals while no app is open, the Web and the other harnesses.
+
 ### D02 — Release phases: v2.0 OpenCode only, with five gates
 
 **Decision.** v2.0 GA = complete OpenCode v2 client on all six platforms (iOS subject to prerequisites, §15). Its earlier usable MVP is Android/Linux only and requires G3, G4 and the provisional G5 revision; G1, G2 and the final G5 are the first post-MVP phase, required before any other post-MVP feature, v2.1 Host work and GA (owner amendment, 2026-10-21). Web/Chrome/Safari, iOS, Windows and macOS follow MVP. v2.1 = CodeWalk Host + Codex (+ OpenCode observer and push sinks). v2.2 = Claude Code + Pi. v2.3 = Grok Build + Muse Code. dsh stays experimental.
@@ -165,6 +167,8 @@ Each decision lists what was decided, why, what was rejected, and when to revisi
 **Amendment, 2026-12-17 (product owner, ADR-072).** Codex does not wait for the Host, the Claude Code recordings (#246) or the final CHP (#265). For it, G1 and G2 mean OpenCode and Codex. The gates stand for the Host and every harness behind it.
 
 **Amendment, 2026-12-18 (product owner, ADR-073).** Direct Claude Code does not wait for the Host or the final CHP (#265). For Claude Code, G1 and G2 use the #246 recordings: mock-backed now, with a signed-in capture before GA. G3 and G4 are unchanged. G5 is not a prerequisite for the direct adapter.
+
+**Amendment, 2026-12-21 (product owner, ADR-074).** Direct Antigravity does not wait for the Host or the final CHP. For Antigravity, G1 and G2 use the agy 1.6.1 fixtures recorded signed in (2026-12-21). G3 and G4 are unchanged. G5 is not a prerequisite for the direct adapter.
 
 ### D03 — New skeleton, same repository
 
@@ -274,6 +278,7 @@ This document is in English. The app keeps its 14 locales.
 | OpenCode | Shared service lists all sessions | Yes, natively | **Yes** — by default every local OpenCode client, including the TUI, uses one shared per-user service [V docs] |
 | Codex | `thread/list` on the shared daemon | `thread/resume` | **Yes** — via the shared daemon; pending approvals are replayed on rejoin [V] |
 | Claude Code | Saved transcripts and `claude agents --json --all` | `--resume` when idle; `--fork-session` for a copy | **No** — terminal sessions are history-level; CodeWalk's own runs re-attach live (ADR-073) |
+| Antigravity | `session/list` filtered by `cwd` | `session/resume`; copy with `session/fork` | **No** — sessions CodeWalk did not start are read-only with "Continue in a copy"; CodeWalk's own runs re-attach live (ADR-074) |
 | Pi | SDK session manager (host) | `switch_session` / fork | **No** — history resume only |
 | Muse | `session/list` | `session/resume` (writer lease) | Lease-dependent; `sessionInUse` blocks [V] |
 | Grok | `session/list` + extensions | `session/load` | Only when both clients use the same `serve`/leader [H] |
@@ -282,6 +287,8 @@ This document is in English. The app keeps its 14 locales.
 Unsafe concurrent writing (two writers on one Claude or Pi transcript) MUST be prevented: when CodeWalk cannot establish that a session is idle, it offers "read history" and "fork" instead of "continue".
 
 **Amendment, 2026-12-18 (product owner, ADR-073).** CodeWalk re-attaches live to the Claude Code runs it started. Sessions started in a terminal are history-level and read-only while a terminal holds them, with "Continue in a copy."
+
+**Amendment, 2026-12-21 (product owner, ADR-074).** CodeWalk re-attaches live to the Antigravity runs it started. Sessions started elsewhere are read-only, with "Continue in a copy" (`session/fork`).
 
 ### D14 — Unified session list
 
@@ -881,6 +888,8 @@ Codex meets the rule through SSH (ADR-072): its daemon is official, SSH authenti
 
 **Amendment, 2026-12-18 (product owner, ADR-073).** Claude Code meets the rule only with ADR-073's exception: it uses the official stream-json CLI over authenticated SSH, but has no official server (condition 1) or shared live terminal sessions (condition 3). Condition 4 holds through the run-ID and byte-offset cursor, gap and truncation detection, resync from transcript history and pending requests, and version-pinned recordings. Condition 5 holds because the Web is excluded.
 
+**Amendment, 2026-12-21 (product owner, ADR-074).** Antigravity meets the rule only with ADR-074's exception, like ADR-073: it speaks ACP v1 to the user's installed `agy acp` over authenticated SSH, but has no official server (condition 1) or shared live sessions (condition 3). Condition 4 holds through the run-ID and byte-offset cursor, resync from `session/load` replay, and version-pinned fixtures of agy 1.6.1. Condition 5 holds because the Web is excluded.
+
 ### 6.13 Per-harness integration notes
 
 **Codex (v2.1).** Attach to the **shared daemon** (start it with `codex app-server daemon start` if absent): either connect to its Unix socket with WebSocket framing or spawn the official `codex app-server proxy` and speak over its stdio (needed on Windows if Node cannot reach the socket path) [U SP-09/V21-005]. Never present a separately started `--listen ws://` server as an attachment to the default daemon's live sessions. Negotiate against the **connected app-server's** reported version (the daemon's when attached to it), not the CLI's. Route every notification by `threadId`. `thread/list` with explicit `sourceKinds` (cli, vscode, exec, appServer, subAgent) so terminal threads appear. Approvals: "Allow all" answers `accept` (never `acceptForSession` or policy amendments, which persist); Unrestricted = `approvalPolicy: "never"` plus an explicit, separate sandbox choice (`danger-full-access` shown in red); respect `configRequirements/read`. Wire enum spellings differ from docs (`on-request`, `workspace-write`) [V]. Steer with the expected active turn id; queue only when the experimental API is negotiated. Usage from `thread/tokenUsage/updated`; quota from `account/rateLimits/*` (sparse updates merged by window id; `ordinaryUsageAllowed: null` means unknown). No file undo (`thread/rollback` was removed); "Branch from here" = fork. `command/exec` terminals die with their connection; the host keeps that connection while phones come and go. Child threads may reject direct input (`canAcceptDirectInput`). Images as data URLs or host paths, never HTTP URLs. Use `clientInfo.name = "codewalk"`; local/open-source use only (no commercial relay) per Codex terms [V `plan/20` §6].
@@ -944,41 +953,41 @@ Everything else is event-driven. v1's send-completion watcher, 2 s status pollin
 
 Legend: **N** native · **E** experimental upstream · **X** vendor extension · **H** provided by the CodeWalk Host · **P** partial · **L** CodeWalk-local only · **—** unavailable · **?** verify in the named spike.
 
-| Capability | OpenCode v2 | Codex | Claude Code | Pi | Muse Code | Grok Build | dsh |
-|---|---|---|---|---|---|---|---|
-| Release | v2.0 | v2.1 | v2.2 | v2.2 | v2.3 | v2.3 | experimental |
-| Surface | HTTP + SSE `/api/*` (direct) | app-server v2 JSON-RPC via shared daemon, over SSH (direct) | stream-json CLI over SSH (direct) | RPC JSONL stdio | MSP v1 stdio | ACP v1 + `x.ai/*` | ACP v1 stdio |
-| Discover external sessions | N | N (`sourceKinds`) | N (local history) | H (SDK) | N | N/X | P (roots) |
-| Live attach | N | N | N for CodeWalk runs, — for terminal sessions | — | ? (lease) | ? (shared serve) | — |
-| Streaming text / reasoning | N (`ended` authoritative) | N | N (main thread) | N | N | N | P (committed chunks) |
-| Tool calls and output | N | N | N | N | N | N | P |
-| Approvals | N once/always/reject | N accept/session/decline/cancel | N `canUseTool` | — (none by design) | N server-minted choices | N ACP options | P one-shot |
-| Native unrestricted mode | N session wildcard | N `never` + full access (sandbox separate) | N `bypassPermissions` | inherent | N `allowAll` (policy may forbid) | N always-approve (deny rules remain) | — |
-| Questions / forms | N forms | E user input | N AskUserQuestion, elicitation | X extension UI | N `userInput` | X `ask_user_question` | — |
-| Agent task list / plan | E (`todowrite` calls) | N plan updates (plan mode E) | — (`TodoWrite` disabled in `-p`) | — | N todos, goals | N plan | — |
-| Session goal | N (`/goal` plugin) | N `thread/goal/*` | ? | — | N goals | ? | — |
-| Subagents / background work | N children + background | N child threads | N tasks + stop | — | N | X | — |
-| Steer / queue | N / N | N / E | N (mid-turn queue) | N / N | N / N | X / X | — / — |
-| Stop | N | N | N (race #98713) | N | N | N | N |
-| Undo files | N staged revert (git) | — | P rewind (Write/Edit only) | — | — | — | — |
-| Conversation rewind / fork | N stage-commit-clear; fork | fork | fork / resume-at | fork | fork / retract | X rewind (files unchanged) | — |
-| Redo | N (clear staged revert) | — | — | — | — | — | — |
-| Slash commands | N | H (client-mapped) | N | N (extensions, templates) | — (skills only) | N/X | — |
-| Skills | N | N | N | N | N | X | — |
-| `@` file mentions | N structured | N search; text paths | H search; `@path` text | H | text `@path`; H search | X search | P resource links |
-| File browse / read | N | N | P read; H list/search | H | H | X | H |
-| File write | E (unconfined) | N | H | H | H | X | H |
-| Terminal | N PTY (ticket) | N (connection-scoped) | H | H (bash N) | N user shell; H PTY | X | H |
-| Images | N PNG/JPEG/GIF/WebP ≤ 20 MiB | N data/local | N | N | N | N (advertisement varies) | P |
-| PDF | — (convert to image) | ? | ? | — | ? | ? | — |
-| Model / effort | N model + variant (session) | N model + effort | N model + effort | N model + thinking | N model + effort | N | N config |
-| Agent selector | N | — | N | — | — | P profiles | — |
-| Tokens / cost / context | N | N tokens, context | N (cost estimate) | N | N | N/X | P |
-| Quota windows | — (errors only) | N rate limits, credits | N `rate_limit_event` (+E pull) | — | N 5-hour, weekly | X billing (?) | — |
-| Archive | L | N | L | L | L | L | L |
-| Delete | N (children cascade) | N | N | — (L hide) | N | X | — |
+| Capability | OpenCode v2 | Codex | Claude Code | Antigravity | Pi | Muse Code | Grok Build | dsh |
+|---|---|---|---|---|---|---|---|---|
+| Release | v2.0 | v2.1 | v2.2 | next minor | v2.2 | v2.3 | v2.3 | experimental |
+| Surface | HTTP + SSE `/api/*` (direct) | app-server v2 JSON-RPC via shared daemon, over SSH (direct) | stream-json CLI over SSH (direct) | ACP v1 stdio (`agy acp`) over SSH (direct) | RPC JSONL stdio | MSP v1 stdio | ACP v1 + `x.ai/*` | ACP v1 stdio |
+| Discover external sessions | N | N (`sourceKinds`) | N (local history) | N (`session/list`, cwd) | H (SDK) | N | N/X | P (roots) |
+| Live attach | N | N | N for CodeWalk runs, — for terminal sessions | N for CodeWalk runs, — for others | — | ? (lease) | ? (shared serve) | — |
+| Streaming text / reasoning | N (`ended` authoritative) | N | N (main thread) | N (reasoning when the model emits thought chunks) | N | N | N | P (committed chunks) |
+| Tool calls and output | N | N | N | N | N | N | N | P |
+| Approvals | N once/always/reject | N accept/session/decline/cancel | N `canUseTool` | N allow once / reject once | — (none by design) | N server-minted choices | N ACP options | P one-shot |
+| Native unrestricted mode | N session wildcard | N `never` + full access (sandbox separate) | N `bypassPermissions` | — (not offered; `--dangerously-skip-permissions` out of scope) | inherent | N `allowAll` (policy may forbid) | N always-approve (deny rules remain) | — |
+| Questions / forms | N forms | E user input | N AskUserQuestion, elicitation | N `elicitation/create` form | X extension UI | N `userInput` | X `ask_user_question` | — |
+| Agent task list / plan | E (`todowrite` calls) | N plan updates (plan mode E) | — (`TodoWrite` disabled in `-p`) | — (plan mode writes a plan file; no plan updates) | — | N todos, goals | N plan | — |
+| Session goal | N (`/goal` plugin) | N `thread/goal/*` | ? | — (hidden) | — | N goals | ? | — |
+| Subagents / background work | N children + background | N child threads | N tasks + stop | — | — | N | X | — |
+| Steer / queue | N / N | N / E | N (mid-turn queue) | N (prompt during a turn) / — | N / N | N / N | X / X | — / — |
+| Stop | N | N | N (race #98713) | N `session/cancel` | N | N | N | N |
+| Undo files | N staged revert (git) | — | P rewind (Write/Edit only) | — | — | — | — | — |
+| Conversation rewind / fork | N stage-commit-clear; fork | fork | fork / resume-at | fork | fork | fork / retract | X rewind (files unchanged) | — |
+| Redo | N (clear staged revert) | — | — | — | — | — | — | — |
+| Slash commands | N | H (client-mapped) | N | N (`available_commands_update`) | N (extensions, templates) | — (skills only) | N/X | — |
+| Skills | N | N | N | — | N | N | X | — |
+| `@` file mentions | N structured | N search; text paths | H search; `@path` text | H search; text paths | H | text `@path`; H search | X search | P resource links |
+| File browse / read | N | N | P read; H list/search | H | H | H | X | H |
+| File write | E (unconfined) | N | H | H | H | H | X | H |
+| Terminal | N PTY (ticket) | N (connection-scoped) | H | H | H (bash N) | N user shell; H PTY | X | H |
+| Images | N PNG/JPEG/GIF/WebP ≤ 20 MiB | N data/local | N | N | N | N | N (advertisement varies) | P |
+| PDF | — (convert to image) | ? | ? | ? | — | ? | ? | — |
+| Model / effort | N model + variant (session) | N model + effort | N model + effort | N model + thinking level | N model + thinking | N model + effort | N | N config |
+| Agent selector | N | — | N | — | — | — | P profiles | — |
+| Tokens / cost / context | N | N tokens, context | N (cost estimate) | N tokens, context (no cost) | N | N | N/X | P |
+| Quota windows | — (errors only) | N rate limits, credits | N `rate_limit_event` (+E pull) | N `agy usage` (Gemini and Claude/GPT groups, 5-hour and weekly) | — | N 5-hour, weekly | X billing (?) | — |
+| Archive | L | N | L | L | L | L | L | L |
+| Delete | N (children cascade) | N | N | — (no ACP delete; hidden) | — (L hide) | N | X | — |
 
-Pins: OpenCode 2.0.21/2.0.22; Codex CLI 0.159.3, daemon 0.160.0; Claude SDK 0.3.287 / CLI 2.1.287 (Host research), Claude Code 2.1.322–2.1.350 (direct); Pi 1.0.0; Muse 1.4.2 (MSP v1, fingerprint `sha256:61afea…68e2`); Grok 1.0.46 (registry 1.0.47); dsh 0.2.0-rc.2; ACP schema 1.24.1. Each harness's spike refreshes its column before its adapter is built.
+Pins: OpenCode 2.0.21/2.0.22; Codex CLI 0.159.3, daemon 0.160.0; Claude SDK 0.3.287 / CLI 2.1.287 (Host research), Claude Code 2.1.322–2.1.350 (direct); Pi 1.0.0; Muse 1.4.2 (MSP v1, fingerprint `sha256:61afea…68e2`); Grok 1.0.46 (registry 1.0.47); dsh 0.2.0-rc.2; ACP schema 1.24.1; Antigravity CLI 1.6.1 (direct, ACP protocolVersion 1). Each harness's spike refreshes its column before its adapter is built.
 
 ### 7.1 Codex, feature by feature (2026-12-17)
 
@@ -1077,6 +1086,55 @@ Every CodeWalk feature on Claude Code over SSH (ADR-073): **same** behavior, **d
 | Fast mode, output styles | Hidden | Not in this release |
 | Drafts, input history, quick replies, dictation, read aloud, forward, message image, render mode, appearance, language, tabs, panes, shortcuts | Same | Local to the app |
 | Web | Hidden | A browser has no SSH; the server type says so (C4) |
+
+### 7.3 Antigravity CLI, feature by feature (2026-12-21)
+
+Every CodeWalk feature on Antigravity CLI over SSH (ADR-074): **same** behavior, **different** in the way named, or **hidden**. Stage labels follow #643: A1 docs, A2 routing/registration, A3 package, A4 platform+quota+l10n, A5 SFTP/PTY/favicon extras, A6 real-device validation. A missing capability hides its feature.
+
+| CodeWalk feature | On Antigravity | How |
+|---|---|---|
+| Server health, reconnect | Different | SSH; `agy --version`, ACP `initialize` + `session/list` as the login check (A3). |
+| Managed install, pairing link | Hidden | SSH address and login instead. |
+| Projects, project icons | Different | Grouped by session `cwd`; `favicon.png` over SFTP (A5). |
+| Session list | Different | `session/list` per project `cwd` (no paging) plus CodeWalk's run directories (A3). |
+| Session search | Different | Titles filtered locally. |
+| History | Different | `session/load` replay in a short-lived process; no older pages (A3). |
+| Sessions from other clients | Different | Read-only with "Continue in a copy" (`session/fork`) (A3). |
+| Streaming text and reasoning | Same | `agent_message_chunk` / `agent_thought_chunk`. |
+| Tool and shell results | Same | `tool_call` / `tool_call_update`. |
+| Create, send, Stop | Same | One detached `agy acp` per session; `session/cancel`. |
+| Steer and queue | Different | A message sent while busy steers the running turn; queue, edit and reorder hidden. |
+| Project trust, hooks | Different | Not asked; project hooks run on every prompt, disclosed (ADR-074 Q3=A). |
+| Approvals | Different | Allow once or reject once only. |
+| Allow all | Same | Answers allow once per request while a client is attached; never questions. |
+| Questions | Same | `elicitation/create` form (single, multiple, free text). |
+| Plan approval | Hidden | Plan mode writes a plan file and asks in text. |
+| Permission modes | Different | Default, accept edits, plan; no auto. |
+| Model, favorites, recents | Same | `configOptions` model; re-applied when a run starts (agy resets it on load). |
+| Effort | Same | Thinking level per model. |
+| Agent selector | Hidden | No agent selector is offered. |
+| Server slash commands | Different | `available_commands_update`, sent as prompts. |
+| Skills | Hidden | No skills surface is offered. |
+| Tokens, context | Same | Prompt `usage` and `usage_update`. |
+| Cost | Hidden | Not reported. |
+| Quotas | Different | Server's `agy usage --json`, both groups (ADR-066 amendment). |
+| Session diff | Different | Edit tool calls' diffs when present. |
+| Subagents, background work | Hidden | No subagent or background-work surface is offered. |
+| Task list, goal | Hidden | No task list or goal surface is offered. |
+| Compaction | Same | `/compact` as a prompt. |
+| Quick question | Hidden | No quick-question surface is offered. |
+| Rename, delete | Hidden | No ACP method. |
+| Fork | Same | `session/fork`. |
+| Undo, rewind, redo | Hidden | No ACP method. |
+| Images | Same | Image blocks. |
+| Other attachments | Different | Embedded resources / SFTP paths (A5). |
+| `@` files, browser, editing | Different | SFTP, same confinement as Codex (A5). |
+| Terminal | Different | SSH PTY (A5). |
+| Unrestricted | Hidden | Not offered; `--dangerously-skip-permissions` out of scope. |
+| Drafts, input history, quick replies, dictation, read aloud, forward, message image, render mode, appearance, language, tabs, panes, shortcuts | Same | Local to the app. |
+| Web | Hidden | A browser has no SSH. |
+| Windows servers | Hidden | Windows servers are unsupported. |
+| macOS servers | Hidden | Hidden until verified. |
 
 ---
 
@@ -1296,6 +1354,8 @@ The v2.0 release is **blocked** until all five pass. Each gate is a work item in
 | **G5** Host protocol ready | CHP v1 JSON Schema, named canonical payload definitions and example frames exist and are validated by Dart tests; G2 and G5 refer to the same final schema revision | The v2.1 host adapter has an app-facing contract; server packaging remains a v2.1 gate, not an implicit v2.0 prerequisite | `V2-025` |
 
 **Amendment, 2026-12-18 (product owner, ADR-073).** Direct Claude Code does not wait for the Host or the final CHP (#265). For Claude Code, G1 and G2 use the #246 recordings: mock-backed now, with a signed-in capture before GA. G3 and G4 are unchanged. G5 is not a prerequisite because the direct adapter speaks no CHP.
+
+**Amendment, 2026-12-21 (product owner, ADR-074).** Direct Antigravity does not wait for the Host or the final CHP. For Antigravity, G1 and G2 use the agy 1.6.1 fixtures recorded signed in (2026-12-21). G3 and G4 are unchanged. G5 is not a prerequisite because the direct adapter speaks no CHP.
 
 **Bandwidth checkpoint (G-BW, not a gate):** if `V2-005` measures that the unfiltered global event stream is too costly on cellular with several concurrent sessions, the OpenCode pass-through with coalescing moves to the top of v2.1.
 
@@ -1651,6 +1711,7 @@ Implementation will contradict some details. When it does:
 | 2026-12-18 | Claude Code goes straight from the app over SSH (ADR-073). CodeWalk re-attaches to its own detached runs; terminal sessions are history-level. G1 and G2 use #246, with a signed-in capture before GA; the Host and G5 are not prerequisites. The direct adapter excludes the Web. | D01, D02, D13, §6.12, §6.13, §7, §7.2, §11.2 | Owner decision (option A) after mock-backed observations on Claude Code 2.1.322 and 2.1.350 |
 | 2026-12-17 | Harness-neutral additions for Codex: `CatalogKind.mode` and `SessionSelectionState.modes`, picked where agents would be (an adapter without agents says so and nothing of them shows); `HarnessAvailability.notInBrowser`; a conversation shared live carries no ownership remark. Unrestricted stays hidden on Codex: there it would also drop the sandbox. §7.1 says what each feature became. |
 | 2026-12-17 | Codex Unrestricted is a separate switch with an explicit warning and confirmation (owner decision, option B). `SessionUnrestrictedControl` lets the UI distinguish a separate sandbox bypass from OpenCode's existing Auto-approve control. The separate switch is hidden without `supportsUnrestricted`, leaving local Auto-approve available. | §7.1, BEHAVIOR | Owner decision 2026-12-17 |
+| 2026-12-21 | Antigravity CLI over SSH as a direct adapter (ADR-074, #643; owner decisions Q1=A 24 h watchdog, Q2=B both quota groups also on OpenCode servers — ADR-066 amended, Q3=A hooks without a trust dialog and read-only external sessions with copy). Adds §7.3 and the Antigravity matrix column; amends D01, §6.12 and the external-sessions rule for Antigravity only. | packages/harness_antigravity, lib/platform/sessions/antigravity, lib/platform/quotas | Owner wants Antigravity from the app without installing anything on the server |
 
 ---
 

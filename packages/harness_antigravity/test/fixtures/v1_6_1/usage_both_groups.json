@@ -1,0 +1,64 @@
+{
+ "conversation_id": "",
+ "status": "SUCCESS",
+ "response": "Gemini Models\tWeekly Limit Remaining\t58%\t2026-12-26T22:19:05Z\nGemini Models\tFive Hour Limit Remaining\t1%\t2026-12-21T03:06:25Z\nClaude and GPT models\tWeekly Limit Remaining\t66%\t2026-12-26T06:43:13Z\nClaude and GPT models\tFive Hour Limit Remaining\t100%\t\n",
+ "duration_seconds": 0,
+ "num_turns": 0,
+ "usage": {
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "thinking_tokens": 0,
+  "cache_read_tokens": 0,
+  "total_tokens": 0
+ },
+ "command": {
+  "name": "usage",
+  "data": {
+   "description": "Within each group, models share a weekly limit and a 5-hour limit. Quota is consumed proportionally to the cost of the tokens. Thus, limits will last longer with shorter tasks or using more cost-effective models. The 5-hour limit smooths out aggregate demand to fairly distribute global capacity across all users, while your weekly limit is tied directly to your individual tier.",
+   "groups": [
+    {
+     "name": "Gemini Models",
+     "description": "Models within this group: Gemini Neon, Gemini Carbon, Gemini Helium, Gemini Hydrogen, Orchestrator (Neon), Orchestrator (Carbon)",
+     "buckets": [
+      {
+       "id": "gemini-weekly",
+       "name": "Weekly Limit Remaining",
+       "description": "You have used some of your weekly limit, it will fully refresh in 5 days, 20 hours.",
+       "window": "weekly",
+       "remaining_fraction": 0.5779739618301392,
+       "reset_time": "2026-12-26T22:19:05Z"
+      },
+      {
+       "id": "gemini-5h",
+       "name": "Five Hour Limit Remaining",
+       "description": "You have used some of your 5-hour limit, it will fully refresh in 1 hour, 14 minutes.",
+       "window": "5h",
+       "remaining_fraction": 0.006328733172267675,
+       "reset_time": "2026-12-21T03:06:25Z"
+      }
+     ]
+    },
+    {
+     "name": "Claude and GPT models",
+     "description": "Models within this group: Claude Opus 5.5, Claude Sonnet 5.5",
+     "buckets": [
+      {
+       "id": "3p-weekly",
+       "name": "Weekly Limit Remaining",
+       "description": "You have used some of your weekly limit, it will fully refresh in 5 days, 4 hours.",
+       "window": "weekly",
+       "remaining_fraction": 0.6644003391265869,
+       "reset_time": "2026-12-26T06:43:13Z"
+      },
+      {
+       "id": "3p-5h",
+       "name": "Five Hour Limit Remaining",
+       "window": "5h",
+       "remaining_fraction": 1
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

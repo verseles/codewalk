@@ -3,10 +3,11 @@ import 'package:codewalk_core/codewalk_core.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_catalog_changes.dart';
 import '../../shared/sessions/session_live_source.dart';
+import '../endpoints/ssh_harness.dart';
 
 /// Sends each server to the directory that speaks to it: Claude Code
-/// servers reached over SSH to [claude], other SSH servers to [ssh], and
-/// every other to [web].
+/// servers reached over SSH to [claude], Codex servers to [ssh], and every
+/// server not reached over SSH to [web].
 final class RoutedLiveDirectory
     implements
         SessionLiveDirectory,
@@ -22,14 +23,17 @@ final class RoutedLiveDirectory
   final SessionLiveDirectory ssh;
   final SessionLiveDirectory claude;
 
-  static bool isClaude(EndpointProfile profile) =>
-      profile.endpoint.scheme == 'ssh' && profile.harnessKind == 'claude';
-
-  static bool isSsh(EndpointProfile profile) =>
-      profile.endpoint.scheme == 'ssh' && !isClaude(profile);
+  /// An SSH server of a harness this build does not know reaches none.
+  static const SessionLiveDirectory _unknown = NoSshDirectory();
 
   SessionLiveDirectory _of(EndpointProfile profile) =>
-      isClaude(profile) ? claude : (isSsh(profile) ? ssh : web);
+      profile.endpoint.scheme != 'ssh'
+      ? web
+      : switch (sshHarnessOf(profile.harnessKind)) {
+          SshHarness.claude => claude,
+          SshHarness.codex => ssh,
+          null => _unknown,
+        };
 
   @override
   SessionCreationPort? creationFor(

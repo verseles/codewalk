@@ -58,6 +58,7 @@ void main() {
         'harness_host',
         'harness_codex',
         'harness_claude',
+        'harness_antigravity',
       ];
       write('pubspec.yaml', '''
 name: codewalk

@@ -4273,6 +4273,10 @@ Every successful CLI-derived report carries the optional canonical `ProviderQuot
 
 **Amendment (2026-12-17, owner decision; issues #566, #565).** Amends items 1, 3 and 6; the rest stands. Gemini (#566) is read through the server's own Antigravity CLI with one fixed command, `agy usage --json`, over the existing fixed shell client: no turn, no token and no credential file read by CodeWalk; the CLI owns its login and its renewal. Rejected: calling Google's internal `v1internal:retrieveUserQuotaSummary`/`retrieveUserQuota` with the CLI's token file, which is undocumented, needs a Google token read outside the CLI, and expires within an hour. The Gemini CLI has no such command and stays out. *Item 3:* only the Gemini group's windows show; a window the CLI marks disabled is left out, and so is the limit the plan shares with Claude and GPT models. The source is always named "Antigravity CLI". It turns on by itself only where OpenCode holds a Google OAuth login. *Item 6:* in a browser (#565), ChatGPT and Anthropic, whose endpoints refuse CORS, are read through the server's Codex CLI and Claude Code with the same two fixed commands as on a device, without calling the route that lists stored secrets; each is named, since its account may differ from the connected one. Without the program or the shell route the service stays unavailable in the browser. OpenCode Zen stays unavailable there. Verified with the real CLI on 2026-12-17 (`agy` 1.5.32, weekly Gemini limit used up).
 
+**Amendment (2026-12-21, owner decision Q2=B).** Replaces the Gemini-only filter in the 2026-12-17 amendment (#566). On both OpenCode servers (provider quota) and Antigravity SSH servers (ADR-074), CodeWalk shows both groups from `agy usage --json`: "Gemini Models" and "Claude and GPT models", each with weekly and five-hour windows. Each window carries its group as its scope label so the shared Claude/GPT limit is never presented as Gemini's own.
+
+When the command fails without JSON, `agy usage` prints the same sign-in message for a signed-out user and an API-key account, for which usage is unavailable. If the server environment indicates an API-key login (`GEMINI_API_KEY`, `GOOGLE_API_KEY` or Vertex variables), show "unsupported login" (`ProviderQuotaStatus.unsupportedLogin`); otherwise show "not connected" (`ProviderQuotaStatus.notConnected`, signed out). Never default to "login expired".
+
 ### Rationale
 
 - The route is official and documented, so the app no longer scrapes files or hides shell sessions; the D06 risks of fragility and hidden side effects go away.
@@ -4615,3 +4619,52 @@ Claude Code has no shared daemon with a structured protocol. `claude --bg` sessi
 - ⚠️ Still to prove: Android on mobile networks and macOS servers.
 - ❌ No Web support. Windows servers are unsupported.
 - **Rollback:** the harness kind is not selectable until enabled. Disabling it hides Claude Code servers without touching OpenCode or Codex.
+
+## ADR-074: Antigravity CLI over SSH, Straight from the App (2026-12-21)
+
+**Status**: Accepted (product owner decisions Q1=A, Q2=B extended, Q3=A, 2026-12-21)
+
+**Related**: ADR-058 (harness-neutral architecture), ADR-059 (default-on Allow all), ADR-061 (reserved CodeWalk Host and CHP), ADR-066 (provider quotas), ADR-072 (Codex over SSH), ADR-073 (Claude Code over SSH), #566 (Gemini quota), #643 (Antigravity CLI (agy) over SSH: new harness adapter); `v2-plan.md` D01, D02, D13, §6.12, §7, §17.
+
+### Context
+
+Google's Antigravity CLI (`agy`) has no shared daemon CodeWalk can use. `agy server` (1.6.0+) is an undocumented loopback HTTP daemon. `-p --output-format stream-json` automatically denies commands (`denied_actions`) with no way to ask the user. The official programmable interface is `agy acp`, the Agent Client Protocol (ACP) v1 over stdio using JSON-RPC 2.0. Editors use the same interface; the ACP registry runs `agy acp --process-per-session`. The CodeWalk Host is not built. As with Codex and Claude Code, the owner wants nothing of CodeWalk installed on the server.
+
+### Decision
+
+1. **Package and transport.** A new Dart package, `packages/harness_antigravity`, depends only on `codewalk_core` and `codewalk_ssh` and speaks ACP v1 to `agy acp` over SSH. No preliminary refactor of `codewalk_ssh` or `harness_claude`. Never use `-p` or stream-json for conversations, or `agy server`.
+2. **Runs.** Start one detached, unmodified `agy acp` process and one small `sh` watchdog per active session. Send the fixed POSIX `sh` launcher as `sh -c '<script>' sh <args...>` with validated arguments. Under `${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/antigravity/<session>/<run>/` (`umask 077`), keep an input FIFO held open for reading and writing by the run (`exec 3<>`), append-only `out.jsonl`, input journal `in.jsonl`, `err.log` and `meta`. As in ADR-073, detach with `systemd-run --user` when logind's Manager property `KillUserProcesses` is set and lingering is enabled, otherwise `setsid nohup`, then Perl `setsid` on macOS.
+
+   Forward the SSH session's real `SSH_CONNECTION`, `PATH`, `HOME`, proxy variables and any `GEMINI_*`, `GOOGLE_*` and `AGY_*` variables to `systemd-run`. Without `SSH_CONNECTION`, we observed `agy` keep its login in the desktop keyring and fail every session call with -32000 "Authentication required". CodeWalk never invents `SSH_CONNECTION` or sets `AGY_CLI_FORCE_FILE_TOKEN_STORAGE` itself: the latter changes the token backend and users have reported races between keyring and file storage. Locate `agy` as in ADR-073: try `$SHELL -lc`, then `bash -lc`, then `sh -c` with common install directories added to `PATH`. The usual location, `~/.local/bin`, is often missing from a non-login shell's `PATH`.
+3. **Input.** Stage whole JSON-RPC lines and copy them into the FIFO under a portable `mkdir` lock. Write only complete JSON objects: a single non-JSON line left the process alive but permanently unresponsive. Use compare-and-set for answers to agent requests so only one answer per request ID reaches the process. `agy` also ignores duplicate and late answers.
+4. **Protocol.** Send `initialize` with `protocolVersion: 1` and `clientCapabilities.elicitation.form`, without filesystem or terminal capabilities. Reject a different protocol version in the reply. Start with `session/new`, continue with `session/resume` (no replay) and read history through `session/load` replay in a short-lived, foreground `agy acp`. Loading fired no hooks in testing. Prefer `session/set_config_option` for model, thinking level and mode. Reapply the chosen values at run start because `agy` resets the model to the account default on new and load. Omit `auto` mode: it requires sandbox support and rollout and was rejected with -32602.
+
+   `session/cancel` ends the turn immediately as `cancelled`, even with a permission pending. A prompt during a turn steers it: we observed `end_turn` on the first prompt while the stream continued under the new one. Always filter `session/list` by `cwd`; it has no paging.
+5. **Cursor and replay.** The cursor is a run ID and byte offset into `out.jsonl`. A changed run ID, shorter file or missing file triggers resync from a `session/load` replay. A fresh `initialize` does not repeat pending permission requests. Recover them from requests in `out.jsonl` without a journaled answer in `in.jsonl`. Bound retention through rotation and pruning.
+6. **Ownership.** Enforce one writer per session with CodeWalk's own lock. We observed `agy` accept two processes on the same session and interleave their history on disk. Its `presence/*.lock` files are not per session, so CodeWalk cannot safely detect another process's ownership. Sessions started elsewhere (terminal, IDE or another client) open read-only with "Continue in a copy" (`session/fork`). CodeWalk's own sessions stay writable and re-attach live. Hide app and IDE conversations the CLI does not list (-32002).
+7. **Hooks (Q3=A).** Project and user hooks (`.agents/hooks.json`, `~/.gemini/config/hooks.json`) run on every prompt. We observed SessionStart, Pre/PostInvocation, Pre/PostToolUse and Stop. As in ADR-073, CodeWalk shows no trust dialog. Disclose this on the server screen and in `BEHAVIOR.md`. Resolve the project directory over SFTP before starting a run; if missing, refuse the send and keep the draft.
+8. **Approvals and questions.** `agy` offers only `allow_once` and `reject_once`. Allow all (ADR-059) answers `allow_once` one request at a time while a client is attached. It writes no persistent rule and never answers questions. `ask_question` arrives through `elicitation/create` in form mode (`oneOf` for single choice, `anyOf` for multiple choices, optional `*_other` free-text fields). Only the user can accept, decline or cancel. With no app open, a pending request waits indefinitely (observed for at least 90 s).
+9. **Usage.** Read context from `usage_update` (`used`/`size`) and tokens from the prompt result's `usage`. No cost. Read both groups of account limits with the server's `agy usage --json` over the same SSH connection (ADR-066 amendment). An exhausted plan produces only agent text ("⚠ Individual quota reached … Resets in …") with `end_turn`. Show it as the agent's message.
+10. **Watchdog (Q1=A).** As in ADR-073, the watcher checks every 60 s and sends TERM when both the input journal and output have stayed unchanged for 24 hours by default (`CODEWALK_AGY_WATCHDOG_MINUTES`). It exits with the run. This is an explicit exception to "nothing of CodeWalk left running".
+11. **Version policy.** Minimum `agy` 1.6.1, no maximum. `agy --version` prints the bare version. Gate features strictly on `initialize`: `loadSession`, `sessionCapabilities` (resume, fork, list, close) and `promptCapabilities` (image, embeddedContext). Keep fixtures recorded with 1.6.1 in the package's tests.
+12. **Platforms.** Linux servers first. Keep macOS servers disabled until Perl `setsid`, the `mkdir` lock and keychain behavior are verified. Windows servers are unsupported. Exclude the Web because a browser has no SSH.
+13. **Out of scope.** `agy server`, stream-json conversations, CodeWalk Host/CHP, undo or rewind (no ACP method), `--dangerously-skip-permissions`, embedded terminal login and reading tokens, SQLite databases or email addresses. For sign-in, CodeWalk only explains how to run `agy` once in a terminal over SSH.
+14. **Scope of the amendment.** As in ADR-073 decision 9, amend `v2-plan.md` for Antigravity only. Waive §6.12 conditions 1 (official server) and 3 (shared live sessions). Condition 4 holds through the run-ID cursor, resync and version-pinned fixtures. Condition 5 holds by excluding the Web.
+
+### Rationale
+
+- **Host first** requires an installed program and the Host is not built. **Foreground stdio over SSH** loses the turn when the connection drops.
+- **Stream-json** cannot ask for permission. **`agy server`** has no documented interface.
+- Observed on 2026-12-21 with `agy` 1.6.1 on Linux aarch64: detached `agy acp` behind a held-open FIFO survives writers closing and exits in about 100 ms on TERM. Replies echo IDs with their types preserved. A second `initialize` is idempotent.
+
+### Consequences
+
+- ✅ Antigravity uses the user's own login and sessions without installing CodeWalk on the server.
+- ✅ Same canonical model and capability-driven UI as the other harnesses (ADR-058).
+- ⚠️ Approvals wait while no app is open, and there is no push.
+- ⚠️ Each active session uses one `agy` process on the server.
+- ⚠️ Sessions from other clients are read-only. Continue in a copy to write.
+- ⚠️ Project and user hooks run without asking.
+- ⚠️ The CLI's ACP interface can change. Keep fixtures per version.
+- ❌ No Web or Windows server support. macOS servers must wait for verification.
+- **Rollback:** mark the harness kind `comingSoon` in the connection options so it cannot be selected. Saved Antigravity profiles stay hidden without a migration.

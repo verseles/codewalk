@@ -1,0 +1,1 @@
+Error: Please sign in to view account usage. Launch the CLI without arguments to sign in.

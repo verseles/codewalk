@@ -5,6 +5,7 @@ import 'package:harness_codex/harness_codex.dart';
 
 import '../sessions/claude/claude_servers.dart';
 import '../sessions/codex/codex_servers.dart';
+import 'ssh_harness.dart';
 
 /// What answers over SSH: Claude Code or Codex (ADR-072, ADR-073).
 EndpointProber? createSshProber() => const _SshProber();
@@ -18,22 +19,24 @@ final class _SshProber implements EndpointProber {
     String secret, {
     Duration? connectionTimeout,
     String? harnessKind,
-  }) => harnessKind == 'claude'
-      ? _startClaude(endpoint, secret, connectionTimeout)
-      : switch (CodexServers.shared.known(endpoint, secret)) {
-          // The open connection already tells.
-          final known? => _Known(known),
-          null => _Check(
-            endpoint,
-            secret,
-            CodexEndpointProber(clientVersion: '2').start(
-              endpoint,
-              secret,
-              connectionTimeout: connectionTimeout,
-              harnessKind: harnessKind,
-            ),
-          ),
-        };
+  }) => switch (sshHarnessOf(harnessKind)) {
+    SshHarness.claude => _startClaude(endpoint, secret, connectionTimeout),
+    SshHarness.codex => switch (CodexServers.shared.known(endpoint, secret)) {
+      // The open connection already tells.
+      final known? => _Known(known),
+      null => _Check(
+        endpoint,
+        secret,
+        CodexEndpointProber(clientVersion: '2').start(
+          endpoint,
+          secret,
+          connectionTimeout: connectionTimeout,
+          harnessKind: harnessKind,
+        ),
+      ),
+    },
+    null => const _Known(EndpointAssessment(EndpointStatus.unrecognized)),
+  };
 
   EndpointProbeTask _startClaude(
     Uri endpoint,

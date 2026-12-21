@@ -127,11 +127,16 @@ void main() {
         expect(report.status, ProviderQuotaStatus.ok);
         expect(report.accountSource, ProviderQuotaAccountSource.antigravityCli);
         expect(report.modelProviderIds, {'google'});
-        // Neither the window that does not apply nor another vendor's group.
-        final window = report.windows.single;
-        expect(window.kind, QuotaWindowKind.weekly);
-        expect(window.usedPercent, 100);
-        expect(window.resetsAt, DateTime.utc(2026, 12, 21, 22, 32, 6));
+        // Both groups, each named, without the window that does not apply
+        // (ADR-066, 2026-12-21).
+        final [gemini, shared] = report.windows;
+        expect(gemini.kind, QuotaWindowKind.weekly);
+        expect(gemini.scope, 'Gemini Models');
+        expect(gemini.usedPercent, 100);
+        expect(gemini.resetsAt, DateTime.utc(2026, 12, 21, 22, 32, 6));
+        expect(shared.kind, QuotaWindowKind.weekly);
+        expect(shared.scope, 'Claude and GPT models');
+        expect(shared.usedPercent, 0);
         expect(server.commands, [agy]);
         expect(server.removed, 1);
         // It needs none of the stored logins.
@@ -145,22 +150,38 @@ void main() {
       _antigravity.replaceFirst('"disabled":true', '"disabled":false'),
       0,
     );
-    expect(read.windows.last.length, const Duration(hours: 5));
-    expect(read.windows.last.usedPercent, closeTo(19.28, 0.01));
+    final fiveHours = read.windows[1];
+    expect(fiveHours.length, const Duration(hours: 5));
+    expect(fiveHours.scope, 'Gemini Models');
+    expect(fiveHours.usedPercent, closeTo(19.28, 0.01));
   });
 
   test('an Antigravity answer without numbers says why', () {
     ProviderQuotaStatus of(String output, int? exit) =>
         readAntigravityUsage(output, exit).status;
-    expect(of('Please sign in', 1), ProviderQuotaStatus.loginExpired);
+    const signIn =
+        'Error: Please sign in to view account usage. Launch the CLI '
+        'without arguments to sign in.';
+    // Signed out, never an expired login.
+    expect(of(signIn, 1), ProviderQuotaStatus.notConnected);
+    // An API-key login has no usage and says the same in words.
+    expect(
+      of('$signIn\n$antigravityApiKeyMarker', 1),
+      ProviderQuotaStatus.unsupportedLogin,
+    );
+    expect(
+      OpenCodeAntigravityUsageClient.command,
+      contains(antigravityApiKeyMarker),
+    );
+    expect(of('sh: agy: not found', 127), ProviderQuotaStatus.unsupportedLogin);
     expect(of('', 0), ProviderQuotaStatus.unknownAnswer);
     expect(of('{"command":{"data":{}}}', 0), ProviderQuotaStatus.unknownAnswer);
     expect(
-      of(_antigravity.replaceAll('gemini-', 'other-'), 0),
+      of(_antigravity.replaceAll('"window":', '"span":'), 0),
       ProviderQuotaStatus.unknownAnswer,
     );
     expect(
-      of(_antigravity.replaceFirst('"remaining_fraction":0,', ''), 0),
+      of(_antigravity.replaceAll('"remaining_fraction":', '"left":'), 0),
       ProviderQuotaStatus.unknownAnswer,
     );
   });
