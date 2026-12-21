@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 13,
+  "artifact_seq": 14,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -208,6 +208,22 @@
       "stage": "CONT9",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER round 1 antigravity-ssh-harness-review"
+    },
+    "A0014": {
+      "active": true,
+      "bytes": 479,
+      "created_at": "2026-12-21T05:40:31Z",
+      "evidence": "w003-continue/index.json",
+      "id": "A0014",
+      "impact": "1 relatorio r2 entregue; verificar causa das 3 falhas rc=1 antes de julgar",
+      "origin": "helper_batch.py w003-continue",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0014.md",
+      "purpose": "Re-review dos fixes Antigravity b32afaf7 (round 2)",
+      "rerun_when": "nova onda ou retry",
+      "sha256": "2eacefe23e9b5652eb05a78cc17366c9257492659addf94d83e7c847007db070",
+      "stage": "CONT9",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER round 2 antigravity-ssh-harness-review (w003)"
     }
   },
   "checklist": [
@@ -494,10 +510,34 @@
     {
       "at": "2026-12-21T05:25:30Z",
       "text": "Base 49468265 reproduziu flakes harness_claude no neo em 2/2 rodadas, sem Antigravity. Fixes locais: nome SSH legado via HarnessOptions.resolveProfile, reconciliation sem replay ACP, catálogo sem null assertion, backoff, idle por mtime, journal fail-closed+stop fallback, reaper Linux flock sobre diretório, persistência de seleção, env mínimo/limpeza/validação dos scripts. Testes de regressão de seleção e outbox adicionados; rodar novamente antes da re-revisão. SubqSavant tardio achou null assertion validado e corrigido."
+    },
+    {
+      "at": "2026-12-21T05:28:04Z",
+      "text": "Review r2 b32afaf7, job antigravity-ssh-harness-review-20261221T033613Z-5149, manifest /tmp/opencode/agy-review/manifest-r2.json: nove helpers ativos, DeepSeek excluído porque onda pode cruzar pico 06–10 UTC; Inkling removidos da configuração. Gate exact SHA no neo: /tmp/opencode/agy-f0/gate-review-fixes.log. Métricas r1 atualizadas com SubqSavant."
+    },
+    {
+      "at": "2026-12-21T05:31:42Z",
+      "text": "Sessão pausada pelo dono para troca de sessão. Rodando em background: gate_neo b32afaf7 (shell sh_297115c21001uwk6Jln2T2cfUW, log /tmp/opencode/agy-f0/gate-review-fixes.log, PID 3136091) e helper_batch r2 (shell sh_297132d0c001kHD8VXkd1w5V9z, PID 3167631, job antigravity-ssh-harness-review-20261221T033613Z-5149). HEAD b32afaf7 (ahead 8), working tree só edições do dono (SKILL.md, ROADMAP.md, skills-lock.json) + .task-memory. Revisão r1: rvw_20261221T033613Z_e70831fb registrada; fixes em b32afaf7; op_03fb4f54d846 pendente p/ captura r2. Fase 6 (validação SSH real/enablement) não feita; comingSoon ativo. Fases 0-5 e fixes feitos; gate e review pendentes."
+    },
+    {
+      "at": "2026-12-21T05:32:10Z",
+      "text": "HANDOFF completo salvo em /tmp/opencode/agy-f0/HANDOFF.md (lido na próxima sessão): HEAD b32afaf7, commits d6fc2b67..b32afaf7, fases 0-5 feitas, gate e review r2 rodando em BG; pending op op_03fb4f54d846 preservado. Gate neo b32afaf7: log /tmp/opencode/agy-f0/gate-review-fixes.log; script idempotente gate_neo.sh. Wave r2 job antigravity-ssh-harness-review-20261221T033613Z-5149, manifest /tmp/opencode/agy-review/manifest-r2.json; capturar ao retornar. Fase 6 (validação SSH real/enablement) e BEHAVIOR pendentes; comingSoon permanece. Edições do dono intactas. Regra: sem DeepSeek em pico 01-04/06-10 UTC."
+    },
+    {
+      "at": "2026-12-21T05:35:26Z",
+      "text": "Retomada em nova sessão (05:35 UTC): ambos processos do handoff morreram com a sessão anterior. gate_neo PID 3136091 morto sem resultado (neo tem /tmp/cw-gate.cHtTIg parado em flutter test; flutter 3.50.1 ok). helper_batch w002 PID 3167631 parado em phase=handshake: astra falhou (cota ChatGPT); 5 resume (haiku, opus-F, luna, gemini, subqsavant-S) ainda pending; 3 start NVIDIA -S (kimi 3167684, minimax 3167686, step 3167687) seguem órfãos com 0B após 6m. Nenhuma ação mutante/relançamento executada ainda."
+    },
+    {
+      "at": "2026-12-21T05:37:47Z",
+      "text": "Modo flow ativado pelo dono ('flow direto, ignora os helpers lentos ou que estiverem atrapalhando, vou dormir'). Órfãos NVIDIA 3167684/3167686/3167687 encerrados e /tmp/cw-gate.cHtTIg limpo em neo. Exclusão explícita do dono para r2: todos -S (Kimi, MiniMax, Step-5, SubqSavant), astra (cota ChatGPT) e DeepSeek (pico 06-10 UTC). Rodando só os 4 rápidos já com sessão: haiku, opus-F, luna, gemini via manifest-r2-fast.json. Gate neo b32afaf7 em paralelo."
+    },
+    {
+      "at": "2026-12-21T05:41:11Z",
+      "text": "ART-REVIEW-JUDGMENT r2 (b32afaf7, w003): 1 entregue (helperGemini-helium-xhigh, high-value), 3 failed cota (haiku/opus-F limite 5h ate 06:50 UTC; luna cota ChatGPT); excluidos pelo dono (-S, astra, DeepSeek por proximidade do pico 06:00-10:00 UTC). Sem dissent (-F ausente). Aceitos todos os 5 achados verificados: W1 filtrar selecao lembrada contra catalogo + validar reapply antes de salvar em _create; W2 hosts_page.dart:110,284 resolveProfile(profile); S1 timeout 15s em _rememberedSelection/_rememberSelection; S2 traps TERM/HUP/INT em antigravity_write_script.dart; S3 resetRetry quando !hasLive em _hydrate."
     }
   ],
-  "generation": 79,
-  "next_action": "Concluir validação dos fixes, registrar avaliação tardia, commitar revisão; re-review e gate no neo.",
+  "generation": 88,
+  "next_action": "Registrar reviewer-metrics r2, aplicar os 5 fixes + testes de regressão, rodar testes focados, commitar e verificar se gate b32afaf7 já voltou antes de rodar gate no novo SHA.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -520,7 +560,7 @@
   "status": "in_progress",
   "task_id": "tm_20261220T231210Z_652e1a67",
   "title": "Teste preliminar do harness Antigravity (agy)",
-  "updated_at": "2026-12-21T05:26:42Z",
+  "updated_at": "2026-12-21T05:45:46Z",
   "validations": [
     {
       "at": "2026-12-20T23:17:25Z",
@@ -618,6 +658,13 @@
       "check": "Correções da revisão inicial",
       "criterion": null,
       "evidence": "analyze pacote limpo; 34 testes unitários + 1 smoke opt-in ignorado; 71 testes focados Flutter; regressões novas de seleção reaplicada após terminar run e outbox sem replay passaram. Neo confirmou flakes Claude no commit-base 49468265.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-21T05:45:46Z",
+      "check": "Fixes da revisão r2 + regressões focadas",
+      "criterion": null,
+      "evidence": "dart format + dart analyze (harness_antigravity, 0 issues) + dart test 36/36 (~1 live skip); flutter analyze hosts_page/hosts_page_test 0 issues; flutter test hosts_page_test + endpoint_status_view_test 36/36. wc -l antigravity_sessions.dart=1322 (<1500).",
       "outcome": "pass"
     }
   ]

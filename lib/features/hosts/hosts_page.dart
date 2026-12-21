@@ -107,7 +107,7 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
     final canEdit =
         !hosts.savingProfile && !hosts.loading && !hosts.storageError;
     // Neither means anything to a server reached another way.
-    final methods = hosts.harnesses?.resolve(profile.harnessKind)?.methods;
+    final methods = hosts.harnesses?.resolveProfile(profile)?.methods;
     bool takes(HarnessConnectMethod method) =>
         methods == null || methods.contains(method);
     return PopupMenuButton<_ServerAction>(
@@ -281,7 +281,7 @@ class _HostsPageState extends State<HostsPage> with WidgetsBindingObserver {
                 ),
         );
     final version = view.assessment?.version ?? saved?.version;
-    final harness = hosts.harnesses?.resolve(profile.harnessKind)?.displayName;
+    final harness = hosts.harnesses?.resolveProfile(profile)?.displayName;
     final detail = [?harness, ?version].join(' ');
     final reason = endpointHealthReason(
       l,

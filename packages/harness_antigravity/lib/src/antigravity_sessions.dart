@@ -362,6 +362,7 @@ final class AntigravitySessions {
         }
         if (selection != null) {
           final chosen = _merge(w.selection, selection);
+          w.catalog?.reapply(ref.nativeId, chosen);
           await _rememberSelection(w, chosen);
           _choose(w, chosen);
         }
@@ -644,6 +645,9 @@ final class AntigravitySessions {
   }
 }
 
+bool _validMode(String? mode) =>
+    mode != null && const {'default', 'accept-edits', 'plan'}.contains(mode);
+
 void _validateSelection(Selection change) {
   if (change.agentId != null ||
       (change.modelProviderId != null &&
@@ -651,12 +655,45 @@ void _validateSelection(Selection change) {
     throw ArgumentError();
   }
   for (final mode in [change.modeId, change.permissionMode]) {
-    if (mode == null) continue;
-    if (mode == 'auto' ||
-        !const {'default', 'accept-edits', 'plan'}.contains(mode)) {
+    if (mode != null && !_validMode(mode)) {
       throw ArgumentError();
     }
   }
+}
+
+Selection _compatibleRemembered(
+  AntigravityModels? catalog,
+  Selection remembered,
+) {
+  final mode = _validMode(remembered.modeId) ? remembered.modeId : null;
+  if (catalog == null) {
+    return Selection(
+      modelId: remembered.modelId,
+      effort: remembered.effort,
+      modeId: mode,
+    );
+  }
+  final validMode = mode != null && catalog.modes.any((m) => m.id == mode)
+      ? mode
+      : null;
+  final savedId = remembered.modelId;
+  final savedModel = savedId == null
+      ? null
+      : catalog.models.where((m) => m.id == savedId).firstOrNull;
+  final droppedModel = savedId != null && savedModel == null;
+  final baseId = catalog.selection.modelId;
+  final target =
+      savedModel ??
+      (baseId == null
+          ? null
+          : catalog.models.where((m) => m.id == baseId).firstOrNull);
+  final effort =
+      !droppedModel &&
+          remembered.effort != null &&
+          target?.variants.contains(remembered.effort) == true
+      ? remembered.effort
+      : null;
+  return Selection(modelId: savedModel?.id, effort: effort, modeId: validMode);
 }
 
 Selection _merge(Selection current, Selection change) {
@@ -841,16 +878,20 @@ extension _Engine on AntigravitySessions {
         final remembered = w.owned ? await _rememberedSelection(w) : null;
         w.selection = _merge(
           w.catalog?.selection ?? const Selection(),
-          remembered ?? const Selection(),
+          remembered == null
+              ? const Selection()
+              : _compatibleRemembered(w.catalog, remembered),
         );
       }
       w.historyLength = loaded.items.length;
       AntigravityJournal? journal;
+      var hasLive = false;
       if (w.owned) {
         final live = (await runs.listRuns(
           ref.nativeId,
         )).where((r) => r.alive && r.sessionId == ref.nativeId).firstOrNull;
         if (live != null) {
+          hasLive = true;
           final run = await runs.open(
             sessionId: ref.nativeId,
             runId: live.runId,
@@ -916,7 +957,7 @@ extension _Engine on AntigravitySessions {
       _check(w);
       w.syncedAt = _now();
       w.phase = AntigravityWatchPhase.live;
-      if (w.run == null && journal == null && !w.owned) w.resetRetry();
+      if (w.run == null && journal == null && !hasLive) w.resetRetry();
     } on Object {
       w.deferRetry(_now());
       w.phase = AntigravityWatchPhase.failed;
@@ -933,7 +974,7 @@ extension _Engine on AntigravitySessions {
   Future<Selection?> _rememberedSelection(_Watch w) async {
     final result = await runs.shell.run(antigravitySelectionScript, [
       w.ref.nativeId,
-    ]);
+    ], timeout: const Duration(seconds: 15));
     if (result.exitCode != 0 || result.stdout.length > 16384) return null;
     try {
       final value = object(jsonDecode(utf8.decode(result.stdout)));
@@ -957,7 +998,7 @@ extension _Engine on AntigravitySessions {
         'effort': selection.effort,
         'mode': selection.modeId,
       }),
-    ]);
+    ], timeout: const Duration(seconds: 15));
     if (result.exitCode != 0) {
       throw AntigravityRunException('save selection', result.exitCode);
     }

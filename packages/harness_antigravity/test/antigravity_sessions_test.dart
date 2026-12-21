@@ -260,6 +260,49 @@ void main() {
   );
 
   test(
+    'stale saved selection falls back; create does not persist invalid selection',
+    () async {
+      await runs.own('s1', h.project);
+      final saved = File('${h.session}/selection');
+      saved.writeAsStringSync(
+        jsonEncode({'model': 'gone', 'effort': 'bogus', 'mode': 'auto'}),
+      );
+      final s = ref('s1');
+      sessions.watch(s);
+      await sessions.finishCreating(s);
+      expect(sessions.phase(s), AntigravityWatchPhase.live);
+      expect(sessions.selection(s).modelId, isNot('gone'));
+      expect(sessions.selection(s).effort, isNot('bogus'));
+      expect(sessions.selection(s).modeId, isNot('auto'));
+      accepted(await sessions.send(s, id, text: 'works'));
+      accepted(await sessions.stopRun(s, const CommandId('stop')));
+      saved.writeAsStringSync(
+        jsonEncode({'model': 'gem', 'effort': 'bogus', 'mode': 'plan'}),
+      );
+      final next = client();
+      addTearDown(next.close);
+      next.watch(s);
+      await next.finishCreating(s);
+      expect(next.phase(s), AntigravityWatchPhase.live);
+      expect(next.selection(s).modelId, 'gem');
+      expect(next.selection(s).effort, isNot('bogus'));
+      expect(next.selection(s).modeId, 'plan');
+      saved.deleteSync();
+      final bad = await sessions.create(
+        project: project,
+        selection: const Selection(modelId: 'gone'),
+      );
+      expect(bad.receipt.state.known, ReceiptState.uncertain);
+      expect(
+        File(
+          '${h.home}/state/codewalk/antigravity/${bad.ref.nativeId}/selection',
+        ).existsSync(),
+        isFalse,
+      );
+    },
+  );
+
+  test(
     'Allow all only selects once; form decline; eviction skips busy and watched runs',
     () async {
       final created = await sessions.create(project: project);

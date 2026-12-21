@@ -1031,4 +1031,39 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets(
+    'a legacy SSH profile without harnessKind renders Codex and hides pairing actions',
+    (tester) async {
+      final profile = EndpointProfile(
+        id: 'legacy_ssh',
+        label: 'Legacy SSH',
+        endpoint: Uri.parse('ssh://box.example:22'),
+      );
+      final repo = MemoryProfiles()
+        ..profiles.add(profile)
+        ..secrets[profile.id] = 'fake-ssh-secret';
+      final graph = createAppDependencies(
+        initialLink: Uri(path: '/hosts'),
+        profileRepository: repo,
+        endpointProber: FakeProber()
+          ..assessment = const EndpointAssessment(
+            EndpointStatus.compatible,
+            version: '0.166.0',
+          ),
+      );
+      await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: graph));
+      await tester.pumpAndSettle();
+      expect(find.text('Online · Codex 0.166.0'), findsOneWidget);
+      expect(find.textContaining('OpenCode'), findsNothing);
+      await tester.tap(
+        find.byKey(const ValueKey('endpoint-actions-legacy_ssh')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Pair again'), findsNothing);
+      expect(find.text('Renew token'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

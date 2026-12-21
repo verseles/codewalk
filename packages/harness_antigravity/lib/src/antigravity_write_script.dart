@@ -76,6 +76,9 @@ finish() {
   printf '%s\n' "$code" > "$stage/status"
 }
 trap finish EXIT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+trap 'exit 130' INT
 acquire
 alive && [ -p "$rd/in" ] && [ ! -L "$rd/in" ] || exit 4
 [ -f "$sd/owned" ] && [ ! -L "$sd/owned" ] || exit 8
