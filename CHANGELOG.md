@@ -2,6 +2,20 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.43.0 - 2026-12-21
+
+> 📣 Antigravity quotas now show both limit groups (Gemini and Claude/GPT), SSH status messages name the right harness (legacy SSH servers show Codex instead of OpenCode), and Antigravity appears in the server picker as coming soon.
+
+### Quotas
+
+- **Both Antigravity limit groups:** OpenCode servers using `agy usage --json` now show both reported groups ("Gemini Models" and "Claude and GPT models") with their weekly and five-hour windows, each labeled by its group so the shared Claude/GPT limit is never presented as Gemini's own. API-key logins are no longer inferred from `GOOGLE_CLOUD_PROJECT` alone.
+
+### Servers and SSH
+
+- **Harness-neutral SSH messages:** signed-out, unsupported-server and cannot-detach status messages now name the server's harness instead of a hardcoded one.
+- **Legacy SSH profiles:** saved SSH servers without a stored harness kind now show as Codex (instead of OpenCode) on the server card and hide pairing-only menu actions.
+- **Antigravity over SSH (preview wiring):** the harness picker now lists Antigravity as coming soon while real-device SSH validation is pending. It is not selectable yet.
+
 ## v2.42.0 - 2026-12-20
 
 > 📣 Claude Code servers catch up: a met goal shows as met, the context button shows your Claude limits, the top bar shows the real title, projects get their icon and the terminal works. Codex projects get their icon too.
