@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 15,
+  "artifact_seq": 16,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -240,6 +240,22 @@
       "stage": "CONT9",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER round 3 antigravity-ssh-harness-review (w004)"
+    },
+    "A0016": {
+      "active": true,
+      "bytes": 263,
+      "created_at": "2026-12-21T06:30:07Z",
+      "evidence": "w001-continue/index.json",
+      "id": "A0016",
+      "impact": "1 relatorio para julgar antes do push/release v2.43.1",
+      "origin": "helper_batch.py w001-continue",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0016.md",
+      "purpose": "Review commit 023176c45 (enable Antigravity SSH + README/BEHAVIOR/release-notes v2.43.1)",
+      "rerun_when": "somente se achar bug",
+      "sha256": "173be647688ba956a0dcfdc933912ad51ba48236a30aa38e4462cf33a953f5f8",
+      "stage": "CONT12",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER antigravity-enable-review (023176c45)"
     }
   },
   "checklist": [
@@ -594,10 +610,18 @@
     {
       "at": "2026-12-21T06:25:31Z",
       "text": "Dono pediu 'libera um patch, vou dormir' (v2.43.1, modo flow automatico). Pico DeepSeek ativo (06:25 UTC dentro de 06:00-10:00 UTC): nenhum DeepSeek sera usado. Antigravity habilitado em connect_options.dart (comingSoon -> available), testes e BEHAVIOR.md atualizados, release-notes/v2.43.1.md criado."
+    },
+    {
+      "at": "2026-12-21T06:27:31Z",
+      "text": "Quick review op_b69c848e6529 para commit 023176c45: job key antigravity-enable-review-20261221T062800Z-e7c4, dir /home/ubuntu/MEGA/WORK/codewalk, ROLE 'INDEPENDENT CODE REVIEW HELPER', WORK ITEM 'antigravity-enable-review', helper=helperGemini-helium-xhigh (DeepSeek em pico 06-10 UTC; haiku/opus-F limite 5h ate 06:50 UTC; luna/astra cota ChatGPT; -S excluidos pelo dono)."
+    },
+    {
+      "at": "2026-12-21T06:30:19Z",
+      "text": "Review antigravity-enable-review (023176c45): helperGemini-helium-xhigh high-value (approve, risco low, confianca high). Aceito W1 (README.md:120 faltou 'and systemd 254 or newer', aplicado agora); adiado S1 (nota in-app de hooks no formulario SSH, ADR-074 decisao 7 — exige 14 ARBs + UI, fica fora do flag-flip v2.43.1). Sem codigo alterado alem de README.md."
     }
   ],
-  "generation": 102,
-  "next_action": "Aguardar testes focados, commitar, fazer quick review se aplicavel (apenas helpers fora de pico/cota), rodar gate neo no SHA exato (bundle incremental), push, cortar v2.43.1 (--bump patch) em clone limpo, iniciar make watch-release, comentar #643, pull --ff-only, fechar TM e enviar hey.",
+  "generation": 106,
+  "next_action": "Registrar reviewer-metrics, fechar helper, aguardar task-262 (make check em neo no 023176c45), commitar README.md (doc-only), push, cortar v2.43.1 (--bump patch) em clone limpo, watch-release, comentar #643, pull --ff-only, fechar TM e enviar hey.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -620,7 +644,7 @@
   "status": "in_progress",
   "task_id": "tm_20261220T231210Z_652e1a67",
   "title": "Teste preliminar do harness Antigravity (agy)",
-  "updated_at": "2026-12-21T06:26:57Z",
+  "updated_at": "2026-12-21T06:30:19Z",
   "validations": [
     {
       "at": "2026-12-20T23:17:25Z",
