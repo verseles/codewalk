@@ -103,6 +103,20 @@ final class AntigravityRuns {
   Future<Set<String>> owned([String? sessionId]) async => const LineSplitter()
       .convert(await _read(antigravityOwnedScript, [?sessionId]))
       .toSet();
+  Future<Set<String>> held(Iterable<String> sessionIds) async {
+    final ids = sessionIds.where(isAntigravityId).toSet().toList();
+    final result = <String>{};
+    for (var i = 0; i < ids.length; i += 200) {
+      final end = i + 200 < ids.length ? i + 200 : ids.length;
+      result.addAll(
+        const LineSplitter().convert(
+          await _read(antigravityHeldScript, ids.sublist(i, end)),
+        ),
+      );
+    }
+    return result;
+  }
+
   Future<Map<String, String>> directories() async {
     final pairs = (await _read(
       antigravityDirectoriesScript,

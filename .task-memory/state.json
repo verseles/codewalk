@@ -388,14 +388,30 @@
       "depends": [],
       "id": "CONT12",
       "label": "Habilitar Antigravity no connect_options e atualizar testes/BEHAVIOR",
+      "outcome": "Antigravity habilitado em connect_options.dart (comingSoon -> available); testes, BEHAVIOR.md e README.md (incl. systemd 254+) atualizados.",
+      "status": "done",
+      "validation": "42/42 testes focados verdes, flutter analyze 0 issues"
+    },
+    {
+      "depends": [],
+      "id": "CONT13",
+      "label": "Validar (testes focados + review/gate se aplicavel), commitar, push e watch-ci",
+      "outcome": "Review rapido aprovado (helperGemini-helium-xhigh, high-value, achou systemd 254+ no README), gate neo make check rc=0 em 023176c45, push 767ca0913, release v2.43.1 (1373ab9a1) publicada em clone limpo, checkout sincronizado, watch-release iniciado e #643 comentada.",
+      "status": "done",
+      "validation": "neo 023176c45 make check rc=0; 42/42 testes focados; README.md corrigido em 767ca0913"
+    },
+    {
+      "depends": [],
+      "id": "CONT14",
+      "label": "Investigar causa de Envio de prompt indisponivel e checar sync em duas telas",
       "outcome": "",
       "status": "current",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT13",
-      "label": "Validar (testes focados + review/gate se aplicavel), commitar, push e watch-ci",
+      "id": "CONT15",
+      "label": "Implementar ou responder conforme evidencia e decisao do dono",
       "outcome": "",
       "status": "pending",
       "validation": ""
@@ -618,10 +634,26 @@
     {
       "at": "2026-12-21T06:30:19Z",
       "text": "Review antigravity-enable-review (023176c45): helperGemini-helium-xhigh high-value (approve, risco low, confianca high). Aceito W1 (README.md:120 faltou 'and systemd 254 or newer', aplicado agora); adiado S1 (nota in-app de hooks no formulario SSH, ADR-074 decisao 7 — exige 14 ARBs + UI, fica fora do flag-flip v2.43.1). Sem codigo alterado alem de README.md."
+    },
+    {
+      "at": "2026-12-21T06:59:52Z",
+      "text": "Completed milestone preserved at 2026-12-21T06:35:11Z by agent: delivered=Antigravity SSH habilitado no seletor (comingSoon -> available) em 023176c45, README.md e BEHAVIOR.md atualizados (incl. systemd 254+ em 767ca0913), release patch v2.43.1 (1373ab9a1, tag v2.43.1) publicada em clone limpo e checkout local sincronizado preservando as 3 edicoes do dono + AGENTS.md local. #643 comentada e mantida aberta. | validation=neo 023176c45 (bundle incremental 4.8 KB): make check TEST_JOBS=20 rc=0 (analyze 4<=4, python CI/release, flutter test). Testes focados locais: 42/42 verdes, flutter analyze 0 issues. Review rapido (helperGemini-helium-xhigh): approve, risco low, high-value (achou systemd 254+ no README e sugeriu follow-up do aviso in-app de hooks). | residual_risk=Validacao SSH em dispositivo real pendente (opcao B do dono). Aviso in-app de hooks no formulario SSH (ADR-074 decisao 7), checagem de --expand-environment no antigravity_probe.dart, macOS/Windows/Web e 2 flakes pre-existentes harness_claude dash em neo ficam como follow-up. AGENTS.md tem as 2 regras aprovadas apenas localmente (nao commitadas)."
+    },
+    {
+      "at": "2026-12-21T06:59:52Z",
+      "text": "Continuation request: consegui conectar mas praticamente todos mostram \"Envio de prompt indisponível nesta visão.\" melhor tirar esse bloqueio. Uma sessao em andamento nao pode estar sincronizado em duas telas distintas? | reason: Feedback real do dono apos conectar no Antigravity (v2.43.1): quase todas as sessoes mostram Envio de prompt indisponivel nesta visao; investigar causa exata (isReadOnly / ownership / capabilities) e responder sobre sincronizacao em duas telas antes de decidir a correcao."
+    },
+    {
+      "at": "2026-12-21T07:00:41Z",
+      "text": "Investigacao concluida sobre 'Envio de prompt indisponivel nesta visao.': causa = liveSendUnavailable (session_live_page.dart:1373) quando outbox==null (antigravity_live_handle.dart:91) porque isReadOnly => _watches[ref]?.owned != true (antigravity_sessions.dart:114). Hoje owned so e gravado em runs.own() ao criar/forkar no CodeWalk (ADR-074 decisao 6), bloqueando TODAS as conversas antigas do terminal/IDE. ACHADO NOVO que corrige A0005: no agy interativo real (PID 3221897 e 3228890), o processo SEGURA FLOCK ADVISORY WRITE em ~/.gemini/antigravity-cli/presence/<sid>.lock (+ POSIX READ em conversations/<sid>.db); flock -n deu HELD nas 2 sessoes abertas e FREE numa sessao fechada (989e4634). Sincronizacao em duas telas: NAO entre terminal agy e CodeWalk (sem daemon compartilhado; S2 provou 2 processos intercalando historico); SIM entre duas telas do proprio CodeWalk (ambas anexam ao mesmo run in.jsonl/out.jsonl)."
+    },
+    {
+      "at": "2026-12-21T07:15:38Z",
+      "text": "Dono escolheu opcao A: emendar ADR-074 decisao 6 para checar flock -n em ~/.gemini/antigravity-cli/presence/<sid>.lock, liberando conversas fechadas do terminal/IDE para envio no CodeWalk e mantendo read-only apenas as realmente abertas em outro processo (mesmo comportamento do Claude Code). Pico DeepSeek ativo (06:00-10:00 UTC)."
     }
   ],
-  "generation": 106,
-  "next_action": "Registrar reviewer-metrics, fechar helper, aguardar task-262 (make check em neo no 023176c45), commitar README.md (doc-only), push, cortar v2.43.1 (--bump patch) em clone limpo, watch-release, comentar #643, pull --ff-only, fechar TM e enviar hey.",
+  "generation": 114,
+  "next_action": "Testar empiricamente se agy acp 1.6.1 adquire flock em presence/<sid>.lock e projetar a mudanca minima em harness_antigravity + emenda ADR-074 + BEHAVIOR.md + testes.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -644,7 +676,7 @@
   "status": "in_progress",
   "task_id": "tm_20261220T231210Z_652e1a67",
   "title": "Teste preliminar do harness Antigravity (agy)",
-  "updated_at": "2026-12-21T06:30:19Z",
+  "updated_at": "2026-12-21T07:19:39Z",
   "validations": [
     {
       "at": "2026-12-20T23:17:25Z",
@@ -763,6 +795,20 @@
       "check": "Habilitar Antigravity (testes focados + README + release-notes)",
       "criterion": null,
       "evidence": "dart format 0 changed; flutter analyze 0 issues; flutter test connect_options_test + hosts_page_test + antigravity_routing_test + antigravity_servers_test 42/42. release-notes/v2.43.1.md 149/300 chars.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-21T06:34:25Z",
+      "check": "Gate make check em neo (023176c45)",
+      "criterion": null,
+      "evidence": "neo 023176c45 (bundle incremental 4.8 KB): make check TEST_JOBS=20 rc=0 em 6m49s. Commit seguinte 767ca0913 altera apenas README.md (+1/-1 linha, systemd 254+).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-21T07:19:39Z",
+      "check": "Testes focados presence-lock (harness_antigravity + app tests)",
+      "criterion": null,
+      "evidence": "harness_antigravity: dart analyze 0 issues, dart test 37/37 (~1 live skip); antigravity_live_app_test + antigravity_catalog_test: flutter analyze 0 issues, flutter test 6/6. antigravity_sessions.dart = 1414 linhas (<1500).",
       "outcome": "pass"
     }
   ]

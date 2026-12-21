@@ -338,4 +338,68 @@ void main() {
     }
     expect(await alive(h), isFalse);
   });
+
+  test(
+    'presence lock blocks held, symlinked and non-regular paths; frees on close',
+    () async {
+      final h = make();
+      final pdir = Directory('${h.home}/.gemini/antigravity-cli/presence')
+        ..createSync(recursive: true);
+      final lock = '${pdir.path}/s1.lock';
+      expect((await h.execute(antigravityHeldScript, ['s1'])).stdoutText, '');
+      File(lock).writeAsStringSync('');
+      expect((await h.execute(antigravityHeldScript, ['s1'])).stdoutText, '');
+      expect((await h.execute(antigravityHeldScript, ['../bad'])).exitCode, 64);
+
+      final holder = await Process.start('flock', [
+        '-x',
+        lock,
+        'sh',
+        '-c',
+        'echo ready; read _',
+      ]);
+      addTearDown(() => holder.kill());
+      await holder.stdout
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .first;
+      expect(
+        (await h.execute(antigravityHeldScript, ['s1', 's2'])).stdoutText,
+        's1\n',
+      );
+      expect((await h.execute(antigravityOwnScript, ['s1'])).exitCode, 9);
+
+      holder.stdin.writeln();
+      expect(await holder.exitCode, 0);
+      expect((await h.execute(antigravityHeldScript, ['s1'])).stdoutText, '');
+      ok(await h.execute(antigravityOwnScript, ['s1']));
+
+      final holder2 = await Process.start('flock', [
+        '-x',
+        lock,
+        'sh',
+        '-c',
+        'echo ready; read _',
+      ]);
+      addTearDown(() => holder2.kill());
+      await holder2.stdout
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .first;
+      expect((await h.launch()).exitCode, 9);
+      holder2.stdin.writeln();
+      expect(await holder2.exitCode, 0);
+      ok(await h.launch());
+      ok(await h.execute(antigravityStopScript, ['s1', 'r1']));
+
+      final linkPath = '${pdir.path}/sym.lock';
+      Link(linkPath).createSync(lock);
+      final dirPath = '${pdir.path}/dir.lock';
+      Directory(dirPath).createSync();
+      expect(
+        (await h.execute(antigravityHeldScript, ['sym', 'dir'])).stdoutText,
+        'sym\ndir\n',
+      );
+    },
+  );
 }

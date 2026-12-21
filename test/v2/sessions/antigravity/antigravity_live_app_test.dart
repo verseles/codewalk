@@ -1,6 +1,9 @@
 @Timeout(Duration(minutes: 4))
 library;
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:codewalk/platform/sessions/antigravity/antigravity_catalog_source.dart';
 import 'package:codewalk/platform/sessions/antigravity/antigravity_live_handle.dart';
 import 'package:codewalk/platform/storage/attachment_blob_store.dart';
@@ -263,10 +266,26 @@ void main() {
     },
   );
 
-  test('a read-only session refuses writes', () async {
+  test('a held external session refuses writes until closed', () async {
     final harness = AgyHarness();
     addTearDown(harness.dispose);
     const id = 's-external-live';
+    final pdir = Directory('${harness.home}/.gemini/antigravity-cli/presence')
+      ..createSync(recursive: true);
+    final lockPath = '${pdir.path}/$id.lock';
+    File(lockPath).writeAsStringSync('');
+    final holder = await Process.start('flock', [
+      '-x',
+      lockPath,
+      'sh',
+      '-c',
+      'echo ready; read _',
+    ]);
+    addTearDown(holder.kill);
+    await holder.stdout
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .first;
     harness.writeSession(
       id: id,
       cwd: harness.project,
@@ -317,6 +336,29 @@ void main() {
     expect(handle.current.state!.timeline, hasLength(2));
     expect(
       handle.current.state!.info?.ownership.kind,
+      OwnershipKind.runningElsewhere,
+    );
+    holder.stdin.writeln();
+    await holder.exitCode;
+    handle.close();
+    final reopened =
+        await directory.open(
+              profile: antigravityProfile,
+              credential: antigravityCredential,
+              session: antigravityTestRef(id),
+            )
+            as AntigravityLiveHandle;
+    addTearDown(reopened.close);
+    await until(
+      () =>
+          reopened.current.phase == SessionLivePhase.live &&
+          reopened.outbox != null,
+      'external session unlocked',
+    );
+    expect(reopened.canRun, isTrue);
+    expect(reopened.supportsSelection, isTrue);
+    expect(
+      reopened.current.state!.info?.ownership.kind,
       OwnershipKind.savedHistory,
     );
   });

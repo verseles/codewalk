@@ -111,7 +111,13 @@ final class AntigravitySessions {
   bool isAttached(SessionRef ref) =>
       _watches[ref]?.attachment != null &&
       phase(ref) == AntigravityWatchPhase.live;
-  bool isReadOnly(SessionRef ref) => _watches[ref]?.owned != true;
+  bool isReadOnly(SessionRef ref) {
+    final w = _watches[ref];
+    if (w == null) return true;
+    if (w.run != null) return false;
+    return w.heldExternally || w.directory == null;
+  }
+
   bool stopRequested(SessionRef ref) =>
       store.peek(ref)?.execution?.kind.known == ExecutionKind.interrupting;
   OwnershipInfo? ownership(SessionRef ref) => store.peek(ref)?.info?.ownership;
@@ -231,13 +237,20 @@ final class AntigravitySessions {
     _mark(w);
   }
 
-  /// Re-reads CodeWalk's ownership marker; true when writability changed.
+  /// Re-reads CodeWalk's ownership marker and CLI presence lock; true when
+  /// writability or external lock state changed.
   Future<bool> refreshOwnership(SessionRef ref) async {
     final w = _watches[ref];
     if (_closed || w == null) return false;
     final owned = (await runs.owned(ref.nativeId)).contains(ref.nativeId);
-    if (!_current(w) || owned == w.owned) return false;
+    final held =
+        w.run == null &&
+        (await runs.held([ref.nativeId])).contains(ref.nativeId);
+    if (!_current(w) || (owned == w.owned && held == w.heldExternally)) {
+      return false;
+    }
     w.owned = owned;
+    w.heldExternally = held;
     if (store.peek(ref) != null) {
       store.apply(
         ref,
@@ -391,14 +404,20 @@ final class AntigravitySessions {
   Future<CommandReceipt> _mutate(
     SessionRef ref,
     CommandId id,
-    Future<CommandReceipt> Function(_Watch w) action,
-  ) async {
+    Future<CommandReceipt> Function(_Watch w) action, {
+    bool allowClaim = false,
+  }) async {
     final w = _watches[ref];
     if (w == null) return _failure(ref, id, const _Unavailable('notWatched'));
     return w.serial(() async {
       try {
-        if (!_current(w) || w.phase != AntigravityWatchPhase.live || !w.owned) {
-          throw const _Unavailable('ownershipUnavailable');
+        if (!_current(w) ||
+            w.phase != AntigravityWatchPhase.live ||
+            (w.run == null && w.heldExternally) ||
+            (!w.owned && !allowClaim)) {
+          throw _Unavailable(
+            w.heldExternally ? 'heldExternally' : 'ownershipUnavailable',
+          );
         }
         return await action(w);
       } on Object catch (error) {
@@ -413,7 +432,7 @@ final class AntigravitySessions {
     String text = '',
     Iterable<AntigravityImage> images = const [],
     Iterable<AntigravityResource> resources = const [],
-  }) => _mutate(ref, id, (w) async {
+  }) => _mutate(ref, id, allowClaim: true, (w) async {
     final blocks = [
       if (text.isNotEmpty) {'type': 'text', 'text': text},
       for (final image in images)
@@ -531,11 +550,16 @@ final class AntigravitySessions {
     SessionRef ref,
     SelectionChange change,
     CommandId id,
-  ) => _mutate(ref, id, (w) async {
+  ) => _mutate(ref, id, allowClaim: true, (w) async {
     final next = _merge(w.selection, change.selection);
     final catalog = w.catalog;
     if (catalog == null) throw const _Unavailable('catalogUnavailable');
     final calls = catalog.reapply(ref.nativeId, next);
+    if (!w.owned) {
+      final cwd = await _resolve(w.directory);
+      _check(w);
+      await _claim(w, cwd);
+    }
     if (w.run != null) {
       for (final call in calls) {
         await _control(w, AcpRequest(_ids.next(), call.method, call.params));
@@ -756,7 +780,11 @@ final class _Watch {
   final SessionRef ref;
   String? directory, title;
   int holds = 1;
-  bool owned = false, scheduled = false, ticking = false, resumed = false;
+  bool owned = false,
+      heldExternally = false,
+      scheduled = false,
+      ticking = false,
+      resumed = false;
   int retryCount = 0;
   DateTime? retryAt;
 
@@ -840,7 +868,12 @@ extension _Engine on AntigravitySessions {
       ref: w.ref,
       title: w.title ?? 'Antigravity',
       project: directory == null ? null : ProjectRef(harness.host, directory),
-      ownership: antigravityOwnership(w.owned, w.run?.runId, _now()),
+      ownership: antigravityOwnership(
+        w.owned,
+        w.run?.runId,
+        _now(),
+        held: w.heldExternally,
+      ),
     );
   }
 
@@ -865,6 +898,7 @@ extension _Engine on AntigravitySessions {
       w.controls.clear();
       w.resumed = false;
       w.owned = (await runs.owned(ref.nativeId)).contains(ref.nativeId);
+      w.heldExternally = false;
       final cwd = (await runs.directories())[ref.nativeId] ?? w.directory;
       if (cwd == null) throw const _Unavailable('projectDirectoryUnavailable');
       w.directory = _directories[ref.nativeId] = cwd;
@@ -907,6 +941,11 @@ extension _Engine on AntigravitySessions {
           }
           if (journal == null) w.deferRetry(_now());
         }
+      }
+      if (w.run == null) {
+        w.heldExternally = (await runs.held([
+          ref.nativeId,
+        ])).contains(ref.nativeId);
       }
       _check(w);
       // A load coalesces text and omits images. Its stable prefix ends at
@@ -1017,6 +1056,29 @@ extension _Engine on AntigravitySessions {
     w.resumed = false;
   }
 
+  void _markHeld(_Watch w) {
+    w.heldExternally = true;
+    if (store.peek(w.ref) != null) {
+      store.apply(
+        w.ref,
+        SessionInfoChanged(meta: _meta(w, 'ownership'), info: _info(w)),
+      );
+    }
+    _mark(w);
+  }
+
+  Future<void> _claim(_Watch w, String cwd) async {
+    try {
+      await runs.own(w.ref.nativeId, cwd);
+      w.owned = true;
+      w.heldExternally = false;
+    } on AntigravityRunException catch (error) {
+      if (error.exitCode != 9) rethrow;
+      _markHeld(w);
+      throw const _Unavailable('heldExternally');
+    }
+  }
+
   Future<void> _ensureRun(_Watch w) async {
     _check(w);
     if (w.run != null) {
@@ -1033,8 +1095,11 @@ extension _Engine on AntigravitySessions {
       }
     }
     _check(w);
-    if (!w.owned || w.phase != AntigravityWatchPhase.live) {
+    if (w.phase != AntigravityWatchPhase.live) {
       throw const _Unavailable('ownershipUnavailable');
+    }
+    if (w.run == null && w.heldExternally) {
+      throw const _Unavailable('heldExternally');
     }
     if (w.run != null) {
       if (!w.resumed || w.attachment == null) {
@@ -1047,13 +1112,23 @@ extension _Engine on AntigravitySessions {
     }
     final cwd = await _resolve(w.directory);
     _check(w);
+    if (!w.owned) await _claim(w, cwd);
     final chosen = w.selection;
-    final run = await runs.launch(
-      agyPath: agyPath,
-      sessionId: w.ref.nativeId,
-      projectDir: cwd,
-      historyLength: w.historyLength,
-    );
+    final AntigravityRun run;
+    try {
+      run = await runs.launch(
+        agyPath: agyPath,
+        sessionId: w.ref.nativeId,
+        projectDir: cwd,
+        historyLength: w.historyLength,
+      );
+    } on AntigravityRunException catch (error) {
+      if (error.exitCode == 9) {
+        _markHeld(w);
+        throw const _Unavailable('heldExternally');
+      }
+      rethrow;
+    }
     if (!run.launched) {
       await _hydrate(w);
       if (!w.resumed || w.attachment == null) {
@@ -1285,7 +1360,9 @@ extension _Engine on AntigravitySessions {
   void _tick() {
     for (final w in _watches.values) {
       if (w.ticking ||
-          (!w.owned && w.phase == AntigravityWatchPhase.live) ||
+          (!w.owned &&
+              !w.heldExternally &&
+              w.phase == AntigravityWatchPhase.live) ||
           w.retryAt?.isAfter(_now()) == true) {
         continue;
       }
@@ -1294,8 +1371,26 @@ extension _Engine on AntigravitySessions {
         w.serial(() async {
           try {
             if (!_current(w)) return;
+            if (!w.owned && w.heldExternally) {
+              final held = (await runs.held([
+                w.ref.nativeId,
+              ])).contains(w.ref.nativeId);
+              if (!held) await _hydrate(w);
+              return;
+            }
             final states = await runs.listRuns(w.ref.nativeId);
             final live = states.where((r) => r.alive).firstOrNull;
+            if (live == null &&
+                w.run == null &&
+                w.phase == AntigravityWatchPhase.live) {
+              final held = (await runs.held([
+                w.ref.nativeId,
+              ])).contains(w.ref.nativeId);
+              if (held != w.heldExternally) {
+                await _hydrate(w);
+                return;
+              }
+            }
             if (live?.runId != w.run?.runId ||
                 w.phase == AntigravityWatchPhase.failed ||
                 (live != null && w.attachment == null)) {

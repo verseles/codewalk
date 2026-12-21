@@ -49,19 +49,29 @@ typedef AntigravityListing = ({
   AntigravityRunState? run,
 });
 
-OwnershipInfo antigravityOwnership(bool owned, String? run, DateTime now) =>
-    OwnershipInfo.known(
-      !owned
-          ? OwnershipKind.savedHistory
-          : run == null
-          ? OwnershipKind.hostOwned
-          : OwnershipKind.liveShared,
-      proof: OwnershipProof(
-        source: owned ? 'antigravity-owned' : 'antigravity-history',
-        observedAt: now,
-        reference: run,
-      ),
-    );
+OwnershipInfo antigravityOwnership(
+  bool owned,
+  String? run,
+  DateTime now, {
+  bool held = false,
+}) => OwnershipInfo.known(
+  run != null
+      ? OwnershipKind.liveShared
+      : held
+      ? OwnershipKind.runningElsewhere
+      : owned
+      ? OwnershipKind.hostOwned
+      : OwnershipKind.savedHistory,
+  proof: OwnershipProof(
+    source: run != null || owned
+        ? 'antigravity-owned'
+        : held
+        ? 'antigravity-presence'
+        : 'antigravity-history',
+    observedAt: now,
+    reference: run,
+  ),
+);
 
 /// Foreground ACP reads never launch or adopt a persistent writer.
 final class AntigravityHistory {
@@ -207,21 +217,10 @@ final class AntigravityHistory {
       for (final r in await runs.listRuns())
         if (r.alive) r.sessionId: r,
     };
-    final rows = <String, AntigravityListing>{};
+    final entries = <String, (String cwd, String? title, DateTime? updated)>{};
     void add(String id, String cwd, String? title, DateTime? updated) {
       if (!isAntigravityId(id) || _missing.contains(id)) return;
-      final run = live[id];
-      final info = SessionInfo(
-        ref: SessionRef(harness.host, harness.harness, id),
-        project: ProjectRef(harness.host, cwd),
-        title: safeText(title ?? 'Antigravity', 1000),
-        ownership: antigravityOwnership(owned.contains(id), run?.runId, _now()),
-      );
-      rows[id] = (
-        summary: SessionSummary(info: info, updatedAt: updated ?? run?.started),
-        owned: owned.contains(id),
-        run: run,
-      );
+      entries[id] = (cwd, title, updated);
     }
 
     for (final entry in recorded.entries) {
@@ -246,6 +245,31 @@ final class AntigravityHistory {
       } on AntigravityRunException catch (e) {
         if (e.exitCode != 64 && e.exitCode != AcpError.sessionNotFound) rethrow;
       }
+    }
+    final held = await runs.held(
+      entries.keys.where((id) => !live.containsKey(id)),
+    );
+    final rows = <String, AntigravityListing>{};
+    for (final entry in entries.entries) {
+      final id = entry.key;
+      final (cwd, title, updated) = entry.value;
+      final run = live[id];
+      final info = SessionInfo(
+        ref: SessionRef(harness.host, harness.harness, id),
+        project: ProjectRef(harness.host, cwd),
+        title: safeText(title ?? 'Antigravity', 1000),
+        ownership: antigravityOwnership(
+          owned.contains(id),
+          run?.runId,
+          _now(),
+          held: run == null && held.contains(id),
+        ),
+      );
+      rows[id] = (
+        summary: SessionSummary(info: info, updatedAt: updated ?? run?.started),
+        owned: owned.contains(id),
+        run: run,
+      );
     }
     return rows.values.toList()..sort(
       (a, b) => (b.summary.updatedAt?.millisecondsSinceEpoch ?? 0).compareTo(

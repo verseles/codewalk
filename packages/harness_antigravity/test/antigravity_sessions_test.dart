@@ -166,8 +166,24 @@ void main() {
   );
 
   test(
-    'catalog is scoped; external history only; fork opens a writable copy',
+    'catalog is scoped; held external session is read-only until closed; fork opens a writable copy',
     () async {
+      final pdir = Directory('${h.home}/.gemini/antigravity-cli/presence')
+        ..createSync(recursive: true);
+      final lockPath = '${pdir.path}/external.lock';
+      File(lockPath).writeAsStringSync('');
+      final holder = await Process.start('flock', [
+        '-x',
+        lockPath,
+        'sh',
+        '-c',
+        'echo ready; read _',
+      ]);
+      addTearDown(() => holder.kill());
+      await holder.stdout
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .first;
       File('${h.home}/list').writeAsStringSync(
         jsonEncode({
           'sessions': [
@@ -189,9 +205,14 @@ void main() {
       expect(calls(AcpMethod.list).single.params['cwd'], h.project);
       final source = rows.first.summary.info.ref;
       expect(rows.first.summary.info.title, 'Title');
+      expect(
+        rows.first.summary.info.ownership.kind,
+        OwnershipKind.runningElsewhere,
+      );
       sessions.watch(source);
       await sessions.finishCreating(source);
       expect(sessions.isReadOnly(source), isTrue);
+      expect(sessions.ownership(source)?.kind, OwnershipKind.runningElsewhere);
       expect(sessions.store.peek(source)!.timeline, hasLength(2));
       expect(
         (await sessions.send(source, id, text: 'no')).state.known,
@@ -200,10 +221,33 @@ void main() {
       expect(await runs.listRuns(), isEmpty);
       sessions.observeListed(source, title: 'Listed title');
       expect(sessions.store.peek(source)!.info!.title, 'Listed title');
-      await runs.own('external', h.project);
+      holder.stdin.writeln();
+      expect(await holder.exitCode, 0);
       expect(await sessions.refreshOwnership(source), isTrue);
       expect(sessions.isReadOnly(source), isFalse);
+      expect(sessions.ownership(source)?.kind, OwnershipKind.savedHistory);
       expect(await sessions.refreshOwnership(source), isFalse);
+      accepted(await sessions.send(source, id, text: 'adopted'));
+      expect(await runs.owned('external'), {'external'});
+      accepted(await sessions.stopRun(source, const CommandId('stop-ext')));
+      final reholder = await Process.start('flock', [
+        '-x',
+        lockPath,
+        'sh',
+        '-c',
+        'echo ready; read _',
+      ]);
+      addTearDown(() => reholder.kill());
+      await reholder.stdout
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .first;
+      expect(await sessions.refreshOwnership(source), isTrue);
+      expect(sessions.isReadOnly(source), isTrue);
+      reholder.stdin.writeln();
+      expect(await reholder.exitCode, 0);
+      expect(await sessions.refreshOwnership(source), isTrue);
+      expect(sessions.isReadOnly(source), isFalse);
       final missing = ref('missing');
       sessions.watch(missing);
       await sessions.finishCreating(missing);
@@ -212,10 +256,10 @@ void main() {
       final copy = await sessions.fork(source);
       accepted(copy.receipt);
       expect(sessions.isReadOnly(copy.ref), isFalse);
-      expect(await runs.listRuns(), isEmpty);
+      expect(await runs.listRuns(), hasLength(1));
       accepted(await sessions.setEffort(copy.ref, 'low', id));
       accepted(await sessions.send(copy.ref, id, text: 'first'));
-      expect(calls(AcpMethod.resume).single.params['sessionId'], 'copy');
+      expect(calls(AcpMethod.resume).last.params['sessionId'], 'copy');
       expect(
         calls(AcpMethod.setConfigOption).map((c) => c.params['value']),
         contains('low'),

@@ -120,12 +120,46 @@ detach() {
 }
 ''';
 
-/// Mark only the id returned by a successful session/new or session/fork.
+const antigravityShPresence = r'''
+# The interactive CLI holds an advisory flock on presence/<session>.lock
+# while a conversation is open; agy acp does not create or lock it.
+presence_held() {
+  session_dir "$1"
+  case "${HOME:-}" in /*) ;; *) return 0 ;; esac
+  pdir="$HOME/.gemini/antigravity-cli/presence"
+  plock="$pdir/$session.lock"
+  if [ -L "$HOME/.gemini" ] || [ -L "$HOME/.gemini/antigravity-cli" ] ||
+     [ -L "$pdir" ] || [ -L "$plock" ]; then
+    return 0
+  fi
+  [ -e "$plock" ] || return 1
+  [ -f "$plock" ] || return 0
+  command -v flock >/dev/null || return 0
+  ! flock -n "$plock" true
+}
+''';
+
+/// Arguments: session ids. Prints each id whose CLI presence lock is held
+/// by another process, or whose presence path cannot be verified safely.
+const antigravityHeldScript =
+    antigravityShState +
+    antigravityShPresence +
+    r'''
+for s do
+  session_dir "$s"
+  if presence_held "$session"; then printf '%s\n' "$session"; fi
+done
+''';
+
+/// Mark a session returned by session/new, session/fork, or a closed external
+/// session adopted for writing. Exit 9 if an interactive CLI holds it open.
 const antigravityOwnScript =
     antigravityShState +
+    antigravityShPresence +
     r'''
 [ "$#" = 1 ] || [ "$#" = 2 ] || exit 64
 session_dir "$1"
+if presence_held "$session"; then exit 9; fi
 mkdir -p "$sd"
 [ ! -L "$sd/owned" ] || exit 64
 if [ "$#" = 2 ]; then
@@ -247,6 +281,7 @@ result=$(mktemp -d "$sd/.start.XXXXXXXX")
 runner=$(cat <<'AGY_RUN'
 ''' +
     antigravityShState +
+    antigravityShPresence +
     antigravityShLiveness +
     antigravityShLock +
     r'''
@@ -264,6 +299,7 @@ for file in "$sd"/*/meta; do
   run=${rd##*/}
   if alive; then exit 4; fi
 done
+if presence_held "$session"; then exit 9; fi
 run_dir "$2" "$3"
 mkdir "$rd" || exit 4
 mkfifo "$rd/in"
