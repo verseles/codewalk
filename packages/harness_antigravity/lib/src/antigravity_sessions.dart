@@ -107,6 +107,8 @@ final class AntigravitySessions {
   AntigravityFeatures? features(SessionRef ref) => _watches[ref]?.features;
   List<CatalogEntry> commands(SessionRef ref) =>
       _watches[ref]?.commands ?? const [];
+  bool isCompacting(SessionRef ref) =>
+      _watches[ref]?.events?.compacting == true;
   AntigravityRun? liveRun(SessionRef ref) => _watches[ref]?.run;
   bool isAttached(SessionRef ref) =>
       _watches[ref]?.attachment != null &&
@@ -437,7 +439,21 @@ final class AntigravitySessions {
     String text = '',
     Iterable<AntigravityImage> images = const [],
     Iterable<AntigravityResource> resources = const [],
+    String? advertisedCommand,
   }) => _mutate(ref, id, allowClaim: true, (w) async {
+    void checkCommand() {
+      if (advertisedCommand == null) return;
+      if (!w.commands.any((command) => command.id == advertisedCommand)) {
+        throw const _Unavailable('commandUnavailable');
+      }
+      final state = store.peek(ref);
+      if (state?.execution?.kind.known != ExecutionKind.idle ||
+          state!.pending.isNotEmpty) {
+        throw const _Unavailable('sessionBusy');
+      }
+    }
+
+    checkCommand();
     final blocks = [
       if (text.isNotEmpty) {'type': 'text', 'text': text},
       for (final image in images)
@@ -462,6 +478,7 @@ final class AntigravitySessions {
       throw const _Unavailable('unsupportedAttachment');
     }
     await _ensureRun(w);
+    checkCommand();
     final call = AcpRequest(_ids.next(), AcpMethod.prompt, {
       'sessionId': ref.nativeId,
       'prompt': blocks,
@@ -1058,6 +1075,7 @@ extension _Engine on AntigravitySessions {
       runId: w.run!.runId,
       version: version,
       info: _info(w),
+      catalog: w.catalog,
       firstOrdinal: first,
     );
     w.journal = null;
@@ -1312,7 +1330,7 @@ extension _Engine on AntigravitySessions {
     }
     w.journal = journal.position;
     w.catalog = events.catalog ?? w.catalog;
-    if (events.commands.isNotEmpty) w.commands = events.commands;
+    if (events.reportedCommands case final commands?) w.commands = commands;
     if (journal.entries.isNotEmpty) _mark(w);
     for (final request in unknown) {
       _check(w);

@@ -32,6 +32,7 @@ final class _FakeTurnPort implements SessionTurnActionPort {
     : state = SessionTurnState(compacting: compacting);
 
   bool canCompactFlag;
+  bool canRedoFlag = true;
   int compactCalls = 0;
 
   @override
@@ -39,6 +40,11 @@ final class _FakeTurnPort implements SessionTurnActionPort {
 
   @override
   SessionTurnUnavailable? unavailable(SessionTurnAction action) {
+    if (!canRedoFlag &&
+        (action == SessionTurnAction.redoNext ||
+            action == SessionTurnAction.redoAll)) {
+      return SessionTurnUnavailable.noRevert;
+    }
     if (action == SessionTurnAction.compact) {
       if (state.compacting || !canCompactFlag) {
         return SessionTurnUnavailable.busy;
@@ -522,8 +528,63 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('context-usage-compact-now')));
       await tester.pumpAndSettle();
       expect(rig.port.compactCalls, 1);
+
+      rig.handle.turnActions = null;
+      await tester.tap(knobFinder);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('context-usage-popover')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('context-usage-compact-now')),
+        findsNothing,
+      );
     },
   );
+
+  testWidgets('redo is hidden only when the turn port lacks it', (
+    tester,
+  ) async {
+    final rig = _UsageRig(
+      tester,
+      usageCapabilities: openCodeUsageCapabilities('2.0.22'),
+    );
+    addTearDown(rig.dispose);
+    await rig.start();
+    for (final action in [
+      WorkspacePinnedAction.redoNext,
+      WorkspacePinnedAction.redoAll,
+    ]) {
+      rig.preferences.setAppBarPinned(action, true);
+    }
+    tester.view.physicalSize = const Size(900, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    rig.port.canRedoFlag = false;
+    for (final redoSupported in [true, false]) {
+      rig.port.state = SessionTurnState(redoSupported: redoSupported);
+      rig.emitState();
+      await tester.pumpWidget(rig.buildApp(width: 900));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('turn-menu-redo-next')),
+        redoSupported ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('turn-menu-redo-all')),
+        redoSupported ? findsOneWidget : findsNothing,
+      );
+      if (redoSupported) {
+        final redo = tester.widget<IconButton>(
+          find.byKey(const ValueKey('turn-menu-redo-next')),
+        );
+        expect(redo.onPressed, isNull);
+      }
+      expect(find.byKey(const ValueKey('turn-menu-compact')), findsOneWidget);
+    }
+  });
 
   testWidgets('unpinned wide overflow action opens bounded dialog', (
     tester,

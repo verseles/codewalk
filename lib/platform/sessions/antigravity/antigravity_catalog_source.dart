@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:codewalk_core/codewalk_core.dart';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:harness_antigravity/harness_antigravity.dart';
 
 import '../../../shared/sessions/session_activity.dart';
@@ -57,6 +58,8 @@ final class AntigravityCatalogSource
     }
   }
 
+  static const _modelDiscoveryCooldown = Duration(seconds: 60);
+
   @override
   final HarnessRef harness;
   final DateTime Function() _now;
@@ -65,6 +68,13 @@ final class AntigravityCatalogSource
   final AntigravityServerWorkspaceOpener? _workspace;
   late final AntigravityLease? _lease;
   AntigravitySessions? _sessionsInstance;
+  ({
+    SshConnection connection,
+    String version,
+    Future<AntigravityModels?> result,
+    DateTime? retryAt,
+  })?
+  _modelDiscovery;
   bool _closed = false;
   DateTime? _snapshotAt;
   int? _snapshotRevision;
@@ -585,9 +595,37 @@ final class AntigravityCatalogSource
         (server.phase == AntigravityServerPhase.connecting ||
             server.phase == AntigravityServerPhase.live)) {
       try {
-        await server.ready();
+        final connection = await server.ready();
         final version = antigravityVersion(server);
         catalog = await server.data.loadCatalog(version);
+        final path = server.agyPath;
+        if (!_closed &&
+            identical(server.connection, connection) &&
+            (catalog?.models.isEmpty ?? true) &&
+            path != null) {
+          final discovered = await _discoverModels(
+            server,
+            connection,
+            version,
+            path,
+          );
+          if (!_closed &&
+              identical(server.connection, connection) &&
+              version == antigravityVersion(server)) {
+            // A session may have reported its richer ACP catalog meanwhile.
+            catalog = server.data.catalog(version);
+            if (discovered != null && (catalog?.models.isEmpty ?? true)) {
+              final snapshot = AntigravityCatalog.fromLive(
+                version,
+                discovered,
+                catalog?.commandEntries ?? const [],
+              );
+              catalog = snapshot;
+              await server.data.saveCatalog(version, snapshot);
+            }
+          }
+        }
+        if (version != antigravityVersion(server)) catalog = null;
       } on Object {
         // A draft can still be shown without an available catalog.
       }
@@ -612,6 +650,44 @@ final class AntigravityCatalogSource
       providers: antigravityProviders,
       supportsAgents: false,
     );
+  }
+
+  Future<AntigravityModels?> _discoverModels(
+    AntigravityServer server,
+    SshConnection connection,
+    String version,
+    String path,
+  ) {
+    final known = _modelDiscovery;
+    final retryAt = known?.retryAt;
+    if (known != null &&
+        identical(known.connection, connection) &&
+        known.version == version &&
+        (retryAt == null || _now().isBefore(retryAt))) {
+      return known.result;
+    }
+    // Share the in-flight read and cache completed answers, including an
+    // empty catalog. Interrupted reads may retry after a short cooldown.
+    late final Future<AntigravityModels?> result;
+    result = AntigravityModels.discover(server.runs.shell, path)
+        .onError<Object>((_, _) {
+          if (identical(_modelDiscovery?.result, result)) {
+            _modelDiscovery = (
+              connection: connection,
+              version: version,
+              result: result,
+              retryAt: _now().add(_modelDiscoveryCooldown),
+            );
+          }
+          return null;
+        });
+    _modelDiscovery = (
+      connection: connection,
+      version: version,
+      result: result,
+      retryAt: null,
+    );
+    return result;
   }
 
   List<CatalogEntry> _commands() {

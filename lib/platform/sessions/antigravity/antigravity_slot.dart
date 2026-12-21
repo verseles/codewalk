@@ -82,10 +82,12 @@ final class AntigravitySlot {
   final _replies = <(SessionRef, InteractionId), SessionPermissionReplyState>{};
   final _autoAttempted = <(SessionRef, InteractionId)>{};
   final _selections = <SessionRef, SessionSelectionState>{};
+  final _sendingCommands = <SessionRef>{};
   final _settling = <SessionRef>{};
   final _retries = <SessionRef, Timer>{};
   String? _savedCatalogJson;
   bool _waking = false;
+  bool _wakePending = false;
 
   Iterable<SessionRef> get _watched => {
     for (final handle in handles) handle.session,
@@ -101,7 +103,13 @@ final class AntigravitySlot {
     if (_started) return;
     final path = server.agyPath;
     if (path == null) throw const FormatException('Missing Antigravity path');
-    version = antigravityVersion(server);
+    final observedVersion = antigravityVersion(server);
+    await data.loadCatalog(observedVersion);
+    if (!_current) {
+      throw const SessionLiveException(SessionLiveFailure.sourceChanged);
+    }
+    if (_started) return;
+    version = observedVersion;
     sessions = AntigravitySessions(
       runs: server.runs,
       harness: server.harness,
@@ -320,7 +328,43 @@ final class AntigravitySlot {
   bool _mutable(SessionRef ref) =>
       _current && !readOnly(ref) && _phase(ref).$1 == SessionLivePhase.live;
   bool canSend(SessionRef ref) =>
-      _mutable(ref) && !selectionState(ref).holdsSend;
+      _mutable(ref) &&
+      !_sendingCommands.contains(ref) &&
+      !sessions.isCompacting(ref) &&
+      !(_selections[ref]?.holdsSend ?? false);
+
+  bool advertises(SessionRef ref, String name) =>
+      sessions.commands(ref).any((command) => command.id == name);
+
+  bool commandPending(SessionRef ref) => _sendingCommands.contains(ref);
+
+  bool canSendIdleCommand(SessionRef ref) {
+    final state = sessions.store.peek(ref);
+    return canSend(ref) &&
+        state?.execution?.kind.known == ExecutionKind.idle &&
+        state!.pending.isEmpty;
+  }
+
+  Future<CommandReceipt> sendIdleCommand(
+    SessionRef ref,
+    CommandId id,
+    String name, {
+    String arguments = '',
+  }) async {
+    _sendingCommands.add(ref);
+    publish(ref);
+    try {
+      return await sessions.send(
+        ref,
+        id,
+        text: arguments.isEmpty ? '/$name' : '/$name $arguments',
+        advertisedCommand: name,
+      );
+    } finally {
+      _sendingCommands.remove(ref);
+      if (_current) publish(ref);
+    }
+  }
 
   void publish(SessionRef ref) {
     final viewNow = view(ref);
@@ -332,9 +376,9 @@ final class AntigravitySlot {
   void _saveCatalog(SessionRef ref) {
     final live = sessions.catalog(ref);
     final commands = sessions.commands(ref);
-    if (live == null && commands.isEmpty) return;
+    if ((live == null || live.models.isEmpty) && commands.isEmpty) return;
     final current = data.catalog(version);
-    final snapshot = live != null
+    final snapshot = live != null && live.models.isNotEmpty
         ? AntigravityCatalog.fromLive(version, live, commands)
         : (current ?? AntigravityCatalog.empty(version)).withCommands([
             for (final entry in antigravityCommandEntries(commands)) entry.id,
@@ -403,24 +447,37 @@ final class AntigravitySlot {
     for (final feed in _feeds) {
       feed.add(SessionCatalogConnection(phase == AntigravityServerPhase.live));
     }
+    if (phase == AntigravityServerPhase.live) {
+      // The reconnect's hydration publishes the next view. Announcing the
+      // previous snapshot as live first lets a grace send race that refresh.
+      wake();
+      return;
+    }
     for (final ref in _watched) {
       publish(ref);
     }
-    if (phase == AntigravityServerPhase.live) wake();
   }
 
   void wake() {
-    if (closed ||
-        !_started ||
-        _waking ||
-        server.phase != AntigravityServerPhase.live) {
+    if (closed || !_started || server.phase != AntigravityServerPhase.live) {
+      return;
+    }
+    if (_waking) {
+      _wakePending = true;
       return;
     }
     _waking = true;
     unawaited(
-      Future.wait([for (final ref in _watched) sessions.reattach(ref)])
-          .then<void>((_) {}, onError: (Object _) {})
-          .whenComplete(() => _waking = false),
+      Future.wait([
+        for (final ref in _watched) sessions.reattach(ref),
+      ]).then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
+        _waking = false;
+        // Some watches may have finished before the latest reconnect.
+        if (_wakePending) {
+          _wakePending = false;
+          wake();
+        }
+      }),
     );
   }
 
@@ -572,28 +629,33 @@ final class AntigravitySlot {
     }
   }
 
-  AntigravityCatalog? catalogFor(SessionRef ref) {
-    _saveCatalog(ref);
-    return data.catalog(version);
-  }
-
   List<CatalogEntry> commandsFor(SessionRef ref) {
     final live = antigravityCommandEntries(sessions.commands(ref));
-    if (live.isNotEmpty) return live;
+    if (live.isNotEmpty || sessions.syncedAt(ref) != null) return live;
     return data.catalog(version)?.commandEntries ?? const [];
   }
 
   SessionSelectionState selectionState(SessionRef ref) {
     final native = sessions.selection(ref);
-    final catalog = catalogFor(ref);
+    final live = sessions.catalog(ref);
+    final cached = data.catalog(version);
     final previous = _selections[ref];
+    final models = antigravityModels(
+      live?.models ?? (isLive(ref) ? null : cached?.models),
+    );
     return SessionSelectionState(
-      selection: antigravityAppSelection(native),
-      models: antigravityModels(catalog?.models),
+      selection: sessions.syncedAt(ref) == null && native.modelId == null
+          ? null
+          : antigravityAppSelection(native),
+      models: models,
       agents: const [],
       agentsSupported: false,
-      modes: antigravityModes(catalog?.modes, native),
+      modes: antigravityModes(live?.modes ?? cached?.modes, native),
       providers: antigravityProviders,
+      loading: models.isEmpty && _phase(ref).$1 == SessionLivePhase.hydrating,
+      modelUnavailable: isLive(ref) && models.isEmpty
+          ? SessionSelectionUnavailable.emptyCatalog
+          : null,
       phase: previous?.phase ?? SessionSelectionPhase.idle,
       notice: previous?.notice ?? SessionSelectionNotice.none,
       receipt: previous?.receipt,

@@ -25,6 +25,7 @@ import 'antigravity_models.dart';
 import 'antigravity_project_files.dart';
 import 'antigravity_slot.dart';
 import 'antigravity_terminal.dart';
+import 'antigravity_turn_ports.dart';
 
 /// One screen's lease on a watched Antigravity session.
 final class AntigravityLiveHandle
@@ -194,7 +195,7 @@ final class AntigravityLiveHandle
   @override
   bool get supportsSelection => _mutable;
   @override
-  SessionSelectionState get selectionState => _mutable
+  SessionSelectionState get selectionState => supportsSelection
       ? _slot.selectionState(session)
       : const SessionSelectionState(agentsSupported: false);
   @override
@@ -361,9 +362,18 @@ final class AntigravityLiveHandle
   Map<String, Capability> get planCapabilities => const {};
 
   @override
-  SessionTurnActionPort? get turnActions => null;
+  SessionTurnActionPort? get turnActions =>
+      !_closed &&
+          ((_mutable && _slot.advertises(session, 'compact')) ||
+              _slot.sessions.isCompacting(session))
+      ? _turnPort
+      : null;
   @override
-  SessionGoalPort? get goals => null;
+  SessionGoalPort? get goals =>
+      !_closed && _slot.advertises(session, 'goal') ? _goalPort : null;
+
+  late final _turnPort = AntigravityTurnPort(_slot, session, () => !_closed);
+  late final _goalPort = AntigravityGoalPort(_slot, session, () => !_closed);
   @override
   SessionWorkStopPort? get workStop => null;
 

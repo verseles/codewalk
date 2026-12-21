@@ -77,6 +77,11 @@ final class _Port implements SessionGoalPort {
   Future<void> refresh() async {}
 }
 
+final class _PortWithoutStatus extends _Port
+    implements SessionGoalPortWithoutStatus {
+  _PortWithoutStatus() : super([GoalCapabilities.start]);
+}
+
 final _at = DateTime.utc(2026, 12, 17, 12);
 
 SessionGoal _goal(
@@ -270,6 +275,26 @@ void main() {
     expect(sign(Symbols.add), findsOneWidget);
     await plus(tester);
     expect(find.byKey(_panel), findsOneWidget);
+    expect(find.byKey(_row), findsNothing);
+  });
+
+  testWidgets('a goal command without a status read can still offer Start', (
+    tester,
+  ) async {
+    await open(tester, port: _PortWithoutStatus());
+    expect(sign(Symbols.add), findsOneWidget);
+    await plus(tester);
+    expect(find.byKey(_row), findsOneWidget);
+  });
+
+  testWidgets('start again by itself still waits for goal status', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      port: _Port([GoalCapabilities.start, GoalCapabilities.startAgain]),
+    );
+    await plus(tester);
     expect(find.byKey(_row), findsNothing);
   });
 

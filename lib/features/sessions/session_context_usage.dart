@@ -395,57 +395,61 @@ class ContextUsagePanel extends StatelessWidget {
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 10),
-            Divider(color: scheme.outlineVariant, height: 1),
-            const SizedBox(height: 6),
-            SizedBox(
-              width: double.infinity,
-              child: InkWell(
-                key: const ValueKey('context-usage-compact-now'),
-                borderRadius: BorderRadius.circular(10),
-                onTap: canCompact
-                    ? () {
-                        onDismiss();
-                        if (!live.disposed && actionContext.mounted) {
-                          unawaited(live.turn.compact(context: actionContext));
+            if (live.turn.port != null) ...[
+              const SizedBox(height: 10),
+              Divider(color: scheme.outlineVariant, height: 1),
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                child: InkWell(
+                  key: const ValueKey('context-usage-compact-now'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: canCompact
+                      ? () {
+                          onDismiss();
+                          if (!live.disposed && actionContext.mounted) {
+                            unawaited(
+                              live.turn.compact(context: actionContext),
+                            );
+                          }
                         }
-                      }
-                    : null,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Symbols.compress,
-                          size: 18,
-                          color: canCompact
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            compacting
-                                ? l10n.contextUsageCompacting
-                                : l10n.contextUsageCompactNow,
-                            style: textTheme.labelLarge?.copyWith(
-                              color: canCompact
-                                  ? scheme.onSurface
-                                  : scheme.onSurfaceVariant,
+                      : null,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Symbols.compress,
+                            size: 18,
+                            color: canCompact
+                                ? scheme.primary
+                                : scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              compacting
+                                  ? l10n.contextUsageCompacting
+                                  : l10n.contextUsageCompactNow,
+                              style: textTheme.labelLarge?.copyWith(
+                                color: canCompact
+                                    ? scheme.onSurface
+                                    : scheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
             const SizedBox(height: 6),
             Divider(color: scheme.outlineVariant, height: 1),
             const SizedBox(height: 8),

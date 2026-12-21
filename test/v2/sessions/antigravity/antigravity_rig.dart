@@ -160,6 +160,7 @@ final class AntigravityTestConnection implements SshConnection {
   final _done = Completer<void>();
   bool closed = false;
   bool dropped = false;
+  Future<void> Function(String command, List<int>? stdin)? beforeRun;
 
   void drop() {
     dropped = true;
@@ -185,6 +186,7 @@ final class AntigravityTestConnection implements SshConnection {
       throw const SshException(SshFailure.disconnected);
     }
     commands.add(command);
+    if (beforeRun case final before?) await before(command, stdin);
     final result = await agyShell.run(
       command,
       const [],

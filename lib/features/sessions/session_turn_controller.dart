@@ -380,6 +380,9 @@ class SessionTurnController extends ChangeNotifier
           action == builtin.SessionTurnAction.undo
               ? builtin.SessionTurnActionUnavailable.nothingToUndo
               : builtin.SessionTurnActionUnavailable.nothingToRedo,
+        shared.SessionTurnUnavailable.noRevert
+            when action == builtin.SessionTurnAction.undo =>
+          builtin.SessionTurnActionUnavailable.unavailable,
         shared.SessionTurnUnavailable.noRevert ||
         shared.SessionTurnUnavailable.historyIncomplete =>
           builtin.SessionTurnActionUnavailable.nothingToRedo,

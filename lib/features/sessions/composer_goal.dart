@@ -57,8 +57,12 @@ final class ComposerGoal extends ChangeNotifier {
   }
 
   /// The harness has goals and there is one to show or a way to start one.
-  bool get available =>
-      _observed != null && (goal != null || offers(SessionGoalAction.start));
+  bool get available {
+    if (goal != null) return true;
+    return (_observed != null ||
+            live().goals is SessionGoalPortWithoutStatus) &&
+        offers(SessionGoalAction.start);
+  }
 
   /// Whether the harness has [action] and it makes sense now.
   bool offers(SessionGoalAction action) {

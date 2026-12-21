@@ -5,3 +5,4 @@ client's point of view (`out` = sent to agy). Paths, the account tier and
 other users' sessions were replaced or removed; base64 image data is elided.
 `usage_both_groups.json` is `agy usage --json`; `usage_signed_out.txt` its
 stderr when signed out or using an API key.
+`agy_models.txt` is the stdout of `agy models`; its progress line is on stderr.

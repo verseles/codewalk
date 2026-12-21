@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'antigravity_projection_json.dart';
+import 'antigravity_runs.dart';
+import 'antigravity_shell.dart';
 
 const antigravityProviderId = 'antigravity';
 const _modes = {'default', 'accept-edits', 'plan'};
@@ -15,6 +19,34 @@ final class AntigravityModels {
   final List<CatalogEntry> efforts;
   final List<CatalogEntry> modes;
   final Selection selection;
+
+  /// Reads the account's available models without opening a conversation.
+  /// ACP remains authoritative once a session exists.
+  static Future<AntigravityModels?> discover(
+    AntigravityShell shell,
+    String agyPath,
+  ) async {
+    final result = await shell.run(r'exec "$1" models', [
+      agyPath,
+    ], timeout: const Duration(seconds: 15));
+    final exitCode = result.exitCode;
+    if (exitCode == null) {
+      throw const AntigravityRunException('models', null);
+    }
+    if (exitCode != 0) return null;
+    final rows = <Map<String, String>>[];
+    final rowPattern = RegExp(r'^([a-zA-Z0-9][a-zA-Z0-9._-]*)\t(.+)$');
+    for (final line in const LineSplitter().convert(result.stdoutText)) {
+      if (rowPattern.firstMatch(line) case final row?) {
+        rows.add({'modelId': row[1]!, 'name': row[2]!.trim()});
+      }
+    }
+    return rows.isEmpty
+        ? null
+        : AntigravityModels.fromResult({
+            'models': {'availableModels': rows},
+          });
+  }
 
   factory AntigravityModels.fromResult(
     Map<String, Object?> result, {
@@ -65,7 +97,9 @@ final class AntigravityModels {
     current ??= previous?.selection.modelId;
     if (previous != null) {
       for (final entry in previous.models) {
-        if (fallback && combined.isEmpty) labels[entry.id] = entry.label;
+        if (fallback && combined['availableModels'] == null) {
+          labels[entry.id] = entry.label;
+        }
         variants.putIfAbsent(entry.id, () => entry.variants.toSet());
       }
       if (thought.isEmpty && current == previous.selection.modelId) {

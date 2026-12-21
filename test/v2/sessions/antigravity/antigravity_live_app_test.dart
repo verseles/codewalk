@@ -1,23 +1,410 @@
 @Timeout(Duration(minutes: 4))
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:codewalk/features/hosts/endpoint_health_controller.dart';
+import 'package:codewalk/features/sessions/composer_goal.dart';
+import 'package:codewalk/features/sessions/session_live_controller.dart';
 import 'package:codewalk/platform/sessions/antigravity/antigravity_catalog_source.dart';
+import 'package:codewalk/platform/sessions/antigravity/antigravity_live_directory.dart';
 import 'package:codewalk/platform/sessions/antigravity/antigravity_live_handle.dart';
+import 'package:codewalk/platform/sessions/antigravity/antigravity_servers.dart';
 import 'package:codewalk/platform/storage/attachment_blob_store.dart';
 import 'package:codewalk/shared/sessions/command_ids.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
 import 'package:codewalk/shared/sessions/prompt_outbox.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
+import 'package:codewalk/shared/sessions/session_goal.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
+import 'package:codewalk/shared/sessions/session_turn_actions.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:harness_antigravity/harness_antigravity.dart';
 
+import '../fakes.dart' show CatalogRig;
 import 'antigravity_rig.dart';
 
+Future<bool> _goalAvailable(
+  SessionLiveDirectory directory,
+  SessionLiveHandle handle,
+) async {
+  final rig = CatalogRig();
+  addTearDown(rig.dispose);
+  await rig.repository.saveCredential(
+    antigravityProfile,
+    antigravityCredential,
+  );
+  await rig.hosts.load();
+  final live = SessionLiveController(
+    hosts: rig.hosts,
+    profile: antigravityProfile,
+    summary: SessionSummary(info: handle.current.state!.info!),
+    directory: directory,
+  );
+  final goal = ComposerGoal(live: () => live, seen: () => null);
+  try {
+    await live.start();
+    await until(() => live.phase == SessionLivePhase.live);
+    return goal.available;
+  } finally {
+    goal.dispose();
+    live.dispose();
+  }
+}
+
 void main() {
+  test('two watches return live when reconnects overlap', () async {
+    final harness = AgyHarness();
+    addTearDown(harness.dispose);
+    final loadStarted = Completer<void>();
+    final finishSlowLoad = Completer<void>();
+    const fast = 'fast';
+    const slow = 'slow';
+    final first = harness.connect();
+    final second = harness.connect()
+      ..beforeRun = (_, stdin) async {
+        if (stdin == null) return;
+        final request = utf8.decode(stdin);
+        if (request.contains('"method":"session/load"') &&
+            request.contains('"sessionId":"$slow"') &&
+            !loadStarted.isCompleted) {
+          loadStarted.complete();
+          await finishSlowLoad.future;
+        }
+      };
+    final third = harness.connect();
+    final connections = [first, second, third].iterator;
+    final servers = AntigravityServers(
+      linger: Duration.zero,
+      backoff: const [0],
+      connect: (_, _) async {
+        if (!connections.moveNext()) throw StateError('Unexpected reconnect');
+        return connections.current;
+      },
+    );
+    final lease = servers.acquire(antigravityProfile, antigravityCredential);
+    addTearDown(lease.release);
+    final catalog = AntigravityCatalogSource(
+      antigravityProfile,
+      antigravityCredential,
+      servers: servers,
+    );
+    addTearDown(catalog.close);
+    for (final id in [fast, slow]) {
+      harness.writeSession(id: id, cwd: harness.project);
+    }
+    final project = ProjectRef(antigravityTestHarness.host, harness.project);
+    await catalog.list(SessionQuery(project: project)).result;
+    final directory = AntigravityLiveDirectory(servers: servers);
+    addTearDown(directory.close);
+    addTearDown(() {
+      if (!finishSlowLoad.isCompleted) finishSlowLoad.complete();
+    });
+    final phases = <String, List<SessionLivePhase>>{};
+    for (final id in [fast, slow]) {
+      final handle = await directory.open(
+        profile: antigravityProfile,
+        credential: antigravityCredential,
+        session: antigravityTestRef(id),
+      );
+      addTearDown(handle.close);
+      final observed = phases[id] = [];
+      final subscription = handle.updates.listen((view) {
+        if (observed.lastOrNull != view.phase) observed.add(view.phase);
+      });
+      addTearDown(subscription.cancel);
+    }
+    SessionLivePhase? phaseOf(String id) => phases[id]!.lastOrNull;
+    bool bothLive() =>
+        phaseOf(fast) == SessionLivePhase.live &&
+        phaseOf(slow) == SessionLivePhase.live;
+    await until(bothLive, 'both initial views');
+
+    first.drop();
+    await loadStarted.future.timeout(const Duration(seconds: 10));
+    await until(
+      () =>
+          phases[fast]!
+              .where((phase) => phase == SessionLivePhase.live)
+              .length ==
+          2,
+      'first watch reattached while the second load was blocked',
+    );
+    second.drop();
+    await until(
+      () =>
+          identical(lease.server.connection, third) &&
+          phaseOf(fast) == SessionLivePhase.reconnecting,
+      'latest reconnect while the previous wake was still running',
+    );
+    finishSlowLoad.complete();
+    await until(
+      bothLive,
+      'both views published live after the latest reconnect',
+    );
+  });
+
+  test('an Antigravity send during resume grace waits and goes out', () async {
+    final harness = AgyHarness();
+    addTearDown(harness.dispose);
+    final first = harness.connect();
+    final reconnect = Completer<AntigravityTestConnection>();
+    addTearDown(() {
+      if (!reconnect.isCompleted) reconnect.complete(harness.connect());
+    });
+    var dialed = false;
+    final servers = serversFor(
+      harness,
+      connect: (_, _) async {
+        if (dialed) return reconnect.future;
+        dialed = true;
+        return first;
+      },
+    );
+    final directory = directoryOf(
+      servers: servers,
+      mode: AgyFixedMode(PermissionMode.ask),
+      payloads: AgyMemoryStore(),
+    );
+    addTearDown(directory.close);
+    final project = ProjectRef(antigravityTestHarness.host, harness.project);
+    final created = await directory
+        .creationFor(antigravityProfile, antigravityCredential)
+        .create(directory: project.canonicalDirectory);
+    expect(created.outcome, SessionActionOutcome.accepted);
+
+    final rig = CatalogRig();
+    addTearDown(rig.dispose);
+    await rig.repository.saveCredential(
+      antigravityProfile,
+      antigravityCredential,
+    );
+    await rig.hosts.load();
+    final clock = DateTime.utc(2026, 12, 21);
+    final health = EndpointHealthController(hosts: rig.hosts, now: () => clock);
+    addTearDown(health.dispose);
+    health.start(foreground: true);
+    final live = SessionLiveController(
+      hosts: rig.hosts,
+      health: health,
+      profile: antigravityProfile,
+      summary: SessionSummary(
+        info: SessionInfo(
+          ref: created.session!,
+          title: 'Resume',
+          project: project,
+          ownership: const OwnershipInfo.unknown(reason: 'not observed'),
+        ),
+      ),
+      directory: directory,
+      now: () => clock,
+    );
+    addTearDown(live.dispose);
+    await live.start();
+    await until(
+      () => live.phase == SessionLivePhase.live && live.turn.port != null,
+    );
+    expect(live.turn.port!.state.revert?.kind.known, RevertKind.none);
+    expect(live.turn.port!.state.redoSupported, isFalse);
+
+    health.setForeground(false);
+    first.drop();
+    await until(() => live.view?.failure == SessionLiveFailure.connection);
+    directory.wake(resumed: true);
+    health.setForeground(true);
+    await until(() => live.resumeGrace);
+    expect(live.turn.port, isNotNull);
+    expect(live.composer.canSend, isTrue);
+    final phases = <SessionLivePhase>[];
+    void observePhase() {
+      if (phases.lastOrNull != live.phase) phases.add(live.phase);
+    }
+
+    observePhase();
+    live.addListener(observePhase);
+    final sending = live.composer.send('send after reconnect');
+    expect(live.composer.sending, isTrue);
+    expect(live.state?.timeline.whereType<UserInput>(), isEmpty);
+
+    reconnect.complete(harness.connect());
+    expect(
+      await sending,
+      isTrue,
+      reason: 'Reconnect phases: $phases, send notice: ${live.composer.notice}',
+    );
+    live.removeListener(observePhase);
+    expect(phases, [
+      SessionLivePhase.reconnecting,
+      SessionLivePhase.hydrating,
+      SessionLivePhase.live,
+    ]);
+    await until(
+      () =>
+          live.state?.timeline.whereType<UserInput>().any(
+            (input) => input.text == 'send after reconnect',
+          ) ==
+          true,
+    );
+  });
+
+  test('idle opened session offers commands and reapplies its model', () async {
+    final harness = AgyHarness(
+      extra: {
+        'FAKE_AGY_COMMANDS': 'compact,goal',
+        'FAKE_AGY_PARTIAL_RESUME': '1',
+      },
+    );
+    addTearDown(harness.dispose);
+    harness.writeSession(id: 'external', cwd: harness.project);
+    final servers = serversFor(harness);
+    final catalog = AntigravityCatalogSource(
+      antigravityProfile,
+      antigravityCredential,
+      servers: servers,
+    );
+    addTearDown(catalog.close);
+    final rows = await catalog
+        .list(
+          SessionQuery(
+            project: ProjectRef(antigravityTestHarness.host, harness.project),
+          ),
+        )
+        .result;
+    final directory = directoryOf(
+      servers: servers,
+      mode: AgyFixedMode(PermissionMode.ask),
+      payloads: AgyMemoryStore(),
+    );
+    addTearDown(directory.close);
+    final handle = await directory.open(
+      profile: antigravityProfile,
+      credential: antigravityCredential,
+      session: rows.items.single.info.ref,
+    );
+    addTearDown(handle.close);
+    await until(() => handle.current.phase == SessionLivePhase.live);
+    expect(handle.selectionState.models.map((model) => model.id), [
+      'gemini-4-neon',
+      'claude-sonnet-5-5',
+    ]);
+    await handle.selectModel(
+      modelId: 'claude-sonnet-5-5',
+      providerId: 'antigravity',
+      variant: 'high',
+      id: mintCommandId(),
+    );
+    expect(handle.selectionState.selection?.modelId, 'claude-sonnet-5-5');
+    final status = await harness.shell.run(antigravityStatusScript, const []);
+    expect(status.stdoutText, isEmpty);
+
+    final turns = handle.turnActions!;
+    expect(turns.unavailable(SessionTurnAction.compact), isNull);
+    for (final action in SessionTurnAction.values.where(
+      (action) => action != SessionTurnAction.compact,
+    )) {
+      expect(turns.unavailable(action), SessionTurnUnavailable.noRevert);
+    }
+    final compacting = handle.updates.firstWhere((_) => turns.state.compacting);
+    final compact = turns.compact(id: mintCommandId());
+    expect(
+      (await turns.compact(id: mintCommandId())).unavailable,
+      SessionTurnUnavailable.pending,
+    );
+    expect((await compact).applied, isTrue);
+    await compacting;
+    await until(() => !turns.state.compacting);
+    expect(turns.unavailable(SessionTurnAction.compact), isNull);
+    expect(handle.selectionState.selection?.modelId, 'claude-sonnet-5-5');
+    expect(handle.selectionState.models, hasLength(2));
+    final recorded =
+        jsonDecode(
+              File(
+                '${harness.fakeState}/sessions/external.json',
+              ).readAsStringSync(),
+            )
+            as Map<String, Object?>;
+    expect(recorded['config'], containsPair('model', 'claude-sonnet-5-5'));
+
+    final goal = (handle as SessionGoalSource).goals!;
+    expect(await _goalAvailable(directory, handle), isTrue);
+    expect(goal.capabilities.keys, {
+      GoalCapabilities.start,
+      GoalCapabilities.startAgain,
+    });
+    expect(
+      await goal.act(SessionGoalAction.pause),
+      SessionGoalOutcome.unavailable,
+    );
+    expect(
+      await goal.act(SessionGoalAction.start, objective: ' /compact '),
+      SessionGoalOutcome.rejected,
+    );
+    expect(
+      await goal.act(SessionGoalAction.start, objective: '  Write the guide  '),
+      SessionGoalOutcome.done,
+    );
+    await until(
+      () =>
+          handle.current.state?.timeline.whereType<UserInput>().last.text ==
+          '/goal Write the guide',
+    );
+    expect(handle.current.state?.goal, isNull);
+  });
+
+  test('cold New Chat reads models before creating or sending', () async {
+    final harness = AgyHarness(extra: {'FAKE_AGY_COMMANDS': ''});
+    addTearDown(harness.dispose);
+    final servers = serversFor(harness);
+    final catalog = AntigravityCatalogSource(
+      antigravityProfile,
+      antigravityCredential,
+      servers: servers,
+    );
+    addTearDown(catalog.close);
+    final defaults = await catalog.draftDefaults(directory: harness.project);
+    final model = defaults.models.singleWhere(
+      (model) => model.id.startsWith('claude-sonnet'),
+    );
+    expect(model.variants, contains('high'));
+    expect(defaults.selection?.modelId, isNull);
+    expect(Directory('${harness.fakeState}/sessions').existsSync(), isFalse);
+
+    final directory = directoryOf(
+      servers: servers,
+      mode: AgyFixedMode(PermissionMode.ask),
+      payloads: AgyMemoryStore(),
+    );
+    addTearDown(directory.close);
+    final created = await directory
+        .creationFor(antigravityProfile, antigravityCredential)
+        .create(
+          directory: harness.project,
+          initialSelection: Selection(
+            modelId: model.id,
+            modelProviderId: model.providerId,
+            modelVariant: 'high',
+          ),
+        );
+    expect(created.outcome, SessionActionOutcome.accepted);
+    final handle = await directory.open(
+      profile: antigravityProfile,
+      credential: antigravityCredential,
+      session: created.session!,
+    );
+    addTearDown(handle.close);
+    await until(() => handle.current.phase == SessionLivePhase.live);
+    expect(handle.current.state?.timeline, isEmpty);
+    expect(handle.selectionState.models, hasLength(2));
+    expect(handle.selectionState.selection?.modelId, model.id);
+    expect(handle.selectionState.selection?.modelVariant, 'high');
+    expect(handle.turnActions, isNull);
+    expect((handle as SessionGoalSource).goals, isNull);
+    expect(await _goalAvailable(directory, handle), isFalse);
+  });
+
   test(
     'create, stream, approve, allow all, form, stop, steer and selection',
     () async {
@@ -75,7 +462,10 @@ void main() {
       expect(selection.selection?.modelVariant, 'low');
       expect(handle.planCapabilities, isEmpty);
       expect(handle.goals, isNull);
-      expect(handle.turnActions, isNull);
+      expect(
+        handle.turnActions!.unavailable(SessionTurnAction.compact),
+        isNull,
+      );
       expect(handle.workStop, isNull);
       expect(handle.usageCapabilities.keys, {
         UsageCapabilities.tokens,
@@ -267,7 +657,7 @@ void main() {
   );
 
   test('a held external session refuses writes until closed', () async {
-    final harness = AgyHarness();
+    final harness = AgyHarness(extra: {'FAKE_AGY_COMMANDS': 'compact,goal'});
     addTearDown(harness.dispose);
     const id = 's-external-live';
     final pdir = Directory('${harness.home}/.gemini/antigravity-cli/presence')
@@ -332,7 +722,15 @@ void main() {
     expect(handle.canRun, isFalse);
     expect(handle.canStop, isFalse);
     expect(handle.supportsSelection, isFalse);
-    expect(handle.composerCatalog, isNotNull);
+    final commands = await handle.composerCatalog!.readCommands(
+      harness.project,
+    );
+    expect(
+      commands.map((command) => command.id),
+      containsAll(['compact', 'goal']),
+    );
+    expect(handle.turnActions, isNull);
+    expect(await _goalAvailable(directory, handle), isFalse);
     expect(handle.current.state!.timeline, hasLength(2));
     expect(
       handle.current.state!.info?.ownership.kind,
@@ -357,6 +755,7 @@ void main() {
     );
     expect(reopened.canRun, isTrue);
     expect(reopened.supportsSelection, isTrue);
+    expect(reopened.turnActions, isNotNull);
     expect(
       reopened.current.state!.info?.ownership.kind,
       OwnershipKind.savedHistory,

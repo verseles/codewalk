@@ -240,11 +240,12 @@ class WorkspaceAppBarActions extends StatefulWidget {
 class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
   bool get compact => widget.compact;
 
-  /// A live session whose turn port has no redo (Claude Code restores files
-  /// only) hides redo instead of showing it disabled.
-  static bool _hidesRedo(SessionLiveController? live) =>
-      live != null &&
-      (live.turn.port == null || live.turn.port!.state.filesOnly);
+  /// A live session whose turn port has no redo hides it instead of disabling it.
+  static bool _hidesRedo(SessionLiveController? live) {
+    if (live == null) return false;
+    final state = live.turn.port?.state;
+    return state == null || state.filesOnly || !state.redoSupported;
+  }
 
   /// The menu's rows, so a dragged one knows where the others are and keeps
   /// its gesture as it moves among them.

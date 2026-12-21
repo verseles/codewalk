@@ -13,8 +13,10 @@ final class AntigravityEvents {
     required this.runId,
     this.version = 'unreported',
     SessionInfo? info,
+    AntigravityModels? catalog,
     int firstOrdinal = 0,
   }) : _info = info,
+       _catalog = catalog,
        _ordinal = firstOrdinal {
     if (info != null && info.ref != session) {
       throw ArgumentError('Wrong session');
@@ -28,13 +30,16 @@ final class AntigravityEvents {
   int _ordinal;
   AntigravityModels? _catalog;
   AntigravityModels? get catalog => _catalog;
-  List<CatalogEntry> _commands = const [];
-  List<CatalogEntry> get commands => _commands;
+  List<CatalogEntry>? _commands;
+  List<CatalogEntry>? get reportedCommands => _commands;
+  List<CatalogEntry> get commands => _commands ?? const [];
   final _pending = <Object, AntigravityInteraction>{};
   final _resolved = <Object>{};
   final _tools = <String, ToolCall>{};
   final _finished = <Object>{};
   Object? _active;
+  bool _compacting = false;
+  bool get compacting => _compacting;
   UserInput? _user;
   _Stream? _stream;
 
@@ -81,11 +86,11 @@ final class AntigravityEvents {
         }
         _active = id;
         _user = null;
+        final blocks = objects(params['prompt']).toList();
+        _compacting =
+            blocks.length == 1 && nonempty(blocks.single['text']) == '/compact';
         p.upsert(
-          antigravityUser(
-            _item(p, 'user', ItemStatus.completed),
-            objects(params['prompt']),
-          ),
+          antigravityUser(_item(p, 'user', ItemStatus.completed), blocks),
         );
         p.execution(_waitingKind);
       } else if (method == 'session/cancel') {
@@ -376,6 +381,7 @@ final class AntigravityEvents {
     );
     _finished.add(id);
     _active = null;
+    _compacting = false;
     _user = null;
     _tools.clear();
   }

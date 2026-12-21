@@ -477,6 +477,16 @@ void main() {
         builtin.SessionTurnActionUnavailable.nothingToRedo,
       );
 
+      port.refusal = SessionTurnUnavailable.noRevert;
+      expect(
+        turn.unavailable(builtin.SessionTurnAction.undo),
+        builtin.SessionTurnActionUnavailable.unavailable,
+      );
+      expect(
+        turn.unavailable(builtin.SessionTurnAction.redo),
+        builtin.SessionTurnActionUnavailable.nothingToRedo,
+      );
+
       // Run slash actions
       port.refusal = null;
       await turn.run(builtin.SessionTurnAction.compact);

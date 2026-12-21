@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 18,
+  "artifact_seq": 26,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -288,6 +288,134 @@
       "stage": "CONT14",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER round 2 antigravity-presence-lock (db83694f3)"
+    },
+    "A0019": {
+      "active": true,
+      "bytes": 481,
+      "created_at": "2026-12-21T11:39:04Z",
+      "evidence": "/tmp/opencode/agy-controls.242Tve/details.log",
+      "id": "A0019",
+      "impact": "Corrige os 3 sintomas do dono",
+      "origin": "senior",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0019.md",
+      "purpose": "Corrigir compactar, Goal e modelos do Antigravity",
+      "rerun_when": "arquivos antigravity mudarem",
+      "sha256": "7ea7038181062b9a81cfc0bc1e88c278a00691a47d0532ab662533c0a9b52788",
+      "stage": "CONT16",
+      "supersedes": null,
+      "title": "Senior: Antigravity compact/goal/models"
+    },
+    "A0020": {
+      "active": true,
+      "bytes": 502,
+      "created_at": "2026-12-21T12:13:15Z",
+      "evidence": "/tmp/opencode/gate-c723-check.log:2795, /tmp/opencode/gate-c723-native.log:738",
+      "id": "A0020",
+      "impact": "Precisa rerun isolado para separar flake de regressao",
+      "origin": "junior/tester",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0020.md",
+      "purpose": "Gate local",
+      "rerun_when": "apos wave de review",
+      "sha256": "fa71045bba410379dbd8980163fbca1c98d0a6f95c0e8fd0fb42bc10d08fe8f7",
+      "stage": "CONT16",
+      "supersedes": null,
+      "title": "Gate c723f3e4f mercury"
+    },
+    "A0021": {
+      "active": true,
+      "bytes": 417,
+      "created_at": "2026-12-21T12:47:27Z",
+      "evidence": "/tmp/opencode/helper-batch-antigravity-controls-models-20261221T114243Z-3445/w001-run/index.json",
+      "id": "A0021",
+      "impact": "7 relatorios para julgar",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0021.md",
+      "purpose": "Review r1 c723f3e4f",
+      "rerun_when": "nova rodada",
+      "sha256": "419c5b113964606fca94505fae8eda7d0ba9823c01077f1f9ff207409a33fae1",
+      "stage": "CONT16",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER r1 antigravity-controls-models"
+    },
+    "A0022": {
+      "active": true,
+      "bytes": 522,
+      "created_at": "2026-12-21T12:57:44Z",
+      "evidence": "/tmp/opencode/agy-review.H3PEDW/details.log",
+      "id": "A0022",
+      "impact": "Resolve achados r1",
+      "origin": "senior",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0022.md",
+      "purpose": "Aplicar F1-F7",
+      "rerun_when": "arquivos mudarem",
+      "sha256": "4761de05e110bff98a69c25426a0803bc59cd26070e0fa1c86ccd76706086b98",
+      "stage": "CONT16",
+      "supersedes": null,
+      "title": "Senior: fixes F1-F7 r1"
+    },
+    "A0023": {
+      "active": true,
+      "bytes": 182,
+      "created_at": "2026-12-21T13:07:18Z",
+      "evidence": "/tmp/opencode/helper-batch-antigravity-controls-models-20261221T114243Z-3445/w002-continue/index.json",
+      "id": "A0023",
+      "impact": "Julgar r2",
+      "origin": "helper_batch + senior",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0023.md",
+      "purpose": "Re-review r2 6aa3d93c2",
+      "rerun_when": "nova rodada",
+      "sha256": "e9e6414da24fab53811048cc358dd15e863a6cd539d4198a548cf74b79842547",
+      "stage": "CONT16",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER r2 + ADR"
+    },
+    "A0024": {
+      "active": true,
+      "bytes": 270,
+      "created_at": "2026-12-21T13:12:09Z",
+      "evidence": "/tmp/opencode/agy-round2.pTTfbU/details.log",
+      "id": "A0024",
+      "impact": "Resolve r2",
+      "origin": "senior",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0024.md",
+      "purpose": "W1,W2,S1",
+      "rerun_when": "arquivos mudarem",
+      "sha256": "151553d227914ef92f645f42d574d23110aa48d08735829fc5379a30aedec04d",
+      "stage": "CONT16",
+      "supersedes": null,
+      "title": "Senior: fixes r2"
+    },
+    "A0025": {
+      "active": true,
+      "bytes": 221,
+      "created_at": "2026-12-21T13:18:02Z",
+      "evidence": "/tmp/opencode/helper-batch-antigravity-controls-models-20261221T114243Z-3445/w004-continue/index.json",
+      "id": "A0025",
+      "impact": "Julgar r3 (cap: so critical abre nova rodada)",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0025.md",
+      "purpose": "Re-review r3 8a7d1db71",
+      "rerun_when": "nova rodada",
+      "sha256": "d1f8f894dfa90537ae35cee702ff15098c089def043880a6711efae67435b47a",
+      "stage": "CONT16",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER r3"
+    },
+    "A0026": {
+      "active": true,
+      "bytes": 321,
+      "created_at": "2026-12-21T13:20:51Z",
+      "evidence": "git diff working tree; /tmp/opencode/agy-r3-focused.log",
+      "id": "A0026",
+      "impact": "Fecha r3",
+      "origin": "senior",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0026.md",
+      "purpose": "W1,W2,S1 r3",
+      "rerun_when": "arquivos mudarem",
+      "sha256": "6b49d232cc0b5354ffcfe1d159beeddfc406279fdd0f076a83500aafd60f3849",
+      "stage": "CONT16",
+      "supersedes": null,
+      "title": "Senior r3 fixes (interrompido por cota ChatGPT, trabalho completo)"
     }
   },
   "checklist": [
@@ -436,14 +564,30 @@
       "depends": [],
       "id": "CONT14",
       "label": "Investigar causa de Envio de prompt indisponivel e checar sync em duas telas",
+      "outcome": "Causa raiz confirmada (isReadOnly = owned != true), descoberta empirica de FLOCK ADVISORY WRITE em presence/<sid>.lock no agy interativo (ausente em agy acp) e opcoes apresentadas; dono escolheu A.",
+      "status": "done",
+      "validation": "Inspecao ao vivo PID 3221897/3228890 + /proc/locks + flock -n + probe agy acp 1.6.1"
+    },
+    {
+      "depends": [],
+      "id": "CONT15",
+      "label": "Implementar ou responder conforme evidencia e decisao do dono",
+      "outcome": "Presence-lock implementado (54b85bfc5 + db83694f3 + 37c375a88), revisoes r1-r2 concluidas (haiku, opus-F, gemini todos high-value), gate mercury + rerun 69/69 OK, v2.44.0 (4d9f46b33) publicada em clone limpo, checkout sincronizado, watch-release ativo e #643 comentada.",
+      "status": "done",
+      "validation": "mercury 37c375a88: analyze 4<=4, Python OK, v2-architecture rc=0 (928/8), harness_antigravity 38/38, 2688 flutter tests incl. 42 antigravity, rerun claude_live_app+codex_tools 69/69"
+    },
+    {
+      "depends": [],
+      "id": "CONT16",
+      "label": "Investigar por que compactar, lista de modelos e Goal ficam indisponiveis no Antigravity",
       "outcome": "",
       "status": "current",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT15",
-      "label": "Implementar ou responder conforme evidencia e decisao do dono",
+      "id": "CONT17",
+      "label": "Reportar causa e propor correcao ao dono",
       "outcome": "",
       "status": "pending",
       "validation": ""
@@ -702,10 +846,58 @@
     {
       "at": "2026-12-21T09:43:02Z",
       "text": "ART-REVIEW-JUDGMENT r2 antigravity-presence-lock (db83694f3): 3 entregues (haiku, opus-F, gemini — todos high-value). Aceitos: W1 permitir stopRun/interrupt (decoupling canStop) quando w.run vivo e heldExternally, mantendo send/select/answer recusados (haiku, opus-F; nota: recusar allow_once evita escrita paralela enquanto Stop/Interrupt encerra o run); W2 retentar _hydrate em _tick quando phase==failed mesmo held (gemini); W3 _check(w)/_current(w) apos awaits em _claim/_ensureRun/_stampOwnership (gemini); S1 select checa runs.held quando w.run!=null (gemini); W4 atualizar BEHAVIOR.md:1112 + ADR.md:4644 + release-notes/v2.44.0.md. Mantidos como follow-up/risco residual: symlinked ~/.gemini dotfile (invariante estrita de seguranca ADR-074), hostOwned proof 5min, teste AGY_LIVE presence lock. Cap da segunda re-revisao atingido sem critical: nenhuma rodada adicional (flow + conclua)."
+    },
+    {
+      "at": "2026-12-21T11:26:26Z",
+      "text": "Completed milestone preserved at 2026-12-21T10:16:20Z by agent: delivered=Adocao de conversas Antigravity externas fechadas via flock -s -n em presence/<sid>.lock (54b85bfc5, db83694f3, 37c375a88; ADR-074 emenda, BEHAVIOR.md, README.md, release-notes/v2.44.0.md). Revisoes r1-r2 julgadas, gate rodado em mercury (neo offline), push em main, release minor v2.44.0 (4d9f46b33, tag v2.44.0) publicada em clone limpo, checkout atualizado preservando as 3 edicoes do dono e AGENTS.md local, watch-release ativo e #643 comentada. | validation=neo 54b85bfc5 e db83694f3 rc=0 (make check, v2-architecture, harness_antigravity 38/38). No SHA final 37c375a88 (neo offline): mercury analyze 4<=4, Python CI/release OK, v2-architecture rc=0 (928 Dart, 8 pacotes), harness_antigravity 38/38 (~1 skip), 2688 flutter tests incl. 42 antigravity antes de timeout ARM64 isolado em claude_live_app_test.dart; rerun claude_live_app_test+codex_tools_test 69/69 OK. | residual_risk=Cauda de testes Flutter pos-+2688 (nao rodada devido ao --fail-fast) coberta pelo CI. Follow-ups: symlinked ~/.gemini (dotfile layouts continuam fail-closed), hostOwned proof 5min, teste AGY_LIVE para presence lock, aviso in-app de hooks no formulario SSH, --expand-environment no antigravity_probe.dart, e manter answer recusado (enquanto Stop/Interrupt seguem liberados) em vez de liberar allow_once quando heldExternally (divergencia parcial da sugestao de opus-F para evitar escrita paralela)."
+    },
+    {
+      "at": "2026-12-21T11:26:26Z",
+      "text": "Continuation request: > layouts de ~/.gemini com symlink, que continuam bloqueados por segurança;•a prova hostOwned de 5 minutos;•um teste AGY_LIVE para o presence lock;•um aviso no app sobre hooks no formulário SSH;•a flag --expand-environment no antigravity_probe.dart;•manter a resposta recusada quando a conversa está presa por outro processo (heldExternally).\n\nque tanto problema é esse?\n\n\nO que eu percebi é que o botão compactar fica sempre desativado. e a lista de modelos disponíveis nunca aparece. E fica como se fosse sempre o Neon selecionado. E o botão Goal nunca aparece como disponível. | reason: Follow-up on the Antigravity adapter delivered in v2.44.0: explain residual follow-ups and investigate missing compact/models/goal capabilities"
+    },
+    {
+      "at": "2026-12-21T11:27:29Z",
+      "text": "Evidencia: antigravity_live_handle.dart:364 turnActions=>null e :366 goals=>null (compactar/Goal nunca disponiveis; Claude tem claude_turn_port/claude_goal_port). Modelos: antigravity_slot.dart:586-592 so le data.catalog(version) (cache por versao, antigravity_live_data.dart:188), nao o catalogo vivo sessions.catalog(ref) (antigravity_sessions.dart:106); sem cache, lista vazia e selecao fica no padrao da conta (Gemini 4 Neon). Hipotese do modelo ainda nao confirmada ao vivo."
+    },
+    {
+      "at": "2026-12-21T11:28:16Z",
+      "text": "Dono escolheu A: corrigir compactar, Goal e lista de modelos do Antigravity com testes, verificando antes se agy suporta compact/goal (sem fingir capacidade)."
+    },
+    {
+      "at": "2026-12-21T11:28:51Z",
+      "text": "agy 1.6.1 anuncia comandos compact e goal (fixtures v1_6_1). Senior despachado: sessionID ses_d67a38451ffegkh5e6rSfhcGmi, op_fc5eede5a6b6, sem commit/push."
+    },
+    {
+      "at": "2026-12-21T11:39:38Z",
+      "text": "Gate despachado (junior/tester ses_d6799a764ffeK0A7T88gI42vDr, op_e95398f87270) em mercury no c723f3e4f. Revisao aguarda autorizacao do dono (gate de dispatch, modo passo a passo)."
+    },
+    {
+      "at": "2026-12-21T11:43:12Z",
+      "text": "Flow ativado pelo dono ('flow Direto'): sem gates, release minor ao final. Review r1: job key antigravity-controls-models-20261221T114243Z-3445, ROLE 'INDEPENDENT CODE REVIEW HELPER', WORK ITEM 'antigravity-controls-models', dir /home/ubuntu/MEGA/WORK/codewalk, boundary 4d9f46b33..c723f3e4f, payload /tmp/opencode/rv-agy-controls/payload.md, reviewer-metrics rvw_20261221T114243Z_8e7fb566, roster --all. Gate op_e95398f87270 pendente; prepare do review apos captura do gate."
+    },
+    {
+      "at": "2026-12-21T12:48:16Z",
+      "text": "ART-REVIEW-JUDGMENT r1 (c723f3e4f): 7 entregues, Kimi/MiniMax/Step -S handshake-failed. Aceitos: F1 turn port revert RevertKind.none (resume grace, opus-F); F2 flag neutra em SessionTurnState p/ esconder redo (haiku); F3 /undo noRevert->unavailable (haiku,opus-F,deepseek); F4 rechecar idle/pending apos _ensureRun->sessionBusy+teste (astra-F,gemini); F5 sinal neutro p/ goal sem leitura de status, sem sobrecarregar startAgain (gemini); F6 turnActions so se _mutable&&advertises ou compacting (gemini); F7 fixture real agy models (/tmp/opencode/rv-agy-controls/agy_models_real.txt, id<TAB>nome, header em stderr)+teste discover+cache negativo por versao (haiku,deepseek,subq). Rejeitados: linha Compact oculta sem porta em todos harnesses (fallback sem controle); hold Send so-goal (agy anuncia ambos). Sem dissent -F. Metricas r1 gravadas, hey enviado."
+    },
+    {
+      "at": "2026-12-21T12:58:03Z",
+      "text": "Fix round r1 commit 6aa3d93c2. Re-review r2 obrigatorio (F4 concorrencia, F5 interface). Wave continue job antigravity-controls-models-20261221T114243Z-3445, helpers resume: CC-haiku, CC-opus-F, DeepSeek-41-flash, GPT-6-luna, GPT-6.3-astra-F, Gemini-helium, SubqSavant-S; payload /tmp/opencode/rv-agy-controls/r2.md. Em paralelo: senior adiciona frase ADR-074 via skill adr."
+    },
+    {
+      "at": "2026-12-21T13:08:16Z",
+      "text": "ART-REVIEW-JUDGMENT r2 (6aa3d93c2): F1-F7 confirmados resolvidos por todos. Aceitos: W1 wake() descarta transicao live enquanto _waking (slot:446-473), watch preso em reconnecting -> wakeAgain + teste 2 watches (luna, astra-F, gemini, haiku); W2 erro lancado (timeout/transport) em discovery cacheado como null (catalog_source:652-678) -> cachear so respostas concluidas + teste timeout (haiku); S1 teste app ComposerGoal.available no Antigravity (haiku). Fora de escopo -> Issue: Codex redoSupported/revert e Claude revert ausentes (grace send recusado, preexistente; haiku). Dissent opus-F (aprovou): agree D1 e D2, residual none."
+    },
+    {
+      "at": "2026-12-21T13:12:21Z",
+      "text": "Fix r2 commit 8a7d1db71 (inclui emenda ADR-074). Re-review r3 (segunda re-revisao, cap: depois so com critical) wave continue mesmo job, 7 helpers, payload /tmp/opencode/rv-agy-controls/r3.md."
+    },
+    {
+      "at": "2026-12-21T13:18:17Z",
+      "text": "ART-REVIEW-JUDGMENT r3 (8a7d1db71): 7/7 entregues, 6 approve, sem critical -> cap atingido, sem nova rodada. Aceitos (validar com testes focados): W1 cooldown ~60s p/ falha lancada de agy models por conexao/versao (haiku); W2 exitCode null em discover -> lancar p/ retry (haiku, verificado dartssh2 exitCode int?); S1 reescrever frase ADR-074:4644 (cacheia respostas concluidas; interrompidas tentam de novo) (haiku, gemini). Sem dissent (nenhuma posicao -F rejeitada). Metricas r3: high-value haiku; useful-common demais."
     }
   ],
-  "generation": 126,
-  "next_action": "Registrar reviewer-metrics r2, fechar helpers, aplicar fixes r2 + testes focados, commitar, rodar gate neo no SHA final, push, cortar v2.44.0 em clone limpo, watch-release, comentar #643, pull --ff-only, fechar TM e enviar hey.",
+  "generation": 160,
+  "next_action": "senior aplica W1,W2,S1 r3; depois gate completo + rerun Claude isolado",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -728,7 +920,7 @@
   "status": "in_progress",
   "task_id": "tm_20261220T231210Z_652e1a67",
   "title": "Teste preliminar do harness Antigravity (agy)",
-  "updated_at": "2026-12-21T09:44:19Z",
+  "updated_at": "2026-12-21T13:21:30Z",
   "validations": [
     {
       "at": "2026-12-20T23:17:25Z",
@@ -882,6 +1074,34 @@
       "check": "Fixes r2 presence-lock + testes focados + release-notes/v2.44.0.md",
       "criterion": null,
       "evidence": "dart format 4 files (1 changed); release-notes/v2.44.0.md OK; harness_antigravity dart analyze 0 issues, dart test 38/38 (~1 skip); slot/live_handle flutter analyze 0 issues; outbox+live_app+catalog flutter test 12/12. antigravity_sessions.dart=1447 (<1500).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-21T10:15:30Z",
+      "check": "Gate final em mercury (37c375a88, neo offline) + rerun claude_live_app/codex_tools",
+      "criterion": null,
+      "evidence": "neo offline (NEO=DOWN). mercury 37c375a88: analyze 4<=4, Python CI/release OK, v2-architecture rc=0 (928 Dart, 8 packages), harness_antigravity 38/38 (~1 skip), 2688 flutter tests verdes incl. 42 antigravity antes de timeout ARM64 isolado em claude_live_app_test.dart (--fail-fast). Rerun isolado claude_live_app_test + codex_tools_test: 69/69 OK. Resto da cauda pos-2688 coberto pelo CI.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-21T11:39:28Z",
+      "check": "Boundary commit",
+      "criterion": null,
+      "evidence": "c723f3e4f sobre 4d9f46b33; neo offline, gate em mercury",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-21T13:08:57Z",
+      "check": "Issue follow-up",
+      "criterion": null,
+      "evidence": "#644 criada (Codex/Claude revert/redoSupported); linha no ROADMAP pendente (owner edits no ROADMAP.md)",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-21T13:21:30Z",
+      "check": "Focused r3 tests + analyze",
+      "criterion": null,
+      "evidence": "antigravity_catalog+live_app 12/12, harness_antigravity models 4/4, analyze limpo (/tmp/opencode/agy-r3-focused.log)",
       "outcome": "pass"
     }
   ]

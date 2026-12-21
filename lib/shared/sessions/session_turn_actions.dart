@@ -31,6 +31,7 @@ final class SessionTurnState {
     this.compacting = false,
     this.sendUnavailable,
     this.filesOnly = false,
+    this.redoSupported = true,
   });
   final SessionTurnPhase phase;
   final RevertState? revert;
@@ -40,6 +41,9 @@ final class SessionTurnState {
 
   /// Undo restores files only: the conversation stays as it is.
   final bool filesOnly;
+
+  /// Whether redo exists, independent of whether there is a staged turn.
+  final bool redoSupported;
 
   /// A staged replacement would commit the cut before sending. Ordinary
   /// non-staged prompts can still use their harness's normal queue.

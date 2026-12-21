@@ -48,6 +48,7 @@ final class _Replay {
   late final AntigravityEvents projector;
   late SessionState state;
   final events = <SessionEvent>[];
+  final compacting = <bool>[];
   final opened = <AntigravityInteraction>[];
   int seq = 0;
 
@@ -59,6 +60,7 @@ final class _Replay {
           StreamPosition(id: 'stream', epoch: 'run', seq: BigInt.from(++seq)),
       receivedAt: DateTime.utc(2026, 12, 21),
     );
+    compacting.add(projector.compacting);
     for (final event in batch) {
       events.add(event);
       if (event is InteractionOpened) {
@@ -154,6 +156,11 @@ void main() {
       });
       expect(replay.projector.catalog!.modes, hasLength(3));
       expect(replay.projector.catalog!.selection.modeId, 'plan');
+      replay.update({
+        'sessionUpdate': 'config_option_update',
+        'models': {'currentModelId': 'gemini-4-neon-high'},
+      });
+      expect(replay.projector.catalog!.models, hasLength(8));
     },
   );
 
@@ -334,6 +341,13 @@ void main() {
     expect(r.context.used, 31811);
     expect(r.tokens.single.input, 29897);
     expect(r.execution.last, ExecutionKind.idle);
+    expect(r.compacting.reversed.take(3).toList(), [false, true, true]);
+    expect(r.projector.commands.map((command) => command.id), contains('goal'));
+    r.update({
+      'sessionUpdate': 'available_commands_update',
+      'availableCommands': [],
+    });
+    expect(r.projector.reportedCommands, isEmpty);
   });
 
   test(

@@ -42,6 +42,10 @@ abstract interface class SessionGoalPort {
   Future<void> refresh();
 }
 
+/// A goal command can be offered even though the harness has no status read.
+abstract interface class SessionGoalPortWithoutStatus
+    implements SessionGoalPort {}
+
 /// Implemented by live session handles whose harness has goals.
 abstract interface class SessionGoalSource {
   SessionGoalPort? get goals;

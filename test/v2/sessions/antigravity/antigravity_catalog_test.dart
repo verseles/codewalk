@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:codewalk/platform/sessions/antigravity/antigravity_catalog_source.dart';
 import 'package:codewalk/platform/sessions/antigravity/antigravity_live_data.dart';
 import 'package:codewalk/platform/sessions/antigravity/antigravity_models.dart';
+import 'package:codewalk/platform/sessions/antigravity/antigravity_servers.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -151,6 +153,95 @@ void main() {
     );
     expect(project.icon, isNotNull);
   });
+
+  test(
+    'a failed draft model discovery is retried only after reconnect',
+    () async {
+      final harness = AgyHarness(extra: {'FAKE_AGY_MODELS_UNAVAILABLE': '1'});
+      addTearDown(harness.dispose);
+      final connections = <AntigravityTestConnection>[];
+      final servers = AntigravityServers(
+        linger: Duration.zero,
+        backoff: const [0],
+        connect: (_, _) async {
+          final connection = harness.connect();
+          connections.add(connection);
+          return connection;
+        },
+      );
+      final lease = servers.acquire(antigravityProfile, antigravityCredential);
+      addTearDown(lease.release);
+      var now = DateTime.utc(2026, 12, 21);
+      final source = AntigravityCatalogSource(
+        antigravityProfile,
+        antigravityCredential,
+        servers: servers,
+        now: () => now,
+      );
+      addTearDown(source.close);
+      Future<DraftDefaults> defaults() =>
+          source.draftDefaults(directory: harness.project);
+      int attempts(AntigravityTestConnection connection) => connection.commands
+          .where((cmd) => cmd.contains(r'exec "$1" models'))
+          .length;
+
+      await lease.server.ready();
+      final results = await Future.wait([defaults(), defaults()]);
+      expect(results.every((defaults) => defaults.models.isEmpty), isTrue);
+      now = now.add(const Duration(minutes: 2));
+      expect((await defaults()).models, isEmpty);
+      expect(attempts(connections.single), 1);
+      final first = connections.single;
+      first.drop();
+      await until(
+        () =>
+            lease.server.connection != null &&
+            !identical(lease.server.connection, first),
+      );
+      expect((await defaults()).models, isEmpty);
+      expect((await defaults()).models, isEmpty);
+      expect(attempts(connections.last), 1);
+    },
+  );
+
+  test(
+    'a timed-out model discovery is retried after cooldown on the same connection',
+    () async {
+      final harness = AgyHarness();
+      addTearDown(harness.dispose);
+      var attempts = 0;
+      final connection = harness.connect()
+        ..beforeRun = (command, _) async {
+          if (command.contains(r'exec "$1" models') && ++attempts == 1) {
+            throw TimeoutException('model discovery');
+          }
+        };
+      final servers = AntigravityServers(
+        linger: Duration.zero,
+        connect: (_, _) async => connection,
+      );
+      var now = DateTime.utc(2026, 12, 21);
+      final source = AntigravityCatalogSource(
+        antigravityProfile,
+        antigravityCredential,
+        servers: servers,
+        now: () => now,
+      );
+      addTearDown(source.close);
+      Future<DraftDefaults> defaults() =>
+          source.draftDefaults(directory: harness.project);
+
+      expect((await defaults()).models, isEmpty);
+      expect(attempts, 1);
+      now = now.add(const Duration(seconds: 59));
+      expect((await defaults()).models, isEmpty);
+      expect(attempts, 1);
+      now = now.add(const Duration(seconds: 1));
+      expect((await defaults()).models, isNotEmpty);
+      expect((await defaults()).models, isNotEmpty);
+      expect(attempts, 2);
+    },
+  );
 
   test('draft defaults come from the kept catalog', () async {
     final harness = AgyHarness();

@@ -83,7 +83,10 @@ def config_result(session):
                 {"modelId": "gemini-4-neon", "name": "Gemini 4 Neon"},
                 {"modelId": "gemini-4-neon-high", "name": "Gemini 4 Neon (High)"},
                 {"modelId": "claude-sonnet-5-5", "name": "Claude Sonnet 5.5"},
-                {"modelId": "claude-sonnet-5-5-high", "name": "Claude Sonnet 5.5 (High)"},
+                {
+                    "modelId": "claude-sonnet-5-5-high",
+                    "name": "Claude Sonnet 5.5 (High)",
+                },
             ],
         },
     }
@@ -314,6 +317,10 @@ class Acp:
         self.finish_prompt(answer=answer)
 
     def handle_prompt(self, rid, params):
+        if prompt_text(params) == "/compact":
+            time.sleep(0.5)
+            reply(rid, {"stopReason": "end_turn"})
+            return
         if self.active:
             # Steering: the earlier prompt ends early without usage and the
             # stream moves to the new prompt.
@@ -322,6 +329,26 @@ class Acp:
             self.active = None
             reply(old_id, {"stopReason": "end_turn"})
         self.start_prompt(rid, params)
+
+    def command_update(self, sid):
+        names = os.environ.get("FAKE_AGY_COMMANDS", "compact,review").split(",")
+        send(
+            {
+                "jsonrpc": "2.0",
+                "method": "session/update",
+                "params": {
+                    "sessionId": sid,
+                    "update": {
+                        "sessionUpdate": "available_commands_update",
+                        "availableCommands": [
+                            {"name": name, "description": "secret-desc"}
+                            for name in names
+                            if name
+                        ],
+                    },
+                },
+            }
+        )
 
     def answer_agent(self, msg):
         if not self.active or not self.active.get("pending"):
@@ -494,22 +521,7 @@ class Acp:
                         },
                     }
                 )
-            send(
-                {
-                    "jsonrpc": "2.0",
-                    "method": "session/update",
-                    "params": {
-                        "sessionId": sid,
-                        "update": {
-                            "sessionUpdate": "available_commands_update",
-                            "availableCommands": [
-                                {"name": "compact", "description": "secret-desc"},
-                                {"name": "review"},
-                            ],
-                        },
-                    },
-                }
-            )
+            self.command_update(sid)
             send(
                 {
                     "jsonrpc": "2.0",
@@ -545,7 +557,13 @@ class Acp:
                     },
                 }
                 save_session(session)
-            reply(rid, config_result(session))
+            self.command_update(sid)
+            # Resume reports the account default again, as agy 1.6.1 does.
+            config = config_result({})
+            if os.environ.get("FAKE_AGY_PARTIAL_RESUME"):
+                config.pop("models")
+                config["configOptions"] = config["configOptions"][1:]
+            reply(rid, config)
             return
         if method == "session/set_config_option":
             sid = params.get("sessionId")
@@ -618,6 +636,13 @@ def main():
         return 0
     if args and args[0] == "usage":
         return usage()
+    if args and args[0] == "models":
+        if os.environ.get("FAKE_AGY_MODELS_UNAVAILABLE"):
+            return 1
+        print("Fetching available models...", file=sys.stderr)
+        for model in config_result({})["models"]["availableModels"]:
+            print(f"{model['modelId']}\t{model['name']}")
+        return 0
     if args and args[0] == "acp":
         Acp().loop()
         return 0

@@ -165,6 +165,39 @@ void main() {
     },
   );
 
+  test('an idle watch refuses compact after attaching to a busy run', () async {
+    final created = await sessions.create(project: project);
+    accepted(created.receipt);
+    final s = created.ref;
+    accepted(await sessions.stopRun(s, const CommandId('stop')));
+
+    final observer = client();
+    addTearDown(observer.close);
+    observer.watch(s);
+    await observer.finishCreating(s);
+    expect(observer.liveRun(s), isNull);
+    expect(
+      observer.commands(s).map((command) => command.id),
+      contains('compact'),
+    );
+    expect(observer.store.peek(s)!.execution?.kind.known, ExecutionKind.idle);
+
+    accepted(await sessions.send(s, id, text: 'active prompt'));
+    await until(() => sessions.store.peek(s)!.interactions.isNotEmpty);
+    final receipt = await observer.send(
+      s,
+      const CommandId('compact'),
+      text: '/compact',
+      advertisedCommand: 'compact',
+    );
+
+    expect(observer.isAttached(s), isTrue);
+    expect(observer.store.peek(s)!.interactions, isNotEmpty);
+    expect(receipt.state.known, ReceiptState.unavailable);
+    expect(receipt.reason, 'sessionBusy');
+    expect(calls(AcpMethod.prompt), hasLength(1));
+  });
+
   test(
     'catalog is scoped; held external session is read-only until closed; fork opens a writable copy',
     () async {
