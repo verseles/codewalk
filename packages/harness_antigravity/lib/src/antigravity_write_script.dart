@@ -1,4 +1,8 @@
-part of 'antigravity_scripts.dart';
+import 'dart:convert';
+
+import 'antigravity_acp.dart';
+import 'antigravity_scripts.dart';
+import 'antigravity_shell.dart';
 
 /// Deliver a single message. Responses always use the answer CAS, keyed by
 /// the JSON representation of the id (so `"1"` and `1` remain distinct).
@@ -31,8 +35,8 @@ const antigravityWriteScript = 'kind=call\n$_write';
 const antigravityAnswerScript = 'kind=reply\n$_write';
 
 const _write =
-    _state +
-    _json +
+    antigravityShState +
+    antigravityShJson +
     r'''
 [ "$#" = 3 ] || exit 64
 run_dir "$1" "$2"
@@ -55,13 +59,13 @@ case "$kind:$tag" in
   *) exit 2 ;;
 esac
 ''' +
-    _detach +
+    antigravityShDetach +
     r'''
 writer=$(cat <<'AGY_WRITE'
 ''' +
-    _state +
-    _liveness +
-    _lock +
+    antigravityShState +
+    antigravityShLiveness +
+    antigravityShLock +
     r'''
 run_dir "$1" "$2"
 stage=$3

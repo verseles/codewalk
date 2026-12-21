@@ -1,6 +1,6 @@
-part of 'antigravity_scripts.dart';
+import 'antigravity_scripts.dart';
 
-const _state = r'''set -eu
+const antigravityShState = r'''set -eu
 umask 077
 root="${XDG_STATE_HOME:-$HOME/.local/state}/codewalk/antigravity"
 case "$root" in /*) ;; *) exit 64 ;; esac
@@ -26,7 +26,7 @@ run_dir() {
 ''';
 
 // Boot and /proc start ticks both matter: a pid can be reused on one boot.
-const _liveness = r'''
+const antigravityShLiveness = r'''
 boot=$(cat /proc/sys/kernel/random/boot_id)
 valid "$boot" || exit 1
 ticks() {
@@ -49,7 +49,7 @@ alive() {
 
 // Use one lock for admission, journaling and stopping. A competing reaper
 // must recheck ownership after obtaining the right to remove a stale lock.
-const _lock = r'''
+const antigravityShLock = r'''
 unlock() {
   [ "$(cat "$lock/owner" 2>/dev/null)" = "$owner" ] || return 0
   rm -f "$lock/owner"
@@ -88,8 +88,8 @@ END
 
 // Pass variable names, never secret values on the command line. systemd
 // must leave shell program text and paths containing dollar signs intact.
-const _detach =
-    _policy +
+const antigravityShDetach =
+    antigravityShPolicy +
     r'''
 detach() {
   if [ "$killup" = true ] || {
@@ -117,7 +117,7 @@ detach() {
 
 /// Mark only the id returned by a successful session/new or session/fork.
 const antigravityOwnScript =
-    _state +
+    antigravityShState +
     r'''
 [ "$#" = 1 ] || [ "$#" = 2 ] || exit 64
 session_dir "$1"
@@ -134,7 +134,7 @@ fi
 
 /// NUL-separated pairs preserve spaces and newlines in project paths.
 const antigravityDirectoriesScript =
-    _state +
+    antigravityShState +
     r'''
 for file in "$root"/*/owned; do
   [ -f "$file" ] && [ ! -L "$file" ] || continue
@@ -150,9 +150,9 @@ done
 /// Read a consistent input suffix and the output that was already visible
 /// before releasing the writer lock. The output may end in a partial line.
 const antigravityJournalScript =
-    _state +
-    _liveness +
-    _lock +
+    antigravityShState +
+    antigravityShLiveness +
+    antigravityShLock +
     r'''
 [ "$#" = 5 ] || exit 64
 run_dir "$1" "$2"
@@ -184,7 +184,7 @@ suffix out.jsonl "$4" "$o"
 
 /// Arguments: zero or more session ids. Without ids, list all owned sessions.
 const antigravityOwnedScript =
-    _state +
+    antigravityShState +
     r'''
 owned() {
   session_dir "$1"
@@ -204,9 +204,9 @@ fi
 /// Arguments: absolute agy path, session, fresh run, absolute project path.
 /// Exit 4 for a live or duplicate run, 8 for an external session.
 const antigravityLaunchScript =
-    _state +
-    _liveness +
-    _detach +
+    antigravityShState +
+    antigravityShLiveness +
+    antigravityShDetach +
     r'''
 [ "$#" = 4 ] || [ "$#" = 5 ] || exit 64
 case "${5:-0}" in *[!0-9]*) exit 64 ;; esac
@@ -220,9 +220,9 @@ case "$version" in ''|*[!a-zA-Z0-9.+-]*) exit 1 ;; esac
 result=$(mktemp -d "$sd/.start.XXXXXXXX")
 runner=$(cat <<'AGY_RUN'
 ''' +
-    _state +
-    _liveness +
-    _lock +
+    antigravityShState +
+    antigravityShLiveness +
+    antigravityShLock +
     r'''
 run_dir "$2" "$3"
 finish() {
@@ -295,8 +295,8 @@ exit "$code"
 
 /// Arguments: session, run, byte offset. Resync on exit 5.
 const antigravityFollowScript =
-    _state +
-    _liveness +
+    antigravityShState +
+    antigravityShLiveness +
     r'''
 [ "$#" = 3 ] || exit 64
 run_dir "$1" "$2"
@@ -310,8 +310,8 @@ exec tail -s 0.1 -c "+$(($3+1))" -f "$out"
 
 /// Arguments: optional session and optional run. One JSON object per run.
 const antigravityStatusScript =
-    _state +
-    _liveness +
+    antigravityShState +
+    antigravityShLiveness +
     r'''
 size() {
   if [ -f "$1" ] && [ ! -L "$1" ]; then wc -c < "$1" || printf 0
@@ -344,9 +344,9 @@ done
 
 /// Arguments: session, run. Never signal a recycled pid.
 const antigravityStopScript =
-    _state +
-    _liveness +
-    _lock +
+    antigravityShState +
+    antigravityShLiveness +
+    antigravityShLock +
     r'''
 [ "$#" = 2 ] || [ "$#" = 4 ] || exit 64
 run_dir "$1" "$2"
@@ -371,9 +371,9 @@ done
 
 /// Argument: retention in days. Preserve ownership and all live runs.
 const antigravityPruneScript =
-    _state +
-    _liveness +
-    _lock +
+    antigravityShState +
+    antigravityShLiveness +
+    antigravityShLock +
     r'''
 [ "$#" = 1 ] || exit 64
 case "$1" in ''|*[!0-9]*) exit 64 ;; esac

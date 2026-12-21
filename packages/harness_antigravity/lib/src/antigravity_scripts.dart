@@ -7,13 +7,13 @@ import 'dart:convert';
 import 'antigravity_acp.dart';
 import 'antigravity_shell.dart';
 
-part 'antigravity_scripts_runs.dart';
-part 'antigravity_write_script.dart';
+export 'antigravity_scripts_runs.dart';
+export 'antigravity_write_script.dart';
 
 const antigravityMinimumVersion = '1.6.1';
 const antigravityMaxLineBytes = 16 * 1024 * 1024;
 
-const _policy = r'''
+const antigravityShPolicy = r'''
 killup=null
 linger=null
 case "$(loginctl show-user "$(id -un)" -p Linger 2>/dev/null)" in
@@ -29,7 +29,7 @@ esac
 /// No arguments. Never reads authentication files or emits environment values
 /// other than the paths required to start a run.
 const antigravityProbeScript =
-    'set -u\numask 077\n$_policy'
+    'set -u\numask 077\n$antigravityShPolicy'
     r'''
 pick() {
   while IFS= read -r p; do
@@ -81,7 +81,7 @@ printf ']}\n'
 
 // Validate before opening the FIFO. Parse strings as tokens so embedded
 // punctuation, nested ids and escaped JSON in tool output cannot end a call.
-const _json = r'''
+const antigravityShJson = r'''
 inspect() {
   LC_ALL=C awk -v feature="${feature:-}" '
   function fail(){ bad=1; exit 2 }
@@ -215,7 +215,7 @@ head -c 16777217 > "$d/calls"
 cat > "$d/client" <<'AGY_CLIENT'
 set -eu
 ''' +
-    _json +
+    antigravityShJson +
     r'''
 exec 3<>"$1/in"
 "$2" acp <&3 >"$1/out" 2>/dev/null &

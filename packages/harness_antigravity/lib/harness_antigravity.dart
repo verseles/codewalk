@@ -6,7 +6,14 @@ export 'src/antigravity_acp.dart';
 export 'src/antigravity_cursor.dart';
 export 'src/antigravity_local_shell.dart';
 export 'src/antigravity_probe.dart';
-export 'src/antigravity_scripts.dart';
+export 'src/antigravity_scripts.dart'
+    hide
+        antigravityShDetach,
+        antigravityShJson,
+        antigravityShLiveness,
+        antigravityShLock,
+        antigravityShPolicy,
+        antigravityShState;
 export 'src/antigravity_shell.dart';
 export 'src/antigravity_events.dart';
 export 'src/antigravity_interactions.dart';

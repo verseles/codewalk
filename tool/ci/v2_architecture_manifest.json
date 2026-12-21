@@ -62,5 +62,5 @@
     "harness_antigravity": ["codewalk_core", "codewalk_ssh"],
     "harness_codex": ["codewalk_core", "codewalk_net", "codewalk_ssh"]
   },
-  "harnessNames": ["opencode", "codex", "claude", "claude_code", "antigravity", "agy", "pi", "muse", "grok", "dsh"]
+  "harnessNames": ["opencode", "codex", "claude", "claude_code", "antigravity", "pi", "muse", "grok", "dsh"]
 }
