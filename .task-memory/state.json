@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 14,
+  "artifact_seq": 15,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -224,6 +224,22 @@
       "stage": "CONT9",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER round 2 antigravity-ssh-harness-review (w003)"
+    },
+    "A0015": {
+      "active": true,
+      "bytes": 266,
+      "created_at": "2026-12-21T05:47:07Z",
+      "evidence": "w004-continue/index.json",
+      "id": "A0015",
+      "impact": "1 relatorio r3 entregue para julgar",
+      "origin": "helper_batch.py w004-continue",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0015.md",
+      "purpose": "Re-review r3 dos fixes Antigravity 894cf915b (helperGemini-helium-xhigh)",
+      "rerun_when": "somente se critical validado",
+      "sha256": "4505e8233672825c75eadcbdfffad3bd282f46adbfd094950114a1e446c00750",
+      "stage": "CONT9",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER round 3 antigravity-ssh-harness-review (w004)"
     }
   },
   "checklist": [
@@ -534,10 +550,22 @@
     {
       "at": "2026-12-21T05:41:11Z",
       "text": "ART-REVIEW-JUDGMENT r2 (b32afaf7, w003): 1 entregue (helperGemini-helium-xhigh, high-value), 3 failed cota (haiku/opus-F limite 5h ate 06:50 UTC; luna cota ChatGPT); excluidos pelo dono (-S, astra, DeepSeek por proximidade do pico 06:00-10:00 UTC). Sem dissent (-F ausente). Aceitos todos os 5 achados verificados: W1 filtrar selecao lembrada contra catalogo + validar reapply antes de salvar em _create; W2 hosts_page.dart:110,284 resolveProfile(profile); S1 timeout 15s em _rememberedSelection/_rememberSelection; S2 traps TERM/HUP/INT em antigravity_write_script.dart; S3 resetRetry quando !hasLive em _hydrate."
+    },
+    {
+      "at": "2026-12-21T05:46:03Z",
+      "text": "Review r3 (op_74d24e3e1300) boundary 49468265..894cf915b (fix commit 894cf915b): job key antigravity-ssh-harness-review-20261221T033613Z-5149, dir /home/ubuntu/MEGA/WORK/codewalk, ROLE 'INDEPENDENT CODE REVIEW HELPER', WORK ITEM 'antigravity-ssh-harness-review'. Unico helper rapido disponivel: helperGemini-helium-xhigh (haiku/opus-F limite 5h ate 06:50 UTC, luna/astra cota ChatGPT, -S excluidos pelo dono, DeepSeek proximo do pico 06:00-10:00 UTC)."
+    },
+    {
+      "at": "2026-12-21T05:47:23Z",
+      "text": "ART-REVIEW-JUDGMENT r3 (894cf915b, w004): helperGemini-helium-xhigh retornou recommendation=approve, overall_risk=low, confidence=high, findings=[]. Todas as correcoes de r1 e r2 verificadas sem regressoes. Loop de revisao encerrado (cap atingido e aprovado; nenhuma rodada adicional)."
+    },
+    {
+      "at": "2026-12-21T05:47:58Z",
+      "text": "r3 registrado em reviewer-metrics (rvw_20261221T033613Z_e70831fb round=3, useful-common=helperGemini-helium-xhigh); todas as 12 sessoes de helper fechadas com helper_batch.py close. BEHAVIOR.md atualizado (secao V2 Antigravity servers, Q2=B ambos grupos, harness picker comingSoon). release-notes/v2.43.0.md preparado para release minor padrao do flow (sera cortada em clone limpo sob /tmp/opencode p/ preservar as 3 edicoes do dono). Gate neo b32afaf7 ja passou make check rc=0 e segue em v2-native-check."
     }
   ],
-  "generation": 88,
-  "next_action": "Registrar reviewer-metrics r2, aplicar os 5 fixes + testes de regressão, rodar testes focados, commitar e verificar se gate b32afaf7 já voltou antes de rodar gate no novo SHA.",
+  "generation": 93,
+  "next_action": "Commitar BEHAVIOR.md + release-notes/v2.43.0.md, aguardar task-34 (v2-native-check em neo) terminar, gerar novo agy-gate.bundle e rodar gate final em neo no HEAD exato, depois push, cut_stable.py --bump minor (clone limpo), watch-release, comment em #643, pull --ff-only preservando edicoes do dono e relatorio final + hey.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -560,7 +588,7 @@
   "status": "in_progress",
   "task_id": "tm_20261220T231210Z_652e1a67",
   "title": "Teste preliminar do harness Antigravity (agy)",
-  "updated_at": "2026-12-21T05:45:46Z",
+  "updated_at": "2026-12-21T05:47:58Z",
   "validations": [
     {
       "at": "2026-12-20T23:17:25Z",
