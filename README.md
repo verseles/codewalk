@@ -4,7 +4,7 @@
 
 # CodeWalk
 
-**A native client for [OpenCode](https://github.com/anomalyco/opencode), [Codex](https://github.com/openai/codex) and Claude Code, on your phone, desktop, and browser.**
+**A native client for [OpenCode](https://github.com/anomalyco/opencode), [Codex](https://github.com/openai/codex), Claude Code and Antigravity, on your phone, desktop, and browser.**
 
 [Install](#install) · [Connect](#connect-to-your-server) · [Features](#features) · [Releases](https://github.com/verseles/codewalk/releases) · [Telegram](https://t.me/codewalkapp)
 
@@ -14,7 +14,7 @@
 
 Your computer or server runs the agents; CodeWalk lets you follow and steer them from any device. Start a task at your desk, then read the answer, approve a command, or send the next prompt from your phone.
 
-CodeWalk 2 needs **OpenCode 2.0.20 or later**, **Codex 0.166 or later**, or **Claude Code 2.1.322 or later** (Codex and Claude Code over SSH, from the Android and desktop apps). Still on OpenCode 1? [Stay on CodeWalk 1](#channels-migration-and-uninstall).
+CodeWalk 2 needs **OpenCode 2.0.20 or later**, **Codex 0.166 or later**, **Claude Code 2.1.322 or later**, or **Antigravity CLI (`agy`) 1.6.1 or later** (Codex, Claude Code and Antigravity over SSH, from the Android and desktop apps). Still on OpenCode 1? [Stay on CodeWalk 1](#channels-migration-and-uninstall).
 
 <details>
 <summary>Watch it on a phone</summary>
@@ -115,6 +115,10 @@ You see the same conversations as in the terminal. A browser cannot open SSH con
 
 Choose **Claude Code** in **Add server**, then enter the computer's address, your user, and a password or private key. It must be a Linux or macOS computer that accepts SSH, with Claude Code signed in, a POSIX `sh`, and a way to keep runs detached (`setsid`, Perl `setsid`, or `systemd-run --user`; with `KillUserProcesses=yes`, lingering enabled and systemd 254 or newer); SFTP is needed for files and attachments. Nothing is installed there beyond CodeWalk's state directory under `~/.local/state/codewalk/claude` (or `XDG_STATE_HOME`). Compare the fingerprint CodeWalk shows with the computer's, which you get with the command shown under **A Codex server** above. You see the same conversations as in the terminal. A browser cannot open SSH connections, so this needs the Android or desktop app.
 
+### An Antigravity server
+
+Choose **Antigravity** in **Add server**, then enter the computer's address, your user, and a password or private key. It must be a Linux computer that accepts SSH, with `agy` 1.6.1 or later signed in, a POSIX `sh`, `flock`, `timeout`, `mkfifo`, `tail`, and a way to keep runs detached (`setsid` or `systemd-run --user`; with `KillUserProcesses=yes`, lingering enabled); SFTP is needed for files and project checks. Nothing is installed there beyond CodeWalk's state directory under `~/.local/state/codewalk/antigravity` (or `XDG_STATE_HOME`) and a per-run idle watchdog. Project and user hooks run on every prompt without asking; conversations started outside CodeWalk open read-only with **Continue in a copy**. Compare the fingerprint CodeWalk shows with the computer's using the command shown under **A Codex server** above. macOS and Windows servers are not supported yet, and a browser cannot open SSH connections, so this needs the Android or desktop app.
+
 ### From the browser
 
 The web app talks to your server directly from your browser, so the server must allow the site:
@@ -151,7 +155,7 @@ Agents use these more when they know about them: [tell your agent what CodeWalk 
 
 See how much you have left before you start a long task. CodeWalk finds the logins on your OpenCode server and shows usage limits, reset times, or balances next to the models:
 
-- **Subscriptions:** ChatGPT (Codex), Claude, Gemini (through the Antigravity CLI on the server), GitHub Copilot, and OpenCode Go.
+- **Subscriptions:** ChatGPT (Codex), Claude, Gemini and Claude/GPT (both groups reported by the Antigravity CLI on the server), GitHub Copilot, and OpenCode Go.
 - **Balances:** OpenRouter, DeepSeek, and OpenCode Zen.
 
 In the browser, ChatGPT and Claude quotas need the Codex CLI and Claude Code on the server, and OpenCode Zen's is not available. Each conversation also shows how full its context is.

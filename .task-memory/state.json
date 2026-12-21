@@ -348,22 +348,38 @@
       "depends": [],
       "id": "CONT9",
       "label": "Fase 4: plataforma lib/platform antigravity + cota Q2 + l10n (comingSoon)",
+      "outcome": "Fase 4 concluida (plataforma lib/platform/sessions/antigravity, cota Q2=B, l10n {harness}, comingSoon e fixes r1/r2 aprovados em r3)",
+      "status": "done",
+      "validation": "neo ec602718 make check rc=0, harness_antigravity 36/36, harness_opencode 836/836"
+    },
+    {
+      "depends": [],
+      "id": "CONT10",
+      "label": "Fase 5: extras verificados (SFTP, PTY, favicon) + smoke",
+      "outcome": "Fase 5 concluida (SFTP, PTY, favicon, mencoes e arquivos de projeto espelhados e cobertos por testes em test/v2/sessions/antigravity)",
+      "status": "done",
+      "validation": "neo ec602718 make check rc=0, test/v2/sessions/antigravity + antigravity_terminal_test + antigravity_project_files_test verdes"
+    },
+    {
+      "depends": [],
+      "id": "CONT11",
+      "label": "Gate local, review loop, squash, push e watch",
+      "outcome": "Gate neo ec602718 verde (exceto 2 flakes pre-existentes harness_claude dash), review r1-r3 aprovado, BEHAVIOR.md + release-notes/v2.43.0.md commitados, push em main, v2.43.0 lancado e #643 comentado (mantida aberta para Fase 6).",
+      "status": "done",
+      "validation": "neo ec602718: make check rc=0, v2-architecture rc=0 (928/8), core 394/394, antigravity 36/36, opencode 836/836, foundations_unit 9/9"
+    },
+    {
+      "depends": [],
+      "id": "CONT12",
+      "label": "Habilitar Antigravity no connect_options e atualizar testes/BEHAVIOR",
       "outcome": "",
       "status": "current",
       "validation": ""
     },
     {
       "depends": [],
-      "id": "CONT10",
-      "label": "Fase 5: extras verificados (SFTP, PTY, favicon) + smoke",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "CONT11",
-      "label": "Gate local, review loop, squash, push e watch",
+      "id": "CONT13",
+      "label": "Validar (testes focados + review/gate se aplicavel), commitar, push e watch-ci",
       "outcome": "",
       "status": "pending",
       "validation": ""
@@ -562,10 +578,26 @@
     {
       "at": "2026-12-21T05:47:58Z",
       "text": "r3 registrado em reviewer-metrics (rvw_20261221T033613Z_e70831fb round=3, useful-common=helperGemini-helium-xhigh); todas as 12 sessoes de helper fechadas com helper_batch.py close. BEHAVIOR.md atualizado (secao V2 Antigravity servers, Q2=B ambos grupos, harness picker comingSoon). release-notes/v2.43.0.md preparado para release minor padrao do flow (sera cortada em clone limpo sob /tmp/opencode p/ preservar as 3 edicoes do dono). Gate neo b32afaf7 ja passou make check rc=0 e segue em v2-native-check."
+    },
+    {
+      "at": "2026-12-21T06:04:55Z",
+      "text": "R0001 resolvido: gate neo ec602718 passou make check rc=0, v2-architecture rc=0 (928 Dart, 8 packages), codewalk_core 394/394, harness_antigravity 36/36 (~1 skip), harness_opencode 836/836 e test_check_v2_foundations 9/9. Avaliacao dos helpers (r1-r3): essenciais/top 2 = helperGemini-helium-xhigh (r1-r3, unico que completou r2 e r3 com 0 alucinacoes; achou 2 warnings + 3 sugestoes reais em r2 e F3/F4/F5 em r1) e helperCC-opus-5.5-high-F (r1, achou F1/F2 criticos); mencoes honrosas = helperCC-haiku-5.5-max (r1: F1/F6/F8), helperGPT-6-luna-max (r1: F7), helperSubqSavant-14-max-S (r1 tardio: null assertion); dispensaveis/falhas tecnicas = Kimi/MiniMax/Step-5 (timeout handshake r1 e r2), Astra (cota ChatGPT r1/r2), Haiku/Opus-F/Luna em r2 (cota 5h ate 06:50 UTC / ChatGPT), Inkling (removidos), DeepSeek (pulado por pico 01-04/06-10 UTC)."
+    },
+    {
+      "at": "2026-12-21T06:24:51Z",
+      "text": "Completed milestone preserved at 2026-12-21T06:06:13Z by agent: delivered=Harness Antigravity CLI (agy) over SSH implementado end-to-end (Fases 0-5) atras de comingSoon (ADR-074, emenda ADR-066 Q2=B, v2-plan §7/§7.3/§17, BEHAVIOR.md, #643 comentada e mantida aberta). Revisoes r1-r3 convergidas (approve, risco low, findings []). Push em main (ec6027189) e release minor v2.43.0 (951298a1d, tag v2.43.0) publicada em clone limpo preservando as 3 edicoes locais do dono. | validation=neo ec6027189: make check rc=0 (analyze 4<=4, python CI/release, flutter test), make v2-architecture rc=0 (928 Dart, 8 pacotes), codewalk_core 394/394, harness_antigravity 36/36 (~1 skip live passado antes contra agy 1.6.1), test_check_v2_foundations 9/9. Local harness_opencode: analyze 0, 836/836. v2-native-check rc=2 apenas pelos 2 flakes pre-existentes harness_claude dash (reproduzidos em 49468265). | residual_risk=Fase 6 (validacao SSH real em dispositivo e remocao de comingSoon) pendente; #643 segue aberta. macOS/Windows/Web nao suportados ainda (ADR-074). 2 flakes pre-existentes harness_claude dash em neo e releitura completa de journal (F11) ficam como follow-up. Squash nao executado porque o working tree contem 3 edicoes locais do dono."
+    },
+    {
+      "at": "2026-12-21T06:24:51Z",
+      "text": "Continuation request: b | reason: Dono escolheu opcao B para habilitar Antigravity (HarnessAvailability.comingSoon -> available) direto na main com push (sem release nova pedida explicitamente; apenas push + watch-ci)."
+    },
+    {
+      "at": "2026-12-21T06:25:31Z",
+      "text": "Dono pediu 'libera um patch, vou dormir' (v2.43.1, modo flow automatico). Pico DeepSeek ativo (06:25 UTC dentro de 06:00-10:00 UTC): nenhum DeepSeek sera usado. Antigravity habilitado em connect_options.dart (comingSoon -> available), testes e BEHAVIOR.md atualizados, release-notes/v2.43.1.md criado."
     }
   ],
-  "generation": 93,
-  "next_action": "Commitar BEHAVIOR.md + release-notes/v2.43.0.md, aguardar task-34 (v2-native-check em neo) terminar, gerar novo agy-gate.bundle e rodar gate final em neo no HEAD exato, depois push, cut_stable.py --bump minor (clone limpo), watch-release, comment em #643, pull --ff-only preservando edicoes do dono e relatorio final + hey.",
+  "generation": 102,
+  "next_action": "Aguardar testes focados, commitar, fazer quick review se aplicavel (apenas helpers fora de pico/cota), rodar gate neo no SHA exato (bundle incremental), push, cortar v2.43.1 (--bump patch) em clone limpo, iniciar make watch-release, comentar #643, pull --ff-only, fechar TM e enviar hey.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -579,7 +611,7 @@
       "id": "R0001",
       "mitigation": "scripted_screens_no_branch: 'agy' em harnessNames acusou string AGY antiga em session_model_chip_label.dart:34; import_rules: 3 arquivos part-of no pacote. Corrigido em 94288ace (manifest so 'antigravity'; scripts com fragmentos antigravitySh* ocultos no barrel; engine fundido em sessions.dart 1187 linhas). Gate 2 rodando (log /tmp/opencode/agy-f0/gate2.log).",
       "stage": "CONT9",
-      "status": "open",
+      "status": "resolved",
       "text": "Validation failed: Gate neo 19d5df89"
     }
   ],
@@ -588,7 +620,7 @@
   "status": "in_progress",
   "task_id": "tm_20261220T231210Z_652e1a67",
   "title": "Teste preliminar do harness Antigravity (agy)",
-  "updated_at": "2026-12-21T05:47:58Z",
+  "updated_at": "2026-12-21T06:26:57Z",
   "validations": [
     {
       "at": "2026-12-20T23:17:25Z",
@@ -693,6 +725,20 @@
       "check": "Fixes da revisão r2 + regressões focadas",
       "criterion": null,
       "evidence": "dart format + dart analyze (harness_antigravity, 0 issues) + dart test 36/36 (~1 live skip); flutter analyze hosts_page/hosts_page_test 0 issues; flutter test hosts_page_test + endpoint_status_view_test 36/36. wc -l antigravity_sessions.dart=1322 (<1500).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-21T06:04:20Z",
+      "check": "Gate final em neo (ec6027189) + packages/harness_opencode",
+      "criterion": null,
+      "evidence": "neo ec602718: make check rc=0 (analyze 4<=4, python CI/release, flutter test), make v2-architecture rc=0 (928 Dart, 8 packages), codewalk_core 394/394, harness_antigravity 36/36 (~1 skip), test_check_v2_foundations 9/9. Local harness_opencode: analyze 0, 836/836. v2-native-check rc=2 apenas pelos 2 flakes pre-existentes harness_claude dash (reproduzidos em 49468265).",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-21T06:26:57Z",
+      "check": "Habilitar Antigravity (testes focados + README + release-notes)",
+      "criterion": null,
+      "evidence": "dart format 0 changed; flutter analyze 0 issues; flutter test connect_options_test + hosts_page_test + antigravity_routing_test + antigravity_servers_test 42/42. release-notes/v2.43.1.md 149/300 chars.",
       "outcome": "pass"
     }
   ]

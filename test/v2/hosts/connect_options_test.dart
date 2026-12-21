@@ -19,14 +19,14 @@ void main() {
     expect(option.selectable, isFalse);
   });
 
-  test('Antigravity is offered for SSH as coming soon, not selectable', () {
+  test('Antigravity is available outside a browser and offers SSH', () {
     final desktop = createConnectOptions(
       browser: false,
     ).resolve('antigravity')!;
     expect(desktop.displayName, 'Antigravity');
-    expect(desktop.availability, HarnessAvailability.comingSoon);
+    expect(desktop.availability, HarnessAvailability.available);
     expect(desktop.methods, {HarnessConnectMethod.ssh});
-    expect(desktop.selectable, isFalse);
+    expect(desktop.selectable, isTrue);
     final browser = createConnectOptions(browser: true).resolve('antigravity')!;
     expect(browser.availability, HarnessAvailability.notInBrowser);
     expect(browser.selectable, isFalse);

@@ -566,8 +566,8 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('the harness picker offers OpenCode, Codex and Claude Code, '
-      'with Antigravity coming soon', (tester) async {
+  testWidgets('the harness picker offers OpenCode, Codex, Claude Code and '
+      'Antigravity', (tester) async {
     final graph = createAppDependencies(
       initialLink: Uri(path: '/hosts'),
       profileRepository: MemoryProfiles(),
@@ -587,15 +587,14 @@ void main() {
         ('opencode', true),
         ('codex', true),
         ('claude', true),
-        // Not selectable until enabled (ADR-074).
-        ('antigravity', false),
+        ('antigravity', true),
       ],
     );
     expect(find.text('OpenCode'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('add-harness')));
     await tester.pumpAndSettle();
     expect(find.text('Claude Code · Coming soon'), findsNothing);
-    expect(find.text('Antigravity · Coming soon'), findsOneWidget);
+    expect(find.text('Antigravity · Coming soon'), findsNothing);
     await tester.tap(find.text('Codex').last);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('ssh-user')), findsOneWidget);
@@ -606,11 +605,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('ssh-user')), findsOneWidget);
     expect(find.byKey(const ValueKey('pairing-link')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('add-harness')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Antigravity').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ssh-user')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pairing-link')), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  test('a browser lists Codex and Claude Code without offering them', () {
-    for (final kind in ['codex', 'claude']) {
+  test('a browser lists SSH harnesses without offering them', () {
+    for (final kind in ['codex', 'claude', 'antigravity']) {
       final option = createConnectOptions(browser: true).resolve(kind)!;
       expect(option.selectable, isFalse);
       expect(option.availability, HarnessAvailability.notInBrowser);
