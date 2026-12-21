@@ -94,7 +94,7 @@ final class AntigravityLiveHandle
   SessionStopState get stopState =>
       _closed ? const SessionStopState() : _slot.stopState(session);
   @override
-  bool get canStop => _mutable && _slot.canStop(session);
+  bool get canStop => !_closed && _slot.canStop(session);
   @override
   Future<void> stop({required CommandId id}) async {
     if (canStop) await _slot.stop(session, id);

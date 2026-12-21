@@ -410,6 +410,7 @@ final class AntigravitySessions {
     CommandId id,
     Future<CommandReceipt> Function(_Watch w) action, {
     bool allowClaim = false,
+    bool allowWhenHeld = false,
   }) async {
     final w = _watches[ref];
     if (w == null) return _failure(ref, id, const _Unavailable('notWatched'));
@@ -417,7 +418,7 @@ final class AntigravitySessions {
       try {
         if (!_current(w) ||
             w.phase != AntigravityWatchPhase.live ||
-            w.heldExternally ||
+            (w.heldExternally && !allowWhenHeld) ||
             (!w.owned && !allowClaim)) {
           throw _Unavailable(
             w.heldExternally ? 'heldExternally' : 'ownershipUnavailable',
@@ -468,7 +469,7 @@ final class AntigravitySessions {
     return _send(w, id, call);
   });
   Future<CommandReceipt> interrupt(SessionRef ref, CommandId id) =>
-      _mutate(ref, id, (w) async {
+      _mutate(ref, id, allowWhenHeld: true, (w) async {
         if (w.events?.activePromptId == null) throw const _Unavailable('idle');
         return _send(
           w,
@@ -477,7 +478,7 @@ final class AntigravitySessions {
         );
       });
   Future<CommandReceipt> stopRun(SessionRef ref, CommandId id) =>
-      _mutate(ref, id, (w) async {
+      _mutate(ref, id, allowWhenHeld: true, (w) async {
         final live = w.run == null
             ? (await runs.listRuns(
                 ref.nativeId,
@@ -565,6 +566,12 @@ final class AntigravitySessions {
       await _claim(w, cwd);
     }
     if (w.run != null) {
+      if ((await runs.held([w.ref.nativeId])).contains(w.ref.nativeId)) {
+        _check(w);
+        _markHeld(w);
+        throw const _Unavailable('heldExternally');
+      }
+      _check(w);
       for (final call in calls) {
         await _control(w, AcpRequest(_ids.next(), call.method, call.params));
       }
@@ -1059,6 +1066,7 @@ extension _Engine on AntigravitySessions {
   }
 
   void _stampOwnership(_Watch w) {
+    if (!_current(w)) return;
     if (w.heldExternally) w.heldStampedAt = _now();
     if (store.peek(w.ref) != null) {
       store.apply(
@@ -1077,6 +1085,7 @@ extension _Engine on AntigravitySessions {
   Future<void> _claim(_Watch w, String cwd) async {
     try {
       await runs.own(w.ref.nativeId, cwd);
+      _check(w);
       w.owned = true;
       w.heldExternally = false;
       w.heldStampedAt = null;
@@ -1084,6 +1093,7 @@ extension _Engine on AntigravitySessions {
       _stampOwnership(w);
     } on AntigravityRunException catch (error) {
       if (error.exitCode != 9) rethrow;
+      _check(w);
       _markHeld(w);
       throw const _Unavailable('heldExternally');
     }
@@ -1113,9 +1123,11 @@ extension _Engine on AntigravitySessions {
     }
     if (w.run != null) {
       if ((await runs.held([w.ref.nativeId])).contains(w.ref.nativeId)) {
+        _check(w);
         _markHeld(w);
         throw const _Unavailable('heldExternally');
       }
+      _check(w);
       if (!w.resumed || w.attachment == null) {
         throw const _Unavailable('runNotReady');
       }
@@ -1389,7 +1401,7 @@ extension _Engine on AntigravitySessions {
               w.ref.nativeId,
             ])).contains(w.ref.nativeId);
             if (!w.owned && w.heldExternally) {
-              if (!held) {
+              if (!held || w.phase == AntigravityWatchPhase.failed) {
                 await _hydrate(w);
               } else if (w.heldStampedAt == null ||
                   _now().difference(w.heldStampedAt!) >=
@@ -1399,7 +1411,7 @@ extension _Engine on AntigravitySessions {
               return;
             }
             if (held != w.heldExternally) {
-              if (held) {
+              if (held && w.phase != AntigravityWatchPhase.failed) {
                 _markHeld(w);
               } else {
                 await _hydrate(w);

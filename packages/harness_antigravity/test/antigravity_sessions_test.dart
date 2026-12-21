@@ -310,11 +310,22 @@ void main() {
       expect(sessions.isReadOnly(s), isTrue);
       expect(sessions.ownership(s)?.kind, OwnershipKind.runningElsewhere);
       expect(sessions.ownership(s)?.proof?.source, 'antigravity-presence');
+      expect(
+        (await sessions.setModel(
+          s,
+          'other',
+          const CommandId('sel-held'),
+        )).reason,
+        'heldExternally',
+      );
+      accepted(await sessions.stopRun(s, const CommandId('stop-held')));
+      expect(sessions.liveRun(s), isNull);
+      expect(sessions.isReadOnly(s), isTrue);
       holder.stdin.writeln();
       expect(await holder.exitCode, 0);
       expect(await sessions.refreshOwnership(s), isTrue);
       expect(sessions.isReadOnly(s), isFalse);
-      expect(sessions.ownership(s)?.kind, OwnershipKind.liveShared);
+      expect(sessions.ownership(s)?.kind, OwnershipKind.hostOwned);
     },
   );
 

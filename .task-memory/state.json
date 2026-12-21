@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 17,
+  "artifact_seq": 18,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -272,6 +272,22 @@
       "stage": "CONT14",
       "supersedes": null,
       "title": "ART-REVIEWER-LEDGER round 1 antigravity-presence-lock (54b85bfc5)"
+    },
+    "A0018": {
+      "active": true,
+      "bytes": 266,
+      "created_at": "2026-12-21T07:56:07Z",
+      "evidence": "w002-continue/index.json",
+      "id": "A0018",
+      "impact": "3 relatorios r2 para julgar",
+      "origin": "helper_batch.py w002-continue",
+      "path": "artifacts/tm_20261220T231210Z_652e1a67/A0018.md",
+      "purpose": "Re-review r2 antigravity-presence-lock (haiku, opus-F, gemini)",
+      "rerun_when": "somente critical validado",
+      "sha256": "0eab16819529b393dc41141b32c77e83a4f1557149fc002621f9522a3eb6e18d",
+      "stage": "CONT14",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER round 2 antigravity-presence-lock (db83694f3)"
     }
   },
   "checklist": [
@@ -678,10 +694,18 @@
     {
       "at": "2026-12-21T07:40:05Z",
       "text": "ART-REVIEW-JUDGMENT r1 antigravity-presence-lock (54b85bfc5): 3 entregues (todos high-value: haiku, opus-F, gemini), 1 failed handshake cota ChatGPT (luna). Sem dissent (ambos achados de opus-F aceitos). Aceitos: W1 antigravity_outbox.dart mapear heldExternally -> rejected (haiku,gemini); W2 checar runs.held tambem com w.run vivo em list/_hydrate/_ensureRun/_tick/_mutate/isReadOnly/ownership (opus-F); W3 refreshOwnership dentro de w.serial (haiku,gemini); S1 flock -s -n (opus-F); S2 command -v flock antes de -e + guarda dir/exec nos pais (gemini); S3 proof.source alinhado ao kind (gemini); S4 preservar heldExternally durante _hydrate + fase!=live !owned readonly (gemini); S5 _claim emitir SessionInfoChanged + AntigravityListChange.sessions (haiku,gemini); S6 restamp periodico 60s de runningElsewhere (haiku); S7 ajustar texto ADR-074 item 6 + $HOME confiavel (haiku); S8 testes HOME/symlink/flock-s/select-claim/live-run-held/outbox-rejected (haiku,gemini)."
+    },
+    {
+      "at": "2026-12-21T07:42:43Z",
+      "text": "Review r2 op_d921ba8f6aa2 (boundary 1373ab9a1..db83694f3, fix commit db83694f3): job key antigravity-presence-lock-20261221T072800Z-f3a9, dir /home/ubuntu/MEGA/WORK/codewalk, ROLE 'INDEPENDENT CODE REVIEW HELPER', WORK ITEM 'antigravity-presence-lock', resume=[haiku, opus-F, gemini]. Gate neo em paralelo no db83694f3."
+    },
+    {
+      "at": "2026-12-21T09:43:02Z",
+      "text": "ART-REVIEW-JUDGMENT r2 antigravity-presence-lock (db83694f3): 3 entregues (haiku, opus-F, gemini — todos high-value). Aceitos: W1 permitir stopRun/interrupt (decoupling canStop) quando w.run vivo e heldExternally, mantendo send/select/answer recusados (haiku, opus-F; nota: recusar allow_once evita escrita paralela enquanto Stop/Interrupt encerra o run); W2 retentar _hydrate em _tick quando phase==failed mesmo held (gemini); W3 _check(w)/_current(w) apos awaits em _claim/_ensureRun/_stampOwnership (gemini); S1 select checa runs.held quando w.run!=null (gemini); W4 atualizar BEHAVIOR.md:1112 + ADR.md:4644 + release-notes/v2.44.0.md. Mantidos como follow-up/risco residual: symlinked ~/.gemini dotfile (invariante estrita de seguranca ADR-074), hostOwned proof 5min, teste AGY_LIVE presence lock. Cap da segunda re-revisao atingido sem critical: nenhuma rodada adicional (flow + conclua)."
     }
   ],
-  "generation": 121,
-  "next_action": "Registrar reviewer-metrics r1, enviar hey, aplicar todos os fixes aceitos + testes, commitar nova boundary, rodar re-review r2 (haiku, opus-F, gemini) e gate neo em paralelo.",
+  "generation": 126,
+  "next_action": "Registrar reviewer-metrics r2, fechar helpers, aplicar fixes r2 + testes focados, commitar, rodar gate neo no SHA final, push, cortar v2.44.0 em clone limpo, watch-release, comentar #643, pull --ff-only, fechar TM e enviar hey.",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -704,7 +728,7 @@
   "status": "in_progress",
   "task_id": "tm_20261220T231210Z_652e1a67",
   "title": "Teste preliminar do harness Antigravity (agy)",
-  "updated_at": "2026-12-21T07:42:19Z",
+  "updated_at": "2026-12-21T09:44:19Z",
   "validations": [
     {
       "at": "2026-12-20T23:17:25Z",
@@ -851,6 +875,13 @@
       "check": "Fixes r1 presence-lock + testes focados + release-notes/v2.44.0.md",
       "criterion": null,
       "evidence": "dart format 0 changed; harness_antigravity dart analyze 0 issues, dart test 38/38 (~1 live skip); antigravity_outbox_test + antigravity_live_app_test + antigravity_catalog_test flutter analyze 0 issues, flutter test 12/12. antigravity_sessions.dart=1435 (<1500). release-notes/v2.44.0.md 193/300 chars.",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-21T09:44:19Z",
+      "check": "Fixes r2 presence-lock + testes focados + release-notes/v2.44.0.md",
+      "criterion": null,
+      "evidence": "dart format 4 files (1 changed); release-notes/v2.44.0.md OK; harness_antigravity dart analyze 0 issues, dart test 38/38 (~1 skip); slot/live_handle flutter analyze 0 issues; outbox+live_app+catalog flutter test 12/12. antigravity_sessions.dart=1447 (<1500).",
       "outcome": "pass"
     }
   ]

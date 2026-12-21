@@ -449,7 +449,8 @@ final class AntigravitySlot {
 
   bool canStop(SessionRef ref) {
     final execution = sessions.store.peek(ref)?.execution?.kind.known;
-    return _mutable(ref) &&
+    return _current &&
+        _phase(ref).$1 == SessionLivePhase.live &&
         sessions.isAttached(ref) &&
         !sessions.stopRequested(ref) &&
         !stopState(ref).busy &&
