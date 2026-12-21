@@ -2,6 +2,15 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.43.1 - 2026-12-21
+
+> 📣 Antigravity servers over SSH are now selectable when adding a server on Android and desktop (Linux servers running agy 1.6.1+; disabled in browsers).
+
+### Servers and SSH
+
+- **Antigravity enabled:** Antigravity is no longer marked "Coming soon" in the Add server harness picker on Android and desktop apps, so you can now connect to Linux servers running `agy 1.6.1` or newer over SSH. Browsers still list it as unavailable because browsers cannot open SSH connections.
+- **Note:** this release enables Antigravity ahead of full real-device SSH validation; macOS and Windows servers remain unsupported for now (ADR-074).
+
 ## v2.43.0 - 2026-12-21
 
 > 📣 Antigravity quotas now show both limit groups (Gemini and Claude/GPT), SSH status messages name the right harness (legacy SSH servers show Codex instead of OpenCode), and Antigravity appears in the server picker as coming soon.
