@@ -212,6 +212,138 @@ void main() {
     },
   );
 
+  group('questions and plans', () {
+    late List<SessionEvent> Function(String line) project;
+
+    setUp(() {
+      final events = ClaudeEvents(
+        session: const SessionRef(
+          HostId('host'),
+          HarnessInstanceId('harness'),
+          'id',
+        ),
+      );
+      var seq = BigInt.zero;
+      project = (line) => events.project(
+        ClaudeFrame.parse(line),
+        next: () =>
+            StreamPosition(id: 'id', epoch: 'epoch', seq: seq += BigInt.one),
+        receivedAt: DateTime.utc(2026),
+      );
+    });
+
+    InteractionRequest open(String tool, ClaudeJson input) => project(
+      jsonEncode(_request('r', tool, input)),
+    ).whereType<InteractionOpened>().single.request;
+    InteractionResponse? answered(String line) => project(
+      line,
+    ).whereType<InteractionResolved>().single.resolution.response;
+
+    ClaudeJson question({required bool multiple}) => {
+      'questions': [
+        {
+          'question': 'Which ones?',
+          'header': 'Options',
+          'multiSelect': multiple,
+          'options': [
+            {'label': 'A', 'description': 'The first'},
+            {'label': 'B, or C'},
+          ],
+        },
+      ],
+    };
+
+    for (final multiple in [false, true]) {
+      test('a typed answer goes and comes back whole, '
+          '${multiple ? 'among several' : 'alone'}', () {
+        final input = question(multiple: multiple);
+        final request = open('AskUserQuestion', input);
+        final field = request.form!.fields.single;
+        expect(field.acceptsCustom, isTrue);
+        expect(field.options.first.description, 'The first');
+        const typed = 'Neither, but D, please';
+        final response = FormResponse(
+          FormAnswers({
+            'Which ones?': multiple
+                ? MultiSelectAnswer(const ['A', typed])
+                : const SingleSelectAnswer(typed),
+          }),
+        );
+        expect(request.validateResponse(response), isEmpty);
+        final line = claudeAnswerLine(
+          ClaudeFrame.parse(jsonEncode(_request('r', 'AskUserQuestion', input)))
+              as PermissionRequest,
+          response,
+        )!;
+        final sent = _answerBody(line);
+        expect(sent['behavior'], 'allow');
+        expect(sent['updatedInput'], {
+          ...input,
+          'answers': {
+            'Which ones?': multiple ? ['A', typed] : typed,
+          },
+        });
+        expect((answered(line)! as FormResponse).answers.toJson(), {
+          'Which ones?': multiple ? ['A', typed] : typed,
+        });
+      });
+    }
+
+    for (final (joined, labels) in [
+      ('A, B, or C', ['A', 'B, or C']),
+      ('B, or C,A', ['B, or C', 'A']),
+      ('A, not B, or D', ['A', 'not B, or D']),
+      ('this, that, A', ['this, that', 'A']),
+      ('this, that', ['this, that']),
+    ]) {
+      test('labels joined elsewhere as "$joined" are told apart', () {
+        final input = question(multiple: true);
+        open('AskUserQuestion', input);
+        final response = answered(
+          answerQuestionLine('r', input, {'Which ones?': joined}),
+        );
+        expect((response! as FormResponse).answers.toJson(), {
+          'Which ones?': labels,
+        });
+      });
+    }
+
+    test('a plan comes with the request, whole and once', () {
+      final plan = List.filled(3000, 'Step of a long plan').join('\n');
+      final request = open('ExitPlanMode', {
+        'plan': plan,
+        'planFilePath': '/home/user/.claude/plans/p.md',
+      });
+      expect(request.kind.known, InteractionKind.planApproval);
+      final subject = request.subject!.value! as ClaudeJson;
+      expect(subject['plan'], plan);
+      expect(subject['input'], {
+        'planFilePath': '/home/user/.claude/plans/p.md',
+      });
+      expect(request.automaticChoice, isNull);
+    });
+
+    test('a plan is refused with the note as its reason', () {
+      final frame =
+          ClaudeFrame.parse(
+                jsonEncode(_request('r', 'ExitPlanMode', {'plan': 'Do it'})),
+              )
+              as PermissionRequest;
+      project(jsonEncode(_request('r', 'ExitPlanMode', {'plan': 'Do it'})));
+      final line = claudeAnswerLine(
+        frame,
+        ApprovalResponse('deny', note: 'Add tests first'),
+      )!;
+      expect(_answerBody(line), {
+        'behavior': 'deny',
+        'message': 'Add tests first',
+      });
+      final response = answered(line)! as ApprovalResponse;
+      expect(response.choiceId, 'deny');
+      expect(response.note, 'Add tests first');
+    });
+  });
+
   test(
     'message start correlates deltas without explicit IDs to block ordinals',
     () {
@@ -580,4 +712,8 @@ ClaudeJson _decode(String line) {
 }
 
 ClaudeJson _body(String line) =>
+    (_decode(line)['response'] as ClaudeJson)['response'] as ClaudeJson;
+
+/// What an answer line tells Claude Code about its request.
+ClaudeJson _answerBody(String line) =>
     (_decode(line)['response'] as ClaudeJson)['response'] as ClaudeJson;

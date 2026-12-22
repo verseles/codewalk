@@ -13,6 +13,8 @@ NEW_KEYS = (
     "liveFormSecretToggle",
     "liveFormSelectOption",
     "liveFormCustomAnswer",
+    "liveFormMinSelections",
+    "liveFormMaxSelections",
 )
 COPY = {
     "en": (
@@ -30,6 +32,8 @@ COPY = {
         "Toggle secret visibility",
         "Select an option",
         "Custom answer",
+        "Choose at least {count}.",
+        "Choose at most {count}.",
     ),
     "pt": (
         "Enviar",
@@ -46,6 +50,8 @@ COPY = {
         "Alternar visibilidade do segredo",
         "Selecione uma opção",
         "Resposta personalizada",
+        "Escolha pelo menos {count}.",
+        "Escolha no máximo {count}.",
     ),
     "es": (
         "Enviar",
@@ -62,6 +68,8 @@ COPY = {
         "Alternar visibilidad del secreto",
         "Selecciona una opción",
         "Respuesta personalizada",
+        "Elige al menos {count}.",
+        "Elige como máximo {count}.",
     ),
     "fr": (
         "Envoyer",
@@ -78,6 +86,8 @@ COPY = {
         "Afficher/masquer le secret",
         "Sélectionnez une option",
         "Réponse personnalisée",
+        "Choisissez-en au moins {count}.",
+        "Choisissez-en au plus {count}.",
     ),
     "de": (
         "Absenden",
@@ -94,6 +104,8 @@ COPY = {
         "Geheimnis ein-/ausblenden",
         "Eine Option auswählen",
         "Benutzerdefinierte Antwort",
+        "Mindestens {count} auswählen.",
+        "Höchstens {count} auswählen.",
     ),
     "it": (
         "Invia",
@@ -110,6 +122,8 @@ COPY = {
         "Mostra/nascondi segreto",
         "Seleziona un’opzione",
         "Risposta personalizzata",
+        "Scegline almeno {count}.",
+        "Scegline al massimo {count}.",
     ),
     "ru": (
         "Отправить",
@@ -126,6 +140,8 @@ COPY = {
         "Показать/скрыть секрет",
         "Выберите вариант",
         "Свой ответ",
+        "Минимум вариантов: {count}.",
+        "Максимум вариантов: {count}.",
     ),
     "ja": (
         "送信",
@@ -142,6 +158,8 @@ COPY = {
         "シークレットの表示を切り替え",
         "選択してください",
         "カスタム回答",
+        "{count}件以上選択してください。",
+        "選択できるのは{count}件までです。",
     ),
     "ko": (
         "제출",
@@ -158,6 +176,8 @@ COPY = {
         "비밀 정보 표시 전환",
         "옵션을 선택하세요",
         "사용자 정의 답변",
+        "{count}개 이상 선택하세요.",
+        "최대 {count}개까지 선택하세요.",
     ),
     "zh": (
         "提交",
@@ -174,6 +194,8 @@ COPY = {
         "切换密钥可见性",
         "请选择一个选项",
         "自定义回答",
+        "请至少选择 {count} 项。",
+        "最多选择 {count} 项。",
     ),
     "hi": (
         "जमा करें",
@@ -190,6 +212,8 @@ COPY = {
         "गोपनीय दृश्यता टॉगल करें",
         "एक विकल्प चुनें",
         "कस्टम उत्तर",
+        "कम से कम {count} चुनें।",
+        "अधिकतम {count} चुनें।",
     ),
     "bn": (
         "জমা দিন",
@@ -206,6 +230,8 @@ COPY = {
         "গোপন তথ্যের দৃশ্যমানতা টগল করুন",
         "একটি বিকল্প নির্বাচন করুন",
         "কাস্টম উত্তর",
+        "অন্তত {count}টি বেছে নিন।",
+        "সর্বোচ্চ {count}টি বেছে নিন।",
     ),
     "ar": (
         "إرسال",
@@ -222,6 +248,8 @@ COPY = {
         "تبديل رؤية السر",
         "اختر خيارًا",
         "إجابة مخصصة",
+        "الحد الأدنى للاختيارات: {count}.",
+        "الحد الأقصى للاختيارات: {count}.",
     ),
     "ur": (
         "جمع کروائیں",
@@ -238,5 +266,7 @@ COPY = {
         "خفیہ کی نمائش تبدیل کریں",
         "ایک اختیار منتخب کریں",
         "اپنی مرضی کا جواب",
+        "کم از کم {count} منتخب کریں۔",
+        "زیادہ سے زیادہ {count} منتخب کریں۔",
     ),
 }

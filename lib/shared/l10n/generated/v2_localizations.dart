@@ -1157,6 +1157,18 @@ abstract class V2Localizations {
   /// **'Could not read this QR. Use a PNG/JPEG image or paste the link.'**
   String get pairingCaptureError;
 
+  /// How to get a pairing link or QR code; {command} is what to run on the server
+  ///
+  /// In en, this message translates to:
+  /// **'On the server, run {command}, then scan the QR code it shows or paste one of its links.'**
+  String pairingCommandHint(String command);
+
+  /// Above the addresses a pairing QR code offers for one server
+  ///
+  /// In en, this message translates to:
+  /// **'This server has several addresses. The first one that answers will be used.'**
+  String get pairingAddresses;
+
   /// V2 pairing and credential lifecycle
   ///
   /// In en, this message translates to:
@@ -2501,6 +2513,12 @@ abstract class V2Localizations {
   /// **'The server did not accept this message. Your text was kept.'**
   String get composerNoticeRejected;
 
+  /// A message refused because the session's folder was deleted or moved on the server
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation’s folder no longer exists on the server. Your text was kept. Restore the folder or start a new conversation in another project.'**
+  String get composerNoticeFolderMissing;
+
   /// V2 live session composer
   ///
   /// In en, this message translates to:
@@ -2824,6 +2842,18 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Custom answer'**
   String get liveFormCustomAnswer;
+
+  /// V2 interactive form cards
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least {count}.'**
+  String liveFormMinSelections(int count);
+
+  /// V2 interactive form cards
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at most {count}.'**
+  String liveFormMaxSelections(int count);
 
   /// CodeWalk UI string — chatMessageLargeMessageTruncated
   ///
@@ -3934,6 +3964,24 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Search conversations'**
   String get chatSearchConversations;
+
+  /// Section of the session list search: matches on the rest of the server
+  ///
+  /// In en, this message translates to:
+  /// **'Elsewhere on this server'**
+  String get sessionsSearchElsewhere;
+
+  /// Spoken label while the session list search asks the server
+  ///
+  /// In en, this message translates to:
+  /// **'Searching the rest of this server'**
+  String get sessionsSearchElsewhereLoading;
+
+  /// Session list search: the server search failed; followed by Retry
+  ///
+  /// In en, this message translates to:
+  /// **'The rest of this server could not be searched'**
+  String get sessionsSearchElsewhereFailed;
 
   /// CodeWalk UI string — chatSortOldest
   ///
@@ -7192,6 +7240,18 @@ abstract class V2Localizations {
   /// **'SVG image'**
   String get svgImageLabel;
 
+  /// Button on a code block: wrap the long lines of every code block
+  ///
+  /// In en, this message translates to:
+  /// **'Wrap lines'**
+  String get codeWrapLines;
+
+  /// Button on a code block: stop wrapping the long lines of code blocks
+  ///
+  /// In en, this message translates to:
+  /// **'Unwrap lines'**
+  String get codeUnwrapLines;
+
   /// Spoken label of a reply the agent offered as a button (#635)
   ///
   /// In en, this message translates to:
@@ -7593,6 +7653,42 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Reject'**
   String get livePermissionReject;
+
+  /// Approval of a plan before the agent works on it
+  ///
+  /// In en, this message translates to:
+  /// **'Plan waiting for your approval'**
+  String get livePlanTitle;
+
+  /// Approval of a plan before the agent works on it
+  ///
+  /// In en, this message translates to:
+  /// **'Approve plan'**
+  String get livePlanApprove;
+
+  /// Approval of a plan before the agent works on it
+  ///
+  /// In en, this message translates to:
+  /// **'Keep planning'**
+  String get livePlanKeepPlanning;
+
+  /// Approval of a plan before the agent works on it
+  ///
+  /// In en, this message translates to:
+  /// **'What should change? (optional)'**
+  String get livePlanNoteHint;
+
+  /// Approval of a plan before the agent works on it
+  ///
+  /// In en, this message translates to:
+  /// **'Read the plan'**
+  String get livePlanRead;
+
+  /// Approval of a plan before the agent works on it
+  ///
+  /// In en, this message translates to:
+  /// **'The plan text did not arrive. You can still approve it or keep planning.'**
+  String get livePlanMissing;
 
   /// After the name of a harness a browser cannot reach
   ///

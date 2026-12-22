@@ -28,6 +28,7 @@ final class HarnessOption {
     required this.displayName,
     required this.availability,
     this.methods = const {},
+    this.pairingCommand,
   });
 
   /// The key stored in [EndpointProfile.harnessKind].
@@ -37,6 +38,10 @@ final class HarnessOption {
   final String displayName;
   final HarnessAvailability availability;
   final Set<HarnessConnectMethod> methods;
+
+  /// What the user runs on the server to get a pairing link and its QR code;
+  /// null when there is no such command to name.
+  final String? pairingCommand;
 
   bool get selectable =>
       availability == HarnessAvailability.available && methods.isNotEmpty;

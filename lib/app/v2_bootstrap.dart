@@ -287,6 +287,8 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
                   composerSpellCheck: preferences.composerSpellCheck,
                   composerTips: preferences.composerTips,
                   timelineWidth: preferences.timelineWidth,
+                  wrapCode: preferences.wrapCode,
+                  onWrapCode: preferences.setWrapCode,
                   child: Theme(
                     data: AppTheme.withResponsiveSnackBars(
                       Theme.of(context),

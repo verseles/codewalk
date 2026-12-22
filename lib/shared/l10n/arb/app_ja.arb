@@ -259,6 +259,8 @@
   "@pairingCaptureError": {
     "description": "V2 pairing and credential lifecycle"
   },
+  "pairingCommandHint": "サーバーで {command} を実行し、表示されたQRをスキャンするか、リンクのいずれかを貼り付けてください。",
+  "pairingAddresses": "このサーバーには複数のアドレスがあります。最初に応答したものを使います。",
   "pairingRenew": "トークンを更新",
   "@pairingRenew": {
     "description": "V2 pairing and credential lifecycle"
@@ -1129,6 +1131,7 @@
   "@composerNoticeRejected": {
     "description": "V2 live session composer"
   },
+  "composerNoticeFolderMissing": "この会話のフォルダーはサーバー上にもうありません。入力内容は保持されています。フォルダーを復元するか、別のプロジェクトで新しい会話を始めてください。",
   "composerNoticeCancelled": "メッセージをキャンセルしました。",
   "@composerNoticeCancelled": {
     "description": "V2 live session composer"
@@ -1330,6 +1333,8 @@
   "@liveFormCustomAnswer": {
     "description": "V2 interactive form cards"
   },
+  "liveFormMinSelections": "{count}件以上選択してください。",
+  "liveFormMaxSelections": "選択できるのは{count}件までです。",
   "chatMessageLargeMessageTruncated": "アプリ安定性のため大きなメッセージのプレビューを切り詰めました。",
   "chatMessageToolStatusInProgress": "進行中",
   "chatMessageTruncatedChars": "[{count}文字を切り詰め] {reason}",
@@ -1913,6 +1918,9 @@
   "chatProjectShowFewerSessions": "表示を減らす",
   "chatRecentSessions": "最近のセッション",
   "chatSearchConversations": "会話を検索",
+  "sessionsSearchElsewhere": "このサーバーのほかの場所",
+  "sessionsSearchElsewhereLoading": "このサーバーのほかの場所を検索しています",
+  "sessionsSearchElsewhereFailed": "このサーバーのほかの場所を検索できませんでした",
   "chatSortOldest": "古い順",
   "chatSortRecent": "最近",
   "chatSortSessions": "セッションをソート",
@@ -2949,6 +2957,8 @@
   "quickReplySelectionLocked": "ここではエージェントとモデルを変更できないため、テキストは送信されませんでした。",
   "quickReplyNotSent": "現在は送信できません。テキストは入力欄に残っています。",
   "svgImageLabel": "SVG 画像",
+  "codeWrapLines": "行を折り返す",
+  "codeUnwrapLines": "行を折り返さない",
   "replySendLabel": "返信を送信",
   "sessionTodoNextCompact": "{count}/{total} · 次: {content}",
   "sessionTodoCompletedNext": "タスク {count}/{total} 完了 · 次: {content}",
@@ -3016,6 +3026,12 @@
   "livePermissionAllowSession": "この会話では許可",
   "livePermissionAllowRule": "これを常に許可",
   "livePermissionReject": "拒否",
+  "livePlanTitle": "プランが承認を待っています",
+  "livePlanApprove": "プランを承認",
+  "livePlanKeepPlanning": "計画を続ける",
+  "livePlanNoteHint": "変更してほしい点（任意）",
+  "livePlanRead": "プランを読む",
+  "livePlanMissing": "プランの本文が届きませんでした。このまま承認するか、計画を続けることができます。",
   "serversNotInBrowser": "ブラウザーでは不可",
   "sshNotInBrowser": "このサーバーには SSH で接続しますが、ブラウザーでは開けません。Android、Linux、macOS、Windows のアプリをお使いください。",
   "sshHarnessSignedOut": "このサーバーでは {harness} にサインインしていません。サーバーのターミナルでサインインし、もう一度お試しください。",

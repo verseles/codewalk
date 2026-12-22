@@ -306,6 +306,16 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('mathRendering');
   }
 
+  /// Whether code blocks wrap their long lines; changed from a code block.
+  bool _wrapCode = false;
+  bool get wrapCode => _wrapCode;
+
+  void setWrapCode(bool value) {
+    if (_disposed || _wrapCode == value) return;
+    _wrapCode = value;
+    _changed('wrapCode');
+  }
+
   /// How assistant responses reach the timeline, and whether reasoning,
   /// tool calls, and the session task list show; live and all shown by default.
   ChatRenderMode _chatRenderMode = ChatRenderMode.live;
@@ -589,6 +599,7 @@ class AppPreferencesController extends ChangeNotifier {
         ? null
         : _conversationTextScale,
     'mathRendering': _mathRendering ? null : false,
+    'wrapCode': _wrapCode ? true : null,
     'chatRenderMode': _chatRenderMode == ChatRenderMode.live
         ? null
         : _chatRenderMode.name,
@@ -760,6 +771,8 @@ class AppPreferencesController extends ChangeNotifier {
           scale('conversationTextScale') ?? _conversationTextScale;
       final math = value('mathRendering');
       if (math is bool) _mathRendering = math;
+      final wrapCode = value('wrapCode');
+      if (wrapCode is bool) _wrapCode = wrapCode;
       // An unknown stored mode keeps the default.
       final renderMode = value('chatRenderMode');
       _chatRenderMode =

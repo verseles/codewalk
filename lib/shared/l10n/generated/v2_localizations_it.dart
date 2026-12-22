@@ -592,6 +592,15 @@ class V2LocalizationsIt extends V2Localizations {
       'QR illeggibile. Usa PNG/JPEG o incolla il link.';
 
   @override
+  String pairingCommandHint(String command) {
+    return 'Sul server, esegui $command e scansiona il QR mostrato o incolla uno dei link.';
+  }
+
+  @override
+  String get pairingAddresses =>
+      'Questo server ha più indirizzi. Verrà usato il primo che risponde.';
+
+  @override
   String get pairingRenew => 'Rinnova token';
 
   @override
@@ -1359,6 +1368,10 @@ class V2LocalizationsIt extends V2Localizations {
       'Il server non ha accettato questo messaggio. Il testo è stato mantenuto.';
 
   @override
+  String get composerNoticeFolderMissing =>
+      'La cartella di questa conversazione non esiste più sul server. Il testo è stato mantenuto. Ripristina la cartella o inizia un’altra conversazione in un altro progetto.';
+
+  @override
   String get composerNoticeCancelled => 'Messaggio annullato.';
 
   @override
@@ -1540,6 +1553,16 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get liveFormCustomAnswer => 'Risposta personalizzata';
+
+  @override
+  String liveFormMinSelections(int count) {
+    return 'Scegline almeno $count.';
+  }
+
+  @override
+  String liveFormMaxSelections(int count) {
+    return 'Scegline al massimo $count.';
+  }
 
   @override
   String get chatMessageLargeMessageTruncated =>
@@ -2172,6 +2195,17 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get chatSearchConversations => 'Cerca conversazioni';
+
+  @override
+  String get sessionsSearchElsewhere => 'Altrove su questo server';
+
+  @override
+  String get sessionsSearchElsewhereLoading =>
+      'Ricerca nel resto di questo server';
+
+  @override
+  String get sessionsSearchElsewhereFailed =>
+      'Impossibile cercare nel resto di questo server';
 
   @override
   String get chatSortOldest => 'Meno recenti';
@@ -4159,6 +4193,12 @@ class V2LocalizationsIt extends V2Localizations {
   String get svgImageLabel => 'Immagine SVG';
 
   @override
+  String get codeWrapLines => 'Manda a capo le righe';
+
+  @override
+  String get codeUnwrapLines => 'Non mandare a capo le righe';
+
+  @override
   String get replySendLabel => 'Invia risposta';
 
   @override
@@ -4389,6 +4429,25 @@ class V2LocalizationsIt extends V2Localizations {
 
   @override
   String get livePermissionReject => 'Rifiuta';
+
+  @override
+  String get livePlanTitle => 'Piano in attesa della tua approvazione';
+
+  @override
+  String get livePlanApprove => 'Approva piano';
+
+  @override
+  String get livePlanKeepPlanning => 'Continua a pianificare';
+
+  @override
+  String get livePlanNoteHint => 'Cosa deve cambiare? (facoltativo)';
+
+  @override
+  String get livePlanRead => 'Leggi il piano';
+
+  @override
+  String get livePlanMissing =>
+      'Il testo del piano non è arrivato. Puoi comunque approvarlo o continuare a pianificare.';
 
   @override
   String get serversNotInBrowser => 'non nel browser';

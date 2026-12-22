@@ -638,6 +638,7 @@ class _SessionComposerState extends State<SessionComposer> {
     ComposerNotice.authRequired => l10n.hostsAuthRequired,
     ComposerNotice.rateLimited => l10n.sessionsRateLimited,
     ComposerNotice.sessionGone => l10n.liveEvicted,
+    ComposerNotice.folderMissing => l10n.composerNoticeFolderMissing,
     ComposerNotice.rejected => l10n.composerNoticeRejected,
     ComposerNotice.cancelled => l10n.composerNoticeCancelled,
     ComposerNotice.deliveredFirst => l10n.composerNoticeDeliveredFirst,

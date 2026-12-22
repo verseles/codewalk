@@ -3,12 +3,11 @@ import 'dart:convert';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_permission_reply.dart';
-import '../../shared/widgets/app_indeterminate_progress.dart';
+import 'session_interaction_cards.dart';
 import 'session_live_controller.dart';
 
 /// Manual permission cards for the live session's resident requests. Each
@@ -27,77 +26,16 @@ class SessionPermissionCards extends StatelessWidget {
   final double maxHeight;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: live,
-    builder: (context, _) {
-      // Only a lease without a reply port keeps the read-only contract; the
-      // needs-you line still signals. A resident card stays mounted while the
-      // lease is not current (actions disabled) instead of dropping the note.
-      final all = [
-        for (final request
-            in live.state?.interactions ?? const <InteractionRequest>[])
-          if (request.kind.known == InteractionKind.permission &&
-              live.supportsReplies)
-            request,
-      ];
-      // The session's own requests first, then sub-agent requests grouped by
-      // child in order of first appearance.
-      final children = <SessionRef>[];
-      for (final request in all) {
-        final child = permissionChildOf(live.session, request);
-        if (child != null && !children.contains(child)) children.add(child);
-      }
-      final requests = [
-        for (final r in all)
-          if (permissionChildOf(live.session, r) == null) r,
-        for (final child in children)
-          for (final r in all)
-            if (permissionChildOf(live.session, r) == child) r,
-      ];
-      if (requests.isEmpty) return const SizedBox.shrink();
-      return ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final request in requests)
-                _PermissionCard(
-                  key: ValueKey(
-                    'live-permission-${permissionKeyOf(live.session, request)}',
-                  ),
-                  live: live,
-                  request: request,
-                ),
-            ],
-          ),
-        ),
-      );
-    },
+  Widget build(BuildContext context) => SessionInteractionCards(
+    live: live,
+    shows: (request) => request.kind.known == InteractionKind.permission,
+    maxHeight: maxHeight,
+    cardBuilder: (request, keyId) => _PermissionCard(
+      key: ValueKey('live-permission-$keyId'),
+      live: live,
+      request: request,
+    ),
   );
-}
-
-/// The child session that owns [request] when it is a sub-agent request shown
-/// in [session]; null for the session's own requests.
-SessionRef? permissionChildOf(SessionRef session, InteractionRequest request) {
-  final owner = request.owner;
-  return owner is SessionOwner && owner.session != session
-      ? owner.session
-      : null;
-}
-
-/// Widget key part unique across the session and its children, whose native
-/// ids live in separate scopes. A request owned by anything other than the
-/// very session it is shown in (a different project's request, a global one)
-/// shares no id namespace with it either, so the owning scope disambiguates.
-String permissionKeyOf(SessionRef session, InteractionRequest request) {
-  final child = permissionChildOf(session, request);
-  if (child != null) return '${child.nativeId}/${request.id.value}';
-  final owner = request.owner;
-  return owner is SessionOwner
-      ? request.id.value
-      : '${owner.scopeKey}/${request.id.value}';
 }
 
 /// Finite copy for a reply state; pure and unit-tested. Never raw server text.
@@ -233,7 +171,7 @@ class _PermissionCardState extends State<_PermissionCard> {
   bool _showNote = false;
 
   SessionRef? get _child =>
-      permissionChildOf(widget.live.session, widget.request);
+      interactionChildOf(widget.live.session, widget.request);
 
   /// A request owned by anything other than a session is never answerable, so
   /// its card must not share the viewed session's reply and note slots with a
@@ -268,8 +206,8 @@ class _PermissionCardState extends State<_PermissionCard> {
     final live = widget.live;
     final request = widget.request;
     final l10n = context.v2L10n;
-    final child = permissionChildOf(live.session, request);
-    final keyId = permissionKeyOf(live.session, request);
+    final child = interactionChildOf(live.session, request);
+    final keyId = interactionKeyOf(live.session, request);
     // Same independence as the draft above: a foreign card never reflects
     // the viewed session's reply progress or notice.
     final state = _foreign
@@ -311,25 +249,8 @@ class _PermissionCardState extends State<_PermissionCard> {
             if (child != null)
               Padding(
                 padding: const EdgeInsetsDirectional.only(bottom: 4),
-                child: Row(
+                child: InteractionChildBadge(
                   key: ValueKey('live-permission-child-$keyId'),
-                  children: [
-                    Icon(
-                      Symbols.subdirectory_arrow_right,
-                      size: 16,
-                      color: scheme.onSecondaryContainer,
-                    ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        l10n.livePermissionChildBadge,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(color: scheme.onSecondaryContainer),
-                      ),
-                    ),
-                  ],
                 ),
               ),
             Text(request.title, style: Theme.of(context).textTheme.titleSmall),
@@ -524,23 +445,11 @@ class _PermissionCardState extends State<_PermissionCard> {
                 ],
               ),
             ],
-            if (busy)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: AppIndeterminateBar(),
-              ),
-            if (notice != null)
-              Semantics(
-                container: true,
-                liveRegion: true,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    notice,
-                    key: ValueKey('live-permission-notice-$keyId'),
-                  ),
-                ),
-              ),
+            InteractionReplyStatus(
+              state: state,
+              notice: notice,
+              noticeKey: ValueKey('live-permission-notice-$keyId'),
+            ),
           ],
         ),
       ),

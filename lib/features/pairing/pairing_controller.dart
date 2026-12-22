@@ -46,9 +46,13 @@ class PairingController extends ChangeNotifier {
     captureError = null;
     _attempted = false;
     candidate = pairing.parse(text);
-    if (candidate == null ||
-        (profile != null && candidate!.endpoint != profile.endpoint)) {
-      candidate = null;
+    if (profile != null) {
+      // A repair keeps the profile's own address, whatever else is offered.
+      candidate = candidate?.endpoints.contains(profile.endpoint) == true
+          ? candidate!.at(profile.endpoint)
+          : null;
+    }
+    if (candidate == null) {
       receipt = const PairingResult(PairingStatus.invalidInput);
     }
     _notify();
@@ -107,6 +111,10 @@ class PairingController extends ChangeNotifier {
     if (_disposed || generation != _generation) return;
     _task = null;
     receipt = result;
+    // The address that took the code is the one checked again and saved.
+    if (result.endpoint case final used? when result.credential != null) {
+      candidate = selected.at(used);
+    }
     // A browser reach check that failed never sent the code, so the same
     // link can be tried again once the server allows the site.
     if (codeUnspent) _attempted = false;

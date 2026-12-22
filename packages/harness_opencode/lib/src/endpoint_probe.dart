@@ -48,7 +48,11 @@ final class OpenCodeEndpointProbe {
         );
       }
       if (info.status == 401 || info.status == 403) {
-        return const EndpointAssessment(EndpointStatus.authenticationRequired);
+        final json = info.json;
+        return EndpointAssessment(
+          EndpointStatus.authenticationRequired,
+          fromHarness: json is Map && json['_tag'] == 'UnauthorizedError',
+        );
       }
       final server = OpenCodeServerInfo.tryParse(info.json);
       if (info.status == 500 || info.status == 503) {

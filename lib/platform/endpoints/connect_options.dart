@@ -13,6 +13,7 @@ HarnessOptions createConnectOptions({bool browser = kIsWeb}) => HarnessOptions(
         HarnessConnectMethod.pairingLink,
         HarnessConnectMethod.manualPassword,
       },
+      pairingCommand: 'opencode pair',
     ),
     HarnessOption(
       kind: 'codex',

@@ -136,6 +136,51 @@ void main() {
       expect(local.candidate!.challenge, 'fake-test-code-b');
     },
   );
+  test('the address that took the code is the one saved', () async {
+    final used = Uri.parse('http://127.0.0.1:4096/');
+    adapter.reply = PairingResult(
+      PairingStatus.ready,
+      credential: adapter.reply.credential,
+      assessment: adapter.reply.assessment,
+      endpoint: used,
+    );
+    controller.input('fake-test-qr');
+    expect(controller.candidate!.endpoints, hasLength(2));
+    await controller.confirm();
+    expect(adapter.redeemed!.endpoints, hasLength(2));
+    expect(controller.candidate!.endpoints, [used]);
+    expect(await controller.save('Box'), isTrue);
+    expect(repo.profiles.single.endpoint, used);
+  });
+
+  test('no address answered: all of them can be tried again', () async {
+    adapter.reply = const PairingResult(
+      PairingStatus.unreachable,
+      assessment: EndpointAssessment(EndpointStatus.unreachable),
+    );
+    controller.input('fake-test-qr');
+    await controller.confirm();
+    expect(controller.codeUnspent, isTrue);
+    expect(controller.candidate!.endpoints, hasLength(2));
+    await controller.confirm();
+    expect(adapter.calls, 2);
+  });
+
+  test('a repair uses only the address of its own server', () async {
+    EndpointProfile at(String endpoint) => EndpointProfile(
+      id: 'endpoint_one',
+      label: 'Existing',
+      endpoint: Uri.parse(endpoint),
+    );
+    controller.input('fake-test-qr', profile: at('http://127.0.0.1:4096/'));
+    expect(controller.candidate!.endpoints.map((e) => '$e'), [
+      'http://127.0.0.1:4096/',
+    ]);
+    controller.input('fake-test-qr', profile: at('http://10.0.0.9:4096/'));
+    expect(controller.candidate, isNull);
+    expect(controller.receipt!.status, PairingStatus.invalidInput);
+  });
+
   test('capture and input never redeem before explicit confirmation', () async {
     await controller.capture(camera: false);
     expect(controller.candidate, isNotNull);

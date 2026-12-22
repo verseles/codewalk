@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:codewalk_net/codewalk_net_io.dart';
 import 'package:test/test.dart';
@@ -274,8 +275,120 @@ void main() {
     },
   );
 
-  test('raw entity bytes are not transparently decompressed', () async {
+  test('a caller that names a coding gets the entity as sent', () async {
     final encoded = gzip.encode(utf8.encode('raw compressed entity'));
+    final server = await serve((request) async {
+      request.response.headers.set('content-encoding', 'gzip');
+      request.response.contentLength = encoded.length;
+      request.response.add(encoded);
+      await request.response.close();
+    });
+    final response = await client(endpoint(server)).send(
+      TransportRequest(
+        method: 'GET',
+        path: 'gzip',
+        headers: {'accept-encoding': 'identity'},
+      ),
+    );
+    expect(response.header('content-encoding'), 'gzip');
+    expect(response.header('content-length'), '${encoded.length}');
+    expect(await response.readBytes(), encoded);
+  });
+
+  test('asks for gzip and hands over the decoded entity', () async {
+    final accepted = <String?>[];
+    // Like the OpenCode server: compresses only an explicit gzip.
+    final server = await serve((request) async {
+      accepted.add(request.headers.value(HttpHeaders.acceptEncodingHeader));
+      if (request.uri.path == '/plain') {
+        request.response.write('{"data":[1]}');
+      } else {
+        final encoded = gzip.encode(utf8.encode('{"data":[]}'));
+        request.response.headers.set('content-encoding', 'gzip');
+        request.response.headers.set('etag', '"kept"');
+        request.response.contentLength = encoded.length;
+        request.response.add(encoded);
+      }
+      await request.response.close();
+    });
+    final transport = client(endpoint(server));
+    final response = await transport.send(
+      TransportRequest(method: 'GET', path: 'page'),
+    );
+    expect(response.header('content-encoding'), isNull);
+    expect(response.header('content-length'), isNull);
+    expect(response.header('etag'), '"kept"');
+    expect(utf8.decode(await response.readBytes()), '{"data":[]}');
+    final plain = await transport.send(
+      TransportRequest(method: 'GET', path: 'plain'),
+    );
+    expect(utf8.decode(await plain.readBytes()), '{"data":[1]}');
+    expect(accepted, ['gzip', 'gzip']);
+  });
+
+  test('each flushed part of a live gzip stream arrives on its own', () async {
+    final next = StreamController<String>();
+    addTearDown(next.close);
+    final server = await serve((request) async {
+      request.response.bufferOutput = false;
+      request.response.headers.set('content-encoding', 'gzip');
+      request.response.headers.set('content-type', 'text/event-stream');
+      final deflater = RawZLibFilter.deflateFilter(gzip: true);
+      await for (final event in next.stream) {
+        final bytes = utf8.encode(event);
+        deflater.process(bytes, 0, bytes.length);
+        for (List<int>? out; (out = deflater.processed()) != null;) {
+          request.response.add(out!);
+        }
+        await request.response.flush();
+      }
+      await request.response.close();
+    });
+    next.add('data: 1\n\n');
+    final response = await client(
+      endpoint(server),
+    ).send(TransportRequest(method: 'GET', path: 'api/event'));
+    final parts = StreamIterator(response.body.map(utf8.decode));
+    addTearDown(parts.cancel);
+    // The second event is written only after the first one was read.
+    expect(await parts.moveNext(), isTrue);
+    expect(parts.current, 'data: 1\n\n');
+    next.add('data: 2\n\n');
+    expect(await parts.moveNext(), isTrue);
+    expect(parts.current, 'data: 2\n\n');
+    await next.close();
+    expect(await parts.moveNext(), isFalse);
+  });
+
+  test('a large gzip entity stays whole for a reader that pauses', () async {
+    final entity = utf8.encode(
+      [for (var i = 0; i < 90000; i++) 'line $i of a long answer'].join('\n'),
+    );
+    final server = await serve((request) async {
+      request.response.headers.set('content-encoding', 'x-gzip');
+      request.response.add(gzip.encode(entity));
+      await request.response.close();
+    });
+    final transport = client(endpoint(server));
+    final response = await transport.send(
+      TransportRequest(method: 'GET', path: 'long'),
+    );
+    final parts = StreamIterator(response.body);
+    final received = BytesBuilder();
+    while (await parts.moveNext()) {
+      received.add(parts.current);
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(received.takeBytes(), entity);
+    final again = await transport.send(
+      TransportRequest(method: 'GET', path: 'long'),
+    );
+    expect(await again.readBytes(), entity);
+  });
+
+  test('the byte limit applies to the decoded entity', () async {
+    // 64 MiB of zeros in about 64 KiB: only the first parts may be decoded.
+    final encoded = gzip.encode(Uint8List(64 * 1024 * 1024));
     final server = await serve((request) async {
       request.response.headers.set('content-encoding', 'gzip');
       request.response.add(encoded);
@@ -283,28 +396,82 @@ void main() {
     });
     final response = await client(
       endpoint(server),
-    ).send(TransportRequest(method: 'GET', path: 'gzip'));
-    expect(await response.readBytes(), encoded);
+    ).send(TransportRequest(method: 'GET', path: 'bomb'));
+    var decoded = 0;
+    final counted = TransportResponse(
+      statusCode: response.statusCode,
+      headers: response.headers,
+      body: response.body.map((part) {
+        decoded += part.length;
+        return part;
+      }),
+      cancel: response.cancel,
+    );
+    await expectLater(
+      counted.readBytes(maxBytes: 1024 * 1024),
+      throwsA(failure(TransportFailure.bodyTooLarge)),
+    );
+    await pumpEventQueue();
+    expect(decoded, lessThan(2 * 1024 * 1024));
   });
 
-  test('requests an uncompressed entity by default', () async {
-    // Like the OpenCode server: compresses whenever the client accepts gzip.
+  test('a timer still runs while a small chunk expands', () async {
+    final encoded = gzip.encode(Uint8List(64 * 1024 * 1024));
     final server = await serve((request) async {
-      final accepted =
-          request.headers.value(HttpHeaders.acceptEncodingHeader) ?? '';
-      if (accepted.contains('gzip')) {
-        request.response.headers.set('content-encoding', 'gzip');
-        request.response.add(gzip.encode(utf8.encode('{"data":[]}')));
-      } else {
-        request.response.write('{"data":[]}');
-      }
+      request.response.headers.set('content-encoding', 'gzip');
+      request.response.add(encoded);
       await request.response.close();
     });
     final response = await client(
       endpoint(server),
-    ).send(TransportRequest(method: 'GET', path: 'page'));
-    expect(response.header('content-encoding'), isNull);
-    expect(utf8.decode(await response.readBytes()), '{"data":[]}');
+    ).send(TransportRequest(method: 'GET', path: 'bomb'));
+    var parts = 0;
+    int? whenTimerRan;
+    final ended = Completer<void>();
+    late final StreamSubscription<List<int>> body;
+    body = response.body.listen(
+      (_) {
+        if (parts++ > 0) return;
+        Timer.run(() {
+          whenTimerRan = parts;
+          response.cancel();
+        });
+      },
+      onError: (Object _) {},
+      onDone: ended.complete,
+    );
+    addTearDown(body.cancel);
+    await ended.future;
+    expect(whenTimerRan, lessThan(5));
+    expect(parts, lessThan(5));
+  });
+
+  test('a damaged gzip entity ends as a broken connection', () async {
+    final server = await serve((request) async {
+      request.response.headers.set('content-encoding', 'gzip');
+      request.response.write('this is not gzip at all');
+      await request.response.close();
+    });
+    final response = await client(
+      endpoint(server),
+    ).send(TransportRequest(method: 'GET', path: 'damaged'));
+    await expectLater(
+      response.readBytes(),
+      throwsA(failure(TransportFailure.connection)),
+    );
+  });
+
+  test('an empty answer marked as gzip is just empty', () async {
+    final server = await serve((request) async {
+      request.response.statusCode = 304;
+      request.response.headers.set('content-encoding', 'gzip');
+      await request.response.close();
+    });
+    final response = await client(
+      endpoint(server),
+    ).send(TransportRequest(method: 'GET', path: 'same'));
+    expect(response.statusCode, 304);
+    expect(await response.readBytes(), isEmpty);
   });
 
   test(

@@ -36,6 +36,9 @@ import 'session_history_controller.dart';
 import 'session_history_page.dart';
 import 'session_list_projection.dart';
 import 'session_ownership.dart';
+import 'session_search_section.dart';
+import 'session_state_icon.dart';
+import 'session_tab_strip.dart' show sessionTabLocation;
 import 'sessions_controller.dart';
 import 'workspace_draft_page.dart';
 
@@ -342,18 +345,9 @@ class _SessionsPageState extends State<SessionsPage> {
     );
     final builders = <WidgetBuilder>[
       if (recent.isNotEmpty) ...[
-        (context) => Padding(
+        (context) => SessionSectionTitle(
+          l10n.chatRecentSessions,
           key: const ValueKey('recent-sessions-title'),
-          padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 4),
-          child: Semantics(
-            header: true,
-            child: Text(
-              l10n.chatRecentSessions,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
         ),
         for (final row in recent)
           (context) => RecentSessionRow(
@@ -374,6 +368,8 @@ class _SessionsPageState extends State<SessionsPage> {
     }
 
     final searching = contexts.query.isNotEmpty;
+    // Every conversation this list shows, so the server's matches repeat none.
+    final listedRows = [...recent];
     for (final directory in contexts.ordered) {
       final active = directory == shown;
       // A search always shows the rows it filters.
@@ -437,6 +433,7 @@ class _SessionsPageState extends State<SessionsPage> {
                 },
         ),
       );
+      var noneListed = false;
       if (folded) {
         // Folded by the user: only the row shows.
       } else if (active && rows != null) {
@@ -445,6 +442,7 @@ class _SessionsPageState extends State<SessionsPage> {
           query: contexts.query,
           pinned: contexts.isPinned,
         );
+        noneListed = listed.isEmpty;
         // Five conversations, pins first and the one on screen always among
         // them; "Show more" lists every row read, and a search every match
         // (#534).
@@ -452,6 +450,7 @@ class _SessionsPageState extends State<SessionsPage> {
         final expanded = _expanded == directory;
         final whole = searching || expanded || window.hidden == 0;
         for (final item in whole ? listed : window.shown) {
+          listedRows.add(item.session);
           add(
             ValueKey('drawer-session-${item.session.info.ref.storageKey}'),
             (context) => _sessionRow(
@@ -499,11 +498,26 @@ class _SessionsPageState extends State<SessionsPage> {
             in rows
                 .where((row) => row.info.lineage.parent == null)
                 .take(_previewRows)) {
+          listedRows.add(row);
           add(
             ValueKey('drawer-preview-${row.info.ref.storageKey}'),
             (context) => _preview(context, controller, available, row),
           );
         }
+      }
+      if (active && searching) {
+        add(
+          const ValueKey('drawer-search-server'),
+          (context) => SessionSearchSection(
+            controller: controller,
+            query: contexts.query,
+            listed: listedRows,
+            noneListed: noneListed,
+            onOpen: available
+                ? (row) => _openFound(context, controller, row)
+                : null,
+          ),
+        );
       }
     }
     return builders;
@@ -731,74 +745,6 @@ class _SessionsPageState extends State<SessionsPage> {
     SessionActionReason.noIdleMarker => l10n.sessionsActionUnavailableMarker,
   };
 
-  /// The row's state as one icon before its title (#614): of the marks,
-  /// each from its own observed source (a pending permission request or
-  /// form, the endpoint's active map, its unread marker), the one that asks
-  /// most of the user shows, and a screen reader hears them all.
-  Widget? _stateIcon(
-    BuildContext context,
-    SessionSummary row,
-    List<SessionActivityMark> marks,
-  ) {
-    if (marks.isEmpty) return null;
-    final l10n = context.v2L10n;
-    final scheme = Theme.of(context).colorScheme;
-    final shown = [
-      for (final kind in const [
-        SessionActivityMark.needsYou,
-        SessionActivityMark.running,
-        SessionActivityMark.unread,
-      ])
-        if (marks.contains(kind)) kind,
-    ].first;
-    final (icon, size, color, id) = switch (shown) {
-      SessionActivityMark.needsYou => (
-        Symbols.help_outline,
-        14.0,
-        scheme.tertiary,
-        'needs-you',
-      ),
-      SessionActivityMark.running => (
-        Symbols.sync,
-        14.0,
-        scheme.secondary,
-        'running',
-      ),
-      SessionActivityMark.unread => (
-        Symbols.circle,
-        10.0,
-        scheme.primary,
-        'unread',
-      ),
-    };
-    final label = [
-      for (final kind in marks)
-        switch (kind) {
-          SessionActivityMark.needsYou => l10n.liveNeedsYou,
-          SessionActivityMark.running => l10n.liveRunning,
-          SessionActivityMark.unread => l10n.sessionsActionUnread,
-        },
-    ].join(', ');
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: 6),
-      child: Semantics(
-        label: label,
-        child: SizedBox.square(
-          dimension: 14,
-          child: Center(
-            child: Icon(
-              icon,
-              key: ValueKey('session-$id-${row.info.ref.storageKey}'),
-              size: size,
-              fill: shown == SessionActivityMark.unread ? 1 : 0,
-              color: color,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _sessionRow(
     BuildContext context,
     SessionsController controller,
@@ -908,11 +854,9 @@ class _SessionsPageState extends State<SessionsPage> {
                           children: [
                             Row(
                               children: [
-                                ?_stateIcon(
-                                  context,
-                                  row,
-                                  controller.activityMarks(row),
-                                ),
+                                if (controller.activityMarks(row)
+                                    case final marks when marks.isNotEmpty)
+                                  SessionStateIcon(row: row, marks: marks),
                                 if (pinned)
                                   Padding(
                                     padding: const EdgeInsetsDirectional.only(
@@ -1071,6 +1015,18 @@ class _SessionsPageState extends State<SessionsPage> {
         pathSegments: ['', 's', profile.id, row.info.ref.nativeId],
       ).toString(),
     );
+  }
+
+  /// Opens a conversation the server's search found, which no list may hold:
+  /// its route reads it and shows its project, opening the project if needed.
+  void _openFound(
+    BuildContext context,
+    SessionsController catalog,
+    SessionSummary row,
+  ) {
+    if (catalog.selectedProfile?.id != row.info.ref.host.value) return;
+    Scaffold.maybeOf(context)?.closeDrawer();
+    context.go(sessionTabLocation(row.info.ref));
   }
 }
 

@@ -9,6 +9,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_permission_reply.dart';
+import 'session_form_options.dart';
+import 'session_interaction_cards.dart';
 import 'session_live_controller.dart';
 
 /// Form cards for interactive OpenCode forms resident in the live session.
@@ -24,72 +26,16 @@ class SessionFormCards extends StatelessWidget {
   final double maxHeight;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: live,
-    builder: (context, _) {
-      final all = [
-        for (final request
-            in live.state?.interactions ?? const <InteractionRequest>[])
-          if (request.kind.known == InteractionKind.form &&
-              live.supportsReplies)
-            request,
-      ];
-      final children = <SessionRef>[];
-      for (final request in all) {
-        final child = formChildOf(live.session, request);
-        if (child != null && !children.contains(child)) children.add(child);
-      }
-      final requests = [
-        for (final r in all)
-          if (formChildOf(live.session, r) == null) r,
-        for (final child in children)
-          for (final r in all)
-            if (formChildOf(live.session, r) == child) r,
-      ];
-      if (requests.isEmpty) return const SizedBox.shrink();
-      return ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final request in requests)
-                SessionFormCard(
-                  key: ValueKey(
-                    'live-form-${formKeyOf(live.session, request)}',
-                  ),
-                  live: live,
-                  request: request,
-                ),
-            ],
-          ),
-        ),
-      );
-    },
+  Widget build(BuildContext context) => SessionInteractionCards(
+    live: live,
+    shows: isFormRequest,
+    maxHeight: maxHeight,
+    cardBuilder: (request, keyId) => SessionFormCard(
+      key: ValueKey('live-form-$keyId'),
+      live: live,
+      request: request,
+    ),
   );
-}
-
-/// The child session that owns [request] when it is a sub-agent request shown
-/// in [session]; null for the session's own requests.
-SessionRef? formChildOf(SessionRef session, InteractionRequest request) {
-  final owner = request.owner;
-  return owner is SessionOwner && owner.session != session
-      ? owner.session
-      : null;
-}
-
-/// Widget key part unique across the session and its children, whose native
-/// ids live in separate scopes. A request owned by anything other than the
-/// very session it is shown in (a different project's request, a global one)
-/// shares no id namespace with it either, so the owning scope disambiguates.
-String formKeyOf(SessionRef session, InteractionRequest request) {
-  final child = formChildOf(session, request);
-  if (child != null) return '${child.nativeId}/${request.id.value}';
-  final owner = request.owner;
-  return owner is SessionOwner
-      ? request.id.value
-      : '${owner.scopeKey}/${request.id.value}';
 }
 
 /// Localized copy for a form reply state.
@@ -127,7 +73,8 @@ class _SessionFormCardState extends State<SessionFormCard> {
   final _errors = <String, String>{};
   bool _submitted = false;
 
-  SessionRef? get _child => formChildOf(widget.live.session, widget.request);
+  SessionRef? get _child =>
+      interactionChildOf(widget.live.session, widget.request);
 
   @override
   void dispose() {
@@ -147,7 +94,9 @@ class _SessionFormCardState extends State<SessionFormCard> {
   FormAnswers _buildAnswers(FormSpec spec, Map<String, dynamic> draft) {
     final rawAnswers = <String, FormAnswer>{};
     for (final field in spec.fields) {
-      final val = draft[field.key] ?? _defaultRaw(field);
+      final val = field.kind.known == FormFieldKind.multiSelect
+          ? _multiAnswer(field, draft)
+          : draft[field.key] ?? _defaultRaw(field);
       if (val != null) {
         final answer = _rawToAnswer(field, val);
         if (answer != null) {
@@ -167,6 +116,76 @@ class _SessionFormCardState extends State<SessionFormCard> {
       }
     }
     return FormAnswers(activeMap);
+  }
+
+  void _setDraft(String key, Object? value) => widget.live.setFormFieldDraft(
+    widget.request.id,
+    key,
+    value,
+    owner: _child,
+  );
+
+  /// Draft key of the answer typed beside a multi select's options. Field
+  /// keys are plain text, so none can be the same.
+  static String _customKey(FormField field) => '${field.key}\u0000custom';
+
+  /// The answer typed as [text]: the option it names, else the text itself;
+  /// null when blank.
+  static String? _typedAnswer(FormField field, String text) {
+    final typed = text.trim();
+    if (typed.isEmpty) return null;
+    for (final option in field.options) {
+      if (option.value == typed || option.label.trim() == typed) {
+        return option.value;
+      }
+    }
+    return typed;
+  }
+
+  String? _typedBeside(FormField field, Map<String, dynamic> draft) =>
+      _typedAnswer(field, draft[_customKey(field)]?.toString() ?? '');
+
+  /// The options picked in a multi select, without the typed answer.
+  List<String> _picked(FormField field, Map<String, dynamic> draft) =>
+      switch (draft[field.key] ?? _defaultRaw(field)) {
+        final Iterable<Object?> values => [for (final v in values) '$v'],
+        _ => const [],
+      };
+
+  /// All a multi select answers with; null when it is left unanswered.
+  List<String>? _multiAnswer(FormField field, Map<String, dynamic> draft) {
+    final typed = _typedBeside(field, draft);
+    final values = {..._picked(field, draft), ?typed}.toList();
+    if (values.isNotEmpty) return values;
+    // Emptied by hand: an answer only where the field takes none.
+    return draft[field.key] == null ||
+            field.required ||
+            (_selectionBound(field, 'minItems') ?? 0) > 0
+        ? null
+        : values;
+  }
+
+  int? _selectionBound(FormField field, String name) =>
+      switch (field.constraints?.value) {
+        final Map<String, Object?> bounds => switch (bounds[name]) {
+          final int bound => bound,
+          _ => null,
+        },
+        _ => null,
+      };
+
+  String? _selectionError(
+    V2Localizations l10n,
+    FormField field,
+    FormAnswer? answer,
+  ) {
+    if (answer is! MultiSelectAnswer || answer.values.isEmpty) return null;
+    final count = answer.values.length;
+    final min = _selectionBound(field, 'minItems');
+    final max = _selectionBound(field, 'maxItems');
+    if (min != null && count < min) return l10n.liveFormMinSelections(min);
+    if (max != null && count > max) return l10n.liveFormMaxSelections(max);
+    return null;
   }
 
   Object? _defaultRaw(FormField field) {
@@ -249,6 +268,10 @@ class _SessionFormCardState extends State<SessionFormCard> {
     _errors.clear();
     for (final field in spec.fields) {
       if (!field.isActive(answers)) continue;
+      if (_selectionError(l10n, field, answers[field.key])
+          case final message?) {
+        _errors[field.key] = message;
+      }
       final raw = draft[field.key];
       if (raw != null) {
         final s = raw.toString().trim();
@@ -377,7 +400,7 @@ class _SessionFormCardState extends State<SessionFormCard> {
               children: [
                 TextButton(
                   key: ValueKey(
-                    'form-dismiss-${formKeyOf(live.session, request)}',
+                    'form-dismiss-${interactionKeyOf(live.session, request)}',
                   ),
                   onPressed: enabled
                       ? () => live.dismissForm(request: request)
@@ -386,7 +409,7 @@ class _SessionFormCardState extends State<SessionFormCard> {
                 ),
                 FilledButton(
                   key: ValueKey(
-                    'form-submit-${formKeyOf(live.session, request)}',
+                    'form-submit-${interactionKeyOf(live.session, request)}',
                   ),
                   onPressed: enabled && spec != null
                       ? () => _submit(l10n, spec, draft)
@@ -400,6 +423,125 @@ class _SessionFormCardState extends State<SessionFormCard> {
       ),
     );
   }
+
+  /// Picks [value] alone, or nothing, in place of any typed answer.
+  void _pickOne(FormField field, String? value) {
+    _controllers[_customKey(field)]?.clear();
+    _setDraft(field.key, value);
+  }
+
+  /// [input] below its title and description, which wrap there; as the field's
+  /// own label and helper they would be cut to one line. A screen reader hears
+  /// them with the field, not apart from it.
+  Widget _titled(FormField field, String label, Widget input) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ExcludeSemantics(
+        child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+      ),
+      if (field.description case final description?)
+        ExcludeSemantics(
+          child: Text(
+            description,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      const SizedBox(height: 4),
+      Semantics(label: [label, ?field.description].join('\n'), child: input),
+    ],
+  );
+
+  /// One option of [field], or a typed answer where it takes one.
+  Widget _singleChoice(
+    FormField field,
+    String label,
+    Map<String, dynamic> draft,
+    bool enabled,
+    String? errorText,
+    V2Localizations l10n,
+  ) {
+    final current =
+        draft[field.key]?.toString() ?? _defaultRaw(field)?.toString();
+    final predefined = field.options.any((o) => o.value == current);
+    // Explained options are read before choosing, so a few of them stay in
+    // sight and a long list waits behind a menu. Options with labels only are
+    // chips, or a menu where the harness asks for a selection.
+    final explained = field.options.any(
+      (o) => formOptionDescription(o) != null,
+    );
+    final open = explained
+        ? field.options.length <= 8
+        : field.kind.known == FormFieldKind.string;
+    final theme = Theme.of(context);
+    return Column(
+      key: ValueKey('form-field-${open ? '' : 'container-'}${field.key}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (open) Text(label, style: theme.textTheme.bodyMedium),
+        // Above the field, where it is not cut to one line as a helper.
+        if (field.description case final description?)
+          Text(description, style: theme.textTheme.bodySmall),
+        SizedBox(height: open ? 4 : 8),
+        if (open)
+          FormOptionList(
+            fieldKey: field.key,
+            options: field.options,
+            selected: {if (predefined) ?current},
+            multiple: false,
+            onToggle: enabled
+                ? (value, selected) => _pickOne(field, selected ? value : null)
+                : null,
+          )
+        else
+          FormOptionDropdown(
+            fieldKey: field.key,
+            options: field.options,
+            selected: predefined ? current : null,
+            label: label,
+            hint: l10n.liveFormSelectOption,
+            onChanged: enabled ? (value) => _pickOne(field, value) : null,
+          ),
+        if (field.acceptsCustom)
+          _customAnswer(
+            field,
+            predefined ? '' : current ?? '',
+            enabled,
+            l10n,
+            (text) => _setDraft(field.key, _typedAnswer(field, text)),
+          ),
+        if (errorText != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            errorText,
+            style: TextStyle(color: theme.colorScheme.error, fontSize: 12),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _customAnswer(
+    FormField field,
+    String initial,
+    bool enabled,
+    V2Localizations l10n,
+    ValueChanged<String> onChanged,
+  ) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: TextFormField(
+      key: ValueKey('form-field-${field.key}-custom'),
+      controller: _controllerFor(_customKey(field), initial),
+      enabled: enabled,
+      minLines: 1,
+      maxLines: 4,
+      decoration: InputDecoration(
+        labelText: l10n.liveFormCustomAnswer,
+        border: const OutlineInputBorder(),
+      ),
+      onChanged: onChanged,
+    ),
+  );
 
   Widget _buildField(
     BuildContext context,
@@ -415,104 +557,33 @@ class _SessionFormCardState extends State<SessionFormCard> {
     switch (kind) {
       case FormFieldKind.string:
         if (field.options.isNotEmpty) {
-          final currentVal =
-              draft[field.key]?.toString() ??
-              _defaultRaw(field)?.toString() ??
-              '';
-          final hasCustom = field.acceptsCustom;
-          final isPredefined = field.options.any((o) => o.value == currentVal);
-          return Column(
-            key: ValueKey('form-field-${field.key}'),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(label, style: Theme.of(context).textTheme.bodyMedium),
-              if (field.description != null)
-                Text(
-                  field.description!,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final opt in field.options)
-                    ChoiceChip(
-                      key: ValueKey('form-option-${field.key}-${opt.value}'),
-                      label: Text(opt.label),
-                      selected: currentVal == opt.value,
-                      onSelected: enabled
-                          ? (selected) {
-                              widget.live.setFormFieldDraft(
-                                widget.request.id,
-                                field.key,
-                                selected ? opt.value : null,
-                                owner: _child,
-                              );
-                            }
-                          : null,
-                    ),
-                ],
-              ),
-              if (hasCustom) ...[
-                const SizedBox(height: 8),
-                TextFormField(
-                  key: ValueKey('form-field-${field.key}-custom'),
-                  controller: _controllerFor(
-                    '${field.key}_custom',
-                    (!isPredefined && currentVal.isNotEmpty) ? currentVal : '',
-                  ),
-                  enabled: enabled,
-                  decoration: InputDecoration(
-                    labelText: l10n.liveFormCustomAnswer,
-                    border: const OutlineInputBorder(),
-                  ),
-                  onChanged: (val) {
-                    widget.live.setFormFieldDraft(
-                      widget.request.id,
-                      field.key,
-                      val.isEmpty ? null : val,
-                      owner: _child,
-                    );
-                  },
-                ),
-              ],
-              if (errorText != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  errorText,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ],
-          );
+          return _singleChoice(field, label, draft, enabled, errorText, l10n);
         }
         final currentVal =
             draft[field.key]?.toString() ??
             _defaultRaw(field)?.toString() ??
             '';
         final controller = _controllerFor(field.key, currentVal);
-        return TextFormField(
-          key: ValueKey('form-field-${field.key}'),
-          controller: controller,
-          enabled: enabled,
-          decoration: InputDecoration(
-            labelText: label,
-            helperText: field.description,
-            errorText: errorText,
-            border: const OutlineInputBorder(),
+        return _titled(
+          field,
+          label,
+          TextFormField(
+            key: ValueKey('form-field-${field.key}'),
+            controller: controller,
+            enabled: enabled,
+            decoration: InputDecoration(
+              errorText: errorText,
+              border: const OutlineInputBorder(),
+            ),
+            onChanged: (val) {
+              widget.live.setFormFieldDraft(
+                widget.request.id,
+                field.key,
+                val.isEmpty ? null : val,
+                owner: _child,
+              );
+            },
           ),
-          onChanged: (val) {
-            widget.live.setFormFieldDraft(
-              widget.request.id,
-              field.key,
-              val.isEmpty ? null : val,
-              owner: _child,
-            );
-          },
         );
 
       case FormFieldKind.custom:
@@ -521,25 +592,27 @@ class _SessionFormCardState extends State<SessionFormCard> {
             _defaultRaw(field)?.toString() ??
             '';
         final controller = _controllerFor(field.key, currentVal);
-        return TextFormField(
-          key: ValueKey('form-field-${field.key}'),
-          controller: controller,
-          enabled: enabled,
-          maxLines: 3,
-          decoration: InputDecoration(
-            labelText: label,
-            helperText: field.description,
-            errorText: errorText,
-            border: const OutlineInputBorder(),
+        return _titled(
+          field,
+          label,
+          TextFormField(
+            key: ValueKey('form-field-${field.key}'),
+            controller: controller,
+            enabled: enabled,
+            maxLines: 3,
+            decoration: InputDecoration(
+              errorText: errorText,
+              border: const OutlineInputBorder(),
+            ),
+            onChanged: (val) {
+              widget.live.setFormFieldDraft(
+                widget.request.id,
+                field.key,
+                val.isEmpty ? null : val,
+                owner: _child,
+              );
+            },
           ),
-          onChanged: (val) {
-            widget.live.setFormFieldDraft(
-              widget.request.id,
-              field.key,
-              val.isEmpty ? null : val,
-              owner: _child,
-            );
-          },
         );
 
       case FormFieldKind.secret:
@@ -549,43 +622,45 @@ class _SessionFormCardState extends State<SessionFormCard> {
             '';
         final controller = _controllerFor(field.key, currentVal);
         final revealed = _revealedSecrets.contains(field.key);
-        return TextFormField(
-          key: ValueKey('form-field-${field.key}'),
-          controller: controller,
-          enabled: enabled,
-          obscureText: !revealed,
-          autocorrect: false,
-          enableSuggestions: false,
-          decoration: InputDecoration(
-            labelText: label,
-            helperText: field.description,
-            errorText: errorText,
-            border: const OutlineInputBorder(),
-            suffixIcon: IconButton(
-              key: ValueKey('form-secret-toggle-${field.key}'),
-              icon: Icon(
-                revealed ? Symbols.visibility_off : Symbols.visibility,
+        return _titled(
+          field,
+          label,
+          TextFormField(
+            key: ValueKey('form-field-${field.key}'),
+            controller: controller,
+            enabled: enabled,
+            obscureText: !revealed,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: InputDecoration(
+              errorText: errorText,
+              border: const OutlineInputBorder(),
+              suffixIcon: IconButton(
+                key: ValueKey('form-secret-toggle-${field.key}'),
+                icon: Icon(
+                  revealed ? Symbols.visibility_off : Symbols.visibility,
+                ),
+                tooltip: l10n.liveFormSecretToggle,
+                onPressed: () {
+                  setState(() {
+                    if (revealed) {
+                      _revealedSecrets.remove(field.key);
+                    } else {
+                      _revealedSecrets.add(field.key);
+                    }
+                  });
+                },
               ),
-              tooltip: l10n.liveFormSecretToggle,
-              onPressed: () {
-                setState(() {
-                  if (revealed) {
-                    _revealedSecrets.remove(field.key);
-                  } else {
-                    _revealedSecrets.add(field.key);
-                  }
-                });
-              },
             ),
+            onChanged: (val) {
+              widget.live.setFormFieldDraft(
+                widget.request.id,
+                field.key,
+                val.isEmpty ? null : val,
+                owner: _child,
+              );
+            },
           ),
-          onChanged: (val) {
-            widget.live.setFormFieldDraft(
-              widget.request.id,
-              field.key,
-              val.isEmpty ? null : val,
-              owner: _child,
-            );
-          },
         );
 
       case FormFieldKind.number:
@@ -596,38 +671,40 @@ class _SessionFormCardState extends State<SessionFormCard> {
             '';
         final controller = _controllerFor(field.key, currentVal);
         final isInt = kind == FormFieldKind.integer;
-        return TextFormField(
-          key: ValueKey('form-field-${field.key}'),
-          controller: controller,
-          enabled: enabled,
-          keyboardType: TextInputType.numberWithOptions(
-            decimal: !isInt,
-            signed: true,
-          ),
-          decoration: InputDecoration(
-            labelText: label,
-            helperText: field.description,
-            errorText: errorText,
-            border: const OutlineInputBorder(),
-          ),
-          onChanged: (val) {
-            if (val.isEmpty) {
+        return _titled(
+          field,
+          label,
+          TextFormField(
+            key: ValueKey('form-field-${field.key}'),
+            controller: controller,
+            enabled: enabled,
+            keyboardType: TextInputType.numberWithOptions(
+              decimal: !isInt,
+              signed: true,
+            ),
+            decoration: InputDecoration(
+              errorText: errorText,
+              border: const OutlineInputBorder(),
+            ),
+            onChanged: (val) {
+              if (val.isEmpty) {
+                widget.live.setFormFieldDraft(
+                  widget.request.id,
+                  field.key,
+                  null,
+                  owner: _child,
+                );
+                return;
+              }
+              final parsed = isInt ? int.tryParse(val) : num.tryParse(val);
               widget.live.setFormFieldDraft(
                 widget.request.id,
                 field.key,
-                null,
+                parsed ?? val,
                 owner: _child,
               );
-              return;
-            }
-            final parsed = isInt ? int.tryParse(val) : num.tryParse(val);
-            widget.live.setFormFieldDraft(
-              widget.request.id,
-              field.key,
-              parsed ?? val,
-              owner: _child,
-            );
-          },
+            },
+          ),
         );
 
       case FormFieldKind.boolean:
@@ -652,87 +729,18 @@ class _SessionFormCardState extends State<SessionFormCard> {
         );
 
       case FormFieldKind.singleSelect:
-        final currentVal =
-            draft[field.key]?.toString() ?? _defaultRaw(field)?.toString();
-        final hasCustom = field.acceptsCustom;
-        final isPredefined = field.options.any((o) => o.value == currentVal);
-        final dropdown = DropdownButtonFormField<String>(
-          key: ValueKey('form-field-${field.key}'),
-          initialValue: isPredefined ? currentVal : null,
-          hint: Text(l10n.liveFormSelectOption),
-          decoration: InputDecoration(
-            labelText: label,
-            helperText: field.description,
-            errorText: hasCustom ? null : errorText,
-            border: const OutlineInputBorder(),
-          ),
-          items: [
-            for (final opt in field.options)
-              DropdownMenuItem(value: opt.value, child: Text(opt.label)),
-          ],
-          onChanged: enabled
-              ? (val) {
-                  widget.live.setFormFieldDraft(
-                    widget.request.id,
-                    field.key,
-                    val,
-                    owner: _child,
-                  );
-                }
-              : null,
-        );
-        if (!hasCustom) return dropdown;
-        return Column(
-          key: ValueKey('form-field-container-${field.key}'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            dropdown,
-            const SizedBox(height: 8),
-            TextFormField(
-              key: ValueKey('form-field-${field.key}-custom'),
-              controller: _controllerFor(
-                '${field.key}_custom',
-                (!isPredefined && currentVal != null && currentVal.isNotEmpty)
-                    ? currentVal
-                    : '',
-              ),
-              enabled: enabled,
-              decoration: InputDecoration(
-                labelText: l10n.liveFormCustomAnswer,
-                border: const OutlineInputBorder(),
-              ),
-              onChanged: (val) {
-                widget.live.setFormFieldDraft(
-                  widget.request.id,
-                  field.key,
-                  val.isEmpty ? null : val,
-                  owner: _child,
-                );
-              },
-            ),
-            if (errorText != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                errorText,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.error,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ],
-        );
+        return _singleChoice(field, label, draft, enabled, errorText, l10n);
 
       case FormFieldKind.multiSelect:
-        final currentList = switch (draft[field.key]) {
-          final List<String> list => list,
-          final Iterable it => it.map((e) => e.toString()).toList(),
-          _ => switch (_defaultRaw(field)) {
-            final List<String> defs => defs,
-            final Iterable it => it.map((e) => e.toString()).toList(),
-            _ => const <String>[],
-          },
-        };
+        final picked = _picked(field, draft);
+        final typed = _typedBeside(field, draft);
+        final options = [
+          ...field.options,
+          // An answer the form came with that is none of its options.
+          for (final value in picked)
+            if (!field.options.any((option) => option.value == value))
+              FormOption(value: value, label: value),
+        ];
         return Column(
           key: ValueKey('form-field-${field.key}'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -744,34 +752,40 @@ class _SessionFormCardState extends State<SessionFormCard> {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             const SizedBox(height: 4),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                for (final opt in field.options)
-                  FilterChip(
-                    key: ValueKey('form-option-${field.key}-${opt.value}'),
-                    label: Text(opt.label),
-                    selected: currentList.contains(opt.value),
-                    onSelected: enabled
-                        ? (selected) {
-                            final updated = List<String>.from(currentList);
-                            if (selected) {
-                              updated.add(opt.value);
-                            } else {
-                              updated.remove(opt.value);
-                            }
-                            widget.live.setFormFieldDraft(
-                              widget.request.id,
-                              field.key,
-                              updated,
-                              owner: _child,
-                            );
-                          }
-                        : null,
-                  ),
-              ],
+            FormOptionList(
+              fieldKey: field.key,
+              options: options,
+              selected: {
+                for (final option in options)
+                  if (picked.contains(option.value) || option.value == typed)
+                    option.value,
+              },
+              multiple: true,
+              onToggle: enabled
+                  ? (value, selected) {
+                      if (!selected && value == typed) {
+                        _controllers[_customKey(field)]?.clear();
+                        _setDraft(_customKey(field), null);
+                      }
+                      _setDraft(field.key, [
+                        for (final v in picked)
+                          if (v != value) v,
+                        if (selected) value,
+                      ]);
+                    }
+                  : null,
             ),
+            if (field.acceptsCustom)
+              _customAnswer(
+                field,
+                draft[_customKey(field)]?.toString() ?? '',
+                enabled,
+                l10n,
+                (text) => _setDraft(
+                  _customKey(field),
+                  text.trim().isEmpty ? null : text,
+                ),
+              ),
             if (errorText != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),

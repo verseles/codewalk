@@ -691,6 +691,19 @@
   "@pairingCaptureError": {
     "description": "V2 pairing and credential lifecycle"
   },
+  "pairingCommandHint": "On the server, run {command}, then scan the QR code it shows or paste one of its links.",
+  "@pairingCommandHint": {
+    "description": "How to get a pairing link or QR code; {command} is what to run on the server",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "pairingAddresses": "This server has several addresses. The first one that answers will be used.",
+  "@pairingAddresses": {
+    "description": "Above the addresses a pairing QR code offers for one server"
+  },
   "pairingRenew": "Renew token",
   "@pairingRenew": {
     "description": "V2 pairing and credential lifecycle"
@@ -1653,6 +1666,10 @@
   "@composerNoticeRejected": {
     "description": "V2 live session composer"
   },
+  "composerNoticeFolderMissing": "This conversation’s folder no longer exists on the server. Your text was kept. Restore the folder or start a new conversation in another project.",
+  "@composerNoticeFolderMissing": {
+    "description": "A message refused because the session's folder was deleted or moved on the server"
+  },
   "composerNoticeCancelled": "Message cancelled.",
   "@composerNoticeCancelled": {
     "description": "V2 live session composer"
@@ -1853,6 +1870,24 @@
   "liveFormCustomAnswer": "Custom answer",
   "@liveFormCustomAnswer": {
     "description": "V2 interactive form cards"
+  },
+  "liveFormMinSelections": "Choose at least {count}.",
+  "@liveFormMinSelections": {
+    "description": "V2 interactive form cards",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveFormMaxSelections": "Choose at most {count}.",
+  "@liveFormMaxSelections": {
+    "description": "V2 interactive form cards",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "chatMessageLargeMessageTruncated": "Large message preview truncated for app stability.",
   "@chatMessageLargeMessageTruncated": {
@@ -2636,6 +2671,18 @@
   "chatSearchConversations": "Search conversations",
   "@chatSearchConversations": {
     "description": "CodeWalk UI string — chatSearchConversations"
+  },
+  "sessionsSearchElsewhere": "Elsewhere on this server",
+  "@sessionsSearchElsewhere": {
+    "description": "Section of the session list search: matches on the rest of the server"
+  },
+  "sessionsSearchElsewhereLoading": "Searching the rest of this server",
+  "@sessionsSearchElsewhereLoading": {
+    "description": "Spoken label while the session list search asks the server"
+  },
+  "sessionsSearchElsewhereFailed": "The rest of this server could not be searched",
+  "@sessionsSearchElsewhereFailed": {
+    "description": "Session list search: the server search failed; followed by Retry"
   },
   "chatSortOldest": "Oldest",
   "@chatSortOldest": {
@@ -4907,6 +4954,14 @@
   "@svgImageLabel": {
     "description": "A ```svg block drawn in a message (#619)"
   },
+  "codeWrapLines": "Wrap lines",
+  "@codeWrapLines": {
+    "description": "Button on a code block: wrap the long lines of every code block"
+  },
+  "codeUnwrapLines": "Unwrap lines",
+  "@codeUnwrapLines": {
+    "description": "Button on a code block: stop wrapping the long lines of code blocks"
+  },
   "replySendLabel": "Send reply",
   "@replySendLabel": {
     "description": "Spoken label of a reply the agent offered as a button (#635)"
@@ -5206,6 +5261,30 @@
   "livePermissionReject": "Reject",
   "@livePermissionReject": {
     "description": "Approval choices by their reach (ADR-072)"
+  },
+  "livePlanTitle": "Plan waiting for your approval",
+  "@livePlanTitle": {
+    "description": "Approval of a plan before the agent works on it"
+  },
+  "livePlanApprove": "Approve plan",
+  "@livePlanApprove": {
+    "description": "Approval of a plan before the agent works on it"
+  },
+  "livePlanKeepPlanning": "Keep planning",
+  "@livePlanKeepPlanning": {
+    "description": "Approval of a plan before the agent works on it"
+  },
+  "livePlanNoteHint": "What should change? (optional)",
+  "@livePlanNoteHint": {
+    "description": "Approval of a plan before the agent works on it"
+  },
+  "livePlanRead": "Read the plan",
+  "@livePlanRead": {
+    "description": "Approval of a plan before the agent works on it"
+  },
+  "livePlanMissing": "The plan text did not arrive. You can still approve it or keep planning.",
+  "@livePlanMissing": {
+    "description": "Approval of a plan before the agent works on it"
   },
   "serversNotInBrowser": "not in the browser",
   "@serversNotInBrowser": {

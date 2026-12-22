@@ -82,6 +82,47 @@ InteractionRequest _formRequest({
 }
 
 void main() {
+  test('a multi select sends a typed answer beside its options', () async {
+    late TransportRequest sent;
+    final request = InteractionRequest(
+      id: const InteractionId('frm_1053fc672001AtFDTcma2Hwsr4'),
+      owner: _formRequest().owner,
+      kind: const OpenValue.known(InteractionKind.form),
+      title: 'Question',
+      form: FormSpec(
+        fields: [
+          FormField(
+            key: 'q0',
+            kind: const OpenValue.known(FormFieldKind.multiSelect),
+            options: const [FormOption(value: 'a', label: 'A')],
+            acceptsCustom: true,
+          ),
+        ],
+      ),
+    );
+    final attempt =
+        await _client(
+          _Transport((request, _) {
+            sent = request;
+            return _response(204);
+          }),
+        ).reply(
+          request: request,
+          response: FormResponse(
+            FormAnswers({
+              'q0': MultiSelectAnswer(const ['a', 'typed, with a comma']),
+            }),
+          ),
+          id: _id,
+        );
+    expect(attempt.receipt.state.known, ReceiptState.accepted);
+    expect(jsonDecode(utf8.decode(sent.body!)), {
+      'answer': {
+        'q0': ['a', 'typed, with a comma'],
+      },
+    });
+  });
+
   test('reply sends POST with answer body and accepts on 204', () async {
     late TransportRequest sent;
     final transport = _Transport((request, _) {

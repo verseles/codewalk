@@ -554,6 +554,14 @@ class V2LocalizationsZh extends V2Localizations {
   String get pairingCaptureError => '无法读取二维码。请使用PNG/JPEG图片或粘贴链接。';
 
   @override
+  String pairingCommandHint(String command) {
+    return '在服务器上运行 $command，然后扫描显示的二维码或粘贴其中一个链接。';
+  }
+
+  @override
+  String get pairingAddresses => '此服务器有多个地址，将使用第一个有响应的地址。';
+
+  @override
   String get pairingRenew => '续期令牌';
 
   @override
@@ -1260,6 +1268,10 @@ class V2LocalizationsZh extends V2Localizations {
   String get composerNoticeRejected => '服务器未接受这条消息。你的文本已保留。';
 
   @override
+  String get composerNoticeFolderMissing =>
+      '此对话的文件夹在服务器上已不存在。你的文字已保留。请恢复该文件夹，或在其他项目中开始新对话。';
+
+  @override
   String get composerNoticeCancelled => '消息已取消。';
 
   @override
@@ -1421,6 +1433,16 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get liveFormCustomAnswer => '自定义回答';
+
+  @override
+  String liveFormMinSelections(int count) {
+    return '请至少选择 $count 项。';
+  }
+
+  @override
+  String liveFormMaxSelections(int count) {
+    return '最多选择 $count 项。';
+  }
 
   @override
   String get chatMessageLargeMessageTruncated => '为保证应用稳定性，大消息预览已被截断。';
@@ -2000,6 +2022,15 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get chatSearchConversations => '搜索会话';
+
+  @override
+  String get sessionsSearchElsewhere => '此服务器上的其他位置';
+
+  @override
+  String get sessionsSearchElsewhereLoading => '正在搜索此服务器的其余部分';
+
+  @override
+  String get sessionsSearchElsewhereFailed => '无法搜索此服务器的其余部分';
 
   @override
   String get chatSortOldest => '最早';
@@ -3863,6 +3894,12 @@ class V2LocalizationsZh extends V2Localizations {
   String get svgImageLabel => 'SVG 图像';
 
   @override
+  String get codeWrapLines => '自动换行';
+
+  @override
+  String get codeUnwrapLines => '取消自动换行';
+
+  @override
   String get replySendLabel => '发送回复';
 
   @override
@@ -4071,6 +4108,24 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get livePermissionReject => '拒绝';
+
+  @override
+  String get livePlanTitle => '计划等待你的批准';
+
+  @override
+  String get livePlanApprove => '批准计划';
+
+  @override
+  String get livePlanKeepPlanning => '继续规划';
+
+  @override
+  String get livePlanNoteHint => '需要更改什么？（可选）';
+
+  @override
+  String get livePlanRead => '阅读计划';
+
+  @override
+  String get livePlanMissing => '未收到计划内容。你仍可以批准它或继续规划。';
 
   @override
   String get serversNotInBrowser => '浏览器中不可用';

@@ -585,6 +585,15 @@ class V2LocalizationsBn extends V2Localizations {
       'QR পড়া যায়নি। PNG/JPEG ব্যবহার করুন বা লিংক পেস্ট করুন।';
 
   @override
+  String pairingCommandHint(String command) {
+    return 'সার্ভারে $command চালান, তারপর দেখানো QR স্ক্যান করুন বা এর কোনো লিংক পেস্ট করুন।';
+  }
+
+  @override
+  String get pairingAddresses =>
+      'এই সার্ভারের একাধিক ঠিকানা আছে। যেটি প্রথমে সাড়া দেবে সেটিই ব্যবহার হবে।';
+
+  @override
   String get pairingRenew => 'টোকেন নবায়ন';
 
   @override
@@ -1331,6 +1340,10 @@ class V2LocalizationsBn extends V2Localizations {
       'সার্ভার বার্তাটি গ্রহণ করেনি। আপনার লেখা রাখা হয়েছে।';
 
   @override
+  String get composerNoticeFolderMissing =>
+      'এই কথোপকথনের ফোল্ডারটি সার্ভারে আর নেই। আপনার লেখা রাখা হয়েছে। ফোল্ডারটি ফিরিয়ে আনুন বা অন্য প্রকল্পে নতুন কথোপকথন শুরু করুন।';
+
+  @override
   String get composerNoticeCancelled => 'বার্তা বাতিল হয়েছে।';
 
   @override
@@ -1503,6 +1516,16 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get liveFormCustomAnswer => 'কাস্টম উত্তর';
+
+  @override
+  String liveFormMinSelections(int count) {
+    return 'অন্তত $countটি বেছে নিন।';
+  }
+
+  @override
+  String liveFormMaxSelections(int count) {
+    return 'সর্বোচ্চ $countটি বেছে নিন।';
+  }
 
   @override
   String get chatMessageLargeMessageTruncated =>
@@ -2126,6 +2149,17 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get chatSearchConversations => 'কথোপকথন অনুসন্ধান করুন';
+
+  @override
+  String get sessionsSearchElsewhere => 'এই সার্ভারের অন্যান্য জায়গায়';
+
+  @override
+  String get sessionsSearchElsewhereLoading =>
+      'এই সার্ভারের বাকি অংশে খোঁজা হচ্ছে';
+
+  @override
+  String get sessionsSearchElsewhereFailed =>
+      'এই সার্ভারের বাকি অংশে খোঁজা যায়নি';
 
   @override
   String get chatSortOldest => 'প্রাচীনতম';
@@ -4086,6 +4120,12 @@ class V2LocalizationsBn extends V2Localizations {
   String get svgImageLabel => 'SVG ছবি';
 
   @override
+  String get codeWrapLines => 'লাইন মুড়ে দেখান';
+
+  @override
+  String get codeUnwrapLines => 'লাইন মুড়ে দেখাবেন না';
+
+  @override
   String get replySendLabel => 'উত্তর পাঠান';
 
   @override
@@ -4308,6 +4348,25 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get livePermissionReject => 'প্রত্যাখ্যান করুন';
+
+  @override
+  String get livePlanTitle => 'পরিকল্পনাটি আপনার অনুমোদনের অপেক্ষায় আছে';
+
+  @override
+  String get livePlanApprove => 'পরিকল্পনা অনুমোদন করুন';
+
+  @override
+  String get livePlanKeepPlanning => 'পরিকল্পনা চালিয়ে যান';
+
+  @override
+  String get livePlanNoteHint => 'কী বদলানো দরকার? (ঐচ্ছিক)';
+
+  @override
+  String get livePlanRead => 'পরিকল্পনা পড়ুন';
+
+  @override
+  String get livePlanMissing =>
+      'পরিকল্পনার লেখা পৌঁছায়নি। আপনি তবুও এটি অনুমোদন করতে বা পরিকল্পনা চালিয়ে যেতে পারেন।';
 
   @override
   String get serversNotInBrowser => 'ব্রাউজারে নয়';

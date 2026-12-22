@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 from hosts_catalog import PORT_KEYS as HOST_KEYS, NEW_KEYS as HOST_NEW_KEYS
-from pairing_catalog import KEYS as PAIRING_KEYS
+from pairing_catalog import KEYS as PAIRING_KEYS, QR_KEYS as PAIRING_QR_KEYS
 from diagnostics_catalog import PORT_KEYS as DIAGNOSTICS_KEYS, NEW_KEYS as DIAGNOSTICS_NEW_KEYS
 from sessions_catalog import PORT_KEYS as SESSION_KEYS, NEW_KEYS as SESSION_NEW_KEYS
 from session_history_catalog import PORT_KEYS as HISTORY_KEYS, NEW_KEYS as HISTORY_NEW_KEYS
@@ -173,7 +173,7 @@ SETTINGS_NEW_KEYS = (
 )
 KEYS |= SETTINGS_KEYS | set(SETTINGS_NEW_KEYS)
 KEYS |= HOST_KEYS | set(HOST_NEW_KEYS)
-KEYS |= set(PAIRING_KEYS)
+KEYS |= set(PAIRING_KEYS) | set(PAIRING_QR_KEYS)
 KEYS |= DIAGNOSTICS_KEYS | set(DIAGNOSTICS_NEW_KEYS)
 KEYS |= SESSION_KEYS | set(SESSION_NEW_KEYS)
 KEYS |= HISTORY_KEYS | set(HISTORY_NEW_KEYS)

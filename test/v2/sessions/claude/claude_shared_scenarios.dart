@@ -328,6 +328,26 @@ void defineSharedClaudeScenarios({
       );
       await waitAnswer(handle, count: 2);
       await waitNoInteraction(handle);
+
+      await send(h, handle, 'SCRIPT:plan');
+      final plan = await waitInteraction(
+        handle,
+        (request) => request.kind.known == InteractionKind.planApproval,
+        what: 'manual plan approval under Allow all',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      expect(
+        handle.current.state!.interactions.any((r) => r.id == plan.id),
+        isTrue,
+        reason: 'Allow all never answers a plan',
+      );
+      await handle.reply(
+        request: plan,
+        response: ApprovalResponse('allow'),
+        id: mintCommandId(),
+      );
+      await waitAnswer(handle, count: 3);
+      await waitNoInteraction(handle);
     });
 
     test(

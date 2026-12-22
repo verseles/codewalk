@@ -50,9 +50,11 @@ import 'session_error_card.dart';
 import 'session_form_card.dart';
 import 'session_history_controller.dart';
 import 'session_history_page.dart';
+import 'session_interaction_cards.dart';
 import 'session_live_controller.dart';
 import 'session_live_timeline.dart';
 import 'session_permission_card.dart';
+import 'session_plan_card.dart';
 import 'session_quote.dart';
 import 'session_search_bar.dart';
 import 'session_selection_chip.dart';
@@ -944,12 +946,7 @@ class _SessionLivePageState extends State<SessionLivePage>
       _searchHeld = held;
       final hasPendingInteraction =
           c.supportsReplies &&
-          (state?.interactions.any(
-                (r) =>
-                    r.kind.known == InteractionKind.permission ||
-                    r.kind.known == InteractionKind.form,
-              ) ??
-              false);
+          (state?.interactions.any(hasInteractionCard) ?? false);
       final blockBackForTerminal =
           (_terminal.panelOpen && _terminal.maximized) ||
           _terminal.requiresLeaveConfirmation;
@@ -1319,6 +1316,17 @@ class _SessionLivePageState extends State<SessionLivePage>
                                         SessionFormCards(
                                           live: c,
                                           maxHeight: cardBudget,
+                                        ),
+                                        FileLinkScope(
+                                          root: c.keptProjectFiles?.root,
+                                          child: SessionPlanCards(
+                                            live: c,
+                                            maxHeight: cardBudget,
+                                            onTapFilePath:
+                                                c.keptProjectFiles == null
+                                                ? null
+                                                : _openFile,
+                                          ),
                                         ),
                                       ],
                                     ),

@@ -259,6 +259,8 @@
   "@pairingCaptureError": {
     "description": "V2 pairing and credential lifecycle"
   },
+  "pairingCommandHint": "En el servidor, ejecuta {command} y escanea el QR que muestra o pega uno de sus enlaces.",
+  "pairingAddresses": "Este servidor tiene varias direcciones. Se usará la primera que responda.",
   "pairingRenew": "Renovar token",
   "@pairingRenew": {
     "description": "V2 pairing and credential lifecycle"
@@ -1129,6 +1131,7 @@
   "@composerNoticeRejected": {
     "description": "V2 live session composer"
   },
+  "composerNoticeFolderMissing": "La carpeta de esta conversación ya no existe en el servidor. Tu texto se conservó. Restaura la carpeta o inicia otra conversación en otro proyecto.",
   "composerNoticeCancelled": "Mensaje cancelado.",
   "@composerNoticeCancelled": {
     "description": "V2 live session composer"
@@ -1330,6 +1333,8 @@
   "@liveFormCustomAnswer": {
     "description": "V2 interactive form cards"
   },
+  "liveFormMinSelections": "Elige al menos {count}.",
+  "liveFormMaxSelections": "Elige como máximo {count}.",
   "chatMessageLargeMessageTruncated": "Vista previa de mensaje grande truncada por estabilidad de la aplicación.",
   "chatMessageToolStatusInProgress": "En progreso",
   "chatMessageTruncatedChars": "[truncado {count} caracteres] {reason}",
@@ -1913,6 +1918,9 @@
   "chatProjectShowFewerSessions": "Mostrar menos",
   "chatRecentSessions": "Sesiones recientes",
   "chatSearchConversations": "Buscar conversaciones",
+  "sessionsSearchElsewhere": "En otros lugares de este servidor",
+  "sessionsSearchElsewhereLoading": "Buscando en el resto de este servidor",
+  "sessionsSearchElsewhereFailed": "No se pudo buscar en el resto de este servidor",
   "chatSortOldest": "Más Antiguas",
   "chatSortRecent": "Recientes",
   "chatSortSessions": "Ordenar sesiones",
@@ -2949,6 +2957,8 @@
   "quickReplySelectionLocked": "El agente y el modelo no pueden cambiar aquí, así que el texto no se envió.",
   "quickReplyNotSent": "No se puede enviar ahora. El texto sigue en el campo.",
   "svgImageLabel": "Imagen SVG",
+  "codeWrapLines": "Ajustar líneas",
+  "codeUnwrapLines": "No ajustar líneas",
   "replySendLabel": "Enviar respuesta",
   "sessionTodoNextCompact": "{count}/{total} · Siguiente: {content}",
   "sessionTodoCompletedNext": "Tareas {count}/{total} completadas · Siguiente: {content}",
@@ -3016,6 +3026,12 @@
   "livePermissionAllowSession": "Permitir en esta conversación",
   "livePermissionAllowRule": "Permitir esto siempre",
   "livePermissionReject": "Rechazar",
+  "livePlanTitle": "Plan a la espera de tu aprobación",
+  "livePlanApprove": "Aprobar plan",
+  "livePlanKeepPlanning": "Seguir planificando",
+  "livePlanNoteHint": "¿Qué debe cambiar? (opcional)",
+  "livePlanRead": "Leer el plan",
+  "livePlanMissing": "El texto del plan no llegó. Aún puedes aprobarlo o seguir planificando.",
   "serversNotInBrowser": "no en el navegador",
   "sshNotInBrowser": "A este servidor se llega por SSH, que un navegador no puede abrir. Usa la app para Android, Linux, macOS o Windows.",
   "sshHarnessSignedOut": "{harness} no tiene una sesión iniciada en este servidor. Inicia sesión allí en una terminal y vuelve a intentarlo.",

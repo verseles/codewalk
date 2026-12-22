@@ -7,6 +7,8 @@ PORT_KEYS = {
     "chatMessageToolStatusInProgress",
     "chatMessageLargeMessageTruncated",
     "chatMessageTruncatedChars",
+    "codeWrapLines",
+    "codeUnwrapLines",
 }
 NEW_KEYS = ()
 COPY = {}

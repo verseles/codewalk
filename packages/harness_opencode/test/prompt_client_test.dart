@@ -321,6 +321,47 @@ void main() {
       expect(a.receipt.state.known, ReceiptState.rejected);
       expect(a.receipt.error!.rawType, 'ConflictError');
     });
+    test('a 404 says whether the folder or the session is missing', () async {
+      Future<String> missing(TransportResponse Function() response) async {
+        final a = await attempt(response);
+        expect(a.receipt.state.known, ReceiptState.rejected);
+        expect(a.submission!.kind.known, SubmissionKind.rejected);
+        return a.receipt.error!.rawType;
+      }
+
+      final location = {
+        '_tag': 'LocationNotFoundError',
+        'location': {'directory': '/srv/gone'},
+        'message': 'Location not found: /srv/gone',
+      };
+      expect(
+        await missing(() => _response(location, status: 404)),
+        'LocationNotFoundError',
+      );
+      for (final body in [
+        {'_tag': 'SessionNotFoundError', 'sessionID': 'ses_1', 'message': ''},
+        {'message': 'LocationNotFoundError'},
+        ['LocationNotFoundError'],
+        {...location, 'message': 'x' * (17 * 1024)},
+      ]) {
+        expect(
+          await missing(() => _response(body, status: 404)),
+          'NotFoundError',
+        );
+      }
+      // A body that never ends still leaves the refusal definite.
+      expect(
+        await missing(
+          () => TransportResponse(
+            statusCode: 404,
+            headers: const {},
+            body: StreamController<List<int>>().stream,
+            cancel: () {},
+          ),
+        ),
+        'NotFoundError',
+      );
+    });
     test('a 200 that does not prove this admission', () async {
       for (final body in [
         {'data': null},

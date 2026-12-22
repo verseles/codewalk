@@ -259,6 +259,8 @@
   "@pairingCaptureError": {
     "description": "V2 pairing and credential lifecycle"
   },
+  "pairingCommandHint": "Führe auf dem Server {command} aus und scanne den angezeigten QR-Code oder füge einen der Links ein.",
+  "pairingAddresses": "Dieser Server hat mehrere Adressen. Die erste, die antwortet, wird verwendet.",
   "pairingRenew": "Token erneuern",
   "@pairingRenew": {
     "description": "V2 pairing and credential lifecycle"
@@ -1129,6 +1131,7 @@
   "@composerNoticeRejected": {
     "description": "V2 live session composer"
   },
+  "composerNoticeFolderMissing": "Der Ordner dieser Unterhaltung existiert auf dem Server nicht mehr. Dein Text wurde behalten. Stelle den Ordner wieder her oder beginne eine neue Unterhaltung in einem anderen Projekt.",
   "composerNoticeCancelled": "Nachricht abgebrochen.",
   "@composerNoticeCancelled": {
     "description": "V2 live session composer"
@@ -1330,6 +1333,8 @@
   "@liveFormCustomAnswer": {
     "description": "V2 interactive form cards"
   },
+  "liveFormMinSelections": "Mindestens {count} auswählen.",
+  "liveFormMaxSelections": "Höchstens {count} auswählen.",
   "chatMessageLargeMessageTruncated": "Vorschau großer Nachricht aus Stabilitätsgründen gekürzt.",
   "chatMessageToolStatusInProgress": "Wird ausgeführt",
   "chatMessageTruncatedChars": "[{count} Zeichen gekürzt] {reason}",
@@ -1913,6 +1918,9 @@
   "chatProjectShowFewerSessions": "Weniger anzeigen",
   "chatRecentSessions": "Letzte Sitzungen",
   "chatSearchConversations": "Konversationen suchen",
+  "sessionsSearchElsewhere": "Anderswo auf diesem Server",
+  "sessionsSearchElsewhereLoading": "Der Rest dieses Servers wird durchsucht",
+  "sessionsSearchElsewhereFailed": "Der Rest dieses Servers konnte nicht durchsucht werden",
   "chatSortOldest": "Älteste",
   "chatSortRecent": "Kürzlich",
   "chatSortSessions": "Sitzungen sortieren",
@@ -2949,6 +2957,8 @@
   "quickReplySelectionLocked": "Agent und Modell können hier nicht wechseln, daher wurde der Text nicht gesendet.",
   "quickReplyNotSent": "Senden ist gerade nicht möglich. Der Text bleibt im Feld.",
   "svgImageLabel": "SVG-Bild",
+  "codeWrapLines": "Zeilen umbrechen",
+  "codeUnwrapLines": "Zeilen nicht umbrechen",
   "replySendLabel": "Antwort senden",
   "sessionTodoNextCompact": "{count}/{total} · Als Nächstes: {content}",
   "sessionTodoCompletedNext": "Aufgaben {count}/{total} erledigt · Als Nächstes: {content}",
@@ -3016,6 +3026,12 @@
   "livePermissionAllowSession": "In dieser Unterhaltung erlauben",
   "livePermissionAllowRule": "Dies immer erlauben",
   "livePermissionReject": "Ablehnen",
+  "livePlanTitle": "Plan wartet auf deine Freigabe",
+  "livePlanApprove": "Plan freigeben",
+  "livePlanKeepPlanning": "Weiter planen",
+  "livePlanNoteHint": "Was soll sich ändern? (optional)",
+  "livePlanRead": "Plan lesen",
+  "livePlanMissing": "Der Text des Plans ist nicht angekommen. Du kannst ihn trotzdem freigeben oder weiter planen.",
   "serversNotInBrowser": "nicht im Browser",
   "sshNotInBrowser": "Dieser Server wird über SSH erreicht, was ein Browser nicht öffnen kann. Nutze die App für Android, Linux, macOS oder Windows.",
   "sshHarnessSignedOut": "{harness} ist auf diesem Server nicht angemeldet. Melde dich dort in einem Terminal an und versuche es erneut.",

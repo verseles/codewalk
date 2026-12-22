@@ -4,6 +4,8 @@ KEYS = (
     "pairingConfirm", "pairingRejected", "pairingUncertain", "pairingCaptureError",
     "pairingRenew", "pairingAgain", "pairingExpires", "pairingPaired",
 )
+# The current QR code (#652); the copy lives in the ARB files.
+QR_KEYS = ("pairingCommandHint", "pairingAddresses")
 COPY = {
     "en": ("Pair a server", "Scan QR", "Open QR image", "Pairing link", "Confirm and pair", "This link is invalid, expired or already used. Generate a new link.", "The pairing outcome is unknown. Generate a new link; this request will not be repeated.", "Could not read this QR. Use a PNG/JPEG image or paste the link.", "Renew token", "Pair again", "Declared token expiry", "Paired"),
     "pt": ("Parear servidor", "Ler QR", "Abrir imagem QR", "Link de pareamento", "Confirmar e parear", "Este link é inválido, expirou ou já foi usado. Gere outro link.", "O resultado do pareamento é desconhecido. Gere outro link; esta solicitação não será repetida.", "Não foi possível ler o QR. Use uma imagem PNG/JPEG ou cole o link.", "Renovar token", "Parear novamente", "Validade declarada do token", "Pareado"),

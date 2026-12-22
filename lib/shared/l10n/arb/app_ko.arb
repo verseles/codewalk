@@ -259,6 +259,8 @@
   "@pairingCaptureError": {
     "description": "V2 pairing and credential lifecycle"
   },
+  "pairingCommandHint": "서버에서 {command} 명령을 실행한 다음 표시된 QR을 스캔하거나 링크 중 하나를 붙여넣으세요.",
+  "pairingAddresses": "이 서버에는 주소가 여러 개 있습니다. 가장 먼저 응답하는 주소를 사용합니다.",
   "pairingRenew": "토큰 갱신",
   "@pairingRenew": {
     "description": "V2 pairing and credential lifecycle"
@@ -1129,6 +1131,7 @@
   "@composerNoticeRejected": {
     "description": "V2 live session composer"
   },
+  "composerNoticeFolderMissing": "이 대화의 폴더가 서버에 더 이상 없습니다. 입력한 내용은 보관되었습니다. 폴더를 복원하거나 다른 프로젝트에서 새 대화를 시작하세요.",
   "composerNoticeCancelled": "메시지를 취소했습니다.",
   "@composerNoticeCancelled": {
     "description": "V2 live session composer"
@@ -1330,6 +1333,8 @@
   "@liveFormCustomAnswer": {
     "description": "V2 interactive form cards"
   },
+  "liveFormMinSelections": "{count}개 이상 선택하세요.",
+  "liveFormMaxSelections": "최대 {count}개까지 선택하세요.",
   "chatMessageLargeMessageTruncated": "앱 안정성을 위해 큰 메시지 미리보기가 잘렸습니다.",
   "chatMessageToolStatusInProgress": "진행 중",
   "chatMessageTruncatedChars": "[{count}자 잘림] {reason}",
@@ -1913,6 +1918,9 @@
   "chatProjectShowFewerSessions": "간단히 보기",
   "chatRecentSessions": "최근 세션",
   "chatSearchConversations": "대화 검색",
+  "sessionsSearchElsewhere": "이 서버의 다른 위치",
+  "sessionsSearchElsewhereLoading": "이 서버의 나머지를 검색하는 중",
+  "sessionsSearchElsewhereFailed": "이 서버의 나머지를 검색할 수 없습니다",
   "chatSortOldest": "오래된 순",
   "chatSortRecent": "최근 순",
   "chatSortSessions": "세션 정렬",
@@ -2987,6 +2995,8 @@
   "quickReplySelectionLocked": "여기서는 에이전트와 모델을 바꿀 수 없어 텍스트를 보내지 않았습니다.",
   "quickReplyNotSent": "지금은 보낼 수 없습니다. 텍스트는 입력란에 남아 있습니다.",
   "svgImageLabel": "SVG 이미지",
+  "codeWrapLines": "줄 바꿈",
+  "codeUnwrapLines": "줄 바꿈 해제",
   "replySendLabel": "답장 보내기",
   "sessionTodoNextCompact": "{count}/{total} · 다음: {content}",
   "sessionTodoCompletedNext": "작업 {count}/{total} 완료 · 다음: {content}",
@@ -3054,6 +3064,12 @@
   "livePermissionAllowSession": "이 대화에서 허용",
   "livePermissionAllowRule": "항상 허용",
   "livePermissionReject": "거부",
+  "livePlanTitle": "계획이 승인을 기다리고 있습니다",
+  "livePlanApprove": "계획 승인",
+  "livePlanKeepPlanning": "계속 계획하기",
+  "livePlanNoteHint": "무엇을 바꿔야 하나요? (선택 사항)",
+  "livePlanRead": "계획 읽기",
+  "livePlanMissing": "계획 내용이 도착하지 않았습니다. 그래도 승인하거나 계속 계획할 수 있습니다.",
   "serversNotInBrowser": "브라우저에서는 사용 불가",
   "sshNotInBrowser": "이 서버는 SSH로 연결되며 브라우저에서는 열 수 없습니다. Android, Linux, macOS 또는 Windows 앱을 사용하세요.",
   "sshHarnessSignedOut": "이 서버에서 {harness}에 로그인되어 있지 않습니다. 서버의 터미널에서 로그인한 뒤 다시 시도하세요.",

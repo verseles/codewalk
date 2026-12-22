@@ -431,10 +431,22 @@ class _AddServerPanelState extends State<AddServerPanel> {
     final l = context.v2L10n;
     final candidate = pairing.candidate;
     final profile = pairing.target;
+    final option = profile == null
+        ? hosts.harnesses?.resolve(_kind)
+        : hosts.harnesses?.resolveProfile(profile);
+    final addresses = profile == null
+        ? candidate?.endpoints ?? const <Uri>[]
+        : [profile.endpoint];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Until a link was read: then the address to confirm matters.
+        if (option?.pairingCommand case final command?
+            when candidate == null) ...[
+          _commandHint(context, command),
+          const SizedBox(height: 8),
+        ],
         TextField(
           controller: _link,
           key: const ValueKey('pairing-link'),
@@ -479,9 +491,13 @@ class _AddServerPanelState extends State<AddServerPanel> {
             ),
           ],
         ),
-        if (candidate != null || profile != null) ...[
+        if (addresses.isNotEmpty) ...[
           const SizedBox(height: 16),
-          SelectableText((profile?.endpoint ?? candidate!.endpoint).toString()),
+          if (addresses.length > 1) ...[
+            Text(l.pairingAddresses),
+            const SizedBox(height: 4),
+          ],
+          SelectableText(addresses.join('\n')),
         ],
         if (pairing.busy) const AppIndeterminateBar(),
         if (pairing.captureError != null) Text(l.pairingCaptureError),
@@ -538,6 +554,30 @@ class _AddServerPanelState extends State<AddServerPanel> {
           ],
         ),
       ],
+    );
+  }
+
+  /// How to get a link: the sentence with [command] set apart as code.
+  Widget _commandHint(BuildContext context, String command) {
+    final text = context.v2L10n.pairingCommandHint(command);
+    final start = text.indexOf(command);
+    final theme = Theme.of(context).textTheme;
+    return SelectableText.rich(
+      key: const ValueKey('pairing-command'),
+      TextSpan(
+        children: [
+          TextSpan(text: text.substring(0, start)),
+          TextSpan(
+            text: command,
+            style: const TextStyle(
+              fontFamily: 'monospace',
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          TextSpan(text: text.substring(start + command.length)),
+        ],
+      ),
+      style: theme.bodyMedium,
     );
   }
 

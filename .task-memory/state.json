@@ -1,336 +1,106 @@
 {
-  "artifact_seq": 17,
+  "artifact_seq": 2,
   "artifacts": {
     "A0001": {
       "active": true,
-      "bytes": 753,
-      "created_at": "2026-12-21T18:49:44Z",
-      "evidence": "/tmp/opencode/pkg645-*.log, /tmp/opencode/app645-full.log",
+      "bytes": 714,
+      "created_at": "2026-12-22T13:35:42Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-v247-20261222T1312Z-7c1e/*/001.md; ~/work/logs/review1.json",
       "id": "A0001",
-      "impact": "#645 resolvido salvo #7 (ARM-only)",
-      "origin": "senior (opus backup)",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0001.md",
-      "purpose": "Testes Claude",
-      "rerun_when": "arquivos mudarem",
-      "sha256": "fef872a9a6a71d87de72ba920ceb39a14035c653bcca2031f493757c99e51571",
-      "stage": "S1",
+      "impact": "Corrigir PlanDialog, 401/403, string>8, drain, README, nota do plano; verificar Unwrap por teste",
+      "origin": "helper_batch codewalk-v247-20261222T1312Z-7c1e",
+      "path": "artifacts/tm_20261222T120529Z_17d8e3d4/A0001.md",
+      "purpose": "Achados da rodada 1 sobre 32329320f..139c48b6b",
+      "rerun_when": "Correcoes aplicadas em pareamento/transporte",
+      "sha256": "7b841b4e131148ad5e5d976afc6693a182c770c78d3c5eea37b541f50f1223b0",
+      "stage": "S5",
       "supersedes": null,
-      "title": "Senior #645 causas e fixes"
+      "title": "Review rodada 1 v2.47.0 (ledger + achados)"
     },
     "A0002": {
       "active": true,
-      "bytes": 605,
-      "created_at": "2026-12-21T18:52:43Z",
-      "evidence": "https://antigravity.google/docs/remote-control/ ; https://antigravity.google/terms/ ; https://antigravity.google/docs/mobile/overview/ ; CHANGELOG 1.6.0",
+      "bytes": 301,
+      "created_at": "2026-12-22T13:47:10Z",
+      "evidence": "/tmp/opencode/helper-out/codewalk-v247-20261222T1312Z-7c1e/*/002.md",
       "id": "A0002",
-      "impact": "Remote Control nao e transporte viavel/permitido; ACP continua a interface sancionada",
-      "origin": "pleno/researcher",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0002.md",
-      "purpose": "Analise preliminar acesso remoto via CLI",
-      "rerun_when": "Google publicar API",
-      "sha256": "2bcd72de2aa2ebc7c05223bb1194da24e40d49e28050205a0646985c473cf3a4",
-      "stage": "S3",
+      "impact": "ACEITOS: nome acessivel, nulo, v2-plan. REJEITADOS: Timer (volta zero, sem efeito), regra por tipo (comportamento anterior e documentado), rota legada (nunca recebe codigo). Correcoes locais de tela: sem nova rodada",
+      "origin": "helper_batch codewalk-v247-20261222T1312Z-7c1e",
+      "path": "artifacts/tm_20261222T120529Z_17d8e3d4/A0002.md",
+      "purpose": "Re-review de 90a299605",
+      "rerun_when": "nao se aplica",
+      "sha256": "3137ce3c287866706723d894969c1a9947d49f88af4dc85741c39ebea75f915a",
+      "stage": "S5",
       "supersedes": null,
-      "title": "Pesquisa: Antigravity Remote Control / app Android"
-    },
-    "A0003": {
-      "active": true,
-      "bytes": 369,
-      "created_at": "2026-12-21T19:43:44Z",
-      "evidence": "/tmp/opencode/helper-batch-claude-tests-645-20261221T185016Z-1ab4/w001-run/index.json",
-      "id": "A0003",
-      "impact": "Julgar r1",
-      "origin": "helper_batch",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0003.md",
-      "purpose": "Review d15fd1927",
-      "rerun_when": "nova rodada",
-      "sha256": "fb79302b13ebbedb28ab8c5af054d0cfd8be77bc73b8f6ea5914524419da4226",
-      "stage": "S3",
-      "supersedes": null,
-      "title": "ART-REVIEWER-LEDGER r1 claude-tests-645"
-    },
-    "A0004": {
-      "active": true,
-      "bytes": 489,
-      "created_at": "2026-12-21T20:05:28Z",
-      "evidence": "/tmp/opencode/r2-*.log, own645.log, own645-nofix.log",
-      "id": "A0004",
-      "impact": "Corrige bug real de ownership + testes",
-      "origin": "senior (opus backup)",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0004.md",
-      "purpose": "A1-A5",
-      "rerun_when": "arquivos mudarem",
-      "sha256": "77bdfb494b18c6cd6caa13e806986a59194afaff93d764131ba9e627dd495c10",
-      "stage": "S3",
-      "supersedes": null,
-      "title": "Senior #645 r1 fixes"
-    },
-    "A0005": {
-      "active": true,
-      "bytes": 212,
-      "created_at": "2026-12-21T20:17:29Z",
-      "evidence": "/tmp/opencode/helper-batch-claude-tests-645-20261221T185016Z-1ab4/w003-continue/index.json",
-      "id": "A0005",
-      "impact": "Julgar r2",
-      "origin": "helper_batch",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0005.md",
-      "purpose": "Re-review 12bebc8e8",
-      "rerun_when": "nova rodada",
-      "sha256": "f8795e41f44817fe746a867f7fff45cb74e8a2411ebcb171ebe755d05c4d6895",
-      "stage": "S3",
-      "supersedes": null,
-      "title": "ART-REVIEWER-LEDGER r2 claude-tests-645"
-    },
-    "A0006": {
-      "active": true,
-      "bytes": 659,
-      "created_at": "2026-12-21T21:18:42Z",
-      "evidence": "/tmp/opencode/r4-*.log, r5-*.log, r6-*.log",
-      "id": "A0006",
-      "impact": "Pronto para validar e r3",
-      "origin": "senior (opus backup)",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0006.md",
-      "purpose": "E1,B2,B3,B4,E3a,E3b,E4",
-      "rerun_when": "sempre na retomada",
-      "sha256": "1dd8494a36c8d778124a40fc15a24ec8326b9d7b3c91598f3056ccca0ca73377",
-      "stage": "S3",
-      "supersedes": null,
-      "title": "Senior #645 r2 fixes (pausado, nao commitado)"
-    },
-    "A0007": {
-      "active": true,
-      "bytes": 212,
-      "created_at": "2026-12-21T23:22:01Z",
-      "evidence": "/tmp/opencode/helper-batch-claude-tests-645-20261221T185016Z-1ab4/w005-continue/index.json",
-      "id": "A0007",
-      "impact": "Julgar r3 (cap: so critical abre rodada)",
-      "origin": "helper_batch",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0007.md",
-      "purpose": "Re-review 5bcf9a1c5",
-      "rerun_when": "nova rodada",
-      "sha256": "4451c50fe3d3577e20ad23b488eff80dc1ebd0f8ee7d5f9de1cff5e8a0369abd",
-      "stage": "S3",
-      "supersedes": null,
-      "title": "ART-REVIEWER-LEDGER r3 claude-tests-645"
-    },
-    "A0008": {
-      "active": true,
-      "bytes": 518,
-      "created_at": "2026-12-22T00:31:19Z",
-      "evidence": "/tmp/opencode/r7-pkg.log, r7-alone-*.log, r7-cmp-*.log, r7-arch.log",
-      "id": "A0008",
-      "impact": "Precisa rodar com host calmo ou CI",
-      "origin": "senior (opus backup)",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0008.md",
-      "purpose": "Fixes r3",
-      "rerun_when": "arquivos mudarem",
-      "sha256": "8c1f6cf1b6e4bad58188944a07278b04d97ef34fbd12df456c0b8ade98ab8f8c",
-      "stage": "S3",
-      "supersedes": null,
-      "title": "Senior G1-G9 #645 (nao commitado)"
-    },
-    "A0009": {
-      "active": true,
-      "bytes": 213,
-      "created_at": "2026-12-22T00:36:18Z",
-      "evidence": "/tmp/opencode/helper-batch-antigravity-fast-picker-20261221T233309Z-2b86/w001-run/index.json",
-      "id": "A0009",
-      "impact": "Julgar r1",
-      "origin": "helper_batch",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0009.md",
-      "purpose": "Review 77beb3e6b",
-      "rerun_when": "nova rodada",
-      "sha256": "f92644cfc2a2195c1d0ba393e22654b83069a1b7bf62763a7ac5a0773fc1f595",
-      "stage": "S3",
-      "supersedes": null,
-      "title": "ART-REVIEWER-LEDGER r1 antigravity-fast-picker"
-    },
-    "A0010": {
-      "active": true,
-      "bytes": 257,
-      "created_at": "2026-12-22T01:41:18Z",
-      "evidence": "/tmp/opencode/helper-batch-antigravity-fast-picker-20261221T233309Z-2b86/w002-continue/index.json",
-      "id": "A0010",
-      "impact": "Julgar r2",
-      "origin": "helper_batch",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0010.md",
-      "purpose": "Re-review b1deeb7e3",
-      "rerun_when": "nova rodada",
-      "sha256": "aaeb640719b96452cf8985d767ed239c55268b75a224c3f68109d1c3efe38a6f",
-      "stage": "S3",
-      "supersedes": null,
-      "title": "ART-REVIEWER-LEDGER r2 antigravity-fast-picker"
-    },
-    "A0011": {
-      "active": true,
-      "bytes": 257,
-      "created_at": "2026-12-22T02:36:16Z",
-      "evidence": "/tmp/opencode/agy-r3-logs",
-      "id": "A0011",
-      "impact": "Nao editar nem commitar no clone ate ele terminar",
-      "origin": "senior ses_d6494c8efffeq0dwIedLphI6mw",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0011.md",
-      "purpose": "Fixes do review r2 no clone /tmp/opencode/agy-picker",
-      "rerun_when": "sessao falhar",
-      "sha256": "020ae91ae8ccb9c60e35752fd366ea04e654b2f6d437737066f3dc2484f26f23",
-      "stage": "S3",
-      "supersedes": null,
-      "title": "Senior Q1-Q5 do picker: AINDA RODANDO (parcial)"
-    },
-    "A0012": {
-      "active": true,
-      "bytes": 331,
-      "created_at": "2026-12-22T03:37:10Z",
-      "evidence": "/tmp/opencode/helper-batch-antigravity-agy-server-20261222T024152Z-884a/w001-run/index.json",
-      "id": "A0012",
-      "impact": "Ler, julgar e sintetizar handoff",
-      "origin": "helper_batch w001",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0012.md",
-      "purpose": "Planos do agy server",
-      "rerun_when": "nova rodada",
-      "sha256": "bd4a959db6c1276c65aa02fb60a22e9e498f7c264de400e4367c85b0d143a05b",
-      "stage": "CONT1",
-      "supersedes": null,
-      "title": "ART-PLANNER-LEDGER #646 r1"
-    },
-    "A0013": {
-      "active": true,
-      "bytes": 101,
-      "created_at": "2026-12-22T03:50:23Z",
-      "evidence": "/tmp/opencode/helper-batch-antigravity-agy-server-20261222T024152Z-884a/w002-continue/index.json",
-      "id": "A0013",
-      "impact": "Fechar julgamento e handoff",
-      "origin": "helper_batch w002",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0013.md",
-      "purpose": "Objecoes de astra, opus-F, sonnet-F",
-      "rerun_when": "nunca",
-      "sha256": "e04024b386c65b2d9378e32b0d8b355355ad11eafb737d6dbf262292983f0e0c",
-      "stage": "CONT1",
-      "supersedes": null,
-      "title": "Dissent #646 r1"
-    },
-    "A0014": {
-      "active": true,
-      "bytes": 6385,
-      "created_at": "2026-12-22T03:55:10Z",
-      "evidence": "/tmp/opencode/agysrv/handoff.md; /tmp/opencode/agysrv/fixtures; job antigravity-agy-server-20261222T024152Z-884a",
-      "id": "A0014",
-      "impact": "Implementar S1-S9",
-      "origin": "main (sintese de 7 planos, dissent e probes srv1-13)",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0014.md",
-      "purpose": "Ordem de execucao",
-      "rerun_when": "fato novo contradisser decisao",
-      "sha256": "33cd39879711e26ef0a8f0464d09cfd317de707accac7fc290caaabbeec981f0",
-      "stage": "CONT1",
-      "supersedes": null,
-      "title": "ART-EXECUTION-HANDOFF #646 agy server"
-    },
-    "A0015": {
-      "active": false,
-      "bytes": 227,
-      "created_at": "2026-12-22T05:15:09Z",
-      "evidence": "/tmp/opencode/helper-batch-antigravity-fast-picker-20261221T233309Z-2b86/w003-continue/index.json",
-      "id": "A0015",
-      "impact": "Ler, julgar, dissent se contrariar -F, corrigir",
-      "origin": "helper_batch w003",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0015.md",
-      "purpose": "Review b1deeb7e3..1b73aed38",
-      "rerun_when": "so critical validado abre r4",
-      "sha256": "b0bd8c0adedbc5f8513e0cbb63b8deea8eb1661c723313b0f35b12f7bfd7c797",
-      "stage": "CONT1",
-      "supersedes": null,
-      "title": "ART-REVIEWER-LEDGER r3 antigravity-fast-picker"
-    },
-    "A0016": {
-      "active": true,
-      "bytes": 507,
-      "created_at": "2026-12-22T09:33:09Z",
-      "evidence": "/tmp/opencode/agy-r4-logs/ (r3-fix-state.md, r3-verify.txt, r3-mutants.txt)",
-      "id": "A0016",
-      "impact": "Pronto para probe real, commit, review r4 e gate",
-      "origin": "senior ses_d63d0c33dffeU8Rxonmq20R8B1",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0016.md",
-      "purpose": "Aplicar r3-judgment.md no clone agy-picker",
-      "rerun_when": "o pacote mudar",
-      "sha256": "45cd755de10e81eb0420d141d26d6eee04aafc31f84b75730c108ef28c1e2cb7",
-      "stage": "CONT1",
-      "supersedes": null,
-      "title": "Correcoes r3 do picker (J1-J13, J8b, trava)"
-    },
-    "A0017": {
-      "active": true,
-      "bytes": 144,
-      "created_at": "2026-12-22T10:00:28Z",
-      "evidence": "/tmp/opencode/helper-batch-antigravity-fast-picker-20261221T233309Z-2b86/w004-continue/index.json",
-      "id": "A0017",
-      "impact": "Ler, julgar, dissent se contrariar -F, corrigir",
-      "origin": "helper_batch w004",
-      "path": "artifacts/tm_20261221T182110Z_336491f0/A0017.md",
-      "purpose": "Review 580a2252a..9e311915e",
-      "rerun_when": "so critical validado abre r5",
-      "sha256": "544c503062a716faefbdf21da9110214449580e2eacd92ed622bc615345c634e",
-      "stage": "CONT1",
-      "supersedes": "A0015",
-      "title": "ART-REVIEWER-LEDGER r4 antigravity-fast-picker"
+      "title": "Review rodada 2 v2.47.0"
     }
   },
   "checklist": [
     {
       "depends": [],
       "id": "S1",
-      "label": "Investigar causa raiz de cada teste Claude vermelho",
-      "outcome": "Causas de 6/7 comprovadas; #7 so ARM carregado",
+      "label": "Criar issues, clone de trabalho e especificacao dos seis itens",
+      "outcome": "Issues #650-#655 criadas; clone ~/work/cw247 + worktrees cw247-cards e cw247-ui; decisoes dadas aos dois seniors",
       "status": "done",
-      "validation": "testes tocados passam isolados"
+      "validation": "gh: 6 issues abertas; git worktree list ok"
     },
     {
       "depends": [
         "S1"
       ],
       "id": "S2",
-      "label": "Corrigir e validar testes Claude",
-      "outcome": "Commit d15fd1927 (so testes/fake)",
+      "label": "Cartoes: pergunta completa e plano do Claude Code",
+      "outcome": "Cartoes juntos no clone: 197090a36 (senior) + 885025110 (perguntas do Codex, que nao tinham cartao, e opcoes explicadas a vista)",
       "status": "done",
-      "validation": "testes tocados OK, analyze limpo"
+      "validation": "neo: plan/form/codex/claude 270 ok; 1 falha era do duble de teste, corrigido"
     },
     {
       "depends": [
-        "S2"
+        "S1"
       ],
       "id": "S3",
-      "label": "Review, gate, push e watch-ci",
-      "outcome": "#645 em main (fefe7beeb, 3bb94208c), CI verde, Issue fechada",
+      "label": "Rede e adaptador: QR JSON, gzip e tres textos errados",
+      "outcome": "Lote de rede commitado no clone: d25959f31 (#652 QR, #653 gzip, #654 tres textos). Pareado ao vivo com OpenCode 2.6.6 pulando endereco mudo; gzip 85% menos",
       "status": "done",
-      "validation": "CI run 50947241917 success"
+      "validation": "neo: 232 testes de pairing/hosts/compositor ok e flutter analyze limpo; live-qr ok em mercury"
     },
     {
-      "depends": [],
-      "id": "CONT1",
-      "label": "Seletor rápido do Antigravity: concluir, revisar e publicar v2.46.0",
+      "depends": [
+        "S1"
+      ],
+      "id": "S4",
+      "label": "Tela: quebra de linha no codigo e busca no servidor inteiro",
+      "outcome": "Tela pronta: 86544734f (quebra de linha, #654) e 139c48b6b (busca no servidor, #655) juntos no clone; fronteira 32329320f..139c48b6b, 5 commits",
+      "status": "done",
+      "validation": "senior: 2051 testes focados ok no neo, sem mudanca de goldens em x86_64"
+    },
+    {
+      "depends": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "id": "S5",
+      "label": "Commit de fronteira, gate local e review",
+      "outcome": "Review convergida em 2 rodadas (7 correcoes + nome acessivel). Subq (lento) chegou: menu com resposta velha = falso (didUpdateWidget chama setValue; teste novo); salto ao desfazer quebra perto do topo = so carrega pagina antiga antes, inofensivo. Sessoes dos helpers fechadas",
+      "status": "done",
+      "validation": "gate completo ok em 139c48b6b; focados ok depois das correcoes; gate final no SHA do squash"
+    },
+    {
+      "depends": [
+        "S5"
+      ],
+      "id": "S6",
+      "label": "Aplicar achados, BEHAVIOR.md, squash e push",
       "outcome": "",
       "status": "current",
       "validation": ""
     },
     {
-      "depends": [],
-      "id": "CONT2",
-      "label": "#646: planejar o adaptador via agy server",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "CONT3",
-      "label": "#646: implementar com agy acp de reserva",
-      "outcome": "",
-      "status": "pending",
-      "validation": ""
-    },
-    {
-      "depends": [],
-      "id": "CONT4",
-      "label": "#646: revisar, testar e publicar",
+      "depends": [
+        "S6"
+      ],
+      "id": "S7",
+      "label": "Release v2.47.0, watcher, issues fechadas e relatorio final",
       "outcome": "",
       "status": "pending",
       "validation": ""
@@ -340,457 +110,112 @@
   "contract": {
     "complete_when": [
       {
-        "evidence": "run 50947241917 success; Web Pages 50951900545 success; #645 fechada",
+        "evidence": null,
         "id": "C1",
-        "text": "testes afetados passam isolados e no gate",
+        "text": "Os seis itens implementados com testes que falham sem a mudanca",
         "waived": false
       },
       {
-        "evidence": "origin/main = 3bb94208c (inclui fefe7beeb)",
+        "evidence": null,
         "id": "C2",
-        "text": "push feito",
+        "text": "Gate local verde no SHA da release",
+        "waived": false
+      },
+      {
+        "evidence": null,
+        "id": "C3",
+        "text": "Review sem achado aceito pendente",
+        "waived": false
+      },
+      {
+        "evidence": null,
+        "id": "C4",
+        "text": "Tag v2.47.0 enviada e watcher de release ativo",
         "waived": false
       }
     ],
     "constraints": [
-      "AGENTS.md do projeto",
-      "nao enfraquecer testes sem prova de que o teste esta errado"
+      "AGENTS.md do projeto; trabalho em clone fora de ~/MEGA; nunca tocar nas edicoes nao commitadas do dono",
+      "Neutralidade de harness: widgets leem tipos canonicos e capabilities",
+      "Dono dormindo: sem gates; decidir o rotineiro sozinho; nada que mude regra escrita sem ok",
+      "neo nao responde (22/12 11:56 UTC): gate em mercury com TEST_TIMEOUT=20m; rechecar neo antes do gate"
     ],
-    "delivery_boundary": "commit + push main + watch-ci (sem release)",
+    "delivery_boundary": "push em main + tag e release v2.47.0 + make watch-release + checkout do dono atualizado com ff-only + hey final",
     "expected_results": [
-      "causa raiz por teste",
-      "correcao minima (codigo ou teste) com evidencia"
+      "Issues criadas para os itens sem issue, fechadas com o commit",
+      "Testes focados por item, gate local verde no SHA final, review convergida",
+      "BEHAVIOR.md atualizado, notas da v2.47.0 e release publicada"
     ],
-    "objective": "Testes do Claude (#645) verdes no CI e no gate local, com causa raiz comprovada",
+    "objective": "Implementar, revisar, publicar no main e cortar a v2.47.0 com os seis itens ofertados ao dono em 22/12 e aceitos com 'flow direto com release'",
     "scope_in": [
-      "claude_live_app_test second send queued/cancel e foreign process read-only",
-      "harness_claude claude_scripts_test quoting, claude_sessions_test queued/cancelQueued, claude_sessions_flows_test :644 e :1412"
+      "1. Cartao de pergunta: explicacao de cada opcao e resposta livre quando da para marcar varias",
+      "2. Cartao do plano do Claude Code: aceitar ou recusar o plano (ExitPlanMode)",
+      "3. QR de pareamento JSON {code,urls} do opencode pair/Desktop e dica de qual comando gera o QR",
+      "4. gzip nas atualizacoes ao vivo (e leituras JSON) no Android e no desktop",
+      "5. Quebra de linha nos blocos de codigo e tres textos errados (pasta apagada, 4 tipos de limite, aviso background-result)",
+      "6. Busca por titulo no servidor inteiro a partir da lista de conversas"
     ],
     "scope_out": [
-      "#644 revert/redoSupported",
-      "mudancas de comportamento nao exigidas pela causa"
+      "Avisos no celular/push, marca de outros projetos no menu, aprovacao de neto, arquivar/ocultar/filtrar arquivadas (#483), cota Go (ADR-066)",
+      "Mudancas em regras escritas que pedem ok do dono; aprendizados do AGENTS.md ainda nao aprovados"
     ]
   },
   "decisions": [
     {
-      "at": "2026-12-21T18:21:35Z",
-      "text": "Senior despachado no backup 1 (claude-agent/opus#medium; primario sem cota ChatGPT): ses_d6629aff3ffezJIX5ian2DIRjS, op_178d1dc0dce5, 7 falhas Claude #645, sem commit."
+      "at": "2026-12-22T12:09:25Z",
+      "text": "Execucao: clone ~/work/cw247 (main, base 32329320f) + worktrees ~/work/cw247-cards (branch item-cards, senior: cartoes de pergunta e plano do Claude) e ~/work/cw247-ui (branch item-ui, senior: quebra de linha no codigo e busca no servidor). Eu faco no clone principal: QR JSON (PairingCandidate com varios enderecos, checagem antes de gastar o codigo, HarnessOption.pairingCommand), gzip no io_endpoint_transport e tres textos. issue-creator (pleno) em segundo plano cria as 6 issues. Depois: cherry-pick das branches, juntar ARB por chave, commit de fronteira, gate com TEST_TIMEOUT=20m, reviewer."
     },
     {
-      "at": "2026-12-21T18:50:16Z",
-      "text": "Evidencia local agy 1.6.1: subcomando remote-control (start/status/stop daemon registrado na conta Google; pair/unpair Business), flag --remote-control, --hub (Web UI porta 4400, combina com remote-control), agy server compartilhado (1.6.0, start/status/stop/restart/run, --server/--no-server, /detach). Dono: foco no acesso remoto via CLI. Review #645 job claude-tests-645-<ts>; pesquisa web via researcher."
+      "at": "2026-12-22T12:23:03Z",
+      "text": "S3 no clone ~/work/cw247 (sem commit ainda): gzip (io_endpoint_transport, 27 testes ok; ao vivo 85% menos bytes, +1,5 ms mediana no mesmo evento), erros de limite, avisos de qualquer job, 404 de pasta (ao vivo: LocationNotFoundError) e QR JSON com varios enderecos (checa antes de gastar o codigo) implementados; BEHAVIOR.md e v2-plan §17 atualizados. Lab: scratchpad/lab247 (porta 47921, serve.sh). Junta de textos: scratchpad/net/arb_merge.py. Rodando: testes de pareamento/hosts."
     },
     {
-      "at": "2026-12-21T18:52:54Z",
-      "text": "Analise preliminar Antigravity remoto: Remote Control/QR = relay Google para app oficial, sem API publica, Termos §6 vetam OAuth em software de terceiros (ACP/CLI headless permitidos). agy acp 1.6.1 nao tem flag p/ anexar ao agy server (so --process-per-session). Recomendacao: manter ACP (unica via sancionada); usar o app oficial do Google para controle remoto em paralelo; atacar os erros do app CodeWalk um a um com exemplos do dono; reavaliar se Google publicar API ou acp anexar ao server."
+      "at": "2026-12-22T12:46:40Z",
+      "text": "12:34 UTC mercury travou e reiniciou (12:43), com 3 rodadas de flutter test simultaneas minhas, carga ~39 e swap 7/7; sem log de OOM, causa provavel. Codigo das 3 copias intacto (sem arquivos vazios/NUL, fsck ok); scratchpad e agentes perdidos. A partir daqui: testes pesados no neo (respondeu 12:47 UTC) em ~/cw247-tmp/<copia> via ~/work/tools/neo.sh, apagar no fim; se precisar rodar em mercury, so por ~/work/tools/heavy.sh (flock + MemoryMax 9G). opencode serve --service (pid 1026707) nao voltou depois do reinicio; o da porta 4096 voltou. Avisar o dono."
     },
     {
-      "at": "2026-12-21T19:44:49Z",
-      "text": "ART-REVIEW-JUDGMENT r1 claude-tests-645 (d15fd1927): 7 entregues, Kimi/MiniMax/Step -S handshake-failed. Aceitos: A1 bug de produto: watch() reusa watch de finishCreating sem reler dono e markRunEnded usa externalOwner em cache -> refresh de ownership no reuso e apos fim inesperado de run; teste afirma runningElsewhere no 1o handle reaberto com until() (deepseek, luna, astra-F, gemini); A2 janela negativa 250ms catch-up -> total exato apos 2o turno (haiku, astra-F, gemini); A3 esperar resposta usage do watchedRun antes do backdate (haiku); A4 reverter churn de format em claude_shared_scenarios:166 (haiku, opus-F); A5 queue-cancel do pacote afirma B cancelado e so 1 resposta 391 (haiku); comentario watchdog->runTick. Rejeitado: fake_claude.py >1500 (ferramenta Python preexistente 1704). Dissent opus-F: agree D1 e D2, residual none."
+      "at": "2026-12-22T12:48:35Z",
+      "text": "Correcao do registro de S3: flutter analyze do lote de rede apontou 4 avisos info, todos ja existentes antes (analysis_options.yaml:26 e a fixture web-managed-restart), nenhum em arquivo tocado. O gate usa orcamento de avisos (make analyze)."
     },
     {
-      "at": "2026-12-21T19:57:51Z",
-      "text": "Bug v2.45.0 Antigravity (follow-up): seletor ~30s sem loading; troca de modelo continua mostrando Neon. agy models local leva 2.4s, entao 30s vem de outra etapa (SSH/probe/ACP session/load). Hipotese troca: chip le selecao nativa que agy reseta para o padrao; reapply so no run. Pergunta ao dono: conversa nova ou existente."
+      "at": "2026-12-22T13:11:24Z",
+      "text": "Review rodada 1 disparada 13:13 UTC: job key codewalk-v247-20261222T1312Z-7c1e, review id rvw_20261222T131030Z_42f8f578, dir ~/work/cw247, saida em ~/work/logs/review1.json (indice). Helpers: CC-haiku-5.5-max, CC-opus-5.6-max-F, CC-sonnet-5.6-max-F, DeepSeek-41-flash-max, GPT-6-luna-max, GPT-6.3-astra-low-F, Gemini-helium-xhigh, SubqSavant-14-max-S. Nao editar ~/work/cw247 ate a rodada fechar. Pendencias para issue depois: campo external do OpenCode precisa de true na resposta; descricoes de texto/numero/segredo cortadas em 1 linha; renovar token de pareamento so aceita servidor 2.0.22."
     },
     {
-      "at": "2026-12-21T20:05:43Z",
-      "text": "Fix r1 #645 commit 12bebc8e8 (produto harness_claude). Re-review r2 obrigatorio (concorrencia). Wave continue job claude-tests-645-20261221T185016Z-1ab4, 7 helpers, payload /tmp/opencode/rv-645/r2.md."
+      "at": "2026-12-22T13:38:16Z",
+      "text": "Julgamento rodada 1: ACEITOS: 401/403 de estranho gastava o codigo (Opus W, Sonnet S) -> EndpointAssessment.fromHarness (_tag UnauthorizedError, conferido em 2.6.6); links na janela do plano (3 revisores); regra unica de lista/menu para string e singleSelect (Sonnet); pergunta longa de texto/segredo inteira (Sonnet); 1 parte por volta do event loop (Gemini); nota travada durante envio (Gemini); README do codewalk_net (Gemini). REJEITADOS: Unwrap some (Haiku: teste desfaz a quebra e passa); resume antes de drenar (DeepSeek critical: pausas do Dart sao contadas, 4 revisores e teste provam); rawType no controlador (padrao existente); radio com default (comportamento anterior). Frontier sem posicao rejeitada: sem dissenso. Correcoes tocam seguranca/concorrencia/interface: re-review obrigatoria."
     },
     {
-      "at": "2026-12-21T20:18:39Z",
-      "text": "ART-REVIEW-JUDGMENT r2 #645 (12bebc8e8): 7/7. Aceitos: E1 leituras de dono fora de ordem -> geracao por watch compartilhada por leituras e launches, aplicar so a mais nova, nunca limpar run anexado apos inicio; resultado descartado espera/reroda a mais nova (haiku,deepseek,luna,astra-F,gemini; opus-F agree); B2 pedido perdido na janela de coalescencia -> limpar slot sincrono/reagendar (haiku,opus-F,deepseek); B3 falha de leitura em background nao marca ownershipUnknown (opus-F); B4 timeout em listRuns (haiku); E3a ordem do usage apos 2a linha de usuario; E3b barreira com resposta distinta; resumed handle espera sair de runningElsewhere (astra-F). Rejeitados: E2 refresh apos stopped/rotated (opus-F disagree com evidencia: sem evento gatilho; concordo); custo de leituras extras/share listing e SIGKILL agents lingering (especulativo)."
+      "at": "2026-12-22T13:46:48Z",
+      "text": "Correcoes da rodada 1 commitadas (90a299605). Rodada 2 em andamento (~/work/logs/review2.json; op pendente op_895e59ca2f7b). Gate 2 no neo interrompido: neo saiu do ar ~13:40 UTC (causa desconhecida; avisar o dono e limpar ~/cw247-tmp la quando voltar). Gate final sera no SHA do squash: neo se voltar, senao mercury com heavy.sh, make check TEST_JOBS=4 TEST_TIMEOUT=30m + make v2-native-check, depois da review liberar memoria."
     },
     {
-      "at": "2026-12-21T21:18:42Z",
-      "text": "PAUSA pedida pelo dono (troca de sessao). main ahead 2 de origin, nao pushado: d15fd1927 (testes #645), 12bebc8e8 (refresh de dono). Fixes r2 no working tree, nao commitados (artifact acima). Senior ses_d6629aff3ffezJIX5ian2DIRjS mandado parar; um rerun r6 pode ainda estar rodando. Review job claude-tests-645-20261221T185016Z-1ab4 com 7 sessoes abertas; metricas rvw_20261221T185017Z_216576c2 r1+r2 gravadas. Edicoes do dono (AGENTS.md, ROADMAP.md, skills-lock.json, .agents) intocadas."
-    },
-    {
-      "at": "2026-12-21T21:18:42Z",
-      "text": "Follow-ups pendentes: (1) seletor agy v2.45.0 ~30s sem loading (draftDefaults espera server.ready(), antigravity_catalog_source.dart:590) e troca continua mostrando Neon; dono ainda nao disse se e conversa nova ou existente. (2) Analise de agy --hub/agy server por SSH aguarda 'pode capturar'. (3) Linhas #644/#645 no ROADMAP pendentes. (4) claude_script_locks_test falha so com carga ARM (#645 item 7)."
-    },
-    {
-      "at": "2026-12-21T21:25:17Z",
-      "text": "Rerun r6 terminou: claude_sessions_flows_test 50/50 OK (E3a confirmado); claude_sessions_test FALHOU (exit 1) rodando sem o resto da suite. Causa nao investigada; pode ser E1 ou E3b, nao presumir flake. Fixes r2 NAO validados. Nada rodando. Log /tmp/opencode/r6-claude_sessions_test.log."
-    },
-    {
-      "at": "2026-12-21T21:25:21Z",
-      "text": "Falha r6 identificada: claude_sessions_test.dart:435 '[bash] interrupt mid-turn ends with an interrupted outcome' (22 passaram, 1 falhou; dash passou). Timeout com execution=idle e timeline=[UserInput, AssistantText, TurnOutcome]: o turno terminou, mas sem outcome interrupted. Hipotese NAO confirmada: mesma corrida das outras (turno lento do fake acaba antes do interrupt chegar), candidata a FAKE_CLAUDE_SLOW_HOLD_FILE. O teste ja falhava no gate f9383f82d (gate-f938-native.log), antes de E1/E3b."
-    },
-    {
-      "at": "2026-12-21T22:51:49Z",
-      "text": "Retomado pelo dono ('continuar') em flow. v2.45.0 publicada (7 assets). CI de 0113c2f92 falhou so no catch-up do Claude (corrigido no working tree); deploy Web parado desde 3cf1a7fe1 (2026-12-19) porque web-pages.yml exige CI verde. neo offline."
-    },
-    {
-      "at": "2026-12-21T22:56:01Z",
-      "text": "Seletor agy, causas com agy 1.6.1 real (probe /tmp/opencode/agyprobe-src/select.dart): agy acp e rapido (session/new 1.2s, set_config_option 0.05s) e a troca persiste; lentidao e do CodeWalk: create 22-30 execs SSH em serie (~10s local), troca modelo+effort 16-19 execs (setModel+setEffort separados, cada um reenvia model/effort/mode e consulta journal por polling). Chip mostra o modelo antigo durante todo o pending (antigravity_slot.dart selectionState usa native). Conversa existente: loading so se models.isEmpty (slot:~656), com cache o chip fica desativado sem indicador durante hydrating. Plano: escolha otimista no pending; um unico select; enviar so valores alterados em lote e esperar resposta sem polling; reduzir/paralelizar execs do create/hydrate; loading durante hydrating."
-    },
-    {
-      "at": "2026-12-21T23:08:59Z",
-      "text": "Fixes r2 #645 commit 5bcf9a1c5 (455 passaram, 1 falha de lock sob carga; isolado 10/10). r3 (segunda re-review, cap: so critical abre outra) no job claude-tests-645-20261221T185016Z-1ab4, 7 helpers, payload /tmp/opencode/rv-645/r3.md, foco em deadlock/livelock."
-    },
-    {
-      "at": "2026-12-21T23:09:40Z",
-      "text": "Em paralelo a r3: senior ses_d65220884ffeO0S51X5Xk3Ou2k (claude-agent/opus#medium) corrige seletor agy no clone /tmp/opencode/agy-picker (branch picker, base 5bcf9a1c5), sem commit. Metas: escolha otimista, anel no hydrating, 1 mutacao por escolha <=5 execs, create <=10 execs."
-    },
-    {
-      "at": "2026-12-21T23:22:25Z",
-      "text": "ART-REVIEW-JUDGMENT r3 #645 (5bcf9a1c5): 7/7, sem critical -> cap, sem r4. Aceitos: G1 trocar espera launchSettled por descarte+releitura apos o launch (haiku,opus-F,deepseek,luna,astra-F,gemini); G2 dono externo visto durante launch -> 1 releitura pos-launch e parar o run novo se persistir (haiku); G3 hidratacao entra na ordem de epoch (haiku,opus-F,deepseek,astra-F,gemini); G4 ramo de falha do tick usa claim (haiku,opus-F,astra-F,gemini); G5 rechecar apos adoptLiveRun e devolver true p/ watch trocado (deepseek,astra-F,gemini); G6 runEpoch++ em markRunEnded (haiku); G7 releituras limitadas (gemini); G8 timeout 20s em listRuns do adopt; G9 folga no flows_test 1499 linhas (haiku,subq). Nenhuma posicao -F rejeitada, sem dissent."
-    },
-    {
-      "at": "2026-12-21T23:33:30Z",
-      "text": "Seletor agy pronto no clone /tmp/opencode/agy-picker commit 77beb3e6b (base 5bcf9a1c5). Medido por mim no agy real: pick 2-5 execs (era 16-19), create 6-8 (era 22-30), reopen 4 (era 8). Review r1: job antigravity-fast-picker-20261221T233309Z-2b86, dir do clone, payload /tmp/opencode/rv-picker/payload.md, metrics rvw_20261221T233309Z_215d78b2, roster --all. Sessao senior ses_d65220884ffeO0S51X5Xk3Ou2k. op_d4e7811672ba (G1-G9 #645) segue pendente; capturar primeiro."
-    },
-    {
-      "at": "2026-12-22T00:26:24Z",
-      "text": "Dono pediu reavaliar uso do acesso remoto/hub do agy mesmo sem doc. Sondagem local autorizada pelo pedido: agy --hub e agy server em 127.0.0.1 no mercury, sem --remote-control e sem prompt."
-    },
-    {
-      "at": "2026-12-22T00:31:19Z",
-      "text": "Sondagem agy --hub 1.6.1 (127.0.0.1, sem prompt): VIAVEL tecnicamente. HTTP local, Connect RPC JSON, LanguageServerService com 430 metodos e descritores protobuf embutidos no main.js (/tmp/opencode/agy-hub-services-1.6.1.txt, agy-hub-msgs-1.6.1.pkl). Auth: POST /auth {bootstrapToken do URL #t=} com Origin -> sessionToken no header x-codeium-csrf-token. Respostas 1-6 ms; streams JetboxSubscribeToSummaries/State e ProjectUpdatesStream ok; AgentStateUpdate traz open_elsewhere, context_window_usage, compaction_info. agy recomenda ssh -L. BLOQUEIO: hub responde 'You are not logged into Antigravity' embora o CLI esteja logado; login do hub parece separado. NAO testado: login, envio de prompt, sincronia com terminal via agy server, Remote Control (relay Google, nao sondado)."
-    },
-    {
-      "at": "2026-12-22T00:36:18Z",
-      "text": "ART-REVIEW-JUDGMENT r1 picker (77beb3e6b). Aceitos: P1 falha do journal apos entrega -> uncertain (haiku,deepseek,astra-F,gemini); P2 falha 4/8 em n>1 -> uncertain, 9 em n>1 consome journal (deepseek,gemini,haiku); P3 CRITICAL astra-F + haiku + luna: lock mantido durante todo o exchange, hidratacao so le depois dele, sem prejudicar Stop; P4 pick parcial com timeout salva selecao real (luna,gemini); P5 answer() com cursor, LF obrigatorio, LC_ALL=C (deepseek,luna,astra-F,gemini); P7 isLoading com held frio (gemini); P8 presence na gravacao da selecao dormente (astra-F); P9 prune .write.*; P10 selection ilegivel/NUL; P11 limites por call. Rejeitados: P12 presence em respostas (janela preexistente, deepseek); P6 Auto nao limpa effort: preexistente, vira Issue (luna). Nenhuma -F rejeitada."
-    },
-    {
-      "at": "2026-12-22T00:56:33Z",
-      "text": "Push fefe7beeb (squash #645, base 0113c2f92). neo offline: gate completo make check nao rodado neste SHA; decidido por suite do pacote + app Claude + analyze + arch, CI x86 confirma. Sem release desta parte."
-    },
-    {
-      "at": "2026-12-22T01:05:12Z",
-      "text": "Picker fixes P1-P11 commit b1deeb7e3 no clone; r2 wave via manifest (resume 6, start opus-5.6-max-F e sonnet-5.6-max-F), mesmo job. release-notes/v2.46.0.md rascunhado no checkout principal (nao commitado). CI de fefe7beeb run 50939874902 em andamento."
-    },
-    {
-      "at": "2026-12-22T01:42:00Z",
-      "text": "ART-REVIEW-JUDGMENT r2 picker (b1deeb7e3): luna, astra-F, gemini, subq ok; haiku, opus-5.6-max-F, sonnet-5.6-max-F falharam (limite Claude 5h, volta 03:10 UTC); DeepSeek pulado (pico). Aceitos: Q1 CRITICAL manter unconfirmed e envios presos enquanto w.controls tiver set_config_option sem resposta (slot.dart:733; sessions _consume), tambem em refresh/reconnect; Q2 select() nao sobrescrever selecao confirmada mais nova de outro cliente com next (sessions.dart:629); Q3 _hurry guarda intencao urgente no watch, pick na fila respeita (sessions.dart:510); Q4 stopRun nao aceita se run.stop nao parou por lock (runs.dart stop, exit 6); Q5 acquire_settled total 15s e marcador .yield antes do unlock (scripts_runs.dart:86-129). Rejeitados: prune de stage vivo (limite 600s nao usado), aviso refused apos Stop."
-    },
-    {
-      "at": "2026-12-22T01:42:00Z",
-      "text": "CI de fefe7beeb (run 50939874902): todos os jobs verdes, testes Claude #645 OK, menos v2_web_checks: test/web/storage/origin_lock_web_test.dart 'work under one lock name' (espera fixa 50 ms, Actual []), arquivo nao tocado, verde nos 4 CIs anteriores = instavel. Deploy Web segue parado desde 3cf1a7fe1. neo ONLINE em 01:41 UTC (atualizar ~/flutter ao pin 3.50.1 antes). release-notes/v2.46.0.md rascunhado, nao commitado. Senior picker ses_d65220884ffeO0S51X5Xk3Ou2k roda em claude-agent (sem cota ate 03:10 UTC)."
-    },
-    {
-      "at": "2026-12-22T01:42:10Z",
-      "text": "origin_lock_web_test.dart corrigido no working tree (espera o sinal 'started' antes dos 50 ms), NAO commitado nem pushado. Dono perguntou 'entao?' (01:41 UTC): responder status curto. Q1-Q5 do picker ainda NAO iniciados."
-    },
-    {
-      "at": "2026-12-22T01:43:17Z",
-      "text": "Teste Web validado no Chrome local (rc=0, /tmp/opencode/web-lock.log), commit 3bb94208c pushado em main, watch-ci ativo. CI verde aqui = fechar #645 (comentar commit fefe7beeb) e conferir deploy Web. Q1-Q5 do picker ainda NAO iniciados; metricas r2 nao gravadas."
-    },
-    {
-      "at": "2026-12-22T01:43:50Z",
-      "text": "Metricas r2 do picker gravadas. Senior NOVO ses_d6494c8efffeq0dwIedLphI6mw (modelo primario) aplica Q1-Q5 no clone /tmp/opencode/agy-picker (HEAD b1deeb7e3), sem commit; op pendente op_ea5899cf2707. origin_lock_web_test corrigido e pushado em 3bb94208c, watch-ci ativo. Pendente do dono: 'pode testar o hub' (agy --hub por SSH). Virar Issue: Auto nao limpa effort no Antigravity; linhas #644/#645 no ROADMAP."
-    },
-    {
-      "at": "2026-12-22T01:52:59Z",
-      "text": "Dono AUTORIZOU ('pode testar o hub'): spike do agy --hub, com login e gasto pequeno de cota. Roteiro: (1) subir agy --hub --hub-port 447x em 127.0.0.1 via script -qfc, sem --remote-control; POST /auth {bootstrapToken do #t=} com Origin -> sessionToken no header x-codeium-csrf-token; cliente /tmp/opencode/agyprobe-src/hub.py (ler sess de /tmp/opencode/hubwww/sess, recriar dir). (2) Resolver 'You are not logged into Antigravity' (CLI logado): ver GetAuthStatus/Login/GetLoginSession; se precisar navegador, mandar link por hey e NUNCA expor token. (3) StartCascade + SendUserCascadeMessage curto (PONG) em projeto temporario, StreamAgentStateUpdates, responder 1 permissao, cancelar. (4) Mesma conversa no terminal/agy server: checar sincronia e open_elsewhere. (5) Limpar conversa, processo e tokens. Schemas: /tmp/opencode/agy-hub-services-1.6.1.txt e agy-hub-msgs-1.6.1.pkl."
-    },
-    {
-      "at": "2026-12-22T01:53:28Z",
-      "text": "Spike hub passo 1 OK: agy --hub RODANDO em 127.0.0.1:4473 (log /tmp/opencode/hub.log, contem token: nao imprimir), sessao em /tmp/opencode/hubwww/sess, cliente hub.py ja em P=4473. Login: GetAuthStatus={authResult:{}} (deslogado), HasAuthToken so traz supportsUnifiedLogin, GetLoginSession {} (campos active, auth_url, mode). RPC Login(LoginRequest: is_gcp_tos, additional_scopes, enable_business_login, wif_login_info, unified) devolve auth_result. Login ainda NAO chamado."
-    },
-    {
-      "at": "2026-12-22T01:53:50Z",
-      "text": "Hub login: Login{unified:true} abre accounts.google.com em modo LOOPBACK, redirect http://localhost:33725/auth/callback no mercury (porta muda a cada chamada). Link em /tmp/opencode/hubwww/authurl (privado). hub5.py encerra a chamada Login ao sair: talvez precise manter processo vivo em background. Dono precisa de ssh -L PORTA:localhost:PORTA no PC antes de abrir o link. Login AINDA NAO concluido."
-    },
-    {
-      "at": "2026-12-22T01:54:02Z",
-      "text": "Link de login do hub enviado ao dono por hey com ssh -L 33725 (porta ainda escutando no mercury). Aguardando ele responder 'loguei'."
-    },
-    {
-      "at": "2026-12-22T02:02:12Z",
-      "text": "Senior ses_d6494c8efffeq0dwIedLphI6mw: Q1-Q5 escritos no clone /tmp/opencode/agy-picker (sem commit), BEHAVIOR.md atualizado; mutantes rodando (/tmp/opencode/agy-r3-logs/mutants.log, backup before-mutants.patch), depois validacao completa e probe real. NAO editar nem commitar no clone ate ele terminar."
-    },
-    {
-      "at": "2026-12-22T02:10:06Z",
-      "text": "Dono respondeu 'loguei, mas acho que deu erro ou expirou'. Conferindo GetAuthStatus do hub 4473."
-    },
-    {
-      "at": "2026-12-22T02:11:20Z",
-      "text": "02:11 UTC: login anterior expirado (authResult vazio). hub6.py em background (shell sh_29b8435bf001xziHRE0CESJrcR, ate 30 min): refaz Login {unified:true} com processo vivo e manda link + ssh -L da porta nova por hey; ao fim imprime 'logado True/False'."
-    },
-    {
-      "at": "2026-12-22T02:11:48Z",
-      "text": "Link novo do hub entregue por hey as 02:11:04 UTC (log ok). Porta 38871 escutando no mercury, login vivo ate ~02:41 UTC. Aviso: saida do hub6 so aparece no fim (buffer do cut)."
-    },
-    {
-      "at": "2026-12-22T02:12:55Z",
-      "text": "02:12 UTC: LOGIN DO HUB CONCLUIDO (GetAuthStatus hasValidAuth, 8 scopes). Dono colou a URL de callback e ela foi entregue por curl no mercury: tunel ssh dispensavel para login."
-    },
-    {
-      "at": "2026-12-22T02:13:14Z",
-      "text": "Dono vai se ausentar do neo (02:1x UTC); pedi para deixar o neo ligado para o gate. Hub: 23 modelos via GetAvailableModels, GetAllCascadeTrajectories vazio, preset global de permissao = TURBO (NAO alterar)."
-    },
-    {
-      "at": "2026-12-22T02:14:50Z",
-      "text": "Hub E2E OK (run1.py): StartCascade 40 ms, Send 23 ms, stream StreamAgentStateUpdates com passos ao vivo, 7 permissoes respondidas por HandleCascadeUserInteraction (1 ms cada), PONG em 56 s (agente seguiu regras globais do dono: leu AGENTS.main e rodou tm so em /tmp/opencode/hubwork). Preset REQUEST_REVIEW por conversa via UpdateConversationAnnotations.permissionPreset. ERRO MEU: script aprovou comandos sem filtro; agora so o comando exato. Conversa em ~/.gemini/antigravity-cli/brain/<cid> (cid em hubwww/cid)."
-    },
-    {
-      "at": "2026-12-22T02:17:44Z",
-      "text": "Hub: cancelar em 2-3 ms (RUNNING->CANCELING->IDLE em ~30 ms, durante geracao; comando >5 s vai p/ segundo plano e a rodada fecha IDLE). SINCRONIA FALHOU: 'agy --conversation <cid> -p' no terminal respondeu, mas hub nao recebeu ao vivo e o turno seguinte do hub ignorou a mensagem (estado em memoria proprio, openElsewhere vazio). Verificando agy server compartilhado."
-    },
-    {
-      "at": "2026-12-22T02:20:50Z",
-      "text": "SPIKE CONCLUIDO. (a) agy --hub: funciona, mas exige login proprio, nao aceita --server, e 2 servidores na mesma conversa SOBRESCREVEM passos no .db (perda real: pergunta do terminal sumiu). (b) agy server (compartilhado, loopback, usa login do CLI): MESMA API LanguageServerService; porta+csrfToken em ~/.gemini/antigravity-cli/daemon/cli-server.json (0600), header x-codeium-csrf-token; sincronia ao vivo nos 2 sentidos com TUI 'agy --server --conversation <id>' (segredo KIWI/MANGO). Modelo vai em cada mensagem (cascadeConfig.plannerConfig.requestedModel): picker sem ida ao servidor. --server nao vale com -p; agy padrao segue standalone. API interna, nao documentada, muda por versao."
-    },
-    {
-      "at": "2026-12-22T02:21:22Z",
-      "text": "Spike hub LIMPO 02:21 UTC: 2 conversas apagadas, hub 4473 e agy server parados, trust de /tmp/opencode/hubwork removido, tmp apagado. Restou de proposito o login do hub (~/.gemini/jetski-standalone-oauth-token-unified). Veredito enviado ao dono com pergunta: abrir Issue p/ adaptador Antigravity via agy server (recomendado A) ou manter ACP."
-    },
-    {
-      "at": "2026-12-22T02:36:26Z",
-      "text": "Completed milestone preserved at 2026-12-22T02:36:23Z by agent: delivered=Testes do Claude (#645) corrigidos em main | validation=CI verde em 3bb94208c | residual_risk=Locks live-owner do Claude ainda falham so em ARM carregado"
-    },
-    {
-      "at": "2026-12-22T02:36:26Z",
-      "text": "Continuation request: quero pra implementar agora, flow direto (Issue #646: Antigravity via agy server, agy acp como reserva). Pendente do mesmo dono: 'o seletor do agy, demora uns 30 segundos, sem loading nem nada' (picker, v2.46.0) | reason: Continuacao do trabalho no harness Antigravity ja em andamento nesta tarefa (picker) e decisao A do dono sobre o spike do agy server"
-    },
-    {
-      "at": "2026-12-22T02:37:34Z",
-      "text": "#646 pre-plano, probes no agy server (scripts /tmp/opencode/agyprobe-src/srv*.py, dir /tmp/opencode/agysrv, cids em agysrv/cids p/ apagar; server iniciado por mim = parar no fim): permissao allow/deny OK, resposta duplicada/tardia = 500 'input not registered', cancelar com permissao pendente OK (~20 ms, step CANCELED), presence lock HELD pelo server (codewalk atual veria runningElsewhere), GetAllCascadeTrajectories so lista carregadas. ADR-074 decisoes 1 e 13 proibem agy server: exige emenda. codewalk_ssh so tem forwardLocalUnix (dartssh2 4.5)."
-    },
-    {
-      "at": "2026-12-22T02:40:48Z",
-      "text": "#646 fatos provados no agy server 1.6.1 (srv1-4.py): conversa criada por ACP abre no server depois que o ACP fecha; com server vivo, escrita ACP NAO aparece no server (exclusividade obrigatoria); trava de presenca fica presa pelo server mesmo ocioso; imagem (media inlineData), ask_question, permissao e mensagem durante turno (fila) OK; reanexar traz permissao pendente no snapshot; restart --force: porta e token mudam, turno interrompido RETOMA sozinho ao reabrir; RevertToCascadeStep = desfazer; clientMessageId NAO deduplica; /compact por texto NAO funciona; preset por conversa indisponivel (400); GetAllCascadeTrajectories so lista carregadas. Limpeza feita, server parado."
-    },
-    {
-      "at": "2026-12-22T02:41:57Z",
-      "text": "Onda do planner #646: job key antigravity-agy-server-20261222T024152Z-884a; ROLE INDEPENDENT PLANNING HELPER; WORK ITEM antigravity-agy-server; dir /tmp/opencode/agysrv/tree (snapshot b1deeb7e3 sem .task-memory); payload /tmp/opencode/agysrv/plan/payload.md; evidencias /tmp/opencode/agysrv/evidence; roster: haiku, opus-5.6-F, sonnet-5.6-F (cota ate 03:10, podem falhar), DeepSeek (pulado, pico), luna, astra-F, gemini, Kimi-S, MiniMax-S, Step-S, SubqSavant-S; metricas rvw_20261222T024112Z_8accd8fe. Decisao: nao esperar cota Claude (ordem 'agora'); eles entram na revisao."
-    },
-    {
-      "at": "2026-12-22T02:42:15Z",
-      "text": "neo pronto p/ gate: online, x86_64 20 threads, Flutter 3.50.1 (= pin), rustup OK. Onda do planner rodando (shell sh_29ba08aeb0015LajzqSqriNzmF)."
-    },
-    {
-      "at": "2026-12-22T03:37:46Z",
-      "text": "03:40 UTC: planos lidos. Consenso: canal TCP por SSH (dartssh2 forwardLocal) + cliente Connect proprio, app inicia o server so em escrita e nunca para, trava+marcador, sem reenvio, gate de versao. Divergencias a levar ao dissent (F): astra quer ponte Python remota, nunca iniciar server, Allow all oculto; opus quer chave na UI e gate 1.6.x; sonnet drivers + daemon.off. ANTES: S0 (probes) decide Compact/Goal via items[].item.slashCommand, modos, eco de clientMessageId, trava x agy avulso, start via SSH. Senior do picker estava parado desde 02:10; retomado na mesma sessao."
-    },
-    {
-      "at": "2026-12-22T03:39:56Z",
-      "text": "S0 #646 OK: start via SSH real funciona (Auth ok, sobrevive logout, 2o start inofensivo); schemaVersion=1 protocolVersion=1; COMPACT e GOAL FUNCIONAM via items[].item.slashCommand{info da GetSlashCommands(cascadeConfig+cascadeId+workspaceUris)} (compact gera step CHECKPOINT; goal = slash + texto); GetSlashCommands lista 9 SYSTEM + skills; clientMessageId e tags ECOAM no userInput; trava presa no 1o snapshot; paging initialStepsPageBounds OK, gzip OK (flag 1), metadados com bounds 0..0: 126 KB -> 11 KB; HTTP chunked; plannerMode PLANNING nao impede escrita = modos ocultos (/plan existe). SubqSavant entregue e lido."
-    },
-    {
-      "at": "2026-12-22T03:43:29Z",
-      "text": "S0 #646 CRITICO: server solta a trava assim que o ultimo assinante sai, mas mantem a conversa VELHA na memoria; escrita ACP/agy comum nesse intervalo nao e relida e o turno seguinte do server a sobrescreve. Logo: conversa em GetAllCascadeTrajectories NUNCA pode receber escrita ACP enquanto o server viver, mesmo com trava livre; falta detectar escrita externa (mtime do .db x lastModifiedTime). Outros: /proc/locks da o pid do dono da trava; server abre conversa presa por TUI comum sem recusar (checagem e nossa); agy -p comum escreve sem recusar; TUI comum so avisa 'Conversation already open'; ACP session/list e session/fork veem conversas do server; desfazer (RevertToCascadeStep) restaura arquivos; perguntas multi/texto livre/cancelar OK; renomear OK; mensagem na fila so aparece quando consumida; cancelar em IDLE mata segundo plano. srv10.py rodando em background (sh_29bd899c20012oDC96NbhMC4cz): deteccao por mtime e LoadTrajectory."
-    },
-    {
-      "at": "2026-12-22T03:44:45Z",
-      "text": "srv10: memoria velha e DETECTAVEL: max(mtime .db,.db-wal) == lastModifiedTime de GetAllCascadeTrajectories apos turno do server; escrita externa deixa disco mais novo. LoadTrajectory nao relê; GetCascadeTrajectorySteps carrega conversa fria (nunca usar em fria). Decisoes #646 pretendidas: canal TCP por SSH + codec Dart; inicia server so em escrita do usuario, nunca para; Allow all mantido (menos turno retomado apos restart); interface + AntigravitySessions intocada + sessoes do server + router; allowlist exata 1.6.1/schema 1/protocol 1; chave em Experimental (padrao ligado) + const; tabela de rota com frescor; Compact/Goal/comandos via slash item; modos ocultos no server. Dissent para astra, opus, sonnet: /tmp/opencode/agysrv/plan/d/manifest.json, mesma job key."
-    },
-    {
-      "at": "2026-12-22T03:48:25Z",
-      "text": "Fixtures reais sanitizadas do agy server em /tmp/opencode/agysrv/fixtures (discovery, models, commands, summaries, late_answer, text_and_image, permission, cancel_pending, questions, compact_goal_revert, files_and_background). Bruto apagado, conversas de teste apagadas, server 1678838 parado, trust removido."
-    },
-    {
-      "at": "2026-12-22T03:51:01Z",
-      "text": "Dissent #646 julgado: ACEITO de todos: (1) carregada em server vivo = nunca escrita ACP, fresca ou velha; velha = so leitura + Continuar em copia, com ou sem trava; (2) run ACP vivo + carregada no server: recusa prompt novo, mantem Stop; run ocioso pode ser parado pelo caminho existente e re-roteado; (3) consultar lista de carregadas (leitura) mesmo com chave desligada/versao fora; (4) checar dono+frescor antes de cada envio; mtime so com server IDLE; (5) Allow all so em turno comprovadamente continuo, senao manual; (6) store injetado + um alocador de posicao, nunca limpar store injetado; (7) conversa com modo nao padrao: recusar envio no server; (8) Compact/Goal so se GetSlashCommands listar. REJEITADO: processo sentinela p/ apps antigos (regra 3 ja impede perda causada pelo novo; nota de versao). A PROVAR em srv11: reiniciar server iniciado pelo CodeWalk quando ocioso e sem travas (recupera conversa velha); ACP vivo relê disco?; load/list/fork mexem no mtime?"
-    },
-    {
-      "at": "2026-12-22T03:54:23Z",
-      "text": "DEFEITO ATUAL (v2.44+): run ACP vivo ocioso nao relê disco; apos escrita de agy comum/outro ACP, o proximo turno do run apaga a mensagem externa (provado srv11). SINAL CONFIAVEL (srv13): ~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl = 1 linha por step (step_index,type,source,status,created_at,content), cresce com ACP, agy -p, TUI e server; list/load/abrir NAO mexem. mtime do .db da FALSO alarme (session/list altera). /proc/<pid>/fd mostra quem tem conversations/<id>.db aberto (server mesmo sem assinante, acp ocioso, TUI). agy server restart sem --force em ocioso rc 0 e recupera conversa velha. Senior Q1-Q5 ENTREGUE (80 pkg + 61 app ok, 16 mutantes), diff revisado e aceito."
-    },
-    {
-      "at": "2026-12-22T03:55:57Z",
-      "text": "Rodando em background: (1) senior ses_d6494c8efffeq0dwIedLphI6mw corrige run ACP velho (perda de mensagem) no clone agy-picker sobre 50aca2898, logs agy-r4-logs, sem commit; (2) senior ses_d641bfb22ffekAtS7S2p6kiqdo faz S1-S4 da #646 em /tmp/opencode/agysrv/impl (branch server, base 50aca2898), logs agysrv/logs, sem commit; (3) pleno ses_d641be127ffeMHRP04qXaCF1hT cria Issue do defeito. Handoff = artefato A0014. Timer de seguranca de 45 min em background contra parada silenciosa."
-    },
-    {
-      "at": "2026-12-22T04:17:04Z",
-      "text": "04:16 UTC: Issue #647 criada (perda de mensagem). Senior S1-S4 encerrou o turno antes do fim (falta testes de start/place e validacao); retomado na mesma sessao ses_d641bfb22ffekAtS7S2p6kiqdo, estado em /tmp/opencode/agysrv/logs/impl-state.md. SUSPEITA a confirmar (achado dele): antigravityLaunchScript roda agy acp com umask 077, entao arquivos criados pelo agente ficam 0600 (existente, virar Issue/fix). ROADMAP: faltam linhas #644 #646 #647 (dono com edicoes locais)."
-    },
-    {
-      "at": "2026-12-22T04:34:30Z",
-      "text": "#646 S1-S4 entregues e revisados: commit 3b76eedd9 em /tmp/opencode/agysrv/impl (branch server; 133 testes; metodo steps removido da allowlist). Probe real em Dart (/tmp/opencode/agyprobe-src/srvprobe.dart, state/work em agysrv/): start 2,1 s, modelConfig 57 ms, criar 42 ms, stream 24 ms, envio 29-41 ms; imagem OK; compact OK; passos==transcript+1 em texto/imagem/compact. NOVO: server fecha o .db apos <=60 s ocioso (fd some mesmo com assinante e trava presa): fd nao e sinal permanente de memoria. srv14.py em background (sh_29c077815001Bwb6wY5kHlV31H) testa se ele relê apos fechar. Issues #647 (perda msg), #648 (umask). Server de teste vivo iniciado por mim: apagar conversas de agysrv/state/cids e agysrv/cids e parar no fim."
-    },
-    {
-      "at": "2026-12-22T04:37:53Z",
-      "text": "#646 fatos finais: fd fecha apos ~30 s ocioso mas a memoria velha FICA; fonte de 'carregada' = GetAllCascadeTrajectories; frescor = stepCount == ultimo step_index+1 do transcript (OK em texto, imagem, compact, goal, skill, cancel) + created_at do ultimo passo (revert NAO trunca o transcript). handoff.md decisoes 5/6 reescritas (A0014 desatualizado nesses itens; vale /tmp/opencode/agysrv/handoff.md). Probe Dart real completo OK (log agysrv/logs/real-probe.log): restart encerra stream sem erro, instancia velha = notSent. Tudo limpo, server parado. Proximo: senior ses_d641bfb22ffekAtS7S2p6kiqdo faz S5 + parte independente de S6 no clone impl."
-    },
-    {
-      "at": "2026-12-22T04:49:07Z",
-      "text": "#647+#648(antigravity) revisados e commitados no clone agy-picker (sobre 50aca2898). Probe real stale.dart OK: turno externo preservado, modelo sabe as 2 palavras, 11 execs/4,6 s so na troca, envio normal 4 execs ~0,7 s, zero relancamento falso, umask do agente 0002. Base do review r3: b1deeb7e3..HEAD (picker r2 ja revisado)."
-    },
-    {
-      "at": "2026-12-22T04:49:24Z",
-      "text": "Review r3 do picker: limite b1deeb7e3..1b73aed38 em /tmp/opencode/agy-picker; job antigravity-fast-picker-20261221T233309Z-2b86, manifest /tmp/opencode/rv-picker/r3-manifest.json (resume: haiku, DeepSeek, luna, astra, gemini, subq; start: opus-5.6-F, sonnet-5.6-F; Kimi/MiniMax/Step falharam o handshake no job). Metricas rvw_20261221T233309Z_215d78b2 round 3 kind rereview. Cap: so critical validado abre r4. Log: /tmp/opencode/rv-picker/batch-r3.log."
-    },
-    {
-      "at": "2026-12-22T04:49:45Z",
-      "text": "Em background: review r3 (shell sh_29c154011001e096Wg2gGtiLJi, op_3c39f13163f5); gate no neo de 1b73aed38 por junior (logs em /tmp/opencode/agy-r4-logs/gate-neo/); senior ses_d641bfb22ffekAtS7S2p6kiqdo faz S5+S6 da #646 no clone /tmp/opencode/agysrv/impl; alarme de 45 min sh_29c0d8c1a001j3YhPVvNZ3MJe9. release-notes/v2.46.0.md precisa citar #647 (mensagem perdida) e #648 (permissao de arquivos)."
-    },
-    {
-      "at": "2026-12-22T05:06:46Z",
-      "text": "Gate do neo VERDE em 1b73aed38. Falta so o review r3 (shell sh_29c154011001e096Wg2gGtiLJi, op_3c39f13163f5, log /tmp/opencode/rv-picker/batch-r3.log). O gate vale para esse SHA: a release exige gate verde no SHA exato publicado em main."
-    },
-    {
-      "at": "2026-12-22T05:15:24Z",
-      "text": "r3 picker: 8 relatorios entregues, identidades gravadas em /tmp/opencode/rv-picker/r3-id-<helper>.json, lista helper->arquivo em r3-list.txt. 7 pedem fix_required, SubqSavant approve. AINDA NAO LIDOS."
-    },
-    {
-      "at": "2026-12-22T05:17:32Z",
-      "text": "r3 JULGADO em /tmp/opencode/rv-picker/r3-judgment.md: J1 critical (sed sem LC_ALL=C, reproduzido com ç em C.UTF-8) e J2 critical (aviso ocioso mascara turno externo); J3-J8 warnings; J9-J13 menores; R1/R2 rejeitados (luna e DeepSeek, nenhum -F contrariado, sem dissent). Metricas r3: high = haiku, DeepSeek, astra-F, gemini, opus-F, sonnet-F; useful = luna, SubqSavant."
-    },
-    {
-      "at": "2026-12-22T05:18:04Z",
-      "text": "Em background: senior ses_d63d0c33dffeU8Rxonmq20R8B1 corrige J1-J13 no clone agy-picker (op_007e780b3f59; estado em /tmp/opencode/agy-r4-logs/r3-fix-state.md). Metricas r3 gravadas e hey enviado. #646: senior ses_d641bfb22ffekAtS7S2p6kiqdo segue em /tmp/opencode/agysrv/impl."
-    },
-    {
-      "at": "2026-12-22T05:18:19Z",
-      "text": "release-notes/v2.46.0.md atualizada com #647 e #648 (nao commitada no checkout do dono). #646: senior ses_d641... concluiu rota, link, watch e sessoes com 46 testes; rodando mutantes."
-    },
-    {
-      "at": "2026-12-22T05:19:47Z",
-      "text": "Dono perguntou se seguimos rumo ao uso remoto: respondido sim, via agy server por SSH (#646), depois da v2.46.0. Sem mudanca de escopo. #646: falta diagnosticar teste instavel 'finds a restarted server' (~1/12) antes de aceitar S5/S6; depois S7 (app, outbox, chave, l10n) e S8."
-    },
-    {
-      "at": "2026-12-22T05:36:38Z",
-      "text": "#646: senior ses_d641... ENTREGOU S5 + parte de S6 (nao commitado em /tmp/opencode/agysrv/impl sobre 3b76eedd9; relatorio /tmp/opencode/agysrv/logs/s5-report.md; 205 testes, 25/26 mutantes). Nao verificado no agy real: restart sem --force, liberacao da trava, adocao x ACP, >500 passos."
-    },
-    {
-      "at": "2026-12-22T05:39:05Z",
-      "text": "#646: S5+S6 parcial aceitos e commitados como a05f34a17 (branch server, clone agysrv/impl). Probe real limpo (servidor parado, conversa e pasta apagadas, settings.json igual). Custo do place ~0,15 s ocioso, ~0,4 s com servidor."
-    },
-    {
-      "at": "2026-12-22T05:40:21Z",
-      "text": "Dono informou: nao usa o agy manualmente agora; so os helpers usam. Parar de repetir o aviso de nao alternar terminal/CodeWalk; testes reais com agy server liberados, sem mexer nos processos dos helpers nem nos 4 runs agy acp vivos."
-    },
-    {
-      "at": "2026-12-22T06:12:17Z",
-      "text": "Diff J1-J13 (nao commitado, clone agy-picker) LIDO e aceito: scripts, sessions, outbox, slot, docs. Pedido extra J8b ao mesmo senior ses_d63d0c33dffeU8Rxonmq20R8B1: chip abre com troca sem resposta (unconfirmed + awaitingReport), sem refresh automatico, e Check again no painel. Alarme sh_29c602da4001T1tM0wFkY3bAFd."
-    },
-    {
-      "at": "2026-12-22T06:26:03Z",
-      "text": "06:25 UTC: J8b aplicado e testado; mutantes 47/47; senior ses_d63d0c33dffeU8Rxonmq20R8B1 na verificacao final (5x testes de tempo, test/v2/sessions inteiro). Dono informado do andamento."
-    },
-    {
-      "at": "2026-12-22T07:58:29Z",
-      "text": "test/v2/sessions 2510 ok, pacote 111 ok, app antigravity 79 ok, mutantes 47/47. Aberto: 1 falha isolada 'keeps what another client picked since' (uncertain, r3-5y-pkg3.log); 88+ repeticoes sem repetir. Senior ses_d63d0c33dffeU8Rxonmq20R8B1 caca no neo com limite de 25 min ou 400 execucoes, depois relatorio final."
-    },
-    {
-      "at": "2026-12-22T08:43:03Z",
-      "text": "Causa da falha isolada CONFIRMADA por mim: mkdir do uutils 0.10.0 (mercury e neo) da exito a varios processos (3/300; GNU 0/300), logo a trava de sessao Antigravity nao era exclusiva, tambem na v2.45.0. Correcao claim() (O_EXCL via set -C) lida e aceita. Claude tem o mesmo padrao (claude_write_script.dart:139 e 159): Issue delegada a pleno. Senior ses_d63d0c33dffeU8Rxonmq20R8B1 roda estresse e bateria final no neo."
-    },
-    {
-      "at": "2026-12-22T08:43:47Z",
-      "text": "Issue #649 aberta (trava mkdir do Claude Code nao exclusiva com uutils). Linhas pendentes para o ROADMAP, com aval do dono: #644, #646, #647, #648, #649."
-    },
-    {
-      "at": "2026-12-22T09:35:14Z",
-      "text": "picker rebaseado sobre main 3bb94208c: 3207deeb9 f6915d103 dcd903950 580a2252a 9e311915e (r3 fixes + J8b + trava). Backup: branch backup-r3. Probe real stale2.dart OK de novo. Review r4: limite 580a2252a..9e311915e, job antigravity-fast-picker-20261221T233309Z-2b86, manifest /tmp/opencode/rv-picker/r4-manifest.json (8 resume; DeepSeek pode ser pulado pelo pico ate 10:00 UTC), log batch-r4.log, metricas rvw_20261221T233309Z_215d78b2 round 4 rereview."
-    },
-    {
-      "at": "2026-12-22T09:36:36Z",
-      "text": "Em background: review r4 (sh_29d1afb18001iO30BmoK30wgqf, op_22cf17838098); gate neo de 9e311915e (junior ses_d62e4f063ffeTmIj8OuvXtt6xO, logs gate-neo-r4); #646 S6 roteador + S7 app (senior ses_d641bfb22ffekAtS7S2p6kiqdo) em agysrv/impl, HEAD e3531913f rebaseado sobre 9e311915e (backup-s5). Notas v2.46.0 com trava e saida da troca sem resposta."
-    },
-    {
-      "at": "2026-12-22T10:01:22Z",
-      "text": "r4 JULGADO em /tmp/opencode/rv-picker/r4-judgment.md: aceitos K1-K5, K8-K12, K15, K16; rejeitados K6, K7, K13, K14 (haiku, nao -F). K3 (astra critical) rebaixado a warning, correcao aceita: dissent em curso (r4-dissent.md). Metricas r4: high astra-F, opus-F, haiku, gemini; useful luna, sonnet-F, SubqSavant."
-    },
-    {
-      "at": "2026-12-22T10:02:32Z",
-      "text": "Dissent astra r4: agree, sem objecao; K3 = warning, sem r5 completa. Eu estou aplicando K1..K16 no clone agy-picker (nao commitado). Falta gravar metricas r4 e hey."
-    },
-    {
-      "at": "2026-12-22T10:11:52Z",
-      "text": "K1..K16 aplicados por mim no agy-picker: 14 testes novos, 11/11 mutantes mortos, app antigravity+composer 142 ok, stale2 real OK (4 e 11 execs). r4 registrada (metricas + hey), astra concordou; sem r5. antigravity_sessions.dart 1498 linhas. Montando commit unico da v2.46.0 sobre 3bb94208c com notas e .task-memory."
+      "at": "2026-12-22T13:47:24Z",
+      "text": "Julgamento rodada 2: ACEITOS nome acessivel dos campos digitados (5/5), nulo em _singleChoice (Gemini), fromHarness no v2-plan §17 (Haiku). REJEITADOS: guardar Timer do drain, regra por tipo para rotulos simples, rota legada. Posicoes das frontier (Opus, Sonnet) aceitas: sem dissenso. Correcoes locais de semantica/registro: SEM nova rodada; validar com testes focados e gate final."
     }
   ],
-  "generation": 131,
-  "next_action": "Gate no neo do SHA final; push main; release minor via tool/release/cut_stable.py em clone limpo; watch-release; fechar #647, comentar #648; pull --ff-only no checkout do dono; rebase do branch server",
+  "generation": 19,
+  "next_action": "Squash em ~/work/cw247 com .task-memory e notas v2.47.0, gate final, push",
   "pending_operation": null,
-  "queued_followups": [
-    {
-      "at": "2026-12-21T18:49:36Z",
-      "request": "hoje, ainda pouco, o Google Antigravity liberou APP Android, pra usar computadores remotos ele escaneia QR gerado no computador remoto, pra usar o serviço de acesso remoto. Tínhamos até falado sobre isso. Mas agora parece ser a maneira mais correta. Provavelmente vai corrigir os dezenas de erros que eu continuo vendo no aplicativo. Analise de forma preliminar."
-    },
-    {
-      "at": "2026-12-21T19:57:39Z",
-      "request": "o seletor do agy, demora uns 30 segundos, sem loading nem nada. Além disso, seleciono outro modelo, continua mostrando nepn"
-    },
-    {
-      "at": "2026-12-22T02:36:07Z",
-      "request": "quero pra implementar agora, flow direto (Issue #646: Antigravity via agy server, agy acp como reserva)"
-    }
-  ],
+  "queued_followups": [],
   "request": {
-    "bytes": 17,
-    "path": "requests/tm_20261221T182110Z_336491f0.txt",
-    "sha256": "5597069aa7116c82731c5561f59499c8281faba2b367138c25cc166c2bcada5a"
+    "bytes": 23,
+    "path": "requests/tm_20261222T120529Z_17d8e3d4.txt",
+    "sha256": "78a3fff65b3a94c5f788c1affbf492355910e29099b1ea6ce1a74307471484df"
   },
   "risks": [],
   "schema": 1,
-  "started_at": "2026-12-21T18:21:10Z",
+  "started_at": "2026-12-22T12:05:29Z",
   "status": "in_progress",
-  "task_id": "tm_20261221T182110Z_336491f0",
-  "title": "Corrigir testes Claude vermelhos (#645)",
-  "updated_at": "2026-12-22T10:11:52Z",
+  "task_id": "tm_20261222T120529Z_17d8e3d4",
+  "title": "v2.47.0: seis itens do relatorio OpenCode x CodeWalk (flow com release)",
+  "updated_at": "2026-12-22T13:48:33Z",
   "validations": [
     {
-      "at": "2026-12-21T18:31:28Z",
-      "check": "Release v2.45.0 workflow",
+      "at": "2026-12-22T13:26:42Z",
+      "check": "Gate completo no neo em 139c48b6b (clone limpo): make check TEST_JOBS=16 + make v2-native-check",
       "criterion": null,
-      "evidence": "watcher reportou 'did not start' (atraso GitHub); run 50868037042 iniciou 18:20Z in_progress; watch-release religado no 0113c2f92",
-      "outcome": "info"
-    },
-    {
-      "at": "2026-12-21T23:08:55Z",
-      "check": "harness_claude suite completa + app Claude (fixes r2)",
-      "criterion": null,
-      "evidence": "analyze limpo; interrupt 4x2 OK; pacote com 1 falha so em claude_script_locks_test live-owner (carga ARM, item 7); claude_live_app_test 59/59 (/tmp/opencode/r7-*.log)",
-      "outcome": "info"
-    },
-    {
-      "at": "2026-12-22T00:40:09Z",
-      "check": "Review r1 picker, SubqSavant tardio",
-      "criterion": null,
-      "evidence": "2 achados, ambos ja cobertos por P2/P4 e P5; metricas r1 gravadas. r2: incluir helperCC-opus-5.6-max-F e helperCC-sonnet-5.6-max-F (start).",
-      "outcome": "info"
-    },
-    {
-      "at": "2026-12-22T00:56:33Z",
-      "check": "#645 suite final + push",
-      "criterion": null,
-      "evidence": "harness_claude 473 ok, 3 falhas so de lock live-owner sob carga ARM (mutations isolado 28/28); claude_live_app 59/59; analyze no budget 4/4; arch guard limpo; squash fefe7beeb pushado em main; watch-ci ativo",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-12-22T02:36:20Z",
-      "check": "CI de 3bb94208c",
-      "criterion": "C1",
-      "evidence": "run 50947241917 success; Web Pages 50951900545 success; #645 fechada",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-12-22T02:36:21Z",
-      "check": "push #645",
-      "criterion": "C2",
-      "evidence": "origin/main = 3bb94208c (inclui fefe7beeb)",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-12-22T05:06:42Z",
-      "check": "Gate completo no neo de 1b73aed38 (picker + #647 + #648)",
-      "criterion": null,
-      "evidence": "make check exit 0; make v2-native-check exit 0, +3821 ~5; Flutter 3.50.1; logs /tmp/opencode/agy-r4-logs/gate-neo/; temporarios apagados no neo",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-12-22T05:38:34Z",
-      "check": "#646 sessoes+rota no agy server 1.6.1 real (sessprobe.dart, commit a05f34a17 no clone agysrv/impl)",
-      "criterion": null,
-      "evidence": "start+criar 2,5 s; envio 0,37-0,54 s (rota 0,34-0,48 s locais); troca de modelo 3 ms; escrita externa detectada: readOnly(stale) recusado sem escrever; restart sem --force 3,4 s; conversa fria adotada em 1,2 s, modelo lembrou FIG e KALE; reabrir 0,28 s. Falta: SSH real, corrida com ACP, >500 passos",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-12-22T06:15:16Z",
-      "check": "#647 apos J1-J13 no agy 1.6.1 real (stale2.dart sobre a arvore nao commitada do agy-picker, LANG=C.UTF-8)",
-      "criterion": null,
-      "evidence": "cedilha cortado no byte 200 confirmado; turno externo preservado, resposta FIG KALE; troca 3,6-4,1 s com 10-11 execs; envio normal 0,39-0,50 s com 4 execs (5 com tick junto); zero relancamento falso; umask 0002. Refazer se o pacote mudar",
-      "outcome": "pass"
-    },
-    {
-      "at": "2026-12-22T09:53:40Z",
-      "check": "Gate completo no neo de 9e311915e (picker + r3)",
-      "criterion": null,
-      "evidence": "make check exit 0; make v2-native-check exit 0, +3832 ~5; 977 s; Flutter 3.50.1; logs /tmp/opencode/agy-r4-logs/gate-neo-r4/. Falta gate do SHA final apos r4 e notas",
+      "evidence": "make check 0 e v2-native-check 0; 3890 testes do app e todas as suites dos pacotes verdes; ~/work/logs/gate1.log",
       "outcome": "pass"
     }
   ]

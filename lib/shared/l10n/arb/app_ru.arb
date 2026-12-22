@@ -259,6 +259,8 @@
   "@pairingCaptureError": {
     "description": "V2 pairing and credential lifecycle"
   },
+  "pairingCommandHint": "На сервере выполните {command}, затем отсканируйте показанный QR или вставьте одну из ссылок.",
+  "pairingAddresses": "У этого сервера несколько адресов. Будет использован первый ответивший.",
   "pairingRenew": "Обновить токен",
   "@pairingRenew": {
     "description": "V2 pairing and credential lifecycle"
@@ -1129,6 +1131,7 @@
   "@composerNoticeRejected": {
     "description": "V2 live session composer"
   },
+  "composerNoticeFolderMissing": "Папка этого разговора больше не существует на сервере. Ваш текст сохранён. Восстановите папку или начните новый разговор в другом проекте.",
   "composerNoticeCancelled": "Сообщение отменено.",
   "@composerNoticeCancelled": {
     "description": "V2 live session composer"
@@ -1330,6 +1333,8 @@
   "@liveFormCustomAnswer": {
     "description": "V2 interactive form cards"
   },
+  "liveFormMinSelections": "Минимум вариантов: {count}.",
+  "liveFormMaxSelections": "Максимум вариантов: {count}.",
   "chatMessageLargeMessageTruncated": "Предпросмотр большого сообщения обрезан для стабильности приложения.",
   "chatMessageToolStatusInProgress": "Выполняется",
   "chatMessageTruncatedChars": "[обрезано {count} символов] {reason}",
@@ -1913,6 +1918,9 @@
   "chatProjectShowFewerSessions": "Показать меньше",
   "chatRecentSessions": "Недавние сессии",
   "chatSearchConversations": "Поиск бесед",
+  "sessionsSearchElsewhere": "В других местах на этом сервере",
+  "sessionsSearchElsewhereLoading": "Поиск в остальной части этого сервера",
+  "sessionsSearchElsewhereFailed": "Не удалось выполнить поиск в остальной части этого сервера",
   "chatSortOldest": "Сначала старые",
   "chatSortRecent": "Недавние",
   "chatSortSessions": "Сортировать сессии",
@@ -2949,6 +2957,8 @@
   "quickReplySelectionLocked": "Здесь нельзя сменить агента и модель, поэтому текст не отправлен.",
   "quickReplyNotSent": "Сейчас отправить нельзя. Текст остался в поле.",
   "svgImageLabel": "Изображение SVG",
+  "codeWrapLines": "Переносить строки",
+  "codeUnwrapLines": "Не переносить строки",
   "replySendLabel": "Отправить ответ",
   "sessionTodoNextCompact": "{count}/{total} · Далее: {content}",
   "sessionTodoCompletedNext": "Задачи {count}/{total} выполнено · Далее: {content}",
@@ -3016,6 +3026,12 @@
   "livePermissionAllowSession": "Разрешить в этом разговоре",
   "livePermissionAllowRule": "Всегда разрешать это",
   "livePermissionReject": "Отклонить",
+  "livePlanTitle": "План ждёт вашего одобрения",
+  "livePlanApprove": "Одобрить план",
+  "livePlanKeepPlanning": "Продолжить планирование",
+  "livePlanNoteHint": "Что изменить? (необязательно)",
+  "livePlanRead": "Прочитать план",
+  "livePlanMissing": "Текст плана не получен. Вы всё равно можете одобрить его или продолжить планирование.",
   "serversNotInBrowser": "не в браузере",
   "sshNotInBrowser": "Этот сервер доступен по SSH, который браузер открыть не может. Используйте приложение для Android, Linux, macOS или Windows.",
   "sshHarnessSignedOut": "Для {harness} не выполнен вход на этом сервере. Войдите там через терминал и повторите попытку.",

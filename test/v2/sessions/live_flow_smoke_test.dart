@@ -6,10 +6,10 @@ import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/hosts/hosts_controller.dart';
 import 'package:codewalk/features/sessions/session_error_card.dart';
+import 'package:codewalk/features/sessions/session_interaction_cards.dart'
+    show interactionKeyOf;
 import 'package:codewalk/features/sessions/session_live_controller.dart';
 import 'package:codewalk/features/sessions/session_live_page.dart';
-import 'package:codewalk/features/sessions/session_permission_card.dart'
-    show permissionKeyOf;
 import 'package:codewalk/platform/endpoints/pairing_factory_connected.dart';
 import 'package:codewalk/platform/endpoints/probe_factory_connected.dart';
 import 'package:codewalk/platform/profiles/endpoint_profile_store.dart';
@@ -340,7 +340,7 @@ void main() {
       await tester.tap(
         find.byKey(
           ValueKey(
-            'live-permission-allow-${permissionKeyOf(ref, toolRequest)}',
+            'live-permission-allow-${interactionKeyOf(ref, toolRequest)}',
           ),
         ),
       );
@@ -385,7 +385,7 @@ void main() {
       await tester.tap(
         find.byKey(
           ValueKey(
-            'live-permission-allow-${permissionKeyOf(ref, manualRequest)}',
+            'live-permission-allow-${interactionKeyOf(ref, manualRequest)}',
           ),
         ),
       );
@@ -709,7 +709,7 @@ void main() {
       );
       final allow = find.byKey(
         ValueKey(
-          'live-permission-allow-${permissionKeyOf(primary, permission)}',
+          'live-permission-allow-${interactionKeyOf(primary, permission)}',
         ),
       );
       await tester.ensureVisible(allow);

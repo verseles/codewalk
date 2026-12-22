@@ -259,6 +259,8 @@
   "@pairingCaptureError": {
     "description": "V2 pairing and credential lifecycle"
   },
+  "pairingCommandHint": "在服务器上运行 {command}，然后扫描显示的二维码或粘贴其中一个链接。",
+  "pairingAddresses": "此服务器有多个地址，将使用第一个有响应的地址。",
   "pairingRenew": "续期令牌",
   "@pairingRenew": {
     "description": "V2 pairing and credential lifecycle"
@@ -1129,6 +1131,7 @@
   "@composerNoticeRejected": {
     "description": "V2 live session composer"
   },
+  "composerNoticeFolderMissing": "此对话的文件夹在服务器上已不存在。你的文字已保留。请恢复该文件夹，或在其他项目中开始新对话。",
   "composerNoticeCancelled": "消息已取消。",
   "@composerNoticeCancelled": {
     "description": "V2 live session composer"
@@ -1330,6 +1333,8 @@
   "@liveFormCustomAnswer": {
     "description": "V2 interactive form cards"
   },
+  "liveFormMinSelections": "请至少选择 {count} 项。",
+  "liveFormMaxSelections": "最多选择 {count} 项。",
   "chatMessageLargeMessageTruncated": "为保证应用稳定性，大消息预览已被截断。",
   "chatMessageToolStatusInProgress": "进行中",
   "chatMessageTruncatedChars": "[已截断 {count} 个字符] {reason}",
@@ -1913,6 +1918,9 @@
   "chatProjectShowFewerSessions": "显示更少",
   "chatRecentSessions": "最近会话",
   "chatSearchConversations": "搜索会话",
+  "sessionsSearchElsewhere": "此服务器上的其他位置",
+  "sessionsSearchElsewhereLoading": "正在搜索此服务器的其余部分",
+  "sessionsSearchElsewhereFailed": "无法搜索此服务器的其余部分",
   "chatSortOldest": "最早",
   "chatSortRecent": "最近",
   "chatSortSessions": "排序会话",
@@ -2949,6 +2957,8 @@
   "quickReplySelectionLocked": "此处无法更改代理和模型，因此文本未发送。",
   "quickReplyNotSent": "暂时无法发送。文本仍在输入框中。",
   "svgImageLabel": "SVG 图像",
+  "codeWrapLines": "自动换行",
+  "codeUnwrapLines": "取消自动换行",
   "replySendLabel": "发送回复",
   "sessionTodoNextCompact": "{count}/{total} · 下一项：{content}",
   "sessionTodoCompletedNext": "任务 {count}/{total} 已完成 · 下一项：{content}",
@@ -3016,6 +3026,12 @@
   "livePermissionAllowSession": "在此对话中允许",
   "livePermissionAllowRule": "始终允许此项",
   "livePermissionReject": "拒绝",
+  "livePlanTitle": "计划等待你的批准",
+  "livePlanApprove": "批准计划",
+  "livePlanKeepPlanning": "继续规划",
+  "livePlanNoteHint": "需要更改什么？（可选）",
+  "livePlanRead": "阅读计划",
+  "livePlanMissing": "未收到计划内容。你仍可以批准它或继续规划。",
   "serversNotInBrowser": "浏览器中不可用",
   "sshNotInBrowser": "此服务器通过 SSH 连接，浏览器无法打开。请使用 Android、Linux、macOS 或 Windows 应用。",
   "sshHarnessSignedOut": "此服务器上的 {harness} 未登录。请在那里通过终端登录，然后重试。",

@@ -19,6 +19,7 @@ InteractionRequest claudeInteraction(
     _ => InteractionKind.permission,
   };
   final form = kind == InteractionKind.form ? _form(request.input) : null;
+  final isPlan = kind == InteractionKind.planApproval;
   return InteractionRequest(
     id: InteractionId(request.requestId),
     owner: owner,
@@ -50,8 +51,11 @@ InteractionRequest claudeInteraction(
     subject: safeValue({
       'tool': request.toolName,
       'toolUseId': ?request.toolUseId,
-      'input': request.input,
-      'plan': ?plan,
+      // Claude Code keeps the plan in a file and adds its text to the request;
+      // the message that asked may hold none. It goes before the input, and
+      // only once, so the size limit cuts anything else first.
+      if (isPlan) 'plan': ?(nonempty(request.input['plan']) ?? plan),
+      'input': isPlan ? ({...request.input}..remove('plan')) : request.input,
     }, limit: 64 * 1024),
     requiresInput: form != null || request.requiresUserInteraction,
     autoApprovable: autoApprovable(request),
@@ -74,6 +78,9 @@ FormSpec _form(ClaudeJson input) {
             title: safeText(nonempty(question['header']) ?? text, 400),
             description: safeText(text, 4000),
             required: true,
+            // Claude Code's own clients always offer a typed answer, sent as
+            // the text itself.
+            acceptsCustom: true,
             options: _options(question['options']),
           ),
     ],
@@ -130,8 +137,44 @@ FormAnswer? _answer(FormField field, Object? value) {
     return MultiSelectAnswer(value.whereType<String>());
   }
   if (value is! String) return null;
-  if (field.options.any((option) => option.value == value)) {
-    return MultiSelectAnswer([value]);
+  return MultiSelectAnswer(_joinedLabels(field, value));
+}
+
+/// The labels in an answer another client sent joined by commas. A typed
+/// answer among them stays whole, with the commas of its own.
+List<String> _joinedLabels(FormField field, String value) {
+  final labels = [for (final option in field.options) option.value]
+    ..sort((a, b) => b.length.compareTo(a.length));
+  final first = <String>[];
+  final last = <String>[];
+  var rest = value.trim();
+  while (rest.isNotEmpty) {
+    if (labels.contains(rest)) {
+      first.add(rest);
+      break;
+    }
+    final head = labels
+        .where(
+          (label) => RegExp('^${RegExp.escape(label)}\\s*,').hasMatch(rest),
+        )
+        .firstOrNull;
+    if (head != null) {
+      first.add(head);
+      rest = rest.substring(rest.indexOf(',', head.length) + 1).trim();
+      continue;
+    }
+    final tail = labels
+        .where(
+          (label) => RegExp(',\\s*${RegExp.escape(label)}\$').hasMatch(rest),
+        )
+        .firstOrNull;
+    if (tail == null) {
+      first.add(rest);
+      break;
+    }
+    last.insert(0, tail);
+    rest = rest.substring(0, rest.length - tail.length).trimRight();
+    rest = rest.substring(0, rest.length - 1).trimRight();
   }
-  return MultiSelectAnswer(value.split(',').map((label) => label.trim()));
+  return [...first, ...last];
 }

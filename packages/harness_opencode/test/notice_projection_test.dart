@@ -534,6 +534,51 @@ void main() {
       expect(codemode.text, isNot(contains('<background-result')));
       expect(codemode.text, isNot(contains('abc123456789')));
 
+      // The tools that make images and videos changed their names; a later
+      // one is read by its envelope alone.
+      for (final (source, kind) in [
+        ('generate_image', 'image'),
+        ('generate_video', 'video'),
+        ('experimental_image_generate', 'image'),
+        ('video_generate', 'video'),
+        ('some_later_tool', 'later'),
+      ]) {
+        final media = noticeOf(
+          projectNotice(
+            noticeFrame(
+              'session.synthetic',
+              data: {
+                'text':
+                    '<background-result kind="$kind" id="job_1" state="completed">\nSaved out/cat.png\n</background-result>',
+                'metadata': {'source': source},
+              },
+            ),
+          ),
+        );
+        expect(media.text, 'Saved out/cat.png', reason: source);
+      }
+      // Without a job behind it, or only quoting one, the text stays as is.
+      for (final (text, metadata) in [
+        (
+          '<background-result kind="image" id="x">\nA\n</background-result>',
+          null,
+        ),
+        (
+          'See <background-result kind="image" id="x">\nA\n</background-result>',
+          {'source': 'generate_image'},
+        ),
+      ]) {
+        final kept = noticeOf(
+          projectNotice(
+            noticeFrame(
+              'session.synthetic',
+              data: {'text': text, 'metadata': ?metadata},
+            ),
+          ),
+        );
+        expect(kept.text, text);
+      }
+
       for (final tag in ['system-update', 'fork-notice']) {
         final wrapped = noticeOf(
           projectNotice(

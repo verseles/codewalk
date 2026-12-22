@@ -585,6 +585,15 @@ class V2LocalizationsAr extends V2Localizations {
       'تعذرت قراءة QR. استخدم PNG/JPEG أو الصق الرابط.';
 
   @override
+  String pairingCommandHint(String command) {
+    return 'على الخادم، شغّل $command ثم امسح رمز QR الظاهر أو الصق أحد الروابط.';
+  }
+
+  @override
+  String get pairingAddresses =>
+      'لهذا الخادم عدة عناوين. سيُستخدم أول عنوان يستجيب.';
+
+  @override
   String get pairingRenew => 'تجديد الرمز';
 
   @override
@@ -1326,6 +1335,10 @@ class V2LocalizationsAr extends V2Localizations {
       'لم يقبل الخادم هذه الرسالة. تم الاحتفاظ بنصك.';
 
   @override
+  String get composerNoticeFolderMissing =>
+      'لم يعد مجلد هذه المحادثة موجودًا على الخادم. تم الاحتفاظ بنصك. استعد المجلد أو ابدأ محادثة جديدة في مشروع آخر.';
+
+  @override
   String get composerNoticeCancelled => 'أُلغيت الرسالة.';
 
   @override
@@ -1499,6 +1512,16 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get liveFormCustomAnswer => 'إجابة مخصصة';
+
+  @override
+  String liveFormMinSelections(int count) {
+    return 'الحد الأدنى للاختيارات: $count.';
+  }
+
+  @override
+  String liveFormMaxSelections(int count) {
+    return 'الحد الأقصى للاختيارات: $count.';
+  }
 
   @override
   String get chatMessageLargeMessageTruncated =>
@@ -2113,6 +2136,15 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get chatSearchConversations => 'البحث في المحادثات';
+
+  @override
+  String get sessionsSearchElsewhere => 'في أماكن أخرى على هذا الخادم';
+
+  @override
+  String get sessionsSearchElsewhereLoading => 'جارٍ البحث في بقية هذا الخادم';
+
+  @override
+  String get sessionsSearchElsewhereFailed => 'تعذر البحث في بقية هذا الخادم';
 
   @override
   String get chatSortOldest => 'الأقدم';
@@ -4064,6 +4096,12 @@ class V2LocalizationsAr extends V2Localizations {
   String get svgImageLabel => 'صورة SVG';
 
   @override
+  String get codeWrapLines => 'التفاف الأسطر';
+
+  @override
+  String get codeUnwrapLines => 'إلغاء التفاف الأسطر';
+
+  @override
   String get replySendLabel => 'إرسال الرد';
 
   @override
@@ -4286,6 +4324,25 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get livePermissionReject => 'رفض';
+
+  @override
+  String get livePlanTitle => 'الخطة في انتظار موافقتك';
+
+  @override
+  String get livePlanApprove => 'الموافقة على الخطة';
+
+  @override
+  String get livePlanKeepPlanning => 'متابعة التخطيط';
+
+  @override
+  String get livePlanNoteHint => 'ما الذي يجب تغييره؟ (اختياري)';
+
+  @override
+  String get livePlanRead => 'قراءة الخطة';
+
+  @override
+  String get livePlanMissing =>
+      'لم يصل نص الخطة. لا يزال بإمكانك الموافقة عليها أو متابعة التخطيط.';
 
   @override
   String get serversNotInBrowser => 'ليس في المتصفح';

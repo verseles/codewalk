@@ -242,6 +242,21 @@ void main() {
       },
     );
 
+    test('a refusal says whether the folder or the session is gone', () async {
+      for (final (reason, notice) in [
+        ('LocationNotFoundError', ComposerNotice.folderMissing),
+        ('NotFoundError', ComposerNotice.sessionGone),
+      ]) {
+        final outbox = FakeOutbox()
+          ..submitState = SubmissionKind.rejected
+          ..submitReason = reason;
+        await open(outbox);
+        expect(await composer.send('hi'), isFalse, reason: reason);
+        expect(composer.notice, notice);
+        expect(composer.entries, isEmpty);
+      }
+    });
+
     test('a check that ends rejected keeps the draft', () async {
       final outbox = FakeOutbox()
         ..submitState = SubmissionKind.uncertain

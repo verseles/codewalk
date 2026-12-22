@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/sessions/session_live_scroll.dart';
+import 'package:codewalk/shared/rendering/render_code_block.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/gestures.dart';
@@ -760,6 +761,75 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.offset, lessThan(controller.position.maxScrollExtent));
       expect(find.byKey(const ValueKey('live-jump-latest')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      live.rig.dispose();
+    });
+
+    testWidgets('wrapping code keeps the pressed block in place', (
+      tester,
+    ) async {
+      final line = List.filled(9, 'compute()').join(' + ');
+      final code = '```dart\n$line\n$line\n```';
+      final live = await _openLive(
+        tester,
+        (ref) => [
+          for (var i = 0; i < 12; i++)
+            AssistantText(
+              meta: liveMeta(ref, 'a$i'),
+              text: '$code\n\nrow $i',
+              complete: true,
+            ),
+        ],
+      );
+      final controller = _controller(tester);
+      expect(controller.offset, controller.position.maxScrollExtent);
+      final block = find.ancestor(
+        of: find.text('dart').last,
+        matching: find.byType(RenderScrollableCodeBlock),
+      );
+      final button = find.descendant(
+        of: block,
+        matching: find.byKey(const ValueKey('code-wrap')),
+      );
+      final top = tester.getTopLeft(block).dy;
+      final height = tester.getSize(block).height;
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(block).height, greaterThan(height));
+      expect(tester.getTopLeft(block).dy, moreOrLessEquals(top));
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(block).height, height);
+      expect(tester.getTopLeft(block).dy, moreOrLessEquals(top));
+      await tester.pumpWidget(const SizedBox.shrink());
+      live.rig.dispose();
+    });
+
+    testWidgets('the follow does not chase code the reader wraps', (
+      tester,
+    ) async {
+      final line = List.filled(9, 'compute()').join(' + ');
+      final live = await _openLive(
+        tester,
+        (ref) => [
+          ..._answers(ref, 30),
+          AssistantText(
+            meta: liveMeta(ref, 'code'),
+            text: '```dart\n$line\n$line\n```',
+            complete: true,
+          ),
+        ],
+      );
+      final block = find.byType(RenderScrollableCodeBlock);
+      final top = tester.getTopLeft(block).dy;
+      final height = tester.getSize(block).height;
+      await tester.tap(find.byKey(const ValueKey('code-wrap')));
+      // Not for a frame either.
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.getTopLeft(block).dy, moreOrLessEquals(top));
+      }
+      expect(tester.getSize(block).height, greaterThan(height));
       await tester.pumpWidget(const SizedBox.shrink());
       live.rig.dispose();
     });

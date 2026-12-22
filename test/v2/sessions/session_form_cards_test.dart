@@ -415,7 +415,9 @@ void main() {
       );
       expect(editable.obscureText, isTrue);
 
-      await tester.tap(find.byKey(const ValueKey('form-secret-toggle-secret')));
+      final toggle = find.byKey(const ValueKey('form-secret-toggle-secret'));
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
       await settleFrames(tester);
 
       final editableAfter = tester.widget<EditableText>(

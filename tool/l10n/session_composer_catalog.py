@@ -7,6 +7,7 @@ NEW_KEYS = (
     "composerNoticeNotSaved", "composerNoticeFull", "composerNoticeUnreadable",
     "composerNoticeUnavailable", "composerNoticeConflict",
     "composerNoticeIdentity", "composerNoticeRejected",
+    "composerNoticeFolderMissing",
     "composerNoticeCancelled", "composerNoticeDeliveredFirst",
     "composerNoticeSwitched", "composerNoticeSwitchNotApplied",
     "composerNoticeChangeFailed", "composerNoticeVersionChanged",

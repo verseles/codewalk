@@ -7,14 +7,20 @@ import 'shell_projection.dart';
 /// error's is.
 const openCodeErrorMessageLimit = 8 * 1024;
 
-/// The 2.0.22 `Session.StructuredError` types with a category; any other type
-/// is [ErrorKind.unknown]. `aborted` has none: it is an interruption.
+/// The `Session.StructuredError` types up to 2.6.7 with a category; any other
+/// type is [ErrorKind.unknown]. `aborted` has none: it is an interruption.
 const _kinds = <String, ErrorKind>{
   'provider.auth': ErrorKind.auth,
+  // The Go subscription lapsed, was paused or ended: the plan is refused.
+  'provider.go-access': ErrorKind.auth,
   'provider.rate-limit': ErrorKind.rateLimit,
   'provider.quota': ErrorKind.quota,
   'provider.free-limit': ErrorKind.quota,
   'provider.go-limit': ErrorKind.quota,
+  // The free models ran out while Go is active: a Go model keeps going.
+  'provider.go-active': ErrorKind.quota,
+  'provider.chatgpt-limit': ErrorKind.quota,
+  'provider.chatgpt-workspace-limit': ErrorKind.quota,
   'provider.budget-limit': ErrorKind.quota,
   'provider.model-budget-limit': ErrorKind.quota,
   'provider.content-filter': ErrorKind.contentFilter,
@@ -36,6 +42,7 @@ const _kinds = <String, ErrorKind>{
   'tool.execution': ErrorKind.toolFailure,
   'tool.unknown': ErrorKind.toolFailure,
   'tool.input-json': ErrorKind.toolFailure,
+  'tool.input-incomplete': ErrorKind.toolFailure,
   'tool.result-missing': ErrorKind.toolFailure,
 };
 

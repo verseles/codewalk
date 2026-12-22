@@ -259,6 +259,8 @@
   "@pairingCaptureError": {
     "description": "V2 pairing and credential lifecycle"
   },
+  "pairingCommandHint": "Sur le serveur, lancez {command}, puis scannez le QR affiché ou collez l’un de ses liens.",
+  "pairingAddresses": "Ce serveur a plusieurs adresses. La première qui répond sera utilisée.",
   "pairingRenew": "Renouveler le jeton",
   "@pairingRenew": {
     "description": "V2 pairing and credential lifecycle"
@@ -1129,6 +1131,7 @@
   "@composerNoticeRejected": {
     "description": "V2 live session composer"
   },
+  "composerNoticeFolderMissing": "Le dossier de cette conversation n’existe plus sur le serveur. Votre texte a été conservé. Restaurez le dossier ou commencez une autre conversation dans un autre projet.",
   "composerNoticeCancelled": "Message annulé.",
   "@composerNoticeCancelled": {
     "description": "V2 live session composer"
@@ -1330,6 +1333,8 @@
   "@liveFormCustomAnswer": {
     "description": "V2 interactive form cards"
   },
+  "liveFormMinSelections": "Choisissez-en au moins {count}.",
+  "liveFormMaxSelections": "Choisissez-en au plus {count}.",
   "chatMessageLargeMessageTruncated": "Aperçu du message volumineux tronqué pour la stabilité de l''application.",
   "chatMessageToolStatusInProgress": "En cours",
   "chatMessageTruncatedChars": "[tronqué de {count} caractères] {reason}",
@@ -1913,6 +1918,9 @@
   "chatProjectShowFewerSessions": "Afficher moins",
   "chatRecentSessions": "Sessions récentes",
   "chatSearchConversations": "Rechercher des conversations",
+  "sessionsSearchElsewhere": "Ailleurs sur ce serveur",
+  "sessionsSearchElsewhereLoading": "Recherche dans le reste de ce serveur",
+  "sessionsSearchElsewhereFailed": "Impossible de rechercher dans le reste de ce serveur",
   "chatSortOldest": "Les plus anciennes",
   "chatSortRecent": "Récentes",
   "chatSortSessions": "Trier les sessions",
@@ -2949,6 +2957,8 @@
   "quickReplySelectionLocked": "L’agent et le modèle ne peuvent pas changer ici, le texte n’a donc pas été envoyé.",
   "quickReplyNotSent": "Envoi impossible pour le moment. Le texte reste dans le champ.",
   "svgImageLabel": "Image SVG",
+  "codeWrapLines": "Renvoyer les lignes à la ligne",
+  "codeUnwrapLines": "Ne plus renvoyer les lignes à la ligne",
   "replySendLabel": "Envoyer la réponse",
   "sessionTodoNextCompact": "{count}/{total} · Suivante : {content}",
   "sessionTodoCompletedNext": "Tâches {count}/{total} terminées · Suivante : {content}",
@@ -3016,6 +3026,12 @@
   "livePermissionAllowSession": "Autoriser dans cette conversation",
   "livePermissionAllowRule": "Toujours autoriser ceci",
   "livePermissionReject": "Refuser",
+  "livePlanTitle": "Plan en attente de votre approbation",
+  "livePlanApprove": "Approuver le plan",
+  "livePlanKeepPlanning": "Continuer à planifier",
+  "livePlanNoteHint": "Que faut-il changer ? (facultatif)",
+  "livePlanRead": "Lire le plan",
+  "livePlanMissing": "Le texte du plan n’est pas arrivé. Vous pouvez tout de même l’approuver ou continuer à planifier.",
   "serversNotInBrowser": "pas dans le navigateur",
   "sshNotInBrowser": "Ce serveur est joint par SSH, qu’un navigateur ne peut pas ouvrir. Utilisez l’application pour Android, Linux, macOS ou Windows.",
   "sshHarnessSignedOut": "{harness} n’est pas connecté sur ce serveur. Connectez-vous-y dans un terminal, puis réessayez.",

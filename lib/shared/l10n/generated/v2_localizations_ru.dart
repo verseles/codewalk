@@ -590,6 +590,15 @@ class V2LocalizationsRu extends V2Localizations {
       'QR не распознан. Используйте PNG/JPEG или вставьте ссылку.';
 
   @override
+  String pairingCommandHint(String command) {
+    return 'На сервере выполните $command, затем отсканируйте показанный QR или вставьте одну из ссылок.';
+  }
+
+  @override
+  String get pairingAddresses =>
+      'У этого сервера несколько адресов. Будет использован первый ответивший.';
+
+  @override
   String get pairingRenew => 'Обновить токен';
 
   @override
@@ -1347,6 +1356,10 @@ class V2LocalizationsRu extends V2Localizations {
       'Сервер не принял это сообщение. Ваш текст сохранён.';
 
   @override
+  String get composerNoticeFolderMissing =>
+      'Папка этого разговора больше не существует на сервере. Ваш текст сохранён. Восстановите папку или начните новый разговор в другом проекте.';
+
+  @override
   String get composerNoticeCancelled => 'Сообщение отменено.';
 
   @override
@@ -1523,6 +1536,16 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get liveFormCustomAnswer => 'Свой ответ';
+
+  @override
+  String liveFormMinSelections(int count) {
+    return 'Минимум вариантов: $count.';
+  }
+
+  @override
+  String liveFormMaxSelections(int count) {
+    return 'Максимум вариантов: $count.';
+  }
 
   @override
   String get chatMessageLargeMessageTruncated =>
@@ -2148,6 +2171,17 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get chatSearchConversations => 'Поиск бесед';
+
+  @override
+  String get sessionsSearchElsewhere => 'В других местах на этом сервере';
+
+  @override
+  String get sessionsSearchElsewhereLoading =>
+      'Поиск в остальной части этого сервера';
+
+  @override
+  String get sessionsSearchElsewhereFailed =>
+      'Не удалось выполнить поиск в остальной части этого сервера';
 
   @override
   String get chatSortOldest => 'Сначала старые';
@@ -4130,6 +4164,12 @@ class V2LocalizationsRu extends V2Localizations {
   String get svgImageLabel => 'Изображение SVG';
 
   @override
+  String get codeWrapLines => 'Переносить строки';
+
+  @override
+  String get codeUnwrapLines => 'Не переносить строки';
+
+  @override
   String get replySendLabel => 'Отправить ответ';
 
   @override
@@ -4357,6 +4397,25 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get livePermissionReject => 'Отклонить';
+
+  @override
+  String get livePlanTitle => 'План ждёт вашего одобрения';
+
+  @override
+  String get livePlanApprove => 'Одобрить план';
+
+  @override
+  String get livePlanKeepPlanning => 'Продолжить планирование';
+
+  @override
+  String get livePlanNoteHint => 'Что изменить? (необязательно)';
+
+  @override
+  String get livePlanRead => 'Прочитать план';
+
+  @override
+  String get livePlanMissing =>
+      'Текст плана не получен. Вы всё равно можете одобрить его или продолжить планирование.';
 
   @override
   String get serversNotInBrowser => 'не в браузере';

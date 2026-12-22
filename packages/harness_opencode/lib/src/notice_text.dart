@@ -40,7 +40,7 @@ final _envelopes = [
 /// `<subagent ...>` and `<background-result kind="subagent" ...>`), background
 /// shell results (`source == 'shell'`, both `<shell ...>` and
 /// `<background-result kind="shell" ...>`, including user-shell echoes), and
-/// other `<background-result ...>` envelopes (`codemode`, image/video jobs).
+/// the `<background-result ...>` envelope of any other marked background job.
 Notice openCodeSyntheticNotice(
   ItemMeta meta,
   SessionRef parent,
@@ -80,10 +80,9 @@ Notice openCodeSyntheticNotice(
     );
     if (fallbackShell != null) return fallbackShell;
   }
-  if (source == 'codemode' ||
-      source == 'experimental_image_generate' ||
-      source == 'video_generate' ||
-      source == 'experimental_video_generate') {
+  // Any other background job, named after its tool (scripts, images, videos):
+  // the envelope says what it is, so a tool renamed or added later is read too.
+  if (source is String) {
     final unwrapped = _unwrapBackgroundResult(text);
     if (unwrapped != null) {
       final clean = openCodeRedactedText(

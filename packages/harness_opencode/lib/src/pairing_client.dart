@@ -9,6 +9,9 @@ import 'endpoint_probe.dart';
 typedef PairingTransportFactory =
     EndpointHttpTransport Function(Uri endpoint, String? secret);
 
+const _challenge = r'[A-Za-z0-9_-]{1,128}';
+const _maxAddresses = 16;
+
 /// Consumption is never replayed: losing a connect response loses its challenge.
 final class OpenCodePairing implements EndpointPairing {
   OpenCodePairing(
@@ -23,7 +26,9 @@ final class OpenCodePairing implements EndpointPairing {
       return null;
     }
     try {
-      var uri = Uri.parse(input.trim());
+      final text = input.trim();
+      if (text.startsWith('{')) return _parseCode(text);
+      var uri = Uri.parse(text);
       if (uri.scheme == 'codewalk') {
         if (uri.host != 'pair' ||
             uri.path.isNotEmpty ||
@@ -43,7 +48,7 @@ final class OpenCodePairing implements EndpointPairing {
         return null;
       }
       final match = RegExp(
-        r'^(.*)/auth/connect/([A-Za-z0-9_-]{1,128})$',
+        '^(.*)/auth/connect/($_challenge)\$',
       ).firstMatch(uri.path);
       if (match == null) return null;
       final endpoint = EndpointProfile.validateEndpoint(
@@ -55,6 +60,37 @@ final class OpenCodePairing implements EndpointPairing {
     }
   }
 
+  /// The QR code of `opencode pair` and of the Desktop app since 2.0.25: a JSON
+  /// object with the one-time code and every address the server can be reached
+  /// at, best first. An address this app cannot use is left out.
+  PairingCandidate? _parseCode(String text) {
+    final data = jsonDecode(text);
+    if (data is! Map || data['code'] is! String || data['urls'] is! List) {
+      return null;
+    }
+    final code = data['code'] as String;
+    if (!RegExp('^$_challenge\$').hasMatch(code)) return null;
+    final addresses = <Uri>[];
+    for (final url in data['urls'] as List) {
+      if (url is! String) return null;
+      final uri = Uri.tryParse(url);
+      if (uri == null || !{'http', 'https'}.contains(uri.scheme)) continue;
+      try {
+        addresses.add(EndpointProfile.validateEndpoint(uri));
+      } on FormatException {
+        continue;
+      }
+    }
+    if (addresses.isEmpty) return null;
+    return PairingCandidate(
+      endpoint: addresses.first,
+      alternatives: addresses.skip(1).take(_maxAddresses - 1),
+      challenge: code,
+    );
+  }
+
+  /// Redeems at [PairingCandidate.endpoint] alone. With more than one address,
+  /// the caller finds out which one answers first: the code works only once.
   @override
   PairingTask redeem(PairingCandidate candidate) =>
       _PairingTask(this, candidate.endpoint, candidate: candidate);
@@ -118,9 +154,7 @@ final class _PairingTask implements PairingTask {
             body['code'] is! String ||
             body['expires_in'] is! int ||
             body['expires_in'] <= 0 ||
-            !RegExp(
-              r'^[A-Za-z0-9_-]{1,128}$',
-            ).hasMatch(body['code'] as String)) {
+            !RegExp('^$_challenge\$').hasMatch(body['code'] as String)) {
           return const PairingResult(PairingStatus.uncertain);
         }
         code = body['code'] as String;
@@ -128,7 +162,7 @@ final class _PairingTask implements PairingTask {
       if (_cancel.isCancelled) {
         return const PairingResult(PairingStatus.cancelled);
       }
-      if (code == null || !RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(code)) {
+      if (code == null || !RegExp('^$_challenge\$').hasMatch(code)) {
         return const PairingResult(PairingStatus.invalidInput);
       }
       _consuming = true;

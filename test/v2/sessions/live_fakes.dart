@@ -191,7 +191,10 @@ class LiveHandle
         : null;
     return replyAvailable &&
         closes == 0 &&
-        request.kind.known == InteractionKind.permission &&
+        const {
+          InteractionKind.permission,
+          InteractionKind.planApproval,
+        }.contains(request.kind.known) &&
         owner is SessionOwner &&
         (owner.session == session || owner.origin == session) &&
         current.phase == SessionLivePhase.live &&
@@ -249,7 +252,7 @@ class LiveHandle
         : null;
     return replyAvailable &&
         closes == 0 &&
-        request.kind.known == InteractionKind.form &&
+        request.form != null &&
         (owner is GlobalOwner ||
             (owner is SessionOwner &&
                 (owner.session == session || owner.origin == session))) &&

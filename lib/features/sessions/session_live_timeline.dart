@@ -10,6 +10,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/rendering/markdown_link_opener.dart';
+import '../../shared/rendering/reading_place.dart';
 import '../../shared/theme/chat_appearance.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'message_action_bar.dart';
@@ -830,85 +831,95 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
           Positioned.fill(
             child: NotificationListener<ScrollMetricsNotification>(
               onNotification: _onMetrics,
-              child: NotificationListener<ScrollNotification>(
-                onNotification: _onScroll,
-                // Rows keep what the reader opened while they leave the
-                // lazily built list and come back.
-                child: SessionTimelineScope(
-                  items: _liveItems,
-                  onReaderToggle: _onReaderToggle,
-                  child: PageStorage(
-                    bucket: _rowState,
-                    child: CustomScrollView(
-                      controller: widget.scroll.controller,
-                      center: _centerKey,
-                      slivers: [
-                        if (widget.topBuilder case final top?
-                            when _olderCount > 0)
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: EdgeInsets.fromLTRB(side, 16, side, 0),
-                              child: top(context),
-                            ),
-                          ),
-                        // Older history, built from the center outwards: index
-                        // 0 is the row right above the center.
-                        SliverPadding(
-                          padding: EdgeInsets.symmetric(horizontal: side),
-                          sliver: SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (context, index) => _row(
-                                rows,
-                                _olderCount - 1 - index,
-                                answerIndex,
-                                turnTpsByItem,
-                                inlineStats,
+              child: NotificationListener<ReaderResizeNotification>(
+                onNotification: (_) {
+                  _onReaderToggle();
+                  return true;
+                },
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _onScroll,
+                  // Rows keep what the reader opened while they leave the
+                  // lazily built list and come back.
+                  child: SessionTimelineScope(
+                    items: _liveItems,
+                    onReaderToggle: _onReaderToggle,
+                    child: PageStorage(
+                      bucket: _rowState,
+                      child: CustomScrollView(
+                        controller: widget.scroll.controller,
+                        center: _centerKey,
+                        slivers: [
+                          if (widget.topBuilder case final top?
+                              when _olderCount > 0)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(side, 16, side, 0),
+                                child: top(context),
                               ),
-                              childCount: _olderCount,
-                              findChildIndexCallback: (key) {
-                                final at = rowIndex[key];
-                                return at == null || at >= _olderCount
-                                    ? null
-                                    : _olderCount - 1 - at;
-                              },
                             ),
-                          ),
-                        ),
-                        SliverPadding(
-                          key: _centerKey,
-                          padding: EdgeInsets.fromLTRB(side, 16, side, 16),
-                          sliver: SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (context, index) {
-                                if (index < lead) return leads[index](context);
-                                return _row(
+                          // Older history, built from the center outwards: index
+                          // 0 is the row right above the center.
+                          SliverPadding(
+                            padding: EdgeInsets.symmetric(horizontal: side),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) => _row(
                                   rows,
-                                  _olderCount + index - lead,
+                                  _olderCount - 1 - index,
                                   answerIndex,
                                   turnTpsByItem,
                                   inlineStats,
-                                );
-                              },
-                              childCount: rows.length - _olderCount + lead,
-                              findChildIndexCallback: (key) {
-                                final at = rowIndex[key];
-                                return at == null || at < _olderCount
-                                    ? null
-                                    : at - _olderCount + lead;
-                              },
+                                ),
+                                childCount: _olderCount,
+                                findChildIndexCallback: (key) {
+                                  final at = rowIndex[key];
+                                  return at == null || at >= _olderCount
+                                      ? null
+                                      : _olderCount - 1 - at;
+                                },
+                              ),
                             ),
                           ),
-                        ),
-                        // Content can scroll clear of the floating action without
-                        // giving up any of the timeline viewport beside it.
-                        if (_overlayShown && rows.isNotEmpty)
-                          const SliverToBoxAdapter(child: SizedBox(height: 56)),
-                        if (rows.isEmpty && widget.emptyBuilder != null)
-                          SliverFillRemaining(
-                            hasScrollBody: false,
-                            child: _EmptySpace(builder: widget.emptyBuilder!),
+                          SliverPadding(
+                            key: _centerKey,
+                            padding: EdgeInsets.fromLTRB(side, 16, side, 16),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  if (index < lead) {
+                                    return leads[index](context);
+                                  }
+                                  return _row(
+                                    rows,
+                                    _olderCount + index - lead,
+                                    answerIndex,
+                                    turnTpsByItem,
+                                    inlineStats,
+                                  );
+                                },
+                                childCount: rows.length - _olderCount + lead,
+                                findChildIndexCallback: (key) {
+                                  final at = rowIndex[key];
+                                  return at == null || at < _olderCount
+                                      ? null
+                                      : at - _olderCount + lead;
+                                },
+                              ),
+                            ),
                           ),
-                      ],
+                          // Content can scroll clear of the floating action without
+                          // giving up any of the timeline viewport beside it.
+                          if (_overlayShown && rows.isNotEmpty)
+                            const SliverToBoxAdapter(
+                              child: SizedBox(height: 56),
+                            ),
+                          if (rows.isEmpty && widget.emptyBuilder != null)
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: _EmptySpace(builder: widget.emptyBuilder!),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

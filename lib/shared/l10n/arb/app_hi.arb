@@ -259,6 +259,8 @@
   "@pairingCaptureError": {
     "description": "V2 pairing and credential lifecycle"
   },
+  "pairingCommandHint": "सर्वर पर {command} चलाएँ, फिर दिखाया गया QR स्कैन करें या उसका कोई लिंक चिपकाएँ।",
+  "pairingAddresses": "इस सर्वर के कई पते हैं। जो पहले जवाब देगा, वही इस्तेमाल होगा।",
   "pairingRenew": "टोकन नवीनीकरण",
   "@pairingRenew": {
     "description": "V2 pairing and credential lifecycle"
@@ -1129,6 +1131,7 @@
   "@composerNoticeRejected": {
     "description": "V2 live session composer"
   },
+  "composerNoticeFolderMissing": "इस बातचीत का फ़ोल्डर अब सर्वर पर मौजूद नहीं है। आपका टेक्स्ट रखा गया है। फ़ोल्डर वापस लाएँ या किसी दूसरे प्रोजेक्ट में नई बातचीत शुरू करें।",
   "composerNoticeCancelled": "संदेश रद्द किया गया।",
   "@composerNoticeCancelled": {
     "description": "V2 live session composer"
@@ -1330,6 +1333,8 @@
   "@liveFormCustomAnswer": {
     "description": "V2 interactive form cards"
   },
+  "liveFormMinSelections": "कम से कम {count} चुनें।",
+  "liveFormMaxSelections": "अधिकतम {count} चुनें।",
   "chatMessageLargeMessageTruncated": "ऐप स्थिरता के लिए बड़े संदेश का पूर्वावलोकन छोटा किया गया।",
   "chatMessageToolStatusInProgress": "प्रगति पर है",
   "chatMessageTruncatedChars": "[{count} वर्ण छोटे किए गए] {reason}",
@@ -1913,6 +1918,9 @@
   "chatProjectShowFewerSessions": "कम दिखाएँ",
   "chatRecentSessions": "हाल के सत्र",
   "chatSearchConversations": "बातचीत खोजें",
+  "sessionsSearchElsewhere": "इस सर्वर पर अन्य जगहों में",
+  "sessionsSearchElsewhereLoading": "इस सर्वर के बाकी हिस्से में खोजा जा रहा है",
+  "sessionsSearchElsewhereFailed": "इस सर्वर के बाकी हिस्से में खोजा नहीं जा सका",
   "chatSortOldest": "सबसे पुराना",
   "chatSortRecent": "हालिया",
   "chatSortSessions": "सत्र क्रमबद्ध करें",
@@ -2949,6 +2957,8 @@
   "quickReplySelectionLocked": "यहाँ एजेंट और मॉडल नहीं बदले जा सकते, इसलिए टेक्स्ट नहीं भेजा गया।",
   "quickReplyNotSent": "अभी भेजा नहीं जा सकता। टेक्स्ट फ़ील्ड में है।",
   "svgImageLabel": "SVG छवि",
+  "codeWrapLines": "पंक्तियाँ रैप करें",
+  "codeUnwrapLines": "पंक्तियाँ रैप न करें",
   "replySendLabel": "जवाब भेजें",
   "sessionTodoNextCompact": "{count}/{total} · अगला: {content}",
   "sessionTodoCompletedNext": "कार्य {count}/{total} पूरे · अगला: {content}",
@@ -3016,6 +3026,12 @@
   "livePermissionAllowSession": "इस बातचीत में अनुमति दें",
   "livePermissionAllowRule": "इसे हमेशा अनुमति दें",
   "livePermissionReject": "अस्वीकार करें",
+  "livePlanTitle": "योजना आपकी स्वीकृति की प्रतीक्षा में है",
+  "livePlanApprove": "योजना स्वीकृत करें",
+  "livePlanKeepPlanning": "योजना बनाना जारी रखें",
+  "livePlanNoteHint": "क्या बदलना चाहिए? (वैकल्पिक)",
+  "livePlanRead": "योजना पढ़ें",
+  "livePlanMissing": "योजना का पाठ नहीं पहुँचा। आप फिर भी इसे स्वीकृत कर सकते हैं या योजना बनाना जारी रख सकते हैं।",
   "serversNotInBrowser": "ब्राउज़र में नहीं",
   "sshNotInBrowser": "इस सर्वर तक SSH से पहुँचा जाता है, जिसे ब्राउज़र नहीं खोल सकता। Android, Linux, macOS या Windows ऐप का उपयोग करें।",
   "sshHarnessSignedOut": "इस सर्वर पर {harness} में साइन इन नहीं है। वहाँ टर्मिनल में साइन इन करें, फिर दोबारा कोशिश करें।",

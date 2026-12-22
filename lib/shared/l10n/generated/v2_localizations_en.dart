@@ -586,6 +586,15 @@ class V2LocalizationsEn extends V2Localizations {
       'Could not read this QR. Use a PNG/JPEG image or paste the link.';
 
   @override
+  String pairingCommandHint(String command) {
+    return 'On the server, run $command, then scan the QR code it shows or paste one of its links.';
+  }
+
+  @override
+  String get pairingAddresses =>
+      'This server has several addresses. The first one that answers will be used.';
+
+  @override
   String get pairingRenew => 'Renew token';
 
   @override
@@ -1337,6 +1346,10 @@ class V2LocalizationsEn extends V2Localizations {
       'The server did not accept this message. Your text was kept.';
 
   @override
+  String get composerNoticeFolderMissing =>
+      'This conversation’s folder no longer exists on the server. Your text was kept. Restore the folder or start a new conversation in another project.';
+
+  @override
   String get composerNoticeCancelled => 'Message cancelled.';
 
   @override
@@ -1511,6 +1524,16 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get liveFormCustomAnswer => 'Custom answer';
+
+  @override
+  String liveFormMinSelections(int count) {
+    return 'Choose at least $count.';
+  }
+
+  @override
+  String liveFormMaxSelections(int count) {
+    return 'Choose at most $count.';
+  }
 
   @override
   String get chatMessageLargeMessageTruncated =>
@@ -2139,6 +2162,17 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get chatSearchConversations => 'Search conversations';
+
+  @override
+  String get sessionsSearchElsewhere => 'Elsewhere on this server';
+
+  @override
+  String get sessionsSearchElsewhereLoading =>
+      'Searching the rest of this server';
+
+  @override
+  String get sessionsSearchElsewhereFailed =>
+      'The rest of this server could not be searched';
 
   @override
   String get chatSortOldest => 'Oldest';
@@ -4100,6 +4134,12 @@ class V2LocalizationsEn extends V2Localizations {
   String get svgImageLabel => 'SVG image';
 
   @override
+  String get codeWrapLines => 'Wrap lines';
+
+  @override
+  String get codeUnwrapLines => 'Unwrap lines';
+
+  @override
   String get replySendLabel => 'Send reply';
 
   @override
@@ -4326,6 +4366,25 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get livePermissionReject => 'Reject';
+
+  @override
+  String get livePlanTitle => 'Plan waiting for your approval';
+
+  @override
+  String get livePlanApprove => 'Approve plan';
+
+  @override
+  String get livePlanKeepPlanning => 'Keep planning';
+
+  @override
+  String get livePlanNoteHint => 'What should change? (optional)';
+
+  @override
+  String get livePlanRead => 'Read the plan';
+
+  @override
+  String get livePlanMissing =>
+      'The plan text did not arrive. You can still approve it or keep planning.';
 
   @override
   String get serversNotInBrowser => 'not in the browser';

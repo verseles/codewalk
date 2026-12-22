@@ -284,6 +284,25 @@ final class OpenCodePromptClient {
     );
   }
 
+  /// What a 404 says is missing: the folder the session runs in, deleted or
+  /// moved on the server, or else the session. A slow, large or unreadable
+  /// body only loses that distinction.
+  static Future<String> _missing(TransportResponse response) async {
+    const limit = Duration(seconds: 2);
+    try {
+      final bytes = await response
+          .readBytes(maxBytes: 16 * 1024, inactivityTimeout: limit)
+          .timeout(limit);
+      final body = jsonDecode(utf8.decode(bytes));
+      if (body is Map && body['_tag'] == 'LocationNotFoundError') {
+        return 'LocationNotFoundError';
+      }
+    } on Object {
+      // Said below.
+    }
+    return 'NotFoundError';
+  }
+
   /// Posts exactly [OpenCodePromptReady.payload] once and maps the response.
   Future<OpenCodePromptAttempt> post(
     OpenCodePromptReady ready, {
@@ -373,8 +392,8 @@ final class OpenCodePromptClient {
       ]);
       response = current;
       final status = current.statusCode;
-      // A definite refusal is known from the status alone; its body is not
-      // read, so a slow or oversized error body cannot make it uncertain.
+      // A definite refusal is known from the status alone; only a 404 has its
+      // body read, to say what is missing, and never to change the refusal.
       if (status != 200) {
         return switch (status) {
           400 => rejected(_error(ErrorKind.protocol, 'InvalidRequestError')),
@@ -385,7 +404,7 @@ final class OpenCodePromptClient {
               action: ErrorAction.authenticate,
             ),
           ),
-          404 => rejected(_error(ErrorKind.protocol, 'NotFoundError')),
+          404 => rejected(_error(ErrorKind.protocol, await _missing(current))),
           // Another durable record owns this id (for example another
           // session); 2.0.22 does not use 409 for changed pending text.
           409 => rejected(

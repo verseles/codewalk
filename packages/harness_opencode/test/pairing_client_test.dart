@@ -96,6 +96,55 @@ void main() {
     },
   );
 
+  test('the QR of opencode pair offers every address with one code', () {
+    final pairing = OpenCodePairing(
+      (_, _) => throw StateError('parser must not use network'),
+    );
+    String qr(Object? code, Object? urls, [Map<String, Object?>? more]) =>
+        jsonEncode({'code': code, 'urls': urls, ...?more});
+    final candidate = pairing.parse(
+      qr(
+        'fake-test_code',
+        [
+          'http://192.168.1.10:4096',
+          'https://box.example.invalid/proxy/',
+          'http://192.168.1.10:4096/',
+          // Nothing this app can open: left out, not a reason to refuse the rest.
+          'ftp://192.168.1.10',
+          'http://user:secret@192.168.1.10:4096',
+          'http://192.168.1.10:4096/?token=1',
+        ],
+        {'name': 'Box'},
+      ),
+    )!;
+    expect(candidate.endpoints.map((e) => '$e'), [
+      'http://192.168.1.10:4096/',
+      'https://box.example.invalid/proxy/',
+    ]);
+    expect(candidate.endpoint, candidate.endpoints.first);
+    expect(candidate.challenge, 'fake-test_code');
+    expect('$candidate', isNot(contains('fake-test_code')));
+    final many = pairing.parse(
+      qr('code', [for (var i = 1; i < 40; i++) 'http://10.0.0.$i:4096']),
+    )!;
+    expect(many.endpoints, hasLength(16));
+    for (final invalid in [
+      '{',
+      '{}',
+      '[]',
+      qr(null, ['http://10.0.0.1']),
+      qr('bad code', ['http://10.0.0.1']),
+      qr('c' * 129, ['http://10.0.0.1']),
+      qr('code', null),
+      qr('code', []),
+      qr('code', 'http://10.0.0.1'),
+      qr('code', ['http://10.0.0.1', 7]),
+      qr('code', ['ssh://10.0.0.1', 'nonsense', '']),
+    ]) {
+      expect(pairing.parse(invalid), isNull, reason: invalid);
+    }
+  });
+
   test(
     'redemption is anonymous JSON, verifies token and never adopts response URL',
     () async {

@@ -108,6 +108,9 @@ void main() {
     for (final type in [
       'provider.free-limit',
       'provider.go-limit',
+      'provider.go-active',
+      'provider.chatgpt-limit',
+      'provider.chatgpt-workspace-limit',
       'provider.budget-limit',
       'provider.model-budget-limit',
     ]) {
@@ -116,5 +119,11 @@ void main() {
       expect(error.action?.known, ErrorAction.changeModel, reason: type);
       expect(openCodeErrorHasCard(type), isTrue, reason: type);
     }
+  });
+
+  test('a Go subscription that ended reads as a refused plan', () {
+    final error = openCodeErrorInfo('provider.go-access', 'Go has ended.');
+    expect(error.kind.known, ErrorKind.auth);
+    expect(error.action?.known, ErrorAction.changeModel);
   });
 }

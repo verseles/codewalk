@@ -129,6 +129,52 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('the screen names the command and lists every address', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final graph = createAppDependencies(
+      initialLink: Uri(path: '/pair'),
+      profileRepository: MemoryProfiles(),
+      endpointProber: FakeProber(),
+      endpointPairing: FakePairing(),
+      qrInput: FakeQrInput(),
+    );
+    await tester.pumpWidget(CodeWalkV2Bootstrap(dependencies: graph));
+    await tester.pumpAndSettle();
+    final hint = find.text(
+      'On the server, run opencode pair, then scan the QR code it shows '
+      'or paste one of its links.',
+      findRichText: true,
+    );
+    expect(hint, findsOneWidget);
+    const several =
+        'This server has several addresses. '
+        'The first one that answers will be used.';
+    await tester.enterText(
+      find.byKey(const ValueKey('pairing-link')),
+      'fake-test-link',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('http://127.0.0.1:4096/'), findsOneWidget);
+    expect(find.text(several), findsNothing);
+    expect(hint, findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('pairing-link')),
+      'fake-test-qr',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(several), findsOneWidget);
+    expect(
+      find.text('http://192.168.1.10:4096/\nhttp://127.0.0.1:4096/'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('a pairing name with control characters is refused', (
     tester,
   ) async {

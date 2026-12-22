@@ -179,6 +179,20 @@ void main() {
     },
   );
 
+  test('a refused password tells OpenCode from anything else', () async {
+    for (final (body, status, own) in [
+      ({'_tag': 'UnauthorizedError', 'message': 'x'}, 401, true),
+      (<String, Object>{}, 401, false),
+      ({'message': 'UnauthorizedError'}, 403, false),
+    ]) {
+      final result = await OpenCodeEndpointProbe(
+        ScriptedTransport([reply(body, status: status)]),
+      ).detect();
+      expect(result.status, EndpointStatus.authenticationRequired);
+      expect(result.fromHarness, own, reason: '$body');
+    }
+  });
+
   test(
     'actual not-ready ServerInfo bodies and service-code envelopes remain distinct',
     () async {

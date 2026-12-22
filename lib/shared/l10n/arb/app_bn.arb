@@ -259,6 +259,8 @@
   "@pairingCaptureError": {
     "description": "V2 pairing and credential lifecycle"
   },
+  "pairingCommandHint": "সার্ভারে {command} চালান, তারপর দেখানো QR স্ক্যান করুন বা এর কোনো লিংক পেস্ট করুন।",
+  "pairingAddresses": "এই সার্ভারের একাধিক ঠিকানা আছে। যেটি প্রথমে সাড়া দেবে সেটিই ব্যবহার হবে।",
   "pairingRenew": "টোকেন নবায়ন",
   "@pairingRenew": {
     "description": "V2 pairing and credential lifecycle"
@@ -1129,6 +1131,7 @@
   "@composerNoticeRejected": {
     "description": "V2 live session composer"
   },
+  "composerNoticeFolderMissing": "এই কথোপকথনের ফোল্ডারটি সার্ভারে আর নেই। আপনার লেখা রাখা হয়েছে। ফোল্ডারটি ফিরিয়ে আনুন বা অন্য প্রকল্পে নতুন কথোপকথন শুরু করুন।",
   "composerNoticeCancelled": "বার্তা বাতিল হয়েছে।",
   "@composerNoticeCancelled": {
     "description": "V2 live session composer"
@@ -1330,6 +1333,8 @@
   "@liveFormCustomAnswer": {
     "description": "V2 interactive form cards"
   },
+  "liveFormMinSelections": "অন্তত {count}টি বেছে নিন।",
+  "liveFormMaxSelections": "সর্বোচ্চ {count}টি বেছে নিন।",
   "chatMessageLargeMessageTruncated": "অ্যাপ স্থিতিশীলতার জন্য বড় বার্তার প্রিভিউ ছাঁটা হয়েছে।",
   "chatMessageToolStatusInProgress": "চলছে",
   "chatMessageTruncatedChars": "[{count} অক্ষর ছাঁটা হয়েছে] {reason}",
@@ -1913,6 +1918,9 @@
   "chatProjectShowFewerSessions": "কম দেখান",
   "chatRecentSessions": "সাম্প্রতিক সেশন",
   "chatSearchConversations": "কথোপকথন অনুসন্ধান করুন",
+  "sessionsSearchElsewhere": "এই সার্ভারের অন্যান্য জায়গায়",
+  "sessionsSearchElsewhereLoading": "এই সার্ভারের বাকি অংশে খোঁজা হচ্ছে",
+  "sessionsSearchElsewhereFailed": "এই সার্ভারের বাকি অংশে খোঁজা যায়নি",
   "chatSortOldest": "প্রাচীনতম",
   "chatSortRecent": "সাম্প্রতিক",
   "chatSortSessions": "সেশন সাজান",
@@ -2949,6 +2957,8 @@
   "quickReplySelectionLocked": "এখানে এজেন্ট ও মডেল বদলানো যায় না, তাই লেখা পাঠানো হয়নি।",
   "quickReplyNotSent": "এখন পাঠানো যাচ্ছে না। লেখা ঘরেই আছে।",
   "svgImageLabel": "SVG ছবি",
+  "codeWrapLines": "লাইন মুড়ে দেখান",
+  "codeUnwrapLines": "লাইন মুড়ে দেখাবেন না",
   "replySendLabel": "উত্তর পাঠান",
   "sessionTodoNextCompact": "{count}/{total} · পরেরটি: {content}",
   "sessionTodoCompletedNext": "কাজ {count}/{total} সম্পন্ন · পরেরটি: {content}",
@@ -3016,6 +3026,12 @@
   "livePermissionAllowSession": "এই কথোপকথনে অনুমতি দিন",
   "livePermissionAllowRule": "এটি সবসময় অনুমতি দিন",
   "livePermissionReject": "প্রত্যাখ্যান করুন",
+  "livePlanTitle": "পরিকল্পনাটি আপনার অনুমোদনের অপেক্ষায় আছে",
+  "livePlanApprove": "পরিকল্পনা অনুমোদন করুন",
+  "livePlanKeepPlanning": "পরিকল্পনা চালিয়ে যান",
+  "livePlanNoteHint": "কী বদলানো দরকার? (ঐচ্ছিক)",
+  "livePlanRead": "পরিকল্পনা পড়ুন",
+  "livePlanMissing": "পরিকল্পনার লেখা পৌঁছায়নি। আপনি তবুও এটি অনুমোদন করতে বা পরিকল্পনা চালিয়ে যেতে পারেন।",
   "serversNotInBrowser": "ব্রাউজারে নয়",
   "sshNotInBrowser": "এই সার্ভারে SSH দিয়ে যাওয়া হয়, যা ব্রাউজার খুলতে পারে না। Android, Linux, macOS বা Windows অ্যাপ ব্যবহার করুন।",
   "sshHarnessSignedOut": "এই সার্ভারে {harness}-এ সাইন ইন করা নেই। সেখানে টার্মিনালে সাইন ইন করুন, তারপর আবার চেষ্টা করুন।",

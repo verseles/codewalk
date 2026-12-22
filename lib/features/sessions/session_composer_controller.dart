@@ -24,6 +24,7 @@ enum ComposerNotice {
   authRequired,
   rateLimited,
   sessionGone,
+  folderMissing,
   rejected,
   cancelled,
   deliveredFirst,
@@ -963,6 +964,7 @@ ComposerNotice rejection(String? reason) => switch (reason) {
   'UnauthorizedError' => ComposerNotice.authRequired,
   'RateLimited' => ComposerNotice.rateLimited,
   'NotFoundError' || 'SessionNotFoundError' => ComposerNotice.sessionGone,
+  'LocationNotFoundError' => ComposerNotice.folderMissing,
   _ => ComposerNotice.rejected,
 };
 

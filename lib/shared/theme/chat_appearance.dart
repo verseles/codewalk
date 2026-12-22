@@ -23,6 +23,8 @@ class ChatAppearance extends InheritedWidget {
     this.composerSpellCheck = true,
     this.composerTips = true,
     this.timelineWidth = 0,
+    this.wrapCode = false,
+    this.onWrapCode,
     required super.child,
   });
 
@@ -32,6 +34,12 @@ class ChatAppearance extends InheritedWidget {
 
   /// Desktop timeline widening beyond its default reading width (#578).
   final double timelineWidth;
+
+  /// Whether code blocks wrap their long lines instead of scrolling sideways.
+  final bool wrapCode;
+
+  /// Changes [wrapCode] from a code block; null offers no control there.
+  final ValueChanged<bool>? onWrapCode;
 
   /// Whether reasoning and tool-call rows show in the timeline.
   final bool showReasoning;
@@ -79,7 +87,9 @@ class ChatAppearance extends InheritedWidget {
       showDeepSeekPricingWindow != oldWidget.showDeepSeekPricingWindow ||
       composerSpellCheck != oldWidget.composerSpellCheck ||
       composerTips != oldWidget.composerTips ||
-      timelineWidth != oldWidget.timelineWidth;
+      timelineWidth != oldWidget.timelineWidth ||
+      wrapCode != oldWidget.wrapCode ||
+      onWrapCode != oldWidget.onWrapCode;
 }
 
 /// Scales only its subtree by the conversation text size, on top of the

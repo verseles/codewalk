@@ -566,6 +566,14 @@ class V2LocalizationsJa extends V2Localizations {
   String get pairingCaptureError => 'QRを読み取れません。PNG/JPEG画像またはリンクを使用してください。';
 
   @override
+  String pairingCommandHint(String command) {
+    return 'サーバーで $command を実行し、表示されたQRをスキャンするか、リンクのいずれかを貼り付けてください。';
+  }
+
+  @override
+  String get pairingAddresses => 'このサーバーには複数のアドレスがあります。最初に応答したものを使います。';
+
+  @override
   String get pairingRenew => 'トークンを更新';
 
   @override
@@ -1279,6 +1287,10 @@ class V2LocalizationsJa extends V2Localizations {
   String get composerNoticeRejected => 'サーバーがこのメッセージを受け付けませんでした。テキストは保持されています。';
 
   @override
+  String get composerNoticeFolderMissing =>
+      'この会話のフォルダーはサーバー上にもうありません。入力内容は保持されています。フォルダーを復元するか、別のプロジェクトで新しい会話を始めてください。';
+
+  @override
   String get composerNoticeCancelled => 'メッセージをキャンセルしました。';
 
   @override
@@ -1446,6 +1458,16 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get liveFormCustomAnswer => 'カスタム回答';
+
+  @override
+  String liveFormMinSelections(int count) {
+    return '$count件以上選択してください。';
+  }
+
+  @override
+  String liveFormMaxSelections(int count) {
+    return '選択できるのは$count件までです。';
+  }
 
   @override
   String get chatMessageLargeMessageTruncated =>
@@ -2038,6 +2060,15 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get chatSearchConversations => '会話を検索';
+
+  @override
+  String get sessionsSearchElsewhere => 'このサーバーのほかの場所';
+
+  @override
+  String get sessionsSearchElsewhereLoading => 'このサーバーのほかの場所を検索しています';
+
+  @override
+  String get sessionsSearchElsewhereFailed => 'このサーバーのほかの場所を検索できませんでした';
 
   @override
   String get chatSortOldest => '古い順';
@@ -3923,6 +3954,12 @@ class V2LocalizationsJa extends V2Localizations {
   String get svgImageLabel => 'SVG 画像';
 
   @override
+  String get codeWrapLines => '行を折り返す';
+
+  @override
+  String get codeUnwrapLines => '行を折り返さない';
+
+  @override
   String get replySendLabel => '返信を送信';
 
   @override
@@ -4133,6 +4170,24 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get livePermissionReject => '拒否';
+
+  @override
+  String get livePlanTitle => 'プランが承認を待っています';
+
+  @override
+  String get livePlanApprove => 'プランを承認';
+
+  @override
+  String get livePlanKeepPlanning => '計画を続ける';
+
+  @override
+  String get livePlanNoteHint => '変更してほしい点（任意）';
+
+  @override
+  String get livePlanRead => 'プランを読む';
+
+  @override
+  String get livePlanMissing => 'プランの本文が届きませんでした。このまま承認するか、計画を続けることができます。';
 
   @override
   String get serversNotInBrowser => 'ブラウザーでは不可';

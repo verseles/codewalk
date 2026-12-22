@@ -259,6 +259,8 @@
   "@pairingCaptureError": {
     "description": "V2 pairing and credential lifecycle"
   },
+  "pairingCommandHint": "سرور پر {command} چلائیں، پھر دکھایا گیا QR اسکین کریں یا اس کا کوئی لنک چسپاں کریں۔",
+  "pairingAddresses": "اس سرور کے کئی پتے ہیں۔ جو پہلے جواب دے گا وہی استعمال ہوگا۔",
   "pairingRenew": "ٹوکن کی تجدید",
   "@pairingRenew": {
     "description": "V2 pairing and credential lifecycle"
@@ -1129,6 +1131,7 @@
   "@composerNoticeRejected": {
     "description": "V2 live session composer"
   },
+  "composerNoticeFolderMissing": "اس گفتگو کا فولڈر اب سرور پر موجود نہیں۔ آپ کا متن محفوظ ہے۔ فولڈر بحال کریں یا کسی اور پروجیکٹ میں نئی گفتگو شروع کریں۔",
   "composerNoticeCancelled": "پیغام منسوخ ہو گیا۔",
   "@composerNoticeCancelled": {
     "description": "V2 live session composer"
@@ -1330,6 +1333,8 @@
   "@liveFormCustomAnswer": {
     "description": "V2 interactive form cards"
   },
+  "liveFormMinSelections": "کم از کم {count} منتخب کریں۔",
+  "liveFormMaxSelections": "زیادہ سے زیادہ {count} منتخب کریں۔",
   "chatMessageLargeMessageTruncated": "بڑے پیغام کا پیش نظارہ ایپ کے استحکام کے لیے مختصر کیا گیا۔",
   "chatMessageToolStatusInProgress": "جاری ہے۔",
   "chatMessageTruncatedChars": "[{count} حروف مختصر] {reason}",
@@ -1913,6 +1918,9 @@
   "chatProjectShowFewerSessions": "کم دکھائیں",
   "chatRecentSessions": "حالیہ سیشنز",
   "chatSearchConversations": "مکالمات تلاش کریں۔",
+  "sessionsSearchElsewhere": "اس سرور پر دیگر جگہوں میں",
+  "sessionsSearchElsewhereLoading": "اس سرور کے باقی حصے میں تلاش جاری ہے",
+  "sessionsSearchElsewhereFailed": "اس سرور کے باقی حصے میں تلاش نہیں ہو سکی",
   "chatSortOldest": "قدیم ترین",
   "chatSortRecent": "حالیہ",
   "chatSortSessions": "سیشن ترتیب دیں۔",
@@ -2949,6 +2957,8 @@
   "quickReplySelectionLocked": "یہاں ایجنٹ اور ماڈل تبدیل نہیں ہو سکتے، اس لیے متن نہیں بھیجا گیا۔",
   "quickReplyNotSent": "ابھی بھیجا نہیں جا سکتا۔ متن خانے میں موجود ہے۔",
   "svgImageLabel": "SVG تصویر",
+  "codeWrapLines": "سطریں لپیٹیں",
+  "codeUnwrapLines": "سطریں نہ لپیٹیں",
   "replySendLabel": "جواب بھیجیں",
   "sessionTodoNextCompact": "{count}/{total} · اگلا: {content}",
   "sessionTodoCompletedNext": "کام {count}/{total} مکمل · اگلا: {content}",
@@ -3016,6 +3026,12 @@
   "livePermissionAllowSession": "اس گفتگو میں اجازت دیں",
   "livePermissionAllowRule": "اس کی ہمیشہ اجازت دیں",
   "livePermissionReject": "مسترد کریں",
+  "livePlanTitle": "منصوبہ آپ کی منظوری کا منتظر ہے",
+  "livePlanApprove": "منصوبہ منظور کریں",
+  "livePlanKeepPlanning": "منصوبہ بندی جاری رکھیں",
+  "livePlanNoteHint": "کیا بدلنا چاہیے؟ (اختیاری)",
+  "livePlanRead": "منصوبہ پڑھیں",
+  "livePlanMissing": "منصوبے کا متن نہیں پہنچا۔ آپ پھر بھی اسے منظور کر سکتے ہیں یا منصوبہ بندی جاری رکھ سکتے ہیں۔",
   "serversNotInBrowser": "براؤزر میں نہیں",
   "sshNotInBrowser": "اس سرور تک SSH کے ذریعے پہنچا جاتا ہے، جسے براؤزر نہیں کھول سکتا۔ Android، Linux، macOS یا Windows ایپ استعمال کریں۔",
   "sshHarnessSignedOut": "اس سرور پر {harness} میں سائن ان نہیں ہے۔ وہاں ٹرمینل میں سائن ان کریں، پھر دوبارہ کوشش کریں۔",

@@ -258,6 +258,8 @@
   "@pairingCaptureError": {
     "description": "V2 pairing and credential lifecycle"
   },
+  "pairingCommandHint": "على الخادم، شغّل {command} ثم امسح رمز QR الظاهر أو الصق أحد الروابط.",
+  "pairingAddresses": "لهذا الخادم عدة عناوين. سيُستخدم أول عنوان يستجيب.",
   "pairingRenew": "تجديد الرمز",
   "@pairingRenew": {
     "description": "V2 pairing and credential lifecycle"
@@ -1128,6 +1130,7 @@
   "@composerNoticeRejected": {
     "description": "V2 live session composer"
   },
+  "composerNoticeFolderMissing": "لم يعد مجلد هذه المحادثة موجودًا على الخادم. تم الاحتفاظ بنصك. استعد المجلد أو ابدأ محادثة جديدة في مشروع آخر.",
   "composerNoticeCancelled": "أُلغيت الرسالة.",
   "@composerNoticeCancelled": {
     "description": "V2 live session composer"
@@ -1329,6 +1332,8 @@
   "@liveFormCustomAnswer": {
     "description": "V2 interactive form cards"
   },
+  "liveFormMinSelections": "الحد الأدنى للاختيارات: {count}.",
+  "liveFormMaxSelections": "الحد الأقصى للاختيارات: {count}.",
   "chatMessageLargeMessageTruncated": "تم اقتطاع معاينة الرسالة الكبيرة من أجل استقرار التطبيق.",
   "chatMessageToolStatusInProgress": "قيد المعالجة",
   "chatMessageTruncatedChars": "[تم اقتطاع {count} حرفًا] {reason}",
@@ -1912,6 +1917,9 @@
   "chatProjectShowFewerSessions": "عرض أقل",
   "chatRecentSessions": "الجلسات الأخيرة",
   "chatSearchConversations": "البحث في المحادثات",
+  "sessionsSearchElsewhere": "في أماكن أخرى على هذا الخادم",
+  "sessionsSearchElsewhereLoading": "جارٍ البحث في بقية هذا الخادم",
+  "sessionsSearchElsewhereFailed": "تعذر البحث في بقية هذا الخادم",
   "chatSortOldest": "الأقدم",
   "chatSortRecent": "الأخيرة",
   "chatSortSessions": "ترتيب الجلسات",
@@ -2948,6 +2956,8 @@
   "quickReplySelectionLocked": "لا يمكن تغيير الوكيل والنموذج هنا، لذلك لم يُرسل النص.",
   "quickReplyNotSent": "لا يمكن الإرسال الآن. يبقى النص في الحقل.",
   "svgImageLabel": "صورة SVG",
+  "codeWrapLines": "التفاف الأسطر",
+  "codeUnwrapLines": "إلغاء التفاف الأسطر",
   "replySendLabel": "إرسال الرد",
   "sessionTodoNextCompact": "{count}/{total} · التالية: {content}",
   "sessionTodoCompletedNext": "المهام {count}/{total} مكتملة · التالية: {content}",
@@ -3015,6 +3025,12 @@
   "livePermissionAllowSession": "السماح في هذه المحادثة",
   "livePermissionAllowRule": "السماح بهذا دائمًا",
   "livePermissionReject": "رفض",
+  "livePlanTitle": "الخطة في انتظار موافقتك",
+  "livePlanApprove": "الموافقة على الخطة",
+  "livePlanKeepPlanning": "متابعة التخطيط",
+  "livePlanNoteHint": "ما الذي يجب تغييره؟ (اختياري)",
+  "livePlanRead": "قراءة الخطة",
+  "livePlanMissing": "لم يصل نص الخطة. لا يزال بإمكانك الموافقة عليها أو متابعة التخطيط.",
   "serversNotInBrowser": "ليس في المتصفح",
   "sshNotInBrowser": "يُوصل إلى هذا الخادم عبر SSH، ولا يستطيع المتصفح فتحه. استخدم التطبيق على Android أو Linux أو macOS أو Windows.",
   "sshHarnessSignedOut": "{harness} غير مسجّل الدخول على هذا الخادم. سجّل الدخول هناك عبر الطرفية ثم أعد المحاولة.",

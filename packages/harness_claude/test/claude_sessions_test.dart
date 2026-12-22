@@ -660,6 +660,13 @@ void main() {
           (r) => r.kind.known == InteractionKind.planApproval,
         );
         expect(plan.request.autoApprovable, isFalse);
+        expect(t.sessions.canAutoApprove(ref, plan.request.id), isFalse);
+        expect((await t.sessions.allowAll(ref, clientAttached: true)), isEmpty);
+        expect(t.sessions.interaction(ref, plan.request.id), isNotNull);
+        expect(
+          (plan.request.subject!.value! as ClaudeJson)['plan'],
+          contains('Append a line'),
+        );
         expect(
           (await t.sessions.answer(
             ref,

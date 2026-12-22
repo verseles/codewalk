@@ -566,6 +566,14 @@ class V2LocalizationsKo extends V2Localizations {
   String get pairingCaptureError => 'QR을 읽지 못했습니다. PNG/JPEG 또는 링크를 사용하세요.';
 
   @override
+  String pairingCommandHint(String command) {
+    return '서버에서 $command 명령을 실행한 다음 표시된 QR을 스캔하거나 링크 중 하나를 붙여넣으세요.';
+  }
+
+  @override
+  String get pairingAddresses => '이 서버에는 주소가 여러 개 있습니다. 가장 먼저 응답하는 주소를 사용합니다.';
+
+  @override
   String get pairingRenew => '토큰 갱신';
 
   @override
@@ -1283,6 +1291,10 @@ class V2LocalizationsKo extends V2Localizations {
   String get composerNoticeRejected => '서버가 이 메시지를 받지 않았습니다. 입력한 텍스트는 유지됩니다.';
 
   @override
+  String get composerNoticeFolderMissing =>
+      '이 대화의 폴더가 서버에 더 이상 없습니다. 입력한 내용은 보관되었습니다. 폴더를 복원하거나 다른 프로젝트에서 새 대화를 시작하세요.';
+
+  @override
   String get composerNoticeCancelled => '메시지를 취소했습니다.';
 
   @override
@@ -1450,6 +1462,16 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get liveFormCustomAnswer => '사용자 정의 답변';
+
+  @override
+  String liveFormMinSelections(int count) {
+    return '$count개 이상 선택하세요.';
+  }
+
+  @override
+  String liveFormMaxSelections(int count) {
+    return '최대 $count개까지 선택하세요.';
+  }
 
   @override
   String get chatMessageLargeMessageTruncated => '앱 안정성을 위해 큰 메시지 미리보기가 잘렸습니다.';
@@ -2039,6 +2061,15 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get chatSearchConversations => '대화 검색';
+
+  @override
+  String get sessionsSearchElsewhere => '이 서버의 다른 위치';
+
+  @override
+  String get sessionsSearchElsewhereLoading => '이 서버의 나머지를 검색하는 중';
+
+  @override
+  String get sessionsSearchElsewhereFailed => '이 서버의 나머지를 검색할 수 없습니다';
 
   @override
   String get chatSortOldest => '오래된 순';
@@ -3924,6 +3955,12 @@ class V2LocalizationsKo extends V2Localizations {
   String get svgImageLabel => 'SVG 이미지';
 
   @override
+  String get codeWrapLines => '줄 바꿈';
+
+  @override
+  String get codeUnwrapLines => '줄 바꿈 해제';
+
+  @override
   String get replySendLabel => '답장 보내기';
 
   @override
@@ -4134,6 +4171,24 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get livePermissionReject => '거부';
+
+  @override
+  String get livePlanTitle => '계획이 승인을 기다리고 있습니다';
+
+  @override
+  String get livePlanApprove => '계획 승인';
+
+  @override
+  String get livePlanKeepPlanning => '계속 계획하기';
+
+  @override
+  String get livePlanNoteHint => '무엇을 바꿔야 하나요? (선택 사항)';
+
+  @override
+  String get livePlanRead => '계획 읽기';
+
+  @override
+  String get livePlanMissing => '계획 내용이 도착하지 않았습니다. 그래도 승인하거나 계속 계획할 수 있습니다.';
 
   @override
   String get serversNotInBrowser => '브라우저에서는 사용 불가';

@@ -71,16 +71,39 @@ Duration? nextRecentEnd(
   return next;
 }
 
+/// The title of a section of the session list, a header for screen readers.
+class SessionSectionTitle extends StatelessWidget {
+  const SessionSectionTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 4),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    ),
+  );
+}
+
 /// One quick-access row of Recent: the session title on one line, a running
 /// mark while it works and a chip with its project.
 class RecentSessionRow extends StatelessWidget {
   const RecentSessionRow({
     super.key,
     required this.row,
-    required this.running,
-    required this.emphasized,
+    this.running = false,
+    this.emphasized = false,
     required this.onTap,
     this.projectIcon,
+    this.state,
+    this.keyPrefix = 'recent',
   });
 
   final SessionSummary row;
@@ -88,6 +111,12 @@ class RecentSessionRow extends StatelessWidget {
 
   /// The project's icon, shown in place of its name's chip (#613).
   final Uri? projectIcon;
+
+  /// The row's state before its title, where [running] alone does not tell.
+  final Widget? state;
+
+  /// Names the row's key, for a list that also has a Recent section.
+  final String keyPrefix;
 
   /// A completed reply not seen yet, within its hour of emphasis.
   final bool emphasized;
@@ -108,13 +137,14 @@ class RecentSessionRow extends StatelessWidget {
       borderRadius: radius,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        key: ValueKey('recent-${row.info.ref.storageKey}'),
+        key: ValueKey('$keyPrefix-${row.info.ref.storageKey}'),
         borderRadius: radius,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 8, 6),
           child: Row(
             children: [
+              ?state,
               Expanded(
                 child: Text(
                   title,

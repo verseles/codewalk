@@ -62,8 +62,13 @@ final class EndpointAssessment {
     this.retryDeferred = false,
     this.identity,
     this.detail,
+    this.fromHarness = false,
   });
   final EndpointStatus status;
+
+  /// With [EndpointStatus.authenticationRequired]: the refusal is worded as the
+  /// harness words it, not just one any other service could give.
+  final bool fromHarness;
 
   /// Set with [EndpointStatus.identityUnconfirmed] and
   /// [EndpointStatus.identityChanged].

@@ -37,14 +37,32 @@ final class EndpointCredential {
 
 /// The challenge is opaque here; its wire syntax belongs to the adapter.
 final class PairingCandidate {
-  PairingCandidate({required Uri endpoint, required this.challenge})
-    : endpoint = EndpointProfile.validateEndpoint(endpoint) {
+  PairingCandidate({
+    required Uri endpoint,
+    required this.challenge,
+    Iterable<Uri> alternatives = const [],
+  }) : endpoints = List.unmodifiable({
+         for (final address in [endpoint, ...alternatives])
+           EndpointProfile.validateEndpoint(address),
+       }) {
     if (challenge.isEmpty || challenge.length > 128) {
       throw const FormatException('Invalid pairing challenge.');
     }
   }
-  final Uri endpoint;
+
+  /// Every address the same server was offered at, the preferred one first.
+  final List<Uri> endpoints;
+  Uri get endpoint => endpoints.first;
   final String challenge;
+
+  /// The same challenge at one of [endpoints].
+  PairingCandidate at(Uri endpoint) {
+    if (!endpoints.contains(endpoint)) {
+      throw ArgumentError('Not an address of this candidate.');
+    }
+    return PairingCandidate(endpoint: endpoint, challenge: challenge);
+  }
+
   @override
   String toString() => 'PairingCandidate(redacted)';
 }
@@ -62,8 +80,16 @@ enum PairingStatus {
 }
 
 final class PairingResult {
-  const PairingResult(this.status, {this.credential, this.assessment});
+  const PairingResult(
+    this.status, {
+    this.credential,
+    this.assessment,
+    this.endpoint,
+  });
   final PairingStatus status;
+
+  /// The address that was used, when the candidate had to be checked first.
+  final Uri? endpoint;
   // A received credential can be rechecked without consuming a challenge twice.
   final EndpointCredential? credential;
   final EndpointAssessment? assessment;

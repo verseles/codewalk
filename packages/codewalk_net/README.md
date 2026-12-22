@@ -12,9 +12,10 @@ path prefix. Relative routes cannot change its origin or escape its prefix,
 including encoded traversal through separators or nested percent encoding.
 Requests never follow redirects or automatically retry. HTTP statuses and bodies
 are preserved for the harness adapter, and errors omit credentials/native causes.
-Bodies are raw entity bytes, so requests ask for `Accept-Encoding: identity`
-(dart:io would otherwise offer gzip, which OpenCode honours above about 1 KB);
-callers must not set another `accept-encoding`.
+Requests ask for `Accept-Encoding: gzip`, and a gzip entity is handed over
+decoded, each part as the server flushes it, without its `content-encoding` and
+`content-length`; byte limits apply to the decoded bytes. A caller that sends
+its own `accept-encoding` gets the entity exactly as sent.
 
 `basicEndpointHeaders` and `bearerEndpointHeaders` bind credential lookup to the
 validated endpoint; `composeEndpointHeaders` merges providers case-insensitively.

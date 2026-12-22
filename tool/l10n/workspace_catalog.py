@@ -58,6 +58,8 @@ for _locale, _copy in _CREDENTIAL_COPY.items():
 # search, filter and sort, "Show more" (#534) and context-scoped pins.
 PORT_KEYS |= {
     "chatSearchConversations", "chatRecentSessions",
+    "sessionsSearchElsewhere", "sessionsSearchElsewhereLoading",
+    "sessionsSearchElsewhereFailed",
     "chatProjectShowMoreSessions",
     "chatProjectShowFewerSessions", "workspaceOpenProjects",
     "chatOpenProjectToLoad", "chatCloseProject",

@@ -14,6 +14,7 @@ import '../../shared/sessions/session_shells.dart';
 import '../../shared/sessions/session_work_stop.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'session_capsule_shell_entries.dart';
+import 'session_interaction_cards.dart';
 import 'session_live_controller.dart';
 import 'session_shell_output_sheet.dart';
 import 'session_tool_details_dialog.dart';
@@ -45,8 +46,7 @@ WorkStatus subagentStatus(
   if (work.child != null &&
       state.interactions.any(
         (request) =>
-            (request.kind.known == InteractionKind.permission ||
-                request.kind.known == InteractionKind.form) &&
+            hasInteractionCard(request) &&
             request.owner is SessionOwner &&
             (request.owner as SessionOwner).session == work.child &&
             (request.owner as SessionOwner).origin == state.ref,

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show precisionErrorTolerance;
 import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -9,10 +10,13 @@ import 'package:highlight/highlight.dart' show Node, highlight;
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../l10n/generated/v2_localizations.dart';
 import '../l10n/l10n_context.dart';
 import '../theme/app_shapes.dart';
+import '../theme/chat_appearance.dart';
 import '../theme/opencode_theme_presets.dart';
 import 'message_render_budget.dart';
+import 'reading_place.dart';
 import 'render_highlight_theme.dart';
 import 'render_mermaid_block.dart';
 import 'render_svg_block.dart';
@@ -137,7 +141,8 @@ class RenderCodeBlockBuilder extends MarkdownElementBuilder {
   }
 }
 
-/// Scrollable code container with copy, keyboard and overflow-gated scrollbar.
+/// Code container with copy, that scrolls sideways from the pointer or the
+/// keyboard, or wraps its long lines where the reader chose that.
 class RenderScrollableCodeBlock extends StatefulWidget {
   const RenderScrollableCodeBlock({
     super.key,
@@ -160,9 +165,17 @@ class RenderScrollableCodeBlock extends StatefulWidget {
 }
 
 class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
+  /// The blocks built now: they all wrap or unwrap at once.
+  static final _built = <_RenderScrollableCodeBlockState>{};
+
   final _controller = ScrollController();
   final _focusNode = FocusNode(debugLabel: 'V2 code scrolling');
+
+  /// The code itself, kept with its place when it wraps or unwraps.
+  final _codeKey = GlobalKey();
   Timer? _interactionTimer;
+
+  /// Whether a line is wider than the block, also while the lines wrap.
   bool _overflow = false;
   bool _hovered = false;
   bool _focused = false;
@@ -172,7 +185,15 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _updateMetrics());
+    _built.add(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Another text size changes what fits, even where nothing scrolls.
+    MediaQuery.textScalerOf(context);
+    _updateMetrics();
   }
 
   @override
@@ -180,12 +201,13 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.code != widget.code ||
         oldWidget.language != widget.language) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _updateMetrics());
+      _updateMetrics();
     }
   }
 
   @override
   void dispose() {
+    _built.remove(this);
     _interactionTimer?.cancel();
     _focusNode.dispose();
     _controller.dispose();
@@ -197,10 +219,34 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
     _metricsScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _metricsScheduled = false;
-      if (!mounted || !_controller.hasClients) return;
-      final overflow = _controller.position.maxScrollExtent > 0;
+      if (!mounted) return;
+      final overflow = _measureOverflow();
       if (overflow != _overflow) setState(() => _overflow = overflow);
     });
+    // A still screen would show the button only with its next frame.
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  bool _measureOverflow() {
+    if (_controller.hasClients) return _controller.position.maxScrollExtent > 0;
+    // Wrapped lines leave nothing to scroll: the widest one tells.
+    final code = _codeKey.currentContext?.findRenderObject();
+    return code is RenderBox && code.hasSize
+        ? code.getMaxIntrinsicWidth(double.infinity) >
+              code.size.width + precisionErrorTolerance
+        : _overflow;
+  }
+
+  /// Wraps or unwraps every block, with this one staying where it is on
+  /// screen while the ones above it change height.
+  void _toggleWrap(ChatAppearance appearance) {
+    final place = ReadingPlace.of(
+      context,
+      resizing: [for (final block in _built) block.context],
+    );
+    const ReaderResizeNotification().dispatch(context);
+    appearance.onWrapCode!(!appearance.wrapCode);
+    place.restore();
   }
 
   void _showDuringInteraction() {
@@ -214,6 +260,7 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
     if (!node.hasPrimaryFocus ||
         !_overflow ||
+        !_controller.hasClients ||
         event is KeyUpEvent ||
         HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isMetaPressed ||
@@ -282,6 +329,8 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
     final platform = Theme.of(context).platform;
     final desktop =
         platform != TargetPlatform.android && platform != TargetPlatform.iOS;
+    final appearance = ChatAppearance.maybeOf(context);
+    final wrapped = appearance?.wrapCode ?? false;
     final visible =
         _overflow &&
         (desktop ? _hovered || _focused || _interacting : _focused);
@@ -289,6 +338,8 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
     return Focus(
       focusNode: _focusNode,
       canRequestFocus: _overflow,
+      // Wrapped code has nothing to scroll from the keyboard.
+      skipTraversal: wrapped,
       onFocusChange: (focused) => setState(() => _focused = focused),
       onKeyEvent: _handleKey,
       child: MouseRegion(
@@ -308,66 +359,78 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildCodeHeader(context, l10n),
-              NotificationListener<ScrollMetricsNotification>(
-                onNotification: (notification) {
-                  if (notification.metrics.axis == Axis.horizontal) {
-                    _updateMetrics();
-                  }
-                  return false;
+              NotificationListener<SizeChangedLayoutNotification>(
+                onNotification: (_) {
+                  _updateMetrics();
+                  return true;
                 },
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: (notification) {
-                    if (notification.depth == 0 &&
-                        notification.metrics.axis == Axis.horizontal) {
-                      _updateMetrics();
-                      if (notification is ScrollUpdateNotification) {
-                        _showDuringInteraction();
-                      }
-                    }
-                    return false;
-                  },
+                child: SizeChangedLayoutNotifier(
+                  child: _buildCodeHeader(context, l10n, appearance),
+                ),
+              ),
+              if (wrapped)
+                Padding(
+                  padding: const EdgeInsets.all(8),
                   child: MediaQuery.removePadding(
                     context: context,
                     removeLeft: true,
                     removeTop: true,
                     removeRight: true,
                     removeBottom: true,
-                    child: Scrollbar(
-                      controller: _controller,
-                      interactive: true,
-                      thumbVisibility: visible,
-                      trackVisibility: desktop && visible,
-                      scrollbarOrientation: ScrollbarOrientation.bottom,
-                      thickness: 6,
-                      child: SingleChildScrollView(
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: _buildCode(),
+                    ),
+                  ),
+                )
+              else
+                NotificationListener<ScrollMetricsNotification>(
+                  onNotification: (notification) {
+                    if (notification.metrics.axis == Axis.horizontal) {
+                      _updateMetrics();
+                    }
+                    return false;
+                  },
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (notification) {
+                      if (notification.depth == 0 &&
+                          notification.metrics.axis == Axis.horizontal) {
+                        _updateMetrics();
+                        if (notification is ScrollUpdateNotification) {
+                          _showDuringInteraction();
+                        }
+                      }
+                      return false;
+                    },
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeLeft: true,
+                      removeTop: true,
+                      removeRight: true,
+                      removeBottom: true,
+                      child: Scrollbar(
                         controller: _controller,
-                        primary: false,
-                        scrollDirection: Axis.horizontal,
-                        padding: EdgeInsets.fromLTRB(
-                          8,
-                          8,
-                          8,
-                          _overflow ? 20 : 8,
-                        ),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            maxHeight: MessageRenderBudget.maxCodeBlockHeight,
+                        interactive: true,
+                        thumbVisibility: visible,
+                        trackVisibility: desktop && visible,
+                        scrollbarOrientation: ScrollbarOrientation.bottom,
+                        thickness: 6,
+                        child: SingleChildScrollView(
+                          controller: _controller,
+                          primary: false,
+                          scrollDirection: Axis.horizontal,
+                          padding: EdgeInsets.fromLTRB(
+                            8,
+                            8,
+                            8,
+                            _overflow ? 20 : 8,
                           ),
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.vertical,
-                            primary: false,
-                            child: Listener(
-                              onPointerSignal: _routeWheelToChat,
-                              child: widget.child,
-                            ),
-                          ),
+                          child: _buildCode(),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
@@ -375,7 +438,23 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
     );
   }
 
-  Widget _buildCodeHeader(BuildContext context, dynamic l10n) {
+  Widget _buildCode() => ConstrainedBox(
+    constraints: const BoxConstraints(
+      maxHeight: MessageRenderBudget.maxCodeBlockHeight,
+    ),
+    child: SingleChildScrollView(
+      key: _codeKey,
+      scrollDirection: Axis.vertical,
+      primary: false,
+      child: Listener(onPointerSignal: _routeWheelToChat, child: widget.child),
+    ),
+  );
+
+  Widget _buildCodeHeader(
+    BuildContext context,
+    V2Localizations l10n,
+    ChatAppearance? appearance,
+  ) {
     final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 4, 0),
@@ -392,9 +471,20 @@ class _RenderScrollableCodeBlockState extends State<RenderScrollableCodeBlock> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (appearance != null && appearance.onWrapCode != null && _overflow)
+            IconButton(
+              key: const ValueKey('code-wrap'),
+              icon: const Icon(Symbols.wrap_text, size: 16),
+              color: appearance.wrapCode ? colorScheme.primary : null,
+              tooltip: appearance.wrapCode
+                  ? l10n.codeUnwrapLines
+                  : l10n.codeWrapLines,
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _toggleWrap(appearance),
+            ),
           IconButton(
             icon: const Icon(Symbols.content_copy, size: 16),
-            tooltip: l10n.commonCopiedToClipboard as String,
+            tooltip: l10n.commonCopiedToClipboard,
             visualDensity: VisualDensity.compact,
             onPressed: () {
               widget.onCopy();
