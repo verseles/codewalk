@@ -9,9 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('work under one lock name runs one at a time', () async {
     final order = <String>[];
+    final started = Completer<void>();
     final gate = Completer<void>();
     final first = runExclusive('cw2.test.lock', () async {
       order.add('first start');
+      started.complete();
       await gate.future;
       order.add('first end');
       return 1;
@@ -20,6 +22,8 @@ void main() {
       order.add('second');
       return 2;
     });
+    // The browser grants the lock in its own time, slowly on a busy host.
+    await started.future;
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(order, ['first start']);
     gate.complete();

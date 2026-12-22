@@ -1,5 +1,5 @@
 {
-  "artifact_seq": 8,
+  "artifact_seq": 10,
   "artifacts": {
     "A0001": {
       "active": true,
@@ -128,6 +128,38 @@
       "stage": "S3",
       "supersedes": null,
       "title": "Senior G1-G9 #645 (nao commitado)"
+    },
+    "A0009": {
+      "active": true,
+      "bytes": 213,
+      "created_at": "2026-12-22T00:36:18Z",
+      "evidence": "/tmp/opencode/helper-batch-antigravity-fast-picker-20261221T233309Z-2b86/w001-run/index.json",
+      "id": "A0009",
+      "impact": "Julgar r1",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261221T182110Z_336491f0/A0009.md",
+      "purpose": "Review 77beb3e6b",
+      "rerun_when": "nova rodada",
+      "sha256": "f92644cfc2a2195c1d0ba393e22654b83069a1b7bf62763a7ac5a0773fc1f595",
+      "stage": "S3",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER r1 antigravity-fast-picker"
+    },
+    "A0010": {
+      "active": true,
+      "bytes": 257,
+      "created_at": "2026-12-22T01:41:18Z",
+      "evidence": "/tmp/opencode/helper-batch-antigravity-fast-picker-20261221T233309Z-2b86/w002-continue/index.json",
+      "id": "A0010",
+      "impact": "Julgar r2",
+      "origin": "helper_batch",
+      "path": "artifacts/tm_20261221T182110Z_336491f0/A0010.md",
+      "purpose": "Re-review b1deeb7e3",
+      "rerun_when": "nova rodada",
+      "sha256": "aaeb640719b96452cf8985d767ed239c55268b75a224c3f68109d1c3efe38a6f",
+      "stage": "S3",
+      "supersedes": null,
+      "title": "ART-REVIEWER-LEDGER r2 antigravity-fast-picker"
     }
   },
   "checklist": [
@@ -271,10 +303,34 @@
     {
       "at": "2026-12-22T00:31:19Z",
       "text": "Sondagem agy --hub 1.6.1 (127.0.0.1, sem prompt): VIAVEL tecnicamente. HTTP local, Connect RPC JSON, LanguageServerService com 430 metodos e descritores protobuf embutidos no main.js (/tmp/opencode/agy-hub-services-1.6.1.txt, agy-hub-msgs-1.6.1.pkl). Auth: POST /auth {bootstrapToken do URL #t=} com Origin -> sessionToken no header x-codeium-csrf-token. Respostas 1-6 ms; streams JetboxSubscribeToSummaries/State e ProjectUpdatesStream ok; AgentStateUpdate traz open_elsewhere, context_window_usage, compaction_info. agy recomenda ssh -L. BLOQUEIO: hub responde 'You are not logged into Antigravity' embora o CLI esteja logado; login do hub parece separado. NAO testado: login, envio de prompt, sincronia com terminal via agy server, Remote Control (relay Google, nao sondado)."
+    },
+    {
+      "at": "2026-12-22T00:36:18Z",
+      "text": "ART-REVIEW-JUDGMENT r1 picker (77beb3e6b). Aceitos: P1 falha do journal apos entrega -> uncertain (haiku,deepseek,astra-F,gemini); P2 falha 4/8 em n>1 -> uncertain, 9 em n>1 consome journal (deepseek,gemini,haiku); P3 CRITICAL astra-F + haiku + luna: lock mantido durante todo o exchange, hidratacao so le depois dele, sem prejudicar Stop; P4 pick parcial com timeout salva selecao real (luna,gemini); P5 answer() com cursor, LF obrigatorio, LC_ALL=C (deepseek,luna,astra-F,gemini); P7 isLoading com held frio (gemini); P8 presence na gravacao da selecao dormente (astra-F); P9 prune .write.*; P10 selection ilegivel/NUL; P11 limites por call. Rejeitados: P12 presence em respostas (janela preexistente, deepseek); P6 Auto nao limpa effort: preexistente, vira Issue (luna). Nenhuma -F rejeitada."
+    },
+    {
+      "at": "2026-12-22T00:56:33Z",
+      "text": "Push fefe7beeb (squash #645, base 0113c2f92). neo offline: gate completo make check nao rodado neste SHA; decidido por suite do pacote + app Claude + analyze + arch, CI x86 confirma. Sem release desta parte."
+    },
+    {
+      "at": "2026-12-22T01:05:12Z",
+      "text": "Picker fixes P1-P11 commit b1deeb7e3 no clone; r2 wave via manifest (resume 6, start opus-5.6-max-F e sonnet-5.6-max-F), mesmo job. release-notes/v2.46.0.md rascunhado no checkout principal (nao commitado). CI de fefe7beeb run 50939874902 em andamento."
+    },
+    {
+      "at": "2026-12-22T01:42:00Z",
+      "text": "ART-REVIEW-JUDGMENT r2 picker (b1deeb7e3): luna, astra-F, gemini, subq ok; haiku, opus-5.6-max-F, sonnet-5.6-max-F falharam (limite Claude 5h, volta 03:10 UTC); DeepSeek pulado (pico). Aceitos: Q1 CRITICAL manter unconfirmed e envios presos enquanto w.controls tiver set_config_option sem resposta (slot.dart:733; sessions _consume), tambem em refresh/reconnect; Q2 select() nao sobrescrever selecao confirmada mais nova de outro cliente com next (sessions.dart:629); Q3 _hurry guarda intencao urgente no watch, pick na fila respeita (sessions.dart:510); Q4 stopRun nao aceita se run.stop nao parou por lock (runs.dart stop, exit 6); Q5 acquire_settled total 15s e marcador .yield antes do unlock (scripts_runs.dart:86-129). Rejeitados: prune de stage vivo (limite 600s nao usado), aviso refused apos Stop."
+    },
+    {
+      "at": "2026-12-22T01:42:00Z",
+      "text": "CI de fefe7beeb (run 50939874902): todos os jobs verdes, testes Claude #645 OK, menos v2_web_checks: test/web/storage/origin_lock_web_test.dart 'work under one lock name' (espera fixa 50 ms, Actual []), arquivo nao tocado, verde nos 4 CIs anteriores = instavel. Deploy Web segue parado desde 3cf1a7fe1. neo ONLINE em 01:41 UTC (atualizar ~/flutter ao pin 3.50.1 antes). release-notes/v2.46.0.md rascunhado, nao commitado. Senior picker ses_d65220884ffeO0S51X5Xk3Ou2k roda em claude-agent (sem cota ate 03:10 UTC)."
+    },
+    {
+      "at": "2026-12-22T01:42:10Z",
+      "text": "origin_lock_web_test.dart corrigido no working tree (espera o sinal 'started' antes dos 50 ms), NAO commitado nem pushado. Dono perguntou 'entao?' (01:41 UTC): responder status curto. Q1-Q5 do picker ainda NAO iniciados."
     }
   ],
-  "generation": 42,
-  "next_action": "Commit G1-G9; suite com host calmo; push; CI; julgar review do seletor; propor spike do hub como Issue",
+  "generation": 54,
+  "next_action": "Validar origin_lock_web_test no Chrome (wrapper --no-sandbox, log /tmp/opencode/web-lock.log), commit so desse arquivo + .task-memory, push, make watch-ci; depois Q1-Q5 no clone /tmp/opencode/agy-picker",
   "pending_operation": null,
   "queued_followups": [
     {
@@ -297,7 +353,7 @@
   "status": "in_progress",
   "task_id": "tm_20261221T182110Z_336491f0",
   "title": "Corrigir testes Claude vermelhos (#645)",
-  "updated_at": "2026-12-22T00:31:19Z",
+  "updated_at": "2026-12-22T01:42:10Z",
   "validations": [
     {
       "at": "2026-12-21T18:31:28Z",
@@ -312,6 +368,20 @@
       "criterion": null,
       "evidence": "analyze limpo; interrupt 4x2 OK; pacote com 1 falha so em claude_script_locks_test live-owner (carga ARM, item 7); claude_live_app_test 59/59 (/tmp/opencode/r7-*.log)",
       "outcome": "info"
+    },
+    {
+      "at": "2026-12-22T00:40:09Z",
+      "check": "Review r1 picker, SubqSavant tardio",
+      "criterion": null,
+      "evidence": "2 achados, ambos ja cobertos por P2/P4 e P5; metricas r1 gravadas. r2: incluir helperCC-opus-5.6-max-F e helperCC-sonnet-5.6-max-F (start).",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-22T00:56:33Z",
+      "check": "#645 suite final + push",
+      "criterion": null,
+      "evidence": "harness_claude 473 ok, 3 falhas so de lock live-owner sob carga ARM (mutations isolado 28/28); claude_live_app 59/59; analyze no budget 4/4; arch guard limpo; squash fefe7beeb pushado em main; watch-ci ativo",
+      "outcome": "pass"
     }
   ]
 }
