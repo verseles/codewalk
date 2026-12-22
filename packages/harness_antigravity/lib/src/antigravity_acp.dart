@@ -30,6 +30,10 @@ final class AcpIds {
   final String run;
   int _last;
   String next() => 'cw.$run.${++_last}';
+
+  List<AcpRequest> requests(
+    List<({String method, Map<String, Object?> params})> calls,
+  ) => [for (final call in calls) AcpRequest(next(), call.method, call.params)];
 }
 
 final class AcpError {

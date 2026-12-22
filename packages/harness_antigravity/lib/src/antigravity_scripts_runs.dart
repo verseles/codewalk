@@ -1,3 +1,4 @@
+import 'antigravity_current_script.dart';
 import 'antigravity_scripts.dart';
 
 const antigravityShState = r'''set -eu
@@ -49,19 +50,93 @@ alive() {
 
 // Use one lock for admission, journaling and stopping. A competing reaper
 // must recheck ownership after obtaining the right to remove a stale lock.
+//
+// An exchange of control calls keeps the lock until its last reply. Whoever
+// waits for it leaves a .yield marker, at once when urgent (Stop, Interrupt)
+// and 5 seconds before giving up otherwise; the exchange then gives up its
+// remaining calls and releases the lock, so no waiter times out on it. One
+// that is not worth that is quiet: it leaves none.
 const antigravityShLock = r'''
+urgent=false
+force=false
+quiet=false
+deadline=
 unlock() {
   [ "$(cat "$lock/owner" 2>/dev/null)" = "$owner" ] || return 0
   rm -f "$lock/owner"
-  rmdir "$lock"
+  # It stays when the next holder is already in, see claim.
+  rmdir "$lock" 2>/dev/null || :
 }
+# The folder alone proves nothing: when several processes create it at once,
+# the mkdir of uutils (Ubuntu since 25.10) tells more than one that it did.
+# Only one can create the file, which the shell does itself.
+claim() {
+  mkdir "$lock" 2>/dev/null &&
+    (set -C; printf '%s\n' "$owner" > "$lock/owner") 2>/dev/null
+}
+# Whether the process recorded in a file, as "boot pid ticks", still runs.
+running() {
+  read -r b p t 2>/dev/null < "$1" || return 1
+  [ "$b" = "$boot" ] && [ -n "$t" ] && [ "$(ticks "$p")" = "$t" ]
+}
+wanted() {
+  for f in "$sd"/.yield.*; do
+    [ -f "$f" ] || continue
+    if running "$f"; then return 0; fi
+    rm -f "$f"
+  done
+  return 1
+}
+# An exchange that was started and has not finished, though it may still be
+# waiting for the lock.
+exchanging() {
+  for f in "$rd"/.write.*/exchange; do
+    [ -f "$f" ] && [ ! -e "${f%/*}/status" ] || continue
+    if running "$f"; then return 0; fi
+  done
+  return 1
+}
+# Leave the marker if it is due. It appears whole: an empty one would be
+# taken for that of a dead process.
+ask() {
+  [ "$quiet" = false ] && [ ! -e "$want" ] || return 0
+  if [ "$urgent" = true ] || [ "$((limit-$(date +%s)))" -le 5 ]; then
+    printf '%s\n' "$owner" > "$sd/.ask.$$"
+    mv "$sd/.ask.$$" "$want"
+  fi
+}
+# Take the lock with every started exchange finished, in 15 seconds in all.
+# The marker stays between tries, so an exchange that gets the lock first
+# finds it before its first call.
+acquire_settled() {
+  deadline=$(($(date +%s)+15))
+  acquire
+  while exchanging; do
+    ask
+    unlock
+    if [ "$(date +%s)" -ge "$deadline" ]; then rm -f "$want"; exit 6; fi
+    sleep 0.05
+    acquire
+  done
+  deadline=
+  rm -f "$want"
+}
+# Exits 6 without the lock after 15 seconds, or by the caller's $deadline.
+# With $force it returns without the lock instead, after 5 seconds.
 acquire() {
   lock="$sd/lock"
   owner="$boot $$ $(ticks "$$")"
-  tries=0
-  while ! mkdir "$lock" 2>/dev/null; do
-    [ "$tries" -lt 200 ] || exit 6
-    tries=$((tries+1))
+  want="$sd/.yield.$$"
+  patience=15
+  [ "$force" = false ] || patience=5
+  limit=${deadline:-$(($(date +%s)+patience))}
+  while ! claim; do
+    if [ "$(date +%s)" -ge "$limit" ]; then
+      rm -f "$want"
+      [ "$force" = false ] || return 0
+      exit 6
+    fi
+    ask
     # The reaper's advisory lock is released even if its process is killed.
     (
       flock -n 9 || exit 0
@@ -76,14 +151,14 @@ END
         stale=true
       fi
       if [ "$stale" = true ] && [ "$(cat "$lock/owner" 2>/dev/null || :)" = "$old" ]; then
+        # Up to v2.45.0 the owner was written to a temporary file first.
         rm -f "$lock/owner" "$lock/owner.tmp"
         rmdir "$lock" 2>/dev/null || :
       fi
     ) 9<"$sd"
     sleep 0.05
   done
-  printf '%s\n' "$owner" > "$lock/owner.tmp"
-  mv "$lock/owner.tmp" "$lock/owner"
+  [ -n "$deadline" ] || rm -f "$want"
 }
 ''';
 
@@ -192,12 +267,14 @@ const antigravityJournalScript =
     antigravityShState +
     antigravityShLiveness +
     antigravityShLock +
-    r'''
+    antigravityShJournal;
+
+const antigravityShJournal = r'''
 [ "$#" = 5 ] || exit 64
 run_dir "$1" "$2"
 for n in "$3" "$4" "$5"; do case "$n" in ''|*[!0-9]*) exit 64 ;; esac; done
 [ -d "$sd" ] || exit 5
-acquire
+acquire_settled
 trap unlock EXIT
 matches || exit 5
 [ ! -e "$rd/.writing" ] || exit 5
@@ -222,24 +299,47 @@ suffix in.jsonl "$3" "$i"
 suffix out.jsonl "$4" "$o"
 ''';
 
-/// Read or atomically replace the remembered selection of an owned session.
+/// Atomically replace the remembered selection of an owned session. The third
+/// argument is `confirmed` for what its run already reported; `asked` exits 9
+/// while an interactive CLI holds the session.
+///
+/// What a run reported comes with the run and the size of its input when that
+/// was read. It exits 12, saving nothing, when the run was asked for another
+/// change since, or ended and something newer is saved, and 6 when the lock
+/// stays taken for 5 seconds.
 const antigravitySelectionScript =
     antigravityShState +
+    antigravityShPresence +
+    antigravityShLiveness +
+    antigravityShLock +
     r'''
-[ "$#" -ge 1 ] || exit 64
+case "$#:${3:-}" in 3:asked|5:asked|5:confirmed) ;; *) exit 64 ;; esac
+[ "${#2}" -le 16384 ] || exit 64
 session_dir "$1"
 [ -f "$sd/owned" ] && [ ! -L "$sd/owned" ] || exit 8
-if [ "$#" = 1 ]; then
-  if [ -f "$sd/selection" ] && [ ! -L "$sd/selection" ]; then
-    head -c 16385 "$sd/selection"
+if [ "$3" = asked ] && presence_held "$session"; then exit 9; fi
+tmp=
+owner=
+trap '[ -z "$tmp" ] || rm -f "$tmp"; [ -z "$owner" ] || unlock' EXIT
+if [ "$#" = 5 ]; then
+  run_dir "$1" "$4"
+  case "$5" in ''|*[!0-9]*) exit 64 ;; esac
+  [ -f "$rd/in.jsonl" ] || exit 12
+  quiet=true
+  deadline=$(($(date +%s)+5))
+  acquire
+  if tail -c "+$(($5+1))" "$rd/in.jsonl" |
+    LC_ALL=C grep -aq '^{"jsonrpc":"2.0","id":"[^"]*","method":"session/set_config_option"'; then
+    exit 12
   fi
-else
-  [ "$#" = 2 ] && [ "${#2}" -le 16384 ] || exit 64
-  tmp=$(mktemp "$sd/.selection.XXXXXXXX")
-  trap 'rm -f "$tmp"' EXIT
-  printf '%s\n' "$2" > "$tmp"
-  mv -f "$tmp" "$sd/selection"
+  # Equal times, as of a file system without fractions, count as newer.
+  if ! alive && [ -e "$sd/selection" ] && ! [ "$rd/in.jsonl" -nt "$sd/selection" ]; then
+    exit 12
+  fi
 fi
+tmp=$(mktemp "$sd/.selection.XXXXXXXX")
+printf '%s\n' "$2" > "$tmp"
+mv -f "$tmp" "$sd/selection"
 ''';
 
 /// Arguments: zero or more session ids. Without ids, list all owned sessions.
@@ -261,9 +361,18 @@ else
 fi
 ''';
 
+const _callerUmask = r'''
+mask=$(umask)
+''';
+
 /// Arguments: absolute agy path, session, fresh run, absolute project path.
 /// Exit 4 for a live or duplicate run, 8 for an external session.
+///
+/// The agent works in the user's project, so it runs with the umask this was
+/// called with; what CodeWalk keeps stays private. A systemd unit has another
+/// umask, so the value travels as an argument.
 const antigravityLaunchScript =
+    _callerUmask +
     antigravityShState +
     antigravityShLiveness +
     antigravityShDetach +
@@ -284,6 +393,7 @@ runner=$(cat <<'AGY_RUN'
     antigravityShPresence +
     antigravityShLiveness +
     antigravityShLock +
+    antigravityShWork +
     r'''
 run_dir "$2" "$3"
 finish() {
@@ -322,23 +432,30 @@ case "$interval" in ''|0*|*[!0-9]*) interval=60 ;; esac
 agent=$$
 (
   trap - EXIT
+  waited=$interval
   while [ "$(ticks "$agent")" = "$start" ]; do
-    if [ -z "$(find "$rd/in.jsonl" "$rd/out.jsonl" ! -mmin +"$minutes" 2>/dev/null)" ]; then
-      if [ "$(ticks "$agent")" = "$start" ]; then kill -TERM "$agent" || :; fi
-      break
+    record_work || :
+    if [ "$waited" -ge "$interval" ]; then
+      waited=0
+      if [ -z "$(find "$rd/in.jsonl" "$rd/out.jsonl" ! -mmin +"$minutes" 2>/dev/null)" ]; then
+        if [ "$(ticks "$agent")" = "$start" ]; then kill -TERM "$agent" || :; fi
+        break
+      fi
     fi
-    sleep "$interval"
+    sleep 2
+    waited=$((waited+2))
   done
 ) 3>&- &
 printf '{"run":"%s","pid":%s,"boot":"%s"}\n' "$run" "$$" "$boot" > "$5/info"
 unlock
 trap - EXIT
 printf '0\n' > "$5/status"
+case "${10}" in [0-7][0-7][0-7]|0[0-7][0-7][0-7]) umask "${10}" ;; esac
 exec "$1" acp <&3 >>"$rd/out.jsonl" 2>>"$rd/err.log"
 AGY_RUN
 )
 detach sh -c "$runner" sh "$1" "$2" "$3" "$4" "$result" "$version" \
-  "${CODEWALK_AGY_WATCHDOG_MINUTES:-1440}" "${CODEWALK_AGY_WATCHDOG_INTERVAL:-60}" "${5:-0}" ||
+  "${CODEWALK_AGY_WATCHDOG_MINUTES:-1440}" "${CODEWALK_AGY_WATCHDOG_INTERVAL:-60}" "${5:-0}" "$mask" ||
   { rm -rf "$result"; exit 1; }
 i=0
 while [ ! -s "$result/status" ]; do
@@ -371,19 +488,25 @@ out="$rd/out.jsonl"
 exec tail -s 0.1 -c "+$(($3+1))" -f "$out"
 ''';
 
-/// Arguments: optional session and optional run. One JSON object per run.
-const antigravityStatusScript =
-    antigravityShState +
-    antigravityShLiveness +
-    r'''
+const _report = r'''
 size() {
   if [ -f "$1" ] && [ ! -L "$1" ]; then wc -c < "$1" || printf 0
   else printf 0; fi
 }
 report() {
   matches || return 0
+  # Before looking at what the run knows: a stop that depends on these sizes
+  # then refuses a run that got a prompt since.
+  in_size=$(size "$rd/in.jsonl")
+  out_size=$(size "$rd/out.jsonl")
   live=false
-  if alive; then live=true; fi
+  stale=false
+  step=0
+  if alive; then
+    live=true
+    step=$(last_step) || step=0
+    if behind; then stale=true; fi
+  fi
   pid=$(meta pid)
   case "$pid" in ''|0*|*[!0-9]*) return 0 ;; esac
   started=$(meta started)
@@ -391,9 +514,52 @@ report() {
   input_time=$(stat -c %Y "$rd/in.jsonl" 2>/dev/null || printf 0)
   output_time=$(stat -c %Y "$rd/out.jsonl" 2>/dev/null || printf 0)
   [ "$input_time" -le "$output_time" ] || output_time=$input_time
-  printf '{"session":"%s","run":"%s","pid":%s,"started":"%s","alive":%s,"inSize":%s,"outSize":%s,"activity":%s}\n' \
-    "$session" "$run" "$pid" "$started" "$live" "$(size "$rd/in.jsonl")" "$(size "$rd/out.jsonl")" "$output_time"
+  printf '{"session":"%s","run":"%s","pid":%s,"started":"%s","alive":%s,"stale":%s,"step":%s,"inSize":%s,"outSize":%s,"activity":%s}\n' \
+    "$session" "$run" "$pid" "$started" "$live" "$stale" "$step" "$in_size" "$out_size" "$output_time"
 }
+''';
+
+/// Argument: session. One trip for what opening a session needs: a line with
+/// the owned and held flags, the recorded directory and the remembered
+/// selection, each ended by NUL, then one JSON object per run.
+const antigravitySessionScript =
+    antigravityShState +
+    antigravityShPresence +
+    antigravityShLiveness +
+    antigravityShJson +
+    antigravityShCurrent +
+    _report +
+    r'''
+[ "$#" = 1 ] || exit 64
+session_dir "$1"
+owned=0
+held=0
+if [ -f "$sd/owned" ] && [ ! -L "$sd/owned" ]; then owned=1; fi
+if presence_held "$session"; then held=1; fi
+printf '%s %s\n' "$owned" "$held"
+if [ "$owned" = 1 ] && [ -f "$sd/cwd" ] && [ ! -L "$sd/cwd" ]; then cat "$sd/cwd"; fi
+printf '\0'
+if [ "$owned" = 1 ] && [ -f "$sd/selection" ] && [ ! -L "$sd/selection" ]; then
+  # Never let its bytes end the field: a NUL makes it unreadable instead.
+  { head -c 16385 "$sd/selection" 2>/dev/null || :; } | tr '\000' '\001'
+fi
+printf '\0'
+for file in "$sd"/*/meta; do
+  [ -f "$file" ] || continue
+  dir=${file%/meta}
+  run_dir "$session" "${dir##*/}"
+  report
+done
+''';
+
+/// Arguments: optional session and optional run. One JSON object per run.
+const antigravityStatusScript =
+    antigravityShState +
+    antigravityShLiveness +
+    antigravityShJson +
+    antigravityShCurrent +
+    _report +
+    r'''
 case "$#" in
   0) set -- "$root"/*/*/meta ;;
   1) session_dir "$1"; set -- "$sd"/*/meta ;;
@@ -408,7 +574,13 @@ for file do
 done
 ''';
 
-/// Arguments: session, run. Never signal a recycled pid.
+/// Arguments: session, run and optionally the sizes of both journals, to stop
+/// it only if they are unchanged. Never signal a recycled pid. Exit 4 if it
+/// had already ended, 6 if it changed or, with sizes, on lock timeout.
+///
+/// A run that does not read its input keeps its writer, and so the lock, for
+/// up to 30 seconds. Stopping needs only its verified pid, so after 5 seconds
+/// it goes ahead without the lock, which also frees that writer.
 const antigravityStopScript =
     antigravityShState +
     antigravityShLiveness +
@@ -417,6 +589,10 @@ const antigravityStopScript =
 [ "$#" = 2 ] || [ "$#" = 4 ] || exit 64
 run_dir "$1" "$2"
 [ -d "$rd" ] || exit 4
+if [ "$#" = 2 ]; then
+  urgent=true
+  force=true
+fi
 acquire
 trap unlock EXIT
 alive || exit 4
@@ -435,6 +611,21 @@ while [ "$(ticks "$pid")" = "$start" ]; do
 done
 ''';
 
+/// Arguments: session, run. Asks an exchange in progress to give up between
+/// calls, and returns once it released the lock.
+const antigravityYieldScript =
+    antigravityShState +
+    antigravityShLiveness +
+    antigravityShLock +
+    r'''
+[ "$#" = 2 ] || exit 64
+run_dir "$1" "$2"
+[ -d "$rd" ] || exit 4
+urgent=true
+acquire_settled
+unlock
+''';
+
 /// Argument: retention in days. Preserve ownership and all live runs.
 const antigravityPruneScript =
     antigravityShState +
@@ -445,6 +636,13 @@ const antigravityPruneScript =
 case "$1" in ''|*[!0-9]*) exit 64 ;; esac
 for stage in "$root"/*/.start.*; do
   [ -d "$stage" ] && [ ! -L "$stage" ] || continue
+  [ -n "$(find "$stage" -prune -mmin +10 -print)" ] || continue
+  rm -rf "$stage"
+done
+for stage in "$root"/*/*/.write.*; do
+  [ -d "$stage" ] && [ ! -L "$stage" ] || continue
+  parent=${stage%/*}
+  run_dir "$(basename "${parent%/*}")" "${parent##*/}"
   [ -n "$(find "$stage" -prune -mmin +10 -print)" ] || continue
   rm -rf "$stage"
 done

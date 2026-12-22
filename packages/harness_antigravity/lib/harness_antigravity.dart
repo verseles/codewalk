@@ -9,6 +9,7 @@ export 'src/antigravity_probe.dart';
 export 'src/antigravity_scripts.dart'
     hide
         antigravityShDetach,
+        antigravityShJournal,
         antigravityShJson,
         antigravityShLiveness,
         antigravityShLock,

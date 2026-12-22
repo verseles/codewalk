@@ -46,12 +46,14 @@ void main() {
     ),
     SessionSelectionPhase phase = SessionSelectionPhase.idle,
     SessionSelectionNotice notice = SessionSelectionNotice.none,
+    bool awaitingReport = false,
   }) => SessionSelectionState(
     selection: selection,
     models: [alpha, beta],
     agents: [build, plan],
     phase: phase,
     notice: notice,
+    awaitingReport: awaitingReport,
   );
 
   setUp(() async {
@@ -404,6 +406,57 @@ void main() {
     await tester.tap(find.text('Check again'));
     await tester.pumpAndSettle();
     expect(handle.selectionCalls, ['refresh', 'refresh']);
+  });
+
+  testWidgets('a locked selection opens only for a change to be checked', (
+    tester,
+  ) async {
+    final handle = await openLive(tester, offered());
+    await pumpChip(tester);
+    final chip = find.byKey(const ValueKey('live-selection'));
+    // The other harnesses report one or the other, never both.
+    for (final (phase, awaiting, opens) in [
+      (SessionSelectionPhase.idle, false, false),
+      (SessionSelectionPhase.idle, true, false),
+      (SessionSelectionPhase.unconfirmed, false, false),
+      (SessionSelectionPhase.unconfirmed, true, true),
+    ]) {
+      handle
+        ..awaitingEcho = true
+        ..selectionState = offered(phase: phase, awaitingReport: awaiting)
+        ..emit(handle.current);
+      await tester.pumpAndSettle();
+      expect(live.canChangeSelection, isFalse);
+      expect(canShowSessionSelection(live), opens, reason: '$phase $awaiting');
+      expect(
+        tester.widget<ActionChip>(chip).onPressed,
+        opens ? isNotNull : isNull,
+        reason: '$phase $awaiting',
+      );
+    }
+
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    expect(handle.selectionCalls, isEmpty, reason: 'nothing is checked yet');
+    final beta = find.byKey(const ValueKey('live-selection-model-other/beta'));
+    final plan = find.byKey(const ValueKey('live-selection-agent-plan'));
+    expect(tester.widget<ListTile>(beta).enabled, isFalse);
+    expect(tester.widget<ChoiceChip>(plan).onSelected, isNull);
+    await tester.tap(beta, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(beta, findsOneWidget);
+
+    handle.selectionAction = (_) async {
+      handle.awaitingEcho = false;
+      return offered();
+    };
+    await tester.tap(find.text('Check again'));
+    await tester.pumpAndSettle();
+    expect(handle.selectionCalls, ['refresh']);
+    expect(tester.widget<ListTile>(beta).enabled, isTrue);
+    await tester.tap(beta);
+    await tester.pumpAndSettle();
+    expect(handle.selectionCalls, ['refresh', 'model:other/beta']);
   });
 
   testWidgets('a refusal after a pick is reported', (tester) async {

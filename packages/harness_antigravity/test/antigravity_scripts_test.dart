@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:harness_antigravity/harness_antigravity.dart';
+import 'package:harness_antigravity/src/antigravity_scripts_runs.dart'
+    show antigravityShLiveness, antigravityShLock, antigravityShState;
 import 'package:test/test.dart';
 
 import 'support/antigravity_harness.dart';
@@ -101,7 +103,8 @@ void main() {
   test(
     'ownership, concurrent launch, live status, stop and age pruning',
     () async {
-      final h = make();
+      // Its watchdog must not take the aged run for an idle one.
+      final h = make(extra: {'CODEWALK_AGY_WATCHDOG_MINUTES': '99999'});
       expect((await h.launch()).exitCode, 8);
       expect((await h.execute(antigravityOwnScript, ['../s1'])).exitCode, 64);
       ok(await h.execute(antigravityOwnScript, ['s1']));
@@ -301,6 +304,75 @@ void main() {
     },
   );
 
+  for (final path in ['setsid', 'perl', 'systemd-run']) {
+    test('the agent keeps the umask of the user through $path', () async {
+      final h = make(systemd: path == 'systemd-run');
+      ok(await h.execute(antigravityOwnScript, ['s1', h.project]));
+      final environment = {...h.shell.environment};
+      void executable(String name, String source) {
+        File('${h.home}/$name').writeAsStringSync('#!/bin/sh\n$source\n');
+        Process.runSync('chmod', ['700', '${h.home}/$name']);
+      }
+
+      if (path == 'perl') {
+        final bin = Directory('${h.home}/bin')..createSync();
+        await Process.run('sh', [
+          '-c',
+          r'ln -s /usr/bin/* "$1" && rm "$1/setsid"',
+          'sh',
+          bin.path,
+        ]);
+        environment['PATH'] = '${h.home}:${bin.path}';
+      }
+      // A unit does not inherit the umask of who asked for it.
+      executable(
+        'systemd-run',
+        'umask 027\n${File('${h.home}/systemd-run').readAsStringSync()}',
+      );
+      executable('login', 'umask 022\nexec sh "\$@"');
+      final shell = LocalAntigravityShell(
+        includeParentEnvironment: false,
+        workingDirectory: h.home,
+        environment: environment,
+        sh: '${h.home}/login',
+      );
+      h.hook(r'echo made > made; mkdir folder');
+      ok(
+        await shell.run(antigravityLaunchScript, [
+          h.agy,
+          's1',
+          'r1',
+          h.project,
+        ]),
+      );
+      expect(File('${h.home}/flags').existsSync(), path == 'systemd-run');
+      const line =
+          '{"jsonrpc":"2.0","id":"cw.x.1","method":"session/set_config_option",'
+          '"params":{"sessionId":"s1","configId":"mode","value":"plan"}}';
+      ok(
+        await shell.run(antigravityWriteScript, [
+          's1',
+          'r1',
+          '${line.length}',
+        ], stdin: utf8.encode(line)),
+      );
+      final folder = Directory('${h.project}/folder');
+      await eventually(folder.existsSync, 'project files');
+      int mode(FileSystemEntity entry) => entry.statSync().mode & 0x1FF;
+      expect(mode(File('${h.project}/made')), 0x1A4, reason: '0644');
+      expect(mode(folder), 0x1ED, reason: '0755');
+      await eventually(File('${h.run}/worked').existsSync, 'watchdog record');
+      final kept = Directory('${h.home}/state').listSync(recursive: true);
+      expect(
+        kept.map((entry) => entry.path.split('/').last),
+        containsAll(['err.log', 'out.jsonl', 'in.jsonl', 'meta', 'in']),
+      );
+      for (final entry in kept) {
+        expect(mode(entry) & 0x3F, 0, reason: entry.path);
+      }
+    });
+  }
+
   test('reaps stale locks and refuses to signal a reused pid', () async {
     final h = make();
     ok(await h.execute(antigravityOwnScript, ['s1']));
@@ -323,6 +395,46 @@ void main() {
     expect(await alive(h), isTrue);
   });
 
+  test('one process holds the lock though mkdir let several pass', () async {
+    final h = make();
+    ok(await h.execute(antigravityOwnScript, ['s1']));
+    void slow(String name, String source) =>
+        File('${h.home}/$name').writeAsStringSync('#!/bin/sh\n$source');
+    // Like that of uutils: it looks first, and takes a lost race for success.
+    // The loser may find the folder just as its holder is leaving.
+    slow('mkdir', r'''
+for last; do :; done
+[ ! -e "$last" ] || exit 1
+sleep 0.02
+/bin/mkdir "$@" 2>/dev/null || { [ -d "$last" ] && sleep 0.05; }
+''');
+    slow('rmdir', 'sleep 0.05; exec /bin/rmdir "\$@"\n');
+    ok(await h.execute(r'chmod 700 "$HOME/mkdir" "$HOME/rmdir"', []));
+    const script =
+        antigravityShState +
+        antigravityShLiveness +
+        antigravityShLock +
+        r'''
+session_dir "$1"
+for i in 1 2 3 4 5; do
+  acquire
+  (set -C; : > "$sd/busy") 2>/dev/null || echo 'held twice'
+  sleep 0.02
+  rm -f "$sd/busy"
+  unlock
+done
+''';
+    final all = await Future.wait([
+      for (var i = 0; i < 4; i++) h.execute(script, ['s1']),
+    ]);
+    for (final one in all) {
+      ok(one);
+      expect(one.stdoutText, isEmpty);
+      expect(one.stderrText, isEmpty);
+    }
+    expect(Directory('${h.session}/lock').existsSync(), isFalse);
+  });
+
   test('watchdog requires both journals to be idle', () async {
     final h = make(extra: {'CODEWALK_AGY_WATCHDOG_MINUTES': '1'});
     await start(h);
@@ -337,6 +449,26 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
     expect(await alive(h), isFalse);
+  });
+
+  test('a run whose folder is gone is ended by its watchdog', () async {
+    final h = make();
+    await start(h);
+    final status = await h.execute(antigravityStatusScript, ['s1', 'r1']);
+    final pid = jsonDecode(status.stdoutText)['pid'] as int;
+    // Its record is up to date, so the next look has nothing to write.
+    await Future<void>.delayed(const Duration(milliseconds: 2500));
+    Directory(h.run).deleteSync(recursive: true);
+    bool ended() {
+      try {
+        return File('/proc/$pid/stat').readAsStringSync().contains(') Z ');
+      } on FileSystemException {
+        return true;
+      }
+    }
+
+    addTearDown(() => ended() || Process.killPid(pid));
+    await eventually(ended, 'end of the run');
   });
 
   test(

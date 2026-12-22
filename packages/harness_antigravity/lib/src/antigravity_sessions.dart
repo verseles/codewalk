@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
 
@@ -10,34 +9,18 @@ import 'antigravity_history.dart';
 import 'antigravity_interactions.dart';
 import 'antigravity_models.dart';
 import 'antigravity_projection_json.dart';
+import 'antigravity_prompt.dart';
+import 'antigravity_receipts.dart';
 import 'antigravity_runs.dart';
 import 'antigravity_scripts.dart';
+import 'antigravity_selection.dart';
 import 'antigravity_shell.dart';
+import 'antigravity_watch.dart';
 
-enum AntigravityWatchPhase { offline, reading, live, failed }
-
-enum AntigravityListChange { sessions, runs, activity }
-
-typedef AntigravityCreateResult = ({
-  SessionRef ref,
-  CommandReceipt receipt,
-  ProjectRef? project,
-});
-typedef AntigravitySweepResult = ({
-  List<String> stoppedRunIds,
-  List<String> pruned,
-});
-typedef AntigravityImage = ({String mimeType, List<int> bytes});
-typedef AntigravityResource = ({Uri uri, String mimeType, String text});
-
-/// Antigravity has no ACP rename or delete method.
-enum AntigravityMutationOutcome {
-  applied,
-  notFound,
-  inUse,
-  unavailable,
-  refused,
-}
+export 'antigravity_prompt.dart' show AntigravityImage, AntigravityResource;
+export 'antigravity_receipts.dart'
+    hide Unavailable, acceptedReceipt, failedReceipt;
+export 'antigravity_watch.dart' show AntigravityWatchPhase;
 
 /// One server. Each create/fork owns one watch, as does each explicit watch.
 /// The app supplies its SFTP resolver for SSH launches.
@@ -89,7 +72,7 @@ final class AntigravitySessions {
   final DateTime Function() _now;
   final Duration idleUnwatchedLimit, controlAnswerTimeout;
   final int rotateOutBytes;
-  final _watches = <SessionRef, _Watch>{};
+  final _watches = <SessionRef, AntigravityWatch>{};
   final _directories = <String, String>{};
   final _unwatched = <String, DateTime>{};
   final _changed = StreamController<SessionRef>.broadcast();
@@ -110,6 +93,10 @@ final class AntigravitySessions {
   bool isCompacting(SessionRef ref) =>
       _watches[ref]?.events?.compacting == true;
   AntigravityRun? liveRun(SessionRef ref) => _watches[ref]?.run;
+
+  /// Whether an interactive CLI holds this session, as last read.
+  bool isHeldExternally(SessionRef ref) =>
+      _watches[ref]?.heldExternally ?? false;
   bool isAttached(SessionRef ref) =>
       _watches[ref]?.attachment != null &&
       phase(ref) == AntigravityWatchPhase.live;
@@ -127,6 +114,20 @@ final class AntigravitySessions {
   OwnershipInfo? ownership(SessionRef ref) => store.peek(ref)?.info?.ownership;
   Selection selection(SessionRef ref) =>
       _watches[ref]?.selection ?? const Selection();
+
+  /// Whether the run took a selection change that it has not answered. It may
+  /// still apply at any time, so [selection] is not final until the late reply
+  /// arrives or the run ends, and [send] and [select] refuse.
+  bool hasUnansweredSelection(SessionRef ref) =>
+      _watches[ref]?.unanswered ?? false;
+
+  /// Whether a later read told what became of the last change, whose own
+  /// outcome was unknown: the run had it, or ended.
+  bool hasSettledSelection(SessionRef ref) => _watches[ref]?.settled ?? false;
+
+  /// The selection [change] asks for, before the run confirms it.
+  Selection previewSelection(SessionRef ref, SelectionChange change) =>
+      mergeAntigravitySelection(selection(ref), change.selection);
   AntigravityInteraction? request(SessionRef ref, InteractionId id) =>
       _watches[ref]?.events?.pending.values
           .where((i) => i.request.id == id)
@@ -186,13 +187,17 @@ final class AntigravitySessions {
     return result;
   }
 
-  _Watch _open(SessionRef ref, String? directory, String? title) {
+  AntigravityWatch _open(SessionRef ref, String? directory, String? title) {
     if (_closed ||
         ref.harnessRef != harness ||
         !isAntigravityId(ref.nativeId)) {
       throw ArgumentError('Invalid session');
     }
-    final w = _Watch(ref, directory ?? _directories[ref.nativeId], title);
+    final w = AntigravityWatch(
+      ref,
+      directory ?? _directories[ref.nativeId],
+      title,
+    );
     _watches[ref] = w;
     _unwatched.remove(ref.nativeId);
     store.open(ref);
@@ -248,8 +253,8 @@ final class AntigravitySessions {
     if (_closed || w == null) return false;
     return w.serial(() async {
       if (!_current(w)) return false;
-      final owned = (await runs.owned(ref.nativeId)).contains(ref.nativeId);
-      final held = (await runs.held([ref.nativeId])).contains(ref.nativeId);
+      final state = await runs.session(ref.nativeId);
+      final (owned, held) = (state.owned, state.held);
       if (!_current(w) || (owned == w.owned && held == w.heldExternally)) {
         return false;
       }
@@ -306,7 +311,7 @@ final class AntigravitySessions {
 
   Future<String> _resolve(String? directory) async {
     if (directory == null || !directory.startsWith('/')) {
-      throw const _Unavailable('projectDirectoryUnavailable');
+      throw const Unavailable('projectDirectoryUnavailable');
     }
     final resolver = resolveLaunchDirectory;
     if (resolver == null && runs.shell is! SshAntigravityShell) {
@@ -318,7 +323,7 @@ final class AntigravitySessions {
     } on Object {
       // Preserve the draft if SFTP cannot verify the project.
     }
-    throw const _Unavailable('projectDirectoryUnavailable');
+    throw const Unavailable('projectDirectoryUnavailable');
   }
 
   Future<AntigravityCreateResult> create({
@@ -362,42 +367,42 @@ final class AntigravitySessions {
       if (_closed ||
           project.host != harness.host ||
           (source != null && source.harnessRef != harness)) {
-        throw const _Unavailable('wrongHarness');
+        throw const Unavailable('wrongHarness');
       }
-      if (selection != null) _validateSelection(selection);
+      if (selection != null) validateAntigravitySelection(selection);
       final cwd = await _resolve(project.canonicalDirectory);
-      if (_closed) throw const _Unavailable('closed');
+      if (_closed) throw const Unavailable('closed');
       final result = await history.create(cwd, source: source?.nativeId);
       ref = SessionRef(harness.host, harness.harness, result.id);
       created = ProjectRef(harness.host, cwd);
-      if (_closed) throw const _Unavailable('closed');
+      if (_closed) throw const Unavailable('closed');
       _directories[result.id] = cwd;
       final w = _open(ref, cwd, title);
       _lists.add(AntigravityListChange.sessions);
       await w.serial(() async {
         await _hydrate(w, page: source == null ? result.page : null);
         if (!_current(w) || w.phase != AntigravityWatchPhase.live) {
-          throw const _Unavailable('historyUnavailable');
+          throw const Unavailable('historyUnavailable');
         }
         if (selection != null) {
-          final chosen = _merge(w.selection, selection);
+          final chosen = mergeAntigravitySelection(w.selection, selection);
           w.catalog?.reapply(ref.nativeId, chosen);
           await _rememberSelection(w, chosen);
           _choose(w, chosen);
         }
-        if (source == null) await _ensureRun(w);
+        if (source == null) await _ensureRun(w, cwd: cwd);
       });
       return (
         ref: ref,
         project: created,
-        receipt: _accepted(ref, command, result.id),
+        receipt: acceptedReceipt(ref, command, result.id),
       );
     } on Object catch (error) {
       return (
         ref: ref,
         project: created,
         receipt: created == null
-            ? _failure(ref, command, error)
+            ? failedReceipt(ref, command, error)
             : CommandReceipt.uncertain(
                 id: command,
                 owner: SessionOwner(ref),
@@ -410,25 +415,43 @@ final class AntigravitySessions {
   Future<CommandReceipt> _mutate(
     SessionRef ref,
     CommandId id,
-    Future<CommandReceipt> Function(_Watch w) action, {
+    Future<CommandReceipt> Function(AntigravityWatch w) action, {
     bool allowClaim = false,
     bool allowWhenHeld = false,
+    bool urgent = false,
   }) async {
     final w = _watches[ref];
-    if (w == null) return _failure(ref, id, const _Unavailable('notWatched'));
+    if (w == null) {
+      return failedReceipt(ref, id, const Unavailable('notWatched'));
+    }
+    if (urgent && w.urgent++ == 0) unawaited(_hurry(w));
     return w.serial(() async {
+      if (urgent) w.urgent--;
       try {
         if (!_current(w) ||
             w.phase != AntigravityWatchPhase.live ||
             (w.heldExternally && !allowWhenHeld) ||
             (!w.owned && !allowClaim)) {
-          throw _Unavailable(
+          throw Unavailable(
             w.heldExternally ? 'heldExternally' : 'ownershipUnavailable',
           );
         }
-        return await action(w);
+        for (var tries = 1; ; tries++) {
+          try {
+            return await action(w);
+          } on AntigravitySendOutcome catch (outcome) {
+            if (outcome == AntigravitySendOutcome.unanswered) {
+              // A change unknown here so far: read it, to follow its reply.
+              if (w.urgent == 0) await _sync(w);
+              throw const Unavailable('selectionUnanswered');
+            }
+            // Nothing was written: try again on a run that knows it all.
+            if (outcome != AntigravitySendOutcome.stale || tries == 3) rethrow;
+            await _replaceRun(w);
+          }
+        }
       } on Object catch (error) {
-        return _failure(ref, id, error);
+        return failedReceipt(ref, id, error);
       }
     });
   }
@@ -444,40 +467,33 @@ final class AntigravitySessions {
     void checkCommand() {
       if (advertisedCommand == null) return;
       if (!w.commands.any((command) => command.id == advertisedCommand)) {
-        throw const _Unavailable('commandUnavailable');
+        throw const Unavailable('commandUnavailable');
       }
       final state = store.peek(ref);
       if (state?.execution?.kind.known != ExecutionKind.idle ||
           state!.pending.isNotEmpty) {
-        throw const _Unavailable('sessionBusy');
+        throw const Unavailable('sessionBusy');
       }
     }
 
     checkCommand();
-    final blocks = [
-      if (text.isNotEmpty) {'type': 'text', 'text': text},
-      for (final image in images)
-        {
-          'type': 'image',
-          'mimeType': image.mimeType,
-          'data': base64Encode(image.bytes),
-        },
-      for (final resource in resources)
-        {
-          'type': 'resource',
-          'resource': {
-            'uri': resource.uri.toString(),
-            'mimeType': resource.mimeType,
-            'text': resource.text,
-          },
-        },
-    ];
+    final blocks = antigravityPrompt(text, images, resources);
     if (blocks.isEmpty) throw ArgumentError();
     if ((images.isNotEmpty && w.features?.image != true) ||
         (resources.isNotEmpty && w.features?.embeddedContext != true)) {
-      throw const _Unavailable('unsupportedAttachment');
+      throw const Unavailable('unsupportedAttachment');
     }
-    await _ensureRun(w);
+    try {
+      await _ensureRun(w);
+    } on Object catch (error) {
+      // Whatever became of the run, this message was not written.
+      if (error is TimeoutException ||
+          error == AntigravitySendOutcome.uncertain) {
+        throw const Unavailable('relaunchFailed');
+      }
+      rethrow;
+    }
+    await _requireAnswered(w);
     checkCommand();
     final call = AcpRequest(_ids.next(), AcpMethod.prompt, {
       'sessionId': ref.nativeId,
@@ -485,17 +501,20 @@ final class AntigravitySessions {
     });
     return _send(w, id, call);
   });
-  Future<CommandReceipt> interrupt(SessionRef ref, CommandId id) =>
-      _mutate(ref, id, allowWhenHeld: true, (w) async {
-        if (w.events?.activePromptId == null) throw const _Unavailable('idle');
-        return _send(
-          w,
-          id,
-          AcpNotification(AcpMethod.cancel, {'sessionId': ref.nativeId}),
-        );
-      });
+  Future<CommandReceipt> interrupt(SessionRef ref, CommandId id) {
+    final urgent = _watches[ref]?.events?.activePromptId != null;
+    return _mutate(ref, id, allowWhenHeld: true, urgent: urgent, (w) async {
+      if (w.events?.activePromptId == null) throw const Unavailable('idle');
+      return _send(
+        w,
+        id,
+        AcpNotification(AcpMethod.cancel, {'sessionId': ref.nativeId}),
+      );
+    });
+  }
+
   Future<CommandReceipt> stopRun(SessionRef ref, CommandId id) =>
-      _mutate(ref, id, allowWhenHeld: true, (w) async {
+      _mutate(ref, id, allowWhenHeld: true, urgent: true, (w) async {
         final live = w.run == null
             ? (await runs.listRuns(
                 ref.nativeId,
@@ -504,13 +523,32 @@ final class AntigravitySessions {
         final run =
             w.run ??
             (live == null
-                ? throw const _Unavailable('runDead')
+                ? throw const Unavailable('runDead')
                 : await runs.open(sessionId: ref.nativeId, runId: live.runId));
+        // One that had already ended is as good as stopped; a failure throws.
         await run.stop();
         await _hydrate(w);
         if (!_closed) _lists.add(AntigravityListChange.runs);
-        return _accepted(ref, id);
+        return acceptedReceipt(ref, id);
       });
+
+  /// Ends the run that still owes the reply to a selection change, unless
+  /// something happened in it since it was read.
+  Future<CommandReceipt> stopUnanswered(SessionRef ref, CommandId id) =>
+      _mutate(ref, id, (w) async {
+        final run = w.run, read = w.journal;
+        if (run == null || read == null || !w.unanswered) {
+          throw const Unavailable('idle');
+        }
+        final stopped = await run.stop(
+          ifUnchanged: (inSize: read.inSize, outSize: read.outSize),
+        );
+        await _hydrate(w);
+        if (!stopped) throw const Unavailable('sessionBusy');
+        if (!_closed) _lists.add(AntigravityListChange.runs);
+        return acceptedReceipt(ref, id);
+      });
+
   Future<CommandReceipt> answer(
     SessionRef ref,
     InteractionId id,
@@ -523,7 +561,7 @@ final class AntigravitySessions {
     return _mutate(ref, key, (w) async {
       final pending = request(ref, id);
       if (!isAttached(ref) || pending == null || isCurrent?.call() == false) {
-        throw const _Unavailable('requestClosed');
+        throw const Unavailable('requestClosed');
       }
       final body = decline
           ? pending.decline()
@@ -573,54 +611,67 @@ final class AntigravitySessions {
     SelectionChange change,
     CommandId id,
   ) => _mutate(ref, id, allowClaim: true, (w) async {
-    final next = _merge(w.selection, change.selection);
+    try {
+      return await _select(w, change, id);
+    } finally {
+      w.settled = false;
+    }
+  });
+
+  Future<CommandReceipt> _select(
+    AntigravityWatch w,
+    SelectionChange change,
+    CommandId id,
+  ) async {
+    final ref = w.ref;
+    if (w.urgent > 0) throw AntigravitySendOutcome.rejected;
+    if (w.stale != null) await _ensureRun(w);
+    await _requireAnswered(w);
+    final next = mergeAntigravitySelection(w.selection, change.selection);
     final catalog = w.catalog;
-    if (catalog == null) throw const _Unavailable('catalogUnavailable');
-    final calls = catalog.reapply(ref.nativeId, next);
+    if (catalog == null) throw const Unavailable('catalogUnavailable');
+    final calls = catalog.reapply(
+      ref.nativeId,
+      next,
+      current: w.run == null ? const Selection() : w.selection,
+    );
     if (!w.owned) {
       final cwd = await _resolve(w.directory);
       _check(w);
       await _claim(w, cwd);
     }
-    if (w.run != null) {
-      if ((await runs.held([w.ref.nativeId])).contains(w.ref.nativeId)) {
-        _check(w);
-        _markHeld(w);
-        throw const _Unavailable('heldExternally');
-      }
-      _check(w);
-      for (final call in calls) {
-        await _control(w, AcpRequest(_ids.next(), call.method, call.params));
-      }
+    if (w.run == null || calls.isEmpty) {
+      await _rememberSelection(w, next);
+      _choose(w, next);
+      return acceptedReceipt(ref, id);
     }
-    await _rememberSelection(w, next);
-    _choose(w, next);
-    return _accepted(ref, id);
-  });
+    await _controls(w, _ids.requests(calls));
+    return acceptedReceipt(ref, id);
+  }
 
   Future<CommandReceipt> setAgent(
     SessionRef ref,
     String agent,
     CommandId id,
-  ) async => _failure(ref, id, const _Unavailable('agentUnavailable'));
+  ) async => failedReceipt(ref, id, const Unavailable('agentUnavailable'));
 
   Future<CommandReceipt> cancelQueued(
     SessionRef ref,
     CommandId id,
     ItemId input,
-  ) async => _failure(ref, id, const _Unavailable('queueUnsupported'));
+  ) async => failedReceipt(ref, id, const Unavailable('queueUnsupported'));
 
   Future<CommandReceipt> stopTask(
     SessionRef ref,
     CommandId id,
     WorkId task,
-  ) async => _failure(ref, id, const _Unavailable('taskUnsupported'));
+  ) async => failedReceipt(ref, id, const Unavailable('taskUnsupported'));
 
   Future<CommandReceipt> rewindFiles(
     SessionRef ref,
     CommandId id,
     ItemId checkpoint,
-  ) async => _failure(ref, id, const _Unavailable('rewindUnsupported'));
+  ) async => failedReceipt(ref, id, const Unavailable('rewindUnsupported'));
 
   Future<AntigravityMutationOutcome> rename(
     SessionRef ref,
@@ -634,10 +685,13 @@ final class AntigravitySessions {
     if (_closed) {
       return (stoppedRunIds: const <String>[], pruned: const <String>[]);
     }
+    SessionRef refOf(AntigravityRunState state) =>
+        SessionRef(harness.host, harness.harness, state.sessionId);
+    bool unused(AntigravityRunState state) =>
+        !_closed && !_watches.containsKey(refOf(state));
     final stopped = <String>[];
     for (final state in await runs.listRuns()) {
-      final ref = SessionRef(harness.host, harness.harness, state.sessionId);
-      if (!state.alive || _closed || _watches.containsKey(ref)) continue;
+      if (!state.alive || !unused(state)) continue;
       final unwatched = _unwatched[state.sessionId];
       final since = unwatched != null && unwatched.isAfter(state.lastActivity)
           ? unwatched
@@ -646,50 +700,9 @@ final class AntigravitySessions {
           state.outSize <= rotateOutBytes) {
         continue;
       }
-      final run = await runs.open(
-        sessionId: state.sessionId,
-        runId: state.runId,
-      );
-      try {
-        final log = await run.journal();
-        if (log.inSize != state.inSize || log.outSize != state.outSize) {
-          continue;
-        }
-        final busy = <Object>{}, pending = <Object>{};
-        for (final entry in log.entries) {
-          final message = entry.message;
-          if (message is AcpRequest) {
-            if (entry.sent) {
-              busy.add(message.id);
-            } else {
-              pending.add(message.id);
-            }
-          } else if (message is AcpResponse) {
-            if (entry.sent) {
-              pending.remove(message.id);
-            } else {
-              busy.remove(message.id);
-              if (object(message.result)['stopReason'] != null &&
-                  busy.isEmpty) {
-                pending.clear();
-              }
-            }
-          }
-        }
-        if (busy.isNotEmpty ||
-            pending.isNotEmpty ||
-            _closed ||
-            _watches.containsKey(ref)) {
-          continue;
-        }
-        if (await run.stop(ifUnchanged: state)) {
-          stopped.add(run.runId);
-          _unwatched.remove(state.sessionId);
-        }
-      } on AntigravityRunException {
-        // Skip a vanished or unreadable run; never infer idle from a failed read.
-      } on FormatException {
-        // An inconsistent journal also cannot prove that the run is idle.
+      if (await runs.stopIdle(state, onlyIf: () => unused(state))) {
+        stopped.add(state.runId);
+        _unwatched.remove(state.sessionId);
       }
     }
     if (stopped.isNotEmpty && !_closed) _lists.add(AntigravityListChange.runs);
@@ -697,180 +710,20 @@ final class AntigravitySessions {
   }
 }
 
-bool _validMode(String? mode) =>
-    mode != null && const {'default', 'accept-edits', 'plan'}.contains(mode);
-
-void _validateSelection(Selection change) {
-  if (change.agentId != null ||
-      (change.modelProviderId != null &&
-          change.modelProviderId != antigravityProviderId)) {
-    throw ArgumentError();
-  }
-  for (final mode in [change.modeId, change.permissionMode]) {
-    if (mode != null && !_validMode(mode)) {
-      throw ArgumentError();
-    }
-  }
-}
-
-Selection _compatibleRemembered(
-  AntigravityModels? catalog,
-  Selection remembered,
-) {
-  final mode = _validMode(remembered.modeId) ? remembered.modeId : null;
-  if (catalog == null) {
-    return Selection(
-      modelId: remembered.modelId,
-      effort: remembered.effort,
-      modeId: mode,
-    );
-  }
-  final validMode = mode != null && catalog.modes.any((m) => m.id == mode)
-      ? mode
-      : null;
-  final savedId = remembered.modelId;
-  final savedModel = savedId == null
-      ? null
-      : catalog.models.where((m) => m.id == savedId).firstOrNull;
-  final droppedModel = savedId != null && savedModel == null;
-  final baseId = catalog.selection.modelId;
-  final target =
-      savedModel ??
-      (baseId == null
-          ? null
-          : catalog.models.where((m) => m.id == baseId).firstOrNull);
-  final effort =
-      !droppedModel &&
-          remembered.effort != null &&
-          target?.variants.contains(remembered.effort) == true
-      ? remembered.effort
-      : null;
-  return Selection(modelId: savedModel?.id, effort: effort, modeId: validMode);
-}
-
-Selection _merge(Selection current, Selection change) {
-  _validateSelection(change);
-  final model = change.modelId ?? current.modelId;
-  final effort =
-      change.effort ??
-      change.modelVariant ??
-      (model == current.modelId ? current.effort : null);
-  final mode = change.modeId ?? change.permissionMode ?? current.modeId;
-  return Selection(
-    modelId: model,
-    modelProviderId: model == null ? null : antigravityProviderId,
-    modelVariant: effort,
-    effort: effort,
-    permissionMode: mode,
-    modeId: mode,
-  );
-}
-
-final class _Unavailable implements Exception {
-  const _Unavailable(this.reason);
-  final String reason;
-}
-
-CommandReceipt _accepted(SessionRef ref, CommandId id, [String? nativeRef]) =>
-    CommandReceipt.accepted(
-      id: id,
-      owner: SessionOwner(ref),
-      nativeRef: nativeRef,
-    );
-CommandReceipt _failure(SessionRef ref, CommandId id, Object error) {
-  if (error is _Unavailable) {
-    return CommandReceipt.unavailable(
-      id: id,
-      owner: SessionOwner(ref),
-      unavailable: CapabilityUnavailable('session.live', reason: error.reason),
-    );
-  }
-  if (error == AntigravitySendOutcome.uncertain || error is TimeoutException) {
-    return CommandReceipt.uncertain(
-      id: id,
-      owner: SessionOwner(ref),
-      reason: 'channelDropped',
-    );
-  }
-  return CommandReceipt.rejected(
-    id: id,
-    owner: SessionOwner(ref),
-    error: ErrorInfo(
-      kind: const OpenValue.known(ErrorKind.protocol),
-      rawType: error is AntigravitySendOutcome ? error.name : 'requestRejected',
-      rawMessage: 'Antigravity could not complete the request',
-    ),
-  );
-}
-
-final class _Watch {
-  _Watch(this.ref, this.directory, this.title);
-  final SessionRef ref;
-  String? directory, title;
-  int holds = 1;
-  bool owned = false,
-      heldExternally = false,
-      scheduled = false,
-      ticking = false,
-      resumed = false;
-  DateTime? heldStampedAt;
-  int retryCount = 0;
-  DateTime? retryAt;
-
-  void resetRetry() {
-    retryCount = 0;
-    retryAt = null;
-  }
-
-  Duration deferRetry(DateTime now) {
-    final delay = Duration(seconds: 1 << retryCount.clamp(0, 8));
-    retryCount++;
-    retryAt = now.add(delay);
-    return delay;
-  }
-
-  AntigravityWatchPhase phase = AntigravityWatchPhase.reading;
-  DateTime? syncedAt;
-  Selection selection = const Selection();
-  AntigravityModels? catalog;
-  AntigravityFeatures? features;
-  List<CatalogEntry> commands = const [];
-  AntigravityRun? run;
-  AntigravityEvents? events;
-  AntigravityAttachment? attachment;
-  AntigravityJournal? journal;
-  int historyLength = 0;
-  Future<void> queue = Future.value();
-  final controls = <Object, AcpRequest>{};
-
-  /// Keep a delayed tail notification from overtaking a local send, and
-  /// finish one model/thinking/mode transaction before starting the next.
-  Future<T> serial<T>(Future<T> Function() body) {
-    final result = queue.then((_) => body());
-    queue = result.then<void>((_) {}, onError: (Object _) {});
-    return result;
-  }
-
-  Future<void> detach() async {
-    final a = attachment;
-    attachment = null;
-    await a?.close();
-  }
-}
-
 extension _Engine on AntigravitySessions {
-  bool _current(_Watch w) => !_closed && identical(_watches[w.ref], w);
-  void _check(_Watch w) {
-    if (!_current(w)) throw const _Unavailable('notWatched');
+  bool _current(AntigravityWatch w) =>
+      !_closed && identical(_watches[w.ref], w);
+  void _check(AntigravityWatch w) {
+    if (!_current(w)) throw const Unavailable('notWatched');
   }
 
-  void _mark(_Watch w) {
+  void _mark(AntigravityWatch w) {
     if (_current(w)) _changed.add(w.ref);
   }
 
   StreamPosition _next() =>
       StreamPosition(id: 'antigravity', epoch: 'acp', seq: BigInt.from(++_seq));
-  EventMeta _meta(_Watch w, String type) => EventMeta(
+  EventMeta _meta(AntigravityWatch w, String type) => EventMeta(
     owner: SessionOwner(w.ref),
     position: _next(),
     receivedAt: _now(),
@@ -880,7 +733,7 @@ extension _Engine on AntigravitySessions {
       nativeType: type,
     ),
   );
-  void _choose(_Watch w, Selection selection) {
+  void _choose(AntigravityWatch w, Selection selection) {
     _check(w);
     w.catalog?.reapply(w.ref.nativeId, selection);
     w.selection = selection;
@@ -891,7 +744,7 @@ extension _Engine on AntigravitySessions {
     _mark(w);
   }
 
-  SessionInfo _info(_Watch w) {
+  SessionInfo _info(AntigravityWatch w) {
     final directory = w.directory ?? _directories[w.ref.nativeId];
     return SessionInfo(
       ref: w.ref,
@@ -906,7 +759,10 @@ extension _Engine on AntigravitySessions {
     );
   }
 
-  Future<void> _hydrate(_Watch w, {AntigravityHistoryPage? page}) async {
+  Future<void> _hydrate(
+    AntigravityWatch w, {
+    AntigravityHistoryPage? page,
+  }) async {
     if (!_current(w)) return;
     w.phase = AntigravityWatchPhase.reading;
     _mark(w);
@@ -921,14 +777,25 @@ extension _Engine on AntigravitySessions {
     );
     try {
       await w.detach();
+      // Should the run end without an answer, what it confirmed is left.
+      if (w.unanswered) w.unsaved ??= w.read;
       w.run = null;
+      w.stale = null;
       w.events = null;
       w.journal = null;
-      w.controls.clear();
       w.resumed = false;
-      w.owned = (await runs.owned(ref.nativeId)).contains(ref.nativeId);
-      final cwd = (await runs.directories())[ref.nativeId] ?? w.directory;
-      if (cwd == null) throw const _Unavailable('projectDirectoryUnavailable');
+      // A page comes from the create that just claimed this session, after
+      // checking that no CLI holds it; launching checks again. Otherwise read
+      // the state before the history: a run found alive is journaled from its
+      // own start, and one started meanwhile refuses a second launch.
+      final state = page == null ? await runs.session(ref.nativeId) : null;
+      _check(w);
+      w.owned = state?.owned ?? true;
+      w.heldExternally = state?.held ?? false;
+      w.heldStampedAt = w.heldExternally ? _now() : null;
+      _mark(w);
+      final cwd = state?.directory ?? w.directory;
+      if (cwd == null) throw const Unavailable('projectDirectoryUnavailable');
       w.directory = _directories[ref.nativeId] = cwd;
       final loaded = page ?? await history.newest(ref.nativeId, directory: cwd);
       _check(w);
@@ -936,43 +803,37 @@ extension _Engine on AntigravitySessions {
       w.features = loaded.features;
       w.commands = loaded.commands;
       w.catalog = loaded.catalog;
-      if (w.syncedAt == null) {
-        final remembered = w.owned ? await _rememberedSelection(w) : null;
-        w.selection = _merge(
-          w.catalog?.selection ?? const Selection(),
-          remembered == null
-              ? const Selection()
-              : _compatibleRemembered(w.catalog, remembered),
-        );
-      }
+      w.saved = state?.selection?.trim();
       w.historyLength = loaded.items.length;
       AntigravityJournal? journal;
-      var hasLive = false;
-      if (w.owned) {
-        final live = (await runs.listRuns(
-          ref.nativeId,
-        )).where((r) => r.alive && r.sessionId == ref.nativeId).firstOrNull;
-        if (live != null) {
-          hasLive = true;
-          final run = await runs.open(
-            sessionId: ref.nativeId,
-            runId: live.runId,
-          );
-          try {
-            journal = await run.journal();
-            w.run = run;
-          } on AntigravityRunException catch (e) {
-            if (e.exitCode != 5) rethrow;
-            // Missing log: show history, but never admit a second writer.
-          } on FormatException {
-            // A truncated log cannot prove a prompt or permission is open.
-          }
-          if (journal == null) w.deferRetry(_now());
+      final live = w.owned
+          ? state?.runs.where((r) => r.alive).firstOrNull
+          : null;
+      final alone = live == null || live.stale;
+      if (alone) {
+        // What is on disk goes further than a stale run, which is as good as
+        // ended. Looking at the session is no reason to end it.
+        w.stale = live;
+        w.lastStep = live?.lastStep ?? 0;
+        // No run tells the selection, so the saved one counts: another client
+        // may have changed it. First save what is still owed.
+        if (w.unsaved != null && await _saveConfirmed(w)) w.unsaved = null;
+      } else {
+        final run = await runs.open(sessionId: ref.nativeId, runId: live.runId);
+        try {
+          journal = await run.journal();
+          w.run = run;
+        } on AntigravityRunException catch (e) {
+          if (e.exitCode != 5) rethrow;
+          // Missing log: show history, but never admit a second writer.
+        } on FormatException {
+          // A truncated log cannot prove a prompt or permission is open.
         }
+        if (journal == null) w.deferRetry(_now());
       }
-      final held = (await runs.held([ref.nativeId])).contains(ref.nativeId);
-      w.heldExternally = held;
-      w.heldStampedAt = held ? _now() : null;
+      if (alone ? w.unsaved == null : w.syncedAt == null) {
+        w.selection = rememberedAntigravitySelection(w.catalog, w.saved);
+      }
       _check(w);
       // A load coalesces text and omits images. Its stable prefix ends at
       // the ordinal recorded before resume. Replace only the run's suffix.
@@ -1019,10 +880,15 @@ extension _Engine on AntigravitySessions {
         await _consume(w, journal);
         await _follow(w);
       }
+      if (alone) {
+        w.resetRetry();
+        w.controls.clear();
+        w.lost = const {};
+        w.settled = true;
+      }
       _check(w);
       w.syncedAt = _now();
       w.phase = AntigravityWatchPhase.live;
-      if (w.run == null && journal == null && !hasLive) w.resetRetry();
     } on Object {
       w.deferRetry(_now());
       w.phase = AntigravityWatchPhase.failed;
@@ -1036,40 +902,69 @@ extension _Engine on AntigravitySessions {
     }
   }
 
-  Future<Selection?> _rememberedSelection(_Watch w) async {
-    final result = await runs.shell.run(antigravitySelectionScript, [
-      w.ref.nativeId,
-    ], timeout: const Duration(seconds: 15));
-    if (result.exitCode != 0 || result.stdout.length > 16384) return null;
+  /// Saves what the next run starts with.
+  Future<void> _rememberSelection(
+    AntigravityWatch w,
+    Selection selection,
+  ) async {
+    final value = encodeAntigravitySelection(selection);
     try {
-      final value = object(jsonDecode(utf8.decode(result.stdout)));
-      String? field(String name) =>
-          value[name] is String ? value[name] as String : null;
-      return Selection(
-        modelId: field('model'),
-        effort: field('effort'),
-        modeId: field('mode'),
-      );
-    } on FormatException {
-      return null;
+      if (!await runs.saveSelection(w.ref.nativeId, value, read: w.read)) {
+        throw const AntigravityRunException('save selection', 12);
+      }
+    } on AntigravityRunException catch (error) {
+      if (error.exitCode == 9) _refuseHeld(w);
+      rethrow;
+    }
+    w
+      ..saved = value
+      ..unsaved = null;
+  }
+
+  /// Takes the server's copy of the selection, which another device may have
+  /// changed while no run tells it.
+  void _takeSaved(AntigravityWatch w) {
+    final next = rememberedAntigravitySelection(w.catalog, w.saved);
+    final known = w.settled;
+    w
+      ..unsaved = null
+      ..settled = true;
+    if (encodeAntigravitySelection(next) !=
+        encodeAntigravitySelection(w.selection)) {
+      _choose(w, next);
+    } else if (!known) {
+      _mark(w);
     }
   }
 
-  Future<void> _rememberSelection(_Watch w, Selection selection) async {
-    final result = await runs.shell.run(antigravitySelectionScript, [
-      w.ref.nativeId,
-      jsonEncode({
-        'model': selection.modelId,
-        'effort': selection.effort,
-        'mode': selection.modeId,
-      }),
-    ], timeout: const Duration(seconds: 15));
-    if (result.exitCode != 0) {
-      throw AntigravityRunException('save selection', result.exitCode);
+  /// Saves what the run confirmed, and tells whether that is outdated. The
+  /// outcome of the change matters more than this copy, so what fails is only
+  /// tried again with a later read.
+  Future<bool> _saveConfirmed(AntigravityWatch w) async {
+    final value = encodeAntigravitySelection(w.selection);
+    if (value != w.saved) {
+      w.exchanging = true;
+      try {
+        if (!await runs.saveSelection(
+          w.ref.nativeId,
+          value,
+          confirmed: true,
+          read: w.unsaved,
+        )) {
+          return true;
+        }
+      } on Object {
+        return false;
+      } finally {
+        w.exchanging = false;
+      }
+      w.saved = value;
     }
+    w.unsaved = null;
+    return false;
   }
 
-  void _projector(_Watch w, int first) {
+  void _projector(AntigravityWatch w, int first) {
     w.events = AntigravityEvents(
       session: w.ref,
       runId: w.run!.runId,
@@ -1083,7 +978,7 @@ extension _Engine on AntigravitySessions {
     w.resumed = false;
   }
 
-  void _stampOwnership(_Watch w) {
+  void _stampOwnership(AntigravityWatch w) {
     if (!_current(w)) return;
     if (w.heldExternally) w.heldStampedAt = _now();
     if (store.peek(w.ref) != null) {
@@ -1095,12 +990,12 @@ extension _Engine on AntigravitySessions {
     _mark(w);
   }
 
-  void _markHeld(_Watch w) {
+  void _markHeld(AntigravityWatch w) {
     w.heldExternally = true;
     _stampOwnership(w);
   }
 
-  Future<void> _claim(_Watch w, String cwd) async {
+  Future<void> _claim(AntigravityWatch w, String cwd) async {
     try {
       await runs.own(w.ref.nativeId, cwd);
       _check(w);
@@ -1113,11 +1008,23 @@ extension _Engine on AntigravitySessions {
       if (error.exitCode != 9) rethrow;
       _check(w);
       _markHeld(w);
-      throw const _Unavailable('heldExternally');
+      throw const Unavailable('heldExternally');
     }
   }
 
-  Future<void> _ensureRun(_Watch w) async {
+  Never _refuseHeld(AntigravityWatch w) {
+    _check(w);
+    _markHeld(w);
+    throw const Unavailable('heldExternally');
+  }
+
+  /// [cwd] is the launch directory when the caller just resolved it. Of runs
+  /// that another program left behind, [tries] are replaced at most.
+  Future<void> _ensureRun(
+    AntigravityWatch w, {
+    String? cwd,
+    int tries = 3,
+  }) async {
     _check(w);
     if (w.run != null) {
       AntigravityRunState? state;
@@ -1130,34 +1037,40 @@ extension _Engine on AntigravitySessions {
           !state.alive ||
           state.outSize < (w.journal?.outSize ?? 0)) {
         await _hydrate(w);
+      } else if (state.stale) {
+        w.stale = state;
       }
     }
+    if (w.stale != null) return _replaceRun(w, tries);
     _check(w);
     if (w.phase != AntigravityWatchPhase.live) {
-      throw const _Unavailable('ownershipUnavailable');
+      throw const Unavailable('ownershipUnavailable');
     }
     if (w.heldExternally) {
-      throw const _Unavailable('heldExternally');
+      throw const Unavailable('heldExternally');
     }
     if (w.run != null) {
       if ((await runs.held([w.ref.nativeId])).contains(w.ref.nativeId)) {
-        _check(w);
-        _markHeld(w);
-        throw const _Unavailable('heldExternally');
+        _refuseHeld(w);
       }
       _check(w);
       if (!w.resumed || w.attachment == null) {
-        throw const _Unavailable('runNotReady');
+        throw const Unavailable('runNotReady');
       }
       return;
     }
     if (w.features?.resume != true) {
-      throw const _Unavailable('resumeUnavailable');
+      throw const Unavailable('resumeUnavailable');
     }
-    final cwd = await _resolve(w.directory);
+    cwd ??= await _resolve(w.directory);
     _check(w);
     if (!w.owned) await _claim(w, cwd);
-    final chosen = w.selection;
+    // Before the new run reports its own.
+    if (w.unsaved != null && await _saveConfirmed(w)) {
+      w.saved = (await runs.session(w.ref.nativeId)).selection?.trim();
+      _takeSaved(w);
+    }
+    final chosen = w.selection, owed = w.unsaved;
     final AntigravityRun run;
     try {
       run = await runs.launch(
@@ -1169,38 +1082,44 @@ extension _Engine on AntigravitySessions {
     } on AntigravityRunException catch (error) {
       if (error.exitCode == 9) {
         _markHeld(w);
-        throw const _Unavailable('heldExternally');
+        throw const Unavailable('heldExternally');
       }
       rethrow;
     }
     if (!run.launched) {
       await _hydrate(w);
+      if (w.stale != null) return _replaceRun(w, tries);
       if (!w.resumed || w.attachment == null) {
-        throw const _Unavailable('runNotReady');
+        throw const Unavailable('runNotReady');
       }
       return;
     }
     try {
       _check(w);
-      w.run = run;
+      w
+        ..run = run
+        ..launching = true;
       _projector(w, w.historyLength);
-      await _control(w, AcpRequest.initialize(_ids.next()));
-      if (w.features?.resume != true) {
-        throw const _Unavailable('resumeUnavailable');
-      }
-      await _control(
-        w,
+      final resumed = await _controls(w, [
+        AcpRequest.initialize(_ids.next()),
         AcpRequest(_ids.next(), AcpMethod.resume, {
           'sessionId': w.ref.nativeId,
           'cwd': cwd,
           'mcpServers': [],
         }),
+      ], feature: 'resume');
+      // Only what this reply reports is known of the new run.
+      final reported = AntigravityModels.fromResult(object(resumed.result));
+      final calls = w.catalog?.reapply(
+        w.ref.nativeId,
+        chosen,
+        current: reported.selection,
       );
-      final calls = w.catalog?.reapply(w.ref.nativeId, chosen) ?? [];
-      for (final call in calls) {
-        await _control(w, AcpRequest(_ids.next(), call.method, call.params));
+      if (calls != null && calls.isNotEmpty) {
+        await _controls(w, _ids.requests(calls));
       }
-      _choose(w, _merge(w.selection, chosen));
+      w.launching = false;
+      if (w.unsaved != null) await _saveConfirmed(w);
       await _follow(w);
       _check(w);
       store.apply(
@@ -1210,9 +1129,18 @@ extension _Engine on AntigravitySessions {
       _lists.add(AntigravityListChange.runs);
       _mark(w);
     } on Object {
-      w.selection = chosen;
-      w.run = null;
+      w
+        ..selection = chosen
+        ..unsaved = owed
+        ..run = null
+        ..launching = false;
+      w.controls.clear();
       await w.detach();
+      // The failed run may have shown its own.
+      if (_current(w)) {
+        final meta = _meta(w, 'selection');
+        store.apply(w.ref, SelectionChanged(meta: meta, selection: chosen));
+      }
       try {
         await run.stop();
       } on Object {
@@ -1222,56 +1150,148 @@ extension _Engine on AntigravitySessions {
     }
   }
 
-  Future<void> _control(_Watch w, AcpRequest call) async {
-    _check(w);
-    final run = w.run!;
-    final outcome = await run.sendLine(call.encode());
-    if (outcome != AntigravitySendOutcome.written) throw outcome;
-    final clock = Stopwatch()..start();
-    while (clock.elapsed < controlAnswerTimeout) {
-      _check(w);
-      final journal = await run.journal(w.journal);
-      await _consume(w, journal);
-      for (final entry in journal.entries) {
-        final msg = entry.message;
-        if (!entry.sent && msg is AcpResponse && msg.id == call.id) {
-          if (msg.error != null) {
-            throw AntigravityRunException(call.method, msg.error!.code);
-          }
-          return;
-        }
+  /// Ends the run that does not know what another program added, and starts
+  /// one that reads it. The caller did not write yet, so a failure here is
+  /// never uncertain.
+  Future<void> _replaceRun(AntigravityWatch w, [int tries = 3]) async {
+    try {
+      if (w.stale == null) {
+        // It may be busy by now, with the prompt of another client.
+        final state = await w.run?.state();
+        if (state != null && state.alive && state.stale) w.stale = state;
       }
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      if (w.stale case final old?) {
+        if (tries-- == 0) throw const Unavailable('runNotReady');
+        if ((await runs.held([w.ref.nativeId])).contains(w.ref.nativeId)) {
+          _refuseHeld(w);
+        }
+        final run = await runs.open(sessionId: old.sessionId, runId: old.runId);
+        // Refused if it ended or was used since: reading again tells.
+        await run.stop(ifUnchanged: (inSize: old.inSize, outSize: old.outSize));
+        await _hydrate(w);
+        _check(w);
+      }
+      await _ensureRun(w, tries: tries);
+    } on Object {
+      // Still attached: the next look at the run then shows what is on disk.
+      if (w.run != null) w.stale = null;
+      throw Unavailable(w.heldExternally ? 'heldExternally' : 'relaunchFailed');
     }
-    throw TimeoutException('ACP control timeout');
   }
 
-  Future<CommandReceipt> _send(_Watch w, CommandId id, AcpMessage msg) async {
+  /// Stopping never waits for the reply to a selection change: the queue is
+  /// behind it, so ask it to give up from outside the queue. It is asked until
+  /// it does, since the server may not know of the exchange yet.
+  Future<void> _hurry(AntigravityWatch w) async {
+    while (w.exchanging && w.urgent > 0) {
+      try {
+        await w.run?.yieldExchange();
+      } on Object {
+        // Whatever ended this trip may not have ended the exchange.
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }
+
+  /// Nothing may be built on a selection that a late reply can still change.
+  Future<void> _requireAnswered(AntigravityWatch w) async {
+    if (!w.unanswered) return;
+    if (w.urgent > 0) throw AntigravitySendOutcome.rejected;
+    await _sync(w);
+    _check(w);
+    if (w.unanswered || w.phase != AntigravityWatchPhase.live) {
+      throw const Unavailable('selectionUnanswered');
+    }
+  }
+
+  /// Sends [calls] as one server trip and returns the last reply. The server
+  /// checks the presence lock before each write. With a stop or interrupt
+  /// waiting nothing is sent.
+  Future<AcpResponse> _controls(
+    AntigravityWatch w,
+    List<AcpRequest> calls, {
+    String feature = '',
+  }) async {
+    _check(w);
+    if (w.urgent > 0) throw AntigravitySendOutcome.rejected;
+    final AntigravityJournal journal;
+    final bool held;
+    w.exchanging = true;
+    try {
+      (:journal, :held) = await w.run!.exchange(
+        calls,
+        after: w.journal,
+        answerTimeout: controlAnswerTimeout,
+        feature: feature,
+      );
+    } on AntigravitySendOutcome catch (outcome) {
+      if (outcome == AntigravitySendOutcome.uncertain) {
+        w.lost = {for (final call in calls) call.id};
+      }
+      rethrow;
+    } finally {
+      w.exchanging = false;
+    }
+    await _consume(w, journal);
+    if (held) _refuseHeld(w);
+    final replies = {
+      for (final entry in journal.entries)
+        if (entry.message case final AcpResponse reply when !entry.sent)
+          reply.id: reply,
+    };
+    for (final call in calls) {
+      final reply = replies[call.id];
+      if (reply == null) throw TimeoutException('ACP control timeout');
+      if (reply.error case final error?) {
+        throw AntigravityRunException(call.method, error.code);
+      }
+      if (call.method == AcpMethod.initialize && w.features?.resume != true) {
+        throw const Unavailable('resumeUnavailable');
+      }
+    }
+    return replies[calls.last.id]!;
+  }
+
+  Future<CommandReceipt> _send(
+    AntigravityWatch w,
+    CommandId id,
+    AcpMessage msg,
+  ) async {
     _check(w);
     final run = w.run;
     if (run == null || w.attachment == null) {
-      throw const _Unavailable('notAttached');
+      throw const Unavailable('notAttached');
     }
     final outcome = msg is AcpResponse
         ? await run.sendAnswer(msg.id, msg.encode())
         : await run.sendLine(msg.encode());
     if (outcome == AntigravitySendOutcome.dead) {
       await _hydrate(w);
-      throw const _Unavailable('runDead');
+      throw const Unavailable('runDead');
+    }
+    if (outcome == AntigravitySendOutcome.stale ||
+        outcome == AntigravitySendOutcome.unanswered) {
+      throw outcome;
     }
     if (_current(w)) await _sync(w);
     if (outcome != AntigravitySendOutcome.written) throw outcome;
-    return _accepted(w.ref, id, msg is AcpRequest ? '${msg.id}' : null);
+    return acceptedReceipt(w.ref, id, msg is AcpRequest ? '${msg.id}' : null);
   }
 
-  Future<void> _consume(_Watch w, AntigravityJournal journal) async {
+  Future<void> _consume(AntigravityWatch w, AntigravityJournal journal) async {
     _check(w);
     final events = w.events!;
     final unknown = <AcpRequest>[];
+    var confirmed = false;
     for (final entry in journal.entries) {
       final m = entry.message;
       if (entry.sent && m is AcpRequest && m.method != AcpMethod.prompt) {
         w.controls[m.id] = m;
+        if (w.lost.contains(m.id)) {
+          w
+            ..lost = const {}
+            ..settled = true;
+        }
       }
       Selection? acknowledged;
       if (!entry.sent && m is AcpResponse) {
@@ -1283,18 +1303,10 @@ extension _Engine on AntigravitySessions {
           w.features = AntigravityFeatures(object(m.result));
         }
         if (call?.method == AcpMethod.resume) w.resumed = m.error == null;
-        // Some replies only acknowledge the change, without a fresh catalog.
-        if (call != null &&
-            call.method == AcpMethod.setConfigOption &&
-            m.error == null &&
-            !object(m.result).containsKey('configOptions')) {
-          final value = nonempty(call.params['value']);
-          acknowledged = switch (call.params['configId']) {
-            'model' => Selection(modelId: value),
-            'thought_level' => Selection(effort: value),
-            'mode' when value != 'auto' => Selection(modeId: value),
-            _ => null,
-          };
+        if (call != null) {
+          acknowledged = acknowledgedAntigravitySelection(call, m);
+          confirmed |=
+              call.method == AcpMethod.setConfigOption && m.error == null;
         }
       }
       final batch = events.project(
@@ -1315,7 +1327,8 @@ extension _Engine on AntigravitySessions {
         }
       }
       if (acknowledged != null) {
-        w.selection = _merge(w.selection, acknowledged);
+        w.selection = mergeAntigravitySelection(w.selection, acknowledged);
+        events.selected(w.selection);
         store.apply(
           w.ref,
           SelectionChanged(meta: _meta(w, 'config'), selection: w.selection),
@@ -1336,9 +1349,15 @@ extension _Engine on AntigravitySessions {
       _check(w);
       await w.run!.sendAnswer(request.id, request.unsupported().encode());
     }
+    if (confirmed || w.unsaved != null) w.unsaved = w.read;
+    // A stop comes first, and reads again. A launch saves once it is done:
+    // half of a selection is not what the next run should start with.
+    if (w.unsaved != null && !w.unanswered && !w.launching && w.urgent == 0) {
+      await _saveConfirmed(w);
+    }
   }
 
-  Future<void> _sync(_Watch w) async {
+  Future<void> _sync(AntigravityWatch w) async {
     if (!_current(w) || w.run == null) return;
     try {
       await _consume(w, await w.run!.journal(w.journal));
@@ -1347,7 +1366,7 @@ extension _Engine on AntigravitySessions {
     }
   }
 
-  Future<void> _follow(_Watch w) async {
+  Future<void> _follow(AntigravityWatch w) async {
     _check(w);
     final run = w.run!;
     final a = await run.attach(
@@ -1392,7 +1411,11 @@ extension _Engine on AntigravitySessions {
         unawaited(
           w.serial(() async {
             w.scheduled = false;
-            if (w.attachment == a) await _sync(w);
+            // A reply read by the same trip that sent its call is not new.
+            if (w.attachment == a &&
+                a.cursor.offset > (w.journal?.outSize ?? 0)) {
+              await _sync(w);
+            }
           }),
         );
       },
@@ -1415,9 +1438,8 @@ extension _Engine on AntigravitySessions {
         w.serial(() async {
           try {
             if (!_current(w)) return;
-            final held = (await runs.held([
-              w.ref.nativeId,
-            ])).contains(w.ref.nativeId);
+            final state = await runs.session(w.ref.nativeId);
+            final held = state.held;
             if (!w.owned && w.heldExternally) {
               if (!held || w.phase == AntigravityWatchPhase.failed) {
                 await _hydrate(w);
@@ -1442,15 +1464,26 @@ extension _Engine on AntigravitySessions {
                         const Duration(seconds: 60))) {
               _stampOwnership(w);
             }
-            final states = await runs.listRuns(w.ref.nativeId);
-            final live = states.where((r) => r.alive).firstOrNull;
-            if (live?.runId != w.run?.runId ||
+            w.saved = state.selection?.trim();
+            final live = state.runs.where((r) => r.alive).firstOrNull;
+            final stale = w.stale;
+            // Read what another program adds once it paused.
+            final added =
+                stale != null &&
+                live?.lastStep != stale.lastStep &&
+                live?.lastStep == w.lastStep;
+            w.lastStep = live?.lastStep ?? 0;
+            if (live?.runId != (w.run?.runId ?? stale?.runId) ||
                 w.phase == AntigravityWatchPhase.failed ||
-                (live != null && w.attachment == null)) {
+                (live?.stale ?? false) != (stale != null) ||
+                added ||
+                (live != null && stale == null && w.attachment == null)) {
               await _hydrate(w);
-            } else if (live != null &&
-                (live.inSize != w.journal?.inSize ||
-                    live.outSize != w.journal?.outSize)) {
+            } else if (live == null || stale != null) {
+              if (w.unsaved == null || await _saveConfirmed(w)) _takeSaved(w);
+            } else if ((w.unsaved != null && !w.unanswered) ||
+                live.inSize != w.journal?.inSize ||
+                live.outSize != w.journal?.outSize) {
               await _sync(w);
             }
           } on Object {

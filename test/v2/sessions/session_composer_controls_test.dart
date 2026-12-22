@@ -14,6 +14,7 @@ import 'package:codewalk/shared/sessions/permission_mode.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk/shared/sessions/session_unrestricted.dart';
+import 'package:codewalk/shared/widgets/app_indeterminate_progress.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -447,6 +448,28 @@ void main() {
     expect(chipColor(tester), washed(tester, sessionDefaultAgentColor));
   });
 
+  testWidgets('a selection still loading over known models shows the ring', (
+    tester,
+  ) async {
+    final (_, handle) = await open(tester);
+    final initial = handle.selectionState;
+    final ring = find.descendant(
+      of: modelChip,
+      matching: find.byType(AppIndeterminateRing),
+    );
+    expect(ring, findsNothing);
+    handle.selectionState = SessionSelectionState(
+      selection: initial.selection,
+      models: initial.models,
+      agents: initial.agents,
+      loading: true,
+    );
+    handle.emit(handle.current);
+    await tester.pump();
+    await tester.pump();
+    expect(ring, findsOneWidget);
+  });
+
   testWidgets('the model chip retains selection status in its semantics', (
     tester,
   ) async {
@@ -525,6 +548,47 @@ void main() {
       contains(l10n.liveSelectionAwaitingReport),
     );
     semantics.dispose();
+  });
+
+  testWidgets('a locked chip opens only for a change to be checked', (
+    tester,
+  ) async {
+    for (final (index, parent) in [null, 'parent'].indexed) {
+      final (live, handle) = await open(tester, id: 's$index', parent: parent);
+      final initial = handle.selectionState;
+      for (final (phase, awaiting, opens) in [
+        (SessionSelectionPhase.idle, true, false),
+        (SessionSelectionPhase.unconfirmed, false, false),
+        (SessionSelectionPhase.unconfirmed, true, parent == null),
+      ]) {
+        handle
+          ..awaitingEcho = true
+          ..selectionState = SessionSelectionState(
+            selection: initial.selection,
+            models: initial.models,
+            agents: initial.agents,
+            phase: phase,
+            awaitingReport: awaiting,
+          )
+          ..emit(handle.current);
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<InkWell>(
+                find.byKey(const ValueKey('live-model-picker-trigger')),
+              )
+              .onTap,
+          opens ? isNotNull : isNull,
+          reason: '$phase $awaiting $parent',
+        );
+        expect(canShowSessionSelection(live), opens);
+        expect(
+          find.byKey(const ValueKey('live-model-effort-trigger')),
+          findsNothing,
+        );
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('a failed permission write is said inside the pick', (

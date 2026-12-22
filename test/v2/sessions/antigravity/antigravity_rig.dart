@@ -8,6 +8,7 @@ import 'package:codewalk/platform/sessions/antigravity/antigravity_live_director
 import 'package:codewalk/platform/sessions/antigravity/antigravity_servers.dart';
 import 'package:codewalk/platform/sessions/antigravity/antigravity_workspace.dart';
 import 'package:codewalk/platform/sessions/antigravity/antigravity_workspace_sftp.dart';
+import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/platform/storage/payload_store.dart';
 import 'package:codewalk/shared/sessions/permission_mode.dart';
 import 'package:codewalk/shared/sessions/session_attachments.dart';
@@ -113,6 +114,51 @@ setsid "$@" </dev/null >/dev/null 2>&1 &
     );
   }
 
+  /// A turn that `agy -p` adds to the conversation in a process of its own.
+  Future<void> externalTurn(String id, String text) async {
+    final result = await shell.run(r'exec "$1" -p "$2" --conversation "$3"', [
+      agy,
+      text,
+      id,
+    ]);
+    if (result.exitCode != 0) throw StateError(result.stderrText);
+  }
+
+  /// What the user said in the conversation, as kept on disk.
+  List<Object?> said(String id) {
+    final saved =
+        jsonDecode(File('$fakeState/sessions/$id.json').readAsStringSync())
+            as Map<String, Object?>;
+    return [
+      for (final message in saved['messages']! as List)
+        if ((message as Map)['role'] == 'user') message['text'],
+    ];
+  }
+
+  /// Every call written to any run of the conversation, oldest run first.
+  List<AcpRequest> written(String id) {
+    final logs = [
+      for (final entry in Directory('$stateRoot/$id').listSync())
+        if (File('${entry.path}/in.jsonl') case final log when log.existsSync())
+          log,
+    ]..sort((a, b) => _started(a).compareTo(_started(b)));
+    return [
+      for (final log in logs)
+        for (final line in log.readAsLinesSync())
+          if (AcpMessage.parse(line) case final AcpRequest call) call,
+    ];
+  }
+
+  String _started(File log) => File('${log.parent.path}/meta')
+      .readAsLinesSync()
+      .firstWhere((line) => line.startsWith('ticks='))
+      .substring(6)
+      .padLeft(20, '0');
+
+  Directory transcripts(String id) => Directory(
+    '$home/.gemini/antigravity-cli/brain/$id/.system_generated/logs',
+  );
+
   void setUsage(String output, {int? exit}) {
     Directory(fakeState).createSync(recursive: true);
     File('$fakeState/usage.json').writeAsStringSync(output);
@@ -208,13 +254,82 @@ AntigravityServers serversFor(
   AgyHarness harness, {
   DateTime Function()? now,
   AntigravityConnect? connect,
+  AntigravityShell? shell,
+  V2MetadataStore? catalogStore,
 }) => AntigravityServers(
   linger: Duration.zero,
   backoff: const [3600],
   now: now,
   connect: connect ?? (_, _) async => harness.connect(),
-  runShell: harness.shell,
+  runShell: shell ?? harness.shell,
+  catalogStore: catalogStore,
 );
+
+/// Counts the server trips, and can hold those [holds] picks until released.
+final class GatedAgyShell implements AntigravityShell {
+  GatedAgyShell(this.inner);
+  final AntigravityShell inner;
+  final scripts = <String>[];
+  bool Function(String script, List<String> args)? holds;
+
+  /// Runs right before a script does.
+  Future<void> Function(String script)? before;
+
+  /// The exit code to answer a script with instead of running it.
+  int? Function(String script)? fails;
+
+  /// The script whose answer is lost after it ran, as when a connection drops.
+  bool Function(String script)? loses;
+  var _gate = Completer<void>();
+
+  /// Trips waiting now.
+  int held = 0;
+
+  void release() {
+    holds = null;
+    _gate.complete();
+    _gate = Completer<void>();
+  }
+
+  @override
+  Future<AntigravityShellResult> run(
+    String script,
+    List<String> args, {
+    List<int>? stdin,
+    Duration? timeout,
+  }) async {
+    scripts.add(script);
+    if (holds?.call(script, args) ?? false) {
+      held++;
+      await _gate.future;
+      held--;
+    }
+    await before?.call(script);
+    if (fails?.call(script) case final code?) {
+      return AntigravityShellResult(
+        exitCode: code,
+        stdout: const [],
+        stderr: const [],
+      );
+    }
+    final result = await inner.run(
+      script,
+      args,
+      stdin: stdin,
+      timeout: timeout,
+    );
+    if (loses?.call(script) ?? false) {
+      throw const SshException(SshFailure.disconnected);
+    }
+    return result;
+  }
+
+  @override
+  Future<AntigravityProcess> start(String script, List<String> args) {
+    scripts.add(script);
+    return inner.start(script, args);
+  }
+}
 
 final class AgyMemoryStore implements PayloadStore {
   final values = <String, String>{};

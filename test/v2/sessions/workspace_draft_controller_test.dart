@@ -164,6 +164,40 @@ void main() {
     },
   );
 
+  test('newer lists replace the last known ones and keep the pick', () async {
+    rig.catalogRig.holdDefaults = true;
+    await rig.setupServerAndProjects();
+    await rig.controller.openDraft(directory: '/work/project-a');
+    ModelEntry model(String id) =>
+        ModelEntry(id: id, providerId: 'agy', label: id);
+    DraftDefaults lists(
+      String selected,
+      List<String> models, [
+      Future<DraftDefaults>? newer,
+    ]) => DraftDefaults(
+      selection: Selection(modelId: selected, modelProviderId: 'agy'),
+      models: [for (final id in models) model(id)],
+      supportsAgents: false,
+      newer: newer,
+    );
+    final picks = rig.controller.selection;
+    expect(picks.selectionState.loading, isTrue);
+    expect(picks.supportsSelection, isTrue);
+
+    final newer = Completer<DraftDefaults>();
+    rig.catalogRig.sources.single.heldDefaults.last.answer.complete(
+      lists('neon', ['neon', 'carbon'], newer.future),
+    );
+    await flush();
+    expect(picks.selectionState.loading, isFalse);
+    expect(picks.canChangeSelection, isTrue);
+    await picks.selectModel(model('carbon'));
+    newer.complete(lists('sonnet', ['neon', 'carbon', 'sonnet']));
+    await flush();
+    expect(picks.selectionState.models, hasLength(3));
+    expect(picks.selectionState.selection?.modelId, 'carbon');
+  });
+
   test(
     'a defaults answer from an earlier visit never replaces the current draft',
     () async {

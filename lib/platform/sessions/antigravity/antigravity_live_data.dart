@@ -188,6 +188,25 @@ final class AntigravityLiveData {
   AntigravityCatalog? catalog(String version) =>
       _catalog?.$1 == version ? _catalog?.$2 : null;
 
+  /// The catalog kept last, whatever version reported it: what a draft shows
+  /// until the server tells its version.
+  Future<AntigravityCatalog?> lastCatalog() async {
+    if (_catalog case (_, final known)) return known;
+    final key = catalogKey;
+    if (key == null) return null;
+    try {
+      final raw = await catalogStore?.read(key);
+      final saved = raw is String ? jsonDecode(raw) : null;
+      if (saved is! Map || saved['version'] is! String) return null;
+      return AntigravityCatalog.fromJson(
+        saved['version'] as String,
+        saved['catalog'],
+      );
+    } on Object {
+      return null;
+    }
+  }
+
   Future<AntigravityCatalog?> loadCatalog(String version) async {
     final cached = catalog(version);
     final key = catalogKey;

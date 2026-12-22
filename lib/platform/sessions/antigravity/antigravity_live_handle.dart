@@ -193,7 +193,8 @@ final class AntigravityLiveHandle
   Future<void> refreshUnrestricted() async {}
 
   @override
-  bool get supportsSelection => _mutable;
+  bool get supportsSelection =>
+      _mutable || (!_closed && _slot.isLoading(session));
   @override
   SessionSelectionState get selectionState => supportsSelection
       ? _slot.selectionState(session)
@@ -216,11 +217,11 @@ final class AntigravityLiveHandle
         (variant != null && !model.variants.contains(variant))) {
       return;
     }
-    await _slot.changeSelection(session, () async {
-      final receipt = await _slot.sessions.setModel(session, modelId, id);
-      if (receipt.state.known != ReceiptState.accepted) return receipt;
-      return _slot.sessions.setEffort(session, variant, id);
-    });
+    await _slot.changeSelection(
+      session,
+      Selection(modelId: modelId, effort: variant),
+      id,
+    );
   }
 
   @override
@@ -231,10 +232,7 @@ final class AntigravityLiveHandle
     if (!canChangeSelection) return;
     final state = selectionState;
     if (state.modes.any((entry) => entry.id == agentId)) {
-      await _slot.changeSelection(
-        session,
-        () => _slot.sessions.setPermissionMode(session, agentId, id),
-      );
+      await _slot.changeSelection(session, Selection(modeId: agentId), id);
     }
   }
 

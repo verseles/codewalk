@@ -590,6 +590,20 @@ final class AntigravityCatalogSource
   Future<DraftDefaults> draftDefaults({required String directory}) async {
     if (_closed) return const DraftDefaults(supportsAgents: false);
     final server = _lease?.server;
+    if (server != null && server.phase == AntigravityServerPhase.connecting) {
+      final last = await server.data.lastCatalog();
+      if (!_closed && last != null && last.models.isNotEmpty) {
+        // A server that did not answer says nothing about its models.
+        final newer = _currentDefaults(
+          server,
+        ).then((now) => now.models.isEmpty ? _draft(last) : now);
+        return _draft(last, newer: newer);
+      }
+    }
+    return _currentDefaults(server);
+  }
+
+  Future<DraftDefaults> _currentDefaults(AntigravityServer? server) async {
     AntigravityCatalog? catalog;
     if (server != null &&
         (server.phase == AntigravityServerPhase.connecting ||
@@ -631,7 +645,13 @@ final class AntigravityCatalogSource
       }
     }
     if (_closed) return const DraftDefaults(supportsAgents: false);
-    final saved = catalog;
+    return _draft(catalog);
+  }
+
+  DraftDefaults _draft(
+    AntigravityCatalog? saved, {
+    Future<DraftDefaults>? newer,
+  }) {
     final native = saved?.selection ?? const Selection();
     return DraftDefaults(
       selection: antigravityAppSelection(native),
@@ -649,6 +669,7 @@ final class AntigravityCatalogSource
       },
       providers: antigravityProviders,
       supportsAgents: false,
+      newer: newer,
     );
   }
 

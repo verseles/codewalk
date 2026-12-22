@@ -8,6 +8,7 @@ import '../../platform/sessions/quick_reply_store.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/layout/window_size_class.dart';
 import '../../shared/sessions/quick_reply.dart';
+import '../../shared/sessions/session_selection.dart';
 import '../../shared/widgets/searchable_picker.dart';
 import 'session_selection_host.dart';
 import 'session_selection_memory.dart';
@@ -101,8 +102,13 @@ class _QuickReplyEditorState extends State<_QuickReplyEditor> {
   @override
   void initState() {
     super.initState();
-    if (widget.host.supportsSelection) {
-      // What the server offers may have changed since it was last read.
+    final state = widget.host.selectionState;
+    if (widget.host.supportsSelection &&
+        !(state.phase == SessionSelectionPhase.unconfirmed &&
+            state.awaitingReport)) {
+      // What the server offers may have changed since it was last read. A
+      // change that it took and may never report is only checked when the user
+      // asks for it.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(widget.host.refreshSelection());
       });

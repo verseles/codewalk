@@ -126,6 +126,7 @@ inspect() {
       if(depth==0){
         if(key=="\"id\""){ if(id!="") fail(); id=substr($0,start,p-start) }
         if(key=="\"result\"" || key=="\"error\"") reply=1
+        if(key=="\"error\"") failed=1
       }
       if(depth==1 && parent=="\"result\"" && key=="\"protocolVersion\"")
         protocol=substr($0,start,p-start)
@@ -146,9 +147,17 @@ inspect() {
   END {
     if(bad || NR!=1) exit 2
     if(protocol=="1" && feature!="" && !(feature=="load" ? load : supported)) protocol="unsupported"
-    if(reply) print "reply:" protocol ":" id
+    if(reply) print "reply:" (failed ? "error" : protocol) ":" id
     else print "call:" id
   }'
+}
+# Prints the tag of the reply to the call $1 among the lines of stdin.
+reply_to() {
+  LC_ALL=C grep -aF -- "$1" |
+    while IFS= read -r line; do
+      tag=$(printf '%s\n' "$line" | inspect) || continue
+      case "$tag" in "reply:"*":$1") printf '%s\n' "$tag"; break ;; esac
+    done
 }
 ''';
 

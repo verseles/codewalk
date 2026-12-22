@@ -52,7 +52,7 @@ class SessionSelectionChip extends StatelessWidget {
         ].join(': ');
         final busy =
             state.phase == SessionSelectionPhase.pending || state.loading;
-        final enabled = live.canChangeSelection && _openable(state);
+        final enabled = canShowSessionSelection(live);
         final attention =
             state.phase == SessionSelectionPhase.unconfirmed ||
             state.notice != SessionSelectionNotice.none;
@@ -218,22 +218,30 @@ ModelEntry? _offeredModel(SessionSelectionState state, Selection? selection) =>
         )
         .firstOrNull;
 
-/// Whether [showSessionSelection] can open for [live] now, by the AppBar
-/// chip's own rule.
-bool canShowSessionSelection(SessionSelectionHost live) =>
-    live.supportsSelection &&
-    live.canChangeSelection &&
-    SessionSelectionChip._openable(live.selectionState);
+/// Whether [showSessionSelection] can open for [live] now: the one rule of
+/// every entry point. Besides a pick it offers the check of a change that the
+/// server took and may never report, while nothing can be picked.
+bool canShowSessionSelection(SessionSelectionHost live) {
+  final state = live.selectionState;
+  final checks =
+      !live.isChild &&
+      state.phase == SessionSelectionPhase.unconfirmed &&
+      state.awaitingReport;
+  return live.supportsSelection &&
+      (live.canChangeSelection || checks) &&
+      SessionSelectionChip._openable(state);
+}
 
 /// Opens the one pick of agent, model, variant and permissions (#485): a
 /// bottom sheet on compact widths, a dialog otherwise. Every entry point (the
 /// composer's chip, `/model`, `/agent`, error recovery) opens it. The lists
-/// are read again on open; a pick closes it and sends one switch.
+/// are read again on open, unless nothing can be picked: that change is only
+/// checked when the user asks. A pick closes it and sends one switch.
 Future<void> showSessionSelection(
   BuildContext context,
   SessionSelectionHost live,
 ) async {
-  unawaited(live.refreshSelection());
+  if (live.canChangeSelection) unawaited(live.refreshSelection());
   final compact = MediaQuery.sizeOf(context).width < 600;
   final pick = compact
       ? await showModalBottomSheet<_Pick>(

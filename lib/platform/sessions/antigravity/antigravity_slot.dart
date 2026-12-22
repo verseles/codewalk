@@ -331,7 +331,7 @@ final class AntigravitySlot {
       _mutable(ref) &&
       !_sendingCommands.contains(ref) &&
       !sessions.isCompacting(ref) &&
-      !(_selections[ref]?.holdsSend ?? false);
+      _selectionPhase(ref) == SessionSelectionPhase.idle;
 
   bool advertises(SessionRef ref, String name) =>
       sessions.commands(ref).any((command) => command.id == name);
@@ -399,6 +399,14 @@ final class AntigravitySlot {
     _replies.removeWhere(
       (key, _) => key.$1 == ref && sessions.interaction(ref, key.$2) == null,
     );
+    // Once a read after the pick told what became of it, a change that the
+    // run did not answer holds the selection by itself, until the reply.
+    if (_selections[ref]?.phase == SessionSelectionPhase.unconfirmed &&
+        isLive(ref) &&
+        (sessions.hasUnansweredSelection(ref) ||
+            sessions.hasSettledSelection(ref))) {
+      _selections.remove(ref);
+    }
     publish(ref);
     considerAutoApproval();
     _settle(ref);
@@ -635,16 +643,48 @@ final class AntigravitySlot {
     return data.catalog(version)?.commandEntries ?? const [];
   }
 
+  /// Whether an opened conversation is still being read, so its picker waits.
+  /// One held elsewhere, offline or failed has nothing to wait for.
+  bool isLoading(SessionRef ref) =>
+      _current &&
+      !sessions.isHeldExternally(ref) &&
+      switch (_phase(ref)) {
+        (
+          SessionLivePhase.connecting ||
+              SessionLivePhase.hydrating ||
+              SessionLivePhase.reconnecting,
+          null,
+        ) =>
+          true,
+        _ => false,
+      };
+
+  /// A change that the run took and has not answered may still apply, so it
+  /// stays unconfirmed however often it is read again.
+  SessionSelectionPhase _selectionPhase(SessionRef ref) =>
+      switch (_selections[ref]?.phase) {
+        null || SessionSelectionPhase.idle =>
+          sessions.hasUnansweredSelection(ref)
+              ? SessionSelectionPhase.unconfirmed
+              : SessionSelectionPhase.idle,
+        final phase => phase,
+      };
+
   SessionSelectionState selectionState(SessionRef ref) {
     final native = sessions.selection(ref);
     final live = sessions.catalog(ref);
     final cached = data.catalog(version);
     final previous = _selections[ref];
+    final phase = _selectionPhase(ref);
     final models = antigravityModels(
       live?.models ?? (isLive(ref) ? null : cached?.models),
     );
     return SessionSelectionState(
-      selection: sessions.syncedAt(ref) == null && native.modelId == null
+      // A pick shows while it is applied; the run's own selection is back as
+      // soon as it settles.
+      selection: previous?.phase == SessionSelectionPhase.pending
+          ? previous!.selection
+          : sessions.syncedAt(ref) == null && native.modelId == null
           ? null
           : antigravityAppSelection(native),
       models: models,
@@ -652,31 +692,43 @@ final class AntigravitySlot {
       agentsSupported: false,
       modes: antigravityModes(live?.modes ?? cached?.modes, native),
       providers: antigravityProviders,
-      loading: models.isEmpty && _phase(ref).$1 == SessionLivePhase.hydrating,
+      loading: isLoading(ref),
       modelUnavailable: isLive(ref) && models.isEmpty
           ? SessionSelectionUnavailable.emptyCatalog
           : null,
-      phase: previous?.phase ?? SessionSelectionPhase.idle,
+      phase: phase,
       notice: previous?.notice ?? SessionSelectionNotice.none,
       receipt: previous?.receipt,
+      awaitingReport:
+          phase == SessionSelectionPhase.unconfirmed &&
+          _mutable(ref) &&
+          sessions.hasUnansweredSelection(ref),
     );
   }
 
   bool canChangeSelection(SessionRef ref) =>
-      _mutable(ref) && _selections[ref]?.phase != SessionSelectionPhase.pending;
+      _mutable(ref) &&
+      _selections[ref]?.phase != SessionSelectionPhase.pending &&
+      !sessions.hasUnansweredSelection(ref);
 
+  /// Applies [pick], what the user chose over the current selection.
   Future<void> changeSelection(
     SessionRef ref,
-    Future<CommandReceipt> Function() change,
+    Selection pick,
+    CommandId id,
   ) async {
     if (!canChangeSelection(ref)) return;
-    _selections[ref] = const SessionSelectionState(
+    final change = SelectionChange(selection: pick);
+    _selections[ref] = SessionSelectionState(
+      selection: antigravityAppSelection(
+        sessions.previewSelection(ref, change),
+      ),
       phase: SessionSelectionPhase.pending,
     );
     publish(ref);
     CommandReceipt? receipt;
     try {
-      receipt = await change();
+      receipt = await sessions.select(ref, change, id);
     } on Object {
       // Keep sends held until a refresh or a new pick settles the outcome.
     }
@@ -686,7 +738,8 @@ final class AntigravitySlot {
         receipt?.state.known == ReceiptState.rejected ||
         receipt?.state.known == ReceiptState.unavailable;
     _selections[ref] = SessionSelectionState(
-      phase: accepted || refused
+      // A change known to be unanswered holds the selection by itself.
+      phase: accepted || refused || sessions.hasUnansweredSelection(ref)
           ? SessionSelectionPhase.idle
           : SessionSelectionPhase.unconfirmed,
       notice: refused
@@ -702,8 +755,24 @@ final class AntigravitySlot {
         _selections[ref]?.phase == SessionSelectionPhase.pending) {
       return;
     }
-    await sessions.refresh(ref);
-    if (!_mutable(ref)) return;
+    // The picker asks on every open, and reading the conversation again keeps
+    // it disabled meanwhile. A live one already follows the run's selection.
+    // It does not ask while a change is known to be unanswered, so then the
+    // user did.
+    final unanswered = sessions.hasUnansweredSelection(ref);
+    if (_selectionPhase(ref) == SessionSelectionPhase.unconfirmed ||
+        (sessions.catalog(ref)?.models.isEmpty ?? true)) {
+      await sessions.refresh(ref);
+      if (!_mutable(ref)) return;
+    }
+    if (unanswered &&
+        sessions.hasUnansweredSelection(ref) &&
+        sessions.store.peek(ref)?.execution?.kind.known == ExecutionKind.idle) {
+      // The reply may never come. Nothing else is under way in this run, and
+      // without it the conversation goes on from what was confirmed last.
+      await sessions.stopUnanswered(ref, mintCommandId());
+      if (!_mutable(ref)) return;
+    }
     _selections.remove(ref);
     publish(ref);
   }

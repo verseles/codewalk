@@ -4,6 +4,11 @@
 Speaks enough of `agy acp` (ACP v1 over stdio) and `agy usage --json` to drive
 the adapter deterministically. State lives under $FAKE_AGY_STATE (default
 $HOME/.fake-agy). It never touches the network.
+
+Like agy 1.6.1, a process reads a conversation when it loads or resumes it and
+never again: each turn saves what the process has in memory, over what another
+one saved meanwhile. `agy -p TEXT --conversation ID` is such another one. All
+of them append their steps to the conversation's transcript.
 """
 
 import json
@@ -36,6 +41,38 @@ def save_session(session):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(session, f)
     os.replace(tmp, session_path(session["id"]))
+
+
+def log_step(sid, source, kind, text):
+    """Appends one step to the transcript, where every agy process does."""
+    logs = os.path.join(
+        os.environ.get("HOME", "/tmp"),
+        ".gemini/antigravity-cli/brain",
+        sid,
+        ".system_generated/logs",
+    )
+    os.makedirs(logs, exist_ok=True)
+    path = os.path.join(logs, "transcript.jsonl")
+    index = 0
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            index = sum(1 for _ in f)
+    step = {
+        "step_index": index,
+        "source": source,
+        "type": kind,
+        "status": "DONE",
+        "created_at": now_iso(),
+        "content": text,
+    }
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(step) + "\n")
+
+
+def recall(session):
+    """What the user said, as far as this process knows."""
+    said = [m["text"] for m in session["messages"] if m.get("role") == "user"]
+    return "knows:" + "|".join(said)
 
 
 def config_result(session):
@@ -90,6 +127,23 @@ def config_result(session):
             ],
         },
     }
+
+
+def asked_value(name):
+    """What a test wrote to a file: a config value to `refuse` or to `hold`, or
+    the seconds that the last step of a turn comes after its reply, `lag`."""
+    try:
+        with open(os.path.join(STATE, name), "r", encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def hold(value):
+    """Keeps the reply to a config value while the test's `hold` file names it."""
+    while asked_value("hold") == value:
+        open(os.path.join(STATE, "holding"), "w").close()
+        time.sleep(0.02)
 
 
 def now_iso():
@@ -147,6 +201,14 @@ class Acp:
     def __init__(self):
         self.active = None  # {id, sessionId, text, pending: None|(kind, agentId)}
         self.counter = 0
+        self.sessions = {}
+
+    def read(self, sid):
+        """Reads a conversation into memory, only when loading or resuming."""
+        session = load_session(sid)
+        if session is not None:
+            self.sessions[sid] = session
+        return session
 
     def next_agent_id(self, prefix):
         self.counter += 1
@@ -157,14 +219,17 @@ class Acp:
         if not active:
             return
         sid = active["sessionId"]
+        lag = asked_value("lag")
         if record:
-            session = load_session(sid)
+            session = self.sessions.get(sid)
             if session is not None:
                 session["messages"].append({"role": "user", "text": active["text"]})
                 if answer:
                     session["messages"].append({"role": "assistant", "text": answer})
                 session["updatedAt"] = now_iso()
                 save_session(session)
+            if lag is None:
+                log_step(sid, "MODEL", "PLANNER_RESPONSE", answer or "")
         result = {"stopReason": stop}
         if usage and stop == "end_turn":
             result["usage"] = {
@@ -178,6 +243,9 @@ class Acp:
         rid = active["id"]
         self.active = None
         reply(rid, result)
+        if record and lag is not None:
+            time.sleep(float(lag))
+            log_step(sid, "MODEL", "PLANNER_RESPONSE", answer or "")
 
     def start_prompt(self, rid, params):
         sid = params.get("sessionId")
@@ -188,6 +256,7 @@ class Acp:
             "text": text,
             "pending": None,
         }
+        log_step(sid, "USER_EXPLICIT", "USER_INPUT", text)
         if "approval" in text:
             send(
                 {
@@ -300,6 +369,8 @@ class Acp:
             )
             return
         answer = "hello" if "hello" in text else f"reply:{text}"
+        if text == "recall" and sid in self.sessions:
+            answer = recall(self.sessions[sid])
         send(
             {
                 "jsonrpc": "2.0",
@@ -435,6 +506,7 @@ class Acp:
             return
         if method == "session/new":
             session = new_session(params.get("cwd", "/"))
+            self.sessions[session["id"]] = session
             result = {"sessionId": session["id"]}
             result.update(config_result(session))
             reply(rid, result)
@@ -447,6 +519,7 @@ class Acp:
                 fail(rid, -32002, "Session not found")
                 return
             session = new_session(cwd or original["cwd"], source=source)
+            self.sessions[session["id"]] = session
             result = {"sessionId": session["id"]}
             result.update(config_result(session))
             reply(rid, result)
@@ -477,7 +550,7 @@ class Acp:
             return
         if method == "session/load":
             sid = params.get("sessionId")
-            session = load_session(sid)
+            session = self.read(sid)
             if session is None:
                 fail(rid, -32002, "Session not found")
                 return
@@ -542,7 +615,7 @@ class Acp:
             return
         if method == "session/resume":
             sid = params.get("sessionId")
-            session = load_session(sid)
+            session = self.read(sid)
             if session is None:
                 session = {
                     "id": sid,
@@ -556,6 +629,7 @@ class Acp:
                         "mode": "default",
                     },
                 }
+                self.sessions[sid] = session
                 save_session(session)
             self.command_update(sid)
             # Resume reports the account default again, as agy 1.6.1 does.
@@ -567,7 +641,7 @@ class Acp:
             return
         if method == "session/set_config_option":
             sid = params.get("sessionId")
-            session = load_session(sid)
+            session = self.sessions.get(sid)
             if session is not None:
                 cfg = session.setdefault("config", {})
                 config_id = params.get("configId")
@@ -575,10 +649,17 @@ class Acp:
                 if config_id == "mode" and value == "auto":
                     fail(rid, -32602, "Invalid params")
                     return
+                hold(value)
+                if value == asked_value("refuse"):
+                    fail(rid, -32602, "Invalid params")
+                    return
+                if config_id == "model" and value != cfg.get("model"):
+                    # Another model starts at its own default level.
+                    cfg["thought_level"] = "medium"
                 cfg[config_id] = value
                 session["updatedAt"] = now_iso()
                 save_session(session)
-            reply(rid, {})
+            reply(rid, config_result(session or {}))
             return
         if method == "session/prompt":
             self.handle_prompt(rid, params)
@@ -604,6 +685,23 @@ class Acp:
             except Exception as e:  # noqa: BLE001
                 sys.stderr.write(f"fake_agy error: {e}\n")
                 sys.stderr.flush()
+
+
+def print_turn(text, sid):
+    """One turn of `agy -p`, in a process of its own."""
+    session = load_session(sid)
+    if session is None:
+        sys.stderr.write("Conversation not found\n")
+        return 1
+    log_step(sid, "USER_EXPLICIT", "USER_INPUT", text)
+    session["messages"].append({"role": "user", "text": text})
+    answer = recall(session)
+    session["messages"].append({"role": "assistant", "text": answer})
+    session["updatedAt"] = now_iso()
+    save_session(session)
+    log_step(sid, "MODEL", "PLANNER_RESPONSE", answer)
+    print(answer)
+    return 0
 
 
 def usage():
@@ -634,6 +732,8 @@ def main():
     if args and args[0] == "--version":
         sys.stdout.write(os.environ.get("FAKE_AGY_VERSION", "1.6.1") + "\n")
         return 0
+    if len(args) == 4 and args[0] == "-p" and args[2] == "--conversation":
+        return print_turn(args[1], args[3])
     if args and args[0] == "usage":
         return usage()
     if args and args[0] == "models":

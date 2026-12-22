@@ -75,8 +75,8 @@ void main() {
       accepted(created.receipt);
       final s = created.ref;
       expect(sessions.isAttached(s), isTrue);
+      // The new run already reports the picked model.
       expect(calls(AcpMethod.setConfigOption).map((c) => c.params['value']), [
-        'gem',
         'low',
         'plan',
       ]);
@@ -388,7 +388,7 @@ void main() {
         calls(
           AcpMethod.setConfigOption,
         ).skip(before).map((c) => c.params['value']),
-        ['gem', 'low', 'plan'],
+        ['low', 'plan'],
       );
     },
   );

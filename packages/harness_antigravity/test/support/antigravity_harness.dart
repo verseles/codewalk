@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -68,7 +69,43 @@ setsid "$@" </dev/null >/dev/null 2>&1 &
   Future<AntigravityShellResult> launch([String id = 'r1']) =>
       execute(antigravityLaunchScript, [agy, 's1', id, project]);
 
+  /// What the fake does on a config call, given `$line` and `$id`.
+  void hook(String body) => File('$home/hook').writeAsStringSync(body);
+
+  /// The fake waits for [go] before it replies to [value].
+  void slow(String value) {
+    for (final name in ['go', 'reached']) {
+      final file = File('$home/$name');
+      if (file.existsSync()) file.deleteSync();
+    }
+    hook('''
+case "\$line" in *'"value":"$value"'*)
+  : > "\$HOME/reached"
+  while [ ! -e "\$HOME/go" ]; do sleep 0.02; done ;;
+esac
+''');
+  }
+
+  void go() => File('$home/go').writeAsStringSync('');
+
+  Future<void> reached() =>
+      eventually(() => File('$home/reached').existsSync(), 'slow call');
+
+  /// The values and methods agy read, in order.
+  List<String> delivered() {
+    final file = File('$home/calls');
+    return [
+      if (file.existsSync())
+        for (final line in file.readAsLinesSync())
+          if (AcpMessage.parse(line) case final AcpRequest call)
+            '${call.params['value'] ?? call.method}'
+          else if (AcpMessage.parse(line) case final AcpNotification note)
+            note.method,
+    ];
+  }
+
   Future<void> dispose() async {
+    go();
     final status = await execute(antigravityStatusScript, []);
     for (final line in const LineSplitter().convert(status.stdoutText)) {
       final run = jsonDecode(line) as AcpJson;
@@ -80,6 +117,16 @@ setsid "$@" </dev/null >/dev/null 2>&1 &
       }
     }
     Directory(home).deleteSync(recursive: true);
+  }
+}
+
+Future<void> eventually(FutureOr<bool> Function() test, String what) async {
+  final clock = Stopwatch()..start();
+  while (!await test()) {
+    if (clock.elapsed > const Duration(seconds: 12)) {
+      throw StateError('No $what');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 20));
   }
 }
 
@@ -95,7 +142,7 @@ take_sid() {
   sid=$(printf '%s\n' "$line" | sed -n 's/.*"sessionId":"\([^"]*\)".*/\1/p')
 }
 caps='"agentCapabilities":{"loadSession":true,"sessionCapabilities":{"list":{},"fork":{},"resume":{},"close":{}},"promptCapabilities":{"image":true,"embeddedContext":true}}'
-config='"configOptions":[{"type":"select","id":"model","currentValue":"gem","options":[{"value":"gem"},{"value":"other"}]},{"type":"select","id":"thought_level","currentValue":"high","options":[{"value":"high"},{"value":"low"}]},{"type":"select","id":"mode","currentValue":"default","options":[{"value":"default"},{"value":"accept-edits"},{"value":"plan"},{"value":"auto"}]}]'
+config='"configOptions":[{"type":"select","id":"model","currentValue":"gem","options":[{"value":"gem"},{"value":"other"}]},{"type":"select","id":"thought_level","currentValue":"high","options":[{"value":"high"},{"value":"low"}]},{"type":"select","id":"mode","currentValue":"default","options":[{"value":"default"},{"value":"accept-edits"},{"value":"plan"},{"value":"auto"}]}],"models":{"availableModels":[{"modelId":"other-high"},{"modelId":"other-low"}]}'
 while IFS= read -r line; do
   printf '%s\n' "$line" >> "$HOME/calls"
   id=$(printf '%s\n' "$line" | sed -n 's/^{"jsonrpc":"2.0","id":\([^,]*\),.*/\1/p')
@@ -129,8 +176,21 @@ while IFS= read -r line; do
     *'"method":"session/resume"'*)
       take_sid
       reply "{$config}" ;;
-    *'"method":"session/set_config_option"'*) reply '{}' ;;
+    *'"method":"session/set_config_option"'*)
+      # A test's own behavior, given $line and $id; it may set handled.
+      handled=
+      if [ -f "$HOME/hook" ]; then . "$HOME/hook"; fi
+      [ -z "$handled" ] || continue
+      if [ -n "${REFUSE:-}" ]; then
+        case "$line" in *"\"value\":\"$REFUSE\""*)
+          printf '{"jsonrpc":"2.0","id":%s,"error":{"code":-32602,"message":"Invalid params"}}\n' "$id"
+          continue ;;
+        esac
+      fi
+      reply '{}' ;;
     *'"method":"session/prompt"'*)
+      # The test answers for it.
+      [ ! -e "$HOME/silent" ] || continue
       take_sid
       if [ -n "$pending" ]; then
         next=$id

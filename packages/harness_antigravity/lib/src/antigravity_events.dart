@@ -47,6 +47,9 @@ final class AntigravityEvents {
   Object? get activePromptId => _active;
   int get nextOrdinal => _ordinal;
 
+  /// The selection after a change whose reply does not report it.
+  void selected(Selection selection) => _catalog = _catalog?.select(selection);
+
   List<SessionEvent> project(
     Map<String, Object?> message, {
     bool sent = false,

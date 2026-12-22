@@ -411,6 +411,23 @@ class WorkspaceDraftController extends ChangeNotifier {
     _defaults = loaded;
     selection.reset(loaded, loading: false);
     _notify();
+    unawaited(_applyNewer(loaded, generation));
+  }
+
+  /// Replaces last known lists once the server answers, keeping what the
+  /// chips show, unless a picker read them again or a send began meanwhile.
+  Future<void> _applyNewer(DraftDefaults shown, int generation) async {
+    final loaded = await shown.newer;
+    if (_disposed ||
+        loaded == null ||
+        generation != _defaultsGeneration ||
+        !identical(shown, _defaults) ||
+        _sending) {
+      return;
+    }
+    _defaults = loaded;
+    selection.refreshed(loaded);
+    _notify();
   }
 
   /// The pick menus read the lists again on open; the user's pick stays.
@@ -431,6 +448,7 @@ class WorkspaceDraftController extends ChangeNotifier {
     _defaults = loaded;
     selection.refreshed(loaded);
     _notify();
+    unawaited(_applyNewer(loaded, generation));
   }
 
   void _draftForgotten(String text) {

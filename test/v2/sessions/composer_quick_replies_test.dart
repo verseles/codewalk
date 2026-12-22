@@ -963,6 +963,32 @@ void main() {
     expect(saved.selection, const QuickReplySelection(agentId: 'plan'));
   });
 
+  testWidgets('the editor reads the choices again, but gives up no change that '
+      'the server took', (tester) async {
+    for (final (phase, awaitingReport, calls) in [
+      (SessionSelectionPhase.idle, false, ['refresh']),
+      (SessionSelectionPhase.unconfirmed, false, ['refresh']),
+      (SessionSelectionPhase.unconfirmed, true, isEmpty),
+    ]) {
+      await open(
+        tester,
+        shown: true,
+        selection: SessionSelectionState(
+          models: offered.models,
+          agents: offered.agents,
+          phase: phase,
+          awaitingReport: awaitingReport,
+        ),
+      );
+      await plus(tester);
+      await tester.tap(find.byKey(const ValueKey('quick-replies-new')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('quick-reply-text')), findsOneWidget);
+      expect(handle.selectionCalls, calls);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('on a phone the editor keeps its buttons at the bottom', (
     tester,
   ) async {

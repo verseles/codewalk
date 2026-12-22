@@ -110,7 +110,12 @@ final class DraftDefaults {
     this.agentModels = const {},
     this.providers = const {},
     this.supportsSelection = true,
+    this.newer,
   });
+
+  /// Completes with what the server offers now, when these lists are the last
+  /// known ones, shown before it answered. Null when they are current.
+  final Future<DraftDefaults>? newer;
 
   /// Whether the harness takes an agent and model when it creates a session;
   /// an adapter whose harness does not says false.

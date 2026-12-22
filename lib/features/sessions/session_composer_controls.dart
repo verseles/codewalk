@@ -77,12 +77,10 @@ class SessionModelChip extends StatelessWidget {
       final attention =
           state.phase == SessionSelectionPhase.unconfirmed ||
           state.notice != SessionSelectionNotice.none;
-      final picks =
-          live.canChangeSelection &&
-          canShowSessionSelection(live) &&
-          !live.isChild;
+      final opens = canShowSessionSelection(live) && !live.isChild;
       final canPickEffort =
-          picks &&
+          opens &&
+          live.canChangeSelection &&
           model != null &&
           variant != null &&
           !state.loading &&
@@ -365,11 +363,11 @@ class SessionModelChip extends StatelessWidget {
                     message: description,
                     child: InkWell(
                       key: const ValueKey('live-model-picker-trigger'),
-                      onTap: picks ? openPicker : null,
+                      onTap: opens ? openPicker : null,
                       child: Semantics(
                         label: description,
                         button: true,
-                        enabled: picks,
+                        enabled: opens,
                         excludeSemantics: true,
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(minHeight: 34),

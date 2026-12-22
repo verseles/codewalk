@@ -125,7 +125,8 @@ final class SessionSelectionState {
   final CommandReceipt? receipt;
 
   /// The server took a change and has not reported it yet; the next pick
-  /// waits for that report (#431).
+  /// waits for that report (#431). While the change is also unconfirmed, the
+  /// report may never come, and a check that the user asks for settles it.
   final bool awaitingReport;
 
   /// A change of this session is in flight or unconfirmed.

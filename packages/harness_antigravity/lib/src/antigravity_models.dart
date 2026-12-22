@@ -154,12 +154,19 @@ final class AntigravityModels {
     );
   }
 
-  /// Send sequentially after new/resume/load, even if the prior run already
-  /// selected these values. A model change resets its thinking level.
+  /// The same catalog with [selection] as the current one.
+  AntigravityModels select(Selection selection) =>
+      AntigravityModels._(models, efforts, modes, selection);
+
+  /// Send in order after new/resume/load, even if the prior run already
+  /// selected these values. [current] is what the run reports now: a value it
+  /// already has is left out. A model change resets its thinking level, so
+  /// the level always follows one.
   List<({String method, Map<String, Object?> params})> reapply(
     String sessionId,
-    Selection chosen,
-  ) {
+    Selection chosen, {
+    Selection current = const Selection(),
+  }) {
     final id = chosen.modelId ?? selection.modelId;
     final model = models.where((m) => m.id == id).firstOrNull;
     if ((chosen.modelProviderId != null &&
@@ -170,11 +177,14 @@ final class AntigravityModels {
         (chosen.modeId != null && !modes.any((m) => m.id == chosen.modeId))) {
       throw ArgumentError('Unsupported Antigravity selection');
     }
+    final switches =
+        chosen.modelId != null && chosen.modelId != current.modelId;
     return [
       for (final entry in {
-        'model': ?chosen.modelId,
-        'thought_level': ?chosen.effort,
-        'mode': ?chosen.modeId,
+        if (switches) 'model': chosen.modelId,
+        if (switches || chosen.effort != current.effort)
+          'thought_level': ?chosen.effort,
+        if (chosen.modeId != current.modeId) 'mode': ?chosen.modeId,
       }.entries)
         (
           method: 'session/set_config_option',

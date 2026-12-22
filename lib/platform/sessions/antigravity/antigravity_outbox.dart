@@ -257,6 +257,11 @@ final class AntigravityOutbox implements PromptOutbox {
           ReceiptState.unavailable
               when reason == 'unsupportedAttachment' ||
                   reason == 'ownershipUnavailable' ||
+                  reason == 'selectionUnanswered' ||
+                  reason == 'relaunchFailed' ||
+                  reason == 'runDead' ||
+                  reason == 'runNotReady' ||
+                  reason == 'notAttached' ||
                   reason == 'heldExternally' =>
             SubmissionKind.rejected,
           _ => SubmissionKind.uncertain,
