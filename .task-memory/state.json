@@ -91,9 +91,9 @@
       ],
       "id": "S6",
       "label": "Aplicar achados, BEHAVIOR.md, squash e push",
-      "outcome": "",
-      "status": "current",
-      "validation": ""
+      "outcome": "Push em main: 56646a346 (lote) + e4edf5fbc (notas com o conteudo da v2.46.0 nunca publicada)",
+      "status": "done",
+      "validation": "No SHA final em mercury: app 3909 ok, analyze, tools, guarda e 7 pacotes ok; harness_claude so com timeouts sob carga (claude_script_locks 'promptly' exige <20 s; passa isolado; mesmo codigo verde no neo em 139c48b6b)"
     },
     {
       "depends": [
@@ -102,7 +102,7 @@
       "id": "S7",
       "label": "Release v2.47.0, watcher, issues fechadas e relatorio final",
       "outcome": "",
-      "status": "pending",
+      "status": "current",
       "validation": ""
     }
   ],
@@ -192,10 +192,18 @@
     {
       "at": "2026-12-22T13:47:24Z",
       "text": "Julgamento rodada 2: ACEITOS nome acessivel dos campos digitados (5/5), nulo em _singleChoice (Gemini), fromHarness no v2-plan §17 (Haiku). REJEITADOS: guardar Timer do drain, regra por tipo para rotulos simples, rota legada. Posicoes das frontier (Opus, Sonnet) aceitas: sem dissenso. Correcoes locais de semantica/registro: SEM nova rodada; validar com testes focados e gate final."
+    },
+    {
+      "at": "2026-12-22T13:48:57Z",
+      "text": "Squash feito em ~/work/cw247: 56646a346 (arvore igual a revisada + .task-memory + release-notes/v2.47.0.md). Gate final em mercury via heavy.sh: ~/work/logs/gate3.log."
+    },
+    {
+      "at": "2026-12-22T13:52:00Z",
+      "text": "Achado: release v2.46.0 NUNCA publicada (run 51034542477: macOS 'not acquired by Runner', capacidade do GitHub; ultimo publicado v2.45.0). Nao vou reexecutar: a v2.47.0 contem tudo; notas da v2.47.0 ganham secao com o que era da v2.46.0 (commit so de texto depois do gate). Se o macOS da v2.47.0 falhar igual: gh run rerun <id> --failed. Issues de acompanhamento criadas: #656 (campo external), #657 (plano some depois de respondido)."
     }
   ],
-  "generation": 19,
-  "next_action": "Squash em ~/work/cw247 com .task-memory e notas v2.47.0, gate final, push",
+  "generation": 24,
+  "next_action": "Esperar CI verde em e4edf5fbc (unico comando em segundo plano) e SO ENTAO make release V=stable no clone ~/work/cw247, make watch-release, ff-only no checkout do dono, fechar #650-#655",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -209,7 +217,7 @@
   "status": "in_progress",
   "task_id": "tm_20261222T120529Z_17d8e3d4",
   "title": "v2.47.0: seis itens do relatorio OpenCode x CodeWalk (flow com release)",
-  "updated_at": "2026-12-22T13:48:33Z",
+  "updated_at": "2026-12-22T16:00:31Z",
   "validations": [
     {
       "at": "2026-12-22T13:26:42Z",
@@ -217,6 +225,20 @@
       "criterion": null,
       "evidence": "make check 0 e v2-native-check 0; 3890 testes do app e todas as suites dos pacotes verdes; ~/work/logs/gate1.log",
       "outcome": "pass"
+    },
+    {
+      "at": "2026-12-22T14:11:24Z",
+      "check": "Gate final em mercury no SHA 56646a346 (make check -j4 + v2-native-check)",
+      "criterion": null,
+      "evidence": "2 falhas por disputa de CPU: codex_live_app_test 'a slot closes...' (passou 3/3 isolado; arquivos do Codex intocados) e OCR tesseract 15 s em test_v2_linux_preview (pitfall conhecido). analyze/coverage-tools/release-tools ok. Refazendo tudo em 4 partes: ~/work/logs/gate4.log",
+      "outcome": "info"
+    },
+    {
+      "at": "2026-12-22T15:25:29Z",
+      "check": "Gate final em mercury, SHA 56646a346, em partes",
+      "criterion": null,
+      "evidence": "Suite do app 3909 testes ok em 4 partes (gate4.log); analyze/coverage-tools/release-tools ok (gate3.log); test-v2-tools ok com OMP_THREAD_LIMIT=1 (tesseract disputa CPU); guarda de arquitetura ok (found.log). harness_claude teve 3 timeouts sob carga ~13, 3/3 ok isolados. Rodando todas as suites dos pacotes com -j 2: ~/work/logs/pkgs.log",
+      "outcome": "info"
     }
   ]
 }

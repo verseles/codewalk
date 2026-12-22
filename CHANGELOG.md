@@ -2,6 +2,44 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.47.0 - 2026-12-22
+
+> 📣 Claude Code plans can now be approved or sent back from the app, questions show what each option means, the current OpenCode QR code pairs again, and live updates use far less data.
+
+### Questions and plans
+
+- **Plan approval for Claude Code:** when Claude finishes a plan and asks to leave Plan mode, the conversation shows the plan with Approve plan and Keep planning, and room to say what should change. Before, the app only said it was waiting for you.
+- **Codex questions:** what Codex asks you now shows as a card you can answer. Before, the app only said it was waiting for you.
+- **Options explained:** each option of a question shows its explanation below it.
+- **Your own answer:** you can type another answer also when several options can be picked, and in every Claude Code question.
+
+### Servers
+
+- **Current QR code:** the QR code of `opencode pair` and of the OpenCode Desktop app works again. When it lists several addresses, CodeWalk finds the one where your server answers before using the one-time code.
+- **How to get it:** the add-server screen names the command to run.
+
+### Conversations
+
+- **Less data:** on Android and desktop, live updates and lists from OpenCode servers now travel compressed. In our tests a live stream used about 80% less data, with no visible delay.
+- **Search the whole server:** on OpenCode and Codex servers, the search in the conversation list also finds conversations of other projects, and opens them.
+- **Wrap long code lines:** a code block with lines that do not fit has a button to wrap them. It applies to every block and is remembered on the device.
+
+### Fixes
+
+- A message refused because the conversation's folder was deleted on the server now says so, instead of saying the conversation is gone.
+- ChatGPT and OpenCode Go usage limits show as what they are instead of an unexpected error.
+- The notice of a finished image or video no longer shows technical tags.
+- Long questions without options are shown whole instead of cut to one line.
+
+### Also new if you come from v2.45.0
+
+v2.46.0 was tagged but never published, so its changes arrive with this version:
+
+- **Antigravity, no more lost turns:** when `agy` in a terminal or another program continues a conversation, CodeWalk notices it and reads those turns before writing, instead of erasing them. On servers with recent Ubuntu versions, two devices can no longer write to one conversation at the same moment.
+- **Antigravity, faster and clearer:** the model, thinking level or mode you pick shows at once, and picking, creating and reopening conversations take far fewer trips to the server. If a model change is never answered, tap the model chip and then "Check again".
+- **Antigravity files:** files the agent creates in your project get your user's normal permissions.
+- **Claude Code:** a conversation taken over by another `claude` process turns read-only when you open it or when its run ends, instead of looking editable for up to a minute.
+
 ## v2.46.0 - 2026-12-22
 
 > 📣 Continuing an Antigravity conversation in the terminal and coming back to CodeWalk no longer erases what was written there. Picking an Antigravity model is now fast and shows your choice at once. Please update if you use both.
