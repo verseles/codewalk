@@ -450,7 +450,18 @@ void defineFakeClaudeScenarios() {
             'kind': 'interactive',
           },
         ]);
+        // Creating may still hold its watch (ClaudeSlot.create), which this
+        // open then shares; that watch re-reads owners on reuse instead of
+        // waiting for runTick to notice the killed run, so this first handle
+        // turns read-only.
         final waiting = await open(h, ref);
+        await until(
+          () =>
+              waiting.current.state!.info!.ownership.kind ==
+                  OwnershipKind.runningElsewhere &&
+              waiting.outbox == null,
+          'foreign owner seen',
+        );
         final ownership = waiting.current.state!.info!.ownership;
         expect(ownership.kind, OwnershipKind.runningElsewhere);
         expect(ownership.proof?.source, 'claude-agents');
@@ -477,6 +488,15 @@ void defineFakeClaudeScenarios() {
 
         target.setAgents(const []);
         final resumed = await open(h, ref);
+        // A watch still held from creating re-reads its owners in the
+        // background on this open.
+        await until(
+          () =>
+              resumed.current.state!.info!.ownership.kind !=
+                  OwnershipKind.runningElsewhere &&
+              resumed.outbox != null,
+          'foreign owner gone',
+        );
         expect(
           resumed.current.state!.info!.ownership.kind,
           isNot(OwnershipKind.runningElsewhere),

@@ -13,6 +13,7 @@ import 'claude_protocol.dart';
 import 'claude_runs.dart';
 import 'claude_scripts.dart';
 import 'claude_session_engine.dart';
+import 'claude_session_owners.dart';
 import 'claude_session_observed.dart';
 import 'claude_session_support.dart';
 
@@ -222,6 +223,9 @@ class ClaudeSessionsCore with ClaudeSessionEngine, ClaudeSessionFork {
     if (known != null) {
       known.holds++;
       observeListed(ref, title: title, directory: directory);
+      // The watch may predate a foreign `claude` taking the session, as when
+      // creating still holds it.
+      scheduleOwnershipRefresh(ref, known);
       return;
     }
     store.open(ref);
@@ -1449,6 +1453,26 @@ final class ClaudeWatch {
   bool diedNeedsResync = false;
   String? launchRefusal;
   Future<void>? pendingContextUsage;
+  bool ownershipRefreshing = false;
+  bool ownershipRefreshAgain = false;
+
+  /// Owner reads claim [ownerEpoch] when they start; one older than the
+  /// newest applied ([appliedOwnerEpoch]) leaves the state as it is.
+  int ownerEpoch = 0;
+  int appliedOwnerEpoch = 0;
+
+  /// Bumped when a launch, an adoption or an end changes the run: listings
+  /// begun before then predate it.
+  int runEpoch = 0;
+
+  /// The launch in progress, shared by concurrent sends.
+  Future<ClaudeRun?>? launch;
+
+  /// While the launch script runs, owner listings may show our new process as
+  /// foreign or miss it: they are dropped, and the launch reads again.
+  bool launching = false;
+  bool ownerReadDropped = false;
+  bool ownerSeenInLaunch = false;
   final requests = <String, PermissionRequest>{};
   final resolved = <String>{};
   final pendingControls = <String, Completer<ControlAnswer?>>{};

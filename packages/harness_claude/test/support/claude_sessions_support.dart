@@ -103,6 +103,9 @@ final class FakeClaudeHistory implements ClaudeHistoryPages {
   final olderCalls = <String>[];
   bool failNewest = false;
 
+  /// Holds the next [newest] read until it completes.
+  Completer<void>? holdNewest;
+
   void setNewest(
     String sessionId,
     List<TimelineItem> items, {
@@ -133,6 +136,9 @@ final class FakeClaudeHistory implements ClaudeHistoryPages {
   @override
   Future<ClaudeHistoryPage?> newest(String sessionId) async {
     newestCalls.add(sessionId);
+    final hold = holdNewest;
+    holdNewest = null;
+    await hold?.future;
     if (failNewest) throw StateError('history read failed');
     final page = newestPages[sessionId];
     if (page == null) return null;
@@ -229,6 +235,40 @@ List<String> journalLines(ClaudeRun run) {
   return file.readAsLinesSync();
 }
 
+List<String> _contextUsageLines(ClaudeRun run) => [
+  for (final line in journalLines(run))
+    if (line.contains('"subtype":"get_context_usage"')) line,
+];
+
+/// How many `get_context_usage` requests [run]'s journal holds.
+int contextUsageRequests(ClaudeRun run) => _contextUsageLines(run).length;
+
+/// How many `get_context_usage` requests follow the prompt [id] in [run]'s
+/// journal; -1 when the prompt is not there.
+int contextUsageRequestsAfter(ClaudeRun run, CommandId id) {
+  final journal = journalLines(run);
+  final uuid = claudeMessageUuid(id);
+  final at = journal.indexWhere((line) => line.contains('"uuid":"$uuid"'));
+  if (at < 0) return -1;
+  return journal
+      .skip(at + 1)
+      .where((line) => line.contains('"subtype":"get_context_usage"'))
+      .length;
+}
+
+/// Whether [run] asked for context usage and every request has its answer
+/// in out.jsonl.
+bool contextUsageAnswered(ClaudeRun run) {
+  final asked = _contextUsageLines(run);
+  if (asked.isEmpty) return false;
+  final out = File('${run.runDir}/out.jsonl').readAsStringSync();
+  return asked.every(
+    (line) => out.contains(
+      '"request_id":"${(jsonDecode(line) as Map)['request_id']}"',
+    ),
+  );
+}
+
 ClaudeRun? liveRunOf(ClaudeSessions sessions, SessionRef ref) =>
     sessions.liveRun(ref);
 
@@ -250,9 +290,20 @@ final class TrackingClaudeShell implements ClaudeShell {
   Future<void> Function()? beforeListRuns;
   void Function(List<String> args)? beforeStop;
 
+  /// One-shot gates: the next call of a script waits for its hook first.
+  final beforeOnce = <String, Future<void> Function()>{};
+
+  /// One-shot gates: the next call of a script has run, but returns only
+  /// after its hook.
+  final afterOnce = <String, Future<void> Function()>{};
+
+  /// Calls that returned, per script.
+  final finished = <String, int>{};
+
   @override
-  Future<ClaudeProcess> start(String script, List<String> args) {
+  Future<ClaudeProcess> start(String script, List<String> args) async {
     if (script == claudeFollowScript) followStarts++;
+    await beforeOnce.remove(script)?.call();
     return inner.start(script, args);
   }
 
@@ -294,7 +345,20 @@ final class TrackingClaudeShell implements ClaudeShell {
     if (script == claudeStopScript && beforeStop != null) {
       beforeStop!(args);
     }
-    return inner.run(script, args, stdin: stdin, timeout: timeout);
+    await beforeOnce.remove(script)?.call();
+    try {
+      final after = afterOnce.remove(script);
+      final result = await inner.run(
+        script,
+        args,
+        stdin: stdin,
+        timeout: timeout,
+      );
+      await after?.call();
+      return result;
+    } finally {
+      finished[script] = (finished[script] ?? 0) + 1;
+    }
   }
 }
 

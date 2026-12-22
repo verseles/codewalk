@@ -492,8 +492,12 @@ final class ClaudeRuns {
     );
   }
 
-  Future<List<ClaudeRunInfo>> listRuns() async {
-    final result = await shell.run(claudeRunsScript, const []);
+  Future<List<ClaudeRunInfo>> listRuns({Duration? timeout}) async {
+    final result = await shell.run(
+      claudeRunsScript,
+      const [],
+      timeout: timeout,
+    );
     if (result.exitCode != 0) {
       throw ClaudeRunException(
         'runs failed',

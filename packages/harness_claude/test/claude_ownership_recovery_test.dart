@@ -1110,8 +1110,8 @@ void main() {
       );
 
       test(
-        'a run adopted by an ownership tick during its launch is not stopped '
-        'and the send succeeds',
+        'an ownership tick during a launch adopts and stops nothing, and the '
+        'send succeeds',
         () async {
           final harness = makeSessionsHarness(shell);
           final history = FakeClaudeHistory();
@@ -1132,10 +1132,11 @@ void main() {
           final ref = sessionRef(claudeUuid());
           sessions.watch(ref, directory: harness.project.path);
           await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
-          String? adoptedId;
+          var ticked = false;
           gateShell.afterLaunch = () async {
             await sessions.ownershipTick();
-            adoptedId = sessions.watches[ref]?.run?.runId;
+            expect(sessions.watches[ref]?.run, isNull);
+            ticked = true;
           };
           final sending = sessions.send(
             ref,
@@ -1146,13 +1147,13 @@ void main() {
           gateShell.release!.complete();
           final receipt = await sending;
           expect(receipt.state.known, ReceiptState.accepted);
-          expect(adoptedId, isNotNull);
-          expect(sessions.liveRun(ref)?.runId, adoptedId);
+          expect(ticked, isTrue);
+          expect(sessions.liveRun(ref), isNotNull);
           expect(tracking.counts[claudeStopScript] ?? 0, 0);
           await waitFor(
             () => _hasAssistant(sessions, ref),
             timeout: const Duration(seconds: 8),
-            reason: 'answer on the adopted run',
+            reason: 'answer on the launched run',
           );
         },
       );

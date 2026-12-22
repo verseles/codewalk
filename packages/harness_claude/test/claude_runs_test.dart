@@ -349,7 +349,7 @@ void main() {
 
       test('an identical retry of a reserved but undelivered answer completes '
           'delivery', () async {
-        final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+        final temp = claudeTestTemp('cc-shim-');
         addTearDown(() => temp.deleteSync(recursive: true));
         final shim = Directory('${temp.path}/bin')..createSync();
         final realCat =
@@ -884,7 +884,7 @@ exec "$REAL_CAT" "$@"
 
       test('a post-launch metadata failure stops the verified child before '
           'removing the run directory', () async {
-        final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+        final temp = claudeTestTemp('cc-shim-');
         addTearDown(() => temp.deleteSync(recursive: true));
         final shim = Directory('${temp.path}/bin')..createSync();
         final realMv =
@@ -1055,7 +1055,7 @@ exec "$REAL_MV" "$@"
       test(
         'a reaper leaves a lock that changed owner after it was observed',
         () async {
-          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          final temp = claudeTestTemp('cc-shim-');
           addTearDown(() => temp.deleteSync(recursive: true));
           final shim = Directory('${temp.path}/bin')..createSync();
           final realCat =
@@ -1204,7 +1204,7 @@ exec "$REAL_CAT" "$@"''');
       test(
         'a paused reaper claim is not taken over while the launch lock is stale',
         () async {
-          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          final temp = claudeTestTemp('cc-shim-');
           addTearDown(() => temp.deleteSync(recursive: true));
           final shim = Directory('${temp.path}/bin')..createSync();
           final realMkdir =
@@ -1277,7 +1277,7 @@ exit 0
       test(
         'a paused reaper claim is not taken over while the writer lock is stale',
         () async {
-          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          final temp = claudeTestTemp('cc-shim-');
           addTearDown(() => temp.deleteSync(recursive: true));
           final shim = Directory('${temp.path}/bin')..createSync();
           final realMkdir =

@@ -1370,6 +1370,17 @@ class FakeSession:
         rest = float(os.environ.get("FAKE_CLAUDE_SLOW_DELAY", "0.02"))
         return first, rest
 
+    def hold_slow(self) -> None:
+        # A test that races the slow turn (queue, then cancel) names a file
+        # here; the turn keeps reading input after its first chunk until the
+        # file exists, so the race does not depend on how fast the host is.
+        path = os.environ.get("FAKE_CLAUDE_SLOW_HOLD_FILE")
+        if not path:
+            return
+        while not os.path.exists(path) and not self.interrupted and not self.eof:
+            if self.pump(0.05) == "line":
+                self.drain_inputs()
+
     def run_slow(self, command_uuid: str) -> None:
         self.begin_model_call()
         message_id = f"msg_{uuid.uuid4().hex}"
@@ -1385,6 +1396,8 @@ class FakeSession:
                 break
             self.emit_stream_text_delta(message_id, chunk)
             partial += chunk
+            if index == 0:
+                self.hold_slow()
             wait = first_delay if index == 0 else rest_delay
             if wait > 0:
                 result = self.pump(wait)

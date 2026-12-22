@@ -285,10 +285,15 @@ void main() {
       });
 
       test('queued sends wait and cancelQueued cancels the second', () async {
+        // The slow turn holds until the cancel is seen, however long each
+        // send takes on this host.
+        final hold = File('${claudeTestTemp('cc-hold-').path}/release');
+        addTearDown(() => hold.parent.deleteSync(recursive: true));
         final t = setup(
           extraEnv: {
             'FAKE_CLAUDE_SLOW_FIRST_DELAY': '0.05',
-            'FAKE_CLAUDE_SLOW_DELAY': '0.1',
+            'FAKE_CLAUDE_SLOW_DELAY': '0.01',
+            'FAKE_CLAUDE_SLOW_HOLD_FILE': hold.path,
           },
         );
         final created = await t.sessions.create(project: projectRef(t.harness));
@@ -349,6 +354,7 @@ void main() {
           ),
           reason: 'second cancelled',
         );
+        hold.writeAsStringSync('');
         await waitForStore(
           t.sessions,
           ref,
@@ -366,15 +372,44 @@ void main() {
               s.execution?.kind.known == ExecutionKind.idle,
           reason: 'first queued ran',
         );
+        // The fake runs its queue in order, so a cancelled B that ran anyway
+        // would answer before this barrier does. The barrier is a slow turn,
+        // whose words differ from A's and B's '391'.
+        int answers(SessionState s, String marker) => s.timeline
+            .whereType<AssistantText>()
+            .where((item) => item.complete && item.text.contains(marker))
+            .length;
+        await t.sessions.send(
+          ref,
+          const CommandId('barrier'),
+          text: 'SCRIPT:slow',
+        );
+        await waitForStore(
+          t.sessions,
+          ref,
+          (s) =>
+              answers(s, 'word39') == 2 &&
+              s.execution?.kind.known == ExecutionKind.idle,
+          reason: 'barrier answered',
+        );
+        final settled = t.sessions.store.peek(ref)!;
+        expect(answers(settled, '391'), 1, reason: 'A only, never B');
+        expect(
+          settled.timeline
+              .whereType<UserInput>()
+              .firstWhere((item) => item.id.value == uuidB)
+              .delivery
+              .known,
+          DeliveryState.cancelled,
+        );
       });
 
       test('interrupt mid-turn ends with an interrupted outcome', () async {
-        final t = setup(
-          extraEnv: {
-            'FAKE_CLAUDE_SLOW_FIRST_DELAY': '0.2',
-            'FAKE_CLAUDE_SLOW_DELAY': '0.05',
-          },
-        );
+        // Never created: only the interrupt ends the slow turn, however long
+        // it takes to arrive on this host.
+        final hold = File('${claudeTestTemp('cc-hold-').path}/release');
+        addTearDown(() => hold.parent.deleteSync(recursive: true));
+        final t = setup(extraEnv: {'FAKE_CLAUDE_SLOW_HOLD_FILE': hold.path});
         final created = await t.sessions.create(project: projectRef(t.harness));
         final ref = created.ref;
         await waitFor(() => t.sessions.catalog(ref) != null);

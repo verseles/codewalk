@@ -7,6 +7,7 @@ import 'claude_protocol.dart';
 import 'claude_runs.dart';
 import 'claude_session_core.dart';
 import 'claude_session_engine.dart';
+import 'claude_session_owners.dart';
 import 'claude_session_support.dart';
 
 const _goalObjectiveLimit = 4000;
@@ -50,6 +51,57 @@ extension ClaudeSessionObserved on ClaudeSessionEngine {
       ),
     );
     mark(ref);
+  }
+
+  /// Reads [ref]'s owners again in the background, as when a reused watch
+  /// opens or a run ends on its own: a foreign `claude` may hold the session
+  /// now. One read runs at a time; requests made while it runs, up to the
+  /// moment it ends, coalesce into one more read after it. A failed read
+  /// keeps whatever ownership was known.
+  void scheduleOwnershipRefresh(SessionRef ref, ClaudeWatch watch) {
+    if (closed || !isCurrentWatch(ref, watch)) return;
+    if (watch.ownershipRefreshing) {
+      watch.ownershipRefreshAgain = true;
+      return;
+    }
+    watch.ownershipRefreshing = true;
+    unawaited(_refreshOwners(ref, watch));
+  }
+
+  Future<void> _refreshOwners(SessionRef ref, ClaudeWatch watch) async {
+    try {
+      do {
+        watch.ownershipRefreshAgain = false;
+        try {
+          await watch.hydrateFuture;
+        } on Object {
+          // The hydration reports its own failure.
+        }
+        // A hydration still reading (a resync) reads the owners itself.
+        if (closed ||
+            !isCurrentWatch(ref, watch) ||
+            watch.phase == ClaudeWatchPhase.reading) {
+          return;
+        }
+        try {
+          await refreshOwnershipFor(
+            ref,
+            watch,
+            adopt: false,
+            keepUnknown: true,
+          );
+        } on Object {
+          return;
+        }
+        if (closed || !isCurrentWatch(ref, watch)) return;
+        reassertOwnerTitle(ref, watch);
+      } while (watch.ownershipRefreshAgain);
+    } finally {
+      // Cleared with no await after the last check, so no request is lost.
+      watch
+        ..ownershipRefreshing = false
+        ..ownershipRefreshAgain = false;
+    }
   }
 
   /// Re-asserts an external owner's name over a title a hydration or a list

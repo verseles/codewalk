@@ -54,7 +54,7 @@ void main() {
           final gnu = await local.run(claudeSessionsScript, [config]);
           expect(gnu.exitCode, 0, reason: gnu.stderrText);
 
-          final temp = Directory('/tmp/opencode').createTempSync('cc-find-');
+          final temp = claudeTestTemp('cc-find-');
           addTearDown(() => temp.deleteSync(recursive: true));
           final fakeFind = File('${temp.path}/find')
             ..writeAsStringSync('#!/bin/sh\nexit 1\n');
@@ -115,7 +115,7 @@ void main() {
             );
         newlineFile.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 40));
 
-        final temp = Directory('/tmp/opencode').createTempSync('cc-find-');
+        final temp = claudeTestTemp('cc-find-');
         addTearDown(() => temp.deleteSync(recursive: true));
         final fakeFind = File('${temp.path}/find')
           ..writeAsStringSync('#!/bin/sh\nexit 1\n');
@@ -209,7 +209,7 @@ void main() {
           victim.writeAsStringSync('${jsonEncode(longLine)}\n');
           victim.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 10));
 
-          final temp = Directory('/tmp/opencode').createTempSync('cc-cut-');
+          final temp = claudeTestTemp('cc-cut-');
           addTearDown(() => temp.deleteSync(recursive: true));
           final realSort =
               (Process.runSync('/bin/sh', ['-c', 'command -v sort']).stdout
@@ -298,7 +298,7 @@ exit \$status
         Link('${internal.path}/$linkId.jsonl').createSync(directFile.path);
         Link('$config/projects/-loop').createSync('$config/projects');
 
-        final temp = Directory('/tmp/opencode').createTempSync('cc-link-');
+        final temp = claudeTestTemp('cc-link-');
         addTearDown(() => temp.deleteSync(recursive: true));
         final fakeFind = File('${temp.path}/find')
           ..writeAsStringSync('#!/bin/sh\nexit 1\n');
@@ -381,7 +381,7 @@ exit \$status
         file.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 10));
         Link('$config/projects/-trailing').createSync(sibling.path);
 
-        final temp = Directory('/tmp/opencode').createTempSync('cc-link-');
+        final temp = claudeTestTemp('cc-link-');
         addTearDown(() => temp.deleteSync(recursive: true));
         final fakeFind = File('${temp.path}/find')
           ..writeAsStringSync('#!/bin/sh\nexit 1\n');
@@ -429,7 +429,7 @@ exit \$status
         victim.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 10));
         expect(victim.lengthSync(), greaterThan(8192));
 
-        final temp = Directory('/tmp/opencode').createTempSync('cc-cut-');
+        final temp = claudeTestTemp('cc-cut-');
         addTearDown(() => temp.deleteSync(recursive: true));
         final realSort =
             (Process.runSync('/bin/sh', ['-c', 'command -v sort']).stdout
@@ -491,7 +491,7 @@ exit \$status
           );
           plain.setLastModifiedSync(DateTime.utc(2026, 1, 1, 0, 0, 10));
 
-          final temp = Directory('/tmp/opencode').createTempSync('cc-awk-');
+          final temp = claudeTestTemp('cc-awk-');
           addTearDown(() => temp.deleteSync(recursive: true));
           final realAwk =
               (Process.runSync('/bin/sh', ['-c', 'command -v awk']).stdout

@@ -425,6 +425,17 @@ void defineSharedClaudeScenarios({
     );
 
     test('a second send while busy is queued and can be cancelled', () async {
+      // The fake's slow turn holds until the cancel is seen, however long
+      // each send takes on this host; the live rig ignores the variable.
+      final temp = (Directory(
+        '/tmp/opencode',
+      )..createSync(recursive: true)).createTempSync('cc-hold-');
+      final hold = File('${temp.path}/release');
+      target.environment['FAKE_CLAUDE_SLOW_HOLD_FILE'] = hold.path;
+      addTearDown(() {
+        target.environment.remove('FAKE_CLAUDE_SLOW_HOLD_FILE');
+        temp.deleteSync(recursive: true);
+      });
       final h = await openHarness();
       final (_, handle) = await create(h);
       await send(h, handle, 'SCRIPT:slow');
@@ -455,6 +466,7 @@ void defineSharedClaudeScenarios({
         ),
         'queued prompt cancelled',
       );
+      hold.writeAsStringSync('');
       await until(
         () =>
             !handle.canStop &&

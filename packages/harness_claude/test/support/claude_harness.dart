@@ -18,6 +18,12 @@ Directory repoRoot() {
   return root;
 }
 
+/// A fresh temporary directory under `/tmp/opencode`, which a clean CI runner
+/// does not have until some test creates it.
+Directory claudeTestTemp(String prefix) => (Directory(
+  '/tmp/opencode',
+)..createSync(recursive: true)).createTempSync(prefix);
+
 String fakeClaudePath() => '${repoRoot().path}/tool/claude/fake_claude.py';
 
 const _safePath =
@@ -65,8 +71,7 @@ final class TestHarness {
     bool installClaude = true,
     String? projectName,
   }) {
-    Directory('/tmp/opencode').createSync(recursive: true);
-    final temp = Directory('/tmp/opencode').createTempSync('cc-harness-');
+    final temp = claudeTestTemp('cc-harness-');
     final home = Directory('${temp.path}/home')..createSync(recursive: true);
     final state = Directory('${temp.path}/state')..createSync(recursive: true);
     final config = Directory('${temp.path}/config')

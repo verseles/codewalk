@@ -1097,7 +1097,7 @@ void main() {
           '$config/projects/-recording-project/$victimId.jsonl',
         );
         victim.writeAsStringSync('${jsonEncode(user)}\n');
-        final temp = Directory('/tmp/opencode').createTempSync('cc-head-');
+        final temp = claudeTestTemp('cc-head-');
         addTearDown(() => temp.deleteSync(recursive: true));
         final realSort =
             (Process.runSync('/bin/sh', ['-c', 'command -v sort']).stdout
@@ -1254,7 +1254,7 @@ exit \$status
         });
         // Every path the script stats goes through this log: subagent files
         // must never even be looked at, not merely be left out of the output.
-        final temp = Directory('/tmp/opencode').createTempSync('cc-list-');
+        final temp = claudeTestTemp('cc-list-');
         addTearDown(() => temp.deleteSync(recursive: true));
         final realStat =
             (Process.runSync('/bin/sh', ['-c', 'command -v stat']).stdout

@@ -25,7 +25,7 @@ void main() {
       test(
         'reaping a stale empty launch lock keeps a fresh lock in place',
         () async {
-          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          final temp = claudeTestTemp('cc-shim-');
           addTearDown(() => temp.deleteSync(recursive: true));
           final shim = Directory('${temp.path}/bin')..createSync();
           final realMkdir =
@@ -102,7 +102,7 @@ exit 0
       test(
         'reaping a stale empty writer lock keeps a fresh lock in place',
         () async {
-          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          final temp = claudeTestTemp('cc-shim-');
           addTearDown(() => temp.deleteSync(recursive: true));
           final shim = Directory('${temp.path}/bin')..createSync();
           final realMkdir =

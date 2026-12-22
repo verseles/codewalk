@@ -15,11 +15,21 @@ import 'claude_session_scripts.dart';
 import 'claude_session_support.dart';
 import 'claude_session_core.dart';
 import 'claude_session_observed.dart';
+import 'claude_session_owners.dart';
 
 /// Whether [watch] follows its own live run and may write to our FIFO even
 /// while an ownership read fails.
 bool claudeAttachedOwnRun(ClaudeWatch watch) =>
     !watch.readOnly && watch.run != null && watch.attached;
+
+/// Run ends that CodeWalk caused, or whose caller re-reads owners next.
+const _endsRecheckedByCaller = {
+  'stopped',
+  'rotated',
+  'unwatched-idle',
+  'dead-before-send',
+  'dead-before-retry',
+};
 
 /// Hydration, following, re-attachment and run lifecycle of [ClaudeSessions].
 mixin ClaudeSessionEngine {
@@ -102,36 +112,16 @@ mixin ClaudeSessionEngine {
       store.startHydration(ref, generation: generation, readStart: readStart);
       await detach(ref, watch);
       if (!isCurrentWatch(ref, watch) || watch.generation != gen) return;
-      final (foundAgents, foundInfos) = await _ownershipListings();
+      final claim = claimOwnerRead(watch);
+      final listings = await ownershipListings();
       if (!isCurrentWatch(ref, watch) || watch.generation != gen) return;
+      final (foundAgents, foundInfos) = listings;
       final agents = foundAgents ?? const <ClaudeAgent>[];
       final infos = foundInfos ?? const <ClaudeRunInfo>[];
       final known = foundAgents != null && foundInfos != null;
       final ownInfo = claudeFindLiveRunInfo(ref, infos);
-      final ownPids = claudeOwnPids(
-        ref,
-        infos,
-        watchRunPid: watch.runPid,
-        hasRun: watch.run != null,
-      );
-      final external = known
-          ? claudeExternalOwner(ref, agents, ownPids)
-          : watch.externalOwner;
-      final ownership = known
-          ? claudeOwnership(
-              now: now(),
-              external: external,
-              ownLive: ownInfo != null,
-              runId: ownInfo?.runId,
-            )
-          : watch.ownership ??
-                claudeOwnership(
-                  now: now(),
-                  external: external,
-                  ownLive: ownInfo != null,
-                  runId: ownInfo?.runId,
-                );
-      watch.ownershipUnknown = !known;
+      final listedOwner = externalOwnerIn(ref, watch, listings);
+      dropDuringLaunch(watch, listedOwner);
       if (watch.directory == null) {
         for (final agent in agents) {
           if (agent.sessionId == ref.nativeId && agent.cwd != null) {
@@ -147,10 +137,42 @@ mixin ClaudeSessionEngine {
         if (isCurrentWatch(ref, watch) && watch.generation == gen) {
           watch.phase = ClaudeWatchPhase.failed;
           mark(ref);
+          // The owners were read even though the history was not.
+          final blocked = await applyOwners(
+            ref,
+            watch,
+            claim,
+            listings,
+            adopt: false,
+          );
+          if (blocked == null) scheduleOwnershipRefresh(ref, watch);
         }
         return;
       }
       if (!isCurrentWatch(ref, watch) || watch.generation != gen) return;
+      // While history was read, a launch, an adoption or an end may have
+      // changed the run: leave it alone and read the owners again.
+      final launching = dropDuringLaunch(watch, listedOwner);
+      final runChanged = launching || claim.runs != watch.runEpoch;
+      // A newer read may have applied: its owners stand.
+      final superseded = runChanged || claim.epoch < watch.appliedOwnerEpoch;
+      if (!superseded) {
+        watch
+          ..appliedOwnerEpoch = claim.epoch
+          ..ownershipUnknown = !known;
+        if (known) watch.externalOwner = listedOwner;
+      }
+      final external = watch.externalOwner;
+      final previous = watch.ownership;
+      final ownership =
+          previous != null && (runChanged || watch.ownershipUnknown)
+          ? previous
+          : claudeOwnership(
+              now: now(),
+              external: external,
+              ownLive: runChanged ? watch.run != null : ownInfo != null,
+              runId: runChanged ? watch.run?.runId : ownInfo?.runId,
+            );
       watch.directory ??= page?.directory;
       final ownerName = external?.name;
       if (ownerName != null) {
@@ -204,33 +226,44 @@ mixin ClaudeSessionEngine {
       );
       observeHydratedGoal(ref, watch, page?.goal);
       watch
-        ..catalog = null
         ..ownership = ownership
-        ..externalOwner = external
         ..readOnly = external != null
-        ..requests.clear()
-        ..resolved.clear()
         ..resyncRequested = false
-        ..loadingOlder = false
-        ..cursor = null
-        ..catchupBoundary = null
-        ..run = null
-        ..runPid = null
-        ..attached = false
-        ..diedNeedsResync = false;
-      cancelStop(watch);
-      failPendingControls(watch);
-      watch.events = ClaudeEvents(
-        session: ref,
-        version: version,
-        previousCostUsd: !firstRun && ownInfo != null && ownInfo.outSize > 0
-            ? null
-            : 0,
-        rememberImage: rememberImage,
-        plan: page?.plan,
-      );
+        ..loadingOlder = false;
+      if (!runChanged) {
+        watch
+          ..catalog = null
+          ..requests.clear()
+          ..resolved.clear()
+          ..cursor = null
+          ..catchupBoundary = null
+          ..run = null
+          ..runPid = null
+          ..attached = false
+          ..diedNeedsResync = false;
+        cancelStop(watch);
+        failPendingControls(watch);
+        watch.events = ClaudeEvents(
+          session: ref,
+          version: version,
+          previousCostUsd: !firstRun && ownInfo != null && ownInfo.outSize > 0
+              ? null
+              : 0,
+          rememberImage: rememberImage,
+          plan: page?.plan,
+        );
+      }
       watch.syncedAt = now();
-      if (known && external == null && ownInfo != null && attach) {
+      final changedRun = runChanged ? watch.run : null;
+      if (changedRun != null) {
+        if (attach && !launching && !watch.attached && !watch.reattachPending) {
+          await startFollower(ref, watch, changedRun, cursor: watch.cursor);
+        }
+      } else if (!runChanged &&
+          external == null &&
+          !watch.ownershipUnknown &&
+          ownInfo != null &&
+          attach) {
         ClaudeRun? run;
         try {
           run = await runs.open(sessionId: ref.nativeId, runId: ownInfo.runId);
@@ -239,7 +272,10 @@ mixin ClaudeSessionEngine {
         }
         if (run != null &&
             isCurrentWatch(ref, watch) &&
-            watch.generation == gen) {
+            watch.generation == gen &&
+            !watch.readOnly &&
+            !watch.launching &&
+            claim.runs == watch.runEpoch) {
           watch
             ..run = run
             ..runPid = ownInfo.meta?.pid;
@@ -254,6 +290,7 @@ mixin ClaudeSessionEngine {
       if (isCurrentWatch(ref, watch) && watch.generation == gen) {
         watch.phase = ClaudeWatchPhase.live;
         mark(ref);
+        if (runChanged && !launching) scheduleOwnershipRefresh(ref, watch);
       }
     } on Object {
       if (isCurrentWatch(ref, watch) && watch.generation == gen) {
@@ -439,13 +476,13 @@ mixin ClaudeSessionEngine {
             watch.reconnectToken != token) {
           return;
         }
-        if (watch.ownershipUnknown) {
+        if (watch.readOnly) return;
+        if (blocked) {
           delay = Duration(
             milliseconds: min(2000, max(10, delay.inMilliseconds * 2)),
           );
           continue;
         }
-        if (blocked || watch.readOnly) return;
         final status = await safeState(run);
         if (!isCurrentWatch(ref, watch) ||
             watch.run != run ||
@@ -570,6 +607,7 @@ mixin ClaudeSessionEngine {
       reason == null ? 'run.ended' : 'run.ended:$reason',
     );
     watch
+      ..runEpoch += 1
       ..run = null
       ..runPid = null
       ..cursor = null
@@ -617,6 +655,11 @@ mixin ClaudeSessionEngine {
     lists.add(ClaudeListChange.sessions);
     lists.add(ClaudeListChange.activity);
     mark(ref);
+    // A run that ended on its own may have made way for a foreign `claude`;
+    // the send paths re-read owners before launching again.
+    if (!_endsRecheckedByCaller.contains(reason)) {
+      scheduleOwnershipRefresh(ref, watch);
+    }
   }
 
   // --- frames ---------------------------------------------------------------
@@ -790,6 +833,8 @@ mixin ClaudeSessionEngine {
     watch.launchRefusal = null;
     if (watch.readOnly || watch.ownershipUnknown) return null;
     if (claudeValidateLaunchSelection(watch.selection) != null) return null;
+    final open = watch.launch;
+    if (open != null) return open;
     final existing = watch.run;
     if (existing != null) {
       final pending = watch.pendingContextUsage;
@@ -910,22 +955,44 @@ mixin ClaudeSessionEngine {
     return launchResume(ref, watch, resolved);
   }
 
+  /// Launches [ref]'s next run, or joins the launch already in progress.
   Future<ClaudeRun?> launchResume(
     SessionRef ref,
     ClaudeWatch watch,
     String? resolved,
   ) async {
     if (watch.readOnly || watch.ownershipUnknown) return null;
+    final open = watch.launch;
+    if (open != null) return open;
     if (watch.run != null) return watch.run;
     if (resolved == null) {
       watch.launchRefusal = 'projectDirectoryUnavailable';
       return null;
     }
-    final chosen = watch.selection;
-    if (claudeValidateLaunchSelection(chosen) != null) return null;
-    final ClaudeRun run;
+    if (claudeValidateLaunchSelection(watch.selection) != null) return null;
+    final launch = _launch(ref, watch, resolved);
+    watch.launch = launch;
     try {
-      run = await runs.launch(
+      return await launch;
+    } finally {
+      watch.launch = null;
+    }
+  }
+
+  Future<ClaudeRun?> _launch(
+    SessionRef ref,
+    ClaudeWatch watch,
+    String projectDir,
+  ) async {
+    final chosen = watch.selection;
+    ClaudeRun? launched;
+    var alreadyLive = false;
+    watch
+      ..launching = true
+      ..ownerReadDropped = false
+      ..ownerSeenInLaunch = false;
+    try {
+      launched = await runs.launch(
         claudePath: claudePath,
         sessionId: ref.nativeId,
         runId: claudeNewId(),
@@ -934,35 +1001,61 @@ mixin ClaudeSessionEngine {
         model: claudeLaunchModel(chosen.modelId),
         effort: chosen.effort,
         agent: chosen.agentId,
-        projectDir: resolved,
+        projectDir: projectDir,
       );
     } on ClaudeRunException catch (error) {
-      if (error.exitCode == 4) {
-        return adoptLiveRun(ref, watch);
-      }
-      return null;
+      alreadyLive = error.exitCode == 4;
     } on Object {
-      return null;
+      // Refused below: nothing was launched.
     }
-    final current = watches[ref];
-    final held = watch.run?.runId == run.runId
-        ? watch.run
-        : current?.run?.runId == run.runId
-        ? current!.run
-        : null;
-    if (held != null) return held;
-    if (!identical(current, watch)) {
-      await _stopDiscardedRun(ref, run);
-      return null;
+    // No await between here and placing the run, so no listing slips between.
+    watch
+      ..launching = false
+      ..runEpoch += 1;
+    if (launched != null) {
+      final current = watches[ref];
+      if (!identical(current, watch)) {
+        // A replacement watch may have adopted this very run.
+        if (current?.run?.runId == launched.runId) return current!.run;
+        await _stopDiscardedRun(ref, launched);
+        return null;
+      }
+      final other = watch.run;
+      if (other == null && watch.readOnly) {
+        await _stopDiscardedRun(ref, launched);
+        return null;
+      }
+      if (other == null) {
+        _placeRun(ref, watch, launched);
+      } else if (other.runId != launched.runId) {
+        await _stopDiscardedRun(ref, launched);
+      }
     }
-    if (watch.run != null) {
-      await _stopDiscardedRun(ref, run);
-      return watch.run;
+    if (watch.ownerSeenInLaunch) {
+      // It may be our own process, listed before its run was, or a foreign
+      // one that took the session: one read with the run placed tells.
+      if (await refreshOwnershipFor(ref, watch)) {
+        if (launched != null && watch.readOnly) {
+          await _stopDiscardedRun(ref, launched);
+        }
+        return null;
+      }
+    } else if (watch.ownerReadDropped) {
+      scheduleOwnershipRefresh(ref, watch);
     }
-    if (watch.readOnly) {
-      await _stopDiscardedRun(ref, run);
-      return null;
+    if (alreadyLive) await adoptLiveRun(ref, watch);
+    final run = watch.run;
+    if (run != null && run.runId == launched?.runId && !watch.attached) {
+      await startFollower(ref, watch, run, catchupBoundary: 0);
     }
+    return !isCurrentWatch(ref, watch) ||
+            watch.readOnly ||
+            watch.ownershipUnknown
+        ? null
+        : watch.run;
+  }
+
+  void _placeRun(SessionRef ref, ClaudeWatch watch, ClaudeRun run) {
     watch
       ..run = run
       ..runPid = run.pid
@@ -1000,12 +1093,6 @@ mixin ClaudeSessionEngine {
     }
     lists.add(ClaudeListChange.runs);
     mark(ref);
-    await startFollower(ref, watch, run, catchupBoundary: 0);
-    return !isCurrentWatch(ref, watch) ||
-            watch.readOnly ||
-            watch.ownershipUnknown
-        ? null
-        : watch.run;
   }
 
   /// Best-effort stop for a run launched after its watch stopped being usable.
@@ -1043,6 +1130,7 @@ mixin ClaudeSessionEngine {
     if (!stopped) return false;
     if (watch.run?.runId == run.runId) {
       watch
+        ..runEpoch += 1
         ..run = null
         ..runPid = null
         ..attached = false
@@ -1213,7 +1301,7 @@ mixin ClaudeSessionEngine {
     var runInfos = infos;
     if (runInfos == null) {
       try {
-        runInfos = await runs.listRuns();
+        runInfos = await runs.listRuns(timeout: claudeOwnerReadTimeout);
       } on Object {
         return null;
       }
@@ -1240,6 +1328,7 @@ mixin ClaudeSessionEngine {
     }
     resolveOpenInteractions(ref, watch, 'run.adopted');
     watch
+      ..runEpoch += 1
       ..run = run
       ..runPid = info.meta?.pid
       ..relaunchPending = false
@@ -1279,112 +1368,6 @@ mixin ClaudeSessionEngine {
     return run;
   }
 
-  Future<(List<ClaudeAgent>?, List<ClaudeRunInfo>?)> _ownershipListings({
-    List<ClaudeAgent>? agents,
-    List<ClaudeRunInfo>? infos,
-  }) async {
-    Future<T?> read<T>(Future<T> Function() operation) async {
-      try {
-        return await operation();
-      } on Object {
-        return null;
-      }
-    }
-
-    final (found, runInfos) = await (
-      agents != null
-          ? Future<List<ClaudeAgent>?>.value(agents)
-          : read(() async => claudeParseAgents(await runs.agents(claudePath))),
-      infos != null
-          ? Future<List<ClaudeRunInfo>?>.value(infos)
-          : read(runs.listRuns),
-    ).wait;
-    return (found, runInfos);
-  }
-
-  Future<bool> refreshOwnershipFor(
-    SessionRef ref,
-    ClaudeWatch watch, {
-    List<ClaudeAgent>? agents,
-    List<ClaudeRunInfo>? infos,
-    bool adopt = true,
-  }) async {
-    if (!isCurrentWatch(ref, watch)) return true;
-    final (found, runInfos) = await _ownershipListings(
-      agents: agents,
-      infos: infos,
-    );
-    if (!isCurrentWatch(ref, watch)) return true;
-    if (found == null || runInfos == null) {
-      watch.ownershipUnknown = true;
-      return true;
-    }
-    final ownPids = claudeOwnPids(
-      ref,
-      runInfos,
-      watchRunPid: watch.runPid,
-      hasRun: watch.run != null,
-    );
-    final external = claudeExternalOwner(ref, found, ownPids);
-    final hadExternal = watch.externalOwner != null;
-    final wasUnknown = watch.ownershipUnknown;
-    watch
-      ..ownershipUnknown = false
-      ..externalOwner = external;
-    if (external != null) {
-      watch.readOnly = true;
-      final ownership = claudeOwnership(
-        now: now(),
-        external: external,
-        ownLive: watch.run != null,
-        runId: watch.run?.runId,
-      );
-      setOwnership(ref, watch, ownership);
-      if (watch.attached || watch.run != null) {
-        resolveOpenInteractions(ref, watch, 'external.owner');
-        watch
-          ..run = null
-          ..runPid = null
-          ..cursor = null
-          ..catchupBoundary = null
-          ..attached = false
-          ..requests.clear();
-        cancelStop(watch);
-        failPendingControls(watch);
-        await detach(ref, watch);
-        mark(ref);
-      }
-      return true;
-    }
-    watch.readOnly = false;
-    if (adopt && watch.run == null && !watch.resyncing) {
-      final info = claudeFindLiveRunInfo(ref, runInfos);
-      if (info != null) {
-        await adoptLiveRun(ref, watch, infos: runInfos);
-        if (!isCurrentWatch(ref, watch)) return false;
-      }
-    }
-    final ownLive = watch.run != null;
-    final ownership = claudeOwnership(
-      now: now(),
-      external: null,
-      ownLive: ownLive,
-      runId: watch.run?.runId,
-    );
-    setOwnership(ref, watch, ownership);
-    if (hadExternal && watch.run == null && !watch.resyncing) {
-      scheduleResync(ref, watch, 'owner-ended');
-    }
-    if (wasUnknown &&
-        watch.run != null &&
-        !watch.attached &&
-        !watch.reattachPending &&
-        !watch.resyncing) {
-      await startFollower(ref, watch, watch.run!, cursor: watch.cursor);
-    }
-    return false;
-  }
-
   void setOwnership(SessionRef ref, ClaudeWatch watch, OwnershipInfo info) {
     final previous = watch.ownership;
     watch.ownership = info;
@@ -1410,20 +1393,20 @@ mixin ClaudeSessionEngine {
     if (closed) return;
     final watched = orderedWatches();
     if (watched.isEmpty) return;
-    final (agents, infos) = await _ownershipListings();
-    if (agents == null || infos == null) {
-      for (final ref in watched) {
-        final watch = watches[ref];
-        if (watch == null || closed) continue;
-        watch.ownershipUnknown = true;
-      }
-      return;
+    final claims = <ClaudeWatch, ClaudeOwnerClaim>{};
+    for (final ref in watched) {
+      final watch = watches[ref];
+      if (watch != null) claims[watch] = claimOwnerRead(watch);
     }
+    final listings = await ownershipListings();
     for (final ref in orderedWatches()) {
       final watch = watches[ref];
       if (watch == null || closed) continue;
-      if (watch.phase == ClaudeWatchPhase.reading) continue;
-      await refreshOwnershipFor(ref, watch, agents: agents, infos: infos);
+      final claim = claims[watch];
+      if (claim == null || watch.phase == ClaudeWatchPhase.reading) continue;
+      if (await applyOwners(ref, watch, claim, listings) == null) {
+        scheduleOwnershipRefresh(ref, watch);
+      }
       reassertOwnerTitle(ref, watch);
     }
   }

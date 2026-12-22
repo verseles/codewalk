@@ -630,6 +630,11 @@ void main() {
             reason: 'unwatched turn done',
           );
           final unwatchedRun = secondSessions.liveRun(unwatchedRef)!;
+          // A context-usage answer appended after the backdating undoes it.
+          await waitFor(
+            () => [watchedRun, unwatchedRun].every(contextUsageAnswered),
+            reason: 'context usage answered',
+          );
           secondSessions.unwatch(unwatchedRef);
           await Future<void>.delayed(const Duration(milliseconds: 300));
           for (final run in [watchedRun, unwatchedRun]) {
@@ -1056,40 +1061,6 @@ void main() {
       });
 
       test(
-        'ownership tick calls agents only while a session is watched',
-        () async {
-          final harness = makeSessionsHarness(shell);
-          final history = FakeClaudeHistory();
-          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
-          final runs = ClaudeRuns(
-            shell: tracking,
-            stateRoot: harness.stateRoot,
-          );
-          final sessions = makeSessions(harness, history, runs: runs);
-          addTearDown(() async {
-            await sessions.close();
-            await killAllRuns(harness);
-            await harness.dispose();
-          });
-          await Future<void>.delayed(const Duration(milliseconds: 400));
-          expect(tracking.counts[claudeAgentsScript] ?? 0, 0);
-          final ref = sessionRef(claudeUuid());
-          sessions.watch(ref, directory: harness.project.path);
-          await waitFor(
-            () => (tracking.counts[claudeAgentsScript] ?? 0) >= 2,
-            timeout: const Duration(seconds: 5),
-            reason: 'agents read while watched',
-          );
-          await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
-          sessions.unwatch(ref);
-          await Future<void>.delayed(const Duration(milliseconds: 150));
-          final afterUnwatch = tracking.counts[claudeAgentsScript] ?? 0;
-          await Future<void>.delayed(const Duration(milliseconds: 350));
-          expect(tracking.counts[claudeAgentsScript] ?? 0, afterUnwatch);
-        },
-      );
-
-      test(
         'create launches a fresh session without a pre-launch agents read',
         () async {
           final harness = makeSessionsHarness(shell);
@@ -1273,68 +1244,6 @@ void main() {
       );
 
       test(
-        'ownership turning external during a delayed resolver refuses launch',
-        () async {
-          final harness = makeSessionsHarness(shell);
-          final history = FakeClaudeHistory();
-          final agentsFile = File('${harness.temp.path}/agents.json')
-            ..writeAsStringSync('[]');
-          harness.env['FAKE_CLAUDE_AGENTS_FILE'] = agentsFile.path;
-          final tracking = TrackingClaudeShell(sessionsRuns(harness).shell);
-          final runs = ClaudeRuns(
-            shell: tracking,
-            stateRoot: harness.stateRoot,
-          );
-          final entered = Completer<void>();
-          final release = Completer<void>();
-          final sessions = makeSessions(
-            harness,
-            history,
-            runs: runs,
-            resolveLaunchDirectory: (_) async {
-              entered.complete();
-              await release.future;
-              return harness.project.path;
-            },
-          );
-          addTearDown(() async {
-            await sessions.close();
-            await killAllRuns(harness);
-            await harness.dispose();
-          });
-          final session = claudeUuid();
-          final ref = sessionRef(session);
-          sessions.watch(ref, directory: harness.project.path);
-          await waitFor(() => sessions.phase(ref) == ClaudeWatchPhase.live);
-          final sending = sessions.send(
-            ref,
-            const CommandId('delayed-resolver'),
-            text: 'SCRIPT:text',
-          );
-          await entered.future;
-          agentsFile.writeAsStringSync(
-            jsonEncode([
-              {
-                'pid': 424242,
-                'sessionId': session,
-                'cwd': harness.project.path,
-                'status': 'busy',
-                'kind': 'interactive',
-              },
-            ]),
-          );
-          expect(await sessions.refreshOwnership(ref), isTrue);
-          expect(sessions.isReadOnly(ref), isTrue);
-          release.complete();
-          final receipt = await sending;
-          expect(receipt.state.known, ReceiptState.unavailable);
-          expect(receipt.unavailable?.reason, 'ownershipUnavailable');
-          expect(tracking.launchCalls, 0);
-          expect(await runs.listRuns(), isEmpty);
-        },
-      );
-
-      test(
         'an invalid selection is rejected before any relaunch stop',
         () async {
           final harness = makeSessionsHarness(shell);
@@ -1404,26 +1313,36 @@ void main() {
           reason: 'first turn idle',
         );
         final run = sessions.liveRun(ref)!;
-        await Future<void>.delayed(const Duration(milliseconds: 150));
-        int usageRequests() => journalLines(run)
-            .where((line) => line.contains('"subtype":"get_context_usage"'))
-            .length;
-        final before = usageRequests();
-        expect(before, 1);
+        // Written by a script, which can take most of a second on a slow host.
+        await waitFor(() => contextUsageAnswered(run), reason: 'first usage');
+        expect(contextUsageRequests(run), 1);
         await sessions.refresh(ref);
         await waitFor(() => sessions.isAttached(ref));
-        await Future<void>.delayed(const Duration(milliseconds: 250));
-        expect(usageRequests(), before);
+        final second = claudeMessageUuid(const CommandId('second'));
         await sessions.send(
           ref,
           const CommandId('second'),
           text: 'SCRIPT:text',
         );
+        await waitForStore(
+          sessions,
+          ref,
+          (s) =>
+              s.execution?.kind.known == ExecutionKind.idle &&
+              s.timeline
+                  .skipWhile((i) => i.id.value != second)
+                  .any((i) => i is AssistantText && i.complete),
+          reason: 'second turn idle',
+        );
         await waitFor(
-          () => usageRequests() > before,
+          () => contextUsageRequests(run) > 1 && contextUsageAnswered(run),
           timeout: const Duration(seconds: 5),
           reason: 'context usage after a new result',
         );
+        // Exactly one request follows the second prompt: the catch-up after
+        // refresh asked for none.
+        expect(contextUsageRequestsAfter(run, const CommandId('second')), 1);
+        expect(contextUsageRequests(run), 2);
       });
     });
 

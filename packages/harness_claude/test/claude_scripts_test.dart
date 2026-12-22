@@ -27,7 +27,7 @@ void main() {
         for (final path in ['/bin/bash', '/bin/dash', '/usr/bin/zsh']) {
           if (File(path).existsSync()) shells.add(path);
         }
-        final temp = Directory('/tmp/opencode').createTempSync('cc-quote-');
+        final temp = claudeTestTemp('cc-quote-');
         addTearDown(() => temp.deleteSync(recursive: true));
         for (final shell in shells) {
           final result = await Process.run(
@@ -159,7 +159,7 @@ void main() {
       test(
         '[${shell.name}] launch refuses KillUserProcesses without linger',
         () async {
-          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          final temp = claudeTestTemp('cc-shim-');
           addTearDown(() => temp.deleteSync(recursive: true));
           final shim = Directory('${temp.path}/bin')..createSync();
           _writeExecutable(
@@ -204,7 +204,7 @@ void main() {
       test(
         '[${shell.name}] systemd detach starts the launch, watchdog and writer',
         () async {
-          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          final temp = claudeTestTemp('cc-shim-');
           addTearDown(() => temp.deleteSync(recursive: true));
           final shim = Directory('${temp.path}/bin')..createSync();
           _writeExecutable(
@@ -338,7 +338,7 @@ exit 0
 
       test('[${shell.name}] systemd detach forwards env by name and keeps '
           'arguments literal', () async {
-        final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+        final temp = claudeTestTemp('cc-shim-');
         addTearDown(() => temp.deleteSync(recursive: true));
         final shim = Directory('${temp.path}/bin')..createSync();
         _writeExecutable(
@@ -472,7 +472,7 @@ exec python3 ${claudeShellQuote(fakeClaudePath())} "\$@"
 
       test('[${shell.name}] systemd detach refuses a systemd-run without '
           '--expand-environment and passes no secret in argv', () async {
-        final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+        final temp = claudeTestTemp('cc-shim-');
         addTearDown(() => temp.deleteSync(recursive: true));
         final shim = Directory('${temp.path}/bin')..createSync();
         _writeExecutable(
@@ -544,7 +544,7 @@ exit 0
           ('exit 1', 'printf "Linger=yes\\n"', '--expand-environment=no'),
           ('printf "b true\\n"', 'printf "Linger=no\\n"', 'KillUserProcesses'),
         ]) {
-          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          final temp = claudeTestTemp('cc-shim-');
           addTearDown(() => temp.deleteSync(recursive: true));
           final shim = Directory('${temp.path}/bin')..createSync();
           _writeExecutable(
@@ -598,7 +598,7 @@ exit 0
       test(
         '[${shell.name}] probe reads KillUserProcesses from the logind Manager',
         () async {
-          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          final temp = claudeTestTemp('cc-shim-');
           addTearDown(() => temp.deleteSync(recursive: true));
           final shim = Directory('${temp.path}/bin')..createSync();
           _writeExecutable(
@@ -638,7 +638,7 @@ exit 0
 
       test('[${shell.name}] unknown KillUserProcesses uses systemd-run when '
           'lingering', () async {
-        final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+        final temp = claudeTestTemp('cc-shim-');
         addTearDown(() => temp.deleteSync(recursive: true));
         final shim = Directory('${temp.path}/bin')..createSync();
         _writeExecutable(
@@ -688,7 +688,7 @@ exit 0
       test(
         '[${shell.name}] unknown KillUserProcesses without linger uses setsid',
         () async {
-          final temp = Directory('/tmp/opencode').createTempSync('cc-shim-');
+          final temp = claudeTestTemp('cc-shim-');
           addTearDown(() => temp.deleteSync(recursive: true));
           final shim = Directory('${temp.path}/bin')..createSync();
           _writeExecutable(
