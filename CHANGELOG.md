@@ -2,6 +2,26 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.46.0 - 2026-12-22
+
+> 📣 Continuing an Antigravity conversation in the terminal and coming back to CodeWalk no longer erases what was written there. Picking an Antigravity model is now fast and shows your choice at once. Please update if you use both.
+
+### Antigravity over SSH
+
+- **No more lost turns:** when `agy` in a terminal or another program continues a conversation, CodeWalk now notices it. The next message or model pick restarts the conversation's process so it reads the new turns first, which takes a few extra seconds that one time. Before, that message could erase them.
+- **One writer at a time:** on servers with recent Ubuntu versions, two devices acting at the very same moment could both write to a conversation. Now only one can.
+- **A way out of an unanswered pick:** if Antigravity never answers a model change, tap the model chip and then "Check again"; the conversation goes on with the last confirmed model.
+- **File permissions:** files the agent creates in your project now get your user's normal permissions instead of being readable only by you.
+- **Instant model picks:** the model, thinking level or mode you pick shows on the chip at once, with a progress ring while the server applies it. If the server refuses, the chip goes back to the real selection and says so.
+- **Far fewer server trips:** a pick takes about 2 trips instead of 16 to 19, a new conversation 5 to 9 instead of 22 to 30, and reopening one 4 instead of 8, so everything feels lighter on a phone connection.
+- **Visible loading:** while a conversation opens, its model chip shows the ring instead of sitting disabled with no sign. Opening the picker no longer reloads the conversation.
+- **New Chat:** the last known models show immediately while the server is still connecting, and refresh when it answers.
+- **Safe on bad connections:** a pick is applied as one step, so a dropped connection halfway never lets a prompt go out between the model and its thinking level, and Stop and Interrupt still work meanwhile.
+
+### Claude Code
+
+- **Ownership in time:** a conversation taken over by another `claude` process turns read-only when you open it or when its run ends, instead of looking editable for up to a minute. A run started while another process holds the conversation is stopped rather than left behind.
+
 ## v2.45.0 - 2026-12-21
 
 > 📣 Antigravity sessions now offer Compact and Goal, and the model picker lists your Antigravity models before the first prompt instead of staying stuck on the account default.
