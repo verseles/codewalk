@@ -200,10 +200,14 @@
     {
       "at": "2026-12-22T13:52:00Z",
       "text": "Achado: release v2.46.0 NUNCA publicada (run 51034542477: macOS 'not acquired by Runner', capacidade do GitHub; ultimo publicado v2.45.0). Nao vou reexecutar: a v2.47.0 contem tudo; notas da v2.47.0 ganham secao com o que era da v2.46.0 (commit so de texto depois do gate). Se o macOS da v2.47.0 falhar igual: gh run rerun <id> --failed. Issues de acompanhamento criadas: #656 (campo external), #657 (plano some depois de respondido)."
+    },
+    {
+      "at": "2026-12-22T16:50:33Z",
+      "text": "v2.47.0 etiquetada (fc335cfab) mas NAO publicada: create_v2_release.sh passava CHANGELOG.md (135 KB) como argumento unico > 128 KiB; v2.46.0 ja passava do limite. Corrigido por stdin com teste (falha no antigo), publicacao simulada ok com o changelog real. Precedente v2.27.1: publicar tudo como v2.47.1 (patch), notas em release-notes/v2.47.1.md. Sem review: correcao de 3 linhas em script, coberta por teste e simulacao."
     }
   ],
-  "generation": 24,
-  "next_action": "Esperar CI verde em e4edf5fbc (unico comando em segundo plano) e SO ENTAO make release V=stable no clone ~/work/cw247, make watch-release, ff-only no checkout do dono, fechar #650-#655",
+  "generation": 25,
+  "next_action": "Esperar CI do commit da correcao; python3 tool/release/cut_stable.py --bump patch no clone; watch-release; esperar publicar; ff-only no dono; comentar versao certa nas issues",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -217,7 +221,7 @@
   "status": "in_progress",
   "task_id": "tm_20261222T120529Z_17d8e3d4",
   "title": "v2.47.0: seis itens do relatorio OpenCode x CodeWalk (flow com release)",
-  "updated_at": "2026-12-22T16:00:31Z",
+  "updated_at": "2026-12-22T16:50:33Z",
   "validations": [
     {
       "at": "2026-12-22T13:26:42Z",
