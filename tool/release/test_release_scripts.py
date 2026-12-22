@@ -115,7 +115,15 @@ class CreateV2ReleaseTests(unittest.TestCase):
         )
         bad_announcement = "## v2.0.0 - 2026-11-19\n\n> 📣 " + "x" * 301 + "\n\n- Notes\n"
         missing_section = "## v1.265.1 - 2026-10-20\n\n- Prior v1.\n"
-        for content, expected in [(good, 0), (bad_announcement, 1), (missing_section, 1)]:
+        # Longer than the 128 KiB Linux takes in one argument.
+        long_history = good + "- Older entry of a long history.\n" * 5000
+        self.assertGreater(len(long_history), 131072)
+        for content, expected in [
+            (good, 0),
+            (long_history, 0),
+            (bad_announcement, 1),
+            (missing_section, 1),
+        ]:
             with self.subTest(expected=expected), tempfile.TemporaryDirectory() as directory:
                 source = self._init_repo(directory, "CHANGELOG.md", content, STABLE_TAG)
                 source.write_text("## v2.0.0 - 2026-11-19\n\n- Never from working tree\n", encoding="utf-8")

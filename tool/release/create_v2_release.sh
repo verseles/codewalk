@@ -58,10 +58,11 @@ else
     echo "Missing CHANGELOG.md on tag $tag" >&2
     exit 1
   fi
-  changelog="$(git show "$changelog_ref")"
-  body="$(python3 -c '
+  # Through stdin: Linux refuses a single argument above 128 KiB, and the whole
+  # changelog is longer than that since v2.46.0.
+  body="$(git show "$changelog_ref" | python3 -c '
 import re, sys
-tag, content = sys.argv[1], sys.argv[2]
+tag, content = sys.argv[1], sys.stdin.buffer.read().decode("utf-8")
 pattern = re.compile(
     rf"^##\s+{re.escape(tag)}\s+-\s+\d{{4}}-\d{{2}}-\d{{2}}\s*\n(?P<body>.*?)(?=^##(?:\s|$)|\Z)",
     flags=re.MULTILINE | re.DOTALL,
@@ -73,7 +74,7 @@ body = match.group("body").strip()
 if not body:
     raise SystemExit(f"Empty CHANGELOG.md section for {tag}")
 print(body)
-' "$tag" "$changelog")"
+' "$tag")"
 fi
 
 python3 -c '
