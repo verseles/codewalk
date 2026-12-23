@@ -1,9 +1,23 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 /// Tells the list around a block that the reader is about to change heights
 /// in it, so the growth is not followed as if new content had arrived.
 class ReaderResizeNotification extends Notification {
   const ReaderResizeNotification();
+}
+
+/// How the lazily built list around [box] holds its row; null outside one.
+///
+/// A row the list just moved to another index has no layout offset until the
+/// list is laid out, and one it only keeps alive is not on the screen.
+SliverMultiBoxAdaptorParentData? lazyListPlace(RenderObject? box) {
+  for (var node = box; node != null; node = node.parent) {
+    if (node.parentData case final SliverMultiBoxAdaptorParentData place) {
+      return place;
+    }
+  }
+  return null;
 }
 
 /// Where a block sits on screen in each vertical list around it, taken

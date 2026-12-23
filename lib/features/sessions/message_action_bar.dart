@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../shared/l10n/l10n_context.dart';
+import '../../shared/rendering/reading_place.dart';
 import 'session_quote.dart';
 
 /// The actions a message bar offers, in the bar's order (#539).
@@ -303,10 +304,15 @@ class _MessageActionHostState extends State<MessageActionHost>
     }
   }
 
-  /// The middle of the bar, which sits on [_edge], in global coordinates.
+  /// The middle of the bar, which sits on [_edge], in global coordinates;
+  /// null while the list is moving the message to another index.
   double? get _edgeY {
     final box = _contentBox;
     if (box == null) return null;
+    final place = lazyListPlace(box);
+    if (place != null && !place.keptAlive && place.layoutOffset == null) {
+      return null;
+    }
     final top = box.localToGlobal(Offset.zero).dy;
     return switch (_edge) {
       _Edge.top => top,
@@ -585,7 +591,9 @@ class _MessageActionHostState extends State<MessageActionHost>
     final viewportWidth = MediaQuery.sizeOf(context).width;
     final viewport = _viewport;
     final y = _edgeY;
-    final hintBelow = y != null && viewport != null && _hintBelow(y, viewport);
+    final hintBelow = y == null
+        ? _built?.$2 ?? false
+        : viewport != null && _hintBelow(y, viewport);
     final targetAnchor = switch (_edge) {
       _Edge.bottom => widget.end ? Alignment.bottomRight : Alignment.bottomLeft,
       _ => widget.end ? Alignment.topRight : Alignment.topLeft,

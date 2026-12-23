@@ -194,6 +194,16 @@ final class SessionPendingRow extends SessionTimelineRow {
   List<TimelineItem> get items => const [];
 }
 
+/// The index of the row that stands for [id], -1 for none: the one it
+/// opens, else one that holds it. An opened group lists its work twice, so
+/// a call in it is its own row, and only the first is the header's.
+int timelineRowOf(List<SessionTimelineRow> rows, ItemId id) {
+  final own = rows.indexWhere((row) => row.items.firstOrNull?.id == id);
+  return own >= 0
+      ? own
+      : rows.indexWhere((row) => row.items.any((item) => item.id == id));
+}
+
 /// How the live and history timelines present their resident items:
 /// non-text activity stretches show as descriptive summaries from the start,
 /// or, with expanded tools, open while they run and collapse as soon as
@@ -242,9 +252,13 @@ final class SessionTimelinePresentation {
   /// Reasoning and tool calls the reader hid are filtered out before grouping,
   /// so an emptied stretch emits no row (#108). In Block render mode, the turn
   /// in flight hides unfinished answers and reasoning until they end (#284).
+  ///
+  /// [before] are the resident items ahead of [items], when only the newest
+  /// turns are projected (#658).
   List<SessionTimelineRow> project(
     List<TimelineItem> items, {
     required bool settled,
+    Iterable<TimelineItem> before = const [],
     bool showReasoning = true,
     bool showToolCalls = true,
     bool expandTools = true,
@@ -252,7 +266,7 @@ final class SessionTimelinePresentation {
   }) {
     _expandTools = expandTools;
     final original = items;
-    items = sessionTimelineItems(items);
+    items = sessionTimelineItems(items, before: before);
     final out = _Rows(
       this,
       showReasoning: showReasoning,
@@ -822,10 +836,14 @@ bool sessionPromptInConversation(UserInput input) =>
 /// panel instead of timeline rows; synthetic shell completion notices that
 /// duplicate a user [ShellRun] with the same `shellId` are omitted (mirroring
 /// the official client's `echoesUserShell`); a message the harness sent in
-/// the user's place shows only for the files it carries (#641).
-List<TimelineItem> sessionTimelineItems(List<TimelineItem> items) {
+/// the user's place shows only for the files it carries (#641). A shell in
+/// [before], the resident items ahead of [items], has its echoes omitted too.
+List<TimelineItem> sessionTimelineItems(
+  List<TimelineItem> items, {
+  Iterable<TimelineItem> before = const [],
+}) {
   final userShellIds = <String>{
-    for (final item in items)
+    for (final item in before.followedBy(items))
       if (item case ShellRun(shellId: final id?)) id,
   };
   return [

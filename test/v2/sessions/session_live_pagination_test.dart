@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:codewalk/app/composition_root.dart';
 import 'package:codewalk/app/v2_bootstrap.dart';
 import 'package:codewalk/features/sessions/session_history_page.dart';
+import 'package:codewalk/features/sessions/session_live_timeline.dart';
 import 'package:codewalk/features/sessions/session_timeline_tile.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -10,6 +11,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
+
 import '../hosts/fakes.dart';
 import 'fakes.dart';
 import 'history_fakes.dart';
@@ -27,14 +29,16 @@ List<TimelineItem> _rows(SessionRef ref, int from, int to) => [
     ),
 ];
 
-/// A live session of [total] rows whose window starts with the newest 200
-/// and pages older ones in 200 at a time, keeping the newest 500, as the
-/// stream owner does.
+/// A live session of [total] rows whose window starts with the newest
+/// [resident], few enough for the timeline to load them all (#658), and pages
+/// older ones in 200 at a time, keeping the newest 500, as the stream owner
+/// does.
 final class _Session {
-  _Session(this.ref, {this.total = 2000});
+  _Session(this.ref, {this.total = 2000, this.resident = 40});
   final SessionRef ref;
   final int total;
-  late int first = total - 200;
+  final int resident;
+  late int first = total - resident;
   int pages = 0;
   Completer<void>? gate;
   List<TimelineItem> extra = const [];
@@ -71,6 +75,7 @@ Future<({CatalogRig rig, LiveHandle handle, _Session session})> _open(
   WidgetTester tester, {
   Size size = const Size(390, 844),
   int total = 2000,
+  int resident = 40,
   List<HistorySource>? histories,
 }) async {
   tester.view.physicalSize = size;
@@ -106,7 +111,7 @@ Future<({CatalogRig rig, LiveHandle handle, _Session session})> _open(
   await tester.pump();
   await tester.pump();
   final handle = directory.grant(row.info.ref);
-  final session = _Session(row.info.ref, total: total);
+  final session = _Session(row.info.ref, total: total, resident: resident);
   handle.olderAction = () => session.page(handle);
   await tester.pump();
   handle.emit(session.view());
@@ -168,7 +173,7 @@ void main() {
     await tester.tap(control);
     await tester.pumpAndSettle();
     expect(live.handle.olderLoads, 1);
-    expect(live.session.first, 1600);
+    expect(live.session.first, 1760);
     expect(controller.offset, controller.position.minScrollExtent);
     // The reader is still away from the newest content, so the control back
     // to it stays offered.
@@ -192,7 +197,7 @@ void main() {
     live.session.gate!.complete();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('live-older-loading')), findsNothing);
-    expect(live.session.first, 1600);
+    expect(live.session.first, 1760);
     await tester.pumpWidget(const SizedBox.shrink());
     live.rig.dispose();
   });
@@ -216,7 +221,7 @@ void main() {
     expect(controller.offset, held);
     live.session.gate!.complete();
     await tester.pumpAndSettle();
-    expect(live.session.first, 1600);
+    expect(live.session.first, 1760);
     // The window grew upwards, and the reader landed on the page's first row.
     expect(controller.position.minScrollExtent, lessThan(held));
     expect(controller.offset, controller.position.minScrollExtent);
@@ -242,7 +247,7 @@ void main() {
     await tester.pump();
     live.session.gate!.complete();
     await tester.pumpAndSettle();
-    expect(live.session.first, 1600);
+    expect(live.session.first, 1760);
     expect(controller.offset, place);
     await tester.pumpWidget(const SizedBox.shrink());
     live.rig.dispose();
@@ -267,7 +272,7 @@ void main() {
     expect(live.handle.olderLoads, 1);
     live.session.gate!.complete();
     await tester.pumpAndSettle();
-    expect(live.session.first, 1600);
+    expect(live.session.first, 1760);
     expect(controller.offset, controller.position.minScrollExtent);
     await tester.pumpWidget(const SizedBox.shrink());
     live.rig.dispose();
@@ -295,7 +300,7 @@ void main() {
     expect(controller.offset, controller.position.maxScrollExtent);
     live.session.gate!.complete();
     await tester.pumpAndSettle();
-    expect(live.session.first, 1600);
+    expect(live.session.first, 1760);
     expect(controller.offset, controller.position.maxScrollExtent);
     await tester.pumpWidget(const SizedBox.shrink());
     live.rig.dispose();
@@ -372,8 +377,8 @@ void main() {
           expect((_dyOf(tester, id) - before).abs(), lessThanOrEqualTo(1));
         }
       }
-      // Two older pages fill the window; the newest rows were never evicted.
-      expect(live.session.pages, 2);
+      // Three older pages fill the window; the newest rows were never evicted.
+      expect(live.session.pages, 3);
       final state = live.handle.current.state!;
       expect(state.timeline, hasLength(500));
       expect(state.timeline.first.id.value, contains('m1500'));
@@ -396,6 +401,67 @@ void main() {
     },
   );
 
+  testWidgets('resident rows load back before the first page is read', (
+    tester,
+  ) async {
+    final live = await _open(tester, resident: 200);
+    // Opened with the newest ones only, and nothing was read for the rest.
+    expect(live.handle.olderLoads, 0);
+    final seen = <String>{};
+    void look() => seen.addAll([
+      for (final tile in tester.widgetList<SessionTimelineTile>(
+        find.byType(SessionTimelineTile),
+      ))
+        tile.item.id.value,
+    ]);
+    for (var drag = 0; drag < 200 && live.handle.olderLoads == 0; drag++) {
+      look();
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 250));
+      await tester.pumpAndSettle();
+    }
+    look();
+    expect(seen, containsAll([for (var i = 1800; i < 2000; i++) 'm$i']));
+    expect(live.handle.olderLoads, 1);
+    expect(live.session.first, 1600);
+    await tester.pumpWidget(const SizedBox.shrink());
+    live.rig.dispose();
+  });
+
+  testWidgets('an unloaded row is loaded from outside the timeline', (
+    tester,
+  ) async {
+    final live = await _open(tester, resident: 200);
+    final scroll = tester
+        .widget<SessionLiveTimeline>(find.byType(SessionLiveTimeline))
+        .scroll;
+    final controller = _controller(tester);
+    int rows() => tester
+        .widgetList<SliverList>(
+          find.descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(SliverList, skipOffstage: false),
+            skipOffstage: false,
+          ),
+        )
+        .fold(0, (sum, list) => sum + list.delegate.estimatedChildCount!);
+    final before = rows();
+    expect(before, lessThan(50));
+    controller.jumpTo(controller.position.maxScrollExtent - 100);
+    await tester.pumpAndSettle();
+    final (id, dy) = _anchor(tester);
+    // A row that is loaded, or that is not resident, loads nothing.
+    expect(scroll.loadThrough!(const ItemId('m1999')), isFalse);
+    expect(scroll.loadThrough!(const ItemId('m5')), isFalse);
+    expect(scroll.loadThrough!(const ItemId('m1850')), isTrue);
+    await tester.pump();
+    // From twenty messages before it on, and the reader's row stays.
+    expect(rows(), before + 150);
+    expect(_dyOf(tester, id), moreOrLessEquals(dy, epsilon: 0.01));
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(scroll.loadThrough, isNull);
+    live.rig.dispose();
+  });
+
   testWidgets('a failed page keeps the rows and offers a retry', (
     tester,
   ) async {
@@ -403,7 +469,7 @@ void main() {
     live.handle.olderAction = () async => SessionLiveFailure.timeout;
     await _reachTop(tester);
     await tester.pumpAndSettle();
-    expect(live.handle.current.state!.timeline, hasLength(200));
+    expect(live.handle.current.state!.timeline, hasLength(40));
     live.handle.olderAction = () => live.session.page(live.handle);
     final retry = find.byKey(const ValueKey('live-older-retry'));
     // The extent above the laid-out rows is an estimate that firms up once
@@ -414,7 +480,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(retry);
     await tester.pumpAndSettle();
-    expect(live.session.first, 1600);
+    expect(live.session.first, 1760);
     await tester.pumpWidget(const SizedBox.shrink());
     live.rig.dispose();
   });
@@ -422,7 +488,7 @@ void main() {
   testWidgets('a session loaded to its first row shows no limit', (
     tester,
   ) async {
-    final live = await _open(tester, total: 300);
+    final live = await _open(tester, total: 200);
     await _reachTop(tester);
     await tester.pumpAndSettle();
     expect(live.session.first, 0);
@@ -435,7 +501,7 @@ void main() {
   testWidgets('a window that lost rows in front keeps the history fallback', (
     tester,
   ) async {
-    final live = await _open(tester, total: 300);
+    final live = await _open(tester, total: 200);
     await _reachTop(tester);
     await tester.pumpAndSettle();
     expect(live.session.cursor, isNull);
@@ -483,7 +549,7 @@ void main() {
   });
 
   testWidgets('a short session never pages and shows no limit', (tester) async {
-    final live = await _open(tester, total: 150);
+    final live = await _open(tester, total: 40);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 2000));
     await tester.pumpAndSettle();
     expect(live.handle.olderLoads, 0);

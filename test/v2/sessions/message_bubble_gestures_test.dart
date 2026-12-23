@@ -1,5 +1,5 @@
 import 'package:codewalk/features/sessions/message_action_bar.dart';
-import 'package:codewalk/features/sessions/session_live_timeline.dart';
+import 'package:codewalk/features/sessions/session_message_turn.dart';
 import 'package:codewalk/features/sessions/session_quote.dart';
 import 'package:codewalk/features/sessions/session_timeline_tile.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';

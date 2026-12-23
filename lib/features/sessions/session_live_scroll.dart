@@ -1,3 +1,4 @@
+import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -41,6 +42,11 @@ final class SessionLiveScroll extends ChangeNotifier {
   /// a session shown again lays out the same rows under the kept offset and
   /// is told what changed meanwhile. Only the timeline reads and writes it.
   Object? timelineMemory;
+
+  /// Loads the unloaded rows from a little before an item on, and reports
+  /// whether it did (#658); null while no timeline is shown. The follow has to
+  /// be off, or the next one unloads them again.
+  bool Function(ItemId id)? loadThrough;
 
   /// Whether the timeline follows the newest content.
   bool get following => _following;
@@ -117,6 +123,7 @@ final class SessionLiveScroll extends ChangeNotifier {
     if (_programmatic) return;
     _readerMoves++;
     _held = false;
+    _landing = false;
     if (!_following && !_revealed) return;
     _following = false;
     _revealed = false;
@@ -186,6 +193,7 @@ final class SessionLiveScroll extends ChangeNotifier {
   /// The answer the reader sees is already read, so the control that returns
   /// to the newest content stays hidden until the reader moves.
   void reveal() {
+    _landing = false;
     _following = false;
     _revealed = true;
     _unreadBelow = false;
@@ -198,6 +206,7 @@ final class SessionLiveScroll extends ChangeNotifier {
   /// new content must not pull it away (#462).
   void holdFollow() {
     _held = true;
+    _landing = false;
     if (!_following) return;
     _following = false;
     syncJumpToFirst();
@@ -225,17 +234,35 @@ final class SessionLiveScroll extends ChangeNotifier {
     }
   }
 
-  /// Jumps to the newest content and resumes the follow.
+  /// Forgets the offset last observed: the timeline is about to give the same
+  /// place another offset, which is not a move of the reader.
+  void forgetOffset() => _lastPixels = null;
+
+  /// Drops the offset for rows laid out anew: their first layout lands on the
+  /// newest content, so no frame shows another place.
+  void startOver() {
+    forgetOffset();
+    _landing = true;
+  }
+
+  set _landing(bool value) {
+    if (controller case final _KeptScrollController kept) kept.landing = value;
+  }
+
+  /// Jumps to the newest content and resumes the follow. Without [move] the
+  /// rows are about to be laid out anew, and that layout lands there.
   ///
   /// The jump is a single synchronous move: an animated scroll would trail
   /// the content it is chasing.
-  void jumpToLatest() {
+  void jumpToLatest({bool move = true}) {
     _held = false;
     _following = true;
     _revealed = false;
     _unreadBelow = false;
     syncJumpToFirst();
-    if (controller.hasClients) {
+    if (!move) {
+      startOver();
+    } else if (controller.hasClients) {
       runProgrammatic(
         () => controller.jumpTo(controller.position.maxScrollExtent),
       );
@@ -255,6 +282,9 @@ final class SessionLiveScroll extends ChangeNotifier {
 final class _KeptScrollController extends ScrollController {
   double? _kept;
 
+  /// Whether the next layout lands at the end of the list.
+  bool landing = false;
+
   @override
   double get initialScrollOffset => _kept ?? super.initialScrollOffset;
 
@@ -262,5 +292,55 @@ final class _KeptScrollController extends ScrollController {
   void detach(ScrollPosition position) {
     if (position.hasPixels) _kept = position.pixels;
     super.detach(position);
+  }
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _KeptScrollPosition(
+    this,
+    physics: physics,
+    context: context,
+    initialPixels: initialScrollOffset,
+    keepScrollOffset: keepScrollOffset,
+    oldPosition: oldPosition,
+    debugLabel: debugLabel,
+  );
+}
+
+/// A scroll position that can land at the end of the list while it is laid
+/// out, when the extent is first known.
+final class _KeptScrollPosition extends ScrollPositionWithSingleContext {
+  _KeptScrollPosition(
+    this._kept, {
+    required super.physics,
+    required super.context,
+    super.initialPixels,
+    super.keepScrollOffset,
+    super.oldPosition,
+    super.debugLabel,
+  });
+
+  final _KeptScrollController _kept;
+
+  /// The layouts one landing may take: the extent is an estimate until the
+  /// last row is laid out. The follow finishes one that needs more.
+  static const int _maxLandings = 8;
+  int _landings = 0;
+
+  @override
+  bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
+    if (_kept.landing) {
+      if (pixels != maxScrollExtent && _landings < _maxLandings) {
+        _landings++;
+        correctPixels(maxScrollExtent);
+        return false;
+      }
+      _kept.landing = false;
+      _landings = 0;
+    }
+    return super.applyContentDimensions(minScrollExtent, maxScrollExtent);
   }
 }
