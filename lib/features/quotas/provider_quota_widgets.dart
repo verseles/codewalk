@@ -211,54 +211,137 @@ class _ProviderRow extends StatelessWidget {
     final ok = current?.status == ProviderQuotaStatus.ok;
     // A failed read shows the last numbers it had, dimmed, with their time.
     final shown = ok ? current : lastOk;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            [
-              descriptor.brandName,
-              ?shown?.accountSource.programName,
-            ].join(' · '),
-            // It wraps: the source is never cut off.
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          if (loading && current == null && shown == null)
-            Text(l10n.providerQuotaLoading, style: muted),
-          if (current != null && !ok)
+    return _ReadFlash(
+      readAt: ok ? current!.observedAt : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
             Text(
-              providerQuotaStatusText(current.status, l10n, provider: provider),
-              style: muted,
+              [
+                descriptor.brandName,
+                ?shown?.accountSource.programName,
+              ].join(' · '),
+              // It wraps: the source is never cut off.
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          if (shown != null) ...[
-            if (!ok)
+            if (loading && current == null && shown == null)
+              Text(l10n.providerQuotaLoading, style: muted),
+            if (current != null && !ok)
               Text(
-                l10n.providerQuotaLastRead(_time(shown.observedAt, locale)),
+                providerQuotaStatusText(
+                  current.status,
+                  l10n,
+                  provider: provider,
+                ),
                 style: muted,
               ),
-            if (shown.windows.isEmpty)
-              Text(l10n.providerQuotaNoLimits, style: muted)
-            else
-              Opacity(
-                opacity: ok ? 1 : 0.5,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final window in shown.windows)
-                      _WindowLine(window: window, locale: locale),
-                  ],
+            if (shown != null) ...[
+              if (!ok)
+                Text(
+                  l10n.providerQuotaLastRead(_time(shown.observedAt, locale)),
+                  style: muted,
                 ),
-              ),
+              if (shown.windows.isEmpty)
+                Text(l10n.providerQuotaNoLimits, style: muted)
+              else
+                Opacity(
+                  opacity: ok ? 1 : 0.5,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final window in shown.windows)
+                        _WindowLine(window: window, locale: locale),
+                    ],
+                  ),
+                ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
+}
+
+/// A short wash behind [child] when [readAt] changes while it is on screen:
+/// its numbers were just read, even when they came back equal (#661). Null
+/// is a failure or no answer yet, which does not flash.
+class _ReadFlash extends StatefulWidget {
+  const _ReadFlash({required this.readAt, required this.child});
+  final DateTime? readAt;
+  final Widget child;
+
+  @override
+  State<_ReadFlash> createState() => _ReadFlashState();
+}
+
+class _ReadFlashState extends State<_ReadFlash>
+    with SingleTickerProviderStateMixin {
+  late final _fade = AnimationController(
+    vsync: this,
+    value: 1,
+    duration: const Duration(milliseconds: 800),
+    // With reduced motion the wash stands still as long, instead of being
+    // cut to a flicker.
+    animationBehavior: AnimationBehavior.preserve,
+  );
+
+  @override
+  void didUpdateWidget(covariant _ReadFlash oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.readAt != null && widget.readAt != oldWidget.readAt) {
+      unawaited(_fade.forward(from: 0));
+    }
+  }
+
+  @override
+  void dispose() {
+    _fade.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _ReadFlashPainter(
+      _fade,
+      color: Theme.of(context).colorScheme.onSurface,
+      still: MediaQuery.disableAnimationsOf(context),
+    ),
+    child: widget.child,
+  );
+}
+
+class _ReadFlashPainter extends CustomPainter {
+  _ReadFlashPainter(this.fade, {required this.color, required this.still})
+    : super(repaint: fade);
+  final Animation<double> fade;
+  final Color color;
+  final bool still;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (fade.value == 1) return;
+    final strength = still ? 1 : 1 - fade.value;
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        -6,
+        0,
+        size.width + 6,
+        size.height,
+        const Radius.circular(8),
+      ),
+      Paint()..color = color.withValues(alpha: 0.12 * strength),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ReadFlashPainter oldDelegate) =>
+      color != oldDelegate.color || still != oldDelegate.still;
 }
 
 class _WindowLine extends StatelessWidget {

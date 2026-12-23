@@ -67,6 +67,9 @@ final class _Task implements ProviderQuotaTask {
 
 final at = DateTime.utc(2026, 11, 29, 12);
 
+/// What the controller reads as now.
+var clock = at;
+
 ProviderQuotaReport report(
   QuotaProvider provider,
   List<ProviderQuotaWindow> windows, {
@@ -74,10 +77,11 @@ ProviderQuotaReport report(
   String? modelProviderId,
   ProviderQuotaAccountSource accountSource =
       ProviderQuotaAccountSource.connectedLogin,
+  DateTime? observedAt,
 }) => ProviderQuotaReport(
   provider: provider,
   status: status,
-  observedAt: at,
+  observedAt: observedAt ?? at,
   windows: windows,
   modelProviderIds: [?modelProviderId],
   accountSource: accountSource,
@@ -89,6 +93,7 @@ void main() {
   late ScriptedSource source;
 
   setUp(() async {
+    clock = at;
     final repository = MemoryProfiles();
     repository.profiles.add(
       EndpointProfile(
@@ -139,7 +144,7 @@ void main() {
       hosts: hosts,
       store: V2MetadataStore(backend: FakeMetadataBackend()),
       factory: (_, _) => source,
-      now: () => at,
+      now: () => clock,
       foreground: () => true,
     );
   });
@@ -264,6 +269,153 @@ void main() {
       find.byKey(const ValueKey('provider-quota-refresh')),
       findsOneWidget,
     );
+  });
+
+  group('a row just read flashes (#661)', () {
+    ProviderQuotaReport balance(
+      QuotaProvider provider, {
+      ProviderQuotaStatus status = ProviderQuotaStatus.ok,
+    }) => report(
+      provider,
+      [
+        ProviderQuotaWindow(
+          kind: QuotaWindowKind.balance,
+          remaining: 12.5,
+          currency: 'USD',
+        ),
+      ],
+      status: status,
+      observedAt: clock,
+    );
+
+    setUp(() {
+      source.answer = (enabled) => ProviderQuotaFetch(
+        availability: ProviderLoginAvailability.available,
+        fetchedAt: clock,
+        reports: [for (final provider in enabled) balance(provider)],
+      );
+    });
+
+    /// The wash is the only thing the row itself paints behind its content.
+    void expectFlash(WidgetTester tester, QuotaProvider provider, Object on) {
+      final paint = find
+          .descendant(
+            of: find.byKey(ValueKey('provider-quota-row-${provider.name}')),
+            matching: find.byType(CustomPaint),
+          )
+          .first;
+      expect(tester.renderObject(paint), on);
+    }
+
+    PaintPattern wash(double alpha) => paints
+      ..rrect(
+        color: ThemeData().colorScheme.onSurface.withValues(alpha: alpha),
+      );
+
+    final noWash = isNot(paints..rrect());
+
+    /// Lets a refresh start and answer without passing any test time.
+    Future<void> refresh(WidgetTester tester) async {
+      clock = clock.add(const Duration(seconds: 61));
+      await tester.tap(find.byKey(const ValueKey('provider-quota-refresh')));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump();
+      }
+    }
+
+    testWidgets('also with equal numbers, and moves nothing', (tester) async {
+      await quotas.setEnabled(profileId, QuotaProvider.deepSeek, true);
+      await pump(tester, const ProviderQuotaSection(profileId: profileId));
+      final row = find.byKey(const ValueKey('provider-quota-row-deepSeek'));
+      final before = tester.getRect(row);
+      expectFlash(tester, QuotaProvider.deepSeek, noWash);
+      await refresh(tester);
+      expect(source.reads, 2);
+      expectFlash(tester, QuotaProvider.deepSeek, wash(0.12));
+      await tester.pump(const Duration(milliseconds: 400));
+      expectFlash(tester, QuotaProvider.deepSeek, wash(0.06));
+      expect(tester.getRect(row), before);
+      await tester.pumpAndSettle();
+      expectFlash(tester, QuotaProvider.deepSeek, noWash);
+    });
+
+    testWidgets('on its first answer, not on the others', (tester) async {
+      await quotas.setEnabled(profileId, QuotaProvider.deepSeek, true);
+      await quotas.setEnabled(profileId, QuotaProvider.openRouter, true);
+      source.hold = Completer<void>();
+      await pump(
+        tester,
+        const ProviderQuotaSection(profileId: profileId),
+        settle: false,
+      );
+      source.tell(balance(QuotaProvider.deepSeek));
+      source.tell(
+        balance(QuotaProvider.openRouter, status: ProviderQuotaStatus.network),
+      );
+      await tester.pump();
+      await tester.pump();
+      expectFlash(tester, QuotaProvider.deepSeek, wash(0.12));
+      expectFlash(tester, QuotaProvider.openRouter, noWash);
+      source.hold!.complete();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('never on opening with numbers already read', (tester) async {
+      await quotas.setEnabled(profileId, QuotaProvider.deepSeek, true);
+      final lease = quotas.watch(profileId);
+      await tester.pumpAndSettle();
+      expect(quotas.view(profileId)!.reports, isNotEmpty);
+      await pump(
+        tester,
+        const ProviderQuotaSection(profileId: profileId),
+        settle: false,
+      );
+      expect(find.text('\$12.50 left'), findsOneWidget);
+      expectFlash(tester, QuotaProvider.deepSeek, noWash);
+      lease.close();
+    });
+
+    testWidgets('not when a service above it is turned off', (tester) async {
+      await quotas.setEnabled(profileId, QuotaProvider.openRouter, true);
+      await quotas.setEnabled(profileId, QuotaProvider.deepSeek, true);
+      source.answer = (_) => ProviderQuotaFetch(
+        availability: ProviderLoginAvailability.available,
+        fetchedAt: clock,
+        reports: [
+          balance(QuotaProvider.openRouter),
+          report(
+            QuotaProvider.deepSeek,
+            const [],
+            observedAt: clock.add(const Duration(seconds: 1)),
+          ),
+        ],
+      );
+      await pump(tester, const ProviderQuotaSection(profileId: profileId));
+      await quotas.setEnabled(profileId, QuotaProvider.openRouter, false);
+      await tester.pump();
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('provider-quota-row-openRouter')),
+        findsNothing,
+      );
+      expectFlash(tester, QuotaProvider.deepSeek, noWash);
+    });
+
+    testWidgets('without movement when motion is reduced', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await quotas.setEnabled(profileId, QuotaProvider.deepSeek, true);
+      await pump(tester, const ProviderQuotaSection(profileId: profileId));
+      await refresh(tester);
+      expectFlash(tester, QuotaProvider.deepSeek, wash(0.12));
+      await tester.pump(const Duration(milliseconds: 700));
+      expectFlash(tester, QuotaProvider.deepSeek, wash(0.12));
+      await tester.pump(const Duration(milliseconds: 200));
+      expectFlash(tester, QuotaProvider.deepSeek, noWash);
+    });
   });
 
   testWidgets('a service left without an answer does not read forever', (
