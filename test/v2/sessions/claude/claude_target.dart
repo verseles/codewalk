@@ -137,43 +137,44 @@ final class _RecordingClaudeShell implements ClaudeShell {
   }
 }
 
-List<int> _pidsAt(String root) {
+/// The recorded processes of the runs at `root/<session>/<run>/meta`. Only the
+/// folders on the way are listed: a writer that is still leaving removes its
+/// lock below them, and a listing that meets it halfway fails.
+List<int> _recordedPids(String root) {
   final pids = <int>[];
-  final dir = Directory(root);
-  if (!dir.existsSync()) return pids;
-  for (final file in dir.listSync(recursive: true).whereType<File>()) {
-    if (file.path.split('/').last != 'meta') continue;
-    try {
-      final line = file.readAsLinesSync().firstWhere(
-        (line) => line.startsWith('pid='),
-        orElse: () => '',
-      );
-      final pid = int.tryParse(line.substring(4).trim());
-      if (pid != null && pid > 1 && Directory('/proc/$pid').existsSync()) {
-        pids.add(pid);
+  for (final session in _foldersIn(Directory(root))) {
+    for (final run in _foldersIn(session)) {
+      try {
+        final line = File('${run.path}/meta').readAsLinesSync().firstWhere(
+          (line) => line.startsWith('pid='),
+          orElse: () => '',
+        );
+        final pid = int.tryParse(line.substring(4).trim());
+        if (pid != null && pid > 1) pids.add(pid);
+      } on Object {
+        // No record, or already gone.
       }
-    } on Object {
-      // Already gone.
     }
   }
   return pids;
 }
 
+List<Directory> _foldersIn(Directory folder) {
+  try {
+    return folder.listSync().whereType<Directory>().toList();
+  } on FileSystemException {
+    return const [];
+  }
+}
+
+List<int> _pidsAt(String root) => [
+  for (final pid in _recordedPids(root))
+    if (Directory('/proc/$pid').existsSync()) pid,
+];
+
 void _killRuns(String root) {
-  final dir = Directory(root);
-  if (!dir.existsSync()) return;
-  for (final file in dir.listSync(recursive: true).whereType<File>()) {
-    if (file.path.split('/').last != 'meta') continue;
-    try {
-      final pidLine = file.readAsLinesSync().firstWhere(
-        (line) => line.startsWith('pid='),
-        orElse: () => '',
-      );
-      final pid = int.tryParse(pidLine.substring(4).trim());
-      if (pid != null && pid > 1) Process.killPid(pid, ProcessSignal.sigkill);
-    } on Object {
-      // Already gone.
-    }
+  for (final pid in _recordedPids(root)) {
+    Process.killPid(pid, ProcessSignal.sigkill);
   }
 }
 
