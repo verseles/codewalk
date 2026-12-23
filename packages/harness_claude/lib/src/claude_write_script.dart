@@ -116,12 +116,25 @@ lock_stale() {
       ;;
   esac
 }
+# The folder alone proves nothing: when several processes create it at once,
+# the mkdir of uutils (Ubuntu since 25.10) tells more than one that it did.
+# Only one can create the pid file, which the shell does itself.
+claim() {
+  mkdir "$1" 2>/dev/null || return 1
+  (set -C; printf "%s\n" "$$" > "$1/pid") 2>/dev/null || return 1
+  printf "%s\n" "$boot" > "$1/boot"
+  return 0
+}
+# The pid goes last, and a folder that got a new claim since then stays.
+unclaim() {
+  rm -f "$1/boot" "$1/pid"
+  rmdir "$1" 2>/dev/null || true
+}
 release_lock() {
   if [ "$owned" = 1 ]; then
     if [ "$(cat "$lock/pid" 2>/dev/null || true)" = "$$" ] &&
       [ "$(cat "$lock/boot" 2>/dev/null || true)" = "$boot" ]; then
-      rm -f "$lock/pid" "$lock/boot"
-      rmdir "$lock" 2>/dev/null || rm -rf "$lock"
+      unclaim "$lock"
     fi
     owned=0
   fi
@@ -136,9 +149,7 @@ finish() {
 boot=$(boot_id)
 cs=0
 while [ "$cs" -lt 3500 ]; do
-  if mkdir "$lock" 2>/dev/null; then
-    printf "%s\n" "$$" > "$lock/pid"
-    printf "%s\n" "$boot" > "$lock/boot"
+  if claim "$lock"; then
     owned=1
     break
   fi
@@ -156,19 +167,16 @@ while [ "$cs" -lt 3500 ]; do
     cs=$((cs + 5))
     continue
   fi
-  if mkdir "$lock.reap" 2>/dev/null; then
-    printf "%s\n" "$$" > "$lock.reap/pid"
-    printf "%s\n" "$boot" > "$lock.reap/boot"
+  if claim "$lock.reap"; then
     if reap_owned "$lock.reap"; then
       np=$(cat "$lock/pid" 2>/dev/null || true)
       nb=$(cat "$lock/boot" 2>/dev/null || true)
       if [ "$np" = "$lp" ] && [ "$nb" = "$lb" ] &&
         lock_stale "$lock"; then
-        rm -rf "$lock" 2>/dev/null || true
+        unclaim "$lock"
       fi
       if reap_owned "$lock.reap"; then
-        rm -f "$lock.reap/pid" "$lock.reap/boot"
-        rmdir "$lock.reap" 2>/dev/null || rm -rf "$lock.reap" 2>/dev/null || true
+        unclaim "$lock.reap"
       fi
     fi
   else
@@ -187,7 +195,7 @@ while [ "$cs" -lt 3500 ]; do
       if [ "$(cat "$lock.reap/pid" 2>/dev/null || true)" = "$rp" ] &&
         [ "$(cat "$lock.reap/boot" 2>/dev/null || true)" = "$rb" ]; then
         if [ "$reap_gone" = 1 ] || lock_aged "$lock.reap"; then
-          rm -rf "$lock.reap" 2>/dev/null || true
+          unclaim "$lock.reap"
         fi
       fi
     else

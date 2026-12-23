@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:harness_claude/harness_claude.dart';
+import 'package:harness_claude/src/claude_mutation_scripts.dart';
 import 'package:test/test.dart';
 
 import 'support/claude_harness.dart';
@@ -311,6 +312,138 @@ exit 0
         expect(lock.existsSync(), isTrue);
         expect(writeLock.existsSync(), isTrue);
         await run.stop();
+      });
+
+      group('one process holds a lock though mkdir let several pass:', () {
+        late TestHarness rig;
+
+        setUp(() {
+          rig = make();
+          final shim = Directory('${rig.temp.path}/shim')..createSync();
+          // Like that of uutils: it looks first, and takes a lost race for
+          // success. The loser may find the folder just as its holder leaves.
+          _writeExecutable(File('${shim.path}/mkdir'), r'''#!/bin/sh
+for last; do :; done
+case "$last" in
+  */.launch.lock|*/lock|*.reap) ;;
+  *) exec /bin/mkdir "$@" ;;
+esac
+[ ! -e "$last" ] || exit 1
+sleep 0.05
+/bin/mkdir "$@" 2>/dev/null || { [ -d "$last" ] && sleep 0.05; }
+''');
+          _writeExecutable(
+            File('${shim.path}/rmdir'),
+            '#!/bin/sh\nsleep 0.05\nexec /bin/rmdir "\$@"\n',
+          );
+          // The writer calls it between looking for an answer and adding one.
+          _writeExecutable(
+            File('${shim.path}/basename'),
+            '#!/bin/sh\nsleep 0.1\nexec /usr/bin/basename "\$@"\n',
+          );
+          rig.env['PATH'] = '${shim.path}:${rig.env['PATH']}';
+        });
+
+        void plantStale(String path) {
+          Directory(path).createSync(recursive: true);
+          File('$path/pid').writeAsStringSync('999999999\n');
+          File('$path/boot').writeAsStringSync('oldboot\n');
+        }
+
+        test('launch', () async {
+          for (final stale in [false, true]) {
+            final session = claudeUuid();
+            final lock = '${rig.stateRoot}/$session/.launch.lock';
+            if (stale) plantStale(lock);
+            final results = await Future.wait([
+              for (var i = 0; i < 4; i++)
+                rig.runs().shell.run(claudeLaunchScript, [
+                  rig.claudePath,
+                  session,
+                  claudeUuid(),
+                  'session-id',
+                  'default',
+                  '',
+                  '',
+                  '',
+                  rig.project.path,
+                ]),
+            ]);
+            for (final result in results) {
+              if (result.exitCode != 0) continue;
+              final pid = (jsonDecode(result.stdoutText) as Map)['pid'] as int;
+              Process.killPid(pid, ProcessSignal.sigkill);
+            }
+            expect([for (final result in results) result.exitCode]..sort(), [
+              0,
+              4,
+              4,
+              4,
+            ], reason: 'stale: $stale');
+            expect(Directory(lock).existsSync(), isFalse);
+            expect(Directory('$lock.reap').existsSync(), isFalse);
+          }
+        });
+
+        test('answers', () async {
+          final run = await rig.launch();
+          final journal = File('${run.runDir}/in.jsonl');
+          for (final stale in [false, true]) {
+            final id = claudeUuid();
+            if (stale) plantStale('${run.runDir}/lock');
+            final outcomes = await Future.wait([
+              for (var i = 0; i < 4; i++)
+                run.sendAnswer(id, denyLine(id, 'No $i')),
+            ]);
+            expect(
+              outcomes.where((one) => one == ClaudeSendOutcome.written),
+              hasLength(1),
+              reason: 'stale: $stale, $outcomes',
+            );
+            expect(
+              journal.readAsLinesSync().where((line) => line.contains(id)),
+              hasLength(1),
+            );
+            expect(Directory('${run.runDir}/lock').existsSync(), isFalse);
+          }
+        });
+
+        test('transcript changes', () async {
+          final session = claudeUuid();
+          final busy = '${rig.temp.path}/busy';
+          final claude = File('${rig.temp.path}/claude');
+          // The listing runs under the lock.
+          _writeExecutable(
+            claude,
+            '#!/bin/sh\n'
+            '(set -C; : > "$busy") 2>/dev/null || : > "$busy.twice"\n'
+            'sleep 0.05\nrm -f "$busy"\nprintf "[]"\n',
+          );
+          final transcript = File(
+            '${rig.config.path}/projects/p/$session.jsonl',
+          )..createSync(recursive: true);
+          transcript.writeAsStringSync('{"sessionId":"$session"}\n');
+          for (final stale in [false, true]) {
+            if (stale) plantStale('${rig.stateRoot}/$session/.launch.lock');
+            final results = await Future.wait([
+              for (var i = 0; i < 4; i++)
+                rig.runs().shell.run(claudeMutateTranscriptScript, [
+                  claude.path,
+                  session,
+                  'rename',
+                  '{"title":"$i"}',
+                ]),
+            ]);
+            expect([
+              for (final result in results) result.exitCode,
+            ], everyElement(0));
+            expect(
+              File('$busy.twice').existsSync(),
+              isFalse,
+              reason: 'held twice, stale: $stale',
+            );
+          }
+        });
       });
     });
   }
