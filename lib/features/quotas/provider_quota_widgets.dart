@@ -15,6 +15,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import '../hosts/hosts_controller.dart';
+import 'provider_quota_brand.dart';
 import 'provider_quota_controller.dart';
 
 const _dash = '—';
@@ -207,6 +208,7 @@ class _ProviderRow extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
+    final brand = providerQuotaColor(theme.colorScheme, provider);
     final current = report;
     final ok = current?.status == ProviderQuotaStatus.ok;
     // A failed read shows the last numbers it had, dimmed, with their time.
@@ -219,11 +221,20 @@ class _ProviderRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              descriptor.brandName,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+            Row(
+              children: [
+                ProviderQuotaLogo(provider, color: brand),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    descriptor.brandName,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: brand,
+                    ),
+                  ),
+                ),
+              ],
             ),
             if (loading && current == null && shown == null)
               Text(l10n.providerQuotaLoading, style: muted),
@@ -656,14 +667,20 @@ class _ProviderSwitch extends StatelessWidget {
     final l10n = context.v2L10n;
     final on = controller.enabled(profileId).contains(descriptor.provider);
     final unavailable = kIsWeb && !descriptor.readableInBrowser;
+    final theme = Theme.of(context);
+    final changeable = controller.consentLoaded(profileId);
+    final color = changeable
+        ? providerQuotaColor(theme.colorScheme, descriptor.provider)
+        : theme.disabledColor;
     return SwitchListTile(
       key: ValueKey(
         'provider-quota-switch-$profileId-${descriptor.provider.name}',
       ),
-      title: Text(descriptor.brandName),
+      secondary: ProviderQuotaLogo(descriptor.provider, color: color, size: 20),
+      title: Text(descriptor.brandName, style: TextStyle(color: color)),
       subtitle: unavailable ? Text(l10n.providerQuotaBrowserUnavailable) : null,
       value: on,
-      onChanged: controller.consentLoaded(profileId)
+      onChanged: changeable
           ? (value) => unawaited(_change(context, value))
           : null,
     );

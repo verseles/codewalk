@@ -4381,6 +4381,8 @@ ADR-012 made Material Symbols (`material_symbols_icons`) the app's icon set, and
 3. **Material Symbols everywhere else.** Logos are monochrome and inherit the theme color. Generic kinds (image, PDF, archive, audio, video, table, font) and every other icon in the app stay Material Symbols; unknown types keep the generic Material Symbols icon.
 4. **Build safety.** Every icon is a constant `IconData`, so icon tree shaking keeps working; the package adds no native plugin and no platform registrant. Every use is a named constant (`SimpleIcons.dart`), never `SimpleIcons.values`, the map of every icon, which would defeat the tree shaking.
 
+**Amendment (2026-12-23, owner decision; issue #662).** Amends items 1 to 3: the package also draws the logo of each service in the provider quotas (context details and Settings > Provider quotas), in the color of its name. `lib/features/quotas/provider_quota_brand.dart` is the second and only other place that may reference `SimpleIcons`, keyed by `QuotaProvider`, never by harness, with named constants as in item 4. The package has no OpenAI mark, so Codex's is a Dart `Path` in the same file, converted from Lobe Icons (MIT, credited in `NOTICE`), with no new dependency; simple-icons' older OpenAI drawing is not used, since OpenAI asks not to use its old Blossom. The marks only label a service. Fallbacks if an owner objects: `SimpleIcons.claude` for Claude Code, and no logo for Codex.
+
 ### Rationale
 
 - Material Symbols cannot draw language or brand logos, so a second source is the only way to meet #586 and #592.
@@ -4399,6 +4401,7 @@ ADR-012 made Material Symbols (`material_symbols_icons`) the app's icon set, and
 ### Key Files
 
 - `lib/shared/rendering/file_type_icon.dart` (`fileTypeIcon(path)`).
+- `lib/features/quotas/provider_quota_brand.dart` (`ProviderQuotaLogo`, `providerQuotaColor`; amendment 2026-12-23).
 - `pubspec.yaml` (`simple_icons`).
 - `test/v2/shared/file_type_icon_test.dart`.
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:codewalk/features/hosts/hosts_controller.dart';
+import 'package:codewalk/features/quotas/provider_quota_brand.dart';
 import 'package:codewalk/features/quotas/provider_quota_controller.dart';
 import 'package:codewalk/features/quotas/provider_quota_widgets.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
@@ -63,6 +64,14 @@ final class _Task implements ProviderQuotaTask {
   Stream<ProviderQuotaReport> get reports => early.stream;
   @override
   void cancel() => unawaited(early.close());
+}
+
+/// A store that never answers.
+final class _SilentBackend implements MetadataBackend {
+  @override
+  Future<Object?> read(String key) => Completer<Object?>().future;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 final at = DateTime.utc(2026, 11, 29, 12);
@@ -658,6 +667,47 @@ void main() {
       QuotaProvider.anthropic,
     });
   });
+
+  testWidgets(
+    'a name has its logo, in the same color, in both screens (#662)',
+    (tester) async {
+      await quotas.setEnabled(profileId, QuotaProvider.chatGpt, true);
+      void expectBrand(Finder row, Color color) {
+        Finder inRow(Finder matching) =>
+            find.descendant(of: row, matching: matching);
+        final logo = inRow(find.byType(ProviderQuotaLogo));
+        final name = inRow(find.text('Codex'));
+        expect(tester.widget<ProviderQuotaLogo>(logo).color, color);
+        expect(tester.widget<Text>(name).style?.color, color);
+        expect(tester.getRect(logo).right, lessThan(tester.getRect(name).left));
+      }
+
+      final scheme = ThemeData().colorScheme;
+      final brand = providerQuotaColor(scheme, QuotaProvider.chatGpt);
+      await pump(tester, const ProviderQuotaSection(profileId: profileId));
+      expectBrand(
+        find.byKey(const ValueKey('provider-quota-row-chatGpt')),
+        brand,
+      );
+
+      const row = ValueKey('provider-quota-switch-$profileId-chatGpt');
+      await pump(tester, const ProviderQuotaSettingsPage(), scroll: false);
+      expectBrand(find.byKey(row), brand);
+
+      // Until the choices are read, the switch cannot change and looks so.
+      quotas.dispose();
+      quotas = ProviderQuotaController(
+        hosts: hosts,
+        store: V2MetadataStore(backend: _SilentBackend()),
+        factory: (_, _) => source,
+        now: () => at,
+        foreground: () => true,
+      );
+      await pump(tester, const ProviderQuotaSettingsPage(), scroll: false);
+      expect(tester.widget<SwitchListTile>(find.byKey(row)).onChanged, isNull);
+      expectBrand(find.byKey(row), ThemeData().disabledColor);
+    },
+  );
 
   testWidgets('a service the server holds is on until turned off', (
     tester,

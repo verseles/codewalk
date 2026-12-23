@@ -125,7 +125,8 @@ dependencies:
   # Inline audio playback & optional GPS pin for attachments (#473).
   audioplayers: ^6.8.1
   geolocator: ^14.1.2
-  # Monochrome file-type logos in Files and tool rows (#586, #592).
+  # Monochrome logos of file types in Files and tool rows (#586, #592) and of
+  # the services in the provider quotas (#662).
   simple_icons: ^16.23.0
   http2: ^3.2.0
 
