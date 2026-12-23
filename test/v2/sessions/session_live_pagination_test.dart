@@ -245,10 +245,11 @@ void main() {
     final place = controller.position.minScrollExtent + 400;
     controller.jumpTo(place);
     await tester.pump();
+    final (id, dy) = _anchor(tester);
     live.session.gate!.complete();
     await tester.pumpAndSettle();
     expect(live.session.first, 1760);
-    expect(controller.offset, place);
+    expect(_dyOf(tester, id), moreOrLessEquals(dy, epsilon: 0.01));
     await tester.pumpWidget(const SizedBox.shrink());
     live.rig.dispose();
   });
@@ -454,8 +455,9 @@ void main() {
     expect(scroll.loadThrough!(const ItemId('m5')), isFalse);
     expect(scroll.loadThrough!(const ItemId('m1850')), isTrue);
     await tester.pump();
-    // From twenty messages before it on, and the reader's row stays.
-    expect(rows(), before + 150);
+    // From twenty messages before it on, and the reader's row stays. The
+    // header left the lists for the top of the older rows.
+    expect(rows(), before + 150 - 1);
     expect(_dyOf(tester, id), moreOrLessEquals(dy, epsilon: 0.01));
     await tester.pumpWidget(const SizedBox.shrink());
     expect(scroll.loadThrough, isNull);

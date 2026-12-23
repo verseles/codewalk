@@ -742,6 +742,11 @@ class SessionLightNote extends StatefulWidget {
 class _SessionLightNoteState extends State<SessionLightNote> {
   bool _open = false;
 
+  void _toggle() {
+    SessionTimelineScope.maybeOf(context)?.onReaderToggle(context);
+    setState(() => _open = !_open);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -761,7 +766,7 @@ class _SessionLightNoteState extends State<SessionLightNote> {
               expanded: true,
               child: InkWell(
                 borderRadius: BorderRadius.circular(8),
-                onTap: () => setState(() => _open = false),
+                onTap: _toggle,
                 child: Padding(padding: const EdgeInsets.all(2), child: icon),
               ),
             )
@@ -801,7 +806,7 @@ class _SessionLightNoteState extends State<SessionLightNote> {
               expanded: _open,
               child: InkWell(
                 borderRadius: BorderRadius.circular(8),
-                onTap: () => setState(() => _open = !_open),
+                onTap: _toggle,
                 child: row,
               ),
             ),

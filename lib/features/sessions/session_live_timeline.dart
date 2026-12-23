@@ -303,6 +303,11 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       _lastSignature = memory.signature;
       _lastItems = memory.items;
       _lastDisplay = memory.display;
+      if (!widget.scroll.following) {
+        _rows = memory.rows;
+        _olderCount = memory.olderCount;
+        _left = memory.screen;
+      }
       if (memory.settled != widget.settled) _settledChanged();
     } else {
       _revealPending = widget.settled;
@@ -354,6 +359,10 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   /// from the start of the turn that holds the first one.
   List<SessionTimelineRow> _rows = const [];
   List<SessionTimelineRow> _projected = const [];
+
+  /// The rows on the screen when the timeline was last left by a reader away
+  /// from the newest content.
+  List<TimelineRowPlace> _left = const [];
 
   /// Each reveal supersedes the one before.
   int _revealRun = 0;
@@ -459,6 +468,21 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   }
 
   @override
+  void deactivate() {
+    // The rows are gone when the state is disposed.
+    final end = _screenEnd;
+    _left =
+        widget.scroll.following ||
+            widget.scroll.controller.positions.length != 1
+        ? const []
+        : [
+            for (final row in _onScreen())
+              if (row.offset < end) row,
+          ];
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     widget.bottomEndOverlayShown?.removeListener(_overlayChanged);
     _liveItems.dispose();
@@ -471,6 +495,9 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       from: _from,
       rebased: _rebased,
       units: _units,
+      rows: _rows,
+      olderCount: _olderCount,
+      screen: _left,
       signature: _lastSignature,
       items: _lastItems,
       display: _lastDisplay,
@@ -607,9 +634,24 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
   /// The loaded rows from the first one on the screen on, as the last layout
   /// placed them; none when it no longer tells.
   List<TimelineRowPlace> _onScreen() {
+    if (!_landed) return _left;
     final controller = widget.scroll.controller;
     if (_centerMoved || !controller.hasClients) return const [];
-    return _places.onScreen(_rows, controller.position.pixels);
+    return _places.onScreen(
+      _rows,
+      center: _olderCount,
+      pixels: controller.position.pixels,
+    );
+  }
+
+  /// The offset where the screen ends.
+  double get _screenEnd {
+    final controller = widget.scroll.controller;
+    if (!controller.hasClients) return double.infinity;
+    final position = controller.position;
+    return position.hasViewportDimension
+        ? position.pixels + position.viewportDimension
+        : double.infinity;
   }
 
   /// Makes [row] the center, showing where the last layout had its offset.
@@ -1030,22 +1072,34 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     final last = _lastDisplay;
     _applyCut();
     if (timelineIndexOf(items, _from) < 0) _from = null;
+    bool gone(ItemId? id) =>
+        timelineIndexOf(items, id) < 0 &&
+        !widget.waiting.any((prompt) => prompt.id == id);
     final pivot = _pivot?.item;
-    final centerLost =
-        timelineIndexOf(items, pivot) < 0 &&
-        !widget.waiting.any((prompt) => prompt.id == pivot);
-    // An undo took the center and all that followed it: the reader's place is
-    // the new end.
+    final centerLost = gone(pivot);
+    final following = widget.scroll.following;
+    final placed = _onScreen();
+    final end = _screenEnd;
+    // An undo took the center and all that followed it. The new end is the
+    // place of a reader who followed, or who saw some of that.
     final undone =
         centerLost &&
         pivot != null &&
         _lastItems.isNotEmpty &&
-        timelineIndexOf(items, _lastItems.last.id) < 0;
+        timelineIndexOf(items, _lastItems.last.id) < 0 &&
+        (following ||
+            placed.isEmpty ||
+            placed.any(
+              (place) =>
+                  place.offset < end &&
+                  _rows[place.at].items.isNotEmpty &&
+                  gone(_rows[place.at].items.first.id),
+            ));
     // Too few of the loaded rows may be left to fill the screen.
     if (undone) _from = null;
     if (centerLost &&
         _from == null &&
-        (widget.scroll.following || undone) &&
+        (following || undone) &&
         timelineOverloaded(items, _from, units: _units)) {
       // A conversation shown for the first time, or replaced, opens with its
       // newest messages.
@@ -1066,9 +1120,7 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
     final rows = loaded == 0 ? projected : projected.sublist(loaded);
     final old = _rows;
     final center = _olderCount;
-    final screen = undone || widget.scroll.following
-        ? const <TimelineRowPlace>[]
-        : _onScreen();
+    final returned = !_landed;
     _rows = rows;
     _places.prune();
     final signature = timelineShownSignature(rows);
@@ -1098,18 +1150,24 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
       });
     }
     _placePivot(rows);
+    // The first older rows came above the center: the header goes to the top
+    // of them, which takes its height from the center.
+    final headed = !_rebased && _olderCount > 0;
     // Rows between the center and a reader away from the newest content left,
-    // or joined a group: the place holds.
+    // joined a group, or may have changed while the timeline was not shown:
+    // the place holds.
     if (timelineHeldRow(
           items,
           old: old,
           oldCenter: center,
-          screen: screen,
+          screen: undone || (following && !headed) ? const [] : placed,
           now: rows,
           center: _olderCount,
+          resized: headed || returned,
         )
         case final held?) {
       _centerOn(held);
+      if (following) _land();
     }
     if (items.isEmpty) _fillPages = 0;
     if (widget.onFillOlder != null && widget.scroll.following) {
@@ -1371,13 +1429,17 @@ class _SessionLiveTimelineState extends State<SessionLiveTimeline> {
 }
 
 /// What the timeline keeps with its scroll while it is not shown: the center
-/// row, the rows loaded, the signature of the rows it last saw and whether
-/// the session was settled then.
+/// row, the rows loaded, the place of a reader away from the newest content,
+/// the signature of the rows it last saw and whether the session was settled
+/// then.
 typedef _Memory = ({
   ({ItemId item, Key row})? pivot,
   ItemId? from,
   bool rebased,
   int units,
+  List<SessionTimelineRow> rows,
+  int olderCount,
+  List<TimelineRowPlace> screen,
   List<TimelineItemSignature>? signature,
   List<TimelineItem> items,
   _Display? display,

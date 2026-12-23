@@ -264,12 +264,15 @@ void main() {
         .controller!;
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
     await tester.pumpAndSettle();
-    final place = list().offset;
-    expect(place, lessThan(list().position.maxScrollExtent));
+    expect(list().offset, lessThan(list().position.maxScrollExtent));
+    final row = [
+      for (var i = 0; i < 40; i++) find.text('row $i'),
+    ].firstWhere((row) => row.hitTestable().evaluate().isNotEmpty);
+    final place = tester.getTopLeft(row).dy;
 
     await _visit(tester, app, ['two', 'one']);
     await tester.pumpAndSettle();
-    expect(list().offset, place);
+    expect(tester.getTopLeft(row).dy, moreOrLessEquals(place, epsilon: 0.01));
     expect(find.byKey(const ValueKey('live-jump-latest')), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -319,7 +322,10 @@ void main() {
 
     await _visit(tester, app, ['two', 'one']);
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.text('row 5')).dy, place);
+    expect(
+      tester.getTopLeft(find.text('row 5')).dy,
+      moreOrLessEquals(place, epsilon: 0.01),
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

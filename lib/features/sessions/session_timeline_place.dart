@@ -1,9 +1,9 @@
 import 'package:codewalk_core/codewalk_core.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../shared/rendering/reading_place.dart';
 import 'session_timeline_projection.dart';
+import 'session_timeline_view.dart';
 import 'session_timeline_window.dart';
 
 /// A row the last layout placed: its index and its offset in the list.
@@ -42,25 +42,30 @@ final class TimelineRowPlaces {
   }
 
   /// The rows of [rows] placed from the first one on the screen on, with the
-  /// list at [pixels].
+  /// list at [pixels] and the one at [center] opening the center.
+  ///
+  /// Read from the lists alone, so it also tells while the list goes away.
   List<TimelineRowPlace> onScreen(
-    List<SessionTimelineRow> rows,
-    double pixels,
-  ) {
+    List<SessionTimelineRow> rows, {
+    required int center,
+    required double pixels,
+  }) {
     final placed = <TimelineRowPlace>[];
     for (final (at, row) in rows.indexed) {
       final box = contextOf(row)?.findRenderObject();
       final place = lazyListPlace(box);
+      final from = place?.layoutOffset;
       if (box is! RenderBox ||
           !box.hasSize ||
           place == null ||
           place.keptAlive ||
-          place.layoutOffset == null) {
+          from == null) {
         continue;
       }
-      final offset = RenderAbstractViewport.of(
-        box,
-      ).getOffsetToReveal(box, 0).offset;
+      // The rows before the center are laid out from it upwards.
+      final offset = at < center
+          ? -from - box.size.height
+          : SessionTimelineList.centerTop + from;
       if (offset + box.size.height > pixels) {
         placed.add((at: at, offset: offset));
       }
@@ -87,11 +92,13 @@ int timelineRowAt(
 
 /// The row of [now] to open the center with so the reader's place holds, and
 /// the offset it takes; null while the first row on the screen holds by
-/// itself, because the same rows lie between it and the center.
+/// itself, because the same rows lie between it and the center and none of
+/// them [resized].
 ///
 /// [screen] tells where the rows of [old] were, and each center is an index
-/// of the rows beside it. When every row on the screen left or joined a
-/// group, that group, or the row before them, takes the place.
+/// of the rows beside it. The first row on the screen, or the group it
+/// joined, takes the place; when it left, the next one that did not, or else
+/// the row before them.
 TimelineRowPlace? timelineHeldRow(
   List<TimelineItem> items, {
   required List<SessionTimelineRow> old,
@@ -99,11 +106,12 @@ TimelineRowPlace? timelineHeldRow(
   required List<TimelineRowPlace> screen,
   required List<SessionTimelineRow> now,
   required int center,
+  bool resized = false,
 }) {
   if (screen.isEmpty) return null;
   final first = screen.first;
   final step = first.at < oldCenter ? -1 : 1;
-  var same = true;
+  var same = !resized;
   for (var i = 0; same && i <= (first.at - oldCenter).abs(); i++) {
     final at = center + i * step;
     same =
@@ -113,7 +121,12 @@ TimelineRowPlace? timelineHeldRow(
   }
   if (same) return null;
   for (final (:at, :offset) in screen) {
-    final row = now.indexWhere((row) => row.key == old[at].key);
+    var row = now.indexWhere((row) => row.key == old[at].key);
+    if (row < 0 && at == first.at) {
+      if (old[at].items.firstOrNull case final item?) {
+        row = timelineRowOf(now, item.id);
+      }
+    }
     if (row >= 0 && now[row].items.isNotEmpty) return (at: row, offset: offset);
   }
   final row = timelineRowAt(items, now, old[first.at].items.firstOrNull?.id);

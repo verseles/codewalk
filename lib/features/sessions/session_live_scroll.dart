@@ -1,3 +1,5 @@
+import 'dart:ui' show clampDouble;
+
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -235,11 +237,19 @@ final class SessionLiveScroll extends ChangeNotifier {
   }
 
   /// Gives the reader's place the offset [by] further on, because the rows are
-  /// laid out from another center: it is not a move of the reader.
+  /// laid out from another center: it is not a move of the reader. The next
+  /// layout keeps it within the list, which may have become shorter.
   void shift(double by) {
-    final position = controller.position;
-    position.correctPixels(position.pixels + by);
-    _lastPixels = position.pixels;
+    final controller = this.controller;
+    if (controller.hasClients) {
+      final position = controller.position;
+      position.correctPixels(position.pixels + by);
+      _lastPixels = position.pixels;
+    } else if (controller case _KeptScrollController(_kept: final kept?)) {
+      // The next list starts there.
+      _lastPixels = controller._kept = kept + by;
+    }
+    if (controller case final _KeptScrollController kept) kept.shifted = true;
   }
 
   /// Drops the offset for rows laid out anew: their first layout lands on the
@@ -302,6 +312,10 @@ final class _KeptScrollController extends ScrollController {
   /// Whether the next layout lands at the end of the list.
   bool landing = false;
 
+  /// Whether the offset was corrected for the next layout, whose extents it
+  /// may be out of.
+  bool shifted = false;
+
   @override
   double get initialScrollOffset => _kept ?? super.initialScrollOffset;
 
@@ -342,20 +356,25 @@ final class _KeptScrollPosition extends ScrollPositionWithSingleContext {
 
   final _KeptScrollController _kept;
 
-  /// The layouts one landing may take: the extent is an estimate until the
-  /// last row is laid out. The follow finishes one that needs more.
+  /// The layouts one correction may take: the extent is an estimate until the
+  /// last row is laid out. The follow finishes a landing that needs more.
   static const int _maxLandings = 8;
   int _landings = 0;
 
   @override
   bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
-    if (_kept.landing) {
-      if (pixels != maxScrollExtent && _landings < _maxLandings) {
+    if (_kept.landing || _kept.shifted) {
+      final target = _kept.landing
+          ? maxScrollExtent
+          : clampDouble(pixels, minScrollExtent, maxScrollExtent);
+      if (pixels != target && _landings < _maxLandings) {
         _landings++;
-        correctPixels(maxScrollExtent);
+        correctPixels(target);
         return false;
       }
-      _kept.landing = false;
+      _kept
+        ..landing = false
+        ..shifted = false;
     }
     _landings = 0;
     return super.applyContentDimensions(minScrollExtent, maxScrollExtent);

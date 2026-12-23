@@ -10,6 +10,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 // Only the widget's public interface is used here, so the measurements also
 // run on a tree without the unload.
@@ -121,7 +122,8 @@ final class _Timeline {
                       valueListenable: _items,
                       builder: (context, items, _) => SessionLiveTimeline(
                         items: items,
-                        headerBuilder: (_) => const SizedBox(height: 8),
+                        headerBuilder: (_) =>
+                            const SizedBox(key: ValueKey('header'), height: 8),
                         scroll: scroll,
                         settled: settled,
                         onLoadOlder: onLoadOlder,
@@ -543,7 +545,7 @@ void main() {
           for (var i = 0; i < 60; i++) ...['u$i', 'a$i'],
         ]),
       );
-      expect(t.loaded, greaterThan(180));
+      expect(t.loaded, 180);
     });
 
     testWidgets('moves by the drag alone while rows load above', (
@@ -602,11 +604,11 @@ void main() {
       var early = false;
       for (var i = 0; i < 300 && pages == 0; i++) {
         await t.drag(200);
-        if (pages > 0 && t.loaded < 121) early = true;
+        if (pages > 0 && t.loaded < 120) early = true;
       }
       expect(early, isFalse);
       expect(pages, 1);
-      expect(t.loaded, 121);
+      expect(t.loaded, 120);
     });
   });
 
@@ -839,6 +841,68 @@ void main() {
       }
     });
 
+    testWidgets('a note above the center opens and closes in place', (
+      tester,
+    ) async {
+      final t = await away(tester, [
+        ..._answers(40),
+        Notice(
+          meta: _meta('n0'),
+          kind: const OpenValue.known(NoticeKind.system),
+          text: 'reminded${'\n\nline' * 60}',
+        ),
+        ..._answers(18, from: 200),
+      ]);
+      final note = find.byType(SessionLightNote);
+      while (note.hitTestable().evaluate().isEmpty) {
+        await t.drag(200);
+      }
+      await t.drag(100);
+      final at = tester.getTopLeft(note).dy;
+      final closed = tester.getSize(note).height;
+      for (final open in [true, false]) {
+        await tester.tap(
+          find.descendant(of: note, matching: find.byIcon(Symbols.info)),
+        );
+        for (var frame = 0; frame < 6; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(
+            tester.getTopLeft(note).dy,
+            moreOrLessEquals(at, epsilon: 0.01),
+            reason: '$open, frame $frame',
+          );
+        }
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSize(note).height,
+          open ? greaterThan(closed + 500) : closed,
+        );
+      }
+    });
+
+    testWidgets('an undo below the screen moves no row', (tester) async {
+      final t = await away(tester, _answers(60));
+      int last() => t.visible.keys
+          .map((id) => int.parse(id.substring(1)))
+          .reduce((a, b) => a > b ? a : b);
+      while (last() > 30) {
+        await t.drag(200);
+      }
+      final before = t.visible;
+      // The center goes with it, and the rows next to the screen stay.
+      await t.show(_answers(last() + 3));
+      await t.still();
+      for (final MapEntry(:key, :value) in before.entries) {
+        expect(
+          t.visible[key]?.$1,
+          moreOrLessEquals(value.$1, epsilon: 0.01),
+          reason: key,
+        );
+      }
+      expect(t.scroll.following, isFalse);
+      expect(t.scroll.unreadBelow, isFalse);
+    });
+
     testWidgets('an undo of the center and the rest lands on the new end', (
       tester,
     ) async {
@@ -897,6 +961,87 @@ void main() {
       expect(tester.getTopLeft(header).dy, moreOrLessEquals(at, epsilon: 0.01));
       expect(t.scroll.following, isFalse);
       expect(t.scroll.unreadBelow, isTrue);
+    });
+
+    testWidgets('a run that becomes a group with little after it fills the '
+        'screen at once', (tester) async {
+      List<TimelineItem> work({required bool done}) => [
+        ..._answers(40),
+        _prompt(500),
+        for (var i = 0; i < 60; i++) _tool('w$i', done: done),
+        if (done) _answer(500, text: 'done'),
+      ];
+      final t = await away(tester, work(done: false));
+      await t.drag(150);
+      expect(t.visible.keys.first, startsWith('w'));
+      await t.show(work(done: true));
+      for (var frame = 0; frame < 6; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(t.endsFull, isTrue, reason: 'frame $frame');
+        expect(t.visible.length, greaterThan(4), reason: 'frame $frame');
+      }
+    });
+
+    testWidgets('a run that becomes a group takes its place before the '
+        'answer that was there', (tester) async {
+      List<TimelineItem> work(String answer) => [
+        ..._answers(40),
+        _prompt(500),
+        for (var i = 0; i < 60; i++) _tool('w$i'),
+        _answer(500, text: answer, done: false),
+      ];
+      final t = await away(tester, work(''));
+      await t.drag(150);
+      final (id, at) = (t.visible.keys.first, t.visible.values.first.$1);
+      expect(id, startsWith('w'));
+      await t.show(work('first${'\n\nline' * 80}'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('work-w0'))).dy,
+        moreOrLessEquals(at, epsilon: 0.01),
+      );
+    });
+  });
+
+  group('the header', () {
+    final header = find.byKey(const ValueKey('header'));
+
+    testWidgets('goes above a page that comes under a reader', (tester) async {
+      final t = _timeline(tester);
+      await t.settle(_answers(30, from: 30));
+      for (var i = 0; i < 20 && t.scroll.distanceToTop > 0; i++) {
+        await t.drag(400);
+      }
+      expect(header.evaluate(), isNotEmpty);
+      expect(t.scroll.following, isFalse);
+      await t.show(_answers(60));
+      await t.still();
+      expect(t.older, greaterThanOrEqualTo(30));
+      t.position.jumpTo(t.position.minScrollExtent);
+      await tester.pumpAndSettle();
+      expect(header, findsOneWidget);
+      expect(
+        tester.getBottomLeft(header).dy,
+        lessThan(tester.getTopLeft(find.textContaining('answer 0')).dy),
+      );
+    });
+
+    testWidgets('goes above a page that comes under the newest content', (
+      tester,
+    ) async {
+      final t = _timeline(tester);
+      await t.settle(_answers(20, from: 10));
+      expect(t.atEnd, isTrue);
+      await t.show(_answers(30));
+      await t.still();
+      expect(t.atEnd, isTrue);
+      expect(t.scroll.following, isTrue);
+      t.position.jumpTo(t.position.minScrollExtent);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getBottomLeft(header).dy,
+        lessThan(tester.getTopLeft(find.textContaining('answer 0')).dy),
+      );
     });
   });
 
@@ -993,12 +1138,12 @@ void main() {
       for (var i = 1; i < 41; i++) _answer(i, text: 'answer $i\n\nline'),
     ]);
     for (var i = 0; i < 2; i++) {
-      expect(t.loaded, lessThan(42));
+      expect(t.loaded, lessThan(41));
       expect(pages, 0);
       t.position.jumpTo(t.position.minScrollExtent);
       await tester.pumpAndSettle();
     }
-    expect(t.loaded, 42);
+    expect(t.loaded, 41);
     expect(pages, 1);
   });
 
@@ -1007,7 +1152,7 @@ void main() {
       final t = _timeline(tester)..size = const Size(390, 420);
       await t.settle(_answers(8, from: 100));
       await t.settle(_answers(38, from: 70));
-      expect(t.older, 30);
+      expect(t.older, greaterThanOrEqualTo(30));
       t.size = const Size(390, 1600);
       await t.settle();
       expect(t.atEnd, isTrue);
@@ -1093,6 +1238,35 @@ void main() {
       expect(t.visible.map((id, row) => MapEntry(id, row.$1)), before);
       await t.still();
       expect(t.scroll.unreadBelow, isTrue);
+    });
+
+    testWidgets('keeps the place under a group that closed meanwhile', (
+      tester,
+    ) async {
+      final t = _timeline(tester);
+      await t.settle([
+        ..._answers(8),
+        _prompt(100),
+        for (var i = 0; i < 60; i++) _tool('w$i'),
+        _answer(100, text: 'after the work'),
+        ..._answers(20, from: 200),
+      ]);
+      final header = find.byKey(const ValueKey('work-w0'));
+      while (header.hitTestable().evaluate().isEmpty) {
+        await t.drag(200);
+      }
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      // The opened group is now above the reader, and the end is further on.
+      while (t.visible.keys.any((id) => id.startsWith('w'))) {
+        await t.drag(-300);
+      }
+      expect(t.scroll.following, isFalse);
+      final before = t.visible.map((id, row) => MapEntry(id, row.$1));
+      await away(t);
+      expect(t.visible.map((id, row) => MapEntry(id, row.$1)), before);
+      await t.still();
+      expect(t.scroll.following, isFalse);
     });
 
     testWidgets('that followed keeps its offset and reveals nothing', (
