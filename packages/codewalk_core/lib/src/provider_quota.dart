@@ -4,8 +4,9 @@
 /// answer to the screens.
 library;
 
-/// A service whose remaining quota the app can read. Names are the services',
-/// never a harness's.
+/// A service whose remaining quota the app can read. The names shown are
+/// those of the plans measured: "Codex" and "Claude Code" are also harnesses,
+/// but nothing depends on the one that hands out the login.
 enum QuotaProvider {
   chatGpt,
   githubCopilot,
@@ -57,7 +58,7 @@ final class ProviderQuotaDescriptor {
 const providerQuotaDescriptors = <QuotaProvider, ProviderQuotaDescriptor>{
   QuotaProvider.chatGpt: ProviderQuotaDescriptor(
     provider: QuotaProvider.chatGpt,
-    brandName: 'ChatGPT',
+    brandName: 'Codex',
     official: false,
     browserReadable: false,
     serverReadable: true,
@@ -82,7 +83,7 @@ const providerQuotaDescriptors = <QuotaProvider, ProviderQuotaDescriptor>{
   ),
   QuotaProvider.anthropic: ProviderQuotaDescriptor(
     provider: QuotaProvider.anthropic,
-    brandName: 'Anthropic',
+    brandName: 'Claude Code',
     official: false,
     browserReadable: false,
     serverReadable: true,
@@ -201,8 +202,8 @@ final class ProviderQuotaWindow {
   final bool unlimited;
 }
 
-/// Which login produced a quota report. A secondary source is always shown
-/// with its own name and is never presented as the connected account.
+/// Which login produced a quota report. The numbers of one source never stand
+/// in for another's; the model picker names a secondary source.
 enum ProviderQuotaAccountSource {
   connectedLogin(null),
   codexCli('Codex CLI'),

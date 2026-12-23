@@ -209,7 +209,7 @@ void main() {
     }
     await pump(tester, const ProviderQuotaSection(profileId: profileId));
     expect(source.reads, 1);
-    expect(find.text('ChatGPT'), findsOneWidget);
+    expect(find.text('Codex'), findsOneWidget);
     expect(find.text('5 h'), findsOneWidget);
     expect(find.text('42% used'), findsOneWidget);
     expect(find.text('Weekly'), findsOneWidget);
@@ -483,58 +483,63 @@ void main() {
     expect(find.text('\$12.50 left'), findsOneWidget);
   });
 
-  testWidgets('Codex CLI readings name their source in every surface', (
-    tester,
-  ) async {
-    source.answer = (_) => ProviderQuotaFetch(
-      availability: ProviderLoginAvailability.available,
-      fetchedAt: at,
-      reports: [
-        report(
-          QuotaProvider.chatGpt,
-          [
-            ProviderQuotaWindow(
-              kind: QuotaWindowKind.rolling,
-              length: const Duration(hours: 5),
-              usedPercent: 42,
-            ),
-            ProviderQuotaWindow(kind: QuotaWindowKind.weekly, usedPercent: 71),
-          ],
-          modelProviderId: 'openai',
-          accountSource: ProviderQuotaAccountSource.codexCli,
-        ),
-      ],
-    );
-    await quotas.setEnabled(profileId, QuotaProvider.chatGpt, true);
-    await pump(
-      tester,
-      const Column(
-        children: [
-          ProviderQuotaSection(profileId: profileId),
-          ProviderQuotaWatch(profileId: profileId),
-          ProviderQuotaGroupBar(
-            profileId: profileId,
+  testWidgets(
+    'only the model picker names the program that told a reading (#663)',
+    (tester) async {
+      source.answer = (_) => ProviderQuotaFetch(
+        availability: ProviderLoginAvailability.available,
+        fetchedAt: at,
+        reports: [
+          report(
+            QuotaProvider.chatGpt,
+            [
+              ProviderQuotaWindow(
+                kind: QuotaWindowKind.rolling,
+                length: const Duration(hours: 5),
+                usedPercent: 42,
+              ),
+              ProviderQuotaWindow(
+                kind: QuotaWindowKind.weekly,
+                usedPercent: 71,
+              ),
+            ],
             modelProviderId: 'openai',
+            accountSource: ProviderQuotaAccountSource.codexCli,
           ),
         ],
-      ),
-    );
-    expect(find.text('ChatGPT · Codex CLI'), findsOneWidget);
-    expect(find.text('71% · Weekly'), findsOneWidget);
-    expect(find.text('Codex CLI'), findsOneWidget);
-
-    // The settings name it beside the service that reads that way.
-    await pump(tester, const ProviderQuotaSettingsPage(), scroll: false);
-    expect(
-      find.descendant(
-        of: find.byKey(
-          const ValueKey('provider-quota-switch-$profileId-chatGpt'),
+      );
+      await quotas.setEnabled(profileId, QuotaProvider.chatGpt, true);
+      await pump(
+        tester,
+        const Column(
+          children: [
+            ProviderQuotaSection(profileId: profileId),
+            ProviderQuotaWatch(profileId: profileId),
+            ProviderQuotaGroupBar(
+              profileId: profileId,
+              modelProviderId: 'openai',
+            ),
+          ],
         ),
-        matching: find.text('Codex CLI'),
-      ),
-      findsOneWidget,
-    );
-  });
+      );
+      expect(find.text('Codex'), findsOneWidget);
+      expect(find.text('71% · Weekly'), findsOneWidget);
+      expect(find.text('Codex CLI'), findsOneWidget);
+
+      await pump(tester, const ProviderQuotaSettingsPage(), scroll: false);
+      expect(
+        find.descendant(
+          of: find.byKey(
+            const ValueKey('provider-quota-switch-$profileId-chatGpt'),
+          ),
+          matching: find.text('Codex'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Claude Code'), findsOneWidget);
+      expect(find.text('Codex CLI'), findsNothing);
+    },
+  );
 
   testWidgets('unlimited credits alone show in the picker with their source', (
     tester,

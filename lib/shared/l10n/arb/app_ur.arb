@@ -2487,7 +2487,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ جس سروس کا لاگ اِن سرور پر محفوظ ہو وہ آن رہتی ہے، جب تک آپ اسے اس سرور کے لیے بند نہ کریں۔ Claude Agent لاگ اِن کے لیے سرور خود Claude Code کا ‎/usage چلاتا ہے۔ \"Sign in with ChatGPT\" لاگ اِن کے لیے سرور کے اپنے Codex CLI سے پوچھا جاتا ہے، اور اس کے اکاؤنٹ کا کوٹا Codex CLI کے نام سے دکھتا ہے۔ Gemini کی معلومات سرور کے Antigravity CLI سے لی جاتی ہیں۔ براؤزر میں ChatGPT اور Anthropic کے لیے سرور کا Codex CLI اور Claude Code جواب دیتے ہیں۔",
+  "providerQuotaSettingsIntro": "CodeWalk OpenCode سرور پر محفوظ لاگ ان پڑھتا ہے اور اس آلے سے ہر سروس سے پوچھتا ہے۔ ٹوکن کبھی محفوظ یا لاگ نہیں کیے جاتے۔ جس سروس کا لاگ اِن سرور پر محفوظ ہو وہ آن رہتی ہے، جب تک آپ اسے اس سرور کے لیے بند نہ کریں۔ Claude Agent لاگ اِن کے لیے سرور خود Claude Code کا ‎/usage چلاتا ہے۔ \"Sign in with ChatGPT\" لاگ اِن کے لیے سرور کے اپنے Codex CLI سے پوچھا جاتا ہے، اس لیے کوٹا اسی کے اکاؤنٹ کا ہوتا ہے، جو کوئی دوسرا اکاؤنٹ ہو سکتا ہے۔ Gemini کی معلومات سرور کے Antigravity CLI سے لی جاتی ہیں۔ براؤزر میں Codex اور Claude Code سے بھی سرور کے اپنے پروگراموں کے ذریعے پوچھا جاتا ہے۔",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },

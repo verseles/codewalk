@@ -3409,7 +3409,7 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk читает входы, сохранённые на сервере OpenCode, и запрашивает каждый сервис с этого устройства. Токены никогда не сохраняются и не записываются в журнал. Сервис включён, если на сервере есть вход для него, пока вы не выключите его для этого сервера. Для входа через Claude Agent сервер сам запускает /usage в Claude Code. Для входа «Sign in with ChatGPT» опрашивается Codex CLI самого сервера, и квота его аккаунта показывается как Codex CLI. Gemini запрашивается через Antigravity CLI на сервере. В браузере за ChatGPT и Anthropic отвечают Codex CLI и Claude Code на сервере.';
+      'CodeWalk читает входы, сохранённые на сервере OpenCode, и запрашивает каждый сервис с этого устройства. Токены никогда не сохраняются и не записываются в журнал. Сервис включён, если на сервере есть вход для него, пока вы не выключите его для этого сервера. Для входа через Claude Agent сервер сам запускает /usage в Claude Code. Для входа «Sign in with ChatGPT» опрашивается Codex CLI самого сервера, поэтому квота относится к его аккаунту, который может быть другим. Gemini запрашивается через Antigravity CLI на сервере. В браузере Codex и Claude Code тоже запрашиваются через программы самого сервера.';
 
   @override
   String get providerQuotaSettingsNoServers =>

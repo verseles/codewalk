@@ -220,11 +220,7 @@ class _ProviderRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              [
-                descriptor.brandName,
-                ?shown?.accountSource.programName,
-              ].join(' · '),
-              // It wraps: the source is never cut off.
+              descriptor.brandName,
               style: theme.textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -660,23 +656,12 @@ class _ProviderSwitch extends StatelessWidget {
     final l10n = context.v2L10n;
     final on = controller.enabled(profileId).contains(descriptor.provider);
     final unavailable = kIsWeb && !descriptor.readableInBrowser;
-    final source = on
-        ? controller
-              .view(profileId)
-              ?.reports[descriptor.provider]
-              ?.accountSource
-              .programName
-        : null;
     return SwitchListTile(
       key: ValueKey(
         'provider-quota-switch-$profileId-${descriptor.provider.name}',
       ),
       title: Text(descriptor.brandName),
-      subtitle: unavailable
-          ? Text(l10n.providerQuotaBrowserUnavailable)
-          : source == null
-          ? null
-          : Text(source),
+      subtitle: unavailable ? Text(l10n.providerQuotaBrowserUnavailable) : null,
       value: on,
       onChanged: controller.consentLoaded(profileId)
           ? (value) => unawaited(_change(context, value))

@@ -3386,7 +3386,7 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get providerQuotaSettingsIntro =>
-      'CodeWalk OpenCode सर्वर पर सहेजे गए लॉगिन पढ़ता है और इस डिवाइस से हर सेवा से पूछता है। टोकन कभी सहेजे या लॉग नहीं किए जाते। जिस सेवा का लॉगिन सर्वर पर रखा है, वह तब तक चालू रहती है जब तक आप उसे उस सर्वर के लिए बंद नहीं करते। Claude Agent लॉगिन के लिए, सर्वर स्वयं Claude Code का /usage चलाता है। \"Sign in with ChatGPT\" लॉगिन के लिए सर्वर के अपने Codex CLI से पूछा जाता है, और उसके खाते का कोटा Codex CLI नाम से दिखता है। Gemini की जानकारी सर्वर के Antigravity CLI से ली जाती है। ब्राउज़र में ChatGPT और Anthropic के लिए सर्वर का Codex CLI और Claude Code जवाब देते हैं।';
+      'CodeWalk OpenCode सर्वर पर सहेजे गए लॉगिन पढ़ता है और इस डिवाइस से हर सेवा से पूछता है। टोकन कभी सहेजे या लॉग नहीं किए जाते। जिस सेवा का लॉगिन सर्वर पर रखा है, वह तब तक चालू रहती है जब तक आप उसे उस सर्वर के लिए बंद नहीं करते। Claude Agent लॉगिन के लिए, सर्वर स्वयं Claude Code का /usage चलाता है। \"Sign in with ChatGPT\" लॉगिन के लिए सर्वर के अपने Codex CLI से पूछा जाता है, इसलिए कोटा उसी के खाते का होता है, जो कोई दूसरा खाता हो सकता है। Gemini की जानकारी सर्वर के Antigravity CLI से ली जाती है। ब्राउज़र में Codex और Claude Code से भी सर्वर के अपने प्रोग्रामों के ज़रिए पूछा जाता है।';
 
   @override
   String get providerQuotaSettingsNoServers =>

@@ -18,6 +18,16 @@ void main() {
     expect(() => ProviderSecret(''), throwsArgumentError);
   });
 
+  test('the ChatGPT and Claude plans carry the names of their tools', () {
+    String name(QuotaProvider provider) =>
+        providerQuotaDescriptors[provider]!.brandName;
+    expect(name(QuotaProvider.chatGpt), 'Codex');
+    expect(name(QuotaProvider.anthropic), 'Claude Code');
+    // Saved choices and widget keys go by these.
+    expect(QuotaProvider.chatGpt.name, 'chatGpt');
+    expect(QuotaProvider.anthropic.name, 'anthropic');
+  });
+
   test('a report that is not ok carries no number', () {
     final report = ProviderQuotaReport(
       provider: QuotaProvider.deepSeek,

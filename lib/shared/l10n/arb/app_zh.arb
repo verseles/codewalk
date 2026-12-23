@@ -2487,7 +2487,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk 读取 OpenCode 服务器上保存的登录信息，并从本设备查询各个服务。令牌从不保存或记录。服务器保存了登录信息的服务会处于开启状态，直到你为该服务器关闭它。对于 Claude Agent 登录，服务器会自行运行 Claude Code 的 /usage。对于“Sign in with ChatGPT”登录，会查询服务器自身的 Codex CLI，其账户的配额以 Codex CLI 显示。Gemini 通过服务器上的 Antigravity CLI 查询。在浏览器中，由服务器上的 Codex CLI 和 Claude Code 提供 ChatGPT 和 Anthropic 的配额。",
+  "providerQuotaSettingsIntro": "CodeWalk 读取 OpenCode 服务器上保存的登录信息，并从本设备查询各个服务。令牌从不保存或记录。服务器保存了登录信息的服务会处于开启状态，直到你为该服务器关闭它。对于 Claude Agent 登录，服务器会自行运行 Claude Code 的 /usage。对于“Sign in with ChatGPT”登录，会查询服务器自身的 Codex CLI，因此显示的是其账户的配额，该账户可能是另一个。Gemini 通过服务器上的 Antigravity CLI 查询。在浏览器中，Codex 和 Claude Code 也通过服务器自身的程序查询。",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },

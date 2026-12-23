@@ -2487,7 +2487,7 @@
   "@providerQuotaSettingsDescription": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
-  "providerQuotaSettingsIntro": "CodeWalk は OpenCode サーバーに保存されたログインを読み取り、このデバイスから各サービスに問い合わせます。トークンが保存・記録されることはありません。サーバーにログインが保存されているサービスは、そのサーバーでオフにするまでオンになります。Claude Agent のログインでは、サーバー自身が Claude Code の /usage を実行します。「Sign in with ChatGPT」のログインでは、サーバー自身の Codex CLI に問い合わせ、そのアカウントの割り当てを Codex CLI として表示します。Gemini はサーバーの Antigravity CLI を通じて確認します。ブラウザーでは、サーバーの Codex CLI と Claude Code が ChatGPT と Anthropic の分を答えます。",
+  "providerQuotaSettingsIntro": "CodeWalk は OpenCode サーバーに保存されたログインを読み取り、このデバイスから各サービスに問い合わせます。トークンが保存・記録されることはありません。サーバーにログインが保存されているサービスは、そのサーバーでオフにするまでオンになります。Claude Agent のログインでは、サーバー自身が Claude Code の /usage を実行します。「Sign in with ChatGPT」のログインでは、サーバー自身の Codex CLI に問い合わせるため、表示される割り当てはそのアカウントのもので、別のアカウントの場合があります。Gemini はサーバーの Antigravity CLI を通じて確認します。ブラウザーでは、Codex と Claude Code もサーバー自身のプログラムを通じて確認します。",
   "@providerQuotaSettingsIntro": {
     "description": "Provider quotas read from the OpenCode server's stored logins (#558)"
   },
