@@ -1405,6 +1405,30 @@
   "@sessionsActionRenameSave": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionRenamePrevious": "العنوان السابق",
+  "@sessionsActionRenamePrevious": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionRenameRestore": "استعادة العنوان السابق: {title}",
+  "@sessionsActionRenameRestore": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionSuggestTitle": "اقتراح عنوان جديد",
+  "@sessionsActionSuggestTitle": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionSuggestingTitle": "جارٍ اقتراح عنوان…",
+  "@sessionsActionSuggestingTitle": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsTitleUnchanged": "لا عنوان جديد هذه المرة. يبقى العنوان الحالي.",
+  "@sessionsTitleUnchanged": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsTitleUncertain": "لم يؤكّد الخادم. يبقى العنوان الحالي.",
+  "@sessionsTitleUncertain": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionDeleteTitle": "حذف الجلسة",
   "@sessionsActionDeleteTitle": {
     "description": "V2 bounded read-only session catalog"

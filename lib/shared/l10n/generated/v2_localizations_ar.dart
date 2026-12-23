@@ -1596,6 +1596,27 @@ class V2LocalizationsAr extends V2Localizations {
   String get sessionsActionRenameSave => 'حفظ';
 
   @override
+  String get sessionsActionRenamePrevious => 'العنوان السابق';
+
+  @override
+  String sessionsActionRenameRestore(Object title) {
+    return 'استعادة العنوان السابق: $title';
+  }
+
+  @override
+  String get sessionsActionSuggestTitle => 'اقتراح عنوان جديد';
+
+  @override
+  String get sessionsActionSuggestingTitle => 'جارٍ اقتراح عنوان…';
+
+  @override
+  String get sessionsTitleUnchanged =>
+      'لا عنوان جديد هذه المرة. يبقى العنوان الحالي.';
+
+  @override
+  String get sessionsTitleUncertain => 'لم يؤكّد الخادم. يبقى العنوان الحالي.';
+
+  @override
   String get sessionsActionDeleteTitle => 'حذف الجلسة';
 
   @override

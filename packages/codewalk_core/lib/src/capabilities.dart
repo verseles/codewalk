@@ -101,6 +101,20 @@ abstract final class SessionActionCapabilities {
   static const keys = <String>[rename, delete, countChildren, deleteRunning];
 }
 
+/// Canonical capability keys for the titles a harness writes for its
+/// sessions (v2-plan §6.7, #670).
+abstract final class SessionTitleCapabilities {
+  /// Writing a new title from the conversation when the user asks. Without
+  /// it the action is not offered.
+  static const regenerate = 'sessions.title.regenerate';
+
+  /// Keeping with the session which titles were written that way. Without it
+  /// no title is ever renewed by itself.
+  static const origin = 'sessions.title.origin';
+
+  static const keys = <String>[regenerate, origin];
+}
+
 /// Canonical capability keys for interactive terminals and one-shot composer
 /// shell execution (v2-plan §6.7, #291).
 abstract final class TerminalCapabilities {

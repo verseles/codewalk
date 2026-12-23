@@ -116,7 +116,7 @@ extension _FakeQueueGoals on FakeCodex {
     _reply(conn, id, {
       'sourceTurnId': p['expectedTurnId'],
       'responseId': _nextId('resp'),
-      'text': '17*23 is **391**. Done.',
+      'text': sampled,
       'inputTokens': 1000,
       'cachedInputTokens': 400,
       'outputTokens': 50,

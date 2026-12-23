@@ -23,6 +23,8 @@ export 'src/media_client.dart';
 export 'src/interrupt_client.dart';
 export 'src/session_background_client.dart';
 export 'src/session_lifecycle_client.dart';
+export 'src/session_title_client.dart';
+export 'src/session_title_mark.dart';
 export 'src/session_turn_client.dart';
 export 'src/permission_reply_client.dart';
 export 'src/form_reply_client.dart';

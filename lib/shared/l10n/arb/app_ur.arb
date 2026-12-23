@@ -1406,6 +1406,30 @@
   "@sessionsActionRenameSave": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionRenamePrevious": "پچھلا عنوان",
+  "@sessionsActionRenamePrevious": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionRenameRestore": "پچھلا عنوان بحال کریں: {title}",
+  "@sessionsActionRenameRestore": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionSuggestTitle": "نیا عنوان تجویز کریں",
+  "@sessionsActionSuggestTitle": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionSuggestingTitle": "عنوان تجویز کیا جا رہا ہے…",
+  "@sessionsActionSuggestingTitle": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsTitleUnchanged": "اس بار کوئی نیا عنوان نہیں ملا۔ موجودہ عنوان برقرار ہے۔",
+  "@sessionsTitleUnchanged": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsTitleUncertain": "سرور نے تصدیق نہیں کی۔ موجودہ عنوان برقرار ہے۔",
+  "@sessionsTitleUncertain": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionDeleteTitle": "سیشن حذف کریں",
   "@sessionsActionDeleteTitle": {
     "description": "V2 bounded read-only session catalog"

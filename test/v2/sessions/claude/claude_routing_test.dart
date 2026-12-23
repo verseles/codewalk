@@ -119,9 +119,16 @@ void main() {
     );
     expect(
       wrapped('codex').actionCapabilities.keys,
-      unorderedEquals(SessionActionCapabilities.keys),
+      unorderedEquals([
+        ...SessionActionCapabilities.keys,
+        SessionTitleCapabilities.regenerate,
+      ]),
     );
     expect(wrapped('antigravity').actionCapabilities, isEmpty);
+    // The wrapper hands on who writes titles; the other two have nobody.
+    expect(wrapped('codex').titleSource, isNotNull);
+    expect(wrapped('claude').titleSource, isNull);
+    expect(wrapped('antigravity').titleSource, isNull);
   });
 
   test('the live directory sends Claude Code and Codex to unsupported or '

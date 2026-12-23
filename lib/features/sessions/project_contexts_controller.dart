@@ -194,6 +194,26 @@ class ProjectContextsController extends ChangeNotifier {
     return next == null ? null : Duration(milliseconds: next);
   }
 
+  /// Whether the user is looking for a conversation: the compact drawer is
+  /// open, or a visible list is filtered. The query is kept between runs, so
+  /// it alone does not say it (#670).
+  final browsing = ValueNotifier<bool>(false);
+  int _drawers = 0;
+  int _lists = 0;
+
+  /// A session list came on screen, or left it with [shown] false; [drawer]
+  /// when it covers the conversation.
+  void listShown({required bool shown, required bool drawer}) {
+    if (_disposed) return;
+    final change = shown ? 1 : -1;
+    _lists += change;
+    if (drawer) _drawers += change;
+    _updateBrowsing();
+  }
+
+  void _updateBrowsing() =>
+      browsing.value = _drawers > 0 || (_lists > 0 && query.trim().isNotEmpty);
+
   /// Clears a notice the drawer has shown.
   void clearNotice() {
     if (_notice == ProjectContextNotice.none) return;
@@ -511,7 +531,9 @@ class ProjectContextsController extends ChangeNotifier {
   }
 
   void _notify() {
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    _updateBrowsing();
+    notifyListeners();
   }
 
   @override
@@ -533,6 +555,7 @@ class ProjectContextsController extends ChangeNotifier {
         _writes.map((write) => write.then<void>((_) {}, onError: (_) {})),
       ).whenComplete(_store.dispose),
     );
+    browsing.dispose();
     super.dispose();
   }
 }

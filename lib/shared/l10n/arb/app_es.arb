@@ -1406,6 +1406,30 @@
   "@sessionsActionRenameSave": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionRenamePrevious": "Título anterior",
+  "@sessionsActionRenamePrevious": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionRenameRestore": "Restaurar el título anterior: {title}",
+  "@sessionsActionRenameRestore": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionSuggestTitle": "Sugerir un título nuevo",
+  "@sessionsActionSuggestTitle": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionSuggestingTitle": "Sugiriendo un título…",
+  "@sessionsActionSuggestingTitle": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsTitleUnchanged": "Esta vez no hay título nuevo. Se mantiene el actual.",
+  "@sessionsTitleUnchanged": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsTitleUncertain": "El servidor no confirmó. Se mantiene el título actual.",
+  "@sessionsTitleUncertain": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionDeleteTitle": "Eliminar la sesión",
   "@sessionsActionDeleteTitle": {
     "description": "V2 bounded read-only session catalog"

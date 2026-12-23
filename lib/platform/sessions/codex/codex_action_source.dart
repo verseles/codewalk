@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_codex/harness_codex.dart';
 
 import '../../../shared/sessions/session_actions.dart';
+import '../../../shared/sessions/session_title.dart';
 import 'codex_models.dart';
 import 'codex_servers.dart';
 
 /// What the list can do with the threads of one Codex server.
-final class CodexActionSource implements SessionActionSource {
+final class CodexActionSource
+    implements SessionActionSource, SessionTitleSource {
   CodexActionSource(
     EndpointProfile profile,
     EndpointCredential credential, {
@@ -29,7 +33,10 @@ final class CodexActionSource implements SessionActionSource {
   /// `deleteRunning` is assumed, not observed: no recording deletes a thread
   /// during a turn.
   static final _capabilities = {
-    for (final key in SessionActionCapabilities.keys)
+    for (final key in [
+      ...SessionActionCapabilities.keys,
+      SessionTitleCapabilities.regenerate,
+    ])
       key: Capability(
         support: const OpenValue.known(Support.native),
         verified: true,
@@ -73,7 +80,11 @@ final class CodexActionSource implements SessionActionSource {
     _ => SessionViewState.read,
   };
 
-  Future<(SessionActionOutcome, Json)> _run(String method, Json params) async {
+  Future<(SessionActionOutcome, Json)> _run(
+    String method,
+    Json params, {
+    Duration? timeout,
+  }) async {
     final lease = _lease;
     if (lease == null || _closed) {
       return (SessionActionOutcome.unavailable, const <String, Object?>{});
@@ -81,7 +92,7 @@ final class CodexActionSource implements SessionActionSource {
     try {
       return (
         SessionActionOutcome.accepted,
-        await lease.server.link.call(method, params),
+        await lease.server.link.call(method, params, timeout: timeout),
       );
     } on CodexCallException catch (error) {
       return (
@@ -219,6 +230,86 @@ final class CodexActionSource implements SessionActionSource {
       'expectedRevision': revision,
     });
     return outcome;
+  }
+
+  @override
+  SessionTitleSource get titleSource => this;
+
+  /// One sample of the thread, which costs quota and enters no history, and a
+  /// rename with its answer.
+  @override
+  Future<SessionTitleOutcome> suggest(SessionSummary row) async {
+    final ref = row.info.ref;
+    final sessions = _lease?.server.sessions;
+    if (sessions == null || _closed) return SessionTitleOutcome.unavailable;
+    // Codex samples only a loaded thread; an open conversation keeps its own
+    // hold on it.
+    sessions.watch(ref);
+    try {
+      final turn = await _turnOf(sessions, ref);
+      if (turn == null) return SessionTitleOutcome.unavailable;
+      String? titled() => sessions.store.peek(ref)?.info?.title;
+      final old = titled() ?? row.info.title;
+      final (sampled, answer) = await _run('thread/sample', {
+        'threadId': ref.nativeId,
+        'prompt': codexTitlePrompt(old),
+        'expectedTurnId': turn,
+        'allowInProgressTurn': true,
+        'disableMcp': true,
+      }, timeout: const Duration(seconds: 90));
+      if (sampled != SessionActionOutcome.accepted) {
+        // Asking changes nothing in the thread, answered or not.
+        return sampled == SessionActionOutcome.rejected
+            ? SessionTitleOutcome.rejected
+            : SessionTitleOutcome.unavailable;
+      }
+      final title = codexTitleAnswer(jsonText(answer['text']));
+      // A name given meanwhile is newer than what was asked.
+      if (title == null || title == old || (titled() ?? old) != old) {
+        return SessionTitleOutcome.unchanged;
+      }
+      return switch (await rename(row, title)) {
+        SessionActionOutcome.accepted => SessionTitleOutcome.changed,
+        SessionActionOutcome.rejected => SessionTitleOutcome.rejected,
+        SessionActionOutcome.unavailable => SessionTitleOutcome.unavailable,
+        SessionActionOutcome.uncertain =>
+          await _named(ref, title)
+              ? SessionTitleOutcome.changed
+              : SessionTitleOutcome.uncertain,
+      };
+    } finally {
+      sessions.unwatch(ref);
+    }
+  }
+
+  /// The turn the title is asked about: the one that runs, or the last. Null
+  /// when the thread has none or could not be loaded.
+  Future<String?> _turnOf(CodexSessions sessions, SessionRef ref) async {
+    bool settled() => switch (sessions.phase(ref)) {
+      CodexWatchPhase.offline || CodexWatchPhase.reading => false,
+      _ => true,
+    };
+    if (!settled()) {
+      try {
+        await sessions.changed
+            .firstWhere((changed) => changed == ref && settled())
+            .timeout(const Duration(seconds: 20));
+      } on TimeoutException {
+        return null;
+      } on StateError {
+        // The connection was let go.
+        return null;
+      }
+    }
+    if (sessions.phase(ref) != CodexWatchPhase.live) return null;
+    return sessions.runningTurn(ref) ??
+        sessions.store.peek(ref)?.timeline.map(codexTurnOf).nonNulls.lastOrNull;
+  }
+
+  /// Whether a rename whose answer was lost took effect.
+  Future<bool> _named(SessionRef ref, String title) async {
+    final (_, answer) = await _run('thread/read', {'threadId': ref.nativeId});
+    return jsonText(jsonObject(answer['thread'])?['name']) == title;
   }
 
   @override

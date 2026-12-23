@@ -1406,6 +1406,30 @@
   "@sessionsActionRenameSave": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionRenamePrevious": "Предыдущее название",
+  "@sessionsActionRenamePrevious": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionRenameRestore": "Вернуть предыдущее название: {title}",
+  "@sessionsActionRenameRestore": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionSuggestTitle": "Предложить новое название",
+  "@sessionsActionSuggestTitle": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionSuggestingTitle": "Подбираем название…",
+  "@sessionsActionSuggestingTitle": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsTitleUnchanged": "На этот раз нового названия нет. Остаётся текущее.",
+  "@sessionsTitleUnchanged": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsTitleUncertain": "Сервер не подтвердил. Остаётся текущее название.",
+  "@sessionsTitleUncertain": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionDeleteTitle": "Удалить сессию",
   "@sessionsActionDeleteTitle": {
     "description": "V2 bounded read-only session catalog"

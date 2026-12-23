@@ -10,6 +10,7 @@ import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_catalog_source.dart';
+import '../../shared/sessions/session_title.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'project_contexts_controller.dart';
 import 'session_tabs_controller.dart';
@@ -23,6 +24,7 @@ enum SessionRowAction {
   unpin,
   markViewed,
   rename,
+  suggestTitle,
   fork,
   delete,
   changeIcon,
@@ -268,6 +270,23 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
           label: _label(l10n.sessionsActionRename, reason),
           enabled: enabled,
         ),
+      if (widget.controller.offersAction(SessionTitleCapabilities.regenerate))
+        if (widget.controller.titles.suggesting(row.info.ref))
+          _ActionItem(
+            key: ValueKey('session-suggest-title-${row.info.ref.storageKey}'),
+            action: SessionRowAction.suggestTitle,
+            icon: Symbols.auto_awesome,
+            label: Text(l10n.sessionsActionSuggestingTitle),
+            enabled: false,
+          )
+        else
+          _ActionItem(
+            key: ValueKey('session-suggest-title-${row.info.ref.storageKey}'),
+            action: SessionRowAction.suggestTitle,
+            icon: Symbols.auto_awesome,
+            label: _label(l10n.sessionsActionSuggestTitle, reason),
+            enabled: enabled,
+          ),
       _ActionItem(
         action: SessionRowAction.fork,
         icon: Symbols.call_split,
@@ -375,7 +394,8 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
     final row = widget.row;
     // Taken before any wait: a deleted row's menu leaves with it.
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final failed = context.v2L10n.sessionsActionFailed;
+    final l10n = context.v2L10n;
+    final failed = l10n.sessionsActionFailed;
     SessionActionOutcome? outcome;
     switch (action) {
       case SessionRowAction.history:
@@ -390,6 +410,21 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
         final title = await _askTitle(context);
         if (title == null) return;
         outcome = await controller.rename(row, title);
+      case SessionRowAction.suggestTitle:
+        // A new title just appears; only an answer without one is told.
+        showAppSnackBar(messenger, l10n.sessionsActionSuggestingTitle);
+        switch (await controller.titles.suggest(row)) {
+          case SessionTitleOutcome.changed:
+            break;
+          case SessionTitleOutcome.unchanged:
+            showAppSnackBar(messenger, l10n.sessionsTitleUnchanged);
+          case SessionTitleOutcome.uncertain:
+            showAppSnackBar(messenger, l10n.sessionsTitleUncertain);
+          case SessionTitleOutcome.rejected ||
+              SessionTitleOutcome.closed ||
+              SessionTitleOutcome.unavailable:
+            showAppSnackBar(messenger, failed);
+        }
       case SessionRowAction.fork:
         outcome = await controller.fork(row);
       case SessionRowAction.delete:
@@ -418,11 +453,14 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
   }
 
   /// Asks for the new title. An empty or whitespace title is refused
-  /// locally: the endpoint would only answer a refusal.
+  /// locally: an endpoint may take it as a request to write one itself.
   Future<String?> _askTitle(BuildContext context) async {
     final title = await showDialog<String>(
       context: context,
-      builder: (context) => _RenameDialog(row: widget.row),
+      builder: (context) => _RenameDialog(
+        row: widget.row,
+        previous: widget.controller.titles.previous(widget.row),
+      ),
     );
     return title;
   }
@@ -465,9 +503,12 @@ final class _ActionItem extends _ActionEntry {
 
 /// The dialog that asks for a session's new title.
 class _RenameDialog extends StatefulWidget {
-  const _RenameDialog({required this.row});
+  const _RenameDialog({required this.row, this.previous});
 
   final SessionSummary row;
+
+  /// The title before the current one, restored with one tap (#670).
+  final String? previous;
 
   @override
   State<_RenameDialog> createState() => _RenameDialogState();
@@ -487,7 +528,9 @@ class _RenameDialogState extends State<_RenameDialog> {
   void _submit() {
     final trimmed = _text.text.trim();
     if (trimmed.isEmpty) return;
-    Navigator.of(context).pop(trimmed);
+    // Left as it was, it is no rename: the title may hold what is not shown.
+    final same = trimmed == widget.row.info.title.trim();
+    Navigator.of(context).pop(same ? null : trimmed);
   }
 
   @override
@@ -496,11 +539,40 @@ class _RenameDialogState extends State<_RenameDialog> {
     return AlertDialog(
       scrollable: true,
       title: Text(l10n.sessionsActionRenameTitle),
-      content: TextField(
-        controller: _text,
-        autofocus: true,
-        decoration: InputDecoration(labelText: l10n.sessionsActionRenameLabel),
-        onSubmitted: (_) => _submit(),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _text,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: l10n.sessionsActionRenameLabel,
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+          if (widget.previous case final previous?) ...[
+            const SizedBox(height: 8),
+            Semantics(
+              button: true,
+              label: l10n.sessionsActionRenameRestore(previous),
+              excludeSemantics: true,
+              onTap: () => Navigator.of(context).pop(previous),
+              child: ListTile(
+                key: const ValueKey('session-rename-previous'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Symbols.history),
+                title: Text(l10n.sessionsActionRenamePrevious),
+                subtitle: Text(
+                  previous,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => Navigator.of(context).pop(previous),
+              ),
+            ),
+          ],
+        ],
       ),
       actions: [
         TextButton(

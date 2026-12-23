@@ -6,6 +6,7 @@ import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_activity.dart';
 import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
+import 'package:codewalk/shared/sessions/session_title.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 
 import '../hosts/fakes.dart';
@@ -334,6 +335,11 @@ final class FakeActionSource implements SessionActionSource {
     this.children = 0,
     Map<String, SessionViewState> viewStates = const {},
     Iterable<String> offers = SessionActionCapabilities.keys,
+    this.titleSource,
+    this.harness = const HarnessRef(
+      HostId('host-a'),
+      HarnessInstanceId('native-a'),
+    ),
   }) : viewStates = {...viewStates},
        actionCapabilities = {
          for (final key in offers)
@@ -384,10 +390,7 @@ final class FakeActionSource implements SessionActionSource {
   final viewed = <(String, DateTime?)>[];
 
   @override
-  final HarnessRef harness = const HarnessRef(
-    HostId('host-a'),
-    HarnessInstanceId('native-a'),
-  );
+  final HarnessRef harness;
 
   @override
   Future<SessionActionSupport> support() async => endpointSupport;
@@ -456,6 +459,10 @@ final class FakeActionSource implements SessionActionSource {
       forked,
     );
   }
+
+  /// Who writes titles for this harness; nobody unless a test says so.
+  @override
+  SessionTitleSource? titleSource;
 
   @override
   Future<SessionActionOutcome> markViewed(SessionSummary row) async {

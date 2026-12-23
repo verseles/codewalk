@@ -1600,6 +1600,28 @@ class V2LocalizationsBn extends V2Localizations {
   String get sessionsActionRenameSave => 'সংরক্ষণ';
 
   @override
+  String get sessionsActionRenamePrevious => 'আগের শিরোনাম';
+
+  @override
+  String sessionsActionRenameRestore(Object title) {
+    return 'আগের শিরোনাম ফিরিয়ে আনুন: $title';
+  }
+
+  @override
+  String get sessionsActionSuggestTitle => 'নতুন শিরোনাম প্রস্তাব করুন';
+
+  @override
+  String get sessionsActionSuggestingTitle => 'শিরোনাম প্রস্তাব করা হচ্ছে…';
+
+  @override
+  String get sessionsTitleUnchanged =>
+      'এবার নতুন শিরোনাম মেলেনি। বর্তমানটিই থাকছে।';
+
+  @override
+  String get sessionsTitleUncertain =>
+      'সার্ভার নিশ্চিত করেনি। বর্তমান শিরোনামটিই থাকছে।';
+
+  @override
   String get sessionsActionDeleteTitle => 'সেশন মুছুন';
 
   @override

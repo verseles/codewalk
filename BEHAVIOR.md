@@ -164,7 +164,7 @@ description of this code.
 - **Then** a shown tab hands over to the next tab in the strip's displayed order, else the previous one, else its project's local New Chat draft with the composer focused; closing a tab that is not shown never navigates, and navigating elsewhere before the close is saved wins
 - **Then** a 3 s Undo puts the tab back in its place without navigating or taking the selection
 - **When** the user long-presses a tab, right-clicks it (at the pointer), presses the Menu key or Shift+F10 on it, or uses its semantic action
-- **Then** its menu opens as a cascading menu (`MenuAnchor` + `SubmenuButton`) without selecting the tab, with the conversation list's actions under the same availability (Pin or Unpin, History, Mark as viewed, Rename, Fork, Delete with confirmation), Change icon, a `Close tabs` submenu (#595) and a destructive `Close {project}`, which says that at least one context must remain open when it is the only one; server commands (Mark as viewed, Rename, Fork, Delete) appear only for a session of the shown list, so a tab of another project offers its local entries, and a tab whose session row is not loaded offers only Change icon, `Close tabs` and Close project; closing the shown project from its tab shows the project that takes its place
+- **Then** its menu opens as a cascading menu (`MenuAnchor` + `SubmenuButton`) without selecting the tab, with the conversation list's actions under the same availability (Pin or Unpin, History, Mark as viewed, Rename, Suggest new title, Fork, Delete with confirmation), Change icon, a `Close tabs` submenu (#595) and a destructive `Close {project}`, which says that at least one context must remain open when it is the only one; server commands (Mark as viewed, Rename, Suggest new title, Fork, Delete) appear only for a session of the shown list, so a tab of another project offers its local entries, and a tab whose session row is not loaded offers only Change icon, `Close tabs` and Close project; closing the shown project from its tab shows the project that takes its place
 - **Then** the `Close tabs` submenu offers `Close tabs to the right` (localized to the visual trailing side in RTL), `Close others in project` (omitted when the tab has no project) and `Close other tabs`, computed in displayed order while always keeping the anchor and every pinned tab; closing happens atomically in one store write, navigates to the anchor only when the shown tab was closed and the route did not change meanwhile (falling back to the project draft if no tab remains), and shows a 3 s snackbar with one aggregate Undo that restores all closed tabs to their original positions without selecting or navigating (refusing all-or-nothing if the 32-tab cap would be exceeded)
 - **Then** when session tabs are hidden, long-pressing, right-clicking (at the pointer), pressing Menu/Shift+F10 or invoking the semantic action on the active session's toolbar title opens the shared session actions menu (#599) with row-action parity (Pin or Unpin, History and server commands gated by `catalog.lists`) while omitting tab-only actions (Change icon, `Close tabs`, Close project) and never opening when no catalog row is loaded
 - **Then** Change icon picks one of the curated icons or the project icon; the choice is kept locally for that session (at most 512) across closes, expiry and restarts, and leaves with its session's authoritative deletion or a deletion accepted from CodeWalk, its project's closure or its server's removal; an unreadable record is kept untouched
@@ -300,11 +300,12 @@ description of this code.
 
 - **Given** the v2 session catalog shows a row
 - **When** the row's overflow control is opened, or the menu of its Recent row, which has no overflow control (long press, secondary click, Menu key, Shift+F10 or semantic action; #666)
-- **Then** it offers mark as viewed (only on a row the endpoint reports as unread), rename, fork from here and delete
+- **Then** it offers mark as viewed (only on a row the endpoint reports as unread), rename, suggest new title, fork from here and delete
 - **Then** an action the connected endpoint's own version does not define is disabled and shows the reason, and a command already running for that row disables the control
 - **Then** rename and delete are left out where the harness has no such action, in the list, in Recent, in a tab's menu and in the title's, also while its server cannot be reached
 - **Then** the unread marker is the endpoint's own: the session went idle and that transition was not seen yet
-- **Then** a rename refuses an empty title locally, and the new title appears after the next authoritative read
+- **Then** a rename refuses an empty title locally, sends nothing when the title was left as it was, and the new title appears after the next authoritative read
+- **Then** the rename dialog shows the previous title below the field, when one is known and is not the current one; a tap on it restores it and closes the dialog, as a rename (#670). OpenCode keeps it with the session, for every device; on Codex and Claude Code it is the title replaced in this run of the app
 - **Then** a delete asks for a confirmation that names the session, says the action cannot be undone, and says whether a running turn is stopped or the delete is refused while the session is in use
 - **Then** where the harness counts child sessions, the confirmation warns with their real number and waits for it, and a count that failed keeps Delete off and offers a retry; where it does not count them, the warning has no number and Delete is available at once
 - **Then** a fork copies the whole session history, because a catalog row has no message position
@@ -315,6 +316,23 @@ description of this code.
 - **Then** a command whose answer was lost is reconciled by the next authoritative read of its session's project and never sent again, that session takes no other command until then (#666), and the list says that the command did not go through
 - **Then** a command that was refused or not sent also says that it did not go through in a message over the page, wherever the menu was opened
 - **Then** the unread marker follows the endpoint's own idle transitions: a session that finishes while the list is open is marked unread without a manual refresh
+
+### V2 session titles
+
+- **Given** a harness that writes a title from the conversation on request (OpenCode, and Codex with one `thread/sample` that costs quota and enters no history)
+- **When** the user picks Suggest new title in any session menu, at any moment, also during a turn (#670)
+- **Then** a message says "Suggesting a title…" and the entry shows it, disabled, until the answer, for up to 90 s; the session's other commands stay available, and there is one request at a time for each session
+- **Then** a new title just appears; otherwise a message says that there was no new one, that the server did not confirm, or that the command did not go through. A request whose answer was lost is checked by one read and never sent again
+- **Then** the entry is left out where the harness writes no titles (Claude Code, Antigravity)
+- **Given** a session created in CodeWalk without a title, on a harness that keeps with the session which titles were its own (OpenCode, in the session's `metadata.codewalk.title`; the rest of that map is kept)
+- **When** the 1st, the 3rd and the 8th successful reply end
+- **Then** its title is renewed by itself, silently, at most three times and with no setting, and then stays; one that brought no new title is tried once more after the next reply, one that was refused or could not be read is tried after each later one until the 10th reply, and one renewal covers the milestones passed before it. A run that answered several messages counts each
+- **Then** only the device that sent the run's last message acts, also when it was a `/` command, and only while the conversation is live there with nothing queued or asked; it waits while the compact drawer is open or a visible list is being searched
+- **Then** a title somebody chose is never replaced by itself: a rename or a suggestion in CodeWalk ends the renewals in the server's own record, and a title that is not the last automatic one ends them too, wherever it was typed
+- **Then** a title counts as automatic only when the live conversation saw it arrive, as the only change: the first one within 60 s of the first message, a renewed one at most 2 s before the server's answer. Any doubt ends the renewals of that session and never the title: the app in the background, a dropped connection or a view no longer kept open when a title arrives, or a tab closed during a renewal, which also stops it, so a late title does not bring the tab back
+- **Then** a first title still missing is waited for until 60 s after the message, and then asked for
+- **Then** nothing is renewed by itself in sub-conversations, forks, sessions created before this or elsewhere, or on the other harnesses
+- **Then** every title is shown without a leading 🎙️ and with credential-looking text redacted, in every place alike; what the server stores is not rewritten
 
 ### V2 session creation
 
@@ -962,7 +980,7 @@ A goal is an objective the harness pursues by itself, turn after turn, until it 
 - **Then** a `/` command (local, the server's or unknown), the `!` shell, Continue, a tapped reply and a message of attachments alone never carry it
 - **Then** a message that goes back to the field (taken back, a failed Send again, rewind or redo, Up and Down, a fork before a prompt, a new chat's first prompt) comes without the 🎙️, which returns once, at the start, with the next send, also when a rewind brings back several prompts as one
 - **Then** the user's bubble, live or in history, and the line of a send that failed or is not confirmed show the app's outlined microphone in the emoji's place, in the text's color and size, and a screen reader says "Dictated"; a 🎙️ from another app shows the same, with or without U+FE0F, but one anywhere else in the text, or alone, stays an emoji, as does one in a message too long to render rich
-- **Then** Copy all and Forward keep the 🎙️, a selection copies only the words, and Read aloud leaves it out; a session title a harness takes from the message keeps it
+- **Then** Copy all and Forward keep the 🎙️, a selection copies only the words, and Read aloud leaves it out; a session title a harness takes from the message is shown without it (#670)
 
 ### V2 conversation status bar
 

@@ -163,7 +163,7 @@ class AppShell extends StatelessWidget {
                     ),
                     drawer: const Drawer(
                       child: _WorkspaceEscape(
-                        child: SafeArea(child: SessionsPage()),
+                        child: SafeArea(child: _SessionList(drawer: true)),
                       ),
                     ),
                     body: _WorkspaceEscape(
@@ -227,7 +227,7 @@ class AppShell extends StatelessWidget {
                 : ResizableSessionPane(
                     preferences: preferences,
                     resizable: size.isAtLeastExpanded,
-                    pane: const SessionsPage(),
+                    pane: const _SessionList(drawer: false),
                     chat: chat,
                   );
             // With the band the tabs lead the window and the toolbar follows
@@ -631,6 +631,38 @@ class _WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) =>
       _WorkspaceEscape(keepFocus: false, child: bar);
+}
+
+/// The session list, which tells the projects while it is on screen (#670).
+/// Its own mounting says it: a drawer reports no close when the window widens
+/// with it open.
+class _SessionList extends StatefulWidget {
+  const _SessionList({required this.drawer});
+
+  final bool drawer;
+
+  @override
+  State<_SessionList> createState() => _SessionListState();
+}
+
+class _SessionListState extends State<_SessionList> {
+  late final ProjectContextsController? _contexts;
+
+  @override
+  void initState() {
+    super.initState();
+    _contexts = context.read<ProjectContextsController?>()
+      ?..listShown(shown: true, drawer: widget.drawer);
+  }
+
+  @override
+  void dispose() {
+    _contexts?.listShown(shown: false, drawer: widget.drawer);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SessionsPage();
 }
 
 /// A single Escape in the workspace: it closes the list drawer when it is

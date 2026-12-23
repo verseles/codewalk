@@ -381,6 +381,8 @@ class _SessionRoutePageState extends State<SessionRoutePage> {
         drafts: context.read<SessionDraftStore?>(),
         attachmentStaging: context.read<AttachmentStagingStore?>(),
         modelPreferences: context.read<ModelPreferenceStore?>(),
+        titles: catalog.titles,
+        browsing: context.read<ProjectContextsController?>()?.browsing,
       );
       final live = _live ??= tabs == null ? create() : tabs.live(ref, create);
       if (row != null && !identical(live.summary, row)) {

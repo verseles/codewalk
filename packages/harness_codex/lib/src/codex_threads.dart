@@ -90,7 +90,10 @@ String codexTitle(Json thread) {
           : jsonText(thread['agentNickname'])) ??
       jsonText(thread['preview']) ??
       '';
-  return safeText(text.replaceAll(RegExp(r'\s+'), ' ').trim(), 200);
+  return safeText(
+    sessionTitleText(text.replaceAll(RegExp(r'\s+'), ' ').trim()),
+    200,
+  );
 }
 
 ExecutionState? codexExecution(Json? status) {

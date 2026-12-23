@@ -133,6 +133,7 @@ final class SessionCatalogActions {
     SessionSummary row,
     Future<SessionActionOutcome> Function(SessionActionSource source) command, {
     bool quiet = false,
+    bool holds = true,
   }) async {
     final ref = row.info.ref;
     final source = commands.source;
@@ -145,6 +146,7 @@ final class SessionCatalogActions {
         return command(source);
       },
       quiet: quiet,
+      holds: holds,
       current: () => runCurrent(ref),
     );
     // Another server's answer says nothing about this one's rows.

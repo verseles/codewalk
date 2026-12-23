@@ -14,3 +14,4 @@ export 'src/codex_media.dart';
 export 'src/codex_sessions.dart';
 export 'src/codex_ssh.dart';
 export 'src/codex_threads.dart';
+export 'src/codex_title.dart';

@@ -198,7 +198,7 @@ SessionSummary? claudeTranscriptSummary(
   }
   final timestamp = nonempty(_firstStringField(lite.head, 'timestamp'));
   final created = timestamp == null ? null : DateTime.tryParse(timestamp);
-  final title = safeText(summary, 200);
+  final title = safeText(sessionTitleText(summary), 200);
 
   return SessionSummary(
     info: SessionInfo(

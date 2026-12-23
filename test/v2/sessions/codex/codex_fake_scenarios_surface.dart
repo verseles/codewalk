@@ -306,7 +306,10 @@ void _fakeCodexSurfaces() {
     expect(await rig.actions.childCount(readRow), 0);
     expect(
       rig.actions.actionCapabilities.keys,
-      unorderedEquals(SessionActionCapabilities.keys),
+      unorderedEquals([
+        ...SessionActionCapabilities.keys,
+        SessionTitleCapabilities.regenerate,
+      ]),
     );
     expect(
       rig.actions.actionCapabilities.values.every((c) => c.isAvailable),
@@ -658,6 +661,74 @@ void _fakeCodexSurfaces() {
     );
     await until(() => handle.current.phase == SessionLivePhase.live, 'back3');
     await goals.refresh();
+  });
+
+  test('a suggested title is one sample and a rename', () async {
+    final fake = FakeCodex()..sampled = '"Mixins in Dart"\nHope it helps!';
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    final handle = await _create(rig, title: 'Named');
+    await _send(handle, 'SCRIPT:text');
+    await until(() => _rows(handle).length == 4, 'answer');
+    final titles = rig.actions.titleSource;
+    final row = await rig.catalog.read(handle.session).result;
+    String title() => handle.current.state!.info!.title;
+
+    expect(await titles.suggest(row), SessionTitleOutcome.changed);
+    await until(() => title() == 'Mixins in Dart', 'renamed on screen');
+    final sample = fake.framesOf('thread/sample').single['params']! as Json;
+    expect(sample['disableMcp'], isTrue);
+    expect(sample['expectedTurnId'], isNotNull);
+    expect(sample['prompt'], contains('Named'));
+    // The open conversation keeps following the thread, with nothing added.
+    expect(fake.receivedCount('thread/unsubscribe'), 0);
+    expect(_rows(handle), hasLength(4));
+
+    expect(await titles.suggest(row), SessionTitleOutcome.unchanged);
+    fake.sampled = '```';
+    expect(await titles.suggest(row), SessionTitleOutcome.unchanged);
+    expect(fake.receivedCount('thread/name/set'), 2);
+
+    fake.failNext('thread/sample', FakeFailure.refused);
+    expect(await titles.suggest(row), SessionTitleOutcome.rejected);
+    fake
+      ..sampled = 'Other'
+      ..failNext('thread/name/set', FakeFailure.refused);
+    expect(await titles.suggest(row), SessionTitleOutcome.rejected);
+    fake.failNext('thread/name/set', FakeFailure.drop);
+    expect(await titles.suggest(row), SessionTitleOutcome.uncertain);
+    await until(() => handle.current.phase == SessionLivePhase.live, 'back');
+    fake.failNext('thread/sample', FakeFailure.drop);
+    expect(await titles.suggest(row), SessionTitleOutcome.unavailable);
+    await until(() => handle.current.phase == SessionLivePhase.live, 'back2');
+    expect(title(), 'Mixins in Dart');
+  });
+
+  test('a thread nobody opened is loaded only for its title', () async {
+    final fake = FakeCodex()..sampled = 'Better';
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    final titles = rig.actions.titleSource;
+    final id = fake.seedThread(fake.project, name: 'Old');
+    fake.seedTurns(id, 1);
+    final ref = SessionRef(
+      HostId(codexProfile.id),
+      HarnessInstanceId(codexProfile.id),
+      id,
+    );
+    final row = await rig.catalog.read(ref).result;
+    expect(await titles.suggest(row), SessionTitleOutcome.changed);
+    expect(fake.receivedCount('thread/unsubscribe'), 1);
+    expect((await rig.catalog.read(ref).result).info.title, 'Better');
+
+    // Nothing was said in it, so there is nothing to name.
+    final empty = fake.seedThread(fake.project, name: 'Empty');
+    final blank = SessionRef(ref.host, ref.harness, empty);
+    final emptyRow = await rig.catalog.read(blank).result;
+    expect(await titles.suggest(emptyRow), SessionTitleOutcome.unavailable);
+    expect(fake.receivedCount('thread/sample'), 1);
   });
 
   test('history source maps failures and credential errors', () async {

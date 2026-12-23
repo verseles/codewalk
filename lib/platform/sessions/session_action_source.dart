@@ -1,6 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 import '../../shared/l10n/l10n_bridge.dart';
 import '../../shared/sessions/session_actions.dart';
+import '../../shared/sessions/session_title.dart';
 import '../endpoints/ssh_harness.dart';
 import 'antigravity/antigravity_entry.dart';
 import 'claude/claude_entry.dart';
@@ -96,6 +97,8 @@ final class _CreationActions implements SessionActionSource {
   Future<SessionActionOutcome> markViewed(SessionSummary row) =>
       _source.markViewed(row);
   @override
+  SessionTitleSource? get titleSource => _source.titleSource;
+  @override
   void close() {
     _closed = true;
     _source.close();
@@ -138,6 +141,8 @@ final class _NoSshActions implements SessionActionSource {
   }) async => const SessionCreateResult(_none);
   @override
   Future<SessionActionOutcome> markViewed(SessionSummary row) async => _none;
+  @override
+  SessionTitleSource? get titleSource => null;
   @override
   void close() {}
 }

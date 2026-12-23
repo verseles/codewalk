@@ -546,6 +546,7 @@ SessionState liveState(
   String? cursor,
   Selection? selection,
   RevertState? revert,
+  SessionInfo? info,
 }) {
   final start = beginHydration(
     SessionState(
@@ -564,6 +565,9 @@ SessionState liveState(
     SessionSnapshot(
       ref: ref,
       hydrationGeneration: 'live',
+      info: info == null
+          ? null
+          : SnapshotValue(value: info, boundary: _boundary(ref)),
       execution: execution == null
           ? null
           : SnapshotValue(value: execution, boundary: _boundary(ref)),

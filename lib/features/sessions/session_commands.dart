@@ -115,7 +115,8 @@ class SessionCommands {
 
   /// Runs one command on [row] once [current] confirms the row and the
   /// list's rows. A [quiet] command was not asked for by the user, so a
-  /// refusal or a failure leaves no notice.
+  /// refusal or a failure leaves no notice. One that takes as long as a model
+  /// does not [holds] the row, whose other commands go on meanwhile.
   ///
   /// The row is never patched: the effect is observed by the quiet
   /// authoritative re-read, and a refused or uncertain command leaves the
@@ -125,6 +126,7 @@ class SessionCommands {
     Future<SessionActionOutcome> Function(SessionActionSource source) command, {
     required bool Function() current,
     bool quiet = false,
+    bool holds = true,
   }) async {
     final source = this.source;
     if (source == null) return SessionActionOutcome.unavailable;
@@ -143,7 +145,7 @@ class SessionCommands {
       }
       return SessionActionOutcome.unavailable;
     }
-    _pending.add(row.info.ref);
+    if (holds) _pending.add(row.info.ref);
     if (!quiet) failure = null;
     notify();
     try {
@@ -175,7 +177,7 @@ class SessionCommands {
       if (!quiet) failure = SessionActionOutcome.unavailable;
       return SessionActionOutcome.unavailable;
     } finally {
-      _pending.remove(row.info.ref);
+      if (holds) _pending.remove(row.info.ref);
       notify();
     }
   }

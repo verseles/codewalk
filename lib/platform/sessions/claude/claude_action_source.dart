@@ -6,6 +6,7 @@ import 'package:harness_claude/harness_claude.dart';
 import '../../../shared/l10n/l10n_bridge.dart';
 import '../../../shared/sessions/session_actions.dart';
 import '../../../shared/sessions/session_live_source.dart';
+import '../../../shared/sessions/session_title.dart';
 import 'claude_composer_catalog.dart';
 import 'claude_servers.dart';
 import 'claude_support.dart';
@@ -329,6 +330,9 @@ final class ClaudeActionSource implements SessionActionSource {
   @override
   Future<SessionActionOutcome> markViewed(SessionSummary row) async =>
       SessionActionOutcome.unavailable;
+
+  @override
+  SessionTitleSource? get titleSource => null;
 
   @override
   void close() {

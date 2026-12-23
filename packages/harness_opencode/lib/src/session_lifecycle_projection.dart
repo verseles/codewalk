@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'item_ids.dart';
-
+import 'session_title_mark.dart';
 import 'version_policy.dart';
 
 enum OpenCodeSessionLifecycleProjectionFailure {
@@ -173,6 +173,11 @@ List<SessionEvent> projectOpenCodeSessionLifecycleEvent(
           'nativeProjectId': projectId,
           'nativeDirectory': directory,
         }),
+        titleMark: openCodeTitleMark(
+          data['metadata'],
+          sessionId,
+          root: parent == null,
+        ),
       );
     case _renamed:
       final title = _title(data['title']);
@@ -187,6 +192,7 @@ List<SessionEvent> projectOpenCodeSessionLifecycleEvent(
           project: resident.project,
           lineage: resident.lineage,
           metadata: resident.metadata,
+          titleMark: resident.titleMark,
         );
       }
     case _moved:
@@ -224,6 +230,7 @@ List<SessionEvent> projectOpenCodeSessionLifecycleEvent(
           ),
           lineage: resident.lineage,
           metadata: CanonicalValue(nextMeta),
+          titleMark: resident.titleMark,
         );
         if (previousDir != directory) movedToDirectory = directory;
       }
@@ -352,7 +359,7 @@ String _title(Object? value) {
     _fail(OpenCodeSessionLifecycleProjectionFailure.malformed);
   }
   _bytes(value, _titleLimit);
-  return value;
+  return openCodeTitle(value);
 }
 
 Map<String, Object?> _object(Object? value) {

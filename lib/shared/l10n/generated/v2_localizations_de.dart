@@ -1641,6 +1641,28 @@ class V2LocalizationsDe extends V2Localizations {
   String get sessionsActionRenameSave => 'Speichern';
 
   @override
+  String get sessionsActionRenamePrevious => 'Vorheriger Titel';
+
+  @override
+  String sessionsActionRenameRestore(Object title) {
+    return 'Vorherigen Titel wiederherstellen: $title';
+  }
+
+  @override
+  String get sessionsActionSuggestTitle => 'Neuen Titel vorschlagen';
+
+  @override
+  String get sessionsActionSuggestingTitle => 'Titel wird vorgeschlagen…';
+
+  @override
+  String get sessionsTitleUnchanged =>
+      'Diesmal kein neuer Titel. Der aktuelle bleibt.';
+
+  @override
+  String get sessionsTitleUncertain =>
+      'Der Server hat nicht bestätigt. Der aktuelle Titel bleibt.';
+
+  @override
   String get sessionsActionDeleteTitle => 'Sitzung löschen';
 
   @override

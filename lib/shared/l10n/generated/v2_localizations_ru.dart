@@ -1620,6 +1620,28 @@ class V2LocalizationsRu extends V2Localizations {
   String get sessionsActionRenameSave => 'Сохранить';
 
   @override
+  String get sessionsActionRenamePrevious => 'Предыдущее название';
+
+  @override
+  String sessionsActionRenameRestore(Object title) {
+    return 'Вернуть предыдущее название: $title';
+  }
+
+  @override
+  String get sessionsActionSuggestTitle => 'Предложить новое название';
+
+  @override
+  String get sessionsActionSuggestingTitle => 'Подбираем название…';
+
+  @override
+  String get sessionsTitleUnchanged =>
+      'На этот раз нового названия нет. Остаётся текущее.';
+
+  @override
+  String get sessionsTitleUncertain =>
+      'Сервер не подтвердил. Остаётся текущее название.';
+
+  @override
   String get sessionsActionDeleteTitle => 'Удалить сессию';
 
   @override

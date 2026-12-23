@@ -44,6 +44,9 @@ final class FakeCodex implements CodexUnderTest {
   /// Holds the next thread/resume without an answer.
   bool holdNextResume = false;
 
+  /// What thread/sample answers with.
+  String sampled = '17*23 is **391**. Done.';
+
   Json? configRequirements;
   final configsByDirectory = <String, Json>{};
   bool loseNextSettingsAnswer = false;

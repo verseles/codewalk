@@ -223,6 +223,43 @@ void main() {
     );
   });
 
+  test('the mark and the cleaned title are the same live and by HTTP', () {
+    const metadata = {
+      'secret': 'fake-private-metadata',
+      'codewalk': {
+        'title': {'v': 1, 'renews': true, 'turns': 0, 'at': 0},
+      },
+    };
+    const title = '\u{1F399}\uFE0F Fix the login';
+    final created = infoOf(
+      projectLifecycle(
+        lifecycleFrame(
+          'created',
+          data: createdData(fields: {'title': title, 'metadata': metadata}),
+        ),
+      ).single,
+    );
+    final http = projectOpenCodeSession({
+      'id': 'ses_a',
+      'title': title,
+      'metadata': metadata,
+      'time': {'created': 1000, 'updated': 1000},
+    }, historyHarness).info;
+    expect(created.title, 'Fix the login');
+    expect(http.title, 'Fix the login');
+    expect(created.titleMark, const SessionTitleMark(renews: true));
+    expect(http.titleMark, created.titleMark);
+
+    final renamed = infoOf(
+      projectLifecycle(
+        lifecycleFrame('renamed', data: {'title': '\u{1F399} Login'}, seq: 3),
+        current: withInfo(created),
+      ).single,
+    );
+    expect(renamed.title, 'Login');
+    expect(renamed.titleMark, created.titleMark);
+  });
+
   test('renamed without resident info asks for a fresh read', () {
     final events = projectLifecycle(lifecycleFrame('renamed'));
     expect(events, hasLength(1));

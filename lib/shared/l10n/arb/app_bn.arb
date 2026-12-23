@@ -1406,6 +1406,30 @@
   "@sessionsActionRenameSave": {
     "description": "V2 bounded read-only session catalog"
   },
+  "sessionsActionRenamePrevious": "আগের শিরোনাম",
+  "@sessionsActionRenamePrevious": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionRenameRestore": "আগের শিরোনাম ফিরিয়ে আনুন: {title}",
+  "@sessionsActionRenameRestore": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionSuggestTitle": "নতুন শিরোনাম প্রস্তাব করুন",
+  "@sessionsActionSuggestTitle": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsActionSuggestingTitle": "শিরোনাম প্রস্তাব করা হচ্ছে…",
+  "@sessionsActionSuggestingTitle": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsTitleUnchanged": "এবার নতুন শিরোনাম মেলেনি। বর্তমানটিই থাকছে।",
+  "@sessionsTitleUnchanged": {
+    "description": "V2 bounded read-only session catalog"
+  },
+  "sessionsTitleUncertain": "সার্ভার নিশ্চিত করেনি। বর্তমান শিরোনামটিই থাকছে।",
+  "@sessionsTitleUncertain": {
+    "description": "V2 bounded read-only session catalog"
+  },
   "sessionsActionDeleteTitle": "সেশন মুছুন",
   "@sessionsActionDeleteTitle": {
     "description": "V2 bounded read-only session catalog"

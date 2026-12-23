@@ -2996,6 +2996,42 @@ abstract class V2Localizations {
   /// V2 bounded read-only session catalog
   ///
   /// In en, this message translates to:
+  /// **'Previous title'**
+  String get sessionsActionRenamePrevious;
+
+  /// V2 bounded read-only session catalog
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the previous title: {title}'**
+  String sessionsActionRenameRestore(Object title);
+
+  /// V2 bounded read-only session catalog
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest new title'**
+  String get sessionsActionSuggestTitle;
+
+  /// V2 bounded read-only session catalog
+  ///
+  /// In en, this message translates to:
+  /// **'Suggesting a title…'**
+  String get sessionsActionSuggestingTitle;
+
+  /// V2 bounded read-only session catalog
+  ///
+  /// In en, this message translates to:
+  /// **'No new title this time. The current one stays.'**
+  String get sessionsTitleUnchanged;
+
+  /// V2 bounded read-only session catalog
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not confirm. The current title stays.'**
+  String get sessionsTitleUncertain;
+
+  /// V2 bounded read-only session catalog
+  ///
+  /// In en, this message translates to:
   /// **'Delete the session'**
   String get sessionsActionDeleteTitle;
 

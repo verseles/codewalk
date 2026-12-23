@@ -320,6 +320,8 @@ OpenCodeCatalogChange? openCodeCatalogChangeOf(Object? type) {
     case 'session.forked':
       return OpenCodeCatalogChange.forked;
     case 'session.renamed':
+    // The mark of the title travels in the metadata (#670).
+    case 'session.metadata.updated':
       return OpenCodeCatalogChange.renamed;
     case 'session.deleted':
       return OpenCodeCatalogChange.deleted;

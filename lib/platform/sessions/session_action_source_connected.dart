@@ -4,7 +4,9 @@ import 'package:harness_opencode/harness_opencode.dart';
 
 import '../../shared/sessions/command_ids.dart';
 import '../../shared/sessions/session_actions.dart';
+import '../../shared/sessions/session_title.dart';
 import '../endpoints/endpoint_transport.dart';
+import 'opencode_session_titles.dart';
 
 SessionActionSource createSessionActionSource(
   EndpointProfile profile,
@@ -29,13 +31,14 @@ final class _NativeSource implements SessionActionSource {
   ) : harness = HarnessRef(HostId(profile.id), HarnessInstanceId(profile.id)) {
     _endpoint = profile.endpoint;
     _secret = credential.secret;
+    _headers = basicEndpointHeaders(
+      endpoint: profile.endpoint,
+      username: 'opencode',
+      secret: () => credential.secret,
+    );
     _transport = createEndpointTransport(
       endpoint: profile.endpoint,
-      headers: basicEndpointHeaders(
-        endpoint: profile.endpoint,
-        username: 'opencode',
-        secret: () => credential.secret,
-      ),
+      headers: _headers,
     );
     _reader = OpenCodeSessionReader(_transport, harness: harness);
   }
@@ -44,8 +47,26 @@ final class _NativeSource implements SessionActionSource {
   final HarnessRef harness;
   late final Uri _endpoint;
   late final String _secret;
+  late final EndpointHeaders _headers;
   late final EndpointHttpTransport _transport;
+
+  /// For the one request the server answers only after its model did, longer
+  /// than the other transport waits for an answer to start.
+  EndpointHttpTransport? _slowTransport;
   late final OpenCodeSessionReader _reader;
+  late final _titles = OpenCodeSessionTitles(
+    reader: OpenCodeSessionTitleClient(_transport, harness: harness),
+    client: _client,
+    generator: () => _closed
+        ? null
+        : _client(
+            _slowTransport ??= createEndpointTransport(
+              endpoint: _endpoint,
+              headers: _headers,
+              headerTimeout: openCodeTitleDeadline + const Duration(seconds: 5),
+            ),
+          ),
+  );
 
   /// The profile's own prober: the version is observed, never assumed.
   final EndpointProber _prober;
@@ -61,7 +82,10 @@ final class _NativeSource implements SessionActionSource {
   bool _closed = false;
 
   static final _capabilities = {
-    for (final key in SessionActionCapabilities.keys)
+    for (final key in [
+      ...SessionActionCapabilities.keys,
+      ...SessionTitleCapabilities.keys,
+    ])
       key: Capability(
         support: const OpenValue.known(Support.native),
         verified: true,
@@ -134,11 +158,11 @@ final class _NativeSource implements SessionActionSource {
   }
 
   /// The client, once the endpoint's version was verified.
-  OpenCodeSessionLifecycleClient? _client() {
+  OpenCodeSessionLifecycleClient? _client([EndpointHttpTransport? transport]) {
     final version = _version;
     if (version == null) return null;
     return OpenCodeSessionLifecycleClient(
-      _transport,
+      transport ?? _transport,
       harness: harness,
       connectedVersion: version,
     );
@@ -185,6 +209,8 @@ final class _NativeSource implements SessionActionSource {
         directory: directory,
         title: title,
         initialSelection: initialSelection,
+        // Only a session nobody titled may have its title renewed by itself.
+        metadata: title == null ? openCodeTitleStamp : null,
       );
       final outcome = _outcome(attempt.receipt);
       final ref = attempt.session?.info.ref;
@@ -197,15 +223,14 @@ final class _NativeSource implements SessionActionSource {
 
   @override
   Future<SessionActionOutcome> rename(SessionSummary row, String title) async {
-    final client = _client();
-    if (client == null) return SessionActionOutcome.unavailable;
-    final attempt = await client.rename(
-      session: row.info.ref,
-      id: mintCommandId(),
-      title: title,
-    );
-    return _outcome(attempt.receipt);
+    final receipt = await _titles.rename(row.info.ref, title);
+    return receipt == null
+        ? SessionActionOutcome.unavailable
+        : _outcome(receipt);
   }
+
+  @override
+  SessionTitleSource get titleSource => _titles;
 
   @override
   Future<SessionActionOutcome> delete(SessionSummary row) async {
@@ -273,6 +298,8 @@ final class _NativeSource implements SessionActionSource {
     _probeTask?.cancel();
     _probeTask = null;
     _reader.dispose();
+    _titles.close();
     _transport.close();
+    _slowTransport?.close();
   }
 }

@@ -255,7 +255,7 @@ final class AntigravityHistory {
       final info = SessionInfo(
         ref: SessionRef(harness.host, harness.harness, id),
         project: ProjectRef(harness.host, cwd),
-        title: safeText(title ?? 'Antigravity', 1000),
+        title: safeText(sessionTitleText(title ?? 'Antigravity'), 1000),
         ownership: antigravityOwnership(
           owned.contains(id),
           run?.runId,

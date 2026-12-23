@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:codewalk/app/app_dependencies.dart';
@@ -15,15 +16,18 @@ import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
+import 'package:codewalk/shared/sessions/session_title.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:harness_opencode/harness_opencode.dart';
 
 import '../hosts/fakes.dart';
 import '../storage/storage_fakes.dart';
 import 'fakes.dart';
 import 'live_fakes.dart';
+import 'title_fakes.dart';
 import 'workspace_support.dart';
 
 void main() {
@@ -301,6 +305,65 @@ void main() {
     expect(deleted, ['ses_one']);
   });
 
+  test('only a session created untitled may have its title renewed', () async {
+    final overrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = overrides);
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final bodies = <Map<String, Object?>>[];
+    server.listen((request) async {
+      final body = await utf8.decodeStream(request);
+      if (body.isNotEmpty) {
+        bodies.add(jsonDecode(body) as Map<String, Object?>);
+      }
+      request.response
+        ..statusCode = request.method == 'PATCH' ? 204 : 200
+        ..headers.contentType = ContentType.json;
+      if (request.method != 'PATCH') {
+        request.response.write(
+          jsonEncode({
+            'data': {
+              'id': 'ses_one',
+              'title': 'Old',
+              'time': {'created': 1, 'updated': 1},
+            },
+          }),
+        );
+      }
+      await request.response.close();
+    });
+    final source = createSessionActionSource(
+      EndpointProfile(
+        id: 'profile_a',
+        label: 'A',
+        endpoint: Uri.parse('http://127.0.0.1:${server.port}/'),
+      ),
+      EndpointCredential(kind: EndpointAuthKind.password, secret: 'secret'),
+      FakeProber(),
+    );
+    addTearDown(source.close);
+    final row = CatalogSource(profile('a')).row('one');
+    expect(
+      await source.titleSource!.suggest(row),
+      SessionTitleOutcome.unavailable,
+      reason: 'the version was not verified yet',
+    );
+    await source.support();
+    await source.create(directory: '/work');
+    expect(bodies.removeLast()['metadata'], openCodeTitleStamp);
+    await source.create(directory: '/work', title: 'Mine');
+    expect(bodies.removeLast(), isNot(contains('metadata')));
+
+    expect(await source.rename(row, 'Mine'), SessionActionOutcome.accepted);
+    expect(bodies.removeLast()['title'], 'Mine');
+    expect(
+      await source.titleSource!.suggest(row),
+      SessionTitleOutcome.unchanged,
+    );
+    expect(bodies.single, {'title': ''});
+  });
+
   test('a newer v2 server allows session actions', () async {
     final prober = FakeProber()
       ..assessment = const EndpointAssessment(
@@ -491,6 +554,145 @@ void main() {
     });
   }
 
+  Finder entry(CatalogSource source) => find.byKey(
+    ValueKey(
+      'session-suggest-title-${source.row('first').info.ref.storageKey}',
+    ),
+  );
+  const suggests = [
+    ...SessionActionCapabilities.keys,
+    SessionTitleCapabilities.regenerate,
+  ];
+
+  testWidgets('a new title is suggested while the other entries go on', (
+    tester,
+  ) async {
+    final (source, l10n, controller) = await open(tester, offers: suggests);
+    final titles = _Suggests();
+    actions.titleSource = titles;
+    await openMenu(tester, source);
+    await tester.tap(entry(source));
+    await tester.pumpAndSettle();
+    expect(titles.asked, ['ses_first']);
+    expect(find.text(l10n.sessionsActionSuggestingTitle), findsOneWidget);
+
+    await openMenu(tester, source);
+    expect(
+      tester.widget<PopupMenuItem<SessionRowAction>>(entry(source)).enabled,
+      isFalse,
+    );
+    await tester.tap(find.text(l10n.sessionsActionRename));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Mine');
+    await tester.tap(find.text(l10n.sessionsActionRenameSave));
+    await tester.pumpAndSettle();
+    expect(actions.titles, ['Mine']);
+    expect(
+      await controller.titles.suggest(source.row('first')),
+      SessionTitleOutcome.unavailable,
+      reason: 'one at a time',
+    );
+    expect(titles.asked, hasLength(1));
+
+    titles.answers.single.complete(SessionTitleOutcome.changed);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(controller.titles.suggesting(source.row('first').info.ref), isFalse);
+  });
+
+  for (final (outcome, text) in <(SessionTitleOutcome, _Text)>[
+    (SessionTitleOutcome.unchanged, (l) => l.sessionsTitleUnchanged),
+    (SessionTitleOutcome.uncertain, (l) => l.sessionsTitleUncertain),
+    (SessionTitleOutcome.rejected, (l) => l.sessionsActionFailed),
+    (SessionTitleOutcome.unavailable, (l) => l.sessionsActionFailed),
+  ]) {
+    testWidgets('a suggestion that ends ${outcome.name} says so', (
+      tester,
+    ) async {
+      final (source, l10n, _) = await open(tester, offers: suggests);
+      final titles = _Suggests();
+      actions.titleSource = titles;
+      await openMenu(tester, source);
+      await tester.tap(entry(source));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      titles.answers.single.complete(outcome);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text(text(l10n)),
+        ),
+        findsOneWidget,
+      );
+    });
+  }
+
+  testWidgets('a harness that writes no titles offers none', (tester) async {
+    final (source, l10n, _) = await open(tester);
+    await openMenu(tester, source);
+    expect(entry(source), findsNothing);
+    expect(find.text(l10n.sessionsActionSuggestTitle), findsNothing);
+  });
+
+  testWidgets('the rename dialog restores the previous title with one tap', (
+    tester,
+  ) async {
+    SessionSummary row(CatalogSource source) {
+      final plain = source.row('first', title: 'First');
+      return SessionSummary(
+        info: SessionInfo(
+          ref: plain.info.ref,
+          title: 'First',
+          ownership: plain.info.ownership,
+          titleMark: const SessionTitleMark(previous: 'Before'),
+        ),
+        updatedAt: plain.updatedAt,
+      );
+    }
+
+    final (source, l10n, _) = await open(tester, rows: (s) => [row(s)]);
+    await openMenu(tester, source);
+    await tester.tap(find.text(l10n.sessionsActionRename));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.sessionsActionRenamePrevious), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('session-rename-previous')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(actions.titles, ['Before']);
+  });
+
+  testWidgets('a rename left as it was sends nothing', (tester) async {
+    final (source, l10n, _) = await open(tester);
+    await openMenu(tester, source);
+    await tester.tap(find.text(l10n.sessionsActionRename));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.sessionsActionRenamePrevious), findsNothing);
+    await tester.tap(find.text(l10n.sessionsActionRenameSave));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(actions.calls, isNot(contains('rename')));
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  test('without a mark the title replaced in this run is remembered', () async {
+    final titles = _Suggests();
+    final asked = titleActionsOf(titles);
+    final source = CatalogSource(profile('a'));
+    final old = source.row('one', title: 'Old');
+    expect(asked.previous(old), isNull);
+    final answer = asked.suggest(old);
+    await pumpEventQueue();
+    titles.answers.single.complete(SessionTitleOutcome.changed);
+    expect(await answer, SessionTitleOutcome.changed);
+    // Until the list reads the new one, the old one is not "previous".
+    expect(asked.previous(old), isNull);
+    expect(asked.previous(source.row('one', title: 'New')), 'Old');
+  });
+
   testWidgets('a refused delete says so over the page', (tester) async {
     final (source, l10n, _) = await open(tester);
     actions.outcomes['delete'] = SessionActionOutcome.rejected;
@@ -535,8 +737,12 @@ void main() {
       addTearDown(source.close);
       expect(
         source.actionCapabilities.keys,
-        unorderedEquals(SessionActionCapabilities.keys),
+        unorderedEquals([
+          ...SessionActionCapabilities.keys,
+          ...SessionTitleCapabilities.keys,
+        ]),
       );
+      expect(source.titleSource, isA<SessionTitleRenewalSource>());
       expect(
         source.actionCapabilities.values.every((c) => c.isAvailable),
         isTrue,
@@ -815,4 +1021,20 @@ void main() {
     );
     expect(actions.calls, isNot(contains('create')));
   });
+}
+
+typedef _Text = String Function(V2Localizations l10n);
+
+/// A harness whose titles the test answers.
+final class _Suggests implements SessionTitleSource {
+  final asked = <String>[];
+  final answers = <Completer<SessionTitleOutcome>>[];
+
+  @override
+  Future<SessionTitleOutcome> suggest(SessionSummary row) {
+    asked.add(row.info.ref.nativeId);
+    final answer = Completer<SessionTitleOutcome>();
+    answers.add(answer);
+    return answer.future;
+  }
 }

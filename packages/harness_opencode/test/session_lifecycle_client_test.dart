@@ -169,6 +169,72 @@ void main() {
       expect(attempt.command.operation.known, MutationOperation.rename);
     });
 
+    test('a rename can replace the metadata in the same request', () async {
+      final transport = _Transport(
+        (_, _) => response(null, status: 204, empty: true),
+      );
+      await client(transport).rename(
+        session: session,
+        id: id,
+        title: 'New title',
+        metadata: {'a': 1},
+      );
+      expect(bodyOf(transport.requests.single), {
+        'title': 'New title',
+        'metadata': {'a': 1},
+      });
+    });
+
+    test('a blank title is never sent as a rename', () async {
+      // The endpoint would write one by itself.
+      final transport = _Transport((_, _) => fail('nothing is sent'));
+      for (final title in ['', '  \n']) {
+        await expectLater(
+          client(transport).rename(session: session, id: id, title: title),
+          throwsArgumentError,
+        );
+      }
+    });
+
+    test('a new title is asked for with an empty one', () async {
+      final transport = _Transport(
+        (_, _) => response(null, status: 204, empty: true),
+      );
+      final attempt = await client(
+        transport,
+      ).regenerateTitle(session: session, id: id);
+      final request = transport.requests.single;
+      expect(request.method, 'PATCH');
+      expect(request.path, endsWith('api/session/ses_one'));
+      expect(bodyOf(request), {'title': ''});
+      expect(attempt.receipt.state.known, ReceiptState.accepted);
+    });
+
+    test('the metadata is replaced alone, and a create can carry it', () async {
+      final transport = _Transport(
+        (request, _) => request.method == 'POST'
+            ? response({'data': sessionRecord()})
+            : response(null, status: 204, empty: true),
+      );
+      await client(
+        transport,
+      ).replaceMetadata(session: session, id: id, metadata: {'a': 1});
+      expect(bodyOf(transport.requests.last), {
+        'metadata': {'a': 1},
+      });
+      await client(
+        transport,
+      ).create(id: id, directory: '/work', metadata: openCodeTitleStamp);
+      expect(bodyOf(transport.requests.last), {
+        'location': {'directory': '/work'},
+        'metadata': {
+          'codewalk': {
+            'title': {'v': 1, 'renews': true, 'turns': 0, 'at': 0},
+          },
+        },
+      });
+    });
+
     test('delete sends no body', () async {
       final transport = _Transport(
         (_, _) => response(null, status: 204, empty: true),
@@ -590,6 +656,20 @@ void main() {
       ).rename(session: session, id: id, title: 'T');
       expect(attempt.receipt.state.known, ReceiptState.uncertain);
       expect(attempt.receipt.reason, 'timeout');
+    });
+
+    test('a new title is waited for as long as a model may take', () async {
+      expect(openCodeTitleDeadline, const Duration(seconds: 90));
+      final transport = _Transport((_, _) async {
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        return response(null, status: 204, empty: true);
+      });
+      final attempt = await client(
+        transport,
+        deadline: const Duration(milliseconds: 20),
+      ).regenerateTitle(session: session, id: id);
+      expect(attempt.receipt.state.known, ReceiptState.accepted);
+      expect(transport.requests, hasLength(1));
     });
 
     test('a cancellation in flight is uncertain', () async {

@@ -6,6 +6,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
 
 import 'session_projection.dart';
+import 'session_title_mark.dart';
 import 'version_policy.dart';
 
 /// The outcome of one session lifecycle command.
@@ -43,6 +44,10 @@ const _idLimit = 4096;
 /// title the lifecycle projection accepts, so the client never sends a title
 /// the projection would later reject.
 const _titleLimit = 256 * 1024;
+
+/// How long a generated title is waited for: the server answers only once its
+/// model did, as its own apps expect too.
+const openCodeTitleDeadline = Duration(seconds: 90);
 
 /// An absolute path: a POSIX root or a Windows drive.
 bool _absolutePath(String value) =>
@@ -94,6 +99,7 @@ final class OpenCodeSessionLifecycleClient {
     String? nativeSessionId,
     String? title,
     Selection? initialSelection,
+    Map<String, Object?>? metadata,
     RequestCancellation? cancellation,
   }) async {
     if (nativeSessionId != null) {
@@ -143,6 +149,7 @@ final class OpenCodeSessionLifecycleClient {
     };
     if (nativeSessionId != null) body['id'] = nativeSessionId;
     if (title != null) body['title'] = title;
+    if (metadata != null) body['metadata'] = metadata;
     if (agent != null) body['agent'] = agent;
     if (model != null && provider != null) {
       body['model'] = {
@@ -170,29 +177,80 @@ final class OpenCodeSessionLifecycleClient {
     );
   }
 
-  /// Replaces the session's title.
+  /// Replaces the session's title and, with [metadata], its whole metadata
+  /// map in the same request. A blank title is refused: the endpoint takes it
+  /// as a request to write one, which is [regenerateTitle].
   Future<OpenCodeSessionLifecycleAttempt> rename({
     required SessionRef session,
     required CommandId id,
     required String title,
+    Map<String, Object?>? metadata,
     RequestCancellation? cancellation,
   }) async {
-    if (!_boundedText(title, _titleLimit)) {
+    if (title.trim().isEmpty || !_boundedText(title, _titleLimit)) {
       throw ArgumentError('The rename body carries a bounded title');
     }
-    return _send(
-      id: id,
-      operation: MutationOperation.rename,
-      owner: SessionOwner(session),
-      intent: CanonicalValue({'sessionID': session.nativeId, 'title': title}),
-      method: 'PATCH',
-      pathSegments: ['api', 'session', session.nativeId],
-      body: {'title': title},
-      expectedStatus: 204,
-      session: session,
-      cancellation: cancellation,
+    return _update(
+      session,
+      id,
+      {'title': title, 'metadata': ?metadata},
+      {'title': title},
+      cancellation,
     );
   }
+
+  /// Has the endpoint write a new title from the conversation (#670). It
+  /// answers after its model did, and with success also when the title stayed
+  /// the same or a rename took its place meanwhile, so the title is read
+  /// afterwards; the request is never repeated.
+  Future<OpenCodeSessionLifecycleAttempt> regenerateTitle({
+    required SessionRef session,
+    required CommandId id,
+    RequestCancellation? cancellation,
+  }) => _update(
+    session,
+    id,
+    const {'title': ''},
+    const {'regenerate': true},
+    cancellation,
+    deadline: openCodeTitleDeadline,
+  );
+
+  /// Replaces the session's whole metadata map: the caller read it just before
+  /// and sends every key back.
+  Future<OpenCodeSessionLifecycleAttempt> replaceMetadata({
+    required SessionRef session,
+    required CommandId id,
+    required Map<String, Object?> metadata,
+    RequestCancellation? cancellation,
+  }) => _update(
+    session,
+    id,
+    {'metadata': metadata},
+    const {'metadata': true},
+    cancellation,
+  );
+
+  Future<OpenCodeSessionLifecycleAttempt> _update(
+    SessionRef session,
+    CommandId id,
+    Map<String, Object?> body,
+    Map<String, Object?> intent,
+    RequestCancellation? cancellation, {
+    Duration? deadline,
+  }) => _send(
+    id: id,
+    operation: MutationOperation.rename,
+    owner: SessionOwner(session),
+    intent: CanonicalValue({'sessionID': session.nativeId, ...intent}),
+    method: 'PATCH',
+    pathSegments: ['api', 'session', session.nativeId],
+    body: body,
+    expectedStatus: 204,
+    session: session,
+    cancellation: cancellation,
+    deadline: deadline,
+  );
 
   /// Deletes the session and its child sessions.
   ///
@@ -357,7 +415,9 @@ final class OpenCodeSessionLifecycleClient {
     String? occupiedNativeId,
     SessionRef? session,
     RequestCancellation? cancellation,
+    Duration? deadline,
   }) async {
+    final limit = deadline ?? this.deadline;
     final command = OriginalCommand(
       id: id,
       harness: harness,
@@ -436,7 +496,7 @@ final class OpenCodeSessionLifecycleClient {
       }
     }
 
-    final timer = Timer(deadline, () {
+    final timer = Timer(limit, () {
       timedOut = true;
       stop(TransportFailure.timeout);
     });
@@ -499,7 +559,7 @@ final class OpenCodeSessionLifecycleClient {
         );
       }
       final bytes = await Future.any<Uint8List>([
-        current.readBytes(maxBytes: maxBodyBytes, inactivityTimeout: deadline),
+        current.readBytes(maxBytes: maxBodyBytes, inactivityTimeout: limit),
         expired.future,
       ]);
       final decoded = jsonDecode(utf8.decode(bytes));
@@ -520,7 +580,8 @@ final class OpenCodeSessionLifecycleClient {
           action: ErrorAction.refresh,
         );
       }
-      if (occupiedTitle != null && summary.info.title != occupiedTitle) {
+      if (occupiedTitle != null &&
+          summary.info.title != openCodeTitle(occupiedTitle)) {
         return rejected(
           ErrorKind.protocol,
           'SessionIdentityOccupied',

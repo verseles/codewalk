@@ -1545,6 +1545,26 @@ class V2LocalizationsKo extends V2Localizations {
   String get sessionsActionRenameSave => '저장';
 
   @override
+  String get sessionsActionRenamePrevious => '이전 제목';
+
+  @override
+  String sessionsActionRenameRestore(Object title) {
+    return '이전 제목으로 되돌리기: $title';
+  }
+
+  @override
+  String get sessionsActionSuggestTitle => '새 제목 제안';
+
+  @override
+  String get sessionsActionSuggestingTitle => '제목을 제안하는 중…';
+
+  @override
+  String get sessionsTitleUnchanged => '이번에는 새 제목이 없습니다. 현재 제목이 유지됩니다.';
+
+  @override
+  String get sessionsTitleUncertain => '서버가 확인하지 않았습니다. 현재 제목이 유지됩니다.';
+
+  @override
   String get sessionsActionDeleteTitle => '세션 삭제';
 
   @override

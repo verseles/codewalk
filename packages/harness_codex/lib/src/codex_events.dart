@@ -189,7 +189,10 @@ final class CodexEvents {
             meta: meta(),
             info: SessionInfo(
               ref: info.ref,
-              title: safeText(jsonText(params['threadName']) ?? '', 200),
+              title: safeText(
+                sessionTitleText(jsonText(params['threadName']) ?? ''),
+                200,
+              ),
               ownership: info.ownership,
               project: info.project,
               lineage: info.lineage,

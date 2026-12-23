@@ -257,6 +257,7 @@ class SessionComposerController extends ChangeNotifier {
   }
 
   void _liveChanged() {
+    _findCommandMessages();
     final outbox = live.outbox;
     if (identical(outbox, _outbox)) {
       // The saved draft may just have been read.
@@ -464,6 +465,32 @@ class SessionComposerController extends ChangeNotifier {
     return null;
   }
 
+  /// The messages already here when each accepted `/` command was sent: the
+  /// first one that is not among them is what the command became. No ledger
+  /// knows it, as [sentHere] does a prompt.
+  final _commandsSent = <Set<ItemId>>[];
+  final _commandMessages = <ItemId>{};
+
+  /// Whether this device started the turn of the message [id], as a prompt or
+  /// as a `/` command (#670).
+  bool startedHere(ItemId id) =>
+      _commandMessages.contains(id) || sentHere(id) != null;
+
+  Set<ItemId> get _messageIds => {
+    for (final item in live.state?.timeline ?? const <TimelineItem>[])
+      if (item is UserInput) item.id,
+  };
+
+  void _findCommandMessages() {
+    if (_commandsSent.isEmpty) return;
+    for (final id in _messageIds) {
+      if (_commandsSent.isEmpty) return;
+      if (_commandsSent.first.contains(id) || startedHere(id)) continue;
+      _commandMessages.add(id);
+      _commandsSent.removeAt(0);
+    }
+  }
+
   /// Whether a composer `!` one-shot shell command can be dispatched right now
   /// (#291). Separate from [canSend] and `PromptOutbox`.
   bool get canSendShell =>
@@ -569,6 +596,7 @@ class SessionComposerController extends ChangeNotifier {
     }
     sending = true;
     notice = ComposerNotice.none;
+    final before = _messageIds;
     _notify();
     try {
       final outcome = await runner.run(
@@ -580,6 +608,8 @@ class SessionComposerController extends ChangeNotifier {
       if (_disposed) return false;
       switch (outcome) {
         case SessionCommandOutcome.accepted:
+          _commandsSent.add(before);
+          _findCommandMessages();
           notice = ComposerNotice.none;
           return true;
         case SessionCommandOutcome.notFound:

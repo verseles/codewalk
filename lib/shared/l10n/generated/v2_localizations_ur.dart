@@ -1608,6 +1608,28 @@ class V2LocalizationsUr extends V2Localizations {
   String get sessionsActionRenameSave => 'محفوظ کریں';
 
   @override
+  String get sessionsActionRenamePrevious => 'پچھلا عنوان';
+
+  @override
+  String sessionsActionRenameRestore(Object title) {
+    return 'پچھلا عنوان بحال کریں: $title';
+  }
+
+  @override
+  String get sessionsActionSuggestTitle => 'نیا عنوان تجویز کریں';
+
+  @override
+  String get sessionsActionSuggestingTitle => 'عنوان تجویز کیا جا رہا ہے…';
+
+  @override
+  String get sessionsTitleUnchanged =>
+      'اس بار کوئی نیا عنوان نہیں ملا۔ موجودہ عنوان برقرار ہے۔';
+
+  @override
+  String get sessionsTitleUncertain =>
+      'سرور نے تصدیق نہیں کی۔ موجودہ عنوان برقرار ہے۔';
+
+  @override
   String get sessionsActionDeleteTitle => 'سیشن حذف کریں';
 
   @override

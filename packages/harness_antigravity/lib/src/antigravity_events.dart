@@ -248,7 +248,7 @@ final class AntigravityEvents {
         if (title == null) return;
         final info = SessionInfo(
           ref: session,
-          title: safeText(title, 1000),
+          title: safeText(sessionTitleText(title), 1000),
           ownership:
               _info?.ownership ??
               const OwnershipInfo.unknown(reason: 'ACP reports no ownership'),

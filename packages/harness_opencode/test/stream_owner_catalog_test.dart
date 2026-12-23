@@ -51,6 +51,7 @@ void main() {
       'session.created',
       'session.forked',
       'session.renamed',
+      'session.metadata.updated',
       'session.deleted',
       'session.moved',
       'session.viewed',
@@ -68,6 +69,8 @@ void main() {
     expect(changes, [
       OpenCodeCatalogChange.created,
       OpenCodeCatalogChange.forked,
+      OpenCodeCatalogChange.renamed,
+      // The title's mark travels in the metadata (#670).
       OpenCodeCatalogChange.renamed,
       OpenCodeCatalogChange.deleted,
       OpenCodeCatalogChange.moved,

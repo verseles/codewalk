@@ -3,6 +3,7 @@ import 'identity.dart';
 import 'interactions.dart';
 import 'lifecycle.dart';
 import 'ownership.dart';
+import 'session_title.dart';
 import 'timeline.dart';
 import 'usage.dart';
 import 'values.dart';
@@ -76,6 +77,7 @@ final class SessionInfo {
     this.project,
     this.lineage = const SessionLineage(),
     this.metadata,
+    this.titleMark,
   });
   final SessionRef ref;
   final String title;
@@ -83,6 +85,10 @@ final class SessionInfo {
   final ProjectRef? project;
   final SessionLineage lineage;
   final CanonicalValue? metadata;
+
+  /// Where the title came from (#670); null where the harness keeps no mark,
+  /// or keeps none for this session.
+  final SessionTitleMark? titleMark;
 }
 
 final class SessionSummary {

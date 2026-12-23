@@ -126,6 +126,35 @@ void main() {
     await _closeApp(tester);
   });
 
+  testWidgets('the open drawer says the user is browsing, not the query', (
+    tester,
+  ) async {
+    await _open(tester);
+    final contexts = _contexts(tester);
+    expect(contexts.browsing.value, isTrue);
+    contexts.setQuery('One');
+    await tester.pumpAndSettle();
+    tester.state<ScaffoldState>(find.byType(Scaffold).first).closeDrawer();
+    await tester.pumpAndSettle();
+    // The query is kept between runs, and is not on screen now.
+    expect(contexts.query, 'One');
+    expect(contexts.browsing.value, isFalse);
+
+    // Beside the chat the list is always there: only its search counts.
+    await showSessionList(tester);
+    await tester.pumpAndSettle();
+    expect(contexts.browsing.value, isTrue);
+    tester.view.physicalSize = const Size(1200, 844);
+    await tester.pumpAndSettle();
+    expect(find.byType(SessionsPage), findsOneWidget);
+    expect(contexts.browsing.value, isTrue);
+    contexts.setQuery('');
+    await tester.pumpAndSettle();
+    expect(contexts.browsing.value, isFalse);
+    expect(tester.takeException(), isNull);
+    await _closeApp(tester);
+  });
+
   testWidgets('Recent leads the list with the last hour; Display hides it', (
     tester,
   ) async {

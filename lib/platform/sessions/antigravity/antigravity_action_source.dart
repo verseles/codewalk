@@ -6,6 +6,7 @@ import 'package:harness_antigravity/harness_antigravity.dart';
 import '../../../shared/l10n/l10n_bridge.dart';
 import '../../../shared/sessions/session_actions.dart';
 import '../../../shared/sessions/session_live_source.dart';
+import '../../../shared/sessions/session_title.dart';
 import 'antigravity_servers.dart';
 import 'antigravity_support.dart';
 
@@ -236,6 +237,9 @@ final class AntigravityActionSource implements SessionActionSource {
   @override
   Future<SessionActionOutcome> markViewed(SessionSummary row) async =>
       SessionActionOutcome.unavailable;
+
+  @override
+  SessionTitleSource? get titleSource => null;
 
   @override
   void close() {

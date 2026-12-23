@@ -18,6 +18,7 @@ import 'session_kept.dart';
 import 'session_list_projection.dart';
 import 'session_ownership.dart';
 import 'session_pages.dart';
+import 'session_title_actions.dart';
 import 'session_waiting.dart';
 
 class SessionsController extends ChangeNotifier with SessionWaiting {
@@ -134,6 +135,12 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
     answered: _commandAnswered,
     notify: _notify,
     supportChanged: _viewShown,
+  );
+
+  /// The titles the harness writes for the listed sessions (#670).
+  late final titles = SessionTitleActions(
+    actions: _actionsApi,
+    notify: _notify,
   );
 
   /// The project context whose sessions the list reads, or null before one
@@ -1175,8 +1182,11 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
   );
 
   /// Renames the row. The effect is observed by the authoritative re-read.
-  Future<SessionActionOutcome> rename(SessionSummary row, String title) =>
-      _actionsApi.rename(row, title);
+  Future<SessionActionOutcome> rename(SessionSummary row, String title) async {
+    final outcome = await _actionsApi.rename(row, title);
+    if (outcome == SessionActionOutcome.accepted) titles.replaced(row);
+    return outcome;
+  }
 
   /// Deletes the row and its children.
   Future<SessionActionOutcome> delete(SessionSummary row) =>

@@ -25,6 +25,7 @@ export 'src/project.dart';
 export 'src/provider_quota.dart';
 export 'src/reducer/reducer.dart';
 export 'src/session.dart';
+export 'src/session_title.dart';
 export 'src/ssh_access.dart';
 export 'src/timeline.dart';
 export 'src/tokens_per_second.dart';

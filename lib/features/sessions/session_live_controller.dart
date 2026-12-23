@@ -42,6 +42,8 @@ import 'session_selection_memory.dart';
 import 'session_shell_recorder.dart';
 import 'session_subagent_capsule.dart';
 import 'session_timeline_search.dart';
+import 'session_title_actions.dart';
+import 'session_title_renewal.dart';
 import 'session_turn_controller.dart';
 import 'sync_quiet.dart';
 
@@ -62,6 +64,8 @@ class SessionLiveController extends ChangeNotifier
     this.drafts,
     this.attachmentStaging,
     this.modelPreferences,
+    SessionTitleActions? titles,
+    ValueListenable<bool>? browsing,
     DateTime Function()? now,
     CommandId Function()? commandIds,
   }) : _summary = summary,
@@ -77,7 +81,15 @@ class SessionLiveController extends ChangeNotifier
     drafts?.attach(session, _draftForgotten);
     unawaited(_restoreDraft());
     unawaited(attachments.bindScope(session.storageKey));
+    if (titles != null) {
+      _titleRenewal = SessionTitleRenewal(
+        live: this,
+        titles: titles,
+        browsing: browsing,
+      );
+    }
   }
+  SessionTitleRenewal? _titleRenewal;
   final HostsController hosts;
   final EndpointHealthController? health;
   EndpointHealthView get endpointHealth =>
@@ -1411,6 +1423,7 @@ class SessionLiveController extends ChangeNotifier
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _titleRenewal?.dispose();
     hosts.removeListener(_hostsChanged);
     health?.removeListener(_healthChanged);
     _pickTimer?.cancel();

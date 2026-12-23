@@ -1516,6 +1516,26 @@ class V2LocalizationsZh extends V2Localizations {
   String get sessionsActionRenameSave => '保存';
 
   @override
+  String get sessionsActionRenamePrevious => '之前的标题';
+
+  @override
+  String sessionsActionRenameRestore(Object title) {
+    return '恢复之前的标题：$title';
+  }
+
+  @override
+  String get sessionsActionSuggestTitle => '建议新标题';
+
+  @override
+  String get sessionsActionSuggestingTitle => '正在建议标题…';
+
+  @override
+  String get sessionsTitleUnchanged => '这次没有新标题。保留当前标题。';
+
+  @override
+  String get sessionsTitleUncertain => '服务器未确认。保留当前标题。';
+
+  @override
   String get sessionsActionDeleteTitle => '删除会话';
 
   @override

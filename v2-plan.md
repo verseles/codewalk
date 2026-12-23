@@ -755,6 +755,7 @@ final class Capability {
 ```
 
 Capability names (grouped): `history.{list, read, resume, liveAttach, fork, archive, rename, delete, countChildren, deleteRunning}`, `input.{steer, queue, cancelQueued, editQueued, images, documents}`, `approval.{interactive, allowAllOnce, unrestricted, nativeModes, sandboxSeparate}`, `forms`, `plan`, `work.{children, background, stopChild, moveToBackground, childInput}`, `undo.{conversation, files, redo}` (with mechanism stage | fork | rewindFiles | truncate), `files.{list, read, find, grep, write, export}` (stable | experimental), `terminal.{pty, persistent, userShell}`, `catalog.{models, agents, effort, commands, skills, mentions}`, `usage.{tokens, cost, context, quota}`.
+Capability names (grouped): `history.{list, read, resume, liveAttach, fork, archive, rename, delete, countChildren, deleteRunning}`, `sessions.{search, title.regenerate, title.origin}`, `input.{steer, queue, cancelQueued, editQueued, images, documents}`, `approval.{interactive, allowAllOnce, unrestricted, nativeModes, sandboxSeparate}`, `forms`, `plan`, `work.{children, background, stopChild, moveToBackground, childInput}`, `undo.{conversation, files, redo}` (with mechanism stage | fork | rewindFiles | truncate), `files.{list, read, find, grep, write}` (stable | experimental), `terminal.{pty, persistent, userShell}`, `catalog.{models, agents, effort, commands, skills, mentions}`, `usage.{tokens, cost, context, quota}`.
 
 **Effective capability** = intersection of: adapter support for the connected version; negotiated server features (OpenCode `/api/info` + route presence, Codex `initialize`, Claude `system/init`, Muse granted capabilities + schema fingerprint, ACP `agentCapabilities`); session ownership and state; selected model's modalities; administrator restrictions; client platform. **Unknown means unavailable** until verified; capabilities are never discovered by trying a mutation. A `method not found` or "requires experimental API" reply downgrades the capability and records a diagnostic.
 
@@ -1025,6 +1026,7 @@ Every CodeWalk feature on Codex over SSH (ADR-072): **same** behavior, **differe
 | Background work | Different | `thread/backgroundTerminals/*`; moving a running command there is hidden (12) |
 | Task list | Different | `turn/plan/updated`, live only; not recovered from history (12) |
 | Rename, delete, fork | Same | `thread/name/set`, `thread/delete`, `thread/fork`; a thread others were forked from cannot be deleted (13) |
+| Suggest a title | Same | One `thread/sample`, then `thread/name/set`; only when asked, since it costs quota (#670) |
 | Undo, rewind | Different | `thread/revert`, at once and by whole turns; files are never reverted (13) |
 | Redo | Hidden | No equivalent |
 | Images | Same | Data URL or a path on the server (14) |
@@ -1078,6 +1080,7 @@ Every CodeWalk feature on Claude Code over SSH (ADR-073): **same** behavior, **d
 | Compaction | Same | `/compact` and `compact_boundary` (C10) |
 | Quick question (`/btw`) | Hidden | Until a side question is recorded (C10) |
 | Rename, delete, fork | Different | Transcript changes as the official SDK makes them; `--fork-session`; refused while a process holds the session (C10) |
+| Suggest a title | Hidden | It would need a run of its own (#670) |
 | Undo, rewind | Different | `rewind_files` restores files changed by Write and Edit; the conversation rewinds by branching (C10) |
 | Redo | Hidden | No equivalent |
 | Images | Same | Base64 image blocks (C11) |
@@ -1127,6 +1130,7 @@ Every CodeWalk feature on Antigravity CLI over SSH (ADR-074): **same** behavior,
 | Compaction | Same | `/compact` as a prompt. |
 | Quick question | Hidden | No quick-question surface is offered. |
 | Rename, delete | Hidden | No ACP method. |
+| Suggest a title | Hidden | It could not be set (#670). |
 | Fork | Same | `session/fork`. |
 | Undo, rewind, redo | Hidden | No ACP method. |
 | Images | Same | Image blocks. |
@@ -1725,6 +1729,7 @@ Implementation will contradict some details. When it does:
 | 2026-12-23 | Files opens, shows and hands over project files (#689, #690, #692). Add canonical `FileCapabilities.export` (`files.export`): a project file copied out of the server in pieces, without holding it whole; native on OpenCode (`fs/read` stream), Claude Code and Antigravity (SFTP), absent on Codex, whose files come in one message, and replaced there by a whole read of at most 32 MiB. A separate `ProjectFileExporter` port keeps `ProjectFiles` read-only and small. A copy checks its lease only when it starts, so a reconnect does not end it. `SessionMentionFilesSource` splits the `@` suggestions from the Files listing, which now shows the whole project on Claude Code and Antigravity. A project file is untrusted: opening one contacts no host it names, and desktops open only an allow list of types. No new package. | §5.12, §6.7, §7 |
 | 2026-12-23 | Files opens, shows and hands over project files (#689, #690, #692). Add canonical `FileCapabilities.export` (`files.export`): a project file copied out of the server in pieces, without holding it whole; native on OpenCode (`fs/read` stream), Claude Code and Antigravity (SFTP), absent on Codex, whose files come in one message, and replaced there by a whole read of at most 32 MiB. A separate `ProjectFileExporter` port keeps `ProjectFiles` read-only and small. A copy checks its lease only when it starts, so a reconnect does not end it. `SessionMentionFilesSource` splits the `@` suggestions from the Files listing, which now shows the whole project on Claude Code and Antigravity. A project file is untrusted: opening one contacts no host it names, and desktops open only an allow list of types. New packages: only the desktop parts of `file_selector` (flutter.dev, BSD-3), whose save dialog returns a path and writes nothing, while `file_picker` empties the chosen file. | §5.12, §6.7, §7 |
 | 2026-12-23 | Files opens, shows and hands over project files (#689, #690, #692). Add canonical `FileCapabilities.export` (`files.export`): a project file copied out of the server in pieces, without holding it whole; native on OpenCode (`fs/read` stream), Claude Code and Antigravity (SFTP), absent on Codex, whose files come in one message, and replaced there by a whole read of at most 32 MiB. A separate `ProjectFileExporter` port keeps `ProjectFiles` read-only and small. A copy checks its lease only when it starts, so a reconnect does not end it. `SessionMentionFilesSource` splits the `@` suggestions from the Files listing, which now shows the whole project on Claude Code and Antigravity. A project file is untrusted: opening one contacts no host it names, and desktops open only an allow list of types. New packages: only the desktop parts of `file_selector` (flutter.dev, BSD-3), whose save dialog returns a path and writes nothing, while `file_picker` empties the chosen file; resolving packages now needs Flutter 3.47 or newer. | §5.12, §6.7, §7 |
+| 2026-12-23 | Titles written by the harness (#670, ADR-075, owner decisions of 2026-12-22 and 2026-12-23), replacing v1's hidden generator: `SessionTitleCapabilities.{regenerate, origin}` (`sessions.title.*`), the optional `SessionInfo.titleMark` (`SessionTitleMark`: whether the title still renews, the last automatic one, the one before, the replies counted) and `SessionActionSource.titleSource`. OpenCode has both capabilities and keeps the mark in the session's `metadata.codewalk.title`; Codex only regenerates, when asked; Claude Code and Antigravity have none and offer nothing. Without `origin` no title is renewed by itself. Adapters clean the titles they project with `sessionTitleText`. | ADR-075, BEHAVIOR (V2 session titles), §6.7, §7; `packages/codewalk_core`, `packages/harness_opencode`, `packages/harness_codex`, `lib/platform/sessions`, `lib/features/sessions` | OpenCode titles a session from its first message alone, so the title does not follow the conversation |
 
 ---
 

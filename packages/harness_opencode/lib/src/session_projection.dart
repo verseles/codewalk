@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
 
+import 'session_title_mark.dart';
+
 /// The HTTP metadata subset is not an execution or hydration snapshot.
 SessionSummary projectOpenCodeSession(Object? value, HarnessRef harness) {
   final data = _object(value);
@@ -64,7 +66,7 @@ SessionSummary projectOpenCodeSession(Object? value, HarnessRef harness) {
     view: view,
     info: SessionInfo(
       ref: SessionRef(harness.host, harness.harness, id),
-      title: title as String? ?? '',
+      title: openCodeTitle(title as String? ?? ''),
       ownership: const OwnershipInfo.unknown(
         reason: 'nativeSessionMetadataHasNoOwnershipProof',
       ),
@@ -86,6 +88,11 @@ SessionSummary projectOpenCodeSession(Object? value, HarnessRef harness) {
         fork: fork,
       ),
       metadata: metadata.isEmpty ? null : CanonicalValue(metadata),
+      titleMark: openCodeTitleMark(
+        data['metadata'],
+        id,
+        root: parent == null && fork == null,
+      ),
     ),
     updatedAt: updated,
     createdAt: created,

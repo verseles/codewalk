@@ -1,5 +1,7 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
+import 'session_title.dart';
+
 typedef SessionActionFactory =
     SessionActionSource Function(
       EndpointProfile profile,
@@ -164,6 +166,11 @@ abstract interface class SessionActionSource {
 
   /// Marks the row's idle transition as viewed.
   Future<SessionActionOutcome> markViewed(SessionSummary row);
+
+  /// The titles the harness writes by itself (#670); null when it writes none
+  /// on request, which is when [actionCapabilities] has no
+  /// [SessionTitleCapabilities.regenerate].
+  SessionTitleSource? get titleSource;
 
   void close();
 }
