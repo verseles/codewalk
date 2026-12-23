@@ -3552,5 +3552,24 @@
   "sessionMuteNotSaved": "選択を保存できなかったため、何も変更されていません。",
   "@sessionMuteNotSaved": {
     "description": "Shown when the choice to mute could not be saved"
-  }
+  },
+  "manageUnsupported": "このサーバーはこの機能を提供していません。",
+  "manageNotAllowed": "サーバーはこのプロジェクトでこれを許可していません。",
+  "manageFolderMissing": "プロジェクトのフォルダーがサーバー上に見つかりません。",
+  "manageTimeout": "サーバーの応答に時間がかかりすぎました。",
+  "manageUnavailable": "サーバーは現在応答できません。",
+  "manageUnreadable": "サーバーの応答を読み取れませんでした。",
+  "manageRefused": "「{name}」: サーバーが拒否しました。",
+  "manageUncertain": "「{name}」: サーバーに届いたかどうか分かりません。もう一度試す前に状態を確認してください。",
+  "manageNotSent": "「{name}」: サーバーに送信されませんでした。",
+  "manageGone": "「{name}」は一覧にもうありません。",
+  "manageApprovalsTitle": "常に許可",
+  "manageApprovalsNote": "ここのルールに一致するものは、プロジェクトのすべての会話で確認なしに実行されます。誰が作成したかにかかわらず、保存されたルールがすべて表示されます。",
+  "manageApprovalsEmpty": "このプロジェクトに保存されたルールはありません。プロジェクトで常に許可したものがここに表示されます。",
+  "manageApprovalsAnything": "すべて (*)",
+  "manageApprovalsSaved": "保存: {moment}",
+  "manageApprovalsShared": "リポジトリのない他のフォルダーにも適用されます",
+  "manageApprovalsStop": "許可をやめる",
+  "manageApprovalsStopTitle": "これの許可をやめますか?",
+  "manageApprovalsStopBody": "{project} のこの保存されたルールを削除し、プロジェクトのどの会話でも許可しなくなります。その後サーバーは自身の設定に従います。別のルールや自動承認が引き続き許可する場合があります。"
 }

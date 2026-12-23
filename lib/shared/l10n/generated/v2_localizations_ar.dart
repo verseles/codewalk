@@ -4973,4 +4973,75 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get sessionMuteNotSaved => 'تعذر حفظ الاختيار، لذلك لم يتغير شيء.';
+
+  @override
+  String get manageUnsupported => 'لا يوفر هذا الخادم ذلك.';
+
+  @override
+  String get manageNotAllowed => 'لا يسمح الخادم بذلك لهذا المشروع.';
+
+  @override
+  String get manageFolderMissing => 'لم يُعثر على مجلد المشروع على الخادم.';
+
+  @override
+  String get manageTimeout => 'استغرق الخادم وقتًا طويلًا للرد.';
+
+  @override
+  String get manageUnavailable => 'لا يستطيع الخادم الرد الآن.';
+
+  @override
+  String get manageUnreadable => 'تعذرت قراءة رد الخادم.';
+
+  @override
+  String manageRefused(String name) {
+    return '”$name“: رفض الخادم ذلك.';
+  }
+
+  @override
+  String manageUncertain(String name) {
+    return '”$name“: من غير المعروف إن كان الخادم قد استلم ذلك. تحقق من الحالة قبل المحاولة مجددًا.';
+  }
+
+  @override
+  String manageNotSent(String name) {
+    return '”$name“: لم يُرسل ذلك إلى الخادم.';
+  }
+
+  @override
+  String manageGone(String name) {
+    return 'لم يعد ”$name“ في القائمة.';
+  }
+
+  @override
+  String get manageApprovalsTitle => 'مسموح دائمًا';
+
+  @override
+  String get manageApprovalsNote =>
+      'كل ما يطابق قاعدة هنا يُنفَّذ دون سؤال، في كل محادثات المشروع. تظهر كل القواعد المحفوظة أيًا كان من أنشأها.';
+
+  @override
+  String get manageApprovalsEmpty =>
+      'لا توجد قواعد محفوظة لهذا المشروع. يظهر هنا ما يُسمح به دائمًا للمشروع.';
+
+  @override
+  String get manageApprovalsAnything => 'أي شيء (*)';
+
+  @override
+  String manageApprovalsSaved(String moment) {
+    return 'حُفظت: $moment';
+  }
+
+  @override
+  String get manageApprovalsShared => 'تنطبق أيضًا على مجلدات أخرى بلا مستودع';
+
+  @override
+  String get manageApprovalsStop => 'إيقاف السماح';
+
+  @override
+  String get manageApprovalsStopTitle => 'هل تريد إيقاف السماح بهذا؟';
+
+  @override
+  String manageApprovalsStopBody(String project) {
+    return 'تُزال هذه القاعدة المحفوظة من $project ولا تعود تسمح بذلك في أي من محادثات المشروع. يتبع الخادم بعدها إعداداته الخاصة: قد تسمح به قاعدة أخرى أو الموافقة التلقائية.';
+  }
 }

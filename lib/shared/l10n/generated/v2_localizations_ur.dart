@@ -5013,4 +5013,77 @@ class V2LocalizationsUr extends V2Localizations {
   @override
   String get sessionMuteNotSaved =>
       'انتخاب محفوظ نہیں ہو سکا، اس لیے کچھ نہیں بدلا۔';
+
+  @override
+  String get manageUnsupported => 'یہ سرور اس کی سہولت نہیں دیتا۔';
+
+  @override
+  String get manageNotAllowed =>
+      'سرور اس پروجیکٹ کے لیے اس کی اجازت نہیں دیتا۔';
+
+  @override
+  String get manageFolderMissing => 'پروجیکٹ کا فولڈر سرور پر نہیں ملا۔';
+
+  @override
+  String get manageTimeout => 'سرور نے جواب دینے میں بہت دیر لگائی۔';
+
+  @override
+  String get manageUnavailable => 'سرور ابھی جواب نہیں دے سکتا۔';
+
+  @override
+  String get manageUnreadable => 'سرور کا جواب پڑھا نہیں جا سکا۔';
+
+  @override
+  String manageRefused(String name) {
+    return '”$name“: سرور نے انکار کر دیا۔';
+  }
+
+  @override
+  String manageUncertain(String name) {
+    return '”$name“: معلوم نہیں کہ سرور کو یہ ملا یا نہیں۔ دوبارہ کوشش سے پہلے حالت دیکھ لیں۔';
+  }
+
+  @override
+  String manageNotSent(String name) {
+    return '”$name“: یہ سرور کو نہیں بھیجا گیا۔';
+  }
+
+  @override
+  String manageGone(String name) {
+    return '”$name“ اب فہرست میں نہیں ہے۔';
+  }
+
+  @override
+  String get manageApprovalsTitle => 'ہمیشہ اجازت یافتہ';
+
+  @override
+  String get manageApprovalsNote =>
+      'جو کچھ یہاں کے کسی اصول سے ملتا ہے وہ پروجیکٹ کی ہر گفتگو میں پوچھے بغیر چلتا ہے۔ تمام محفوظ اصول درج ہیں، چاہے انہیں کسی نے بھی بنایا ہو۔';
+
+  @override
+  String get manageApprovalsEmpty =>
+      'اس پروجیکٹ کا کوئی محفوظ اصول نہیں۔ پروجیکٹ کے لیے جس کی ہمیشہ اجازت ہو وہ یہاں نظر آتا ہے۔';
+
+  @override
+  String get manageApprovalsAnything => 'کچھ بھی (*)';
+
+  @override
+  String manageApprovalsSaved(String moment) {
+    return 'محفوظ شدہ: $moment';
+  }
+
+  @override
+  String get manageApprovalsShared =>
+      'بغیر ریپازٹری والے دوسرے فولڈرز پر بھی لاگو';
+
+  @override
+  String get manageApprovalsStop => 'اجازت ختم کریں';
+
+  @override
+  String get manageApprovalsStopTitle => 'کیا اس کی اجازت ختم کرنی ہے؟';
+
+  @override
+  String manageApprovalsStopBody(String project) {
+    return '$project کا یہ محفوظ اصول ہٹا دیا جاتا ہے اور پروجیکٹ کی کسی گفتگو میں اس کی اجازت نہیں دیتا۔ پھر سرور اپنی ترتیب پر چلتا ہے: کوئی دوسرا اصول یا خودکار منظوری اب بھی اس کی اجازت دے سکتی ہے۔';
+  }
 }

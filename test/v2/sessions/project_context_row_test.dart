@@ -6,6 +6,54 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('a menu with several entries fits large text', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final chosen = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: V2Localizations.localizationsDelegates,
+        supportedLocales: V2Localizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: ProjectContextRow(
+            directory: '/app',
+            active: true,
+            count: 1,
+            complete: true,
+            compact: true,
+            onTap: () => chosen.add('row'),
+            onClose: () => chosen.add('close'),
+            actions: [
+              for (final key in ['one', 'two'])
+                (
+                  key: key,
+                  icon: Icons.abc,
+                  label: 'An entry of some length, $key',
+                  onTap: () => chosen.add(key),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (final key in ['two', 'close']) {
+      await tester.longPress(find.byType(ProjectContextRow));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(ValueKey('project-$key-/app')));
+      await tester.pumpAndSettle();
+    }
+    expect(chosen, ['two', 'close']);
+  });
+
   testWidgets(
     'project rows receive their image and keep active fallback tint',
     (tester) async {

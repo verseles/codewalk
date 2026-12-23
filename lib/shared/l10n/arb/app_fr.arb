@@ -3552,5 +3552,24 @@
   "sessionMuteNotSaved": "Le choix n’a pas pu être enregistré ; rien n’a changé.",
   "@sessionMuteNotSaved": {
     "description": "Shown when the choice to mute could not be saved"
-  }
+  },
+  "manageUnsupported": "Ce serveur ne propose pas cela.",
+  "manageNotAllowed": "Le serveur n’autorise pas cela pour ce projet.",
+  "manageFolderMissing": "Le dossier du projet est introuvable sur le serveur.",
+  "manageTimeout": "Le serveur a mis trop de temps à répondre.",
+  "manageUnavailable": "Le serveur ne peut pas répondre pour le moment.",
+  "manageUnreadable": "La réponse du serveur n’a pas pu être lue.",
+  "manageRefused": "« {name} » : le serveur a refusé.",
+  "manageUncertain": "« {name} » : on ne sait pas si le serveur a reçu cela. Vérifiez son état avant de réessayer.",
+  "manageNotSent": "« {name} » : rien n’a été envoyé au serveur.",
+  "manageGone": "« {name} » n’est plus dans la liste.",
+  "manageApprovalsTitle": "Toujours autorisé",
+  "manageApprovalsNote": "Ce qui correspond à une règle d’ici s’exécute sans demander, dans toutes les conversations du projet. Toutes les règles enregistrées sont listées, quel que soit leur auteur.",
+  "manageApprovalsEmpty": "Ce projet n’a aucune règle enregistrée. Ce qui est toujours autorisé pour le projet apparaît ici.",
+  "manageApprovalsAnything": "N’importe quoi (*)",
+  "manageApprovalsSaved": "Enregistrée : {moment}",
+  "manageApprovalsShared": "S’applique aussi à d’autres dossiers sans dépôt",
+  "manageApprovalsStop": "Ne plus autoriser",
+  "manageApprovalsStopTitle": "Ne plus autoriser cela ?",
+  "manageApprovalsStopBody": "Cette règle enregistrée de {project} est supprimée et ne l’autorise plus dans aucune conversation du projet. Le serveur suit alors sa propre configuration : une autre règle ou l’Approbation automatique peuvent encore l’autoriser."
 }

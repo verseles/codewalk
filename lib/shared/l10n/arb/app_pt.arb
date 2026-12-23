@@ -3552,5 +3552,24 @@
   "sessionMuteNotSaved": "Não foi possível salvar a escolha, então nada mudou.",
   "@sessionMuteNotSaved": {
     "description": "Shown when the choice to mute could not be saved"
-  }
+  },
+  "manageUnsupported": "Este servidor não oferece isto.",
+  "manageNotAllowed": "O servidor não permite isto para este projeto.",
+  "manageFolderMissing": "A pasta do projeto não foi encontrada no servidor.",
+  "manageTimeout": "O servidor demorou demais para responder.",
+  "manageUnavailable": "O servidor não consegue responder agora.",
+  "manageUnreadable": "Não foi possível ler a resposta do servidor.",
+  "manageRefused": "“{name}”: o servidor recusou.",
+  "manageUncertain": "“{name}”: não se sabe se o servidor recebeu isto. Confira o estado antes de tentar de novo.",
+  "manageNotSent": "“{name}”: isto não foi enviado ao servidor.",
+  "manageGone": "“{name}” não está mais na lista.",
+  "manageApprovalsTitle": "Sempre permitido",
+  "manageApprovalsNote": "O que corresponde a uma regra daqui é executado sem perguntar, em todas as conversas do projeto. Todas as regras salvas aparecem, não importa quem as criou.",
+  "manageApprovalsEmpty": "Este projeto não tem regras salvas. O que for sempre permitido para o projeto aparece aqui.",
+  "manageApprovalsAnything": "Qualquer coisa (*)",
+  "manageApprovalsSaved": "Salva: {moment}",
+  "manageApprovalsShared": "Vale também para outras pastas sem repositório",
+  "manageApprovalsStop": "Parar de permitir",
+  "manageApprovalsStopTitle": "Parar de permitir isto?",
+  "manageApprovalsStopBody": "Esta regra salva de {project} é removida e deixa de permitir isto em todas as conversas do projeto. O servidor passa a seguir a própria configuração: outra regra ou a Aprovação automática ainda podem permitir."
 }

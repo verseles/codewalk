@@ -5058,4 +5058,76 @@ class V2LocalizationsRu extends V2Localizations {
   @override
   String get sessionMuteNotSaved =>
       'Не удалось сохранить выбор, ничего не изменилось.';
+
+  @override
+  String get manageUnsupported => 'Этот сервер такого не предлагает.';
+
+  @override
+  String get manageNotAllowed => 'Сервер не разрешает это для этого проекта.';
+
+  @override
+  String get manageFolderMissing => 'Папка проекта не найдена на сервере.';
+
+  @override
+  String get manageTimeout => 'Сервер слишком долго не отвечал.';
+
+  @override
+  String get manageUnavailable => 'Сервер сейчас не может ответить.';
+
+  @override
+  String get manageUnreadable => 'Не удалось прочитать ответ сервера.';
+
+  @override
+  String manageRefused(String name) {
+    return '«$name»: сервер отказал.';
+  }
+
+  @override
+  String manageUncertain(String name) {
+    return '«$name»: неизвестно, получил ли это сервер. Проверьте состояние, прежде чем повторять.';
+  }
+
+  @override
+  String manageNotSent(String name) {
+    return '«$name»: на сервер ничего не отправлено.';
+  }
+
+  @override
+  String manageGone(String name) {
+    return '«$name» больше нет в списке.';
+  }
+
+  @override
+  String get manageApprovalsTitle => 'Всегда разрешено';
+
+  @override
+  String get manageApprovalsNote =>
+      'То, что подходит под правило отсюда, выполняется без вопроса во всех разговорах проекта. Показаны все сохранённые правила, кто бы их ни создал.';
+
+  @override
+  String get manageApprovalsEmpty =>
+      'У этого проекта нет сохранённых правил. Здесь появится то, что всегда разрешено для проекта.';
+
+  @override
+  String get manageApprovalsAnything => 'Что угодно (*)';
+
+  @override
+  String manageApprovalsSaved(String moment) {
+    return 'Сохранено: $moment';
+  }
+
+  @override
+  String get manageApprovalsShared =>
+      'Действует и для других папок без репозитория';
+
+  @override
+  String get manageApprovalsStop => 'Больше не разрешать';
+
+  @override
+  String get manageApprovalsStopTitle => 'Больше не разрешать это?';
+
+  @override
+  String manageApprovalsStopBody(String project) {
+    return 'Это сохранённое правило проекта $project удаляется и больше не разрешает это ни в одном разговоре проекта. Дальше сервер следует своей конфигурации: другое правило или Автоодобрение всё ещё могут это разрешить.';
+  }
 }

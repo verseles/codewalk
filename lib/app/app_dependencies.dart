@@ -28,6 +28,7 @@ import '../platform/sessions/session_draft_store.dart';
 import '../platform/sessions/unrestricted_ownership_store.dart';
 import '../shared/diagnostics/diagnostics_controller.dart';
 import '../shared/l10n/l10n_bridge.dart';
+import '../shared/manage/server_manage.dart';
 import '../shared/media/attachment_picker.dart';
 import '../shared/media/audio_playback.dart';
 import '../shared/media/file_export.dart';
@@ -99,6 +100,7 @@ class AppDependencies {
     this.readAloud,
     this.voiceMode,
     this.providerQuotas,
+    this.serverManage,
     this.workspaceDrafts,
     this.projectContexts,
     this.desktopWindow,
@@ -232,6 +234,9 @@ class AppDependencies {
 
   /// Reads the quotas of the services a server connected (#558).
   final ProviderQuotaController? providerQuotas;
+
+  /// What each server lets the user manage; null in tests without it.
+  final ServerManage? serverManage;
   final PairingController? pairing;
   final DiagnosticsController? diagnostics;
   final ReleaseHistoryController? releaseHistory;

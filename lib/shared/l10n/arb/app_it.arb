@@ -3552,5 +3552,24 @@
   "sessionMuteNotSaved": "Impossibile salvare la scelta, quindi non è cambiato nulla.",
   "@sessionMuteNotSaved": {
     "description": "Shown when the choice to mute could not be saved"
-  }
+  },
+  "manageUnsupported": "Questo server non lo offre.",
+  "manageNotAllowed": "Il server non lo consente per questo progetto.",
+  "manageFolderMissing": "La cartella del progetto non è stata trovata sul server.",
+  "manageTimeout": "Il server ha impiegato troppo tempo a rispondere.",
+  "manageUnavailable": "Il server non può rispondere in questo momento.",
+  "manageUnreadable": "Impossibile leggere la risposta del server.",
+  "manageRefused": "“{name}”: il server ha rifiutato.",
+  "manageUncertain": "“{name}”: non si sa se il server ha ricevuto la richiesta. Controlla lo stato prima di riprovare.",
+  "manageNotSent": "“{name}”: non è stato inviato nulla al server.",
+  "manageGone": "“{name}” non è più nell’elenco.",
+  "manageApprovalsTitle": "Sempre consentito",
+  "manageApprovalsNote": "Ciò che corrisponde a una regola qui viene eseguito senza chiedere, in ogni conversazione del progetto. Sono elencate tutte le regole salvate, chiunque le abbia create.",
+  "manageApprovalsEmpty": "Questo progetto non ha regole salvate. Qui appare ciò che è sempre consentito per il progetto.",
+  "manageApprovalsAnything": "Qualsiasi cosa (*)",
+  "manageApprovalsSaved": "Salvata: {moment}",
+  "manageApprovalsShared": "Vale anche per altre cartelle senza repository",
+  "manageApprovalsStop": "Non consentire più",
+  "manageApprovalsStopTitle": "Non consentirlo più?",
+  "manageApprovalsStopBody": "Questa regola salvata di {project} viene rimossa e non lo consente più in nessuna conversazione del progetto. Il server segue poi la propria configurazione: un’altra regola o l’Approvazione automatica possono ancora consentirlo."
 }

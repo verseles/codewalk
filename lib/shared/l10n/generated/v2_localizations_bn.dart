@@ -5006,4 +5006,78 @@ class V2LocalizationsBn extends V2Localizations {
   @override
   String get sessionMuteNotSaved =>
       'পছন্দটি সংরক্ষণ করা যায়নি, তাই কিছু বদলায়নি।';
+
+  @override
+  String get manageUnsupported => 'এই সার্ভারে এটি নেই।';
+
+  @override
+  String get manageNotAllowed =>
+      'সার্ভার এই প্রকল্পের জন্য এটির অনুমতি দেয় না।';
+
+  @override
+  String get manageFolderMissing =>
+      'সার্ভারে প্রকল্পের ফোল্ডারটি পাওয়া যায়নি।';
+
+  @override
+  String get manageTimeout => 'সার্ভার উত্তর দিতে অনেক বেশি সময় নিয়েছে।';
+
+  @override
+  String get manageUnavailable => 'সার্ভার এখন উত্তর দিতে পারছে না।';
+
+  @override
+  String get manageUnreadable => 'সার্ভারের উত্তর পড়া যায়নি।';
+
+  @override
+  String manageRefused(String name) {
+    return '“$name”: সার্ভার এটি প্রত্যাখ্যান করেছে।';
+  }
+
+  @override
+  String manageUncertain(String name) {
+    return '“$name”: সার্ভার এটি পেয়েছে কি না জানা নেই। আবার চেষ্টার আগে অবস্থা দেখে নিন।';
+  }
+
+  @override
+  String manageNotSent(String name) {
+    return '“$name”: এটি সার্ভারে পাঠানো হয়নি।';
+  }
+
+  @override
+  String manageGone(String name) {
+    return '“$name” আর তালিকায় নেই।';
+  }
+
+  @override
+  String get manageApprovalsTitle => 'সর্বদা অনুমোদিত';
+
+  @override
+  String get manageApprovalsNote =>
+      'এখানকার কোনো নিয়মের সঙ্গে যা মেলে তা প্রকল্পের সব কথোপকথনে জিজ্ঞাসা ছাড়াই চলে। সব সংরক্ষিত নিয়ম দেখানো হয়, যে-ই তৈরি করুক।';
+
+  @override
+  String get manageApprovalsEmpty =>
+      'এই প্রকল্পের কোনো সংরক্ষিত নিয়ম নেই। প্রকল্পের জন্য যা সর্বদা অনুমোদিত তা এখানে দেখা যায়।';
+
+  @override
+  String get manageApprovalsAnything => 'যেকোনো কিছু (*)';
+
+  @override
+  String manageApprovalsSaved(String moment) {
+    return 'সংরক্ষিত: $moment';
+  }
+
+  @override
+  String get manageApprovalsShared =>
+      'রিপোজিটরি ছাড়া অন্যান্য ফোল্ডারেও প্রযোজ্য';
+
+  @override
+  String get manageApprovalsStop => 'অনুমতি বন্ধ করুন';
+
+  @override
+  String get manageApprovalsStopTitle => 'এটির অনুমতি বন্ধ করবেন?';
+
+  @override
+  String manageApprovalsStopBody(String project) {
+    return '$project-এর এই সংরক্ষিত নিয়মটি সরানো হয় এবং প্রকল্পের কোনো কথোপকথনে আর এটির অনুমতি দেয় না। এরপর সার্ভার নিজের কনফিগারেশন মেনে চলে: অন্য কোনো নিয়ম বা স্বয়ংক্রিয় অনুমোদন এখনও অনুমতি দিতে পারে।';
+  }
 }

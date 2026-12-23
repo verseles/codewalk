@@ -3552,5 +3552,24 @@
   "sessionMuteNotSaved": "No se pudo guardar la elección, así que nada cambió.",
   "@sessionMuteNotSaved": {
     "description": "Shown when the choice to mute could not be saved"
-  }
+  },
+  "manageUnsupported": "Este servidor no ofrece esto.",
+  "manageNotAllowed": "El servidor no permite esto para este proyecto.",
+  "manageFolderMissing": "No se encontró la carpeta del proyecto en el servidor.",
+  "manageTimeout": "El servidor tardó demasiado en responder.",
+  "manageUnavailable": "El servidor no puede responder ahora.",
+  "manageUnreadable": "No se pudo leer la respuesta del servidor.",
+  "manageRefused": "«{name}»: el servidor lo rechazó.",
+  "manageUncertain": "«{name}»: no se sabe si el servidor recibió esto. Comprueba su estado antes de volver a intentarlo.",
+  "manageNotSent": "«{name}»: esto no se envió al servidor.",
+  "manageGone": "«{name}» ya no está en la lista.",
+  "manageApprovalsTitle": "Siempre permitido",
+  "manageApprovalsNote": "Lo que coincide con una regla de aquí se ejecuta sin preguntar, en todas las conversaciones del proyecto. Aparecen todas las reglas guardadas, sea quien sea quien las creó.",
+  "manageApprovalsEmpty": "Este proyecto no tiene reglas guardadas. Aquí aparece lo que se permite siempre para el proyecto.",
+  "manageApprovalsAnything": "Cualquier cosa (*)",
+  "manageApprovalsSaved": "Guardada: {moment}",
+  "manageApprovalsShared": "También se aplica a otras carpetas sin repositorio",
+  "manageApprovalsStop": "Dejar de permitir",
+  "manageApprovalsStopTitle": "¿Dejar de permitir esto?",
+  "manageApprovalsStopBody": "Esta regla guardada de {project} se elimina y deja de permitirlo en todas las conversaciones del proyecto. El servidor sigue entonces su propia configuración: otra regla o la Aprobación automática aún pueden permitirlo."
 }

@@ -112,8 +112,16 @@ class StartEllipsisPath extends StatelessWidget {
   }
 }
 
+/// An entry of a project's menu, above the one that closes the project.
+typedef ProjectRowAction = ({
+  String key,
+  IconData icon,
+  String label,
+  VoidCallback onTap,
+});
+
 /// One open project of the server: its name, its path, how many
-/// conversations it holds and the menu that closes it.
+/// conversations it holds and the menu that manages and closes it.
 ///
 /// A tap shows the project; on the shown project it folds and unfolds its
 /// conversations instead. The menu, its trailing button, a long press, a
@@ -131,6 +139,7 @@ class ProjectContextRow extends StatefulWidget {
     required this.compact,
     required this.onTap,
     required this.onClose,
+    this.actions = const [],
     bool? expanded,
   }) : expanded = expanded ?? active;
 
@@ -157,12 +166,15 @@ class ProjectContextRow extends StatefulWidget {
   final VoidCallback? onTap;
   final VoidCallback? onClose;
 
+  /// What the server lets the user manage for the project (#680).
+  final List<ProjectRowAction> actions;
+
   @override
   State<ProjectContextRow> createState() => _ProjectContextRowState();
 }
 
 class _ProjectContextRowState extends State<ProjectContextRow> {
-  final _menu = GlobalKey<PopupMenuButtonState<int>>();
+  final _menu = GlobalKey<PopupMenuButtonState<VoidCallback>>();
 
   void _openMenu() => _menu.currentState?.showButtonMenu();
 
@@ -189,8 +201,10 @@ class _ProjectContextRowState extends State<ProjectContextRow> {
             selected: widget.active,
             // Only the shown project folds; the others never claim a state.
             expanded: widget.active ? widget.expanded : null,
-            // The menu holds one entry, so the action does what it says.
+            // Each entry of the menu, so the action does what it says.
             customSemanticsActions: {
+              for (final action in widget.actions)
+                CustomSemanticsAction(label: action.label): action.onTap,
               CustomSemanticsAction(label: l10n.chatCloseProject(name)):
                   ?widget.onClose,
             },
@@ -301,9 +315,11 @@ class _ProjectContextRowState extends State<ProjectContextRow> {
                               : Symbols.expand_more,
                           key: ValueKey('project-chevron-$directory'),
                         ),
-                      PopupMenuButton<int>(
+                      PopupMenuButton<VoidCallback>(
                         key: _menu,
-                        tooltip: l10n.chatCloseProject(name),
+                        tooltip: widget.actions.isEmpty
+                            ? l10n.chatCloseProject(name)
+                            : l10n.sessionsActionsMenu,
                         padding: EdgeInsets.zero,
                         style: IconButton.styleFrom(
                           fixedSize: Size.square(menuSize),
@@ -312,11 +328,24 @@ class _ProjectContextRowState extends State<ProjectContextRow> {
                         ),
                         iconSize: widget.compact ? 22 : 18,
                         icon: const Icon(Symbols.more_vert),
-                        onSelected: (_) => widget.onClose?.call(),
+                        onSelected: (chosen) => chosen(),
                         itemBuilder: (context) => [
-                          PopupMenuItem<int>(
+                          for (final action in widget.actions)
+                            PopupMenuItem<VoidCallback>(
+                              key: ValueKey('project-${action.key}-$directory'),
+                              value: action.onTap,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(action.icon, size: 18),
+                                  const SizedBox(width: 8),
+                                  Flexible(child: Text(action.label)),
+                                ],
+                              ),
+                            ),
+                          PopupMenuItem<VoidCallback>(
                             key: ValueKey('project-close-$directory'),
-                            value: 0,
+                            value: () => widget.onClose?.call(),
                             enabled: widget.onClose != null,
                             child: Row(
                               mainAxisSize: MainAxisSize.min,

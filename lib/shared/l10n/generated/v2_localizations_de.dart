@@ -5117,4 +5117,80 @@ class V2LocalizationsDe extends V2Localizations {
   @override
   String get sessionMuteNotSaved =>
       'Die Auswahl konnte nicht gespeichert werden, daher hat sich nichts geändert.';
+
+  @override
+  String get manageUnsupported => 'Dieser Server bietet das nicht an.';
+
+  @override
+  String get manageNotAllowed =>
+      'Der Server erlaubt das für dieses Projekt nicht.';
+
+  @override
+  String get manageFolderMissing =>
+      'Der Ordner des Projekts wurde auf dem Server nicht gefunden.';
+
+  @override
+  String get manageTimeout =>
+      'Der Server hat zu lange für die Antwort gebraucht.';
+
+  @override
+  String get manageUnavailable => 'Der Server kann gerade nicht antworten.';
+
+  @override
+  String get manageUnreadable =>
+      'Die Antwort des Servers konnte nicht gelesen werden.';
+
+  @override
+  String manageRefused(String name) {
+    return '„$name“: Der Server hat das abgelehnt.';
+  }
+
+  @override
+  String manageUncertain(String name) {
+    return '„$name“: Es ist nicht bekannt, ob der Server das erhalten hat. Prüfe den Zustand, bevor du es erneut versuchst.';
+  }
+
+  @override
+  String manageNotSent(String name) {
+    return '„$name“: Das wurde nicht an den Server gesendet.';
+  }
+
+  @override
+  String manageGone(String name) {
+    return '„$name“ steht nicht mehr in der Liste.';
+  }
+
+  @override
+  String get manageApprovalsTitle => 'Immer erlaubt';
+
+  @override
+  String get manageApprovalsNote =>
+      'Was hier zu einer Regel passt, läuft ohne Nachfrage, in jeder Unterhaltung des Projekts. Alle gespeicherten Regeln stehen hier, egal wer sie erstellt hat.';
+
+  @override
+  String get manageApprovalsEmpty =>
+      'Dieses Projekt hat keine gespeicherten Regeln. Was für das Projekt immer erlaubt ist, erscheint hier.';
+
+  @override
+  String get manageApprovalsAnything => 'Alles (*)';
+
+  @override
+  String manageApprovalsSaved(String moment) {
+    return 'Gespeichert: $moment';
+  }
+
+  @override
+  String get manageApprovalsShared =>
+      'Gilt auch für andere Ordner ohne Repository';
+
+  @override
+  String get manageApprovalsStop => 'Nicht mehr erlauben';
+
+  @override
+  String get manageApprovalsStopTitle => 'Das nicht mehr erlauben?';
+
+  @override
+  String manageApprovalsStopBody(String project) {
+    return 'Diese gespeicherte Regel von $project wird entfernt und erlaubt es in keiner Unterhaltung des Projekts mehr. Der Server folgt dann seiner eigenen Konfiguration: Eine andere Regel oder die Automatische Genehmigung können es weiterhin erlauben.';
+  }
 }

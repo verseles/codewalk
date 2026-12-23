@@ -3551,5 +3551,24 @@
   "sessionMuteNotSaved": "تعذر حفظ الاختيار، لذلك لم يتغير شيء.",
   "@sessionMuteNotSaved": {
     "description": "Shown when the choice to mute could not be saved"
-  }
+  },
+  "manageUnsupported": "لا يوفر هذا الخادم ذلك.",
+  "manageNotAllowed": "لا يسمح الخادم بذلك لهذا المشروع.",
+  "manageFolderMissing": "لم يُعثر على مجلد المشروع على الخادم.",
+  "manageTimeout": "استغرق الخادم وقتًا طويلًا للرد.",
+  "manageUnavailable": "لا يستطيع الخادم الرد الآن.",
+  "manageUnreadable": "تعذرت قراءة رد الخادم.",
+  "manageRefused": "”{name}“: رفض الخادم ذلك.",
+  "manageUncertain": "”{name}“: من غير المعروف إن كان الخادم قد استلم ذلك. تحقق من الحالة قبل المحاولة مجددًا.",
+  "manageNotSent": "”{name}“: لم يُرسل ذلك إلى الخادم.",
+  "manageGone": "لم يعد ”{name}“ في القائمة.",
+  "manageApprovalsTitle": "مسموح دائمًا",
+  "manageApprovalsNote": "كل ما يطابق قاعدة هنا يُنفَّذ دون سؤال، في كل محادثات المشروع. تظهر كل القواعد المحفوظة أيًا كان من أنشأها.",
+  "manageApprovalsEmpty": "لا توجد قواعد محفوظة لهذا المشروع. يظهر هنا ما يُسمح به دائمًا للمشروع.",
+  "manageApprovalsAnything": "أي شيء (*)",
+  "manageApprovalsSaved": "حُفظت: {moment}",
+  "manageApprovalsShared": "تنطبق أيضًا على مجلدات أخرى بلا مستودع",
+  "manageApprovalsStop": "إيقاف السماح",
+  "manageApprovalsStopTitle": "هل تريد إيقاف السماح بهذا؟",
+  "manageApprovalsStopBody": "تُزال هذه القاعدة المحفوظة من {project} ولا تعود تسمح بذلك في أي من محادثات المشروع. يتبع الخادم بعدها إعداداته الخاصة: قد تسمح به قاعدة أخرى أو الموافقة التلقائية."
 }

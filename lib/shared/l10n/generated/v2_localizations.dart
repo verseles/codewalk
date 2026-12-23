@@ -8751,6 +8751,120 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'The choice could not be saved, so nothing changed.'**
   String get sessionMuteNotSaved;
+
+  /// A list the server keeps cannot be read: it has no such route (#680)
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not offer this.'**
+  String get manageUnsupported;
+
+  /// The server refuses to list something it keeps for this project
+  ///
+  /// In en, this message translates to:
+  /// **'The server does not allow this for this project.'**
+  String get manageNotAllowed;
+
+  /// The project's folder is gone from the server
+  ///
+  /// In en, this message translates to:
+  /// **'The project’s folder was not found on the server.'**
+  String get manageFolderMissing;
+
+  /// Reading a list the server keeps took too long
+  ///
+  /// In en, this message translates to:
+  /// **'The server took too long to answer.'**
+  String get manageTimeout;
+
+  /// The server cannot answer now
+  ///
+  /// In en, this message translates to:
+  /// **'The server cannot answer right now.'**
+  String get manageUnavailable;
+
+  /// The answer of the server has an unknown shape
+  ///
+  /// In en, this message translates to:
+  /// **'The server’s answer could not be read.'**
+  String get manageUnreadable;
+
+  /// The server refused an action on the named row; its own words may follow
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}”: the server refused this.'**
+  String manageRefused(String name);
+
+  /// The answer to an action on the named row was lost
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}”: it is not known whether the server got this. Check its state before trying again.'**
+  String manageUncertain(String name);
+
+  /// An action on the named row never left the device
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}”: this was not sent to the server.'**
+  String manageNotSent(String name);
+
+  /// The row an action was for is no longer in the list; who removed it is unknown
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is no longer listed.'**
+  String manageGone(String name);
+
+  /// Menu entry and title: the approvals saved for a project (#680)
+  ///
+  /// In en, this message translates to:
+  /// **'Always allowed'**
+  String get manageApprovalsTitle;
+
+  /// Above the saved approvals: what they do and that all of them are listed
+  ///
+  /// In en, this message translates to:
+  /// **'What matches a rule here runs without asking, in every conversation of the project. All saved rules are listed, whoever created them.'**
+  String get manageApprovalsNote;
+
+  /// No approval is saved for the project
+  ///
+  /// In en, this message translates to:
+  /// **'This project has no saved rules. What is always allowed for the project appears here.'**
+  String get manageApprovalsEmpty;
+
+  /// A saved approval whose pattern is only *
+  ///
+  /// In en, this message translates to:
+  /// **'Anything (*)'**
+  String get manageApprovalsAnything;
+
+  /// When an approval was saved; moment is a time or a date and time
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {moment}'**
+  String manageApprovalsSaved(String moment);
+
+  /// The saved approval also applies outside the project's folder
+  ///
+  /// In en, this message translates to:
+  /// **'Also applies to other folders without a repository'**
+  String get manageApprovalsShared;
+
+  /// Button that removes a saved approval
+  ///
+  /// In en, this message translates to:
+  /// **'Stop allowing'**
+  String get manageApprovalsStop;
+
+  /// Question before removing a saved approval
+  ///
+  /// In en, this message translates to:
+  /// **'Stop allowing this?'**
+  String get manageApprovalsStopTitle;
+
+  /// What removing a saved approval does and does not do; Auto-approve is the app's mode of that name
+  ///
+  /// In en, this message translates to:
+  /// **'This saved rule of {project} is removed and stops allowing it in every conversation of the project. The server then follows its own configuration: another rule or Auto-approve may still allow it.'**
+  String manageApprovalsStopBody(String project);
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

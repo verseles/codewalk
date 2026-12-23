@@ -29,6 +29,7 @@ import '../platform/connectivity/network_changes.dart';
 import '../platform/endpoints/connect_options.dart';
 import '../platform/endpoints/pairing_factory.dart';
 import '../platform/endpoints/probe_factory.dart';
+import '../platform/manage/server_manage.dart';
 import '../platform/media/attachment_picker_factory.dart';
 import '../platform/media/audio_playback_factory.dart';
 import '../platform/media/external_image_fetcher.dart';
@@ -76,6 +77,7 @@ import '../shared/attention/attention.dart';
 import '../shared/diagnostics/diagnostics_controller.dart';
 import '../shared/l10n/generated/v2_localizations.dart';
 import '../shared/l10n/l10n_bridge.dart';
+import '../shared/manage/server_manage.dart';
 import '../shared/media/attachment_picker.dart';
 import '../shared/media/audio_playback.dart';
 import '../shared/media/cue_sound.dart';
@@ -121,6 +123,7 @@ AppDependencies createAppDependencies({
   DateTime Function()? releaseClock,
   SessionCatalogFactory? sessionCatalogFactory,
   ProviderQuotaSourceFactory? providerQuotaFactory,
+  ServerManage? serverManage,
   SessionHistoryFactory? sessionHistoryFactory,
   DateTime Function()? sessionClock,
   SessionLiveDirectory? Function()? sessionLiveDirectory,
@@ -509,6 +512,7 @@ AppDependencies createAppDependencies({
       factory: providerQuotaFactory ?? createProviderQuotaSource,
       supportsProfile: providerQuotaSupported,
     ),
+    serverManage: serverManage ?? createServerManage(),
     locationFixSource: locationFixSource ?? createLocationFixSource(),
     messageImages: messageImages ?? createMessageImageSink(),
     fileExport: fileExport ?? createFileExportPort(),

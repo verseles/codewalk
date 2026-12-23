@@ -5025,4 +5025,78 @@ class V2LocalizationsEn extends V2Localizations {
   @override
   String get sessionMuteNotSaved =>
       'The choice could not be saved, so nothing changed.';
+
+  @override
+  String get manageUnsupported => 'This server does not offer this.';
+
+  @override
+  String get manageNotAllowed =>
+      'The server does not allow this for this project.';
+
+  @override
+  String get manageFolderMissing =>
+      'The project’s folder was not found on the server.';
+
+  @override
+  String get manageTimeout => 'The server took too long to answer.';
+
+  @override
+  String get manageUnavailable => 'The server cannot answer right now.';
+
+  @override
+  String get manageUnreadable => 'The server’s answer could not be read.';
+
+  @override
+  String manageRefused(String name) {
+    return '“$name”: the server refused this.';
+  }
+
+  @override
+  String manageUncertain(String name) {
+    return '“$name”: it is not known whether the server got this. Check its state before trying again.';
+  }
+
+  @override
+  String manageNotSent(String name) {
+    return '“$name”: this was not sent to the server.';
+  }
+
+  @override
+  String manageGone(String name) {
+    return '“$name” is no longer listed.';
+  }
+
+  @override
+  String get manageApprovalsTitle => 'Always allowed';
+
+  @override
+  String get manageApprovalsNote =>
+      'What matches a rule here runs without asking, in every conversation of the project. All saved rules are listed, whoever created them.';
+
+  @override
+  String get manageApprovalsEmpty =>
+      'This project has no saved rules. What is always allowed for the project appears here.';
+
+  @override
+  String get manageApprovalsAnything => 'Anything (*)';
+
+  @override
+  String manageApprovalsSaved(String moment) {
+    return 'Saved $moment';
+  }
+
+  @override
+  String get manageApprovalsShared =>
+      'Also applies to other folders without a repository';
+
+  @override
+  String get manageApprovalsStop => 'Stop allowing';
+
+  @override
+  String get manageApprovalsStopTitle => 'Stop allowing this?';
+
+  @override
+  String manageApprovalsStopBody(String project) {
+    return 'This saved rule of $project is removed and stops allowing it in every conversation of the project. The server then follows its own configuration: another rule or Auto-approve may still allow it.';
+  }
 }

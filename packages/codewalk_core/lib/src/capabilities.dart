@@ -77,6 +77,15 @@ abstract final class ChangeCapabilities {
   static const keys = <String>[read];
 }
 
+/// Canonical capability keys for what a server keeps and a person manages
+/// outside a conversation (v2-plan §6.7). Without one there is no control.
+abstract final class ManageCapabilities {
+  /// Listing and revoking the approvals saved for a project (#680).
+  static const savedApprovals = 'approval.saved';
+
+  static const keys = <String>[savedApprovals];
+}
+
 /// Canonical capability keys for work controls (#638).
 abstract final class WorkCapabilities {
   /// Moving a session's blocking shell work to the background.

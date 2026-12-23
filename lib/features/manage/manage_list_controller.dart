@@ -1,0 +1,267 @@
+import 'dart:async';
+
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/foundation.dart';
+
+import '../../shared/manage/server_manage.dart';
+import '../hosts/hosts_controller.dart';
+
+enum ManageProblemKind {
+  refused,
+
+  /// Not known whether the server got the action.
+  uncertain,
+  notSent,
+
+  /// The row the action was for is no longer listed.
+  gone,
+}
+
+/// What came of an action that did not reach what the user wanted.
+typedef ManageProblem = ({String name, ManageProblemKind kind, String? detail});
+
+typedef _Action<T> = ({
+  String id,
+  String name,
+  ManageResult result,
+  bool Function(T? now) settled,
+});
+
+/// One list a server keeps and the actions on its rows.
+///
+/// It is bound to one saved server: once that server is removed, or its
+/// address or credential changes, the connection closes and the rows are
+/// dropped. An action is sent once; what came of it is decided by reading the
+/// list again, never by its answer alone.
+class ManageListController<T> extends ChangeNotifier {
+  ManageListController({
+    required this.hosts,
+    required this.profile,
+    required this.manage,
+    required this.version,
+    required Future<List<T>> Function(ServerManageSource source) read,
+    required String Function(T row) idOf,
+    required String Function(T row) nameOf,
+    int Function(T a, T b)? order,
+  }) : _readRows = read,
+       _idOf = idOf,
+       _nameOf = nameOf,
+       _order = order {
+    hosts.addListener(_hostsChanged);
+  }
+
+  final HostsController hosts;
+  final EndpointProfile profile;
+  final ServerManage manage;
+  final String version;
+  final Future<List<T>> Function(ServerManageSource source) _readRows;
+  final String Function(T row) _idOf;
+  final String Function(T row) _nameOf;
+
+  /// The order of the first read. Later ones keep each row where it is and
+  /// put new ones last, so a tap never lands on a row that moved.
+  final int Function(T a, T b)? _order;
+
+  List<T>? _rows;
+  ManageFailure? _failure;
+  ManageProblem? _problem;
+  _Action<T>? _last;
+  final _busy = <String>{};
+  EndpointCredential? _credential;
+  ServerManageSource? _source;
+  Future<bool>? _reading;
+  int _generation = 0;
+  bool _visible = true;
+  bool _disposed = false;
+
+  /// The rows last read, or null before the first read.
+  List<T>? get rows => _rows;
+
+  /// Why the last read failed; the rows then are of an earlier one.
+  ManageFailure? get failure => _failure;
+  bool get loading => _reading != null;
+
+  /// Whether the rows are what the last read answered, which actions need.
+  bool get current => _rows != null && _failure == null;
+  ManageProblem? get problem => _problem;
+
+  /// Whether an action on [row] waits for its answer and for the read that
+  /// follows it.
+  bool isBusy(T row) => _busy.contains(_idOf(row));
+
+  bool canAct(T row) => current && !isBusy(row);
+
+  EndpointCredential? _currentCredential() =>
+      hosts.isCurrentProfile(profile) ? hosts.credentialFor(profile) : null;
+
+  void _hostsChanged() {
+    // While the servers are read again, their credentials are missing.
+    if (_disposed || hosts.loading || _source == null) return;
+    if (_credential?.matches(_currentCredential()) ?? false) return;
+    _unbind();
+    notifyListeners();
+  }
+
+  void _unbind() {
+    _generation++;
+    _source?.close();
+    _source = null;
+    _credential = null;
+    _reading = null;
+    _rows = null;
+    _problem = null;
+    _last = null;
+    _busy.clear();
+    _failure = ManageFailure.authenticationRequired;
+  }
+
+  bool _bind() {
+    if (_source != null) return true;
+    if (hosts.loading) {
+      _failure = ManageFailure.unavailable;
+      return false;
+    }
+    final credential = _currentCredential();
+    if (credential == null) {
+      _failure = ManageFailure.authenticationRequired;
+      return false;
+    }
+    _credential = credential;
+    _source = manage.open(profile, credential, version: version);
+    return true;
+  }
+
+  /// Reads the list again because the user asked, who has then seen what the
+  /// last action came to.
+  Future<void> refresh() {
+    _problem = null;
+    _last = null;
+    return reload();
+  }
+
+  /// Reads the list again; a read in flight answers for this one too.
+  Future<void> reload() async {
+    if (_disposed) return;
+    await (_reading ?? _startRead());
+  }
+
+  void setVisible(bool visible) {
+    if (_disposed || visible == _visible) return;
+    _visible = visible;
+    if (visible) unawaited(reload());
+  }
+
+  Future<bool> _startRead() {
+    if (!_bind()) {
+      notifyListeners();
+      return Future.value(false);
+    }
+    final generation = ++_generation;
+    final reading = _reading = _read(generation, _source!);
+    notifyListeners();
+    return reading;
+  }
+
+  /// Whether the newest read, this one or a later one, succeeded.
+  Future<bool> _read(int generation, ServerManageSource source) async {
+    List<T>? read;
+    var failure = ManageFailure.unreadable;
+    try {
+      read = await _readRows(source);
+    } on ManageException catch (error) {
+      failure = error.failure;
+    } on Object {
+      // An answer nobody expected is one that cannot be read.
+    }
+    if (_disposed) return false;
+    if (generation != _generation) return await _reading ?? false;
+    _reading = null;
+    if (read == null) {
+      _failure = failure;
+    } else {
+      _failure = null;
+      _rows = _placed(read);
+      _judge(read: true);
+    }
+    notifyListeners();
+    return read != null;
+  }
+
+  List<T> _placed(List<T> read) {
+    final before = _rows;
+    final next = {for (final row in read) _idOf(row): row};
+    if (before == null) {
+      final first = next.values.toList();
+      if (_order case final order?) first.sort(order);
+      return List.unmodifiable(first);
+    }
+    return List.unmodifiable([
+      for (final row in before) ?next.remove(_idOf(row)),
+      ...next.values,
+    ]);
+  }
+
+  /// Sends one action on [row], once, then reads the list. [settled] tells
+  /// from the row as it is then, or null when it is no longer listed, whether
+  /// what the user wanted is the case, whoever did it.
+  Future<void> act(
+    T row,
+    Future<ManageResult> Function(ServerManageSource source) send, {
+    required bool Function(T? now) settled,
+  }) async {
+    final source = _source;
+    if (_disposed || source == null || !canAct(row)) return;
+    final id = _idOf(row);
+    _busy.add(id);
+    _problem = null;
+    _last = null;
+    notifyListeners();
+    ManageResult result;
+    try {
+      result = await send(source);
+    } on Object {
+      result = const ManageResult(ManageOutcome.uncertain);
+    }
+    // Another credential: the answer is of a list no longer shown.
+    if (_disposed || !identical(source, _source)) return;
+    _last = (id: id, name: _nameOf(row), result: result, settled: settled);
+    final read = await _startRead();
+    if (_disposed || !identical(source, _source)) return;
+    if (!read) _judge(read: false);
+    _busy.remove(id);
+    notifyListeners();
+  }
+
+  /// Says what the last action came to, again after each read: one that was
+  /// uncertain may turn out to be done.
+  void _judge({required bool read}) {
+    final last = _last;
+    if (last == null) return;
+    final now = _rows?.where((row) => _idOf(row) == last.id).firstOrNull;
+    final done = read && last.settled(now);
+    if (done) _last = null;
+    final kind = done
+        ? null
+        : read && now == null
+        ? ManageProblemKind.gone
+        : switch (last.result.outcome) {
+            ManageOutcome.done => null,
+            ManageOutcome.refused => ManageProblemKind.refused,
+            ManageOutcome.uncertain => ManageProblemKind.uncertain,
+            ManageOutcome.notSent => ManageProblemKind.notSent,
+          };
+    _problem = kind == null
+        ? null
+        : (name: last.name, kind: kind, detail: last.result.detail);
+  }
+
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    hosts.removeListener(_hostsChanged);
+    _generation++;
+    _source?.close();
+    super.dispose();
+  }
+}

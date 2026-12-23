@@ -4718,4 +4718,74 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get sessionMuteNotSaved => '无法保存此选择，因此没有任何更改。';
+
+  @override
+  String get manageUnsupported => '此服务器不提供此功能。';
+
+  @override
+  String get manageNotAllowed => '服务器不允许对此项目执行此操作。';
+
+  @override
+  String get manageFolderMissing => '在服务器上找不到该项目的文件夹。';
+
+  @override
+  String get manageTimeout => '服务器响应时间过长。';
+
+  @override
+  String get manageUnavailable => '服务器现在无法响应。';
+
+  @override
+  String get manageUnreadable => '无法读取服务器的响应。';
+
+  @override
+  String manageRefused(String name) {
+    return '“$name”：服务器拒绝了此操作。';
+  }
+
+  @override
+  String manageUncertain(String name) {
+    return '“$name”：不确定服务器是否已收到。请先查看其状态再重试。';
+  }
+
+  @override
+  String manageNotSent(String name) {
+    return '“$name”：未发送到服务器。';
+  }
+
+  @override
+  String manageGone(String name) {
+    return '“$name”已不在列表中。';
+  }
+
+  @override
+  String get manageApprovalsTitle => '始终允许';
+
+  @override
+  String get manageApprovalsNote =>
+      '与此处规则匹配的内容会在项目的所有对话中直接运行，不再询问。所有已保存的规则都会列出，无论由谁创建。';
+
+  @override
+  String get manageApprovalsEmpty => '此项目没有已保存的规则。始终允许该项目执行的内容会显示在这里。';
+
+  @override
+  String get manageApprovalsAnything => '任何内容 (*)';
+
+  @override
+  String manageApprovalsSaved(String moment) {
+    return '保存于 $moment';
+  }
+
+  @override
+  String get manageApprovalsShared => '也适用于其他没有仓库的文件夹';
+
+  @override
+  String get manageApprovalsStop => '停止允许';
+
+  @override
+  String get manageApprovalsStopTitle => '停止允许此项？';
+
+  @override
+  String manageApprovalsStopBody(String project) {
+    return '$project 的这条已保存规则将被移除，项目的任何对话都不再因它而获准。之后服务器遵循自身配置：其他规则或自动批准仍可能允许。';
+  }
 }

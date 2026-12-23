@@ -24,6 +24,7 @@ import '../../shared/sessions/session_visibility.dart';
 import '../../shared/theme/app_surface_tokens.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import '../hosts/server_switcher.dart';
+import '../manage/manage_entries.dart';
 import 'project_context_list.dart';
 import 'project_contexts_controller.dart';
 import 'project_icon_view.dart';
@@ -404,6 +405,10 @@ class _SessionsPageState extends State<SessionsPage> {
       );
     }
 
+    final manageActions = manageProjectActions(
+      context,
+      controller.selectedProfile,
+    );
     final searching = contexts.query.isNotEmpty;
     // Every conversation this list shows, so the server's matches repeat none.
     final listedRows = [...recent];
@@ -457,6 +462,7 @@ class _SessionsPageState extends State<SessionsPage> {
           needsYou: needsYou,
           compact: compact,
           expanded: active && !folded,
+          actions: manageActions(directory),
           // The shown project folds and unfolds its conversations, except
           // during a search, whose rows stay; another one is shown, unfolded.
           onTap: active

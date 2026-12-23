@@ -4798,4 +4798,75 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get sessionMuteNotSaved => '선택을 저장할 수 없어 아무것도 변경되지 않았습니다.';
+
+  @override
+  String get manageUnsupported => '이 서버는 이 기능을 제공하지 않습니다.';
+
+  @override
+  String get manageNotAllowed => '서버가 이 프로젝트에 이것을 허용하지 않습니다.';
+
+  @override
+  String get manageFolderMissing => '서버에서 프로젝트 폴더를 찾을 수 없습니다.';
+
+  @override
+  String get manageTimeout => '서버 응답이 너무 오래 걸렸습니다.';
+
+  @override
+  String get manageUnavailable => '서버가 지금은 응답할 수 없습니다.';
+
+  @override
+  String get manageUnreadable => '서버의 응답을 읽을 수 없습니다.';
+
+  @override
+  String manageRefused(String name) {
+    return '“$name”: 서버가 거부했습니다.';
+  }
+
+  @override
+  String manageUncertain(String name) {
+    return '“$name”: 서버가 받았는지 알 수 없습니다. 다시 시도하기 전에 상태를 확인하세요.';
+  }
+
+  @override
+  String manageNotSent(String name) {
+    return '“$name”: 서버로 전송되지 않았습니다.';
+  }
+
+  @override
+  String manageGone(String name) {
+    return '“$name” 항목이 더 이상 목록에 없습니다.';
+  }
+
+  @override
+  String get manageApprovalsTitle => '항상 허용됨';
+
+  @override
+  String get manageApprovalsNote =>
+      '여기 규칙과 일치하는 것은 프로젝트의 모든 대화에서 묻지 않고 실행됩니다. 누가 만들었든 저장된 모든 규칙이 표시됩니다.';
+
+  @override
+  String get manageApprovalsEmpty =>
+      '이 프로젝트에 저장된 규칙이 없습니다. 프로젝트에 항상 허용된 것이 여기에 표시됩니다.';
+
+  @override
+  String get manageApprovalsAnything => '모두 (*)';
+
+  @override
+  String manageApprovalsSaved(String moment) {
+    return '저장: $moment';
+  }
+
+  @override
+  String get manageApprovalsShared => '저장소가 없는 다른 폴더에도 적용됩니다';
+
+  @override
+  String get manageApprovalsStop => '허용 중지';
+
+  @override
+  String get manageApprovalsStopTitle => '이 허용을 중지할까요?';
+
+  @override
+  String manageApprovalsStopBody(String project) {
+    return '$project의 이 저장된 규칙이 제거되어 프로젝트의 어떤 대화에서도 더 이상 허용하지 않습니다. 이후 서버는 자체 구성을 따르며, 다른 규칙이나 자동 승인이 여전히 허용할 수 있습니다.';
+  }
 }

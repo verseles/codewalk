@@ -6075,5 +6075,111 @@
   "sessionMuteNotSaved": "The choice could not be saved, so nothing changed.",
   "@sessionMuteNotSaved": {
     "description": "Shown when the choice to mute could not be saved"
+  },
+  "manageUnsupported": "This server does not offer this.",
+  "@manageUnsupported": {
+    "description": "A list the server keeps cannot be read: it has no such route (#680)"
+  },
+  "manageNotAllowed": "The server does not allow this for this project.",
+  "@manageNotAllowed": {
+    "description": "The server refuses to list something it keeps for this project"
+  },
+  "manageFolderMissing": "The project’s folder was not found on the server.",
+  "@manageFolderMissing": {
+    "description": "The project's folder is gone from the server"
+  },
+  "manageTimeout": "The server took too long to answer.",
+  "@manageTimeout": {
+    "description": "Reading a list the server keeps took too long"
+  },
+  "manageUnavailable": "The server cannot answer right now.",
+  "@manageUnavailable": {
+    "description": "The server cannot answer now"
+  },
+  "manageUnreadable": "The server’s answer could not be read.",
+  "@manageUnreadable": {
+    "description": "The answer of the server has an unknown shape"
+  },
+  "manageRefused": "“{name}”: the server refused this.",
+  "@manageRefused": {
+    "description": "The server refused an action on the named row; its own words may follow",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "manageUncertain": "“{name}”: it is not known whether the server got this. Check its state before trying again.",
+  "@manageUncertain": {
+    "description": "The answer to an action on the named row was lost",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "manageNotSent": "“{name}”: this was not sent to the server.",
+  "@manageNotSent": {
+    "description": "An action on the named row never left the device",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "manageGone": "“{name}” is no longer listed.",
+  "@manageGone": {
+    "description": "The row an action was for is no longer in the list; who removed it is unknown",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "manageApprovalsTitle": "Always allowed",
+  "@manageApprovalsTitle": {
+    "description": "Menu entry and title: the approvals saved for a project (#680)"
+  },
+  "manageApprovalsNote": "What matches a rule here runs without asking, in every conversation of the project. All saved rules are listed, whoever created them.",
+  "@manageApprovalsNote": {
+    "description": "Above the saved approvals: what they do and that all of them are listed"
+  },
+  "manageApprovalsEmpty": "This project has no saved rules. What is always allowed for the project appears here.",
+  "@manageApprovalsEmpty": {
+    "description": "No approval is saved for the project"
+  },
+  "manageApprovalsAnything": "Anything (*)",
+  "@manageApprovalsAnything": {
+    "description": "A saved approval whose pattern is only *"
+  },
+  "manageApprovalsSaved": "Saved {moment}",
+  "@manageApprovalsSaved": {
+    "description": "When an approval was saved; moment is a time or a date and time",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "manageApprovalsShared": "Also applies to other folders without a repository",
+  "@manageApprovalsShared": {
+    "description": "The saved approval also applies outside the project's folder"
+  },
+  "manageApprovalsStop": "Stop allowing",
+  "@manageApprovalsStop": {
+    "description": "Button that removes a saved approval"
+  },
+  "manageApprovalsStopTitle": "Stop allowing this?",
+  "@manageApprovalsStopTitle": {
+    "description": "Question before removing a saved approval"
+  },
+  "manageApprovalsStopBody": "This saved rule of {project} is removed and stops allowing it in every conversation of the project. The server then follows its own configuration: another rule or Auto-approve may still allow it.",
+  "@manageApprovalsStopBody": {
+    "description": "What removing a saved approval does and does not do; Auto-approve is the app's mode of that name",
+    "placeholders": {
+      "project": {
+        "type": "String"
+      }
+    }
   }
 }

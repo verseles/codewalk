@@ -3552,5 +3552,24 @@
   "sessionMuteNotSaved": "चुनाव सहेजा नहीं जा सका, इसलिए कुछ नहीं बदला।",
   "@sessionMuteNotSaved": {
     "description": "Shown when the choice to mute could not be saved"
-  }
+  },
+  "manageUnsupported": "यह सर्वर इसकी सुविधा नहीं देता।",
+  "manageNotAllowed": "सर्वर इस प्रोजेक्ट के लिए इसकी अनुमति नहीं देता।",
+  "manageFolderMissing": "प्रोजेक्ट का फ़ोल्डर सर्वर पर नहीं मिला।",
+  "manageTimeout": "सर्वर ने जवाब देने में बहुत देर लगाई।",
+  "manageUnavailable": "सर्वर अभी जवाब नहीं दे सकता।",
+  "manageUnreadable": "सर्वर का जवाब पढ़ा नहीं जा सका।",
+  "manageRefused": "“{name}”: सर्वर ने मना कर दिया।",
+  "manageUncertain": "“{name}”: पता नहीं कि सर्वर को यह मिला या नहीं। फिर कोशिश करने से पहले इसकी स्थिति देखें।",
+  "manageNotSent": "“{name}”: यह सर्वर को नहीं भेजा गया।",
+  "manageGone": "“{name}” अब सूची में नहीं है।",
+  "manageApprovalsTitle": "हमेशा अनुमत",
+  "manageApprovalsNote": "जो यहाँ के किसी नियम से मेल खाता है, वह प्रोजेक्ट की हर बातचीत में बिना पूछे चलता है। सभी सहेजे गए नियम दिखते हैं, चाहे किसी ने भी बनाए हों।",
+  "manageApprovalsEmpty": "इस प्रोजेक्ट का कोई सहेजा गया नियम नहीं है। प्रोजेक्ट के लिए जो हमेशा अनुमत हो, वह यहाँ दिखता है।",
+  "manageApprovalsAnything": "कुछ भी (*)",
+  "manageApprovalsSaved": "सहेजा गया: {moment}",
+  "manageApprovalsShared": "बिना रिपॉज़िटरी वाले दूसरे फ़ोल्डरों पर भी लागू",
+  "manageApprovalsStop": "अनुमति बंद करें",
+  "manageApprovalsStopTitle": "इसकी अनुमति बंद करें?",
+  "manageApprovalsStopBody": "{project} का यह सहेजा गया नियम हटा दिया जाता है और प्रोजेक्ट की किसी भी बातचीत में इसकी अनुमति नहीं देता। फिर सर्वर अपने कॉन्फ़िगरेशन पर चलता है: कोई दूसरा नियम या स्वतः अनुमोदन अब भी इसकी अनुमति दे सकता है।"
 }

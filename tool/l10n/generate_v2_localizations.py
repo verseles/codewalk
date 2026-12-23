@@ -70,6 +70,7 @@ from ssh_access_catalog import NEW_KEYS as SSH_ACCESS_NEW_KEYS
 from session_quick_replies_catalog import NEW_KEYS as QUICK_REPLIES_NEW_KEYS
 from session_claude_wiring_catalog import NEW_KEYS as CLAUDE_WIRING_NEW_KEYS
 from attention_catalog import NEW_KEYS as ATTENTION_NEW_KEYS
+from manage_catalog import NEW_KEYS as MANAGE_NEW_KEYS
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -237,6 +238,7 @@ KEYS |= set(SSH_ACCESS_NEW_KEYS)
 KEYS |= set(APPROVAL_CHOICES_NEW_KEYS)
 KEYS |= set(CLAUDE_WIRING_NEW_KEYS)
 KEYS |= set(ATTENTION_NEW_KEYS)
+KEYS |= set(MANAGE_NEW_KEYS)
 
 
 OUTPUT_NAMES = {"v2_localizations.dart"} | {

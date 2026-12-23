@@ -5101,4 +5101,79 @@ class V2LocalizationsFr extends V2Localizations {
   @override
   String get sessionMuteNotSaved =>
       'Le choix n’a pas pu être enregistré ; rien n’a changé.';
+
+  @override
+  String get manageUnsupported => 'Ce serveur ne propose pas cela.';
+
+  @override
+  String get manageNotAllowed =>
+      'Le serveur n’autorise pas cela pour ce projet.';
+
+  @override
+  String get manageFolderMissing =>
+      'Le dossier du projet est introuvable sur le serveur.';
+
+  @override
+  String get manageTimeout => 'Le serveur a mis trop de temps à répondre.';
+
+  @override
+  String get manageUnavailable =>
+      'Le serveur ne peut pas répondre pour le moment.';
+
+  @override
+  String get manageUnreadable => 'La réponse du serveur n’a pas pu être lue.';
+
+  @override
+  String manageRefused(String name) {
+    return '« $name » : le serveur a refusé.';
+  }
+
+  @override
+  String manageUncertain(String name) {
+    return '« $name » : on ne sait pas si le serveur a reçu cela. Vérifiez son état avant de réessayer.';
+  }
+
+  @override
+  String manageNotSent(String name) {
+    return '« $name » : rien n’a été envoyé au serveur.';
+  }
+
+  @override
+  String manageGone(String name) {
+    return '« $name » n’est plus dans la liste.';
+  }
+
+  @override
+  String get manageApprovalsTitle => 'Toujours autorisé';
+
+  @override
+  String get manageApprovalsNote =>
+      'Ce qui correspond à une règle d’ici s’exécute sans demander, dans toutes les conversations du projet. Toutes les règles enregistrées sont listées, quel que soit leur auteur.';
+
+  @override
+  String get manageApprovalsEmpty =>
+      'Ce projet n’a aucune règle enregistrée. Ce qui est toujours autorisé pour le projet apparaît ici.';
+
+  @override
+  String get manageApprovalsAnything => 'N’importe quoi (*)';
+
+  @override
+  String manageApprovalsSaved(String moment) {
+    return 'Enregistrée : $moment';
+  }
+
+  @override
+  String get manageApprovalsShared =>
+      'S’applique aussi à d’autres dossiers sans dépôt';
+
+  @override
+  String get manageApprovalsStop => 'Ne plus autoriser';
+
+  @override
+  String get manageApprovalsStopTitle => 'Ne plus autoriser cela ?';
+
+  @override
+  String manageApprovalsStopBody(String project) {
+    return 'Cette règle enregistrée de $project est supprimée et ne l’autorise plus dans aucune conversation du projet. Le serveur suit alors sa propre configuration : une autre règle ou l’Approbation automatique peuvent encore l’autoriser.';
+  }
 }

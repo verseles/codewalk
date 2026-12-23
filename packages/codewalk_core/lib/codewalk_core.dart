@@ -27,6 +27,7 @@ export 'src/ports.dart';
 export 'src/project.dart';
 export 'src/provider_quota.dart';
 export 'src/reducer/reducer.dart';
+export 'src/saved_approval.dart';
 export 'src/session.dart';
 export 'src/session_title.dart';
 export 'src/ssh_access.dart';

@@ -3552,5 +3552,24 @@
   "sessionMuteNotSaved": "পছন্দটি সংরক্ষণ করা যায়নি, তাই কিছু বদলায়নি।",
   "@sessionMuteNotSaved": {
     "description": "Shown when the choice to mute could not be saved"
-  }
+  },
+  "manageUnsupported": "এই সার্ভারে এটি নেই।",
+  "manageNotAllowed": "সার্ভার এই প্রকল্পের জন্য এটির অনুমতি দেয় না।",
+  "manageFolderMissing": "সার্ভারে প্রকল্পের ফোল্ডারটি পাওয়া যায়নি।",
+  "manageTimeout": "সার্ভার উত্তর দিতে অনেক বেশি সময় নিয়েছে।",
+  "manageUnavailable": "সার্ভার এখন উত্তর দিতে পারছে না।",
+  "manageUnreadable": "সার্ভারের উত্তর পড়া যায়নি।",
+  "manageRefused": "“{name}”: সার্ভার এটি প্রত্যাখ্যান করেছে।",
+  "manageUncertain": "“{name}”: সার্ভার এটি পেয়েছে কি না জানা নেই। আবার চেষ্টার আগে অবস্থা দেখে নিন।",
+  "manageNotSent": "“{name}”: এটি সার্ভারে পাঠানো হয়নি।",
+  "manageGone": "“{name}” আর তালিকায় নেই।",
+  "manageApprovalsTitle": "সর্বদা অনুমোদিত",
+  "manageApprovalsNote": "এখানকার কোনো নিয়মের সঙ্গে যা মেলে তা প্রকল্পের সব কথোপকথনে জিজ্ঞাসা ছাড়াই চলে। সব সংরক্ষিত নিয়ম দেখানো হয়, যে-ই তৈরি করুক।",
+  "manageApprovalsEmpty": "এই প্রকল্পের কোনো সংরক্ষিত নিয়ম নেই। প্রকল্পের জন্য যা সর্বদা অনুমোদিত তা এখানে দেখা যায়।",
+  "manageApprovalsAnything": "যেকোনো কিছু (*)",
+  "manageApprovalsSaved": "সংরক্ষিত: {moment}",
+  "manageApprovalsShared": "রিপোজিটরি ছাড়া অন্যান্য ফোল্ডারেও প্রযোজ্য",
+  "manageApprovalsStop": "অনুমতি বন্ধ করুন",
+  "manageApprovalsStopTitle": "এটির অনুমতি বন্ধ করবেন?",
+  "manageApprovalsStopBody": "{project}-এর এই সংরক্ষিত নিয়মটি সরানো হয় এবং প্রকল্পের কোনো কথোপকথনে আর এটির অনুমতি দেয় না। এরপর সার্ভার নিজের কনফিগারেশন মেনে চলে: অন্য কোনো নিয়ম বা স্বয়ংক্রিয় অনুমোদন এখনও অনুমতি দিতে পারে।"
 }

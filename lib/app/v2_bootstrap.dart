@@ -28,6 +28,7 @@ import '../platform/sessions/session_draft_store.dart';
 import '../shared/diagnostics/diagnostics_controller.dart';
 import '../shared/l10n/generated/v2_localizations.dart';
 import '../shared/l10n/l10n_bridge.dart';
+import '../shared/manage/server_manage.dart';
 import '../shared/media/attachment_picker.dart';
 import '../shared/media/audio_playback.dart';
 import '../shared/media/file_export.dart';
@@ -183,6 +184,7 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         ChangeNotifierProvider<ProviderQuotaController?>.value(
           value: dependencies.providerQuotas,
         ),
+        Provider<ServerManage?>.value(value: dependencies.serverManage),
         Provider<LocationFixSource?>.value(
           value: dependencies.locationFixSource,
         ),

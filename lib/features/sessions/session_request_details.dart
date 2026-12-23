@@ -292,7 +292,7 @@ class RequestBlocks extends StatelessWidget {
           ('resources', l10n.livePermissionResources, details.resources),
         ])
           if (part != null)
-            _RequestBlock(
+            RequestBlock(
               key: ValueKey('live-request-$name-$keyId'),
               label: label,
               part: part,
@@ -303,8 +303,9 @@ class RequestBlocks extends StatelessWidget {
   }
 }
 
-class _RequestBlock extends StatefulWidget {
-  const _RequestBlock({
+/// One labelled part of a request, with the rest of a long one behind a button.
+class RequestBlock extends StatefulWidget {
+  const RequestBlock({
     super.key,
     required this.label,
     required this.part,
@@ -316,10 +317,10 @@ class _RequestBlock extends StatefulWidget {
   final Key moreKey;
 
   @override
-  State<_RequestBlock> createState() => _RequestBlockState();
+  State<RequestBlock> createState() => _RequestBlockState();
 }
 
-class _RequestBlockState extends State<_RequestBlock> {
+class _RequestBlockState extends State<RequestBlock> {
   bool _all = false;
 
   @override

@@ -3552,5 +3552,24 @@
   "sessionMuteNotSaved": "انتخاب محفوظ نہیں ہو سکا، اس لیے کچھ نہیں بدلا۔",
   "@sessionMuteNotSaved": {
     "description": "Shown when the choice to mute could not be saved"
-  }
+  },
+  "manageUnsupported": "یہ سرور اس کی سہولت نہیں دیتا۔",
+  "manageNotAllowed": "سرور اس پروجیکٹ کے لیے اس کی اجازت نہیں دیتا۔",
+  "manageFolderMissing": "پروجیکٹ کا فولڈر سرور پر نہیں ملا۔",
+  "manageTimeout": "سرور نے جواب دینے میں بہت دیر لگائی۔",
+  "manageUnavailable": "سرور ابھی جواب نہیں دے سکتا۔",
+  "manageUnreadable": "سرور کا جواب پڑھا نہیں جا سکا۔",
+  "manageRefused": "”{name}“: سرور نے انکار کر دیا۔",
+  "manageUncertain": "”{name}“: معلوم نہیں کہ سرور کو یہ ملا یا نہیں۔ دوبارہ کوشش سے پہلے حالت دیکھ لیں۔",
+  "manageNotSent": "”{name}“: یہ سرور کو نہیں بھیجا گیا۔",
+  "manageGone": "”{name}“ اب فہرست میں نہیں ہے۔",
+  "manageApprovalsTitle": "ہمیشہ اجازت یافتہ",
+  "manageApprovalsNote": "جو کچھ یہاں کے کسی اصول سے ملتا ہے وہ پروجیکٹ کی ہر گفتگو میں پوچھے بغیر چلتا ہے۔ تمام محفوظ اصول درج ہیں، چاہے انہیں کسی نے بھی بنایا ہو۔",
+  "manageApprovalsEmpty": "اس پروجیکٹ کا کوئی محفوظ اصول نہیں۔ پروجیکٹ کے لیے جس کی ہمیشہ اجازت ہو وہ یہاں نظر آتا ہے۔",
+  "manageApprovalsAnything": "کچھ بھی (*)",
+  "manageApprovalsSaved": "محفوظ شدہ: {moment}",
+  "manageApprovalsShared": "بغیر ریپازٹری والے دوسرے فولڈرز پر بھی لاگو",
+  "manageApprovalsStop": "اجازت ختم کریں",
+  "manageApprovalsStopTitle": "کیا اس کی اجازت ختم کرنی ہے؟",
+  "manageApprovalsStopBody": "{project} کا یہ محفوظ اصول ہٹا دیا جاتا ہے اور پروجیکٹ کی کسی گفتگو میں اس کی اجازت نہیں دیتا۔ پھر سرور اپنی ترتیب پر چلتا ہے: کوئی دوسرا اصول یا خودکار منظوری اب بھی اس کی اجازت دے سکتی ہے۔"
 }

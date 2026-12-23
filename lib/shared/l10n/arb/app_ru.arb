@@ -3552,5 +3552,24 @@
   "sessionMuteNotSaved": "Не удалось сохранить выбор, ничего не изменилось.",
   "@sessionMuteNotSaved": {
     "description": "Shown when the choice to mute could not be saved"
-  }
+  },
+  "manageUnsupported": "Этот сервер такого не предлагает.",
+  "manageNotAllowed": "Сервер не разрешает это для этого проекта.",
+  "manageFolderMissing": "Папка проекта не найдена на сервере.",
+  "manageTimeout": "Сервер слишком долго не отвечал.",
+  "manageUnavailable": "Сервер сейчас не может ответить.",
+  "manageUnreadable": "Не удалось прочитать ответ сервера.",
+  "manageRefused": "«{name}»: сервер отказал.",
+  "manageUncertain": "«{name}»: неизвестно, получил ли это сервер. Проверьте состояние, прежде чем повторять.",
+  "manageNotSent": "«{name}»: на сервер ничего не отправлено.",
+  "manageGone": "«{name}» больше нет в списке.",
+  "manageApprovalsTitle": "Всегда разрешено",
+  "manageApprovalsNote": "То, что подходит под правило отсюда, выполняется без вопроса во всех разговорах проекта. Показаны все сохранённые правила, кто бы их ни создал.",
+  "manageApprovalsEmpty": "У этого проекта нет сохранённых правил. Здесь появится то, что всегда разрешено для проекта.",
+  "manageApprovalsAnything": "Что угодно (*)",
+  "manageApprovalsSaved": "Сохранено: {moment}",
+  "manageApprovalsShared": "Действует и для других папок без репозитория",
+  "manageApprovalsStop": "Больше не разрешать",
+  "manageApprovalsStopTitle": "Больше не разрешать это?",
+  "manageApprovalsStopBody": "Это сохранённое правило проекта {project} удаляется и больше не разрешает это ни в одном разговоре проекта. Дальше сервер следует своей конфигурации: другое правило или Автоодобрение всё ещё могут это разрешить."
 }

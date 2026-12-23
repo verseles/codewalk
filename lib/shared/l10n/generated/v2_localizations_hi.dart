@@ -5020,4 +5020,77 @@ class V2LocalizationsHi extends V2Localizations {
   @override
   String get sessionMuteNotSaved =>
       'चुनाव सहेजा नहीं जा सका, इसलिए कुछ नहीं बदला।';
+
+  @override
+  String get manageUnsupported => 'यह सर्वर इसकी सुविधा नहीं देता।';
+
+  @override
+  String get manageNotAllowed =>
+      'सर्वर इस प्रोजेक्ट के लिए इसकी अनुमति नहीं देता।';
+
+  @override
+  String get manageFolderMissing => 'प्रोजेक्ट का फ़ोल्डर सर्वर पर नहीं मिला।';
+
+  @override
+  String get manageTimeout => 'सर्वर ने जवाब देने में बहुत देर लगाई।';
+
+  @override
+  String get manageUnavailable => 'सर्वर अभी जवाब नहीं दे सकता।';
+
+  @override
+  String get manageUnreadable => 'सर्वर का जवाब पढ़ा नहीं जा सका।';
+
+  @override
+  String manageRefused(String name) {
+    return '“$name”: सर्वर ने मना कर दिया।';
+  }
+
+  @override
+  String manageUncertain(String name) {
+    return '“$name”: पता नहीं कि सर्वर को यह मिला या नहीं। फिर कोशिश करने से पहले इसकी स्थिति देखें।';
+  }
+
+  @override
+  String manageNotSent(String name) {
+    return '“$name”: यह सर्वर को नहीं भेजा गया।';
+  }
+
+  @override
+  String manageGone(String name) {
+    return '“$name” अब सूची में नहीं है।';
+  }
+
+  @override
+  String get manageApprovalsTitle => 'हमेशा अनुमत';
+
+  @override
+  String get manageApprovalsNote =>
+      'जो यहाँ के किसी नियम से मेल खाता है, वह प्रोजेक्ट की हर बातचीत में बिना पूछे चलता है। सभी सहेजे गए नियम दिखते हैं, चाहे किसी ने भी बनाए हों।';
+
+  @override
+  String get manageApprovalsEmpty =>
+      'इस प्रोजेक्ट का कोई सहेजा गया नियम नहीं है। प्रोजेक्ट के लिए जो हमेशा अनुमत हो, वह यहाँ दिखता है।';
+
+  @override
+  String get manageApprovalsAnything => 'कुछ भी (*)';
+
+  @override
+  String manageApprovalsSaved(String moment) {
+    return 'सहेजा गया: $moment';
+  }
+
+  @override
+  String get manageApprovalsShared =>
+      'बिना रिपॉज़िटरी वाले दूसरे फ़ोल्डरों पर भी लागू';
+
+  @override
+  String get manageApprovalsStop => 'अनुमति बंद करें';
+
+  @override
+  String get manageApprovalsStopTitle => 'इसकी अनुमति बंद करें?';
+
+  @override
+  String manageApprovalsStopBody(String project) {
+    return '$project का यह सहेजा गया नियम हटा दिया जाता है और प्रोजेक्ट की किसी भी बातचीत में इसकी अनुमति नहीं देता। फिर सर्वर अपने कॉन्फ़िगरेशन पर चलता है: कोई दूसरा नियम या स्वतः अनुमोदन अब भी इसकी अनुमति दे सकता है।';
+  }
 }

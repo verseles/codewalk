@@ -11,18 +11,21 @@ import 'package:codewalk/features/sessions/sessions_page.dart';
 import 'package:codewalk/platform/sessions/project_workspace_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
+import 'package:codewalk/shared/manage/server_manage.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_activity.dart';
 import 'package:codewalk/shared/theme/app_surface_tokens.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../hosts/fakes.dart';
+import '../manage/manage_support.dart';
 import '../storage/storage_fakes.dart';
 import 'fakes.dart';
 import 'live_fakes.dart';
@@ -37,6 +40,7 @@ Future<(AppDependencies, CatalogRig, V2Localizations)> _open(
   double scale = 1,
   List<SessionSummary> Function(CatalogSource source)? rows,
   String? next,
+  ServerManage? manage,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -56,6 +60,7 @@ Future<(AppDependencies, CatalogRig, V2Localizations)> _open(
     sessionLiveDirectory: LiveDirectory.new,
     sessionActionFactory: (profile, credential) => actions,
     metadataStore: V2MetadataStore(backend: FakeMetadataBackend()),
+    serverManage: manage,
   );
   if (locale != null) dependencies.preferences.setLocale(locale);
   await tester.pumpWidget(
@@ -97,6 +102,59 @@ Future<void> _closeApp(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('the project menu opens what the server lets manage (#680)', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final manage = FakeManage(approvals: FakeApprovals([rule('1')]));
+    final (dependencies, _, l10n) = await _open(tester, manage: manage);
+    expect(await _contexts(tester).openContext('/work/beta'), isTrue);
+    await tester.pumpAndSettle();
+    final row = find.byKey(const ValueKey('project-context-/work/alpha'));
+    final entry = find.byKey(const ValueKey('project-approvals-/work/alpha'));
+    final close = find.byKey(const ValueKey('project-close-/work/alpha'));
+    final hosts = dependencies.hosts;
+    void answer(String? version) => hosts.observeAssessment(
+      hosts.profiles.single,
+      hosts.credentialFor(hosts.profiles.single)!,
+      EndpointAssessment(EndpointStatus.compatible, version: version),
+    );
+
+    // Until the version is known, and without the capability, only Close.
+    answer(null);
+    await tester.pumpAndSettle();
+    await tester.longPress(row);
+    await tester.pumpAndSettle();
+    expect(close, findsOneWidget);
+    expect(entry, findsNothing);
+    await tester.tapAt(const Offset(385, 840));
+    await tester.pumpAndSettle();
+
+    answer('2.6.7');
+    await tester.pumpAndSettle();
+    final actions = tester
+        .getSemantics(row)
+        .getSemanticsData()
+        .customSemanticsActionIds!
+        .map((id) => CustomSemanticsAction.getAction(id)!.label);
+    expect(actions, [
+      l10n.manageApprovalsTitle,
+      l10n.chatCloseProject('alpha'),
+    ]);
+    await tester.longPress(row);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(entry).dy, lessThan(tester.getTopLeft(close).dy));
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(manage.approvals.reads, ['/work/alpha']);
+    expect(find.text('Server a · alpha'), findsOneWidget);
+    // Another project's list never shows that project.
+    expect(_contexts(tester).active, '/work/beta');
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+    await _closeApp(tester);
+  });
+
   testWidgets('the shown project lists its rows', (tester) async {
     final (dependencies, _, l10n) = await _open(tester);
     final contexts = _contexts(tester);

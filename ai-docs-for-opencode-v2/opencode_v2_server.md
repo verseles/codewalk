@@ -49,6 +49,8 @@ Location-scoped calls use `location[directory]` or the URI-encoded `x-opencode-d
 | Session `/shell`, `/compact`, `/synthetic` | Separate admission paths: one shell command with `shell.started`/`shell.ended` events, a steering compaction request, and synthetic input |
 | Session `/move`, `/background`, `/environment`, `/view`, `/context`, `/diff` | Move across project directories, background blocking tools, replace the shell environment, mark idle as viewed, read active context, and read per-file turn diffs |
 | Permission/form routes | Native interaction choices, ownership and resolution; forms remain a separate contract |
+| `GET /api/permission/saved` | By source (2.0.20, 2.6.7), the rules "always" saved, as `{data: [{id, projectID, action, resource, time}]}` for `projectID`, else the project of `location[directory]`; folders without a repository share the project `global`. They only add to the configured rules, and every evaluation reads them |
+| `DELETE /api/permission/saved/{id}` | 204, also when the rule is already gone; it needs no location |
 | Revert stage / clear / commit | Different file/history effects; stage can already apply file changes and running work can produce 409 |
 | File list/find/read; experimental write | Reads and experimental raw-body writes are different capabilities; the source write route is not project-confined |
 | PTY ticket and connection routes | Browser-compatible, short-lived connection authorization (`ticket` query or `x-opencode-ticket` header); verify cursor/reconnect behavior separately |

@@ -5083,4 +5083,78 @@ class V2LocalizationsEs extends V2Localizations {
   @override
   String get sessionMuteNotSaved =>
       'No se pudo guardar la elección, así que nada cambió.';
+
+  @override
+  String get manageUnsupported => 'Este servidor no ofrece esto.';
+
+  @override
+  String get manageNotAllowed =>
+      'El servidor no permite esto para este proyecto.';
+
+  @override
+  String get manageFolderMissing =>
+      'No se encontró la carpeta del proyecto en el servidor.';
+
+  @override
+  String get manageTimeout => 'El servidor tardó demasiado en responder.';
+
+  @override
+  String get manageUnavailable => 'El servidor no puede responder ahora.';
+
+  @override
+  String get manageUnreadable => 'No se pudo leer la respuesta del servidor.';
+
+  @override
+  String manageRefused(String name) {
+    return '«$name»: el servidor lo rechazó.';
+  }
+
+  @override
+  String manageUncertain(String name) {
+    return '«$name»: no se sabe si el servidor recibió esto. Comprueba su estado antes de volver a intentarlo.';
+  }
+
+  @override
+  String manageNotSent(String name) {
+    return '«$name»: esto no se envió al servidor.';
+  }
+
+  @override
+  String manageGone(String name) {
+    return '«$name» ya no está en la lista.';
+  }
+
+  @override
+  String get manageApprovalsTitle => 'Siempre permitido';
+
+  @override
+  String get manageApprovalsNote =>
+      'Lo que coincide con una regla de aquí se ejecuta sin preguntar, en todas las conversaciones del proyecto. Aparecen todas las reglas guardadas, sea quien sea quien las creó.';
+
+  @override
+  String get manageApprovalsEmpty =>
+      'Este proyecto no tiene reglas guardadas. Aquí aparece lo que se permite siempre para el proyecto.';
+
+  @override
+  String get manageApprovalsAnything => 'Cualquier cosa (*)';
+
+  @override
+  String manageApprovalsSaved(String moment) {
+    return 'Guardada: $moment';
+  }
+
+  @override
+  String get manageApprovalsShared =>
+      'También se aplica a otras carpetas sin repositorio';
+
+  @override
+  String get manageApprovalsStop => 'Dejar de permitir';
+
+  @override
+  String get manageApprovalsStopTitle => '¿Dejar de permitir esto?';
+
+  @override
+  String manageApprovalsStopBody(String project) {
+    return 'Esta regla guardada de $project se elimina y deja de permitirlo en todas las conversaciones del proyecto. El servidor sigue entonces su propia configuración: otra regla o la Aprobación automática aún pueden permitirlo.';
+  }
 }
