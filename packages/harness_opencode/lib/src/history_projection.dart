@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
 
+import 'approval_call.dart';
 import 'attachment_projection.dart';
 import 'bounded_structure.dart';
 import 'compaction_projection.dart';
@@ -376,6 +377,14 @@ List<TimelineItem> projectOpenCodeHistory(
                   canonicalInput = bounded.value;
                   redacted = bounded.redacted;
                   if (bounded.truncated) extra['inputTruncated'] = true;
+                  // Only a call that has not run can wait for an approval.
+                  if (stateType == 'running' &&
+                      openCodeToolKind(name) == ToolKind.shell) {
+                    if (openCodeApprovalCall(rawInput, bounded.value)
+                        case final approval?) {
+                      extra[openCodeApprovalKey] = approval;
+                    }
+                  }
                 } on OpenCodeBoundedStructureException {
                   malformed();
                 }

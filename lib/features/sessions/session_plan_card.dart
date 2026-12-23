@@ -15,6 +15,7 @@ import '../../shared/theme/chat_appearance.dart';
 import 'session_interaction_cards.dart';
 import 'session_live_controller.dart';
 import 'session_permission_card.dart' show permissionNoticeText;
+import 'session_request_details.dart';
 import 'session_timeline_tile.dart'
     show conversationBodyStyle, copyConversationText;
 
@@ -55,6 +56,11 @@ class SessionPlanCards extends StatelessWidget {
 String? _planOf(InteractionRequest request) => switch (request.subject?.value) {
   {'plan': final String plan} when plan.trim().isNotEmpty => plan.trim(),
   _ => null,
+};
+
+bool _partial(InteractionRequest request) => switch (request.subject?.value) {
+  {'partial': true} => true,
+  _ => false,
 };
 
 class _PlanCard extends StatefulWidget {
@@ -273,6 +279,11 @@ class _PlanCardState extends State<_PlanCard> {
                 onPressed: () => _read(plan),
               ),
             ),
+          RequestNotices(
+            partial: _partial(widget.request),
+            redacted: false,
+            keyId: keyId,
+          ),
           const SizedBox(height: 8),
           if (noting != null)
             _noteEditor(noting, enabled, state.busy)
@@ -329,7 +340,8 @@ class _PlanCardState extends State<_PlanCard> {
             (88 +
                 rows * 56 +
                 (noting == null ? 0 : 64) +
-                (_child == null ? 0 : 20));
+                (_child == null ? 0 : 20) +
+                (_partial(widget.request) ? 40 : 0));
   }
 
   Future<void> _read(String plan) {

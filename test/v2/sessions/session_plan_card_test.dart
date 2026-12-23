@@ -34,13 +34,14 @@ InteractionRequest _plan(
   String id, {
   SessionRef? origin,
   String? plan = '# Steps\n\n1. Read **a.txt**\n2. Append a line',
+  bool partial = false,
 }) => InteractionRequest(
   id: InteractionId(id),
   owner: SessionOwner(ref, origin: origin),
   kind: const OpenValue.known(InteractionKind.planApproval),
   title: 'NativeToolName',
   choices: [_choice('go', allows: true), _choice('stay', allows: false)],
-  subject: CanonicalValue({'plan': ?plan}),
+  subject: CanonicalValue({'plan': ?plan, if (partial) 'partial': true}),
 );
 
 final _longPlan = [
@@ -299,6 +300,21 @@ void main() {
     await tester.tap(_key('go-p'));
     await settle(tester);
     expect(handle.replies.single.$2, 'go');
+  });
+
+  testWidgets('a plan that lost its middle says so above its buttons', (
+    tester,
+  ) async {
+    await page(tester, [
+      _plan(ref, 'p', plan: _longPlan, partial: true),
+    ], const Size(360, 640));
+    final notice = find.text(l10n.livePermissionPartial);
+    expect(notice.hitTestable(), findsOneWidget);
+    expect(_key('go-p').hitTestable(), findsOneWidget);
+    expect(
+      tester.getBottomLeft(notice).dy,
+      lessThan(tester.getTopLeft(_key('go-p')).dy),
+    );
   });
 
   testWidgets('a sub-agent plan comes after and wears the badge', (

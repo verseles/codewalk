@@ -10,6 +10,9 @@ bool autoApprovable(PermissionRequest request) =>
 
 const _titleLimit = 400;
 
+/// What surely fits on one line of a title, on a phone too.
+const _titleLine = 40;
+
 InteractionRequest claudeInteraction(
   PermissionRequest request,
   DomainOwner owner, {
@@ -35,9 +38,16 @@ InteractionRequest claudeInteraction(
           !(command != null &&
               key == 'description' &&
               value == described &&
-              described!.length <= _titleLimit))
+              described!.length <= _titleLine &&
+              !described.contains('\n')))
         key: value,
   });
+  // Claude Code keeps the plan in a file and adds its text to the request; the
+  // message that asked may hold none. It is never repeated in the input.
+  final shownPlan = switch (nonempty(request.input['plan']) ?? plan) {
+    final text? when isPlan => approvalText(text),
+    _ => null,
+  };
   return InteractionRequest(
     id: InteractionId(request.requestId),
     owner: owner,
@@ -66,17 +76,13 @@ InteractionRequest claudeInteraction(
     subject: CanonicalValue({
       'tool': approvalText(request.toolName, limit: _titleLimit).text,
       'toolUseId': ?request.toolUseId,
-      // Claude Code keeps the plan in a file and adds its text to the request;
-      // the message that asked may hold none. It is never repeated in the
-      // input.
-      if (isPlan)
-        'plan': ?switch (nonempty(request.input['plan']) ?? plan) {
-          final text? => safeText(text, approvalInputLimit),
-          null => null,
-        },
+      'plan': ?shownPlan?.text,
       'command': ?shownCommand?.text,
       'input': input.value,
-      if (input.cut || (shownCommand?.cut ?? false)) 'partial': true,
+      if (input.cut ||
+          (shownCommand?.cut ?? false) ||
+          (shownPlan?.cut ?? false))
+        'partial': true,
     }),
     requiresInput: form != null || request.requiresUserInteraction,
     autoApprovable: autoApprovable(request),

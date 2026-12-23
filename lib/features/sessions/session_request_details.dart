@@ -16,8 +16,11 @@ class RequestDetails {
       final Map<String, Object?> subject => subject,
       _ => const <String, Object?>{},
     };
-    String? text(String key) => switch (subject[key]) {
-      final String text when text.trim().isNotEmpty => requestText(text),
+    String? text(String key, {bool prose = false}) => switch (subject[key]) {
+      final String text when text.trim().isNotEmpty => requestText(
+        text,
+        prose: prose,
+      ),
       _ => null,
     };
     // Redacted by the adapter already; done again so that no other origin of
@@ -44,12 +47,12 @@ class RequestDetails {
     // reason could only imitate them or push them away.
     String plain(String text) =>
         blocks ? text.replaceAll(RegExp(r'\s+'), ' ').trim() : text;
-    final title = plain(requestText(request.title));
-    final tool = switch (text('tool')) {
+    final title = plain(requestText(request.title, prose: true));
+    final tool = switch (text('tool', prose: true)) {
       final tool? => tool.replaceAll(RegExp(r'\s+'), ' ').trim(),
       null => null,
     };
-    final reason = switch (text('reason')) {
+    final reason = switch (text('reason', prose: true)) {
       final reason? => plain(reason.trim()),
       null => null,
     };
@@ -57,7 +60,7 @@ class RequestDetails {
       title: title,
       tool: tool == title ? null : tool,
       command: command == null ? null : RequestPart(command),
-      input: arguments == null ? null : RequestPart(arguments, prose: true),
+      input: arguments == null ? null : RequestPart(arguments, code: false),
       resources: resources.isEmpty
           ? null
           : RequestPart(
@@ -111,35 +114,78 @@ class RequestDetails {
   bool get hasBlocks => command != null || input != null || resources != null;
 }
 
-/// [text] of a request as a card shows it.
-String requestText(String text) => redactCredentialText(text)
-    .replaceAll('\r\n', '\n')
-    .replaceAllMapped(_hidden, (match) {
-      final code = match[0]!.runes.single;
-      return '⟨U+${code.toRadixString(16).toUpperCase().padLeft(4, '0')}⟩';
-    });
+/// [text] of a request as a card shows it. In [prose], a title or a reason, a
+/// Windows line break and a typographic space are only that.
+String requestText(String text, {bool prose = false}) {
+  final redacted = redactApprovalText(text);
+  return _visible(
+    prose
+        ? redacted.replaceAll('\r\n', '\n').replaceAll(_space, ' ')
+        : redacted,
+  );
+}
 
-/// What cannot be seen or reorders its neighbors: controls, bidirectional
-/// overrides, zero widths, tags, private, unassigned and ignorable characters.
-/// Joiners and variation selectors stay only where writing needs them, beside
+String _visible(String text) => text.replaceAllMapped(_hidden, (match) {
+  final code = match[0]!.runes.single;
+  return '⟨U+${code.toRadixString(16).toUpperCase().padLeft(4, '0')}⟩';
+});
+
+final _space = RegExp(r'(?! )\p{Zs}', unicode: true);
+
+/// What cannot be seen, reorders its neighbors or passes for a space: controls,
+/// bidirectional overrides, zero widths, tags, private, unassigned and
+/// ignorable characters, and every space but the common one. A joiner or a
+/// variation selector stays only where writing needs it: a single one beside
 /// characters that are not ASCII.
 final _hidden = RegExp(
-  r'(?![\n\t])(?!(?<=[^\x00-\x7F])'
-  r'(?:[\uFE00-\uFE0F]|[\u200C\u200D](?=[^\x00-\x7F])))'
-  r'[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]',
+  r'(?![\n\t ])'
+  r'(?!(?<=[^\x00-\x7F\u200C\u200D\uFE00-\uFE0F])[\uFE00-\uFE0F])'
+  r'(?!(?<=[^\x00-\x7F\u200C\u200D])[\u200C\u200D]'
+  r'(?=[^\x00-\x7F\u200C\u200D\uFE00-\uFE0F]))'
+  r'[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]',
   unicode: true,
 );
 
-/// Indented, so each argument has a line of its own, and redacted line by line:
-/// a credential rule that takes the rest of its text takes only that argument.
-String _json(Object? value) => const JsonEncoder.withIndent(
-  '  ',
-).convert(value).split('\n').map(requestText).join('\n');
+/// [value], redacted already, as indented JSON: each argument has a line of its
+/// own. Written here so that two names that read the same both stay. Text
+/// under a name in [_sentences] keeps the order of a sentence, any other the
+/// order of a command.
+String _json(Object? value, {String indent = '', bool prose = false}) {
+  final inner = '$indent  ';
+  String text(String text, {bool prose = false}) =>
+      jsonEncode(isolateRightToLeft(_visible(text), prose: prose));
+  switch (value) {
+    case final String string:
+      return text(string, prose: prose);
+    case final List<Object?> list when list.isNotEmpty:
+      final entries = [
+        for (final entry in list)
+          '$inner${_json(entry, indent: inner, prose: prose)}',
+      ];
+      return '[\n${entries.join(',\n')}\n$indent]';
+    case final Map<String, Object?> map when map.isNotEmpty:
+      final entries = [
+        for (final MapEntry(:key, :value) in map.entries)
+          '$inner${text(key)}: '
+              '${_json(value, indent: inner, prose: _sentences.hasMatch(key))}',
+      ];
+      return '{\n${entries.join(',\n')}\n$indent}';
+    default:
+      return jsonEncode(value);
+  }
+}
+
+/// Names of arguments that hold sentences for a person to read.
+final _sentences = RegExp(
+  '(?:text|body|message|content|description|title|prompt|comment|summary|'
+  r'notes?|subject|question|reason)$',
+  caseSensitive: false,
+);
 
 /// One block of a request: whole when short, otherwise its start and its end,
 /// so what comes last is never hidden behind what comes first.
 class RequestPart {
-  RequestPart(this._text, {this.prose = false});
+  RequestPart(this._text, {this.code = true});
 
   static const _lines = 40;
   static const _runes = 4000;
@@ -148,10 +194,13 @@ class RequestPart {
 
   final String _text;
 
-  /// Whether it holds sentences, whose right-to-left words keep their order.
-  final bool prose;
+  /// Whether it is a command or a list of targets, read word by word; the
+  /// arguments are ready as they come.
+  final bool code;
 
-  late final String text = isolateRightToLeft(_text, prose: prose);
+  late final String text = _isolated(_text);
+
+  String _isolated(String text) => code ? isolateRightToLeft(text) : text;
 
   /// The part shown until the reader asks for the rest; null when [text] is
   /// shown whole.
@@ -172,7 +221,7 @@ class RequestPart {
     final tail = String.fromCharCodes(
       end.skip(max(0, end.length - _tailRunes)),
     );
-    return isolateRightToLeft('$head\n$approvalCut\n$tail', prose: prose);
+    return _isolated('$head\n$approvalCut\n$tail');
   }
 }
 
@@ -195,7 +244,8 @@ String isolateRightToLeft(String text, {bool prose = false}) =>
       (match) => '\u2066${match[0]}\u2069',
     );
 
-/// A request's title, short enough beside its details never to push them away.
+/// A request's title. Beside its details it never pushes them away, unless it is
+/// the only text that names the tool.
 class RequestTitle extends StatelessWidget {
   const RequestTitle({super.key, required this.details});
 
@@ -204,8 +254,10 @@ class RequestTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     details.title,
-    maxLines: details.hasBlocks ? 3 : null,
-    overflow: details.hasBlocks ? TextOverflow.ellipsis : null,
+    maxLines: details.hasBlocks && details.tool != null ? 3 : null,
+    overflow: details.hasBlocks && details.tool != null
+        ? TextOverflow.ellipsis
+        : null,
     style: Theme.of(context).textTheme.titleSmall,
   );
 }

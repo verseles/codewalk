@@ -4,6 +4,7 @@
 library;
 
 export 'src/approval_input.dart';
+export 'src/approval_text.dart' show isCredentialName, redactApprovalText;
 export 'src/attachments.dart';
 export 'src/authentication.dart';
 export 'src/capabilities.dart';

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
 
+import 'approval_call.dart';
 import 'bounded_structure.dart';
 import 'display_label.dart';
 import 'error_projection.dart';
@@ -173,6 +174,9 @@ SessionEvent? projectOpenCodeToolEvent(
       (resident is ToolCall ? resident.kind.known : _kind(name)) ==
       ToolKind.shell;
   if (called) input = selectedInput(data['input']);
+  final approval = called && isShellTool
+      ? openCodeApprovalCall(_object(data['input']), input)
+      : null;
   if (success || (failed && data.containsKey('content'))) {
     final bounded = _boundContent(data['content'], shellTool: isShellTool);
     output = bounded.value;
@@ -256,6 +260,7 @@ SessionEvent? projectOpenCodeToolEvent(
         if (outputOmitted) 'outputContentOmitted': true,
         'executed': ?executed,
         'truncated': ?truncated,
+        openCodeApprovalKey: ?approval,
       }),
     ),
   );

@@ -479,17 +479,38 @@ String codexCommand(Json item) {
 /// The whole command line [item] asks to run, for the person who approves it;
 /// null when Codex sent none. What it understood of a line ([codexCommand])
 /// leaves out a leading `cd` and output filters. The wrapper goes only when it
-/// is one of the system's shells around one quoted text: any other program is
-/// part of what runs.
+/// is one of the system's shells and the rest of the line is one word, quoted
+/// in any way: any other program or word is part of what runs.
 String? codexWholeCommand(Json item) {
   final line = jsonText(item['command']);
   if (line == null) return null;
-  final wrapped = RegExp(
-    r"^(?:(?:/usr(?:/local)?|/opt/homebrew)?/bin/)?(?:ba|z|da|k)?sh -l?c "
-    r"'((?:[^']|'\\'')*)'$",
-  ).firstMatch(line);
-  return wrapped == null ? line : wrapped.group(1)!.replaceAll(r"'\''", "'");
+  final wrapped = _systemShell.firstMatch(line);
+  if (wrapped == null) return line;
+  final word = StringBuffer();
+  var end = wrapped.end;
+  for (final chunk in _chunk.allMatches(line, wrapped.end)) {
+    if (chunk.start != end) return line;
+    end = chunk.end;
+    word.write(
+      chunk[1] ??
+          chunk[2]?.replaceAllMapped(_escape, (match) => match[1]!) ??
+          chunk[3] ??
+          chunk[4],
+    );
+  }
+  return end == line.length && word.isNotEmpty ? '$word' : line;
 }
+
+final _systemShell = RegExp(
+  '^(?:(?:/usr(?:/local)?|/opt/homebrew)?/bin/)?(?:ba|z|da|k)?sh -l?c ',
+);
+
+/// A piece of a shell word: single-quoted, double-quoted without expansions,
+/// escaped, or bare.
+final _chunk = RegExp(
+  r''''([^']*)'|"((?:[^"\\$`]|\\[\s\S])*)"|\\([^\n])|([\w@%+=:,./-]+)''',
+);
+final _escape = RegExp(r'''\\(["\\$`])''');
 
 /// A failed turn's error, with the provider's own words when Codex passes on
 /// its JSON body.

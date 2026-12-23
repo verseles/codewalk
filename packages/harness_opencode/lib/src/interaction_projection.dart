@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
 
+import 'approval_call.dart';
 import 'bounded_structure.dart';
 import 'tool_metadata.dart';
 import 'version_policy.dart';
@@ -266,7 +267,12 @@ InteractionRequest _permissionRequest(
     'reason': ?reason?.text,
     // The server names a shell call by the commands it understood in it: they
     // leave out assignments, a `cd` and here-documents.
-    if (shell && call == null ||
+    // An outside directory is often all that is asked about a command.
+    if ((shell || action == _externalDirectory) && call == null ||
+        resources.length == 1 &&
+            resources.single == '*' &&
+            call == null &&
+            arguments == null ||
         (call?.partial ?? false) ||
         (command?.cut ?? false) ||
         input.cut ||
@@ -326,14 +332,23 @@ InteractionRequest _permissionRequest(
       kind: OpenValue(known: ToolKind.shell),
       input: CanonicalValue(value: final Map<String, Object?> input),
     )) {
-      final command = input['command'];
-      if (command is! String || command.trim().isEmpty) return null;
-      final rest = {...input}..remove('command');
       final extra = item.source.extra?.value;
-      final partial = extra is Map && extra['inputTruncated'] == true;
+      final approval = extra is Map ? extra[openCodeApprovalKey] : null;
+      final (command, rest, partial) = switch (approval) {
+        {
+          'command': final String command,
+          'arguments': final Map<String, Object?> rest,
+        } =>
+          (command, rest, approval['partial'] == true),
+        _ => (
+          input['command'],
+          {...input}..remove('command'),
+          extra is Map && extra['inputTruncated'] == true,
+        ),
+      };
+      if (command is! String || command.trim().isEmpty) return null;
       return (
-        // The command is kept first: with nothing after it, it is what was cut.
-        command: partial && rest.isEmpty ? '$command$approvalCut' : command,
+        command: command,
         arguments: rest.isEmpty ? null : rest,
         partial: partial,
       );
@@ -346,7 +361,9 @@ InteractionRequest _permissionRequest(
 /// The patterns `always` would grant, or null when there are none or they
 /// cannot be shown whole: a lasting permission is never offered unseen.
 CanonicalValue? _patterns(Object? value) {
-  final patterns = [for (final p in _texts(value)) redactCredentialText(p)];
+  final texts = _texts(value);
+  if (texts.length > _listLimit) return null;
+  final patterns = [for (final text in texts) redactApprovalText(text)];
   var bytes = 0;
   for (final pattern in patterns) {
     final size = utf8.encode(pattern).length;
@@ -661,14 +678,11 @@ List<String> _strings(Object? value) {
   return [for (final entry in value) _text(entry)];
 }
 
-/// Texts of any length, for a request that is cut to be shown, never refused:
-/// a refused request leaves its whole conversation unreadable.
+/// Texts of any length and number, for a request that is cut to be shown, never
+/// refused: a refused request leaves its whole conversation unreadable.
 List<String> _texts(Object? value) {
   if (value is! List<Object?>) {
     _fail(OpenCodeInteractionProjectionFailure.malformed);
-  }
-  if (value.length > _listLimit) {
-    _fail(OpenCodeInteractionProjectionFailure.limitExceeded);
   }
   return [for (final entry in value) _wellFormed(entry)];
 }

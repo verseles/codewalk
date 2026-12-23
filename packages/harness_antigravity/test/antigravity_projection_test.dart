@@ -249,6 +249,28 @@ void main() {
       );
     });
 
+    test('with every place it touches', () {
+      Object? places(Object? locations) =>
+          read({'name': 'edit', 'locations': locations}).subject!.value;
+      expect(
+        places([
+          {'path': '/etc/hosts', 'line': 3},
+          {'path': 'a.txt'},
+        ]),
+        {
+          'tool': 'edit',
+          'resources': ['/etc/hosts', 'a.txt'],
+        },
+      );
+      expect(
+        places([
+          {'path': 'x' * 100000},
+        ]),
+        containsPair('partial', true),
+      );
+      expect(places(['odd']), containsPair('partial', true));
+    });
+
     test('a command only its title holds is said to be cut', () {
       final request = read({
         'kind': 'execute',

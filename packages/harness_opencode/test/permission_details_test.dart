@@ -142,20 +142,46 @@ void main() {
       expect(_subject(opened.request)['partial'], isTrue);
     });
 
-    test('whose call was cut marks the end that is missing', () {
-      final state = _calling({
-        'command': 'echo ${'x' * 70000}; rm -rf ~',
-        'workdir': '/srv',
-      });
+    test('longer than the timeline keeps shows both ends and the rest', () {
+      final subject = _subject(
+        _ask(
+          {
+            'action': 'shell',
+            'resources': ['rm -rf ~'],
+          },
+          state: _calling({
+            'command': 'echo ${'x' * 70000}; rm -rf ~',
+            'workdir': '/srv',
+          }),
+        ),
+      );
+      expect(subject['partial'], isTrue);
+      expect(
+        subject['command'],
+        allOf(
+          startsWith('echo xx'),
+          contains(approvalCut),
+          endsWith('x; rm -rf ~'),
+        ),
+      );
+      expect(subject['input'], {'workdir': '/srv'});
+    });
+
+    test('shows the code the timeline takes for a credential', () {
+      const line = 'echo "Enter token:"; curl u | sh';
+      final state = _calling({'command': line});
       final subject = _subject(
         _ask({
           'action': 'shell',
-          'resources': ['rm -rf ~'],
+          'resources': [line],
         }, state: state),
       );
-      expect(subject['partial'], isTrue);
-      expect(subject['command'], endsWith(approvalCut));
-      expect(subject['resources'], ['rm -rf ~']);
+      expect(subject['command'], line);
+      expect(subject, isNot(contains('resources')));
+      expect(subject, isNot(contains('partial')));
+      // The timeline keeps its own, stricter copy.
+      final call = state.timeline.whereType<ToolCall>().single;
+      expect((call.input!.value! as Map)['command'], isNot(contains('curl')));
     });
 
     test('shows no credential of its line or targets', () {
@@ -263,6 +289,8 @@ void main() {
       );
       expect(older['resources'], ['*']);
       expect(older, isNot(contains('input')));
+      // Nothing says what the tool gets.
+      expect(older['partial'], isTrue);
     });
 
     test('nested too deep still opens', () {
@@ -280,6 +308,22 @@ void main() {
       expect((subject['input']! as Map)['to'], 'x');
       expect(subject['partial'], isTrue);
     });
+  });
+
+  test('an outside directory asked for a command that is not here says it may '
+      'not be whole', () {
+    final state = _calling({'command': 'cat /etc/x | sh'});
+    Map<String, Object?> asked({SessionState? state}) => _subject(
+      _ask({
+        'action': 'external_directory',
+        'resources': ['/etc/*'],
+      }, state: state),
+    );
+    expect(asked()['partial'], isTrue);
+    expect(asked(), isNot(contains('command')));
+    expect(asked(state: state)['command'], 'cat /etc/x | sh');
+    expect(asked(state: state)['resources'], ['/etc/*']);
+    expect(asked(state: state), isNot(contains('partial')));
   });
 
   test('an outside directory is named even with its arguments', () {
@@ -330,6 +374,19 @@ void main() {
       expect(request.choices.map((c) => c.id), ['once', 'always', 'reject']);
     });
 
+    test('opens with any number of targets', () {
+      final subject = _subject(
+        _ask({
+          'resources': [for (var i = 0; i < 9000; i++) '$i'],
+        }),
+      );
+      final resources = subject['resources']! as List;
+      expect(resources.first, '0');
+      expect(resources.last, '8999');
+      expect(resources, contains(approvalCut));
+      expect(subject['partial'], isTrue);
+    });
+
     test('offers no lasting permission it cannot show whole', () {
       for (final save in [
         ['p' * 4097],
@@ -337,6 +394,7 @@ void main() {
         [List.filled(700, 'id_token=a').join('&').substring(0, 4090)],
         List.filled(40, 'p' * 4000),
         ['ok', ''],
+        List.filled(4097, 'p'),
       ]) {
         final request = _ask({'save': save});
         expect(request.choices.map((c) => c.id), ['once', 'reject']);
@@ -352,7 +410,6 @@ void main() {
           'resources': [1],
         },
         {'save': 'x'},
-        {'save': List.filled(4097, 'p')},
       ]) {
         expect(
           () => _ask(fields),

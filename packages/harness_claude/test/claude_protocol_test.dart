@@ -328,6 +328,34 @@ void main() {
       expect(subject, isNot(contains('partial')));
     });
 
+    test('a description too long for one title line stays', () {
+      final described = 'Remove the build folder and then ${'really ' * 10}all';
+      final events = _request('r', 'Bash', {
+        'command': 'rm -rf build',
+        'description': described,
+      });
+      (events['request']! as Map)['description'] = described;
+      final request = project(
+        jsonEncode(events),
+      ).whereType<InteractionOpened>().single.request;
+      expect(request.title, described);
+      expect((request.subject!.value! as ClaudeJson)['input'], {
+        'description': described,
+      });
+    });
+
+    test('a plan too long to keep loses its middle, and says so', () {
+      final request = open('ExitPlanMode', {
+        'plan': 'Start ${'step ' * 20000}rm -rf ~',
+      });
+      final subject = request.subject!.value! as ClaudeJson;
+      expect(
+        subject['plan'],
+        allOf(startsWith('Start'), contains(approvalCut), endsWith('rm -rf ~')),
+      );
+      expect(subject['partial'], isTrue);
+    });
+
     test('a long first argument of an MCP tool hides none of the others', () {
       final input = <String, Object?>{
         'body': '${'x' * 100 * 1024}rm -rf ~',

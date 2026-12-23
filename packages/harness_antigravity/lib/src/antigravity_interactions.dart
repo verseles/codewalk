@@ -67,6 +67,15 @@ final class AntigravityInteraction {
           command == null ? raw : ({...arguments}..remove(_commandKey)),
         );
         final name = nonempty(tool['name']);
+        final places = switch (tool['locations']) {
+          null => const <Object?>[],
+          final List<Object?> list => list,
+          final other => [other],
+        };
+        final paths = [
+          for (final place in places) ?nonempty(object(place)['path']),
+        ];
+        final resources = approvalInput(paths);
         // A command's title is the command again, cut or not.
         final title = approvalText(
           (command == null ? null : name) ??
@@ -88,9 +97,12 @@ final class AntigravityInteraction {
               'toolUseId': ?_short(tool['toolCallId']),
               'command': ?shownCommand?.text,
               'input': ?input.value,
-              if (tool['locations'] case final locations?)
-                'locations': approvalInput(locations).value,
-              if (input.cut || title.cut || (shownCommand?.cut ?? false))
+              if (paths.isNotEmpty) 'resources': resources.value,
+              if (input.cut ||
+                  title.cut ||
+                  resources.cut ||
+                  paths.length != places.length ||
+                  (shownCommand?.cut ?? false))
                 'partial': true,
             }),
             autoApprovable:

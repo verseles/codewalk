@@ -77,6 +77,7 @@ class _SessionFormCardState extends State<SessionFormCard> {
   /// What an approval that arrives as a form without fields asks to run (an
   /// MCP tool on Codex). A form with fields says it in them.
   RequestDetails? _details;
+  late String _title;
 
   SessionRef? get _child =>
       interactionChildOf(widget.live.session, widget.request);
@@ -86,7 +87,10 @@ class _SessionFormCardState extends State<SessionFormCard> {
     final details = request.form?.fields.isEmpty ?? false
         ? RequestDetails.of(request)
         : null;
-    _details = details != null && details.hasBlocks ? details : null;
+    _details = details != null && (details.hasBlocks || details.partial)
+        ? details
+        : null;
+    _title = requestText(request.title, prose: true);
   }
 
   @override
@@ -385,7 +389,7 @@ class _SessionFormCardState extends State<SessionFormCard> {
                   child: details != null
                       ? RequestTitle(details: details)
                       : Text(
-                          request.title,
+                          _title,
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
                 ),

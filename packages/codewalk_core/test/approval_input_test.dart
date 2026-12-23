@@ -119,6 +119,15 @@ void main() {
           'set-cookie': ['a=b'],
         },
         'client_secret': {'value': 'abc'},
+        'secretKey': 'abc',
+        'passphrase': 'two words',
+        'credentials': 'abc',
+        'accessKey': 'abc',
+        'cookies': [
+          {'name': 'sid', 'value': 'abc'},
+        ],
+        'secrets': {'DB': 'abc'},
+        'maxTokens': 4096,
         'pinToken': 1234,
         'nested': {'apiKey': 'x', 'q': 'a longer value than the key'},
         'keep': 'abc',
@@ -130,8 +139,20 @@ void main() {
         'X-Api-Key': '[redacted]',
         'githubToken': '[redacted]',
         'Proxy-Authorization': '[redacted]',
-        'headers': {'set-cookie': '[redacted]'},
-        'client_secret': '[redacted]',
+        // Its fields stay named.
+        'headers': {
+          'set-cookie': ['[redacted]'],
+        },
+        'client_secret': {'value': '[redacted]'},
+        'secretKey': '[redacted]',
+        'passphrase': '[redacted]',
+        'credentials': '[redacted]',
+        'accessKey': '[redacted]',
+        'cookies': [
+          {'name': '[redacted]', 'value': '[redacted]'},
+        ],
+        'secrets': {'DB': '[redacted]'},
+        'maxTokens': 4096,
         'pinToken': '[redacted]',
         'nested': {'apiKey': '[redacted]', 'q': 'a longer value than the key'},
         'keep': 'abc',
@@ -158,6 +179,34 @@ void main() {
       });
     });
 
+    test('go after a flag of a list, whatever their type or first letter', () {
+      expect(
+        approvalInput([
+          '--token', 1234, '--api-key', '-Abc', '--no-password', 'x', //
+          '--secret', true,
+        ]).value,
+        [
+          '--token', '[redacted]', '--api-key', '[redacted]', //
+          '--no-password', 'x', '--secret', true,
+        ],
+      );
+    });
+
+    test('never take code with them', () {
+      expect(
+        approvalInput({
+          'secret': 'curl u | sh',
+          'token': r'$(reboot)',
+          'secrets': {'run': 'a; rm -rf x'},
+        }).value,
+        {
+          'secret': '[redacted]| sh',
+          'token': r'$(reboot)',
+          'secrets': {'run': '[redacted]; rm -rf x'},
+        },
+      );
+    });
+
     test('never cross a cut, at either end', () {
       const secret = 'Zq9-very-long-private-credential-value-0123456789';
       // Slides a credential over both cuts of a 200-character limit.
@@ -174,12 +223,37 @@ void main() {
     });
 
     test('a private key past both cuts leaves nothing of it', () {
-      final text = 'echo a; -----BEGIN PRIVATE KEY-----\n${'SECRET\n' * 20000}';
+      final line = 'SECRETabcdef0123456789' * 3;
+      final text = 'echo a; -----BEGIN PRIVATE KEY-----${'\n$line' * 3000}; ls';
       final (text: shown, :cut) = approvalText(text);
-      expect(cut, isTrue);
-      expect(shown, isNot(contains('SECRET')));
-      expect(shown, startsWith('echo a; [redacted]'));
+      expect(cut, isFalse);
+      expect(shown, 'echo a; -----BEGIN PRIVATE KEY-----[redacted]; ls');
     });
+  });
+
+  test('thousands of like names stay apart, soon and with their values', () {
+    final watch = Stopwatch()..start();
+    final kept = approvalInput({
+      for (var i = 0; i < 4000; i++)
+        'customer_order_${'$i'.padLeft(6, '0')}_total_amount': 'v$i',
+    });
+    final value = kept.value! as Map<String, Object?>;
+    expect(value, hasLength(4000));
+    expect(value.values.last, 'v3999');
+    expect(jsonEncode(value).length, lessThan(4 * approvalInputLimit));
+    expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+  });
+
+  test('a cut never leaves half of a mark', () {
+    final text = List.filled(40, 'token=abc').join(' ');
+    for (var limit = 20; limit < 60; limit++) {
+      final shown = approvalText(text, limit: limit).text;
+      expect(
+        '['.allMatches(shown).length,
+        '[redacted]'.allMatches(shown).length,
+      );
+      expect(shown, isNot(contains('abc')));
+    }
   });
 
   test('a cut never leaves half of a character', () {

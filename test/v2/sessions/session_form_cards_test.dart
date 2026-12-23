@@ -453,6 +453,42 @@ void main() {
       expect(find.byKey(const ValueKey('form-submit-mcp')), findsOneWidget);
     });
 
+    testWidgets(
+      'a title without details is written out, and a cut one says so',
+      (tester) async {
+        await open([
+          _formRequest(
+            ref,
+            'mcp',
+            title: 'Allow \u202Esend?',
+            form: FormSpec(fields: const []),
+            subject: {'partial': true},
+          ),
+          _formRequest(
+            ref,
+            'ask',
+            title: 'Pick\u200B one',
+            form: FormSpec(
+              fields: [
+                FormField(
+                  key: 'a',
+                  kind: const OpenValue.known(FormFieldKind.string),
+                  title: 'Which?',
+                ),
+              ],
+            ),
+          ),
+        ]);
+        await pump(tester);
+        expect(find.text('Allow ⟨U+202E⟩send?'), findsOneWidget);
+        expect(find.text('Pick⟨U+200B⟩ one'), findsOneWidget);
+        expect(
+          find.text(V2LocalizationsEn().livePermissionPartial),
+          findsOneWidget,
+        );
+      },
+    );
+
     testWidgets('a question never repeats its input under its fields', (
       tester,
     ) async {

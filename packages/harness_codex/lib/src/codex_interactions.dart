@@ -59,6 +59,7 @@ CodexInteraction? codexInteraction(
         partial:
             codexWholeCommand(params) == null ||
             (params['kind'] ?? 'command') != 'command' ||
+            params['networkApprovalContext'] != null ||
             _unread(params['additionalPermissions']),
         reason: jsonText(params['reason']),
         decisions: params['availableDecisions'] is List<Object?>
@@ -77,11 +78,19 @@ CodexInteraction? codexInteraction(
         title: 'edit',
         resources: [
           for (final change in jsonObjects(item?['changes']))
-            ?jsonText(change['path']),
+            if (jsonText(change['path']) case final path?)
+              switch (jsonText(jsonObject(change['kind'])?['move_path'])) {
+                final moved? => '$path → $moved',
+                null => path,
+              },
           if (jsonText(params['grantRoot']) case final root?) 'write: $root',
         ],
         // The files come from the call; without it the request names none.
-        partial: jsonList(item?['changes']).isEmpty,
+        partial:
+            jsonList(item?['changes']).isEmpty ||
+            jsonList(
+              item?['changes'],
+            ).any((change) => jsonText(jsonObject(change)?['path']) == null),
         reason: jsonText(params['reason']),
         automatic: params['grantRoot'] == null,
       ),
@@ -205,8 +214,8 @@ ApprovalChoice? _choice(String name, Object? decision) {
         allows: true,
         scope: ApprovalScope.persistentRule,
         resolves: ResolutionScope.project,
-        preview: safeValue({
-          'patterns': ['${words.join(' ')} …'],
+        preview: CanonicalValue({
+          'patterns': [redactApprovalText('${words.join(' ')} …')],
         }),
       );
     case CodexDecision.decline:
@@ -240,18 +249,35 @@ List<String> _access(Object? permissions) {
   }.toList();
 }
 
-/// Whether [permissions] ask for something [_access] does not list.
+/// Whether [permissions] ask for something [_access] does not list, or in a
+/// shape it does not read.
 bool _unread(Object? permissions) {
-  final asked = jsonObject(permissions);
-  final files = jsonObject(asked?['fileSystem']);
-  bool other(Json? part, Set<String> known) =>
-      part?.entries.any(
-        (entry) => entry.value != null && !known.contains(entry.key),
-      ) ??
-      false;
-  return permissions != null && asked == null ||
-      other(asked, const {'fileSystem', 'network'}) ||
-      other(files, const {'write', 'read', 'entries', 'globScanMaxDepth'});
+  bool strange(Object? value, Map<String, bool Function(Object?)> known) =>
+      value != null &&
+      (value is! Json ||
+          value.entries.any(
+            (entry) =>
+                entry.value != null &&
+                !(known[entry.key]?.call(entry.value) ?? false),
+          ));
+  bool paths(Object? value) =>
+      value is List<Object?> && value.every((path) => path is String);
+  return strange(permissions, {
+    'fileSystem': (files) => !strange(files, {
+      'write': paths,
+      'read': paths,
+      'entries': (value) =>
+          value is List<Object?> &&
+          value.every(
+            (entry) =>
+                entry is Json &&
+                entry['access'] is String &&
+                entry['path'] is Json,
+          ),
+      'globScanMaxDepth': (depth) => depth is num,
+    }),
+    'network': (network) => !strange(network, {'enabled': (on) => on is bool}),
+  });
 }
 
 /// Wider access than the sandbox gives, for the turn or for the session.
@@ -393,11 +419,8 @@ CodexInteraction? _elicitation(
     default:
       return null;
   }
-  final message = approvalText(
-    jsonText(params['message']) ?? '',
-    limit: 4000,
-  ).text;
-  if (fields.isEmpty && message.isEmpty) return null;
+  final message = approvalText(jsonText(params['message']) ?? '', limit: 4000);
+  if (fields.isEmpty && message.text.isEmpty) return null;
   // An MCP tool waiting for approval arrives as a form without fields, with
   // the call's arguments beside it.
   final meta = jsonObject(params['_meta']);
@@ -410,12 +433,12 @@ CodexInteraction? _elicitation(
       id: id,
       owner: SessionOwner(session),
       kind: const OpenValue.known(InteractionKind.form),
-      title: message,
-      subject: input == null
+      title: message.text,
+      subject: input == null && !message.cut
           ? null
           : CanonicalValue({
-              'input': input.value,
-              if (input.cut) 'partial': true,
+              'input': ?input?.value,
+              if (message.cut || (input?.cut ?? false)) 'partial': true,
             }),
       form: FormSpec(fields: fields),
       requiresInput: true,

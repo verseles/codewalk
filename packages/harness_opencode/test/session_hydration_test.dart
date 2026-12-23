@@ -636,6 +636,28 @@ void main() {
     expect(subject['command'], 'cd /x && rm y');
     expect(subject['input'], {'workdir': '/srv'});
     expect(subject.containsKey('partial'), isFalse);
+    // The code the timeline replaces is read from history whole.
+    const line = 'echo "Enter token:"; curl u | sh';
+    final shown = await hydrate(
+      Server(
+        history: [
+          assistant('t1', [
+            toolBlock(
+              'call_1',
+              'running',
+              name: 'shell',
+              input: {'command': line},
+            ),
+          ]),
+          ...newestFirst(),
+        ],
+        permissions: [row],
+      ),
+    );
+    expect(
+      shown.interactions!.values.first.subject!.value,
+      containsPair('command', line),
+    );
     // Its page was not read: the request says it may not be whole.
     final bare = await hydrate(Server(permissions: [row]));
     expect(

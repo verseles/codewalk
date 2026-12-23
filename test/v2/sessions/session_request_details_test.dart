@@ -90,6 +90,23 @@ void main() {
       ('a lone return', 'rm x\recho ok', 'rm x⟨U+000D⟩echo ok'),
       ('a backspace', 'rm\b\bls', 'rm⟨U+0008⟩⟨U+0008⟩ls'),
       ('a line separator', 'a\u2028b', 'a⟨U+2028⟩b'),
+      ('a hard space', 'echo hi\u00A0# x ; rm', 'echo hi⟨U+00A0⟩# x ; rm'),
+      ('a wide space', 'a\u3000b\u2003c', 'a⟨U+3000⟩b⟨U+2003⟩c'),
+      (
+        'a run of selectors',
+        '😀\uFE01\uFE02\uFE0F',
+        '😀\uFE01⟨U+FE02⟩⟨U+FE0F⟩',
+      ),
+      (
+        'a run of joiners',
+        'é\u200D\u200D\u200Dé',
+        'é⟨U+200D⟩⟨U+200D⟩⟨U+200D⟩é',
+      ),
+      (
+        'a return before a line break',
+        'echo a \\\r\nrm -rf x',
+        'echo a \\⟨U+000D⟩\nrm -rf x',
+      ),
       ('half a character', 'a\uD800b', 'a⟨U+D800⟩b'),
     ]) {
       test(name, () => expect(requestText(text), shown));
@@ -104,7 +121,9 @@ void main() {
       ]) {
         expect(requestText(text), text);
       }
-      expect(requestText('a\r\nb'), 'a\nb');
+      expect(requestText('👩\u200D❤\uFE0F\u200D👨'), '👩\u200D❤\uFE0F\u200D👨');
+      // Words for a person keep their typography.
+      expect(requestText('a\r\nb\u00A0?', prose: true), 'a\nb ?');
     });
 
     test('in every part of a request', () {
@@ -179,6 +198,17 @@ void main() {
       }
     });
 
+    test('are not seen in the syntax around an argument', () {
+      final details = _details({
+        'input': {'element': 'Password:', 'text': 'token = '},
+      });
+      expect(
+        details.input!.text,
+        '{\n  "element": "Password:",\n  "text": "token = "\n}',
+      );
+      expect(details.redacted, isFalse);
+    });
+
     test('one that takes the rest of its text takes only its argument', () {
       final input = _details({
         'input': {
@@ -188,6 +218,7 @@ void main() {
           'path': '/etc/passwd',
         },
       }).input!.text;
+      expect(input, contains('"note": "the token:"'));
       expect(input, contains('"force": true'));
       expect(input, contains('"path": "/etc/passwd"'));
     });
@@ -230,6 +261,15 @@ void main() {
         'resources': ['src/a\nsrc/b', 'c'],
       }).resources!.text,
       'src/a\n    src/b\nc',
+    );
+  });
+
+  test('two names that read the same both stay', () {
+    expect(
+      _details({
+        'input': {'a\u200B': 1, 'a⟨U+200B⟩': 2},
+      }).input!.text,
+      '{\n  "a⟨U+200B⟩": 1,\n  "a⟨U+200B⟩": 2\n}',
     );
   });
 
@@ -296,6 +336,27 @@ void main() {
       expect(at(input, 'שלום'), greaterThan(at(input, 'עולם')));
     });
 
+    test('of a command or a path in the arguments never swap', () {
+      for (final (subject, first, second) in [
+        ({'command': 'mv א ב'}, 'א', 'ב'),
+        (
+          {
+            'steps': [
+              {
+                'args': ['mv אב גד'],
+              },
+            ],
+          },
+          'אב',
+          'גד',
+        ),
+        ({'paths': 'אב גד'}, 'אב', 'גד'),
+      ]) {
+        final input = _details({'input': subject}).input!.text;
+        expect(at(input, first), lessThan(at(input, second)));
+      }
+    });
+
     test('leave other text alone', () {
       expect(isolateRightToLeft('ls -la é 漢字'), 'ls -la é 漢字');
     });
@@ -351,15 +412,37 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a title that alone names the tool is never clipped', (
+    tester,
+  ) async {
+    int? lines(WidgetTester tester) => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byType(RequestTitle),
+            matching: find.byType(Text),
+          ),
+        )
+        .maxLines;
+    await _pump(
+      tester,
+      _details({
+        'input': {'a': 1},
+      }, title: 'Allow ${'long ' * 200}server to run send?'),
+    );
+    expect(lines(tester), isNull);
+    await _pump(tester, _details({'tool': 'Bash', 'command': 'ls'}));
+    expect(lines(tester), 3);
+  });
+
   testWidgets('says what is missing and what was replaced', (tester) async {
     await _pump(
       tester,
       _details({
-        'command': 'echo -----BEGIN PRIVATE KEY-----; rm -rf ~',
+        'command': 'echo token=hunter2hunter2; rm -rf ~',
         'partial': true,
       }),
     );
-    expect(_shown(tester, 'command'), 'echo [redacted]');
+    expect(_shown(tester, 'command'), 'echo token=[redacted]; rm -rf ~');
     expect(find.text(_l10n.livePermissionPartial), findsOneWidget);
     expect(find.text(_l10n.livePermissionRedacted), findsOneWidget);
   });

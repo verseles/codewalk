@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'approval_text.dart';
 import 'credential_text.dart';
 
 /// Stands where a request's text or arguments were left out for their size.
@@ -24,7 +25,7 @@ const _keyLimit = 200;
   int limit = approvalInputLimit,
 }) {
   final bounds = _Bounds();
-  final result = bounds.copy(value, limit, 0);
+  final result = bounds.copy(_redacted(value, 0), limit, 0);
   return (value: result, cut: bounds.cut);
 }
 
@@ -34,9 +35,53 @@ const _keyLimit = 200;
   int limit = approvalInputLimit,
 }) {
   final bounds = _Bounds();
-  final result = bounds.text(text, limit);
+  final result = bounds.text(redactApprovalText(text), limit);
   return (text: result, cut: bounds.cut);
 }
+
+/// [value] without the credentials in its texts and under their names; names
+/// themselves are redacted when they are kept. A credential's own fields stay
+/// named, and a flag or an absent value is shown: it holds none, and it may
+/// change what runs.
+Object? _redacted(Object? value, int depth, {bool secret = false}) {
+  if (depth > _depthLimit) return value;
+  switch (value) {
+    case final String text:
+      return secret ? redactCredentialValue(text) : redactApprovalText(text);
+    case num() when secret:
+      return credentialRedaction;
+    case final List<Object?> list:
+      return [
+        for (final (index, entry) in list.indexed)
+          _redacted(
+            entry,
+            depth + 1,
+            secret: secret || index > 0 && _follows(list[index - 1], entry),
+          ),
+      ];
+    case final Map<String, Object?> map:
+      return {
+        for (final MapEntry(:key, :value) in map.entries)
+          key: _redacted(
+            value,
+            depth + 1,
+            secret: secret || isCredentialName(key),
+          ),
+      };
+    default:
+      return value;
+  }
+}
+
+final _flag = RegExp(r'^--?(?!no-)[A-Za-z][A-Za-z0-9_-]*$');
+
+/// Whether [value] belongs to the credential flag [before] it: a command given
+/// as a list keeps the two apart.
+bool _follows(Object? before, Object? value) =>
+    before is String &&
+    _flag.hasMatch(before) &&
+    isCredentialName(before) &&
+    !(value is String && value.startsWith('--'));
 
 final class _Bounds {
   bool cut = false;
@@ -46,20 +91,31 @@ final class _Bounds {
     return approvalCut;
   }
 
-  String text(String full, int limit) {
-    if (full.length <= max(limit, credentialRedaction.length)) {
-      return redactCredentialText(full);
+  /// The two ends of [redacted], which holds no credential any more.
+  String text(String redacted, int limit) {
+    if (redacted.length <= max(limit, credentialRedaction.length)) {
+      return redacted;
     }
-    // The whole source is redacted for each end, so no credential crosses a
-    // cut, and neither end is half of a surrogate pair.
     var head = max(0, limit) ~/ 2;
-    var tail = full.length - head;
-    if (head > 0 && (full.codeUnitAt(head - 1) & 0xFC00) == 0xD800) head--;
-    if (tail < full.length && (full.codeUnitAt(tail) & 0xFC00) == 0xDC00) {
+    var tail = redacted.length - head;
+    // Neither end is half of a mark or of a surrogate pair.
+    final first = _markAround(redacted, head);
+    if (first != null) head = first + credentialRedaction.length;
+    final last = _markAround(redacted, tail);
+    if (last != null) tail = last;
+    if (head >= tail) return redacted;
+    if (head > 0 && (redacted.codeUnitAt(head - 1) & 0xFC00) == 0xD800) head--;
+    if (tail < redacted.length &&
+        (redacted.codeUnitAt(tail) & 0xFC00) == 0xDC00) {
       tail++;
     }
-    return '${redactCredentialSlice(full, 0, head)}$_mark'
-        '${redactCredentialSlice(full, tail, full.length)}';
+    return '${redacted.substring(0, head)}$_mark${redacted.substring(tail)}';
+  }
+
+  static int? _markAround(String text, int at) {
+    final from = max(0, at - credentialRedaction.length + 1);
+    final start = text.indexOf(credentialRedaction, from);
+    return start >= 0 && start < at ? start : null;
   }
 
   Object? copy(Object? value, int budget, int depth) {
@@ -73,41 +129,47 @@ final class _Bounds {
       case List<Object?>() when value.isEmpty:
         return const <Object?>[];
       case List<Object?>():
-        final children = _redactFlagValues(value);
         final plan = _share([
-          for (final child in children) _cost(child, depth + 1),
+          for (final child in value) _cost(child, depth + 1),
         ], budget);
         if (plan == null || depth >= _depthLimit) return _mark;
         return [
           for (final (index, share) in plan)
-            index == null ? _mark : copy(children[index], share, depth + 1),
+            index == null ? _mark : copy(value[index], share, depth + 1),
         ];
       case Map<String, Object?>() when value.isEmpty:
         return const <String, Object?>{};
       case Map<String, Object?>():
-        final entries = [
-          for (final MapEntry(:key, :value) in value.entries)
-            (key, _shownValue(key, value)),
+        final entries = value.entries.toList();
+        final costs = [
+          for (final MapEntry(:key, :value) in entries)
+            _keyLength(key) + _cost(value, depth + 1),
         ];
-        final plan = _share([
-          for (final (key, child) in entries)
-            _keyLength(key) + _cost(child, depth + 1),
-        ], budget);
+        final plan = _share(costs, budget);
         if (plan == null || depth >= _depthLimit) return _mark;
         final result = <String, Object?>{};
+        final repeats = <String, int>{};
         for (final (index, share) in plan) {
-          var name = index == null
+          final entry = index == null ? null : entries[index];
+          final whole = index != null && share >= costs[index];
+          final base = entry == null
               ? _mark
-              : text(entries[index].$1, min(_keyLimit, share));
+              : text(
+                  redactApprovalText(entry.key),
+                  min(_keyLimit, whole ? _keyLimit : share ~/ 2),
+                );
           // Two names may read the same once cut or redacted.
+          var name = base;
           while (result.containsKey(name)) {
-            name = '$name$_mark';
+            final repeat = (repeats[base] ?? 1) + 1;
+            repeats[base] = repeat;
+            name = '$base$_mark$repeat';
           }
-          result[name] = index == null
+          result[name] = entry == null
               ? _mark
               : copy(
-                  entries[index].$2,
-                  share - _keyLength(entries[index].$1),
+                  entry.value,
+                  share - (whole ? _keyLength(entry.key) : base.length),
                   depth + 1,
                 );
         }
@@ -122,15 +184,14 @@ int _keyLength(String key) => min(key.length, _keyLimit);
 
 int _cost(Object? value, int depth) => switch (value) {
   final String text => _nodeCost + text.length,
-  final List<Object?> list when depth < _depthLimit => _redactFlagValues(
-    list,
-  ).fold(_nodeCost, (total, child) => total + _cost(child, depth + 1)),
+  final List<Object?> list when depth < _depthLimit => list.fold(
+    _nodeCost,
+    (total, child) => total + _cost(child, depth + 1),
+  ),
   final Map<String, Object?> map when depth < _depthLimit => map.entries.fold(
     _nodeCost,
     (total, entry) =>
-        total +
-        _keyLength(entry.key) +
-        _cost(_shownValue(entry.key, entry.value), depth + 1),
+        total + _keyLength(entry.key) + _cost(entry.value, depth + 1),
   ),
   _ => _nodeCost,
 };
@@ -167,45 +228,3 @@ List<(int?, int)>? _share(List<int> costs, int budget) {
     if (kept.last != costs.length - 1) (null, 0),
   ];
 }
-
-/// [value] unless its [key] says it is a credential. A flag or an absent value
-/// is shown: it holds none, and it may change what runs.
-Object? _shownValue(String key, Object? value) =>
-    value != null && value is! bool && _credentialName(key)
-    ? credentialRedaction
-    : value;
-
-bool _credentialName(String key) {
-  final name = key.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
-  return _credentialNames.any(name.endsWith);
-}
-
-const _credentialNames = [
-  'password',
-  'passwd',
-  'secret',
-  'token',
-  'apikey',
-  'authorization',
-  'cookie',
-  'privatekey',
-  'secretaccesskey',
-];
-
-final _flag = RegExp(r'^--?[A-Za-z][A-Za-z0-9_-]*$');
-
-/// A command given as a list keeps a flag and its value apart: the value after
-/// `--token` goes, as it does in one line of text.
-List<Object?> _redactFlagValues(List<Object?> list) => [
-  for (final (index, value) in list.indexed)
-    if (index > 0 &&
-        value is String &&
-        !_flag.hasMatch(value) &&
-        switch (list[index - 1]) {
-          final String flag => _flag.hasMatch(flag) && _credentialName(flag),
-          _ => false,
-        })
-      credentialRedaction
-    else
-      value,
-];

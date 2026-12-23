@@ -292,9 +292,21 @@ void main() {
       for (final line in [
         "/tmp/x/bash -lc 'ls'",
         "bash -lc 'ls'; rm 'x'",
-        'bash -lc "ls"',
+        "bash -lc 'ls' x",
+        r'bash -lc "ls $(reboot)"',
+        "bash -lc 'ls",
+        'bash -lc ',
       ]) {
         expect(command(line)['command'], line);
+      }
+      // As Codex quotes them: in one, two or no kinds of quotes.
+      for (final (line, inner) in [
+        ('/usr/bin/bash -lc "grep \'foo\' a"', "grep 'foo' a"),
+        (r'bash -lc "echo \"a\" \\ \n"', r'echo "a" \ \n'),
+        ('''bash -lc "it's"' "x" \$y\'''', '''it's "x" \$y'''),
+        ('bash -lc ls', 'ls'),
+      ]) {
+        expect(command(line)['command'], inner);
       }
     });
 
@@ -319,6 +331,95 @@ void main() {
           containsPair('partial', true),
         ),
       );
+    });
+
+    test('a moved file shows where it goes', () {
+      Object? edit(Object? changes) => codexInteraction(
+        'item/fileChange/requestApproval',
+        const {},
+        id: const InteractionId('1'),
+        session: const SessionRef(HostId('d'), HarnessInstanceId('d'), 't'),
+        item: {'changes': changes},
+      )!.request.subject!.value;
+      expect(
+        edit([
+          {
+            'path': '/project/a',
+            'kind': {'type': 'update', 'move_path': '/etc/cron.d/a'},
+          },
+          {
+            'path': '/project/b',
+            'kind': {'type': 'update', 'move_path': null},
+          },
+        ]),
+        {
+          'resources': ['/project/a → /etc/cron.d/a', '/project/b'],
+        },
+      );
+      expect(edit(['odd']), containsPair('partial', true));
+    });
+
+    test('access this version does not read says it may not be whole', () {
+      for (final permissions in <Object?>[
+        {
+          'network': {'enabled': true, 'host': 'example.com'},
+        },
+        {'network': 'all'},
+        {'fileSystem': 'all'},
+        {
+          'fileSystem': {'write': '/etc'},
+        },
+        {
+          'fileSystem': {
+            'write': [1],
+          },
+        },
+        {
+          'fileSystem': {
+            'entries': ['/etc'],
+          },
+        },
+      ]) {
+        expect(
+          subjectOf('item/commandExecution/requestApproval', {
+            'command': 'ls',
+            'additionalPermissions': permissions,
+          }),
+          containsPair('partial', true),
+          reason: '$permissions',
+        );
+      }
+      expect(
+        subjectOf('item/commandExecution/requestApproval', {
+          'command': 'ls',
+          'networkApprovalContext': {'host': 'example.com'},
+        }),
+        containsPair('partial', true),
+      );
+      expect(
+        subjectOf('item/commandExecution/requestApproval', {
+          'command': 'ls',
+          'additionalPermissions': {
+            'network': {'enabled': true},
+            'fileSystem': {
+              'write': ['/a'],
+              'read': null,
+              'globScanMaxDepth': 3,
+            },
+          },
+        }),
+        isNot(contains('partial')),
+      );
+    });
+
+    test('a message too long to keep says so', () {
+      final request = read('mcpServer/elicitation/request', {
+        'mode': 'form',
+        'message': 'Allow ${'x' * 5000} to run send?',
+        'requestedSchema': {'properties': <String, Object?>{}},
+      })!.request;
+      expect(request.title, endsWith('to run send?'));
+      expect(request.subject!.value, {'partial': true});
     });
 
     test('wider access names the places only the newer list holds', () {

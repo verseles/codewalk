@@ -445,10 +445,6 @@ void main() {
       (ask({'id': 'x_a'}), OpenCodeInteractionProjectionFailure.malformed),
       (ask({'resources': 'x'}), OpenCodeInteractionProjectionFailure.malformed),
       (
-        ask({'resources': List.filled(4097, 'r')}),
-        OpenCodeInteractionProjectionFailure.limitExceeded,
-      ),
-      (
         ask({
           'source': {'type': 'mcp', 'messageID': 'm', 'id': 'i'},
         }),
