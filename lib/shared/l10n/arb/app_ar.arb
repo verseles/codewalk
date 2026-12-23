@@ -3156,5 +3156,113 @@
   "turnRewindFilesConfirm": "استعادة الملفات",
   "@turnRewindFilesConfirm": {
     "description": "File-only undo confirmation"
+  },
+  "attentionTitle": "الإشعارات",
+  "@attentionTitle": {
+    "description": "Settings section of the system notifications (#309)"
+  },
+  "attentionDescription": "اختر متى يُشعرك CodeWalk بشأن محادثة.",
+  "@attentionDescription": {
+    "description": "What the Notifications section chooses"
+  },
+  "attentionKindApproval": "طلبات الموافقة",
+  "@attentionKindApproval": {
+    "description": "Kind of notification: a permission or plan waits"
+  },
+  "attentionKindQuestion": "الأسئلة",
+  "@attentionKindQuestion": {
+    "description": "Kind of notification: a question or form waits"
+  },
+  "attentionKindFailed": "الأخطاء",
+  "@attentionKindFailed": {
+    "description": "Kind of notification: a turn failed"
+  },
+  "attentionKindFinished": "الإجابات المكتملة",
+  "@attentionKindFinished": {
+    "description": "Kind of notification: a turn ended"
+  },
+  "attentionModeSound": "بصوت",
+  "@attentionModeSound": {
+    "description": "A kind of notification arrives with sound"
+  },
+  "attentionModeSilent": "صامتة",
+  "@attentionModeSilent": {
+    "description": "A kind of notification arrives without sound"
+  },
+  "attentionModeOff": "متوقفة",
+  "@attentionModeOff": {
+    "description": "A kind of notification does not arrive"
+  },
+  "attentionAllow": "السماح بالإشعارات",
+  "@attentionAllow": {
+    "description": "Button that asks for the permission to notify"
+  },
+  "attentionAllowInfo": "يحتاج CodeWalk إلى إذنك لإشعارك.",
+  "@attentionAllowInfo": {
+    "description": "Shown while the permission was not asked for"
+  },
+  "attentionDenied": "إعدادات النظام تحظر إشعارات CodeWalk.",
+  "@attentionDenied": {
+    "description": "Shown when the system blocks the notifications"
+  },
+  "attentionDeniedBrowser": "يحظر هذا المتصفح إشعارات CodeWalk. اسمح بها في إعداداته لهذا الموقع.",
+  "@attentionDeniedBrowser": {
+    "description": "Shown when the browser blocks the notifications"
+  },
+  "attentionOpenSettings": "فتح إعدادات النظام",
+  "@attentionOpenSettings": {
+    "description": "Opens the app's notification settings of the system"
+  },
+  "attentionUnavailable": "لا توجد خدمة إشعارات في هذا النظام الآن، لذلك لا يمكن عرض أي شيء.",
+  "@attentionUnavailable": {
+    "description": "Shown when the system has no notification service"
+  },
+  "attentionPhoneBrowser": "لا يستطيع متصفح الهاتف عرض إشعارات CodeWalk. استخدم تطبيق Android أو جهاز كمبيوتر.",
+  "@attentionPhoneBrowser": {
+    "description": "Shown in a phone's browser, which cannot notify"
+  },
+  "attentionSoundsInSystem": "النغمات والاهتزاز في إعدادات Android",
+  "@attentionSoundsInSystem": {
+    "description": "Opens Android's settings, where each kind has its tone and vibration"
+  },
+  "attentionLimitAndroid": "تصل الإشعارات فقط أثناء فتح CodeWalk. قد يوقفه Android مؤقتًا بعد وقت قصير من مغادرتك، فتتوقف حتى تعود.",
+  "@attentionLimitAndroid": {
+    "description": "When notifications arrive on Android"
+  },
+  "attentionLimitDesktop": "تصل الإشعارات أثناء تشغيل CodeWalk، حتى وهو مصغّر.",
+  "@attentionLimitDesktop": {
+    "description": "When notifications arrive on a computer"
+  },
+  "attentionLimitBrowser": "تصل الإشعارات ما دام لسان CodeWalk مفتوحًا.",
+  "@attentionLimitBrowser": {
+    "description": "When notifications arrive in a browser"
+  },
+  "attentionLimitReported": "المحادثة التي لم تفتحها هنا لا تُشعرك إلا عندما يبلّغ خادمها عنها.",
+  "@attentionLimitReported": {
+    "description": "Which conversations notify"
+  },
+  "attentionNeedsApproval": "تحتاج إلى موافقتك",
+  "@attentionNeedsApproval": {
+    "description": "Text of a notification: a permission or plan waits"
+  },
+  "attentionHasQuestion": "لديها سؤال لك",
+  "@attentionHasQuestion": {
+    "description": "Text of a notification: a question or form waits"
+  },
+  "attentionStoppedWithError": "توقفت بسبب خطأ",
+  "@attentionStoppedWithError": {
+    "description": "Text of a notification: the turn failed"
+  },
+  "attentionFinished": "اكتملت",
+  "@attentionFinished": {
+    "description": "Text of a notification: the turn ended well"
+  },
+  "attentionTurnEnded": "انتهى الدور",
+  "@attentionTurnEnded": {
+    "description": "Text of a notification: the turn ended and the server did not say how"
+  },
+  "attentionOpen": "فتح",
+  "@attentionOpen": {
+    "description": "Name of the action a tap on a notification runs"
   }
 }

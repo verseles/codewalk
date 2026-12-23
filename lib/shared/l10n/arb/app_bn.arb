@@ -3157,5 +3157,113 @@
   "turnRewindFilesConfirm": "ফাইল পুনরুদ্ধার করুন",
   "@turnRewindFilesConfirm": {
     "description": "File-only undo confirmation"
+  },
+  "attentionTitle": "বিজ্ঞপ্তি",
+  "@attentionTitle": {
+    "description": "Settings section of the system notifications (#309)"
+  },
+  "attentionDescription": "কোনো কথোপকথন সম্পর্কে CodeWalk কখন আপনাকে জানাবে তা বেছে নিন।",
+  "@attentionDescription": {
+    "description": "What the Notifications section chooses"
+  },
+  "attentionKindApproval": "অনুমোদনের অনুরোধ",
+  "@attentionKindApproval": {
+    "description": "Kind of notification: a permission or plan waits"
+  },
+  "attentionKindQuestion": "প্রশ্ন",
+  "@attentionKindQuestion": {
+    "description": "Kind of notification: a question or form waits"
+  },
+  "attentionKindFailed": "ত্রুটি",
+  "@attentionKindFailed": {
+    "description": "Kind of notification: a turn failed"
+  },
+  "attentionKindFinished": "সম্পূর্ণ উত্তর",
+  "@attentionKindFinished": {
+    "description": "Kind of notification: a turn ended"
+  },
+  "attentionModeSound": "শব্দ",
+  "@attentionModeSound": {
+    "description": "A kind of notification arrives with sound"
+  },
+  "attentionModeSilent": "নীরব",
+  "@attentionModeSilent": {
+    "description": "A kind of notification arrives without sound"
+  },
+  "attentionModeOff": "বন্ধ",
+  "@attentionModeOff": {
+    "description": "A kind of notification does not arrive"
+  },
+  "attentionAllow": "বিজ্ঞপ্তির অনুমতি দিন",
+  "@attentionAllow": {
+    "description": "Button that asks for the permission to notify"
+  },
+  "attentionAllowInfo": "আপনাকে জানাতে CodeWalk-এর আপনার অনুমতি দরকার।",
+  "@attentionAllowInfo": {
+    "description": "Shown while the permission was not asked for"
+  },
+  "attentionDenied": "সিস্টেম সেটিংস CodeWalk-এর বিজ্ঞপ্তি আটকে দিচ্ছে।",
+  "@attentionDenied": {
+    "description": "Shown when the system blocks the notifications"
+  },
+  "attentionDeniedBrowser": "এই ব্রাউজার CodeWalk-এর বিজ্ঞপ্তি আটকে দিচ্ছে। এই সাইটের জন্য ব্রাউজারের সেটিংসে অনুমতি দিন।",
+  "@attentionDeniedBrowser": {
+    "description": "Shown when the browser blocks the notifications"
+  },
+  "attentionOpenSettings": "সিস্টেম সেটিংস খুলুন",
+  "@attentionOpenSettings": {
+    "description": "Opens the app's notification settings of the system"
+  },
+  "attentionUnavailable": "এই সিস্টেমে এখন কোনো বিজ্ঞপ্তি পরিষেবা নেই, তাই কিছু দেখানো যাচ্ছে না।",
+  "@attentionUnavailable": {
+    "description": "Shown when the system has no notification service"
+  },
+  "attentionPhoneBrowser": "ফোনের ব্রাউজার CodeWalk-এর বিজ্ঞপ্তি দেখাতে পারে না। Android অ্যাপ বা কম্পিউটার ব্যবহার করুন।",
+  "@attentionPhoneBrowser": {
+    "description": "Shown in a phone's browser, which cannot notify"
+  },
+  "attentionSoundsInSystem": "Android সেটিংসে টোন ও কম্পন",
+  "@attentionSoundsInSystem": {
+    "description": "Opens Android's settings, where each kind has its tone and vibration"
+  },
+  "attentionLimitAndroid": "CodeWalk খোলা থাকলেই কেবল বিজ্ঞপ্তি আসে। আপনি বেরিয়ে যাওয়ার অল্প পরেই Android এটি থামিয়ে দিতে পারে, আর আপনি ফেরা পর্যন্ত বিজ্ঞপ্তি বন্ধ থাকে।",
+  "@attentionLimitAndroid": {
+    "description": "When notifications arrive on Android"
+  },
+  "attentionLimitDesktop": "CodeWalk চলার সময় বিজ্ঞপ্তি আসে, মিনিমাইজ করা থাকলেও।",
+  "@attentionLimitDesktop": {
+    "description": "When notifications arrive on a computer"
+  },
+  "attentionLimitBrowser": "CodeWalk-এর একটি ট্যাব খোলা থাকলে বিজ্ঞপ্তি আসে।",
+  "@attentionLimitBrowser": {
+    "description": "When notifications arrive in a browser"
+  },
+  "attentionLimitReported": "আপনি এখানে খোলেননি এমন কথোপকথন কেবল তার সার্ভার জানালেই বিজ্ঞপ্তি দেয়।",
+  "@attentionLimitReported": {
+    "description": "Which conversations notify"
+  },
+  "attentionNeedsApproval": "আপনার অনুমোদন দরকার",
+  "@attentionNeedsApproval": {
+    "description": "Text of a notification: a permission or plan waits"
+  },
+  "attentionHasQuestion": "আপনার জন্য একটি প্রশ্ন আছে",
+  "@attentionHasQuestion": {
+    "description": "Text of a notification: a question or form waits"
+  },
+  "attentionStoppedWithError": "ত্রুটির কারণে থেমে গেছে",
+  "@attentionStoppedWithError": {
+    "description": "Text of a notification: the turn failed"
+  },
+  "attentionFinished": "সম্পূর্ণ হয়েছে",
+  "@attentionFinished": {
+    "description": "Text of a notification: the turn ended well"
+  },
+  "attentionTurnEnded": "পালা শেষ হয়েছে",
+  "@attentionTurnEnded": {
+    "description": "Text of a notification: the turn ended and the server did not say how"
+  },
+  "attentionOpen": "খুলুন",
+  "@attentionOpen": {
+    "description": "Name of the action a tap on a notification runs"
   }
 }

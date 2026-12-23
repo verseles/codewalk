@@ -1,0 +1,479 @@
+import 'dart:async';
+
+import 'package:codewalk/shared/attention/attention.dart';
+import 'package:codewalk/shared/sessions/session_actions.dart';
+import 'package:codewalk/shared/sessions/session_activity.dart';
+import 'package:codewalk/shared/sessions/session_catalog_source.dart';
+import 'package:codewalk/shared/sessions/session_live_source.dart';
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'attention_fakes.dart';
+
+SessionRef _ref(String id) => SessionRef(
+  const HostId('profile_a'),
+  const HarnessInstanceId('profile_a'),
+  'ses_$id',
+);
+
+SessionAsk _listed(SessionRef asker, String id) => SessionAsk(
+  InteractionKind.permission,
+  request: askOf(asker, id),
+  directory: AttentionRig.work,
+);
+
+WorkItem _work(SessionRef parent, SessionRef child, WorkStatus status) =>
+    WorkItem(
+      id: WorkId(child.nativeId),
+      owner: SessionOwner(child, origin: parent),
+      child: child,
+      parent: parent,
+      status: OpenValue.known(status),
+      completionScope: const OpenValue.known(CompletionScope.child),
+    );
+
+void main() {
+  Future<AttentionRig> start(
+    WidgetTester tester, {
+    FakeNoticePort? port,
+    List<SessionSummary> Function(AttentionRig rig)? rows,
+    SessionActivity? activity,
+  }) async {
+    final rig = AttentionRig(tester, port: port);
+    addTearDown(rig.dispose);
+    await rig.start(
+      rows ?? (rig) => [rig.row('one'), rig.row('two')],
+      activity:
+          activity ?? const SessionActivity(running: {}, waiting: {}, asks: {}),
+    );
+    return rig;
+  }
+
+  testWidgets('a request of a conversation that is not open notifies once', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final one = _ref('one');
+    await rig.activity(
+      asks: {
+        one: [_listed(one, 'per_1')],
+      },
+    );
+    await rig.wait();
+    final notice = rig.port.shown.single;
+    expect(notice.kind, AttentionKind.approval);
+    expect(notice.title, 'Title of one');
+    expect(notice.body, 'Needs your approval');
+    expect(notice.route, '/s/profile_a/ses_one');
+    expect(notice.sound, isTrue);
+    expect(rig.attention.pending.values.single.request!.id.value, 'per_1');
+
+    // The location fails and answers again: the same request.
+    await rig.activity(directories: {'/elsewhere'});
+    await rig.wait();
+    expect(rig.port.onScreen, hasLength(1));
+    await rig.activity(
+      asks: {
+        one: [_listed(one, 'per_1')],
+      },
+    );
+    await rig.wait();
+    expect(rig.port.shown, hasLength(1));
+
+    // A tap opens the conversation and answers nothing.
+    rig.port.tap(notice);
+    expect(rig.opened, ['/s/profile_a/ses_one']);
+    rig.attention.locationChanged('/s/profile_a/ses_one');
+    await rig.wait(1);
+    expect(rig.port.onScreen, isEmpty);
+    expect(rig.attention.pending, hasLength(1));
+  });
+
+  testWidgets('what waited at the start is silent, and so is Auto-approve', (
+    tester,
+  ) async {
+    final one = _ref('one');
+    final rig = await start(
+      tester,
+      activity: SessionActivity(
+        running: const {},
+        waiting: {one},
+        asks: {
+          one: [_listed(one, 'per_0')],
+        },
+      ),
+    );
+    await rig.wait();
+    expect(rig.port.shown, isEmpty);
+
+    final handle = await rig.open(rig.row('two'));
+    rig.show(handle, asks: [askOf(handle.session, 'per_1')]);
+    await rig.wait(1);
+    rig.show(handle);
+    await rig.wait(5);
+    expect(rig.port.shown, isEmpty);
+  });
+
+  testWidgets('focus decides: shown, behind, blurred and on Android', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final handle = await rig.open(rig.row('one'));
+    rig.attention.locationChanged('/s/profile_a/ses_one');
+    var turn = 0;
+    final items = <TimelineItem>[];
+    Future<int> end() async {
+      final before = rig.port.shown.length;
+      rig.show(handle, items: items, execution: running);
+      await rig.wait(1);
+      items.add(outcomeOf(handle.session, 'out_${turn++}'));
+      rig.show(handle, items: [...items]);
+      await rig.wait();
+      return rig.port.shown.length - before;
+    }
+
+    expect(await end(), 0, reason: 'in front of the user');
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    rig.attention.lifecycle(AppLifecycleState.inactive);
+    final blurred = await end();
+    debugDefaultTargetPlatformOverride = null;
+    expect(blurred, 1, reason: 'a window without focus');
+    // Focus back on the conversation takes it away.
+    rig.attention.lifecycle(AppLifecycleState.resumed);
+    await rig.wait(1);
+    expect(rig.port.onScreen, isEmpty);
+    rig.attention.lifecycle(AppLifecycleState.hidden);
+    expect(await end(), 1);
+    rig.attention
+      ..lifecycle(AppLifecycleState.resumed)
+      ..locationChanged('/s/profile_a/ses_two');
+    expect(await end(), 1, reason: 'another conversation is in front');
+    // Tests run as Android: the notification shade is open over it.
+    rig.attention
+      ..locationChanged('/s/profile_a/ses_one')
+      ..lifecycle(AppLifecycleState.inactive);
+    expect(await end(), 0);
+  });
+
+  testWidgets('each end says how the turn ended', (tester) async {
+    final rig = await start(tester);
+    final handle = await rig.open(rig.row('one'));
+    rig.show(handle, execution: running);
+    await rig.wait(1);
+    final failed = outcomeOf(handle.session, 'a', kind: OutcomeKind.failed);
+    rig.show(handle, items: [failed]);
+    await rig.wait();
+    expect(rig.port.shown.single.body, 'Stopped with an error');
+    // A new turn takes it back; one the user interrupts says nothing.
+    rig.show(handle, items: [failed], execution: running);
+    await rig.wait(1);
+    expect(rig.port.onScreen, isEmpty);
+    final stopped = outcomeOf(
+      handle.session,
+      'b',
+      kind: OutcomeKind.interrupted,
+    );
+    rig.show(handle, items: [failed, stopped]);
+    await rig.wait();
+    expect(rig.port.shown, hasLength(1));
+  });
+
+  testWidgets('a row tells an end that no view shows', (tester) async {
+    final rig = await start(
+      tester,
+      rows: (rig) => [rig.row('one', idleMinute: 1), rig.row('two')],
+    );
+    rig.unread(rig.row('one'));
+    await rig.rows([rig.row('one', idleMinute: 2), rig.row('two')]);
+    await rig.wait(4);
+    expect(rig.port.shown.single.body, 'Finished');
+    // Read on another device.
+    rig.unread(rig.row('one'), SessionViewState.read);
+    await rig.rows([rig.row('one', idleMinute: 2), rig.row('two')]);
+    await rig.wait();
+    expect(rig.port.onScreen, isEmpty);
+  });
+
+  testWidgets('a finished conversation waits for its sub-agents', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final handle = await rig.open(rig.row('one'));
+    final child = _ref('child');
+    rig.show(handle, execution: running);
+    await rig.wait(1);
+    final ended = [outcomeOf(handle.session, 'a')];
+    rig.show(
+      handle,
+      items: ended,
+      work: [_work(handle.session, child, WorkStatus.running)],
+    );
+    await rig.wait(6);
+    expect(rig.port.shown, isEmpty);
+
+    // A deeper one runs still, which only the server's list tells.
+    final deeper = _ref('deeper');
+    await rig.activity(running: {deeper});
+    rig.show(
+      handle,
+      items: ended,
+      work: [_work(handle.session, child, WorkStatus.completed)],
+    );
+    await rig.wait(4);
+    expect(rig.port.shown, isEmpty);
+    final (ref, read) = rig.source.reads.last;
+    expect(ref, deeper);
+    read.completion.complete(rig.row('deeper', parent: 'child'));
+    await rig.wait(1);
+    rig.source.reads.last.$2.completion.complete(
+      rig.row('child', parent: 'one'),
+    );
+    await rig.wait(6);
+    expect(rig.port.shown, isEmpty);
+    await rig.activity();
+    await rig.wait(4);
+    expect(rig.port.shown.single.kind, AttentionKind.finished);
+  });
+
+  testWidgets('a sub-agent\'s request leads to where it is answered', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final one = _ref('one');
+    final child = _ref('child');
+    final deeper = _ref('deeper');
+    final handle = await rig.open(rig.row('one'));
+    rig.show(handle, asks: [askOf(child, 'per_1', origin: one)]);
+    await rig.wait();
+    expect(rig.port.shown.single.route, '/s/profile_a/ses_one');
+    expect(rig.port.shown.single.title, 'Title of one');
+
+    // The list names one that no view holds: its parents are read.
+    await rig.activity(
+      asks: {
+        deeper: [_listed(deeper, 'per_2')],
+      },
+    );
+    await rig.wait(5);
+    expect(rig.port.shown, hasLength(1), reason: 'the parent is not known');
+    for (final (ref, read) in [...rig.source.reads]) {
+      if (ref == deeper && !read.completion.isCompleted) {
+        read.completion.complete(rig.row('deeper', parent: 'child'));
+      }
+    }
+    await rig.wait(1);
+    expect(rig.port.shown.last.title, 'Title of one');
+    expect(rig.port.shown.last.route, '/s/profile_a/ses_deeper');
+    // The page of the one that asks shows it; the conversation's does not.
+    rig.attention.locationChanged('/s/profile_a/ses_one');
+    await rig.wait(1);
+    expect(rig.port.onScreen.values.single.route, '/s/profile_a/ses_deeper');
+    rig.attention.locationChanged('/s/profile_a/ses_deeper');
+    await rig.wait(1);
+    expect(rig.port.onScreen, isEmpty);
+  });
+
+  testWidgets('one that cannot be read asks for itself', (tester) async {
+    final rig = await start(tester);
+    final lost = _ref('lost');
+    await rig.activity(
+      asks: {
+        lost: [_listed(lost, 'per_1')],
+      },
+    );
+    for (final (_, read) in rig.source.reads) {
+      read.completion.completeError(
+        const SessionCatalogException(SessionCatalogFailure.connection),
+      );
+    }
+    await rig.wait();
+    expect(rig.port.shown.single.title, 'Untitled session');
+    expect(rig.port.shown.single.route, '/s/profile_a/ses_lost');
+  });
+
+  testWidgets('a conversation outside the rows read keeps its notification', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final one = _ref('one');
+    await rig.activity(
+      asks: {
+        one: [_listed(one, 'per_1')],
+      },
+    );
+    await rig.wait();
+    expect(rig.port.onScreen, hasLength(1));
+    // A whole list without it says it is gone.
+    await rig.rows([rig.row('two')]);
+    await rig.wait();
+    expect(rig.port.onScreen, isEmpty);
+  });
+
+  testWidgets('kinds turned off or silent, and nothing is replayed', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final one = _ref('one');
+    rig.preferences
+      ..setAttentionMode(AttentionKind.approval, AttentionMode.off)
+      ..setAttentionMode(AttentionKind.question, AttentionMode.silent);
+    final asks = [
+      _listed(one, 'per_1'),
+      SessionAsk(
+        InteractionKind.form,
+        request: askOf(one, 'frm_1', kind: InteractionKind.form),
+        directory: AttentionRig.work,
+      ),
+    ];
+    await rig.activity(asks: {one: asks});
+    await rig.wait();
+    expect(rig.port.shown.single.kind, AttentionKind.question);
+    expect(rig.port.shown.single.sound, isFalse);
+    rig.preferences.setAttentionMode(
+      AttentionKind.approval,
+      AttentionMode.sound,
+    );
+    await rig.wait();
+    expect(rig.port.shown, hasLength(1));
+    rig.preferences.setAttentionMode(AttentionKind.question, AttentionMode.off);
+    await rig.wait();
+    expect(rig.port.onScreen, isEmpty);
+  });
+
+  testWidgets('the permission is asked once, at the first turn seen running', (
+    tester,
+  ) async {
+    final port = FakeNoticePort(
+      surface: AttentionSurface.android,
+      state: AttentionPermission.askable,
+    )..answer = AttentionPermission.denied;
+    final rig = await start(tester, port: port);
+    expect(port.asked, 0);
+    final handle = await rig.open(rig.row('one'));
+    expect(port.asked, 0);
+    rig.attention.lifecycle(AppLifecycleState.hidden);
+    rig.show(handle, execution: running);
+    await rig.wait();
+    expect(port.asked, 0, reason: 'nobody is there to answer');
+    rig.attention.lifecycle(AppLifecycleState.resumed);
+    await rig.wait(1);
+    expect(port.asked, 1);
+    expect(rig.attention.permission, AttentionPermission.denied);
+    expect(rig.preferences.attentionAsked, isTrue);
+
+    // Refused: what comes is dropped, and nobody is asked again.
+    rig.show(handle, items: [outcomeOf(handle.session, 'a')]);
+    await rig.wait();
+    port.state = AttentionPermission.askable;
+    await rig.attention.refreshPermission();
+    rig.show(handle, execution: running);
+    await rig.wait();
+    expect(port.asked, 1);
+    expect(port.shown, isEmpty);
+    expect(rig.attention.permission, AttentionPermission.denied);
+  });
+
+  testWidgets('a permission already given is never asked for', (tester) async {
+    final rig = await start(tester);
+    final handle = await rig.open(rig.row('one'));
+    rig.show(handle, execution: running);
+    await rig.wait();
+    expect(rig.port.asked, 0);
+  });
+
+  testWidgets('the first one due asks, and shows once allowed', (tester) async {
+    final port = FakeNoticePort(
+      surface: AttentionSurface.macOS,
+      state: AttentionPermission.askable,
+    );
+    final rig = await start(tester, port: port);
+    final one = _ref('one');
+    await rig.activity(
+      asks: {
+        one: [_listed(one, 'per_1')],
+      },
+    );
+    await rig.wait();
+    expect(port.asked, 1);
+    expect(port.shown, hasLength(1));
+  });
+
+  testWidgets('another server withdraws all, and an old view tells nothing', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final handle = await rig.open(rig.row('one'));
+    rig.show(handle, asks: [askOf(handle.session, 'per_1')]);
+    await rig.wait();
+    expect(rig.port.onScreen, hasLength(1));
+    final old = rig.source;
+    unawaited(rig.catalog.sessions.selectProfile('profile_b'));
+    await rig.wait(1);
+    expect(rig.port.onScreen, isEmpty);
+    expect(rig.source, isNot(same(old)));
+    rig.show(
+      handle,
+      asks: [askOf(handle.session, 'per_1'), askOf(handle.session, 'per_2')],
+    );
+    await rig.wait();
+    expect(rig.port.shown, hasLength(1));
+  });
+
+  testWidgets('a stale or failed view, and a grace, claim nothing new', (
+    tester,
+  ) async {
+    final rig = await start(tester);
+    final handle = await rig.open(rig.row('one'));
+    rig.show(handle, execution: running);
+    await rig.wait(1);
+    final ended = [outcomeOf(handle.session, 'a')];
+    rig.show(
+      handle,
+      items: ended,
+      stale: true,
+      phase: SessionLivePhase.reconnecting,
+    );
+    await rig.wait();
+    expect(rig.port.shown, isEmpty);
+    // It ran when the stream broke: the reconnect tells that it ended.
+    rig.show(handle, items: ended);
+    await rig.wait();
+    expect(rig.port.shown, hasLength(1));
+
+    rig.show(handle, items: ended, execution: running);
+    rig.health
+      ..setForeground(false)
+      ..setForeground(true);
+    rig.show(handle, items: [...ended, outcomeOf(handle.session, 'b')]);
+    await rig.wait(9);
+    expect(rig.port.shown, hasLength(1));
+  });
+
+  testWidgets('a system that refuses never reaches the app', (tester) async {
+    final rig = await start(tester);
+    final one = _ref('one');
+    rig.port
+      ..failShow = true
+      ..state = AttentionPermission.unavailable;
+    await rig.activity(
+      asks: {
+        one: [_listed(one, 'per_1')],
+      },
+    );
+    await rig.wait();
+    expect(tester.takeException(), isNull);
+    expect(rig.attention.available, isFalse);
+  });
+
+  testWidgets('the notification that opened the app names its route', (
+    tester,
+  ) async {
+    final port = FakeNoticePort(surface: AttentionSurface.android)
+      ..launch = '/s/profile_a/ses_one';
+    final rig = await start(tester, port: port);
+    expect(rig.opened, ['/s/profile_a/ses_one']);
+    expect(port.labels!.kinds[AttentionKind.finished], 'Finished answers');
+  });
+}

@@ -5571,5 +5571,113 @@
   "turnRewindFilesConfirm": "Restore files",
   "@turnRewindFilesConfirm": {
     "description": "File-only undo confirmation"
+  },
+  "attentionTitle": "Notifications",
+  "@attentionTitle": {
+    "description": "Settings section of the system notifications (#309)"
+  },
+  "attentionDescription": "Choose when CodeWalk notifies you about a conversation.",
+  "@attentionDescription": {
+    "description": "What the Notifications section chooses"
+  },
+  "attentionKindApproval": "Approval requests",
+  "@attentionKindApproval": {
+    "description": "Kind of notification: a permission or plan waits"
+  },
+  "attentionKindQuestion": "Questions",
+  "@attentionKindQuestion": {
+    "description": "Kind of notification: a question or form waits"
+  },
+  "attentionKindFailed": "Errors",
+  "@attentionKindFailed": {
+    "description": "Kind of notification: a turn failed"
+  },
+  "attentionKindFinished": "Finished answers",
+  "@attentionKindFinished": {
+    "description": "Kind of notification: a turn ended"
+  },
+  "attentionModeSound": "Sound",
+  "@attentionModeSound": {
+    "description": "A kind of notification arrives with sound"
+  },
+  "attentionModeSilent": "Silent",
+  "@attentionModeSilent": {
+    "description": "A kind of notification arrives without sound"
+  },
+  "attentionModeOff": "Off",
+  "@attentionModeOff": {
+    "description": "A kind of notification does not arrive"
+  },
+  "attentionAllow": "Allow notifications",
+  "@attentionAllow": {
+    "description": "Button that asks for the permission to notify"
+  },
+  "attentionAllowInfo": "CodeWalk needs your permission to notify you.",
+  "@attentionAllowInfo": {
+    "description": "Shown while the permission was not asked for"
+  },
+  "attentionDenied": "The system settings block CodeWalk’s notifications.",
+  "@attentionDenied": {
+    "description": "Shown when the system blocks the notifications"
+  },
+  "attentionDeniedBrowser": "This browser blocks CodeWalk’s notifications. Allow them in its settings for this site.",
+  "@attentionDeniedBrowser": {
+    "description": "Shown when the browser blocks the notifications"
+  },
+  "attentionOpenSettings": "Open system settings",
+  "@attentionOpenSettings": {
+    "description": "Opens the app's notification settings of the system"
+  },
+  "attentionUnavailable": "This system has no notification service right now, so nothing can be shown.",
+  "@attentionUnavailable": {
+    "description": "Shown when the system has no notification service"
+  },
+  "attentionPhoneBrowser": "A browser on a phone cannot show CodeWalk’s notifications. Use the Android app or a computer.",
+  "@attentionPhoneBrowser": {
+    "description": "Shown in a phone's browser, which cannot notify"
+  },
+  "attentionSoundsInSystem": "Tones and vibration in Android settings",
+  "@attentionSoundsInSystem": {
+    "description": "Opens Android's settings, where each kind has its tone and vibration"
+  },
+  "attentionLimitAndroid": "Notifications arrive only while CodeWalk is open. Android may pause it soon after you leave, and they stop until you return.",
+  "@attentionLimitAndroid": {
+    "description": "When notifications arrive on Android"
+  },
+  "attentionLimitDesktop": "Notifications arrive while CodeWalk runs, also minimized.",
+  "@attentionLimitDesktop": {
+    "description": "When notifications arrive on a computer"
+  },
+  "attentionLimitBrowser": "Notifications arrive while a CodeWalk tab is open.",
+  "@attentionLimitBrowser": {
+    "description": "When notifications arrive in a browser"
+  },
+  "attentionLimitReported": "A conversation you have not opened here notifies only when its server reports it.",
+  "@attentionLimitReported": {
+    "description": "Which conversations notify"
+  },
+  "attentionNeedsApproval": "Needs your approval",
+  "@attentionNeedsApproval": {
+    "description": "Text of a notification: a permission or plan waits"
+  },
+  "attentionHasQuestion": "Has a question for you",
+  "@attentionHasQuestion": {
+    "description": "Text of a notification: a question or form waits"
+  },
+  "attentionStoppedWithError": "Stopped with an error",
+  "@attentionStoppedWithError": {
+    "description": "Text of a notification: the turn failed"
+  },
+  "attentionFinished": "Finished",
+  "@attentionFinished": {
+    "description": "Text of a notification: the turn ended well"
+  },
+  "attentionTurnEnded": "Turn ended",
+  "@attentionTurnEnded": {
+    "description": "Text of a notification: the turn ended and the server did not say how"
+  },
+  "attentionOpen": "Open",
+  "@attentionOpen": {
+    "description": "Name of the action a tap on a notification runs"
   }
 }

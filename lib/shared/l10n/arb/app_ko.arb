@@ -3195,5 +3195,113 @@
   "turnRewindFilesConfirm": "파일 복원",
   "@turnRewindFilesConfirm": {
     "description": "File-only undo confirmation"
+  },
+  "attentionTitle": "알림",
+  "@attentionTitle": {
+    "description": "Settings section of the system notifications (#309)"
+  },
+  "attentionDescription": "CodeWalk가 대화에 대해 언제 알릴지 선택하세요.",
+  "@attentionDescription": {
+    "description": "What the Notifications section chooses"
+  },
+  "attentionKindApproval": "승인 요청",
+  "@attentionKindApproval": {
+    "description": "Kind of notification: a permission or plan waits"
+  },
+  "attentionKindQuestion": "질문",
+  "@attentionKindQuestion": {
+    "description": "Kind of notification: a question or form waits"
+  },
+  "attentionKindFailed": "오류",
+  "@attentionKindFailed": {
+    "description": "Kind of notification: a turn failed"
+  },
+  "attentionKindFinished": "완료된 답변",
+  "@attentionKindFinished": {
+    "description": "Kind of notification: a turn ended"
+  },
+  "attentionModeSound": "소리",
+  "@attentionModeSound": {
+    "description": "A kind of notification arrives with sound"
+  },
+  "attentionModeSilent": "무음",
+  "@attentionModeSilent": {
+    "description": "A kind of notification arrives without sound"
+  },
+  "attentionModeOff": "끔",
+  "@attentionModeOff": {
+    "description": "A kind of notification does not arrive"
+  },
+  "attentionAllow": "알림 허용",
+  "@attentionAllow": {
+    "description": "Button that asks for the permission to notify"
+  },
+  "attentionAllowInfo": "알림을 보내려면 사용자의 허용이 필요합니다.",
+  "@attentionAllowInfo": {
+    "description": "Shown while the permission was not asked for"
+  },
+  "attentionDenied": "시스템 설정에서 CodeWalk의 알림을 차단하고 있습니다.",
+  "@attentionDenied": {
+    "description": "Shown when the system blocks the notifications"
+  },
+  "attentionDeniedBrowser": "이 브라우저가 CodeWalk의 알림을 차단하고 있습니다. 이 사이트의 브라우저 설정에서 허용하세요.",
+  "@attentionDeniedBrowser": {
+    "description": "Shown when the browser blocks the notifications"
+  },
+  "attentionOpenSettings": "시스템 설정 열기",
+  "@attentionOpenSettings": {
+    "description": "Opens the app's notification settings of the system"
+  },
+  "attentionUnavailable": "지금 이 시스템에는 알림 서비스가 없어 아무것도 표시할 수 없습니다.",
+  "@attentionUnavailable": {
+    "description": "Shown when the system has no notification service"
+  },
+  "attentionPhoneBrowser": "휴대전화의 브라우저는 CodeWalk의 알림을 표시할 수 없습니다. Android 앱이나 컴퓨터를 사용하세요.",
+  "@attentionPhoneBrowser": {
+    "description": "Shown in a phone's browser, which cannot notify"
+  },
+  "attentionSoundsInSystem": "Android 설정에서 소리와 진동 선택",
+  "@attentionSoundsInSystem": {
+    "description": "Opens Android's settings, where each kind has its tone and vibration"
+  },
+  "attentionLimitAndroid": "알림은 CodeWalk가 열려 있는 동안에만 도착합니다. 앱을 떠나면 Android가 곧 일시 중지할 수 있으며, 돌아올 때까지 알림이 멈춥니다.",
+  "@attentionLimitAndroid": {
+    "description": "When notifications arrive on Android"
+  },
+  "attentionLimitDesktop": "알림은 CodeWalk가 실행 중일 때 도착하며, 최소화되어 있어도 도착합니다.",
+  "@attentionLimitDesktop": {
+    "description": "When notifications arrive on a computer"
+  },
+  "attentionLimitBrowser": "알림은 CodeWalk 탭이 열려 있는 동안 도착합니다.",
+  "@attentionLimitBrowser": {
+    "description": "When notifications arrive in a browser"
+  },
+  "attentionLimitReported": "여기서 열지 않은 대화는 서버가 알려 줄 때만 알림을 보냅니다.",
+  "@attentionLimitReported": {
+    "description": "Which conversations notify"
+  },
+  "attentionNeedsApproval": "승인이 필요합니다",
+  "@attentionNeedsApproval": {
+    "description": "Text of a notification: a permission or plan waits"
+  },
+  "attentionHasQuestion": "질문이 있습니다",
+  "@attentionHasQuestion": {
+    "description": "Text of a notification: a question or form waits"
+  },
+  "attentionStoppedWithError": "오류로 중지되었습니다",
+  "@attentionStoppedWithError": {
+    "description": "Text of a notification: the turn failed"
+  },
+  "attentionFinished": "완료됨",
+  "@attentionFinished": {
+    "description": "Text of a notification: the turn ended well"
+  },
+  "attentionTurnEnded": "턴이 끝났습니다",
+  "@attentionTurnEnded": {
+    "description": "Text of a notification: the turn ended and the server did not say how"
+  },
+  "attentionOpen": "열기",
+  "@attentionOpen": {
+    "description": "Name of the action a tap on a notification runs"
   }
 }

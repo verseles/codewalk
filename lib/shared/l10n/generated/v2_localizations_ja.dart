@@ -4412,4 +4412,88 @@ class V2LocalizationsJa extends V2Localizations {
 
   @override
   String get turnRewindFilesConfirm => 'ファイルを復元';
+
+  @override
+  String get attentionTitle => '通知';
+
+  @override
+  String get attentionDescription => 'CodeWalk が会話についていつ通知するかを選びます。';
+
+  @override
+  String get attentionKindApproval => '承認の依頼';
+
+  @override
+  String get attentionKindQuestion => '質問';
+
+  @override
+  String get attentionKindFailed => 'エラー';
+
+  @override
+  String get attentionKindFinished => '完了した回答';
+
+  @override
+  String get attentionModeSound => '音あり';
+
+  @override
+  String get attentionModeSilent => '音なし';
+
+  @override
+  String get attentionModeOff => 'オフ';
+
+  @override
+  String get attentionAllow => '通知を許可';
+
+  @override
+  String get attentionAllowInfo => '通知するには、あなたの許可が必要です。';
+
+  @override
+  String get attentionDenied => 'システムの設定で CodeWalk の通知がブロックされています。';
+
+  @override
+  String get attentionDeniedBrowser =>
+      'このブラウザーは CodeWalk の通知をブロックしています。このサイトの設定で許可してください。';
+
+  @override
+  String get attentionOpenSettings => 'システムの設定を開く';
+
+  @override
+  String get attentionUnavailable => 'このシステムでは現在、通知サービスが使えないため、何も表示できません。';
+
+  @override
+  String get attentionPhoneBrowser =>
+      'スマートフォンのブラウザーでは CodeWalk の通知を表示できません。Android アプリかパソコンを使ってください。';
+
+  @override
+  String get attentionSoundsInSystem => 'Android の設定で音とバイブレーションを選ぶ';
+
+  @override
+  String get attentionLimitAndroid =>
+      '通知は CodeWalk を開いている間だけ届きます。離れてまもなく Android が一時停止することがあり、戻るまで通知は止まります。';
+
+  @override
+  String get attentionLimitDesktop => '通知は CodeWalk の実行中に届きます。最小化していても届きます。';
+
+  @override
+  String get attentionLimitBrowser => '通知は CodeWalk のタブを開いている間に届きます。';
+
+  @override
+  String get attentionLimitReported => 'ここで開いていない会話は、サーバーが知らせたときだけ通知します。';
+
+  @override
+  String get attentionNeedsApproval => '承認が必要です';
+
+  @override
+  String get attentionHasQuestion => 'あなたへの質問があります';
+
+  @override
+  String get attentionStoppedWithError => 'エラーで停止しました';
+
+  @override
+  String get attentionFinished => '完了しました';
+
+  @override
+  String get attentionTurnEnded => 'ターンが終わりました';
+
+  @override
+  String get attentionOpen => '開く';
 }

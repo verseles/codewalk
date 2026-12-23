@@ -4618,4 +4618,96 @@ class V2LocalizationsEn extends V2Localizations {
 
   @override
   String get turnRewindFilesConfirm => 'Restore files';
+
+  @override
+  String get attentionTitle => 'Notifications';
+
+  @override
+  String get attentionDescription =>
+      'Choose when CodeWalk notifies you about a conversation.';
+
+  @override
+  String get attentionKindApproval => 'Approval requests';
+
+  @override
+  String get attentionKindQuestion => 'Questions';
+
+  @override
+  String get attentionKindFailed => 'Errors';
+
+  @override
+  String get attentionKindFinished => 'Finished answers';
+
+  @override
+  String get attentionModeSound => 'Sound';
+
+  @override
+  String get attentionModeSilent => 'Silent';
+
+  @override
+  String get attentionModeOff => 'Off';
+
+  @override
+  String get attentionAllow => 'Allow notifications';
+
+  @override
+  String get attentionAllowInfo =>
+      'CodeWalk needs your permission to notify you.';
+
+  @override
+  String get attentionDenied =>
+      'The system settings block CodeWalk’s notifications.';
+
+  @override
+  String get attentionDeniedBrowser =>
+      'This browser blocks CodeWalk’s notifications. Allow them in its settings for this site.';
+
+  @override
+  String get attentionOpenSettings => 'Open system settings';
+
+  @override
+  String get attentionUnavailable =>
+      'This system has no notification service right now, so nothing can be shown.';
+
+  @override
+  String get attentionPhoneBrowser =>
+      'A browser on a phone cannot show CodeWalk’s notifications. Use the Android app or a computer.';
+
+  @override
+  String get attentionSoundsInSystem =>
+      'Tones and vibration in Android settings';
+
+  @override
+  String get attentionLimitAndroid =>
+      'Notifications arrive only while CodeWalk is open. Android may pause it soon after you leave, and they stop until you return.';
+
+  @override
+  String get attentionLimitDesktop =>
+      'Notifications arrive while CodeWalk runs, also minimized.';
+
+  @override
+  String get attentionLimitBrowser =>
+      'Notifications arrive while a CodeWalk tab is open.';
+
+  @override
+  String get attentionLimitReported =>
+      'A conversation you have not opened here notifies only when its server reports it.';
+
+  @override
+  String get attentionNeedsApproval => 'Needs your approval';
+
+  @override
+  String get attentionHasQuestion => 'Has a question for you';
+
+  @override
+  String get attentionStoppedWithError => 'Stopped with an error';
+
+  @override
+  String get attentionFinished => 'Finished';
+
+  @override
+  String get attentionTurnEnded => 'Turn ended';
+
+  @override
+  String get attentionOpen => 'Open';
 }

@@ -13,6 +13,7 @@ import '../../app/app_keyboard_shortcuts.dart';
 import '../../app/app_preferences_controller.dart';
 import '../../app/workspace_actions.dart';
 import '../../platform/sessions/session_draft_store.dart';
+import '../../shared/attention/attention.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/rendering/markdown_image_loader.dart';
@@ -409,8 +410,15 @@ class _SessionLivePageState extends State<SessionLivePage>
     );
   }
 
+  /// Only a page the user looks at clears the unread mark, which every device
+  /// shares: a window without focus keeps it, and its notification (#309).
   void _show() {
-    _catalog?.showing(widget.controller.session);
+    final session = widget.controller.session;
+    if (appAttended(WidgetsBinding.instance.lifecycleState)) {
+      _catalog?.showing(session);
+    } else {
+      _catalog?.leave(session);
+    }
     widget.controller.prioritize();
   }
 

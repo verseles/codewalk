@@ -4614,4 +4614,95 @@ class V2LocalizationsHi extends V2Localizations {
 
   @override
   String get turnRewindFilesConfirm => 'फ़ाइलें पुनर्स्थापित करें';
+
+  @override
+  String get attentionTitle => 'सूचनाएँ';
+
+  @override
+  String get attentionDescription =>
+      'चुनें कि CodeWalk किसी बातचीत के बारे में आपको कब सूचित करे।';
+
+  @override
+  String get attentionKindApproval => 'स्वीकृति के अनुरोध';
+
+  @override
+  String get attentionKindQuestion => 'प्रश्न';
+
+  @override
+  String get attentionKindFailed => 'त्रुटियाँ';
+
+  @override
+  String get attentionKindFinished => 'पूरे हुए उत्तर';
+
+  @override
+  String get attentionModeSound => 'ध्वनि';
+
+  @override
+  String get attentionModeSilent => 'मौन';
+
+  @override
+  String get attentionModeOff => 'बंद';
+
+  @override
+  String get attentionAllow => 'सूचनाओं की अनुमति दें';
+
+  @override
+  String get attentionAllowInfo =>
+      'आपको सूचित करने के लिए CodeWalk को आपकी अनुमति चाहिए।';
+
+  @override
+  String get attentionDenied =>
+      'सिस्टम सेटिंग CodeWalk की सूचनाएँ रोक रही हैं।';
+
+  @override
+  String get attentionDeniedBrowser =>
+      'यह ब्राउज़र CodeWalk की सूचनाएँ रोक रहा है। इस साइट के लिए ब्राउज़र की सेटिंग में उन्हें अनुमति दें।';
+
+  @override
+  String get attentionOpenSettings => 'सिस्टम सेटिंग खोलें';
+
+  @override
+  String get attentionUnavailable =>
+      'इस सिस्टम में अभी सूचना सेवा नहीं है, इसलिए कुछ भी दिखाया नहीं जा सकता।';
+
+  @override
+  String get attentionPhoneBrowser =>
+      'फ़ोन का ब्राउज़र CodeWalk की सूचनाएँ नहीं दिखा सकता। Android ऐप या कंप्यूटर का उपयोग करें।';
+
+  @override
+  String get attentionSoundsInSystem => 'Android सेटिंग में टोन और कंपन';
+
+  @override
+  String get attentionLimitAndroid =>
+      'सूचनाएँ केवल तब आती हैं जब CodeWalk खुला हो। आपके जाने के थोड़ी देर बाद Android इसे रोक सकता है, और आपके लौटने तक वे बंद रहती हैं।';
+
+  @override
+  String get attentionLimitDesktop =>
+      'जब तक CodeWalk चल रहा है, सूचनाएँ आती हैं, छोटा करने पर भी।';
+
+  @override
+  String get attentionLimitBrowser =>
+      'जब तक CodeWalk का कोई टैब खुला है, सूचनाएँ आती हैं।';
+
+  @override
+  String get attentionLimitReported =>
+      'जो बातचीत आपने यहाँ नहीं खोली, वह केवल तब सूचित करती है जब उसका सर्वर बताए।';
+
+  @override
+  String get attentionNeedsApproval => 'आपकी स्वीकृति चाहिए';
+
+  @override
+  String get attentionHasQuestion => 'आपसे एक प्रश्न है';
+
+  @override
+  String get attentionStoppedWithError => 'त्रुटि के कारण रुक गई';
+
+  @override
+  String get attentionFinished => 'पूरी हुई';
+
+  @override
+  String get attentionTurnEnded => 'बारी समाप्त हुई';
+
+  @override
+  String get attentionOpen => 'खोलें';
 }

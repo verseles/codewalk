@@ -4345,4 +4345,87 @@ class V2LocalizationsZh extends V2Localizations {
 
   @override
   String get turnRewindFilesConfirm => '恢复文件';
+
+  @override
+  String get attentionTitle => '通知';
+
+  @override
+  String get attentionDescription => '选择 CodeWalk 何时就对话通知你。';
+
+  @override
+  String get attentionKindApproval => '批准请求';
+
+  @override
+  String get attentionKindQuestion => '提问';
+
+  @override
+  String get attentionKindFailed => '错误';
+
+  @override
+  String get attentionKindFinished => '已完成的回答';
+
+  @override
+  String get attentionModeSound => '有声音';
+
+  @override
+  String get attentionModeSilent => '静音';
+
+  @override
+  String get attentionModeOff => '关闭';
+
+  @override
+  String get attentionAllow => '允许通知';
+
+  @override
+  String get attentionAllowInfo => 'CodeWalk 需要你的许可才能通知你。';
+
+  @override
+  String get attentionDenied => '系统设置阻止了 CodeWalk 的通知。';
+
+  @override
+  String get attentionDeniedBrowser => '此浏览器阻止了 CodeWalk 的通知。请在浏览器中为此网站允许通知。';
+
+  @override
+  String get attentionOpenSettings => '打开系统设置';
+
+  @override
+  String get attentionUnavailable => '此系统目前没有通知服务，因此无法显示任何内容。';
+
+  @override
+  String get attentionPhoneBrowser =>
+      '手机浏览器无法显示 CodeWalk 的通知。请使用 Android 应用或电脑。';
+
+  @override
+  String get attentionSoundsInSystem => '在 Android 设置中选择提示音和振动';
+
+  @override
+  String get attentionLimitAndroid =>
+      '仅在 CodeWalk 打开时才会收到通知。你离开后，Android 可能很快将其暂停，通知会停止，直到你返回。';
+
+  @override
+  String get attentionLimitDesktop => 'CodeWalk 运行时（包括最小化时）会收到通知。';
+
+  @override
+  String get attentionLimitBrowser => 'CodeWalk 标签页打开时会收到通知。';
+
+  @override
+  String get attentionLimitReported => '未在此处打开的对话，只有在其服务器报告时才会通知。';
+
+  @override
+  String get attentionNeedsApproval => '需要你的批准';
+
+  @override
+  String get attentionHasQuestion => '有问题要问你';
+
+  @override
+  String get attentionStoppedWithError => '因错误而停止';
+
+  @override
+  String get attentionFinished => '已完成';
+
+  @override
+  String get attentionTurnEnded => '本轮已结束';
+
+  @override
+  String get attentionOpen => '打开';
 }

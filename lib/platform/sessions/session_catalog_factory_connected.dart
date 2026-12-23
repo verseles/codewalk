@@ -118,8 +118,9 @@ final class _NativeSource
   static const _pendingReads = 4;
   static const _pendingDeadline = Duration(seconds: 5);
 
-  /// The waiting sessions last read of each location that answered.
-  final _waiting = <String, Set<SessionRef>>{};
+  /// The waiting sessions last read of each location that answered, with
+  /// what each one asks.
+  final _waiting = <String, Map<SessionRef, List<SessionAsk>>>{};
 
   Set<SessionRef> _refs(Set<String> ids) => {
     for (final id in ids) SessionRef(harness.host, harness.harness, id),
@@ -133,11 +134,15 @@ final class _NativeSource
         ? null
         : Timer(deadline, cancellation.cancel);
     try {
-      _waiting[directory] = _refs(
-        await _reader.readPendingSessions(
-          directory,
-          cancellation: cancellation,
-        ),
+      final pending = await _reader.readPendingSessions(
+        directory,
+        cancellation: cancellation,
+      );
+      _waiting[directory] = pending.map(
+        (ref, asks) => MapEntry(ref, [
+          for (final (:kind, :request) in asks)
+            SessionAsk(kind, request: request, directory: directory),
+        ]),
       );
     } on Object {
       _waiting.remove(directory);
@@ -165,13 +170,19 @@ final class _NativeSource
       }
     }
 
-    SessionActivity known() => SessionActivity(
-      running: running,
-      directories: {..._waiting.keys},
-      waiting: _waiting.isEmpty
-          ? null
-          : {for (final refs in _waiting.values) ...refs},
-    );
+    SessionActivity known() {
+      final asks = <SessionRef, List<SessionAsk>>{};
+      for (final location in _waiting.values) {
+        location.forEach((ref, list) => (asks[ref] ??= []).addAll(list));
+      }
+      return SessionActivity(
+        running: running,
+        directories: {..._waiting.keys},
+        waiting: _waiting.isEmpty ? null : {...asks.keys},
+        asks: _waiting.isEmpty ? null : asks,
+      );
+    }
+
     final others = directories.skip(1).iterator;
     Future<void> readOthers() async {
       while (!_closed && others.moveNext()) {

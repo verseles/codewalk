@@ -4650,4 +4650,95 @@ class V2LocalizationsRu extends V2Localizations {
 
   @override
   String get turnRewindFilesConfirm => 'Восстановить файлы';
+
+  @override
+  String get attentionTitle => 'Уведомления';
+
+  @override
+  String get attentionDescription =>
+      'Выберите, когда CodeWalk уведомляет вас о разговоре.';
+
+  @override
+  String get attentionKindApproval => 'Запросы на одобрение';
+
+  @override
+  String get attentionKindQuestion => 'Вопросы';
+
+  @override
+  String get attentionKindFailed => 'Ошибки';
+
+  @override
+  String get attentionKindFinished => 'Готовые ответы';
+
+  @override
+  String get attentionModeSound => 'Со звуком';
+
+  @override
+  String get attentionModeSilent => 'Без звука';
+
+  @override
+  String get attentionModeOff => 'Выключено';
+
+  @override
+  String get attentionAllow => 'Разрешить уведомления';
+
+  @override
+  String get attentionAllowInfo =>
+      'CodeWalk нужно ваше разрешение, чтобы присылать уведомления.';
+
+  @override
+  String get attentionDenied =>
+      'Настройки системы блокируют уведомления CodeWalk.';
+
+  @override
+  String get attentionDeniedBrowser =>
+      'Этот браузер блокирует уведомления CodeWalk. Разрешите их в его настройках для этого сайта.';
+
+  @override
+  String get attentionOpenSettings => 'Открыть настройки системы';
+
+  @override
+  String get attentionUnavailable =>
+      'Сейчас в этой системе нет службы уведомлений, поэтому показать ничего нельзя.';
+
+  @override
+  String get attentionPhoneBrowser =>
+      'Браузер телефона не может показывать уведомления CodeWalk. Используйте приложение для Android или компьютер.';
+
+  @override
+  String get attentionSoundsInSystem => 'Звуки и вибрация в настройках Android';
+
+  @override
+  String get attentionLimitAndroid =>
+      'Уведомления приходят, только пока CodeWalk открыт. Android может приостановить его вскоре после выхода, и они прекратятся до вашего возвращения.';
+
+  @override
+  String get attentionLimitDesktop =>
+      'Уведомления приходят, пока CodeWalk работает, даже свёрнутый.';
+
+  @override
+  String get attentionLimitBrowser =>
+      'Уведомления приходят, пока открыта вкладка CodeWalk.';
+
+  @override
+  String get attentionLimitReported =>
+      'Разговор, который вы здесь не открывали, уведомляет, только если о нём сообщает его сервер.';
+
+  @override
+  String get attentionNeedsApproval => 'Нужно ваше одобрение';
+
+  @override
+  String get attentionHasQuestion => 'Есть вопрос к вам';
+
+  @override
+  String get attentionStoppedWithError => 'Остановлен с ошибкой';
+
+  @override
+  String get attentionFinished => 'Готово';
+
+  @override
+  String get attentionTurnEnded => 'Ход завершён';
+
+  @override
+  String get attentionOpen => 'Открыть';
 }

@@ -8067,6 +8067,168 @@ abstract class V2Localizations {
   /// In en, this message translates to:
   /// **'Restore files'**
   String get turnRewindFilesConfirm;
+
+  /// Settings section of the system notifications (#309)
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get attentionTitle;
+
+  /// What the Notifications section chooses
+  ///
+  /// In en, this message translates to:
+  /// **'Choose when CodeWalk notifies you about a conversation.'**
+  String get attentionDescription;
+
+  /// Kind of notification: a permission or plan waits
+  ///
+  /// In en, this message translates to:
+  /// **'Approval requests'**
+  String get attentionKindApproval;
+
+  /// Kind of notification: a question or form waits
+  ///
+  /// In en, this message translates to:
+  /// **'Questions'**
+  String get attentionKindQuestion;
+
+  /// Kind of notification: a turn failed
+  ///
+  /// In en, this message translates to:
+  /// **'Errors'**
+  String get attentionKindFailed;
+
+  /// Kind of notification: a turn ended
+  ///
+  /// In en, this message translates to:
+  /// **'Finished answers'**
+  String get attentionKindFinished;
+
+  /// A kind of notification arrives with sound
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get attentionModeSound;
+
+  /// A kind of notification arrives without sound
+  ///
+  /// In en, this message translates to:
+  /// **'Silent'**
+  String get attentionModeSilent;
+
+  /// A kind of notification does not arrive
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get attentionModeOff;
+
+  /// Button that asks for the permission to notify
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get attentionAllow;
+
+  /// Shown while the permission was not asked for
+  ///
+  /// In en, this message translates to:
+  /// **'CodeWalk needs your permission to notify you.'**
+  String get attentionAllowInfo;
+
+  /// Shown when the system blocks the notifications
+  ///
+  /// In en, this message translates to:
+  /// **'The system settings block CodeWalk’s notifications.'**
+  String get attentionDenied;
+
+  /// Shown when the browser blocks the notifications
+  ///
+  /// In en, this message translates to:
+  /// **'This browser blocks CodeWalk’s notifications. Allow them in its settings for this site.'**
+  String get attentionDeniedBrowser;
+
+  /// Opens the app's notification settings of the system
+  ///
+  /// In en, this message translates to:
+  /// **'Open system settings'**
+  String get attentionOpenSettings;
+
+  /// Shown when the system has no notification service
+  ///
+  /// In en, this message translates to:
+  /// **'This system has no notification service right now, so nothing can be shown.'**
+  String get attentionUnavailable;
+
+  /// Shown in a phone's browser, which cannot notify
+  ///
+  /// In en, this message translates to:
+  /// **'A browser on a phone cannot show CodeWalk’s notifications. Use the Android app or a computer.'**
+  String get attentionPhoneBrowser;
+
+  /// Opens Android's settings, where each kind has its tone and vibration
+  ///
+  /// In en, this message translates to:
+  /// **'Tones and vibration in Android settings'**
+  String get attentionSoundsInSystem;
+
+  /// When notifications arrive on Android
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications arrive only while CodeWalk is open. Android may pause it soon after you leave, and they stop until you return.'**
+  String get attentionLimitAndroid;
+
+  /// When notifications arrive on a computer
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications arrive while CodeWalk runs, also minimized.'**
+  String get attentionLimitDesktop;
+
+  /// When notifications arrive in a browser
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications arrive while a CodeWalk tab is open.'**
+  String get attentionLimitBrowser;
+
+  /// Which conversations notify
+  ///
+  /// In en, this message translates to:
+  /// **'A conversation you have not opened here notifies only when its server reports it.'**
+  String get attentionLimitReported;
+
+  /// Text of a notification: a permission or plan waits
+  ///
+  /// In en, this message translates to:
+  /// **'Needs your approval'**
+  String get attentionNeedsApproval;
+
+  /// Text of a notification: a question or form waits
+  ///
+  /// In en, this message translates to:
+  /// **'Has a question for you'**
+  String get attentionHasQuestion;
+
+  /// Text of a notification: the turn failed
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped with an error'**
+  String get attentionStoppedWithError;
+
+  /// Text of a notification: the turn ended well
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get attentionFinished;
+
+  /// Text of a notification: the turn ended and the server did not say how
+  ///
+  /// In en, this message translates to:
+  /// **'Turn ended'**
+  String get attentionTurnEnded;
+
+  /// Name of the action a tap on a notification runs
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get attentionOpen;
 }
 
 class _V2LocalizationsDelegate extends LocalizationsDelegate<V2Localizations> {

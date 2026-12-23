@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../app/app_keyboard_shortcuts.dart';
 import '../../app/app_preferences_controller.dart';
+import '../../app/attention_controller.dart';
 import '../../app/desktop_window_controller.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
@@ -29,6 +30,7 @@ import 'appearance_settings_page.dart';
 import 'behavior_settings_page.dart';
 import 'diagnostics_settings_page.dart';
 import 'experimental_settings_page.dart';
+import 'notifications_settings_page.dart';
 import 'read_aloud_settings_page.dart';
 import 'release_news_card.dart';
 import 'shortcuts_settings_page.dart';
@@ -48,6 +50,7 @@ enum SettingsSection {
   providerQuotas,
   voiceInput,
   experimental,
+  notifications,
 }
 
 class SettingsShellPage extends StatefulWidget {
@@ -97,7 +100,9 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       final unavailable =
           (widget.initial == SettingsSection.readAloud && !readAloud) ||
           (widget.initial == SettingsSection.voiceInput &&
-              !_voiceInputOffered);
+              !_voiceInputOffered) ||
+          (widget.initial == SettingsSection.notifications &&
+              context.read<AttentionController?>() == null);
       _selected ??= unavailable ? null : widget.initial;
     }
     if (wide) {
@@ -203,6 +208,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
         SettingsSection.about => AboutSettingsPage(onHistory: _showHistory),
         SettingsSection.experimental => const ExperimentalSettingsPage(),
         SettingsSection.voiceInput => const VoiceInputSettingsPage(),
+        SettingsSection.notifications => const NotificationsSettingsPage(),
         _ => const AppearanceSettingsPage(),
       },
     );
@@ -291,6 +297,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
         SettingsSection.about => l.settingsAboutTitle,
         SettingsSection.experimental => l.settingsExperimentalTitle,
         SettingsSection.voiceInput => l.voiceInputTitle,
+        SettingsSection.notifications => l.attentionTitle,
       };
 
   Widget _master(BuildContext context, bool supportsShortcuts) {
@@ -340,6 +347,16 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
       '${window ? ' ${l.settingsBehaviorWindowChrome} ${l.settingsBehaviorWindowChromeDescription} ${l.settingsBehaviorWindowClose} ${l.settingsBehaviorWindowCloseDescription}' : ''}',
       l.settingsNavigationGroupExperience,
     );
+    // Only where a notification can show.
+    final notifications =
+        context.watch<AttentionController?>() != null &&
+        matches(
+          l.attentionTitle,
+          '${l.attentionDescription} ${l.attentionKindApproval} '
+          '${l.attentionKindQuestion} ${l.attentionKindFailed} '
+          '${l.attentionKindFinished}',
+          l.settingsNavigationGroupExperience,
+        );
     // Only where some voice service can run: never on the Web for now.
     final readAloud =
         (context.read<ReadAloudController?>()?.providers.isNotEmpty ?? false) &&
@@ -431,6 +448,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             !quotas &&
             !appearance &&
             !behavior &&
+            !notifications &&
             !readAloud &&
             !voiceInput &&
             !shortcuts &&
@@ -464,7 +482,7 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             Symbols.data_usage,
           ),
         ],
-        if (appearance || behavior || readAloud)
+        if (appearance || behavior || notifications || readAloud)
           _group(context, l.settingsNavigationGroupExperience),
         if (appearance)
           _destination(
@@ -479,6 +497,13 @@ class _SettingsShellPageState extends State<SettingsShellPage> {
             l.settingsBehaviorTitle,
             l.settingsBehaviorChatRenderModeDescription,
             Symbols.tune,
+          ),
+        if (notifications)
+          _destination(
+            SettingsSection.notifications,
+            l.attentionTitle,
+            l.attentionDescription,
+            Symbols.notifications,
           ),
         if (readAloud)
           _destination(

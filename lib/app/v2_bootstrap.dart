@@ -46,6 +46,7 @@ import '../shared/voice/voice_send_words.dart';
 import 'app_dependencies.dart';
 import 'app_keyboard_shortcuts.dart';
 import 'app_preferences_controller.dart';
+import 'attention_controller.dart';
 import 'desktop_window_controller.dart';
 import 'workspace_actions.dart';
 import 'workspace_chrome_controller.dart';
@@ -93,6 +94,7 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     widget.dependencies.liveWake?.lifecycle(state);
     widget.dependencies.endpointHealth?.setForeground(_visible(state));
+    widget.dependencies.attention?.lifecycle(state);
     // The app may be killed once it leaves the foreground: what was typed
     // and not yet written is written now.
     if (state != AppLifecycleState.resumed) {
@@ -135,6 +137,9 @@ class _CodeWalkV2BootstrapState extends State<CodeWalkV2Bootstrap>
         ),
         ListenableProvider<WorkspaceChromeController?>.value(
           value: dependencies.workspaceChrome,
+        ),
+        ListenableProvider<AttentionController?>.value(
+          value: dependencies.attention,
         ),
         Provider<SessionHistoryFactory?>.value(
           value: dependencies.historyFactory,

@@ -4414,4 +4414,89 @@ class V2LocalizationsKo extends V2Localizations {
 
   @override
   String get turnRewindFilesConfirm => '파일 복원';
+
+  @override
+  String get attentionTitle => '알림';
+
+  @override
+  String get attentionDescription => 'CodeWalk가 대화에 대해 언제 알릴지 선택하세요.';
+
+  @override
+  String get attentionKindApproval => '승인 요청';
+
+  @override
+  String get attentionKindQuestion => '질문';
+
+  @override
+  String get attentionKindFailed => '오류';
+
+  @override
+  String get attentionKindFinished => '완료된 답변';
+
+  @override
+  String get attentionModeSound => '소리';
+
+  @override
+  String get attentionModeSilent => '무음';
+
+  @override
+  String get attentionModeOff => '끔';
+
+  @override
+  String get attentionAllow => '알림 허용';
+
+  @override
+  String get attentionAllowInfo => '알림을 보내려면 사용자의 허용이 필요합니다.';
+
+  @override
+  String get attentionDenied => '시스템 설정에서 CodeWalk의 알림을 차단하고 있습니다.';
+
+  @override
+  String get attentionDeniedBrowser =>
+      '이 브라우저가 CodeWalk의 알림을 차단하고 있습니다. 이 사이트의 브라우저 설정에서 허용하세요.';
+
+  @override
+  String get attentionOpenSettings => '시스템 설정 열기';
+
+  @override
+  String get attentionUnavailable => '지금 이 시스템에는 알림 서비스가 없어 아무것도 표시할 수 없습니다.';
+
+  @override
+  String get attentionPhoneBrowser =>
+      '휴대전화의 브라우저는 CodeWalk의 알림을 표시할 수 없습니다. Android 앱이나 컴퓨터를 사용하세요.';
+
+  @override
+  String get attentionSoundsInSystem => 'Android 설정에서 소리와 진동 선택';
+
+  @override
+  String get attentionLimitAndroid =>
+      '알림은 CodeWalk가 열려 있는 동안에만 도착합니다. 앱을 떠나면 Android가 곧 일시 중지할 수 있으며, 돌아올 때까지 알림이 멈춥니다.';
+
+  @override
+  String get attentionLimitDesktop =>
+      '알림은 CodeWalk가 실행 중일 때 도착하며, 최소화되어 있어도 도착합니다.';
+
+  @override
+  String get attentionLimitBrowser => '알림은 CodeWalk 탭이 열려 있는 동안 도착합니다.';
+
+  @override
+  String get attentionLimitReported => '여기서 열지 않은 대화는 서버가 알려 줄 때만 알림을 보냅니다.';
+
+  @override
+  String get attentionNeedsApproval => '승인이 필요합니다';
+
+  @override
+  String get attentionHasQuestion => '질문이 있습니다';
+
+  @override
+  String get attentionStoppedWithError => '오류로 중지되었습니다';
+
+  @override
+  String get attentionFinished => '완료됨';
+
+  @override
+  String get attentionTurnEnded => '턴이 끝났습니다';
+
+  @override
+  String get attentionOpen => '열기';
 }

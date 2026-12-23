@@ -4,6 +4,7 @@ import 'package:codewalk_core/codewalk_core.dart';
 
 import 'approval_call.dart';
 import 'bounded_structure.dart';
+import 'session_projection.dart';
 import 'tool_metadata.dart';
 import 'version_policy.dart';
 
@@ -430,6 +431,58 @@ InteractionRequest openCodePendingForm(
     _fail(OpenCodeInteractionProjectionFailure.malformed);
   }
   return _formRequest(form, SessionOwner(ref, origin: origin), {});
+}
+
+/// One pending request of a location's list; [request] is null when its row
+/// could not be projected, which still waits for the user.
+typedef OpenCodePendingAsk = ({
+  InteractionKind kind,
+  InteractionRequest? request,
+});
+
+/// The pending permission requests or forms of one location, by the session
+/// that owns them. The answer names its location, which must be the one asked
+/// for. A form may be owned by the endpoint's `global` sentinel, which is not
+/// a session.
+Map<SessionRef, List<OpenCodePendingAsk>> openCodePendingAsks(
+  Object? value,
+  String directory,
+  HarnessRef harness,
+  InteractionKind kind,
+) {
+  if (value is! Map<String, Object?> ||
+      value['location'] is! Map<String, Object?> ||
+      value['data'] is! List) {
+    throw const FormatException('Malformed pending list.');
+  }
+  if ((value['location']! as Map<String, Object?>)['directory'] != directory) {
+    throw const FormatException('Pending list of another location.');
+  }
+  final rows = value['data']! as List;
+  if (rows.length > _listLimit) throw const FormatException('List limit.');
+  final form = kind == InteractionKind.form;
+  final asks = <SessionRef, List<OpenCodePendingAsk>>{};
+  for (final row in rows) {
+    if (row is! Map<String, Object?>) {
+      throw const FormatException('Malformed pending row.');
+    }
+    if (form && row['sessionID'] == _globalSession) continue;
+    final owner = SessionRef(
+      harness.host,
+      harness.harness,
+      openCodeSessionId(row['sessionID']),
+    );
+    InteractionRequest? request;
+    try {
+      request = form
+          ? openCodePendingForm(row, owner)
+          : openCodePendingPermission(row, owner);
+    } on OpenCodeInteractionProjectionException {
+      request = null;
+    }
+    (asks[owner] ??= []).add((kind: kind, request: request));
+  }
+  return asks;
 }
 
 /// True for a duplicate ask; a different resident kind is a conflict.

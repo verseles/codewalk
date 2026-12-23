@@ -874,14 +874,27 @@ void main() {
           'api/permission/request' => {
             'location': location,
             'data': [
-              {'id': 'per_1', 'sessionID': 'ses_a', 'action': 'bash'},
+              {
+                'id': 'per_1',
+                'sessionID': 'ses_a',
+                'action': 'bash',
+                'resources': ['git push'],
+              },
+              // One this version cannot read still waits.
               {'id': 'per_2', 'sessionID': 'ses_child', 'action': 'edit'},
             ],
           },
           _ => {
             'location': location,
             'data': [
-              {'id': 'frm_1', 'sessionID': 'ses_b', 'title': 'Q'},
+              {
+                'id': 'frm_1',
+                'sessionID': 'ses_a',
+                'title': 'Q',
+                'fields': [
+                  {'key': 'k', 'type': 'string'},
+                ],
+              },
               // The endpoint's own form names no session.
               {'id': 'frm_2', 'sessionID': 'global', 'title': 'MCP'},
             ],
@@ -889,11 +902,22 @@ void main() {
         });
       });
       final reader = OpenCodeSessionReader(transport, harness: harness);
-      expect(await reader.readPendingSessions('/work/app'), {
-        'ses_a',
-        'ses_child',
-        'ses_b',
+      final asks = await reader.readPendingSessions('/work/app');
+      expect(asks.keys.map((ref) => ref.nativeId), ['ses_a', 'ses_child']);
+      final [permission, form] = asks.values.first;
+      expect(permission.kind, InteractionKind.permission);
+      expect(permission.request!.id.value, 'per_1');
+      expect(permission.request!.owner, SessionOwner(asks.keys.first));
+      expect(permission.request!.subject!.value, {
+        'action': 'bash',
+        'resources': ['git push'],
       });
+      expect(form.kind, InteractionKind.form);
+      expect(form.request!.title, 'Q');
+      expect(asks.values.last.single, (
+        kind: InteractionKind.permission,
+        request: null,
+      ));
       expect(paths.map((path) => Uri.parse(path).path), [
         'api/permission/request',
         'api/form',

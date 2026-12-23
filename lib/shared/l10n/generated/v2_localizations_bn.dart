@@ -4599,4 +4599,95 @@ class V2LocalizationsBn extends V2Localizations {
 
   @override
   String get turnRewindFilesConfirm => 'ফাইল পুনরুদ্ধার করুন';
+
+  @override
+  String get attentionTitle => 'বিজ্ঞপ্তি';
+
+  @override
+  String get attentionDescription =>
+      'কোনো কথোপকথন সম্পর্কে CodeWalk কখন আপনাকে জানাবে তা বেছে নিন।';
+
+  @override
+  String get attentionKindApproval => 'অনুমোদনের অনুরোধ';
+
+  @override
+  String get attentionKindQuestion => 'প্রশ্ন';
+
+  @override
+  String get attentionKindFailed => 'ত্রুটি';
+
+  @override
+  String get attentionKindFinished => 'সম্পূর্ণ উত্তর';
+
+  @override
+  String get attentionModeSound => 'শব্দ';
+
+  @override
+  String get attentionModeSilent => 'নীরব';
+
+  @override
+  String get attentionModeOff => 'বন্ধ';
+
+  @override
+  String get attentionAllow => 'বিজ্ঞপ্তির অনুমতি দিন';
+
+  @override
+  String get attentionAllowInfo =>
+      'আপনাকে জানাতে CodeWalk-এর আপনার অনুমতি দরকার।';
+
+  @override
+  String get attentionDenied =>
+      'সিস্টেম সেটিংস CodeWalk-এর বিজ্ঞপ্তি আটকে দিচ্ছে।';
+
+  @override
+  String get attentionDeniedBrowser =>
+      'এই ব্রাউজার CodeWalk-এর বিজ্ঞপ্তি আটকে দিচ্ছে। এই সাইটের জন্য ব্রাউজারের সেটিংসে অনুমতি দিন।';
+
+  @override
+  String get attentionOpenSettings => 'সিস্টেম সেটিংস খুলুন';
+
+  @override
+  String get attentionUnavailable =>
+      'এই সিস্টেমে এখন কোনো বিজ্ঞপ্তি পরিষেবা নেই, তাই কিছু দেখানো যাচ্ছে না।';
+
+  @override
+  String get attentionPhoneBrowser =>
+      'ফোনের ব্রাউজার CodeWalk-এর বিজ্ঞপ্তি দেখাতে পারে না। Android অ্যাপ বা কম্পিউটার ব্যবহার করুন।';
+
+  @override
+  String get attentionSoundsInSystem => 'Android সেটিংসে টোন ও কম্পন';
+
+  @override
+  String get attentionLimitAndroid =>
+      'CodeWalk খোলা থাকলেই কেবল বিজ্ঞপ্তি আসে। আপনি বেরিয়ে যাওয়ার অল্প পরেই Android এটি থামিয়ে দিতে পারে, আর আপনি ফেরা পর্যন্ত বিজ্ঞপ্তি বন্ধ থাকে।';
+
+  @override
+  String get attentionLimitDesktop =>
+      'CodeWalk চলার সময় বিজ্ঞপ্তি আসে, মিনিমাইজ করা থাকলেও।';
+
+  @override
+  String get attentionLimitBrowser =>
+      'CodeWalk-এর একটি ট্যাব খোলা থাকলে বিজ্ঞপ্তি আসে।';
+
+  @override
+  String get attentionLimitReported =>
+      'আপনি এখানে খোলেননি এমন কথোপকথন কেবল তার সার্ভার জানালেই বিজ্ঞপ্তি দেয়।';
+
+  @override
+  String get attentionNeedsApproval => 'আপনার অনুমোদন দরকার';
+
+  @override
+  String get attentionHasQuestion => 'আপনার জন্য একটি প্রশ্ন আছে';
+
+  @override
+  String get attentionStoppedWithError => 'ত্রুটির কারণে থেমে গেছে';
+
+  @override
+  String get attentionFinished => 'সম্পূর্ণ হয়েছে';
+
+  @override
+  String get attentionTurnEnded => 'পালা শেষ হয়েছে';
+
+  @override
+  String get attentionOpen => 'খুলুন';
 }

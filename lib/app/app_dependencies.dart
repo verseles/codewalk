@@ -42,6 +42,7 @@ import '../shared/voice/voice_dictionary.dart';
 import '../shared/voice/voice_send_words.dart';
 import 'app_navigation_controller.dart';
 import 'app_preferences_controller.dart';
+import 'attention_controller.dart';
 import 'desktop_window_controller.dart';
 import 'live_wake.dart';
 import 'workspace_chrome_controller.dart';
@@ -99,6 +100,7 @@ class AppDependencies {
     this.workspaceDrafts,
     this.projectContexts,
     this.desktopWindow,
+    this.attention,
   }) {
     // Track the settled route from routerDelegate (including system back /
     // Navigator pops that do not notify routeInformationProvider, #569),
@@ -126,6 +128,7 @@ class AppDependencies {
   void _locationChanged(String location) {
     workspaceDrafts?.locationChanged(location);
     workspaceChrome?.locationChanged(location);
+    attention?.locationChanged(location);
     // The home shows the list or the draft of the active project.
     if (location == '/' || location == '/sessions') {
       projectContexts?.recordHome();
@@ -140,6 +143,9 @@ class AppDependencies {
   /// The Linux window; null on Android, the Web and in tests that do not
   /// stand in for it.
   final DesktopWindowController? desktopWindow;
+
+  /// The system notifications (#309); null where nothing can show them.
+  final AttentionController? attention;
 
   final AppPreferencesController preferences;
   final AppNavigationController navigation;
@@ -247,6 +253,8 @@ class AppDependencies {
     router.routeInformationProvider.removeListener(_routeIntentChanged);
     router.routerDelegate.removeListener(_routeConfigChanged);
     workspaceChrome?.dispose();
+    // It listens to the tabs, the list and the preferences.
+    attention?.dispose();
     // It listens to the list and drives the drafts, so it leaves first.
     projectContexts?.dispose();
     workspaceDrafts?.dispose();

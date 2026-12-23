@@ -4606,4 +4606,96 @@ class V2LocalizationsUr extends V2Localizations {
 
   @override
   String get turnRewindFilesConfirm => 'فائلیں بحال کریں';
+
+  @override
+  String get attentionTitle => 'اطلاعات';
+
+  @override
+  String get attentionDescription =>
+      'منتخب کریں کہ CodeWalk کسی گفتگو کے بارے میں آپ کو کب مطلع کرے۔';
+
+  @override
+  String get attentionKindApproval => 'منظوری کی درخواستیں';
+
+  @override
+  String get attentionKindQuestion => 'سوالات';
+
+  @override
+  String get attentionKindFailed => 'خرابیاں';
+
+  @override
+  String get attentionKindFinished => 'مکمل جوابات';
+
+  @override
+  String get attentionModeSound => 'آواز';
+
+  @override
+  String get attentionModeSilent => 'خاموش';
+
+  @override
+  String get attentionModeOff => 'بند';
+
+  @override
+  String get attentionAllow => 'اطلاعات کی اجازت دیں';
+
+  @override
+  String get attentionAllowInfo =>
+      'آپ کو مطلع کرنے کے لیے CodeWalk کو آپ کی اجازت درکار ہے۔';
+
+  @override
+  String get attentionDenied =>
+      'سسٹم کی ترتیبات CodeWalk کی اطلاعات روک رہی ہیں۔';
+
+  @override
+  String get attentionDeniedBrowser =>
+      'یہ براؤزر CodeWalk کی اطلاعات روک رہا ہے۔ اس سائٹ کے لیے براؤزر کی ترتیبات میں انہیں اجازت دیں۔';
+
+  @override
+  String get attentionOpenSettings => 'سسٹم کی ترتیبات کھولیں';
+
+  @override
+  String get attentionUnavailable =>
+      'اس سسٹم میں ابھی اطلاعات کی سروس نہیں ہے، اس لیے کچھ دکھایا نہیں جا سکتا۔';
+
+  @override
+  String get attentionPhoneBrowser =>
+      'فون کا براؤزر CodeWalk کی اطلاعات نہیں دکھا سکتا۔ Android ایپ یا کمپیوٹر استعمال کریں۔';
+
+  @override
+  String get attentionSoundsInSystem =>
+      'Android کی ترتیبات میں ٹون اور تھرتھراہٹ';
+
+  @override
+  String get attentionLimitAndroid =>
+      'اطلاعات صرف اس وقت آتی ہیں جب CodeWalk کھلا ہو۔ آپ کے جانے کے تھوڑی دیر بعد Android اسے روک سکتا ہے، اور آپ کی واپسی تک یہ بند رہتی ہیں۔';
+
+  @override
+  String get attentionLimitDesktop =>
+      'جب تک CodeWalk چل رہا ہو اطلاعات آتی ہیں، چھوٹا کرنے پر بھی۔';
+
+  @override
+  String get attentionLimitBrowser =>
+      'جب تک CodeWalk کا کوئی ٹیب کھلا ہو اطلاعات آتی ہیں۔';
+
+  @override
+  String get attentionLimitReported =>
+      'جو گفتگو آپ نے یہاں نہیں کھولی وہ صرف تب مطلع کرتی ہے جب اس کا سرور بتائے۔';
+
+  @override
+  String get attentionNeedsApproval => 'آپ کی منظوری درکار ہے';
+
+  @override
+  String get attentionHasQuestion => 'آپ کے لیے ایک سوال ہے';
+
+  @override
+  String get attentionStoppedWithError => 'خرابی کے باعث رک گئی';
+
+  @override
+  String get attentionFinished => 'مکمل ہو گئی';
+
+  @override
+  String get attentionTurnEnded => 'باری ختم ہو گئی';
+
+  @override
+  String get attentionOpen => 'کھولیں';
 }

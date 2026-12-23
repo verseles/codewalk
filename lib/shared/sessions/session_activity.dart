@@ -1,5 +1,20 @@
 import 'package:codewalk_core/codewalk_core.dart';
 
+/// One pending request of a session, as an activity read tells it (#309).
+final class SessionAsk {
+  const SessionAsk(this.kind, {this.request, this.directory});
+
+  final InteractionKind kind;
+
+  /// The request itself, or null where the endpoint only says that the
+  /// session waits, or its row could not be read.
+  final InteractionRequest? request;
+
+  /// The location whose list named it: only that list, read again without it,
+  /// says it is gone. Null when one answer is for every location.
+  final String? directory;
+}
+
 /// What one read observed about the sessions' activity on an endpoint.
 ///
 /// Each part is null when it was not observed: the read failed, the platform
@@ -10,6 +25,7 @@ final class SessionActivity {
     this.directories = const {},
     this.waiting,
     this.parents = const {},
+    this.asks,
   });
 
   /// The sessions the endpoint runs now.
@@ -22,6 +38,11 @@ final class SessionActivity {
   /// The sessions of [directories] that wait for the user. It is one set for
   /// all of them: a session's project is the one of its own row.
   final Set<SessionRef>? waiting;
+
+  /// The pending requests of [directories] by the session that asks, its
+  /// sub-agents' own included (#309). Null when they were not read, or the
+  /// endpoint does not report them here.
+  final Map<SessionRef, List<SessionAsk>>? asks;
 
   /// The parent of each sub-agent this read names, for a harness whose lists
   /// omit them (#685).
@@ -58,6 +79,7 @@ final class SessionActivity {
       directories: directories,
       waiting: raised(waiting?.where((ref) => !except.contains(ref))),
       parents: parents,
+      asks: asks,
     );
   }
 

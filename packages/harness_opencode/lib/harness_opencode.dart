@@ -57,7 +57,7 @@ export 'src/error_projection.dart';
 export 'src/execution_projection.dart';
 export 'src/inbox_projection.dart' hide openCodeInboxRow;
 export 'src/interaction_projection.dart'
-    hide openCodePendingForm, openCodePendingPermission;
+    hide openCodePendingAsks, openCodePendingForm, openCodePendingPermission;
 export 'src/notice_projection.dart';
 export 'src/compaction_projection.dart' hide openCodeCompactionNotice;
 export 'src/goal_client.dart' hide readOpenCodeGoal;

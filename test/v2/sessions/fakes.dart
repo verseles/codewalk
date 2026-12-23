@@ -166,6 +166,7 @@ class CatalogSource
           : activityAnswer.directories,
       waiting: activityAnswer.waiting,
       parents: activityAnswer.parents,
+      asks: activityAnswer.asks,
     );
   }
 

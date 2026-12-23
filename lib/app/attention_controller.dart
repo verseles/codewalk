@@ -1,0 +1,592 @@
+import 'dart:async';
+
+import 'package:codewalk_core/codewalk_core.dart';
+import 'package:flutter/widgets.dart';
+
+import '../features/attention/attention_lineage.dart';
+import '../features/attention/attention_text.dart';
+import '../features/attention/attention_tracker.dart';
+import '../features/hosts/endpoint_health_controller.dart';
+import '../features/sessions/session_live_controller.dart';
+import '../features/sessions/session_subagent_capsule.dart';
+import '../features/sessions/session_tabs_controller.dart';
+import '../features/sessions/sessions_controller.dart';
+import '../shared/attention/attention.dart';
+import '../shared/l10n/l10n_bridge.dart';
+import '../shared/sessions/session_actions.dart';
+import '../shared/sessions/session_live_source.dart';
+import '../shared/sessions/session_visibility.dart';
+import 'app_preferences_controller.dart';
+
+/// Turns what the open views and the lists of the selected server tell into
+/// system notifications (#309, ADR-076). It exists only where a notification
+/// can show, listens to what is already read and asks the server for nothing
+/// but the parent of an unknown sub-agent.
+final class AttentionController extends ChangeNotifier {
+  AttentionController({
+    required this.port,
+    required this.health,
+    required this.catalog,
+    required this.tabs,
+    required this.preferences,
+    required this.localizations,
+    required this.open,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now {
+    _taps = port.taps.listen(_tapped);
+    health.addListener(_changed);
+    catalog.addListener(_changed);
+    tabs.addListener(_changed);
+    preferences.addListener(_changed);
+  }
+
+  final AttentionNoticePort port;
+  final EndpointHealthController health;
+  final SessionsController catalog;
+  final SessionTabsController tabs;
+  final AppPreferencesController preferences;
+  final L10nBridge localizations;
+
+  /// Opens the route of a tapped notification.
+  final void Function(String route) open;
+  final DateTime Function() _now;
+
+  /// The shortest time between two passes.
+  static const _interval = Duration(milliseconds: 250);
+
+  /// How long the start waits for the notification that opened the app.
+  static const _launchWait = Duration(seconds: 2);
+
+  final _tracker = AttentionTracker();
+  late final _lineage = AttentionLineage(
+    known: _info,
+    read: catalog.read,
+    changed: _changed,
+    now: _now,
+  );
+  late final StreamSubscription<String> _taps;
+  final _observed = <SessionLiveController>{};
+
+  /// The views that were live once, and the ended turns last read of each.
+  final _lived = Expando<bool>();
+  final _outcomes = Expando<(List<TimelineItem>, List<AttentionOutcome>)>();
+  Future<void> _queue = Future.value();
+  Timer? _pass;
+  Timer? _due;
+  DateTime? _lastPass;
+  String? _profile;
+  SessionRef? _shown;
+  AppLifecycleState? _lifecycle;
+  AttentionPermission? _permission;
+  String? _prepared;
+  Future<void>? _asking;
+  bool _askWhenAttended = false;
+  bool _started = false;
+  bool _disposed = false;
+
+  /// What waits for the user or ended, by id, shown or not.
+  Map<String, AttentionItem> get pending => _tracker.items;
+
+  /// The permission to notify; null until it was read.
+  AttentionPermission? get permission => switch (_permission) {
+    // Refused once, only the system's settings allow it.
+    AttentionPermission.askable when preferences.attentionAsked =>
+      AttentionPermission.denied,
+    final permission => permission,
+  };
+
+  /// Whether notifications can show here at all, allowed or not.
+  bool get available => permission != AttentionPermission.unavailable;
+
+  /// Gets the system ready and returns the route of the notification that
+  /// opened the app, if one did. Its failure leaves only the notifications
+  /// out.
+  Future<String?> start() async {
+    if (_started || _disposed) return null;
+    _started = true;
+    _lifecycle = WidgetsBinding.instance.lifecycleState;
+    final launch = _launch().then<String?>(
+      (route) => route,
+      onError: (_) => null,
+    );
+    var waited = true;
+    unawaited(
+      launch.then((route) {
+        // A slow system still opens what was tapped.
+        if (!waited && route != null) _tapped(route);
+        return refreshPermission();
+      }),
+    );
+    return switch (port.surface) {
+      AttentionSurface.android || AttentionSurface.macOS => launch.timeout(
+        _launchWait,
+        onTimeout: () {
+          waited = false;
+          return null;
+        },
+      ),
+      // Elsewhere none tells that it opened the app: nothing is waited for.
+      _ => null,
+    };
+  }
+
+  Future<String?> _launch() async {
+    await _prepare();
+    return port.launchTap();
+  }
+
+  Future<void> _prepare() async {
+    final l = localizations.current;
+    if (_prepared == l.localeName) return;
+    _prepared = l.localeName;
+    await port.prepare(attentionLabels(l));
+  }
+
+  void lifecycle(AppLifecycleState state) {
+    if (_disposed) return;
+    final returned = !_attended;
+    _lifecycle = state;
+    // The system's settings may have changed meanwhile.
+    if (returned && _attended && _started) unawaited(refreshPermission());
+    _changed();
+  }
+
+  void locationChanged(String location) {
+    if (_disposed) return;
+    final parts = Uri.tryParse(location)?.pathSegments;
+    _shown = parts != null && parts.length == 3 && parts.first == 's'
+        ? SessionRef(HostId(parts[1]), HarnessInstanceId(parts[1]), parts[2])
+        : null;
+    _changed();
+  }
+
+  bool get _attended => appAttended(_lifecycle);
+
+  Future<void> refreshPermission() async {
+    try {
+      _setPermission(await port.permission());
+    } on Object {
+      _setPermission(AttentionPermission.unavailable);
+    }
+  }
+
+  /// Asks the system, or the browser from a tap; one question at a time.
+  Future<void> requestPermission() =>
+      _asking ??= _request().whenComplete(() => _asking = null);
+
+  Future<void> _request() async {
+    if (_disposed) return;
+    _askWhenAttended = false;
+    try {
+      final permission = await port.request();
+      if (_disposed) return;
+      preferences.setAttentionAsked();
+      _setPermission(permission);
+    } on Object {
+      // Nobody was asked, so it can be asked again.
+    }
+  }
+
+  Future<void> openSystemSettings() => _guard(port.openSystemSettings);
+
+  void _setPermission(AttentionPermission permission) {
+    if (_disposed || permission == _permission) return;
+    _permission = permission;
+    notifyListeners();
+    _changed();
+  }
+
+  void _tapped(String route) {
+    if (!_disposed) open(route);
+  }
+
+  /// Passes run after the change that asks for them and at most a few times
+  /// a second: a view changes with every word of an answer.
+  void _changed() {
+    if (_disposed || !_started || _pass != null) return;
+    final last = _lastPass;
+    final wait = last == null
+        ? Duration.zero
+        : _interval - _now().difference(last);
+    _pass = Timer(
+      wait.isNegative || wait > _interval ? Duration.zero : wait,
+      () {
+        _pass = null;
+        _lastPass = _now();
+        _evaluate();
+      },
+    );
+  }
+
+  void _evaluate() {
+    if (_disposed) return;
+    final profile = catalog.selectedProfile?.id;
+    if (profile != _profile) {
+      if (_profile != null) unawaited(_guard(port.withdrawAll));
+      _profile = profile;
+      _tracker.reset();
+      _lineage.reset();
+      _listed.clear();
+    }
+    _follow();
+    if (profile == null) return;
+    unawaited(_guard(_prepare));
+    final views = [
+      for (final live in _observed)
+        if (live.session.host.value == profile) ?_view(live),
+    ];
+    final now = _now().toUtc();
+    final resumed = health.resumedAt;
+    final step = _tracker.advance(
+      now,
+      views: views,
+      list: _list(),
+      open: _open,
+      quiet: _quiet,
+      hold: _hold,
+      gone: _gone,
+      grace: resumed != null && now.isBefore(resumed.add(liveResumeGrace)),
+    );
+    for (final id in step.withdraw) {
+      unawaited(_guard(() => port.withdraw(id)));
+    }
+    for (final item in step.raise) {
+      unawaited(_show(item));
+    }
+    if (_attended &&
+        (_askWhenAttended || views.any((view) => view.root && view.working))) {
+      _askOnce();
+    }
+    _due?.cancel();
+    _due = step.nextDue == null
+        ? null
+        : Timer(step.nextDue!.difference(now), _changed);
+  }
+
+  void _follow() {
+    final warm = tabs.warmViews.where((live) => !live.disposed).toSet();
+    for (final live in _observed.difference(warm)) {
+      live.removeListener(_changed);
+    }
+    for (final live in warm.difference(_observed)) {
+      live.addListener(_changed);
+    }
+    _observed
+      ..clear()
+      ..addAll(warm);
+  }
+
+  /// The projects watched: the open ones and the one the list reads.
+  Set<String> get _open => {?catalog.directory, ...catalog.openDirectories};
+
+  SessionInfo? _info(SessionRef ref) {
+    final live = _observed.where((live) => live.session == ref).firstOrNull;
+    return live?.state?.info ??
+        live?.summary.info ??
+        catalog.knownRow(ref)?.info;
+  }
+
+  String _title(SessionRef ref) => _lineage.info(ref)?.title ?? '';
+
+  AttentionView? _view(SessionLiveController live) {
+    final view = live.view;
+    final state = view?.state;
+    final current =
+        live.phase == SessionLivePhase.live &&
+        !live.opening &&
+        view != null &&
+        !view.stale &&
+        state != null;
+    // One that failed leaves its conversation to the list.
+    if (live.failure != null) return null;
+    if (current) _lived[live] = true;
+    if (_lived[live] != true) return null;
+    final session = live.session;
+    final info = _info(session);
+    final parent = info?.lineage.parent ?? live.summary.info.lineage.parent;
+    if (parent != null) _lineage.learn(session, parent);
+    final directory = info?.project?.canonicalDirectory;
+    if (!current) {
+      return AttentionView(
+        identity: live,
+        session: session,
+        current: false,
+        root: parent == null,
+      );
+    }
+    final asks = <AttentionAsk>[];
+    final children = {for (final work in state.work) ?work.child}
+      ..remove(session);
+    for (final request in state.interactions) {
+      final owner = request.owner;
+      if (owner is! SessionOwner) continue;
+      final asker = owner.session;
+      if (asker != session && children.add(asker)) {
+        _lineage.learn(asker, session);
+      }
+      final (:root, :resolved) = _lineage.root(session);
+      asks.add(
+        AttentionAsk(
+          asker: asker,
+          session: root,
+          kind: attentionKindOf(request.kind.known),
+          request: request,
+          title: _title(root),
+          directory: directory,
+          settled: !live.replying(
+            request.id,
+            owner: asker == session ? null : asker,
+          ),
+          resolved: resolved,
+        ),
+      );
+    }
+    return AttentionView(
+      identity: live,
+      session: session,
+      current: true,
+      root: parent == null,
+      title: info?.title ?? '',
+      directory: directory,
+      asks: asks,
+      children: children,
+      outcomes: _outcomesOf(live, state.timeline),
+      working: switch (state.execution?.kind.known) {
+        ExecutionKind.running ||
+        ExecutionKind.retrying ||
+        ExecutionKind.interrupting ||
+        ExecutionKind.waitingForApproval ||
+        ExecutionKind.waitingForInput => true,
+        _ => false,
+      },
+    );
+  }
+
+  /// Read again only when the timeline changed.
+  List<AttentionOutcome> _outcomesOf(
+    SessionLiveController live,
+    List<TimelineItem> timeline,
+  ) {
+    if (_outcomes[live] case (
+      final read,
+      final outcomes,
+    ) when identical(read, timeline)) {
+      return outcomes;
+    }
+    final outcomes = [
+      for (final item in timeline)
+        if (item is TurnOutcome)
+          (
+            id: item.id.value,
+            kind: switch (item.kind.known) {
+              OutcomeKind.interrupted => null,
+              OutcomeKind.failed => AttentionKind.failed,
+              _ => AttentionKind.finished,
+            },
+            known: item.kind.known != null,
+          ),
+    ];
+    _outcomes[live] = (timeline, outcomes);
+    return outcomes;
+  }
+
+  AttentionList? _list() {
+    final read = catalog.attentionActivity;
+    if (read == null) return null;
+    final (:activity, :settled) = read;
+    final open = _open;
+    final rowsRead = {
+      for (final directory in open)
+        if (catalog.contextRead(directory)) directory,
+    };
+    List<AttentionAsk>? asks;
+    if (activity.asks case final pending?) {
+      asks = [];
+      pending.forEach((asker, list) {
+        final (:root, :resolved) = _lineage.root(asker);
+        final project = _lineage.info(asker)?.project?.canonicalDirectory;
+        for (final ask in list) {
+          final directory = ask.directory ?? project;
+          // The server may tell of a project that is not open here.
+          if (directory != null && !open.contains(directory)) continue;
+          asks!.add(
+            AttentionAsk(
+              asker: asker,
+              session: root,
+              kind: attentionKindOf(ask.kind),
+              request: ask.request,
+              title: _title(root),
+              directory: directory,
+              scope: ask.directory,
+              resolved: resolved,
+            ),
+          );
+        }
+      });
+    }
+    final rows = [
+      for (final directory in rowsRead)
+        for (final row
+            in catalog.contextRows(directory) ?? const <SessionSummary>[])
+          if (isPrimarySummary(row) && row.archivedAt == null)
+            AttentionRow(
+              session: row.info.ref,
+              directory: directory,
+              title: row.info.title,
+              idleAt: row.view?.idleAt,
+              unread: switch (catalog.viewState(row)) {
+                SessionViewState.unread => true,
+                SessionViewState.read => false,
+                SessionViewState.unknown => null,
+              },
+              outcome: row.outcome,
+              running: activity.running?.contains(row.info.ref),
+            ),
+    ];
+    _listed.addAll([for (final row in rows) row.session]);
+    return AttentionList(
+      settled: settled,
+      rowsRead: rowsRead,
+      rows: rows,
+      asksRead: activity.directories.intersection(open),
+      asks: asks,
+    );
+  }
+
+  /// Whether [item] is handled without a notification: turned off, not
+  /// allowed, or in front of the user. A request shows on the page of the
+  /// session that asks and on its parent's.
+  bool _quiet(AttentionItem item) {
+    if (preferences.attentionMode(item.kind) == AttentionMode.off) return true;
+    if (permission != null &&
+        permission != AttentionPermission.granted &&
+        permission != AttentionPermission.askable) {
+      return true;
+    }
+    final shown = _shown;
+    return _attended &&
+        shown != null &&
+        (shown == item.asker || shown == _lineage.parent(item.asker));
+  }
+
+  /// Whether [item] waits: for the permission to be known, and a finished
+  /// turn for the sub-agents its conversation still runs.
+  bool _hold(AttentionItem item) {
+    if (_permission == null) return true;
+    if (item.kind != AttentionKind.finished) return false;
+    final live = _observed
+        .where((live) => live.session == item.session)
+        .firstOrNull;
+    final state = live?.state;
+    if (state != null &&
+        subagentWork(
+          state,
+        ).any((work) => subagentIsActive(subagentStatus(work, state)))) {
+      return true;
+    }
+    final running = catalog.attentionActivity?.activity.running;
+    if (running == null) return false;
+    var held = false;
+    for (final ref in running) {
+      if (ref == item.session) continue;
+      final (:root, :resolved) = _lineage.root(ref);
+      if (!resolved || root == item.session) held = true;
+    }
+    return held;
+  }
+
+  bool _gone(AttentionItem item) {
+    if (tabs.deleted(item.session)) return true;
+    final directory = item.directory;
+    // Rows are pages: only a whole list tells that one left it.
+    return directory != null &&
+        catalog.attentionActivity != null &&
+        catalog.contextRead(directory) &&
+        catalog.contextComplete(directory) &&
+        _listed.contains(item.session) &&
+        catalog.findSession(item.session) == null;
+  }
+
+  /// The conversations seen in a list.
+  final _listed = <SessionRef>{};
+
+  void _askOnce() {
+    if (_asking != null ||
+        _permission != AttentionPermission.askable ||
+        preferences.attentionAsked ||
+        AttentionKind.values.every(
+          (kind) => preferences.attentionMode(kind) == AttentionMode.off,
+        )) {
+      return;
+    }
+    unawaited(requestPermission());
+  }
+
+  Future<void> _show(AttentionItem item) async {
+    if (permission == AttentionPermission.askable) {
+      // The first one comes with the question, when somebody can answer it.
+      if (!_attended) {
+        _askWhenAttended = true;
+        return;
+      }
+      await requestPermission();
+    }
+    await _guard(() async {
+      if (permission != AttentionPermission.granted ||
+          !_tracker.isRaised(item.id)) {
+        return;
+      }
+      final notice = attentionNotice(
+        localizations.current,
+        item,
+        target: _target(item),
+        sound: preferences.attentionMode(item.kind) == AttentionMode.sound,
+      );
+      try {
+        await port.show(notice);
+      } on Object {
+        // The service may be gone: Settings says so, a return asks again.
+        unawaited(refreshPermission());
+      }
+    });
+  }
+
+  /// The conversation, where its own requests and its direct sub-agents' are
+  /// answered; the page of the one that asks for a deeper one.
+  SessionRef _target(AttentionItem item) =>
+      item.asker == item.session || _lineage.parent(item.asker) == item.session
+      ? item.session
+      : item.asker;
+
+  /// Runs [action] after the ones before it; a system that refuses one
+  /// loses only that one.
+  Future<void> _guard(Future<void> Function() action) =>
+      _queue = _queue.then((_) async {
+        if (_disposed) return;
+        try {
+          await action();
+        } on Object {
+          // Nothing of it is logged: an error may carry the text.
+        }
+      });
+
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _pass?.cancel();
+    _due?.cancel();
+    unawaited(_taps.cancel());
+    _lineage.reset();
+    health.removeListener(_changed);
+    catalog.removeListener(_changed);
+    tabs.removeListener(_changed);
+    preferences.removeListener(_changed);
+    for (final live in _observed) {
+      live.removeListener(_changed);
+    }
+    _observed.clear();
+    port.dispose();
+    super.dispose();
+  }
+}

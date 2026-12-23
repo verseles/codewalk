@@ -67,7 +67,9 @@ import '../platform/storage/preferences_backend.dart';
 import '../platform/voice/local_speech_dictation.dart';
 import '../platform/voice/speech_factory.dart';
 import '../platform/window/desktop_window_port.dart';
+import '../shared/attention/attention.dart';
 import '../shared/diagnostics/diagnostics_controller.dart';
+import '../shared/l10n/generated/v2_localizations.dart';
 import '../shared/l10n/l10n_bridge.dart';
 import '../shared/media/attachment_picker.dart';
 import '../shared/media/audio_playback.dart';
@@ -92,6 +94,7 @@ import 'app_navigation_controller.dart';
 import 'app_preferences_controller.dart';
 import 'app_router.dart';
 import 'app_shell.dart';
+import 'attention_controller.dart';
 import 'desktop_window_controller.dart';
 import 'live_wake.dart';
 import 'workspace_chrome_controller.dart';
@@ -138,6 +141,7 @@ AppDependencies createAppDependencies({
   FileExportPort? fileExport,
   ExternalImageFetcher? externalImageFetcher,
   MarkdownImageCache? markdownImages,
+  AttentionNoticePort? attentionNotices,
 }) {
   WidgetsFlutterBinding.ensureInitialized();
   final locator = GetIt.asNewInstance();
@@ -445,6 +449,20 @@ AppDependencies createAppDependencies({
             preferences: locator<AppPreferencesController>(),
             quit: AppShell.closeApp,
           ),
+    attention: attentionNotices == null
+        ? null
+        : AttentionController(
+            port: attentionNotices,
+            health: endpointHealth,
+            catalog: locator<SessionsController>(),
+            tabs: sessionTabs,
+            preferences: preferences,
+            localizations: l10nBridge,
+            open: (route) => locator<GoRouter>().go(
+              navigation.prepareLink(Uri.parse(route)),
+            ),
+            now: sessionClock,
+          ),
     sessionDrafts: sessionDrafts,
     modelPreferences: modelPreferences,
     quickReplies: quickReplyStore ?? QuickReplyStore(store: metadata),
@@ -515,6 +533,7 @@ Future<AppDependencies> loadAppDependencies({
   bool listenNativeLinks = false,
   bool listenNetwork = false,
   DesktopWindowPort? desktopWindow,
+  AttentionNoticePort? attentionNotices,
 }) async {
   final dependencies = createAppDependencies(
     initialLink: initialLink,
@@ -522,6 +541,7 @@ Future<AppDependencies> loadAppDependencies({
         metadataStore ?? V2MetadataStore(backend: PreferencesMetadataBackend()),
     networkChanges: listenNetwork ? platformNetworkChanges() : null,
     desktopWindow: desktopWindow,
+    attentionNotices: attentionNotices,
   );
   await dependencies.preferences.initialize();
   // The saved title bar choice is applied before the first frame shows the
@@ -541,6 +561,18 @@ Future<AppDependencies> loadAppDependencies({
   await dependencies.readAloud?.load();
   await dependencies.sessionTabs?.initialize();
   await dependencies.workspace?.initialize();
+  if (dependencies.attention case final attention?) {
+    // The system names the channels before the first frame tells the language.
+    dependencies.localizations.setLocale(
+      dependencies.preferences.locale ??
+          resolveV2LocaleList(
+            WidgetsBinding.instance.platformDispatcher.locales,
+            V2Localizations.supportedLocales,
+          ),
+    );
+    final route = await attention.start();
+    if (route != null) dependencies.openDeepLink(Uri.parse(route));
+  }
   if (listenNativeLinks) {
     final links = dependencies.links = NativePairingLinks((uri) {
       if (dependencies.isDisposed) return;

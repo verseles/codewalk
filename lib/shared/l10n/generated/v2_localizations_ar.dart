@@ -4573,4 +4573,92 @@ class V2LocalizationsAr extends V2Localizations {
 
   @override
   String get turnRewindFilesConfirm => 'استعادة الملفات';
+
+  @override
+  String get attentionTitle => 'الإشعارات';
+
+  @override
+  String get attentionDescription => 'اختر متى يُشعرك CodeWalk بشأن محادثة.';
+
+  @override
+  String get attentionKindApproval => 'طلبات الموافقة';
+
+  @override
+  String get attentionKindQuestion => 'الأسئلة';
+
+  @override
+  String get attentionKindFailed => 'الأخطاء';
+
+  @override
+  String get attentionKindFinished => 'الإجابات المكتملة';
+
+  @override
+  String get attentionModeSound => 'بصوت';
+
+  @override
+  String get attentionModeSilent => 'صامتة';
+
+  @override
+  String get attentionModeOff => 'متوقفة';
+
+  @override
+  String get attentionAllow => 'السماح بالإشعارات';
+
+  @override
+  String get attentionAllowInfo => 'يحتاج CodeWalk إلى إذنك لإشعارك.';
+
+  @override
+  String get attentionDenied => 'إعدادات النظام تحظر إشعارات CodeWalk.';
+
+  @override
+  String get attentionDeniedBrowser =>
+      'يحظر هذا المتصفح إشعارات CodeWalk. اسمح بها في إعداداته لهذا الموقع.';
+
+  @override
+  String get attentionOpenSettings => 'فتح إعدادات النظام';
+
+  @override
+  String get attentionUnavailable =>
+      'لا توجد خدمة إشعارات في هذا النظام الآن، لذلك لا يمكن عرض أي شيء.';
+
+  @override
+  String get attentionPhoneBrowser =>
+      'لا يستطيع متصفح الهاتف عرض إشعارات CodeWalk. استخدم تطبيق Android أو جهاز كمبيوتر.';
+
+  @override
+  String get attentionSoundsInSystem => 'النغمات والاهتزاز في إعدادات Android';
+
+  @override
+  String get attentionLimitAndroid =>
+      'تصل الإشعارات فقط أثناء فتح CodeWalk. قد يوقفه Android مؤقتًا بعد وقت قصير من مغادرتك، فتتوقف حتى تعود.';
+
+  @override
+  String get attentionLimitDesktop =>
+      'تصل الإشعارات أثناء تشغيل CodeWalk، حتى وهو مصغّر.';
+
+  @override
+  String get attentionLimitBrowser =>
+      'تصل الإشعارات ما دام لسان CodeWalk مفتوحًا.';
+
+  @override
+  String get attentionLimitReported =>
+      'المحادثة التي لم تفتحها هنا لا تُشعرك إلا عندما يبلّغ خادمها عنها.';
+
+  @override
+  String get attentionNeedsApproval => 'تحتاج إلى موافقتك';
+
+  @override
+  String get attentionHasQuestion => 'لديها سؤال لك';
+
+  @override
+  String get attentionStoppedWithError => 'توقفت بسبب خطأ';
+
+  @override
+  String get attentionFinished => 'اكتملت';
+
+  @override
+  String get attentionTurnEnded => 'انتهى الدور';
+
+  @override
+  String get attentionOpen => 'فتح';
 }

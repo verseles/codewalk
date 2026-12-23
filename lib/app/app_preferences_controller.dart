@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, listEquals;
 import 'package:flutter/material.dart';
 
 import '../platform/storage/metadata_store.dart';
+import '../shared/attention/attention.dart';
 import '../shared/diagnostics/diagnostics_controller.dart';
 import '../shared/l10n/l10n_bridge.dart';
 import '../shared/shortcuts/shortcut_action.dart';
@@ -524,6 +525,30 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('composerQueue');
   }
 
+  /// How each kind of notification arrives (#309); with sound by default.
+  final Map<AttentionKind, AttentionMode> _attentionModes = {};
+  AttentionMode attentionMode(AttentionKind kind) =>
+      _attentionModes[kind] ?? AttentionMode.sound;
+
+  static String _attentionKey(AttentionKind kind) => 'attention.${kind.name}';
+
+  void setAttentionMode(AttentionKind kind, AttentionMode value) {
+    if (_disposed || attentionMode(kind) == value) return;
+    _attentionModes[kind] = value;
+    _changed(_attentionKey(kind));
+  }
+
+  /// Whether the system was asked for the permission to notify: it is asked
+  /// once by itself.
+  bool _attentionAsked = false;
+  bool get attentionAsked => _attentionAsked;
+
+  void setAttentionAsked() {
+    if (_disposed || _attentionAsked) return;
+    _attentionAsked = true;
+    _changed('attentionAsked');
+  }
+
   bool get isDisposed => _disposed;
   bool get hasPhysicalKeyboard => _hasPhysicalKeyboard;
 
@@ -658,6 +683,11 @@ class AppPreferencesController extends ChangeNotifier {
     'windowCloseAction': _windowCloseAction == WindowCloseAction.close
         ? null
         : _windowCloseAction.name,
+    for (final kind in AttentionKind.values)
+      _attentionKey(kind): attentionMode(kind) == AttentionMode.sound
+          ? null
+          : attentionMode(kind).name,
+    'attentionAsked': _attentionAsked ? true : null,
     // Shortcut JSON is serialized after hydration, preserving unknown fields.
     'shortcuts': null,
   };
@@ -877,6 +907,15 @@ class AppPreferencesController extends ChangeNotifier {
               .where((a) => a.name == closeAction)
               .firstOrNull ??
           _windowCloseAction;
+      for (final kind in AttentionKind.values) {
+        final saved = value(_attentionKey(kind));
+        final mode = AttentionMode.values
+            .where((mode) => mode.name == saved)
+            .firstOrNull;
+        if (mode != null) _attentionModes[kind] = mode;
+      }
+      final asked = value('attentionAsked');
+      if (asked is bool) _attentionAsked = asked;
       _loggingHydrated = true;
       _diagnostics?.setEnabled(_loggingEnabled);
       _loadFailed = false;

@@ -154,6 +154,13 @@ mixin SessionWaiting on ChangeNotifier {
           activityPending ||
           activityReader.reading);
 
+  /// The endpoint's activity while its list is current, and whether no re-read
+  /// of it is due; null says nothing of any session (#309).
+  ({SessionActivity activity, bool settled})? get attentionActivity =>
+      stale || behind
+      ? null
+      : (activity: activityReader.activity, settled: _activityCurrent);
+
   /// Whether [row], or a sub-agent below it, runs or waits for the user, or
   /// null while the endpoint's relevant activity is not known: an unknown
   /// activity is not idle. Nor is one while the row of a waiting session is

@@ -42,40 +42,6 @@ const _hydrationListLimit = 4096;
 
 final _activePath = Uri(pathSegments: ['api', 'session', 'active']).toString();
 
-/// The ids of the active map: every entry is a running drain.
-/// The owners of one location's pending permission requests or forms. The
-/// answer names its location, which must be the one asked for. A form may be
-/// owned by the endpoint's `global` sentinel, which is not a session.
-Set<String> _pendingOwners(
-  Object? value,
-  String directory, {
-  bool form = false,
-}) {
-  if (value is! Map<String, Object?> ||
-      value['location'] is! Map<String, Object?> ||
-      value['data'] is! List) {
-    throw const FormatException('Malformed pending list.');
-  }
-  final location = value['location']! as Map<String, Object?>;
-  if (location['directory'] != directory) {
-    throw const FormatException('Pending list of another location.');
-  }
-  final rows = value['data']! as List;
-  if (rows.length > _hydrationListLimit) {
-    throw const FormatException('List limit.');
-  }
-  final owners = <String>{};
-  for (final row in rows) {
-    if (row is! Map<String, Object?>) {
-      throw const FormatException('Malformed pending row.');
-    }
-    final session = row['sessionID'];
-    if (form && session == 'global') continue;
-    owners.add(openCodeSessionId(session));
-  }
-  return owners;
-}
-
 const _defaultMaxBodyBytes = 1024 * 1024;
 // 20 MiB inline attachment base64-encodes to ~26.7 MiB plus JSON overhead.
 const _defaultMaxMediaBodyBytes = 32 * 1024 * 1024;
@@ -535,10 +501,10 @@ final class OpenCodeSessionReader {
     return _read(_activePath, openCodeActiveSessions, cancellation);
   }
 
-  /// The sessions that wait for the user at one location: the owners of its
+  /// The sessions that wait for the user at one location, each with its
   /// pending permission requests and forms. Both lists must answer for that
   /// same location. A form the endpoint owns itself names no session.
-  Future<Set<String>> readPendingSessions(
+  Future<Map<SessionRef, List<OpenCodePendingAsk>>> readPendingSessions(
     String directory, {
     RequestCancellation? cancellation,
   }) async {
@@ -548,18 +514,24 @@ final class OpenCodeSessionReader {
         OpenCodeSessionReadFailure.invalidRequest,
       );
     }
-    final query = {'location[directory]': directory};
-    final permissions = await _read(
-      Uri(path: 'api/permission/request', queryParameters: query).toString(),
-      (value) => _pendingOwners(value, directory),
-      cancellation,
-    );
-    final forms = await _read(
-      Uri(path: 'api/form', queryParameters: query).toString(),
-      (value) => _pendingOwners(value, directory, form: true),
-      cancellation,
-    );
-    return {...permissions, ...forms};
+    final asks = <SessionRef, List<OpenCodePendingAsk>>{};
+    for (final kind in [InteractionKind.permission, InteractionKind.form]) {
+      final path = kind == InteractionKind.form
+          ? 'api/form'
+          : 'api/permission/request';
+      final read = await _read(
+        Uri(
+          path: path,
+          queryParameters: {'location[directory]': directory},
+        ).toString(),
+        (value) => openCodePendingAsks(value, directory, harness, kind),
+        cancellation,
+      );
+      for (final MapEntry(:key, :value) in read.entries) {
+        (asks[key] ??= []).addAll(value);
+      }
+    }
+    return asks;
   }
 
   /// Direct children of [parent] (sub-agent sessions), newest first page only.

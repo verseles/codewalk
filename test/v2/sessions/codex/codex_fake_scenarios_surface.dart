@@ -39,6 +39,11 @@ void _fakeCodexSurfaces() {
       activity.parents.map((ref, up) => MapEntry(ref.nativeId, up.nativeId)),
       {child: old},
     );
+    expect(activity.asks!.keys.toSet(), activity.waiting);
+    for (final ask in activity.asks!.values.expand((asks) => asks)) {
+      expect(ask.request, isNull, reason: 'the list only says it waits');
+      expect(ask.directory, isNull);
+    }
     expect(activity.directories, open);
     expect(activity.running, hasLength(3));
     final asked = [

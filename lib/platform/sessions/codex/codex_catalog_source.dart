@@ -249,18 +249,30 @@ final class CodexCatalogSource
         for (final MapEntry(key: id, value: kind) in kinds.entries)
           if (kind != ExecutionKind.idle) id,
       ]);
+      final waiting = {
+        for (final MapEntry(key: id, value: kind) in kinds.entries)
+          if ((kind == ExecutionKind.waitingForApproval ||
+                  kind == ExecutionKind.waitingForInput) &&
+              (asked.contains(id) || !listed.contains(id)))
+            server.ref(id): kind,
+      };
       return SessionActivity(
         running: {
           for (final MapEntry(key: id, value: kind) in kinds.entries)
             if (kind != ExecutionKind.idle) server.ref(id),
         },
         directories: directories,
-        waiting: {
-          for (final MapEntry(key: id, value: kind) in kinds.entries)
-            if ((kind == ExecutionKind.waitingForApproval ||
-                    kind == ExecutionKind.waitingForInput) &&
-                (asked.contains(id) || !listed.contains(id)))
-              server.ref(id),
+        waiting: waiting.keys.toSet(),
+        // A thread's status says that it waits and for what, not the request.
+        asks: {
+          for (final MapEntry(key: ref, value: kind) in waiting.entries)
+            ref: [
+              SessionAsk(
+                kind == ExecutionKind.waitingForInput
+                    ? InteractionKind.question
+                    : InteractionKind.permission,
+              ),
+            ],
         },
         parents: {
           for (final MapEntry(key: id, value: parent) in parents.entries)

@@ -11,6 +11,7 @@ import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_core/codewalk_core.dart' as core show Page;
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -886,6 +887,36 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump(const Duration(milliseconds: 100));
       expect(actions.viewed.last, (key, later));
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('a window without focus sees nothing, a phone\'s shade does', (
+      tester,
+    ) async {
+      final (_, _, source) = await open(tester, link: '/s/profile_a/ses_one');
+      final key = _ref('one').storageKey;
+      addTearDown(
+        () => tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        ),
+      );
+      final later = _idle.add(const Duration(minutes: 5));
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      directory.feeds.last.emit(const SessionCatalogChanged());
+      await reread(tester, source, idle: later);
+      final blurred = actions.viewed.length;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(milliseconds: 100));
+      debugDefaultTargetPlatformOverride = null;
+      expect(blurred, 1);
+      expect(actions.viewed.last, (key, later));
+
+      final last = later.add(const Duration(minutes: 5));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      directory.feeds.last.emit(const SessionCatalogChanged());
+      await reread(tester, source, idle: last);
+      expect(actions.viewed.last, (key, last));
       await tester.pumpWidget(const SizedBox.shrink());
     });
   });

@@ -72,6 +72,7 @@ This document contains active architectural decisions for the current implementa
 - ADR-071: Dictation Through a Speech-to-Text Service
 - ADR-072: Codex over SSH, Straight from the App
 - ADR-075: Session Titles Renewed by the Server, with Their Origin Kept on the Session
+- ADR-076: System Notifications from Observed Evidence, Behind a Neutral Port
 
 ---
 
@@ -4732,3 +4733,38 @@ OpenCode titles a session once, from its first message, so the title does not fo
 - ⚠️ Every doubt ends the renewals of that session: a phone locked right after the first message keeps the server's first title.
 - **Rollback:** drop `sessions.title.origin` from the OpenCode adapter; the marks stay unread.
 - **Later:** renewals of forks, and Codex's by themselves once their quota cost is measured.
+
+## ADR-076: System Notifications from Observed Evidence, Behind a Neutral Port (2026-12-23)
+
+**Status**: Accepted (orchestrator's ruling of 2026-12-23 on the plan of #309)
+
+**Related**: ADR-058 (harness-neutral architecture), ADR-075, #309, #668 (activity of every open project), #688, #691, #331; `v2-plan.md` §4 invariant 12, §5.13, §17. Files: `lib/shared/attention/attention.dart`, `lib/features/attention/`, `lib/app/attention_controller.dart`, `lib/platform/notifications/`. ADR-017 and ADR-018 describe v1's monitor and are not touched.
+
+### Context
+
+A conversation can wait for the user, fail or finish while the app is behind another window or shows another conversation. Harnesses differ in what they report: OpenCode lists the pending requests and the last outcome of a session, Codex a status and an unread mark, Claude Code and Antigravity nothing of a session that is not open. Every stream reconnects, re-reads and replays, and Codex renames its requests at each connection.
+
+### Decision
+
+1. **Evidence, not events.** A pure tracker compares what the open views and the lists tell now with what it holds. A cause is held while it lasts and is shown once; what is unknown changes nothing. There is no new subscription or feed.
+2. **One source for a conversation at a time.** Its open view, once live, also through a reconnect; the lists without one, or when it failed. The first state of each source is a baseline and silent.
+3. **An end needs proof.** In a view, a last `TurnOutcome` not seen before; after a gap, only if the turn was running before it. In a list, an unread idle time later than the last one known on a session that does not run, and, where the row carries no outcome, a run that was seen. A live process is not a turn.
+4. **A request clears only where it was read.** `SessionAsk.directory` names the location that told it; a location whose read failed keeps what it told.
+5. **The lineage is resolved before anything shows.** The lists hold roots, so an unknown sub-agent is read once, up to eight levels; one that cannot be read stands for itself.
+6. **A neutral port.** `AttentionNoticePort` has no plugin type. `flutter_local_notifications` 22.3.3 implements it on Android, Linux, macOS and Windows; the browser has its own over `package:web`, because the plugin's worker does not bring the tab to the front. Payloads carry ids and a route, never content.
+7. **Built only where a port exists.** Tests and iOS have none, so nothing of it runs there.
+
+### Rationale
+
+- Deduplicating by cause makes reconnects, re-reads and reopened tabs harmless by construction, where an event feed needs a memory of everything already told.
+- 23.x of the plugin needs compileSdk 37; 22.3.3 is the last with 36, which Flutter 3.50.1 uses.
+- Rejected: Kotlin and Swift bridges of our own; an Android foreground service in this unit, which needs a device to measure (it stays open in #309); a list-based end for Claude Code, whose process stays up for hours after a turn.
+
+### Consequences
+
+- ✅ The same rules serve every harness; one that reports more notifies more, with no branch on its name.
+- ⚠️ Android may pause the app soon after it is left, and the notifications stop until the return. The app says so and promises no time.
+- ⚠️ On Windows an unpackaged app cannot remove one notification, only all of them.
+- ⚠️ A list-only end that carries no outcome is missed when the run started and ended between two reads.
+- **Rollback:** pass no port in `lib/main_v2.dart`.
+- **Later:** actions on the notification (#691) use the held item's `request` and `asker`; push (#688) uses the same ids and slots, so both write over one notification; 23.x with compileSdk 37.
