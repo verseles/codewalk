@@ -285,8 +285,11 @@ sleep 60
 
     /// Exchanges that journal reads already wait for.
     int stages() => [
-      for (final entry in Directory(h.session).listSync(recursive: true))
-        if (entry is File && entry.path.endsWith('/exchange')) entry,
+      // Not in the lock, which its holder may be removing.
+      for (final run in Directory(h.session).listSync().whereType<Directory>())
+        if (!run.path.endsWith('/lock'))
+          for (final stage in run.listSync())
+            if (File('${stage.path}/exchange').existsSync()) stage,
     ].length;
 
     group('stopped', () {

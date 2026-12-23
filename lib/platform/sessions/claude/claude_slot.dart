@@ -87,7 +87,7 @@ final class ClaudeSlot {
   final compacting = <SessionRef>{};
   final _compactingRunning = <SessionRef>{};
   final _compactionBaseline =
-      <SessionRef, ({Set<ItemId> ends, ItemId? oldest})>{};
+      <SessionRef, ({Set<ItemId> notices, ItemId? oldest, String input})>{};
   final stoppingWork = <(SessionRef, WorkId)>{};
   bool _waking = false;
 
@@ -304,28 +304,64 @@ final class ClaudeSlot {
     );
   }
 
-  void beginCompacting(SessionRef ref) {
+  void beginCompacting(SessionRef ref, CommandId id) {
     compacting.add(ref);
     final timeline =
         sessions.store.peek(ref)?.timeline ?? const <TimelineItem>[];
     _compactionBaseline[ref] = (
-      ends: {
+      notices: {
         for (final item in timeline)
-          if (_endsCompaction(item)) item.id,
+          if (_isCompacted(item)) item.id,
       },
       oldest: timeline.isEmpty ? null : timeline.first.id,
+      input: claudeMessageUuid(id),
     );
   }
 
-  /// A compaction leaves a notice when it is done, and its turn an outcome
-  /// even when there was nothing to compact.
-  static bool _endsCompaction(TimelineItem item) => switch (item) {
-    Notice() =>
+  static bool _isCompacted(TimelineItem item) =>
+      item is Notice &&
       item.kind.known == NoticeKind.compaction &&
-          item.status.known == ItemStatus.completed,
-    TurnOutcome() => true,
-    _ => false,
-  };
+      item.status.known == ItemStatus.completed;
+
+  /// Ends the compaction of [ref] once it left its notice or its own turn is
+  /// over. That a turn with nothing to compact ends with an outcome and no
+  /// notice is assumed, not recorded.
+  void settleCompacting(SessionRef ref) {
+    final baseline = _compactionBaseline[ref];
+    if (baseline == null) return;
+    final current = sessions.store.peek(ref);
+    final kind = current?.execution?.kind.known;
+    final timeline = current?.timeline ?? const <TimelineItem>[];
+    // Older history pages prepend rows before the oldest row present when
+    // compaction started; only what comes after that row is new.
+    final boundary = timeline.indexWhere((item) => item.id == baseline.oldest);
+    var ended = false;
+    for (final (index, item) in timeline.indexed) {
+      if (item is UserInput && item.id.value == baseline.input) {
+        final delivery = item.delivery.known;
+        if (delivery == DeliveryState.cancelled) ended = true;
+        // Another turn may still be running while this one waits.
+        if (delivery == DeliveryState.delivered &&
+            (kind == ExecutionKind.running || kind == ExecutionKind.retrying)) {
+          _compactingRunning.add(ref);
+        }
+      } else if (item is TurnOutcome) {
+        if (item.meta.turnId?.value == baseline.input) ended = true;
+      } else if (_isCompacted(item) &&
+          index > boundary &&
+          !baseline.notices.contains(item.id)) {
+        ended = true;
+      }
+    }
+    // Changes arrive in batches, so a short turn, or one whose process died
+    // at once, may never be seen running here.
+    final gone = !turnActions.contains(ref) && sessions.liveRun(ref) == null;
+    if (ended ||
+        (kind == ExecutionKind.idle &&
+            (_compactingRunning.contains(ref) || gone))) {
+      endCompacting(ref);
+    }
+  }
 
   void endCompacting(SessionRef ref) {
     compacting.remove(ref);
@@ -417,41 +453,7 @@ final class ClaudeSlot {
   }
 
   void _changed(SessionRef ref) {
-    final current = sessions.store.peek(ref);
-    if (compacting.contains(ref)) {
-      final kind = current?.execution?.kind.known;
-      if (kind == ExecutionKind.running || kind == ExecutionKind.retrying) {
-        _compactingRunning.add(ref);
-      }
-      final baseline = _compactionBaseline[ref];
-      var fresh = false;
-      final timeline = current?.timeline ?? const <TimelineItem>[];
-      if (baseline != null) {
-        // Older history pages prepend rows before the oldest row present when
-        // compaction started; only what comes after that row is new.
-        final oldest = baseline.oldest;
-        final boundary = oldest == null
-            ? -1
-            : timeline.indexWhere((item) => item.id == oldest);
-        for (var index = 0; index < timeline.length; index++) {
-          final item = timeline[index];
-          if (!_endsCompaction(item) || baseline.ends.contains(item.id)) {
-            continue;
-          }
-          if (boundary >= 0 && index <= boundary) continue;
-          fresh = true;
-          break;
-        }
-      }
-      // Changes arrive in batches, so a short turn, or one whose process died
-      // at once, may never be seen running here.
-      final gone = !turnActions.contains(ref) && sessions.liveRun(ref) == null;
-      if (fresh ||
-          (kind == ExecutionKind.idle &&
-              (_compactingRunning.remove(ref) || gone))) {
-        endCompacting(ref);
-      }
-    }
+    settleCompacting(ref);
     ensureGoalObserved(ref);
     if (sessions.store.peek(ref)?.execution?.kind.known == ExecutionKind.idle &&
         stopState(ref).phase != SessionStopPhase.requesting &&

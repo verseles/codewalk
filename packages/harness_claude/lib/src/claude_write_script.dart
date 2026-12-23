@@ -97,8 +97,13 @@ boot_id() {
     sysctl -n kern.boottime 2>/dev/null | tr -cd "A-Za-z0-9_.:,={}-"
   fi
 }
+# The find of BusyBox and macOS takes no fraction of a minute.
 lock_aged() {
-  [ -n "$(find "$1" -prune -mmin +0.5 2>/dev/null)" ]
+  aged=$(stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null) || return 1
+  case "$aged" in
+    ""|*[!0-9]*) return 1 ;;
+  esac
+  [ "$(($(date +%s) - aged))" -gt 30 ]
 }
 reap_owned() {
   [ "$(cat "$1/pid" 2>/dev/null || true)" = "$$" ] &&
@@ -128,7 +133,12 @@ claim() {
 # The pid goes last, and a folder that got a new claim since then stays.
 unclaim() {
   rm -f "$1/boot" "$1/pid"
-  rmdir "$1" 2>/dev/null || true
+  rmdir "$1" 2>/dev/null && return 0
+  # On NFS a removed file that someone is reading stays a moment longer.
+  if [ -d "$1" ] && [ ! -e "$1/pid" ]; then
+    sleep 0.05
+    rmdir "$1" 2>/dev/null || true
+  fi
 }
 release_lock() {
   if [ "$owned" = 1 ]; then

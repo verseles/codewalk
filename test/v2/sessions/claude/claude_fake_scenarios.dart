@@ -800,6 +800,7 @@ void defineFakeClaudeScenarios() {
               !turns.state.compacting,
           'first compaction notice',
         );
+        await waitSettled(handle);
         final second = await turns.compact(id: mintCommandId());
         expect(second.applied, isTrue, reason: '${second.receipt?.error}');
         await Future<void>.delayed(const Duration(milliseconds: 250));
@@ -872,6 +873,80 @@ void defineFakeClaudeScenarios() {
         await until(() => !turns.state.compacting, 'compaction over');
       },
     );
+
+    test('a compaction whose run ends while its request is held does not stay '
+        'running', () async {
+      target.environment['FAKE_CLAUDE_COMPACT_DELAY'] = '30';
+      final shell = _HoldingFollowShell(target.shell);
+      final h = await env(shell: shell);
+      final (_, handle) = await create(h);
+      await send(handle, 'SCRIPT:text');
+      await waitAnswer(handle);
+      await waitSettled(handle);
+      final turns = handle.turnActions!;
+      final written = Completer<void>();
+      shell
+        ..hold()
+        ..writing = written.future;
+      final compacting = turns.compact(id: mintCommandId());
+      await until(() => shell.held.contains('compacting'), 'compaction');
+      final own = handle.current.state!.info!.ownership.kind;
+      for (final pid in target.runPids) {
+        Process.killPid(pid, ProcessSignal.sigkill);
+      }
+      shell.drop();
+      await until(
+        () => handle.current.state!.info!.ownership.kind != own,
+        'run ended',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(turns.state.compacting, isTrue);
+      written.complete();
+      final result = await compacting;
+      expect(result.applied, isTrue, reason: '${result.receipt?.error}');
+      expect(turns.state.compacting, isFalse);
+    });
+
+    test("another turn's end does not end a waiting compaction", () async {
+      final shell = _HoldingFollowShell(target.shell);
+      final h = await env(shell: shell);
+      final (_, handle) = await create(h);
+      await send(handle, 'SCRIPT:text');
+      await waitAnswer(handle);
+      await waitSettled(handle);
+      final turns = handle.turnActions!;
+      int outcomes() =>
+          handle.current.state!.timeline.whereType<TurnOutcome>().length;
+      final before = outcomes();
+      shell.hold();
+      final result = await turns.compact(id: mintCommandId());
+      expect(result.applied, isTrue, reason: '${result.receipt?.error}');
+      await until(() => shell.held.contains('"completed"'), 'whole turn');
+      shell.inject({
+        'type': 'system',
+        'subtype': 'status',
+        'status': 'requesting',
+      });
+      await until(
+        () =>
+            handle.current.state!.execution?.kind.known ==
+            ExecutionKind.running,
+        'other turn running',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      shell.inject({
+        'type': 'result',
+        'subtype': 'success',
+        'is_error': false,
+        'uuid': '99999999-9999-4999-8999-999999999999',
+      });
+      await until(() => outcomes() == before + 1, 'other turn over');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(turns.state.compacting, isTrue);
+      shell.release();
+      await until(() => !turns.state.compacting, 'compaction over');
+      expect(outcomes(), before + 2);
+    });
 
     test(
       'loading an older compaction notice does not end a running compaction',
@@ -1054,10 +1129,11 @@ void defineFakeClaudeScenarios() {
         await waitSettled(handle);
         final stateRoot =
             '${target.environment['XDG_STATE_HOME']}/codewalk/claude';
+        // Not below the runs: a writer may be removing its lock there.
         final logs = Directory('$stateRoot/${ref.nativeId}')
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where((file) => file.path.endsWith('/out.jsonl'))
+            .listSync()
+            .map((run) => File('${run.path}/out.jsonl'))
+            .where((file) => file.existsSync())
             .toList();
         expect(logs, isNotEmpty);
         for (final log in logs) {
@@ -1201,6 +1277,9 @@ final class _HoldingFollowShell implements ClaudeShell {
   _HeldFollower? _last;
   bool _holding = false;
 
+  /// Holds the answer of a write until this is done.
+  Future<void>? writing;
+
   String get held => utf8.decode(_bytes, allowMalformed: true);
   void hold() => _holding = true;
 
@@ -1209,6 +1288,9 @@ final class _HoldingFollowShell implements ClaudeShell {
     _last!._out.add(List.of(_bytes));
     _bytes.clear();
   }
+
+  void inject(Map<String, Object?> frame) =>
+      _last!._out.add(utf8.encode('${jsonEncode(frame)}\n'));
 
   void drop() {
     _holding = false;
@@ -1222,7 +1304,16 @@ final class _HoldingFollowShell implements ClaudeShell {
     List<String> args, {
     List<int>? stdin,
     Duration? timeout,
-  }) => _inner.run(script, args, stdin: stdin, timeout: timeout);
+  }) async {
+    final result = await _inner.run(
+      script,
+      args,
+      stdin: stdin,
+      timeout: timeout,
+    );
+    if (identical(script, claudeWriteScript)) await writing;
+    return result;
+  }
 
   @override
   Future<ClaudeProcess> start(String script, List<String> args) async {

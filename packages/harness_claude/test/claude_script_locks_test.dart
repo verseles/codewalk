@@ -314,6 +314,40 @@ exit 0
         await run.stop();
       });
 
+      test(
+        'an abandoned lock expires with the find and stat of macOS',
+        () async {
+          final rig = make();
+          final shim = Directory('${rig.temp.path}/shim')..createSync();
+          _writeExecutable(File('${shim.path}/find'), r'''#!/bin/sh
+case "$*" in *-mmin*.*) exit 1 ;; esac
+exec /usr/bin/find "$@"
+''');
+          _writeExecutable(File('${shim.path}/stat'), r'''#!/bin/sh
+[ "$1 $2" = '-f %m' ] || exit 1
+exec /usr/bin/stat -c %Y "$3"
+''');
+          rig.env['PATH'] = '${shim.path}:${rig.env['PATH']}';
+          final session = claudeUuid();
+          final lock = Directory('${rig.stateRoot}/$session/.launch.lock')
+            ..createSync(recursive: true);
+          Process.runSync('touch', ['-d', '2 minutes ago', lock.path]);
+          final run = await rig
+              .launch(sessionId: session)
+              .timeout(const Duration(seconds: 8));
+          expect(lock.existsSync(), isFalse);
+          final writing = Directory('${run.runDir}/lock')..createSync();
+          Process.runSync('touch', ['-d', '2 minutes ago', writing.path]);
+          expect(
+            await run
+                .sendLine(userLine(claudeUuid(), 'SCRIPT:text'))
+                .timeout(const Duration(seconds: 8)),
+            ClaudeSendOutcome.written,
+          );
+          expect(writing.existsSync(), isFalse);
+        },
+      );
+
       group('one process holds a lock though mkdir let several pass:', () {
         late TestHarness rig;
 

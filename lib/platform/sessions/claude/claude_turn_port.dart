@@ -107,7 +107,7 @@ final class ClaudeTurnPort implements SessionTurnActionPort {
       return SessionTurnResult(unavailable: reason);
     }
     _slot.turnActions.add(_ref);
-    _slot.beginCompacting(_ref);
+    _slot.beginCompacting(_ref, id);
     _slot.publish(_ref);
     CommandReceipt? receipt;
     try {
@@ -120,7 +120,11 @@ final class ClaudeTurnPort implements SessionTurnActionPort {
       if (known != ReceiptState.accepted && known != ReceiptState.duplicate) {
         _slot.endCompacting(_ref);
       }
-      if (!_slot.closed) _slot.publish(_ref);
+      if (!_slot.closed) {
+        // Its run may have ended while the request was on its way.
+        _slot.settleCompacting(_ref);
+        _slot.publish(_ref);
+      }
     }
     final known = receipt?.state.known;
     return SessionTurnResult(
