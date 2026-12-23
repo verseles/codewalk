@@ -3519,6 +3519,16 @@ class V2LocalizationsKo extends V2Localizations {
   String get filesSidebarHide => '파일 사이드바 숨기기';
 
   @override
+  String get filesShowSource => '원본 보기';
+
+  @override
+  String get filesShowFormatted => '서식 적용해 보기';
+
+  @override
+  String get filesTooLongFormatted =>
+      '이 파일은 너무 길어 서식을 적용해 표시할 수 없습니다. 원본을 표시합니다';
+
+  @override
   String get markdownImageLoadFailed => '이미지를 불러올 수 없습니다';
 
   @override

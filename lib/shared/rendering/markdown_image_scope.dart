@@ -15,6 +15,7 @@ class MarkdownImageScope extends InheritedWidget {
     super.key,
     required this.cache,
     this.projectFiles,
+    this.folder,
     this.externalFetcher,
     this.onOpenExternal,
     required super.child,
@@ -23,6 +24,10 @@ class MarkdownImageScope extends InheritedWidget {
   /// Read-only files of the active session's project; null when the harness
   /// cannot read files or in surfaces without a live project lease.
   final ProjectFiles? projectFiles;
+
+  /// The project folder relative sources start at, when the text below is a
+  /// document of the project (#689); null for the project's root.
+  final String? folder;
 
   /// Shared bounded memory cache and in-flight deduplicator.
   final MarkdownImageCache? cache;
@@ -41,6 +46,7 @@ class MarkdownImageScope extends InheritedWidget {
   bool updateShouldNotify(MarkdownImageScope oldWidget) =>
       !identical(oldWidget.projectFiles, projectFiles) ||
       oldWidget.projectFiles?.root != projectFiles?.root ||
+      oldWidget.folder != folder ||
       !identical(oldWidget.cache, cache) ||
       !identical(oldWidget.externalFetcher, externalFetcher);
 }

@@ -739,7 +739,7 @@ void main() {
 
         // Dismiss the untrusted snackbar before tapping Save at the bottom bar.
         ScaffoldMessenger.of(
-          tester.element(find.byType(ProjectFilesView)),
+          tester.element(find.byKey(const ValueKey('files-viewer'))),
         ).clearSnackBars();
         await tester.pumpAndSettle();
 
@@ -1042,7 +1042,7 @@ void main() {
           findsOneWidget,
         );
         ScaffoldMessenger.of(
-          tester.element(find.byType(ProjectFilesView)),
+          tester.element(find.byKey(const ValueKey('files-viewer'))),
         ).clearSnackBars();
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('files-close')));

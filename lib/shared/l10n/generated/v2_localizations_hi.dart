@@ -3673,6 +3673,16 @@ class V2LocalizationsHi extends V2Localizations {
   String get filesSidebarHide => 'फ़ाइल साइडबार छुपाएं';
 
   @override
+  String get filesShowSource => 'सोर्स दिखाएँ';
+
+  @override
+  String get filesShowFormatted => 'फ़ॉर्मैट के साथ दिखाएँ';
+
+  @override
+  String get filesTooLongFormatted =>
+      'यह फ़ाइल फ़ॉर्मैट के साथ दिखाने के लिए बहुत लंबी है; यह इसका सोर्स है';
+
+  @override
   String get markdownImageLoadFailed => 'इमेज लोड नहीं हो सकी';
 
   @override

@@ -6412,6 +6412,24 @@ abstract class V2Localizations {
   /// **'Hide Files sidebar'**
   String get filesSidebarHide;
 
+  /// Formatted Markdown in the project files viewer (#689)
+  ///
+  /// In en, this message translates to:
+  /// **'Show source'**
+  String get filesShowSource;
+
+  /// Formatted Markdown in the project files viewer (#689)
+  ///
+  /// In en, this message translates to:
+  /// **'Show formatted'**
+  String get filesShowFormatted;
+
+  /// Formatted Markdown in the project files viewer (#689)
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too long to show formatted; this is its source'**
+  String get filesTooLongFormatted;
+
   /// Markdown images in timeline (#561)
   ///
   /// In en, this message translates to:

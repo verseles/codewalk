@@ -213,7 +213,9 @@ class ProjectFileEditorState extends State<ProjectFileEditor> {
       _lastText = widget.text;
       _suppressChange = false;
     }
-    if (widget.initialLine != null && widget.initialLine != _lastJumpedLine) {
+    if (widget.initialLine == null) {
+      _lastJumpedLine = null;
+    } else if (widget.initialLine != _lastJumpedLine) {
       _scheduleInitialLineJump();
     }
   }

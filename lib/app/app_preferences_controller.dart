@@ -442,6 +442,17 @@ class AppPreferencesController extends ChangeNotifier {
     _changed('fileAutosave');
   }
 
+  /// Whether Markdown project files open as their source instead of
+  /// formatted (#689); off by default, absent in storage while off.
+  bool _markdownSource = false;
+  bool get markdownSource => _markdownSource;
+
+  void setMarkdownSource(bool value) {
+    if (_disposed || _markdownSource == value) return;
+    _markdownSource = value;
+    _changed('markdownSource');
+  }
+
   /// Whether the Recent section shows above the projects; on by default
   /// (#610).
   bool _showRecentSessions = true;
@@ -637,6 +648,7 @@ class AppPreferencesController extends ChangeNotifier {
     'quotaShowRemaining': _quotaShowRemaining ? true : null,
     'fileWrites': _fileWrites ? null : false,
     'fileAutosave': _fileAutosave ? true : null,
+    'markdownSource': _markdownSource ? true : null,
     'composerTips': _composerTips ? null : false,
     'composerQueue': _composerQueue ? true : null,
     'showSessionTabs': _showSessionTabs ? null : false,
@@ -830,6 +842,8 @@ class AppPreferencesController extends ChangeNotifier {
       if (fileWrites is bool) _fileWrites = fileWrites;
       final fileAutosave = value('fileAutosave');
       if (fileAutosave is bool) _fileAutosave = fileAutosave;
+      final markdownSource = value('markdownSource');
+      if (markdownSource is bool) _markdownSource = markdownSource;
       final tips = value('composerTips');
       if (tips is bool) _composerTips = tips;
       final queue = value('composerQueue');

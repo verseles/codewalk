@@ -4539,6 +4539,18 @@
   "@filesSidebarHide": {
     "description": "Project files sidebar of a wide workspace (#588)"
   },
+  "filesShowSource": "Show source",
+  "@filesShowSource": {
+    "description": "Formatted Markdown in the project files viewer (#689)"
+  },
+  "filesShowFormatted": "Show formatted",
+  "@filesShowFormatted": {
+    "description": "Formatted Markdown in the project files viewer (#689)"
+  },
+  "filesTooLongFormatted": "This file is too long to show formatted; this is its source",
+  "@filesTooLongFormatted": {
+    "description": "Formatted Markdown in the project files viewer (#689)"
+  },
   "markdownImageLoadFailed": "Couldn’t load image",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

@@ -2839,6 +2839,9 @@
   "@filesSidebarHide": {
     "description": "Project files sidebar of a wide workspace (#588)"
   },
+  "filesShowSource": "원본 보기",
+  "filesShowFormatted": "서식 적용해 보기",
+  "filesTooLongFormatted": "이 파일은 너무 길어 서식을 적용해 표시할 수 없습니다. 원본을 표시합니다",
   "markdownImageLoadFailed": "이미지를 불러올 수 없습니다",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

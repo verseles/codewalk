@@ -2801,6 +2801,9 @@
   "@filesSidebarHide": {
     "description": "Project files sidebar of a wide workspace (#588)"
   },
+  "filesShowSource": "Mostra il sorgente",
+  "filesShowFormatted": "Mostra formattato",
+  "filesTooLongFormatted": "Questo file è troppo lungo per essere mostrato formattato; questo è il sorgente",
   "markdownImageLoadFailed": "Impossibile caricare l’immagine",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

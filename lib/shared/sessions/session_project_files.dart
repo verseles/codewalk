@@ -248,10 +248,18 @@ final class _StaleWrite implements ProjectFileWriteOperation {
 /// path as it is, an absolute one only when it lies under the root, compared
 /// name by name (case-insensitively on a Windows root). Null for anything
 /// else, including a `.`, `..` or `~` name, so such a link stays text.
-String? projectRelativePath(String root, String path) {
+///
+/// With a [folder] (relative to the root, empty for the root itself) a
+/// relative path starts there and its `.` and `..` names are followed, as the
+/// links of a document do (#689); one that leaves the root is null.
+String? projectRelativePath(String root, String path, {String? folder}) {
   final windows = !root.startsWith('/');
   List<String> names(String value) =>
       (windows ? value.replaceAll(r'\', '/') : value).split('/');
+  // Windows drops trailing dots and spaces, so `.. ` is `..` there.
+  String plain(String name) =>
+      windows ? name.replaceFirst(RegExp(r'[. ]+$'), '') : name;
+  const dots = {'.', '..'};
   final value = path.trim();
   if (value.isEmpty) return null;
   // A drive or UNC path names another machine's grammar on a POSIX root.
@@ -272,14 +280,29 @@ String? projectRelativePath(String root, String path) {
       if (a != b) return null;
     }
     parts = parts.sublist(rootParts.length);
+  } else if (folder != null) {
+    // `.. ` is no `..` to follow and no name either.
+    if (parts.any((name) => plain(name).isEmpty && !dots.contains(name))) {
+      return null;
+    }
+    final joined = folder.isEmpty ? <String>[] : names(folder);
+    for (final name in parts) {
+      if (name == '.') continue;
+      if (name != '..') {
+        joined.add(name);
+      } else if (joined.isEmpty) {
+        return null;
+      } else {
+        joined.removeLast();
+      }
+    }
+    if (joined.isEmpty) return null;
+    parts = joined;
   } else {
     while (parts.length > 1 && parts.first == '.') {
       parts = parts.sublist(1);
     }
   }
-  // Windows drops trailing dots and spaces, so `.. ` is `..` there.
-  String plain(String name) =>
-      windows ? name.replaceFirst(RegExp(r'[. ]+$'), '') : name;
   if (parts.any((name) {
     final bare = plain(name);
     return bare.isEmpty || name == '.' || name == '..' || bare == '~';
@@ -288,3 +311,12 @@ String? projectRelativePath(String root, String path) {
   }
   return parts.join('/');
 }
+
+/// [path], as running text names it: `./` and `../` start at [folder] when
+/// there is one, anything else at the project [root], as agents write paths.
+String? projectTextPath(String root, String path, {String? folder}) =>
+    projectRelativePath(
+      root,
+      path,
+      folder: RegExp(r'^\.{1,2}[/\\]').hasMatch(path) ? folder : null,
+    );

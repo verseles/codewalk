@@ -10,7 +10,9 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../app/app_preferences_controller.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/layout/window_size_class.dart';
+import '../../shared/rendering/markdown_image_loader.dart';
 import '../../shared/sessions/session_project_files.dart';
+import '../../shared/theme/app_theme.dart';
 import '../../shared/widgets/app_snack_bar.dart';
 import 'project_file_editor.dart';
 import 'project_file_editor_controller.dart';
@@ -171,6 +173,14 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
   bool _closing = false;
   bool _discarded = false;
   bool _localAutosave = false;
+  bool _localMarkdownSource = false;
+
+  /// The dialog's own messages show inside it, not on the page behind.
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+
+  /// The pictures of the Markdown files opened here (#689). It ends with the
+  /// dialog, so opening Files again shows a picture made anew.
+  final _images = MarkdownImageCache();
 
   // The folder shown from Quick Open, or the file opened from outside the
   // list, scrolled to once its row is built.
@@ -198,6 +208,17 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     if (widget.autosave case final explicit?) return explicit;
     if (widget.preferences case final prefs?) return prefs.fileAutosave;
     return _localAutosave;
+  }
+
+  bool get _markdownSource =>
+      widget.preferences?.markdownSource ?? _localMarkdownSource;
+
+  void _setMarkdownSource(bool value) {
+    if (widget.preferences case final prefs?) {
+      prefs.setMarkdownSource(value);
+    } else {
+      setState(() => _localMarkdownSource = value);
+    }
   }
 
   bool get _showWriteChrome =>
@@ -316,7 +337,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
             return;
           }
           showAppSnackBar(
-            ScaffoldMessenger.maybeOf(context),
+            _messenger.currentState,
             context.v2L10n.filesSaveFailed,
           );
         case _UnsavedChoice.discard:
@@ -431,6 +452,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     _retiredUndoControllers.clear();
     _editor.dispose();
     _controller.dispose();
+    _images.dispose();
     _search.dispose();
     _tree.dispose();
     super.dispose();
@@ -463,6 +485,36 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
       _revealJumps = 0;
       _controller.reveal(entry.ref.path);
     }
+  }
+
+  /// Opens a file a Markdown file links to and shows it in the tree (#689).
+  void _openLinked(String path, int? line, int? column) {
+    if (_stale) return;
+    _search.clear();
+    _editor.open(path, line: line, column: column);
+    _revealPending = true;
+    _revealJumps = 0;
+    _controller.reveal(path, file: true);
+  }
+
+  /// Shows a folder a Markdown file links to in the tree, which on a compact
+  /// window takes the place of the open files.
+  Future<void> _openLinkedFolder(String path) async {
+    if (_stale) return;
+    while (!_wide) {
+      final active = _editor.activeTab;
+      if (active == null) break;
+      if (!await _requestCloseTab(active.path) || !mounted) return;
+    }
+    _search.clear();
+    if (path.isEmpty) {
+      _controller.search('');
+      if (_tree.hasClients) _tree.jumpTo(0);
+      return;
+    }
+    _revealPending = true;
+    _revealJumps = 0;
+    _controller.reveal(path);
   }
 
   void _retryFolder(String? path) {
@@ -512,7 +564,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
   }
 
   Future<bool> _saveTab(String path, {bool forceOverwrite = false}) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final messenger = _messenger.currentState;
     final l = context.v2L10n;
     final ok = await _editor.save(path, forceOverwrite: forceOverwrite);
     if (!mounted) return ok;
@@ -564,7 +616,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
   }
 
   Future<bool> _flushTabWithFeedback(String path) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final messenger = _messenger.currentState;
     final l = context.v2L10n;
     final ok = await _editor.flushTab(path);
     if (!mounted) return ok;
@@ -596,7 +648,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
       final failure = _editor.tabOf(path)?.saveFailure;
       if (failure != null) {
         showAppSnackBar(
-          ScaffoldMessenger.maybeOf(context),
+          _messenger.currentState,
           writeFailureText(context.v2L10n, failure),
         );
       }
@@ -660,7 +712,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
           return;
         }
         showAppSnackBar(
-          ScaffoldMessenger.maybeOf(context),
+          _messenger.currentState,
           context.v2L10n.filesSaveFailed,
         );
         final choice = await _askUnsaved(canSave: false);
@@ -689,7 +741,7 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
             Navigator.of(context).pop();
           } else {
             showAppSnackBar(
-              ScaffoldMessenger.maybeOf(context),
+              _messenger.currentState,
               context.v2L10n.filesSaveFailed,
             );
           }
@@ -735,6 +787,33 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     );
   }
 
+  /// The dialog's content over its own messages, laid out for its own size.
+  Widget _withMessages({required LayoutWidgetBuilder builder}) => LayoutBuilder(
+    builder: (context, constraints) {
+      final media = MediaQuery.of(context);
+      return Theme(
+        data: AppTheme.withResponsiveSnackBars(
+          Theme.of(context),
+          media.copyWith(size: constraints.biggest),
+          textDirection: Directionality.of(context),
+        ),
+        child: ScaffoldMessenger(
+          key: _messenger,
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            resizeToAvoidBottomInset: false,
+            body: MediaQuery(
+              data: media,
+              child: Builder(
+                builder: (context) => builder(context, constraints),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final l = context.v2L10n;
@@ -757,8 +836,12 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
         ): _saveActiveShortcut,
       },
       child: ListenableBuilder(
-        listenable: Listenable.merge([_controller, _editor]),
-        builder: (context, _) => LayoutBuilder(
+        listenable: Listenable.merge([
+          _controller,
+          _editor,
+          widget.preferences,
+        ]),
+        builder: (context, _) => _withMessages(
           builder: (context, constraints) {
             final wide = _wide = constraints.maxWidth >= 720;
             final active = _editor.activeTab;
@@ -794,6 +877,11 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
                     unawaited(_saveTab(active.path, forceOverwrite: true)),
                 onReload: () => unawaited(_requestReloadTab(active.path)),
                 onAutosaveChanged: _setAutosave,
+                images: _images,
+                markdownSource: _markdownSource,
+                onMarkdownSource: _setMarkdownSource,
+                onOpenFile: _openLinked,
+                onOpenFolder: (path) => unawaited(_openLinkedFolder(path)),
                 onAddToChat: widget.onAddToChat,
               );
             }

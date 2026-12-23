@@ -46,6 +46,10 @@ final class ProjectFileTab {
   int? initialLine;
   int? initialColumn;
 
+  /// The file had nothing to format when it was read: it stays in its source
+  /// while it is written (#689).
+  bool openedBlank = false;
+
   int? _cachedDraftByteLength;
 
   void invalidateDraftByteLength() => _cachedDraftByteLength = null;
@@ -213,6 +217,18 @@ class ProjectFileEditorController extends ChangeNotifier {
     _loadTab(tab);
   }
 
+  /// Lets [path] show formatted again after a link to a line, or its blank
+  /// start, kept it in its source (#689).
+  void leaveSource(String path) {
+    final tab = tabOf(path);
+    if (_disposed || tab == null) return;
+    tab
+      ..initialLine = null
+      ..initialColumn = null
+      ..openedBlank = false;
+    _notify();
+  }
+
   /// Activates an already-open tab.
   void activate(String path) {
     if (_disposed) return;
@@ -255,6 +271,7 @@ class ProjectFileEditorController extends ChangeNotifier {
             ..loading = false
             ..readFailure = null
             ..text = decoded
+            ..openedBlank = decoded.editableText.trim().isEmpty
             ..baselineBytes = decoded.rawBytes
             ..hasBom = decoded.hasBom
             ..lineEnding = decoded.lineEnding

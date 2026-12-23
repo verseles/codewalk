@@ -3463,6 +3463,15 @@ class V2LocalizationsZh extends V2Localizations {
   String get filesSidebarHide => '隐藏文件侧边栏';
 
   @override
+  String get filesShowSource => '显示源文本';
+
+  @override
+  String get filesShowFormatted => '显示排版效果';
+
+  @override
+  String get filesTooLongFormatted => '此文件过长，无法显示排版效果；当前显示源文本';
+
+  @override
   String get markdownImageLoadFailed => '无法加载图片';
 
   @override

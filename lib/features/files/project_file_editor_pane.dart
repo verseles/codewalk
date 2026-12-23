@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../shared/l10n/generated/v2_localizations.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/rendering/file_type_icon.dart';
+import '../../shared/rendering/markdown_image_loader.dart';
 import '../../shared/rendering/message_render_budget.dart';
 import '../../shared/rendering/render_code_block.dart';
 import '../../shared/rendering/render_highlight_theme.dart';
@@ -13,6 +14,7 @@ import '../../shared/theme/opencode_theme_presets.dart';
 import '../../shared/widgets/app_indeterminate_progress.dart';
 import 'project_file_editor.dart';
 import 'project_file_editor_controller.dart';
+import 'project_file_markdown.dart';
 import 'project_file_text.dart';
 import 'project_files_controller.dart';
 
@@ -35,6 +37,11 @@ class ProjectFileEditorPane extends StatefulWidget {
     required this.onForceSave,
     required this.onReload,
     required this.onAutosaveChanged,
+    required this.images,
+    required this.markdownSource,
+    required this.onMarkdownSource,
+    required this.onOpenFile,
+    required this.onOpenFolder,
     this.onAddToChat,
   });
 
@@ -55,6 +62,17 @@ class ProjectFileEditorPane extends StatefulWidget {
   final VoidCallback onForceSave;
   final VoidCallback onReload;
   final ValueChanged<bool> onAutosaveChanged;
+
+  /// The pictures of the dialog's Markdown files.
+  final MarkdownImageCache images;
+
+  /// Whether Markdown files show their source instead of formatted (#689).
+  final bool markdownSource;
+  final ValueChanged<bool> onMarkdownSource;
+
+  /// Opens what a Markdown file links to in the project.
+  final ProjectFileOpener onOpenFile;
+  final ValueChanged<String> onOpenFolder;
   final ValueChanged<String>? onAddToChat;
 
   @override
@@ -64,6 +82,10 @@ class ProjectFileEditorPane extends StatefulWidget {
 class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
   final _readOnlyScroll = ScrollController();
   String? _selectedSnippet;
+
+  /// The source was shown: from then on it stays built behind the formatted
+  /// view, with its undo history, cursor and place.
+  bool _sourceBuilt = false;
 
   @override
   void didUpdateWidget(ProjectFileEditorPane old) {
@@ -98,24 +120,93 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
         (tab.text!.kind == ProjectFileTextKind.text ||
             (tab.text!.kind == ProjectFileTextKind.empty &&
                 (editable || tab.isDirty)));
+    final markdown = showEditorSurface && tab.text!.language == 'markdown'
+        ? markdownWithFrontmatter(tab.draftText)
+        : null;
+    final tooLong =
+        markdown != null &&
+        MessageRenderBudget.decide(markdown).kind ==
+            RenderDecisionKind.plainTruncated;
+    final formatted =
+        markdown != null &&
+        !tooLong &&
+        !widget.markdownSource &&
+        !tab.openedBlank &&
+        tab.initialLine == null;
+    if (!formatted) _sourceBuilt = true;
+    // The cut text of a file too large to edit is all the view has.
+    final cut =
+        formatted && tab.text!.truncated && !tab.text!.isEditableCandidate;
 
     return Column(
       key: const ValueKey('files-viewer'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildHeader(context, l, theme),
+        _buildHeader(context, l, theme, [
+          if (formatted ||
+              (markdown != null && !tooLong && markdown.trim().isNotEmpty))
+            IconButton(
+              key: const ValueKey('files-markdown-toggle'),
+              icon: Icon(formatted ? Symbols.code : Symbols.article, size: 20),
+              tooltip: formatted ? l.filesShowSource : l.filesShowFormatted,
+              onPressed: () {
+                editor.leaveSource(tab.path);
+                widget.onMarkdownSource(formatted);
+              },
+            ),
+        ]),
         if (tab.saving) const AppIndeterminateBar(),
-        ?_statusBanner(context, l, theme, readOnlyReason, editable),
+        ?_statusBanner(context, l, theme, readOnlyReason, editable, formatted),
+        if (tooLong || cut)
+          Container(
+            key: const ValueKey('files-markdown-notice'),
+            color: theme.colorScheme.surfaceContainerHigh,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Text(
+              tooLong ? l.filesTooLongFormatted : l.filesTruncated,
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
         const Divider(height: 1),
-        Expanded(child: _buildBody(context, l, editable, showEditorSurface)),
-        if (showEditorSurface && widget.showWriteChrome && editable) ...[
-          const Divider(height: 1),
-          _buildBottomBar(context, l, theme, editable),
-        ] else if (showEditorSurface &&
+        Expanded(
+          child: markdown == null
+              ? _buildBody(context, l, editable, showEditorSurface)
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (_sourceBuilt)
+                      Visibility(
+                        key: const ValueKey('files-source'),
+                        visible: !formatted,
+                        maintainState: true,
+                        child: ExcludeFocus(
+                          excluding: formatted,
+                          child: _buildBody(
+                            context,
+                            l,
+                            editable,
+                            showEditorSurface,
+                          ),
+                        ),
+                      ),
+                    if (formatted)
+                      ProjectFileMarkdownView(
+                        key: const ValueKey('files-markdown'),
+                        files: editor.files,
+                        path: tab.path,
+                        source: markdown,
+                        images: widget.images,
+                        onOpenFile: widget.onOpenFile,
+                        onOpenFolder: widget.onOpenFolder,
+                      ),
+                  ],
+                ),
+        ),
+        if (showEditorSurface &&
             widget.showWriteChrome &&
-            widget.tab.isDirty) ...[
+            (tab.isDirty || (editable && !formatted))) ...[
           const Divider(height: 1),
-          _buildBottomBar(context, l, theme, editable),
+          _buildBottomBar(context, l, theme, editable, formatted),
         ],
       ],
     );
@@ -125,6 +216,7 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
     BuildContext context,
     V2Localizations l,
     ThemeData theme,
+    List<Widget> actions,
   ) {
     final tabs = widget.editor.tabs;
     final onBack = widget.onBack;
@@ -155,6 +247,7 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
                 style: theme.textTheme.labelLarge,
               ),
             ),
+            ...actions,
           ],
         ),
       );
@@ -250,6 +343,7 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
               },
             ),
           ),
+          ...actions,
         ],
       ),
     );
@@ -261,6 +355,7 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
     ThemeData theme,
     ProjectFileReadOnlyReason reason,
     bool editable,
+    bool formatted,
   ) {
     final tab = widget.tab;
     if (widget.editor.stale) {
@@ -348,7 +443,7 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
       );
     }
 
-    if (!widget.showWriteChrome) return null;
+    if (!widget.showWriteChrome || formatted) return null;
     final notice = switch (reason) {
       ProjectFileReadOnlyReason.writesDisabled => l.filesReadOnlyWritesOff,
       ProjectFileReadOnlyReason.unsupported => l.filesReadOnlyUnsupported,
@@ -496,6 +591,7 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
     V2Localizations l,
     ThemeData theme,
     bool editable,
+    bool formatted,
   ) {
     final tab = widget.tab;
     final canSave = tab.canSave(
@@ -543,7 +639,7 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
               ],
             ),
           ),
-          if (onAddToChat != null && snippet != null)
+          if (onAddToChat != null && snippet != null && !formatted)
             OutlinedButton.icon(
               key: const ValueKey('files-add-to-chat'),
               onPressed: () => onAddToChat(snippet),

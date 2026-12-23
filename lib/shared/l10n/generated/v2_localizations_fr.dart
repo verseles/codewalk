@@ -3731,6 +3731,16 @@ class V2LocalizationsFr extends V2Localizations {
   String get filesSidebarHide => 'Masquer la barre latérale des fichiers';
 
   @override
+  String get filesShowSource => 'Afficher la source';
+
+  @override
+  String get filesShowFormatted => 'Afficher mis en forme';
+
+  @override
+  String get filesTooLongFormatted =>
+      'Ce fichier est trop long pour être mis en forme ; voici sa source';
+
+  @override
   String get markdownImageLoadFailed => 'Impossible de charger l’image';
 
   @override

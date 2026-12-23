@@ -20,6 +20,9 @@ NEW_KEYS = (
     "filesStale",
     "filesSidebarShow",
     "filesSidebarHide",
+    "filesShowSource",
+    "filesShowFormatted",
+    "filesTooLongFormatted",
 )
 
 COPY = {
@@ -43,6 +46,9 @@ COPY = {
         "This conversation moved; open Files again",
         "Show Files sidebar",
         "Hide Files sidebar",
+        "Show source",
+        "Show formatted",
+        "This file is too long to show formatted; this is its source",
     ),
     "pt": (
         "Arquivos",
@@ -64,6 +70,9 @@ COPY = {
         "Esta conversa mudou; abra Arquivos de novo",
         "Mostrar barra de Arquivos",
         "Ocultar barra de Arquivos",
+        "Mostrar o código-fonte",
+        "Mostrar formatado",
+        "Este arquivo é longo demais para ser exibido formatado; este é o código-fonte",
     ),
     "es": (
         "Archivos",
@@ -85,6 +94,9 @@ COPY = {
         "Esta conversación cambió; vuelve a abrir Archivos",
         "Mostrar barra de Archivos",
         "Ocultar barra de Archivos",
+        "Mostrar el código fuente",
+        "Mostrar con formato",
+        "Este archivo es demasiado largo para mostrarse con formato; este es el código fuente",
     ),
     "fr": (
         "Fichiers",
@@ -106,6 +118,9 @@ COPY = {
         "Cette conversation a changé ; rouvrez Fichiers",
         "Afficher la barre latérale des fichiers",
         "Masquer la barre latérale des fichiers",
+        "Afficher la source",
+        "Afficher mis en forme",
+        "Ce fichier est trop long pour être mis en forme ; voici sa source",
     ),
     "de": (
         "Dateien",
@@ -127,6 +142,9 @@ COPY = {
         "Diese Unterhaltung hat sich geändert; öffne Dateien erneut",
         "Datei-Seitenleiste einblenden",
         "Datei-Seitenleiste ausblenden",
+        "Quelltext anzeigen",
+        "Formatiert anzeigen",
+        "Diese Datei ist zu lang für die formatierte Ansicht; dies ist ihr Quelltext",
     ),
     "it": (
         "File",
@@ -148,6 +166,9 @@ COPY = {
         "Questa conversazione è cambiata; riapri File",
         "Mostra barra laterale File",
         "Nascondi barra laterale File",
+        "Mostra il sorgente",
+        "Mostra formattato",
+        "Questo file è troppo lungo per essere mostrato formattato; questo è il sorgente",
     ),
     "ru": (
         "Файлы",
@@ -169,6 +190,9 @@ COPY = {
         "Этот разговор изменился; откройте «Файлы» снова",
         "Показать боковую панель файлов",
         "Скрыть боковую панель файлов",
+        "Показать исходный текст",
+        "Показать с форматированием",
+        "Этот файл слишком длинный для показа с форматированием; это его исходный текст",
     ),
     "ja": (
         "ファイル",
@@ -190,6 +214,9 @@ COPY = {
         "この会話は変更されました。ファイルを開き直してください",
         "ファイルサイドバーを表示",
         "ファイルサイドバーを非表示",
+        "ソースを表示",
+        "整形して表示",
+        "このファイルは長すぎるため整形表示できません。ソースを表示しています",
     ),
     "ko": (
         "파일",
@@ -211,6 +238,9 @@ COPY = {
         "이 대화가 바뀌었습니다. 파일을 다시 여세요",
         "파일 사이드바 표시",
         "파일 사이드바 숨기기",
+        "원본 보기",
+        "서식 적용해 보기",
+        "이 파일은 너무 길어 서식을 적용해 표시할 수 없습니다. 원본을 표시합니다",
     ),
     "zh": (
         "文件",
@@ -232,6 +262,9 @@ COPY = {
         "此对话已变更；请重新打开“文件”",
         "显示文件侧边栏",
         "隐藏文件侧边栏",
+        "显示源文本",
+        "显示排版效果",
+        "此文件过长，无法显示排版效果；当前显示源文本",
     ),
     "ar": (
         "الملفات",
@@ -253,6 +286,9 @@ COPY = {
         "تغيّرت هذه المحادثة؛ افتح الملفات مرة أخرى",
         "إظهار شريط الملفات الجانبي",
         "إخفاء شريط الملفات الجانبي",
+        "عرض النص المصدر",
+        "عرض منسّق",
+        "هذا الملف أطول من أن يُعرض منسّقًا؛ هذا نصّه المصدر",
     ),
     "ur": (
         "فائلیں",
@@ -274,6 +310,9 @@ COPY = {
         "یہ گفتگو بدل گئی ہے؛ فائلیں دوبارہ کھولیں",
         "فائلوں کا سائڈبار دکھائیں",
         "فائلوں کا سائڈبار چھپائیں",
+        "سورس دکھائیں",
+        "فارمیٹ کے ساتھ دکھائیں",
+        "یہ فائل فارمیٹ کے ساتھ دکھانے کے لیے بہت لمبی ہے؛ یہ اس کا سورس ہے",
     ),
     "hi": (
         "फ़ाइलें",
@@ -295,6 +334,9 @@ COPY = {
         "यह बातचीत बदल गई है; फ़ाइलें फिर से खोलें",
         "फ़ाइल साइडबार दिखाएं",
         "फ़ाइल साइडबार छुपाएं",
+        "सोर्स दिखाएँ",
+        "फ़ॉर्मैट के साथ दिखाएँ",
+        "यह फ़ाइल फ़ॉर्मैट के साथ दिखाने के लिए बहुत लंबी है; यह इसका सोर्स है",
     ),
     "bn": (
         "ফাইল",
@@ -316,6 +358,9 @@ COPY = {
         "এই কথোপকথন বদলে গেছে; আবার ফাইল খুলুন",
         "ফাইল সাইডবার দেখান",
         "ফাইল সাইডবার লুকান",
+        "সোর্স দেখান",
+        "ফরম্যাট করে দেখান",
+        "ফরম্যাট করে দেখানোর জন্য এই ফাইলটি খুব দীর্ঘ; এটি এর সোর্স",
     ),
 }
 

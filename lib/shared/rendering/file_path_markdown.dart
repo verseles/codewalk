@@ -52,21 +52,62 @@ class FilePathSyntax extends md.InlineSyntax {
 /// handler shows none. Without a scope every relative path is a link and
 /// absolute ones are text, as before.
 class FileLinkScope extends InheritedWidget {
-  const FileLinkScope({super.key, required this.root, required super.child});
+  const FileLinkScope({
+    super.key,
+    required this.root,
+    this.folder,
+    required super.child,
+  });
 
   /// The project root, or null when no file can open.
   final String? root;
 
+  /// The project folder of the document below (#689), where its `./` and
+  /// `../` paths start; null outside a project document.
+  final String? folder;
+
   bool canOpen(String path) {
     final root = this.root;
-    return root != null && projectRelativePath(root, path) != null;
+    return root != null && projectTextPath(root, path, folder: folder) != null;
   }
 
   static FileLinkScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<FileLinkScope>();
 
   @override
-  bool updateShouldNotify(FileLinkScope oldWidget) => oldWidget.root != root;
+  bool updateShouldNotify(FileLinkScope oldWidget) =>
+      oldWidget.root != root || oldWidget.folder != folder;
+}
+
+/// A link whose label names a file goes where the link says: the path in the
+/// label is text there, not a file link of its own (#689).
+class FileLabelLinkSyntax extends md.LinkSyntax {
+  FileLabelLinkSyntax();
+
+  @override
+  md.Node createNode(
+    String destination,
+    String? title, {
+    required List<md.Node> Function() getChildren,
+  }) => super.createNode(
+    destination,
+    title,
+    getChildren: () => [for (final node in getChildren()) _plain(node)],
+  );
+
+  static md.Node _plain(md.Node node) {
+    if (node is! md.Element) return node;
+    if (node.tag == 'filepath') {
+      final text = md.Text(node.textContent);
+      return node.attributes['inlineCode'] == 'true'
+          ? md.Element('code', [text])
+          : text;
+    }
+    final children = node.children;
+    if (children == null) return node;
+    return md.Element(node.tag, [for (final child in children) _plain(child)])
+      ..attributes.addAll(node.attributes);
+  }
 }
 
 /// Builds clickable file spans without retaining gesture resources itself.

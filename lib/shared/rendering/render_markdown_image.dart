@@ -142,6 +142,7 @@ class _MarkdownTimelineImageState extends State<MarkdownTimelineImage> {
       widget.autoLoadStandalone,
       files,
       files?.root,
+      scope?.folder,
       cache,
       fetcher,
     );
@@ -151,6 +152,7 @@ class _MarkdownTimelineImageState extends State<MarkdownTimelineImage> {
     final target = _target = classifyMarkdownImageSource(
       widget.rawSrc,
       projectRoot: files?.root,
+      folder: scope?.folder,
     );
     _cancelActive();
     _data = null;
@@ -293,6 +295,7 @@ class _MarkdownTimelineImageState extends State<MarkdownTimelineImage> {
         classifyMarkdownImageSource(
           widget.rawSrc,
           projectRoot: _scope?.projectFiles?.root,
+          folder: _scope?.folder,
         );
     final label = _displayLabel(context, target);
     if (widget.layout == MarkdownImageLayout.inline) {
@@ -720,6 +723,7 @@ Future<void> openMarkdownImageGallery(
       if (classifyMarkdownImageSource(
             image.src,
             projectRoot: scope?.projectFiles?.root,
+            folder: scope?.folder,
           )
           case final target)
         (

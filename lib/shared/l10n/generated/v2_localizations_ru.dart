@@ -3698,6 +3698,16 @@ class V2LocalizationsRu extends V2Localizations {
   String get filesSidebarHide => 'Скрыть боковую панель файлов';
 
   @override
+  String get filesShowSource => 'Показать исходный текст';
+
+  @override
+  String get filesShowFormatted => 'Показать с форматированием';
+
+  @override
+  String get filesTooLongFormatted =>
+      'Этот файл слишком длинный для показа с форматированием; это его исходный текст';
+
+  @override
   String get markdownImageLoadFailed => 'Не удалось загрузить изображение';
 
   @override

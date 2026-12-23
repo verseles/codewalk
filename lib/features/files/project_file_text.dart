@@ -233,6 +233,7 @@ String? projectFileLanguage(String path) {
     'yaml': 'yaml',
     'yml': 'yaml',
     'md': 'markdown',
+    'markdown': 'markdown',
     'py': 'python',
     'rb': 'ruby',
     'go': 'go',

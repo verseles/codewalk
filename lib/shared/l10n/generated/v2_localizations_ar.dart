@@ -3638,6 +3638,16 @@ class V2LocalizationsAr extends V2Localizations {
   String get filesSidebarHide => 'إخفاء شريط الملفات الجانبي';
 
   @override
+  String get filesShowSource => 'عرض النص المصدر';
+
+  @override
+  String get filesShowFormatted => 'عرض منسّق';
+
+  @override
+  String get filesTooLongFormatted =>
+      'هذا الملف أطول من أن يُعرض منسّقًا؛ هذا نصّه المصدر';
+
+  @override
   String get markdownImageLoadFailed => 'تعذّر تحميل الصورة';
 
   @override

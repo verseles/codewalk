@@ -119,12 +119,15 @@ String _decodePercentBestEffort(String value) {
 }
 
 /// Classifies a Markdown image `src` into external, project-local, or
-/// unavailable without performing any I/O (#561).
+/// unavailable without performing any I/O (#561). With a [folder], the one of
+/// the document that names it (#689), a relative source starts there and
+/// loses its `?query` and `#fragment`.
 MarkdownImageTarget classifyMarkdownImageSource(
   String rawSrc, {
   String? projectRoot,
+  String? folder,
 }) {
-  final trimmed = rawSrc.trim();
+  var trimmed = rawSrc.trim();
   if (trimmed.isEmpty || _hasControlChars(trimmed)) {
     return UnavailableMarkdownImage(
       rawSrc,
@@ -167,6 +170,7 @@ MarkdownImageTarget classifyMarkdownImageSource(
     );
   }
 
+  if (folder != null) trimmed = trimmed.split(RegExp('[?#]')).first;
   final decoded = _decodePercentBestEffort(trimmed);
   if (decoded.isEmpty || _hasControlChars(decoded)) {
     return UnavailableMarkdownImage(
@@ -182,7 +186,7 @@ MarkdownImageTarget classifyMarkdownImageSource(
     );
   }
 
-  final relative = projectRelativePath(projectRoot, decoded);
+  final relative = projectRelativePath(projectRoot, decoded, folder: folder);
   if (relative == null) {
     return UnavailableMarkdownImage(
       rawSrc,

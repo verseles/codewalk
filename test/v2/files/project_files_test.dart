@@ -1189,10 +1189,7 @@ void main() {
       files.failingReads.clear();
       await tester.tap(find.byKey(const ValueKey('files-retry-file')));
       await tester.pumpAndSettle();
-      expect(
-        find.textContaining('# Hello', findRichText: true),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Hello', findRichText: true), findsOneWidget);
     });
 
     testWidgets('a failed folder row fits one row in a long language', (
@@ -1236,10 +1233,10 @@ void main() {
       tester,
     ) async {
       final files = project()
-        ..contents['README.md'] = utf8.encode(
+        ..contents['notes.txt'] = utf8.encode(
           List.generate(400, (i) => 'line $i').join('\n'),
         );
-      await openDialog(tester, files, file: 'README.md');
+      await openDialog(tester, files, file: 'notes.txt');
       await tester.drag(
         find.byKey(const ValueKey('files-text')),
         const Offset(0, -500),

@@ -70,7 +70,8 @@ class MarkdownContent extends StatefulWidget {
   final bool enableMath;
   final bool enableMermaid;
 
-  /// Draws ```svg blocks as pictures (#619); a message's own text only.
+  /// Draws ```svg blocks as pictures (#619): in a message's own text and in a
+  /// project's Markdown file (#689).
   final bool enableSvg;
   final bool enableCodeHighlight;
   final bool enableImages;
@@ -338,8 +339,12 @@ class _MarkdownContentState extends State<MarkdownContent> {
     final canOpen = links == null
         ? null
         : (String path) => opens && links.canOpen(path);
-    final paths = links == null ? null : (links.root, opens);
+    // A project document's links decide where they go, even when their label
+    // names a file (#689).
+    final document = links?.folder != null;
+    final paths = links == null ? null : (links.root, links.folder, opens);
     final inlineSyntaxes = <md.InlineSyntax>[
+      if (document) FileLabelLinkSyntax(),
       // Before the usual code syntax, which would leave its mark in the text.
       ReplyCodeSyntax(),
       InlineFilePathSyntax(canOpen: canOpen),

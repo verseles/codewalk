@@ -3519,6 +3519,15 @@ class V2LocalizationsJa extends V2Localizations {
   String get filesSidebarHide => 'ファイルサイドバーを非表示';
 
   @override
+  String get filesShowSource => 'ソースを表示';
+
+  @override
+  String get filesShowFormatted => '整形して表示';
+
+  @override
+  String get filesTooLongFormatted => 'このファイルは長すぎるため整形表示できません。ソースを表示しています';
+
+  @override
   String get markdownImageLoadFailed => '画像を読み込めませんでした';
 
   @override

@@ -2800,6 +2800,9 @@
   "@filesSidebarHide": {
     "description": "Project files sidebar of a wide workspace (#588)"
   },
+  "filesShowSource": "عرض النص المصدر",
+  "filesShowFormatted": "عرض منسّق",
+  "filesTooLongFormatted": "هذا الملف أطول من أن يُعرض منسّقًا؛ هذا نصّه المصدر",
   "markdownImageLoadFailed": "تعذّر تحميل الصورة",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

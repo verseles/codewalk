@@ -3739,6 +3739,16 @@ class V2LocalizationsDe extends V2Localizations {
   String get filesSidebarHide => 'Datei-Seitenleiste ausblenden';
 
   @override
+  String get filesShowSource => 'Quelltext anzeigen';
+
+  @override
+  String get filesShowFormatted => 'Formatiert anzeigen';
+
+  @override
+  String get filesTooLongFormatted =>
+      'Diese Datei ist zu lang für die formatierte Ansicht; dies ist ihr Quelltext';
+
+  @override
   String get markdownImageLoadFailed => 'Bild konnte nicht geladen werden';
 
   @override
