@@ -657,10 +657,38 @@
     {
       "at": "2026-12-23T16:58:07Z",
       "text": "avisos rebaseado em v2.57.0 (0db5e1ea0), conflitos resolvidos por mim, 219 testes dos pontos tocados verdes. Correcoes do r1 aprovadas em /home/ubuntu/cw/reviews/avisos/fixes-1.md: despachar senior (opus high) NOVO quando a 678 terminar. Heartbeat 54: ab5072fe."
+    },
+    {
+      "at": "2026-12-23T17:05:33Z",
+      "text": "v2.58.0 na fila (#678 fechada): 24 de 47. Liberados pela 678: gestao (680 697 698), precisa (687 679), partes (686 695). avisos: senior aad2f311 (opus high) aplicando fixes-1. mensagens 0235c60cc: r1 com sonnet xhigh a3e1ae9a e haiku max a9659178. Comparacao de extras e minha."
+    },
+    {
+      "at": "2026-12-23T17:05:51Z",
+      "text": "extras: handoff escrito por mim (plans/extras/handoff.md). E1 = #693+#696; E2 = #675 depois das mensagens. Li so 3 dos 6 planos (opus-max, opus-xhigh, sonnet-xhigh) por cota; metricas so desses. Dissent do sonnet-xhigh nao feito: objecao incorporada (prova + caminho documentado de reserva)."
+    },
+    {
+      "at": "2026-12-23T17:12:58Z",
+      "text": "avisos 96fe9d453 (sobre v2.58.0): correcoes do r1 feitas; r2 em curso com sonnet xhigh ae1b8c05 e haiku max a9aad502 (reviews/avisos/update-1.md, r2/); gate native bd37o8340; CI cw-gate-avisos. Aviso mantem redactCredentialText (tela bloqueada esconde na duvida). 667: senior opus high ad81c91a conclui C e D e rebaseia. Vigia bin/cwpublish (bztchdbqj) repete o macOS da release mais nova; v2.55.0 e v2.57.0 nao publicadas por falta de Macs no GitHub, conteudo vai na v2.58.0."
+    },
+    {
+      "at": "2026-12-23T17:17:43Z",
+      "text": "mensagens r1 julgado (nada critico): corrigido por mim em 5230cbb1e (corte so com visao atual e sem steer nao mostrado; arquivos de rascunho editado ficam; ditado so termina apos confirmar). Rejeitados com prova: dobra na largura minima (minWidth nao muda quebra) e interruptedByCancel (gravacoes so o tem na linha de interrupcao). Sem r2: ajustes locais testados. Gate bxzs2m6qi; notas e close-674/676/682 prontos."
+    },
+    {
+      "at": "2026-12-23T17:33:08Z",
+      "text": "avisos r2: os dois aprovaram; 3 sugestoes aplicadas (6c555dbf6). Gate nativo anterior falhou so em session_reader_test (campo partial novo da 678), corrigido. mensagens empilhada sobre avisos: 1e634805b; gate native b8sx7zdq3. Release unica v2.59.0: notas plans/v2.59.0-notes.md; fecha 674 676 682 700 701; comentar 309 com plans/comment-309.md (fica aberta). Plano pastas (#677+#699) com sonnet xhigh e haiku max em plans/pastas/r1."
+    },
+    {
+      "at": "2026-12-23T17:42:31Z",
+      "text": "667 pronto: lane-i667 3a0915ed8 (2403bc7a4 d05091472 5846e0bdc 3a0915ed8, ADR-077, sobre v2.58.0; 3836 testes); r1 com sonnet xhigh ab2b16f3 e haiku max a9a29327 (reviews/i667/r1). 694: senior opus high a1ba7815 conclui e rebaseia (git rebase --onto main be28b0629; ADR 079 se preciso). Pastas em planejamento: a5215854, a41b6fcc."
+    },
+    {
+      "at": "2026-12-23T17:51:04Z",
+      "text": "v2.58.0 PUBLICADA 17:42 UTC (7 arquivos). pastas: handoff em plans/pastas/handoff.md (base sonnet xhigh; 677 e 699 em duas unidades). Falta planejar so avisos2 (#691+#688). Heartbeat 54: a82327df."
     }
   ],
-  "generation": 80,
-  "next_action": "678: conferir diff, gate, cwland 2.58.0 (notas plans/678/notes-release.md); depois avisos; depois mensagens r1 (haiku max + sonnet xhigh)",
+  "generation": 87,
+  "next_action": "gate b8sx7zdq3 -> v2.59.0; julgar i667 r1; depois do 694: senior para precisa (687+679) ou gestao",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -691,7 +719,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-23T16:58:07Z",
+  "updated_at": "2026-12-23T17:51:04Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
