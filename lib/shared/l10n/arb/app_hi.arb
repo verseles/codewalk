@@ -1781,6 +1781,10 @@
   "@liveErrorShortened": {
     "description": "V2 typed error cards"
   },
+  "liveErrorAvailableAgain": "फिर से उपलब्ध: {time}",
+  "@liveErrorAvailableAgain": {
+    "description": "V2 typed error cards"
+  },
   "liveErrorChooseModel": "दूसरा मॉडल चुनें",
   "@liveErrorChooseModel": {
     "description": "V2 typed error cards"

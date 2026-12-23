@@ -1940,6 +1940,11 @@ class V2LocalizationsAr extends V2Localizations {
   String get liveErrorShortened => 'تم اختصار الرسالة.';
 
   @override
+  String liveErrorAvailableAgain(String time) {
+    return 'متاح مجددًا: $time';
+  }
+
+  @override
   String get liveErrorChooseModel => 'اختر نموذجًا آخر';
 
   @override

@@ -532,7 +532,15 @@ List<TimelineItem> projectOpenCodeHistory(
             errorMessage = raw;
           }
           if (openCodeErrorHasCard(errorType)) {
-            failure = openCodeErrorInfo(errorType, errorMessage);
+            failure = openCodeErrorInfo(
+              errorType,
+              errorMessage,
+              retryAt: openCodeRetryAt(
+                errorType,
+                error,
+                (time['completed'] ?? time['created'])! as num,
+              ),
+            );
             // A message larger than one text field is bounded like the live
             // failure, not rejected: only the kept prefix is validated.
             text(failure.rawMessage, charge: false);
@@ -753,7 +761,17 @@ List<TimelineItem> projectOpenCodeHistory(
             errorMessage = raw;
           }
           if (openCodeErrorHasCard(errorType)) {
-            idleError = openCodeErrorInfo(errorType, errorMessage);
+            // The row takes the live failure's own time, so both say the
+            // same release.
+            idleError = openCodeErrorInfo(
+              errorType,
+              errorMessage,
+              retryAt: openCodeRetryAt(
+                errorType,
+                error,
+                time['created']! as num,
+              ),
+            );
             text(idleError.rawMessage, charge: false);
           }
         }

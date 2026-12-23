@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 import 'package:harness_opencode/src/history_projection.dart';
@@ -213,6 +215,63 @@ void main() {
     expect(future.rawType, 'future.kind');
     expect(future.rawMessage, '');
     expect(future.action!.known, ErrorAction.changeModel);
+  });
+
+  test('a reached limit says when use is released, counted from the frame, '
+      'and history says the same (#683)', () {
+    Map<String, Object?> refusal(Map<String, Object?> metadata) => {
+      'type': 'provider.go-limit',
+      'message': 'OpenCode Go 5 hour usage limit reached.',
+      'status': 429,
+      'response': {
+        'body': jsonEncode({
+          'error': {'message': 'fake-private-body'},
+          'metadata': {'workspace': 'fake-private-workspace', ...metadata},
+        }),
+      },
+      'retryAfterMs': 120000,
+    };
+    for (final (error, at) in [
+      // Go names no date, only the wait: 1000 ms is the frame's own time.
+      (
+        refusal({'limitName': '5 hour'}),
+        DateTime.fromMillisecondsSinceEpoch(121000, isUtc: true),
+      ),
+      (
+        refusal({'resetsAt': '1970-02-01T00:00:00.000Z'}),
+        DateTime.utc(1970, 2),
+      ),
+    ]) {
+      final events = projectExecution(
+        executionFrame('failed', id: 'evt_turn1', error: error),
+      );
+      expect(stateOf(events.first).lastOutcome!.error!.retryAt, at);
+      // The session itself is idle: this is no scheduled retry.
+      expect(stateOf(events.first).retryAt, isNull);
+      expect(outcomeOf(events.last).error!.retryAt, at);
+      for (final event in events) {
+        expect(executionManifest(event), isNot(contains('fake-private')));
+      }
+      final history = projectOpenCodeHistory(
+        [
+          // The step's own time is not the failure's.
+          assistant('a1', const [], completed: true),
+          message('turn1', 'idle', {'outcome': 'failed', 'error': error}),
+        ],
+        historyRef,
+        sourceVersion: '2.6.7',
+      ).whereType<TurnOutcome>().single;
+      expect(errorJson(history.error), errorJson(outcomeOf(events.last).error));
+      final work = projectOpenCodeChildExecutionEvent(
+        executionFrame('failed', session: 'ses_child', error: error),
+        SessionState(historyRef),
+        child: SessionRef(historyRef.host, historyRef.harness, 'ses_child'),
+        sourceVersion: '2.6.7',
+        position: observedPosition(1),
+        receivedAt: DateTime.utc(2026, 10, 13),
+      );
+      expect(work!.items.single.error!.retryAt, at);
+    }
   });
 
   test('an aborted failure keeps the plain outcome marker', () {

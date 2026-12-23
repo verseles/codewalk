@@ -2000,6 +2000,11 @@ class V2LocalizationsDe extends V2Localizations {
   String get liveErrorShortened => 'Die Nachricht wurde gekürzt.';
 
   @override
+  String liveErrorAvailableAgain(String time) {
+    return 'Wieder verfügbar: $time';
+  }
+
+  @override
   String get liveErrorChooseModel => 'Anderes Modell wählen';
 
   @override

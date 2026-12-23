@@ -1960,6 +1960,11 @@ class V2LocalizationsHi extends V2Localizations {
   String get liveErrorShortened => 'संदेश छोटा कर दिया गया।';
 
   @override
+  String liveErrorAvailableAgain(String time) {
+    return 'फिर से उपलब्ध: $time';
+  }
+
+  @override
   String get liveErrorChooseModel => 'दूसरा मॉडल चुनें';
 
   @override

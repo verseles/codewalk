@@ -40,7 +40,8 @@ SessionErrorRecovery? sessionErrorRecovery(
 /// future ones, use the unknown card. The message, already redacted and
 /// bounded by the harness, is plain selectable text in a bounded scroll, and
 /// an empty one says that nothing was reported, so an unknown error never
-/// reads as nothing or as success.
+/// reads as nothing or as success. When the harness told when use is released,
+/// a line says that instant; it stays true, and stays, once it passed.
 class SessionErrorCard extends StatelessWidget {
   const SessionErrorCard({super.key, required this.error, this.recovery});
 
@@ -86,6 +87,17 @@ class SessionErrorCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(detail, style: text.bodyMedium?.copyWith(color: on)),
+            if (error.retryAt case final at?) ...[
+              const SizedBox(height: 4),
+              Text(
+                l10n.liveErrorAvailableAgain(_releaseTime(context, at)),
+                key: const ValueKey('live-error-available-again'),
+                style: text.bodyMedium?.copyWith(
+                  color: on,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             if (message.isEmpty)
               Text(
@@ -129,6 +141,27 @@ class SessionErrorCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// [at] on this device's clock, rounded up to the minute so that it never
+/// names a moment too early: the time alone today, with the day otherwise,
+/// and with the year in another one.
+String _releaseTime(BuildContext context, DateTime at) {
+  const minute = Duration.millisecondsPerMinute;
+  final local = DateTime.fromMillisecondsSinceEpoch(
+    (at.millisecondsSinceEpoch / minute).ceil() * minute,
+  );
+  final now = DateTime.now();
+  final material = MaterialLocalizations.of(context);
+  final time = material.formatTimeOfDay(
+    TimeOfDay.fromDateTime(local),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+  );
+  if (DateUtils.isSameDay(local, now)) return time;
+  final day = local.year == now.year
+      ? material.formatShortMonthDay(local)
+      : material.formatShortDate(local);
+  return '$day $time';
 }
 
 (String, String, IconData) _category(V2Localizations l10n, ErrorKind? kind) =>

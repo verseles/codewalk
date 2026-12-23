@@ -821,6 +821,55 @@ void main() {
       );
     });
 
+    test('a release counts from the row that carries the error (#683)', () {
+      DateTime? release(List<Map<String, Object?>> rows) =>
+          (project(rows).last as TurnOutcome).error!.retryAt;
+      DateTime ms(int value) =>
+          DateTime.fromMillisecondsSinceEpoch(value, isUtc: true);
+      const error = {'type': 'provider.go-limit', 'retryAfterMs': 60000};
+      final late = {
+        ...idle,
+        'time': {'created': 9000},
+      };
+      // The assistant's completion, or its creation without one.
+      expect(
+        release([
+          assistant('a', const [], completed: true, fields: {'error': error}),
+          late,
+        ]),
+        ms(62000),
+      );
+      expect(release([failed(error), late]), ms(61000));
+      // The idle row's own error takes that row's time.
+      expect(
+        release([
+          assistant('a', const [], completed: true, fields: {'error': error}),
+          {...late, 'error': error},
+        ]),
+        ms(69000),
+      );
+    });
+
+    test('an odd release never fails the page (#683)', () {
+      for (final odd in [
+        {'retryAfterMs': 'soon'},
+        {'retryAfterMs': -1},
+        {'response': 7},
+        {
+          'response': {'body': '{"resetsAt":"never"'},
+        },
+      ]) {
+        final outcome =
+            project([
+                  failed({'type': 'provider.go-limit', ...odd}),
+                  idle,
+                ]).single
+                as TurnOutcome;
+        expect(outcome.error!.kind.known, ErrorKind.quota);
+        expect(outcome.error!.retryAt, isNull);
+      }
+    });
+
     test('a message that is not text fails the page', () {
       expect(
         () => project([

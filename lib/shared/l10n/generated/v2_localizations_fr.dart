@@ -1991,6 +1991,11 @@ class V2LocalizationsFr extends V2Localizations {
   String get liveErrorShortened => 'Le message a été raccourci.';
 
   @override
+  String liveErrorAvailableAgain(String time) {
+    return 'De nouveau disponible : $time';
+  }
+
+  @override
   String get liveErrorChooseModel => 'Choisir un autre modèle';
 
   @override

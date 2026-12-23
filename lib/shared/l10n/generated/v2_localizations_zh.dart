@@ -1839,6 +1839,11 @@ class V2LocalizationsZh extends V2Localizations {
   String get liveErrorShortened => '消息已被截短。';
 
   @override
+  String liveErrorAvailableAgain(String time) {
+    return '恢复使用：$time';
+  }
+
+  @override
   String get liveErrorChooseModel => '选择其他模型';
 
   @override

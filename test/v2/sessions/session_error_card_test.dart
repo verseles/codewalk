@@ -11,12 +11,14 @@ ErrorInfo _error(
   String message = 'Error from provider: the free tier is limited.',
   ErrorAction? action = ErrorAction.changeModel,
   CanonicalValue? details,
+  DateTime? retryAt,
 }) => ErrorInfo(
   kind: kind,
   rawType: 'provider.auth',
   rawMessage: message,
   action: action == null ? null : OpenValue.known(action),
   details: details,
+  retryAt: retryAt,
 );
 
 TurnOutcome _outcome(
@@ -56,6 +58,7 @@ void main() {
     Size size = const Size(800, 900),
     Locale locale = const Locale('en'),
     double textScale = 1,
+    bool use24Hour = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -66,9 +69,10 @@ void main() {
         localizationsDelegates: V2Localizations.localizationsDelegates,
         supportedLocales: V2Localizations.supportedLocales,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            alwaysUse24HourFormat: use24Hour,
+          ),
           child: child!,
         ),
         home: Scaffold(body: ListView(children: [child])),
@@ -209,6 +213,65 @@ void main() {
     expect(find.text(en.liveErrorShortened), findsOneWidget);
   });
 
+  testWidgets('says when use is released, also once that passed (#683)', (
+    tester,
+  ) async {
+    final line = find.byKey(const ValueKey('live-error-available-again'));
+    Future<String> shown(DateTime at, {bool use24Hour = false}) async {
+      await pump(
+        tester,
+        SessionErrorCard(
+          error: _error(const OpenValue.known(ErrorKind.quota), retryAt: at),
+        ),
+        use24Hour: use24Hour,
+      );
+      return tester.widget<Text>(line).data!;
+    }
+
+    await pump(
+      tester,
+      SessionErrorCard(error: _error(const OpenValue.known(ErrorKind.quota))),
+    );
+    expect(line, findsNothing);
+
+    final now = DateTime.now();
+    const material = DefaultMaterialLocalizations();
+    // Today, the time alone, whether it is still to come or not.
+    for (final hour in [0, 23]) {
+      final at = DateTime(now.year, now.month, now.day, hour, 5);
+      expect(
+        await shown(at),
+        en.liveErrorAvailableAgain(
+          material.formatTimeOfDay(TimeOfDay.fromDateTime(at)),
+        ),
+      );
+    }
+    // A minute that began is rounded up; the server's instant is in UTC.
+    final noon = DateTime(now.year, now.month, now.day, 12, 30, 0, 1).toUtc();
+    expect(await shown(noon), en.liveErrorAvailableAgain('12:31 PM'));
+    expect(
+      await shown(noon, use24Hour: true),
+      en.liveErrorAvailableAgain('12:31'),
+    );
+    // Another day of this year, then of others.
+    final other = DateTime(now.year, now.month > 6 ? 2 : 11, 20, 8);
+    expect(
+      await shown(other),
+      en.liveErrorAvailableAgain(
+        '${material.formatShortMonthDay(other)} 8:00 AM',
+      ),
+    );
+    for (final year in [now.year - 1, now.year + 1]) {
+      final day = DateTime(year, now.month, 20, 8);
+      final text = await shown(day);
+      expect(
+        text,
+        en.liveErrorAvailableAgain('${material.formatShortDate(day)} 8:00 AM'),
+      );
+      expect(text, contains('$year'));
+    }
+  });
+
   for (final (name, size, locale, scale) in [
     ('compact', const Size(320, 640), const Locale('en'), 1.0),
     ('wide', const Size(1024, 768), const Locale('en'), 1.0),
@@ -222,6 +285,7 @@ void main() {
         const OpenValue.known(ErrorKind.contextOverflow),
         message: List.filled(400, 'unbroken-provider-text').join(' '),
         details: CanonicalValue({'messageTruncated': true}),
+        retryAt: DateTime(2031, 12, 30, 22, 45),
       );
       late V2Localizations l10n;
       await pump(
@@ -248,6 +312,10 @@ void main() {
       await tester.ensureVisible(action);
       await tester.pumpAndSettle();
       expect(action.hitTestable(), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('live-error-available-again')),
+        findsOneWidget,
+      );
       expect(find.text(l10n.liveErrorChooseModel), findsOneWidget);
       if (locale.languageCode != 'en') {
         expect(Directionality.of(tester.element(action)), TextDirection.rtl);

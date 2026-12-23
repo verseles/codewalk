@@ -1870,6 +1870,11 @@ class V2LocalizationsKo extends V2Localizations {
   String get liveErrorShortened => '메시지가 줄여졌습니다.';
 
   @override
+  String liveErrorAvailableAgain(String time) {
+    return '다시 사용 가능: $time';
+  }
+
+  @override
   String get liveErrorChooseModel => '다른 모델 선택';
 
   @override

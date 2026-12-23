@@ -1983,6 +1983,11 @@ class V2LocalizationsPt extends V2Localizations {
   String get liveErrorShortened => 'A mensagem foi encurtada.';
 
   @override
+  String liveErrorAvailableAgain(String time) {
+    return 'Uso liberado de novo: $time';
+  }
+
+  @override
   String get liveErrorChooseModel => 'Escolher outro modelo';
 
   @override

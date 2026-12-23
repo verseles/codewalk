@@ -1868,6 +1868,11 @@ class V2LocalizationsJa extends V2Localizations {
   String get liveErrorShortened => 'メッセージは短縮されました。';
 
   @override
+  String liveErrorAvailableAgain(String time) {
+    return '利用再開: $time';
+  }
+
+  @override
   String get liveErrorChooseModel => '別のモデルを選択';
 
   @override

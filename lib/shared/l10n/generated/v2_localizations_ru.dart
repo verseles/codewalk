@@ -1972,6 +1972,11 @@ class V2LocalizationsRu extends V2Localizations {
   String get liveErrorShortened => 'Сообщение было сокращено.';
 
   @override
+  String liveErrorAvailableAgain(String time) {
+    return 'Снова доступно: $time';
+  }
+
+  @override
   String get liveErrorChooseModel => 'Выбрать другую модель';
 
   @override

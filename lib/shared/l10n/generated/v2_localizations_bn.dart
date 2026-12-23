@@ -1952,6 +1952,11 @@ class V2LocalizationsBn extends V2Localizations {
   String get liveErrorShortened => 'বার্তাটি ছোট করা হয়েছে।';
 
   @override
+  String liveErrorAvailableAgain(String time) {
+    return 'আবার ব্যবহার করা যাবে: $time';
+  }
+
+  @override
   String get liveErrorChooseModel => 'অন্য মডেল বেছে নিন';
 
   @override

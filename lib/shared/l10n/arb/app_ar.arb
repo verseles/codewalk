@@ -1780,6 +1780,10 @@
   "@liveErrorShortened": {
     "description": "V2 typed error cards"
   },
+  "liveErrorAvailableAgain": "متاح مجددًا: {time}",
+  "@liveErrorAvailableAgain": {
+    "description": "V2 typed error cards"
+  },
   "liveErrorChooseModel": "اختر نموذجًا آخر",
   "@liveErrorChooseModel": {
     "description": "V2 typed error cards"

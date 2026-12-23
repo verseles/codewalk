@@ -41,6 +41,11 @@ final class ErrorInfo {
   final String rawType;
   final String rawMessage;
   final bool retryable;
+
+  /// When the provider takes requests again: a reached limit's release, or
+  /// the next attempt of a retry the harness scheduled. It counts from the
+  /// moment the failure was recorded, as the harness reported it; null when
+  /// nothing said so, never an estimate.
   final DateTime? retryAt;
   final OpenValue<ErrorAction>? action;
   final CanonicalValue? details;

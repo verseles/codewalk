@@ -47,9 +47,10 @@ const _reasons = {'user', 'shutdown', 'superseded', 'inactivity'};
 /// claim for resumption, so it records no outcome and keeps the previous one.
 ///
 /// A failure's type picks its category and its message is kept redacted and
-/// bounded ([openCodeErrorInfo]); `status` and `response` are never read and
-/// no retry is inferred. Reference-client refetches (open tool parts, missing
-/// session info) belong to the stream owner.
+/// bounded ([openCodeErrorInfo]); `status` is never read, `response` only for
+/// the date a limit is released ([openCodeRetryAt]), and no retry is inferred.
+/// Reference-client refetches (open tool parts, missing session info) belong
+/// to the stream owner.
 List<SessionEvent> projectOpenCodeExecutionEvent(
   Object? value,
   SessionState current, {
@@ -64,7 +65,7 @@ List<SessionEvent> projectOpenCodeExecutionEvent(
 
   ErrorInfo? error;
   String? reason;
-  if (type == _failed) error = _error(data['error'], typed: true);
+  if (type == _failed) error = _error(data['error'], recorded: created);
   if (type == _interrupted) {
     reason = _text(data['reason'], cap: _idLimit);
     if (!_reasons.contains(reason)) {
@@ -294,7 +295,9 @@ WorkChanged? projectOpenCodeChildExecutionEvent(
   if (header == null) return null;
   final (:type, :data, :nativeId, :created, :aggregateId, :aggregateSeq) =
       header;
-  final error = type == _failed ? _error(data['error'], typed: true) : null;
+  final error = type == _failed
+      ? _error(data['error'], recorded: created)
+      : null;
   if (type == _interrupted &&
       !_reasons.contains(_text(data['reason'], cap: _idLimit))) {
     _fail(OpenCodeExecutionProjectionFailure.unsupportedValue);
@@ -428,21 +431,26 @@ _header(
   );
 }
 
-/// The error's type; [typed] also reads its category and message, otherwise
-/// the kind stays unknown and the message unread.
-ErrorInfo _error(Object? value, {bool typed = false}) {
+/// The error's type; with [recorded], a failure's epoch milliseconds, also its
+/// category, message and release, otherwise the kind stays unknown and the
+/// rest unread.
+ErrorInfo _error(Object? value, {num? recorded}) {
   final error = _object(value);
   final errorType = _text(error['type'], cap: _idLimit);
   // Schema.String allows empty; Core ErrorInfo requires a nonempty rawType.
   if (errorType.isEmpty) {
     _fail(OpenCodeExecutionProjectionFailure.unsupportedValue);
   }
-  if (typed) {
+  if (recorded != null) {
     final message = error['message'];
     if (error.containsKey('message') && message is! String) {
       _fail(OpenCodeExecutionProjectionFailure.malformed);
     }
-    return openCodeErrorInfo(errorType, message as String?);
+    return openCodeErrorInfo(
+      errorType,
+      message as String?,
+      retryAt: openCodeRetryAt(errorType, error, recorded),
+    );
   }
   return ErrorInfo(
     kind: const OpenValue.known(ErrorKind.unknown),

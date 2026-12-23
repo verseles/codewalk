@@ -1957,6 +1957,11 @@ class V2LocalizationsUr extends V2Localizations {
   String get liveErrorShortened => 'پیغام مختصر کر دیا گیا۔';
 
   @override
+  String liveErrorAvailableAgain(String time) {
+    return 'دوبارہ دستیاب: $time';
+  }
+
+  @override
   String get liveErrorChooseModel => 'دوسرا ماڈل منتخب کریں';
 
   @override

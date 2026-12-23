@@ -3614,6 +3614,12 @@ abstract class V2Localizations {
   /// V2 typed error cards
   ///
   /// In en, this message translates to:
+  /// **'Available again: {time}'**
+  String liveErrorAvailableAgain(String time);
+
+  /// V2 typed error cards
+  ///
+  /// In en, this message translates to:
   /// **'Choose another model'**
   String get liveErrorChooseModel;
 
