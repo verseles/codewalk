@@ -2,6 +2,25 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.59.0 - 2026-12-23
+
+> 📣 CodeWalk now tells you when a conversation needs you. And a message you stopped too early comes back to the field.
+
+### Notifications
+
+- **Know when to come back:** your device notifies when an agent needs your approval, has a question, finishes or stops with an error. A tap opens the conversation. It works on Android, Linux, macOS, Windows and desktop browsers, while CodeWalk is open.
+- **Only when it matters:** nothing shows for the conversation in front of you, and a notification leaves by itself once you answer. In **Settings > Notifications** each kind can have sound, be silent or be off.
+- **Private screens:** hide what is asked, so the notification only says that a conversation needs you.
+- **Mute one conversation** from its menu, on this device.
+
+On Android, the system may pause CodeWalk soon after you leave it, and notifications stop until you return. Claude Code and Antigravity conversations notify while they are open in CodeWalk.
+
+### Your messages
+
+- **A stopped message comes back:** stop before the agent answers anything and your text, attachments and mentions return to the field. On OpenCode and Codex the message also leaves the conversation, without touching your files; on Claude Code and Antigravity it stays and you get a copy. Nothing is ever sent by itself.
+- **Earlier prompts:** open **+** and pick **Earlier prompts** to search what you already sent in the conversation and use it again. It asks before it replaces a draft, and Undo brings the draft back.
+- **Long messages fold:** a message of yours longer than 12 lines shows its first 8, with **Show more**. The place where you are reading does not move.
+
 ## v2.58.0 - 2026-12-23
 
 > 📣 Before you approve, you now see the whole command and every argument, not only the tool's name.
