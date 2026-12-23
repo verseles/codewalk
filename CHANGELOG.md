@@ -2,6 +2,28 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.55.0 - 2026-12-23
+
+> 📣 Open, save and share the files your agent makes: pictures, audio, PDFs, spreadsheets, APKs and any other file of the project.
+
+### Files
+
+- **Markdown shown formatted:** `.md` files open ready to read, with headings, tables, code and links between documents. A button switches to the source, where you edit as before.
+- **Pictures and audio:** open an image with zoom, or play an audio file, right in the Files viewer.
+- **Save, share and open any file:** from the file's menu, or from a file link in an answer, save it to your device, share it with another app or open it in the app you use for it. It works for PDFs, archives, videos and APKs too. On mobile data, the app asks before a large download. On Linux there is no Share, and in the browser you can only save.
+- **Tell your agent:** ask it for the path of what it makes, such as `out/report.pdf`, and tap it in the answer.
+
+### Sessions
+
+- **Suggest new title:** next to Rename, in the session menus. The agent reads the session and writes a title that fits what it became. On OpenCode and Codex.
+- **Titles that keep up:** a new OpenCode session gets its first title as before, and the app asks for a fresh one after the first, third and eighth answers, when the subject is clearer. If you rename the session, here or in another app, your name stays. The one exception: a name typed in another app at the very moment a new title is being written can be replaced.
+- **Undo:** Rename offers the previous title back.
+
+### Fixes
+
+- **Claude Code on recent Ubuntu servers (25.10 or later):** two devices that acted at the same moment could start the same session twice or send an answer twice. Now only one goes ahead.
+- **Compact in Claude Code:** the button no longer stays blocked when there was nothing to compact.
+
 ## v2.54.0 - 2026-12-23
 
 > 📣 On the first start after this update, most of your saved tabs close. No session is lost: each one is still in its project's list.
