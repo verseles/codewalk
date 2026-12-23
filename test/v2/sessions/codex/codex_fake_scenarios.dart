@@ -30,6 +30,7 @@ import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk/shared/sessions/session_goal.dart';
 import 'package:codewalk/shared/sessions/session_history_source.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
+import 'package:codewalk/shared/sessions/session_project_changes.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk/shared/sessions/session_shells.dart';

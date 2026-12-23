@@ -3996,6 +3996,109 @@ class V2LocalizationsFr extends V2Localizations {
   String get filesReplace => 'Remplacer';
 
   @override
+  String get changesTitle => 'Modifications';
+
+  @override
+  String get changesUncommitted => 'Non validées';
+
+  @override
+  String get changesBranch => 'Branche';
+
+  @override
+  String changesComparedWith(String base) {
+    return 'Comparé à $base';
+  }
+
+  @override
+  String changesFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fichiers',
+      one: '1 fichier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get changesAdded => 'Ajouté';
+
+  @override
+  String get changesModified => 'Modifié';
+
+  @override
+  String get changesDeleted => 'Supprimé';
+
+  @override
+  String changesLineAdded(String line) {
+    return 'Ligne $line ajoutée';
+  }
+
+  @override
+  String changesLineRemoved(String line) {
+    return 'Ligne $line supprimée';
+  }
+
+  @override
+  String changesSection(String range) {
+    return 'Lignes $range';
+  }
+
+  @override
+  String get changesOpenFile => 'Ouvrir dans Fichiers';
+
+  @override
+  String get changesSelectFile =>
+      'Sélectionnez un fichier pour voir ce qui a changé';
+
+  @override
+  String get changesFileGone => 'Ce fichier n’a plus de modifications';
+
+  @override
+  String get changesNewFolder =>
+      'Nouveau dossier. Les fichiers qu’il contient ne sont pas listés.';
+
+  @override
+  String get changesBinary =>
+      'Ce fichier est binaire ; son contenu n’est pas comparé';
+
+  @override
+  String get changesLinesLeftOut =>
+      'Le serveur a omis les lignes de ce fichier en raison de leur taille';
+
+  @override
+  String get changesNoText => 'Aucune modification de texte à afficher';
+
+  @override
+  String get changesNoneUncommitted => 'Rien n’attend d’être validé';
+
+  @override
+  String get changesNoneBranch => 'Cette branche n’a rien modifié';
+
+  @override
+  String get changesNoVersionControl =>
+      'Aucun gestionnaire de versions n’a été trouvé dans ce projet ; il n’y a donc rien à comparer';
+
+  @override
+  String get changesNoBase =>
+      'Impossible de comparer cette branche à une branche de base. Non validées montre toujours le travail à valider.';
+
+  @override
+  String get changesReadFailed => 'Impossible de lire les modifications';
+
+  @override
+  String get changesNotRefreshed =>
+      'Impossible d’actualiser ; voici ce qui a été lu auparavant';
+
+  @override
+  String get changesTooLarge =>
+      'Ces modifications sont trop volumineuses pour être affichées ici';
+
+  @override
+  String get changesMoved =>
+      'Cette conversation a changé ; rouvrez Modifications';
+
+  @override
   String get markdownImageLoadFailed => 'Impossible de charger l’image';
 
   @override

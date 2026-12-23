@@ -4860,6 +4860,135 @@
   "@filesReplace": {
     "description": "Saving, sharing and opening a project file outside the app (#692)"
   },
+  "changesTitle": "Changes",
+  "@changesTitle": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesUncommitted": "Uncommitted",
+  "@changesUncommitted": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesBranch": "Branch",
+  "@changesBranch": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesComparedWith": "Compared with {base}",
+  "@changesComparedWith": {
+    "description": "Changed files of a project and their diffs (#694)",
+    "placeholders": {
+      "base": {
+        "type": "String"
+      }
+    }
+  },
+  "changesFileCount": "{count, plural, =1{1 file} other{{count} files}}",
+  "@changesFileCount": {
+    "description": "Changed files of a project and their diffs (#694)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "changesAdded": "Added",
+  "@changesAdded": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesModified": "Modified",
+  "@changesModified": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesDeleted": "Deleted",
+  "@changesDeleted": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesLineAdded": "Line {line} added",
+  "@changesLineAdded": {
+    "description": "Changed files of a project and their diffs (#694)",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "changesLineRemoved": "Line {line} removed",
+  "@changesLineRemoved": {
+    "description": "Changed files of a project and their diffs (#694)",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "changesSection": "Lines {range}",
+  "@changesSection": {
+    "description": "Changed files of a project and their diffs (#694)",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "changesOpenFile": "Open in Files",
+  "@changesOpenFile": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesSelectFile": "Select a file to see what changed",
+  "@changesSelectFile": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesFileGone": "This file has no changes any more",
+  "@changesFileGone": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesNewFolder": "New folder. The files in it are not listed.",
+  "@changesNewFolder": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesBinary": "This file is binary; its contents are not compared",
+  "@changesBinary": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesLinesLeftOut": "The server left this file’s lines out because of their size",
+  "@changesLinesLeftOut": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesNoText": "No text changes to show",
+  "@changesNoText": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesNoneUncommitted": "Nothing is waiting to be committed",
+  "@changesNoneUncommitted": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesNoneBranch": "This branch changed nothing",
+  "@changesNoneBranch": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesNoVersionControl": "No version control was found in this project, so there is nothing to compare",
+  "@changesNoVersionControl": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesNoBase": "This branch could not be compared with a base branch. Uncommitted still shows the work that is not committed.",
+  "@changesNoBase": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesReadFailed": "The changes could not be read",
+  "@changesReadFailed": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesNotRefreshed": "Could not refresh; this is what was read before",
+  "@changesNotRefreshed": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesTooLarge": "These changes are too large to show here",
+  "@changesTooLarge": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
+  "changesMoved": "This conversation moved; open Changes again",
+  "@changesMoved": {
+    "description": "Changed files of a project and their diffs (#694)"
+  },
   "markdownImageLoadFailed": "Couldn’t load image",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

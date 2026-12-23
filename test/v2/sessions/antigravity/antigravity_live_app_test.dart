@@ -19,6 +19,7 @@ import 'package:codewalk/shared/sessions/prompt_outbox.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_goal.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
+import 'package:codewalk/shared/sessions/session_project_changes.dart';
 import 'package:codewalk/shared/sessions/session_turn_actions.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -448,6 +449,7 @@ void main() {
         'live view',
       );
       expect(handle.current.state?.timeline, isEmpty);
+      expect(handle, isNot(isA<SessionProjectChangesSource>()));
 
       // Selection: modes only, no agents, no auto, usage has tokens/context.
       final selection = handle.selectionState;

@@ -15,6 +15,7 @@ import '../../shared/sessions/session_composer_catalog.dart';
 import '../../shared/sessions/session_goal.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
+import '../../shared/sessions/session_project_changes.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_selection.dart';
 import '../../shared/sessions/session_shells.dart';
@@ -201,6 +202,17 @@ class SessionLiveController extends ChangeNotifier
   /// reconnects (writes fail as stale while the lease is down); null without
   /// `files.write`, a known project or an open session.
   ProjectFileWriter? get keptProjectFileWriter => _fileWriters.kept(
+    project: () => _project,
+    handle: () => _handle,
+    closed:
+        phase == SessionLivePhase.closed || phase == SessionLivePhase.evicted,
+  );
+
+  final _projectChanges = ProjectChangesCache();
+
+  /// What changed in the active project (#694), kept as
+  /// [keptProjectFileWriter] is; null without `changes.read`.
+  ProjectChanges? get projectChanges => _projectChanges.kept(
     project: () => _project,
     handle: () => _handle,
     closed:

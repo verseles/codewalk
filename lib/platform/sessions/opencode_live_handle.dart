@@ -9,6 +9,7 @@ import '../../shared/sessions/session_goal.dart';
 import '../../shared/sessions/session_live_source.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import '../../shared/sessions/session_plan.dart';
+import '../../shared/sessions/session_project_changes.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/sessions/session_selection.dart';
 import '../../shared/sessions/session_shells.dart';
@@ -38,6 +39,7 @@ final class OpenCodeLiveHandle
         SessionAttachmentSource,
         SessionProjectFilesSource,
         SessionProjectFileWriteSource,
+        SessionProjectChangesSource,
         SessionPlanSource,
         SessionUsageSource {
   OpenCodeLiveHandle(this._slot, this.session, {this.watching = true});
@@ -259,6 +261,24 @@ final class OpenCodeLiveHandle
     );
     _fileWriter = (root, writer);
     return writer;
+  }
+
+  (String, ProjectChanges?)? _changes;
+
+  @override
+  ProjectChanges? projectChanges(String root) {
+    if (_closed || !_inProject(root)) return null;
+    if (fileCapabilities[ChangeCapabilities.read]?.isAvailable != true) {
+      return null;
+    }
+    final known = _changes;
+    if (known != null && known.$1 == root) return known.$2;
+    final changes = _slot.files.changesForRoot(
+      root,
+      usable: () => _inProject(root),
+    );
+    _changes = (root, changes);
+    return changes;
   }
 
   /// This lease, still open, on a session the server still has and that is

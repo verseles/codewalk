@@ -3927,6 +3927,105 @@ class V2LocalizationsBn extends V2Localizations {
   String get filesReplace => 'প্রতিস্থাপন করুন';
 
   @override
+  String get changesTitle => 'পরিবর্তন';
+
+  @override
+  String get changesUncommitted => 'কমিট হয়নি';
+
+  @override
+  String get changesBranch => 'ব্রাঞ্চ';
+
+  @override
+  String changesComparedWith(String base) {
+    return '$base-এর সঙ্গে তুলনা';
+  }
+
+  @override
+  String changesFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটি ফাইল',
+      one: '১টি ফাইল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get changesAdded => 'যোগ হয়েছে';
+
+  @override
+  String get changesModified => 'বদলেছে';
+
+  @override
+  String get changesDeleted => 'মুছে ফেলা হয়েছে';
+
+  @override
+  String changesLineAdded(String line) {
+    return 'লাইন $line যোগ হয়েছে';
+  }
+
+  @override
+  String changesLineRemoved(String line) {
+    return 'লাইন $line সরানো হয়েছে';
+  }
+
+  @override
+  String changesSection(String range) {
+    return 'লাইন $range';
+  }
+
+  @override
+  String get changesOpenFile => 'ফাইল-এ খুলুন';
+
+  @override
+  String get changesSelectFile => 'কী বদলেছে দেখতে একটি ফাইল বেছে নিন';
+
+  @override
+  String get changesFileGone => 'এই ফাইলে আর কোনো পরিবর্তন নেই';
+
+  @override
+  String get changesNewFolder =>
+      'নতুন ফোল্ডার। এর ভেতরের ফাইলগুলো তালিকায় নেই।';
+
+  @override
+  String get changesBinary =>
+      'এই ফাইলটি বাইনারি, তাই এর বিষয়বস্তু তুলনা করা হয় না';
+
+  @override
+  String get changesLinesLeftOut =>
+      'আকারের কারণে সার্ভার এই ফাইলের লাইনগুলো বাদ দিয়েছে';
+
+  @override
+  String get changesNoText => 'দেখানোর মতো কোনো লেখার পরিবর্তন নেই';
+
+  @override
+  String get changesNoneUncommitted => 'কমিটের অপেক্ষায় কিছু নেই';
+
+  @override
+  String get changesNoneBranch => 'এই ব্রাঞ্চে কিছু বদলায়নি';
+
+  @override
+  String get changesNoVersionControl =>
+      'এই প্রজেক্টে ভার্সন কন্ট্রোল পাওয়া যায়নি, তাই তুলনা করার কিছু নেই';
+
+  @override
+  String get changesNoBase =>
+      'এই ব্রাঞ্চটি কোনো মূল ব্রাঞ্চের সঙ্গে তুলনা করা যায়নি। “কমিট হয়নি” এখনও বাকি কাজ দেখায়।';
+
+  @override
+  String get changesReadFailed => 'পরিবর্তনগুলো পড়া যায়নি';
+
+  @override
+  String get changesNotRefreshed => 'রিফ্রেশ করা যায়নি; এটি আগে পড়া হয়েছিল';
+
+  @override
+  String get changesTooLarge => 'এই পরিবর্তনগুলো এখানে দেখানোর জন্য খুব বড়';
+
+  @override
+  String get changesMoved => 'এই কথোপকথন বদলে গেছে; আবার পরিবর্তন খুলুন';
+
+  @override
   String get markdownImageLoadFailed => 'ছবি লোড করা যায়নি';
 
   @override

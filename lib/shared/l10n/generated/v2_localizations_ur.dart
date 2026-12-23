@@ -3931,6 +3931,105 @@ class V2LocalizationsUr extends V2Localizations {
   String get filesReplace => 'تبدیل کریں';
 
   @override
+  String get changesTitle => 'تبدیلیاں';
+
+  @override
+  String get changesUncommitted => 'بغیر کمٹ';
+
+  @override
+  String get changesBranch => 'برانچ';
+
+  @override
+  String changesComparedWith(String base) {
+    return '$base سے موازنہ';
+  }
+
+  @override
+  String changesFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فائلیں',
+      one: '1 فائل',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get changesAdded => 'شامل کی گئی';
+
+  @override
+  String get changesModified => 'تبدیل شدہ';
+
+  @override
+  String get changesDeleted => 'حذف شدہ';
+
+  @override
+  String changesLineAdded(String line) {
+    return 'سطر $line شامل ہوئی';
+  }
+
+  @override
+  String changesLineRemoved(String line) {
+    return 'سطر $line ہٹائی گئی';
+  }
+
+  @override
+  String changesSection(String range) {
+    return 'سطریں $range';
+  }
+
+  @override
+  String get changesOpenFile => '”فائلیں“ میں کھولیں';
+
+  @override
+  String get changesSelectFile => 'کیا بدلا، دیکھنے کے لیے فائل منتخب کریں';
+
+  @override
+  String get changesFileGone => 'اس فائل میں اب کوئی تبدیلی نہیں';
+
+  @override
+  String get changesNewFolder =>
+      'نیا فولڈر۔ اس کے اندر کی فائلیں فہرست میں نہیں ہیں۔';
+
+  @override
+  String get changesBinary =>
+      'یہ فائل بائنری ہے؛ اس کے مواد کا موازنہ نہیں کیا جاتا';
+
+  @override
+  String get changesLinesLeftOut =>
+      'سائز کی وجہ سے سرور نے اس فائل کی سطریں چھوڑ دیں';
+
+  @override
+  String get changesNoText => 'دکھانے کے لیے متن میں کوئی تبدیلی نہیں';
+
+  @override
+  String get changesNoneUncommitted => 'کمٹ کے لیے کچھ باقی نہیں';
+
+  @override
+  String get changesNoneBranch => 'اس برانچ نے کچھ نہیں بدلا';
+
+  @override
+  String get changesNoVersionControl =>
+      'اس پروجیکٹ میں ورژن کنٹرول نہیں ملا، اس لیے موازنے کے لیے کچھ نہیں';
+
+  @override
+  String get changesNoBase =>
+      'اس برانچ کا کسی بنیادی برانچ سے موازنہ نہیں ہو سکا۔ ”بغیر کمٹ“ میں باقی کام اب بھی نظر آتا ہے۔';
+
+  @override
+  String get changesReadFailed => 'تبدیلیاں پڑھی نہیں جا سکیں';
+
+  @override
+  String get changesNotRefreshed => 'تازہ نہیں ہو سکا؛ یہ پہلے پڑھا گیا تھا';
+
+  @override
+  String get changesTooLarge => 'یہ تبدیلیاں یہاں دکھانے کے لیے بہت بڑی ہیں';
+
+  @override
+  String get changesMoved => 'یہ گفتگو بدل گئی ہے؛ تبدیلیاں دوبارہ کھولیں';
+
+  @override
   String get markdownImageLoadFailed => 'تصویر لوڈ نہیں ہو سکی';
 
   @override

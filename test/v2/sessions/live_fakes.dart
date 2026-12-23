@@ -6,6 +6,7 @@ import 'package:codewalk/shared/sessions/session_goal.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/sessions/session_permission_reply.dart';
 import 'package:codewalk/shared/sessions/session_plan.dart';
+import 'package:codewalk/shared/sessions/session_project_changes.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:codewalk/shared/sessions/session_selection.dart';
 import 'package:codewalk/shared/sessions/session_shells.dart';
@@ -31,6 +32,7 @@ class LiveHandle
         SessionPlanSource,
         SessionUsageSource,
         SessionProjectFilesSource,
+        SessionProjectChangesSource,
         SessionSideQuestionSource,
         SessionGoalSource,
         SessionWorkStopSource {
@@ -45,6 +47,7 @@ class LiveHandle
     this.planCapabilities = const {},
     this.usageCapabilities = const {},
     this.projectFilesPort,
+    this.projectChangesPort,
   });
   @override
   final SessionRef session;
@@ -69,6 +72,10 @@ class LiveHandle
   @override
   ProjectFiles? projectFiles(String root) =>
       projectFilesPort?.root == root ? projectFilesPort : null;
+  ProjectChanges? projectChangesPort;
+  @override
+  ProjectChanges? projectChanges(String root) =>
+      projectChangesPort?.root == root ? projectChangesPort : null;
   @override
   SessionSideQuestionPort? sideQuestions;
   @override

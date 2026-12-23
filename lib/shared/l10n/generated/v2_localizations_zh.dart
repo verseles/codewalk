@@ -3702,6 +3702,99 @@ class V2LocalizationsZh extends V2Localizations {
   String get filesReplace => '替换';
 
   @override
+  String get changesTitle => '更改';
+
+  @override
+  String get changesUncommitted => '未提交';
+
+  @override
+  String get changesBranch => '分支';
+
+  @override
+  String changesComparedWith(String base) {
+    return '与 $base 比较';
+  }
+
+  @override
+  String changesFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个文件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get changesAdded => '已添加';
+
+  @override
+  String get changesModified => '已修改';
+
+  @override
+  String get changesDeleted => '已删除';
+
+  @override
+  String changesLineAdded(String line) {
+    return '第 $line 行已添加';
+  }
+
+  @override
+  String changesLineRemoved(String line) {
+    return '第 $line 行已删除';
+  }
+
+  @override
+  String changesSection(String range) {
+    return '第 $range 行';
+  }
+
+  @override
+  String get changesOpenFile => '在“文件”中打开';
+
+  @override
+  String get changesSelectFile => '选择一个文件以查看更改内容';
+
+  @override
+  String get changesFileGone => '此文件已没有更改';
+
+  @override
+  String get changesNewFolder => '新文件夹。其中的文件未列出。';
+
+  @override
+  String get changesBinary => '此文件是二进制文件，不比较其内容';
+
+  @override
+  String get changesLinesLeftOut => '由于大小原因，服务器省略了此文件的行';
+
+  @override
+  String get changesNoText => '没有可显示的文本更改';
+
+  @override
+  String get changesNoneUncommitted => '没有等待提交的更改';
+
+  @override
+  String get changesNoneBranch => '此分支没有任何更改';
+
+  @override
+  String get changesNoVersionControl => '此项目中未找到版本控制，因此没有可比较的内容';
+
+  @override
+  String get changesNoBase => '无法将此分支与基准分支比较。“未提交”仍会显示尚未提交的工作。';
+
+  @override
+  String get changesReadFailed => '无法读取更改';
+
+  @override
+  String get changesNotRefreshed => '无法刷新；这是之前读取的内容';
+
+  @override
+  String get changesTooLarge => '这些更改过大，无法在此显示';
+
+  @override
+  String get changesMoved => '此对话已变更；请重新打开“更改”';
+
+  @override
   String get markdownImageLoadFailed => '无法加载图片';
 
   @override

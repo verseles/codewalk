@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../features/changes/project_changes_page.dart';
 import '../features/files/project_file_editor_controller.dart';
 import '../features/files/project_files_page.dart';
 import '../features/hosts/endpoint_health_view.dart';
@@ -272,6 +273,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
         WorkspacePinnedAction.servers => l.settingsServersTitle,
         WorkspacePinnedAction.settings => l.settingsTitle,
         WorkspacePinnedAction.files => l.filesTitle,
+        WorkspacePinnedAction.changes => l.changesTitle,
         WorkspacePinnedAction.terminal => l.terminalTitle,
         WorkspacePinnedAction.display => l.chatDisplayMenu,
         WorkspacePinnedAction.search => l.liveSearch,
@@ -287,6 +289,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
     WorkspacePinnedAction.servers => Symbols.dns,
     WorkspacePinnedAction.settings => Symbols.settings,
     WorkspacePinnedAction.files => Symbols.folder_open,
+    WorkspacePinnedAction.changes => Symbols.difference,
     WorkspacePinnedAction.terminal => Symbols.terminal,
     WorkspacePinnedAction.display => Symbols.tune,
     WorkspacePinnedAction.search => Symbols.search,
@@ -322,6 +325,10 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
         live?.projectFiles == null
             ? null
             : () => unawaited(_openFiles(context, chrome, preferences)),
+      WorkspacePinnedAction.changes =>
+        chrome == null || live?.projectChanges == null
+            ? null
+            : () => _openChanges(context, chrome, preferences),
       WorkspacePinnedAction.terminal =>
         live?.terminal?.canOpen == true
             ? () => context.read<WorkspaceActions?>()?.toggleTerminal()
@@ -356,8 +363,10 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
   Future<void> _openFiles(
     BuildContext context,
     WorkspaceChromeController? chrome,
-    AppPreferencesController? preferences,
-  ) async {
+    AppPreferencesController? preferences, {
+    String? file,
+    int? line,
+  }) async {
     final live = chrome?.activeLive;
     final files = live?.projectFiles;
     if (live == null || files == null) return;
@@ -371,6 +380,38 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
       preferences: preferences,
       onAddToChat: (snippet) =>
           insertProjectFileSnippetIntoDraft(live.draft, snippet),
+      file: file,
+      initialLine: line,
+    );
+  }
+
+  void _openChanges(
+    BuildContext context,
+    WorkspaceChromeController chrome,
+    AppPreferencesController? preferences,
+  ) {
+    final live = chrome.activeLive;
+    final changes = live?.projectChanges;
+    if (live == null || changes == null) return;
+    unawaited(
+      showProjectChanges(
+        context,
+        changes,
+        owner: Listenable.merge([live, chrome]),
+        current: () => live.projectChanges,
+        left: () => chrome.currentSession != live.session,
+        onOpenFile: live.projectFiles == null
+            ? null
+            : (context, path, line) => unawaited(
+                _openFiles(
+                  context,
+                  chrome,
+                  preferences,
+                  file: path,
+                  line: line,
+                ),
+              ),
+      ),
     );
   }
 
@@ -411,6 +452,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
       'workspace-menu-contextUsage',
     ),
     WorkspacePinnedAction.files => const ValueKey('workspace-files'),
+    WorkspacePinnedAction.changes => const ValueKey('workspace-changes'),
     WorkspacePinnedAction.terminal => const ValueKey('workspace-terminal'),
     WorkspacePinnedAction.display => const ValueKey('workspace-display-menu'),
     WorkspacePinnedAction.sideQuestions => const ValueKey(
@@ -447,6 +489,7 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
   bool _showPinned(WorkspacePinnedAction action, SessionLiveController? live) =>
       switch (action) {
         WorkspacePinnedAction.files => live?.projectFiles != null,
+        WorkspacePinnedAction.changes => live?.projectChanges != null,
         WorkspacePinnedAction.terminal => live?.terminal?.canOpen == true,
         WorkspacePinnedAction.sideQuestions => live?.sideQuestions != null,
         WorkspacePinnedAction.redoNext ||
@@ -484,6 +527,8 @@ class _WorkspaceAppBarActionsState extends State<WorkspaceAppBarActions> {
       WorkspacePinnedAction.settings => wide,
       WorkspacePinnedAction.files =>
         live?.projectFiles != null || pins.contains(action),
+      WorkspacePinnedAction.changes =>
+        live?.projectChanges != null || pins.contains(action),
       WorkspacePinnedAction.sideQuestions =>
         live?.sideQuestions != null || pins.contains(action),
       WorkspacePinnedAction.terminal =>

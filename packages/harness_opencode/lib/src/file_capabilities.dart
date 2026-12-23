@@ -3,8 +3,8 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'version_policy.dart';
 
 /// OpenCode v2 canonical file capabilities: copies streamed over
-/// `GET /api/fs/read/*` (#692) and guarded experimental writes (#290,
-/// ADR-067).
+/// `GET /api/fs/read/*` (#692), guarded experimental writes (#290, ADR-067) and
+/// the project's changes over `GET /api/vcs/*` (#694).
 ///
 /// Writes are advertised as experimental for supported OpenCode v2 server versions.
 /// Upstream `POST /api/experimental/fs/write` is not server-confined; the
@@ -17,6 +17,11 @@ Map<String, Capability> openCodeFileCapabilities(String? connectedVersion) {
       OpenCodeCompatibility.supportsV2(connectedVersion);
   return {
     FileCapabilities.export: Capability(
+      support: const OpenValue.known(Support.native),
+      verified: verified,
+      reason: verified ? null : 'unverifiedVersion',
+    ),
+    ChangeCapabilities.read: Capability(
       support: const OpenValue.known(Support.native),
       verified: verified,
       reason: verified ? null : 'unverifiedVersion',

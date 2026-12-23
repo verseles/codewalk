@@ -55,6 +55,45 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('a pinned Changes nobody can read stays listed to unpin it', (
+    tester,
+  ) async {
+    final preferences = AppPreferencesController(
+      store: V2MetadataStore(backend: FakeMetadataBackend()),
+    );
+    addTearDown(preferences.dispose);
+    await preferences.initialize();
+    preferences.setAppBarPinned(WorkspacePinnedAction.changes, true);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppPreferencesController?>.value(
+        value: preferences,
+        child: MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(
+              actions: const [WorkspaceAppBarActions(compact: false)],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.byKey(const ValueKey('workspace-pinned-changes')),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const ValueKey('workspace-actions')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('workspace-changes')), findsOneWidget);
+    expect(find.byKey(const ValueKey('workspace-files')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('workspace-pin-changes')));
+    await tester.pump();
+    expect(
+      preferences.appBarPins,
+      isNot(contains(WorkspacePinnedAction.changes)),
+    );
+    await preferences.flush();
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   test('fresh workspace pins contextUsage to the left of New Chat', () {
     final preferences = AppPreferencesController();
     addTearDown(preferences.dispose);

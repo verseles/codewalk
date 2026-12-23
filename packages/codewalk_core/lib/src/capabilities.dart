@@ -68,6 +68,15 @@ abstract final class FileCapabilities {
   static const keys = <String>[write, export];
 }
 
+/// Canonical capability keys for what changed in a project (#694).
+abstract final class ChangeCapabilities {
+  /// Reading the changed files, uncommitted or of the branch, and the diff of
+  /// each one.
+  static const read = 'changes.read';
+
+  static const keys = <String>[read];
+}
+
 /// Canonical capability keys for work controls (#638).
 abstract final class WorkCapabilities {
   /// Moving a session's blocking shell work to the background.

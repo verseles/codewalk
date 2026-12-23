@@ -46,6 +46,9 @@ final class ProjectFileBytes {
 
 /// A read that can be dropped; a dropped read fails as cancelled.
 abstract interface class ProjectFileRead<T> {
+  /// One that fails as [ProjectFileFailure.stale]: nothing was there to read.
+  factory ProjectFileRead.stale() = _StaleRead<T>;
+
   Future<T> get result;
   void cancel();
 }

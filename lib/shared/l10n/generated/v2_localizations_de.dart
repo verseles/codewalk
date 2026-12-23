@@ -4004,6 +4004,109 @@ class V2LocalizationsDe extends V2Localizations {
   String get filesReplace => 'Ersetzen';
 
   @override
+  String get changesTitle => 'Änderungen';
+
+  @override
+  String get changesUncommitted => 'Nicht committet';
+
+  @override
+  String get changesBranch => 'Branch';
+
+  @override
+  String changesComparedWith(String base) {
+    return 'Verglichen mit $base';
+  }
+
+  @override
+  String changesFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dateien',
+      one: '1 Datei',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get changesAdded => 'Hinzugefügt';
+
+  @override
+  String get changesModified => 'Geändert';
+
+  @override
+  String get changesDeleted => 'Gelöscht';
+
+  @override
+  String changesLineAdded(String line) {
+    return 'Zeile $line hinzugefügt';
+  }
+
+  @override
+  String changesLineRemoved(String line) {
+    return 'Zeile $line entfernt';
+  }
+
+  @override
+  String changesSection(String range) {
+    return 'Zeilen $range';
+  }
+
+  @override
+  String get changesOpenFile => 'In Dateien öffnen';
+
+  @override
+  String get changesSelectFile =>
+      'Wähle eine Datei, um zu sehen, was sich geändert hat';
+
+  @override
+  String get changesFileGone => 'Diese Datei hat keine Änderungen mehr';
+
+  @override
+  String get changesNewFolder =>
+      'Neuer Ordner. Die Dateien darin werden nicht aufgelistet.';
+
+  @override
+  String get changesBinary =>
+      'Diese Datei ist binär; ihr Inhalt wird nicht verglichen';
+
+  @override
+  String get changesLinesLeftOut =>
+      'Der Server hat die Zeilen dieser Datei wegen ihrer Größe weggelassen';
+
+  @override
+  String get changesNoText => 'Keine Textänderungen anzuzeigen';
+
+  @override
+  String get changesNoneUncommitted => 'Nichts wartet auf einen Commit';
+
+  @override
+  String get changesNoneBranch => 'Dieser Branch hat nichts geändert';
+
+  @override
+  String get changesNoVersionControl =>
+      'In diesem Projekt wurde keine Versionsverwaltung gefunden, daher gibt es nichts zu vergleichen';
+
+  @override
+  String get changesNoBase =>
+      'Dieser Branch konnte nicht mit einem Basis-Branch verglichen werden. „Nicht committet“ zeigt weiterhin die offene Arbeit.';
+
+  @override
+  String get changesReadFailed => 'Die Änderungen konnten nicht gelesen werden';
+
+  @override
+  String get changesNotRefreshed =>
+      'Aktualisieren nicht möglich; das wurde zuvor gelesen';
+
+  @override
+  String get changesTooLarge =>
+      'Diese Änderungen sind zu groß, um sie hier anzuzeigen';
+
+  @override
+  String get changesMoved =>
+      'Diese Unterhaltung hat sich geändert; öffne Änderungen erneut';
+
+  @override
   String get markdownImageLoadFailed => 'Bild konnte nicht geladen werden';
 
   @override

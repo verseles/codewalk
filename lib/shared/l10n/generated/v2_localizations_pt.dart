@@ -3972,6 +3972,107 @@ class V2LocalizationsPt extends V2Localizations {
   String get filesReplace => 'Substituir';
 
   @override
+  String get changesTitle => 'Mudanças';
+
+  @override
+  String get changesUncommitted => 'Não commitado';
+
+  @override
+  String get changesBranch => 'Branch';
+
+  @override
+  String changesComparedWith(String base) {
+    return 'Comparado com $base';
+  }
+
+  @override
+  String changesFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count arquivos',
+      one: '1 arquivo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get changesAdded => 'Adicionado';
+
+  @override
+  String get changesModified => 'Modificado';
+
+  @override
+  String get changesDeleted => 'Excluído';
+
+  @override
+  String changesLineAdded(String line) {
+    return 'Linha $line adicionada';
+  }
+
+  @override
+  String changesLineRemoved(String line) {
+    return 'Linha $line removida';
+  }
+
+  @override
+  String changesSection(String range) {
+    return 'Linhas $range';
+  }
+
+  @override
+  String get changesOpenFile => 'Abrir em Arquivos';
+
+  @override
+  String get changesSelectFile => 'Selecione um arquivo para ver o que mudou';
+
+  @override
+  String get changesFileGone => 'Este arquivo não tem mais mudanças';
+
+  @override
+  String get changesNewFolder =>
+      'Pasta nova. Os arquivos dentro dela não são listados.';
+
+  @override
+  String get changesBinary =>
+      'Este arquivo é binário; o conteúdo não é comparado';
+
+  @override
+  String get changesLinesLeftOut =>
+      'O servidor deixou as linhas deste arquivo de fora por causa do tamanho';
+
+  @override
+  String get changesNoText => 'Nenhuma mudança de texto para mostrar';
+
+  @override
+  String get changesNoneUncommitted => 'Nada esperando commit';
+
+  @override
+  String get changesNoneBranch => 'Este branch não mudou nada';
+
+  @override
+  String get changesNoVersionControl =>
+      'Nenhum controle de versão foi encontrado neste projeto, então não há o que comparar';
+
+  @override
+  String get changesNoBase =>
+      'Não foi possível comparar este branch com um branch base. Não commitado ainda mostra o que falta commitar.';
+
+  @override
+  String get changesReadFailed => 'Não foi possível ler as mudanças';
+
+  @override
+  String get changesNotRefreshed =>
+      'Não foi possível atualizar; isto é o que foi lido antes';
+
+  @override
+  String get changesTooLarge =>
+      'Estas mudanças são grandes demais para mostrar aqui';
+
+  @override
+  String get changesMoved => 'Esta conversa mudou; abra Mudanças de novo';
+
+  @override
   String get markdownImageLoadFailed => 'Não foi possível carregar a imagem';
 
   @override

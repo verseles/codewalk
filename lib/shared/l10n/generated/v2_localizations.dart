@@ -6856,6 +6856,162 @@ abstract class V2Localizations {
   /// **'Replace'**
   String get filesReplace;
 
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'Changes'**
+  String get changesTitle;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'Uncommitted'**
+  String get changesUncommitted;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get changesBranch;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with {base}'**
+  String changesComparedWith(String base);
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file} other{{count} files}}'**
+  String changesFileCount(int count);
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get changesAdded;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'Modified'**
+  String get changesModified;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get changesDeleted;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'Line {line} added'**
+  String changesLineAdded(String line);
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'Line {line} removed'**
+  String changesLineRemoved(String line);
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'Lines {range}'**
+  String changesSection(String range);
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Files'**
+  String get changesOpenFile;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'Select a file to see what changed'**
+  String get changesSelectFile;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'This file has no changes any more'**
+  String get changesFileGone;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'New folder. The files in it are not listed.'**
+  String get changesNewFolder;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'This file is binary; its contents are not compared'**
+  String get changesBinary;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'The server left this file’s lines out because of their size'**
+  String get changesLinesLeftOut;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'No text changes to show'**
+  String get changesNoText;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is waiting to be committed'**
+  String get changesNoneUncommitted;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'This branch changed nothing'**
+  String get changesNoneBranch;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'No version control was found in this project, so there is nothing to compare'**
+  String get changesNoVersionControl;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'This branch could not be compared with a base branch. Uncommitted still shows the work that is not committed.'**
+  String get changesNoBase;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'The changes could not be read'**
+  String get changesReadFailed;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh; this is what was read before'**
+  String get changesNotRefreshed;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'These changes are too large to show here'**
+  String get changesTooLarge;
+
+  /// Changed files of a project and their diffs (#694)
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation moved; open Changes again'**
+  String get changesMoved;
+
   /// Markdown images in timeline (#561)
   ///
   /// In en, this message translates to:

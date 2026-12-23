@@ -3768,6 +3768,100 @@ class V2LocalizationsKo extends V2Localizations {
   String get filesReplace => '바꾸기';
 
   @override
+  String get changesTitle => '변경 사항';
+
+  @override
+  String get changesUncommitted => '커밋 안 됨';
+
+  @override
+  String get changesBranch => '브랜치';
+
+  @override
+  String changesComparedWith(String base) {
+    return '$base와(과) 비교';
+  }
+
+  @override
+  String changesFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '파일 $count개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get changesAdded => '추가됨';
+
+  @override
+  String get changesModified => '수정됨';
+
+  @override
+  String get changesDeleted => '삭제됨';
+
+  @override
+  String changesLineAdded(String line) {
+    return '$line번째 줄 추가됨';
+  }
+
+  @override
+  String changesLineRemoved(String line) {
+    return '$line번째 줄 삭제됨';
+  }
+
+  @override
+  String changesSection(String range) {
+    return '$range번째 줄';
+  }
+
+  @override
+  String get changesOpenFile => '파일에서 열기';
+
+  @override
+  String get changesSelectFile => '파일을 선택하면 변경된 내용이 표시됩니다';
+
+  @override
+  String get changesFileGone => '이 파일에는 더 이상 변경 사항이 없습니다';
+
+  @override
+  String get changesNewFolder => '새 폴더입니다. 안의 파일은 목록에 표시되지 않습니다.';
+
+  @override
+  String get changesBinary => '이 파일은 바이너리라서 내용을 비교하지 않습니다';
+
+  @override
+  String get changesLinesLeftOut => '크기 때문에 서버가 이 파일의 줄을 생략했습니다';
+
+  @override
+  String get changesNoText => '표시할 텍스트 변경 사항이 없습니다';
+
+  @override
+  String get changesNoneUncommitted => '커밋을 기다리는 변경 사항이 없습니다';
+
+  @override
+  String get changesNoneBranch => '이 브랜치에는 변경 사항이 없습니다';
+
+  @override
+  String get changesNoVersionControl => '이 프로젝트에서 버전 관리를 찾을 수 없어 비교할 내용이 없습니다';
+
+  @override
+  String get changesNoBase =>
+      '이 브랜치를 기준 브랜치와 비교할 수 없습니다. ‘커밋 안 됨’에서는 커밋하지 않은 작업을 계속 볼 수 있습니다.';
+
+  @override
+  String get changesReadFailed => '변경 사항을 읽을 수 없습니다';
+
+  @override
+  String get changesNotRefreshed => '새로 고칠 수 없습니다. 이전에 읽은 내용입니다';
+
+  @override
+  String get changesTooLarge => '변경 사항이 너무 커서 여기에 표시할 수 없습니다';
+
+  @override
+  String get changesMoved => '이 대화가 바뀌었습니다. 변경 사항을 다시 여세요';
+
+  @override
   String get markdownImageLoadFailed => '이미지를 불러올 수 없습니다';
 
   @override

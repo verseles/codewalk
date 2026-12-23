@@ -3984,6 +3984,107 @@ class V2LocalizationsEs extends V2Localizations {
   String get filesReplace => 'Reemplazar';
 
   @override
+  String get changesTitle => 'Cambios';
+
+  @override
+  String get changesUncommitted => 'Sin confirmar';
+
+  @override
+  String get changesBranch => 'Rama';
+
+  @override
+  String changesComparedWith(String base) {
+    return 'Comparado con $base';
+  }
+
+  @override
+  String changesFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archivos',
+      one: '1 archivo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get changesAdded => 'Añadido';
+
+  @override
+  String get changesModified => 'Modificado';
+
+  @override
+  String get changesDeleted => 'Eliminado';
+
+  @override
+  String changesLineAdded(String line) {
+    return 'Línea $line añadida';
+  }
+
+  @override
+  String changesLineRemoved(String line) {
+    return 'Línea $line eliminada';
+  }
+
+  @override
+  String changesSection(String range) {
+    return 'Líneas $range';
+  }
+
+  @override
+  String get changesOpenFile => 'Abrir en Archivos';
+
+  @override
+  String get changesSelectFile => 'Selecciona un archivo para ver qué cambió';
+
+  @override
+  String get changesFileGone => 'Este archivo ya no tiene cambios';
+
+  @override
+  String get changesNewFolder =>
+      'Carpeta nueva. Los archivos que contiene no se muestran en la lista.';
+
+  @override
+  String get changesBinary =>
+      'Este archivo es binario; su contenido no se compara';
+
+  @override
+  String get changesLinesLeftOut =>
+      'El servidor omitió las líneas de este archivo por su tamaño';
+
+  @override
+  String get changesNoText => 'No hay cambios de texto que mostrar';
+
+  @override
+  String get changesNoneUncommitted => 'No hay nada pendiente de confirmar';
+
+  @override
+  String get changesNoneBranch => 'Esta rama no cambió nada';
+
+  @override
+  String get changesNoVersionControl =>
+      'No se encontró control de versiones en este proyecto, así que no hay nada que comparar';
+
+  @override
+  String get changesNoBase =>
+      'No se pudo comparar esta rama con una rama base. Sin confirmar sigue mostrando el trabajo pendiente de confirmar.';
+
+  @override
+  String get changesReadFailed => 'No se pudieron leer los cambios';
+
+  @override
+  String get changesNotRefreshed =>
+      'No se pudo actualizar; esto es lo que se leyó antes';
+
+  @override
+  String get changesTooLarge =>
+      'Estos cambios son demasiado grandes para mostrarlos aquí';
+
+  @override
+  String get changesMoved => 'Esta conversación cambió; vuelve a abrir Cambios';
+
+  @override
   String get markdownImageLoadFailed => 'No se pudo cargar la imagen';
 
   @override

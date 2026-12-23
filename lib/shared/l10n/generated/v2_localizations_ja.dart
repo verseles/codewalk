@@ -3765,6 +3765,101 @@ class V2LocalizationsJa extends V2Localizations {
   String get filesReplace => '置き換える';
 
   @override
+  String get changesTitle => '変更';
+
+  @override
+  String get changesUncommitted => '未コミット';
+
+  @override
+  String get changesBranch => 'ブランチ';
+
+  @override
+  String changesComparedWith(String base) {
+    return '$base と比較';
+  }
+
+  @override
+  String changesFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件のファイル',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get changesAdded => '追加';
+
+  @override
+  String get changesModified => '変更';
+
+  @override
+  String get changesDeleted => '削除';
+
+  @override
+  String changesLineAdded(String line) {
+    return '$line 行目を追加';
+  }
+
+  @override
+  String changesLineRemoved(String line) {
+    return '$line 行目を削除';
+  }
+
+  @override
+  String changesSection(String range) {
+    return '$range 行';
+  }
+
+  @override
+  String get changesOpenFile => 'ファイルで開く';
+
+  @override
+  String get changesSelectFile => 'ファイルを選ぶと変更内容が表示されます';
+
+  @override
+  String get changesFileGone => 'このファイルにはもう変更がありません';
+
+  @override
+  String get changesNewFolder => '新しいフォルダーです。中のファイルは一覧に表示されません。';
+
+  @override
+  String get changesBinary => 'このファイルはバイナリのため内容を比較しません';
+
+  @override
+  String get changesLinesLeftOut => 'サイズが大きいため、サーバーがこのファイルの行を省略しました';
+
+  @override
+  String get changesNoText => '表示するテキストの変更はありません';
+
+  @override
+  String get changesNoneUncommitted => 'コミット待ちの変更はありません';
+
+  @override
+  String get changesNoneBranch => 'このブランチには変更がありません';
+
+  @override
+  String get changesNoVersionControl =>
+      'このプロジェクトにはバージョン管理が見つからないため、比較するものがありません';
+
+  @override
+  String get changesNoBase =>
+      'このブランチをベースブランチと比較できませんでした。「未コミット」では引き続き未コミットの作業を確認できます。';
+
+  @override
+  String get changesReadFailed => '変更を読み込めませんでした';
+
+  @override
+  String get changesNotRefreshed => '更新できませんでした。以前に読み込んだ内容を表示しています';
+
+  @override
+  String get changesTooLarge => '変更が大きすぎるため、ここでは表示できません';
+
+  @override
+  String get changesMoved => 'この会話は変更されました。変更を開き直してください';
+
+  @override
   String get markdownImageLoadFailed => '画像を読み込めませんでした';
 
   @override

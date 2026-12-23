@@ -3899,6 +3899,104 @@ class V2LocalizationsAr extends V2Localizations {
   String get filesReplace => 'استبدال';
 
   @override
+  String get changesTitle => 'التغييرات';
+
+  @override
+  String get changesUncommitted => 'غير مودعة';
+
+  @override
+  String get changesBranch => 'الفرع';
+
+  @override
+  String changesComparedWith(String base) {
+    return 'مقارنةً بـ $base';
+  }
+
+  @override
+  String changesFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ملفًا',
+      few: '$count ملفات',
+      two: 'ملفان',
+      one: 'ملف واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get changesAdded => 'مُضاف';
+
+  @override
+  String get changesModified => 'مُعدَّل';
+
+  @override
+  String get changesDeleted => 'محذوف';
+
+  @override
+  String changesLineAdded(String line) {
+    return 'أُضيف السطر $line';
+  }
+
+  @override
+  String changesLineRemoved(String line) {
+    return 'أُزيل السطر $line';
+  }
+
+  @override
+  String changesSection(String range) {
+    return 'الأسطر $range';
+  }
+
+  @override
+  String get changesOpenFile => 'فتح في الملفات';
+
+  @override
+  String get changesSelectFile => 'اختر ملفًا لترى ما تغيّر';
+
+  @override
+  String get changesFileGone => 'لم تعد في هذا الملف تغييرات';
+
+  @override
+  String get changesNewFolder => 'مجلد جديد. الملفات التي بداخله غير مُدرجة.';
+
+  @override
+  String get changesBinary => 'هذا الملف ثنائي ولا يُقارَن محتواه';
+
+  @override
+  String get changesLinesLeftOut => 'أغفل الخادم أسطر هذا الملف بسبب حجمها';
+
+  @override
+  String get changesNoText => 'لا توجد تغييرات نصية لعرضها';
+
+  @override
+  String get changesNoneUncommitted => 'لا شيء في انتظار الإيداع';
+
+  @override
+  String get changesNoneBranch => 'لم يغيّر هذا الفرع شيئًا';
+
+  @override
+  String get changesNoVersionControl =>
+      'لم يُعثر على نظام للتحكم في الإصدارات في هذا المشروع، فلا يوجد ما يُقارَن';
+
+  @override
+  String get changesNoBase =>
+      'تعذّرت مقارنة هذا الفرع بفرع أساس. ما زال «غير مودعة» يعرض العمل الذي لم يودع.';
+
+  @override
+  String get changesReadFailed => 'تعذّرت قراءة التغييرات';
+
+  @override
+  String get changesNotRefreshed => 'تعذّر التحديث؛ هذا ما قُرئ من قبل';
+
+  @override
+  String get changesTooLarge => 'هذه التغييرات أكبر من أن تُعرض هنا';
+
+  @override
+  String get changesMoved => 'تغيّرت هذه المحادثة؛ افتح التغييرات مرة أخرى';
+
+  @override
   String get markdownImageLoadFailed => 'تعذّر تحميل الصورة';
 
   @override

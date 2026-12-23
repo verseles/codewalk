@@ -19,6 +19,7 @@ import 'package:codewalk/shared/sessions/permission_mode.dart';
 import 'package:codewalk/shared/sessions/prompt_outbox.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
+import 'package:codewalk/shared/sessions/session_project_changes.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
 import 'package:codewalk/shared/sessions/session_terminal.dart';
 import 'package:codewalk_core/codewalk_core.dart';
@@ -296,6 +297,7 @@ void defineFakeClaudeWorkspaceScenarios() {
         final root = rig.target.project;
         expect(handle.projectFiles('/elsewhere'), isNull);
         final files = handle.projectFiles(root)!;
+        expect(handle, isNot(isA<SessionProjectChangesSource>()));
         expect(
           handle.fileCapabilities[FileCapabilities.write]?.isAvailable,
           isTrue,

@@ -4,10 +4,11 @@ import 'package:codewalk_core/codewalk_core.dart';
 import 'package:codewalk_net/codewalk_net.dart';
 import 'package:harness_opencode/harness_opencode.dart';
 
+import '../../shared/sessions/session_project_changes.dart';
 import '../../shared/sessions/session_project_files.dart';
 
-/// OpenCode's project file reads (#289) and guarded experimental writes
-/// (#290, ADR-067) for one server binding.
+/// OpenCode's project file reads (#289), guarded experimental writes (#290,
+/// ADR-067) and reads of what changed (#694) for one server binding.
 final class OpenCodeProjectFilesLane {
   OpenCodeProjectFilesLane(
     EndpointHttpTransport transport, {
@@ -15,12 +16,14 @@ final class OpenCodeProjectFilesLane {
     required bool Function() currentBinding,
   }) : _locations = OpenCodeLocationReader(transport, harness: harness),
        _files = OpenCodeProjectFileReader(transport),
+       _changes = OpenCodeProjectChangesReader(transport),
        _current = currentBinding {
     _writer = OpenCodeProjectFileWriter(transport, reader: _files);
   }
 
   final OpenCodeLocationReader _locations;
   final OpenCodeProjectFileReader _files;
+  final OpenCodeProjectChangesReader _changes;
   late final OpenCodeProjectFileWriter _writer;
   final bool Function() _current;
   bool _disposed = false;
@@ -44,9 +47,18 @@ final class OpenCodeProjectFilesLane {
       ? null
       : _OpenCodeProjectFileWriter(this, root, usable, supportsWrite);
 
+  /// What changed under [root] for one lease; [usable] as in [forRoot].
+  ProjectChanges? changesForRoot(
+    String root, {
+    required bool Function() usable,
+  }) => root.isEmpty || _disposed
+      ? null
+      : _OpenCodeProjectChanges(this, root, usable);
+
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _changes.dispose();
     _writer.dispose();
     _locations.dispose();
     _files.dispose();
@@ -158,6 +170,26 @@ final class _OpenCodeProjectFiles implements ProjectFiles, ProjectFileExporter {
 
   String? _relative(String path) =>
       openCodeRelativeSegments(path, windows: _windows)?.join('/');
+}
+
+final class _OpenCodeProjectChanges implements ProjectChanges {
+  _OpenCodeProjectChanges(this._lane, this.root, this._usable);
+  final OpenCodeProjectFilesLane _lane;
+  final bool Function() _usable;
+  @override
+  final String root;
+
+  @override
+  ProjectFileRead<ChangeSet> read(ChangeScope scope, {required bool patches}) =>
+      _Read(
+        () => _lane._usable && _usable(),
+        (cancellation) => _lane._changes.read(
+          directory: root,
+          scope: scope,
+          patches: patches,
+          cancellation: cancellation,
+        ),
+      );
 }
 
 final class _OpenCodeProjectFileWriter implements ProjectFileWriter {

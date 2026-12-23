@@ -186,6 +186,7 @@ void _fakeCodexSurfaces() {
     expect(handle.sideQuestions, isNotNull);
     expect(handle.terminalFor(fake.project), isNotNull);
     expect(handle.projectFiles(fake.project), isNotNull);
+    expect(handle, isNot(isA<SessionProjectChangesSource>()));
     expect(handle.projectFileWriter(fake.project), isNotNull);
     expect(handle.fileCapabilities, isNotEmpty);
     expect(handle.terminalCapabilities, isNotEmpty);

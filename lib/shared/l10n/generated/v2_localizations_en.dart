@@ -3939,6 +3939,105 @@ class V2LocalizationsEn extends V2Localizations {
   String get filesReplace => 'Replace';
 
   @override
+  String get changesTitle => 'Changes';
+
+  @override
+  String get changesUncommitted => 'Uncommitted';
+
+  @override
+  String get changesBranch => 'Branch';
+
+  @override
+  String changesComparedWith(String base) {
+    return 'Compared with $base';
+  }
+
+  @override
+  String changesFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get changesAdded => 'Added';
+
+  @override
+  String get changesModified => 'Modified';
+
+  @override
+  String get changesDeleted => 'Deleted';
+
+  @override
+  String changesLineAdded(String line) {
+    return 'Line $line added';
+  }
+
+  @override
+  String changesLineRemoved(String line) {
+    return 'Line $line removed';
+  }
+
+  @override
+  String changesSection(String range) {
+    return 'Lines $range';
+  }
+
+  @override
+  String get changesOpenFile => 'Open in Files';
+
+  @override
+  String get changesSelectFile => 'Select a file to see what changed';
+
+  @override
+  String get changesFileGone => 'This file has no changes any more';
+
+  @override
+  String get changesNewFolder => 'New folder. The files in it are not listed.';
+
+  @override
+  String get changesBinary =>
+      'This file is binary; its contents are not compared';
+
+  @override
+  String get changesLinesLeftOut =>
+      'The server left this file’s lines out because of their size';
+
+  @override
+  String get changesNoText => 'No text changes to show';
+
+  @override
+  String get changesNoneUncommitted => 'Nothing is waiting to be committed';
+
+  @override
+  String get changesNoneBranch => 'This branch changed nothing';
+
+  @override
+  String get changesNoVersionControl =>
+      'No version control was found in this project, so there is nothing to compare';
+
+  @override
+  String get changesNoBase =>
+      'This branch could not be compared with a base branch. Uncommitted still shows the work that is not committed.';
+
+  @override
+  String get changesReadFailed => 'The changes could not be read';
+
+  @override
+  String get changesNotRefreshed =>
+      'Could not refresh; this is what was read before';
+
+  @override
+  String get changesTooLarge => 'These changes are too large to show here';
+
+  @override
+  String get changesMoved => 'This conversation moved; open Changes again';
+
+  @override
   String get markdownImageLoadFailed => 'Couldn’t load image';
 
   @override

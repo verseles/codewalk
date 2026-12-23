@@ -3997,6 +3997,109 @@ class V2LocalizationsIt extends V2Localizations {
   String get filesReplace => 'Sostituisci';
 
   @override
+  String get changesTitle => 'Modifiche';
+
+  @override
+  String get changesUncommitted => 'Senza commit';
+
+  @override
+  String get changesBranch => 'Branch';
+
+  @override
+  String changesComparedWith(String base) {
+    return 'Confrontato con $base';
+  }
+
+  @override
+  String changesFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count file',
+      one: '1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get changesAdded => 'Aggiunto';
+
+  @override
+  String get changesModified => 'Modificato';
+
+  @override
+  String get changesDeleted => 'Eliminato';
+
+  @override
+  String changesLineAdded(String line) {
+    return 'Riga $line aggiunta';
+  }
+
+  @override
+  String changesLineRemoved(String line) {
+    return 'Riga $line rimossa';
+  }
+
+  @override
+  String changesSection(String range) {
+    return 'Righe $range';
+  }
+
+  @override
+  String get changesOpenFile => 'Apri in File';
+
+  @override
+  String get changesSelectFile =>
+      'Seleziona un file per vedere cosa è cambiato';
+
+  @override
+  String get changesFileGone => 'Questo file non ha più modifiche';
+
+  @override
+  String get changesNewFolder =>
+      'Nuova cartella. I file al suo interno non sono elencati.';
+
+  @override
+  String get changesBinary =>
+      'Questo file è binario; il suo contenuto non viene confrontato';
+
+  @override
+  String get changesLinesLeftOut =>
+      'Il server ha omesso le righe di questo file per via delle dimensioni';
+
+  @override
+  String get changesNoText => 'Nessuna modifica di testo da mostrare';
+
+  @override
+  String get changesNoneUncommitted => 'Niente in attesa di commit';
+
+  @override
+  String get changesNoneBranch => 'Questo branch non ha modificato nulla';
+
+  @override
+  String get changesNoVersionControl =>
+      'In questo progetto non è stato trovato alcun controllo di versione, quindi non c’è nulla da confrontare';
+
+  @override
+  String get changesNoBase =>
+      'Impossibile confrontare questo branch con un branch di base. Senza commit mostra comunque il lavoro in sospeso.';
+
+  @override
+  String get changesReadFailed => 'Impossibile leggere le modifiche';
+
+  @override
+  String get changesNotRefreshed =>
+      'Impossibile aggiornare; questo è ciò che è stato letto prima';
+
+  @override
+  String get changesTooLarge =>
+      'Queste modifiche sono troppo grandi per essere mostrate qui';
+
+  @override
+  String get changesMoved =>
+      'Questa conversazione è cambiata; riapri Modifiche';
+
+  @override
   String get markdownImageLoadFailed => 'Impossibile caricare l’immagine';
 
   @override

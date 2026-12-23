@@ -3963,6 +3963,107 @@ class V2LocalizationsRu extends V2Localizations {
   String get filesReplace => 'Заменить';
 
   @override
+  String get changesTitle => 'Изменения';
+
+  @override
+  String get changesUncommitted => 'Без коммита';
+
+  @override
+  String get changesBranch => 'Ветка';
+
+  @override
+  String changesComparedWith(String base) {
+    return 'По сравнению с $base';
+  }
+
+  @override
+  String changesFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Файлов: $count',
+      one: '1 файл',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get changesAdded => 'Добавлен';
+
+  @override
+  String get changesModified => 'Изменён';
+
+  @override
+  String get changesDeleted => 'Удалён';
+
+  @override
+  String changesLineAdded(String line) {
+    return 'Строка $line добавлена';
+  }
+
+  @override
+  String changesLineRemoved(String line) {
+    return 'Строка $line удалена';
+  }
+
+  @override
+  String changesSection(String range) {
+    return 'Строки $range';
+  }
+
+  @override
+  String get changesOpenFile => 'Открыть в «Файлах»';
+
+  @override
+  String get changesSelectFile => 'Выберите файл, чтобы увидеть изменения';
+
+  @override
+  String get changesFileGone => 'В этом файле больше нет изменений';
+
+  @override
+  String get changesNewFolder => 'Новая папка. Файлы в ней не перечислены.';
+
+  @override
+  String get changesBinary =>
+      'Этот файл двоичный; его содержимое не сравнивается';
+
+  @override
+  String get changesLinesLeftOut =>
+      'Сервер пропустил строки этого файла из-за их размера';
+
+  @override
+  String get changesNoText => 'Нет текстовых изменений для показа';
+
+  @override
+  String get changesNoneUncommitted => 'Нет изменений, ожидающих коммита';
+
+  @override
+  String get changesNoneBranch => 'Эта ветка ничего не изменила';
+
+  @override
+  String get changesNoVersionControl =>
+      'В этом проекте не найдена система контроля версий, сравнивать нечего';
+
+  @override
+  String get changesNoBase =>
+      'Не удалось сравнить эту ветку с базовой. «Без коммита» по-прежнему показывает незакоммиченную работу.';
+
+  @override
+  String get changesReadFailed => 'Не удалось прочитать изменения';
+
+  @override
+  String get changesNotRefreshed =>
+      'Не удалось обновить; показано то, что было прочитано раньше';
+
+  @override
+  String get changesTooLarge =>
+      'Эти изменения слишком велики, чтобы показать их здесь';
+
+  @override
+  String get changesMoved =>
+      'Этот разговор изменился; откройте «Изменения» снова';
+
+  @override
   String get markdownImageLoadFailed => 'Не удалось загрузить изображение';
 
   @override
