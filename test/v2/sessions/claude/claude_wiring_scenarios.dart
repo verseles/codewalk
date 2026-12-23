@@ -338,11 +338,12 @@ void defineSharedClaudeWiringScenarios({
                   item.kind.known == NoticeKind.compaction &&
                   item.status.known == ItemStatus.completed,
             ) &&
-            handle.current.state!.execution?.kind.known == ExecutionKind.idle,
+            handle.current.state!.execution?.kind.known == ExecutionKind.idle &&
+            // The state is read live; this follows with the next update.
+            !turns.state.compacting,
         'compaction notice',
       );
       expect((await _userTexts(handle)).last, '/compact');
-      expect(turns.state.compacting, isFalse);
     });
 
     test(
