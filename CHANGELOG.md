@@ -2,6 +2,19 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.49.0 - 2026-12-23
+
+> 📣 You can approve or refuse Claude Code's requests from the app again, and the model picker shows DeepSeek's peak hours before you choose.
+
+### Approvals
+
+- **Claude Code requests can be answered:** a permission request from Claude Code showed what it wanted to run but no button. It now offers Allow once and Reject.
+
+### Models
+
+- **DeepSeek peak hours in the picker:** each model of DeepSeek's own provider shows `OFF-PEAK` or `PEAK 2x` in the list, also in favorites, recents and search, so you know the price before you choose.
+- **Only where it applies:** the sign next to the message box no longer appears for DeepSeek models served by other providers, whose prices follow their own rules.
+
 ## v2.48.0 - 2026-12-23
 
 > 📣 Claude Code conversations can be deleted from the app again, and the conversation menu only offers what each agent can really do.
