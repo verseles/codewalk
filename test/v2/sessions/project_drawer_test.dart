@@ -1068,7 +1068,7 @@ void main() {
         testWidgets('the drawer fits $width ${locale.languageCode} ${scale}x', (
           tester,
         ) async {
-          await _open(
+          final (_, rig, _) = await _open(
             tester,
             size: Size(width, 800),
             locale: locale,
@@ -1084,6 +1084,10 @@ void main() {
             ],
           );
           final contexts = _contexts(tester);
+          final source = rig.sources.single;
+          source.activityAnswer = SessionActivity(
+            waiting: {source.row('one').info.ref},
+          );
           expect(await contexts.openContext('/srv/beta'), isTrue);
           await tester.pumpAndSettle();
           expect(
@@ -1093,6 +1097,20 @@ void main() {
           expect(contexts.open, hasLength(2));
           await tester.scrollUntilVisible(
             find.byKey(const ValueKey('project-context-/srv/beta')),
+            200,
+            scrollable: find
+                .descendant(
+                  of: find.byType(SessionsPage),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+          await tester.scrollUntilVisible(
+            find.byKey(
+              const ValueKey(
+                'project-needs-you-/home/user/a/very/long/workspace/path/to/project-alpha',
+              ),
+            ),
             200,
             scrollable: find
                 .descendant(

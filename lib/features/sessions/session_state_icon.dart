@@ -38,14 +38,21 @@ List<SessionActivityMark> sessionRowMarks(
 /// endpoint's active map, its unread marker, this device's draft), the one
 /// that asks most of the user shows, and a screen reader hears them all.
 class SessionStateIcon extends StatelessWidget {
-  const SessionStateIcon({
+  SessionStateIcon({
     super.key,
-    required this.row,
+    required SessionSummary row,
     required this.marks,
     this.keyPrefix = 'session',
-  });
+  }) : id = row.info.ref.storageKey;
 
-  final SessionSummary row;
+  /// A project with a conversation that waits for the user (#687).
+  const SessionStateIcon.project(String directory, {super.key})
+    : id = directory,
+      marks = const [SessionActivityMark.needsYou],
+      keyPrefix = 'project';
+
+  /// What the icon's key names.
+  final String id;
 
   /// At least one.
   final List<SessionActivityMark> marks;
@@ -66,7 +73,7 @@ class SessionStateIcon extends StatelessWidget {
       ])
         if (marks.contains(kind)) kind,
     ].first;
-    final (icon, size, color, id) = switch (shown) {
+    final (icon, size, color, name) = switch (shown) {
       SessionActivityMark.needsYou => (
         Symbols.help_outline,
         14.0,
@@ -110,7 +117,7 @@ class SessionStateIcon extends StatelessWidget {
           child: Center(
             child: Icon(
               icon,
-              key: ValueKey('$keyPrefix-$id-${row.info.ref.storageKey}'),
+              key: ValueKey('$keyPrefix-$name-$id'),
               size: size,
               fill: shown == SessionActivityMark.unread ? 1 : 0,
               color: color,

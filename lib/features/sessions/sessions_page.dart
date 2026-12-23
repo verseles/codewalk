@@ -320,6 +320,7 @@ class _SessionsPageState extends State<SessionsPage> {
     // its place by its update instead of jumping while its reply is marked
     // viewed.
     final tabs = context.read<SessionTabsController?>();
+    ExecutionState? live(SessionRef ref) => tabs?.liveExecution(ref);
     final recent =
         context.watch<AppPreferencesController?>()?.showRecentSessions ?? true
         ? recentSessionsOf(
@@ -331,10 +332,7 @@ class _SessionsPageState extends State<SessionsPage> {
             // move it.
             waiting: (row) =>
                 row.info.ref != current &&
-                controller.waitsForUser(
-                  row,
-                  live: tabs?.liveExecution(row.info.ref),
-                ),
+                controller.waitsForUser(row, live: live(row.info.ref)),
             needsAttention: (row) =>
                 row.info.ref != current &&
                 (row.execution?.lastOutcome?.kind.known ==
@@ -425,6 +423,26 @@ class _SessionsPageState extends State<SessionsPage> {
               ],
               null => null,
             };
+      final listed = active && !folded && rows != null
+          ? projectSessionList(
+              controller.sessions,
+              query: contexts.query,
+              pinned: contexts.isPinned,
+            )
+          : const <SessionRow>[];
+      // Five conversations, pins first and the one on screen always among
+      // them; "Show more" lists every row read, and a search every match
+      // (#534).
+      final window = activeProjectWindow(listed, current: current);
+      final expanded = _expanded == directory;
+      final whole = searching || expanded || window.hidden == 0;
+      final listedShown = whole ? listed : window.shown;
+      final needsYou = controller.projectWaits(
+        directory,
+        onScreen: widget.onScreen,
+        marked: {for (final item in listedShown) item.session.info.ref},
+        live: live,
+      );
       add(
         ValueKey('drawer-project-$directory'),
         (context) => ProjectContextRow(
@@ -436,6 +454,7 @@ class _SessionsPageState extends State<SessionsPage> {
           // rows an open project shows.
           count: rows?.length,
           complete: controller.contextComplete(directory),
+          needsYou: needsYou,
           compact: compact,
           expanded: active && !folded,
           // The shown project folds and unfolds its conversations, except
@@ -476,19 +495,8 @@ class _SessionsPageState extends State<SessionsPage> {
       if (folded) {
         // Folded by the user: only the row shows.
       } else if (active && rows != null) {
-        final listed = projectSessionList(
-          controller.sessions,
-          query: contexts.query,
-          pinned: contexts.isPinned,
-        );
         noneListed = listed.isEmpty;
-        // Five conversations, pins first and the one on screen always among
-        // them; "Show more" lists every row read, and a search every match
-        // (#534).
-        final window = activeProjectWindow(listed, current: current);
-        final expanded = _expanded == directory;
-        final whole = searching || expanded || window.hidden == 0;
-        for (final item in whole ? listed : window.shown) {
+        for (final item in listedShown) {
           listedRows.add(item.session);
           add(
             ValueKey('drawer-session-${item.session.info.ref.storageKey}'),
@@ -537,7 +545,19 @@ class _SessionsPageState extends State<SessionsPage> {
           listedRows.add(row);
           add(
             ValueKey('drawer-preview-${row.info.ref.storageKey}'),
-            (context) => _preview(context, controller, available, row),
+            (context) => _preview(
+              context,
+              controller,
+              available,
+              row,
+              needsYou:
+                  row.info.ref != widget.onScreen &&
+                  controller.waitsForUser(
+                    row,
+                    live: live(row.info.ref),
+                    except: {?widget.onScreen},
+                  ),
+            ),
           );
         }
       }
@@ -627,26 +647,40 @@ class _SessionsPageState extends State<SessionsPage> {
   );
 
   /// One conversation of a project the list does not show, from its last
-  /// read; a tap opens it, which shows its project.
+  /// read, marked only while it waits for the user (#687); a tap opens it,
+  /// which shows its project.
   Widget _preview(
     BuildContext context,
     SessionsController controller,
     bool available,
-    SessionSummary row,
-  ) {
+    SessionSummary row, {
+    required bool needsYou,
+  }) {
     final l10n = context.v2L10n;
     return InkWell(
       key: ValueKey('project-preview-${row.info.ref.storageKey}'),
       onTap: available ? () => _openLive(context, controller, row) : null,
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(24, 4, 12, 4),
-        child: Text(
-          row.info.title.trim().isEmpty
-              ? l10n.sessionExportUntitled
-              : row.info.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.bodySmall,
+        child: Row(
+          children: [
+            if (needsYou)
+              SessionStateIcon(
+                row: row,
+                marks: const [SessionActivityMark.needsYou],
+                keyPrefix: 'preview',
+              ),
+            Expanded(
+              child: Text(
+                row.info.title.trim().isEmpty
+                    ? l10n.sessionExportUntitled
+                    : row.info.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
         ),
       ),
     );

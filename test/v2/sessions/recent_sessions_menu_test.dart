@@ -689,4 +689,134 @@ void main() {
     expect(app.path, '/s/profile_a/${deep.info.ref.nativeId}');
     await app.close();
   });
+
+  group('a project tells that a conversation of it waits (#687)', () {
+    Finder project(String directory) =>
+        find.byKey(ValueKey('project-needs-you-$directory'));
+    Finder preview(_App app, String id) =>
+        find.byKey(ValueKey('preview-needs-you-${app.ref(id).storageKey}'));
+
+    /// Reads both projects again, with [beta] and what waits.
+    Future<void> reread(
+      _App app,
+      Set<String> waiting, {
+      Set<String> running = const {},
+      List<SessionSummary>? beta,
+    }) async {
+      app.source
+        ..autoContexts = false
+        ..activityAnswer = SessionActivity(
+          running: {for (final id in running) app.ref(id)},
+          waiting: {for (final id in waiting) app.ref(id)},
+        );
+      app.dependencies.sessions!.refresh().ignore();
+      await app.settle();
+      await app.answer('/work/alpha', [
+        app.row('one', '/work/alpha', 5),
+        app.row('three', '/work/alpha', 20),
+      ]);
+      await app.answer(
+        '/work/beta',
+        beta ?? [app.row('two', '/work/beta', 10)],
+      );
+    }
+
+    testWidgets('on its row and on the preview, until it is answered', (
+      tester,
+    ) async {
+      final app = await _open(tester);
+      expect(project('/work/beta'), findsNothing);
+      await reread(app, {'two'});
+      expect(project('/work/beta'), findsOneWidget);
+      expect(preview(app, 'two'), findsOneWidget);
+      expect(project('/work/alpha'), findsNothing);
+      // They stay while the list reads again.
+      app.dependencies.sessions!.refresh().ignore();
+      await app.settle();
+      expect(app.dependencies.sessions!.loading, isTrue);
+      expect(project('/work/beta'), findsOneWidget);
+      expect(preview(app, 'two'), findsOneWidget);
+      await app.answer('/work/alpha', [app.row('one', '/work/alpha', 5)]);
+
+      // At work or unread is no reason.
+      app.actions.viewStates[app.ref('two').storageKey] =
+          SessionViewState.unread;
+      await reread(app, {}, running: {'two'});
+      expect(project('/work/beta'), findsNothing);
+      expect(preview(app, 'two'), findsNothing);
+      await app.close();
+    });
+
+    testWidgets('on its row alone when no preview shows it', (tester) async {
+      final app = await _open(tester);
+      List<String> previews() => [
+        for (final element in find.byType(InkWell).evaluate())
+          if (element.widget.key case ValueKey(
+            :final String value,
+          ) when value.startsWith('project-preview-'))
+            value,
+      ];
+      final beta = [
+        for (final (minutes, id) in ['two', 'four', 'five', 'six'].indexed)
+          app.row(id, '/work/beta', 10 + minutes),
+      ];
+      await reread(app, {}, beta: beta);
+      final before = previews();
+      expect(before, hasLength(3));
+      await reread(app, {'six'}, beta: beta);
+      expect(project('/work/beta'), findsOneWidget);
+      expect(previews(), before);
+      for (final id in ['two', 'four', 'five', 'six']) {
+        expect(preview(app, id), findsNothing);
+      }
+      await app.close();
+    });
+
+    testWidgets('on the shown one only where no row says so', (tester) async {
+      final app = await _open(tester);
+      await reread(app, {'one'});
+      expect(project('/work/alpha'), findsNothing, reason: 'its row does');
+      final header = find.byKey(const ValueKey('project-context-/work/alpha'));
+      await tester.tap(header);
+      await app.settle();
+      expect(project('/work/alpha'), findsOneWidget);
+
+      // The conversation on screen shows its own request.
+      await app.go('/s/profile_a/ses_one');
+      final list = find.byType(SessionsPage);
+      expect(list, findsOneWidget);
+      if (app.surface('one').evaluate().isNotEmpty) {
+        await tester.tap(header);
+        await app.settle();
+      }
+      expect(app.surface('one'), findsNothing, reason: 'folded');
+      expect(project('/work/alpha'), findsNothing);
+      await app.close();
+    });
+
+    testWidgets('on the shown one for a row past its first five', (
+      tester,
+    ) async {
+      final app = await _open(tester);
+      app.source
+        ..autoContexts = false
+        ..activityAnswer = SessionActivity(
+          running: const {},
+          waiting: {app.ref('r6')},
+        );
+      app.dependencies.sessions!.refresh().ignore();
+      await app.settle();
+      await app.answer('/work/alpha', [
+        for (var i = 1; i <= 6; i++) app.row('r$i', '/work/alpha', i),
+      ]);
+      await app.answer('/work/beta', const []);
+      expect(app.surface('r6'), findsNothing);
+      expect(project('/work/alpha'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('sessions-reveal')));
+      await app.settle();
+      expect(app.surface('r6'), findsOneWidget);
+      expect(project('/work/alpha'), findsNothing);
+      await app.close();
+    });
+  });
 }

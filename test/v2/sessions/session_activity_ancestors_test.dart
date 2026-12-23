@@ -294,6 +294,121 @@ void main() {
       expect(source().reads, hasLength(1));
     });
 
+    group('a project waits (#687)', () {
+      Future<void> answer(String id, SessionSummary? row) async {
+        final (ref, task) = source().reads.last;
+        expect(ref, _ref(id));
+        if (row == null) {
+          task.completion.completeError(
+            const SessionCatalogException(SessionCatalogFailure.connection),
+          );
+        } else {
+          task.completion.complete(row);
+        }
+        await _settle();
+      }
+
+      test('for a sub-agent, unless a row or the screen shows it', () async {
+        await open(activity: SessionActivity(waiting: {_ref('farkid')}));
+        final sessions = rig.sessions;
+        expect(sessions.projectWaits('/work/b'), isTrue);
+        expect(sessions.projectWaits('/work/a'), isFalse);
+        for (final id in ['far', 'farkid']) {
+          expect(
+            sessions.projectWaits('/work/b', onScreen: _ref(id)),
+            isFalse,
+            reason: id,
+          );
+        }
+        expect(
+          sessions.projectWaits('/work/b', marked: {_ref('far')}),
+          isFalse,
+          reason: 'a visible row marks it',
+        );
+        expect(
+          sessions.projectWaits('/work/b', marked: {_ref('root')}),
+          isTrue,
+        );
+        await tell(const SessionActivity(waiting: {}));
+        expect(sessions.projectWaits('/work/b'), isFalse);
+      });
+
+      test('while the session above is not known, and not once it is '
+          'archived', () async {
+        await open(activity: SessionActivity(waiting: {_ref('deep')}));
+        await answer(
+          'deep',
+          source().row('deep', directory: '/work/b', parent: 'top'),
+        );
+        expect(source().reads, hasLength(2), reason: 'top is read, once');
+        expect(rig.sessions.projectWaits('/work/b'), isTrue);
+        await answer(
+          'top',
+          source().row(
+            'top',
+            directory: '/work/b',
+            archivedAt: DateTime.utc(2026),
+          ),
+        );
+        expect(rig.sessions.projectWaits('/work/b'), isFalse);
+        await tell(SessionActivity(waiting: {_ref('deep')}));
+        expect(rig.sessions.projectWaits('/work/b'), isFalse);
+        expect(source().reads, hasLength(2));
+      });
+
+      test('when the session above could not be read', () async {
+        await open(activity: SessionActivity(waiting: {_ref('deep')}));
+        await answer(
+          'deep',
+          source().row('deep', directory: '/work/b', parent: 'top'),
+        );
+        await answer('top', null);
+        expect(rig.sessions.projectWaits('/work/b'), isTrue);
+      });
+
+      test('for a sub-agent the answer names, with no row of its own '
+          'loaded', () async {
+        await open(
+          activity: SessionActivity(
+            waiting: {_ref('hidden')},
+            parents: {_ref('hidden'): _ref('top')},
+          ),
+        );
+        expect(rig.sessions.projectWaits('/work/b'), isFalse);
+        await answer('top', source().row('top', directory: '/work/b'));
+        expect(rig.sessions.projectWaits('/work/b'), isTrue);
+      });
+
+      test('only while its pending lists answer and the feed holds', () async {
+        await open(
+          activity: SessionActivity(
+            waiting: {_ref('far')},
+            directories: const {'/work/a'},
+          ),
+        );
+        expect(rig.sessions.projectWaits('/work/b'), isFalse);
+        // An open view tells it where a harness keeps no such lists.
+        expect(
+          rig.sessions.projectWaits(
+            '/work/b',
+            live: (ref) => ref == _ref('far')
+                ? const ExecutionState(
+                    kind: OpenValue.known(ExecutionKind.waitingForApproval),
+                  )
+                : null,
+          ),
+          isTrue,
+        );
+        await tell(SessionActivity(waiting: {_ref('far')}));
+        expect(rig.sessions.projectWaits('/work/b'), isTrue);
+        rig.feed
+          ..emit(const SessionCatalogConnection(true))
+          ..emit(const SessionCatalogConnection(false));
+        await _settle();
+        expect(rig.sessions.projectWaits('/work/b'), isFalse);
+      });
+    });
+
     test('nobody is idle while a waiting row is read or was not', () async {
       await open(
         activity: SessionActivity(running: const {}, waiting: {_ref('deep')}),

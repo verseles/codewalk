@@ -260,6 +260,7 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
   /// The rows of the open context at [directory]: the shown rows for the
   /// shown context, otherwise its head rows last read, or null when none
   /// were read yet.
+  @override
   List<SessionSummary>? contextRows(String directory) => directory == _directory
       ? (loaded ? _sessions : null)
       : _snapshots[directory]?.rows;

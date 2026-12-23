@@ -89,4 +89,74 @@ void main() {
       expect(find.text('100+'), findsOneWidget);
     });
   }
+
+  // The needs-you mark goes before the name (#687): a narrow row shows it in
+  // place of the count, and the name keeps some width.
+  for (final width in [120.0, 160.0, 200.0, 320.0]) {
+    for (final direction in TextDirection.values) {
+      testWidgets('a marked project row fits ${width.toInt()} dp, $direction', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: V2Localizations.localizationsDelegates,
+            supportedLocales: V2Localizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(2)),
+              child: Directionality(textDirection: direction, child: child!),
+            ),
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: width,
+                  child: ProjectContextRow(
+                    directory: '/work/project-with-a-long-name',
+                    active: false,
+                    count: 100,
+                    complete: false,
+                    needsYou: true,
+                    compact: true,
+                    onTap: () {},
+                    onClose: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        final mark = find.byKey(
+          const ValueKey('project-needs-you-/work/project-with-a-long-name'),
+        );
+        final name = find.text('project-with-a-long-name');
+        expect(mark, findsOneWidget);
+        expect(tester.getSize(name).width, greaterThan(16));
+        expect(
+          tester.getCenter(mark).dx < tester.getCenter(name).dx,
+          direction == TextDirection.ltr,
+        );
+        expect(find.text('100+'), width < 200 ? findsNothing : findsOneWidget);
+        // The mark is heard with the row, in its own node.
+        final l10n = V2Localizations.of(tester.element(mark));
+        expect(
+          tester
+              .getSemantics(
+                find.byKey(
+                  const ValueKey(
+                    'project-context-/work/project-with-a-long-name',
+                  ),
+                ),
+              )
+              .label,
+          allOf(contains(l10n.liveNeedsYou), contains('project-with-a-long')),
+        );
+        semantics.dispose();
+      });
+    }
+  }
 }

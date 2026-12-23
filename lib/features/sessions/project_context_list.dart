@@ -7,6 +7,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/server_path.dart';
 import 'project_icon_view.dart';
+import 'session_state_icon.dart';
 
 /// The width of the accent that marks the selected project or highlighted row.
 const _accentWidth = 3.0;
@@ -14,6 +15,12 @@ const _accentWidth = 3.0;
 /// Below this width a project row drops its folder, so the name
 /// and the path keep the space that is left.
 const _iconsMinWidth = 48.0;
+
+/// The width a needs-you mark takes before the name.
+const _markWidth = 20.0;
+
+/// Below this row width a count is capped, and leaves for a needs-you mark.
+const _countMinWidth = 200.0;
 
 /// Below this row width the chevron goes too, leaving the name, the count
 /// and the menu.
@@ -120,6 +127,7 @@ class ProjectContextRow extends StatefulWidget {
     required this.active,
     required this.count,
     required this.complete,
+    this.needsYou = false,
     required this.compact,
     required this.onTap,
     required this.onClose,
@@ -139,6 +147,10 @@ class ProjectContextRow extends StatefulWidget {
 
   /// Whether [count] is all of them, not only the first page.
   final bool complete;
+
+  /// Whether a conversation of the project waits for the user and no row says
+  /// so (#687).
+  final bool needsYou;
 
   /// Touch spacing for a compact window, denser rows beside the chat.
   final bool compact;
@@ -207,7 +219,10 @@ class _ProjectContextRowState extends State<ProjectContextRow> {
                               builder: (context, constraints) => Row(
                                 children: [
                                   if (constraints.maxWidth >=
-                                      _iconsMinWidth) ...[
+                                      _iconsMinWidth +
+                                          (widget.needsYou
+                                              ? _markWidth
+                                              : 0)) ...[
                                     ProjectIconView(
                                       source: widget.icon,
                                       color: widget.active
@@ -216,6 +231,8 @@ class _ProjectContextRowState extends State<ProjectContextRow> {
                                     ),
                                     const SizedBox(width: 8),
                                   ],
+                                  if (widget.needsYou)
+                                    SessionStateIcon.project(directory),
                                   Expanded(
                                     child: Text(
                                       name,
@@ -245,14 +262,19 @@ class _ProjectContextRowState extends State<ProjectContextRow> {
                           ],
                         ),
                       ),
-                      if (count != null)
+                      if (count != null &&
+                          !(widget.needsYou &&
+                              rowConstraints.maxWidth < _countMinWidth))
                         Padding(
                           padding: const EdgeInsetsDirectional.only(start: 8),
                           child: ConstrainedBox(
                             // A narrow row caps the count, so three digits at 2x
                             // cannot push the menu out; wider rows keep it whole.
+                            // A marked row leaves the name room for the mark.
                             constraints: BoxConstraints(
-                              maxWidth: rowConstraints.maxWidth < 200
+                              maxWidth: widget.needsYou
+                                  ? rowConstraints.maxWidth - _chevronMinWidth
+                                  : rowConstraints.maxWidth < _countMinWidth
                                   ? 40
                                   : double.infinity,
                             ),

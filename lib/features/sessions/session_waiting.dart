@@ -30,6 +30,7 @@ mixin SessionWaiting on ChangeNotifier {
 
   /// Every loaded row, those of the open projects not shown included.
   Iterable<SessionSummary> get heldRows;
+  List<SessionSummary>? contextRows(String directory);
   SessionViewState viewState(SessionSummary row);
 
   /// A read of the rows is in flight, and whether the shown rows are previous
@@ -231,6 +232,45 @@ mixin SessionWaiting on ChangeNotifier {
           waitsForUser(row))
         row,
   ];
+
+  /// Whether a session of the open project at [directory] waits for the user
+  /// where no row says so (#687), its sub-agents included. What [onScreen] or
+  /// a row of [marked] shows does not count, nor what is below them or below
+  /// an archived session; a session above that is not known yet, or could not
+  /// be read, hides nothing.
+  bool projectWaits(
+    String directory, {
+    SessionRef? onScreen,
+    Set<SessionRef> marked = const {},
+    ExecutionState? Function(SessionRef ref)? live,
+  }) {
+    bool counts(SessionSummary row) {
+      final climbed = <SessionRef>{};
+      SessionSummary? at = row;
+      while (at != null && climbed.add(at.info.ref)) {
+        final up = at.info.lineage.parent;
+        if (at.archivedAt != null ||
+            at.info.ref == onScreen ||
+            marked.contains(at.info.ref) ||
+            up == onScreen && up != null) {
+          return false;
+        }
+        at = up == null ? null : knownRow(up);
+      }
+      return true;
+    }
+
+    final except = {?onScreen};
+    return [
+      ...?contextRows(directory),
+      for (final row in _unlisted.values)
+        if (row?.info.project?.canonicalDirectory == directory) row!,
+    ].any(
+      (row) =>
+          waitsForUser(row, live: live?.call(row.info.ref), except: except) &&
+          counts(row),
+    );
+  }
 
   /// The row of [ref] in a loaded list, or else the one read on its own.
   SessionSummary? knownRow(SessionRef ref) =>
