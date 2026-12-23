@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:codewalk/shared/sessions/session_actions.dart';
 import 'package:codewalk/shared/sessions/session_activity.dart';
 import 'package:codewalk/shared/sessions/session_catalog_changes.dart';
+import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -215,14 +216,105 @@ void main() {
     });
 
     test('one whose parent the answer names is not read', () async {
-      await open(
-        activity: SessionActivity(
+      await open();
+      await tell(
+        SessionActivity(
           waiting: {_ref('hidden')},
           parents: {_ref('hidden'): _ref('far')},
         ),
       );
       expect(source().reads, isEmpty);
       expect(rig.sessions.waitsForUser(held('far')), isTrue);
+    });
+
+    test('a main conversation no row holds is found, step by step', () async {
+      await open(activity: SessionActivity(waiting: {_ref('deep')}));
+      Future<void> answer(String id, {String? parent}) async {
+        final (ref, task) = source().reads.last;
+        expect(ref, _ref(id));
+        task.completion.complete(
+          source().row(id, directory: '/work/b', parent: parent),
+        );
+        await _settle();
+      }
+
+      List<SessionRef> told() => [
+        for (final row in rig.sessions.unlistedWaiting('/work/b')) row.info.ref,
+      ];
+      await answer('deep', parent: 'middle');
+      await answer('middle', parent: 'top');
+      expect(told(), isEmpty);
+      await answer('top');
+      expect(told(), [_ref('top')]);
+      expect(source().reads, hasLength(3));
+      // They stay while it waits, unread again, and leave with it.
+      await tell(SessionActivity(waiting: {_ref('deep')}));
+      expect(told(), [_ref('top')]);
+      expect(source().reads, hasLength(3));
+      await tell(const SessionActivity(waiting: {}));
+      expect(told(), isEmpty);
+      expect(rig.sessions.knownRow(_ref('top')), isNull);
+    });
+
+    test('only the main one is read where the answer names the rest', () async {
+      await open(
+        activity: SessionActivity(
+          waiting: {_ref('deep')},
+          parents: {_ref('deep'): _ref('middle'), _ref('middle'): _ref('top')},
+        ),
+      );
+      final (ref, task) = source().reads.single;
+      expect(ref, _ref('top'));
+      task.completion.complete(source().row('top', directory: '/work/b'));
+      await _settle();
+      final row = rig.sessions.unlistedWaiting('/work/b').single;
+      expect(row.info.ref, _ref('top'));
+      expect(source().reads, hasLength(1));
+    });
+
+    test('nobody is idle while a waiting row is read or was not', () async {
+      await open(
+        activity: SessionActivity(running: const {}, waiting: {_ref('deep')}),
+      );
+      expect(rig.sessions.busy(held('far')), isNull);
+      source().reads.single.$2.completion.completeError(
+        const SessionCatalogException(SessionCatalogFailure.connection),
+      );
+      await _settle();
+      expect(rig.sessions.busy(held('far')), isNull);
+      await tell(SessionActivity(running: const {}, waiting: {_ref('deep')}));
+      source().reads.last.$2.completion.complete(
+        source().row('deep', directory: '/work/b', parent: 'far'),
+      );
+      await _settle();
+      expect(rig.sessions.busy(held('far')), isTrue);
+      expect(rig.sessions.busy(held('root')), isFalse);
+    });
+
+    test('an answer asked before a drop is not told after it', () async {
+      await open();
+      rig.feed.emit(const SessionCatalogConnection(true));
+      await _settle();
+      final from = source();
+      final old = from.activityGate = Completer<void>();
+      from.activityAnswer = SessionActivity(running: {_ref('kid')});
+      rig.feed.emit(const SessionActivityChanged());
+      await _settle();
+      rig.feed.emit(const SessionCatalogConnection(false));
+      await _settle();
+      // The answer is what it was when asked; the next read waits.
+      final next = from.activityGate = Completer<void>();
+      rig.feed.emit(const SessionCatalogConnection(true));
+      await _settle();
+      old.complete();
+      await _settle();
+      expect(rig.sessions.behind, isFalse);
+      expect(rig.sessions.activityMarks(held('root')), isEmpty);
+      next.complete();
+      await _settle();
+      expect(rig.sessions.activityMarks(held('root')), [
+        SessionActivityMark.running,
+      ]);
     });
 
     test('nothing from before a drop shows after it', () async {

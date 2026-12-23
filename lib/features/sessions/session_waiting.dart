@@ -63,8 +63,8 @@ mixin SessionWaiting on ChangeNotifier {
   /// How many of them are read at once at most.
   static const _unlistedReads = 20;
 
-  /// The reads of them in flight.
-  final _unlistedInFlight = <Object>{};
+  /// The reads of them in flight, each by itself.
+  final _unlistedInFlight = <Object, SessionRef>{};
 
   /// Those whose read failed since the last answer, which asks again.
   final _unlistedFailed = <SessionRef>{};
@@ -109,7 +109,7 @@ mixin SessionWaiting on ChangeNotifier {
   /// The feed dropped: what the last answer said is not known any more, so it
   /// does not show again between the reread of the rows and the next answer.
   @protected
-  void activityLost() => activityReader.activity = const SessionActivity();
+  void activityLost() => activityReader.lost();
 
   /// Forgets what the last answer said; a read in flight still answers.
   @protected
@@ -156,9 +156,15 @@ mixin SessionWaiting on ChangeNotifier {
 
   /// Whether [row], or a sub-agent below it, runs or waits for the user, or
   /// null while the endpoint's relevant activity is not known: an unknown
-  /// activity is not idle.
-  bool? busy(SessionSummary row) =>
-      _activityCurrent ? _shownActivity().busy(row) : null;
+  /// activity is not idle. Nor is one while the row of a waiting session is
+  /// still read on its own, or could not be: it may be a sub-agent of [row].
+  bool? busy(SessionSummary row) {
+    if (!_activityCurrent) return null;
+    final busy = _shownActivity().busy(row);
+    if (busy != false) return busy;
+    final unplaced = _unlistedInFlight.values.followedBy(_unlistedFailed);
+    return unplaced.any((ref) => findSession(ref) == null) ? null : false;
+  }
 
   /// Whether [row], of any open project, waits for the user (#668): the
   /// pending lists of its location name it, or its execution waits. [live],
@@ -233,7 +239,7 @@ mixin SessionWaiting on ChangeNotifier {
   /// The reader answers only while [activitySource] is the same, so never
   /// once the list is disposed.
   void _activityRead() {
-    if (activityReader.activity.waiting case final waiting?) {
+    if (_shownActivity().waiting case final waiting?) {
       _unlisted.removeWhere((ref, _) => !waiting.contains(ref));
     }
     _unlistedFailed.clear();
@@ -243,13 +249,16 @@ mixin SessionWaiting on ChangeNotifier {
 
   /// Reads the rows of the waiting sessions no loaded row holds: once an
   /// answer named them, once newer rows took their place, and as the ones
-  /// before them settle. A sub-agent whose parent the answer names needs no
-  /// row.
+  /// before them settle. The session above one that waits is read too, so a
+  /// main conversation outside the rows still tells of its sub-agent; one the
+  /// answer names as a sub-agent needs no row.
   @protected
   void readUnlistedWaiting() {
     final source = activitySource;
     if (source == null) return;
-    final SessionActivity(:waiting, :parents) = activityReader.activity;
+    // The rows may have changed since the last notification.
+    _raised = _raisedExcept = null;
+    final SessionActivity(:waiting, :parents) = _shownActivity();
     final unheld = [
       for (final ref in waiting ?? const <SessionRef>{})
         if (!_unlisted.containsKey(ref) &&
@@ -276,7 +285,7 @@ mixin SessionWaiting on ChangeNotifier {
     SessionSummary? row;
     var absent = false;
     final read = Object();
-    _unlistedInFlight.add(read);
+    _unlistedInFlight[read] = ref;
     try {
       row = await source.read(ref).result;
     } on SessionCatalogException catch (error) {
@@ -285,17 +294,17 @@ mixin SessionWaiting on ChangeNotifier {
       absent = false;
     }
     // Forgotten meanwhile, with its server or its login.
-    if (!_unlistedInFlight.remove(read)) return;
+    if (_unlistedInFlight.remove(read) == null) return;
     // One that no longer waits left already.
     if (_unlisted.containsKey(ref)) {
       if (row != null && row.info.ref == ref) {
         _unlisted[ref] = row;
-        notifyListeners();
       } else if (!absent) {
         _unlisted.remove(ref);
         _unlistedFailed.add(ref);
       }
     }
     readUnlistedWaiting();
+    notifyListeners();
   }
 }

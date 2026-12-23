@@ -887,6 +887,37 @@ void main() {
       tabs.dispose();
     });
 
+    test('a check that failed in passing is made once more (#673)', () async {
+      final source = await selectA();
+      final tabs = await restore([source.row('one'), source.row('far')]);
+      Future<void> list() async {
+        if (source.tasks.last.completion.isCompleted) {
+          rig.sessions.refresh().ignore();
+          await pumpEventQueue();
+        }
+        source.respond([source.row('one')]);
+        await pumpEventQueue();
+      }
+
+      Future<void> fail() async {
+        source.reads.last.$2.completion.completeError(
+          const SessionCatalogException(SessionCatalogFailure.timeout),
+        );
+        await pumpEventQueue();
+      }
+
+      await list();
+      await fail();
+      expect(source.reads, hasLength(1), reason: 'not before the next read');
+      await list();
+      expect(source.reads, hasLength(2));
+      await fail();
+      await list();
+      expect(source.reads, hasLength(2), reason: 'once');
+      expect(tabs.tabs, hasLength(2));
+      tabs.dispose();
+    });
+
     test('a dropped selected tab hands the selection on', () async {
       final source = await selectA();
       final tabs = await restore([source.row('one'), source.row('gone')]);

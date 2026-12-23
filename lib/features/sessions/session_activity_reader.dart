@@ -47,6 +47,16 @@ class SessionActivityReader {
   bool _reading = false;
   bool _again = false;
 
+  /// Counts the drops of the feed: what was asked before one is not told
+  /// after it.
+  int _generation = 0;
+
+  /// The feed dropped: what was told, or is being read, is not known any more.
+  void lost() {
+    _generation++;
+    activity = const SessionActivity();
+  }
+
   /// Forgets the activity and its re-read.
   void clear() {
     activity = const SessionActivity();
@@ -77,15 +87,20 @@ class SessionActivityReader {
         final retrying = _retrying;
         _retrying = false;
         final asked = directories();
+        final generation = _generation;
         final activity = await source.activity(
           directories: asked,
           onShown: (activity) {
-            if (!identical(source, this.source())) return;
+            if (!identical(source, this.source()) ||
+                generation != _generation) {
+              return;
+            }
             this.activity = activity;
             notify();
           },
         );
         if (!identical(source, this.source())) return;
+        if (generation != _generation) continue;
         this.activity = activity;
         answered();
         // One re-read, whatever it answers: the next event asks again.

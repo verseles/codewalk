@@ -183,14 +183,21 @@ final class CodexCatalogSource
     );
   });
 
-  /// The most pages [activity] reads, of 50 threads each.
+  /// The most pages of root threads [activity] reads, of 50 each.
   static const _activityPages = 3;
 
-  /// What the server told since it connected, over what it lists now: the
-  /// threads of [directories] updated last, sub-agents included, whose parents
-  /// it names, as no list shows them. A thread outside those pages is told as
-  /// waiting only when the server said so since it connected, and its own row
-  /// says what it is.
+  /// The most threads one [activity] asks for the parent of.
+  static const _parentReads = 20;
+
+  /// The parent of each thread read for it, null for a root's: it never
+  /// changes.
+  final _parents = <String, String?>{};
+
+  /// What the server told since it connected, over what it lists now: the root
+  /// threads of [directories] updated last, and one page of sub-agents, which
+  /// no other list shows, with their parents. A thread outside those pages is
+  /// told only when the server said so since it connected, and its own row says
+  /// what it is.
   @override
   Future<SessionActivity> activity({
     Set<String> directories = const {},
@@ -199,18 +206,19 @@ final class CodexCatalogSource
     try {
       final server = _server();
       final kinds = <String, ExecutionKind>{};
+      final roots = <String>{};
       final asked = <String>{};
-      final parents = <SessionRef, SessionRef>{};
-      String? cursor;
-      for (var page = 0; page < _activityPages; page++) {
-        final answer = await _call('thread/list', {
-          'limit': 50,
-          'cursor': ?cursor,
-          if (directories.isNotEmpty) 'cwd': directories.toList(),
-          'sortKey': 'updated_at',
-          'sourceKinds': codexSourceKinds,
-          'useStateDbOnly': true,
-        });
+      final parents = <String, String>{};
+      Future<Json> page(List<String> sourceKinds, [String? cursor]) =>
+          _call('thread/list', {
+            'limit': 50,
+            'cursor': ?cursor,
+            if (directories.isNotEmpty) 'cwd': directories.toList(),
+            'sortKey': 'updated_at',
+            'sourceKinds': sourceKinds,
+            'useStateDbOnly': true,
+          });
+      void take(Json answer) {
         for (final thread in jsonObjects(answer['data'])) {
           final id = jsonText(thread['id']);
           if (id == null) continue;
@@ -219,14 +227,28 @@ final class CodexCatalogSource
               ExecutionKind.idle;
           if (directories.contains(thread['cwd'])) asked.add(id);
           if (codexParentThread(thread) case final parent?) {
-            parents[server.ref(id)] = server.ref(parent);
+            parents[id] = parent;
+          } else {
+            roots.add(id);
           }
         }
+      }
+
+      final subAgents = page(const ['subAgent'])..ignore();
+      String? cursor;
+      for (var read = 0; read < _activityPages; read++) {
+        final answer = await page(_rootKinds, cursor);
+        take(answer);
         cursor = jsonText(answer['nextCursor']);
         if (cursor == null) break;
       }
+      take(await subAgents);
       final listed = kinds.keys.toSet();
       kinds.addAll(server.sessions.activity);
+      await _nameParents(parents, roots, [
+        for (final MapEntry(key: id, value: kind) in kinds.entries)
+          if (kind != ExecutionKind.idle) id,
+      ]);
       return SessionActivity(
         running: {
           for (final MapEntry(key: id, value: kind) in kinds.entries)
@@ -240,10 +262,56 @@ final class CodexCatalogSource
                 (asked.contains(id) || !listed.contains(id)))
               server.ref(id),
         },
-        parents: parents,
+        parents: {
+          for (final MapEntry(key: id, value: parent) in parents.entries)
+            server.ref(id): server.ref(parent),
+        },
       );
     } on SessionCatalogException {
       return const SessionActivity();
+    }
+  }
+
+  /// Adds to [parents] those of the [active] threads and of the ones above
+  /// them that no page told. No list returns a sub-agent started without its
+  /// parent's history: it has no preview.
+  Future<void> _nameParents(
+    Map<String, String> parents,
+    Set<String> roots,
+    Iterable<String> active,
+  ) async {
+    var left = _parentReads;
+    final seen = <String>{};
+    var level = {...active};
+    while (level.isNotEmpty) {
+      level.removeWhere((id) => roots.contains(id) || !seen.add(id));
+      final unknown = [
+        for (final id in level)
+          if (!parents.containsKey(id) && !_parents.containsKey(id)) id,
+      ].take(left).toList();
+      left -= unknown.length;
+      await Future.wait(unknown.map(_readParent));
+      final above = <String>{};
+      for (final id in level) {
+        if (parents[id] ?? _parents[id] case final parent?) {
+          parents[id] = parent;
+          above.add(parent);
+        }
+      }
+      level = above;
+    }
+  }
+
+  /// A read that fails is made again by the next [activity]: a thread just
+  /// started may not be there yet.
+  Future<void> _readParent(String id) async {
+    try {
+      final answer = await _call('thread/read', {'threadId': id});
+      if (jsonObject(answer['thread']) case final thread?) {
+        _parents[id] = codexParentThread(thread);
+      }
+    } on SessionCatalogException {
+      return;
     }
   }
 

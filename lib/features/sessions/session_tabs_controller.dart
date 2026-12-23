@@ -71,6 +71,10 @@ class SessionTabsController extends ChangeNotifier {
   /// The live views, least recently shown first.
   final _warm = <SessionRef, SessionLiveController>{};
   final _checked = <SessionRef>{};
+
+  /// The checked tabs whose read failed in passing: the head reads the list
+  /// had made by then, or null once the one new check was made.
+  final _failedChecks = <SessionRef, int?>{};
   final _reads = <SessionRef, SessionReadTask>{};
   // Direct reads can prove a restored tab is a child outside the loaded list.
   final _childParents = <SessionRef, SessionRef>{};
@@ -788,7 +792,8 @@ class SessionTabsController extends ChangeNotifier {
   }
 
   /// Checks the tabs of the server the list shows. A tab whose session is not
-  /// in the loaded rows is read once; only a server that answers that the
+  /// in the loaded rows is read once, and once more after the next read of the
+  /// list when that failed in passing; only a server that answers that the
   /// session does not exist drops it. Rows the list did not load or could not
   /// read prove nothing.
   void _validate() {
@@ -827,6 +832,7 @@ class SessionTabsController extends ChangeNotifier {
       if (retired.contains(ref.host.value)) _reads.remove(ref)?.cancel();
     }
     _checked.removeWhere((ref) => retired.contains(ref.host.value));
+    _failedChecks.removeWhere((ref, _) => retired.contains(ref.host.value));
     _childParents.removeWhere((ref, _) => retired.contains(ref.host.value));
     _deleted.removeWhere((ref) => retired.contains(ref.host.value));
     for (final ref in _warm.keys.toList()) {
@@ -881,11 +887,16 @@ class SessionTabsController extends ChangeNotifier {
       if (catalog.findSession(tab.ref) != null) {
         // Listed: when its row leaves, the server is asked again.
         _checked.remove(tab.ref);
+        _failedChecks.remove(tab.ref);
         continue;
       }
       // A read still in flight answers for a tab closed and reopened since.
       if (_reads.containsKey(tab.ref)) continue;
-      if (!_checked.add(tab.ref)) continue;
+      if (!_checked.add(tab.ref)) {
+        final failedAt = _failedChecks[tab.ref];
+        if (failedAt == null || catalog.headReads <= failedAt) continue;
+        _failedChecks[tab.ref] = null;
+      }
       final task = catalog.read(tab.ref);
       if (task == null) {
         _checked.remove(tab.ref);
@@ -925,6 +936,10 @@ class SessionTabsController extends ChangeNotifier {
           )) {
             _drop(tab.ref, profile);
           } else {
+            if (error is SessionCatalogException &&
+                sessionCatalogFailurePasses(error.failure)) {
+              _failedChecks.putIfAbsent(tab.ref, () => catalog.headReads);
+            }
             _notify();
           }
         },

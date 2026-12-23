@@ -508,18 +508,37 @@ void main() {
 
     test('one the index names but nothing holds is forgotten', () async {
       final device = _Device();
-      final ref = _ref('s1');
+      final (gone, kept) = (_ref('gone'), _ref('kept'));
+      final first = device.store();
+      await first.read(kept);
+      first.save(kept, 'still here');
+      await _settle();
       device.backend.values[SessionDraftStore.indexKey] = jsonEncode({
         'version': SessionDraftStore.version,
-        'sessions': [ref.storageKey],
+        'sessions': [gone.storageKey, kept.storageKey],
       });
       final store = device.store();
       await store.initialize();
-      expect(store.hasDraft(ref), isTrue);
-      expect(await store.read(ref), isNull);
+      expect(store.hasDraft(gone), isFalse);
+      expect(store.hasDraft(kept), isTrue);
+      expect(device.index(), [kept.storageKey]);
+    });
+
+    test('one that exists and cannot be read stays marked', () async {
+      final device = _Device();
+      final ref = _ref('s1');
+      final first = device.store();
+      await first.read(ref);
+      first.save(ref, 'kept');
       await _settle();
-      expect(store.hasDraft(ref), isFalse);
-      expect(device.index(), isEmpty);
+      final store = device.store();
+      await store.initialize();
+      device.backend.failRead = true;
+      expect(await store.read(ref), isNull);
+      expect(store.hasDraft(ref), isTrue);
+      device.backend.failRead = false;
+      expect(await store.read(ref), 'kept');
+      expect(store.hasDraft(ref), isTrue);
     });
   });
 

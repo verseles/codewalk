@@ -83,14 +83,27 @@ final class SessionDraftStore extends ChangeNotifier {
   /// Whether this device keeps an unsent text of [session] (#684).
   bool hasDraft(SessionRef session) => _drafted.contains(session);
 
-  /// Reads which sessions have a stored draft. An index that cannot be read
-  /// names none.
+  /// Reads which sessions have a stored draft, and drops from the index those
+  /// it names whose draft is gone. An index that cannot be read names none.
   Future<void> initialize() => _executor.run(indexKey, () async {
     final sessions = await _readIndex();
     if (sessions == null || sessions.isEmpty) return;
-    _drafted.addAll(sessions.map(SessionRef.fromStorageKey));
+    final kept = [
+      for (final id in sessions)
+        if (await _mayHold(SessionRef.fromStorageKey(id))) id,
+    ];
+    if (kept.length < sessions.length) await _writeIndex(kept);
+    _drafted.addAll(kept.map(SessionRef.fromStorageKey));
     if (!_disposed) notifyListeners();
   });
+
+  Future<bool> _mayHold(SessionRef session) async {
+    try {
+      return await _payloads.contains(keyFor(session));
+    } on Object {
+      return true;
+    }
+  }
 
   void _mark(SessionRef session, {required bool drafted}) {
     final changed = drafted ? _drafted.add(session) : _drafted.remove(session);
@@ -118,10 +131,12 @@ final class SessionDraftStore extends ChangeNotifier {
   /// [_stored], which also settles whether [session] has a draft.
   Future<SessionDraft?> _load(SessionRef session, String key) async {
     final draft = await _stored(session, key);
+    // It exists and could not be read, so whether it was marked still holds.
+    if (_blocked.contains(session)) return draft;
     final drafted = draft != null && draft.text.trim().isNotEmpty;
     // The index still names a draft that is gone, or it would come back at
     // every launch.
-    if (!drafted && hasDraft(session) && !_blocked.contains(session)) {
+    if (!drafted && hasDraft(session)) {
       unawaited(_untrack(session));
     }
     _mark(session, drafted: drafted);

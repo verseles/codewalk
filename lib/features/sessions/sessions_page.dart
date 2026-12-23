@@ -48,7 +48,10 @@ import 'workspace_draft_page.dart';
 const _previewRows = 3;
 
 class SessionsPage extends StatefulWidget {
-  const SessionsPage({super.key});
+  const SessionsPage({super.key, this.onScreen});
+
+  /// The session the route shows, if any: its own field shows its draft.
+  final SessionRef? onScreen;
   @override
   State<SessionsPage> createState() => _SessionsPageState();
 }
@@ -376,7 +379,7 @@ class _SessionsPageState extends State<SessionsPage> {
         context,
         controller,
         row,
-        onScreen: row.info.ref == current,
+        onScreen: row.info.ref == widget.onScreen,
       );
       // Keyed by its session, so an open menu stays with it when the section
       // reorders.
@@ -544,7 +547,7 @@ class _SessionsPageState extends State<SessionsPage> {
             controller: controller,
             query: contexts.query,
             listed: listedRows,
-            current: current,
+            current: widget.onScreen,
             noneListed: noneListed,
             onOpen: available
                 ? (row) => _openFound(context, controller, row)
@@ -891,7 +894,7 @@ class _SessionsPageState extends State<SessionsPage> {
                                       context,
                                       controller,
                                       row,
-                                      onScreen: selected,
+                                      onScreen: row.info.ref == widget.onScreen,
                                     )
                                     case final marks when marks.isNotEmpty)
                                   SessionStateIcon(row: row, marks: marks),

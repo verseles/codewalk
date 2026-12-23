@@ -291,6 +291,24 @@ void main() {
     },
   );
 
+  testWidgets('the whole-server list knows the session on screen (#684)', (
+    tester,
+  ) async {
+    _useMemoryPreferences();
+    final app = await _launch(tester, ['one', 'two']);
+    await _visit(tester, app, ['one']);
+    final pencil = find.byKey(
+      ValueKey('session-draft-${_ref(app, 'one').storageKey}'),
+    );
+    await _type(tester, 'half a thought');
+    expect(pencil, findsNothing);
+    await _visit(tester, app, ['two']);
+    expect(pencil, findsOneWidget);
+    await _visit(tester, app, ['one']);
+    expect(pencil, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('an accepted send clears the draft; a refused one keeps it', (
     tester,
   ) async {

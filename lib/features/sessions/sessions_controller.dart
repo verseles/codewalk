@@ -264,6 +264,10 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
       ? (loaded ? _sessions : null)
       : _snapshots[directory]?.rows;
 
+  /// How many times the head of the shown list was read.
+  int get headReads => _headReads;
+  int _headReads = 0;
+
   /// Whether the shown rows are from an earlier run (#452).
   bool _kept = false;
 
@@ -970,6 +974,7 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
       hasMore = next != null && !limited;
       stale = _kept = false;
       loaded = true;
+      if (refresh) _headReads++;
     } on Object catch (error) {
       if (!current()) return;
       failure = error is SessionCatalogException
@@ -1340,6 +1345,7 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
       hasMore = read.hasMore && !limited;
       failure = null;
       stale = _kept = false;
+      _headReads++;
       _liveFailures = 0;
       // A dropped feed still misses changes, so the list stays behind until
       // it reconnects.

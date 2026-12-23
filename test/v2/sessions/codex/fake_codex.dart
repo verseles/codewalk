@@ -87,17 +87,20 @@ final class FakeCodex implements CodexUnderTest {
   });
 
   /// Seeds a thread in [cwd] without the protocol and returns its id.
-  /// [waiting] leaves it on an approval; [updatedAfter] its creation.
+  /// [waiting] leaves it on an approval; [updatedAfter] its creation. No list
+  /// returns a [blank] one, which has no preview.
   String seedThread(
     String cwd, {
     String? name,
     String? parent,
     bool waiting = false,
+    bool blank = false,
     Duration updatedAfter = Duration.zero,
   }) {
     final id = _seedThread(this, cwd, name);
     final thread = _threads[id]!
       ..parentThreadId = parent
+      ..preview = blank ? null : 'Seeded'
       ..updatedSec += updatedAfter.inSeconds;
     if (waiting) {
       thread
@@ -557,36 +560,12 @@ final class FakeCodex implements CodexUnderTest {
   }
 
   void _threadList(_FakeConn conn, Object? id, Map<String, Object?> p) {
-    final archived = p['archived'] == true;
-    final cwd = p['cwd'];
-    final kinds = p['sourceKinds'];
     final parent = p['parentThreadId'];
-    final term = (p['searchTerm'] as String?)?.toLowerCase();
-    final included = p['includedThreadIds'] is List
-        ? (p['includedThreadIds']! as List).whereType<String>().toSet()
-        : null;
-    final all =
-        _threads.values
-            .where(
-              (t) =>
-                  !t.deleted &&
-                  (archived ? t.archived : !t.archived) &&
-                  (cwd is! String || t.cwd == cwd) &&
-                  (cwd is! List || cwd.contains(t.cwd)) &&
-                  (kinds is! List ||
-                      kinds.contains('subAgent') ||
-                      t.parentThreadId == null) &&
-                  (parent is! String || t.parentThreadId == parent) &&
-                  (included == null || included.contains(t.id)) &&
-                  (term == null ||
-                      (t.name ?? '').toLowerCase().contains(term) ||
-                      (t.preview ?? '').toLowerCase().contains(term)),
-            )
-            .toList()
-          ..sort((a, b) {
-            final byTime = b.updatedSec.compareTo(a.updatedSec);
-            return byTime != 0 ? byTime : a.id.compareTo(b.id);
-          });
+    final all = _threads.values.where((t) => t.listed(p)).toList()
+      ..sort((a, b) {
+        final byTime = b.updatedSec.compareTo(a.updatedSec);
+        return byTime != 0 ? byTime : a.id.compareTo(b.id);
+      });
     final limit = p['limit'] as int? ?? 50;
     final cursor = p['cursor'];
     final offset = cursor is String && cursor.startsWith('list-')

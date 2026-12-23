@@ -220,6 +220,28 @@ final class _FakeThread {
           },
         };
 
+  /// Whether `thread/list` returns it for the request [p]. As the real one, it
+  /// leaves out a thread without a preview.
+  bool listed(Map<String, Object?> p) {
+    final cwd = p['cwd'];
+    final kinds = p['sourceKinds'];
+    final parent = p['parentThreadId'];
+    final included = p['includedThreadIds'];
+    final term = (p['searchTerm'] as String?)?.toLowerCase();
+    return !deleted &&
+        archived == (p['archived'] == true) &&
+        (preview ?? '').isNotEmpty &&
+        (cwd is! String || this.cwd == cwd) &&
+        (cwd is! List || cwd.contains(this.cwd)) &&
+        (kinds is! List ||
+            kinds.contains(parentThreadId == null ? 'vscode' : 'subAgent')) &&
+        (parent is! String || parentThreadId == parent) &&
+        (included is! List || included.contains(id)) &&
+        (term == null ||
+            (name ?? '').toLowerCase().contains(term) ||
+            preview!.toLowerCase().contains(term));
+  }
+
   /// A list not asked for the children of [parent] tells it in [source] only.
   Map<String, Object?> indexed(Object? parent) => {
     if (parent == null) 'parentThreadId': null,

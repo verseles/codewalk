@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../platform/sessions/project_workspace_store.dart';
 import '../../platform/sessions/workspace_store.dart';
 import '../../shared/sessions/server_path.dart';
+import '../../shared/sessions/session_visibility.dart';
 import 'session_list_projection.dart';
 import 'session_tab_reconciler.dart';
 import 'session_tabs_controller.dart';
@@ -523,8 +524,7 @@ class ProjectContextsController extends ChangeNotifier {
         _views.containsKey(directory) ||
         catalog.directory != directory ||
         !catalog.contextComplete(directory) ||
-        (catalog.contextRows(directory)?.any((row) => row.archivedAt == null) ??
-            true) ||
+        (catalog.contextRows(directory)?.any(isListedSummary) ?? true) ||
         drafts.isDraftActive) {
       return;
     }

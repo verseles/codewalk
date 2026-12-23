@@ -672,13 +672,15 @@ void main() {
         (source) => [
           source.row('p1', directory: '/p'),
           source.row('q1', directory: '/q', archivedAt: DateTime.utc(2026)),
+          // Its sub-agent is not archived with it.
+          source.row('kid', directory: '/q', parent: 'q1'),
         ],
       );
       final drafts = rig.drafts!;
       expect(drafts.isDraftActive, isFalse);
       expect(await rig.contexts.openContext('/q'), isTrue);
       await settle();
-      expect(rig.catalog.sessions.loadedSessions, hasLength(1));
+      expect(rig.catalog.sessions.loadedSessions, hasLength(2));
       expect(rig.catalog.sessions.sessions, isEmpty);
       expect(drafts.isDraftActive, isTrue);
       expect(drafts.currentKey?.canonicalDirectory, '/q');

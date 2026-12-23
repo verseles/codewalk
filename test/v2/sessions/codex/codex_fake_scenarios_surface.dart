@@ -45,16 +45,23 @@ void _fakeCodexSurfaces() {
       for (final frame in fake.framesOf('thread/list').skip(before))
         frame['params']! as Map<String, Object?>,
     ];
-    expect(asked, hasLength(3), reason: '113 threads, 50 a page');
-    expect(asked.first['cwd'], open.toList());
-    expect(asked.first['sortKey'], 'updated_at');
+    // The sub-agents have a page of their own, beside the roots' three.
+    final kinds = [for (final params in asked) params['sourceKinds']! as List];
+    expect(kinds.where((kinds) => kinds.contains('subAgent')).single, [
+      'subAgent',
+    ]);
+    expect(asked, hasLength(4), reason: '112 roots, 50 a page');
+    for (final params in asked) {
+      expect(params['cwd'], open.toList());
+      expect(params['sortKey'], 'updated_at');
+    }
 
     // Three pages at most, however many there are.
     for (var i = 0; i < 100; i++) {
       fake.seedThread(fake.project);
     }
     final later = await rig.catalog.activity(directories: open);
-    expect(fake.receivedCount('thread/list'), before + 6);
+    expect(fake.receivedCount('thread/list'), before + 8);
     // Beyond them, only what the server said since it connected tells.
     expect(later.waiting!.map((ref) => ref.nativeId).toSet(), {old, child});
     fake.tellStatus(second);
@@ -65,6 +72,60 @@ void _fakeCodexSurfaces() {
       child,
       second,
     });
+  });
+
+  test('a sub-agent no list returns is told by its parent (#685)', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    final root = fake.seedThread(fake.project);
+    final middle = fake.seedThread(fake.project, parent: root, blank: true);
+    final deep = fake.seedThread(
+      fake.project,
+      parent: middle,
+      blank: true,
+      waiting: true,
+    );
+    final lone = fake.seedThread(fake.project, blank: true, waiting: true);
+    final open = {fake.project};
+    // It worked before the app connected: nothing tells of it.
+    expect((await rig.catalog.activity(directories: open)).running, isEmpty);
+    expect(fake.receivedCount('thread/read'), 0);
+    fake
+      ..tellStatus(deep)
+      ..tellStatus(lone);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    for (var i = 0; i < 2; i++) {
+      final activity = await rig.catalog.activity(directories: open);
+      expect(activity.running!.map((ref) => ref.nativeId).toSet(), {
+        deep,
+        lone,
+      });
+      expect(
+        activity.parents.map((ref, up) => MapEntry(ref.nativeId, up.nativeId)),
+        {deep: middle, middle: root},
+      );
+      expect(fake.receivedCount('thread/read'), 3, reason: 'each once');
+    }
+
+    // At most twenty per answer; the next one asks for the rest.
+    for (var i = 0; i < 25; i++) {
+      fake.tellStatus(
+        fake.seedThread(fake.project, parent: root, blank: true, waiting: true),
+      );
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(
+      (await rig.catalog.activity(directories: open)).parents,
+      hasLength(22),
+    );
+    expect(fake.receivedCount('thread/read'), 23);
+    expect(
+      (await rig.catalog.activity(directories: open)).parents,
+      hasLength(27),
+    );
+    expect(fake.receivedCount('thread/read'), 28);
   });
 
   test('a handle exposes its whole open and closed surface', () async {
@@ -210,6 +271,8 @@ void _fakeCodexSurfaces() {
       () => signals.any((signal) => signal is SessionCatalogChanged),
       'thread signal',
     );
+    // Nothing was said in that one, so no list returns it.
+    fake.seedThread(fake.project);
     expect(
       (await rig.catalog.location().result).canonicalDirectory,
       fake.project,

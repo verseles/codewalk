@@ -161,9 +161,11 @@ class AppShell extends StatelessWidget {
                         actions: const [WorkspaceAppBarActions(compact: true)],
                       ),
                     ),
-                    drawer: const Drawer(
+                    drawer: Drawer(
                       child: _WorkspaceEscape(
-                        child: SafeArea(child: _SessionList(drawer: true)),
+                        child: SafeArea(
+                          child: _SessionList(location, drawer: true),
+                        ),
                       ),
                     ),
                     body: _WorkspaceEscape(
@@ -227,7 +229,7 @@ class AppShell extends StatelessWidget {
                 : ResizableSessionPane(
                     preferences: preferences,
                     resizable: size.isAtLeastExpanded,
-                    pane: const _SessionList(drawer: false),
+                    pane: _SessionList(location, drawer: false),
                     chat: chat,
                   );
             // With the band the tabs lead the window and the toolbar follows
@@ -637,8 +639,9 @@ class _WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
 /// Its own mounting says it: a drawer reports no close when the window widens
 /// with it open.
 class _SessionList extends StatefulWidget {
-  const _SessionList({required this.drawer});
+  const _SessionList(this.location, {required this.drawer});
 
+  final String location;
   final bool drawer;
 
   @override
@@ -662,7 +665,8 @@ class _SessionListState extends State<_SessionList> {
   }
 
   @override
-  Widget build(BuildContext context) => const SessionsPage();
+  Widget build(BuildContext context) =>
+      SessionsPage(onScreen: sessionRefOfLocation(widget.location));
 }
 
 /// A single Escape in the workspace: it closes the list drawer when it is
