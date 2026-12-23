@@ -911,6 +911,8 @@ void main() {
       expect(permission.request!.subject!.value, {
         'action': 'bash',
         'resources': ['git push'],
+        // Its tool call is not in this list (#678).
+        'partial': true,
       });
       expect(form.kind, InteractionKind.form);
       expect(form.request!.title, 'Q');

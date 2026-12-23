@@ -510,8 +510,7 @@ final class AttentionController extends ChangeNotifier {
   bool _quiet(AttentionItem item) {
     if (preferences.attentionMode(item.kind) == AttentionMode.off ||
         _deleted.contains(item.session) ||
-        mutes.isMuted(item.session) ||
-        mutes.isMuted(item.asker)) {
+        mutes.isMuted(item.session)) {
       return true;
     }
     if (permission != null &&
