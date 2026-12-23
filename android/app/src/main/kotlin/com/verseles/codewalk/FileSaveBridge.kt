@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -42,13 +43,16 @@ object FileSaveBridge : MethodChannel.MethodCallHandler {
         channel.setMethodCallHandler(this)
     }
 
-    /** A screen that goes away under the picker answers now, not never. */
+    /**
+     * A screen that goes away under the picker answers now, not never; a copy
+     * already running needs no screen and answers when it ends.
+     */
     fun detach(leavingActivity: Activity) {
         if (activity !== leavingActivity) return
         activity = null
         channel?.setMethodCallHandler(null)
         channel = null
-        pending?.let { finish(it, "failed") }
+        pending?.takeIf { !it.copying }?.let { finish(it, "failed") }
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -90,7 +94,7 @@ object FileSaveBridge : MethodChannel.MethodCallHandler {
         val request = pending
         if (request == null || request.copying) {
             // Its request ended with an earlier screen.
-            target?.let { uri -> executor.execute { delete(app, uri) } }
+            target?.let { uri -> executor.execute { deleteIfEmpty(app, uri) } }
             return true
         }
         if (target == null) {
@@ -99,8 +103,11 @@ object FileSaveBridge : MethodChannel.MethodCallHandler {
         }
         request.copying = true
         executor.execute {
+            // The screen also lets the person pick a document that exists: only
+            // one that was empty before the copy may go when the copy fails.
+            val empty = isEmpty(app, target)
             val saved = copy(app, request.source, target)
-            if (!saved) delete(app, target)
+            if (!saved && empty) delete(app, target)
             mainHandler.post { finish(request, if (saved) "saved" else "failed") }
         }
         return true
@@ -109,7 +116,11 @@ object FileSaveBridge : MethodChannel.MethodCallHandler {
     private fun finish(request: Request, outcome: String) {
         if (pending !== request) return
         pending = null
-        request.result.success(outcome)
+        try {
+            request.result.success(outcome)
+        } catch (_: Exception) {
+            // The engine that asked is gone.
+        }
     }
 
     /** Only a regular file under this app's cache, both paths resolved. */
@@ -122,12 +133,29 @@ object FileSaveBridge : MethodChannel.MethodCallHandler {
     }
 
     private fun copy(context: Context, source: File, target: Uri): Boolean = try {
-        context.contentResolver.openOutputStream(target, "wt")?.use { output ->
-            FileInputStream(source).use { input -> input.copyTo(output, 64 * 1024) }
-            true
-        } ?: false
+        // The source first: opening the target empties it.
+        FileInputStream(source).use { input ->
+            context.contentResolver.openOutputStream(target, "wt")?.use { output ->
+                input.copyTo(output, 64 * 1024)
+                true
+            } ?: false
+        }
     } catch (_: Exception) {
         false
+    }
+
+    /** Whether [target] is known to hold nothing; an unknown size is not. */
+    private fun isEmpty(context: Context, target: Uri): Boolean = try {
+        context.contentResolver
+            .query(target, arrayOf(OpenableColumns.SIZE), null, null, null)
+            ?.use { it.moveToFirst() && !it.isNull(0) && it.getLong(0) == 0L }
+            ?: false
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun deleteIfEmpty(context: Context, target: Uri) {
+        if (isEmpty(context, target)) delete(context, target)
     }
 
     private fun delete(context: Context, target: Uri) {

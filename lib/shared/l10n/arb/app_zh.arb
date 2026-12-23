@@ -2825,6 +2825,18 @@
   "filesNoAppToOpen": "此设备上没有可打开此文件的应用",
   "filesExportUnsaved": "此文件有未保存的更改。只会复制已保存的版本。",
   "filesExportContinue": "继续",
+  "filesIncompatible": "此服务器无法发送此文件。它可能版本过旧，无法报告文件大小。",
+  "filesShareTooLarge": "此文件太大，无法分享。请改为保存到设备。",
+  "filesReplaceQuestion": "“{name}”已存在。要替换吗？",
+  "@filesReplaceQuestion": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesReplace": "替换",
   "markdownImageLoadFailed": "无法加载图片",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

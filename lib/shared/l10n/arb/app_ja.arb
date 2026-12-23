@@ -2825,6 +2825,18 @@
   "filesNoAppToOpen": "このファイルを開けるアプリがこのデバイスにありません",
   "filesExportUnsaved": "このファイルには保存していない変更があります。保存済みの内容だけがコピーされます。",
   "filesExportContinue": "続ける",
+  "filesIncompatible": "このサーバーはこのファイルを送信できません。ファイルサイズを通知できない古いバージョンの可能性があります。",
+  "filesShareTooLarge": "このファイルは大きすぎて共有できません。代わりにデバイスに保存してください。",
+  "filesReplaceQuestion": "「{name}」は既に存在します。置き換えますか？",
+  "@filesReplaceQuestion": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesReplace": "置き換える",
   "markdownImageLoadFailed": "画像を読み込めませんでした",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

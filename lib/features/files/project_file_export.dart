@@ -158,15 +158,17 @@ class ProjectFileLinkScope extends StatelessWidget {
       root: files?.root,
       onMenu: projectFileActions(context, files, '').isEmpty
           ? null
-          : (context, path, at) {
+          : (link, path, at) {
               final file = projectTextPath(files!.root, path);
               if (file == null) return;
               unawaited(
                 showProjectFileMenu(
-                  context,
+                  link,
                   actions: projectFileActions(context, files, file),
                   at: at,
                   onAction: (action) {
+                    // The link may have left the screen while the menu was
+                    // open; this scope is still there.
                     if (!context.mounted) return;
                     unawaited(
                       exportProjectFile(
@@ -174,6 +176,7 @@ class ProjectFileLinkScope extends StatelessWidget {
                         files: files,
                         path: file,
                         action: action,
+                        origin: at & const Size.square(1),
                       ),
                     );
                   },
@@ -195,6 +198,7 @@ Future<void> exportProjectFile(
   required String path,
   required FileExportAction action,
   ScaffoldMessengerState? messenger,
+  Rect? origin,
   Listenable? owner,
   bool Function()? gone,
 }) async {
@@ -204,14 +208,18 @@ Future<void> exportProjectFile(
   final says = messenger ?? ScaffoldMessenger.maybeOf(context);
   final box = context.findRenderObject();
   // A tablet's or a Mac's sheet points at what was pressed.
-  final origin = box is RenderBox && box.hasSize && !box.size.isEmpty
-      ? box.localToGlobal(Offset.zero) & box.size
-      : null;
+  final pressed =
+      origin ??
+      (box is RenderBox && box.hasSize && !box.size.isEmpty
+          ? box.localToGlobal(Offset.zero) & box.size
+          : null);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final exporter = files as ProjectFileExporter;
   final ended = await showDialog<Object>(
     context: context,
     barrierDismissible: false,
     builder: (_) => _ExportDialog(
-      exporter: files as ProjectFileExporter,
+      exporter: exporter,
       port: port,
       path: path,
       name: projectFileName(path, windows: !files.root.startsWith('/')),
@@ -222,9 +230,20 @@ Future<void> exportProjectFile(
   );
   final String? message;
   if (ended is ReceivedFile) {
-    final outcome = await port.deliver(ended, action, origin: origin);
-    // What was handed over may still be read by the app that took it.
-    if (outcome != FileExportOutcome.handed) unawaited(ended.discard());
+    final outcome = await port.deliver(
+      ended,
+      action,
+      origin: pressed,
+      confirmReplace: (name) async =>
+          navigator.mounted && await _askReplace(navigator.context, name),
+    );
+    // What was handed over may still be read by the app that took it, also
+    // when a share sheet reports that nothing was chosen; the sweep has it.
+    final kept =
+        outcome == FileExportOutcome.handed ||
+        (action == FileExportAction.share &&
+            outcome == FileExportOutcome.cancelled);
+    if (!kept) unawaited(ended.discard());
     message = switch (outcome) {
       FileExportOutcome.saved => l.filesSavedToDevice,
       FileExportOutcome.noApp => l.filesNoAppToOpen,
@@ -232,19 +251,64 @@ Future<void> exportProjectFile(
       FileExportOutcome.handed || FileExportOutcome.cancelled => null,
     };
   } else {
-    message = switch (ended) {
+    final failed = ended as ProjectFileException?;
+    message = switch (failed?.failure) {
       null || ProjectFileFailure.cancelled => null,
       ProjectFileFailure.notFound => l.filesNotFound,
-      ProjectFileFailure.tooLarge => l.filesExportTooLarge,
-      ProjectFileFailure.stale => l.filesStale,
+      ProjectFileFailure.tooLarge =>
+        action == FileExportAction.share &&
+                _saveTakes(port, exporter, failed?.size)
+            ? l.filesShareTooLarge
+            : l.filesExportTooLarge,
+      // A lease that is only being renewed is stale too, and moved nowhere.
+      ProjectFileFailure.stale when gone?.call() ?? false => l.filesStale,
+      ProjectFileFailure.incompatible => l.filesIncompatible,
       _ => l.filesExportFailed,
     };
   }
   if (message != null) showAppSnackBar(says, message);
 }
 
+int _limit(
+  FileExportPort port,
+  ProjectFileExporter exporter,
+  FileExportAction action,
+) {
+  final most = port.maxBytesFor(action);
+  return math.min(most, exporter.maxExportBytes ?? most);
+}
+
+/// Whether a file of [size] too large to share may still be saved.
+bool _saveTakes(FileExportPort port, ProjectFileExporter exporter, int? size) {
+  final save = _limit(port, exporter, FileExportAction.save);
+  return save > _limit(port, exporter, FileExportAction.share) &&
+      (size == null || size <= save);
+}
+
+Future<bool> _askReplace(BuildContext context, String name) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('files-export-replace'),
+        content: Text(context.v2L10n.filesReplaceQuestion(name)),
+        actions: [
+          TextButton(
+            key: const ValueKey('files-export-replace-no'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.v2L10n.commonCancel),
+          ),
+          FilledButton(
+            key: const ValueKey('files-export-replace-yes'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(context.v2L10n.filesReplace),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
 /// Copies one file. It closes with the [ReceivedFile], with the
-/// [ProjectFileFailure] that ended it, or with null when the user did.
+/// [ProjectFileException] that ended it, or with null when the user did.
 class _ExportDialog extends StatefulWidget {
   const _ExportDialog({
     required this.exporter,
@@ -294,21 +358,27 @@ class _ExportDialogState extends State<_ExportDialog> {
   }
 
   void _ownerChanged() {
-    if (widget.gone?.call() ?? false) _leave(ProjectFileFailure.stale);
+    if (widget.gone?.call() ?? false) {
+      _leave(const ProjectFileException(ProjectFileFailure.stale));
+    }
   }
 
   void _leave([Object? result]) {
     if (_left) return;
     _left = true;
     _read?.cancel();
-    Navigator.of(context).pop(result);
+    // Its own route, whatever opened over it meanwhile.
+    final route = ModalRoute.of<Object>(context);
+    if (route == null || !route.isActive) return;
+    if (route.isCurrent) {
+      Navigator.of(context).pop(result);
+    } else {
+      Navigator.of(context).removeRoute(route, result);
+    }
   }
 
   Future<void> _start({bool agreed = false}) async {
-    final most = math.min(
-      widget.port.maxBytes,
-      widget.exporter.maxExportBytes ?? widget.port.maxBytes,
-    );
+    final most = _limit(widget.port, widget.exporter, widget.action);
     // The size of most files is known only once they are asked for: on a
     // mobile network the first try stops at what needs no question.
     final asks =
@@ -347,7 +417,9 @@ class _ExportDialogState extends State<_ExportDialog> {
         });
         return;
       }
-      _leave(failure?.failure ?? ProjectFileFailure.unavailable);
+      _leave(
+        failure ?? const ProjectFileException(ProjectFileFailure.unavailable),
+      );
       return;
     }
     // Left meanwhile: nobody waits for this copy.

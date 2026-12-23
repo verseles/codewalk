@@ -355,7 +355,7 @@ String? projectRelativePath(String root, String path, {String? folder}) {
   final windows = !root.startsWith('/');
   List<String> names(String value) =>
       (windows ? value.replaceAll(r'\', '/') : value).split('/');
-  // Windows drops trailing dots and spaces, so `.. ` is `..` there.
+  // Windows drops the trailing dots and spaces of a name.
   String plain(String name) =>
       windows ? name.replaceFirst(RegExp(r'[. ]+$'), '') : name;
   const dots = {'.', '..'};
@@ -368,7 +368,11 @@ String? projectRelativePath(String root, String path, {String? folder}) {
   final absolute = windows
       ? RegExp(r'^([A-Za-z]:|[\\/])').hasMatch(value)
       : value.startsWith('/');
-  var parts = names(value);
+  // Windows ignores the spaces after a name: `.. ` goes up as `..` does.
+  var parts = [
+    for (final name in names(value))
+      windows && dots.contains(name.trimRight()) ? name.trimRight() : name,
+  ];
   if (absolute) {
     final rootParts = names(root).where((name) => name.isNotEmpty).toList();
     parts = parts.where((name) => name.isNotEmpty).toList();
@@ -380,7 +384,7 @@ String? projectRelativePath(String root, String path, {String? folder}) {
     }
     parts = parts.sublist(rootParts.length);
   } else if (folder != null) {
-    // `.. ` is no `..` to follow and no name either.
+    // `...` is no `..` to follow and no name on Windows either.
     if (parts.any((name) => plain(name).isEmpty && !dots.contains(name))) {
       return null;
     }

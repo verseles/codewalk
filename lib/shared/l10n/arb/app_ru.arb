@@ -2825,6 +2825,18 @@
   "filesNoAppToOpen": "На этом устройстве нет приложения, которое открывает этот файл",
   "filesExportUnsaved": "В этом файле есть несохранённые изменения. Будет скопирована только сохранённая версия.",
   "filesExportContinue": "Продолжить",
+  "filesIncompatible": "Этот сервер не может отправить этот файл. Возможно, он слишком старый и не сообщает размеры файлов.",
+  "filesShareTooLarge": "Этот файл слишком большой, чтобы им поделиться. Сохраните его на устройство.",
+  "filesReplaceQuestion": "«{name}» уже существует. Заменить?",
+  "@filesReplaceQuestion": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesReplace": "Заменить",
   "markdownImageLoadFailed": "Не удалось загрузить изображение",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

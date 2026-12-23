@@ -146,7 +146,7 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
         !widget.markdownSource &&
         !tab.openedBlank &&
         tab.initialLine == null;
-    if (!formatted) _sourceBuilt = true;
+    if (markdown != null && !formatted) _sourceBuilt = true;
     // The cut text of a file too large to edit is all the view has.
     final cut =
         formatted && tab.text!.truncated && !tab.text!.isEditableCandidate;
@@ -499,7 +499,12 @@ class _ProjectFileEditorPaneState extends State<ProjectFileEditorPane> {
         onRetry: readMayPass(failure)
             ? () => widget.onRetryRead(tab.path)
             : null,
-        actions: failure == ProjectFileFailure.tooLarge ? actions : null,
+        actions:
+            failure == ProjectFileFailure.tooLarge ||
+                (tab.media == ProjectFileMediaKind.image &&
+                    failure != ProjectFileFailure.notFound)
+            ? actions
+            : null,
       );
     }
     if (tab.media == ProjectFileMediaKind.audio) {

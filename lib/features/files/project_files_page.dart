@@ -506,6 +506,15 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
   /// window takes the place of the open files.
   Future<void> _openLinkedFolder(String path) async {
     if (_stale) return;
+    // Unlike a listed folder, a link can name any depth, each level of which
+    // the tree would open.
+    if ('/'.allMatches(path).length >= ProjectFilesController.maxRevealDepth) {
+      showAppSnackBar(
+        _messenger.currentState,
+        context.v2L10n.chatMessageUnableToOpenLink,
+      );
+      return;
+    }
     while (!_wide) {
       final active = _editor.activeTab;
       if (active == null) break;
@@ -534,6 +543,9 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
     ),
   );
 
+  /// A copy is about to open its dialog, which then blocks another one.
+  bool _exportStarting = false;
+
   /// Copies the server's file (#692). Edits not saved yet are saved first
   /// with autosave on; without it the user is told they stay behind.
   Future<void> _export(String path, FileExportAction action) async {
@@ -542,11 +554,16 @@ class _ProjectFilesViewState extends State<ProjectFilesView>
       return tab != null && (tab.isDirty || tab.saving);
     }
 
-    if (!mounted || _stale) return;
-    if (unsaved() && _editor.autosave) await _editor.flushTab(path);
-    if (!mounted || _stale) return;
-    if (unsaved() && !await askExportUnsaved(context)) return;
-    if (!mounted || _stale) return;
+    if (!mounted || _stale || _exportStarting) return;
+    _exportStarting = true;
+    try {
+      if (unsaved() && _editor.autosave) await _editor.flushTab(path);
+      if (!mounted || _stale) return;
+      if (unsaved() && !await askExportUnsaved(context)) return;
+      if (!mounted || _stale) return;
+    } finally {
+      _exportStarting = false;
+    }
     await exportProjectFile(
       context,
       files: widget.files,

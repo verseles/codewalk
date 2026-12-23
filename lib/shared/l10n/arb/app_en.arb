@@ -4608,6 +4608,27 @@
   "@filesExportContinue": {
     "description": "Saving, sharing and opening a project file outside the app (#692)"
   },
+  "filesIncompatible": "This server cannot send this file. It may be too old to report file sizes.",
+  "@filesIncompatible": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)"
+  },
+  "filesShareTooLarge": "This file is too large to share. Save it to the device instead.",
+  "@filesShareTooLarge": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)"
+  },
+  "filesReplaceQuestion": "“{name}” already exists. Replace it?",
+  "@filesReplaceQuestion": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesReplace": "Replace",
+  "@filesReplace": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)"
+  },
   "markdownImageLoadFailed": "Couldn’t load image",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

@@ -60,7 +60,7 @@ final class AntigravityProjectFiles
 
   Map<String, Capability> get fileCapabilities => {
     if (_usable())
-      for (final key in FileCapabilities.keys)
+      for (final key in const [FileCapabilities.write, FileCapabilities.export])
         key: Capability(
           support: const OpenValue.known(Support.native),
           verified: true,

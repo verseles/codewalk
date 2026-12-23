@@ -2825,6 +2825,18 @@
   "filesNoAppToOpen": "اس ڈیوائس پر کوئی ایپ یہ فائل نہیں کھول سکتی",
   "filesExportUnsaved": "اس فائل میں غیر محفوظ تبدیلیاں ہیں۔ صرف محفوظ شدہ ورژن کاپی ہو گا۔",
   "filesExportContinue": "جاری رکھیں",
+  "filesIncompatible": "یہ سرور یہ فائل نہیں بھیج سکتا۔ ہو سکتا ہے یہ اتنا پرانا ہو کہ فائلوں کا سائز نہ بتا سکے۔",
+  "filesShareTooLarge": "یہ فائل شیئر کرنے کے لیے بہت بڑی ہے۔ اس کے بجائے اسے ڈیوائس پر محفوظ کریں۔",
+  "filesReplaceQuestion": "“{name}” پہلے سے موجود ہے۔ اسے تبدیل کریں؟",
+  "@filesReplaceQuestion": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesReplace": "تبدیل کریں",
   "markdownImageLoadFailed": "تصویر لوڈ نہیں ہو سکی",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

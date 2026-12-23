@@ -25,8 +25,8 @@ abstract interface class ReceivedFile {
 /// The device's side of a file copy: where it is kept, and the system
 /// dialogs, sheets and apps it is handed to.
 abstract interface class FileExportPort {
-  /// The most bytes this platform takes.
-  int get maxBytes;
+  /// The most bytes this platform takes for [action].
+  int maxBytesFor(FileExportAction action);
 
   /// What can be done here with a file of this [name].
   Set<FileExportAction> actionsFor(String name);
@@ -43,10 +43,13 @@ abstract interface class FileExportPort {
     void Function(int total)? onReceived,
   });
 
+  /// [confirmReplace] asks whether the file of that name may be replaced,
+  /// where the system's own save dialog does not.
   Future<FileExportOutcome> deliver(
     ReceivedFile file,
     FileExportAction action, {
     Rect? origin,
+    Future<bool> Function(String name)? confirmReplace,
   });
 
   /// Removes the copies earlier runs left, once an app had a day to read

@@ -3570,6 +3570,21 @@ class V2LocalizationsKo extends V2Localizations {
   String get filesExportContinue => '계속';
 
   @override
+  String get filesIncompatible =>
+      '이 서버는 이 파일을 보낼 수 없습니다. 파일 크기를 알려 주지 못하는 이전 버전일 수 있습니다.';
+
+  @override
+  String get filesShareTooLarge => '이 파일은 너무 커서 공유할 수 없습니다. 대신 기기에 저장하세요.';
+
+  @override
+  String filesReplaceQuestion(String name) {
+    return '“$name” 파일이 이미 있습니다. 바꿀까요?';
+  }
+
+  @override
+  String get filesReplace => '바꾸기';
+
+  @override
   String get markdownImageLoadFailed => '이미지를 불러올 수 없습니다';
 
   @override

@@ -253,6 +253,32 @@ void main() {
       expect(player.played, hasLength(1));
     });
 
+    testWidgets('a server that tells no sizes still plays a small one', (
+      tester,
+    ) async {
+      final files =
+          ProjectFake({
+              'a.mp3': _mp3,
+              'heavy.mp3': Uint8List(maxMarkdownImageBytes + 1),
+            })
+            ..unsized['a.mp3'] = maxMarkdownImageBytes
+            ..unsized['heavy.mp3'] = maxMarkdownImageBytes;
+      final player = await open(tester, files, 'a.mp3');
+      await tester.tap(_play);
+      await tester.pumpAndSettle();
+      expect(files.reads, [
+        ('a.mp3', maxProjectAudioBytes),
+        ('a.mp3', maxMarkdownImageBytes),
+      ]);
+      expect(player.played, hasLength(1));
+      await tester.tap(find.byKey(const ValueKey('files-entry-heavy.mp3')));
+      await tester.pumpAndSettle();
+      await tester.tap(_play);
+      await tester.pumpAndSettle();
+      expect(find.text(_l.filesIncompatible), findsOneWidget);
+      expect(_retry, findsNothing);
+    });
+
     testWidgets('without a player it stays a binary file', (tester) async {
       final files = ProjectFake({'a.mp3': _mp3});
       await open(tester, files, 'a.mp3', supported: false);

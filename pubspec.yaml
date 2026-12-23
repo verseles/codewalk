@@ -72,6 +72,12 @@ dependencies:
   file_picker: ^12.2.0
   # Its browser options keep a picked file unread until it is staged.
   file_picker_web: ^3.1.0
+  # A save dialog that only returns a path (#692): file_picker's empties the
+  # chosen file. Only the desktop parts of `file_selector`.
+  file_selector_linux: ^0.9.4
+  file_selector_macos: ^0.9.5
+  file_selector_platform_interface: ^2.7.0
+  file_selector_windows: ^0.9.3
 
   # Message image sharing (#540). 13.3.0 shipped broken Android sources.
   share_plus: ">=13.2.1 <13.3.0"

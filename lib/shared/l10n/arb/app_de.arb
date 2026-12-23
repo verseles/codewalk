@@ -2825,6 +2825,18 @@
   "filesNoAppToOpen": "Keine App auf diesem Gerät kann diese Datei öffnen",
   "filesExportUnsaved": "Diese Datei hat ungespeicherte Änderungen. Nur die gespeicherte Version wird kopiert.",
   "filesExportContinue": "Fortfahren",
+  "filesIncompatible": "Dieser Server kann diese Datei nicht senden. Möglicherweise ist er zu alt, um Dateigrößen anzugeben.",
+  "filesShareTooLarge": "Diese Datei ist zu groß zum Teilen. Speichere sie stattdessen auf dem Gerät.",
+  "filesReplaceQuestion": "„{name}“ existiert bereits. Ersetzen?",
+  "@filesReplaceQuestion": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesReplace": "Ersetzen",
   "markdownImageLoadFailed": "Bild konnte nicht geladen werden",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

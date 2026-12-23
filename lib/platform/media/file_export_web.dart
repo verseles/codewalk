@@ -21,7 +21,7 @@ final class _BrowserFile implements ReceivedFile {
 /// Copies to the page's memory, then the browser's own download.
 final class BrowserFileExport implements FileExportPort {
   @override
-  int get maxBytes => 64 * 1024 * 1024;
+  int maxBytesFor(FileExportAction action) => 64 * 1024 * 1024;
 
   @override
   Set<FileExportAction> actionsFor(String name) => const {
@@ -62,6 +62,7 @@ final class BrowserFileExport implements FileExportPort {
     ReceivedFile file,
     FileExportAction action, {
     Rect? origin,
+    Future<bool> Function(String name)? confirmReplace,
   }) async {
     final blob = (file as _BrowserFile).blob;
     if (blob == null || action != FileExportAction.save) {

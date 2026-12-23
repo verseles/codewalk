@@ -140,6 +140,14 @@ void main() {
     expect(at('/app/x.md'), 'x.md');
     expect(at('/etc/x.md'), isNull);
     expect(at('~/x.md'), isNull);
+    // Windows ignores the spaces after a dot name.
+    String? windows(String path) =>
+        projectRelativePath(r'C:\App', path, folder: 'docs');
+    expect(windows(r'.. \x.md'), 'x.md');
+    expect(windows(r'. \x.md'), 'docs/x.md');
+    expect(windows(r'.. \.. \x.md'), isNull);
+    expect(windows(r'...\x.md'), isNull);
+    expect(projectRelativePath('/app', '.. /x.md', folder: 'a'), 'a/.. /x.md');
     // Running text starts at the root, but for `./` and `../`.
     expect(projectTextPath('/app', 'lib/x.dart', folder: 'a'), 'lib/x.dart');
     expect(projectTextPath('/app', '../x.dart', folder: 'a'), 'x.dart');

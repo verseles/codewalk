@@ -3774,6 +3774,22 @@ class V2LocalizationsEs extends V2Localizations {
   String get filesExportContinue => 'Continuar';
 
   @override
+  String get filesIncompatible =>
+      'Este servidor no puede enviar este archivo. Puede ser demasiado antiguo para indicar el tamaño de los archivos.';
+
+  @override
+  String get filesShareTooLarge =>
+      'Este archivo es demasiado grande para compartirlo. Guárdalo en el dispositivo.';
+
+  @override
+  String filesReplaceQuestion(String name) {
+    return '«$name» ya existe. ¿Reemplazarlo?';
+  }
+
+  @override
+  String get filesReplace => 'Reemplazar';
+
+  @override
   String get markdownImageLoadFailed => 'No se pudo cargar la imagen';
 
   @override

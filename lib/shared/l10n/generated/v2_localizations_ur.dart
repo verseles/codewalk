@@ -3721,6 +3721,22 @@ class V2LocalizationsUr extends V2Localizations {
   String get filesExportContinue => 'جاری رکھیں';
 
   @override
+  String get filesIncompatible =>
+      'یہ سرور یہ فائل نہیں بھیج سکتا۔ ہو سکتا ہے یہ اتنا پرانا ہو کہ فائلوں کا سائز نہ بتا سکے۔';
+
+  @override
+  String get filesShareTooLarge =>
+      'یہ فائل شیئر کرنے کے لیے بہت بڑی ہے۔ اس کے بجائے اسے ڈیوائس پر محفوظ کریں۔';
+
+  @override
+  String filesReplaceQuestion(String name) {
+    return '“$name” پہلے سے موجود ہے۔ اسے تبدیل کریں؟';
+  }
+
+  @override
+  String get filesReplace => 'تبدیل کریں';
+
+  @override
   String get markdownImageLoadFailed => 'تصویر لوڈ نہیں ہو سکی';
 
   @override

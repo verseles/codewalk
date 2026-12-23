@@ -6,6 +6,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   audioplayers_windows
   connectivity_plus
   dynamic_color
+  file_selector_windows
   flutter_secure_storage_windows
   geolocator_windows
   screen_retriever_windows

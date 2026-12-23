@@ -6508,6 +6508,30 @@ abstract class V2Localizations {
   /// **'Continue'**
   String get filesExportContinue;
 
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'This server cannot send this file. It may be too old to report file sizes.'**
+  String get filesIncompatible;
+
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too large to share. Save it to the device instead.'**
+  String get filesShareTooLarge;
+
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” already exists. Replace it?'**
+  String filesReplaceQuestion(String name);
+
+  /// Saving, sharing and opening a project file outside the app (#692)
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get filesReplace;
+
   /// Markdown images in timeline (#561)
   ///
   /// In en, this message translates to:

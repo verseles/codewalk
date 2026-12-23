@@ -3717,6 +3717,22 @@ class V2LocalizationsBn extends V2Localizations {
   String get filesExportContinue => 'চালিয়ে যান';
 
   @override
+  String get filesIncompatible =>
+      'এই সার্ভার এই ফাইলটি পাঠাতে পারে না। এটি হয়তো এত পুরোনো যে ফাইলের আকার জানাতে পারে না।';
+
+  @override
+  String get filesShareTooLarge =>
+      'এই ফাইলটি শেয়ার করার জন্য খুব বড়। এর বদলে ডিভাইসে সংরক্ষণ করুন।';
+
+  @override
+  String filesReplaceQuestion(String name) {
+    return '“$name” আগে থেকেই আছে। প্রতিস্থাপন করবেন?';
+  }
+
+  @override
+  String get filesReplace => 'প্রতিস্থাপন করুন';
+
+  @override
   String get markdownImageLoadFailed => 'ছবি লোড করা যায়নি';
 
   @override

@@ -3513,6 +3513,20 @@ class V2LocalizationsZh extends V2Localizations {
   String get filesExportContinue => '继续';
 
   @override
+  String get filesIncompatible => '此服务器无法发送此文件。它可能版本过旧，无法报告文件大小。';
+
+  @override
+  String get filesShareTooLarge => '此文件太大，无法分享。请改为保存到设备。';
+
+  @override
+  String filesReplaceQuestion(String name) {
+    return '“$name”已存在。要替换吗？';
+  }
+
+  @override
+  String get filesReplace => '替换';
+
+  @override
   String get markdownImageLoadFailed => '无法加载图片';
 
   @override

@@ -157,6 +157,8 @@ class _ProjectFileMarkdownViewState extends State<ProjectFileMarkdownView> {
   );
 
   void _open(String href) {
+    // A place in this same document: there is nowhere to go yet (#689).
+    if (href.trimLeft().startsWith('#')) return;
     final link = projectDocumentLink(widget.files.root, _folder, href);
     if (link == null) {
       // A web or mail address opens outside; anything else is refused there.

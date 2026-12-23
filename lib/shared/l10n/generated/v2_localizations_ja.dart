@@ -3569,6 +3569,21 @@ class V2LocalizationsJa extends V2Localizations {
   String get filesExportContinue => '続ける';
 
   @override
+  String get filesIncompatible =>
+      'このサーバーはこのファイルを送信できません。ファイルサイズを通知できない古いバージョンの可能性があります。';
+
+  @override
+  String get filesShareTooLarge => 'このファイルは大きすぎて共有できません。代わりにデバイスに保存してください。';
+
+  @override
+  String filesReplaceQuestion(String name) {
+    return '「$name」は既に存在します。置き換えますか？';
+  }
+
+  @override
+  String get filesReplace => '置き換える';
+
+  @override
   String get markdownImageLoadFailed => '画像を読み込めませんでした';
 
   @override

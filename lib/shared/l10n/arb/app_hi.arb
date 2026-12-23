@@ -2825,6 +2825,18 @@
   "filesNoAppToOpen": "इस डिवाइस पर कोई ऐप यह फ़ाइल नहीं खोल सकता",
   "filesExportUnsaved": "इस फ़ाइल में असहेजे बदलाव हैं। सिर्फ़ सहेजा गया संस्करण कॉपी होगा।",
   "filesExportContinue": "जारी रखें",
+  "filesIncompatible": "यह सर्वर यह फ़ाइल नहीं भेज सकता। हो सकता है यह इतना पुराना हो कि फ़ाइलों का आकार न बता सके।",
+  "filesShareTooLarge": "यह फ़ाइल शेयर करने के लिए बहुत बड़ी है। इसके बजाय इसे डिवाइस पर सहेजें।",
+  "filesReplaceQuestion": "“{name}” पहले से मौजूद है। इसे बदलें?",
+  "@filesReplaceQuestion": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesReplace": "बदलें",
   "markdownImageLoadFailed": "इमेज लोड नहीं हो सकी",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

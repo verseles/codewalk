@@ -6,6 +6,21 @@ import 'package:codewalk/shared/media/file_export.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// A copy whose reading breaks after its first bytes.
+final class _BrokenFile extends Fake implements File {
+  _BrokenFile(this.path);
+  @override
+  final String path;
+  @override
+  Uri get uri => Uri.file(path);
+  @override
+  Stream<List<int>> openRead([int? start, int? end]) async* {
+    yield [9, 9];
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    throw const FileSystemException('lost');
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory temp;
@@ -19,7 +34,7 @@ void main() {
 
   NativeFileExport port(
     String platform, {
-    Future<Uri?> Function(String name)? pickTarget,
+    Future<String?> Function(String name)? pickTarget,
     Future<bool> Function(Uri uri)? launch,
   }) => NativeFileExport(
     platform: platform,
@@ -95,7 +110,7 @@ void main() {
       'linux',
       pickTarget: (name) async {
         offered = name;
-        return target.uri;
+        return target.path;
       },
     );
     final copy = await receive(linux);
@@ -105,6 +120,7 @@ void main() {
     );
     expect(offered, 'a.pdf');
     expect(await target.readAsBytes(), [1, 2, 3]);
+    expect(target.parent.listSync().whereType<File>(), hasLength(1));
     final dismissed = port('linux', pickTarget: (_) async => null);
     expect(
       await dismissed.deliver(copy, FileExportAction.save),
@@ -112,12 +128,134 @@ void main() {
     );
     final denied = port(
       'linux',
-      pickTarget: (_) async => Uri.file('${temp.path}/none/a.pdf'),
+      pickTarget: (_) async => '${temp.path}/none/a.pdf',
     );
     expect(
       await denied.deliver(copy, FileExportAction.save),
       FileExportOutcome.failed,
     );
+  });
+
+  group('a save over an existing file', () {
+    late Directory chosen;
+    late File target;
+    setUp(() {
+      chosen = Directory('${temp.path}/chosen')..createSync();
+      target = File('${chosen.path}/a.pdf')..writeAsStringSync('original');
+      addTearDown(() => Process.runSync('chmod', ['755', chosen.path]));
+    });
+    NativeFileExport saving({String platform = 'macos'}) =>
+        port(platform, pickTarget: (_) async => target.path);
+
+    test('keeps it when the copy fails midway', () async {
+      final broken = StagedFile(_BrokenFile('${temp.path}/a.pdf'));
+      expect(
+        await saving().deliver(broken, FileExportAction.save),
+        FileExportOutcome.failed,
+      );
+      expect(target.readAsStringSync(), 'original');
+      expect(chosen.listSync(), hasLength(1));
+    });
+
+    test('takes its place once whole, through a link too', () async {
+      final link = Link('${temp.path}/link.pdf')..createSync(target.path);
+      final linked = port('macos', pickTarget: (_) async => link.path);
+      final copy = await receive(linked);
+      expect(
+        await linked.deliver(copy, FileExportAction.save),
+        FileExportOutcome.saved,
+      );
+      expect(link.existsSync(), isTrue);
+      expect(target.readAsBytesSync(), [1, 2, 3]);
+      expect(chosen.listSync(), hasLength(1));
+    });
+
+    test(
+      'writes in place where nothing else may, and deletes nothing',
+      () async {
+        Process.runSync('chmod', ['555', chosen.path]);
+        final port = saving();
+        expect(
+          await port.deliver(await receive(port), FileExportAction.save),
+          FileExportOutcome.saved,
+        );
+        expect(target.readAsBytesSync(), [1, 2, 3]);
+        final broken = StagedFile(_BrokenFile('${temp.path}/a.pdf'));
+        expect(
+          await port.deliver(broken, FileExportAction.save),
+          FileExportOutcome.failed,
+        );
+        expect(target.existsSync(), isTrue);
+      },
+    );
+
+    test('asks on Linux, whose dialog does not', () async {
+      final linux = saving(platform: 'linux');
+      final copy = await receive(linux);
+      final asked = <String>[];
+      expect(
+        await linux.deliver(
+          copy,
+          FileExportAction.save,
+          confirmReplace: (name) async {
+            asked.add(name);
+            expect(target.readAsStringSync(), 'original');
+            // The dialog opens again after the first no.
+            return asked.length == 2;
+          },
+        ),
+        FileExportOutcome.saved,
+      );
+      expect(asked, ['a.pdf', 'a.pdf']);
+      expect(target.readAsBytesSync(), [1, 2, 3]);
+    });
+  });
+
+  test('a link in place of the copies folder is not followed', () async {
+    final other = Directory('${temp.path}/other')..createSync();
+    final theirs = File('${other.path}/theirs')..writeAsStringSync('x');
+    Process.runSync('touch', ['-d', '2 days ago', theirs.path]);
+    Link(copies.path).createSync(other.path);
+    await port('linux').sweep();
+    await expectLater(
+      receive(port('linux')),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(other.listSync().single.path, theirs.path);
+  });
+
+  test('Android sweeps what the share sheet copied, and shares less', () async {
+    final shared = Directory('${temp.path}/share_plus')..createSync();
+    final old = File('${shared.path}/old.pdf')..writeAsStringSync('x');
+    final recent = File('${shared.path}/new.pdf')..writeAsStringSync('x');
+    Process.runSync('touch', ['-d', '2 days ago', old.path]);
+    await port('linux').sweep();
+    expect(old.existsSync(), isTrue);
+    await port('android').sweep();
+    expect(old.existsSync(), isFalse);
+    expect(recent.existsSync(), isTrue);
+    const mib = 1024 * 1024;
+    expect(port('android').maxBytesFor(FileExportAction.share), 128 * mib);
+    expect(port('android').maxBytesFor(FileExportAction.save), 512 * mib);
+    expect(port('macos').maxBytesFor(FileExportAction.share), 2048 * mib);
+  });
+
+  test('Linux keeps its copies in the cache of this user', () async {
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async =>
+          (Directory('${temp.path}/${call.method}')..createSync()).path,
+    );
+    final copy =
+        await NativeFileExport(
+              platform: 'linux',
+            ).receive(bytes(), name: 'a.pdf', action: FileExportAction.save)
+            as StagedFile;
+    expect(copy.file.path, contains('/getApplicationCacheDirectory/'));
   });
 
   test('a desktop opens a document, never a program', () async {
@@ -166,6 +304,15 @@ void main() {
       await port(
         'linux',
         launch: (_) async => false,
+      ).deliver(document, FileExportAction.open),
+      FileExportOutcome.noApp,
+    );
+    // Linux throws when no app takes the type.
+    Future<bool> none(Uri _) => throw PlatformException(code: 'Launch Error');
+    expect(
+      await port(
+        'linux',
+        launch: none,
       ).deliver(document, FileExportAction.open),
       FileExportOutcome.noApp,
     );

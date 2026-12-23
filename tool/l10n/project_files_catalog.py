@@ -36,6 +36,10 @@ NEW_KEYS = (
     "filesNoAppToOpen",
     "filesExportUnsaved",
     "filesExportContinue",
+    "filesIncompatible",
+    "filesShareTooLarge",
+    "filesReplaceQuestion",
+    "filesReplace",
 )
 
 COPY = {
@@ -75,6 +79,10 @@ COPY = {
         "No app on this device can open this file",
         "This file has unsaved changes. Only the saved version will be copied.",
         "Continue",
+        "This server cannot send this file. It may be too old to report file sizes.",
+        "This file is too large to share. Save it to the device instead.",
+        "“{name}” already exists. Replace it?",
+        "Replace",
     ),
     "pt": (
         "Arquivos",
@@ -112,6 +120,10 @@ COPY = {
         "Nenhum app deste aparelho abre este arquivo",
         "Este arquivo tem alterações não salvas. Só a versão salva será copiada.",
         "Continuar",
+        "Este servidor não consegue enviar este arquivo. Ele pode ser antigo demais para informar o tamanho dos arquivos.",
+        "Este arquivo é grande demais para compartilhar. Salve-o no aparelho.",
+        "“{name}” já existe. Substituir?",
+        "Substituir",
     ),
     "es": (
         "Archivos",
@@ -149,6 +161,10 @@ COPY = {
         "Ninguna app de este dispositivo puede abrir este archivo",
         "Este archivo tiene cambios sin guardar. Solo se copiará la versión guardada.",
         "Continuar",
+        "Este servidor no puede enviar este archivo. Puede ser demasiado antiguo para indicar el tamaño de los archivos.",
+        "Este archivo es demasiado grande para compartirlo. Guárdalo en el dispositivo.",
+        "«{name}» ya existe. ¿Reemplazarlo?",
+        "Reemplazar",
     ),
     "fr": (
         "Fichiers",
@@ -186,6 +202,10 @@ COPY = {
         "Aucune application de cet appareil ne peut ouvrir ce fichier",
         "Ce fichier a des modifications non enregistrées. Seule la version enregistrée sera copiée.",
         "Continuer",
+        "Ce serveur ne peut pas envoyer ce fichier. Il est peut-être trop ancien pour indiquer la taille des fichiers.",
+        "Ce fichier est trop volumineux pour être partagé. Enregistrez-le plutôt sur l’appareil.",
+        "« {name} » existe déjà. Le remplacer ?",
+        "Remplacer",
     ),
     "de": (
         "Dateien",
@@ -223,6 +243,10 @@ COPY = {
         "Keine App auf diesem Gerät kann diese Datei öffnen",
         "Diese Datei hat ungespeicherte Änderungen. Nur die gespeicherte Version wird kopiert.",
         "Fortfahren",
+        "Dieser Server kann diese Datei nicht senden. Möglicherweise ist er zu alt, um Dateigrößen anzugeben.",
+        "Diese Datei ist zu groß zum Teilen. Speichere sie stattdessen auf dem Gerät.",
+        "„{name}“ existiert bereits. Ersetzen?",
+        "Ersetzen",
     ),
     "it": (
         "File",
@@ -260,6 +284,10 @@ COPY = {
         "Nessuna app su questo dispositivo può aprire questo file",
         "Questo file ha modifiche non salvate. Verrà copiata solo la versione salvata.",
         "Continua",
+        "Questo server non può inviare questo file. Potrebbe essere troppo vecchio per indicare la dimensione dei file.",
+        "Questo file è troppo grande per essere condiviso. Salvalo sul dispositivo.",
+        "“{name}” esiste già. Sostituirlo?",
+        "Sostituisci",
     ),
     "ru": (
         "Файлы",
@@ -297,6 +325,10 @@ COPY = {
         "На этом устройстве нет приложения, которое открывает этот файл",
         "В этом файле есть несохранённые изменения. Будет скопирована только сохранённая версия.",
         "Продолжить",
+        "Этот сервер не может отправить этот файл. Возможно, он слишком старый и не сообщает размеры файлов.",
+        "Этот файл слишком большой, чтобы им поделиться. Сохраните его на устройство.",
+        "«{name}» уже существует. Заменить?",
+        "Заменить",
     ),
     "ja": (
         "ファイル",
@@ -334,6 +366,10 @@ COPY = {
         "このファイルを開けるアプリがこのデバイスにありません",
         "このファイルには保存していない変更があります。保存済みの内容だけがコピーされます。",
         "続ける",
+        "このサーバーはこのファイルを送信できません。ファイルサイズを通知できない古いバージョンの可能性があります。",
+        "このファイルは大きすぎて共有できません。代わりにデバイスに保存してください。",
+        "「{name}」は既に存在します。置き換えますか？",
+        "置き換える",
     ),
     "ko": (
         "파일",
@@ -371,6 +407,10 @@ COPY = {
         "이 기기에 이 파일을 열 수 있는 앱이 없습니다",
         "이 파일에 저장하지 않은 변경 사항이 있습니다. 저장된 버전만 복사됩니다.",
         "계속",
+        "이 서버는 이 파일을 보낼 수 없습니다. 파일 크기를 알려 주지 못하는 이전 버전일 수 있습니다.",
+        "이 파일은 너무 커서 공유할 수 없습니다. 대신 기기에 저장하세요.",
+        "“{name}” 파일이 이미 있습니다. 바꿀까요?",
+        "바꾸기",
     ),
     "zh": (
         "文件",
@@ -408,6 +448,10 @@ COPY = {
         "此设备上没有可打开此文件的应用",
         "此文件有未保存的更改。只会复制已保存的版本。",
         "继续",
+        "此服务器无法发送此文件。它可能版本过旧，无法报告文件大小。",
+        "此文件太大，无法分享。请改为保存到设备。",
+        "“{name}”已存在。要替换吗？",
+        "替换",
     ),
     "ar": (
         "الملفات",
@@ -445,6 +489,10 @@ COPY = {
         "لا يوجد تطبيق على هذا الجهاز يفتح هذا الملف",
         "يحتوي هذا الملف على تغييرات غير محفوظة. ستُنسخ النسخة المحفوظة فقط.",
         "متابعة",
+        "لا يستطيع هذا الخادم إرسال هذا الملف. قد يكون أقدم من أن يبلغ عن أحجام الملفات.",
+        "هذا الملف أكبر من أن يُشارك. احفظه على الجهاز بدلًا من ذلك.",
+        "“{name}” موجود بالفعل. هل تريد استبداله؟",
+        "استبدال",
     ),
     "ur": (
         "فائلیں",
@@ -482,6 +530,10 @@ COPY = {
         "اس ڈیوائس پر کوئی ایپ یہ فائل نہیں کھول سکتی",
         "اس فائل میں غیر محفوظ تبدیلیاں ہیں۔ صرف محفوظ شدہ ورژن کاپی ہو گا۔",
         "جاری رکھیں",
+        "یہ سرور یہ فائل نہیں بھیج سکتا۔ ہو سکتا ہے یہ اتنا پرانا ہو کہ فائلوں کا سائز نہ بتا سکے۔",
+        "یہ فائل شیئر کرنے کے لیے بہت بڑی ہے۔ اس کے بجائے اسے ڈیوائس پر محفوظ کریں۔",
+        "“{name}” پہلے سے موجود ہے۔ اسے تبدیل کریں؟",
+        "تبدیل کریں",
     ),
     "hi": (
         "फ़ाइलें",
@@ -519,6 +571,10 @@ COPY = {
         "इस डिवाइस पर कोई ऐप यह फ़ाइल नहीं खोल सकता",
         "इस फ़ाइल में असहेजे बदलाव हैं। सिर्फ़ सहेजा गया संस्करण कॉपी होगा।",
         "जारी रखें",
+        "यह सर्वर यह फ़ाइल नहीं भेज सकता। हो सकता है यह इतना पुराना हो कि फ़ाइलों का आकार न बता सके।",
+        "यह फ़ाइल शेयर करने के लिए बहुत बड़ी है। इसके बजाय इसे डिवाइस पर सहेजें।",
+        "“{name}” पहले से मौजूद है। इसे बदलें?",
+        "बदलें",
     ),
     "bn": (
         "ফাইল",
@@ -556,6 +612,10 @@ COPY = {
         "এই ডিভাইসের কোনো অ্যাপ এই ফাইল খুলতে পারে না",
         "এই ফাইলে অসংরক্ষিত পরিবর্তন আছে। শুধু সংরক্ষিত সংস্করণটি কপি হবে।",
         "চালিয়ে যান",
+        "এই সার্ভার এই ফাইলটি পাঠাতে পারে না। এটি হয়তো এত পুরোনো যে ফাইলের আকার জানাতে পারে না।",
+        "এই ফাইলটি শেয়ার করার জন্য খুব বড়। এর বদলে ডিভাইসে সংরক্ষণ করুন।",
+        "“{name}” আগে থেকেই আছে। প্রতিস্থাপন করবেন?",
+        "প্রতিস্থাপন করুন",
     ),
 }
 

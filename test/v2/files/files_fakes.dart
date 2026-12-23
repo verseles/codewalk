@@ -47,6 +47,9 @@ class ProjectFake implements ProjectFiles {
   final reads = <(String, int)>[];
   final cancelled = <String>[];
 
+  /// Paths refused as by a server that tells no sizes, over this many bytes.
+  final unsized = <String, int>{};
+
   /// A read of a path here waits for its completer.
   final held = <String, Completer<void>>{};
 
@@ -102,6 +105,9 @@ class ProjectFake implements ProjectFiles {
       if (failures[path] case final failure?) {
         throw ProjectFileException(failure);
       }
+      if (unsized[path] case final most? when maxBytes > most) {
+        throw const ProjectFileException(ProjectFileFailure.incompatible);
+      }
       final bytes = contents[path];
       if (bytes == null) {
         throw const ProjectFileException(ProjectFileFailure.notFound);
@@ -121,6 +127,9 @@ class WriterFake implements ProjectFileWriter {
   WriterFake(this.files);
   final ProjectFake files;
   bool fails = false;
+
+  /// A write waits for it.
+  Completer<void>? held;
   @override
   String get root => files.root;
 
@@ -138,10 +147,13 @@ class WriterFake implements ProjectFileWriter {
         ),
       );
     }
-    files.contents[path] = bytes;
-    return _Write(
-      Future.value(ProjectFileWriteReceipt(reconciled: false, bytes: bytes)),
-    );
+    Future<ProjectFileWriteReceipt> save() async {
+      await held?.future;
+      files.contents[path] = bytes;
+      return ProjectFileWriteReceipt(reconciled: false, bytes: bytes);
+    }
+
+    return _Write(save());
   }
 }
 

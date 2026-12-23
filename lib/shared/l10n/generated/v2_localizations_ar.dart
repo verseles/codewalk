@@ -3691,6 +3691,22 @@ class V2LocalizationsAr extends V2Localizations {
   String get filesExportContinue => 'متابعة';
 
   @override
+  String get filesIncompatible =>
+      'لا يستطيع هذا الخادم إرسال هذا الملف. قد يكون أقدم من أن يبلغ عن أحجام الملفات.';
+
+  @override
+  String get filesShareTooLarge =>
+      'هذا الملف أكبر من أن يُشارك. احفظه على الجهاز بدلًا من ذلك.';
+
+  @override
+  String filesReplaceQuestion(String name) {
+    return '“$name” موجود بالفعل. هل تريد استبداله؟';
+  }
+
+  @override
+  String get filesReplace => 'استبدال';
+
+  @override
   String get markdownImageLoadFailed => 'تعذّر تحميل الصورة';
 
   @override

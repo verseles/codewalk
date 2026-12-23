@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../shared/l10n/l10n_context.dart';
 import '../../shared/media/attachment_sniff.dart';
 import '../../shared/media/audio_playback.dart';
+import '../../shared/rendering/markdown_image_source.dart';
 import '../../shared/sessions/session_project_files.dart';
 import '../../shared/widgets/audio_player_card.dart';
 import 'project_file_notice.dart';
@@ -99,13 +100,32 @@ class _ProjectFileAudioViewState extends State<ProjectFileAudioView> {
     super.dispose();
   }
 
-  Future<AudioPlayerMedia?> _load() async {
-    final read = _read = widget.files.read(
-      widget.path,
-      maxBytes: maxProjectAudioBytes,
-    );
+  Future<Uint8List> _bytes(int maxBytes) async =>
+      (await (_read = widget.files.read(
+        widget.path,
+        maxBytes: maxBytes,
+      )).result).bytes;
+
+  /// A server that tells no file sizes refuses the audio's own cap; what it
+  /// gives a picture it gives an audio too.
+  Future<Uint8List> _audioBytes() async {
     try {
-      final bytes = (await read.result).bytes;
+      return await _bytes(maxProjectAudioBytes);
+    } on ProjectFileException catch (refused) {
+      if (refused.failure != ProjectFileFailure.incompatible || !mounted) {
+        rethrow;
+      }
+      try {
+        return await _bytes(maxMarkdownImageBytes);
+      } on ProjectFileException catch (error) {
+        throw error.failure == ProjectFileFailure.tooLarge ? refused : error;
+      }
+    }
+  }
+
+  Future<AudioPlayerMedia?> _load() async {
+    try {
+      final bytes = await _audioBytes();
       final mime = projectAudioMime(_name, bytes);
       return mime == null ? null : (bytes: bytes, mimeType: mime);
     } on Object catch (error) {
@@ -133,7 +153,7 @@ class _ProjectFileAudioViewState extends State<ProjectFileAudioView> {
         onRetry: readMayPass(failure)
             ? () => setState(() => _failure = null)
             : null,
-        actions: widget.actions,
+        actions: failure == ProjectFileFailure.notFound ? null : widget.actions,
       );
     }
     return Center(

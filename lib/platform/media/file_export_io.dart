@@ -1,7 +1,8 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
@@ -37,7 +38,7 @@ final class NativeFileExport implements FileExportPort {
   NativeFileExport({
     String? platform,
     Future<Directory> Function()? base,
-    Future<Uri?> Function(String name)? pickTarget,
+    Future<String?> Function(String name)? pickTarget,
     Future<bool> Function(Uri uri)? launch,
   }) : _platform = platform ?? Platform.operatingSystem,
        _base = base,
@@ -52,15 +53,22 @@ final class NativeFileExport implements FileExportPort {
 
   final String _platform;
   final Future<Directory> Function()? _base;
-  final Future<Uri?> Function(String name) _pickTarget;
+  final Future<String?> Function(String name) _pickTarget;
   final Future<bool> Function(Uri uri) _launch;
 
   bool get _android => _platform == 'android';
 
-  /// `share_plus` copies a shared file again on Android's main thread, so
-  /// phones stop earlier.
+  /// `share_plus` copies a shared file again on Android's main thread, so a
+  /// share stops earlier there.
   @override
-  int get maxBytes => (_android ? 512 : 2048) * 1024 * 1024;
+  int maxBytesFor(FileExportAction action) =>
+      (!_android
+          ? 2048
+          : action == FileExportAction.share
+          ? 128
+          : 512) *
+      1024 *
+      1024;
 
   @override
   Set<FileExportAction> actionsFor(String name) => {
@@ -84,32 +92,40 @@ final class NativeFileExport implements FileExportPort {
     }
   }
 
-  Future<Directory> _copies() async {
-    // As for shared pictures: a Windows target may read the file after the
-    // call returns, from a folder that outlives the temporary one.
-    final base =
-        await (_base ??
-            (_platform == 'windows'
-                ? getApplicationSupportDirectory
-                : getTemporaryDirectory))();
-    return Directory('${base.path}${Platform.pathSeparator}$_folder');
-  }
+  /// Where copies wait: a place of this user alone. Linux's temporary folder
+  /// is everybody's, and a Windows target may read the file after the call
+  /// returns, from a folder that must outlive the temporary one.
+  Future<String> _home() async =>
+      (await (_base ??
+              switch (_platform) {
+                'windows' => getApplicationSupportDirectory,
+                'linux' => getApplicationCacheDirectory,
+                _ => getTemporaryDirectory,
+              })())
+          .path;
 
   @override
   Future<void> sweep() async {
     try {
-      final copies = await _copies();
-      if (copies.existsSync()) await _prune(copies);
+      final home = await _home();
+      await _prune(Directory('$home${Platform.pathSeparator}$_folder'));
+      // What `share_plus` copied for a target stays until the next share.
+      if (_android) await _prune(Directory('$home/share_plus'));
     } on Object {
       // Tried again before the next copy.
     }
   }
 
-  Future<void> _prune(Directory copies) async {
+  static bool _isLink(String path) =>
+      FileSystemEntity.typeSync(path, followLinks: false) ==
+      FileSystemEntityType.link;
+
+  Future<void> _prune(Directory folder) async {
+    // A link in its place is not ours: nothing behind it is touched.
+    if (_isLink(folder.path) || !folder.existsSync()) return;
     final now = DateTime.now();
     try {
-      await for (final entry in copies.list(followLinks: false)) {
-        if (entry is! Directory) continue;
+      await for (final entry in folder.list(followLinks: false)) {
         try {
           final changed = entry.statSync().modified;
           if (now.difference(changed) > _keep) {
@@ -133,9 +149,14 @@ final class NativeFileExport implements FileExportPort {
   }) async {
     StagedFile? staged;
     try {
-      final copies = await _copies();
+      await sweep();
+      final copies = Directory(
+        '${await _home()}${Platform.pathSeparator}$_folder',
+      );
+      if (_isLink(copies.path)) {
+        throw FileSystemException('Not a folder of this app', copies.path);
+      }
       await copies.create(recursive: true);
-      await _prune(copies);
       final folder = await copies.createTemp('copy-');
       final file = staged = StagedFile(
         File(
@@ -183,11 +204,12 @@ final class NativeFileExport implements FileExportPort {
     ReceivedFile file,
     FileExportAction action, {
     Rect? origin,
+    Future<bool> Function(String name)? confirmReplace,
   }) async {
     final staged = file as StagedFile;
     try {
       return switch (action) {
-        FileExportAction.save => await _save(staged),
+        FileExportAction.save => await _save(staged, confirmReplace),
         FileExportAction.share => await _share(staged, origin),
         FileExportAction.open => await _open(staged),
       };
@@ -196,7 +218,10 @@ final class NativeFileExport implements FileExportPort {
     }
   }
 
-  Future<FileExportOutcome> _save(StagedFile staged) async {
+  Future<FileExportOutcome> _save(
+    StagedFile staged,
+    Future<bool> Function(String name)? confirmReplace,
+  ) async {
     if (_android) {
       // The picker would take the whole file in memory; the bridge copies it.
       return switch (await _saveChannel.invokeMethod<String>('save', {
@@ -208,25 +233,67 @@ final class NativeFileExport implements FileExportPort {
         _ => FileExportOutcome.failed,
       };
     }
-    final target = await _pickTarget(staged.name);
-    if (target == null) return FileExportOutcome.cancelled;
-    final saved = File.fromUri(target);
-    try {
-      await _write(saved, staged.file.openRead());
-    } on Object {
-      try {
-        await saved.delete();
-      } on FileSystemException {
-        // Nothing was written there.
+    while (true) {
+      final target = await _pickTarget(staged.name);
+      if (target == null) return FileExportOutcome.cancelled;
+      final file = File(target);
+      // Only GTK's dialog replaces without asking; a no opens it again.
+      if (_platform == 'linux' &&
+          file.existsSync() &&
+          !(await confirmReplace?.call(file.uri.pathSegments.last) ?? false)) {
+        continue;
       }
-      rethrow;
+      await _place(staged.file, file);
+      return FileExportOutcome.saved;
     }
-    return FileExportOutcome.saved;
   }
 
-  /// The save dialog, which writes an empty file where the user chose.
-  static Future<Uri?> _saveDialog(String name) =>
-      FilePicker.saveFile(fileName: name, bytes: Uint8List(0));
+  /// Copies [source] over [chosen], whose present content stays until the
+  /// copy is whole: it goes to a file beside it, which then takes its name.
+  static Future<void> _place(File source, File chosen) async {
+    // Through a link the file it names is the one replaced.
+    final target = _isLink(chosen.path)
+        ? File(await chosen.resolveSymbolicLinks())
+        : chosen;
+    final tag = Random.secure().nextInt(1 << 32).toRadixString(16);
+    final part = File(
+      '${target.parent.path}${Platform.pathSeparator}.codewalk-$tag.part',
+    );
+    try {
+      await part.create(exclusive: true);
+    } on PathAccessException {
+      // macOS's sandbox grants the chosen path alone.
+      final had = target.existsSync();
+      try {
+        await _write(target, source.openRead());
+      } on Object {
+        if (!had) await _remove(target);
+        rethrow;
+      }
+      return;
+    }
+    try {
+      await _write(part, source.openRead());
+      await part.rename(target.path);
+    } on Object {
+      await _remove(part);
+      rethrow;
+    }
+  }
+
+  static Future<void> _remove(File file) async {
+    try {
+      await file.delete();
+    } on FileSystemException {
+      // Never made, or held by another process.
+    }
+  }
+
+  /// The system's save dialog, which only names a place and writes nothing.
+  static Future<String?> _saveDialog(String name) async =>
+      (await FileSelectorPlatform.instance.getSaveLocation(
+        options: SaveDialogOptions(suggestedName: name),
+      ))?.path;
 
   Future<FileExportOutcome> _share(StagedFile staged, Rect? origin) async {
     // The file alone, as a shared picture: no text a target could take
@@ -256,8 +323,14 @@ final class NativeFileExport implements FileExportPort {
     }
     // Asked again of the name the system will see.
     if (!desktopMayOpen(staged.name)) return FileExportOutcome.failed;
-    return await _launch(Uri.file(staged.file.path))
-        ? FileExportOutcome.handed
-        : FileExportOutcome.noApp;
+    try {
+      return await _launch(Uri.file(staged.file.path))
+          ? FileExportOutcome.handed
+          : FileExportOutcome.noApp;
+    } on PlatformException {
+      // How Linux says that no app takes this type.
+      if (_platform == 'linux') return FileExportOutcome.noApp;
+      rethrow;
+    }
   }
 }

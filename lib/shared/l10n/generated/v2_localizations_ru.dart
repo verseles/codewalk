@@ -3753,6 +3753,22 @@ class V2LocalizationsRu extends V2Localizations {
   String get filesExportContinue => 'Продолжить';
 
   @override
+  String get filesIncompatible =>
+      'Этот сервер не может отправить этот файл. Возможно, он слишком старый и не сообщает размеры файлов.';
+
+  @override
+  String get filesShareTooLarge =>
+      'Этот файл слишком большой, чтобы им поделиться. Сохраните его на устройство.';
+
+  @override
+  String filesReplaceQuestion(String name) {
+    return '«$name» уже существует. Заменить?';
+  }
+
+  @override
+  String get filesReplace => 'Заменить';
+
+  @override
   String get markdownImageLoadFailed => 'Не удалось загрузить изображение';
 
   @override

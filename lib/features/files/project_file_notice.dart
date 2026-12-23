@@ -10,6 +10,7 @@ String readFailureText(V2Localizations l, ProjectFileFailure failure) =>
     switch (failure) {
       ProjectFileFailure.tooLarge => l.filesTooLarge,
       ProjectFileFailure.notFound => l.filesNotFound,
+      ProjectFileFailure.incompatible => l.filesIncompatible,
       _ => l.filesReadFailed,
     };
 
@@ -17,6 +18,7 @@ String readFailureText(V2Localizations l, ProjectFileFailure failure) =>
 bool readMayPass(ProjectFileFailure failure) => switch (failure) {
   ProjectFileFailure.notFound ||
   ProjectFileFailure.tooLarge ||
+  ProjectFileFailure.incompatible ||
   ProjectFileFailure.invalid => false,
   _ => true,
 };

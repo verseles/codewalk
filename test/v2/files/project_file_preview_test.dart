@@ -278,6 +278,57 @@ void main() {
     });
   }
 
+  testWidgets('a place in the same document goes nowhere, in silence', (
+    tester,
+  ) async {
+    useWindow(tester);
+    final files = ProjectFake({'README.md': '[below](#usage)'});
+    await openFrom(
+      tester,
+      (context) => showProjectFiles(context, files, file: 'README.md'),
+    );
+    await _tapLink(tester, 'below');
+    expect(find.byType(SnackBar), findsNothing);
+    expect(files.reads, hasLength(1));
+  });
+
+  testWidgets('a folder link deeper than any tree is refused', (tester) async {
+    useWindow(tester, size: _compact);
+    final files = ProjectFake({'README.md': '[deep](${'a/' * 5000})'});
+    await openFrom(
+      tester,
+      (context) => showProjectFiles(context, files, file: 'README.md'),
+    );
+    await _tapLink(tester, 'deep');
+    expect(find.text(_l.chatMessageUnableToOpenLink), findsOneWidget);
+    // The document stays open: nothing was shown in its place.
+    expect(_formatted, findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets('a formatted file builds no source until it is shown', (
+    tester,
+  ) async {
+    useWindow(tester);
+    final files = ProjectFake({'README.md': '# Hello'});
+    await openFrom(
+      tester,
+      (context) => showProjectFiles(
+        context,
+        files,
+        file: 'README.md',
+        writer: WriterFake(files),
+        writesEnabled: true,
+      ),
+    );
+    final source = find.byType(ProjectFileEditor, skipOffstage: false);
+    expect(_formatted, findsOneWidget);
+    expect(source, findsNothing);
+    await tester.tap(_toggle);
+    await tester.pumpAndSettle();
+    expect(source, findsOneWidget);
+  });
+
   testWidgets('its pictures come from its folder and never from a host', (
     tester,
   ) async {

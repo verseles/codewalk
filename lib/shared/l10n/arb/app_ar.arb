@@ -2824,6 +2824,18 @@
   "filesNoAppToOpen": "لا يوجد تطبيق على هذا الجهاز يفتح هذا الملف",
   "filesExportUnsaved": "يحتوي هذا الملف على تغييرات غير محفوظة. ستُنسخ النسخة المحفوظة فقط.",
   "filesExportContinue": "متابعة",
+  "filesIncompatible": "لا يستطيع هذا الخادم إرسال هذا الملف. قد يكون أقدم من أن يبلغ عن أحجام الملفات.",
+  "filesShareTooLarge": "هذا الملف أكبر من أن يُشارك. احفظه على الجهاز بدلًا من ذلك.",
+  "filesReplaceQuestion": "“{name}” موجود بالفعل. هل تريد استبداله؟",
+  "@filesReplaceQuestion": {
+    "description": "Saving, sharing and opening a project file outside the app (#692)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesReplace": "استبدال",
   "markdownImageLoadFailed": "تعذّر تحميل الصورة",
   "@markdownImageLoadFailed": {
     "description": "Markdown images in timeline (#561)"

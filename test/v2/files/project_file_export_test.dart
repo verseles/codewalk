@@ -9,6 +9,7 @@ import 'package:codewalk/shared/media/file_export.dart';
 import 'package:codewalk/shared/rendering/file_path_markdown.dart';
 import 'package:codewalk/shared/rendering/markdown_content.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -80,8 +81,13 @@ class _Port implements FileExportPort {
   Set<FileExportAction> actions = FileExportAction.values.toSet();
   final copies = <_Copy>[];
   final delivered = <FileExportAction>[];
+
+  /// A file that is there already, and what the user answered about it.
+  String? replaces;
+  bool? replaced;
   @override
-  int get maxBytes => 1000 * 1024 * 1024;
+  int maxBytesFor(FileExportAction action) =>
+      (action == FileExportAction.share ? 50 : 1000) * 1024 * 1024;
   @override
   Set<FileExportAction> actionsFor(String name) => actions;
   @override
@@ -109,8 +115,10 @@ class _Port implements FileExportPort {
     ReceivedFile file,
     FileExportAction action, {
     Rect? origin,
+    Future<bool> Function(String name)? confirmReplace,
   }) async {
     delivered.add(action);
+    if (replaces case final name?) replaced = await confirmReplace!(name);
     return outcome;
   }
 }
@@ -173,7 +181,7 @@ void main() {
     await open(tester, file: 'a.bin');
     await start(tester, FileExportAction.save);
     expect(_dialog, findsOneWidget);
-    expect(files.asked, [('a.bin', port.maxBytes)]);
+    expect(files.asked, [('a.bin', port.maxBytesFor(FileExportAction.save))]);
     files.bytes.add([1]);
     await tester.pump();
     await tester.pump();
@@ -221,11 +229,17 @@ void main() {
       if (text != null) expect(find.text(text), findsOneWidget);
       await tester.pumpAndSettle(const Duration(seconds: 5));
     }
+    // A sheet may report no choice while its target still reads the copy.
+    port.outcome = FileExportOutcome.cancelled;
+    await start(tester, FileExportAction.share);
+    await finish(tester);
+    expect(port.copies.last.discards, 0);
     for (final (failure, text) in [
       (ProjectFileFailure.notFound, _l.filesNotFound),
       (ProjectFileFailure.tooLarge, _l.filesExportTooLarge),
-      (ProjectFileFailure.stale, _l.filesStale),
-      (ProjectFileFailure.incompatible, _l.filesExportFailed),
+      // The conversation reopens or is offline: it moved nowhere.
+      (ProjectFileFailure.stale, _l.filesExportFailed),
+      (ProjectFileFailure.incompatible, _l.filesIncompatible),
     ]) {
       files.fails = ProjectFileException(failure);
       await start(tester, FileExportAction.save);
@@ -282,7 +296,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('files-export-continue')));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(files.asked.last, ('a.bin', port.maxBytes));
+    expect(files.asked.last, (
+      'a.bin',
+      port.maxBytesFor(FileExportAction.save),
+    ));
     await finish(tester);
     expect(port.delivered, [FileExportAction.save]);
 
@@ -317,11 +334,72 @@ void main() {
     expect(files.stopped, isNotEmpty);
     expect(port.delivered, isEmpty);
     expect(find.byKey(const ValueKey('files-more')), findsNothing);
+    expect(find.byType(ProjectFilesView), findsOneWidget);
+  });
+
+  testWidgets('it closes its own dialog, not one opened over it', (
+    tester,
+  ) async {
+    final owner = ValueNotifier(0);
+    addTearDown(owner.dispose);
+    ProjectFiles current = files;
+    await open(tester, file: 'a.bin', owner: owner, current: () => current);
+    await start(tester, FileExportAction.save);
+    unawaited(
+      showDialog<void>(
+        context: tester.element(_dialog),
+        builder: (_) => const AlertDialog(title: Text('over it')),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    current = _Exporting({});
+    owner.value++;
+    await tester.pumpAndSettle();
+    expect(_dialog, findsNothing);
+    expect(find.text('over it'), findsOneWidget);
+  });
+
+  testWidgets('a share over its own limit points to saving', (tester) async {
+    await open(tester, file: 'a.bin');
+    for (final (mib, action, text) in [
+      (60, FileExportAction.share, _l.filesShareTooLarge),
+      (2000, FileExportAction.share, _l.filesExportTooLarge),
+      (2000, FileExportAction.save, _l.filesExportTooLarge),
+    ]) {
+      files.size = mib * 1024 * 1024;
+      await start(tester, action);
+      await tester.pumpAndSettle();
+      expect(find.text(text), findsOneWidget, reason: '$mib $action');
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    }
+  });
+
+  testWidgets('replacing a file is asked where the system does not', (
+    tester,
+  ) async {
+    await open(tester, file: 'a.bin');
+    for (final (key, answer) in [
+      ('files-export-replace-no', false),
+      ('files-export-replace-yes', true),
+    ]) {
+      port.replaces = 'a.bin';
+      await start(tester, FileExportAction.save);
+      await finish(tester);
+      expect(find.text(_l.filesReplaceQuestion('a.bin')), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+      expect(port.replaced, answer);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    }
   });
 
   group('unsaved edits', () {
-    Future<void> edit(WidgetTester tester, {required bool autosave}) async {
-      final writer = WriterFake(files);
+    Future<void> edit(
+      WidgetTester tester, {
+      required bool autosave,
+      Completer<void>? held,
+    }) async {
+      final writer = WriterFake(files)..held = held;
       files.put('c.txt', 'old');
       await open(tester, file: 'c.txt', writer: writer, autosave: autosave);
       await tester.enterText(
@@ -359,6 +437,30 @@ void main() {
       expect(files.asked, hasLength(1));
       await finish(tester);
     });
+
+    testWidgets('a second pick while they are saved starts nothing', (
+      tester,
+    ) async {
+      final held = Completer<void>();
+      await edit(tester, autosave: true, held: held);
+      // The save under way keeps its bar moving, so nothing settles here.
+      for (var pick = 0; pick < 2; pick++) {
+        await tester.tap(find.byKey(const ValueKey('files-more')));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.tap(_action(FileExportAction.save));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(_dialog, findsNothing);
+      held.complete();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(files.asked, hasLength(1));
+      expect(_dialog, findsOneWidget);
+      await finish(tester);
+      expect(_dialog, findsNothing);
+    });
   });
 
   testWidgets('a file that is not shown offers its actions in place', (
@@ -372,6 +474,23 @@ void main() {
     port.outcome = FileExportOutcome.handed;
     await finish(tester);
     expect(port.delivered, [FileExportAction.share]);
+  });
+
+  testWidgets('a picture whose read failed can still be copied', (
+    tester,
+  ) async {
+    files
+      ..put('p.png', pngBytes)
+      ..put('gone.png', pngBytes)
+      ..failures['p.png'] = ProjectFileFailure.unavailable
+      ..failures['gone.png'] = ProjectFileFailure.notFound;
+    await open(tester, file: 'p.png');
+    expect(find.text(_l.filesReadFailed), findsOneWidget);
+    expect(find.byKey(const ValueKey('files-notice-save')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('files-entry-gone.png')));
+    await tester.pumpAndSettle();
+    expect(find.text(_l.filesNotFound), findsOneWidget);
+    expect(find.byKey(const ValueKey('files-notice-save')), findsNothing);
   });
 
   testWidgets('file rows open the menu, folders do not', (tester) async {
@@ -410,8 +529,15 @@ void main() {
   group('file links', () {
     final link = find.byType(FilePathLink);
 
-    Future<List<String>> show(WidgetTester tester) async {
+    Future<List<String>> show(
+      WidgetTester tester, {
+      ValueListenable<bool>? shown,
+    }) async {
       final opened = <String>[];
+      final text = MarkdownContent(
+        source: 'The report is docs/b.pdf now',
+        onFile: (file) => opened.add(file.path),
+      );
       await tester.pumpWidget(
         Provider<FileExportPort?>.value(
           value: port,
@@ -421,10 +547,13 @@ void main() {
               body: SelectionArea(
                 child: ProjectFileLinkScope(
                   files: files,
-                  child: MarkdownContent(
-                    source: 'The report is docs/b.pdf now',
-                    onFile: (file) => opened.add(file.path),
-                  ),
+                  child: shown == null
+                      ? text
+                      : ValueListenableBuilder(
+                          valueListenable: shown,
+                          builder: (_, shown, _) =>
+                              shown ? text : const SizedBox.shrink(),
+                        ),
                 ),
               ),
             ),
@@ -452,6 +581,25 @@ void main() {
       expect(find.text(_l.filesSavedToDevice), findsOneWidget);
       expect(tester.takeException(), isNull);
       semantics.dispose();
+    });
+
+    testWidgets('the picked action runs though the link is gone', (
+      tester,
+    ) async {
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      await show(tester, shown: shown);
+      await tester.longPress(link);
+      await tester.pumpAndSettle();
+      shown.value = false;
+      await tester.pumpAndSettle();
+      expect(link, findsNothing);
+      await tester.tap(_action(FileExportAction.save));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(files.asked.single.$1, 'docs/b.pdf');
+      await finish(tester);
+      expect(find.text(_l.filesSavedToDevice), findsOneWidget);
     });
 
     testWidgets('a held right click opens the menu alone', (tester) async {
