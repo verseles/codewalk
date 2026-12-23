@@ -723,7 +723,10 @@ void main() {
       final source = rig.sources.single;
       source.respond([source.row('1')]);
       await read;
-      await settle();
+      // The feed's first re-read, which a loaded machine starts later.
+      for (var i = 0; i < 500 && source.tasks.length < 2; i++) {
+        await settle();
+      }
       source.respond([source.row('1')]);
       await settle();
       // The feed connects and drops at once, without ending (#467).
