@@ -597,10 +597,14 @@
     {
       "at": "2026-12-23T13:47:36Z",
       "text": "13:55 UTC. 658 r2 em curso (a9e946376, goldens conferidos por mim: cabecalho agora no topo, sem faixa vazia). arquivos 26ccc4778: r2 em curso, CI; ENTREGA: juntar ao main, push, ensaio `gh workflow run release.yml --ref main -f dry_run_version=2.60.0` (pacotes file_selector novos nas 3 plataformas de mesa), so depois a tag. 670 r1 julgado: 11 correcoes com o senior a815560b, depois r2. Residual da 670 para o relatorio: renomear por OUTRO cliente na janela do primeiro titulo pode ser trocado."
+    },
+    {
+      "at": "2026-12-23T13:52:35Z",
+      "text": "14:05 UTC. v2.53.0 PUBLICADA NA FILA (#683, #681; issues fechadas). 658 a9e946376: gate completo VERDE no neo; r2 em curso. 668 FINAL 93ca594c7: diff conferido, gate e CI em curso -> v2.54.0 (notas plans/668/notes-release.md, issue 668). 678 32a80eeb2: r2 em curso (obrigatorio, defeito critico corrigido), gate na fila. flaky: 8 ajustes com ad165a35, sem r2. 670: 11 correcoes com a815560b, depois r2. arquivos 26ccc4778: r2 em curso. precisa: handoff fechado, falta so o dissent do opus-max."
     }
   ],
-  "generation": 50,
-  "next_action": "cwland limites 2.53.0 quando native check ou CI passar; 668 acabamentos; flaky falta opus-max; dissents do bloco precisa",
+  "generation": 52,
+  "next_action": "cwland i668 2.54.0 quando o gate passar; julgar r2 da 658, 678 e arquivos",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -631,7 +635,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-23T13:47:36Z",
+  "updated_at": "2026-12-23T13:52:35Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
@@ -666,6 +670,13 @@
       "check": "v2.52.0 (#659, #669)",
       "criterion": null,
       "evidence": "Review: 5 pediram correcao, 9 correcoes aplicadas com testes que falham sem elas; CI do GitHub em cw-gate-ditado: shards 0-3, quality, web e native checks verdes",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-23T13:52:33Z",
+      "check": "v2.53.0 (#683, #681)",
+      "criterion": null,
+      "evidence": "Review 6/6, 6 ajustes; no neo: make check completo (259 s) e v2-native-check verdes em 07c12a312; CI: 4 shards, quality e web verdes",
       "outcome": "pass"
     }
   ]
