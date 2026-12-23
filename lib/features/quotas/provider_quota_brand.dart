@@ -31,18 +31,6 @@ Color providerQuotaColor(ColorScheme scheme, QuotaProvider provider) {
   };
 }
 
-/// Named constants only, so the icon font stays tree-shaken (ADR-068). Null
-/// is Codex, whose mark the package does not have.
-IconData? _glyph(QuotaProvider provider) => switch (provider) {
-  QuotaProvider.chatGpt => null,
-  QuotaProvider.githubCopilot => SimpleIcons.githubcopilot,
-  QuotaProvider.openRouter => SimpleIcons.openrouter,
-  QuotaProvider.deepSeek => SimpleIcons.deepseek,
-  QuotaProvider.anthropic => SimpleIcons.claudecode,
-  QuotaProvider.openCodeGo || QuotaProvider.openCodeZen => SimpleIcons.opencode,
-  QuotaProvider.gemini => SimpleIcons.googlegemini,
-};
-
 /// The logo of a service, beside its name, growing with the text. It says
 /// nothing to a screen reader: the name does.
 class ProviderQuotaLogo extends StatelessWidget {
@@ -60,13 +48,22 @@ class ProviderQuotaLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final side = MediaQuery.textScalerOf(context).scale(size);
-    final glyph = _glyph(provider);
-    return glyph == null
-        ? CustomPaint(
-            size: Size.square(side),
-            painter: _OpenAiMarkPainter(color),
-          )
-        : Icon(glyph, size: side, color: color);
+    // Named constants only, so the icon font stays tree-shaken (ADR-068).
+    Widget icon(IconData glyph) => Icon(glyph, size: side, color: color);
+    return switch (provider) {
+      // The package does not have OpenAI's mark.
+      QuotaProvider.chatGpt => CustomPaint(
+        size: Size.square(side),
+        painter: _OpenAiMarkPainter(color),
+      ),
+      QuotaProvider.githubCopilot => icon(SimpleIcons.githubcopilot),
+      QuotaProvider.openRouter => icon(SimpleIcons.openrouter),
+      QuotaProvider.deepSeek => icon(SimpleIcons.deepseek),
+      QuotaProvider.anthropic => icon(SimpleIcons.claudecode),
+      QuotaProvider.openCodeGo ||
+      QuotaProvider.openCodeZen => icon(SimpleIcons.opencode),
+      QuotaProvider.gemini => icon(SimpleIcons.googlegemini),
+    };
   }
 }
 
