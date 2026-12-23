@@ -2,6 +2,13 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.56.0 - 2026-12-23
+
+### Conversations
+
+- **Long conversations stay light:** in a conversation that has been going for a long time, the app keeps only the newest messages ready and puts the older ones away. Scroll up, search or go to the first message and they come back at once, without asking the server and without moving what you are reading.
+- **Faster return to a long conversation:** going back to a tab with hundreds of steps takes about a tenth of the time it took before, and conversations with many commands keep up better while the agent writes.
+
 ## v2.55.0 - 2026-12-23
 
 > 📣 Open, save and share the files your agent makes: pictures, audio, PDFs, spreadsheets, APKs and any other file of the project.
