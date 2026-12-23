@@ -2,6 +2,13 @@
 
 Release notes for tagged CodeWalk versions. GitHub Issues remain the canonical tracker for planned work and acceptance criteria.
 
+## v2.53.0 - 2026-12-23
+
+### Limits and quotas
+
+- **When you can use it again:** when a usage limit stops the agent, the card now says the day and time it is released, in your time zone, as soon as OpenCode tells it.
+- **OpenCode Go in the quota panel:** if you connected with your OpenCode account, without pasting a key, the panel shows your Go plan too: the 5-hour, weekly and monthly use. It needs a recent OpenCode server, and it is a route OpenCode still calls experimental: if it changes, the panel says that it could not read it.
+
 ## v2.52.0 - 2026-12-23
 
 > 📣 Send a dictated message without touching the screen: finish with a word you chose, such as "over" or "pode enviar", and it goes after a 3-second countdown you can cancel.
