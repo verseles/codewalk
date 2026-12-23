@@ -18,12 +18,14 @@ InteractionRequest _formRequest(
   DomainOwner? owner,
   String? title,
   required FormSpec form,
+  Map<String, Object?>? subject,
 }) => InteractionRequest(
   id: InteractionId(id),
   owner: owner ?? SessionOwner(ref),
   kind: const OpenValue.known(InteractionKind.form),
   title: title ?? 'Survey Form',
   form: form,
+  subject: subject == null ? null : CanonicalValue(subject),
 );
 
 void main() {
@@ -424,6 +426,65 @@ void main() {
         find.descendant(of: secretFieldFinder, matching: find.byType(EditableText)),
       );
       expect(editableAfter.obscureText, isFalse);
+    });
+
+    testWidgets('an approval without fields shows what it runs with', (
+      tester,
+    ) async {
+      final l10n = V2LocalizationsEn();
+      final input = {'to': 'a@example.com', 'token': 'hunter2'};
+      await open([
+        _formRequest(
+          ref,
+          'mcp',
+          title: 'Allow mail\n\nto send?',
+          form: FormSpec(fields: const []),
+          subject: {'input': input, 'partial': true},
+        ),
+      ]);
+      await pump(tester);
+      expect(find.text('Allow mail to send?'), findsOneWidget);
+      expect(
+        find.text('{\n  "to": "a@example.com",\n  "token": "[redacted]"\n}'),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.livePermissionPartial), findsOneWidget);
+      expect(find.text(l10n.livePermissionRedacted), findsOneWidget);
+      expect(find.byKey(const ValueKey('form-submit-mcp')), findsOneWidget);
+    });
+
+    testWidgets('a question never repeats its input under its fields', (
+      tester,
+    ) async {
+      await open([
+        _formRequest(
+          ref,
+          'ask',
+          form: FormSpec(
+            fields: [
+              FormField(
+                key: 'a',
+                kind: const OpenValue.known(FormFieldKind.string),
+                title: 'Which?',
+              ),
+            ],
+          ),
+          subject: {
+            'tool': 'AskUserQuestion',
+            'input': {
+              'questions': ['Which?'],
+            },
+            'partial': true,
+          },
+        ),
+      ]);
+      await pump(tester);
+      expect(find.text('Which?'), findsOneWidget);
+      expect(find.text(V2LocalizationsEn().chatMessageToolInput), findsNothing);
+      expect(
+        find.text(V2LocalizationsEn().livePermissionPartial),
+        findsNothing,
+      );
     });
 
     testWidgets('dynamic conditional visibility toggles dependent field', (tester) async {

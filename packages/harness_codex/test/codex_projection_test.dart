@@ -223,7 +223,8 @@ void main() {
     test('a command approval offers what Codex offers, in its terms', () {
       final request = Replay('approvals', client: 'b').requests.first;
       expect(request.request.subject!.value, {
-        'resources': ['echo hi'],
+        'command': 'echo hi',
+        'resources': <Object?>[],
         'reason': 'recording',
       });
       expect(
@@ -264,6 +265,146 @@ void main() {
             't',
           ),
         );
+
+    Map<String, Object?> subjectOf(
+      String method,
+      Map<String, Object?> params,
+    ) => read(method, params)!.request.subject!.value! as Map<String, Object?>;
+
+    test('a command shows the whole line, not what Codex read of it', () {
+      const method = 'item/commandExecution/requestApproval';
+      Map<String, Object?> command(String line) => subjectOf(method, {
+        'command': line,
+        'commandActions': [
+          {'type': 'listFiles', 'command': 'ls'},
+        ],
+      });
+      expect(command("/bin/bash -lc 'ls | tee x'"), {
+        'command': 'ls | tee x',
+        'resources': <Object?>[],
+      });
+      expect(
+        command(r"bash -lc 'cd /x && echo '\''a'\'''")['command'],
+        "cd /x && echo 'a'",
+      );
+      // A program that is not the system's shell, and words after the quoted
+      // text, are part of what runs.
+      for (final line in [
+        "/tmp/x/bash -lc 'ls'",
+        "bash -lc 'ls'; rm 'x'",
+        'bash -lc "ls"',
+      ]) {
+        expect(command(line)['command'], line);
+      }
+    });
+
+    test('a command without its line says it may not be whole', () {
+      const method = 'item/commandExecution/requestApproval';
+      final subject = subjectOf(method, {
+        'commandActions': [
+          {'type': 'listFiles', 'command': 'ls'},
+          {'type': 'read', 'command': 'cat a'},
+        ],
+      });
+      expect(subject['command'], 'ls\ncat a');
+      expect(subject['partial'], isTrue);
+      expect(subjectOf(method, {}), {
+        'resources': <Object?>[],
+        'partial': true,
+      });
+      expect(
+        subjectOf(method, {'command': 'echo ${'x' * 70000}; rm -rf ~'}),
+        allOf(
+          containsPair('command', endsWith('; rm -rf ~')),
+          containsPair('partial', true),
+        ),
+      );
+    });
+
+    test('wider access names the places only the newer list holds', () {
+      final subject = subjectOf('item/permissions/requestApproval', {
+        'permissions': {
+          'fileSystem': {
+            'read': null,
+            'write': ['/a'],
+            'entries': [
+              {
+                'path': {'type': 'path', 'path': '/a'},
+                'access': 'write',
+              },
+              {
+                'path': {
+                  'type': 'special',
+                  'value': {'kind': 'root'},
+                },
+                'access': 'write',
+              },
+              {
+                'path': {'type': 'glob_pattern', 'pattern': '**/.env'},
+                'access': 'read',
+              },
+            ],
+          },
+        },
+      });
+      expect(subject, {
+        'resources': ['write: /a', 'write: {"kind":"root"}', 'read: **/.env'],
+      });
+      expect(
+        subjectOf('item/permissions/requestApproval', {
+          'permissions': {
+            'camera': {'enabled': true},
+          },
+        }),
+        containsPair('partial', true),
+      );
+      expect(subjectOf('item/fileChange/requestApproval', {'grantRoot': '/'}), {
+        'resources': ['write: /'],
+        'partial': true,
+      });
+    });
+
+    test('an MCP tool shows its arguments and is never waved through', () {
+      Map<String, Object?> ask(Object? meta) => {
+        'mode': 'form',
+        'message': 'Allow mail to run send?',
+        'requestedSchema': {
+          'type': 'object',
+          'properties': <String, Object?>{},
+        },
+        '_meta': meta,
+      };
+      final request = read(
+        'mcpServer/elicitation/request',
+        ask({
+          'codex_approval_kind': 'mcp_tool_call',
+          'tool_params': {
+            'body': 'x' * 100000,
+            'to': 'a@example.com',
+            'token': 'hunter2',
+          },
+        }),
+      )!.request;
+      expect(request.automaticChoice, isNull);
+      expect(request.kind.known, InteractionKind.form);
+      final subject = request.subject!.value! as Map<String, Object?>;
+      expect(subject['partial'], isTrue);
+      expect((subject['input']! as Map)['to'], 'a@example.com');
+      expect((subject['input']! as Map)['token'], '[redacted]');
+      for (final meta in [
+        null,
+        {'codex_approval_kind': 'mcp_tool_call'},
+        {
+          'codex_approval_kind': 'browser_auth',
+          'tool_params': {'a': 1},
+        },
+      ]) {
+        expect(
+          read('mcpServer/elicitation/request', ask(meta))!.request.subject,
+          isNull,
+        );
+      }
+    });
 
     test('a file change can be allowed, refused or stopped', () {
       final request = Replay('patch').requests.single.request;

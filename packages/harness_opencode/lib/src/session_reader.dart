@@ -1027,7 +1027,8 @@ final class OpenCodeSessionReader {
       sessionPath('permission'),
       (value) => _projected(
         () => [
-          for (final row in list(value)) openCodePendingPermission(row, ref),
+          for (final row in list(value))
+            openCodePendingPermission(row, ref, timeline: page.items),
         ],
       ),
     );

@@ -66,6 +66,19 @@ final class InteractionRequest {
   final String title;
   final List<ApprovalChoice> choices;
   final FormSpec? form;
+
+  /// What the request is about, bounded and redacted by the adapter with
+  /// `approvalInput`. Every key is optional and a card shows only those present:
+  ///
+  /// - `tool`: the name of the tool that asks.
+  /// - `command`: the whole command line it runs, never repeated in `input`.
+  /// - `input`: the other arguments of the call.
+  /// - `resources`: a list of what it reaches, such as paths or patterns.
+  /// - `reason`: why it asks, in the harness's or the model's words.
+  /// - `plan`: the text of a plan waiting for approval.
+  /// - `partial`: true when the parts above may not be the whole request.
+  ///
+  /// Other keys are the adapter's own and are never shown.
   final CanonicalValue? subject;
   final bool requiresInput;
   final bool autoApprovable;

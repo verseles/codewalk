@@ -308,6 +308,46 @@ void main() {
       });
     }
 
+    test('a request shows its command and every other argument', () {
+      final request = open('Bash', {
+        'command': 'curl -H "Authorization: Bearer abcdefghijkl" x',
+        'description': 'Not what the request is called',
+        'dangerouslyDisableSandbox': true,
+        'timeout': 5000,
+      });
+      final subject = request.subject!.value! as ClaudeJson;
+      expect(
+        subject['command'],
+        'curl -H "Authorization: Bearer [redacted]" x',
+      );
+      expect(subject['input'], {
+        'description': 'Not what the request is called',
+        'dangerouslyDisableSandbox': true,
+        'timeout': 5000,
+      });
+      expect(subject, isNot(contains('partial')));
+    });
+
+    test('a long first argument of an MCP tool hides none of the others', () {
+      final input = <String, Object?>{
+        'body': '${'x' * 100 * 1024}rm -rf ~',
+        'to': 'someone@example.com',
+        'path': '/etc/passwd',
+        'api_key': 'hunter2',
+      };
+      final request = open('mcp__mail__send', input);
+      expect(request.title, 'mcp__mail__send');
+      final subject = request.subject!.value! as ClaudeJson;
+      final shown = subject['input']! as ClaudeJson;
+      expect(shown.keys, input.keys);
+      expect(shown['to'], 'someone@example.com');
+      expect(shown['path'], '/etc/passwd');
+      expect(shown['api_key'], '[redacted]');
+      expect(shown['body'], endsWith('rm -rf ~'));
+      expect(subject['partial'], isTrue);
+      expect(subject, isNot(contains('command')));
+    });
+
     test('a plan comes with the request, whole and once', () {
       final plan = List.filled(3000, 'Step of a long plan').join('\n');
       final request = open('ExitPlanMode', {

@@ -4561,6 +4561,16 @@ class V2LocalizationsUr extends V2Localizations {
       'منصوبے کا متن نہیں پہنچا۔ آپ پھر بھی اسے منظور کر سکتے ہیں یا منصوبہ بندی جاری رکھ سکتے ہیں۔';
 
   @override
+  String get livePermissionPartial => 'ہو سکتا ہے کہ یہ پوری درخواست نہ ہو۔';
+
+  @override
+  String get livePermissionRedacted =>
+      '[redacted] کے طور پر دکھائے گئے حصے بھی چلائی جانے والی چیز میں شامل ہیں۔';
+
+  @override
+  String get livePermissionResources => 'ان پر لاگو';
+
+  @override
   String get serversNotInBrowser => 'براؤزر میں نہیں';
 
   @override

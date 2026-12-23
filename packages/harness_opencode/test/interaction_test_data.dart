@@ -33,7 +33,7 @@ Map<String, Object?> askData({
   'save': ?save,
   'metadata': {'secret': 'fake-private-metadata'},
   'source': {'type': 'tool', 'messageID': 'msg_tool', 'id': 'call_1'},
-  'message': 'fake-private-message',
+  'message': 'why it asks',
   ...fields,
 };
 

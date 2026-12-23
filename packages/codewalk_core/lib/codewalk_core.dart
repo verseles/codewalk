@@ -3,6 +3,7 @@
 /// Identity and ownership are independent of transports and native protocols.
 library;
 
+export 'src/approval_input.dart';
 export 'src/attachments.dart';
 export 'src/authentication.dart';
 export 'src/capabilities.dart';

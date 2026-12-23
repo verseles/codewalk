@@ -4554,6 +4554,16 @@ class V2LocalizationsBn extends V2Localizations {
       'পরিকল্পনার লেখা পৌঁছায়নি। আপনি তবুও এটি অনুমোদন করতে বা পরিকল্পনা চালিয়ে যেতে পারেন।';
 
   @override
+  String get livePermissionPartial => 'এটি সম্পূর্ণ অনুরোধ নাও হতে পারে।';
+
+  @override
+  String get livePermissionRedacted =>
+      '[redacted] হিসেবে দেখানো অংশগুলোও যা চালানো হবে তার মধ্যে থাকে।';
+
+  @override
+  String get livePermissionResources => 'যেখানে প্রযোজ্য';
+
+  @override
   String get serversNotInBrowser => 'ব্রাউজারে নয়';
 
   @override

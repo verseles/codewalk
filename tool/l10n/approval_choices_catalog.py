@@ -5,6 +5,7 @@ NEW_KEYS = (
     "livePermissionReject",
     "livePlanTitle", "livePlanApprove", "livePlanKeepPlanning",
     "livePlanNoteHint", "livePlanRead", "livePlanMissing",
+    "livePermissionPartial", "livePermissionRedacted", "livePermissionResources",
 )
 COPY = {
     "en": (
@@ -15,6 +16,9 @@ COPY = {
         "What should change? (optional)",
         "Read the plan",
         "The plan text did not arrive. You can still approve it or keep planning.",
+        "This may not be the whole request.",
+        "Parts shown as [redacted] are still part of what runs.",
+        "Applies to",
     ),
     "pt": (
         "Permitir nesta conversa", "Permitir isto sempre", "Rejeitar",
@@ -24,6 +28,9 @@ COPY = {
         "O que deve mudar? (opcional)",
         "Ler o plano",
         "O texto do plano não chegou. Você ainda pode aprová-lo ou continuar planejando.",
+        "Este pode não ser o pedido completo.",
+        "Os trechos [redacted] continuam fazendo parte do que será executado.",
+        "Aplica-se a",
     ),
     "es": (
         "Permitir en esta conversación", "Permitir esto siempre", "Rechazar",
@@ -33,6 +40,9 @@ COPY = {
         "¿Qué debe cambiar? (opcional)",
         "Leer el plan",
         "El texto del plan no llegó. Aún puedes aprobarlo o seguir planificando.",
+        "Puede que esta no sea la solicitud completa.",
+        "Las partes [redacted] siguen formando parte de lo que se ejecuta.",
+        "Se aplica a",
     ),
     "fr": (
         "Autoriser dans cette conversation", "Toujours autoriser ceci", "Refuser",
@@ -42,6 +52,9 @@ COPY = {
         "Que faut-il changer ? (facultatif)",
         "Lire le plan",
         "Le texte du plan n’est pas arrivé. Vous pouvez tout de même l’approuver ou continuer à planifier.",
+        "Cette demande n’est peut-être pas complète.",
+        "Les passages [redacted] font toujours partie de ce qui sera exécuté.",
+        "S’applique à",
     ),
     "de": (
         "In dieser Unterhaltung erlauben", "Dies immer erlauben", "Ablehnen",
@@ -51,6 +64,9 @@ COPY = {
         "Was soll sich ändern? (optional)",
         "Plan lesen",
         "Der Text des Plans ist nicht angekommen. Du kannst ihn trotzdem freigeben oder weiter planen.",
+        "Das ist möglicherweise nicht die ganze Anfrage.",
+        "Mit [redacted] ersetzte Teile gehören weiterhin zu dem, was ausgeführt wird.",
+        "Gilt für",
     ),
     "it": (
         "Consenti in questa conversazione", "Consenti sempre questo", "Rifiuta",
@@ -60,6 +76,9 @@ COPY = {
         "Cosa deve cambiare? (facoltativo)",
         "Leggi il piano",
         "Il testo del piano non è arrivato. Puoi comunque approvarlo o continuare a pianificare.",
+        "Questa potrebbe non essere la richiesta completa.",
+        "Le parti [redacted] fanno comunque parte di ciò che verrà eseguito.",
+        "Si applica a",
     ),
     "ru": (
         "Разрешить в этом разговоре", "Всегда разрешать это", "Отклонить",
@@ -69,6 +88,9 @@ COPY = {
         "Что изменить? (необязательно)",
         "Прочитать план",
         "Текст плана не получен. Вы всё равно можете одобрить его или продолжить планирование.",
+        "Возможно, это не весь запрос.",
+        "Фрагменты [redacted] всё равно входят в то, что будет выполнено.",
+        "Относится к",
     ),
     "ja": (
         "この会話では許可", "これを常に許可", "拒否",
@@ -78,6 +100,9 @@ COPY = {
         "変更してほしい点（任意）",
         "プランを読む",
         "プランの本文が届きませんでした。このまま承認するか、計画を続けることができます。",
+        "これは要求の全体ではない可能性があります。",
+        "[redacted] と表示された部分も、実行される内容に含まれます。",
+        "対象",
     ),
     "ko": (
         "이 대화에서 허용", "항상 허용", "거부",
@@ -87,6 +112,9 @@ COPY = {
         "무엇을 바꿔야 하나요? (선택 사항)",
         "계획 읽기",
         "계획 내용이 도착하지 않았습니다. 그래도 승인하거나 계속 계획할 수 있습니다.",
+        "이것이 요청의 전체가 아닐 수 있습니다.",
+        "[redacted]로 표시된 부분도 실행되는 내용에 포함됩니다.",
+        "적용 대상",
     ),
     "zh": (
         "在此对话中允许", "始终允许此项", "拒绝",
@@ -96,6 +124,9 @@ COPY = {
         "需要更改什么？（可选）",
         "阅读计划",
         "未收到计划内容。你仍可以批准它或继续规划。",
+        "这可能不是完整的请求。",
+        "显示为 [redacted] 的部分仍属于将要执行的内容。",
+        "适用于",
     ),
     "hi": (
         "इस बातचीत में अनुमति दें", "इसे हमेशा अनुमति दें", "अस्वीकार करें",
@@ -105,6 +136,9 @@ COPY = {
         "क्या बदलना चाहिए? (वैकल्पिक)",
         "योजना पढ़ें",
         "योजना का पाठ नहीं पहुँचा। आप फिर भी इसे स्वीकृत कर सकते हैं या योजना बनाना जारी रख सकते हैं।",
+        "हो सकता है कि यह पूरा अनुरोध न हो।",
+        "[redacted] के रूप में दिखाए गए हिस्से भी चलने वाली चीज़ का भाग हैं।",
+        "इन पर लागू",
     ),
     "bn": (
         "এই কথোপকথনে অনুমতি দিন", "এটি সবসময় অনুমতি দিন", "প্রত্যাখ্যান করুন",
@@ -114,6 +148,9 @@ COPY = {
         "কী বদলানো দরকার? (ঐচ্ছিক)",
         "পরিকল্পনা পড়ুন",
         "পরিকল্পনার লেখা পৌঁছায়নি। আপনি তবুও এটি অনুমোদন করতে বা পরিকল্পনা চালিয়ে যেতে পারেন।",
+        "এটি সম্পূর্ণ অনুরোধ নাও হতে পারে।",
+        "[redacted] হিসেবে দেখানো অংশগুলোও যা চালানো হবে তার মধ্যে থাকে।",
+        "যেখানে প্রযোজ্য",
     ),
     "ar": (
         "السماح في هذه المحادثة", "السماح بهذا دائمًا", "رفض",
@@ -123,6 +160,9 @@ COPY = {
         "ما الذي يجب تغييره؟ (اختياري)",
         "قراءة الخطة",
         "لم يصل نص الخطة. لا يزال بإمكانك الموافقة عليها أو متابعة التخطيط.",
+        "قد لا يكون هذا هو الطلب كاملًا.",
+        "الأجزاء المعروضة على شكل [redacted] تبقى جزءًا مما سيُنفَّذ.",
+        "ينطبق على",
     ),
     "ur": (
         "اس گفتگو میں اجازت دیں", "اس کی ہمیشہ اجازت دیں", "مسترد کریں",
@@ -132,5 +172,8 @@ COPY = {
         "کیا بدلنا چاہیے؟ (اختیاری)",
         "منصوبہ پڑھیں",
         "منصوبے کا متن نہیں پہنچا۔ آپ پھر بھی اسے منظور کر سکتے ہیں یا منصوبہ بندی جاری رکھ سکتے ہیں۔",
+        "ہو سکتا ہے کہ یہ پوری درخواست نہ ہو۔",
+        "[redacted] کے طور پر دکھائے گئے حصے بھی چلائی جانے والی چیز میں شامل ہیں۔",
+        "ان پر لاگو",
     ),
 }

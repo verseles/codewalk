@@ -2,6 +2,14 @@ import 'package:codewalk_core/codewalk_core.dart';
 
 import 'antigravity_projection_json.dart';
 
+/// The argument of an `execute` call that holds the whole command line.
+const _commandKey = 'CommandLine';
+
+String? _short(Object? value) => switch (nonempty(value)) {
+  final text? => approvalText(text, limit: 400).text,
+  null => null,
+};
+
 /// A canonical request and its original, type-preserving JSON-RPC ID.
 /// The canonical ID also includes the run: agy reuses "1" on restart.
 final class AntigravityInteraction {
@@ -46,25 +54,45 @@ final class AntigravityInteraction {
           );
         }
         if (choices.isEmpty) return null;
+        final raw = switch (tool['rawInput']) {
+          null || Map(isEmpty: true) => tool['args'],
+          final other => other,
+        };
+        final arguments = object(raw);
+        final command = tool['kind'] == 'execute'
+            ? nonempty(arguments[_commandKey])
+            : null;
+        final shownCommand = command == null ? null : approvalText(command);
+        final input = approvalInput(
+          command == null ? raw : ({...arguments}..remove(_commandKey)),
+        );
+        final name = nonempty(tool['name']);
+        // A command's title is the command again, cut or not.
+        final title = approvalText(
+          (command == null ? null : name) ??
+              nonempty(tool['title']) ??
+              name ??
+              'Antigravity',
+          limit: 400,
+        );
         return AntigravityInteraction._(
           id,
           InteractionRequest(
             id: key,
             owner: owner,
             kind: const OpenValue.known(InteractionKind.permission),
-            title: safeText(
-              nonempty(tool['title']) ??
-                  nonempty(tool['name']) ??
-                  'Antigravity',
-              400,
-            ),
+            title: title.text,
             choices: choices,
-            subject: safeValue({
-              'tool': tool['name'] ?? tool['kind'],
-              'toolUseId': tool['toolCallId'],
-              'input': tool['rawInput'] ?? tool['args'],
-              'locations': ?tool['locations'],
-            }, limit: 64 * 1024),
+            subject: CanonicalValue({
+              'tool': ?_short(name ?? tool['kind']),
+              'toolUseId': ?_short(tool['toolCallId']),
+              'command': ?shownCommand?.text,
+              'input': ?input.value,
+              if (tool['locations'] case final locations?)
+                'locations': approvalInput(locations).value,
+              if (input.cut || title.cut || (shownCommand?.cut ?? false))
+                'partial': true,
+            }),
             autoApprovable:
                 tool['name'] != 'ask_question' && choices.any((c) => c.allows),
           ),

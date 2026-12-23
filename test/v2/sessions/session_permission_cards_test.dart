@@ -14,6 +14,7 @@ import 'package:codewalk/shared/sessions/session_stop.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -724,24 +725,147 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('resources render as chips with an overflow marker', (
-      tester,
-    ) async {
+    testWidgets('every resource shows whole, one a line', (tester) async {
+      final long = 'src/${'deep/' * 60}last.txt';
       await open([
         _ask(
           ref,
           'per_1',
           subject: {
-            'resources': ['a', 'b', 'c', 'd', 'e', 'f'],
+            'resources': ['a', 'b', 'c', 'd', 'e', long],
           },
         ),
       ]);
       await pump(tester);
-      for (final resource in ['a', 'b', 'c', 'd', 'e']) {
-        expect(find.text(resource), findsOneWidget, reason: resource);
-      }
-      expect(find.text('+1'), findsOneWidget);
+      final text = find.text('a\nb\nc\nd\ne\n$long');
+      expect(text, findsOneWidget);
+      expect(
+        tester
+            .renderObject<RenderParagraph>(
+              find.descendant(of: text, matching: find.byType(RichText)),
+            )
+            .didExceedMaxLines,
+        isFalse,
+      );
+      expect(find.byType(Chip), findsNothing);
     });
+
+    testWidgets('a request shows the command and the arguments it runs with', (
+      tester,
+    ) async {
+      final l10n = V2LocalizationsEn();
+      await open([
+        _ask(
+          ref,
+          'per_1',
+          title: 'Make a file',
+          subject: {
+            'tool': 'Bash',
+            'command': 'touch made.txt && echo made',
+            'input': {'dangerouslyDisableSandbox': true},
+            'partial': true,
+          },
+          choices: [
+            _once(),
+            _always(['curl --token hunter2hunter2 \u202E*']),
+            _reject(),
+          ],
+        ),
+      ]);
+      await pump(tester);
+      expect(find.text('Make a file'), findsOneWidget);
+      expect(find.text('Bash'), findsOneWidget);
+      expect(find.text('touch made.txt && echo made'), findsOneWidget);
+      expect(
+        find.text('{\n  "dangerouslyDisableSandbox": true\n}'),
+        findsOneWidget,
+      );
+      expect(find.text('curl --token [redacted] ⟨U+202E⟩*'), findsOneWidget);
+      final allow = find.byKey(const ValueKey('live-permission-allow-per_1'));
+      final top = tester.getTopLeft(allow).dy;
+      for (final notice in [
+        l10n.livePermissionPartial,
+        l10n.livePermissionRedacted,
+      ]) {
+        expect(tester.getBottomLeft(find.text(notice)).dy, lessThan(top));
+      }
+      // Nothing about what is shown takes an answer away.
+      expect(tester.widget<FilledButton>(allow).onPressed, isNotNull);
+    });
+
+    testWidgets('an opened command stays open while its request does', (
+      tester,
+    ) async {
+      final command = '${'line\n' * 100}rm -rf ~';
+      InteractionRequest asked(String command) =>
+          _ask(ref, 'per_1', subject: {'command': command});
+      await open([asked(command)]);
+      await pump(tester);
+      expect(find.text(command), findsNothing);
+      expect(find.textContaining('rm -rf ~'), findsOneWidget);
+      final more = find.byKey(
+        const ValueKey('live-request-more-command-per_1'),
+      );
+      await tester.ensureVisible(more);
+      await tester.tap(more);
+      await tester.pump();
+      expect(find.text(command), findsOneWidget);
+      handle.emit(view([asked(command)], stale: true));
+      await tester.pump();
+      expect(find.text(command), findsOneWidget);
+      // The same request read again with other content shows that content.
+      handle.emit(view([asked('ls')]));
+      await tester.pump();
+      expect(find.text('ls'), findsOneWidget);
+      expect(find.text(command), findsNothing);
+    });
+
+    for (final size in [const Size(390, 844), const Size(390, 240)]) {
+      for (final locale in [const Locale('en'), const Locale('ar')]) {
+        testWidgets('a long command leaves the buttons in reach at $size in '
+            '${locale.languageCode}', (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          tester.platformDispatcher.textScaleFactorTestValue = 2;
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: locale,
+              localizationsDelegates: V2Localizations.localizationsDelegates,
+              supportedLocales: V2Localizations.supportedLocales,
+              home: SessionLivePage(controller: live),
+            ),
+          );
+          await tester.pump();
+          handle = directory.grant(ref, outbox: FakeOutbox());
+          handle.replyAvailable = true;
+          await tester.pump();
+          handle.emit(
+            view([
+              _ask(
+                ref,
+                'per_1',
+                subject: {
+                  'command': '${'echo a long line of text\n' * 200}rm -rf ~',
+                  'partial': true,
+                },
+              ),
+            ]),
+          );
+          await _settleFrames(tester);
+          final allow = find.byKey(
+            const ValueKey('live-permission-allow-per_1'),
+          );
+          await tester.ensureVisible(allow);
+          await tester.pump();
+          await tester.tap(allow);
+          await _settleFrames(tester);
+          expect(handle.replies.single.$2, 'once');
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
 
     testWidgets(
       'a typed note survives a lease re-open and dies with the request',
@@ -1137,10 +1261,7 @@ void main() {
         ref,
         'r1',
         title: 'shell',
-        subject: {
-          'resources': ['git push'],
-          'reason': 'It needs the network.',
-        },
+        subject: {'command': 'git push', 'reason': 'It needs the network.'},
         choices: [
           choice('accept', allows: true),
           choice(

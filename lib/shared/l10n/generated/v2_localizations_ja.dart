@@ -4368,6 +4368,15 @@ class V2LocalizationsJa extends V2Localizations {
   String get livePlanMissing => 'プランの本文が届きませんでした。このまま承認するか、計画を続けることができます。';
 
   @override
+  String get livePermissionPartial => 'これは要求の全体ではない可能性があります。';
+
+  @override
+  String get livePermissionRedacted => '[redacted] と表示された部分も、実行される内容に含まれます。';
+
+  @override
+  String get livePermissionResources => '対象';
+
+  @override
   String get serversNotInBrowser => 'ブラウザーでは不可';
 
   @override

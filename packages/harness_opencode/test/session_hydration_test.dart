@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:harness_opencode/harness_opencode.dart';
+import 'package:harness_opencode/src/interaction_projection.dart'
+    show openCodePendingPermission;
 import 'package:test/test.dart';
 
 import 'execution_replay_test.dart' show eventLists, refOf;
@@ -45,7 +47,7 @@ Map<String, Object?> permissionRow({String session = 'ses_a'}) => {
   'action': 'read',
   'resources': ['src/file.txt'],
   'save': ['read:*'],
-  'message': 'fake-private-message',
+  'message': 'why it asks',
 };
 
 Map<String, Object?> formRow({String session = 'ses_a'}) => {
@@ -611,6 +613,56 @@ void main() {
       }
     },
   );
+
+  test('a shell request finds its call in the history read with it', () async {
+    final call = assistant('t1', [
+      toolBlock(
+        'call_1',
+        'running',
+        name: 'shell',
+        input: {'command': 'cd /x && rm y', 'workdir': '/srv'},
+      ),
+    ]);
+    final row = {
+      ...permissionRow(),
+      'action': 'shell',
+      'resources': ['rm y'],
+      'source': {'type': 'tool', 'messageID': 'msg_t1', 'id': 'call_1'},
+    };
+    final whole = await hydrate(
+      Server(history: [call, ...newestFirst()], permissions: [row]),
+    );
+    final subject = whole.interactions!.values.first.subject!.value! as Map;
+    expect(subject['command'], 'cd /x && rm y');
+    expect(subject['input'], {'workdir': '/srv'});
+    expect(subject.containsKey('partial'), isFalse);
+    // Its page was not read: the request says it may not be whole.
+    final bare = await hydrate(Server(permissions: [row]));
+    expect(
+      bare.interactions!.values.first.subject!.value,
+      allOf(containsPair('partial', true), isNot(contains('command'))),
+    );
+  });
+
+  test('a request too large to show whole never blocks its conversation, '
+      'nor its parent\'s', () async {
+    final long = {
+      ...permissionRow(),
+      'resources': ['r' * 100000],
+    };
+    final snapshot = await hydrate(Server(permissions: [long]));
+    expect(
+      snapshot.interactions!.values.first.subject!.value,
+      containsPair('partial', true),
+    );
+    final child = SessionRef(historyRef.host, historyRef.harness, 'ses_child');
+    final request = openCodePendingPermission(
+      {...long, 'sessionID': 'ses_child'},
+      child,
+      origin: historyRef,
+    );
+    expect(request.subject!.value, containsPair('partial', true));
+  });
 
   test(
     'observed B: recorded reads hydrate, then the stream adds no duplicates',

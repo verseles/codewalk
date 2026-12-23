@@ -9,7 +9,7 @@ import 'execution_replay_test.dart' show refOf;
 import 'execution_test_data.dart' show executionFrame;
 import 'history_test_data.dart';
 import 'inbox_test_data.dart';
-import 'interaction_test_data.dart' show formData, interactionFrame;
+import 'interaction_test_data.dart' show askData, formData, interactionFrame;
 import 'support/stream_owner_harness.dart';
 
 void main() {
@@ -537,6 +537,34 @@ void main() {
       h.reads.permissions = const {'data': <Object?>[]};
       await h.connect(3);
       expect(h.state.interactions, isEmpty);
+      h.expectConsistent();
+    });
+
+    test('an oversized request stays one through a reconnect, and the '
+        'conversation stays live', () async {
+      final data = askData(
+        fields: {
+          'action': 'shell',
+          'resources': ['r' * 100000],
+        },
+      );
+      final h = Harness('ses_a');
+      h.owner.watch(h.ref);
+      await h.connect(1);
+      await h.send([interactionFrame('permission.asked', data)]);
+      expect(h.state.interactions.single.id.value, 'per_a');
+      h.connection.drop();
+      await h.settle();
+      h.reads.permissions = {
+        'data': [data],
+      };
+      await h.connect(2);
+      expect(h.state.interactions.single.id.value, 'per_a');
+      expect(
+        h.state.interactions.single.subject!.value,
+        containsPair('partial', true),
+      );
+      expect(h.state.connection.kind.known, ConnectionKind.live);
       h.expectConsistent();
     });
 

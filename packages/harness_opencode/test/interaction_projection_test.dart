@@ -41,6 +41,7 @@ void main() {
       'action': 'read',
       'resources': ['src/file.txt'],
       'source': {'type': 'tool', 'messageID': 'msg_tool', 'id': 'call_1'},
+      'reason': 'why it asks',
     });
     expect(request.choices.map(choiceJson), [
       {
@@ -390,11 +391,7 @@ void main() {
       projectInteraction(interactionFrame('permission.asked', askData())),
       projectInteraction(formWith(null)),
     ].map((e) => interactionManifest(e!)).join();
-    for (final secret in [
-      'fake-private-metadata',
-      'fake-private-message',
-      'fake-private-location',
-    ]) {
+    for (final secret in ['fake-private-metadata', 'fake-private-location']) {
       expect(manifests, isNot(contains(secret)), reason: secret);
     }
     final source = projectInteraction(
@@ -405,7 +402,6 @@ void main() {
     expect(source.extra?.value, {
       'nativeCreated': 1000,
       'metadataNotProjected': true,
-      'messageNotProjected': true,
     });
   });
 
@@ -457,10 +453,6 @@ void main() {
           'source': {'type': 'mcp', 'messageID': 'm', 'id': 'i'},
         }),
         OpenCodeInteractionProjectionFailure.unsupportedValue,
-      ),
-      (
-        ask({'resources': List.filled(40, 'r' * 4000)}),
-        OpenCodeInteractionProjectionFailure.limitExceeded,
       ),
       (
         interactionFrame('permission.replied', {

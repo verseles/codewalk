@@ -523,16 +523,12 @@ void _fakeCodexRegression2() {
       await fake.pause(const Duration(milliseconds: 30));
       final request = handle.current.state!.interactions.single;
       expect(request.automaticChoice, isNull);
-      final resources = ((request.subject!.value! as Map)['resources']! as List)
-          .cast<String>();
+      final subject = request.subject!.value! as Map;
+      expect(subject['command'], 'echo outside');
+      final resources = (subject['resources']! as List).cast<String>();
       expect(
         resources,
-        containsAll([
-          'echo outside',
-          'write: /outside.txt',
-          'read: /etc/hosts',
-          'network',
-        ]),
+        containsAll(['write: /outside.txt', 'read: /etc/hosts', 'network']),
       );
       await handle.reply(
         request: request,

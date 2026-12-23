@@ -4302,6 +4302,15 @@ class V2LocalizationsZh extends V2Localizations {
   String get livePlanMissing => '未收到计划内容。你仍可以批准它或继续规划。';
 
   @override
+  String get livePermissionPartial => '这可能不是完整的请求。';
+
+  @override
+  String get livePermissionRedacted => '显示为 [redacted] 的部分仍属于将要执行的内容。';
+
+  @override
+  String get livePermissionResources => '适用于';
+
+  @override
   String get serversNotInBrowser => '浏览器中不可用';
 
   @override

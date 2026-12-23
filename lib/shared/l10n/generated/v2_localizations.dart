@@ -7996,6 +7996,24 @@ abstract class V2Localizations {
   /// **'The plan text did not arrive. You can still approve it or keep planning.'**
   String get livePlanMissing;
 
+  /// The request card was cut or reads only part of the request
+  ///
+  /// In en, this message translates to:
+  /// **'This may not be the whole request.'**
+  String get livePermissionPartial;
+
+  /// The request card replaced a credential
+  ///
+  /// In en, this message translates to:
+  /// **'Parts shown as [redacted] are still part of what runs.'**
+  String get livePermissionRedacted;
+
+  /// Label of the paths, patterns or access a request names
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to'**
+  String get livePermissionResources;
+
   /// After the name of a harness a browser cannot reach
   ///
   /// In en, this message translates to:

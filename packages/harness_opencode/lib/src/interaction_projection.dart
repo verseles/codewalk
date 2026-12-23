@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:codewalk_core/codewalk_core.dart';
 
+import 'bounded_structure.dart';
+import 'tool_metadata.dart';
 import 'version_policy.dart';
 
 enum OpenCodeInteractionProjectionFailure {
@@ -37,6 +39,7 @@ const _formCancelled = 'form.cancelled';
 const _types = {_asked, _replied, _formCreated, _formReplied, _formCancelled};
 const _replies = {'once', 'always', 'reject'};
 const _globalSession = 'global';
+const _externalDirectory = 'external_directory';
 
 /// Projects the five ephemeral 2.0.22 permission and form events without
 /// owning a stream or clock.
@@ -51,8 +54,9 @@ const _globalSession = 'global';
 /// shown as the scope preview) and `reject`, which settles the session's batch
 /// and accepts a note through the reply route. The event never says who
 /// replied, so replies resolve with an unknown origin; a form cancellation
-/// resolves as cancelled. Form answers, request messages and native metadata
-/// are validated but never copied, and the frame location is never read.
+/// resolves as cancelled. Form answers and native metadata are validated but
+/// never copied, except a tool's `input`, and the frame location is never read.
+/// A permission's text is redacted and cut to be shown, never refused.
 ///
 /// With [child], only that child session's permission and form events are projected
 /// into the parent [current]: the owner keeps the child's identity with the
@@ -121,7 +125,12 @@ SessionEvent? projectOpenCodeInteractionEvent(
   final SessionEvent Function(EventMeta meta) build;
   switch (type) {
     case _asked:
-      final request = _permissionRequest(data, owner, notProjected);
+      final request = _permissionRequest(
+        data,
+        owner,
+        notProjected,
+        current.timeline,
+      );
       if (_resident(current, request)) return null;
       build = (meta) => InteractionOpened(meta: meta, request: request);
     case _formCreated:
@@ -193,11 +202,12 @@ InteractionRequest _permissionRequest(
   Map<String, Object?> data,
   DomainOwner owner,
   Map<String, Object?> notProjected,
+  Iterable<TimelineItem> timeline,
 ) {
   final id = InteractionId(_id(data['id'], 'per'));
   final action = _text(data['action']);
-  final resources = _strings(data['resources']);
-  final save = data.containsKey('save') ? _strings(data['save']) : null;
+  final resources = _texts(data['resources']);
+  final patterns = data.containsKey('save') ? _patterns(data['save']) : null;
   Map<String, Object?>? source;
   if (data.containsKey('source')) {
     final raw = _object(data['source']);
@@ -213,22 +223,57 @@ InteractionRequest _permissionRequest(
   // A request its policy marks as needing a person is never answered for the
   // user (official clients: `metadata.required === true`).
   var required = false;
+  Object? arguments;
   if (data.containsKey('metadata')) {
-    required = _object(data['metadata'])['required'] == true;
+    final metadata = _object(data['metadata']);
+    required = metadata['required'] == true;
+    // An MCP tool's arguments, on the servers that send them.
+    arguments = metadata['input'];
     notProjected['metadataNotProjected'] = true;
   }
-  if (data.containsKey('message')) {
-    _text(data['message']);
-    notProjected['messageNotProjected'] = true;
-  }
-  final subject = _manifest({
-    'action': action,
-    'resources': resources,
-    'source': ?source,
-  });
-  final patterns = save == null || save.isEmpty
+  final reason = data.containsKey('message')
+      ? approvalText(_wellFormed(data['message']), limit: _idLimit)
+      : null;
+  final shell = openCodeToolKind(action) == ToolKind.shell;
+  final call = source == null || owner is! SessionOwner
       ? null
-      : _manifest({'patterns': save});
+      : _shellCall(
+          timeline,
+          jsonEncode([
+            owner.session.storageKey,
+            source['messageID'],
+            'tool',
+            source['id'],
+          ]),
+        );
+  final command = call == null ? null : approvalText(call.command);
+  final input = approvalInput(call?.arguments ?? arguments);
+  final reached = approvalInput(resources);
+  final subject = CanonicalValue({
+    'action': action,
+    if (switch (reached.value) {
+      // The command again.
+      [final String only] when only == command?.text => false,
+      // An MCP tool asks for `*`, which says less than its arguments.
+      ['*'] when arguments != null && !shell && action != _externalDirectory =>
+        false,
+      _ => true,
+    })
+      'resources': reached.value,
+    'source': ?source,
+    'command': ?command?.text,
+    'input': ?input.value,
+    'reason': ?reason?.text,
+    // The server names a shell call by the commands it understood in it: they
+    // leave out assignments, a `cd` and here-documents.
+    if (shell && call == null ||
+        (call?.partial ?? false) ||
+        (command?.cut ?? false) ||
+        input.cut ||
+        reached.cut ||
+        (reason?.cut ?? false))
+      'partial': true,
+  });
   return InteractionRequest(
     id: id,
     owner: owner,
@@ -268,6 +313,49 @@ InteractionRequest _permissionRequest(
   );
 }
 
+/// The shell call [id] names in [timeline]: its whole command and its other
+/// arguments. Null for a sub-agent's call, one inside a script or one that is
+/// not loaded.
+({String command, Map<String, Object?>? arguments, bool partial})? _shellCall(
+  Iterable<TimelineItem> timeline,
+  String id,
+) {
+  for (final item in timeline) {
+    if (item.id.value != id) continue;
+    if (item case ToolCall(
+      kind: OpenValue(known: ToolKind.shell),
+      input: CanonicalValue(value: final Map<String, Object?> input),
+    )) {
+      final command = input['command'];
+      if (command is! String || command.trim().isEmpty) return null;
+      final rest = {...input}..remove('command');
+      final extra = item.source.extra?.value;
+      final partial = extra is Map && extra['inputTruncated'] == true;
+      return (
+        // The command is kept first: with nothing after it, it is what was cut.
+        command: partial && rest.isEmpty ? '$command$approvalCut' : command,
+        arguments: rest.isEmpty ? null : rest,
+        partial: partial,
+      );
+    }
+    return null;
+  }
+  return null;
+}
+
+/// The patterns `always` would grant, or null when there are none or they
+/// cannot be shown whole: a lasting permission is never offered unseen.
+CanonicalValue? _patterns(Object? value) {
+  final patterns = [for (final p in _texts(value)) redactCredentialText(p)];
+  var bytes = 0;
+  for (final pattern in patterns) {
+    final size = utf8.encode(pattern).length;
+    bytes += size;
+    if (size == 0 || size > _idLimit || bytes > _manifestLimit) return null;
+  }
+  return patterns.isEmpty ? null : CanonicalValue({'patterns': patterns});
+}
+
 /// The request a native `Form.Info` opens, shared by the live creation and
 /// the session's pending-form read.
 InteractionRequest _formRequest(
@@ -294,16 +382,23 @@ InteractionRequest _formRequest(
 /// The pending request of one row from `GET /api/session/{id}/permission`.
 /// Session-scoped reads never carry another session or a global owner.
 /// With [origin], the row belongs to a child read for that parent's view.
+/// [timeline] is where a shell request finds the call that asks.
 InteractionRequest openCodePendingPermission(
   Object? row,
   SessionRef ref, {
   SessionRef? origin,
+  Iterable<TimelineItem> timeline = const [],
 }) {
   final data = _object(row);
   if (_text(data['sessionID'], nonempty: true) != ref.nativeId) {
     _fail(OpenCodeInteractionProjectionFailure.malformed);
   }
-  return _permissionRequest(data, SessionOwner(ref, origin: origin), {});
+  return _permissionRequest(
+    data,
+    SessionOwner(ref, origin: origin),
+    {},
+    timeline,
+  );
 }
 
 /// The pending request of one row from `GET /api/session/{id}/form`.
@@ -564,6 +659,28 @@ List<String> _strings(Object? value) {
     _fail(OpenCodeInteractionProjectionFailure.limitExceeded);
   }
   return [for (final entry in value) _text(entry)];
+}
+
+/// Texts of any length, for a request that is cut to be shown, never refused:
+/// a refused request leaves its whole conversation unreadable.
+List<String> _texts(Object? value) {
+  if (value is! List<Object?>) {
+    _fail(OpenCodeInteractionProjectionFailure.malformed);
+  }
+  if (value.length > _listLimit) {
+    _fail(OpenCodeInteractionProjectionFailure.limitExceeded);
+  }
+  return [for (final entry in value) _wellFormed(entry)];
+}
+
+String _wellFormed(Object? value) {
+  if (value is! String) _fail(OpenCodeInteractionProjectionFailure.malformed);
+  try {
+    validateOpenCodeUtf16(value);
+  } on FormatException {
+    _fail(OpenCodeInteractionProjectionFailure.malformed);
+  }
+  return value;
 }
 
 num _number(Object? value) {

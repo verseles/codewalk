@@ -171,6 +171,16 @@ void main() {
       final i = r.opened.single;
       expect(i.rpcId, '1');
       expect(i.request.id.value, 'run:s:1');
+      expect(i.request.title, 'run_command');
+      expect(i.request.subject!.value, {
+        'tool': 'run_command',
+        'toolUseId': 'call_17898806286768050204',
+        'command': r'echo spike-$((6*7)) > out_a.txt',
+        'input': {
+          'WaitMsBeforeAsync': 5000,
+          'toolSummary': 'Write spike output to file',
+        },
+      });
       expect(i.allowAll(), {
         'outcome': {'outcome': 'selected', 'optionId': 'allow'},
       });
@@ -189,6 +199,65 @@ void main() {
       expect(r.context.used, 13777);
     },
   );
+
+  group('a request shows what it was called with', () {
+    InteractionRequest read(_Json tool) => AntigravityInteraction.parse(
+      {
+        'id': 1,
+        'method': 'session/request_permission',
+        'params': {
+          'toolCall': tool,
+          'options': [
+            {'optionId': 'allow', 'kind': 'allow_once'},
+          ],
+        },
+      },
+      session: const SessionRef(HostId('h'), HarnessInstanceId('i'), 's'),
+      runId: 'run',
+    )!.request;
+
+    test('with only a name, it stays as it was', () {
+      final request = read({'name': 'look'});
+      expect(request.title, 'look');
+      expect(request.subject!.value, {'tool': 'look'});
+    });
+
+    test('in any shape, with every argument named', () {
+      final request = read({
+        'name': 'send',
+        'title': 'Send',
+        'rawInput': {'body': 'x' * 100000, 'path': '/etc'},
+      });
+      expect(request.title, 'Send');
+      final subject = request.subject!.value! as _Json;
+      expect((subject['input']! as _Json)['path'], '/etc');
+      expect(subject['partial'], isTrue);
+      expect(
+        read({
+          'name': 'send',
+          'rawInput': ['a', 'b'],
+        }).subject!.value,
+        containsPair('input', ['a', 'b']),
+      );
+      expect(
+        read({
+          'name': 'send',
+          'rawInput': <String, Object?>{},
+          'args': {'path': '/etc'},
+        }).subject!.value,
+        containsPair('input', {'path': '/etc'}),
+      );
+    });
+
+    test('a command only its title holds is said to be cut', () {
+      final request = read({
+        'kind': 'execute',
+        'title': 'echo ${'x' * 900}; rm -rf ~',
+      });
+      expect(request.title, endsWith('rm -rf ~'));
+      expect(request.subject!.value, containsPair('partial', true));
+    });
+  });
 
   test('permission_cancel: late answer cannot resolve the next request', () {
     final r = _Replay('permission_cancel');

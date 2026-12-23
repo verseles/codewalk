@@ -4370,6 +4370,15 @@ class V2LocalizationsKo extends V2Localizations {
   String get livePlanMissing => '계획 내용이 도착하지 않았습니다. 그래도 승인하거나 계속 계획할 수 있습니다.';
 
   @override
+  String get livePermissionPartial => '이것이 요청의 전체가 아닐 수 있습니다.';
+
+  @override
+  String get livePermissionRedacted => '[redacted]로 표시된 부분도 실행되는 내용에 포함됩니다.';
+
+  @override
+  String get livePermissionResources => '적용 대상';
+
+  @override
   String get serversNotInBrowser => '브라우저에서는 사용 불가';
 
   @override

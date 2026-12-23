@@ -9,6 +9,7 @@ import '../../shared/l10n/l10n_context.dart';
 import '../../shared/sessions/session_permission_reply.dart';
 import 'session_interaction_cards.dart';
 import 'session_live_controller.dart';
+import 'session_request_details.dart';
 
 /// Manual permission cards for the live session's resident requests. Each
 /// deliberate tap is one reply through the lease; 204 never removes a card,
@@ -62,17 +63,6 @@ ApprovalChoice? _offered(InteractionRequest request, String id) {
     if (choice.id == id) return choice;
   }
   return null;
-}
-
-List<String> _resources(InteractionRequest request) {
-  final subject = request.subject?.value;
-  if (subject is! Map<String, Object?>) return const [];
-  final resources = subject['resources'];
-  if (resources is! List) return const [];
-  return [
-    for (final r in resources)
-      if (r is String) r,
-  ];
 }
 
 List<String> _patterns(ApprovalChoice choice) {
@@ -146,12 +136,6 @@ String _scopedLabel(V2Localizations l10n, ApprovalChoice choice) =>
     ? l10n.livePermissionReject
     : l10n.livePermissionRejectStop;
 
-String? _reason(InteractionRequest request) => switch (request.subject?.value) {
-  {'reason': final String reason} when reason.trim().isNotEmpty =>
-    reason.trim(),
-  _ => null,
-};
-
 bool _savePreview(ApprovalChoice choice) {
   final patterns = _patterns(choice);
   return patterns.isNotEmpty &&
@@ -171,6 +155,21 @@ class _PermissionCardState extends State<_PermissionCard> {
   final _note = TextEditingController();
   bool _showNote = false;
 
+  /// Made once per request: the page rebuilds often and a request may be long.
+  late RequestDetails _details;
+  late Map<String, List<String>> _shownPatterns;
+
+  void _read() {
+    _details = RequestDetails.of(widget.request);
+    _shownPatterns = {
+      for (final choice in widget.request.choices)
+        choice.id: [
+          for (final pattern in _patterns(choice))
+            isolateRightToLeft(requestText(pattern)),
+        ],
+    };
+  }
+
   SessionRef? get _child =>
       interactionChildOf(widget.live.session, widget.request);
 
@@ -182,12 +181,19 @@ class _PermissionCardState extends State<_PermissionCard> {
   @override
   void initState() {
     super.initState();
+    _read();
     // The controller keeps the draft for this request, so a lease that lost its
     // state (retry/re-open) still shows the note the user already typed.
     _note.text = _foreign
         ? ''
         : widget.live.permissionNote(widget.request.id, owner: _child);
     _showNote = _note.text.isNotEmpty;
+  }
+
+  @override
+  void didUpdateWidget(covariant _PermissionCard old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.request, widget.request)) _read();
   }
 
   @override
@@ -226,17 +232,20 @@ class _PermissionCardState extends State<_PermissionCard> {
     final onceUsable = answerable && once != null;
     final alwaysUsable = answerable && always != null;
     final notes = answerable && reject != null;
-    final alwaysPatterns = alwaysUsable ? _patterns(always) : const <String>[];
+    final alwaysPatterns = alwaysUsable
+        ? _shownPatterns[always.id]!
+        : const <String>[];
     final scoped = answerable
         ? const <ApprovalChoice>[]
         : _scopedChoices(request);
     final rules = [
       for (final choice in scoped)
         if (choice.scope.known == ApprovalScope.persistentRule)
-          ..._patterns(choice),
+          ..._shownPatterns[choice.id]!,
     ];
-    final resources = _resources(request);
-    final reason = _reason(request);
+    final details = _details;
+    final reason = details.reason;
+    final grants = [...alwaysPatterns, ...rules].join(', ');
     final notice = _notice(l10n, state);
     final scheme = Theme.of(context).colorScheme;
     return Card(
@@ -254,31 +263,8 @@ class _PermissionCardState extends State<_PermissionCard> {
                   key: ValueKey('live-permission-child-$keyId'),
                 ),
               ),
-            Text(request.title, style: Theme.of(context).textTheme.titleSmall),
-            if (resources.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: [
-                    for (final r in resources.take(5))
-                      Chip(
-                        label: Text(
-                          r,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    if (resources.length > 5)
-                      Text(
-                        '+${resources.length - 5}',
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                  ],
-                ),
-              ),
+            RequestTitle(details: details),
+            RequestBlocks(details: details, keyId: keyId),
             if (reason != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -287,11 +273,12 @@ class _PermissionCardState extends State<_PermissionCard> {
                   key: ValueKey('live-permission-reason-$keyId'),
                 ),
               ),
-            if (alwaysPatterns.isNotEmpty || rules.isNotEmpty)
+            if (grants.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  [...alwaysPatterns, ...rules].join(', '),
+                  grants,
+                  textDirection: TextDirection.ltr,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -320,6 +307,12 @@ class _PermissionCardState extends State<_PermissionCard> {
                   ),
                 ),
               ),
+            RequestNotices(
+              partial: details.partial,
+              redacted:
+                  details.redacted || grants.contains(credentialRedaction),
+              keyId: keyId,
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,

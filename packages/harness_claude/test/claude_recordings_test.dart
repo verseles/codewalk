@@ -216,6 +216,16 @@ void _verify(String scenario, _Replay r) {
       expect(jsonDecode(allowLine(request.requestId, request.input)), allow);
       expect(r.opened.single.kind.known, InteractionKind.permission);
       expect(r.opened.single.automaticChoice?.id, 'allow');
+      if (scenario == 'approval-allow') {
+        expect(r.opened.single.title, 'Make a file');
+        // The description is the title already.
+        expect(r.opened.single.subject?.toJson(), {
+          'tool': 'Bash',
+          'toolUseId': request.toolUseId,
+          'command': 'touch made.txt && echo made',
+          'input': <String, Object?>{},
+        });
+      }
       expect(r.resolved.single.id, r.opened.single.id);
       expect(
         r.resolved.single.response,

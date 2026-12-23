@@ -4569,6 +4569,16 @@ class V2LocalizationsHi extends V2Localizations {
       'योजना का पाठ नहीं पहुँचा। आप फिर भी इसे स्वीकृत कर सकते हैं या योजना बनाना जारी रख सकते हैं।';
 
   @override
+  String get livePermissionPartial => 'हो सकता है कि यह पूरा अनुरोध न हो।';
+
+  @override
+  String get livePermissionRedacted =>
+      '[redacted] के रूप में दिखाए गए हिस्से भी चलने वाली चीज़ का भाग हैं।';
+
+  @override
+  String get livePermissionResources => 'इन पर लागू';
+
+  @override
   String get serversNotInBrowser => 'ब्राउज़र में नहीं';
 
   @override

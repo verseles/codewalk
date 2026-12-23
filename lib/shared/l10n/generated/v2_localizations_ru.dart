@@ -4605,6 +4605,16 @@ class V2LocalizationsRu extends V2Localizations {
       'Текст плана не получен. Вы всё равно можете одобрить его или продолжить планирование.';
 
   @override
+  String get livePermissionPartial => 'Возможно, это не весь запрос.';
+
+  @override
+  String get livePermissionRedacted =>
+      'Фрагменты [redacted] всё равно входят в то, что будет выполнено.';
+
+  @override
+  String get livePermissionResources => 'Относится к';
+
+  @override
   String get serversNotInBrowser => 'не в браузере';
 
   @override

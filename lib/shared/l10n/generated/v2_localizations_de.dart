@@ -4656,6 +4656,17 @@ class V2LocalizationsDe extends V2Localizations {
       'Der Text des Plans ist nicht angekommen. Du kannst ihn trotzdem freigeben oder weiter planen.';
 
   @override
+  String get livePermissionPartial =>
+      'Das ist möglicherweise nicht die ganze Anfrage.';
+
+  @override
+  String get livePermissionRedacted =>
+      'Mit [redacted] ersetzte Teile gehören weiterhin zu dem, was ausgeführt wird.';
+
+  @override
+  String get livePermissionResources => 'Gilt für';
+
+  @override
   String get serversNotInBrowser => 'nicht im Browser';
 
   @override

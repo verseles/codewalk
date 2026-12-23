@@ -4528,6 +4528,16 @@ class V2LocalizationsAr extends V2Localizations {
       'لم يصل نص الخطة. لا يزال بإمكانك الموافقة عليها أو متابعة التخطيط.';
 
   @override
+  String get livePermissionPartial => 'قد لا يكون هذا هو الطلب كاملًا.';
+
+  @override
+  String get livePermissionRedacted =>
+      'الأجزاء المعروضة على شكل [redacted] تبقى جزءًا مما سيُنفَّذ.';
+
+  @override
+  String get livePermissionResources => 'ينطبق على';
+
+  @override
   String get serversNotInBrowser => 'ليس في المتصفح';
 
   @override

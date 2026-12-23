@@ -476,6 +476,21 @@ String codexCommand(Json item) {
   return wrapped == null ? line : wrapped.group(1)!.replaceAll(r"'\''", "'");
 }
 
+/// The whole command line [item] asks to run, for the person who approves it;
+/// null when Codex sent none. What it understood of a line ([codexCommand])
+/// leaves out a leading `cd` and output filters. The wrapper goes only when it
+/// is one of the system's shells around one quoted text: any other program is
+/// part of what runs.
+String? codexWholeCommand(Json item) {
+  final line = jsonText(item['command']);
+  if (line == null) return null;
+  final wrapped = RegExp(
+    r"^(?:(?:/usr(?:/local)?|/opt/homebrew)?/bin/)?(?:ba|z|da|k)?sh -l?c "
+    r"'((?:[^']|'\\'')*)'$",
+  ).firstMatch(line);
+  return wrapped == null ? line : wrapped.group(1)!.replaceAll(r"'\''", "'");
+}
+
 /// A failed turn's error, with the provider's own words when Codex passes on
 /// its JSON body.
 ErrorInfo? codexError(Json? error) {

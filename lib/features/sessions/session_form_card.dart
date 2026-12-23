@@ -12,6 +12,7 @@ import '../../shared/sessions/session_permission_reply.dart';
 import 'session_form_options.dart';
 import 'session_interaction_cards.dart';
 import 'session_live_controller.dart';
+import 'session_request_details.dart';
 
 /// Form cards for interactive OpenCode forms resident in the live session.
 /// Answers are preserved in controller draft state on failure and pruned
@@ -73,8 +74,32 @@ class _SessionFormCardState extends State<SessionFormCard> {
   final _errors = <String, String>{};
   bool _submitted = false;
 
+  /// What an approval that arrives as a form without fields asks to run (an
+  /// MCP tool on Codex). A form with fields says it in them.
+  RequestDetails? _details;
+
   SessionRef? get _child =>
       interactionChildOf(widget.live.session, widget.request);
+
+  void _read() {
+    final request = widget.request;
+    final details = request.form?.fields.isEmpty ?? false
+        ? RequestDetails.of(request)
+        : null;
+    _details = details != null && details.hasBlocks ? details : null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _read();
+  }
+
+  @override
+  void didUpdateWidget(covariant SessionFormCard old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.request, widget.request)) _read();
+  }
 
   @override
   void dispose() {
@@ -338,6 +363,8 @@ class _SessionFormCardState extends State<SessionFormCard> {
     final notice = formNoticeText(l10n, state);
     final draft = live.formDraft(request.id, owner: child);
     final scheme = Theme.of(context).colorScheme;
+    final details = _details;
+    final keyId = interactionKeyOf(live.session, request);
 
     // Build intermediate answers to evaluate dynamic conditional visibility
     final activeAnswers = spec != null
@@ -355,10 +382,12 @@ class _SessionFormCardState extends State<SessionFormCard> {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    request.title,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
+                  child: details != null
+                      ? RequestTitle(details: details)
+                      : Text(
+                          request.title,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
                 ),
                 if (child != null)
                   Chip(
@@ -370,6 +399,7 @@ class _SessionFormCardState extends State<SessionFormCard> {
                   ),
               ],
             ),
+            if (details != null) RequestBlocks(details: details, keyId: keyId),
             if (notice != null)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -393,24 +423,26 @@ class _SessionFormCardState extends State<SessionFormCard> {
                     child: _buildField(context, field, draft, enabled, l10n),
                   ),
             ],
+            if (details != null)
+              RequestNotices(
+                partial: details.partial,
+                redacted: details.redacted,
+                keyId: keyId,
+              ),
             const SizedBox(height: 8),
             OverflowBar(
               alignment: MainAxisAlignment.end,
               spacing: 8,
               children: [
                 TextButton(
-                  key: ValueKey(
-                    'form-dismiss-${interactionKeyOf(live.session, request)}',
-                  ),
+                  key: ValueKey('form-dismiss-$keyId'),
                   onPressed: enabled
                       ? () => live.dismissForm(request: request)
                       : null,
                   child: Text(l10n.liveFormDismiss),
                 ),
                 FilledButton(
-                  key: ValueKey(
-                    'form-submit-${interactionKeyOf(live.session, request)}',
-                  ),
+                  key: ValueKey('form-submit-$keyId'),
                   onPressed: enabled && spec != null
                       ? () => _submit(l10n, spec, draft)
                       : null,

@@ -5504,6 +5504,18 @@
   "@livePlanMissing": {
     "description": "Approval of a plan before the agent works on it"
   },
+  "livePermissionPartial": "This may not be the whole request.",
+  "@livePermissionPartial": {
+    "description": "The request card was cut or reads only part of the request"
+  },
+  "livePermissionRedacted": "Parts shown as [redacted] are still part of what runs.",
+  "@livePermissionRedacted": {
+    "description": "The request card replaced a credential"
+  },
+  "livePermissionResources": "Applies to",
+  "@livePermissionResources": {
+    "description": "Label of the paths, patterns or access a request names"
+  },
   "serversNotInBrowser": "not in the browser",
   "@serversNotInBrowser": {
     "description": "After the name of a harness a browser cannot reach"

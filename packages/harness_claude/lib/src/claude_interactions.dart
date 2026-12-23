@@ -8,6 +8,8 @@ bool autoApprovable(PermissionRequest request) =>
     request.toolName != 'AskUserQuestion' &&
     request.toolName != 'ExitPlanMode';
 
+const _titleLimit = 400;
+
 InteractionRequest claudeInteraction(
   PermissionRequest request,
   DomainOwner owner, {
@@ -20,14 +22,27 @@ InteractionRequest claudeInteraction(
   };
   final form = kind == InteractionKind.form ? _form(request.input) : null;
   final isPlan = kind == InteractionKind.planApproval;
+  final described = nonempty(request.request['description']);
+  final command = request.toolName == 'Bash'
+      ? nonempty(request.input['command'])
+      : null;
+  final shownCommand = command == null ? null : approvalText(command);
+  final input = approvalInput({
+    for (final MapEntry(:key, :value) in request.input.entries)
+      if (!(isPlan && key == 'plan') &&
+          !(command != null && key == 'command') &&
+          // Bash's own words for the command, already whole in the title.
+          !(command != null &&
+              key == 'description' &&
+              value == described &&
+              described!.length <= _titleLimit))
+        key: value,
+  });
   return InteractionRequest(
     id: InteractionId(request.requestId),
     owner: owner,
     kind: OpenValue.known(kind),
-    title: safeText(
-      nonempty(request.request['description']) ?? request.toolName,
-      400,
-    ),
+    title: approvalText(described ?? request.toolName, limit: _titleLimit).text,
     choices: form == null
         ? [
             ApprovalChoice(
@@ -48,15 +63,21 @@ InteractionRequest claudeInteraction(
           ]
         : const [],
     form: form,
-    subject: safeValue({
-      'tool': request.toolName,
+    subject: CanonicalValue({
+      'tool': approvalText(request.toolName, limit: _titleLimit).text,
       'toolUseId': ?request.toolUseId,
       // Claude Code keeps the plan in a file and adds its text to the request;
-      // the message that asked may hold none. It goes before the input, and
-      // only once, so the size limit cuts anything else first.
-      if (isPlan) 'plan': ?(nonempty(request.input['plan']) ?? plan),
-      'input': isPlan ? ({...request.input}..remove('plan')) : request.input,
-    }, limit: 64 * 1024),
+      // the message that asked may hold none. It is never repeated in the
+      // input.
+      if (isPlan)
+        'plan': ?switch (nonempty(request.input['plan']) ?? plan) {
+          final text? => safeText(text, approvalInputLimit),
+          null => null,
+        },
+      'command': ?shownCommand?.text,
+      'input': input.value,
+      if (input.cut || (shownCommand?.cut ?? false)) 'partial': true,
+    }),
     requiresInput: form != null || request.requiresUserInteraction,
     autoApprovable: autoApprovable(request),
   );

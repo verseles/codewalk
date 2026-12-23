@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:codewalk_core/codewalk_core.dart';
 
 import 'codex_items.dart';
@@ -45,10 +47,19 @@ CodexInteraction? codexInteraction(
         id,
         session,
         title: 'shell',
-        resources: [
-          safeText(codexCommand(params), 4096),
-          ..._access(params['additionalPermissions']),
-        ].where((command) => command.isNotEmpty).toList(),
+        command:
+            codexWholeCommand(params) ??
+            [
+              for (final action in jsonObjects(params['commandActions']))
+                ?jsonText(action['command']),
+            ].join('\n'),
+        resources: _access(params['additionalPermissions']),
+        // Without the line itself, only what Codex understood of it is left;
+        // and text for a running program is not said to be in it.
+        partial:
+            codexWholeCommand(params) == null ||
+            (params['kind'] ?? 'command') != 'command' ||
+            _unread(params['additionalPermissions']),
         reason: jsonText(params['reason']),
         decisions: params['availableDecisions'] is List<Object?>
             ? jsonList(params['availableDecisions'])
@@ -66,8 +77,11 @@ CodexInteraction? codexInteraction(
         title: 'edit',
         resources: [
           for (final change in jsonObjects(item?['changes']))
-            if (jsonText(change['path']) case final path?) safeText(path, 4096),
+            ?jsonText(change['path']),
+          if (jsonText(params['grantRoot']) case final root?) 'write: $root',
         ],
+        // The files come from the call; without it the request names none.
+        partial: jsonList(item?['changes']).isEmpty,
         reason: jsonText(params['reason']),
         automatic: params['grantRoot'] == null,
       ),
@@ -84,8 +98,10 @@ CodexInteraction _approval(
   SessionRef session, {
   required String title,
   required List<String> resources,
+  required bool partial,
   required String? reason,
   required bool automatic,
+  String command = '',
   List<Object?>? decisions,
 }) {
   final raw = <String, Object?>{};
@@ -121,10 +137,12 @@ CodexInteraction _approval(
       owner: SessionOwner(session),
       kind: const OpenValue.known(InteractionKind.permission),
       title: title,
-      subject: safeValue({
-        'resources': resources,
-        if (reason != null) 'reason': safeText(reason, 2000),
-      }),
+      subject: _subject(
+        command: command,
+        resources: resources,
+        reason: reason,
+        partial: partial,
+      ),
       choices: choices,
       autoApprovable: automatic && raw.containsKey(CodexDecision.accept),
     ),
@@ -135,6 +153,24 @@ CodexInteraction _approval(
       _ => null,
     },
   );
+}
+
+CanonicalValue _subject({
+  String command = '',
+  required List<String> resources,
+  required String? reason,
+  required bool partial,
+}) {
+  final line = approvalText(command);
+  final reached = approvalInput(resources);
+  final why = reason == null ? null : approvalText(reason, limit: 2000);
+  return CanonicalValue({
+    if (command.isNotEmpty) 'command': line.text,
+    'resources': reached.value,
+    'reason': ?why?.text,
+    if (partial || line.cut || reached.cut || (why?.cut ?? false))
+      'partial': true,
+  });
 }
 
 ApprovalChoice? _choice(String name, Object? decision) {
@@ -187,12 +223,35 @@ ApprovalChoice? _choice(String name, Object? decision) {
 List<String> _access(Object? permissions) {
   final asked = jsonObject(permissions);
   final files = jsonObject(asked?['fileSystem']);
-  return [
+  return {
     for (final key in const ['write', 'read'])
       for (final path in jsonList(files?[key]).whereType<String>())
-        '$key: ${safeText(path, 2000)}',
+        '$key: $path',
+    // The newer list repeats those paths, and alone names the rest, such as
+    // the whole disk or a pattern.
+    for (final entry in jsonObjects(files?['entries']))
+      '${entry['access']}: ${switch (entry['path']) {
+        {'path': final String path} => path,
+        {'pattern': final String pattern} => pattern,
+        {'value': final Object? place} => jsonEncode(place),
+        final other => jsonEncode(other),
+      }}',
     if (jsonObject(asked?['network'])?['enabled'] == true) 'network',
-  ];
+  }.toList();
+}
+
+/// Whether [permissions] ask for something [_access] does not list.
+bool _unread(Object? permissions) {
+  final asked = jsonObject(permissions);
+  final files = jsonObject(asked?['fileSystem']);
+  bool other(Json? part, Set<String> known) =>
+      part?.entries.any(
+        (entry) => entry.value != null && !known.contains(entry.key),
+      ) ??
+      false;
+  return permissions != null && asked == null ||
+      other(asked, const {'fileSystem', 'network'}) ||
+      other(files, const {'write', 'read', 'entries', 'globScanMaxDepth'});
 }
 
 /// Wider access than the sandbox gives, for the turn or for the session.
@@ -209,10 +268,11 @@ CodexInteraction _permissions(
       owner: SessionOwner(session),
       kind: const OpenValue.known(InteractionKind.permission),
       title: 'permissions',
-      subject: safeValue({
-        'resources': _access(asked),
-        'reason': ?jsonText(params['reason']),
-      }),
+      subject: _subject(
+        resources: _access(asked),
+        reason: jsonText(params['reason']),
+        partial: _unread(asked),
+      ),
       choices: [
         ?_choice(CodexDecision.accept, null),
         ?_choice(CodexDecision.session, null),
@@ -333,14 +393,30 @@ CodexInteraction? _elicitation(
     default:
       return null;
   }
-  final message = safeText(jsonText(params['message']) ?? '', 4000);
+  final message = approvalText(
+    jsonText(params['message']) ?? '',
+    limit: 4000,
+  ).text;
   if (fields.isEmpty && message.isEmpty) return null;
+  // An MCP tool waiting for approval arrives as a form without fields, with
+  // the call's arguments beside it.
+  final meta = jsonObject(params['_meta']);
+  final arguments = meta?['codex_approval_kind'] == 'mcp_tool_call'
+      ? jsonObject(meta?['tool_params'])
+      : null;
+  final input = arguments == null ? null : approvalInput(arguments);
   return CodexInteraction(
     InteractionRequest(
       id: id,
       owner: SessionOwner(session),
       kind: const OpenValue.known(InteractionKind.form),
       title: message,
+      subject: input == null
+          ? null
+          : CanonicalValue({
+              'input': input.value,
+              if (input.cut) 'partial': true,
+            }),
       form: FormSpec(fields: fields),
       requiresInput: true,
     ),
