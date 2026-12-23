@@ -111,6 +111,32 @@ void main() {
       expect(server.mark, const SessionTitleMark(previous: 'Greeting'));
     });
 
+    test('that only marks and is not answered is still a choice', () async {
+      final server = TitleServer(
+        title: 'T0',
+        metadata: marked(const SessionTitleMark(renews: true, automatic: 'T0')),
+      )..metadataStatus = 502;
+      final titles = titlesOf(server);
+      final receipt = await titles.rename(ref, 'T0');
+      expect(receipt!.state.known, ReceiptState.uncertain);
+      expect(server.mark!.open, isTrue);
+      server
+        ..metadataStatus = null
+        ..generated.add('T1');
+      expect(
+        await titles.renew(
+          ref,
+          turn: 'msg_1',
+          repliesSince: (_) => 1,
+          proof: (_, _) async => true,
+          cancelled: never,
+        ),
+        SessionTitleOutcome.closed,
+      );
+      expect((server.title, server.asked), ('T0', 0));
+      expect(server.mark!.renews, isFalse);
+    });
+
     test('goes alone when the metadata cannot be read or kept', () async {
       final unread = TitleServer(title: 'Old')..failReads = 1;
       final before = unread.metadata;
@@ -167,6 +193,13 @@ void main() {
     test('sends nothing when the renewals could not be ended', () async {
       final server = TitleServer()..metadataStatus = 401;
       expect(await titlesOf(server).suggest(row), SessionTitleOutcome.rejected);
+      expect(server.asked, 0);
+      // Unanswered, it is no doubt about the title either.
+      server.metadataStatus = 502;
+      expect(
+        await titlesOf(server).suggest(row),
+        SessionTitleOutcome.unavailable,
+      );
       expect(server.asked, 0);
     });
 
@@ -339,6 +372,94 @@ void main() {
       expect(server.asked, 0);
     });
 
+    test('a title typed while the reply was counted is kept', () async {
+      final server = TitleServer(
+        title: 'T0',
+        metadata: marked(const SessionTitleMark(renews: true, automatic: 'T0')),
+      )..generated.add('T1');
+      server.onMark = () {
+        server
+          ..onMark = null
+          ..title = 'Typed';
+      };
+      expect(await turn(server, 1), SessionTitleOutcome.closed);
+      expect((server.title, server.asked), ('Typed', 0));
+      expect(server.mark!.renews, isFalse);
+      expect(server.mark!.previous, 'T0');
+    });
+
+    test('a count that was not answered is read before asking', () async {
+      const auto = SessionTitleMark(renews: true, automatic: 'T0');
+      final landed = TitleServer(title: 'T0', metadata: marked(auto))
+        ..loseMarks = true
+        ..generated.add('T1');
+      await turn(landed, 1);
+      expect((landed.title, landed.asked), ('T1', 1));
+
+      final lost = TitleServer(title: 'T0', metadata: marked(auto))
+        ..metadataStatus = 502
+        ..generated.add('T1');
+      expect(await turn(lost, 1), SessionTitleOutcome.unavailable);
+      expect((lost.asked, lost.mark!.due), (0, null));
+      expect(lost.mark!.renewedAt, 0);
+      lost.metadataStatus = null;
+      expect(await turn(lost, 2, replies: 2), SessionTitleOutcome.changed);
+      expect(lost.mark!.renewedAt, 1);
+    });
+
+    test('a reply another device counted meanwhile is kept', () async {
+      for (final refused in [false, true]) {
+        final server = TitleServer(
+          title: 'T0',
+          metadata: marked(
+            const SessionTitleMark(renews: true, automatic: 'T0'),
+          ),
+        );
+        if (refused) {
+          server.refusal = 429;
+        } else {
+          server.generated.add('T1');
+        }
+        server.onMark = () {
+          server
+            ..onMark = null
+            ..metadata = marked(
+              server.mark!.copyWith(turns: 2, lastTurn: 'msg_other'),
+            );
+        };
+        expect(
+          await turn(server, 1),
+          refused ? SessionTitleOutcome.rejected : SessionTitleOutcome.changed,
+        );
+        expect(
+          (server.mark!.turns, server.mark!.lastTurn, server.mark!.renews),
+          (2, 'msg_other', true),
+        );
+        expect(server.mark!.renewedAt, refused ? 0 : 1);
+        expect(server.mark!.automatic, refused ? 'T0' : 'T1');
+      }
+    });
+
+    test('end for good after the 10th reply', () async {
+      final server = TitleServer(
+        title: 'T0',
+        metadata: marked(
+          const SessionTitleMark(
+            renews: true,
+            automatic: 'T0',
+            previous: 'Before',
+            turns: 10,
+            lastTurn: 'msg_10',
+            renewedAt: 3,
+          ),
+        ),
+      );
+      expect(await turn(server, 11), SessionTitleOutcome.closed);
+      expect(server.mark!.renews, isFalse);
+      expect(server.mark!.previous, 'Before');
+      expect(server.asked, 0);
+    });
+
     test('a refused or unreadable one keeps its milestone', () async {
       final server = TitleServer(
         title: 'T0',
@@ -415,6 +536,9 @@ void main() {
         // The end is kept with the session, for every device.
         expect(server.log, ['read', if (ends) 'mark']);
         if (ends) expect(server.mark!.open, isFalse);
+        if (server.title == 'Typed elsewhere') {
+          expect(server.mark!.previous, 'T0');
+        }
       }
     });
 
@@ -491,7 +615,7 @@ void main() {
       await renewal;
       server.model!.complete();
       await pumpEventQueue();
-      expect(server.log, ['read', 'mark', 'generate']);
+      expect(server.log, ['read', 'mark', 'read', 'generate']);
       expect(server.title, 'T0');
     });
   });

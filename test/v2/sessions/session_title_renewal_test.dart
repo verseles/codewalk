@@ -607,7 +607,7 @@ void main() {
     server.model!.complete();
     await rig.settle();
     expect(server.title, 'T0');
-    expect(server.log, ['read', 'mark', 'generate']);
+    expect(server.log, ['read', 'mark', 'read', 'generate']);
   });
 
   _test('without the mark or the capability nothing is sent', (tester) async {

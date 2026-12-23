@@ -411,8 +411,9 @@ class _SessionActionsMenuState extends State<SessionActionsMenu> {
         if (title == null) return;
         // The title can have been renewed while the dialog was open.
         final info = (controller.findSession(row.info.ref) ?? row).info;
-        // Saved as it was, it is no rename, but it is now a chosen title.
-        if (title == info.title.trim() && !(info.titleMark?.open ?? false)) {
+        // Saved as it was, it is no rename, but it is now a chosen title, also
+        // while the last renewal is under way.
+        if (title == info.title.trim() && !(info.titleMark?.renews ?? false)) {
           return;
         }
         outcome = await controller.rename(row, title);

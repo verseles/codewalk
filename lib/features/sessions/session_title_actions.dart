@@ -18,6 +18,10 @@ final class SessionTitleActions {
   /// The titles replaced in this run, for a harness that keeps no mark.
   final _replaced = <SessionRef, String>{};
 
+  /// The titles an unconfirmed suggestion may have replaced, with what the
+  /// mark called previous then: a mark that moved on knows better.
+  final _unconfirmed = <SessionRef, ({String title, String? marked})>{};
+
   /// Whether a new title for [ref] was asked for and not answered yet. The
   /// session's other commands stay available meanwhile.
   bool suggesting(SessionRef ref) => _suggesting.contains(ref);
@@ -40,10 +44,12 @@ final class SessionTitleActions {
           SessionTitleOutcome.unavailable => SessionActionOutcome.unavailable,
         };
       }, holds: false);
-      // An unconfirmed one may still have replaced it.
-      if (result == SessionTitleOutcome.changed ||
-          result == SessionTitleOutcome.uncertain) {
-        replaced(row);
+      if (result == SessionTitleOutcome.changed) replaced(row);
+      if (result == SessionTitleOutcome.uncertain) {
+        _unconfirmed[ref] = (
+          title: row.info.title,
+          marked: row.info.titleMark?.previous,
+        );
       }
       return result;
     } finally {
@@ -54,6 +60,7 @@ final class SessionTitleActions {
 
   /// The title of [row] is no longer the current one.
   void replaced(SessionSummary row) {
+    _unconfirmed.remove(row.info.ref);
     if (row.info.title.trim().isNotEmpty) {
       _replaced[row.info.ref] = row.info.title;
     }
@@ -61,10 +68,23 @@ final class SessionTitleActions {
 
   /// The title [row] had before the current one, when it is known.
   String? previous(SessionSummary row) {
-    final known = row.info.titleMark?.previous ?? _replaced[row.info.ref];
-    return known == null || known.trim().isEmpty || known == row.info.title
-        ? null
-        : known;
+    final ref = row.info.ref;
+    final mark = row.info.titleMark;
+    if (_unconfirmed[ref] case final kept? when kept.marked != mark?.previous) {
+      _unconfirmed.remove(ref);
+    }
+    for (final title in [
+      _unconfirmed[ref]?.title,
+      // Replaced, and the app stopped before the mark could say so.
+      if (mark != null && mark.renews) sessionTitleText(mark.automatic ?? ''),
+      mark?.previous,
+      _replaced[ref],
+    ]) {
+      if (title != null && title.trim().isNotEmpty && title != row.info.title) {
+        return title;
+      }
+    }
+    return null;
   }
 
   /// What renews the title of [ref] by itself, while its server is the

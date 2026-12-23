@@ -681,6 +681,7 @@ void main() {
   testWidgets('saving a title that still renews makes it a chosen one', (
     tester,
   ) async {
+    // The last milestone is spent while its request runs.
     SessionSummary row(CatalogSource source, String title, bool renews) {
       final plain = source.row('first');
       return SessionSummary(
@@ -688,7 +689,12 @@ void main() {
           ref: plain.info.ref,
           title: title,
           ownership: plain.info.ownership,
-          titleMark: SessionTitleMark(renews: renews, automatic: title),
+          titleMark: SessionTitleMark(
+            renews: renews,
+            automatic: title,
+            turns: 8,
+            renewedAt: 8,
+          ),
         ),
         updatedAt: plain.updatedAt,
       );
@@ -742,6 +748,65 @@ void main() {
     titles.answers.last.complete(SessionTitleOutcome.uncertain);
     expect(await lost, SessionTitleOutcome.uncertain);
     expect(asked.previous(source.row('two', title: 'New')), 'Old');
+  });
+
+  test('the previous title is the one last replaced', () async {
+    final titles = _Suggests();
+    final asked = titleActionsOf(titles);
+    final source = CatalogSource(profile('a'));
+    SessionSummary row(String title, [SessionTitleMark? mark]) {
+      final plain = source.row('one', title: title);
+      return SessionSummary(
+        info: SessionInfo(
+          ref: plain.info.ref,
+          title: title,
+          ownership: plain.info.ownership,
+          titleMark: mark,
+        ),
+      );
+    }
+
+    Future<void> suggest(SessionSummary row, SessionTitleOutcome with_) async {
+      final answer = asked.suggest(row);
+      await pumpEventQueue();
+      titles.answers.last.complete(with_);
+      await answer;
+    }
+
+    // The app stopped before the 8th reply's title was recorded.
+    const last = SessionTitleMark(
+      renews: true,
+      automatic: '\u{1F399}\uFE0F T2',
+      previous: 'T1',
+      turns: 8,
+      renewedAt: 8,
+    );
+    expect(asked.previous(row('T3', last)), 'T2');
+    expect(asked.previous(row('T2', last)), 'T1');
+
+    // Unconfirmed on a session renewed before: its mark still says T1.
+    const closed = SessionTitleMark(previous: 'T1');
+    await suggest(row('T2', closed), SessionTitleOutcome.uncertain);
+    expect(asked.previous(row('T2', closed)), 'T1');
+    expect(asked.previous(row('T3', closed)), 'T2');
+    // The mark was written since, and knows better.
+    const newer = SessionTitleMark(previous: 'T3');
+    expect(asked.previous(row('T4', newer)), 'T3');
+    expect(asked.previous(row('T4', closed)), 'T1');
+  });
+
+  test('an unanswered sample keeps the title replaced before it', () async {
+    final titles = _Suggests();
+    final asked = titleActionsOf(titles);
+    final source = CatalogSource(profile('a'));
+    asked.replaced(source.row('one', title: 'Old'));
+    final now = source.row('one', title: 'Now');
+    final answer = asked.suggest(now);
+    await pumpEventQueue();
+    titles.answers.single.complete(SessionTitleOutcome.uncertain);
+    await answer;
+    expect(asked.previous(now), 'Old');
+    expect(asked.previous(source.row('one', title: 'New')), 'Now');
   });
 
   testWidgets('a refused delete says so over the page', (tester) async {

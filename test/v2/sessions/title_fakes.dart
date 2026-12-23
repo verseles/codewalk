@@ -53,6 +53,12 @@ final class TitleServer implements EndpointHttpTransport {
   /// The metadata writes answered with this instead.
   int? metadataStatus;
 
+  /// The metadata writes land and their answers are lost.
+  bool loseMarks = false;
+
+  /// Runs once a metadata write landed, before it is answered.
+  void Function()? onMark;
+
   /// Told each title the session gets, as the event stream does.
   void Function(String title)? onRenamed;
 
@@ -133,6 +139,12 @@ final class TitleServer implements EndpointHttpTransport {
       rename(value);
     }
     if (next != null) metadata = next;
+    if (next != null && body['title'] == null) {
+      onMark?.call();
+      if (loseMarks) {
+        throw const TransportException(TransportFailure.connection);
+      }
+    }
     return _answer(204, null);
   }
 
