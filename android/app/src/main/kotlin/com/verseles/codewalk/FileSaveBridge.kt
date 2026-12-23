@@ -93,8 +93,8 @@ object FileSaveBridge : MethodChannel.MethodCallHandler {
         val app = context.applicationContext
         val request = pending
         if (request == null || request.copying) {
-            // Its request ended with an earlier screen.
-            target?.let { uri -> executor.execute { deleteIfEmpty(app, uri) } }
+            // Its request ended with an earlier screen: nothing was copied, and
+            // a document picked for it may be the person's own.
             return true
         }
         if (target == null) {
@@ -152,10 +152,6 @@ object FileSaveBridge : MethodChannel.MethodCallHandler {
             ?: false
     } catch (_: Exception) {
         false
-    }
-
-    private fun deleteIfEmpty(context: Context, target: Uri) {
-        if (isEmpty(context, target)) delete(context, target)
     }
 
     private fun delete(context: Context, target: Uri) {

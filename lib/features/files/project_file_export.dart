@@ -235,7 +235,7 @@ Future<void> exportProjectFile(
       action,
       origin: pressed,
       confirmReplace: (name) async =>
-          navigator.mounted && await _askReplace(navigator.context, name),
+          navigator.mounted ? await _askReplace(navigator.context, name) : null,
     );
     // What was handed over may still be read by the app that took it, also
     // when a share sheet reports that nothing was chosen; the sweep has it.
@@ -262,7 +262,7 @@ Future<void> exportProjectFile(
             : l.filesExportTooLarge,
       // A lease that is only being renewed is stale too, and moved nowhere.
       ProjectFileFailure.stale when gone?.call() ?? false => l.filesStale,
-      ProjectFileFailure.incompatible => l.filesIncompatible,
+      ProjectFileFailure.unknownSize => l.filesIncompatible,
       _ => l.filesExportFailed,
     };
   }

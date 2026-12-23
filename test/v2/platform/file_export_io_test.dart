@@ -6,16 +6,22 @@ import 'package:codewalk/shared/media/file_export.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// A copy whose reading breaks after its first bytes.
+/// A copy whose reading breaks after its first bytes, or before any.
 final class _BrokenFile extends Fake implements File {
-  _BrokenFile(this.path);
+  _BrokenFile(this.path, {this.opens = true, this.midway});
   @override
   final String path;
+  final bool opens;
+  final void Function()? midway;
+  @override
+  Directory get parent => File(path).parent;
   @override
   Uri get uri => Uri.file(path);
   @override
   Stream<List<int>> openRead([int? start, int? end]) async* {
+    if (!opens) throw const FileSystemException('unreadable');
     yield [9, 9];
+    midway?.call();
     await Future<void>.delayed(const Duration(milliseconds: 20));
     throw const FileSystemException('lost');
   }
@@ -36,11 +42,13 @@ void main() {
     String platform, {
     Future<String?> Function(String name)? pickTarget,
     Future<bool> Function(Uri uri)? launch,
+    Future<void> Function(File file, int mode)? setMode,
   }) => NativeFileExport(
     platform: platform,
     base: () async => temp,
     pickTarget: pickTarget,
     launch: launch,
+    setMode: setMode,
   );
   Stream<List<int>> bytes() => Stream.fromIterable([
     [1, 2],
@@ -186,8 +194,114 @@ void main() {
           FileExportOutcome.failed,
         );
         expect(target.existsSync(), isTrue);
+        // A copy that cannot be read never empties the chosen file.
+        target.writeAsStringSync('original');
+        final unreadable = StagedFile(
+          _BrokenFile('${temp.path}/a.pdf', opens: false),
+        );
+        expect(
+          await port.deliver(unreadable, FileExportAction.save),
+          FileExportOutcome.failed,
+        );
+        expect(target.readAsStringSync(), 'original');
       },
     );
+
+    test('is refused with its folder, but on macOS', () async {
+      Process.runSync('chmod', ['555', chosen.path]);
+      for (final platform in ['linux', 'windows']) {
+        final port = saving(platform: platform);
+        expect(
+          await port.deliver(
+            await receive(port),
+            FileExportAction.save,
+            confirmReplace: (_) async => true,
+          ),
+          FileExportOutcome.failed,
+          reason: platform,
+        );
+        expect(target.readAsStringSync(), 'original');
+      }
+    });
+
+    int modeOf(FileSystemEntity file) => file.statSync().mode & 0x1FF;
+
+    test('keeps its permissions', () async {
+      final port = saving();
+      for (final mode in ['600', '700', '400']) {
+        Process.runSync('chmod', [mode, target.path]);
+        expect(
+          await port.deliver(await receive(port), FileExportAction.save),
+          FileExportOutcome.saved,
+          reason: mode,
+        );
+        expect(modeOf(target), int.parse(mode, radix: 8));
+        expect(target.readAsBytesSync(), [1, 2, 3]);
+        Process.runSync('chmod', ['600', target.path]);
+        target.writeAsStringSync('original');
+      }
+    });
+
+    test('grows a private part, noted for the sweep', () async {
+      Process.runSync('chmod', ['755', target.path]);
+      final folder = Directory('${temp.path}/copy')..createSync();
+      int? mode;
+      String? path;
+      String? noted;
+      final broken = StagedFile(
+        _BrokenFile(
+          '${folder.path}/a.pdf',
+          midway: () {
+            final part = chosen.listSync().singleWhere(
+              (entry) => entry.path != target.path,
+            );
+            mode = modeOf(part);
+            path = part.path;
+            noted = File('${folder.path}/ part').readAsStringSync();
+          },
+        ),
+      );
+      await saving().deliver(broken, FileExportAction.save);
+      expect(mode, 0x180);
+      expect(noted, path);
+    });
+
+    test('fails untouched when its permissions cannot be set', () async {
+      for (final refused in [0x180, 0x1A4]) {
+        Process.runSync('chmod', ['644', target.path]);
+        final strict = port(
+          'macos',
+          pickTarget: (_) async => target.path,
+          setMode: (file, mode) async {
+            if (mode == refused) throw const FileSystemException('refused');
+          },
+        );
+        expect(
+          await strict.deliver(await receive(strict), FileExportAction.save),
+          FileExportOutcome.failed,
+        );
+        expect(target.readAsStringSync(), 'original');
+        expect(chosen.listSync(), hasLength(1));
+      }
+    });
+
+    test('is cancelled on Linux when nobody can be asked', () async {
+      final linux = saving(platform: 'linux');
+      final copy = await receive(linux);
+      expect(
+        await linux.deliver(copy, FileExportAction.save),
+        FileExportOutcome.cancelled,
+      );
+      expect(
+        await linux.deliver(
+          copy,
+          FileExportAction.save,
+          confirmReplace: (_) async => null,
+        ),
+        FileExportOutcome.cancelled,
+      );
+      expect(target.readAsStringSync(), 'original');
+    });
 
     test('asks on Linux, whose dialog does not', () async {
       final linux = saving(platform: 'linux');
@@ -209,6 +323,30 @@ void main() {
       expect(asked, ['a.pdf', 'a.pdf']);
       expect(target.readAsBytesSync(), [1, 2, 3]);
     });
+  });
+
+  test('the sweep removes the part of a save the app did not end', () async {
+    final theirs = Directory('${temp.path}/theirs')..createSync();
+    Directory leftover(String name, String noted) {
+      final folder = Directory('${copies.path}/$name')
+        ..createSync(recursive: true);
+      File('${folder.path}/ part').writeAsStringSync('${theirs.path}/$noted');
+      File('${theirs.path}/$noted').writeAsStringSync('x');
+      Process.runSync('touch', ['-d', '2 days ago', folder.path]);
+      return folder;
+    }
+
+    final folders = [
+      leftover('copy-1', '.codewalk-0123abcd.part'),
+      leftover('copy-2', 'report.pdf'),
+      leftover('copy-3', '.codewalk-0123abcd.part.pdf'),
+    ];
+    await port('linux').sweep();
+    expect(folders.where((folder) => folder.existsSync()), isEmpty);
+    expect(
+      theirs.listSync().map((file) => file.uri.pathSegments.last),
+      unorderedEquals(['report.pdf', '.codewalk-0123abcd.part.pdf']),
+    );
   });
 
   test('a link in place of the copies folder is not followed', () async {

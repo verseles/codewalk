@@ -159,8 +159,9 @@ void main() {
 
     testWidgets('one whose read failed offers Retry', (tester) async {
       useWindow(tester);
+      // As a proxy's own status between the app and the server does.
       final files = ProjectFake({'a.png': pngBytes})
-        ..failures['a.png'] = ProjectFileFailure.unavailable;
+        ..failures['a.png'] = ProjectFileFailure.incompatible;
       await openFrom(
         tester,
         (context) => showProjectFiles(context, files, file: 'a.png'),

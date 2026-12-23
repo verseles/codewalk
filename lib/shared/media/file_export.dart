@@ -44,12 +44,13 @@ abstract interface class FileExportPort {
   });
 
   /// [confirmReplace] asks whether the file of that name may be replaced,
-  /// where the system's own save dialog does not.
+  /// where the system's own save dialog does not: false goes back to the
+  /// dialog, null (nobody to ask) cancels.
   Future<FileExportOutcome> deliver(
     ReceivedFile file,
     FileExportAction action, {
     Rect? origin,
-    Future<bool> Function(String name)? confirmReplace,
+    Future<bool?> Function(String name)? confirmReplace,
   });
 
   /// Removes the copies earlier runs left, once an app had a day to read

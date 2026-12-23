@@ -144,7 +144,13 @@ final class SftpAntigravityWorkspace implements AntigravityWorkspaceSftp {
     try {
       final file = await _sftp.open(path);
       try {
-        yield* file.read(length: limit, maxPendingRequests: 16);
+        // Not `yield*`, whose errors go past the catches below.
+        await for (final piece in file.read(
+          length: limit,
+          maxPendingRequests: 16,
+        )) {
+          yield piece;
+        }
       } finally {
         await file.close();
       }

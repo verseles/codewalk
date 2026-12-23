@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -26,10 +27,29 @@ final class StagedFile implements ReceivedFile {
   @override
   Future<void> discard() async {
     try {
+      await _dropPart(file.parent);
       await file.parent.delete(recursive: true);
     } on FileSystemException {
       // Gone already, or swept with the old ones.
     }
+  }
+}
+
+/// Beside a copy, the path of the part a save is writing in the person's own
+/// folder. No copy has this name: [exportFileName] leaves no leading space.
+const _partNote = ' part';
+final _partName = RegExp(r'^\.codewalk-[0-9a-f]{8}\.part$');
+
+/// Removes the part a save of the copy in [folder] left where it was writing,
+/// when the app ended before it did.
+Future<void> _dropPart(Directory folder) async {
+  final note = File('${folder.path}${Platform.pathSeparator}$_partNote');
+  if (!note.existsSync()) return;
+  final part = File(await note.readAsString());
+  if (_partName.hasMatch(part.uri.pathSegments.last) &&
+      FileSystemEntity.typeSync(part.path, followLinks: false) ==
+          FileSystemEntityType.file) {
+    await part.delete();
   }
 }
 
@@ -40,10 +60,12 @@ final class NativeFileExport implements FileExportPort {
     Future<Directory> Function()? base,
     Future<String?> Function(String name)? pickTarget,
     Future<bool> Function(Uri uri)? launch,
+    Future<void> Function(File file, int mode)? setMode,
   }) : _platform = platform ?? Platform.operatingSystem,
        _base = base,
        _pickTarget = pickTarget ?? _saveDialog,
-       _launch = launch ?? launchUrl;
+       _launch = launch ?? launchUrl,
+       _setMode = setMode ?? _chmod;
 
   static const _folder = 'codewalk_files';
   static const _keep = Duration(days: 1);
@@ -55,6 +77,7 @@ final class NativeFileExport implements FileExportPort {
   final Future<Directory> Function()? _base;
   final Future<String?> Function(String name) _pickTarget;
   final Future<bool> Function(Uri uri) _launch;
+  final Future<void> Function(File file, int mode) _setMode;
 
   bool get _android => _platform == 'android';
 
@@ -129,6 +152,7 @@ final class NativeFileExport implements FileExportPort {
         try {
           final changed = entry.statSync().modified;
           if (now.difference(changed) > _keep) {
+            if (entry is Directory) await _dropPart(entry);
             await entry.delete(recursive: true);
           }
         } on FileSystemException {
@@ -204,7 +228,7 @@ final class NativeFileExport implements FileExportPort {
     ReceivedFile file,
     FileExportAction action, {
     Rect? origin,
-    Future<bool> Function(String name)? confirmReplace,
+    Future<bool?> Function(String name)? confirmReplace,
   }) async {
     final staged = file as StagedFile;
     try {
@@ -220,7 +244,7 @@ final class NativeFileExport implements FileExportPort {
 
   Future<FileExportOutcome> _save(
     StagedFile staged,
-    Future<bool> Function(String name)? confirmReplace,
+    Future<bool?> Function(String name)? confirmReplace,
   ) async {
     if (_android) {
       // The picker would take the whole file in memory; the bridge copies it.
@@ -238,10 +262,10 @@ final class NativeFileExport implements FileExportPort {
       if (target == null) return FileExportOutcome.cancelled;
       final file = File(target);
       // Only GTK's dialog replaces without asking; a no opens it again.
-      if (_platform == 'linux' &&
-          file.existsSync() &&
-          !(await confirmReplace?.call(file.uri.pathSegments.last) ?? false)) {
-        continue;
+      if (_platform == 'linux' && file.existsSync()) {
+        final replace = await confirmReplace?.call(file.uri.pathSegments.last);
+        if (replace == null) return FileExportOutcome.cancelled;
+        if (!replace) continue;
       }
       await _place(staged.file, file);
       return FileExportOutcome.saved;
@@ -249,35 +273,86 @@ final class NativeFileExport implements FileExportPort {
   }
 
   /// Copies [source] over [chosen], whose present content stays until the
-  /// copy is whole: it goes to a file beside it, which then takes its name.
-  static Future<void> _place(File source, File chosen) async {
+  /// copy is whole: it goes to a file beside it, which then takes its name
+  /// and its permissions.
+  Future<void> _place(File source, File chosen) async {
     // Through a link the file it names is the one replaced.
     final target = _isLink(chosen.path)
         ? File(await chosen.resolveSymbolicLinks())
         : chosen;
-    final tag = Random.secure().nextInt(1 << 32).toRadixString(16);
+    final mode = _platform != 'windows' && target.existsSync()
+        ? target.statSync().mode & 0x1FF
+        : null;
+    final tag = Random.secure()
+        .nextInt(1 << 32)
+        .toRadixString(16)
+        .padLeft(8, '0');
     final part = File(
       '${target.parent.path}${Platform.pathSeparator}.codewalk-$tag.part',
     );
+    await File(
+      '${source.parent.path}${Platform.pathSeparator}$_partNote',
+    ).writeAsString(part.path, flush: true);
     try {
       await part.create(exclusive: true);
     } on PathAccessException {
-      // macOS's sandbox grants the chosen path alone.
-      final had = target.existsSync();
-      try {
-        await _write(target, source.openRead());
-      } on Object {
-        if (!had) await _remove(target);
-        rethrow;
-      }
-      return;
+      // macOS's sandbox grants the chosen path alone; elsewhere a folder that
+      // takes no new file takes no save.
+      if (_platform != 'macos') rethrow;
+      return _overwrite(source, target);
     }
     try {
+      // Private while it grows, whatever the file it replaces allows.
+      if (mode != null) await _setMode(part, 0x180);
       await _write(part, source.openRead());
+      final written = await part.open(mode: FileMode.append);
+      try {
+        await written.flush();
+      } finally {
+        await written.close();
+      }
+      if (mode != null) await _setMode(part, mode);
       await part.rename(target.path);
     } on Object {
       await _remove(part);
       rethrow;
+    }
+  }
+
+  /// Copies [source] into [target] itself, which is never deleted when it
+  /// was there before.
+  static Future<void> _overwrite(File source, File target) async {
+    final had = target.existsSync();
+    final input = StreamIterator(source.openRead());
+    try {
+      // Read before the target is opened, which empties it.
+      final any = await input.moveNext();
+      Stream<List<int>> bytes() async* {
+        if (!any) return;
+        do {
+          yield input.current;
+        } while (await input.moveNext());
+      }
+
+      try {
+        await _write(target, bytes());
+      } on Object {
+        if (!had) await _remove(target);
+        rethrow;
+      }
+    } finally {
+      await input.cancel();
+    }
+  }
+
+  /// Dart sets no permissions of its own.
+  static Future<void> _chmod(File file, int mode) async {
+    final done = await Process.run('/bin/chmod', [
+      mode.toRadixString(8).padLeft(3, '0'),
+      file.path,
+    ]);
+    if (done.exitCode != 0) {
+      throw FileSystemException('Permissions not set', file.path);
     }
   }
 

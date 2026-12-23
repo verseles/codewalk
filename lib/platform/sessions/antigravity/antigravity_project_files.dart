@@ -635,6 +635,7 @@ final class AntigravityProjectFiles
       ProjectFileFailure.timeout => ProjectFileWriteFailure.timeout,
       ProjectFileFailure.cancelled => ProjectFileWriteFailure.cancelled,
       ProjectFileFailure.stale => ProjectFileWriteFailure.stale,
+      ProjectFileFailure.unknownSize ||
       ProjectFileFailure.incompatible => ProjectFileWriteFailure.incompatible,
     });
   }

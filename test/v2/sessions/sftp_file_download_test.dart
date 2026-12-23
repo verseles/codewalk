@@ -1,14 +1,66 @@
 import 'dart:async';
+import 'dart:typed_data';
 
+import 'package:codewalk/platform/sessions/antigravity/antigravity_workspace_sftp.dart';
+import 'package:codewalk/platform/sessions/claude/claude_workspace_sftp.dart';
 import 'package:codewalk/platform/sessions/sftp_file_download.dart';
 import 'package:codewalk/shared/sessions/session_project_files.dart';
+import 'package:codewalk_ssh/codewalk_ssh.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Matcher _fails(ProjectFileFailure kind) => throwsA(
   isA<ProjectFileException>().having((e) => e.failure, 'failure', kind),
 );
 
+final class _DroppedFile extends Fake implements SftpFile {
+  @override
+  Stream<Uint8List> read({
+    int? length,
+    int offset = 0,
+    void Function(int bytesRead)? onProgress,
+    int chunkSize = 0,
+    int maxPendingRequests = 0,
+  }) async* {
+    yield Uint8List.fromList([1]);
+    throw SftpAbortError('SFTP channel closed');
+  }
+
+  @override
+  Future<void> close() async {}
+}
+
+final class _DroppedLink extends Fake implements SftpClient {
+  @override
+  Future<SftpFile> open(
+    String path, {
+    SftpFileOpenMode mode = SftpFileOpenMode.read,
+  }) async => _DroppedFile();
+}
+
 void main() {
+  test('a link dropped midway is unavailable, on both SFTP adapters', () async {
+    await expectLater(
+      SftpClaudeWorkspace(_DroppedLink()).openRead('/a', limit: 9),
+      emitsInOrder([
+        [1],
+        emitsError(
+          isA<ClaudeWorkspaceSftpException>().having(
+            (e) => e.failure,
+            'failure',
+            ClaudeWorkspaceSftpFailure.unavailable,
+          ),
+        ),
+      ]),
+    );
+    await expectLater(
+      SftpAntigravityWorkspace(_DroppedLink()).openRead('/a', limit: 9),
+      emitsInOrder([
+        [1],
+        emitsError(isA<AntigravityWorkspaceSftpException>()),
+      ]),
+    );
+  });
+
   late StreamController<List<int>> bytes;
   late Completer<String> opening;
   late int closes;

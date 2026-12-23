@@ -293,7 +293,7 @@ void _fakeCodexTools() {
         isA<ProjectFileException>().having(
           (e) => e.failure,
           'failure',
-          ProjectFileFailure.incompatible,
+          ProjectFileFailure.unknownSize,
         ),
       ),
     );

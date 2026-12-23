@@ -62,7 +62,7 @@ final class BrowserFileExport implements FileExportPort {
     ReceivedFile file,
     FileExportAction action, {
     Rect? origin,
-    Future<bool> Function(String name)? confirmReplace,
+    Future<bool?> Function(String name)? confirmReplace,
   }) async {
     final blob = (file as _BrowserFile).blob;
     if (blob == null || action != FileExportAction.save) {

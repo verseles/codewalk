@@ -125,7 +125,7 @@ final class CodexProjectFiles implements ProjectFiles {
     // every conversation of the server shares: a size this server does not
     // tell is not risked past what a viewer or a picture reads.
     if (info.size == null && maxBytes > _maxUnknownSize) {
-      throw const ProjectFileException(ProjectFileFailure.incompatible);
+      throw const ProjectFileException(ProjectFileFailure.unknownSize);
     }
     final bytes = await codexReadFile(_server, at);
     if (bytes.length > maxBytes) {

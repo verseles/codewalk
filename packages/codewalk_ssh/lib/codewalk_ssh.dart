@@ -5,6 +5,7 @@ export 'package:dartssh2/dartssh2.dart'
     show
         SftpAbortError,
         SftpClient,
+        SftpFile,
         SftpFileAttrs,
         SftpFileMode,
         SftpFileOpenMode,

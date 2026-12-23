@@ -106,7 +106,7 @@ class ProjectFake implements ProjectFiles {
         throw ProjectFileException(failure);
       }
       if (unsized[path] case final most? when maxBytes > most) {
-        throw const ProjectFileException(ProjectFileFailure.incompatible);
+        throw const ProjectFileException(ProjectFileFailure.unknownSize);
       }
       final bytes = contents[path];
       if (bytes == null) {

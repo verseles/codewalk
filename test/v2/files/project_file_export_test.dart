@@ -115,7 +115,7 @@ class _Port implements FileExportPort {
     ReceivedFile file,
     FileExportAction action, {
     Rect? origin,
-    Future<bool> Function(String name)? confirmReplace,
+    Future<bool?> Function(String name)? confirmReplace,
   }) async {
     delivered.add(action);
     if (replaces case final name?) replaced = await confirmReplace!(name);
@@ -239,7 +239,8 @@ void main() {
       (ProjectFileFailure.tooLarge, _l.filesExportTooLarge),
       // The conversation reopens or is offline: it moved nowhere.
       (ProjectFileFailure.stale, _l.filesExportFailed),
-      (ProjectFileFailure.incompatible, _l.filesIncompatible),
+      (ProjectFileFailure.unknownSize, _l.filesIncompatible),
+      (ProjectFileFailure.incompatible, _l.filesExportFailed),
     ]) {
       files.fails = ProjectFileException(failure);
       await start(tester, FileExportAction.save);

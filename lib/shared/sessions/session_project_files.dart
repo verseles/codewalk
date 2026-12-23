@@ -10,6 +10,10 @@ enum ProjectFileFailure {
 
   /// The file is larger than the caller allows.
   tooLarge,
+
+  /// The server tells no file sizes, and the caller allows more than is
+  /// asked for blindly.
+  unknownSize,
   unauthorized,
   rateLimited,
   unavailable,

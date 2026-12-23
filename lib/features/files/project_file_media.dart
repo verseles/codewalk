@@ -112,7 +112,7 @@ class _ProjectFileAudioViewState extends State<ProjectFileAudioView> {
     try {
       return await _bytes(maxProjectAudioBytes);
     } on ProjectFileException catch (refused) {
-      if (refused.failure != ProjectFileFailure.incompatible || !mounted) {
+      if (refused.failure != ProjectFileFailure.unknownSize || !mounted) {
         rethrow;
       }
       try {

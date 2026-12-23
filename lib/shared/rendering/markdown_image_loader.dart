@@ -352,6 +352,7 @@ MarkdownImageException _mapLocalError(Object error) {
       ProjectFileFailure.cancelled => MarkdownImageFailure.cancelled,
       ProjectFileFailure.stale => MarkdownImageFailure.stale,
       ProjectFileFailure.unavailable ||
+      ProjectFileFailure.unknownSize ||
       ProjectFileFailure.incompatible => MarkdownImageFailure.unavailable,
     });
   }
