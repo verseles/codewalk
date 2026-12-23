@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:codewalk/platform/sessions/session_catalog_factory_connected.dart';
 import 'package:codewalk/platform/sessions/session_snapshot_store.dart';
+import 'package:codewalk/shared/sessions/session_activity.dart';
 import 'package:codewalk/shared/sessions/session_catalog_source.dart';
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -526,5 +527,66 @@ void main() {
     final none = await source.activity(directories: {'/2'});
     expect(none.waiting, isNull);
     expect(none.directories, isEmpty);
+  });
+
+  test('a location that never answers delays only its own marks', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final hanging = <String>{};
+    server.listen((request) async {
+      final directory = request.uri.queryParameters['location[directory]'];
+      if (hanging.contains(directory)) return;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode(
+          directory == null
+              ? {'data': <String, Object?>{}}
+              : {
+                  'location': {'directory': directory},
+                  'data': [
+                    if (request.uri.path == '/api/form')
+                      {
+                        'id': 'frm',
+                        'sessionID': 'ses_${directory.substring(1)}',
+                      },
+                  ],
+                },
+        ),
+      );
+      await request.response.close();
+    });
+    final source = createSessionCatalogSource(
+      EndpointProfile(
+        id: 'profile_a',
+        label: 'Native',
+        endpoint: Uri.parse('http://127.0.0.1:${server.port}/'),
+      ),
+      EndpointCredential(kind: EndpointAuthKind.password, secret: 'fake'),
+    );
+    addTearDown(source.close);
+    const locations = {'/shown', '/slow', '/fast'};
+    expect(
+      (await source.activity(directories: locations)).directories,
+      locations,
+    );
+
+    hanging.add('/slow');
+    final shown = Completer<SessionActivity>();
+    var ended = false;
+    final all = source
+        .activity(directories: locations, onShown: shown.complete)
+        .whenComplete(() => ended = true);
+    final first = await shown.future.timeout(const Duration(seconds: 2));
+    expect(ended, isFalse);
+    // The others keep what they last answered meanwhile.
+    expect(first.directories, locations);
+    expect(first.waiting!.map((ref) => ref.nativeId), contains('ses_slow'));
+
+    final activity = await all.timeout(const Duration(seconds: 9));
+    expect(activity.directories, {'/shown', '/fast'});
+    expect(activity.waiting!.map((ref) => ref.nativeId).toSet(), {
+      'ses_shown',
+      'ses_fast',
+    });
   });
 }

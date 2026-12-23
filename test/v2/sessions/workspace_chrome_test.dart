@@ -664,6 +664,71 @@ void main() {
     await show([rig.current, own, waiting, failed]);
     expect(rig.chrome.badge.kind, WorkspaceBadgeKind.error);
     expect(rig.chrome.badge.session, failed.info.ref);
+
+    // One no list holds is read on its own and badges too.
+    final deep = source.row('deep', directory: '/work/b');
+    source.activityAnswer = SessionActivity(waiting: {deep.info.ref});
+    await show([rig.current, own, waiting]);
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
+    source.reads
+        .singleWhere((read) => read.$1 == deep.info.ref)
+        .$2
+        .completion
+        .complete(deep);
+    await settle();
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.needsInput);
+    expect(rig.chrome.badge.session, deep.info.ref);
+    rig.dispose();
+  });
+
+  testWidgets('an open view badges a waiting session only while it is not '
+      'stale (#668)', (tester) async {
+    final rig = _Rig(tester);
+    await rig.start(tester);
+    final source = rig.catalog.sources.single;
+    final own = source.row('own', directory: '/work/a');
+    source.activityAnswer = const SessionActivity(running: {}, waiting: {});
+    final read = rig.catalog.sessions.refresh();
+    source.respond([rig.current, own]);
+    await read;
+    final directory = LiveDirectory();
+    final live = rig.tabs.live(
+      own.info.ref,
+      () => SessionLiveController(
+        hosts: rig.catalog.hosts,
+        health: rig.health,
+        profile: profile('a'),
+        summary: own,
+        directory: directory,
+      ),
+    );
+    final opening = live.start();
+    final handle = directory.grant(live.session);
+    await opening;
+    Future<void> emit({required bool stale}) async {
+      handle.emit(
+        SessionLiveView(
+          session: live.session,
+          phase: SessionLivePhase.live,
+          stale: stale,
+          state: liveState(
+            live.session,
+            execution: const ExecutionState(
+              kind: OpenValue.known(ExecutionKind.waitingForInput),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+    }
+
+    await emit(stale: false);
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.needsInput);
+    expect(rig.chrome.badge.session, own.info.ref);
+    await emit(stale: true);
+    expect(rig.tabs.liveExecution(own.info.ref), isNull);
+    expect(rig.chrome.badge.kind, WorkspaceBadgeKind.none);
     rig.dispose();
   });
 }

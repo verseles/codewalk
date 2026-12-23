@@ -304,7 +304,10 @@ final class AntigravityCatalogSource
   });
 
   @override
-  Future<SessionActivity> activity({Set<String> directories = const {}}) async {
+  Future<SessionActivity> activity({
+    Set<String> directories = const {},
+    void Function(SessionActivity activity)? onShown,
+  }) async {
     try {
       final server = _server();
       await _ensureReady(server);

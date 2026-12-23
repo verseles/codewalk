@@ -17,9 +17,7 @@ Future<void> pushSessionHistory(
 }) async {
   final factory = context.read<SessionHistoryFactory?>();
   final profile = catalog.selectedProfile;
-  if (factory == null ||
-      profile == null ||
-      catalog.findSession(row.info.ref) == null) {
+  if (factory == null || profile == null || !catalog.knows(row.info.ref)) {
     return;
   }
   final history = SessionHistoryController(

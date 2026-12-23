@@ -354,13 +354,12 @@ void main() {
       expect(rig.sessions.waitsForUser(_other(rig)), isFalse);
     });
 
-    test('its execution counts from an open view or the shown list', () async {
+    test('its own row tells only where nothing else does', () async {
       final rig = await _projects(
         three: _waitingForInput,
-        activity: const SessionActivity(running: {}, waiting: {}),
+        activity: const SessionActivity(running: {}),
       );
-      // The row of a project not shown is not read again when the request is
-      // answered, so it does not tell.
+      // A project not shown: its rows are not told by the shown list.
       expect(rig.sessions.waitsForUser(_other(rig)), isFalse);
       expect(
         rig.sessions.waitsForUser(_other(rig), live: _waitingForInput),
@@ -370,7 +369,7 @@ void main() {
       await _settle();
       final shown = _row(rig, 'three');
       expect(rig.sessions.waitsForUser(shown), isTrue);
-      // An open view is newer than the row.
+      // An open view goes before the row.
       expect(
         rig.sessions.waitsForUser(
           shown,
@@ -378,53 +377,116 @@ void main() {
         ),
         isFalse,
       );
+
+      // Answered elsewhere: only the activity is read again, so the row still
+      // says that it waits.
+      final source = rig.sources.single
+        ..activityAnswer = const SessionActivity(running: {}, waiting: {});
+      final reads = source.contextQueries.length;
+      rig.feed.emit(const SessionActivityChanged());
+      await _settle();
+      expect(source.contextQueries, hasLength(reads));
+      expect(_row(rig, 'three').execution, _waitingForInput);
+      expect(rig.sessions.waitsForUser(_row(rig, 'three')), isFalse);
     });
 
-    test('one no row holds has the other projects read once', () async {
-      var clock = DateTime.utc(2026, 12, 23);
-      final rig = await _projects(now: () => clock);
+    for (final drop in [true, false]) {
+      final when = drop ? 'a dropped feed' : 'a failed read';
+      test('its own row says nothing after $when', () async {
+        final rig = await _projects(three: _waitingForInput);
+        rig.sessions.setDirectory('/work/b');
+        await _settle();
+        expect(rig.sessions.waitsForUser(_row(rig, 'three')), isTrue);
+        final source = rig.sources.single..autoContexts = false;
+        if (drop) {
+          rig.feed.emit(const SessionCatalogConnection(true));
+          rig.feed.emit(const SessionCatalogConnection(false));
+          await _settle();
+          expect(rig.sessions.behind, isTrue);
+        } else {
+          rig.sessions.refresh().ignore();
+          await _settle();
+          // Reading again is not a failure.
+          expect(rig.sessions.waitsForUser(_row(rig, 'three')), isTrue);
+          // The other project is read again too: only the shown list fails.
+          final shown = source.queries.lastIndexWhere(
+            (query) => query.project?.canonicalDirectory == '/work/b',
+          );
+          source.tasks[shown].completion.completeError(
+            const SessionCatalogException(SessionCatalogFailure.connection),
+          );
+          await _settle();
+          expect(rig.sessions.readFailing, isTrue);
+        }
+        expect(rig.sessions.waitsForUser(_row(rig, 'three')), isFalse);
+      });
+    }
+
+    test('one no row holds is read once and told while it waits', () async {
+      final rig = await _projects();
       final source = rig.sources.single;
-      int reads(String directory) => source.contextQueries
-          .where((query) => query.project!.canonicalDirectory == directory)
-          .length;
-      Future<int> readsAfter(Set<SessionRef> waiting) async {
-        final before = reads('/work/b');
-        // Past the pause between two passes.
-        clock = clock.add(const Duration(seconds: 11));
+      final rows = source.contextQueries.length;
+      Future<void> answer(Set<SessionRef> waiting) async {
         source.activityAnswer = SessionActivity(waiting: waiting);
         rig.feed.emit(const SessionActivityChanged());
         await _settle();
-        return reads('/work/b') - before;
       }
 
-      await readsAfter(const {});
-      final shown = reads('/work/a');
-      expect(await readsAfter({_ref('three')}), 0, reason: 'held');
-      expect(await readsAfter({_ref('three'), _ref('ghost')}), 1);
-      expect(await readsAfter({_ref('ghost')}), 0, reason: 'already read for');
-      expect(await readsAfter({_ref('ghost'), _ref('other')}), 1);
-      expect(reads('/work/a'), shown, reason: 'the shown list is whole');
+      List<SessionRef> told(String directory) => [
+        for (final row in rig.sessions.unlistedWaiting(directory)) row.info.ref,
+      ];
+      final waiting = {
+        for (final id in ['three', 'deep', 'kid', 'closed', 'gone', 'lost'])
+          _ref(id),
+      };
+      await answer(waiting);
+      // The loaded one is not asked for.
+      expect({
+        for (final (ref, _) in source.reads) ref,
+      }, {...waiting}..remove(_ref('three')));
+      ReadTask read(String id) =>
+          source.reads.lastWhere((read) => read.$1 == _ref(id)).$2;
+      read(
+        'deep',
+      ).completion.complete(source.row('deep', directory: '/work/b'));
+      read('kid').completion.complete(
+        source.row('kid', directory: '/work/b', parent: 'three'),
+      );
+      read(
+        'closed',
+      ).completion.complete(source.row('closed', directory: '/work/closed'));
+      read('gone').completion.completeError(
+        const SessionCatalogException(SessionCatalogFailure.notFound),
+      );
+      read('lost').completion.completeError(
+        const SessionCatalogException(SessionCatalogFailure.connection),
+      );
+      await _settle();
+      expect(told('/work/b'), [_ref('deep')]);
+      expect(told('/work/a'), isEmpty);
+      expect(rig.sessions.knows(_ref('deep')), isTrue);
+
+      // Only the read that failed is made again.
+      await answer(waiting);
+      expect(source.reads, hasLength(6));
+      expect(source.reads.last.$1, _ref('lost'));
+      await answer(const {});
+      expect(told('/work/b'), isEmpty);
+      expect(source.contextQueries, hasLength(rows), reason: 'no page read');
     });
 
-    test('one no row holds has a partly read list read again', () async {
-      final rig = CatalogRig(withFeed: false);
-      addTearDown(rig.dispose);
-      await rig.save('a');
-      await rig.sessions.initialize();
+    test('one answer reads at most twenty sessions', () async {
+      final rig = await _projects();
+      final source = rig.sources.single
+        ..activityAnswer = SessionActivity(
+          waiting: {for (var i = 0; i < 30; i++) _ref('deep$i')},
+        );
+      rig.feed.emit(const SessionActivityChanged());
       await _settle();
-      final read = rig.sessions.selectProfile('profile_a');
-      final source = rig.sources.single;
-      source.activityAnswer = SessionActivity(waiting: {_ref('ghost')});
-      List<SessionSummary> page() => [
-        for (var i = 0; i < 50; i++) source.row('$i', directory: '/work/a'),
-      ];
-      source.respond(page(), next: 'more');
-      await read;
+      expect(source.reads, hasLength(20));
+      rig.feed.emit(const SessionActivityChanged());
       await _settle();
-      expect(source.tasks, hasLength(2));
-      source.respond(page(), next: 'more');
-      await _settle();
-      expect(source.tasks, hasLength(2), reason: 'once');
+      expect(source.reads, hasLength(30));
     });
   });
 

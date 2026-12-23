@@ -636,4 +636,51 @@ void main() {
     semantics.dispose();
     await app.close();
   });
+
+  testWidgets('a waiting session shows one state in Recent and in its project '
+      '(#668)', (tester) async {
+    final app = await _open(tester);
+    final sessions = app.dependencies.sessions!;
+    final key = app.ref('one').storageKey;
+    app.source.activityAnswer = SessionActivity(
+      running: const {},
+      waiting: {app.ref('one')},
+    );
+    await sessions.refresh();
+    await app.settle();
+    void expectBoth() {
+      expect(find.byKey(ValueKey('recent-needs-you-$key')), findsOneWidget);
+      expect(find.byKey(ValueKey('session-needs-you-$key')), findsOneWidget);
+    }
+
+    expectBoth();
+    // Also while the list reads again.
+    app.source.autoContexts = false;
+    sessions.refresh().ignore();
+    await app.settle();
+    expect(sessions.loading, isTrue);
+    expectBoth();
+    await app.answer('/work/alpha', [app.row('one', '/work/alpha', 5)]);
+    await app.close();
+  });
+
+  testWidgets('a waiting session no list holds shows in Recent and opens '
+      '(#668)', (tester) async {
+    final app = await _open(tester);
+    final deep = app.row('deep', '/work/beta', 6000);
+    app.source.activityAnswer = SessionActivity(
+      running: const {},
+      waiting: {deep.info.ref},
+    );
+    await app.dependencies.sessions!.refresh();
+    await app.settle();
+    expect(app.recent('deep'), findsNothing);
+    app.source.reads.single.$2.completion.complete(deep);
+    await app.settle();
+    expect(app.recent('deep'), findsOneWidget);
+    await tester.tap(app.recent('deep'));
+    await app.settle();
+    expect(app.path, '/s/profile_a/${deep.info.ref.nativeId}');
+    await app.close();
+  });
 }

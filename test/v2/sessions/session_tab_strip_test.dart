@@ -10,6 +10,7 @@ import 'package:codewalk/platform/sessions/session_tabs_store.dart';
 import 'package:codewalk/platform/storage/metadata_store.dart';
 import 'package:codewalk/shared/l10n/generated/v2_localizations.dart';
 import 'package:codewalk/shared/sessions/session_actions.dart';
+import 'package:codewalk/shared/sessions/session_activity.dart';
 import 'package:codewalk/shared/sessions/session_live_source.dart';
 import 'package:codewalk/shared/theme/app_theme.dart';
 import 'package:codewalk/shared/theme/contrast_color.dart';
@@ -1146,6 +1147,65 @@ void main() {
     await _settle(tester);
     expect(app.dependencies.preferences.showSessionTabs, isFalse);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a request answered elsewhere leaves the tab (#668)', (
+    tester,
+  ) async {
+    final rig = CatalogRig(withFeed: false);
+    addTearDown(rig.dispose);
+    await rig.save('a');
+    await rig.sessions.initialize();
+    final read = rig.sessions.selectProfile('profile_a');
+    final source = rig.sources.single;
+    final info = source.row('one', directory: '/work/a').info;
+    // The row still tells it waits after the answer, as on Codex.
+    final row = SessionSummary(
+      info: info,
+      execution: const ExecutionState(
+        kind: OpenValue.known(ExecutionKind.waitingForApproval),
+      ),
+    );
+    source.respond([row]);
+    await read;
+    final tabs = SessionTabsController(
+      store: SessionTabsStore(
+        store: V2MetadataStore(backend: FakeMetadataBackend()),
+      ),
+      catalog: rig.sessions,
+    );
+    addTearDown(tabs.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<SessionsController>.value(
+        value: rig.sessions,
+        child: MaterialApp(
+          localizationsDelegates: V2Localizations.localizationsDelegates,
+          supportedLocales: V2Localizations.supportedLocales,
+          home: SessionTabGlyph(
+            tab: SessionTab(
+              ref: info.ref,
+              project: info.project,
+              title: info.title,
+              lastOpenedAtMs: 1000,
+            ),
+            tabs: tabs,
+          ),
+        ),
+      ),
+    );
+    Future<void> reread(SessionActivity activity) async {
+      source.activityAnswer = activity;
+      final refresh = rig.sessions.refresh();
+      source.respond([row]);
+      await refresh;
+      await tester.pumpAndSettle();
+    }
+
+    await reread(SessionActivity(running: const {}, waiting: {info.ref}));
+    expect(find.byIcon(Symbols.help), findsOneWidget);
+    await reread(SessionActivity(running: {info.ref}, waiting: const {}));
+    expect(find.byIcon(Symbols.help), findsNothing);
+    expect(find.byIcon(Symbols.sync_rounded), findsOneWidget);
   });
 
   testWidgets(

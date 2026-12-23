@@ -75,7 +75,26 @@ final class FakeCodex implements CodexUnderTest {
       _seedTurns(this, threadId, count, prefix: prefix);
 
   /// Seeds a thread in [cwd] without the protocol and returns its id.
-  String seedThread(String cwd, {String? name}) => _seedThread(this, cwd, name);
+  /// [waiting] leaves it on an approval; [updatedAfter] its creation.
+  String seedThread(
+    String cwd, {
+    String? name,
+    String? parent,
+    bool waiting = false,
+    Duration updatedAfter = Duration.zero,
+  }) {
+    final id = _seedThread(this, cwd, name);
+    final thread = _threads[id]!
+      ..parentThreadId = parent
+      ..updatedSec += updatedAfter.inSeconds;
+    if (waiting) {
+      thread
+        ..activeTurn = _FakeTurn(id: 'turn-$id', startedSec: thread.createdSec)
+        ..waitingFlag = 'waitingOnApproval';
+    }
+    return id;
+  }
+
   @override
   bool get isFake => true;
   @override
@@ -528,6 +547,7 @@ final class FakeCodex implements CodexUnderTest {
   void _threadList(_FakeConn conn, Object? id, Map<String, Object?> p) {
     final archived = p['archived'] == true;
     final cwd = p['cwd'];
+    final kinds = p['sourceKinds'];
     final parent = p['parentThreadId'];
     final term = (p['searchTerm'] as String?)?.toLowerCase();
     final included = p['includedThreadIds'] is List
@@ -540,6 +560,10 @@ final class FakeCodex implements CodexUnderTest {
                   !t.deleted &&
                   (archived ? t.archived : !t.archived) &&
                   (cwd is! String || t.cwd == cwd) &&
+                  (cwd is! List || cwd.contains(t.cwd)) &&
+                  (kinds is! List ||
+                      kinds.contains('subAgent') ||
+                      t.parentThreadId == null) &&
                   (parent is! String || t.parentThreadId == parent) &&
                   (included == null || included.contains(t.id)) &&
                   (term == null ||

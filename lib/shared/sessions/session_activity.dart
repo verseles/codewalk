@@ -22,13 +22,15 @@ final class SessionActivity {
   /// all of them: a session's project is the one of its own row.
   final Set<SessionRef>? waiting;
 
-  bool _waitingKnown(SessionSummary row) =>
+  /// Whether the pending lists of [row]'s own location answered, so they say
+  /// whether it waits.
+  bool waitingKnown(SessionSummary row) =>
       waiting != null &&
       directories.contains(row.info.project?.canonicalDirectory);
 
   /// Whether the read pending lists of [row]'s own location list it.
   bool waits(SessionSummary row) =>
-      _waitingKnown(row) && waiting!.contains(row.info.ref);
+      waitingKnown(row) && waiting!.contains(row.info.ref);
 
   /// Whether the endpoint runs [row] now.
   bool runs(SessionSummary row) => running?.contains(row.info.ref) ?? false;
@@ -37,7 +39,7 @@ final class SessionActivity {
   /// would say so was not observed: an unknown activity is not idle.
   bool? busy(SessionSummary row) {
     if (runs(row) || waits(row)) return true;
-    return running != null && _waitingKnown(row) ? false : null;
+    return running != null && waitingKnown(row) ? false : null;
   }
 
   /// The marks of [row]: what was observed here while it is [current], and

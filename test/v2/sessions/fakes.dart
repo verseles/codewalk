@@ -145,7 +145,10 @@ class CatalogSource
   Completer<void>? activityGate;
   final activityRequests = <Set<String>>[];
   @override
-  Future<SessionActivity> activity({Set<String> directories = const {}}) async {
+  Future<SessionActivity> activity({
+    Set<String> directories = const {},
+    void Function(SessionActivity activity)? onShown,
+  }) async {
     activityRequests.add(directories);
     await activityGate?.future;
     return SessionActivity(

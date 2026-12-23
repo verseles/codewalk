@@ -66,8 +66,13 @@ abstract interface class SessionCatalogSource {
 
   /// Reads which sessions run now and, for [directories], the shown one
   /// first, which wait for the user. It never throws: a part that could not
-  /// be read is unknown.
-  Future<SessionActivity> activity({Set<String> directories = const {}});
+  /// be read is unknown. [onShown] hears the shown one's answer when the
+  /// others take longer, with what was last known of them; a source that
+  /// reads all of them at once never calls it.
+  Future<SessionActivity> activity({
+    Set<String> directories = const {},
+    void Function(SessionActivity activity)? onShown,
+  });
 
   /// The directories of the projects this server knows.
   SessionCatalogRead<List<ProjectInfo>> projects();

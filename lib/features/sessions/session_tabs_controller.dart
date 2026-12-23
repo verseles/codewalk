@@ -91,8 +91,8 @@ class SessionTabsController extends ChangeNotifier {
   Future<void>? _initialization;
 
   /// Reads the saved tabs and closes those an app start does not bring back
-  /// (#668), once: the strip asks again when it shows, when the user has
-  /// opened others.
+  /// (#668). It runs once per launch: a later call, as the strip makes each
+  /// time it is built, only waits for that run and closes nothing.
   Future<void> initialize() => _initialization ??= _initialize();
 
   Future<void> _initialize() async {
@@ -758,6 +758,14 @@ class SessionTabsController extends ChangeNotifier {
 
   /// Observing these views never opens a lease or changes their warm order.
   List<SessionLiveController> get warmViews => List.unmodifiable(_warm.values);
+
+  /// The execution the open view of [ref] tells, or null without one or while
+  /// what it shows is stale (#668).
+  ExecutionState? liveExecution(SessionRef ref) {
+    final live = _warm[ref];
+    final view = live == null || live.disposed ? null : live.view;
+    return view == null || view.stale ? null : view.state?.execution;
+  }
 
   /// A prompt was recorded for [ref] from elsewhere, as by a forward
   /// (#542): its warm conversation reads its outbox again, so the prompt

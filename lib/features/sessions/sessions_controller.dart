@@ -404,12 +404,6 @@ class SessionsController extends ChangeNotifier with SessionWaiting {
   @override
   SessionCatalogSource? get activitySource => _disposed ? null : _source;
 
-  @override
-  void readMissingRows() {
-    _contextRefresh.changed();
-    if (hasMore || limited) _markLiveChange();
-  }
-
   /// The live pane shows [ref] while the app is in the foreground: its
   /// unread mark is cleared through the endpoint's own view command.
   void showing(SessionRef ref) {

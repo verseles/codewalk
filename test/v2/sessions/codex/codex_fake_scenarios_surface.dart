@@ -1,6 +1,48 @@
 part of 'codex_fake_scenarios.dart';
 
 void _fakeCodexSurfaces() {
+  test('activity asks for the open projects and tells their roots', () async {
+    final fake = FakeCodex();
+    addTearDown(fake.stop);
+    final rig = _Rig(fake);
+    addTearDown(rig.close);
+    // Created first and written in last.
+    final old = fake.seedThread(
+      fake.project,
+      waiting: true,
+      updatedAfter: const Duration(days: 9),
+    );
+    fake
+      ..seedThread(fake.project, waiting: true, parent: old)
+      ..seedThread('/fake/other', waiting: true)
+      ..advanceTime(const Duration(days: 1));
+    final second = fake.seedThread('/fake/second', waiting: true);
+    fake.advanceTime(const Duration(days: 1));
+    for (var i = 0; i < 160; i++) {
+      fake.seedThread(i < 110 ? fake.project : '/fake/other');
+    }
+    final before = fake.receivedCount('thread/list');
+    final open = {fake.project, '/fake/second'};
+    final activity = await rig.catalog.activity(directories: open);
+    expect(activity.waiting!.map((ref) => ref.nativeId).toSet(), {old, second});
+    expect(activity.directories, open);
+    expect(activity.running, hasLength(2));
+    final asked = [
+      for (final frame in fake.framesOf('thread/list').skip(before))
+        frame['params']! as Map<String, Object?>,
+    ];
+    expect(asked, hasLength(3), reason: '112 threads, 50 a page');
+    expect(asked.first['cwd'], open.toList());
+    expect(asked.first['sortKey'], 'updated_at');
+
+    // Three pages at most, however many there are.
+    for (var i = 0; i < 100; i++) {
+      fake.seedThread(fake.project);
+    }
+    await rig.catalog.activity(directories: open);
+    expect(fake.receivedCount('thread/list'), before + 6);
+  });
+
   test('a handle exposes its whole open and closed surface', () async {
     final fake = FakeCodex();
     addTearDown(fake.stop);

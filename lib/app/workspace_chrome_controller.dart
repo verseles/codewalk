@@ -166,7 +166,7 @@ final class WorkspaceChromeController extends ChangeNotifier {
           row.info.project != project) {
         continue;
       }
-      final live = _executionOf(row);
+      final live = tabs.liveExecution(row.info.ref);
       final execution = live ?? row.execution;
       final marks = catalog.activityMarks(row);
       if (execution?.lastOutcome?.kind.known == ExecutionOutcomeKind.failed) {
@@ -209,13 +209,6 @@ final class WorkspaceChromeController extends ChangeNotifier {
     return const WorkspaceBadge(WorkspaceBadgeKind.none);
   }
 
-  /// The execution the open view of [row] tells, if it has one.
-  ExecutionState? _executionOf(SessionSummary row) => _observed
-      .where((live) => live.session == row.info.ref)
-      .firstOrNull
-      ?.state
-      ?.execution;
-
   WorkspaceBadge _needsInput(SessionSummary row) => WorkspaceBadge(
     WorkspaceBadgeKind.needsInput,
     session: row.info.ref,
@@ -223,14 +216,17 @@ final class WorkspaceChromeController extends ChangeNotifier {
   );
 
   /// The first root conversation, other than the one on screen, that waits
-  /// for the user in an open project other than the one at [shown] (#668).
+  /// for the user and is not a row of the project at [shown]: one its rows
+  /// miss, then one of another open project (#668).
   WorkspaceBadge? _waitingElsewhere(String? shown) {
-    for (final directory in catalog.openDirectories) {
-      if (directory == shown) continue;
-      for (final row in catalog.contextRows(directory) ?? const []) {
+    for (final directory in {?shown, ...catalog.openDirectories}) {
+      for (final row in [
+        if (directory != shown) ...?catalog.contextRows(directory),
+        ...catalog.unlistedWaiting(directory),
+      ]) {
         if (row.info.lineage.parent == null &&
             row.info.ref != currentSession &&
-            catalog.waitsForUser(row, live: _executionOf(row))) {
+            catalog.waitsForUser(row, live: tabs.liveExecution(row.info.ref))) {
           return _needsInput(row);
         }
       }

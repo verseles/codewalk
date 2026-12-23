@@ -78,6 +78,12 @@ final class CodexCatalogSource
   @override
   SessionCatalogTask list(SessionQuery query) => _Task(() => _list(query));
 
+  /// The kinds of the conversations people started.
+  static final _rootKinds = [
+    for (final kind in codexSourceKinds)
+      if (kind != 'subAgent') kind,
+  ];
+
   Future<Page<SessionSummary>> _list(SessionQuery query) async {
     final term = query.search?.trim();
     final directory = query.project?.canonicalDirectory;
@@ -90,12 +96,7 @@ final class CodexCatalogSource
       'cursor': ?query.cursor,
       'cwd': ?directory,
       'parentThreadId': ?parent,
-      'sourceKinds': parent == null
-          ? [
-              for (final kind in codexSourceKinds)
-                if (kind != 'subAgent') kind,
-            ]
-          : codexSourceKinds,
+      'sourceKinds': parent == null ? _rootKinds : codexSourceKinds,
     });
     return Page(
       items: _rows(
@@ -131,21 +132,17 @@ final class CodexCatalogSource
     int limit,
     String? directory,
   ) async {
-    final shown = [
-      for (final kind in codexSourceKinds)
-        if (kind != 'subAgent') kind,
-    ];
     final named = _call('thread/list', {
       'searchTerm': term,
       'limit': limit,
       'cwd': ?directory,
-      'sourceKinds': shown,
+      'sourceKinds': _rootKinds,
     })..ignore();
     final said =
         await _call('thread/search', {
           'searchTerm': term,
           'limit': limit,
-          'sourceKinds': shown,
+          'sourceKinds': _rootKinds,
         }).then(
           (answer) => [
             for (final found in jsonObjects(answer['data']))
@@ -186,35 +183,58 @@ final class CodexCatalogSource
     );
   });
 
-  /// What the server told since it connected, over what it lists now.
+  /// The most pages [activity] reads, of 50 threads each.
+  static const _activityPages = 3;
+
+  /// What the server told since it connected, over what it lists now: the
+  /// root threads of [directories] updated last. A thread outside those pages
+  /// is never told as waiting, as nothing says what it is.
   @override
-  Future<SessionActivity> activity({Set<String> directories = const {}}) async {
+  Future<SessionActivity> activity({
+    Set<String> directories = const {},
+    void Function(SessionActivity activity)? onShown,
+  }) async {
     try {
       final server = _server();
-      final page = await _call('thread/list', {
-        'limit': 50,
-        'sourceKinds': codexSourceKinds,
-        'useStateDbOnly': true,
-      });
-      final kinds = <String, ExecutionKind>{
-        for (final thread in jsonObjects(page['data']))
-          ?jsonText(thread['id']):
+      final kinds = <String, ExecutionKind>{};
+      final roots = <String>{};
+      String? cursor;
+      for (var page = 0; page < _activityPages; page++) {
+        final answer = await _call('thread/list', {
+          'limit': 50,
+          'cursor': ?cursor,
+          if (directories.isNotEmpty) 'cwd': directories.toList(),
+          'sortKey': 'updated_at',
+          'sourceKinds': _rootKinds,
+          'useStateDbOnly': true,
+        });
+        for (final thread in jsonObjects(answer['data'])) {
+          final id = jsonText(thread['id']);
+          if (id == null) continue;
+          kinds[id] =
               codexExecution(jsonObject(thread['status']))?.kind.known ??
-              ExecutionKind.idle,
-        ...server.sessions.activity,
-      };
-      Set<SessionRef> those(bool Function(ExecutionKind kind) test) => {
-        for (final MapEntry(key: id, value: kind) in kinds.entries)
-          if (test(kind)) server.ref(id),
-      };
+              ExecutionKind.idle;
+          if (thread['parentThreadId'] == null &&
+              directories.contains(thread['cwd'])) {
+            roots.add(id);
+          }
+        }
+        cursor = jsonText(answer['nextCursor']);
+        if (cursor == null) break;
+      }
+      kinds.addAll(server.sessions.activity);
       return SessionActivity(
-        running: those((kind) => kind != ExecutionKind.idle),
+        running: {
+          for (final MapEntry(key: id, value: kind) in kinds.entries)
+            if (kind != ExecutionKind.idle) server.ref(id),
+        },
         directories: directories,
-        waiting: those(
-          (kind) =>
-              kind == ExecutionKind.waitingForApproval ||
-              kind == ExecutionKind.waitingForInput,
-        ),
+        waiting: {
+          for (final id in roots)
+            if (kinds[id] == ExecutionKind.waitingForApproval ||
+                kinds[id] == ExecutionKind.waitingForInput)
+              server.ref(id),
+        },
       );
     } on SessionCatalogException {
       return const SessionActivity();

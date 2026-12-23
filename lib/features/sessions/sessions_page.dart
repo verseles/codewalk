@@ -35,7 +35,6 @@ import 'session_grouping.dart';
 import 'session_history_controller.dart';
 import 'session_history_page.dart';
 import 'session_list_projection.dart';
-import 'session_live_controller.dart';
 import 'session_ownership.dart';
 import 'session_row_menu.dart';
 import 'session_search_section.dart';
@@ -303,8 +302,10 @@ class _SessionsPageState extends State<SessionsPage> {
     final now = controller.now;
     final current = contexts.viewOf(shown);
     final everything = [
-      for (final directory in contexts.open)
+      for (final directory in contexts.open) ...[
         ...?controller.contextRows(directory),
+        ...controller.unlistedWaiting(directory),
+      ],
     ];
     final visible = [
       for (final row in everything)
@@ -314,17 +315,7 @@ class _SessionsPageState extends State<SessionsPage> {
     // badge's own tests, open views included; the session on screen keeps
     // its place by its update instead of jumping while its reply is marked
     // viewed.
-    final views =
-        context.read<SessionTabsController?>()?.warmViews ??
-        const <SessionLiveController>[];
-    bool waits(SessionSummary row) => controller.waitsForUser(
-      row,
-      live: views
-          .where((live) => live.session == row.info.ref && !live.disposed)
-          .firstOrNull
-          ?.state
-          ?.execution,
-    );
+    final tabs = context.read<SessionTabsController?>();
     final recent =
         context.watch<AppPreferencesController?>()?.showRecentSessions ?? true
         ? recentSessionsOf(
@@ -334,7 +325,12 @@ class _SessionsPageState extends State<SessionsPage> {
             current: current,
             // The session on screen is never cut anyway, and waiting does not
             // move it.
-            waiting: (row) => row.info.ref != current && waits(row),
+            waiting: (row) =>
+                row.info.ref != current &&
+                controller.waitsForUser(
+                  row,
+                  live: tabs?.liveExecution(row.info.ref),
+                ),
             needsAttention: (row) =>
                 row.info.ref != current &&
                 (row.execution?.lastOutcome?.kind.known ==
@@ -376,12 +372,7 @@ class _SessionsPageState extends State<SessionsPage> {
     }
     for (final row in recent) {
       final key = row.info.ref.storageKey;
-      final observed = controller.activityMarks(row);
-      final marks = [
-        if (waits(row) && !observed.contains(SessionActivityMark.needsYou))
-          SessionActivityMark.needsYou,
-        ...observed,
-      ];
+      final marks = _marks(context, controller, row);
       // Keyed by its session, so an open menu stays with it when the section
       // reorders.
       add(
@@ -893,7 +884,7 @@ class _SessionsPageState extends State<SessionsPage> {
                           children: [
                             Row(
                               children: [
-                                if (controller.activityMarks(row)
+                                if (_marks(context, controller, row)
                                     case final marks when marks.isNotEmpty)
                                   SessionStateIcon(row: row, marks: marks),
                                 if (pinned)
@@ -986,6 +977,16 @@ class _SessionsPageState extends State<SessionsPage> {
     );
   }
 
+  /// The state [row] shows, the same in Recent and in its project's list.
+  List<SessionActivityMark> _marks(
+    BuildContext context,
+    SessionsController controller,
+    SessionSummary row,
+  ) => controller.listMarks(
+    row,
+    live: context.read<SessionTabsController?>()?.liveExecution(row.info.ref),
+  );
+
   Future<void> _openHistory(
     BuildContext context,
     SessionsController catalog,
@@ -1047,7 +1048,7 @@ class _SessionsPageState extends State<SessionsPage> {
     SessionSummary row,
   ) {
     final profile = catalog.selectedProfile;
-    if (profile == null || catalog.findSession(row.info.ref) == null) return;
+    if (profile == null || !catalog.knows(row.info.ref)) return;
     Scaffold.maybeOf(context)?.closeDrawer();
     context.go(
       Uri(

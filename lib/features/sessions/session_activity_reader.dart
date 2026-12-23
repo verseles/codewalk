@@ -53,10 +53,16 @@ class SessionActivityReader {
     try {
       do {
         _again = false;
-        final activity = await source.activity(directories: directories());
+        void publish(SessionActivity activity) {
+          if (!identical(source, this.source())) return;
+          this.activity = activity;
+          notify();
+        }
+
+        publish(
+          await source.activity(directories: directories(), onShown: publish),
+        );
         if (!identical(source, this.source())) return;
-        this.activity = activity;
-        notify();
       } while (_again);
     } finally {
       _reading = false;

@@ -38,17 +38,20 @@ class SessionTabGlyph extends StatelessWidget {
     final row = catalog?.findSession(tab.ref);
     final warm = tabs.warmViews.where((v) => v.session == tab.ref).firstOrNull;
     final execution = warm?.state?.execution ?? row?.execution;
+    final live = tabs.liveExecution(tab.ref);
     final marks = row == null
         ? <SessionActivityMark>[]
-        : catalog!.activityMarks(row);
+        : catalog!.listMarks(row, live: live);
     final failed =
         execution?.lastOutcome?.kind.known == ExecutionOutcomeKind.failed;
+    // Without a row, only the open view tells.
     final waiting =
         marks.contains(SessionActivityMark.needsYou) ||
-        const {
-          ExecutionKind.waitingForInput,
-          ExecutionKind.waitingForApproval,
-        }.contains(execution?.kind.known);
+        row == null &&
+            const {
+              ExecutionKind.waitingForInput,
+              ExecutionKind.waitingForApproval,
+            }.contains(live?.kind.known);
     final busy =
         marks.contains(SessionActivityMark.running) ||
         const {

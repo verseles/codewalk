@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:codewalk_core/codewalk_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../shared/sessions/session_actions.dart';
 import '../../shared/sessions/session_activity.dart';
 import '../../shared/sessions/session_catalog_source.dart';
+import '../../shared/sessions/session_visibility.dart';
 import 'session_activity_reader.dart';
 
 /// The observed activity of the sessions of every open project: which run,
@@ -26,11 +29,6 @@ mixin SessionWaiting on ChangeNotifier {
   SessionSummary? findSession(SessionRef ref);
   SessionViewState viewState(SessionSummary row);
 
-  /// Reads again the lists a waiting session no loaded row holds can be
-  /// missing from.
-  @protected
-  void readMissingRows();
-
   /// A read of the rows is in flight, and whether the shown rows are previous
   /// results; the list sets both.
   bool loading = false;
@@ -52,8 +50,13 @@ mixin SessionWaiting on ChangeNotifier {
   @protected
   bool activityPending = false;
 
-  /// The waiting sessions the last answer named that no loaded row holds.
-  Set<SessionRef> _unheld = const {};
+  /// The waiting sessions no loaded row held, as newer ones filled the pages
+  /// read, each with its own row read once: null while it is read and when
+  /// the server does not have it.
+  final _unlisted = <SessionRef, SessionSummary?>{};
+
+  /// How many of them one answer has read at most.
+  static const _unlistedReads = 20;
 
   /// Forgets what the last answer said; a read in flight still answers.
   @protected
@@ -64,7 +67,7 @@ mixin SessionWaiting on ChangeNotifier {
   void resetActivity() {
     activityPending = false;
     activityReader.reset();
-    _unheld = const {};
+    _unlisted.clear();
   }
 
   /// The marks of a row, each from its own observed source: the pending
@@ -93,37 +96,96 @@ mixin SessionWaiting on ChangeNotifier {
       _activityCurrent ? activityReader.activity.busy(row) : null;
 
   /// Whether [row], of any open project, waits for the user (#668): the
-  /// pending lists of its location name it, or its execution waits, as [live],
-  /// its open view, tells or else as its row does. Only a row of the shown
-  /// list tells: another project's is not re-read when a request is answered.
+  /// pending lists of its location name it, or its execution waits. [live],
+  /// what its open view tells while that is not stale, goes before its row,
+  /// and a row tells only in the shown list and where the pending lists did
+  /// not answer: an answered request re-reads those, not the rows.
   ///
   /// Unlike [activityMarks], it holds while the list reads again, as on a
   /// project switch; a failed read or a dropped feed proves nothing.
   bool waitsForUser(SessionSummary row, {ExecutionState? live}) {
-    final reading = loading && !readFailing;
-    if (!behind && (!stale || reading) && activityReader.activity.waits(row)) {
-      return true;
-    }
+    final activity = activityReader.activity;
+    final current = !behind && (!stale || (loading && !readFailing));
+    if (current && activity.waits(row)) return true;
     return const {
           ExecutionKind.waitingForApproval,
           ExecutionKind.waitingForInput,
         }.contains((live ?? row.execution)?.kind.known) &&
-        (live != null || lists(row.info.ref));
+        (live != null ||
+            current && !activity.waitingKnown(row) && lists(row.info.ref));
   }
 
-  /// A waiting session no loaded row holds, as one resumed elsewhere, has the
-  /// lists it can be missing from read again, once: only its row can show it
-  /// (#668). The reader answers only while [activitySource] is the same, so
-  /// never once the list is disposed.
+  /// [activityMarks] with needs you whenever [waitsForUser] says so: what
+  /// every list of the drawer shows of [row].
+  List<SessionActivityMark> listMarks(
+    SessionSummary row, {
+    ExecutionState? live,
+  }) {
+    final marks = activityMarks(row);
+    return [
+      if (!marks.contains(SessionActivityMark.needsYou) &&
+          waitsForUser(row, live: live))
+        SessionActivityMark.needsYou,
+      ...marks,
+    ];
+  }
+
+  /// The root sessions of the open project at [directory] that wait for the
+  /// user and are in none of its loaded rows.
+  List<SessionSummary> unlistedWaiting(String directory) => [
+    for (final row in _unlisted.values)
+      if (row != null &&
+          row.info.project?.canonicalDirectory == directory &&
+          isPrimarySummary(row) &&
+          row.archivedAt == null &&
+          findSession(row.info.ref) == null &&
+          waitsForUser(row))
+        row,
+  ];
+
+  /// Whether a row of [ref] is known, in a loaded list or read on its own.
+  bool knows(SessionRef ref) =>
+      findSession(ref) != null || _unlisted[ref] != null;
+
+  /// The reader answers only while [activitySource] is the same, so never
+  /// once the list is disposed.
   void _activityRead() {
-    if (activityReader.activity.waiting case final waiting?) {
-      final unheld = {
-        for (final ref in waiting)
-          if (findSession(ref) == null) ref,
-      };
-      if (!_unheld.containsAll(unheld)) readMissingRows();
-      _unheld = unheld;
+    final source = activitySource;
+    final unheld = [
+      for (final ref in activityReader.activity.waiting ?? const <SessionRef>{})
+        if (!_unlisted.containsKey(ref) && findSession(ref) == null) ref,
+    ];
+    if (source != null) {
+      for (final ref in unheld.take(_unlistedReads)) {
+        _unlisted[ref] = null;
+        unawaited(_readUnlisted(source, ref));
+      }
     }
     notifyListeners();
+  }
+
+  /// Whatever the row turns out to be is remembered, so a child or a session
+  /// of a project not open is not asked for again. Only a read that failed
+  /// for another reason than the session's absence is, on the next answer.
+  Future<void> _readUnlisted(
+    SessionCatalogSource source,
+    SessionRef ref,
+  ) async {
+    SessionSummary? row;
+    var absent = false;
+    try {
+      row = await source.read(ref).result;
+    } on SessionCatalogException catch (error) {
+      absent = error.failure == SessionCatalogFailure.notFound;
+    } on Object {
+      absent = false;
+    }
+    if (!identical(source, activitySource)) return;
+    if (row != null && row.info.ref == ref) {
+      _unlisted[ref] = row;
+      notifyListeners();
+    } else if (!absent) {
+      _unlisted.remove(ref);
+    }
   }
 }
