@@ -613,10 +613,14 @@
     {
       "at": "2026-12-23T14:16:31Z",
       "text": "14:22 UTC. v2.53.0 PUBLICADA (14:12 UTC, 7 arquivos). main = a7be00547: flaky + arquivos JA NO MAIN sem tag; ensaio de release run 51353522454 (bg bjl11mhfo). 670 d93ffc621: diff final conferido, gate bzyvewfal. v2.55.0 = arquivos + trava Claude + 670: notas em plans/v2.55.0-notes.md, issues 689 690 692 670."
+    },
+    {
+      "at": "2026-12-23T14:32:01Z",
+      "text": "14:36 UTC. v2.54.0 PUBLICADA (14:26); v2.55.0 NA FILA (#689 #690 #692 #670 fechadas): 19 de 47. 658 ba7004ea7: diff final conferido, gate b3ab54jth, CI cw-gate-658 -> v2.56.0 (notas plans/658, issue 658). gestao: comparacao com pleno. PLANO mudancas (#694) despachado em plansrc-b, r1 em plans/mudancas. lista e avisos: rebase --onto main d829eda12 quando acabarem. 678 r2: opus-max parado desde 14:09."
     }
   ],
-  "generation": 55,
-  "next_action": "com ensaio e gate verdes: cwland i670 2.55.0 /home/ubuntu/cw/plans/v2.55.0-notes.md \"689 690 692 670\". Depois rebase --onto de lista e avisos (base d829eda12) sobre o main",
+  "generation": 57,
+  "next_action": "cwland i658 2.56.0; decidir o opus-max da 678; dissents de gestao",
   "pending_operation": null,
   "queued_followups": [],
   "request": {
@@ -647,7 +651,7 @@
   "status": "in_progress",
   "task_id": "tm_20261223T044159Z_bb603130",
   "title": "Implementar as 45 issues (#658-#701 e #309) em flow direto, uma release minor por vez",
-  "updated_at": "2026-12-23T14:16:31Z",
+  "updated_at": "2026-12-23T14:32:01Z",
   "validations": [
     {
       "at": "2026-12-23T06:01:25Z",
@@ -689,6 +693,13 @@
       "check": "v2.53.0 (#683, #681)",
       "criterion": null,
       "evidence": "Review 6/6, 6 ajustes; no neo: make check completo (259 s) e v2-native-check verdes em 07c12a312; CI: 4 shards, quality e web verdes",
+      "outcome": "pass"
+    },
+    {
+      "at": "2026-12-23T14:31:20Z",
+      "check": "v2.54.0 (#668) e v2.55.0 (#689 #690 #692 #670 + trava/Compactar do Claude)",
+      "criterion": null,
+      "evidence": "Reviews 6/6 em 2 rounds cada; gates completos no neo verdes: 668 93ca594c7 277 s, arquivos 7a13d27cd 297 s, 670 d93ffc621 413 s, trava 439e7a856 258 s; ensaio de release 51353522454 verde nas 5 plataformas antes da tag v2.55.0",
       "outcome": "pass"
     }
   ]
