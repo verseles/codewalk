@@ -612,4 +612,23 @@ void main() {
     expect(rig.opened, ['/s/profile_a/ses_one']);
     expect(port.labels!.kinds[AttentionKind.finished], 'Finished answers');
   });
+
+  testWidgets('a system slow to tell it holds the start for 2 seconds only', (
+    tester,
+  ) async {
+    final port = FakeNoticePort(surface: AttentionSurface.android)
+      ..launch = '/s/profile_a/ses_one'
+      ..launchGate = Completer<void>();
+    final rig = AttentionRig(tester, port: port);
+    addTearDown(rig.dispose);
+    String? route = 'waiting';
+    unawaited(rig.attention.start().then((value) => route = value));
+    await tester.pump(const Duration(seconds: 1));
+    expect(route, 'waiting');
+    await tester.pump(const Duration(seconds: 1));
+    expect(route, isNull);
+    port.launchGate!.complete();
+    await tester.pump();
+    expect(rig.opened, ['/s/profile_a/ses_one']);
+  });
 }
